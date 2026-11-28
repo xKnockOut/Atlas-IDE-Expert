@@ -152,6 +152,33 @@ begin
   Result := MatchText(AWord, cReservedWords);
 end;
 
+/// <summary>Klammertiefe nach AChar anpassen; False, wenn AChar ohne AAllowCalls nicht im Ausdruck stehen darf (runde
+/// Klammer, String).</summary>
+function BracketStep(AChar: Char; AAllowCalls: Boolean; var ADepth: Integer): Boolean;
+begin
+  Result := AAllowCalls or not CharInSet(AChar, ['(', ')', '''']);
+  if CharInSet(AChar, [']', ')']) then
+  begin
+    Inc(ADepth);
+  end
+  else if CharInSet(AChar, ['[', '(']) then
+  begin
+    Dec(ADepth);
+  end;
+end;
+
+/// <summary>Von „'“ an APos (1-basiert) rückwärts zum öffnenden „'“; '' darin sind zwei Strings hintereinander.
+/// False ohne öffnendes.</summary>
+function SkipStringBack(const ALine: string; var APos: Integer): Boolean;
+begin
+  Dec(APos);
+  while (APos > 0) and (ALine[APos] <> '''') do
+  begin
+    Dec(APos);
+  end;
+  Result := APos > 0;
+end;
+
 /// <summary>Von „]“ an APos (1-basiert) zur passenden öffnenden Klammer und davor; False bei Klammern oder
 /// Strings darin (Aufruf) oder ohne passende Klammer. AAllowCalls: runde Klammern und Strings dürfen darin stehen
 /// („Items[IndexOf('x')]“), ebenso der Aufruf selbst („FieldByName('Name')“, von „)“ an).</summary>
@@ -161,42 +188,10 @@ var
 begin
   mDepth := 0;
   repeat
-    case ALine[APos] of
-      ']', ')':
-        if AAllowCalls or (ALine[APos] = ']') then
-        begin
-          Inc(mDepth);
-        end
-        else
-        begin
-          Exit(False);
-        end;
-      '[', '(':
-        if AAllowCalls or (ALine[APos] = '[') then
-        begin
-          Dec(mDepth);
-        end
-        else
-        begin
-          Exit(False);
-        end;
-      '''':
-        begin
-          if not AAllowCalls then
-          begin
-            Exit(False);
-          end;
-          // String rückwärts überspringen; '' darin sind zwei Strings hintereinander.
-          Dec(APos);
-          while (APos > 0) and (ALine[APos] <> '''') do
-          begin
-            Dec(APos);
-          end;
-          if APos = 0 then
-          begin
-            Exit(False);
-          end;
-        end;
+    if not BracketStep(ALine[APos], AAllowCalls, mDepth) or
+      ((ALine[APos] = '''') and not SkipStringBack(ALine, APos)) then
+    begin
+      Exit(False);
     end;
     Dec(APos);
   until (mDepth = 0) or (APos = 0);
