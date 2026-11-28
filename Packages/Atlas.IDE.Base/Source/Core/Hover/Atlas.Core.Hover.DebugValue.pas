@@ -6,6 +6,8 @@
 //     Kein Ausdruck in Strings und Kommentaren, auf reservierten Wörtern und
 //     Zahlen; keiner mit Klammer vor dem Punkt (Get(X).Name) und keiner mit
 //     Klammer im Index, damit die Auswertung nie etwas im Programm ausführt.
+//     Mit AAllowCalls gehören Aufrufe dazu (FKunden.FieldByName('Name').AsString,
+//     #3110); ausgewertet wird so ein Ausdruck nur mit erlaubten Nebenwirkungen.
 //   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.Core.Hover.Contract.
 //     DebugValue): ausstehend (der Debugger antwortet
 //     verzögert, Win64/LLDB), Wert, Fehler. Fehler zeigt der Tooltip nur mit
@@ -30,7 +32,12 @@ type
   public
     /// <summary>Ausdruck zum Bezeichner [AStart, AStop) der Zeile (0-basiert, AStop exklusiv); '' wenn dort
     /// nichts ausgewertet werden soll.</summary>
-    class function At(const ALine: string; AStart, AStop: Integer): string; static;
+    class function At(const ALine: string; AStart, AStop: Integer): string; overload; static;
+    /// <summary>Wie At; AAllowCalls: auch Qualifizierer mit Aufruf („FieldByName('Name').“) und Klammern im
+    /// Index (#3110).</summary>
+    class function At(const ALine: string; AStart, AStop: Integer; AAllowCalls: Boolean): string; overload; static;
+    /// <summary>Enthält der Ausdruck aus At einen Aufruf? Nur dann braucht er Nebenwirkungen.</summary>
+    class function HasCall(const AExpression: string): Boolean; static;
     /// <summary>Ausdruck zum Bezeichner, in dem das Zeichen AIndex (0-basiert) steht; '' außerhalb.</summary>
     class function AtCharacter(const ALine: string; AIndex: Integer): string; static;
     class function IsReserved(const AWord: string): Boolean; static;
@@ -146,31 +153,62 @@ begin
 end;
 
 /// <summary>Von „]“ an APos (1-basiert) zur passenden öffnenden Klammer und davor; False bei Klammern oder
-/// Strings darin (Aufruf) oder ohne passende Klammer.</summary>
-function SkipIndexBrackets(const ALine: string; var APos: Integer): Boolean;
+/// Strings darin (Aufruf) oder ohne passende Klammer. AAllowCalls: runde Klammern und Strings dürfen darin stehen
+/// („Items[IndexOf('x')]“), ebenso der Aufruf selbst („FieldByName('Name')“, von „)“ an).</summary>
+function SkipBrackets(const ALine: string; var APos: Integer; AAllowCalls: Boolean): Boolean;
 var
   mDepth: Integer;
 begin
   mDepth := 0;
   repeat
     case ALine[APos] of
-      ']':
-        Inc(mDepth);
-      '[':
-        Dec(mDepth);
-      '(', ')', '''':
-        Exit(False);
+      ']', ')':
+        if AAllowCalls or (ALine[APos] = ']') then
+        begin
+          Inc(mDepth);
+        end
+        else
+        begin
+          Exit(False);
+        end;
+      '[', '(':
+        if AAllowCalls or (ALine[APos] = '[') then
+        begin
+          Dec(mDepth);
+        end
+        else
+        begin
+          Exit(False);
+        end;
+      '''':
+        begin
+          if not AAllowCalls then
+          begin
+            Exit(False);
+          end;
+          // String rückwärts überspringen; '' darin sind zwei Strings hintereinander.
+          Dec(APos);
+          while (APos > 0) and (ALine[APos] <> '''') do
+          begin
+            Dec(APos);
+          end;
+          if APos = 0 then
+          begin
+            Exit(False);
+          end;
+        end;
     end;
     Dec(APos);
   until (mDepth = 0) or (APos = 0);
   Result := mDepth = 0;
 end;
 
-/// <summary>„^“ und „[…]“ links von APos überspringen; False, wenn nicht auszuwerten.</summary>
-function SkipDerefAndIndex(const ALine: string; var APos: Integer): Boolean;
+/// <summary>„^“ und „[…]“ links von APos überspringen, mit AAllowCalls auch die Argumente eines Aufrufs
+/// („(…)“); False, wenn nicht auszuwerten.</summary>
+function SkipDerefAndIndex(const ALine: string; var APos: Integer; AAllowCalls: Boolean): Boolean;
 begin
   Result := True;
-  while Result and (APos > 0) and CharInSet(ALine[APos], ['^', ']']) do
+  while Result and (APos > 0) and (CharInSet(ALine[APos], ['^', ']']) or (AAllowCalls and (ALine[APos] = ')'))) do
   begin
     if ALine[APos] = '^' then
     begin
@@ -178,7 +216,7 @@ begin
     end
     else
     begin
-      Result := SkipIndexBrackets(ALine, APos);
+      Result := SkipBrackets(ALine, APos, AAllowCalls);
     end;
   end;
 end;
@@ -216,7 +254,8 @@ end;
 
 /// <summary>Qualifizierer links von AStart: „Name.“, „Name[…].“, „Name^.“; AExpressionStart ist der 1-basierte
 /// Index vor dem ganzen Ausdruck. False: nicht auswerten.</summary>
-function ExpressionStart(const ALine: string; AStart: Integer; out AExpressionStart: Integer): Boolean;
+function ExpressionStart(const ALine: string; AStart: Integer; AAllowCalls: Boolean;
+  out AExpressionStart: Integer): Boolean;
 var
   mPos: Integer;
 begin
@@ -230,11 +269,16 @@ begin
     begin
       Break;
     end;
-    Result := SkipDerefAndIndex(ALine, mPos) and QualifierStart(ALine, mPos, AExpressionStart);
+    Result := SkipDerefAndIndex(ALine, mPos, AAllowCalls) and QualifierStart(ALine, mPos, AExpressionStart);
   end;
 end;
 
 class function TAtlasDebugExpression.At(const ALine: string; AStart, AStop: Integer): string;
+begin
+  Result := At(ALine, AStart, AStop, False);
+end;
+
+class function TAtlasDebugExpression.At(const ALine: string; AStart, AStop: Integer; AAllowCalls: Boolean): string;
 var
   mWord: string;
   mStart, mExpressionStart: Integer;
@@ -256,10 +300,16 @@ begin
   begin
     Exit;
   end;
-  if ExpressionStart(ALine, mStart, mExpressionStart) then
+  if ExpressionStart(ALine, mStart, AAllowCalls, mExpressionStart) then
   begin
     Result := Copy(ALine, mExpressionStart + 1, AStop - mExpressionStart);
   end;
+end;
+
+class function TAtlasDebugExpression.HasCall(const AExpression: string): Boolean;
+begin
+  // Ohne AAllowCalls enthält ein Ausdruck aus At keine runde Klammer.
+  Result := Pos('(', AExpression) > 0;
 end;
 
 class function TAtlasDebugExpression.InStringOrComment(const ALine: string; AIndex: Integer): Boolean;

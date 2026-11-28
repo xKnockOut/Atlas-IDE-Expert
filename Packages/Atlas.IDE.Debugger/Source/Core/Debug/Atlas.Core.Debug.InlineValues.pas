@@ -92,6 +92,9 @@ type
     /// <summary>Wert für AName; AOk = False: der Debugger kennt ihn nicht (wird nicht angezeigt, außer bei
     /// „kein Zugriff“ mit SetUnavailable).</summary>
     procedure Put(const AName, ARaw: string; AOk: Boolean);
+    /// <summary>Deklarierter Typ von AName laut Server; '' ohne (für die Zusammenfassung von Objekten, #3110).
+    /// </summary>
+    function TypeNameOf(const AName: string): string;
     /// <summary>Werte der Zeile ALine (0-basiert) in AFileName, in der Reihenfolge im Text; nur fertige und
     /// „kein Zugriff“.</summary>
     function Line(const AFileName: string; ALine: Integer): TAtlasInlineValueItems;
@@ -357,6 +360,18 @@ begin
     mValue.Text := '';
   end;
   FValues[mKey] := mValue;
+end;
+
+function TAtlasInlineValues.TypeNameOf(const AName: string): string;
+var
+  mType: string;
+begin
+  // Eigene Variable: TryGetValue setzt den out-Wert auch ohne Schlüssel.
+  Result := '';
+  if FTypes.TryGetValue(KeyOf(AName), mType) then
+  begin
+    Result := mType;
+  end;
 end;
 
 function TAtlasInlineValues.Line(const AFileName: string; ALine: Integer): TAtlasInlineValueItems;

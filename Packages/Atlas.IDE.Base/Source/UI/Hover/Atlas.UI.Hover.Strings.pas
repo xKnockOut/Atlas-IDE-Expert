@@ -18,7 +18,8 @@ type
     PublishedMoreProperties, PublishedMoreEvents, PublishedEventsNote, PublishedArrayProperty,
     PublishedDefaultProperty, PublishedDefaultPropertyNote, PublishedCopyList, PublishedVclNote, HoverShowGraph,
     HoverDebugExplaining, HoverDebugChecked, ReassignedOne, ReassignedCount, ProblemsExplain, ProblemsDocWiki,
-    ProblemsCause, HoverShowExample, HoverHideExample, HoverNoExample);
+    ProblemsCause, HoverShowExample, HoverHideExample, HoverNoExample, HoverDebugNeedsCalls, HoverDebugNeedsCallsReason,
+    HoverDebugEvaluateCalls);
 
   TAtlasHoverStrings = class
   public
@@ -84,7 +85,10 @@ const
      'Typische Ursache: %s',
      'Beispiel zeigen',
      'Beispiel ausblenden',
-     'Der Regelkatalog hat zu dieser Regel keine Beschreibung.'),
+     'Der Regelkatalog hat zu dieser Regel keine Beschreibung.',
+     '‹braucht Aufrufe›',
+     'Der Wert braucht Funktionsaufrufe (Getter, Funktionen) – Klick wertet aus.',
+     'Mit Aufrufen auswerten'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -134,7 +138,10 @@ const
      'Typical cause: %s',
      'Show example',
      'Hide example',
-     'The rule catalog has no description for this rule.'));
+     'The rule catalog has no description for this rule.',
+     '‹needs calls›',
+     'The value needs function calls (getters, functions) – click to evaluate.',
+     'Evaluate with calls'));
 
 { TAtlasHoverStrings }
 

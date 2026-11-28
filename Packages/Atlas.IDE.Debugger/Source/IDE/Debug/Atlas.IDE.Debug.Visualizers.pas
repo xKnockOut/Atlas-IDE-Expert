@@ -118,10 +118,14 @@ type
     /// <summary>Nach einer Einstellungsänderung: aus = Stop, sonst neu anmelden, wenn sich etwas geändert hat.
     /// </summary>
     class procedure ApplySettings; static;
-    /// <summary>Ersatztext für den Atlas-Tooltip: Art aus ATypeChain (Typ zuerst, dann Vorfahren); '' = den Wert
-    /// der IDE zeigen (aus, keine Art, nichts auswertbar).</summary>
+    /// <summary>Ersatztext für den Atlas-Tooltip: Art aus ATypeChain (Typ zuerst, dann Vorfahren); ohne Art für
+    /// Objekte Klassenname und Name (#3110). '' = den Wert der IDE zeigen (aus, nichts auswertbar).</summary>
     class function HoverText(const AExpression: string; const ATypeChain: array of string;
-      const AEvalResult: string): string; static;
+      const AEvalResult: string): string; overload; static;
+    /// <summary>Wie oben; ACalls: Aufrufe erlaubt (ClassName, wenn der Typ fehlt), etwa mit „Nebenwirkungen
+    /// erlauben“ im Fenster „Auswerten“.</summary>
+    class function HoverText(const AExpression: string; const ATypeChain: array of string;
+      const AEvalResult: string; ACalls: Boolean): string; overload; static;
     /// <summary>Ansicht für den Wert; Budget wie das Ansichtsfenster.</summary>
     class function ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
       AEvalResult: string): TAtlasVisualizerView; static;
@@ -139,6 +143,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Debug.VisualizerFlow,
+  Atlas.Core.Debug.Visualizers.Format,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Evaluator,
   Atlas.Plugin.Localization.Strings,
@@ -459,26 +464,57 @@ end;
 
 class function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
   const AEvalResult: string): string;
+begin
+  Result := HoverText(AExpression, ATypeChain, AEvalResult, False);
+end;
+
+class function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
+  const AEvalResult: string; ACalls: Boolean): string;
 var
   mWanted: TAtlasVisualizerOptions;
   mKind: TAtlasVisualizerKind;
-  mTypeName: string;
+  mTypeName, mClassName: string;
+  mContext: TAtlasVisualizerContext;
+  mChain: TArray<string>;
 begin
   Result := '';
-  if not TAtlasIdeSettings.Current.DebugVisualizers or (Length(ATypeChain) = 0) or
-    not TAtlasVisualizers.KindOfChain(ATypeChain, mKind) then
+  if not TAtlasIdeSettings.Current.DebugVisualizers then
   begin
     Exit;
   end;
   mWanted := Options;
-  if not TAtlasVisualizerFlow.Wants(True, mKind, mWanted.Kinds) then
+  if ACalls then
   begin
-    Exit;
+    mWanted.Evaluation := TAtlasVisualizerEvaluation.Calls;
   end;
-  mTypeName := ATypeChain[0];
+  mChain := nil;
+  for mTypeName in ATypeChain do
+  begin
+    mChain := mChain + [mTypeName];
+  end;
   try
-    Result := TAtlasVisualizers.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted,
-      TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs));
+    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs);
+    // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
+    if (Length(mChain) = 0) and ACalls and TAtlasVisualizerFormat.IsStructured(AEvalResult) and
+      mContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
+    begin
+      mChain := [TAtlasVisualizerFormat.Unquote(mClassName)];
+    end;
+    mTypeName := '';
+    if Length(mChain) > 0 then
+    begin
+      mTypeName := mChain[0];
+    end;
+    if (Length(mChain) > 0) and TAtlasVisualizers.KindOfChain(mChain, mKind) then
+    begin
+      if TAtlasVisualizerFlow.Wants(True, mKind, mWanted.Kinds) then
+      begin
+        Result := TAtlasVisualizers.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted, mContext);
+      end;
+      Exit;
+    end;
+    // Objekt ohne Art: Klassenname und Name statt des ersten Felds (#3110).
+    Result := TAtlasVisualizers.ObjectSummary(AExpression, mTypeName, AEvalResult, mWanted, mContext);
   except
     on E: Exception do
     begin

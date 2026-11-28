@@ -16,6 +16,8 @@ type
   private
     /// <summary>Ausdruck zum ersten Vorkommen von AWord in ALine.</summary>
     function ExpressionAt(const ALine, AWord: string): string;
+    /// <summary>Wie ExpressionAt, Aufrufe erlaubt (#3110).</summary>
+    function CallExpressionAt(const ALine, AWord: string): string;
   public
     [Test]
     procedure PlainIdentifier;
@@ -29,6 +31,10 @@ type
     procedure CallBeforeDotGivesNothing;
     [Test]
     procedure CallInIndexGivesNothing;
+    [Test]
+    procedure CallsWhenAllowed;
+    [Test]
+    procedure CallsAllowedKeepPlainChains;
     [Test]
     procedure RangeIsNoQualifier;
     [Test]
@@ -59,6 +65,15 @@ begin
   mStart := Pos(AWord, ALine) - 1;
   Assert.IsTrue(mStart >= 0, AWord + ' fehlt in der Zeile');
   Result := TAtlasDebugExpression.At(ALine, mStart, mStart + Length(AWord));
+end;
+
+function TDebugValueTests.CallExpressionAt(const ALine, AWord: string): string;
+var
+  mStart: Integer;
+begin
+  mStart := Pos(AWord, ALine) - 1;
+  Assert.IsTrue(mStart >= 0, AWord + ' fehlt in der Zeile');
+  Result := TAtlasDebugExpression.At(ALine, mStart, mStart + Length(AWord), True);
 end;
 
 procedure TDebugValueTests.PlainIdentifier;
@@ -97,6 +112,29 @@ procedure TDebugValueTests.CallInIndexGivesNothing;
 begin
   Assert.AreEqual('', ExpressionAt('  S := Kunden[Index(1)].Name;', 'Name'));
   Assert.AreEqual('', ExpressionAt('  S := Werte[''a''].Name;', 'Name'));
+end;
+
+procedure TDebugValueTests.CallsWhenAllowed;
+var
+  mExpression: string;
+begin
+  mExpression := CallExpressionAt('  S := FKunden.FieldByName(''Name'').AsString;', 'AsString');
+  Assert.AreEqual('FKunden.FieldByName(''Name'').AsString', mExpression);
+  Assert.IsTrue(TAtlasDebugExpression.HasCall(mExpression));
+  Assert.AreEqual('Get(X, Y(1)).Name', CallExpressionAt('  S := Get(X, Y(1)).Name;', 'Name'));
+  Assert.AreEqual('Kunden[IndexOf(''a)'')].Name', CallExpressionAt('  S := Kunden[IndexOf(''a)'')].Name;', 'Name'));
+  // Typumwandlung mit Klammer davor: kein Aufruf mit Namen, nicht auswerten.
+  Assert.AreEqual('', CallExpressionAt('  S := (Obj as TKunde).Name;', 'Name'));
+end;
+
+procedure TDebugValueTests.CallsAllowedKeepPlainChains;
+var
+  mExpression: string;
+begin
+  mExpression := CallExpressionAt('  S := Self.FKunde.Name;', 'Name');
+  Assert.AreEqual('Self.FKunde.Name', mExpression);
+  Assert.IsFalse(TAtlasDebugExpression.HasCall(mExpression));
+  Assert.AreEqual('', CallExpressionAt('  S := ''Kunde.Name'';', 'Name'));
 end;
 
 procedure TDebugValueTests.RangeIsNoQualifier;

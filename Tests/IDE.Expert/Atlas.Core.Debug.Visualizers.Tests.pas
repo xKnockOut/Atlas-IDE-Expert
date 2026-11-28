@@ -51,6 +51,10 @@ type
     [Test]
     procedure DataSetFieldsOnly;
     [Test]
+    procedure ObjectSummaryTypeAndName;
+    [Test]
+    procedure ObjectSummaryLeavesRecordsAndNameless;
+    [Test]
     procedure BytesHexAndView;
     [Test]
     procedure MemoryStream;
@@ -378,6 +382,36 @@ begin
   mView := TAtlasVisualizers.View(TAtlasVisualizerKind.DataSets, 'Q', 'TFDQuery', '',
     Options(TAtlasVisualizerEvaluation.Fields), Context);
   Assert.IsTrue(mView.NeedsMore);
+end;
+
+procedure TVisualizerTests.ObjectSummaryTypeAndName;
+begin
+  FValues.Add('Pointer(F)', '$02A41F30');
+  FValues.Add('F.Name', '''KundenForm''');
+  // Typ aus der Deklaration (#3110): statt des ersten Felds Klassenname und Name.
+  Assert.AreEqual('TKundenForm · KundenForm', TAtlasVisualizers.ObjectSummary('F', 'Unit1.TKundenForm',
+    '(FComponentStyle:[csInheritable])', Options(TAtlasVisualizerEvaluation.Fields), Context));
+  // Ohne Typ: ClassName nur, wenn Aufrufe erlaubt sind.
+  FValues.Add('F.ClassName', '''TKundenForm''');
+  Assert.AreEqual('', TAtlasVisualizers.ObjectSummary('F', '', '(FComponentStyle:[csInheritable])',
+    Options(TAtlasVisualizerEvaluation.Properties), Context));
+  Assert.AreEqual('TKundenForm · KundenForm', TAtlasVisualizers.ObjectSummary('F', '',
+    '(FComponentStyle:[csInheritable])', Options(TAtlasVisualizerEvaluation.Calls), Context));
+end;
+
+procedure TVisualizerTests.ObjectSummaryLeavesRecordsAndNameless;
+begin
+  // Record: Pointer(R) gelingt nicht, die Felder bleiben.
+  FValues.Add('R.Name', '''Meier''');
+  Assert.AreEqual('', TAtlasVisualizers.ObjectSummary('R', 'TKundeRec', '(Name:''Meier''; Anzahl:3)',
+    Options(TAtlasVisualizerEvaluation.Properties), Context));
+  // Objekt ohne Name: nichts gewonnen, der Text der IDE bleibt.
+  FValues.Add('Pointer(L)', '$02A41F30');
+  Assert.AreEqual('', TAtlasVisualizers.ObjectSummary('L', 'TLogger', '(FLevel:2)',
+    Options(TAtlasVisualizerEvaluation.Properties), Context));
+  // Kein strukturierter Wert (nil, Zahl): nicht auswerten.
+  Assert.AreEqual('', TAtlasVisualizers.ObjectSummary('L', 'TLogger', 'nil',
+    Options(TAtlasVisualizerEvaluation.Properties), Context));
 end;
 
 procedure TVisualizerTests.BytesHexAndView;

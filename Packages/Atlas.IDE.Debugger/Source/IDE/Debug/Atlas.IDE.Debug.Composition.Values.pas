@@ -157,6 +157,18 @@ begin
     begin
       Result := Session;
     end);
+  // „Nebenwirkungen erlauben“ gilt auch für Ausdrücke mit Aufrufen im Debug-Hover (#3110).
+  TAtlasEditorHover.OnDebugSideEffects :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeDebugEvaluate.SideEffectsAllowed;
+    end;
+end;
+
+procedure ReleaseDebugEvaluate;
+begin
+  TAtlasEditorHover.OnDebugSideEffects := nil;
+  TAtlasIdeDebugEvaluate.Release;
 end;
 
 procedure ShowWhereAssigned(const AFileName: string; ALine, ACharacter: Integer; const AName: string);
@@ -455,7 +467,7 @@ begin
       function: Boolean
       begin
         Result := TAtlasIdeDebugEvaluate.Started;
-      end, StartDebugEvaluate, TAtlasIdeDebugEvaluate.Release)]
+      end, StartDebugEvaluate, ReleaseDebugEvaluate)]
 end;
 
 /// <summary>„Warum bin ich hier?“ (#1878) und Bedingungen vorausschauen (#2169): Zuhörer der Debug-Sitzung,

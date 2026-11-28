@@ -105,6 +105,9 @@ type
     function DeferredPending: Boolean;
     function EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
     function Marked(const AName, AText: string): string;
+    /// <summary>AText eines Objekts als Zusammenfassung der Visualisierer (Datenmenge, sonst Klasse und Name, #3110)
+    /// statt des ersten Felds; sonst unverändert.</summary>
+    function Summarized(const AName, AText: string): string;
     procedure DeferredDone(const AValue: TAtlasDebugValue);
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
@@ -148,6 +151,8 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Sources,
   Atlas.IDE.Debug.Unavailable,
+  Atlas.IDE.Debug.Visualizers,
+  Atlas.Core.Debug.Evaluate,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline;
 
@@ -461,6 +466,29 @@ begin
   end;
 end;
 
+function TAtlasIdeDebugInlineValues.Summarized(const AName, AText: string): string;
+var
+  mType, mSummary: string;
+begin
+  Result := AText;
+  mType := FValues.TypeNameOf(AName);
+  if (mType = '') or not TAtlasEvalText.IsStructured(AText) then
+  begin
+    Exit;
+  end;
+  // Eigene Auswertungen ohne Nebenwirkungen: Zustandswechsel dabei sind kein Fortsetzen.
+  TAtlasIdeDebugSession.BeginInternal;
+  try
+    mSummary := TAtlasIdeVisualizers.HoverText(AName, [mType], AText);
+  finally
+    TAtlasIdeDebugSession.EndInternal;
+  end;
+  if mSummary <> '' then
+  begin
+    Result := mSummary;
+  end;
+end;
+
 function TAtlasIdeDebugInlineValues.EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
 var
   mValue: TAtlasDebugValue;
@@ -478,7 +506,7 @@ begin
     TAtlasInlineStep.Next:
       if mValue.State = TAtlasDebugValueState.Value then
       begin
-        FValues.Put(AName, Marked(AName, mValue.Text), True);
+        FValues.Put(AName, Marked(AName, Summarized(AName, mValue.Text)), True);
         AChanged := True;
       end
       else
@@ -497,7 +525,14 @@ begin
   begin
     Exit;
   end;
-  FValues.Put(FDeferred.Name, Marked(FDeferred.Name, AValue.Text), AValue.State = TAtlasDebugValueState.Value);
+  if AValue.State = TAtlasDebugValueState.Value then
+  begin
+    FValues.Put(FDeferred.Name, Marked(FDeferred.Name, Summarized(FDeferred.Name, AValue.Text)), True);
+  end
+  else
+  begin
+    FValues.Put(FDeferred.Name, Marked(FDeferred.Name, AValue.Text), False);
+  end;
   FDeferred.Name := '';
   Invalidate;
 end;

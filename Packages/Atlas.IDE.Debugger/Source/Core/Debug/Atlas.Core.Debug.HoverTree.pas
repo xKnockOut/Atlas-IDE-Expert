@@ -14,6 +14,9 @@
 //   - Auswertungen holt die IDE-Schicht der Reihe nach über NextRequest und gibt das Ergebnis mit SetResult bzw.
 //     SetProperties zurück; Rows liefert die sichtbaren Zeilen für den Tooltip.
 //   - Aufgeklappte Ausdrücke bleiben über Halte aufgeklappt, bis Clear (Ende der Sitzung) sie vergisst.
+//   - AllowCalls (#3110): Der Wert im Hover kam aus einem Ausdruck mit Aufruf (FieldByName('Name').AsString), der
+//     mit Erlaubnis ausgewertet wurde; Kinder, deren Ausdruck den Aufruf enthält, werten dann ebenfalls mit
+//     Nebenwirkungen aus.
 
 interface
 
@@ -128,6 +131,7 @@ type
     FMaxChildren: Integer;
     FTexts: TAtlasHoverTreeTexts;
     FShowChanges: Boolean;
+    FAllowCalls: Boolean;
     /// <summary>Aufgeklappte Ausdrücke; gelten über Halte hinweg.</summary>
     FExpanded: TDictionary<string, Boolean>;
     /// <summary>Knoten je Zeile aus Rows; More: Zeile „weitere …“ dieses Knotens.</summary>
@@ -190,6 +194,8 @@ type
     class function PropertiesOf(const AAnswer: string): TArray<string>; static;
     /// <summary>Alte Werte zeigen (debug.hoverChanges).</summary>
     property ShowChanges: Boolean read FShowChanges write FShowChanges;
+    /// <summary>Ausdrücke mit Aufruf („(“) mit Nebenwirkungen auswerten (#3110).</summary>
+    property AllowCalls: Boolean read FAllowCalls write FAllowCalls;
   end;
 
 implementation
@@ -434,6 +440,11 @@ begin
   ARequest.Key := ANode.Expression;
   if OwnRequest(ANode, ARequest) then
   begin
+    // Ohne Nebenwirkungen wertet der Debugger keinen Aufruf aus (#3110).
+    if FAllowCalls and not ARequest.Properties and (Pos('(', ANode.Expression) > 0) then
+    begin
+      ARequest.SideEffects := True;
+    end;
     Exit(True);
   end;
   if not ANode.Expanded then
