@@ -92,6 +92,7 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
+  Atlas.Core.Hover.DebugValue,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Evaluate,
@@ -367,6 +368,8 @@ begin
   FInstance.FLine := ALine;
   if mSettings.DebugHoverExpand then
   begin
+    // Ein Wert mit Aufruf kommt nur mit Erlaubnis in den Hover; seine Kinder brauchen dieselbe (#3110).
+    FInstance.FTree.AllowCalls := TAtlasDebugExpression.HasCall(AValue.Expression);
     FInstance.FTree.Bind(AValue.Expression, AValue.Text);
     // Erst auswerten: Sofortige Antworten stehen so gleich in den Zeilen.
     FInstance.Pump;

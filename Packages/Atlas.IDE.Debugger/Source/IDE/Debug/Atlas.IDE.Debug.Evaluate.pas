@@ -68,11 +68,22 @@ type
   TAtlasEvaluateValueSuffix = reference to function(const AExpression, AValue, AFileName: string;
     ALine: Integer): string;
 
+  /// <summary>Zusammenfassung des Objekts AExpression mit Wert AValue (#3110); ACalls: „Nebenwirkungen erlauben“.
+  /// '' ohne.</summary>
+  TAtlasEvaluateValueSummary = reference to function(const AExpression, AValue: string; ACalls: Boolean): string;
+
   /// <summary>Zusätze anderer Teile an den Werten des Fensters „Auswerten“.</summary>
   TAtlasIdeEvaluateDecoration = class abstract
   public class var
     /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
     OnValueSuffix: TAtlasEvaluateValueSuffix;
+    /// <summary>Setzt die Composition, solange das Fenster läuft (#3110): steht hinter dem Wert einer Zeile der
+    /// obersten Ebene.</summary>
+    OnValueSummary: TAtlasEvaluateValueSummary;
+  public
+    /// <summary>„Nebenwirkungen erlauben“ im Fenster angekreuzt: Auch der Debug-Hover wertet dann Ausdrücke mit
+    /// Aufrufen aus (#3110).</summary>
+    class function SideEffectsAllowed: Boolean; static;
   end;
 
   TAtlasIdeDebugEvaluate = class(TAtlasIdeDebugStopView)
@@ -377,15 +388,35 @@ begin
     function(ANode: TAtlasEvalNode): string
     begin
       Result := '';
-      if (TAtlasIdeDebugEvaluate.FInstance <> nil) and Assigned(TAtlasIdeEvaluateDecoration.OnValueSuffix) and
-        (ANode.State = TAtlasEvalState.Value) then
+      if (TAtlasIdeDebugEvaluate.FInstance = nil) or (ANode.State <> TAtlasEvalState.Value) then
       begin
-        Result := TAtlasIdeEvaluateDecoration.OnValueSuffix(ANode.Expression, ANode.Value,
+        Exit;
+      end;
+      // Zusammenfassung eines Objekts (#3110) nur für Zeilen der obersten Ebene.
+      if Assigned(TAtlasIdeEvaluateDecoration.OnValueSummary) and (ANode.Parent = nil) then
+      begin
+        Result := TAtlasIdeEvaluateDecoration.OnValueSummary(ANode.Expression, ANode.Value,
+          TAtlasIdeDebugEvaluate.FInstance.FSideEffects);
+        if Result <> '' then
+        begin
+          Result := '  ' + Result;
+        end;
+      end;
+      if Assigned(TAtlasIdeEvaluateDecoration.OnValueSuffix) then
+      begin
+        Result := Result + TAtlasIdeEvaluateDecoration.OnValueSuffix(ANode.Expression, ANode.Value,
           TAtlasIdeDebugEvaluate.FInstance.FPlace.FileName, TAtlasIdeDebugEvaluate.FInstance.FPlace.Line + 1);
       end;
     end);
   AFrame.InputBar.SetSideEffects(TAtlasIdeDebugEvaluate.FInstance.FSideEffects);
   AFrame.SetList(TAtlasIdeDebugEvaluate.FInstance.FList);
+end;
+
+{ TAtlasIdeEvaluateDecoration }
+
+class function TAtlasIdeEvaluateDecoration.SideEffectsAllowed: Boolean;
+begin
+  Result := (TAtlasIdeDebugEvaluate.FInstance <> nil) and TAtlasIdeDebugEvaluate.FInstance.FSideEffects;
 end;
 
 { TAtlasIdeDebugEvaluate.TLines }

@@ -579,6 +579,7 @@ Einstellungen: `debug.breakpointRules`
 - Die Lupe öffnet ein Ansichtsfenster mit Tabelle, Hex-Ansicht, JSON-Baum, Bild oder Farbfeld.
 - Listen, Dictionaries, Datenmengen, Bytes und Streams, JSON, Farben, TGUID, TPoint/TRect/TSize und Bitmaps, je Art abschaltbar
 - Auswertung mit Zeitlimit und ohne Nebenwirkungen, soweit nicht erlaubt (`debug.visualizers.evaluation`)
+- Andere Objekte zeigen Klassenname und Name statt des ersten Felds (`TKundenForm · KundenForm`, Felder aus `debug.visualizers.nameFields`), auch in den Werten im Editor, im Aufrufstapel und hinter dem Wert im Fenster „Auswerten“ (dort ohne bekannten Typ nur mit „Nebenwirkungen erlauben“)
 
 Einstellungen: `debug.visualizers`
 
@@ -658,6 +659,7 @@ Einstellungen: `debug.editValues`
 
 - Objekte, Records und Arrays tragen im Debug-Hover ▸ vor dem Ausdruck; ein Klick klappt sie auf. Die Zeilen stehen eingerückt als `Name = Wert` (Felder, Elemente mit Index `[0]`), zusammengesetzte Kinder und Objekte klappen weiter auf. Jede Ebene wird erst beim Aufklappen ausgewertet; antwortet der Debugger verzögert (Win64), steht dort „wird ausgewertet …“, bis der Wert kommt, die IDE bleibt bedienbar.
 - Eigenschaften aus dem Atlas-Index stehen als „auswerten“: Getter können Nebenwirkungen haben und laufen erst nach dem Klick.
+- Ausdrücke mit Aufruf (`FKunden.FieldByName('Name').AsString`) wertet der Hover aus, wenn im Fenster „Auswerten“ „Nebenwirkungen erlauben“ angekreuzt ist. Sonst steht dort „‹braucht Aufrufe›“; „Mit Aufrufen auswerten“ darunter wertet für dieses Wort einmal aus.
 - Höchstens 100 Kinder je Ebene (`debug.hoverMaxChildren`), dann „weitere 100 …“. Ist ein Array zu lang für eine Antwort des Debuggers, wertet Atlas die sichtbaren Elemente einzeln aus.
 - Seit dem vorigen Halt (gleicher Thread, gleiche Methode) geänderte Werte sind hinterlegt, der alte Wert steht gedimmt dahinter: `Umsatz = 1250,00 ← 980,00`. Das gilt auch für aufgeklappte Kinder; das Ende der Debug-Sitzung leert den Speicher.
 - Mit der Maus über dem Tooltip wählen ↑ und ↓ eine Zeile, → klappt auf, ← zu. Die Aktionen unter dem Wert (Kopieren, mit Umschalt `Ausdruck = Wert`; Anheften; Ändern …; Beobachten öffnet „Auswerten“ mit dem Ausdruck) wirken auf die gewählte Zeile; ein Rechtsklick auf eine Zeile bietet sie als Menü an.

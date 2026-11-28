@@ -47,6 +47,8 @@ type
     procedure SwitchesOffChangesAndLeaves;
     [Test]
     procedure ServerParamsAndProperties;
+    [Test]
+    procedure CallsEvaluateWithSideEffectsWhenAllowed;
   end;
 
 implementation
@@ -375,6 +377,28 @@ begin
   Assert.AreEqual('Name', mNames[1]);
   Assert.AreEqual(0, Integer(Length(TAtlasHoverTree.PropertiesOf(''))));
   Assert.AreEqual(0, Integer(Length(TAtlasHoverTree.PropertiesOf('null'))));
+end;
+
+procedure TAtlasHoverTreeTests.CallsEvaluateWithSideEffectsWhenAllowed;
+var
+  mRequest: TAtlasHoverTreeRequest;
+begin
+  // Ohne Erlaubnis bleibt es bei Auswertungen ohne Nebenwirkungen (#3110).
+  FTree.Bind('Liste.Get(0)', '(''Meier'', 3)');
+  Assert.IsTrue(FTree.Click(-1));
+  Assert.IsTrue(FTree.NextRequest(mRequest));
+  Assert.AreEqual('Liste.Get(0),r', mRequest.Expression);
+  Assert.IsFalse(mRequest.SideEffects);
+  // Mit Erlaubnis: Ausdrücke mit Aufruf werten mit Nebenwirkungen aus.
+  FTree.AllowCalls := True;
+  Assert.IsTrue(FTree.NextRequest(mRequest));
+  Assert.IsTrue(mRequest.SideEffects);
+  // Ein Ausdruck ohne Aufruf braucht keine.
+  FTree.Clear;
+  FTree.Bind('Kunde', '(''Meier'', 3)');
+  Assert.IsTrue(FTree.Click(-1));
+  Assert.IsTrue(FTree.NextRequest(mRequest));
+  Assert.IsFalse(mRequest.SideEffects);
 end;
 
 initialization

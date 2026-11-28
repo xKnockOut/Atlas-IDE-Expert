@@ -53,6 +53,9 @@ type
   /// <summary>Wert AText des Namens AName an AFileName, ALine (1-basiert) mit Etikett (#839); ohne Etikett AText.
   /// </summary>
   TAtlasInlineValueMarker = reference to function(const AName, AText, AFileName: string; ALine: Integer): string;
+  /// <summary>Zusammenfassung des Objekts AName vom Typ ATypeName mit Wert AText (#3110); '' = AText lassen.
+  /// </summary>
+  TAtlasInlineValueSummary = reference to function(const AName, ATypeName, AText: string): string;
 
   TAtlasIdeDebugInlineValues = class(TAtlasIdeDebugStopView)
   public const
@@ -79,6 +82,8 @@ type
   public class var
     /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
     OnMarked: TAtlasInlineValueMarker;
+    /// <summary>Setzt die Composition (Visualisierer, #3110); nil = Text des Debuggers.</summary>
+    OnSummary: TAtlasInlineValueSummary;
   private class var
     FInstance: TAtlasIdeDebugInlineValues;
   private
@@ -105,6 +110,9 @@ type
     function DeferredPending: Boolean;
     function EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
     function Marked(const AName, AText: string): string;
+    /// <summary>AText eines Objekts als Zusammenfassung (Datenmenge, sonst Klasse und Name, #3110) statt des ersten
+    /// Felds; sonst unverändert.</summary>
+    function Summarized(const AName, AText: string): string;
     procedure DeferredDone(const AValue: TAtlasDebugValue);
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
@@ -461,6 +469,23 @@ begin
   end;
 end;
 
+function TAtlasIdeDebugInlineValues.Summarized(const AName, AText: string): string;
+var
+  mType, mSummary: string;
+begin
+  Result := AText;
+  mType := FValues.TypeNameOf(AName);
+  if (mType = '') or not Assigned(OnSummary) then
+  begin
+    Exit;
+  end;
+  mSummary := OnSummary(AName, mType, AText);
+  if mSummary <> '' then
+  begin
+    Result := mSummary;
+  end;
+end;
+
 function TAtlasIdeDebugInlineValues.EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
 var
   mValue: TAtlasDebugValue;
@@ -478,7 +503,7 @@ begin
     TAtlasInlineStep.Next:
       if mValue.State = TAtlasDebugValueState.Value then
       begin
-        FValues.Put(AName, Marked(AName, mValue.Text), True);
+        FValues.Put(AName, Marked(AName, Summarized(AName, mValue.Text)), True);
         AChanged := True;
       end
       else
@@ -497,7 +522,14 @@ begin
   begin
     Exit;
   end;
-  FValues.Put(FDeferred.Name, Marked(FDeferred.Name, AValue.Text), AValue.State = TAtlasDebugValueState.Value);
+  if AValue.State = TAtlasDebugValueState.Value then
+  begin
+    FValues.Put(FDeferred.Name, Marked(FDeferred.Name, Summarized(FDeferred.Name, AValue.Text)), True);
+  end
+  else
+  begin
+    FValues.Put(FDeferred.Name, Marked(FDeferred.Name, AValue.Text), False);
+  end;
   FDeferred.Name := '';
   Invalidate;
 end;

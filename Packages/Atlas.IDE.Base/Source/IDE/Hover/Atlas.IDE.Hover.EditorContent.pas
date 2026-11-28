@@ -6,7 +6,9 @@
 //     Mausposition (#398) und das Wort unter der Maus.
 //   - TAtlasEditorHoverDebug: Wert im angehaltenen Debugger (#891), Erklärung „kein Zugriff“ (#840) und
 //     Ersatztext der Visualisierer (#835); Zeilen und Änderungen des aufgeklappten Werts (#895) kommen über
-//     OnDebugTree, die Aktionen wirken auf die gewählte Zeile.
+//     OnDebugTree, die Aktionen wirken auf die gewählte Zeile. Ausdrücke mit Aufrufen (Getter, Funktionen,
+//     #3110) wertet er nur aus, wenn OnDebugSideEffects es erlaubt; sonst zeigt er den Hinweis „braucht Aufrufe“,
+//     ein Klick darauf wertet für dieses Wort einmal mit Nebenwirkungen aus.
 //   - TAtlasEditorHoverActions: Klicks im Tooltip (Typen, Pfad, Zurück, Aktionsleiste, Aktionen unter
 //     Problemen #621/#909, Links der XMLDoc #654). „Beispiel zeigen“ (#145) holt den Katalogtext über
 //     OnRuleExample, klappt ihn im Tooltip auf und heftet ihn an; ein neuer Hover beginnt zugeklappt.
@@ -66,6 +68,8 @@ type
   /// <summary>Zeile ARow (Index in AValue.Rows, -1 der Wert selbst) auf- bzw. zuklappen, „weitere …“ laden
   /// oder den Getter auswerten (#895).</summary>
   TAtlasHoverDebugRowProc = reference to procedure(const AValue: TAtlasDebugValue; ARow: Integer);
+  /// <summary>Dürfen Ausdrücke mit Aufrufen (Getter, Funktionen) im Hover ausgewertet werden (#3110)?</summary>
+  TAtlasHoverSideEffectsFunc = reference to function: Boolean;
   /// <summary>Ersatztext für den Wert AExpression (eigene Regel #854, sonst Visualisierer #835); ATypeChain ist der
   /// Typ, dann seine Vorfahren, AText der Text der IDE. '' = den Text der IDE lassen.</summary>
   TAtlasHoverVisualizeFunc = reference to function(const AExpression: string; const ATypeChain: TArray<string>;
@@ -151,6 +155,7 @@ type
     FOnDebugAction: TAtlasHoverDebugActionProc;
     FOnDebugTree: TAtlasHoverDebugTreeFunc;
     FOnDebugRow: TAtlasHoverDebugRowProc;
+    FOnDebugSideEffects: TAtlasHoverSideEffectsFunc;
   private
     FDebug: TAtlasIdeDebugValues;
     /// <summary>Kontextmenü einer Zeile des aufgeklappten Werts (#895), beim ersten Rechtsklick angelegt.</summary>
@@ -159,6 +164,10 @@ type
     /// </summary>
     FVisualizedKey: string;
     FVisualized: string;
+    /// <summary>Wort, für das ein Klick Aufrufe erlaubt hat (#3110); FCallsHint: Der Wert ist der Hinweis
+    /// „braucht Aufrufe“.</summary>
+    FCallsKey: string;
+    FCallsHint: Boolean;
     procedure DebugValueDone(const AKey: string; const AValue: TAtlasDebugValue);
     /// <summary>AValue mit Erklärung „kein Zugriff“ (#840), wenn OnExplain sie gibt; die fertige an
     /// DebugValueDone.</summary>
@@ -173,6 +182,11 @@ type
     procedure DebugMenuClick(Sender: TObject);
     /// <summary>Refresh, solange derselbe Bezeichner im Tooltip steht (nachgereichte Kinder, #895).</summary>
     function DebugTreeRefresh: TProc;
+    /// <summary>Darf FDebugExpression mit Aufrufen ausgewertet werden: erlaubt über OnDebugSideEffects oder per
+    /// Klick auf den Hinweis für dieses Wort (#3110)?</summary>
+    function CallsAllowed: Boolean;
+    /// <summary>Hinweis statt Wert: Der Ausdruck braucht Aufrufe, Klick wertet aus (#3110).</summary>
+    function CallsHint: TAtlasDebugValue;
   protected
     // Ausdruck unter der Maus ('' ohne angehaltenen Prozess) und sein Wert.
     FDebugExpression: string;
@@ -195,6 +209,10 @@ type
     /// <summary>Aufklappen und Änderungen (#895); setzt die Kompositionswurzel.</summary>
     class property OnDebugTree: TAtlasHoverDebugTreeFunc read FOnDebugTree write FOnDebugTree;
     class property OnDebugRow: TAtlasHoverDebugRowProc read FOnDebugRow write FOnDebugRow;
+    /// <summary>Ausdrücke mit Aufrufen auswerten (#3110, „Nebenwirkungen erlauben“ im Fenster „Auswerten“); ohne
+    /// zeigt der Hover einen Hinweis, ein Klick darauf wertet einmal aus. Setzt die Kompositionswurzel.</summary>
+    class property OnDebugSideEffects: TAtlasHoverSideEffectsFunc read FOnDebugSideEffects
+      write FOnDebugSideEffects;
   end;
 
   /// <summary>Klicks und Aktionen im Tooltip.</summary>
@@ -257,6 +275,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Core.Hover.Plan,
+  Atlas.Core.Hover.DebugValue,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.IDE.Foundation.Navigation,
@@ -554,6 +573,14 @@ var
 begin
   try
     mValue := FTip.View.DebugValue;
+    if FCallsHint then
+    begin
+      // „Mit Aufrufen auswerten“ (#3110): nur für dieses Wort, der Tooltip bleibt offen.
+      FCallsKey := FKey;
+      EvaluateDebugValue;
+      Refresh;
+      Exit;
+    end;
     if not Assigned(FOnDebugFix) or (AIndex < 0) or (AIndex > High(mValue.Note.Fixes)) then
     begin
       Exit;
@@ -665,16 +692,39 @@ begin
     end;
 end;
 
+function TAtlasEditorHoverDebug.CallsAllowed: Boolean;
+begin
+  Result := ((FCallsKey <> '') and (FCallsKey = FKey)) or (Assigned(FOnDebugSideEffects) and FOnDebugSideEffects());
+end;
+
+function TAtlasEditorHoverDebug.CallsHint: TAtlasDebugValue;
+begin
+  Result := TAtlasDebugValue.Failed(FDebugExpression, '');
+  Result.Note.Caption := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugNeedsCalls);
+  Result.Note.Reason := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugNeedsCallsReason);
+  Result.Note.Fixes := [TAtlasDebugValueFix.Create(0,
+    TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugEvaluateCalls))];
+end;
+
 procedure TAtlasEditorHoverDebug.EvaluateDebugValue;
 var
   mOwner: TAtlasEditorHoverDebug;
   mKey: string;
+  mCalls: Boolean;
   mDone: TAtlasDebugValueEvent;
 begin
   FDebug.Cancel;
   FDebugValue := Default(TAtlasDebugValue);
+  FCallsHint := False;
   if (FDebugExpression = '') or FProblemsOnly or not TAtlasIdeSettings.Current.DebugHoverValues then
   begin
+    Exit;
+  end;
+  mCalls := TAtlasDebugExpression.HasCall(FDebugExpression);
+  if mCalls and not CallsAllowed then
+  begin
+    FDebugValue := CallsHint;
+    FCallsHint := True;
     Exit;
   end;
   mOwner := Self;
@@ -686,7 +736,7 @@ begin
     begin
       mOwner.DebugValueDone(mKey, mOwner.Explain(mKey, AValue));
     end;
-  FDebugValue := Explain(mKey, FDebug.Evaluate(FDebugExpression, FView.Buffer.FileName, FLine, mDone));
+  FDebugValue := Explain(mKey, FDebug.Evaluate(FDebugExpression, FView.Buffer.FileName, FLine, mCalls, mDone));
 end;
 
 { TAtlasEditorHoverActions }

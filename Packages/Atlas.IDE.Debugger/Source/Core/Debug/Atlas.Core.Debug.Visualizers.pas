@@ -20,6 +20,10 @@
 //   Wert), Hex-Zeilen mit Adresse und Text, JSON als Baum, Bild (24/32 Bit
 //   aus dem DIB einer TBitmap), Farbfeld, Text.
 // - Speicher liest der Rückruf Read (Bytes, Streams, Bilddaten).
+// - Objekte ohne Art (#3110): statt des ersten Felds, das der Debugger zeigt
+//   („(FComponentStyle:[csInheritable])“), Klassenname und Name, etwa
+//   „TKundenForm · KundenForm“. Nur für Objekte (Pointer(Ausdruck) gelingt),
+//   Records behalten ihre Felder.
 
 interface
 
@@ -113,6 +117,11 @@ type
     /// <summary>Ersatztext für den Wert AExpression vom Typ ATypeName; AEvalResult ist der Text der IDE. '' = den
     /// Text der IDE lassen.</summary>
     class function Replacement(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
+      const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string; static;
+    /// <summary>Zusammenfassung eines Objekts ohne Art (#3110): „TKunde · Meier“ aus Typ (ATypeName, sonst
+    /// ClassName, wenn Aufrufe erlaubt sind) und dem ersten der NameFields. '' = den Text der IDE lassen (kein
+    /// Objekt, kein Name, kein Typ).</summary>
+    class function ObjectSummary(const AExpression, ATypeName, AEvalResult: string;
       const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string; static;
     /// <summary>Inhalt des Ansichtsfensters.</summary>
     class function View(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
@@ -957,6 +966,49 @@ begin
   mEvaluator := NewEvaluator(AExpression, AOptions, AContext);
   Result := Summary(AKind, mEvaluator, BaseTypeName(ATypeName), ShortTypeName(ATypeName), AEvalResult);
   Result := TAtlasVisualizerFormat.Shorten(Result, AOptions.MaxLength);
+end;
+
+class function TAtlasVisualizers.ObjectSummary(const AExpression, ATypeName, AEvalResult: string;
+  const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
+var
+  mEvaluator: TEvaluator;
+  mType, mName, mField, mText: string;
+begin
+  Result := '';
+  if not TAtlasVisualizerFormat.IsStructured(Trim(AEvalResult)) then
+  begin
+    Exit;
+  end;
+  mEvaluator := NewEvaluator(AExpression, AOptions, AContext);
+  // Nur Objekte: Ein Record lässt sich nicht in einen Zeiger umwandeln und behält seine Felder.
+  if not mEvaluator.First([Probe('Pointer(%0:s)', TAtlasVisualizerEvaluation.Fields)], 0, mText) then
+  begin
+    Exit;
+  end;
+  mType := ShortTypeName(ATypeName);
+  if (mType = '') and mEvaluator.First([Probe('%0:s.ClassName', TAtlasVisualizerEvaluation.Calls)], 0, mText) then
+  begin
+    mType := TAtlasVisualizerFormat.Unquote(mText);
+  end;
+  mName := '';
+  for mField in AOptions.NameFields do
+  begin
+    if mEvaluator.First([Probe('%0:s.' + mField, TAtlasVisualizerEvaluation.Fields),
+      Probe('%0:s.' + mField, TAtlasVisualizerEvaluation.Properties)], 0, mText) and
+      not TAtlasVisualizerFormat.IsStructured(mText) then
+    begin
+      mName := TAtlasVisualizerFormat.Unquote(mText);
+      if mName <> '' then
+      begin
+        Break;
+      end;
+    end;
+  end;
+  if (mType = '') or (mName = '') then
+  begin
+    Exit;
+  end;
+  Result := TAtlasVisualizerFormat.Shorten(mType + TAtlasVisualizerFormat.cSeparator + mName, AOptions.MaxLength);
 end;
 
 procedure ViewList(var AView: TAtlasVisualizerView; var AEvaluator: TEvaluator);

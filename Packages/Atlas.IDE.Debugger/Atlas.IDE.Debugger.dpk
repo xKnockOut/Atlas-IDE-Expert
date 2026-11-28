@@ -109,6 +109,7 @@ contains
   Atlas.IDE.Debug.LeaksWindow in 'Source\IDE\Debug\Atlas.IDE.Debug.LeaksWindow.pas',
   Atlas.IDE.Debug.DockPanel in 'Source\IDE\Debug\Atlas.IDE.Debug.DockPanel.pas',
   Atlas.IDE.Debug.ObjectMarks in 'Source\IDE\Debug\Atlas.IDE.Debug.ObjectMarks.pas',
+  Atlas.IDE.Debug.ObjectSummary in 'Source\IDE\Debug\Atlas.IDE.Debug.ObjectSummary.pas',
   Atlas.IDE.Debug.ParallelWatch in 'Source\IDE\Debug\Atlas.IDE.Debug.ParallelWatch.pas',
   Atlas.IDE.Debug.Leaks in 'Source\IDE\Debug\Atlas.IDE.Debug.Leaks.pas',
   Atlas.UI.Debug.Viewer in 'Source\UI\Debug\Atlas.UI.Debug.Viewer.pas',

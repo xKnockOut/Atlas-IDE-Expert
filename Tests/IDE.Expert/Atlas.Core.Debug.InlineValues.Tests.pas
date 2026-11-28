@@ -42,6 +42,8 @@ type
     procedure HighlightsChangedValuesInSameRoutine;
     [Test]
     procedure ClearHidesValues;
+    [Test]
+    procedure TypeNamesFromServer;
   end;
 
 implementation
@@ -160,6 +162,15 @@ begin
   FValues.SetUnavailable('', nil);
   FValues.Put('Count', 'Inaccessible value', False);
   Assert.AreEqual(0, Integer(Length(FValues.Line('C:\P\A.pas', 12))));
+end;
+
+procedure TAtlasInlineValuesTests.TypeNamesFromServer;
+begin
+  FValues.Start('C:\P\A.pas', 'x', 12, Refs, 5);
+  // Typ für die Zusammenfassung von Objekten (#3110), unabhängig von der Schreibweise.
+  Assert.AreEqual('Integer', FValues.TypeNameOf('COUNT'));
+  Assert.AreEqual('string', FValues.TypeNameOf('Name'));
+  Assert.AreEqual('', FValues.TypeNameOf('Unbekannt'));
 end;
 
 procedure TAtlasInlineValuesTests.ShowsDatesAndShortensLongValues;

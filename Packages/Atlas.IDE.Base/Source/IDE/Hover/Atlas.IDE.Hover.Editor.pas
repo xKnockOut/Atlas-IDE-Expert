@@ -489,7 +489,8 @@ begin
   FDebugExpression := '';
   if TAtlasIdeSettings.Current.DebugHoverValues and TAtlasIdeDebugValues.Stopped then
   begin
-    FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop);
+    // Mit Aufrufen (#3110): ausgewertet erst mit Erlaubnis, sonst ein Hinweis im Hover.
+    FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop, True);
   end;
   // Wortrechteck aus der ersten und letzten Spalte des Worts (Bildschirmkoordinaten).
   mFirst := APos.State.GetCharacterPosPx(APos.Column - (APos.Index - mStart), APos.VisibleLine);

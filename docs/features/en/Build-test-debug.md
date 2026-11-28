@@ -394,6 +394,7 @@ Settings: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 - The magnifier opens a viewer with a table, hex view, JSON tree, image or color swatch.
 - Lists, dictionaries, datasets, bytes and streams, JSON, colors, TGUID, TPoint/TRect/TSize and bitmaps, each switchable
 - Evaluation with a time limit and without side effects unless allowed (`debug.visualizers.evaluation`)
+- Other objects show their class name and name instead of the first field (`TCustomerForm · CustomerForm`, fields from `debug.visualizers.nameFields`), also in the values in the editor, in the call stack and after the value in the “Evaluate” window (there, without a known type, only with “Allow side effects”)
 
 Settings: `debug.visualizers`
 
@@ -476,6 +477,7 @@ Settings: `debug.editValues`
 
 - Objects, records and arrays show ▸ before the expression in the debug hover; a click expands them. The rows are indented as `Name = value` (fields, elements with index `[0]`); structured children and objects expand further. Each level is evaluated only when expanded; if the debugger answers late (Win64), the row says “evaluating …” until the value arrives and the IDE stays responsive
 - Properties from the Atlas index show “evaluate”: getters may have side effects and run only after the click
+- Expressions with a call (`FCustomers.FieldByName('Name').AsString`) are evaluated in the hover when “Allow side effects” is ticked in the “Evaluate” window. Otherwise it shows “‹needs calls›”; “Evaluate with calls” below evaluates once for this word.
 - At most 100 children per level (`debug.hoverMaxChildren`), then “100 more …”. If an array is too long for one debugger answer, Atlas evaluates the visible elements one by one
 - Values changed since the previous stop (same thread, same method) are highlighted with the old value dimmed behind: `Umsatz = 1250,00 ← 980,00`. This applies to expanded children too; the end of the debug session clears the memory
 - With the mouse over the tooltip, ↑ and ↓ select a row, → expands, ← collapses. The actions below the value (Copy, with Shift `expression = value`; Pin; Change …; Watch opens “Evaluate” with the expression) apply to the selected row; a right click on a row offers them as a menu

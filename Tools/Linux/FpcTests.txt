@@ -954,3 +954,6 @@ Shell.Mcp.RefactorSources.Tests
 Atlas.Core.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests
+Atlas.Core.Hover.DebugValue.Tests
+Atlas.Core.Debug.Visualizers.Tests
+Atlas.Core.Debug.InlineValues.Tests
