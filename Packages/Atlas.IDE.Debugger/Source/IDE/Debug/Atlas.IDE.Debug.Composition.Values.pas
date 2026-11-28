@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Debug.ReturnValues,
   Atlas.IDE.Debug.Variables,
   Atlas.IDE.Debug.ObjectMarks,
+  Atlas.IDE.Debug.ObjectSummary,
   Atlas.IDE.Debug.MemoryTimeline,
   Atlas.UI.Debug.Commands.Strings,
   Atlas.UI.Debug.ObjectMarks.Strings,
@@ -110,6 +111,18 @@ begin
     begin
       Result := Session;
     end);
+  // Objekte als Zusammenfassung statt des ersten Felds (#3110).
+  TAtlasIdeDebugInlineValues.OnSummary :=
+    function(const AName, ATypeName, AText: string): string
+    begin
+      Result := TAtlasIdeDebugObjectSummary.Summary(AName, ATypeName, AText, False);
+    end;
+end;
+
+procedure ReleaseDebugInlineValues;
+begin
+  TAtlasIdeDebugInlineValues.OnSummary := nil;
+  TAtlasIdeDebugInlineValues.Release;
 end;
 
 /// <summary>„kein Zugriff auf Wert“ erklären (#840): Erklärung und Korrekturen im Hover; der Tooltip kennt die
@@ -161,14 +174,22 @@ begin
   TAtlasEditorHover.OnDebugSideEffects :=
     function: Boolean
     begin
-      Result := TAtlasIdeDebugEvaluate.SideEffectsAllowed;
+      Result := TAtlasIdeEvaluateDecoration.SideEffectsAllowed;
+    end;
+  // Objekte hinter dem Wert zusammenfassen (#3110).
+  TAtlasIdeEvaluateDecoration.OnValueSummary :=
+    function(const AExpression, AValue: string; ACalls: Boolean): string
+    begin
+      Result := TAtlasIdeDebugObjectSummary.Cached(AExpression, AValue, ACalls);
     end;
 end;
 
 procedure ReleaseDebugEvaluate;
 begin
   TAtlasEditorHover.OnDebugSideEffects := nil;
+  TAtlasIdeEvaluateDecoration.OnValueSummary := nil;
   TAtlasIdeDebugEvaluate.Release;
+  TAtlasIdeDebugObjectSummary.Release;
 end;
 
 procedure ShowWhereAssigned(const AFileName: string; ALine, ACharacter: Integer; const AName: string);
@@ -411,7 +432,7 @@ begin
       function: Boolean
       begin
         Result := TAtlasIdeDebugInlineValues.Started;
-      end, StartDebugInlineValues, TAtlasIdeDebugInlineValues.Release),
+      end, StartDebugInlineValues, ReleaseDebugInlineValues),
     // Angeheftete Werte (#526): Aktion im Hover, Zuhörer und Zeichner; aus = nichts angemeldet.
     TAtlasFeaturePart.When('DebugPinnedValues',
       function(ALevel: TAtlasSafeLevel): Boolean

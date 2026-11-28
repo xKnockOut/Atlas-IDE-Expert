@@ -48,7 +48,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  System.Generics.Collections,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Debug.Evaluate,
@@ -69,11 +68,22 @@ type
   TAtlasEvaluateValueSuffix = reference to function(const AExpression, AValue, AFileName: string;
     ALine: Integer): string;
 
+  /// <summary>Zusammenfassung des Objekts AExpression mit Wert AValue (#3110); ACalls: „Nebenwirkungen erlauben“.
+  /// '' ohne.</summary>
+  TAtlasEvaluateValueSummary = reference to function(const AExpression, AValue: string; ACalls: Boolean): string;
+
   /// <summary>Zusätze anderer Teile an den Werten des Fensters „Auswerten“.</summary>
   TAtlasIdeEvaluateDecoration = class abstract
   public class var
     /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
     OnValueSuffix: TAtlasEvaluateValueSuffix;
+    /// <summary>Setzt die Composition, solange das Fenster läuft (#3110): steht hinter dem Wert einer Zeile der
+    /// obersten Ebene.</summary>
+    OnValueSummary: TAtlasEvaluateValueSummary;
+  public
+    /// <summary>„Nebenwirkungen erlauben“ im Fenster angekreuzt: Auch der Debug-Hover wertet dann Ausdrücke mit
+    /// Aufrufen aus (#3110).</summary>
+    class function SideEffectsAllowed: Boolean; static;
   end;
 
   TAtlasIdeDebugEvaluate = class(TAtlasIdeDebugStopView)
@@ -118,8 +128,6 @@ type
     FPlace: TPlace;
     FSideEffects: Boolean;
     FStore: TAtlasIdeEvaluateStore;
-    /// <summary>Zusammenfassung je Ausdruck und Wert (#3110), gilt bis zum nächsten Halt.</summary>
-    FSummaries: TDictionary<string, string>;
     constructor Create(const ASession: TAtlasEvaluateSessionFunc);
     procedure CancelWork;
     procedure StartEvaluate;
@@ -130,9 +138,6 @@ type
     procedure AcceptFields(ARequest: Integer; const AKey: string; const AFields: TArray<string>);
     procedure Modify(ANode: TAtlasEvalNode);
     procedure SetSideEffects(AValue: Boolean);
-    /// <summary>Hinter dem Wert einer Zeile: Zusammenfassung eines Objekts (Datenmenge, sonst Klasse und Name,
-    /// #3110), mit „Nebenwirkungen erlauben“ auch ohne bekannten Typ; '' ohne.</summary>
-    function SummarySuffix(ANode: TAtlasEvalNode): string;
     procedure SyncPinned;
     /// <summary>Strg+F7 über die Aktion der IDE an Atlas (AValue) bzw. wieder an die IDE.</summary>
     procedure SetHooked(AValue: Boolean);
@@ -154,9 +159,6 @@ type
     class function Started: Boolean; static;
     /// <summary>debug.evaluateWindow an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
-    /// <summary>„Nebenwirkungen erlauben“ im Fenster angekreuzt: Auch der Debug-Hover wertet dann Ausdrücke mit
-    /// Aufrufen aus (#3110).</summary>
-    class function SideEffectsAllowed: Boolean; static;
     class procedure ApplySettings; static;
     class procedure ThemeChanged; static;
     /// <summary>Fenster zeigen, Ausdruck unter dem Cursor ins Eingabefeld (Befehl Atlas.DebugEvaluate, Strg+F7).
@@ -189,7 +191,6 @@ uses
   Atlas.IDE.Debug.EvaluateWindow,
   Atlas.IDE.Debug.CursorExpression,
   Atlas.IDE.Debug.DataSetTable,
-  Atlas.IDE.Debug.Visualizers,
   Atlas.UI.Debug.Evaluate.Strings;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
@@ -387,12 +388,21 @@ begin
     function(ANode: TAtlasEvalNode): string
     begin
       Result := '';
-      if TAtlasIdeDebugEvaluate.FInstance = nil then
+      if (TAtlasIdeDebugEvaluate.FInstance = nil) or (ANode.State <> TAtlasEvalState.Value) then
       begin
         Exit;
       end;
-      Result := TAtlasIdeDebugEvaluate.FInstance.SummarySuffix(ANode);
-      if Assigned(TAtlasIdeEvaluateDecoration.OnValueSuffix) and (ANode.State = TAtlasEvalState.Value) then
+      // Zusammenfassung eines Objekts (#3110) nur für Zeilen der obersten Ebene.
+      if Assigned(TAtlasIdeEvaluateDecoration.OnValueSummary) and (ANode.Parent = nil) then
+      begin
+        Result := TAtlasIdeEvaluateDecoration.OnValueSummary(ANode.Expression, ANode.Value,
+          TAtlasIdeDebugEvaluate.FInstance.FSideEffects);
+        if Result <> '' then
+        begin
+          Result := '  ' + Result;
+        end;
+      end;
+      if Assigned(TAtlasIdeEvaluateDecoration.OnValueSuffix) then
       begin
         Result := Result + TAtlasIdeEvaluateDecoration.OnValueSuffix(ANode.Expression, ANode.Value,
           TAtlasIdeDebugEvaluate.FInstance.FPlace.FileName, TAtlasIdeDebugEvaluate.FInstance.FPlace.Line + 1);
@@ -400,6 +410,13 @@ begin
     end);
   AFrame.InputBar.SetSideEffects(TAtlasIdeDebugEvaluate.FInstance.FSideEffects);
   AFrame.SetList(TAtlasIdeDebugEvaluate.FInstance.FList);
+end;
+
+{ TAtlasIdeEvaluateDecoration }
+
+class function TAtlasIdeEvaluateDecoration.SideEffectsAllowed: Boolean;
+begin
+  Result := (TAtlasIdeDebugEvaluate.FInstance <> nil) and TAtlasIdeDebugEvaluate.FInstance.FSideEffects;
 end;
 
 { TAtlasIdeDebugEvaluate.TLines }
@@ -468,7 +485,6 @@ begin
   FThread := TAtlasIdeDebugSession.NewEvaluator;
   FWorkers := TAtlasIdeDebugFieldRequests.Create;
   FStore := TAtlasIdeEvaluateStore.Create;
-  FSummaries := TDictionary<string, string>.Create;
   CreateTimer(cTickMs);
 end;
 
@@ -488,7 +504,6 @@ begin
   FThread := nil;
   FreeAndNil(FEvaluation);
   FreeAndNil(FStore);
-  FreeAndNil(FSummaries);
   FreeAndNil(FList);
   inherited Destroy;
 end;
@@ -501,7 +516,6 @@ end;
 procedure TAtlasIdeDebugEvaluate.SessionStopped;
 begin
   CancelWork;
-  FSummaries.Clear;
   if not Enabled then
   begin
     Exit;
@@ -893,11 +907,6 @@ begin
   Result := mSettings.Enabled and mSettings.DebugEvaluateWindow;
 end;
 
-class function TAtlasIdeDebugEvaluate.SideEffectsAllowed: Boolean;
-begin
-  Result := (FInstance <> nil) and FInstance.FSideEffects;
-end;
-
 class procedure TAtlasIdeDebugEvaluate.ApplySettings;
 begin
   if FInstance = nil then
@@ -975,38 +984,6 @@ begin
     mHook := FInstance.FHook;
   end;
   TAtlasIdeEvaluateHook.OpenIdeDialog(mHook);
-end;
-
-function TAtlasIdeDebugEvaluate.SummarySuffix(ANode: TAtlasEvalNode): string;
-var
-  mKey, mSummary: string;
-begin
-  Result := '';
-  // Nur Zeilen der obersten Ebene: aufgeklappte Felder zeigen ihre Werte ohnehin.
-  if (ANode.Parent <> nil) or (ANode.State <> TAtlasEvalState.Value) or
-    not TAtlasEvalText.IsStructured(ANode.Value) then
-  begin
-    Exit;
-  end;
-  mKey := ANode.Expression + #0 + ANode.Value + #0 + BoolToStr(FSideEffects, True);
-  if not FSummaries.TryGetValue(mKey, mSummary) then
-  begin
-    mSummary := '';
-    if StillStopped then
-    begin
-      TAtlasIdeDebugSession.BeginInternal;
-      try
-        mSummary := TAtlasIdeVisualizers.HoverText(ANode.Expression, [], ANode.Value, FSideEffects);
-      finally
-        TAtlasIdeDebugSession.EndInternal;
-      end;
-    end;
-    FSummaries.AddOrSetValue(mKey, mSummary);
-  end;
-  if mSummary <> '' then
-  begin
-    Result := '  ' + mSummary;
-  end;
 end;
 
 procedure TAtlasIdeDebugEvaluate.SetSideEffects(AValue: Boolean);

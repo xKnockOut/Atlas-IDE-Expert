@@ -53,6 +53,9 @@ type
   /// <summary>Wert AText des Namens AName an AFileName, ALine (1-basiert) mit Etikett (#839); ohne Etikett AText.
   /// </summary>
   TAtlasInlineValueMarker = reference to function(const AName, AText, AFileName: string; ALine: Integer): string;
+  /// <summary>Zusammenfassung des Objekts AName vom Typ ATypeName mit Wert AText (#3110); '' = AText lassen.
+  /// </summary>
+  TAtlasInlineValueSummary = reference to function(const AName, ATypeName, AText: string): string;
 
   TAtlasIdeDebugInlineValues = class(TAtlasIdeDebugStopView)
   public const
@@ -79,6 +82,8 @@ type
   public class var
     /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
     OnMarked: TAtlasInlineValueMarker;
+    /// <summary>Setzt die Composition (Visualisierer, #3110); nil = Text des Debuggers.</summary>
+    OnSummary: TAtlasInlineValueSummary;
   private class var
     FInstance: TAtlasIdeDebugInlineValues;
   private
@@ -105,8 +110,8 @@ type
     function DeferredPending: Boolean;
     function EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
     function Marked(const AName, AText: string): string;
-    /// <summary>AText eines Objekts als Zusammenfassung der Visualisierer (Datenmenge, sonst Klasse und Name, #3110)
-    /// statt des ersten Felds; sonst unverändert.</summary>
+    /// <summary>AText eines Objekts als Zusammenfassung (Datenmenge, sonst Klasse und Name, #3110) statt des ersten
+    /// Felds; sonst unverändert.</summary>
     function Summarized(const AName, AText: string): string;
     procedure DeferredDone(const AValue: TAtlasDebugValue);
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
@@ -151,8 +156,6 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Sources,
   Atlas.IDE.Debug.Unavailable,
-  Atlas.IDE.Debug.Visualizers,
-  Atlas.Core.Debug.Evaluate,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline;
 
@@ -472,17 +475,11 @@ var
 begin
   Result := AText;
   mType := FValues.TypeNameOf(AName);
-  if (mType = '') or not TAtlasEvalText.IsStructured(AText) then
+  if (mType = '') or not Assigned(OnSummary) then
   begin
     Exit;
   end;
-  // Eigene Auswertungen ohne Nebenwirkungen: Zustandswechsel dabei sind kein Fortsetzen.
-  TAtlasIdeDebugSession.BeginInternal;
-  try
-    mSummary := TAtlasIdeVisualizers.HoverText(AName, [mType], AText);
-  finally
-    TAtlasIdeDebugSession.EndInternal;
-  end;
+  mSummary := OnSummary(AName, mType, AText);
   if mSummary <> '' then
   begin
     Result := mSummary;
