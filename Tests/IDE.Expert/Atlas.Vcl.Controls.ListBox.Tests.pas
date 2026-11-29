@@ -2,16 +2,32 @@
 
 // Liste ohne Flackern: WM_ERASEBKGND füllt nur die Fläche unter der letzten
 // Zeile (ohne Zeilen die ganze Liste), am Bildschirm wie beim Löschen in
-// einen Puffer (wParam = lParam); die Zeilen bleiben unberührt.
+// einen Puffer (wParam = lParam); die Zeilen bleiben unberührt. Gefüllt wird
+// mit dem Pinsel, mit dem die Liste ihre Zeilen malt: unter dem Thema der IDE
+// mit dem des Stils (CN_CTLCOLORLISTBOX), nicht weiß aus clWindow.
 
 interface
 
 uses
+  Winapi.Messages,
+  System.Classes,
   DUnitX.TestFramework,
+  Vcl.Graphics,
+  Vcl.Controls,
   Vcl.Forms,
   Atlas.Vcl.Controls.ListBox;
 
 type
+  /// <summary>Liste, die wie unter dem Stil der IDE den Pinsel für ihre Zeilen selbst bestimmt (Aqua).</summary>
+  TStyledListBox = class(TAtlasListBox)
+  private
+    FRowBrush: TBrush;
+    procedure CNCtlColorListBox(var Message: TMessage); message CN_CTLCOLORLISTBOX;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
   [TestFixture]
   TAtlasListBoxTests = class
   private
@@ -24,6 +40,8 @@ type
     /// ersten Zeile und unter der letzten. AIntoBuffer wie beim Löschen in einen Puffer (wParam = lParam).</summary>
     procedure Erase(AIntoBuffer: Boolean);
     procedure AddRows(ACount: Integer);
+    /// <summary>AList statt der bisherigen Liste, eingerichtet wie in SetUp (selbst gezeichnet, Lime).</summary>
+    procedure UseList(AList: TAtlasListBox);
   public
     [Setup]
     procedure SetUp;
@@ -37,32 +55,61 @@ type
     procedure WithoutRowsFillsAll;
     [Test]
     procedure FullListLeavesNothingFree;
+    [Test]
+    procedure StandardListFillsWithStyleBrush;
+    [Test]
+    procedure OwnerDrawFillsWithStyleBrush;
+    [Test]
+    procedure WithoutStyledClientKeepsOwnColor;
   end;
 
 implementation
 
 uses
   Winapi.Windows,
-  Winapi.Messages,
   System.Types,
-  Vcl.Controls,
-  Vcl.StdCtrls,
-  Vcl.Graphics;
+  Vcl.StdCtrls;
 
 const
   cRowHeight = 16;
+
+{ TStyledListBox }
+
+constructor TStyledListBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FRowBrush := TBrush.Create;
+  FRowBrush.Color := clAqua;
+end;
+
+destructor TStyledListBox.Destroy;
+begin
+  FRowBrush.Free;
+  inherited Destroy;
+end;
+
+procedure TStyledListBox.CNCtlColorListBox(var Message: TMessage);
+begin
+  Message.Result := LRESULT(FRowBrush.Handle);
+end;
 
 { TAtlasListBoxTests }
 
 procedure TAtlasListBoxTests.SetUp;
 begin
   FForm := TForm.CreateNew(nil);
-  FList := TAtlasListBox.Create(FForm);
+  UseList(TAtlasListBox.Create(FForm));
+end;
+
+procedure TAtlasListBoxTests.UseList(AList: TAtlasListBox);
+begin
+  FList.Free;
+  FList := AList;
   FList.Parent := FForm;
   FList.Style := lbOwnerDrawFixed;
   FList.ItemHeight := cRowHeight;
   FList.BorderStyle := bsNone;
-  FList.SetBounds(0, 0, 120, 10 * cRowHeight);
+  FList.SetBounds(0, 0, FList.ScaleValue(120), FList.ScaleValue(10 * cRowHeight));
   FList.Color := clLime;
   FList.HandleNeeded;
 end;
@@ -147,6 +194,34 @@ begin
   Assert.IsTrue(FList.FreeArea.IsEmpty);
   Erase(False);
   Assert.AreEqual(Integer(ColorToRGB(clRed)), FFreePixel);
+end;
+
+procedure TAtlasListBoxTests.StandardListFillsWithStyleBrush;
+begin
+  UseList(TStyledListBox.Create(FForm));
+  FList.Style := lbStandard;
+  AddRows(2);
+  Erase(False);
+  // Vorher clWindow: unter dem dunklen Thema weiß unter der letzten Zeile.
+  Assert.AreEqual(Integer(ColorToRGB(clAqua)), FFreePixel);
+  Assert.AreEqual(Integer(ColorToRGB(clRed)), FRowPixel);
+end;
+
+procedure TAtlasListBoxTests.OwnerDrawFillsWithStyleBrush;
+begin
+  UseList(TStyledListBox.Create(FForm));
+  Erase(False);
+  Assert.AreEqual(Integer(ColorToRGB(clAqua)), FFreePixel);
+end;
+
+procedure TAtlasListBoxTests.WithoutStyledClientKeepsOwnColor;
+begin
+  UseList(TStyledListBox.Create(FForm));
+  FList.StyleElements := FList.StyleElements - [seClient];
+  AddRows(2);
+  Erase(False);
+  // Der Besitzer malt seine Zeilen in der eigenen Farbe; die Fläche darunter passt dazu.
+  Assert.AreEqual(Integer(ColorToRGB(clLime)), FFreePixel);
 end;
 
 initialization
