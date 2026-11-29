@@ -1154,6 +1154,9 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
   Assert.AreEqual('.dproj Zeile 21: DCC_UnitSearchPath nennt ..\Alt\Lib, den Ordner C:\Alt\Lib gibt es nicht ' +
     '(Debug Win32, Release Win32)', mFindings[0].Message);
+  mFindings := Paths('..\Alt\$(Platform)\$(Config)\Dcu;..\Alt\$(Config)', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'Bauausgabe entsteht erst beim Bau: ' +
+    TRuleAssert.LineMessages(mFindings));
   mFindings := nil;
 end;
 

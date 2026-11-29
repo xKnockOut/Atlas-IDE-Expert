@@ -55,8 +55,8 @@ const
     'amen den Bau und verschleiern, welche Unit gewinnt; tote Pfade bleiben nach Umzügen stehen. Ausgewertet je Konfiguration und Plattform mit Vererbung (Base, dann Debug bzw. Release, dann deren Plattfor' +
     'mgruppe); doppelt heißt derselbe Ordner zweimal in der Kette, verglichen ohne Beachtung von Groß-/Kleinschreibung, Trenner / bzw. \\ und abschließendem Trenner, relativ zur .dproj. Eine Liste ohne $(D' +
     'CC_UnitSearchPath) ersetzt die geerbte. Der geerbte Wert selbst zählt nicht als Eintrag; Einträge mit Makros, die in der .dproj nicht gesetzt sind (etwa $(BDS) oder Umgebungsvariablen), werden nicht g' +
-    'emeldet. Gemeldet am Kopf der Projektdatei mit Zeile der .dproj und den betroffenen Konfigurationen. Ohne .dproj still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur entfernt den Eintrag sa' +
-    'mt Semikolon aus der .dproj.",',
+    'emeldet; ein fehlender Ordner mit $(Platform) oder $(Config) im Eintrag gilt als Bauausgabe (Dcu, Dcp), die erst beim Bau entsteht, und wird ebenfalls nicht gemeldet. Gemeldet am Kopf der Projektdatei' +
+    ' mit Zeile der .dproj und den betroffenen Konfigurationen. Ohne .dproj still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur entfernt den Eintrag samt Semikolon aus der .dproj.",',
     '      "options": [',
     '        {',
     '          "name": "paths",',

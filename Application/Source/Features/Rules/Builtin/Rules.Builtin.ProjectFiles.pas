@@ -1368,7 +1368,9 @@ begin
               Continue;
             end;
             mSeen.Add(FolderKey(mEntry.Expanded), mEntry);
-            if Assigned(DirectoryExists) and not DirectoryExists(mEntry.Expanded) then
+            // Pfade mit $(Platform)/$(Config) sind meist Bauausgaben (Dcu, Dcp), die erst beim Bau entstehen.
+            if Assigned(DirectoryExists) and not ContainsText(mEntry.Raw, '$(Platform)') and
+              not ContainsText(mEntry.Raw, '$(Config)') and not DirectoryExists(mEntry.Expanded) then
             begin
               Note(False, mEntry);
             end;
