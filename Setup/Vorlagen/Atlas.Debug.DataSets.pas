@@ -31,7 +31,8 @@ uses
 function AtlasDataSetRows(ADataSet: TDataSet; AFirst, ACount, AMaxChars: Integer): string;
 
 /// <summary>Feld AField (ab 0) des Datensatzes ARecNo (ab 1) auf AValue setzen (Edit, AsString, Post). Ergebnis ''
-/// bei Erfolg, sonst der Grund. Der aktuelle Datensatz bleibt derselbe.</summary>
+/// bei Erfolg, sonst der Grund. Der aktuelle Datensatz bleibt derselbe. Im Bearbeiten (dsEdit, dsInsert) nur der
+/// aktuelle Datensatz und nur der Puffer, ohne Edit und Post.</summary>
 function AtlasDataSetSetValue(ADataSet: TDataSet; ARecNo, AField: Integer; const AValue: string): string;
 
 implementation
@@ -191,6 +192,26 @@ function AtlasDataSetSetValue(ADataSet: TDataSet; ARecNo, AField: Integer; const
 var
   mPlace: TSavedPlace;
 begin
+  if (ADataSet <> nil) and ADataSet.Active and (ADataSet.State in [dsEdit, dsInsert]) and (AField >= 0) and
+    (AField < ADataSet.FieldCount) then
+  begin
+    // Das Programm bearbeitet gerade: nur der aktuelle Datensatz, nur der Puffer. Post oder Cancel bleiben beim
+    // Programm (der Debugger kann den Setter von AsString nicht selbst aufrufen).
+    if (ADataSet.State = dsEdit) and (ARecNo <> ADataSet.RecNo) then
+    begin
+      Exit('Only the record being edited can be changed.');
+    end;
+    try
+      ADataSet.Fields[AField].AsString := AValue;
+      Result := '';
+    except
+      on E: Exception do
+      begin
+        Result := E.Message;
+      end;
+    end;
+    Exit;
+  end;
   if not Readable(ADataSet) or (AField < 0) or (AField >= ADataSet.FieldCount) then
   begin
     Exit('The data set cannot be changed now.');

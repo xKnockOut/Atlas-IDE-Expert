@@ -773,10 +773,11 @@ var
   mText, mStep: string;
 begin
   AMessage := '';
-  if AInfo.EditsInBuffer(ACell.RecNo) and (ACell.Field >= 0) and (ACell.Field < AInfo.FieldCount) and
-    Assigned(AModify) then
+  if AInfo.EditsInBuffer(ACell.RecNo) and not AInfo.HasHelper and (ACell.Field >= 0) and
+    (ACell.Field < AInfo.FieldCount) and Assigned(AModify) then
   begin
-    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm.
+    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm. Ohne
+    // Hilfs-Unit klappt das im Debugger meist nicht (Delphi ruft keine Setter auf); die Oberfläche sperrt vorher.
     Result := SetField(Inner(AExpression), ACell, AContext, AModify, mStep, mText);
     if not Result then
     begin
@@ -784,7 +785,9 @@ begin
     end;
     Exit;
   end;
-  if not AInfo.Valid or AInfo.Editing or (ACell.Field < 0) or (ACell.Field >= AInfo.FieldCount) then
+  // Im Bearbeiten nur der aktuelle Datensatz, und der über die Hilfs-Unit (sie setzt dann nur den Puffer).
+  if not AInfo.Valid or (AInfo.Editing and not AInfo.EditsInBuffer(ACell.RecNo)) or (ACell.Field < 0) or
+    (ACell.Field >= AInfo.FieldCount) then
   begin
     // Nie ohne Grund: Die Oberfläche zeigt sonst nur „Ändern fehlgeschlagen:“.
     AMessage := StepFailed(Format('%s.Fields[%d]', [AExpression, ACell.Field]), AInfo.State);
