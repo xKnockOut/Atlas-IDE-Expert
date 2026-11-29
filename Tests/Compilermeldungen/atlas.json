@@ -1,6 +1,7 @@
 {
   "minDelphiVersion": "37.0",
   "rules": {
-    "unused-unit": "off"
+    "unused-unit": "off",
+    "project-source-layout": "off"
   }
 }
