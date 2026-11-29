@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Search.HistoryFile;
 
-// Such-, Ersetzen- und Dateimasken-Verlauf der Atlas-Suche (#893, #2287) in %APPDATA%\Atlas\search-history.json über Neustarts
-// (TAtlasDataFile). Ist die Datei nicht lesbar, beginnt der Verlauf leer und die Datei wird nicht überschrieben.
+// Such-, Ersetzen- und Dateimasken-Verlauf der Atlas-Suche (#893, #2287) in
+// %APPDATA%\Atlas\search-history.json über Neustarts (TAtlasDataFile). Ist die Datei nicht lesbar, beginnt der Verlauf leer und die Datei wird nicht überschrieben.
 
 interface
 

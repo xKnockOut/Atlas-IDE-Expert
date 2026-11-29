@@ -22,7 +22,6 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Core.Search.Matching,
-  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.Files;
 
 type
@@ -71,6 +70,7 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
+  Atlas.Core.Search.FileMasks,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer;

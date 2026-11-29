@@ -212,7 +212,8 @@ begin
   end;
 end;
 
-class function TAtlasSearchHistories.FromText(const AText: string; ASearch, AReplace, AMasks: TAtlasSearchHistory): Boolean;
+class function TAtlasSearchHistories.FromText(const AText: string;
+  ASearch, AReplace, AMasks: TAtlasSearchHistory): Boolean;
 var
   mRoot: TJSONValue;
 begin

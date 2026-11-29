@@ -79,7 +79,6 @@ type
     /// <summary>Enter: im Ersetzen-Feld ersetzen (Strg: alle), sonst nächster bzw. voriger Treffer und Liste.
     /// </summary>
     procedure PressReturn(ASender: TObject; AShift: TShiftState);
-    procedure ToggleReplace;
   protected
     procedure CreateWnd; override;
   public
@@ -152,6 +151,12 @@ begin
     AFrame.ParentColor := True;
     AFrame.ParentBackground := True;
   end;
+end;
+
+/// <summary>Pfeil hoch/runter ohne Alt: blättert im Verlauf (Alt+Pfeil öffnet die Liste).</summary>
+function IsHistoryKey(AKey: Word; AShift: TShiftState): Boolean;
+begin
+  Result := ((AKey = VK_UP) or (AKey = VK_DOWN)) and not (ssAlt in AShift);
 end;
 
 procedure FocusBox(ABox: TComboBox);
@@ -243,7 +248,7 @@ begin
   end;
   mKey := Key;
   // Pfeil hoch/runter im Such- bzw. Ersetzen-Feld: Verlauf (Alt+↓ öffnet die Liste wie gewohnt).
-  if ((mKey = VK_UP) or (mKey = VK_DOWN)) and not (ssAlt in Shift) and
+  if IsHistoryKey(mKey, Shift) and
     ((Sender = FParts.TextEdit) or (Sender = FParts.ReplaceEdit) or (Sender = FParts.MaskEdit)) then
   begin
     Key := 0;
@@ -282,7 +287,16 @@ begin
   end
   else if Sender = FParts.ToggleButton then
   begin
-    ToggleReplace;
+    ReplaceShown := not ReplaceShown;
+    if ReplaceShown then
+    begin
+      FocusBox(FParts.ReplaceEdit);
+    end
+    else
+    begin
+      FocusBox(FParts.TextEdit);
+    end;
+    TAtlasCalls.Call(FEvents.OnReplaceShown);
   end
   else if (Sender = FParts.PreviousButton) or (Sender = FParts.NextButton) then
   begin
@@ -376,20 +390,6 @@ begin
   begin
     TAtlasCalls.Call(FEvents.OnList);
   end;
-end;
-
-procedure TAtlasSearchBar.ToggleReplace;
-begin
-  ReplaceShown := not ReplaceShown;
-  if ReplaceShown then
-  begin
-    FocusBox(FParts.ReplaceEdit);
-  end
-  else
-  begin
-    FocusBox(FParts.TextEdit);
-  end;
-  TAtlasCalls.Call(FEvents.OnReplaceShown);
 end;
 
 procedure TAtlasSearchBar.CreateWnd;

@@ -99,6 +99,7 @@ type
     class procedure Open(AInMethod, AReplace: Boolean); static;
     class function Features: TAtlasSearchBarFeatures; static;
     class function BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar; static;
+    class function ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>; static;
     class function CreateBar: TAtlasSearchBar; static;
     class procedure Place(ABar: TAtlasSearchBar; AParent: TWinControl); static;
     class procedure Removed(ABar: TControl); static;
@@ -333,6 +334,20 @@ begin
 end;
 
 /// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
+class function TAtlasIdeSearch.ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>;
+begin
+  Result :=
+    procedure(AControl: TWinControl)
+    begin
+      if ABar = TAtlasIdeSearchSession.Bar then
+      begin
+        FEntered := AControl;
+        FEnteredAt := TThread.GetTickCount64;
+      end;
+    end;
+end;
+
+/// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
 class function TAtlasIdeSearch.CreateBar: TAtlasSearchBar;
 var
   mBar: TAtlasSearchBar;
@@ -381,15 +396,7 @@ begin
     begin
       TAtlasIdeSearchCounter.Preview;
     end);
-  mBar.Events.OnControlEnter :=
-    procedure(AControl: TWinControl)
-    begin
-      if mBar = TAtlasIdeSearchSession.Bar then
-      begin
-        FEntered := AControl;
-        FEnteredAt := TThread.GetTickCount64;
-      end;
-    end;
+  mBar.Events.OnControlEnter := ControlEntered(mBar);
   // Verlauf und Teile nach den Einstellungen (#893); Platz und Farben setzt Place über den Host (#1248).
   mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace,
     TAtlasIdeSearchSession.Histories.Masks);
