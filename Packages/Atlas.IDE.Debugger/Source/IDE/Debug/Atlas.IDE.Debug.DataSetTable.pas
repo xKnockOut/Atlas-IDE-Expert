@@ -60,6 +60,8 @@ type
     procedure EditValue(ARecNo: Int64; AField: Integer);
     /// <summary>Rückfrage vor dem Ändern; im Bearbeiten (dsEdit) mit Hinweis auf den Puffer.</summary>
     function EditQuestion(ARecNo: Int64; AField: Integer; const AValue: string): string;
+    /// <summary>Neuen Wert erfragen (vorbelegt mit dem gezeigten) und bestätigen lassen; False bei Abbruch.</summary>
+    function AskValue(ARecNo: Int64; AField: Integer; out AValue: string): Boolean;
   protected
     procedure SessionStopped; override;
     procedure SessionResumed; override;
@@ -516,10 +518,26 @@ begin
   end;
 end;
 
+function TAtlasIdeDebugDataSetTable.AskValue(ARecNo: Int64; AField: Integer; out AValue: string): Boolean;
+var
+  mRow: TAtlasDataSetRow;
+begin
+  AValue := '';
+  for mRow in FRows do
+  begin
+    if (mRow.RecNo = ARecNo) and (AField < Length(mRow.Cells)) then
+    begin
+      AValue := mRow.Cells[AField];
+    end;
+  end;
+  Result := InputQuery(TAtlasDataSetTableStrings.Text(TAtlasDataSetTableTextId.EditTitle),
+    TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditPrompt, [FInfo.Names[AField], ARecNo]), AValue) and
+    Confirmed(EditQuestion(ARecNo, AField, AValue)) and StillStopped;
+end;
+
 procedure TAtlasIdeDebugDataSetTable.EditValue(ARecNo: Int64; AField: Integer);
 var
   mValue, mMessage: string;
-  mRow: TAtlasDataSetRow;
   mModify: TAtlasDataSetModify;
 begin
   if (FForm = nil) or not StillStopped or (FReader <> nil) or (AField < 0) or (AField >= FInfo.FieldCount) then
@@ -532,17 +550,7 @@ begin
       FInfo.RecNo]), mtInformation, [mbOK], 0);
     Exit;
   end;
-  mValue := '';
-  for mRow in FRows do
-  begin
-    if (mRow.RecNo = ARecNo) and (AField < Length(mRow.Cells)) then
-    begin
-      mValue := mRow.Cells[AField];
-    end;
-  end;
-  if not InputQuery(TAtlasDataSetTableStrings.Text(TAtlasDataSetTableTextId.EditTitle),
-    TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditPrompt, [FInfo.Names[AField], ARecNo]), mValue) or
-    not Confirmed(EditQuestion(ARecNo, AField, mValue)) or not StillStopped then
+  if not AskValue(ARecNo, AField, mValue) then
   begin
     Exit;
   end;

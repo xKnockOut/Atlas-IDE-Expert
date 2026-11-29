@@ -661,6 +661,11 @@ begin
   end;
 end;
 
+const
+  // Ausdrücke bzw. Teile davon in den Gründen (Delphi-Syntax, nicht übersetzt).
+  cReadBack = 'AsString = ';
+  cNoCursorStep = 'CanMoveCursor = False';
+
 /// <summary>Grund für einen gescheiterten Schritt: der Ausdruck und, falls vorhanden, die Antwort des Debuggers. Der
 /// Kern hat keine Texte; die Oberfläche stellt „Ändern fehlgeschlagen:“ davor.</summary>
 function StepFailed(const AStep, AText: string): string;
@@ -698,7 +703,7 @@ begin
     if not Result and (Trim(AText) = '') then
     begin
       // Danach noch der alte Wert: so nennen, damit klar ist, dass der Aufruf nichts bewirkt hat.
-      AText := 'AsString = ' + TAtlasDataSetTable.Literal(TAtlasDataSetTable.Decode(mModifyText));
+      AText := cReadBack + TAtlasDataSetTable.Literal(TAtlasDataSetTable.Decode(mModifyText));
     end;
   end;
 end;
@@ -720,7 +725,7 @@ begin
   end;
   if not AInfo.CanMoveCursor then
   begin
-    AMessage := StepFailed('CanMoveCursor = False', AInfo.State);
+    AMessage := StepFailed(cNoCursorStep, AInfo.State);
     Exit(False);
   end;
   mStep := TAtlasDataSetTable.MoveByExpression(mInner, ACell.RecNo - AInfo.RecNo);
