@@ -124,6 +124,7 @@ type
     ItemRemarks: string;
     ItemExample: string;
     ItemSeeAlso: string;
+    ItemImplementationNote: string;
     class function ForLanguage(ALanguage: TAtlasLanguage): TAtlasDocLabels; static;
     class function German: TAtlasDocLabels; static;
     /// <summary>Beschriftungen in der Sprache der Oberfläche (TAtlasTextLanguage).</summary>
@@ -297,7 +298,8 @@ type
   /// <summary>Beschriftungen von TAtlasDocLabels in Feldreihenfolge.</summary>
   TDocLabel = (Params, TypeParams, Returns, Value, Exceptions, Remarks, Example, SeeAlso, Rationale, ImplementationNote,
     DocAtBody, Undocumented, More, Less, CountParam, CountParams, CountTypeParam, CountTypeParams, CountException,
-    CountExceptions, CountRationale, CountRationales, ItemReturns, ItemValue, ItemRemarks, ItemExample, ItemSeeAlso);
+    CountExceptions, CountRationale, CountRationales, ItemReturns, ItemValue, ItemRemarks, ItemExample, ItemSeeAlso,
+    ItemImplementationNote);
 
 const
   cDocLabels: array[TAtlasLanguage, TDocLabel] of string = (
@@ -327,7 +329,8 @@ const
      'Wert',
      'Hinweis',
      'Beispiel',
-     'Siehe auch'),
+     'Siehe auch',
+     'Anmerkung'),
     ('PARAMETERS',
      'TYPE PARAMETERS',
      'RETURNS',
@@ -354,7 +357,8 @@ const
      'Value',
      'Remark',
      'Example',
-     'See also'));
+     'See also',
+     'Note'));
 
 { TAtlasDocLabels }
 
@@ -387,6 +391,7 @@ begin
   Result.ItemRemarks := cDocLabels[ALanguage, TDocLabel.ItemRemarks];
   Result.ItemExample := cDocLabels[ALanguage, TDocLabel.ItemExample];
   Result.ItemSeeAlso := cDocLabels[ALanguage, TDocLabel.ItemSeeAlso];
+  Result.ItemImplementationNote := cDocLabels[ALanguage, TDocLabel.ItemImplementationNote];
 end;
 
 class function TAtlasDocLabels.German: TAtlasDocLabels;

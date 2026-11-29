@@ -400,18 +400,26 @@ end;
 function DocOriginFromJson(const AObject: TJSONObject): string;
 var
   mOrigin: TJSONObject;
-  mFile: string;
+  mFile, mLine: TJSONValue;
 begin
+  // Falsche JSON-Typen ergeben '' bzw. nur den Dateinamen statt einer Ausnahme. TJSONNumber erbt bis Delphi 12
+  // von TJSONString, ab Delphi 13 nicht mehr: Zahlen ausdrücklich ausschließen.
   Result := '';
   mOrigin := nil;
   if not AObject.TryGetValue<TJSONObject>('origin', mOrigin) then
   begin
     Exit;
   end;
-  mFile := ExtractFileName(mOrigin.GetValue<string>('file', '').Replace('/', PathDelim));
-  if mFile <> '' then
+  mFile := mOrigin.GetValue('file');
+  if not (mFile is TJSONString) or (mFile is TJSONNumber) then
   begin
-    Result := mFile + ':' + IntToStr(mOrigin.GetValue<Integer>('line', 0));
+    Exit;
+  end;
+  Result := ExtractFileName(mFile.Value.Replace('/', PathDelim));
+  mLine := mOrigin.GetValue('line');
+  if (Result <> '') and (mLine is TJSONNumber) and (TJSONNumber(mLine).AsInt > 0) then
+  begin
+    Result := Result + ':' + IntToStr(TJSONNumber(mLine).AsInt);
   end;
 end;
 

@@ -95,6 +95,9 @@ type
     procedure TypesetShowsOriginLine;
     [Test]
     procedure TypesetShowsImplementationNoteTitle;
+    /// <summary>#2426: Zugeklappt nennt der Schalter die verborgene Anmerkung.</summary>
+    [Test]
+    procedure CollapsedListsImplementationNote;
   end;
 
 implementation
@@ -928,6 +931,24 @@ begin
   Assert.AreEqual('Intern.', mDoc.Sections[1].Text);
   Assert.AreEqual('ClassCompletion.pas:987', mDoc.Origin);
   Assert.AreEqual('', DocOf(Summary('A')).Origin);
+  // Falsche Typen werfen nicht; Zeile <= 0 ergibt nur den Dateinamen.
+  Assert.AreEqual('', DocOf('{"sections":[],"origin":{"file":7,"line":3}}').Origin);
+  Assert.AreEqual('', DocOf('{"sections":[],"origin":"x"}').Origin);
+  Assert.AreEqual('A.pas', DocOf('{"sections":[],"origin":{"file":"A.pas","line":"9"}}').Origin);
+  Assert.AreEqual('A.pas', DocOf('{"sections":[],"origin":{"file":"A.pas","line":0}}').Origin);
+end;
+
+procedure TAtlasDocumentationTests.CollapsedListsImplementationNote;
+var
+  mParts: TArray<string>;
+  mColors: TArray<TAtlasDocColor>;
+begin
+  mParts := TAtlasDocTypeset.HiddenParts(DocOf(NoteJson), Default(TAtlasDocSignature), TAtlasDocLabels.German,
+    mColors);
+  Assert.AreEqual('Anmerkung', string.Join('|', mParts));
+  Assert.AreEqual(Ord(TAtlasDocColor.Muted), Ord(mColors[0]));
+  mParts := nil;
+  mColors := nil;
 end;
 
 procedure TAtlasDocumentationTests.TypesetShowsOriginLine;

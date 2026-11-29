@@ -1114,6 +1114,10 @@ begin
   begin
     Add(ALabels.ItemSeeAlso, TAtlasDocColor.Muted);
   end;
+  if ADoc.Has(TAtlasDocSectionKind.ImplementationNote) then
+  begin
+    Add(ALabels.ItemImplementationNote, TAtlasDocColor.Muted);
+  end;
   mCount := Length(SectionsOf(ADoc, TAtlasDocSectionKind.Rationale)) - TAtlasDocLayout.cMaxRationale;
   if mCount > 0 then
   begin
