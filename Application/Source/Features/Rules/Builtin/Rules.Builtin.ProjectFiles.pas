@@ -733,7 +733,8 @@ begin
       Continue;
     end;
     mFixes := nil;
-    if TProjectEdits.UnitProgramEdit(AContext.Text, BareName(mReference.Include), mReference.Include, mEdit) then
+    // Ohne FileExists ist offen, ob es die Datei gibt: kein Eintrag, der einen toten uses-Eintrag schreiben könnte.
+    if Assigned(AContext.FileExists) and TProjectEdits.UnitProgramEdit(AContext.Text, BareName(mReference.Include), mReference.Include, mEdit) then
     begin
       mFixes := TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.AddEntryFix].Fmt(
         [BareName(mReference.Include), mExt]), TArray<TTextEdit>.Create(mEdit)));

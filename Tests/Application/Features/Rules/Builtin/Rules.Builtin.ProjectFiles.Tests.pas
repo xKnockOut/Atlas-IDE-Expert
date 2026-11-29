@@ -35,6 +35,8 @@ type
     procedure IncompleteSilent;
     [Test]
     procedure ClosureChains;
+    [Test]
+    procedure ConditionTrueCounts;
   end;
 
   [TestFixture]
@@ -68,6 +70,10 @@ type
     procedure ConditionFalseIgnored;
     [Test]
     procedure NoDprojSilent;
+    [Test]
+    procedure ConditionTrueCounts;
+    [Test]
+    procedure NoFileExistsNoEntryFix;
   end;
 
   [TestFixture]
@@ -691,6 +697,52 @@ procedure TProjectFilesOutOfSyncTests.NoDprojSilent;
 begin
   Assert.AreEqual(0, Integer(Length(Sync(cSyncProgram, ''))), 'ohne .dproj');
   Assert.AreEqual(0, Integer(Length(RunSync('C:\P\Kasse.dpr', cSyncProgram, 'kein xml'))), 'ungültige .dproj');
+end;
+
+/// <summary>Vorgaben der .dproj wie von der IDE geschrieben: Config Debug, Platform Win32.</summary>
+function WithConfigDefaults(const ADproj: string): string;
+begin
+  Result := StringReplace(ADproj, '    <PropertyGroup>'#13#10,
+    '    <PropertyGroup>'#13#10 +
+    '        <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '        <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10, []);
+end;
+
+procedure TProjectFilesOutOfSyncTests.ConditionTrueCounts;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSyncProgram, WithConfigDefaults(SyncDprojWith(
+    #13#10'        <DCCReference Include="Kunden.pas" Condition="''$(Config)''==''Debug''"/>')));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectFilesOutOfSyncTests.NoFileExistsNoEntryFix;
+var
+  mContext: TRuleContext;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := cDprFile;
+  mContext.RelativePath := ExtractFileName(cDprFile);
+  mContext.Text := cSyncProgram;
+  mContext.ProjectFiles := NewFiles([], SyncDprojWith(cKundenReference +
+    #13#10'        <DCCReference Include="Extra.pas"/>'), True);
+  mContext.InactiveRanges := TInactiveRegions.Ranges(cSyncProgram, nil);
+  mFindings := TRuleAssert.ContextFindings(TProjectFilesOutOfSyncRule.Create, mContext, '');
+  mContext := Default(TRuleContext);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)), 'ohne FileExists kein Eintrag in die .dpr');
+  mFindings := nil;
+end;
+
+procedure TProjectUnitNotListedTests.ConditionTrueCounts;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Run(cProgram, NewFiles(['Haupt -> Kunden.Daten'], WithConfigDefaults(DprojWith(
+    #13#10'        <DCCReference Include="Kunden.Daten.pas" Condition="''$(Config)''==''Debug''"/>')), True));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
 end;
 
 { TProjectSourceLayoutTests }
