@@ -317,7 +317,10 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasIdeSettings.Current;
-  Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile);
+  // Das Maskenfeld (#2287) zeigt vorerst jede Leiste mit Bereichen über Dateien; search.fileMasks folgt mit der
+  // Einstellung.
+  Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
+    True);
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;
@@ -388,7 +391,8 @@ begin
       end;
     end;
   // Verlauf und Teile nach den Einstellungen (#893); Platz und Farben setzt Place über den Host (#1248).
-  mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace);
+  mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace,
+    TAtlasIdeSearchSession.Histories.Masks);
   mBar.Features := Features;
 end;
 

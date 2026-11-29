@@ -7,21 +7,23 @@
 //   schreibung, ganzes Wort, Bezeichner statt Text und „.*“ (Regex, nur mit
 //   search.regex); Bereich Unit, Methode, Auswahl (nur mit Auswahl) und mit
 //   search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
-//   die Stufe (innerste … äußerste umgebende Routine); Zähler „n von m“;
+//   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
+//   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); Zähler „n von m“;
 //   voriger/nächster Treffer; „In Meldungen“; „Abbrechen“ während der Suche
 //   über Dateien; rechts Schließen.
 // - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, „Ersetzen“ (aktuellen
 //   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
 //   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
 // - Hinweiszeile, nur wenn es etwas zu sagen gibt: Fehlertext eines
-//   ungültigen Ausdrucks (das Suchfeld ist dann rot umrandet), die Vorschau
+//   ungültigen Ausdrucks (das Suchfeld ist dann rot umrandet) bzw. einer
+//   ungültigen Dateimaske (das Maskenfeld), die Vorschau
 //   des aktuellen Treffers (alter Text durchgestrichen → neuer Text) und
 //   Meldungen wie „12 Ersetzungen in 3 Dateien“.
 // Tasten in allen Feldern: Enter nächster Treffer und Liste in den Meldungen
 // (OnNext, dann OnList), Umschalt+Enter voriger Treffer, F3 bzw. Umschalt+F3
 // wie im Editor, Esc schließt (OnClose). Im Ersetzen-Feld ersetzt Enter den
-// aktuellen Treffer, Strg+Enter alle. Pfeil hoch/runter im Such- und im
-// Ersetzen-Feld blättert im Verlauf (TAtlasSearchHistory), Alt+↓ öffnet die
+// aktuellen Treffer, Strg+Enter alle. Pfeil hoch/runter im Such-, Ersetzen- und
+// Maskenfeld blättert im Verlauf (TAtlasSearchHistory), Alt+↓ öffnet die
 // Liste. Bearbeitungstasten wie Strg+V behalten Such- und Ersetzen-Feld
 // selbst (TAtlasSearchCombo, #1243). Jede Änderung an Text, Optionen oder
 // Bereich meldet OnQueryChanged.
@@ -46,6 +48,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Core.Search.Matching,
   Atlas.Core.Search.History,
+  Atlas.Core.Search.FileMasks,
   Atlas.UI.Search.BarParts,
   Atlas.UI.Search.BarFields;
 
@@ -91,6 +94,9 @@ type
     /// <summary>Fehlertext eines ungültigen Ausdrucks ('' = keiner): Suchfeld rot umrandet, Zeile darunter.
     /// </summary>
     procedure SetError(const AText: string);
+    /// <summary>Ungültige Dateimaske (#2287): Maskenfeld rot umrandet, Fehlertext nach dem Code; ADetail ist die
+    /// betroffene Maske. SetError('') nimmt beides zurück.</summary>
+    procedure SetMaskError(AError: TAtlasFileMaskError; const ADetail: string);
     /// <summary>Vorschau des aktuellen Treffers (alter Text durchgestrichen → neuer Text).</summary>
     procedure SetPreview(const ABefore, AAfter: string);
     procedure ClearPreview;
@@ -103,8 +109,10 @@ type
     procedure SetSearching(AValue: Boolean);
     /// <summary>Schaltfläche „In Meldungen“ (search.resultsInMessages).</summary>
     procedure SetListVisible(AValue: Boolean);
-    /// <summary>Verläufe für Such- und Ersetzen-Feld (gehören dem Aufrufer; nil = kein Verlauf).</summary>
-    procedure SetHistories(ASearch, AReplace: TAtlasSearchHistory);
+    /// <summary>Verläufe für Such-, Ersetzen- und Maskenfeld (gehören dem Aufrufer; nil = kein Verlauf).</summary>
+    procedure SetHistories(ASearch, AReplace, AMasks: TAtlasSearchHistory);
+    /// <summary>Vorgabe für das Maskenfeld (search.fileMasks.default), nur in ein leeres Feld.</summary>
+    procedure SetDefaultMasks(const AText: string);
     /// <summary>Suchtext (und bei offener Ersetzen-Zeile den Ersatztext) in den Verlauf.</summary>
     procedure Remember;
     /// <summary>Fokus ins Suchfeld, Text markiert.</summary>
@@ -126,7 +134,25 @@ implementation
 uses
   Winapi.Windows,
   Vcl.StdCtrls,
+  Atlas.UI.Search.Strings,
   Atlas.Plugin.Calls.Optional;
+
+/// <summary>Rahmen eines Felds rot (Fehler) oder wie der Hintergrund der Leiste.</summary>
+procedure MarkFrame(AFrame: TPanel; ABad: Boolean);
+begin
+  if ABad then
+  begin
+    AFrame.ParentBackground := False;
+    AFrame.StyleElements := AFrame.StyleElements - [seClient];
+    AFrame.Color := TAtlasSearchInfoLine.cErrorColor;
+  end
+  else
+  begin
+    AFrame.StyleElements := AFrame.StyleElements + [seClient];
+    AFrame.ParentColor := True;
+    AFrame.ParentBackground := True;
+  end;
+end;
 
 procedure FocusBox(ABox: TComboBox);
 begin
@@ -218,7 +244,7 @@ begin
   mKey := Key;
   // Pfeil hoch/runter im Such- bzw. Ersetzen-Feld: Verlauf (Alt+↓ öffnet die Liste wie gewohnt).
   if ((mKey = VK_UP) or (mKey = VK_DOWN)) and not (ssAlt in Shift) and
-    ((Sender = FParts.TextEdit) or (Sender = FParts.ReplaceEdit)) then
+    ((Sender = FParts.TextEdit) or (Sender = FParts.ReplaceEdit) or (Sender = FParts.MaskEdit)) then
   begin
     Key := 0;
     FFields.StepHistory(TAtlasSearchCombo(Sender), mKey = VK_UP);
@@ -401,17 +427,38 @@ begin
   if AText <> '' then
   begin
     FParts.InfoLine.ShowError(AText);
-    FParts.TextFrame.ParentBackground := False;
-    FParts.TextFrame.StyleElements := FParts.TextFrame.StyleElements - [seClient];
-    FParts.TextFrame.Color := TAtlasSearchInfoLine.cErrorColor;
   end
   else
   begin
     FParts.InfoLine.ClearError;
-    FParts.TextFrame.StyleElements := FParts.TextFrame.StyleElements + [seClient];
-    FParts.TextFrame.ParentColor := True;
-    FParts.TextFrame.ParentBackground := True;
   end;
+  MarkFrame(FParts.TextFrame, AText <> '');
+  MarkFrame(FParts.MaskFrame, False);
+  UpdateLayout;
+end;
+
+procedure TAtlasSearchBar.SetMaskError(AError: TAtlasFileMaskError; const ADetail: string);
+var
+  mText: string;
+begin
+  case AError of
+    TAtlasFileMaskError.EmptyExclude:
+      mText := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchMasksEmptyExclude);
+    TAtlasFileMaskError.InvalidChar:
+      mText := TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchMasksInvalidChar, [ADetail]);
+    TAtlasFileMaskError.InvalidPattern:
+      mText := TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchMasksInvalidPattern, [ADetail]);
+  else
+    mText := '';
+  end;
+  if mText = '' then
+  begin
+    SetError('');
+    Exit;
+  end;
+  FParts.InfoLine.ShowErrorText(mText);
+  MarkFrame(FParts.TextFrame, False);
+  MarkFrame(FParts.MaskFrame, True);
   UpdateLayout;
 end;
 
@@ -457,13 +504,23 @@ begin
   FParts.ListButton.Visible := AValue;
 end;
 
-procedure TAtlasSearchBar.SetHistories(ASearch, AReplace: TAtlasSearchHistory);
+procedure TAtlasSearchBar.SetHistories(ASearch, AReplace, AMasks: TAtlasSearchHistory);
 begin
   FParts.TextEdit.History := ASearch;
   FParts.ReplaceEdit.History := AReplace;
+  FParts.MaskEdit.History := AMasks;
+end;
+
+procedure TAtlasSearchBar.SetDefaultMasks(const AText: string);
+begin
+  FFields.SetDefaultMasks(AText);
 end;
 
 procedure TAtlasSearchBar.Remember;
+var
+  mMasks: TAtlasFileMasks;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
 begin
   if FParts.TextEdit.History <> nil then
   begin
@@ -472,6 +529,12 @@ begin
   if FFields.ReplaceShown and (FParts.ReplaceEdit.History <> nil) then
   begin
     FParts.ReplaceEdit.History.Remember(FParts.ReplaceEdit.Text);
+  end;
+  // Nur gültige Masken: Eine ungültige im Verlauf wäre beim Blättern wieder rot.
+  if (FParts.MaskEdit.History <> nil) and (FFields.MaskText <> '') and
+    TAtlasFileMasks.Parse(FFields.MaskText, mMasks, mError, mDetail) then
+  begin
+    FParts.MaskEdit.History.Remember(FFields.MaskText);
   end;
 end;
 

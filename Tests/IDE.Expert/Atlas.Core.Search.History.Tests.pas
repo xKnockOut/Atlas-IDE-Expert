@@ -24,6 +24,11 @@ type
     [Test]
     procedure TextRoundTripKeepsBothHistories;
     [Test]
+    procedure RoundtripWithMasks;
+    /// <summary>Dateien aus der Zeit vor den Dateimasken (#2287) haben keinen Schlüssel „masks“.</summary>
+    [Test]
+    procedure OldFileWithoutMasksLoads;
+    [Test]
     procedure BrokenTextIsRejected;
   end;
 
@@ -131,14 +136,18 @@ end;
 
 procedure TAtlasSearchHistoryTests.TextRoundTripKeepsBothHistories;
 var
-  mSearch, mReplace, mSearchBack, mReplaceBack: TAtlasSearchHistory;
+  mSearch, mReplace, mMasks, mSearchBack, mReplaceBack, mMasksBack: TAtlasSearchHistory;
   mText: string;
 begin
   mSearch := nil;
   mReplace := nil;
   mSearchBack := nil;
   mReplaceBack := nil;
+  mMasks := nil;
+  mMasksBack := nil;
   try
+    mMasks := TAtlasSearchHistory.Create(20);
+    mMasksBack := TAtlasSearchHistory.Create(20);
     mSearch := TAtlasSearchHistory.Create(20);
     mReplace := TAtlasSearchHistory.Create(20);
     mSearchBack := TAtlasSearchHistory.Create(20);
@@ -148,8 +157,8 @@ begin
     mReplace.Remember('$1.ToString');
     mReplace.Remember('a');
     mReplace.Remember('b');
-    mText := TAtlasSearchHistories.ToText(mSearch, mReplace);
-    Assert.IsTrue(TAtlasSearchHistories.FromText(mText, mSearchBack, mReplaceBack));
+    mText := TAtlasSearchHistories.ToText(mSearch, mReplace, mMasks);
+    Assert.IsTrue(TAtlasSearchHistories.FromText(mText, mSearchBack, mReplaceBack, mMasksBack));
     Assert.AreEqual(Joined(mSearch), Joined(mSearchBack));
     Assert.AreEqual('b|a', Joined(mReplaceBack), 'die Länge der Einstellung gilt auch beim Laden');
   finally
@@ -157,27 +166,81 @@ begin
     mReplace.Free;
     mSearchBack.Free;
     mReplaceBack.Free;
+    mMasks.Free;
+    mMasksBack.Free;
+  end;
+end;
+
+procedure TAtlasSearchHistoryTests.RoundtripWithMasks;
+var
+  mSearch, mReplace, mMasks, mSearchBack, mReplaceBack, mMasksBack: TAtlasSearchHistory;
+  mText: string;
+begin
+  mSearch := TAtlasSearchHistory.Create(20);
+  mReplace := TAtlasSearchHistory.Create(20);
+  mMasks := TAtlasSearchHistory.Create(20);
+  mSearchBack := TAtlasSearchHistory.Create(20);
+  mReplaceBack := TAtlasSearchHistory.Create(20);
+  mMasksBack := TAtlasSearchHistory.Create(20);
+  try
+    mSearch.Remember('Open');
+    mMasks.Remember('*.dfm');
+    mMasks.Remember('*.pas; !Tests\*');
+    mText := TAtlasSearchHistories.ToText(mSearch, mReplace, mMasks);
+    Assert.IsTrue(TAtlasSearchHistories.FromText(mText, mSearchBack, mReplaceBack, mMasksBack));
+    Assert.AreEqual('*.pas; !Tests\*|*.dfm', Joined(mMasksBack));
+    Assert.AreEqual('Open', Joined(mSearchBack));
+  finally
+    mSearch.Free;
+    mReplace.Free;
+    mMasks.Free;
+    mSearchBack.Free;
+    mReplaceBack.Free;
+    mMasksBack.Free;
+  end;
+end;
+
+procedure TAtlasSearchHistoryTests.OldFileWithoutMasksLoads;
+var
+  mSearch, mReplace, mMasks: TAtlasSearchHistory;
+begin
+  mSearch := TAtlasSearchHistory.Create(20);
+  mReplace := TAtlasSearchHistory.Create(20);
+  mMasks := TAtlasSearchHistory.Create(20);
+  try
+    mMasks.Remember('alt');
+    Assert.IsTrue(TAtlasSearchHistories.FromText('{"search": ["x"], "replace": ["y"]}', mSearch, mReplace, mMasks));
+    Assert.AreEqual('x', Joined(mSearch));
+    Assert.AreEqual('y', Joined(mReplace));
+    Assert.AreEqual('', Joined(mMasks), 'fehlender Schlüssel = leerer Verlauf');
+  finally
+    mSearch.Free;
+    mReplace.Free;
+    mMasks.Free;
   end;
 end;
 
 procedure TAtlasSearchHistoryTests.BrokenTextIsRejected;
 var
-  mSearch, mReplace: TAtlasSearchHistory;
+  mSearch, mReplace, mMasks: TAtlasSearchHistory;
 begin
   mSearch := nil;
   mReplace := nil;
+  mMasks := nil;
   try
     mSearch := TAtlasSearchHistory.Create(20);
     mReplace := TAtlasSearchHistory.Create(20);
+    mMasks := TAtlasSearchHistory.Create(20);
     mSearch.Remember('a');
-    Assert.IsFalse(TAtlasSearchHistories.FromText('[1, 2', mSearch, mReplace));
+    Assert.IsFalse(TAtlasSearchHistories.FromText('[1, 2', mSearch, mReplace, mMasks));
     Assert.AreEqual('', Joined(mSearch));
-    Assert.IsTrue(TAtlasSearchHistories.FromText('{"search": ["x", 3, ""], "replace": 7}', mSearch, mReplace));
+    Assert.IsTrue(TAtlasSearchHistories.FromText('{"search": ["x", 3, ""], "replace": 7}', mSearch, mReplace, mMasks));
     Assert.AreEqual('x', Joined(mSearch), 'nur Texte zählen');
     Assert.AreEqual('', Joined(mReplace));
   finally
     mSearch.Free;
     mReplace.Free;
+    mMasks.Free;
   end;
 end;
 
