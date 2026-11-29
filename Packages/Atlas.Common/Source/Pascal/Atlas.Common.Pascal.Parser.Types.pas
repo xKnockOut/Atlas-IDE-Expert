@@ -57,6 +57,8 @@ type
     /// <summary>AInVariant: Feld in der Klammer eines varianten Zweigs; vor ")" fehlt das ";".</summary>
     procedure ParseFieldDecl(AParent: TSyntaxNode; AInVariant: Boolean); overload;
     procedure ParseVariantPart(AParent: TSyntaxNode);
+    /// <summary>end align Ausdruck hinter dem end eines Records.</summary>
+    procedure ParseRecordAlign(ARecord: TSyntaxNode);
     procedure ParseVariantBody(ANode: TSyntaxNode);
     /// <summary>Hinter case: Selektorfeld "Art: TArt" oder nur der Typ.</summary>
     procedure ParseVariantSelector(ANode: TSyntaxNode);
@@ -65,6 +67,8 @@ type
     /// <summary>Marken eines Zweigs als Text bis vor ":".</summary>
     function VariantLabels: string;
     function AtVariantLabelEnd: Boolean;
+    /// <summary>Steht auf "(": gehört die Klammer zur Marke (TI(1):) statt den Zweig zu öffnen?</summary>
+    function ParenBelongsToLabel: Boolean;
     procedure ParseVariantFields(AParent: TSyntaxNode);
     procedure ParseProcedureType(ANode: TSyntaxNode);
   end;
@@ -229,12 +233,27 @@ begin
   Advance;
   ParseMembers(Result);
   ExpectKw('end');
-  // Ausrichtung: end align 16 (#1142).
-  if IsIdentText('align') and (PeekToken(1).Kind = TPascalTokenKind.Number) then
+  ParseRecordAlign(Result);
+end;
+
+procedure TTypeParser.ParseRecordAlign(ARecord: TSyntaxNode);
+var
+  mStart: Integer;
+  mDirective: TSyntaxNode;
+begin
+  // Ausrichtung als konstanter Ausdruck: end align 16, end align (8), end align cSize (#1142, #3130). Sie steht
+  // als Direktive "align" mit dem Ausdruck am Record.
+  if not IsIdentText('align') or PeekIsSym(1, ';') or PeekIsSym(1, '=') then
   begin
-    Advance;
-    Advance;
+    Exit;
   end;
+  mStart := NodeStart;
+  mDirective := StartNode(TSyntaxKind.Directive);
+  mDirective.Name := 'align';
+  ARecord.Add(mDirective);
+  Advance;
+  ParseExpression(mDirective);
+  FinishNode(mDirective, mStart);
 end;
 
 function TTypeParser.ParseInterfaceType: TSyntaxNode;
@@ -807,12 +826,25 @@ begin
 end;
 
 function TTypeParser.VariantLabels: string;
+var
+  mDepth: Integer;
 begin
-  // Marken: Konstanten, Bereiche und Listen ("0", "1..3", "mkA, mkB").
+  // Marken: konstante Ausdrücke, Bereiche und Listen ("0", "1..3", "mkA, mkB", "TI(1)", #3138). Klammern
+  // gehören zur Marke, wenn nach der schließenden noch ":", "," oder ".." folgt; sonst beginnt mit "(" der
+  // Zweig (fehlender Doppelpunkt).
   Result := '';
-  while not AtEnd and not AtVariantLabelEnd do
+  mDepth := 0;
+  while not AtEnd and ((mDepth > 0) or not AtVariantLabelEnd or (IsSym('(') and ParenBelongsToLabel)) do
   begin
-    if IsSym(',') then
+    if IsSym('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if IsSym(')') then
+    begin
+      Dec(mDepth);
+    end;
+    if IsSym(',') and (mDepth = 0) then
     begin
       Result := Result + ', ';
     end
@@ -822,6 +854,36 @@ begin
     end;
     Advance;
   end;
+end;
+
+function TTypeParser.ParenBelongsToLabel: Boolean;
+var
+  mDelta: Integer;
+  mDepth: Integer;
+  mToken: TPascalToken;
+begin
+  // Steht auf "(": Sucht die schließende Klammer und prüft das Token danach.
+  mDelta := 0;
+  mDepth := 0;
+  repeat
+    mToken := PeekToken(mDelta);
+    if mToken.IsSymbol('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if mToken.IsSymbol(')') then
+    begin
+      Dec(mDepth);
+    end
+    else if ((mToken.Kind = TPascalTokenKind.Unknown) and (mToken.Text = '')) or mToken.IsSymbol(';') or
+      mToken.IsKeyword('end') then
+    begin
+      Exit(False);
+    end;
+    Inc(mDelta);
+  until mDepth = 0;
+  mToken := PeekToken(mDelta);
+  Result := mToken.IsSymbol(':') or mToken.IsSymbol(',') or mToken.IsSymbol('..');
 end;
 
 function TTypeParser.AtVariantLabelEnd: Boolean;

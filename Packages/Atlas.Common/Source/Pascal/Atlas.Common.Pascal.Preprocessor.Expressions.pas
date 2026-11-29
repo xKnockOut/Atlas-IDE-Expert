@@ -41,6 +41,9 @@ type
     Constants: TArray<TPair<string, Double>>;
     /// <summary>Beantwortet Declared(X); nil = alles Unbekannte bleibt unbekannt.</summary>
     Declared: TDeclaredFunc;
+    /// <summary>Eingebaute Namen der Unit System ohne Quelltext (AnsiChar, NativeInt, Length …) für
+    /// Declared(X), vor dem Index gefragt (#3134); nil = keine.</summary>
+    SystemNames: TDeclaredFunc;
     /// <summary>Herkunft von CompilerVersion und RTLVersion111 … ("Delphi 13"); '' ohne Version.</summary>
     ProductName: string;
     /// <summary>Zielplattform ("Win64") als Herkunft von SizeOf(Pointer) usw.; '' ohne.</summary>
@@ -915,6 +918,11 @@ begin
   end
   else if SettingsConstant(AName, mConstant) then
   begin
+    Result := TEvalValue.Make(1);
+  end
+  else if Assigned(FSettings.SystemNames) and FSettings.SystemNames(AName) then
+  begin
+    AOrigin := 'System';
     Result := TEvalValue.Make(1);
   end
   // Sonst der Index; ohne Treffer bleibt es unbekannt (die Unit kann noch fehlen).
