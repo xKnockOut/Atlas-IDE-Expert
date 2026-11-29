@@ -403,6 +403,11 @@ begin
   Assert.AreEqual(22, TSmartIndent.WindowStart(mText, 26));
   Assert.AreEqual(22, TSmartIndent.WindowStart(mText, 32));
   Assert.AreEqual(37, TSmartIndent.WindowStart(mText, 39));
+  // Nach dem schließenden ''' ist wieder Code: Der Apostroph danach öffnet keinen String.
+  Assert.AreEqual(4, TSmartIndent.WindowStart('unit U;' + cLF + 'const C = ''''''' + cLF + '  x' + cLF + ''''''';' +
+    cLF + 'procedure P;' + cLF + 'begin', 5));
+  Assert.AreEqual(4, TSmartIndent.WindowStart('unit U;' + cLF + 'const C = ''''''' + cLF + '  x' + cLF +
+    ''''''' + '''';' + cLF + 'procedure P;' + cLF + 'begin', 5));
 end;
 
 procedure TSmartIndentTests.WindowMatchesWholeFile;
