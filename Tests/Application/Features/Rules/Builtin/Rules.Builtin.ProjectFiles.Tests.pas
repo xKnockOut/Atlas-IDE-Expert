@@ -717,6 +717,11 @@ begin
     'C:\P\OhneUses.pas', 'C:\P\Kasse.dpr'));
   Assert.AreEqual('OhneUses.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|',
     Messages(mFindings));
+  // Nur im Zweig einer anderen Plattform genannt (Adapters.VersionControl.LinuxRunner): keine Waise.
+  mFiles.Texts[0] := 'C:\P\Haupt.pas|unit Haupt;'#13#10'interface'#13#10'uses'#13#10 +
+    '  System.SysUtils{$IFDEF LINUX}, Hilfe{$ENDIF};'#13#10'implementation'#13#10'end.';
+  mFindings := RunOrphanIn(mIntf, '', TArray<string>.Create('C:\P\Haupt.pas', 'C:\P\Hilfe.pas'));
+  Assert.AreEqual('', Messages(mFindings), 'inaktiver Zweig zählt für Waisen');
   mFindings := nil;
   mIntf := nil;
 end;

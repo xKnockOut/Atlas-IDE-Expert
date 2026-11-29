@@ -56,9 +56,11 @@ type
     /// aufgebaut (UsesDerived). Mit AFolder liest die Hülle zusätzlich die uses der Units unter AFolder aus
     /// ihrem Text (aktive Zweige ohne Projektsymbole): Der Index führt Units, die nur über uses nachgeladen
     /// werden, als Bibliothek, der Uses-Graph kennt deren Kanten nicht. Namen ohne Unit im Graphen gelten als
-    /// Datei Name.pas neben der lesenden Unit oder in AFolder, wenn sie lesbar ist.</summary>
+    /// Datei Name.pas neben der lesenden Unit oder in AFolder, wenn sie lesbar ist. Mit AAllBranches zählen im Text
+    /// auch inaktive Zweige (für Waisen: eine Unit nur für eine andere Plattform ist keine).</summary>
     class function Closure(const AFiles: IProjectGroupFiles;
-      const AStarts: TArray<TReachStart>; const AFolder: string = ''): TArray<TReachedUnit>; static;
+      const AStarts: TArray<TReachStart>; const AFolder: string = ''; AAllBranches: Boolean = False): TArray<TReachedUnit>;
+      static;
     /// <summary>Liegt AFileName im Ordner AFolder oder darunter? Ohne Beachtung von Groß-/Kleinschreibung und
     /// Trenner / bzw. \.</summary>
     class function InFolder(const AFolder, AFileName: string): Boolean; static;
@@ -381,8 +383,18 @@ begin
   AFileName := '';
 end;
 
-/// <summary>uses-Namen der aktiven Zweige im Text von AFileName; nil, wenn die Datei nicht lesbar ist.</summary>
-function TextUses(const AFiles: IProjectGroupFiles; const AFileName: string): TArray<string>;
+/// <summary>Inaktive Bereiche von AText ohne Projektsymbole; mit AAllBranches keine (jeder Zweig zählt).</summary>
+function InactiveOf(const AText: string; AAllBranches: Boolean): TArray<TTextRange>;
+begin
+  Result := nil;
+  if not AAllBranches then
+  begin
+    Result := TInactiveRegions.Ranges(AText, nil);
+  end;
+end;
+
+/// <summary>uses-Namen der aktiven Zweige (mit AAllBranches aller Zweige) im Text von AFileName; nil, wenn die Datei nicht lesbar ist.</summary>
+function TextUses(const AFiles: IProjectGroupFiles; const AFileName: string; AAllBranches: Boolean): TArray<string>;
 var
   mText: string;
   mReference: TUsesReference;
@@ -393,7 +405,7 @@ begin
     Exit;
   end;
   for mReference in TPascalUses.References(TPascalUses.ActiveTokens(TPascalLexer.Tokenize(mText),
-    TInactiveRegions.Ranges(mText, nil))) do
+    InactiveOf(mText, AAllBranches))) do
   begin
     Result := Result + [mReference.Name];
   end;
@@ -402,6 +414,7 @@ end;
 /// <summary>Nachfolger von AFrom über die uses seines Texts (nur unter AFolder). AFrom als Kopie: AddReached
 /// vergrößert AReached, in dem AFrom liegt.</summary>
 procedure AddTextReached(const AFiles: IProjectGroupFiles; const AGraph: IReachGraph; const AFolder: string;
+  AAllBranches: Boolean;
   AFrom: TReachedUnit; const ASeen: TDictionary<string, Boolean>; var AReached: TArray<TReachedUnit>);
 var
   mName, mFile: string;
@@ -410,7 +423,7 @@ begin
   begin
     Exit;
   end;
-  for mName in TextUses(AFiles, AFrom.FileName) do
+  for mName in TextUses(AFiles, AFrom.FileName, AAllBranches) do
   begin
     if TextTarget(AFiles, AGraph, mName, AFrom.FileName, AFolder, mFile) then
     begin
@@ -420,7 +433,7 @@ begin
 end;
 
 class function TProjectReach.Closure(const AFiles: IProjectGroupFiles;
-  const AStarts: TArray<TReachStart>; const AFolder: string): TArray<TReachedUnit>;
+  const AStarts: TArray<TReachStart>; const AFolder: string; AAllBranches: Boolean): TArray<TReachedUnit>;
 var
   mGraph: IReachGraph;
   mSeen: TDictionary<string, Boolean>;
@@ -457,7 +470,7 @@ begin
             Result);
         end;
       end;
-      AddTextReached(AFiles, mGraph, AFolder, Result[mNext], mSeen, Result);
+      AddTextReached(AFiles, mGraph, AFolder, AAllBranches, Result[mNext], mSeen, Result);
       Inc(mNext);
     end;
   finally
@@ -1824,7 +1837,7 @@ begin
     end;
   end;
   for mUnit in TProjectReach.Closure(AContext.ProjectFiles,
-    StartsOf(TPascalUses.References(AFacts.Tokens), AFacts.Entries) + mOther, AFacts.Folder) do
+    StartsOf(TPascalUses.References(AFacts.Tokens), AFacts.Entries) + mOther, AFacts.Folder, True) do
   begin
     AUsed.AddOrSetValue(FileKey(mUnit.FileName), True);
   end;
