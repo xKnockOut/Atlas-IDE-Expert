@@ -100,6 +100,7 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Core\Query\Atlas.Core.Query.Model.pas"/>
+        <DCCReference Include="Source\Core\Search\Atlas.Core.Search.FileMasks.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Files.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.History.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Matching.pas"/>
