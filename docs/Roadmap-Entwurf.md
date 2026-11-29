@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand 18.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
+Stand 29.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
 (2.x.y) enthalten nur Fehlerbehebungen. Ungeplante Ideen tragen das Label `backlog`, Vorschläge ohne Issue stehen in
 #1274. Atlas bleibt beim RAD-Studio-Plugin, andere Editoren sind nicht geplant.
 
@@ -11,12 +11,15 @@ Stand 18.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issue
   (#2049 bis #2051, #2376, #2409, #2603, #2621, #2635, #2638, #2641 und weitere).
 - Rest des Debugger-Epics #614 und neue Haltepunkt-Arten (#2548 bis #2550, #2552).
 
-## 2.4.0: Team
+## 2.4.0: Editor, Navigation, Suche, Refactoring
 
-- Tracker und YouTrack (#2434 bis #2457, #2461, #2643 bis #2646).
-- Versionsverwaltung: Merge-Konflikte (#1892), Vergleich nach Klassen (#2055), Prüfung vor dem Commit (#2585) und
-  weitere.
-- CI: #1431 bis #1435, #107, #1902, „Nur neuer Code“ (#2374).
+- Editor-Funktionen samt Vervollständigung als eigenes Modul Atlas.IDE.Editor (#2935, dann #2929).
+- Editor und Navigation (#2558 bis #2564, #2654 bis #2656), Aktivitätsleisten (#3055), Gliederung, Hover
+  (#3076) und Vervollständigung.
+- Suche (#2284 bis #2294, #2607, #2610, #2613).
+- Refactoring und XMLDoc (#2151 bis #2154, #2424, #2426 bis #2430).
+- Fundament der Module: Foundation vertragsförmig, Host-Rollen der Module (#3091 bis #3093); Prüfregel
+  text-concat-without-space (#3042).
 
 ## 2.5.0: Tests und Build
 
@@ -24,11 +27,12 @@ Stand 18.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issue
 - Build, Build-Pipeline und Release-Wächter (#2297 bis #2303, #2618, #2624, #2631, #2634 bis #2642, #2659, #2661).
 - Befunde im Alltag: Baseline-Ansicht, Fehlalarm melden, Vorschau vor dem Einschalten (#2569 bis #2614).
 
-## 2.6.0: Editor, Navigation, Suche, Refactoring
+## 2.6.0: Team
 
-- Editor und Navigation (#2558 bis #2564, #2654 bis #2656), Gliederung, Hover und Vervollständigung.
-- Suche (#2284 bis #2294, #2607, #2610, #2613).
-- Refactoring und XMLDoc (#2151 bis #2154, #2424, #2426 bis #2430).
+- Tracker und YouTrack (#2434 bis #2457, #2461, #2643 bis #2646).
+- Versionsverwaltung: Merge-Konflikte (#1892), Vergleich nach Klassen (#2055), Prüfung vor dem Commit (#2585) und
+  weitere.
+- CI: #1431 bis #1435, #107, #1902, „Nur neuer Code“ (#2374).
 
 ## 2.7.0: Designer, Architektur, Bedienung und Hilfe
 
