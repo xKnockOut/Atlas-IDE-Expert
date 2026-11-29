@@ -55,6 +55,8 @@ type
     [Test]
     procedure EditCellInEditBuffer;
     [Test]
+    procedure EditCellInEditBufferUsesHelper;
+    [Test]
     procedure CopiesAsCsvAndJson;
     [Test]
     procedure MoveCursorOfReadsSetting;
@@ -772,6 +774,29 @@ begin
     mFake.SetterGivesNoValue := True;
     Assert.IsTrue(TAtlasDataSetTable.EditCell(cDs, mInfo, TAtlasDataSetCell.Create(mFake.RecNo, 1, 'Dritt'),
       ContextOf(mFake), ModifyOf(mFake), mMessage), mMessage);
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.EditCellInEditBufferUsesHelper;
+var
+  mFake: TFakeDataSet;
+  mInfo: TAtlasDataSetInfo;
+  mMessage: string;
+begin
+  // Mit Hilfs-Unit im Bearbeiten: über AtlasDataSetSetValue (sie setzt nur den Puffer), kein Edit/Post/Bewegen.
+  mFake := TFakeDataSet.Create;
+  try
+    mFake.Helper := True;
+    mFake.State := 'dsEdit';
+    mInfo := Probe(mFake);
+    mInfo.HasHelper := True;
+    Assert.IsTrue(TAtlasDataSetTable.EditCell(cDs, mInfo, TAtlasDataSetCell.Create(mFake.RecNo, 1, 'Neu'),
+      ContextOf(mFake), ModifyOf(mFake), mMessage), mMessage);
+    Assert.AreEqual('Neu', mFake.Rows[mFake.RecNo - 1][1]);
+    Assert.AreEqual(0, mFake.Posted);
+    Assert.AreEqual(0, mFake.Moves);
   finally
     mFake.Free;
   end;

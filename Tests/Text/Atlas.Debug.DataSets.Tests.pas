@@ -35,6 +35,8 @@ type
     procedure SetValueChangesAndKeepsRecord;
     [Test]
     procedure SetValueReportsProblems;
+    [Test]
+    procedure SetValueInEditBufferOnly;
   end;
 
 implementation
@@ -142,6 +144,18 @@ begin
   Assert.AreEqual(2, FData.RecNo);
   FData.RecNo := 1;
   Assert.AreEqual(1, FData.Fields[0].AsInteger, 'unverändert');
+end;
+
+procedure TAtlasDebugDataSetsTests.SetValueInEditBufferOnly;
+begin
+  // Programm steht im Bearbeiten: nur der aktuelle Datensatz, nur der Puffer, kein Post.
+  FData.Edit;
+  Assert.AreEqual('', AtlasDataSetSetValue(FData, 2, 1, 'Puffer'));
+  Assert.AreEqual(Ord(dsEdit), Ord(FData.State), 'weiter im Bearbeiten');
+  Assert.AreEqual('Puffer', FData.Fields[1].AsString);
+  Assert.AreNotEqual('', AtlasDataSetSetValue(FData, 3, 1, 'x'), 'anderer Datensatz');
+  FData.Cancel;
+  Assert.AreNotEqual('Puffer', FData.Fields[1].AsString, 'Cancel verwirft');
 end;
 
 initialization
