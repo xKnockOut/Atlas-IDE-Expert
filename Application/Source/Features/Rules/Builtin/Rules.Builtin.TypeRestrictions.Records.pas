@@ -1108,7 +1108,7 @@ begin
     begin
       Continue;
     end;
-    if HasTopLevelToken(FTokens, mDecl.StartOffset, mDecl.EndOffset, 'absolute') then
+    if mDecl.IsAbsolute then
     begin
       Report('E2190', KeywordRange(mDecl), cTexts[TTypeRestrictionsRecordsText.ThreadvarAbsolute].Text, nil);
     end

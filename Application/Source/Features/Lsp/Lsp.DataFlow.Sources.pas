@@ -301,7 +301,7 @@ begin
     Exit;
   end;
   mReason := '';
-  if SameText(TDataFlowSyntax.AccessorBefore(ATree, mValue.StartPos), 'absolute') then
+  if ANode.IsAbsolute then
   begin
     mReason := 'absolute';
   end;
@@ -453,8 +453,7 @@ begin
     Exit;
   end;
   mPosition := ALocation.Range.StartPos;
-  if (mParent.Kind = TSyntaxKind.VarDecl) and SameText(TDataFlowSyntax.AccessorBefore(ATree, mPosition),
-    'absolute') then
+  if (mParent.Kind = TSyntaxKind.VarDecl) and mParent.IsAbsolute and (mParent[0] <> ANode) then
   begin
     AbsoluteWrite(ATree, ALocation, mParent);
   end

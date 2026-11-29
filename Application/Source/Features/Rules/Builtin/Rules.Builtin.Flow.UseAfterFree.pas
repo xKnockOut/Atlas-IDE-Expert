@@ -66,7 +66,6 @@ type
     FReported: TArray<Integer>;
     FFree: TFlowNode;
     FPath: string;
-    FText: string;
     FToNil: Boolean;
     FUses: TArray<TSyntaxNode>;
     FStops: Boolean;
@@ -153,7 +152,7 @@ procedure TUseAfterFreeCheck.CollectLocals(ARoutine: TSyntaxNode);
 var
   mSection, mDecl: TSyntaxNode;
   mIndex, mInner: Integer;
-  mTarget, mName, mBetween: string;
+  mTarget, mName: string;
 begin
   FNested := nil;
   FAbsolute := nil;
@@ -169,14 +168,13 @@ begin
       for mInner := 0 to mSection.ChildCount - 1 do
       begin
         mDecl := mSection[mInner];
-        if (mDecl.Kind <> TSyntaxKind.VarDecl) or (mDecl.ChildCount < 2) then
+        // Y: T absolute X: das zweite Kind ist das Ziel.
+        if (mDecl.Kind <> TSyntaxKind.VarDecl) or not mDecl.IsAbsolute or (mDecl.ChildCount < 2) then
         begin
           Continue;
         end;
-        // Y: T absolute X: zwischen Typ und Ausdruck steht das Wort absolute.
-        mBetween := Copy(FText, mDecl[0].EndOffset + 1, mDecl[1].StartOffset - mDecl[0].EndOffset);
         mTarget := FreedPath(mDecl[1]);
-        if (mTarget = '') or not ContainsText(mBetween, 'absolute') then
+        if mTarget = '' then
         begin
           Continue;
         end;
@@ -625,7 +623,6 @@ begin
   begin
     Exit;
   end;
-  FText := AContext.Text;
   mCache := TRuleDerived.Open(AContext);
   for mRoutine in TRuleDerived.Routines(mCache, AContext) do
   begin

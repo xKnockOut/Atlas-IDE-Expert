@@ -90,7 +90,6 @@ type
     function NextCode(AIndex: Integer): Integer;
     /// <summary>Erstes Token mit Symbol ASymbol in [AFrom, ATo) (Offsets), -1 ohne.</summary>
     function SymbolBetween(const ASymbol: string; AFrom, ATo: Integer): Integer;
-    function WordBetween(const AWord: string; AFrom, ATo: Integer): Boolean;
     function HeaderWord(AHeader: TSyntaxNode): string;
     function ResultTypeOf(AHeader: TSyntaxNode): TSyntaxNode;
     function InRoutine(ANode: TSyntaxNode): Boolean;
@@ -235,23 +234,6 @@ begin
     Inc(mIndex);
   end;
   Result := -1;
-end;
-
-function TTreeChecker.WordBetween(const AWord: string; AFrom, ATo: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  mIndex := IndexFrom(AFrom);
-  while (mIndex <= High(FTokens)) and (FTokens[mIndex].Offset < ATo) do
-  begin
-    if (FTokens[mIndex].Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and
-      SameText(FTokens[mIndex].Text, AWord) then
-    begin
-      Exit(True);
-    end;
-    Inc(mIndex);
-  end;
-  Result := False;
 end;
 
 function TTreeChecker.HeaderWord(AHeader: TSyntaxNode): string;
@@ -405,7 +387,7 @@ begin
   end;
   // X: Typ = Wert: das "=" zwischen Typ und Ausdruck; absolute hat keins.
   mEqual := SymbolBetween('=', ADecl[0].EndOffset, ADecl[1].StartOffset);
-  if (mEqual < 0) or WordBetween('absolute', ADecl[0].EndOffset, ADecl[1].StartOffset) then
+  if (mEqual < 0) or ADecl.IsAbsolute then
   begin
     Exit;
   end;
