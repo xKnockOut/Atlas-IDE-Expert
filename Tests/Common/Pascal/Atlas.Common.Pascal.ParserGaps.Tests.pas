@@ -93,6 +93,10 @@ type
     /// <summary>#3138: Typumwandlung, Konstante, Bereich und Liste als Marke im Variantenteil.</summary>
     [Test]
     procedure VariantLabelExpressions;
+    /// <summary>#3131: Der Wert einer Aufzählung hängt am Namen; direkte Kinder sind nur die Namen, Index und
+    /// Gliederung nennen jeden Wert einmal.</summary>
+    [Test]
+    procedure EnumValueBelowName;
   end;
 
 implementation
@@ -174,6 +178,9 @@ const
     '    case Integer of'#10'      0: (a: Integer);'#10'      TI(1): (b: ShortString);'#10 +
     '      cTwo: (c: Byte);'#10'      3..4: (d: Word);'#10'      5, TI(6): (e: Char);'#10'  end;'#10 +
     'implementation'#10'end.';
+  cEnumValues =
+    'unit p3131;'#10'interface'#10'type'#10 +
+    '  TE = (A, B = A, C = Ord(A) + 2, D = -1, E = High(Byte));'#10'implementation'#10'end.';
   cRecordAlignSource =
     'unit p07_record_align;'#10'interface'#10'type'#10'  TMyRecord = record'#10'    Value: Integer;'#10 +
     '  end align 16;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
@@ -623,6 +630,43 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TParserGapsTests.EnumValueBelowName;
+var
+  mTree: TSyntaxTree;
+  mEnum: TSyntaxNode;
+  U: TUnitIndex;
+  mSymbol: TIndexSymbol;
+  mCount: Integer;
+  mText: string;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cEnumValues));
+  mTree := TPascalParser.Parse(cEnumValues);
+  try
+    mEnum := TPascalTest.Find(mTree.Root, TSyntaxKind.EnumType, '');
+    Assert.AreEqual(5, mEnum.ChildCount);
+    Assert.AreEqual('A,B,C,D,E', TPascalTest.ChildNames(mEnum, TSyntaxKind.Identifier));
+    Assert.AreEqual(0, mEnum[0].ChildCount, 'A ohne Wert');
+    Assert.AreEqual('A', TPascalTest.ChildNames(mEnum[1], TSyntaxKind.Identifier), 'Wert von B');
+    Assert.AreEqual(1, mEnum[2].ChildCount, 'Wert von C');
+    Assert.AreEqual(1, mEnum[3].ChildCount, 'Wert von D');
+  finally
+    mTree.Free;
+  end;
+  U := TIndexExtractor.ExtractText(cEnumValues, cMainFile, nil);
+  mCount := 0;
+  for mSymbol in U.Symbols do
+  begin
+    if SameText(mSymbol.Name, 'A') then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Assert.AreEqual(1, mCount, 'A einmal im Index');
+  Assert.IsTrue(TPascalTest.HasSymbol(U, 'TE', 'E'));
+  mText := OutlineText(cEnumValues);
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"name":"A"']))) - 1, mText);
 end;
 
 initialization

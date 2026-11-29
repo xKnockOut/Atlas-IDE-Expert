@@ -837,9 +837,11 @@ function TConstantInitializerMismatchScan.EnumInfo(ANode: TSyntaxNode; var AInfo
 var
   mIndex: Integer;
 begin
+  // Aufzählungen mit festen Werten (B = A) haben keine fortlaufenden Ordinalwerte; der Wert hängt am Namen
+  // (#3131).
   for mIndex := 0 to ANode.ChildCount - 1 do
   begin
-    if ANode[mIndex].Kind <> TSyntaxKind.Identifier then
+    if (ANode[mIndex].Kind <> TSyntaxKind.Identifier) or (ANode[mIndex].ChildCount > 0) then
     begin
       Exit(False);
     end;
