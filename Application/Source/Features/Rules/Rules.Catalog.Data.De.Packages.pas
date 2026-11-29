@@ -6,12 +6,21 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..122] of string = (
+  cCatalogLinesDePackages: array[0..127] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
     '      "description": "In einem Package (.dpk) verwendet eine Unit aus contains eine Unit, die weder in contains steht noch von einem Package aus requires geliefert wird. Der Compiler zieht sie implizi' +
     't hinein (W1033), was später zu doppelten Units führt, wenn ein anderes Package sie ebenfalls enthält. Die Schnellkorrektur nimmt die Unit in contains auf."',
+    '    },',
+    '{',
+    '      "id": "project-unit-not-listed",',
+    '      "name": "Erreichte Unit fehlt im Projekt",',
+    '      "description": "Ein Programm oder eine DLL erreicht über uses (interface oder implementation, auch über mehrere Stufen) eine Unit aus dem Projektordner, die weder in der uses-Liste der .dpr noch' +
+    ' als DCCReference in der .dproj steht. Der Compiler findet sie nur über den Projektordner oder den Suchpfad; die IDE zeigt sie nicht in der Projektverwaltung, ihre Refactorings übergehen sie, und ein ' +
+    'Umzug des Projekts bricht den Bau. Nicht gemeldet werden Units aus Suchpfaden außerhalb des Projektordners, Bibliotheken und der Installation sowie Units, die nur in inaktiven $IFDEF-Zweigen verwendet' +
+    ' werden. Gemeldet in der .dpr am uses-Eintrag, mit dem die Kette beginnt; die Meldung nennt die Kette. Nur projektweit (--check, Hintergrundprüfung), nicht beim Tippen; Packages deckt implicit-package' +
+    '-import ab. Die Schnellkorrektur trägt die Unit in .dpr und .dproj ein."',
     '    },',
     '{',
     '      "id": "ota-notifier-not-removed",',

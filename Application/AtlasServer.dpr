@@ -72,6 +72,7 @@ uses
   Rules.Builtin.Expressions.DuplicateConditions in 'Source\Features\Rules\Builtin\Rules.Builtin.Expressions.DuplicateConditions.pas',
   Rules.Builtin.Expressions.Tokens in 'Source\Features\Rules\Builtin\Rules.Builtin.Expressions.Tokens.pas',
   Rules.Builtin.FeatureCycles in 'Source\Features\Rules\Builtin\Rules.Builtin.FeatureCycles.pas',
+  Rules.Builtin.ProjectFiles in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas',
   Rules.Builtin.Files in 'Source\Features\Rules\Builtin\Rules.Builtin.Files.pas',
   Rules.Builtin.Flow in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.pas',
   Rules.Builtin.Flow.DerefBeforeNilCheck in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.DerefBeforeNilCheck.pas',

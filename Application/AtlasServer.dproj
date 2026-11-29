@@ -118,6 +118,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Expressions.DuplicateConditions.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Expressions.Tokens.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.FeatureCycles.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Files.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.DerefBeforeNilCheck.pas"/>

@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 15 |
+| [Packages und Tests](#gruppe-packages) | 16 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -458,6 +458,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
+| [`project-unit-not-listed`](#project-unit-not-listed) | Erreichte Unit fehlt im Projekt | Code Smell | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3499,6 +3500,32 @@ contains
   uHaupt in 'uHaupt.pas',
   uMathe in 'uMathe.pas';
 end.
+```
+
+<a id="project-unit-not-listed"></a>
+### project-unit-not-listed
+
+**Erreichte Unit fehlt im Projekt** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Ein Programm oder eine DLL erreicht über uses (interface oder implementation, auch über mehrere Stufen) eine Unit aus dem Projektordner, die weder in der uses-Liste der .dpr noch als DCCReference in der .dproj steht. Der Compiler findet sie nur über den Projektordner oder den Suchpfad; die IDE zeigt sie nicht in der Projektverwaltung, ihre Refactorings übergehen sie, und ein Umzug des Projekts bricht den Bau. Nicht gemeldet werden Units aus Suchpfaden außerhalb des Projektordners, Bibliotheken und der Installation sowie Units, die nur in inaktiven $IFDEF-Zweigen verwendet werden. Gemeldet in der .dpr am uses-Eintrag, mit dem die Kette beginnt; die Meldung nennt die Kette. Nur projektweit (--check, Hintergrundprüfung), nicht beim Tippen; Packages deckt implicit-package-import ab. Die Schnellkorrektur trägt die Unit in .dpr und .dproj ein.
+
+Mit Treffer:
+
+```pascal
+program Kasse;
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt};  // Haupt uses Kunden.Daten from the project folder
+```
+
+Richtig:
+
+```pascal
+program Kasse;
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Kunden.Daten in 'Kunden.Daten.pas';
 ```
 
 <a id="type-used-before-declaration"></a>

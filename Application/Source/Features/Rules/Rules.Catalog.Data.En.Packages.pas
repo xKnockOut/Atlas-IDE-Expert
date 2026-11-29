@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..270] of string = (
+  cCatalogLinesEnPackages: array[0..281] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -17,6 +17,21 @@ const
     'auses duplicate units when another package also contains it. The quick fix adds the unit to contains.",',
     '      "bad": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'';  // uHaupt uses uMathe\nend.",',
     '      "good": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'',\n  uMathe in ''uMathe.pas'';\nend.",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-unit-not-listed",',
+    '      "name": "Reached unit not listed in the project",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A program or library reaches a unit from the project folder through uses (interface or implementation, over any number of steps), but the unit is neither in the uses list of the ' +
+    '.dpr nor a DCCReference in the .dproj. The compiler finds it only through the project folder or the search path; the IDE does not show it in the project manager, its refactorings skip it, and moving t' +
+    'he project breaks the build. Units from search paths outside the project folder, libraries, the installation, and units used only in inactive $IFDEF branches are not reported. Reported in the .dpr at ' +
+    'the uses entry where the chain begins; the message names the chain. Checked only project-wide (--check, background check), not while typing; packages are covered by implicit-package-import. The quick ' +
+    'fix adds the unit to the .dpr and the .dproj.",',
+    '      "bad": "program Kasse;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};  // Haupt uses Kunden.Daten from the project folder",',
+    '      "good": "program Kasse;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden.Daten in ''Kunden.Daten.pas'';",',
     '      "safeFix": false',
     '    },',
     '{',
