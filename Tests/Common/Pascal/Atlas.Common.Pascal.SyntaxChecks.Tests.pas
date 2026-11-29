@@ -82,6 +82,10 @@ type
     procedure GotoDeclaredLabelIsSilent;
     [Test]
     procedure InactiveBranchIsSilent;
+    /// <summary>#3133: Zweige mit unbekannter Bedingung gelten als aktiv, ihre Syntaxfehler sind aber keine
+    /// sicheren Befunde.</summary>
+    [Test]
+    procedure UncertainBranchIsSilent;
     [Test]
     procedure SyntaxFindingsCarryFix;
     [Test]
@@ -512,6 +516,40 @@ begin
   Assert.IsTrue(TPascalParser.ActiveDiagnostics(InUnit(['{$IFDEF NIE_DEFINIERT}', 'procedure Rechne: Integer;',
     '{$ENDIF}'], []), nil, mFound));
   Assert.AreEqual(0, Integer(Length(mFound)));
+end;
+
+function ActiveErrorCount(const ABody: array of string): Integer;
+var
+  mFound: TArray<TSyntaxDiagnostic>;
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  mLines := TArray<string>.Create('procedure Rechne;', 'begin');
+  for mIndex := 0 to High(ABody) do
+  begin
+    mLines := mLines + [ABody[mIndex]];
+  end;
+  mLines := mLines + ['end;'];
+  // Ohne Unterschied zum ganzen Text liefert ActiveDiagnostics nichts; dann gilt der Baum.
+  if not TPascalParser.ActiveDiagnostics(InUnit([], mLines), nil, mFound) then
+  begin
+    mFound := Diagnostics(InUnit([], mLines));
+  end;
+  Result := Length(mFound);
+end;
+
+procedure TSyntaxChecksTests.UncertainBranchIsSilent;
+begin
+  Assert.AreEqual(0, ActiveErrorCount(['{$IF Unbekannt > 1}', '  X := ;', '{$IFEND}']));
+  Assert.AreEqual(0, ActiveErrorCount(['{$IF Unbekannt > 1}', '{$ELSE}', '  X := ;', '{$IFEND}']));
+  Assert.AreEqual(0, ActiveErrorCount(['{$IF Unbekannt > 1}', '{$IFDEF MSWINDOWS}', '  X := ;', '{$ENDIF}',
+    '{$IFEND}']));
+  Assert.AreEqual(0, ActiveErrorCount(['{$IF Unbekannt > 1}', '{$ELSEIF CompilerVersion > 1}', '  X := ;',
+    '{$IFEND}']));
+  // Sichere Zweige melden weiter.
+  Assert.IsTrue(ActiveErrorCount(['{$IF CompilerVersion > 1}', '  X := ;', '{$IFEND}']) > 0);
+  Assert.IsTrue(ActiveErrorCount(['{$IF CompilerVersion < 1}', '{$ELSE}', '  X := ;', '{$IFEND}']) > 0);
+  Assert.IsTrue(ActiveErrorCount(['{$IF Unbekannt > 1}', '{$IFEND}', '  X := ;']) > 0);
 end;
 
 procedure TSyntaxChecksTests.SyntaxFindingsCarryFix;

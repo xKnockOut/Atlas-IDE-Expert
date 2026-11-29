@@ -562,6 +562,7 @@ uses
   Atlas.Common.Pascal.LanguageFeatures.Tests in 'Common\Pascal\Atlas.Common.Pascal.LanguageFeatures.Tests.pas',
   Atlas.Common.Pascal.Preprocessor.Tests in 'Common\Pascal\Atlas.Common.Pascal.Preprocessor.Tests.pas',
   Atlas.Common.Pascal.Preprocessor.Expressions.Tests in 'Common\Pascal\Atlas.Common.Pascal.Preprocessor.Expressions.Tests.pas',
+  Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests in 'Common\Pascal\Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests.pas',
   Atlas.Common.Pascal.Parser.Cursor.Tests in 'Common\Pascal\Atlas.Common.Pascal.Parser.Cursor.Tests.pas',
   Lsp.ProtocolReplay in 'Application\Features\Lsp\Lsp.ProtocolReplay.pas',
   Lsp.Protocol.Tests in 'Application\Features\Lsp\Lsp.Protocol.Tests.pas',

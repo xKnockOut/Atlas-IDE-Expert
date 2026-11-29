@@ -4,7 +4,8 @@
 // Atlas.Common.Pascal.Preprocessor: Defined, Declared,
 // CompilerVersion, RTLVersion, die booleschen Versionskonstanten RTLVersion111 …,
 // SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen, Konstanten
-// aus den Einstellungen, Vergleiche, and/or/xor/not und Klammern.
+// aus den Einstellungen, Konstanten und SizeOf von Aufzählungen der Datei (#3133),
+// Vergleiche, and/or/xor/not und Klammern.
 // - Unbekannte Werte: Konstanten aus dem Code, Declared ohne Treffer und
 //   unbekannte Typen ergeben „unbekannt“.
 // - Jeder ausgewertete Teilausdruck mit Wert und Herkunft steht in Parts, für
@@ -31,6 +32,9 @@ type
     function IsFalse: Boolean;
   end;
 
+  /// <summary>Zahl zum Namen AName; False = nicht bekannt.</summary>
+  TNumberLookup = reference to function(const AName: string; out AValue: Double): Boolean;
+
   /// <summary>Was der Auswerter außer den Symbolen kennt.</summary>
   TExpressionSettings = record
     /// <summary>0 = unbekannt.</summary>
@@ -48,6 +52,10 @@ type
     ProductName: string;
     /// <summary>Zielplattform ("Win64") als Herkunft von SizeOf(Pointer) usw.; '' ohne.</summary>
     Platform: string;
+    /// <summary>Konstanten der Datei vor der Direktive (#3133); nil = keine.</summary>
+    FileConstants: TNumberLookup;
+    /// <summary>SizeOf der Aufzählungen der Datei vor der Direktive (#3133); nil = keine.</summary>
+    FileTypeSizes: TNumberLookup;
   end;
 
   /// <summary>Größen und Wertebereiche der Grundtypen auf der Zielplattform.</summary>
@@ -110,6 +118,7 @@ type
     function KnownConstant(const AName: string; out AValue: TEvalValue): Boolean;
     /// <summary>Konstante aus den Einstellungen.</summary>
     function SettingsConstant(const AName: string; out AValue: TEvalValue): Boolean;
+    function FileConstant(const AName: string; out AValue: TEvalValue): Boolean;
     function Declared(const AName: string; out AOrigin: string): TEvalValue;
     function VersionConstant(const AName: string; out AValue: TEvalValue): Boolean;
   public
@@ -117,6 +126,8 @@ type
     destructor Destroy; override;
     /// <summary>Wert von AExpression; löst EPreprocessorExpression bei Syntaxfehlern aus.</summary>
     function Evaluate(const AExpression: string): TConditionValue;
+    /// <summary>Zahlenwert von AExpression, etwa einer Konstanten der Datei; Fehler wie bei Evaluate.</summary>
+    function Value(const AExpression: string): TEvalValue;
     /// <summary>Teilwerte der letzten Auswertung.</summary>
     function Parts: TArray<TConditionPart>;
   end;
@@ -134,7 +145,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TExpressionsText = (ExpressionMissing, ConstantFromTheCode, ExpressionEndsUnexpectedly, NameExpected, Unknown, True,
-    False, TargetPlatform, Expected, Unexpected, DivisionByZero, UnknownFunction);
+    False, TargetPlatform, Expected, Unexpected, DivisionByZero, UnknownFunction, ConstantOfTheFile, EnumOfTheFile);
 
 const
   cTexts: array[TExpressionsText] of TAtlasText = (
@@ -149,7 +160,9 @@ const
     (De: '"%s" erwartet'; En: '"%s" expected'),
     (De: 'Unerwartet: "%s"'; En: 'Unexpected: "%s"'),
     (De: 'Division durch null'; En: 'Division by zero'),
-    (De: 'Unbekannte Funktion "%s"'; En: 'Unknown function "%s"'));
+    (De: 'Unbekannte Funktion "%s"'; En: 'Unknown function "%s"'),
+    (De: 'Konstante der Datei'; En: 'Constant of this file'),
+    (De: 'Aufzählung der Datei'; En: 'Enumeration of this file'));
 
 {$SCOPEDENUMS OFF}
 
@@ -766,9 +779,15 @@ function TExpressionEvaluator.ParseSizeOf: TEvalValue;
 var
   mArgument, mOrigin: string;
   mSize: Integer;
+  mNumber: Double;
 begin
   mArgument := ReadArgument;
   mSize := FTypes.Size(mArgument, mOrigin);
+  if (mSize <= 0) and Assigned(FSettings.FileTypeSizes) and FSettings.FileTypeSizes(mArgument, mNumber) then
+  begin
+    mSize := Round(mNumber);
+    mOrigin := cTexts[TExpressionsText.EnumOfTheFile].Text;
+  end;
   Result := TEvalValue.Unknown;
   if mSize > 0 then
   begin
@@ -874,9 +893,22 @@ begin
   begin
     AddPart(AName, BoolText(AValue), FSettings.ProductName);
   end
-  else
+  else if not SettingsConstant(AName, AValue) then
   begin
-    Result := SettingsConstant(AName, AValue);
+    Result := FileConstant(AName, AValue);
+  end;
+end;
+
+function TExpressionEvaluator.FileConstant(const AName: string; out AValue: TEvalValue): Boolean;
+var
+  mNumber: Double;
+begin
+  AValue := TEvalValue.Unknown;
+  Result := Assigned(FSettings.FileConstants) and FSettings.FileConstants(AName, mNumber);
+  if Result then
+  begin
+    AValue := TEvalValue.Make(mNumber);
+    AddPart(AName, NumberText(AValue), cTexts[TExpressionsText.ConstantOfTheFile].Text);
   end;
 end;
 
@@ -958,9 +990,27 @@ end;
 
 function TExpressionEvaluator.Evaluate(const AExpression: string): TConditionValue;
 var
+  mValue: TEvalValue;
+begin
+  mValue := Value(AExpression);
+  if not mValue.Known then
+  begin
+    Result := TConditionValue.Unknown;
+  end
+  else if mValue.Number <> 0 then
+  begin
+    Result := TConditionValue.Yes;
+  end
+  else
+  begin
+    Result := TConditionValue.No;
+  end;
+end;
+
+function TExpressionEvaluator.Value(const AExpression: string): TEvalValue;
+var
   mSignificant: TList<TPascalToken>;
   mToken: TPascalToken;
-  mValue: TEvalValue;
 begin
   mSignificant := TList<TPascalToken>.Create;
   try
@@ -981,22 +1031,10 @@ begin
   begin
     raise EPreprocessorExpression.Create(cTexts[TExpressionsText.ExpressionMissing].Text);
   end;
-  mValue := ParseOr;
+  Result := ParseOr;
   if not AtEnd then
   begin
     raise EPreprocessorExpression.CreateFmt(cTexts[TExpressionsText.Unexpected].Text, [Peek.Text]);
-  end;
-  if not mValue.Known then
-  begin
-    Result := TConditionValue.Unknown;
-  end
-  else if mValue.Number <> 0 then
-  begin
-    Result := TConditionValue.Yes;
-  end
-  else
-  begin
-    Result := TConditionValue.No;
   end;
 end;
 
