@@ -33,6 +33,7 @@ uses
   System.Generics.Collections,
   System.RegularExpressions,
   System.RegularExpressionsCore,
+  System.Masks,
   System.Messaging,
   System.NetEncoding,
   System.Variants,
@@ -468,6 +469,19 @@ begin
   end;
 end;
 
+/// <summary>Ungültige Dateimaske (Atlas.Core.Search.FileMasks, #2287): MatchesMask löst EMaskException aus; die RTL lädt
+/// dabei den Ressourcentext der Meldung (SInvalidMask) und behält ihn bis zum Programmende. Das träfe sonst den ersten
+/// Test mit einer ungültigen Maske.</summary>
+procedure WarmUpMaskErrors;
+begin
+  try
+    MatchesMask('a', '[a');
+  except
+    on EMaskException do
+      ;
+  end;
+end;
+
 { TFirstUse }
 
 /// <summary>Fundorte von git und svn (TAtlasVcsTools.Where): gemerkt bis Programmende in Klassenvariablen von
@@ -542,6 +556,7 @@ begin
   WarmUpWriteError;
   WarmUpOsErrorText;
   WarmUpResourceTexts;
+  WarmUpMaskErrors;
   WarmUpDataFiles;
   WarmUpIndexCacheReplace;
   WarmUpDefaultEncoding;

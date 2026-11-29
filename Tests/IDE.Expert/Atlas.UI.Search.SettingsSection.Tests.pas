@@ -87,6 +87,8 @@ begin
     Assert.AreEqual(0, ChoiceOf(mPage, 'UnitSearchGroupBy').Choice, 'nach Projekt');
     Assert.AreEqual(0, ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice, 'Projektgruppe');
     Assert.AreEqual('20', EditOf(mPage, 'SearchHistory').Text);
+    Assert.IsTrue(CheckOf(mPage, 'SearchFileMasks').Checked, 'Dateimasken standardmäßig an');
+    Assert.AreEqual('', EditOf(mPage, 'SearchFileMasksDefault').Text);
     Assert.IsTrue(CheckOf(mPage, 'QueryEnabled').Checked, 'Code-Abfragen standardmäßig an');
     ChoiceOf(mPage, 'UnitSearchPathStyle').Choice := 2;
     ChoiceOf(mPage, 'UnitSearchGroupBy').Choice := 1;
@@ -95,6 +97,8 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
     CheckOf(mPage, 'SearchRegex').Checked := False;
     CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
+    CheckOf(mPage, 'SearchFileMasks').Checked := False;
+    EditOf(mPage, 'SearchFileMasksDefault').Text := '!Tests\*';
     CheckOf(mPage, 'QueryEnabled').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
@@ -104,6 +108,8 @@ begin
     Assert.AreEqual(7, mSaved.SearchHistory);
     Assert.IsFalse(mSaved.SearchRegex);
     Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
+    Assert.IsFalse(mSaved.SearchFileMasks);
+    Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
@@ -111,6 +117,8 @@ begin
     Assert.AreEqual(3, ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice);
     Assert.IsFalse(CheckOf(mPage, 'QueryEnabled').Checked);
     Assert.IsFalse(CheckOf(mPage, 'SearchResultsByRoutine').Checked);
+    Assert.IsFalse(CheckOf(mPage, 'SearchFileMasks').Checked);
+    Assert.AreEqual('!Tests\*', EditOf(mPage, 'SearchFileMasksDefault').Text);
   finally
     mPage.Free;
   end;

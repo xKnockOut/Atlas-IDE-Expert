@@ -361,6 +361,12 @@ type
     /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
     /// Vorgabe an.</summary>
     SearchMultiFile: Boolean;
+    /// <summary>Feld „Dateien“ (Dateimasken) in der Suchleiste bei Suchen über Dateien (#2287, search.fileMasks).
+    /// Vorgabe an.</summary>
+    SearchFileMasks: Boolean;
+    /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
+    /// </summary>
+    SearchFileMasksDefault: string;
     /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
     /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
     SearchFromFirstHit: Boolean;
@@ -1249,6 +1255,8 @@ begin
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
   Result.SearchMultiFile := True;
+  Result.SearchFileMasks := True;
+  Result.SearchFileMasksDefault := '';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
   Result.QuickOpen := True;
@@ -1290,6 +1298,8 @@ begin
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);
   AIo.Flag('SearchMultiFile', SearchMultiFile);
+  AIo.Flag('SearchFileMasks', SearchFileMasks);
+  AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);

@@ -23,6 +23,16 @@ type
     [Test]
     procedure SourcesAreUniqueSourceFilesWithBuffersFirst;
     [Test]
+    procedure SourcesFilterByMask;
+    [Test]
+    procedure SourcesCountMaskSkipped;
+    [Test]
+    procedure TakesFollowsExtensionAndMasks;
+    [Test]
+    procedure ExcludeOnlyKeepsExtensions;
+    [Test]
+    procedure FilesKeyContainsMasks;
+    [Test]
     procedure RunReportsFilesWithHitsAndSkipsBinaryAndUnreadable;
     [Test]
     procedure RunStopsWhenCancelled;
@@ -44,6 +54,7 @@ uses
   System.Classes,
   Atlas.Core.Search.Matching,
   Atlas.Core.Search.Scopes,
+  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.Files,
   Atlas.Tests.TempFolder;
 
@@ -233,6 +244,84 @@ begin
     mLocation));
   Assert.AreEqual(2, mLocation.FileIndex);
   Assert.AreEqual(0, mLocation.HitIndex);
+end;
+
+function Masks(const AText: string): TAtlasFileMasks;
+var
+  mError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  Assert.IsTrue(TAtlasFileMasks.Parse(AText, Result, mError, mDetail), 'Maske gültig: ' + AText);
+end;
+
+procedure TAtlasSearchFilesTests.SourcesFilterByMask;
+var
+  mSources: TArray<TAtlasSearchSource>;
+  mSkipped: Integer;
+  mFiles: TArray<string>;
+begin
+  mFiles := TArray<string>.Create('C:\P\A.pas', 'C:\P\Sub\B.pas', 'C:\P\Form.dfm', 'C:\P\Sub\C.inc');
+  mSources := TAtlasFileSearch.Sources(mFiles, nil, '', Masks('*.pas'), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas B.pas', Names(mSources), 'Einschluss nach Dateiname');
+  mSources := TAtlasFileSearch.Sources(mFiles, nil, '', Masks('sub\*'), 'C:\P', mSkipped);
+  Assert.AreEqual('B.pas C.inc', Names(mSources), 'Pfadmaske relativ zum Basisordner');
+  mSources := TAtlasFileSearch.Sources(mFiles, nil, '', Masks('!sub\*'), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas Form.dfm', Names(mSources), 'Ausschluss');
+  mSources := TAtlasFileSearch.Sources(mFiles, nil, '', Default(TAtlasFileMasks), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas B.pas Form.dfm C.inc', Names(mSources), 'leere Masken lassen alles durch');
+  Assert.AreEqual(0, mSkipped);
+  mSources := TAtlasFileSearch.Sources(mFiles, nil, 'C:\P\Form.dfm', Masks('*.pas'), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas B.pas', Names(mSources), 'die aktive Datei steht nicht vorn, wenn die Maske sie ablehnt');
+end;
+
+procedure TAtlasSearchFilesTests.TakesFollowsExtensionAndMasks;
+begin
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('*.pas'), 'C:\P'));
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('!a.*'), 'C:\P'), 'Ausschluss');
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('*.dfm'), 'C:\P'), 'anderer Einschluss');
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.exe', Masks('*.exe'), 'C:\P'), 'Endungsliste bleibt Obergrenze');
+  Assert.IsFalse(TAtlasFileSearch.Takes('', Default(TAtlasFileMasks), 'C:\P'));
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\Sub\A.pas', Masks('sub\*'), 'C:\P'), 'Pfadmaske');
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\A.pas', Default(TAtlasFileMasks), 'C:\P'));
+end;
+
+procedure TAtlasSearchFilesTests.SourcesCountMaskSkipped;
+var
+  mSources: TArray<TAtlasSearchSource>;
+  mSkipped: Integer;
+begin
+  mSources := TAtlasFileSearch.Sources(TArray<string>.Create('C:\P\A.pas', 'C:\P\B.dfm', 'c:\p\b.DFM',
+    'C:\P\Bild.png', 'C:\P\C.inc'), nil, '', Masks('*.pas'), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas', Names(mSources));
+  Assert.AreEqual(2, mSkipped, 'B.dfm (doppelt nur einmal) und C.inc; Bild.png gehört nicht zu den Quelltexten');
+end;
+
+procedure TAtlasSearchFilesTests.ExcludeOnlyKeepsExtensions;
+var
+  mSources: TArray<TAtlasSearchSource>;
+  mSkipped: Integer;
+begin
+  mSources := TAtlasFileSearch.Sources(TArray<string>.Create('C:\P\A.pas', 'C:\P\Notiz.txt', 'C:\P\B.pas'), nil, '',
+    Masks('!b.pas'), 'C:\P', mSkipped);
+  Assert.AreEqual('A.pas', Names(mSources), 'nur Ausschluss: Endungsliste bleibt Obergrenze');
+  mSources := TAtlasFileSearch.Sources(TArray<string>.Create('C:\P\A.pas', 'C:\P\Notiz.txt'), nil, '',
+    Masks('*.txt'), 'C:\P', mSkipped);
+  Assert.AreEqual('', Names(mSources), '*.txt holt keine Nicht-Quelltexte herein');
+  Assert.AreEqual(1, mSkipped);
+end;
+
+procedure TAtlasSearchFilesTests.FilesKeyContainsMasks;
+var
+  mQuery: TAtlasSearchQuery;
+  mOther: TAtlasSearchQuery;
+begin
+  mQuery := Query('foo');
+  mOther := mQuery;
+  Assert.AreEqual(mQuery.FilesKey, mOther.FilesKey);
+  mOther.FileMasks := '*.pas';
+  Assert.AreNotEqual(mQuery.FilesKey, mOther.FilesKey, 'andere Masken, anderer Schlüssel');
+  mQuery.FileMasks := '*.dfm';
+  Assert.AreNotEqual(mQuery.FilesKey, mOther.FilesKey);
 end;
 
 procedure TAtlasSearchFilesTests.SpansFilesOnlyForTheFileScopes;

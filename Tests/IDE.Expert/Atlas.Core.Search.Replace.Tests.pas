@@ -430,6 +430,8 @@ begin
   Assert.IsTrue(mSettings.SearchRegex);
   Assert.AreEqual(20, mSettings.SearchHistory);
   Assert.IsTrue(mSettings.SearchMultiFile);
+  Assert.IsTrue(mSettings.SearchFileMasks, 'Maskenfeld standardmäßig an (#2287)');
+  Assert.AreEqual('', mSettings.SearchFileMasksDefault, 'keine Vorgabe der Masken');
   Assert.AreEqual($4048, mSettings.SearchReplaceKey, 'Strg+H');
   mSettings.SearchHistory := -1;
   mSettings.SearchReplaceKey := $1FFFF;

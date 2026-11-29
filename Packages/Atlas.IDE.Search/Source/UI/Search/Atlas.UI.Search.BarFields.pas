@@ -46,8 +46,15 @@ type
     procedure Reapply;
     /// <summary>Suche nach den Feldern.</summary>
     function Query: TAtlasSearchQuery;
-    /// <summary>Freigaben der Optionen und Sichtbarkeit von Stufe und „.*“.</summary>
+    /// <summary>Freigaben der Optionen und Sichtbarkeit von Stufe, „.*“ und Maskenfeld.</summary>
     procedure UpdateStates;
+    /// <summary>Zeigt die Leiste das Maskenfeld (#2287)? Mit search.fileMasks und search.multiFile bei einem Bereich
+    /// über Dateien.</summary>
+    function MasksShown: Boolean;
+    /// <summary>Maske aus dem Feld ohne Leerraum am Rand; '' bei unsichtbarem Feld.</summary>
+    function MaskText: string;
+    /// <summary>Vorgabe (search.fileMasks.default) in ein leeres Maskenfeld.</summary>
+    procedure SetDefaultMasks(const AText: string);
     /// <summary>Zeilen nach Einstellungen und Inhalt ein- bzw. ausblenden; liefert die Zahl der sichtbaren.</summary>
     function Arrange: Integer;
     /// <summary>Text eines Felds per Programm setzen, ohne das Blättern im Verlauf zurückzusetzen.</summary>
@@ -73,6 +80,7 @@ type
 implementation
 
 uses
+  Atlas.Core.Search.Scopes,
   Atlas.UI.Search.Strings,
   Atlas.Plugin.Calls.Optional;
 
@@ -200,6 +208,11 @@ begin
     mParts.WholeBox.Checked := mQuery.Options.WholeWord;
     mParts.IdentifierBox.Checked := mQuery.Options.Identifier;
     mParts.RegexBox.Checked := mQuery.Options.Regex and FState.Features.Regex;
+    // Ohne Masken der Suche bleibt, was im Feld steht (Vorgabe oder früher getippt).
+    if mQuery.FileMasks <> '' then
+    begin
+      mParts.MaskEdit.Text := mQuery.FileMasks;
+    end;
     FillScopes;
     FillLevels;
     UpdateStates;
@@ -221,6 +234,7 @@ begin
   Result.Options := TAtlasSearchOptions.Create(FParts.CaseBox.Checked, FParts.WholeBox.Checked,
     FParts.IdentifierBox.Checked, FParts.RegexBox.Checked and FState.Features.Regex);
   Result.Scope := SelectedScope;
+  Result.FileMasks := MaskText;
   Result.Level := SelectedLevel;
   if Result.Level < 0 then
   begin
@@ -240,6 +254,34 @@ begin
   mParts.CaseBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.WholeBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.RegexBox.Visible := FState.Features.Regex;
+  mParts.MaskFrame.Visible := MasksShown;
+end;
+
+function TAtlasSearchBarFields.MasksShown: Boolean;
+begin
+  Result := FState.Features.FileMasks and FState.Features.MultiFile and TAtlasSearchScopes.SpansFiles(SelectedScope);
+end;
+
+function TAtlasSearchBarFields.MaskText: string;
+begin
+  Result := '';
+  if MasksShown then
+  begin
+    Result := Trim(FParts.MaskEdit.Text);
+  end;
+end;
+
+procedure TAtlasSearchBarFields.SetDefaultMasks(const AText: string);
+begin
+  if Trim(FParts.MaskEdit.Text) = '' then
+  begin
+    FState.Updating := True;
+    try
+      FParts.MaskEdit.Text := AText;
+    finally
+      FState.Updating := False;
+    end;
+  end;
 end;
 
 function TAtlasSearchBarFields.Arrange: Integer;
@@ -305,7 +347,7 @@ begin
   // Ohne Updating setzte Changed das Blättern zurück.
   SetBoxText(ABox, mNext);
   // Text per Programm löst OnChange nicht aus: Suche bzw. Vorschau selbst anstoßen.
-  if ABox = FParts.TextEdit then
+  if ABox <> FParts.ReplaceEdit then
   begin
     UpdateStates;
     TAtlasCalls.Call(FEvents.OnQueryChanged);
@@ -326,6 +368,10 @@ begin
   if (Sender = FParts.TextEdit) and (FParts.TextEdit.History <> nil) then
   begin
     FParts.TextEdit.History.Reset;
+  end;
+  if (Sender = FParts.MaskEdit) and (FParts.MaskEdit.History <> nil) then
+  begin
+    FParts.MaskEdit.History.Reset;
   end;
   UpdateStates;
   TAtlasCalls.Call(FEvents.OnQueryChanged);
