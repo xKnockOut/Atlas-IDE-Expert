@@ -105,26 +105,13 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Math;
+  System.Math,
+  Atlas.Common.Pascal.TokenCursor;
 
 const
   cRoutineWords: array[0..4] of string = ('procedure', 'function', 'constructor', 'destructor', 'operator');
   cOtherSections: array[0..6] of string = ('var', 'threadvar', 'resourcestring', 'label', 'exports', 'uses',
     'implementation');
-
-/// <summary>+1 für ( und [, -1 für ) und ], sonst 0.</summary>
-function DepthChange(const AToken: TPascalToken): Integer;
-begin
-  Result := 0;
-  if AToken.IsSymbol('(') or AToken.IsSymbol('[') then
-  begin
-    Result := 1;
-  end
-  else if AToken.IsSymbol(')') or AToken.IsSymbol(']') then
-  begin
-    Result := -1;
-  end;
-end;
 
 function IsWordIn(const AToken: TPascalToken; const AWords: array of string): Boolean;
 begin
@@ -238,7 +225,7 @@ begin
   begin
     Inc(FTypeDepth);
   end;
-  FParens := Max(0, FParens + DepthChange(AToken));
+  FParens := Max(0, FParens + BracketDelta(AToken));
   if AToken.Kind <> TPascalTokenKind.Keyword then
   begin
     // forward und external: Der Kopf hat keinen Rumpf.
@@ -419,7 +406,7 @@ begin
       end;
     end;
   end;
-  FDepth := FDepth + DepthChange(AToken);
+  FDepth := FDepth + BracketDelta(AToken);
   AppendValue(AToken);
   Result := False;
 end;
@@ -515,7 +502,7 @@ begin
   end
   else
   begin
-    FDepth := Max(0, FDepth + DepthChange(AToken));
+    FDepth := Max(0, FDepth + BracketDelta(AToken));
   end;
 end;
 
