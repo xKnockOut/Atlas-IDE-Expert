@@ -881,6 +881,17 @@
       "description": "Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt. Gemeldet wird: ein Eintrag mit in-Pfad ohne DCCReference in der .dproj, eine DCCReference auf eine .pas ohne Eintrag in der Projektdatei, eine DCCReference auf eine Datei, die es nicht gibt (steht sie auch in der .dpr, meldet das schon uses-unit-not-found), ein anderer Formularname im Kommentar {frmKunde} als im Element Form, eine MainSource, die eine andere Datei nennt, und bei Packages Abweichungen zwischen requires und den DCCReference-Einträgen auf .dcp. Pfade werden ohne Beachtung von Groß-/Kleinschreibung und Trenner verglichen; DCCReference mit nicht erfüllter Condition zählt nicht. Abweichungen, die nur die .dproj betreffen, stehen am Kopf der Projektdatei mit der Zeile der .dproj. Ohne .dproj ist die Regel still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur ergänzt die DCCReference, trägt die Unit in die Projektdatei ein bzw. gleicht das Formular in der .dproj an."
     },
     {
+      "id": "project-source-layout",
+      "name": "Projektquelle nicht so aufgebaut, wie die IDE sie erwartet",
+      "description": "Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldet wird: Der Programm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atlas.Tests), {$R *.res} bzw. eine andere .res fehlt (keine Versionsinfo und kein Symbol), Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm, und ein Projekteintrag X in '…' steht in einer zweiten uses-Klausel. Der Fall Initialize gilt nur für VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht für Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. Einträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor das erste CreateForm einfügen bzw. verschieben.",
+      "options": [
+        {
+          "name": "cases",
+          "description": "Geprüfte Fälle: name, resource, initialize, single-uses."
+        }
+      ]
+    },
+    {
       "id": "project-unit-not-listed",
       "name": "Erreichte Unit fehlt im Projekt",
       "description": "Ein Programm oder eine DLL erreicht über uses (interface oder implementation, auch über mehrere Stufen) eine Unit aus dem Projektordner, die weder in der uses-Liste der .dpr noch als DCCReference in der .dproj steht. Der Compiler findet sie nur über den Projektordner oder den Suchpfad; die IDE zeigt sie nicht in der Projektverwaltung, ihre Refactorings übergehen sie, und ein Umzug des Projekts bricht den Bau. Nicht gemeldet werden Units aus Suchpfaden außerhalb des Projektordners, Bibliotheken und der Installation sowie Units, die nur in inaktiven $IFDEF-Zweigen verwendet werden. Gemeldet in der .dpr am uses-Eintrag, mit dem die Kette beginnt; die Meldung nennt die Kette. Nur projektweit (--check, Hintergrundprüfung), nicht beim Tippen; Packages deckt implicit-package-import ab. Die Schnellkorrektur trägt die Unit in .dpr und .dproj ein."

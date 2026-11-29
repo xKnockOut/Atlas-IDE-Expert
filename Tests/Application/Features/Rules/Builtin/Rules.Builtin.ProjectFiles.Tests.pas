@@ -1,7 +1,8 @@
 ﻿unit Rules.Builtin.ProjectFiles.Tests;
 
 // Regel project-unit-not-listed (#3123): über uses erreichte Unit aus dem Projektordner, die weder in der .dpr
-// noch in der .dproj steht; Erreichbarkeits-Hülle TProjectReach.
+// noch in der .dproj steht; Erreichbarkeits-Hülle TProjectReach. Dazu project-files-out-of-sync (#3125) und
+// project-source-layout (#3126).
 
 interface
 
@@ -67,6 +68,33 @@ type
     procedure ConditionFalseIgnored;
     [Test]
     procedure NoDprojSilent;
+  end;
+
+  [TestFixture]
+  TProjectSourceLayoutTests = class
+  public
+    [Test]
+    procedure NameDiffers;
+    [Test]
+    procedure NameEqualCaseInsensitive;
+    [Test]
+    procedure ResourceMissing;
+    [Test]
+    procedure ResourcePresent;
+    [Test]
+    procedure InitializeAfterCreateForm;
+    [Test]
+    procedure InitializeMissing;
+    [Test]
+    procedure ConsoleNoInitializeCheck;
+    [Test]
+    procedure EntryInSecondUses;
+    [Test]
+    procedure CasesOptionLimits;
+    [Test]
+    procedure DunitxRunnerOnlyBasicCases;
+    [Test]
+    procedure LiveSilent;
   end;
 
 implementation
@@ -665,8 +693,247 @@ begin
   Assert.AreEqual(0, Integer(Length(RunSync('C:\P\Kasse.dpr', cSyncProgram, 'kein xml'))), 'ungültige .dproj');
 end;
 
+{ TProjectSourceLayoutTests }
+
+const
+  cLayoutGood =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms,'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt};'#13#10 +
+    '{$R *.res}'#13#10 +
+    'begin'#13#10 +
+    '  Application.Initialize;'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10 +
+    '  Application.Run;'#13#10 +
+    'end.';
+
+function RunLayout(const AFileName, AText, AConfig: string; ALive: Boolean): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := AFileName;
+  mContext.RelativePath := ExtractFileName(AFileName);
+  mContext.Text := AText;
+  mContext.Live := ALive;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(AText, nil);
+  Result := TRuleAssert.ContextFindings(TProjectSourceLayoutRule.Create, mContext, AConfig);
+  mContext := Default(TRuleContext);
+end;
+
+function Layout(const AText: string): TArray<TRuleFinding>;
+begin
+  Result := RunLayout(cDprFile, AText, '', False);
+end;
+
+procedure TProjectSourceLayoutTests.NameDiffers;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := RunLayout('C:\P\Kassensystem.dpr', cLayoutGood, '', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Projektname Kasse weicht vom Dateinamen Kassensystem ab', mFindings[0].Message);
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+  Assert.AreEqual(TProjectSourceLayoutRule.cRuleId, mFindings[0].RuleId);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(8, mFindings[0].Range.StartPos.Character);
+  Assert.AreEqual(13, mFindings[0].Range.EndPos.Character);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual('Kassensystem', mFix.Edits[0].NewText);
+  Assert.AreEqual(8, mFix.Edits[0].Range.StartPos.Character);
+  Assert.AreEqual(13, mFix.Edits[0].Range.EndPos.Character);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.NameEqualCaseInsensitive;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunLayout('C:\P\KASSE.dpr', cLayoutGood, '', False);
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  mFindings := RunLayout('C:\P\Atlas.Tests.dpr', StringReplace(cLayoutGood, 'program Kasse;',
+    'program Atlas.Tests;', []), '', False);
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'Punkte im Namen: ' + TRuleAssert.LineMessages(mFindings));
+  mFindings := RunLayout('C:\P\Atlas.Tests.dpr', StringReplace(cLayoutGood, 'program Kasse;',
+    'program Atlas.Test;', []), '', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Projektname Atlas.Test weicht vom Dateinamen Atlas.Tests ab', mFindings[0].Message);
+  Assert.AreEqual(18, mFindings[0].Range.EndPos.Character, 'ganzer Name mit Punkt');
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.ResourceMissing;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Layout(StringReplace(cLayoutGood, '{$R *.res}'#13#10, '', []));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('{$R *.res} fehlt: keine Versionsinfo und kein Symbol', mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line, 'am Kopf');
+  mFix := mFindings[0].Fixes[0];
+  Assert.IsTrue(mFix.Safe);
+  Assert.AreEqual('{$R *.res}'#13#10#13#10, mFix.Edits[0].NewText);
+  Assert.AreEqual(4, mFix.Edits[0].Range.StartPos.Line, 'vor begin');
+  Assert.AreEqual(0, mFix.Edits[0].Range.StartPos.Character);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.ResourcePresent;
+begin
+  Assert.AreEqual(0, Integer(Length(Layout(cLayoutGood))));
+  Assert.AreEqual(0, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}', '{$RESOURCE *.RES}', [])))));
+  Assert.AreEqual(0, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}',
+    '{$R ''..\Res\Symbol.res''}', [])))), 'eigene .res');
+  Assert.AreEqual(1, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}', '{$R Kasse.dfm}', [])))));
+  Assert.AreEqual(1, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}',
+    '{$IFDEF NIE}{$R *.res}{$ENDIF}', [])))), 'inaktiver Zweig zählt nicht');
+end;
+
+procedure TProjectSourceLayoutTests.InitializeAfterCreateForm;
+const
+  cLate =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms,'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt};'#13#10 +
+    '{$R *.res}'#13#10 +
+    'begin'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10 +
+    '  Application.Initialize;'#13#10 +
+    '  Application.Run;'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Layout(cLate);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Application.Initialize steht nach dem ersten Application.CreateForm', mFindings[0].Message);
+  Assert.AreEqual(7, mFindings[0].Range.StartPos.Line);
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(2, Integer(Length(mFix.Edits)), 'Zeile verschieben');
+  Assert.AreEqual('  Application.Initialize;'#13#10, mFix.Edits[0].NewText);
+  Assert.AreEqual(6, mFix.Edits[0].Range.StartPos.Line);
+  Assert.AreEqual('', mFix.Edits[1].NewText);
+  Assert.AreEqual(7, mFix.Edits[1].Range.StartPos.Line);
+  Assert.AreEqual(8, mFix.Edits[1].Range.EndPos.Line);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.InitializeMissing;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Layout(StringReplace(cLayoutGood, '  Application.Initialize;'#13#10, '', []));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Application.Initialize fehlt', mFindings[0].Message);
+  Assert.AreEqual(5, mFindings[0].Range.StartPos.Line, 'am Hauptblock');
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual('  Application.Initialize;'#13#10, mFix.Edits[0].NewText);
+  Assert.AreEqual(6, mFix.Edits[0].Range.StartPos.Line, 'vor dem ersten CreateForm');
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.ConsoleNoInitializeCheck;
+const
+  cConsole =
+    'program Werkzeug;'#13#10 +
+    '{$APPTYPE CONSOLE}'#13#10 +
+    'uses'#13#10 +
+    '  System.SysUtils;'#13#10 +
+    '{$R *.res}'#13#10 +
+    'begin'#13#10 +
+    '  Writeln(''x'');'#13#10 +
+    'end.';
+begin
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Werkzeug.dpr', cConsole, '', False))));
+end;
+
+procedure TProjectSourceLayoutTests.EntryInSecondUses;
+const
+  cTwo =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms,'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt};'#13#10 +
+    'uses'#13#10 +
+    '  Kunden in ''Kunden.pas'';'#13#10 +
+    '{$R *.res}'#13#10 +
+    'begin'#13#10 +
+    '  Application.Initialize;'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10 +
+    '  Application.Run;'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Layout(cTwo);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Projekteintrag Kunden steht in einer zweiten uses-Klausel; die IDE pflegt nur die erste',
+    mFindings[0].Message);
+  Assert.AreEqual(5, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(2, mFindings[0].Range.StartPos.Character);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.CasesOptionLimits;
+const
+  cBad =
+    'program Anders;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms;'#13#10 +
+    'begin'#13#10 +
+    '  Application.Run;'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  Assert.AreEqual(3, Integer(Length(Layout(cBad))), 'name, resource, initialize');
+  mFindings := RunLayout(cDprFile, cBad, '{"rules": {"project-source-layout": {"cases": ["resource"]}}}', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('{$R *.res} fehlt: keine Versionsinfo und kein Symbol', mFindings[0].Message);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.DunitxRunnerOnlyBasicCases;
+const
+  cRunner =
+    'program Tests;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms,'#13#10 +
+    '  DUnitX.TestFramework;'#13#10 +
+    'begin'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunLayout('C:\P\Tests.dpr', cRunner, '', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('{$R *.res} fehlt: keine Versionsinfo und kein Symbol', mFindings[0].Message);
+  mFindings := RunLayout('C:\P\Dienst.dpr', StringReplace(StringReplace(cRunner, 'DUnitX.TestFramework',
+    'Vcl.SvcMgr', []), 'program Tests', 'program Dienst', []), '', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), 'Dienst: ' + TRuleAssert.LineMessages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.LiveSilent;
+begin
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Anders.dpr', cLayoutGood, '', True))), 'nur projektweit');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TProjectUnitNotListedTests);
   TDUnitX.RegisterTestFixture(TProjectFilesOutOfSyncTests);
+  TDUnitX.RegisterTestFixture(TProjectSourceLayoutTests);
 
 end.

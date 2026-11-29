@@ -10,6 +10,9 @@
 // - project-files-out-of-sync (#3125): .dpr/.dpk und .dproj daneben weichen ab (Eintrag ohne DCCReference,
 //   DCCReference ohne Eintrag oder auf fehlende Datei, verschiedenes Formular, fremde MainSource, requires gegen
 //   .dcp). Abweichungen nur der .dproj am Kopf der Projektdatei mit ".dproj Zeile N". Ohne .dproj still.
+// - project-source-layout (#3126): Aufbau der .dpr, den die IDE erwartet (Option cases): Projektname gleich
+//   Dateiname, {$R *.res}, Application.Initialize vor dem ersten CreateForm (nur VCL/FMX ohne Dienste und
+//   DUnitX), Projekteinträge nur in der ersten uses-Klausel. Nur projektweit (nicht Live).
 //
 // Die Erreichbarkeits-Hülle (TProjectReach) ist für weitere Regeln der Projektdateien gedacht.
 
@@ -65,6 +68,14 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+  TProjectSourceLayoutRule = class(TInterfacedObject, IRule)
+  public const
+    cRuleId = 'project-source-layout';
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
 /// <summary>Meldet die Regeln der Projektdateien in ARegistry an.</summary>
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 
@@ -76,6 +87,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -90,7 +102,9 @@ uses
 
 type
   TProjectFilesText = (Title, NotListed, AddFix, SyncTitle, NoReference, NotInSource, FileMissing, FormDiffers,
-    MainSourceDiffers, RequiresMissing, DcpNotRequired, AddReferenceFix, AddEntryFix, FormFix, NoForm);
+    MainSourceDiffers, RequiresMissing, DcpNotRequired, AddReferenceFix, AddEntryFix, FormFix, NoForm,
+    LayoutTitle, NameDiffers, NameFix, ResourceMissing, ResourceFix, InitializeMissing, InitializeLate,
+    InitializeFix, SecondUses);
 
 const
   cTexts: array[TProjectFilesText] of TAtlasText = (
@@ -113,7 +127,20 @@ const
     (De: 'DCCReference für %s in der .dproj ergänzen'; En: 'Add DCCReference for %s to the .dproj'),
     (De: '%s in die %s eintragen'; En: 'Add %s to the %s'),
     (De: 'Formular von %s in der .dproj angleichen'; En: 'Align the form of %s in the .dproj'),
-    (De: '–'; En: '–'));
+    (De: '–'; En: '–'),
+    (De: 'Projektquelle weicht vom Aufbau ab, den die IDE erwartet';
+     En: 'Project source deviates from the layout the IDE expects'),
+    (De: 'Projektname %s weicht vom Dateinamen %s ab'; En: 'Project name %s differs from the file name %s'),
+    (De: 'Projektname in %s ändern'; En: 'Rename the project to %s'),
+    (De: '{$R *.res} fehlt: keine Versionsinfo und kein Symbol'; En: '{$R *.res} is missing: no version info and no icon'),
+    (De: '{$R *.res} ergänzen'; En: 'Add {$R *.res}'),
+    (De: 'Application.Initialize fehlt'; En: 'Application.Initialize is missing'),
+    (De: 'Application.Initialize steht nach dem ersten Application.CreateForm';
+     En: 'Application.Initialize comes after the first Application.CreateForm'),
+    (De: 'Application.Initialize vor das erste CreateForm setzen';
+     En: 'Place Application.Initialize before the first CreateForm'),
+    (De: 'Projekteintrag %s steht in einer zweiten uses-Klausel; die IDE pflegt nur die erste';
+     En: 'Project entry %s is in a second uses clause; the IDE maintains only the first'));
 
 {$SCOPEDENUMS OFF}
 
@@ -747,10 +774,309 @@ begin
   end;
 end;
 
+{ TProjectSourceLayoutRule }
+
+function TProjectSourceLayoutRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cRuleId, TRuleSeverity.Hint, cTexts[TProjectFilesText.LayoutTitle].Text);
+end;
+
+function IsWord(const AToken: TPascalToken; const AWord: string): Boolean;
+begin
+  Result := (AToken.Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and
+    SameText(AToken.Text, AWord);
+end;
+
+/// <summary>Ist ATokens[AIndex] der Anfang von Application.AName?</summary>
+function IsApplicationCall(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AName: string): Boolean;
+begin
+  Result := (AIndex + 2 <= High(ATokens)) and IsWord(ATokens[AIndex], 'Application') and
+    ATokens[AIndex + 1].IsSymbol('.') and IsWord(ATokens[AIndex + 2], AName);
+end;
+
+/// <summary>Index des begin des Hauptblocks; -1 ohne. begin, try, case und asm öffnen, end schließt.</summary>
+function MainBegin(const ATokens: TArray<TPascalToken>): Integer;
+var
+  mIndex, mDepth: Integer;
+begin
+  Result := -1;
+  mDepth := 0;
+  for mIndex := 0 to High(ATokens) do
+  begin
+    if ATokens[mIndex].Kind <> TPascalTokenKind.Keyword then
+    begin
+      Continue;
+    end;
+    if ATokens[mIndex].IsKeyword('begin') or ATokens[mIndex].IsKeyword('try') or
+      ATokens[mIndex].IsKeyword('case') or ATokens[mIndex].IsKeyword('asm') then
+    begin
+      if (mDepth = 0) and ATokens[mIndex].IsKeyword('begin') then
+      begin
+        Result := mIndex;
+      end;
+      Inc(mDepth);
+    end
+    else if ATokens[mIndex].IsKeyword('end') and (mDepth > 0) then
+    begin
+      Dec(mDepth);
+    end;
+  end;
+end;
+
+/// <summary>{$R *.res} bzw. {$RESOURCE *.res} unter den Direktiven?</summary>
+function HasResource(const ATokens: TArray<TPascalToken>): Boolean;
+var
+  mToken: TPascalToken;
+  mText: string;
+begin
+  for mToken in ATokens do
+  begin
+    if mToken.Kind = TPascalTokenKind.Directive then
+    begin
+      mText := UpperCase(StringReplace(mToken.Text, ' ', '', [rfReplaceAll]));
+      // Auch eine eigene .res mit Symbol und Versionsinfo ({$R 'Symbol.res'}, Atlas.Tests.dpr) gilt.
+      if (StartsText('{$R', mText) or StartsText('(*$R', mText)) and ContainsText(mText, '.RES') then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>VCL- oder FMX-Anwendung: CreateForm oder Forms im uses; Dienste und DUnitX-Runner nicht.</summary>
+function IsFormsApplication(const AReferences: TArray<TUsesReference>; const ATokens: TArray<TPascalToken>): Boolean;
+var
+  mReference: TUsesReference;
+  mIndex: Integer;
+begin
+  Result := False;
+  for mReference in AReferences do
+  begin
+    if SameText(mReference.Name, 'Vcl.SvcMgr') or SameText(mReference.Name, 'SvcMgr') or
+      StartsText('DUnitX.', mReference.Name) then
+    begin
+      Exit(False);
+    end;
+    if SameText(mReference.Name, 'Vcl.Forms') or SameText(mReference.Name, 'FMX.Forms') or
+      SameText(mReference.Name, 'Forms') then
+    begin
+      Result := True;
+    end;
+  end;
+  for mIndex := 0 to High(ATokens) do
+  begin
+    if IsApplicationCall(ATokens, mIndex, 'CreateForm') then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function Indent(const ALine: string): string;
+begin
+  Result := Copy(ALine, 1, Length(ALine) - Length(TrimLeft(ALine)));
+end;
+
+procedure CheckName(const AContext: TRuleContext; const ACode: TArray<TPascalToken>; const AReport: IRuleReport);
+var
+  mLast: Integer;
+  mName, mFile: string;
+  mRange: TTextRange;
+begin
+  mLast := 1;
+  mName := '';
+  while (mLast <= High(ACode)) and ((ACode[mLast].Kind = TPascalTokenKind.Identifier) or
+    ACode[mLast].IsSymbol('.')) do
+  begin
+    mName := mName + ACode[mLast].Text;
+    Inc(mLast);
+  end;
+  Dec(mLast);
+  mFile := ChangeFileExt(ExtractFileName(AContext.FileName), '');
+  if (mName = '') or SameText(mName, mFile) then
+  begin
+    Exit;
+  end;
+  mRange := TTextRange.Create(ACode[1].StartPos, ACode[mLast].EndPos);
+  AReport.Add(mRange, cTexts[TProjectFilesText.NameDiffers].Fmt([mName, mFile]),
+    TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.NameFix].Fmt([mFile]),
+    TArray<TTextEdit>.Create(TTextEdit.Create(mRange, mFile)))));
+end;
+
+procedure CheckInitialize(const ACode: TArray<TPascalToken>; AMain: Integer; const ALines: TArray<string>;
+  const ALineBreak: string; const AReport: IRuleReport);
+var
+  mIndex, mInit, mCreate, mLine: Integer;
+  mEdits: TArray<TTextEdit>;
+  mFixes: TArray<TRuleFix>;
+  mText: string;
+begin
+  mInit := -1;
+  mCreate := -1;
+  for mIndex := AMain to High(ACode) do
+  begin
+    if (mInit < 0) and IsApplicationCall(ACode, mIndex, 'Initialize') then
+    begin
+      mInit := mIndex;
+    end;
+    if (mCreate < 0) and IsApplicationCall(ACode, mIndex, 'CreateForm') then
+    begin
+      mCreate := mIndex;
+    end;
+  end;
+  if (mInit >= 0) and ((mCreate < 0) or (mInit < mCreate)) then
+  begin
+    Exit;
+  end;
+  mFixes := nil;
+  if mCreate >= 0 then
+  begin
+    mLine := ACode[mCreate].StartPos.Line;
+    mText := Indent(ALines[mLine]) + 'Application.Initialize;' + ALineBreak;
+  end
+  else
+  begin
+    mLine := ACode[AMain].StartPos.Line + 1;
+    mText := '  Application.Initialize;' + ALineBreak;
+  end;
+  mEdits := TArray<TTextEdit>.Create(TTextEdit.Create(TTextRange.Create(mLine, 0, mLine, 0), mText));
+  if mInit < 0 then
+  begin
+    mFixes := TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.InitializeFix].Text, mEdits));
+    AReport.Add(TTextRange.Create(ACode[AMain].StartPos, ACode[AMain].EndPos),
+      cTexts[TProjectFilesText.InitializeMissing].Text, mFixes);
+    Exit;
+  end;
+  mLine := ACode[mInit].StartPos.Line;
+  if (mLine < High(ALines)) and SameText(Trim(ALines[mLine]), 'Application.Initialize;') then
+  begin
+    mEdits := mEdits + [TTextEdit.Create(TTextRange.Create(mLine, 0, mLine + 1, 0), '')];
+    mFixes := TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.InitializeFix].Text, mEdits));
+  end;
+  AReport.Add(TTextRange.Create(ACode[mInit].StartPos, ACode[mInit + 2].EndPos),
+    cTexts[TProjectFilesText.InitializeLate].Text, mFixes);
+end;
+
+/// <summary>Einträge mit in-Pfad in der zweiten und jeder weiteren uses-Klausel.</summary>
+procedure CheckSingleUses(const ACode: TArray<TPascalToken>; const AReport: IRuleReport);
+var
+  mIndex, mClause, mStart, mStop: Integer;
+  mInClause: Boolean;
+  mName: string;
+begin
+  mClause := 0;
+  mInClause := False;
+  mStart := -1;
+  mStop := -1;
+  mName := '';
+  for mIndex := 0 to High(ACode) do
+  begin
+    if IsWord(ACode[mIndex], 'uses') then
+    begin
+      Inc(mClause);
+      mInClause := True;
+      mStart := -1;
+      Continue;
+    end;
+    if not mInClause then
+    begin
+      Continue;
+    end;
+    if ACode[mIndex].IsSymbol(',') or ACode[mIndex].IsSymbol(';') then
+    begin
+      mInClause := not ACode[mIndex].IsSymbol(';');
+      mStart := -1;
+    end
+    else if IsWord(ACode[mIndex], 'in') then
+    begin
+      if (mClause >= 2) and (mStart >= 0) then
+      begin
+        AReport.Add(TTextRange.Create(ACode[mStart].StartPos, ACode[mStop].EndPos),
+          cTexts[TProjectFilesText.SecondUses].Fmt([mName]));
+      end;
+      mStart := -1;
+    end
+    else if (ACode[mIndex].Kind = TPascalTokenKind.Identifier) or ACode[mIndex].IsSymbol('.') then
+    begin
+      if mStart < 0 then
+      begin
+        mStart := mIndex;
+        mName := '';
+      end;
+      mStop := mIndex;
+      mName := mName + ACode[mIndex].Text;
+    end;
+  end;
+end;
+
+procedure TProjectSourceLayoutRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mTokens, mCode: TArray<TPascalToken>;
+  mToken: TPascalToken;
+  mCases, mLines: TArray<string>;
+  mMain: Integer;
+  mLineBreak: string;
+  mEdit: TTextEdit;
+begin
+  if AContext.Live or (AContext.Tree = nil) or (AContext.FileName = '') or
+    not SameText(ExtractFileExt(AContext.FileName), '.dpr') then
+  begin
+    Exit;
+  end;
+  mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+  if not IsProgramOrLibrary(mTokens) then
+  begin
+    Exit;
+  end;
+  mCode := nil;
+  for mToken in mTokens do
+  begin
+    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+    begin
+      mCode := mCode + [mToken];
+    end;
+  end;
+  mCases := TRuleOptions.Strings(AContext.Options, 'cases', ['name', 'resource', 'initialize', 'single-uses']);
+  mLineBreak := TTextLines.LineBreakOf(AContext.Text);
+  mLines := AContext.Text.Split([mLineBreak]);
+  mMain := MainBegin(mCode);
+  if IndexText('name', mCases) >= 0 then
+  begin
+    CheckName(AContext, mCode, AReport);
+  end;
+  if (IndexText('resource', mCases) >= 0) and not HasResource(mTokens) then
+  begin
+    mEdit := Default(TTextEdit);
+    if mMain >= 0 then
+    begin
+      mEdit := TTextEdit.Create(TTextRange.Create(mCode[mMain].StartPos.Line, 0, mCode[mMain].StartPos.Line, 0),
+        '{$R *.res}' + mLineBreak + mLineBreak);
+      AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.ResourceMissing].Text,
+        TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.ResourceFix].Text,
+        TArray<TTextEdit>.Create(mEdit), True)));
+    end
+    else
+    begin
+      AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.ResourceMissing].Text);
+    end;
+  end;
+  if (IndexText('initialize', mCases) >= 0) and (mMain >= 0) and
+    IsFormsApplication(TPascalUses.References(mTokens), mCode) then
+  begin
+    CheckInitialize(mCode, mMain, mLines, mLineBreak, AReport);
+  end;
+  if IndexText('single-uses', mCases) >= 0 then
+  begin
+    CheckSingleUses(mCode, AReport);
+  end;
+end;
+
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
   ARegistry.Register(TProjectFilesOutOfSyncRule.Create);
+  ARegistry.Register(TProjectSourceLayoutRule.Create);
 end;
 
 initialization

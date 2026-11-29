@@ -907,6 +907,16 @@
                 "description": "Nur unused-public-member (#1102): geprüfte Mitgliedsarten.",
                 "x-description-en": "Only unused-public-member (#1102): checked member kinds."
               },
+              "cases": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["name", "resource", "initialize", "single-uses"]
+                },
+                "default": ["name", "resource", "initialize", "single-uses"],
+                "description": "Nur project-source-layout (#3126): geprüfte Fälle der .dpr (Projektname gleich Dateiname, {$R *.res}, Application.Initialize vor dem ersten CreateForm, Projekteinträge nur in der ersten uses-Klausel).",
+                "x-description-en": "Only project-source-layout (#3126): checked cases of the .dpr (project name equals file name, {$R *.res}, Application.Initialize before the first CreateForm, project entries only in the first uses clause)."
+              },
               "projectKinds": {
                 "type": "array",
                 "items": {

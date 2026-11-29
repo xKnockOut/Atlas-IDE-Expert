@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..132] of string = (
+  cCatalogLinesDePackages: array[0..143] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -21,6 +21,22 @@ const
     'rmKunde} als im Element Form, eine MainSource, die eine andere Datei nennt, und bei Packages Abweichungen zwischen requires und den DCCReference-Einträgen auf .dcp. Pfade werden ohne Beachtung von Gro' +
     'ß-/Kleinschreibung und Trenner verglichen; DCCReference mit nicht erfüllter Condition zählt nicht. Abweichungen, die nur die .dproj betreffen, stehen am Kopf der Projektdatei mit der Zeile der .dproj.' +
     ' Ohne .dproj ist die Regel still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur ergänzt die DCCReference, trägt die Unit in die Projektdatei ein bzw. gleicht das Formular in der .dproj an."',
+    '    },',
+    '{',
+    '      "id": "project-source-layout",',
+    '      "name": "Projektquelle nicht so aufgebaut, wie die IDE sie erwartet",',
+    '      "description": "Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldet wird: Der Pro' +
+    'gramm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atlas.Tests), {$R *.res} bz' +
+    'w. eine andere .res fehlt (keine Versionsinfo und kein Symbol), Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm, und ein Projekteintrag X in ''…'' steht in einer zweiten u' +
+    'ses-Klausel. Der Fall Initialize gilt nur für VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht für Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. E' +
+    'inträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor das e' +
+    'rste CreateForm einfügen bzw. verschieben.",',
+    '      "options": [',
+    '        {',
+    '          "name": "cases",',
+    '          "description": "Geprüfte Fälle: name, resource, initialize, single-uses."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "project-unit-not-listed",',
