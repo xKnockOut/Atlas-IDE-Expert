@@ -37,6 +37,12 @@ type
     procedure ClosureChains;
     [Test]
     procedure ConditionTrueCounts;
+    [Test]
+    procedure ReachedThroughUnitText;
+    [Test]
+    procedure InactiveIfdefInIntermediateUnitNoFinding;
+    [Test]
+    procedure FixTitleWithoutDproj;
   end;
 
   [TestFixture]
@@ -54,6 +60,10 @@ type
     procedure ListedButUnusedNoFinding;
     [Test]
     procedure SilentCases;
+    [Test]
+    procedure ExcludeRelativeToProjectFolder;
+    [Test]
+    procedure FolderFilesWithoutUses;
   end;
 
   [TestFixture]
@@ -144,6 +154,8 @@ type
     [Test]
     procedure PathsOption;
     [Test]
+    procedure PathsOptionResourceAndObjPath;
+    [Test]
     procedure NoDprojOrLiveSilent;
   end;
 
@@ -170,6 +182,8 @@ type
   public
     /// <summary>Projekte der Gruppe für ProjectsOf (eigenes zuerst).</summary>
     Projects: TArray<TGroupProject>;
+    /// <summary>Weitere lesbare Dateien als "Datei|Text".</summary>
+    Texts: TArray<string>;
     constructor Create(const AEdges: array of string; const ADproj: string; AComplete: Boolean);
     function Complete(out AReason: string): Boolean;
     function ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
@@ -230,12 +244,23 @@ begin
 end;
 
 function TReachProjectFiles.ReadText(const AFileName: string; out AText: string): Boolean;
+var
+  mEntry: string;
 begin
   AText := '';
   Result := SameText(AFileName, cDprojFile) and (FDproj <> '');
   if Result then
   begin
     AText := FDproj;
+    Exit;
+  end;
+  for mEntry in Texts do
+  begin
+    if SameText(Copy(mEntry, 1, Pos('|', mEntry) - 1), AFileName) then
+    begin
+      AText := Copy(mEntry, Pos('|', mEntry) + 1, MaxInt);
+      Exit(True);
+    end;
   end;
 end;
 
@@ -458,6 +483,52 @@ begin
   mReached := nil;
 end;
 
+/// <summary>Haupt hat keine Kanten im Uses-Graphen (der Index führt Units, die nur über uses nachgeladen werden,
+/// als Bibliothek); sein Text nennt AUses. Hilfe.pas liegt im Projektordner.</summary>
+function TextFiles(const AUses: string): IProjectGroupFiles;
+var
+  mFiles: TReachProjectFiles;
+begin
+  mFiles := TReachProjectFiles.Create([], DprojWith(''), True);
+  mFiles.Texts := TArray<string>.Create(
+    'C:\P\Haupt.pas|unit Haupt;'#13#10'interface'#13#10'uses'#13#10'  ' + AUses + ';'#13#10'implementation'#13#10'end.',
+    'C:\P\Hilfe.pas|unit Hilfe;'#13#10'interface'#13#10'implementation'#13#10'end.');
+  Result := mFiles;
+end;
+
+procedure TProjectUnitNotListedTests.ReachedThroughUnitText;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Run(cProgram, TextFiles('System.SysUtils, Hilfe'));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Unit Hilfe (Haupt → Hilfe) steht nicht in der Projektdatei', mFindings[0].Message);
+  mFindings := nil;
+end;
+
+procedure TProjectUnitNotListedTests.InactiveIfdefInIntermediateUnitNoFinding;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Kanten des Graphen kommen aus dem Index (ohne inaktive Zweige); hier der Weg über den Text der Zwischenunit.
+  mFindings := Run(cProgram, TextFiles('System.SysUtils{$IFDEF NIE_DEFINIERT}, Hilfe{$ENDIF}'));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectUnitNotListedTests.FixTitleWithoutDproj;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Run(cProgram, NewFiles(['Haupt -> Kunden.Daten'], DprojWith(''), True));
+  Assert.AreEqual('Kunden.Daten in .dpr und .dproj eintragen', mFindings[0].Fixes[0].Title);
+  mFindings := Run(cProgram, NewFiles(['Haupt -> Kunden.Daten'], '', True));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Kunden.Daten in die .dpr eintragen', mFindings[0].Fixes[0].Title, 'ohne lesbare .dproj');
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes[0].OtherFiles)));
+  mFindings := nil;
+end;
+
 { TProjectUnitOrphanTests }
 
 const
@@ -492,6 +563,33 @@ begin
   mContext.ProjectFiles := AFiles;
   mContext.InactiveRanges := TInactiveRegions.Ranges(cProgram, nil);
   Result := TRuleAssert.ContextFindings(TProjectUnitOrphanRule.Create, mContext, Format(cOrphanOn, [AOptions]));
+  mContext := Default(TRuleContext);
+end;
+
+/// <summary>Wie RunOrphan; die Aufzählung des Projektordners liefert AFolderFiles.</summary>
+function RunOrphanIn(const AFiles: IProjectGroupFiles; const AOptions: string;
+  const AFolderFiles: TArray<string>): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+  mRule: TProjectUnitOrphanRule;
+  mIntf: IRule;
+  mList: TArray<string>;
+begin
+  mRule := TProjectUnitOrphanRule.Create;
+  mIntf := mRule;
+  mList := AFolderFiles;
+  mRule.FolderFiles :=
+    function(AFolder: string): TArray<string>
+    begin
+      Result := Copy(mList);
+    end;
+  mContext := Default(TRuleContext);
+  mContext.FileName := cDprFile;
+  mContext.RelativePath := ExtractFileName(cDprFile);
+  mContext.Text := cProgram;
+  mContext.ProjectFiles := AFiles;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(cProgram, nil);
+  Result := TRuleAssert.ContextFindings(mIntf, mContext, Format(cOrphanOn, [AOptions]));
   mContext := Default(TRuleContext);
 end;
 
@@ -584,6 +682,42 @@ begin
   mIntf := mFiles;
   Assert.AreEqual(0, Integer(Length(RunOrphan(mIntf, ''))), 'Gruppe nicht vollständig');
   Assert.AreEqual(0, Integer(Length(RunOrphan(nil, ''))), 'ohne Projekte');
+  mIntf := nil;
+end;
+
+procedure TProjectUnitOrphanTests.ExcludeRelativeToProjectFolder;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFolder: TArray<string>;
+begin
+  mFolder := TArray<string>.Create('C:\P\Alt\Druck.pas');
+  // exclude gilt gegen den Pfad relativ zum Ordner der .dpr, nicht gegen den Konfigurationsordner.
+  mFindings := RunOrphanIn(OrphanGroup, ', "exclude": ["Alt/**", "Alte*.pas"]', mFolder);
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  mFindings := RunOrphanIn(OrphanGroup, ', "exclude": ["P/Alt/**", "Alte*.pas"]', mFolder);
+  Assert.AreEqual('Alt\Druck.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|',
+    Messages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectUnitOrphanTests.FolderFilesWithoutUses;
+var
+  mFiles: TReachProjectFiles;
+  mIntf: IProjectGroupFiles;
+  mFindings: TArray<TRuleFinding>;
+begin
+  // OhneUses kennt der Uses-Graph nicht (keine Kante), Hilfe erreicht Haupt nur über seinen Text.
+  mFiles := TReachProjectFiles.Create([], DprojWith(''), True);
+  mIntf := mFiles;
+  mFiles.Texts := TArray<string>.Create(
+    'C:\P\Haupt.pas|unit Haupt;'#13#10'interface'#13#10'uses'#13#10'  Hilfe;'#13#10'implementation'#13#10'end.',
+    'C:\P\Hilfe.pas|unit Hilfe;'#13#10'interface'#13#10'implementation'#13#10'end.');
+  mFiles.Projects := TArray<TGroupProject>.Create(GroupProject(cDprojFile, False, ['Haupt']));
+  mFindings := RunOrphanIn(mIntf, '', TArray<string>.Create('C:\P\Haupt.pas', 'C:\P\Hilfe.pas',
+    'C:\P\OhneUses.pas', 'C:\P\Kasse.dpr'));
+  Assert.AreEqual('OhneUses.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|',
+    Messages(mFindings));
+  mFindings := nil;
   mIntf := nil;
 end;
 
@@ -1358,6 +1492,23 @@ begin
   mFindings := RunPaths(PathDproj('Src', 'Alt', '$(DCC_UnitSearchPath)'),
     '{"rules": {"search-path-invalid": {"paths": ["DCC_UnitSearchPath"]}}}', False);
   Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TSearchPathInvalidTests.PathsOptionResourceAndObjPath;
+const
+  cExtra = 'Src</DCC_IncludePath><DCC_ResourcePath>AltRes</DCC_ResourcePath><DCC_ObjPath>AltObj';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('Src', cExtra, '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(2, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.Contains(TRuleAssert.LineMessages(mFindings), 'DCC_ResourcePath nennt AltRes');
+  Assert.Contains(TRuleAssert.LineMessages(mFindings), 'DCC_ObjPath nennt AltObj');
+  mFindings := RunPaths(PathDproj('Src', cExtra, '$(DCC_UnitSearchPath)'),
+    '{"rules": {"search-path-invalid": {"paths": ["DCC_ObjPath"]}}}', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.Contains(mFindings[0].Message, 'DCC_ObjPath nennt AltObj');
+  mFindings := nil;
 end;
 
 procedure TSearchPathInvalidTests.NoDprojOrLiveSilent;

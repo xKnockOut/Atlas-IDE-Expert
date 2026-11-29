@@ -45,10 +45,10 @@ const
     '      "description": "Eine .pas unterhalb des Ordners eines Programms oder einer DLL wird über uses des Programms nicht erreicht und steht weder in der .dpr noch als DCCReference in der .dproj. Meist ' +
     'ein Überbleibsel nach einem Umbau oder eine vergessene Datei; manchmal gewollt (Hilfs- oder Fremd-Units), daher Standard aus (Profil strict). Mit scope projectGroup (Vorgabe) bleiben Dateien ungemelde' +
     't, die ein anderes Projekt der Projektgruppe einträgt oder erreicht (etwa das Testprojekt); mit scope project zählt nur das eigene Programm. Dateien aus exclude (Globs relativ zum Projektordner, z. B.' +
-    ' Fremd/**, oder Unit-Namen) werden nicht gemeldet. Die Dateiliste stammt aus dem Index der Projektgruppe: Eine Unit ganz ohne uses-Klausel kennt er dort nicht, sie bleibt ungemeldet. Gemeldet am Kopf ' +
-    'der .dpr, eine Meldung je Datei mit relativem Pfad. Nur projektweit (--check, Hintergrundprüfung) mit vollständig geladenen Projekten, nicht beim Tippen; Packages werden nicht geprüft. Anders als unus' +
-    'ed-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Dateien, die gar nicht im Projekt stehen. Abhilfe: Datei löschen, in einen Ordner außerhalb des Projekts verschieben oder in ' +
-    'exclude aufnehmen.",',
+    ' Fremd/**, oder Unit-Namen) werden nicht gemeldet. Die Dateiliste stammt aus dem Uses-Graphen der Projektgruppe und aus den .pas unterhalb des Projektordners; Units ohne uses-Klausel zählen also mit. ' +
+    'Gemeldet am Kopf der .dpr, eine Meldung je Datei mit relativem Pfad. Nur projektweit (--check, Hintergrundprüfung) mit vollständig geladenen Projekten, nicht beim Tippen; Packages werden nicht geprüft' +
+    '. Anders als unused-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Dateien, die gar nicht im Projekt stehen. Abhilfe: Datei löschen, in einen Ordner außerhalb des Projekts ver' +
+    'schieben oder in exclude aufnehmen.",',
     '      "options": [',
     '        {',
     '          "name": "exclude",',

@@ -120,12 +120,29 @@ begin
   Result := LowerCase(Copy(AText, AOffset + 1, mStop - AOffset - 1));
 end;
 
+/// <summary>Neue Tiefe nach der Direktive {$…} ab AIndex (1-basiert, auf "{"): $IF… öffnet, $ENDIF/$IFEND
+/// schließt.</summary>
+function DirectiveDepth(const AText: string; AIndex, ADepth: Integer): Integer;
+var
+  mWord: string;
+begin
+  Result := ADepth;
+  mWord := UpperCase(ClauseKeyword(AText, AIndex + 1));
+  if (mWord = 'IF') or (mWord = 'IFDEF') or (mWord = 'IFNDEF') or (mWord = 'IFOPT') then
+  begin
+    Inc(Result);
+  end
+  else if ((mWord = 'ENDIF') or (mWord = 'IFEND')) and (Result > 0) then
+  begin
+    Dec(Result);
+  end;
+end;
+
 /// <summary>Tiefe der $IF-Zweige vor AOffset (0-basiert); Zeichenketten, //-, {…}- und (*…*)-Kommentare
 /// zählen nicht, nur {$…}-Direktiven.</summary>
 function ConditionalDepth(const AText: string; AOffset: Integer): Integer;
 var
   mIndex: Integer;
-  mWord: string;
   mNext: Char;
 begin
   Result := 0;
@@ -157,15 +174,7 @@ begin
     begin
       if mNext = '$' then
       begin
-        mWord := UpperCase(ClauseKeyword(AText, mIndex + 1));
-        if (mWord = 'IF') or (mWord = 'IFDEF') or (mWord = 'IFNDEF') or (mWord = 'IFOPT') then
-        begin
-          Inc(Result);
-        end
-        else if ((mWord = 'ENDIF') or (mWord = 'IFEND')) and (Result > 0) then
-        begin
-          Dec(Result);
-        end;
+        Result := DirectiveDepth(AText, mIndex, Result);
       end;
       mIndex := PosEx('}', AText, mIndex + 1);
     end;
