@@ -24,7 +24,7 @@ name: AtlasServer für Linux
 
 on:
   push:
-    branches: [main, main-merging]
+    branches: [main, main-merging, 'Release/**']
     paths:
       - 'Application/**'
       - 'Packages/**'
