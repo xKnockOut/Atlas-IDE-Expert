@@ -24,6 +24,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.Contract;
 
 type
@@ -52,7 +53,11 @@ type
       FResolver: TNameResolver;
       FReadText: TDocumentReadText;
       FLines: TDictionary<string, TArray<string>>;
+      /// <summary>Text und Baum je Datei für den Rumpf (#2426), einmal je Loader gelesen und geparst.</summary>
+      FTexts: TDictionary<string, string>;
+      FTrees: TObjectDictionary<string, TSyntaxTree>;
       function LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
+      function TreeOf(const AFileName: string; out AText: string; out ATree: TSyntaxTree): Boolean;
       function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
       function OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
       function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
@@ -91,7 +96,7 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.BodyDoc,
   Lsp.IdeUnits;
@@ -103,20 +108,20 @@ begin
     and (ASymbol.Container <> '');
 end;
 
-/// <summary>Parametertypen aus dem Kopf der Deklaration (Name bei ASymbol.SelectionRange) in AText.</summary>
-function DeclParamTypes(const AText: string; const ASymbol: TResolvedSymbol): TArray<string>;
+/// <summary>Parametertypen aus dem Kopf der Deklaration (Name bei ASymbol.SelectionRange) in AText mit den
+/// Token ATokens.</summary>
+function DeclParamTypes(const AText: string; const ATokens: TArray<TPascalToken>;
+  const ASymbol: TResolvedSymbol): TArray<string>;
 var
-  mTokens: TArray<TPascalToken>;
   mIndex: Integer;
   mHeader: TSignatureHeader;
 begin
   Result := nil;
-  mTokens := TPascalLexer.Tokenize(AText);
-  for mIndex := 0 to High(mTokens) do
+  for mIndex := 0 to High(ATokens) do
   begin
-    if mTokens[mIndex].StartPos = ASymbol.SelectionRange.StartPos then
+    if ATokens[mIndex].StartPos = ASymbol.SelectionRange.StartPos then
     begin
-      if TPascalSignatures.ReadHeader(AText, mTokens, mIndex, mHeader) then
+      if TPascalSignatures.ReadHeader(AText, ATokens, mIndex, mHeader) then
       begin
         Result := mHeader.ParamTypes;
       end;
@@ -133,10 +138,14 @@ begin
   FResolver := AResolver;
   FReadText := AReadText;
   FLines := TDictionary<string, TArray<string>>.Create;
+  FTexts := TDictionary<string, string>.Create;
+  FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
 end;
 
 destructor TLspDocumentation.TLoader.Destroy;
 begin
+  FTrees.Free;
+  FTexts.Free;
   FLines.Free;
   inherited;
 end;
@@ -156,6 +165,28 @@ begin
   end;
   ALines := TLspDocumentation.SplitLines(mText);
   FLines.AddOrSetValue(UpperCase(AFileName), ALines);
+end;
+
+function TLspDocumentation.TLoader.TreeOf(const AFileName: string; out AText: string;
+  out ATree: TSyntaxTree): Boolean;
+var
+  mKey: string;
+begin
+  mKey := UpperCase(AFileName);
+  if FTrees.TryGetValue(mKey, ATree) then
+  begin
+    AText := FTexts[mKey];
+    Exit(True);
+  end;
+  ATree := nil;
+  Result := Assigned(FReadText) and FReadText(AFileName, AText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  ATree := TSyntaxTreeCache.Parse(AText);
+  FTrees.Add(mKey, ATree);
+  FTexts.AddOrSetValue(mKey, AText);
 end;
 
 function TLspDocumentation.TLoader.DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
@@ -283,15 +314,17 @@ end;
 function TLspDocumentation.TLoader.BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
 var
   mText, mComment: string;
+  mTree: TSyntaxTree;
   mLine: Integer;
 begin
-  // Der Rumpf steht in der Unit der Deklaration.
+  // Der Rumpf steht in der Unit der Deklaration; ein Baum dient Kopf und Rumpfsuche.
   Result := Default(TXmlDoc);
-  if (ASymbol.FileName = '') or not Assigned(FReadText) or not FReadText(ASymbol.FileName, mText) then
+  if (ASymbol.FileName = '') or not TreeOf(ASymbol.FileName, mText, mTree) then
   begin
     Exit;
   end;
-  mComment := TBodyDoc.Find(mText, ASymbol.Container + '.' + ASymbol.Name, DeclParamTypes(mText, ASymbol), mLine);
+  mComment := TBodyDoc.Find(mTree, mText, ASymbol.Container + '.' + ASymbol.Name,
+    DeclParamTypes(mText, mTree.Tokens, ASymbol), mLine);
   if mComment = '' then
   begin
     Exit;

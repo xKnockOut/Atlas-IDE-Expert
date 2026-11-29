@@ -30,12 +30,16 @@ type
     procedure NoBodyReturnsEmpty;
     [Test]
     procedure BodyWithoutBlockReturnsEmpty;
+    [Test]
+    procedure TreeOverloadReusesTree;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.BodyDoc;
 
 const
@@ -45,6 +49,26 @@ const
 function TBodyDocTests.Find(const AText, AQualified: string; const AParamTypes: TArray<string>): string;
 begin
   Result := TBodyDoc.Find(AText, AQualified, AParamTypes, FLine);
+end;
+
+procedure TBodyDocTests.TreeOverloadReusesTree;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+begin
+  // Ein Baum für mehrere Suchen; Ergebnis wie mit dem Text allein.
+  mText := cHeadClass + 'implementation'#13#10 +
+    '/// <summary>Eins.</summary>'#13#10'procedure TFoo.Bar(A: Integer);'#13#10'begin'#13#10'end;'#13#10 +
+    '/// <summary>Zwei.</summary>'#13#10'procedure TFoo.Bar(A: string);'#13#10'begin'#13#10'end;'#13#10'end.'#13#10;
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    Assert.IsTrue(Pos('Eins', TBodyDoc.Find(mTree, mText, 'TFoo.Bar', TArray<string>.Create('Integer'), FLine)) > 0);
+    Assert.AreEqual(8, FLine);
+    Assert.IsTrue(Pos('Zwei', TBodyDoc.Find(mTree, mText, 'TFoo.Bar', TArray<string>.Create('string'), FLine)) > 0);
+    Assert.AreEqual(12, FLine);
+  finally
+    mTree.Free;
+  end;
 end;
 
 procedure TBodyDocTests.TearDown;

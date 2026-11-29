@@ -6,6 +6,9 @@
 
 interface
 
+uses
+  Atlas.Common.Pascal.SyntaxTree;
+
 type
   TBodyDoc = class
   public
@@ -14,7 +17,11 @@ type
     /// ALine ist die Zeile des Rumpfkopfs (0-basiert). '' und ALine = -1 ohne Rumpf oder ohne Block. Ein
     /// einziger Rumpf ohne Parameterliste passt immer.</summary>
     class function Find(const AText, AQualified: string; const AParamTypes: TArray<string>;
-      out ALine: Integer): string; static;
+      out ALine: Integer): string; overload; static;
+    /// <summary>Wie oben mit dem schon geparsten Baum ATree von AText (der Aufrufer gibt ihn frei), damit
+    /// wiederholte Aufrufe nicht neu parsen.</summary>
+    class function Find(ATree: TSyntaxTree; const AText, AQualified: string; const AParamTypes: TArray<string>;
+      out ALine: Integer): string; overload; static;
   end;
 
 implementation
@@ -24,7 +31,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Names,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.Signatures,
@@ -96,23 +102,30 @@ class function TBodyDoc.Find(const AText, AQualified: string; const AParamTypes:
   out ALine: Integer): string;
 var
   mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := Find(mTree, AText, AQualified, AParamTypes, ALine);
+  finally
+    mTree.Free;
+  end;
+end;
+
+class function TBodyDoc.Find(ATree: TSyntaxTree; const AText, AQualified: string;
+  const AParamTypes: TArray<string>; out ALine: Integer): string;
+var
   mBody: TSyntaxNode;
 begin
   Result := '';
   ALine := -1;
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    mBody := FindBodyNode(mTree, AText, AQualified, AParamTypes);
-    if mBody <> nil then
+  mBody := FindBodyNode(ATree, AText, AQualified, AParamTypes);
+  if mBody <> nil then
+  begin
+    Result := TXmlDoc.CommentAbove(TTextLines.SplitLines(AText), mBody.StartPos.Line);
+    if Result <> '' then
     begin
-      Result := TXmlDoc.CommentAbove(TTextLines.SplitLines(AText), mBody.StartPos.Line);
-      if Result <> '' then
-      begin
-        ALine := mBody.StartPos.Line;
-      end;
+      ALine := mBody.StartPos.Line;
     end;
-  finally
-    mTree.Free;
   end;
 end;
 
