@@ -13,12 +13,16 @@
 // - project-source-layout (#3126): Aufbau der .dpr, den die IDE erwartet (Option cases): Projektname gleich
 //   Dateiname, {$R *.res}, Application.Initialize vor dem ersten CreateForm (nur VCL/FMX ohne Dienste und
 //   DUnitX), Projekteinträge nur in der ersten uses-Klausel. Nur projektweit (nicht Live).
+// - search-path-invalid (#3127): Eintrag der Suchpfadlisten der .dproj (Option paths) doppelt in der geerbten Kette
+//   einer Konfiguration und Plattform oder Ordner fehlt; geerbter Wert und unbekannte Makros zählen nicht. Am Kopf
+//   der Projektdatei mit ".dproj Zeile N"; Korrektur entfernt den Eintrag aus der .dproj.
 //
 // Die Erreichbarkeits-Hülle (TProjectReach) ist für weitere Regeln der Projektdateien gedacht.
 
 interface
 
 uses
+  System.SysUtils,
   Rules.Contract,
   Rules.Registry,
   Atlas.Common.Projects.Contract.Group;
@@ -76,13 +80,25 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+  /// <summary>search-path-invalid (#3127): doppelter oder nicht vorhandener Ordner in den Suchpfadlisten der .dproj.
+  /// </summary>
+  TSearchPathInvalidRule = class(TInterfacedObject, IRule)
+  public const
+    cRuleId = 'search-path-invalid';
+  public
+    /// <summary>Gibt es den Ordner? Vorgabe System.SysUtils.DirectoryExists; im Test ersetzbar.</summary>
+    DirectoryExists: TFunc<string, Boolean>;
+    constructor Create;
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
 /// <summary>Meldet die Regeln der Projektdateien in ARegistry an.</summary>
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils,
   System.Character,
   System.Generics.Collections,
@@ -94,8 +110,10 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.FileModel,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectEdits,
   Rules.Trees;
 
@@ -105,7 +123,7 @@ type
   TProjectFilesText = (Title, NotListed, AddFix, SyncTitle, NoReference, NotInSource, FileMissing, FormDiffers,
     MainSourceDiffers, RequiresMissing, DcpNotRequired, AddReferenceFix, AddEntryFix, FormFix, NoForm,
     LayoutTitle, NameDiffers, NameFix, ResourceMissing, ResourceFix, InitializeMissing, InitializeLate,
-    InitializeFix, SecondUses);
+    InitializeFix, SecondUses, PathTitle, PathDuplicate, PathMissing, PathFix);
 
 const
   cTexts: array[TProjectFilesText] of TAtlasText = (
@@ -141,7 +159,13 @@ const
     (De: 'Application.Initialize vor das erste CreateForm setzen';
      En: 'Place Application.Initialize before the first CreateForm'),
     (De: 'Projekteintrag %s steht in einer zweiten uses-Klausel; die IDE pflegt nur die erste';
-     En: 'Project entry %s is in a second uses clause; the IDE maintains only the first'));
+     En: 'Project entry %s is in a second uses clause; the IDE maintains only the first'),
+    (De: 'Doppelter oder nicht vorhandener Suchpfad in der .dproj'; En: 'Duplicate or missing search path in the .dproj'),
+    (De: '.dproj Zeile %d: %s nennt %s doppelt (wie Zeile %d; %s)';
+     En: '.dproj line %d: %s names %s twice (as line %d; %s)'),
+    (De: '.dproj Zeile %d: %s nennt %s, den Ordner %s gibt es nicht (%s)';
+     En: '.dproj line %d: %s names %s, the folder %s does not exist (%s)'),
+    (De: 'Eintrag %s aus der .dproj entfernen'; En: 'Remove entry %s from the .dproj'));
 
 {$SCOPEDENUMS OFF}
 
@@ -1107,11 +1131,286 @@ begin
   end;
 end;
 
+{ TSearchPathInvalidRule }
+
+type
+  /// <summary>Gesammelter Befund je (Pfad, Art); Targets sind die Konfigurationen, unter denen er gilt.</summary>
+  TPathFinding = record
+    Duplicate: Boolean;
+    Entry: TSearchPathEntry;
+    FirstLine, Occurrence: Integer;
+    Targets: TArray<string>;
+  end;
+
+constructor TSearchPathInvalidRule.Create;
+begin
+  inherited Create;
+  DirectoryExists :=
+    function(AName: string): Boolean
+    begin
+      Result := System.SysUtils.DirectoryExists(AName);
+    end;
+end;
+
+function TSearchPathInvalidRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cRuleId, TRuleSeverity.Hint, cTexts[TProjectFilesText.PathTitle].Text);
+end;
+
+/// <summary>Vergleichsschlüssel eines Ordners: Trenner \, ohne . und .. und ohne abschließenden Trenner.</summary>
+function FolderKey(const AFolder: string): string;
+begin
+  Result := LowerCase(TProjectPaths.Normalize(StringReplace(AFolder, '/', '\', [rfReplaceAll])));
+end;
+
+function TargetOf(const AEntry: TSearchPathEntry): string;
+begin
+  Result := Trim(AEntry.Config + ' ' + AEntry.Platform);
+end;
+
+/// <summary>Edit, der das AOccurrence-te (ab 0) Vorkommen von AEntry.Raw samt einem Semikolon aus der Zeile der
+/// Liste entfernt; False, wenn es dort nicht zu finden ist.</summary>
+function RemoveEntryEdit(const ALines: TArray<string>; const AEntry: TSearchPathEntry; AOccurrence: Integer;
+  out AEdit: TTextEdit): Boolean;
+var
+  mLine: string;
+  mOpen, mClose, mStart, mStop, mSeen: Integer;
+begin
+  AEdit := Default(TTextEdit);
+  Result := False;
+  if (AEntry.Line < 1) or (AEntry.Line > Length(ALines)) then
+  begin
+    Exit;
+  end;
+  mLine := ALines[AEntry.Line - 1];
+  mOpen := Pos('<' + AEntry.ListName, mLine);
+  if mOpen = 0 then
+  begin
+    Exit;
+  end;
+  mOpen := PosEx('>', mLine, mOpen);
+  mClose := PosEx('</' + AEntry.ListName, mLine, mOpen);
+  if (mOpen = 0) or (mClose = 0) then
+  begin
+    Exit;
+  end;
+  mSeen := 0;
+  mStart := mOpen + 1;
+  while mStart <= mClose do
+  begin
+    mStop := PosEx(';', mLine, mStart);
+    if (mStop = 0) or (mStop > mClose) then
+    begin
+      mStop := mClose;
+    end;
+    if Trim(Copy(mLine, mStart, mStop - mStart)) = AEntry.Raw then
+    begin
+      if mSeen = AOccurrence then
+      begin
+        if mStop < mClose then
+        begin
+          // Eintrag samt folgendem Semikolon.
+          AEdit := TTextEdit.Create(TTextRange.Create(AEntry.Line - 1, mStart - 1, AEntry.Line - 1, mStop), '');
+        end
+        else if mStart > mOpen + 1 then
+        begin
+          // Letzter Eintrag samt vorigem Semikolon.
+          AEdit := TTextEdit.Create(TTextRange.Create(AEntry.Line - 1, mStart - 2, AEntry.Line - 1, mStop - 1), '');
+        end
+        else
+        begin
+          AEdit := TTextEdit.Create(TTextRange.Create(AEntry.Line - 1, mStart - 1, AEntry.Line - 1, mStop - 1), '');
+        end;
+        Exit(True);
+      end;
+      Inc(mSeen);
+    end;
+    mStart := mStop + 1;
+  end;
+end;
+
+procedure TSearchPathInvalidRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mExt, mDprojFile, mDprojText, mConfig, mPlatform, mList, mKey, mTargets, mLineBreak: string;
+  mTokens: TArray<TPascalToken>;
+  mLists, mConfigs, mPlatforms, mLines: TArray<string>;
+  mInfo: TProjectInfo;
+  mOptions: TDprojOptions;
+  mEntries: TArray<TSearchPathEntry>;
+  mEntry, mFirst: TSearchPathEntry;
+  mIndex, mLook, mOccurrence, mElementLine, mAt: Integer;
+  mInherits: Boolean;
+  mSeen: TDictionary<string, TSearchPathEntry>;
+  mKnown: TDictionary<string, Integer>;
+  mFound: TList<TPathFinding>;
+  mFinding: TPathFinding;
+  mEdit: TTextEdit;
+  mFixes: TArray<TRuleFix>;
+
+  procedure Note(ADuplicate: Boolean; const AFirst: TSearchPathEntry);
+  var
+    mItem: TPathFinding;
+    mTarget: string;
+  begin
+    mKey := BoolToStr(ADuplicate, True) + '|' + IntToStr(mEntry.Line) + '|' + mEntry.ListName + '|' + mEntry.Raw +
+      '|' + IntToStr(mOccurrence);
+    mTarget := TargetOf(mEntry);
+    if mKnown.TryGetValue(mKey, mAt) then
+    begin
+      mItem := mFound[mAt];
+      if IndexText(mTarget, mItem.Targets) < 0 then
+      begin
+        mItem.Targets := Copy(mItem.Targets) + [mTarget];
+        mFound[mAt] := mItem;
+      end;
+      Exit;
+    end;
+    mItem := Default(TPathFinding);
+    mItem.Duplicate := ADuplicate;
+    mItem.Entry := mEntry;
+    mItem.FirstLine := AFirst.Line;
+    mItem.Occurrence := mOccurrence;
+    mItem.Targets := TArray<string>.Create(mTarget);
+    mKnown.Add(mKey, mFound.Count);
+    mFound.Add(mItem);
+  end;
+
+begin
+  if AContext.Live or (AContext.Tree = nil) or (AContext.ProjectFiles = nil) or (AContext.FileName = '') then
+  begin
+    Exit;
+  end;
+  mExt := LowerCase(ExtractFileExt(AContext.FileName));
+  if (mExt <> '.dpr') and (mExt <> '.dpk') then
+  begin
+    Exit;
+  end;
+  mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+  if (mExt = '.dpr') and not IsProgramOrLibrary(mTokens) then
+  begin
+    Exit;
+  end;
+  mDprojFile := ChangeFileExt(AContext.FileName, '.dproj');
+  if not AContext.ProjectFiles.ReadText(mDprojFile, mDprojText) then
+  begin
+    Exit;
+  end;
+  mLists := TRuleOptions.Strings(AContext.Options, 'paths', ['DCC_UnitSearchPath', 'DCC_IncludePath',
+    'DCC_ResourcePath', 'DCC_ObjPath']);
+  mInfo := TDprojReader.Read(mDprojFile, mDprojText, Default(TDprojOptions));
+  mConfigs := mInfo.Configs;
+  if Length(mConfigs) = 0 then
+  begin
+    mConfigs := TArray<string>.Create('');
+  end;
+  mPlatforms := mInfo.Platforms;
+  if Length(mPlatforms) = 0 then
+  begin
+    mPlatforms := TArray<string>.Create('');
+  end;
+  mSeen := TDictionary<string, TSearchPathEntry>.Create;
+  mKnown := TDictionary<string, Integer>.Create;
+  mFound := TList<TPathFinding>.Create;
+  try
+    for mConfig in mConfigs do
+    begin
+      for mPlatform in mPlatforms do
+      begin
+        mOptions := Default(TDprojOptions);
+        mOptions.Config := mConfig;
+        mOptions.Platform := mPlatform;
+        mEntries := TProjectFileModel.SearchPaths(mDprojFile, mDprojText, mOptions);
+        for mList in mLists do
+        begin
+          mSeen.Clear;
+          mElementLine := -1;
+          for mIndex := 0 to High(mEntries) do
+          begin
+            mEntry := mEntries[mIndex];
+            if not SameText(mEntry.ListName, mList) then
+            begin
+              Continue;
+            end;
+            if mEntry.Line <> mElementLine then
+            begin
+              // Neue Liste: Ohne geerbten Wert ersetzt sie die bisherige Kette.
+              mElementLine := mEntry.Line;
+              mInherits := False;
+              for mLook := mIndex to High(mEntries) do
+              begin
+                if (mEntries[mLook].Line = mElementLine) and SameText(mEntries[mLook].ListName, mList) and
+                  mEntries[mLook].&Inherited then
+                begin
+                  mInherits := True;
+                end;
+              end;
+              if not mInherits then
+              begin
+                mSeen.Clear;
+              end;
+            end;
+            if mEntry.&Inherited or not mEntry.Resolved or (mEntry.Expanded = '') then
+            begin
+              Continue;
+            end;
+            mOccurrence := 0;
+            for mLook := 0 to mIndex - 1 do
+            begin
+              if (mEntries[mLook].Line = mEntry.Line) and SameText(mEntries[mLook].ListName, mList) and
+                (mEntries[mLook].Raw = mEntry.Raw) then
+              begin
+                Inc(mOccurrence);
+              end;
+            end;
+            if mSeen.TryGetValue(FolderKey(mEntry.Expanded), mFirst) then
+            begin
+              Note(True, mFirst);
+              Continue;
+            end;
+            mSeen.Add(FolderKey(mEntry.Expanded), mEntry);
+            if Assigned(DirectoryExists) and not DirectoryExists(mEntry.Expanded) then
+            begin
+              Note(False, mEntry);
+            end;
+          end;
+        end;
+      end;
+    end;
+    mLineBreak := TTextLines.LineBreakOf(mDprojText);
+    mLines := mDprojText.Split([mLineBreak]);
+    for mFinding in mFound do
+    begin
+      mTargets := string.Join(', ', mFinding.Targets);
+      mFixes := nil;
+      if RemoveEntryEdit(mLines, mFinding.Entry, mFinding.Occurrence, mEdit) then
+      begin
+        mFixes := DprojFix(cTexts[TProjectFilesText.PathFix].Fmt([mFinding.Entry.Raw]), mDprojFile, mEdit);
+      end;
+      if mFinding.Duplicate then
+      begin
+        AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.PathDuplicate].Fmt([mFinding.Entry.Line,
+          mFinding.Entry.ListName, mFinding.Entry.Raw, mFinding.FirstLine, mTargets]), mFixes);
+      end
+      else
+      begin
+        AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.PathMissing].Fmt([mFinding.Entry.Line,
+          mFinding.Entry.ListName, mFinding.Entry.Raw, TProjectPaths.Normalize(mFinding.Entry.Expanded), mTargets]),
+          mFixes);
+      end;
+    end;
+  finally
+    mFound.Free;
+    mKnown.Free;
+    mSeen.Free;
+  end;
+end;
+
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
   ARegistry.Register(TProjectFilesOutOfSyncRule.Create);
   ARegistry.Register(TProjectSourceLayoutRule.Create);
+  ARegistry.Register(TSearchPathInvalidRule.Create);
 end;
 
 initialization

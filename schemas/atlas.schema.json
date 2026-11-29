@@ -907,6 +907,16 @@
                 "description": "Nur unused-public-member (#1102): geprüfte Mitgliedsarten.",
                 "x-description-en": "Only unused-public-member (#1102): checked member kinds."
               },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["DCC_UnitSearchPath", "DCC_IncludePath", "DCC_ResourcePath", "DCC_ObjPath"]
+                },
+                "default": ["DCC_UnitSearchPath", "DCC_IncludePath", "DCC_ResourcePath", "DCC_ObjPath"],
+                "description": "Nur search-path-invalid (#3127): geprüfte Pfadlisten der .dproj.",
+                "x-description-en": "Only search-path-invalid (#3127): checked path lists of the .dproj."
+              },
               "cases": {
                 "type": "array",
                 "items": {

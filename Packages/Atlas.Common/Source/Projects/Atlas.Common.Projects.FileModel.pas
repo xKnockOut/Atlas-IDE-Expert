@@ -517,10 +517,11 @@ procedure ReadSearchGroup(const ACursor: TTextCursor; AProperties: TMSBuildPrope
   const AFileName, AConfig, APlatform: string; AKnown: TDictionary<string, Boolean>;
   AList: TList<TSearchPathEntry>);
 var
-  mIndex: Integer;
+  mIndex, mPart: Integer;
   mItem: TXmlElement;
   mCursor: TTextCursor;
   mLine: Integer;
+  mRaws: TArray<string>;
   mRaw, mKey: string;
   mEntry: TSearchPathEntry;
 begin
@@ -537,9 +538,13 @@ begin
     begin
       Continue;
     end;
-    for mRaw in TProjectPaths.SplitList(Trim(mItem.Text)) do
+    mRaws := TProjectPaths.SplitList(Trim(mItem.Text));
+    for mPart := 0 to High(mRaws) do
     begin
-      mKey := IntToStr(AGroupIndex) + '|' + mItem.Name + '|' + IntToStr(mIndex) + '|' + mRaw;
+      mRaw := mRaws[mPart];
+      // Mit der Stelle in der Liste: derselbe Eintrag zweimal in einer Liste bleibt zweimal (#3127).
+      mKey := IntToStr(AGroupIndex) + '|' + mItem.Name + '|' + IntToStr(mIndex) + '|' + IntToStr(mPart) + '|' +
+        mRaw;
       if AKnown.ContainsKey(mKey) then
       begin
         Continue;

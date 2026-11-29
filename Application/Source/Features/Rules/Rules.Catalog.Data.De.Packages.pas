@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..143] of string = (
+  cCatalogLinesDePackages: array[0..154] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -47,6 +47,22 @@ const
     'Umzug des Projekts bricht den Bau. Nicht gemeldet werden Units aus Suchpfaden außerhalb des Projektordners, Bibliotheken und der Installation sowie Units, die nur in inaktiven $IFDEF-Zweigen verwendet' +
     ' werden. Gemeldet in der .dpr am uses-Eintrag, mit dem die Kette beginnt; die Meldung nennt die Kette. Nur projektweit (--check, Hintergrundprüfung), nicht beim Tippen; Packages deckt implicit-package' +
     '-import ab. Die Schnellkorrektur trägt die Unit in .dpr und .dproj ein."',
+    '    },',
+    '{',
+    '      "id": "search-path-invalid",',
+    '      "name": "Doppelter oder nicht vorhandener Suchpfad in der .dproj",',
+    '      "description": "Ein Eintrag in DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath oder DCC_ObjPath der .dproj steht doppelt oder nennt einen Ordner, den es nicht gibt. Doppelte Pfade verlangs' +
+    'amen den Bau und verschleiern, welche Unit gewinnt; tote Pfade bleiben nach Umzügen stehen. Ausgewertet je Konfiguration und Plattform mit Vererbung (Base, dann Debug bzw. Release, dann deren Plattfor' +
+    'mgruppe); doppelt heißt derselbe Ordner zweimal in der Kette, verglichen ohne Beachtung von Groß-/Kleinschreibung, Trenner / bzw. \\ und abschließendem Trenner, relativ zur .dproj. Eine Liste ohne $(D' +
+    'CC_UnitSearchPath) ersetzt die geerbte. Der geerbte Wert selbst zählt nicht als Eintrag; Einträge mit Makros, die in der .dproj nicht gesetzt sind (etwa $(BDS) oder Umgebungsvariablen), werden nicht g' +
+    'emeldet. Gemeldet am Kopf der Projektdatei mit Zeile der .dproj und den betroffenen Konfigurationen. Ohne .dproj still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur entfernt den Eintrag sa' +
+    'mt Semikolon aus der .dproj.",',
+    '      "options": [',
+    '        {',
+    '          "name": "paths",',
+    '          "description": "Geprüfte Pfadlisten: DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath, DCC_ObjPath."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "ota-notifier-not-removed",',

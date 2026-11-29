@@ -1,8 +1,8 @@
 ﻿unit Rules.Builtin.ProjectFiles.Tests;
 
 // Regel project-unit-not-listed (#3123): über uses erreichte Unit aus dem Projektordner, die weder in der .dpr
-// noch in der .dproj steht; Erreichbarkeits-Hülle TProjectReach. Dazu project-files-out-of-sync (#3125) und
-// project-source-layout (#3126).
+// noch in der .dproj steht; Erreichbarkeits-Hülle TProjectReach. Dazu project-files-out-of-sync (#3125),
+// project-source-layout (#3126) und search-path-invalid (#3127).
 
 interface
 
@@ -105,6 +105,29 @@ type
     procedure NameFromInvalidFileNameSilent;
     [Test]
     procedure RegionWithResTextNotResource;
+  end;
+
+  [TestFixture]
+  TSearchPathInvalidTests = class
+  public
+    [Test]
+    procedure DuplicateInGroup;
+    [Test]
+    procedure DuplicateViaInheritance;
+    [Test]
+    procedure SpellingsCountAsDuplicate;
+    [Test]
+    procedure MissingFolder;
+    [Test]
+    procedure UnresolvedMacroSilent;
+    [Test]
+    procedure InheritedTokenSilent;
+    [Test]
+    procedure FixRemovesEntry;
+    [Test]
+    procedure PathsOption;
+    [Test]
+    procedure NoDprojOrLiveSilent;
   end;
 
 implementation
@@ -1006,9 +1029,197 @@ begin
     'Tabulator');
 end;
 
+{ TSearchPathInvalidTests }
+
+const
+  // Zeile 21: Suchpfad der Basis, 22: Include-Pfad der Basis, 25: Suchpfad von Debug (Cfg_1).
+  cPathDproj =
+    '<Project>'#13#10 +
+    '    <PropertyGroup>'#13#10 +
+    '        <MainSource>Kasse.dpr</MainSource>'#13#10 +
+    '        <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '        <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <PropertyGroup Condition="''$(Config)''==''Base'' or ''$(Base)''!=''''">'#13#10 +
+    '        <Base>true</Base>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <PropertyGroup Condition="''$(Config)''==''Debug'' or ''$(Cfg_1)''!=''''">'#13#10 +
+    '        <Cfg_1>true</Cfg_1>'#13#10 +
+    '        <CfgParent>Base</CfgParent>'#13#10 +
+    '        <Base>true</Base>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <PropertyGroup Condition="''$(Config)''==''Release'' or ''$(Cfg_2)''!=''''">'#13#10 +
+    '        <Cfg_2>true</Cfg_2>'#13#10 +
+    '        <CfgParent>Base</CfgParent>'#13#10 +
+    '        <Base>true</Base>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <PropertyGroup Condition="''$(Base)''!=''''">'#13#10 +
+    '        <DCC_UnitSearchPath>%s</DCC_UnitSearchPath>'#13#10 +
+    '        <DCC_IncludePath>%s</DCC_IncludePath>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <PropertyGroup Condition="''$(Cfg_1)''!=''''">'#13#10 +
+    '        <DCC_UnitSearchPath>%s</DCC_UnitSearchPath>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <ItemGroup>'#13#10 +
+    '        <DelphiCompile Include="$(MainSource)">'#13#10 +
+    '            <MainSource>MainSource</MainSource>'#13#10 +
+    '        </DelphiCompile>'#13#10 +
+    '        <BuildConfiguration Include="Base"><Key>Base</Key></BuildConfiguration>'#13#10 +
+    '        <BuildConfiguration Include="Debug"><Key>Cfg_1</Key><CfgParent>Base</CfgParent></BuildConfiguration>'#13#10 +
+    '        <BuildConfiguration Include="Release"><Key>Cfg_2</Key><CfgParent>Base</CfgParent></BuildConfiguration>'#13#10 +
+    '    </ItemGroup>'#13#10 +
+    '    <ProjectExtensions><BorlandProject><Platforms><Platform value="Win32">True</Platform></Platforms>' +
+    '</BorlandProject></ProjectExtensions>'#13#10 +
+    '</Project>';
+
+function PathDproj(const ABase, AInclude, ADebug: string): string;
+begin
+  Result := Format(cPathDproj, [ABase, AInclude, ADebug]);
+end;
+
+/// <summary>Prüft cProgram gegen ADproj ('' = keine .dproj); Ordner mit "alt" gibt es nicht.</summary>
+function RunPaths(const ADproj, AConfig: string; ALive: Boolean): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+  mRule: TSearchPathInvalidRule;
+  mIntf: IRule;
+begin
+  mRule := TSearchPathInvalidRule.Create;
+  mIntf := mRule;
+  mRule.DirectoryExists :=
+    function(AName: string): Boolean
+    begin
+      Result := Pos('alt', LowerCase(AName)) = 0;
+    end;
+  mContext := Default(TRuleContext);
+  mContext.FileName := cDprFile;
+  mContext.RelativePath := ExtractFileName(cDprFile);
+  mContext.Text := cProgram;
+  mContext.ProjectFiles := NewFiles([], ADproj, True);
+  mContext.Live := ALive;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(cProgram, nil);
+  Result := TRuleAssert.ContextFindings(mIntf, mContext, AConfig);
+  mContext := Default(TRuleContext);
+end;
+
+function Paths(const ABase, AInclude, ADebug: string): TArray<TRuleFinding>;
+begin
+  Result := RunPaths(PathDproj(ABase, AInclude, ADebug), '', False);
+end;
+
+procedure TSearchPathInvalidTests.DuplicateInGroup;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('..\Common;..\Lib;..\Common;$(DCC_UnitSearchPath)', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 21: DCC_UnitSearchPath nennt ..\Common doppelt (wie Zeile 21; Debug Win32, ' +
+    'Release Win32)', mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line, 'am Kopf der .dpr');
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+  Assert.AreEqual(TSearchPathInvalidRule.cRuleId, mFindings[0].RuleId);
+  mFindings := nil;
+end;
+
+procedure TSearchPathInvalidTests.DuplicateViaInheritance;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('..\Common;$(DCC_UnitSearchPath)', '', '..\Common;$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 25: DCC_UnitSearchPath nennt ..\Common doppelt (wie Zeile 21; Debug Win32)',
+    mFindings[0].Message);
+  mFindings := Paths('..\Common;$(DCC_UnitSearchPath)', '', '..\Common');
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'ohne geerbten Wert ersetzt Debug die Liste: ' +
+    TRuleAssert.LineMessages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TSearchPathInvalidTests.SpellingsCountAsDuplicate;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('..\Common;..\common\;../Common;C:\Common;Src;.\Src\Neu\..', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(4, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.Contains(mFindings[0].Message, '..\common\ doppelt');
+  Assert.Contains(mFindings[3].Message, '.\Src\Neu\.. doppelt');
+  mFindings := nil;
+end;
+
+procedure TSearchPathInvalidTests.MissingFolder;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('..\Lib;..\Alt\Lib', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 21: DCC_UnitSearchPath nennt ..\Alt\Lib, den Ordner C:\Alt\Lib gibt es nicht ' +
+    '(Debug Win32, Release Win32)', mFindings[0].Message);
+  mFindings := nil;
+end;
+
+procedure TSearchPathInvalidTests.UnresolvedMacroSilent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('$(BDS)\Alt;$(Fehlt)\Alt;$(Fehlt)\Alt', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TSearchPathInvalidTests.InheritedTokenSilent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('$(DCC_UnitSearchPath);Src', '$(DCC_IncludePath)', '$(DCC_UnitSearchPath);$(DCC_UnitSearchPath)');
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TSearchPathInvalidTests.FixRemovesEntry;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Paths('..\Common;..\Lib;..\Common;$(DCC_UnitSearchPath)', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(cDprojFile, mFix.FileName);
+  Assert.AreEqual(1, Integer(Length(mFix.Edits)));
+  Assert.AreEqual('', mFix.Edits[0].NewText);
+  Assert.AreEqual(20, mFix.Edits[0].Range.StartPos.Line);
+  Assert.AreEqual(45, mFix.Edits[0].Range.StartPos.Character, 'zweites ..\Common');
+  Assert.AreEqual(55, mFix.Edits[0].Range.EndPos.Character, 'samt folgendem ;');
+  mFindings := Paths('..\Lib;..\Alt\Lib', '', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(34, mFix.Edits[0].Range.StartPos.Character, 'letzter Eintrag samt vorigem ;');
+  Assert.AreEqual(45, mFix.Edits[0].Range.EndPos.Character);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TSearchPathInvalidTests.PathsOption;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Paths('Src', 'Alt', '$(DCC_UnitSearchPath)');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.Contains(mFindings[0].Message, 'Zeile 22: DCC_IncludePath');
+  mFindings := RunPaths(PathDproj('Src', 'Alt', '$(DCC_UnitSearchPath)'),
+    '{"rules": {"search-path-invalid": {"paths": ["DCC_UnitSearchPath"]}}}', False);
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TSearchPathInvalidTests.NoDprojOrLiveSilent;
+begin
+  Assert.AreEqual(0, Integer(Length(RunPaths('', '', False))), 'ohne .dproj');
+  Assert.AreEqual(0, Integer(Length(RunPaths(PathDproj('Alt', '', ''), '', True))), 'Live');
+  Assert.AreEqual(1, Integer(Length(RunPaths(PathDproj('Alt', '', ''), '', False))), 'Gegenprobe');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TProjectUnitNotListedTests);
   TDUnitX.RegisterTestFixture(TProjectFilesOutOfSyncTests);
   TDUnitX.RegisterTestFixture(TProjectSourceLayoutTests);
+  TDUnitX.RegisterTestFixture(TSearchPathInvalidTests);
 
 end.

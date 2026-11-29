@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 18 |
+| [Packages und Tests](#gruppe-packages) | 19 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -461,6 +461,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdatei und .dproj passen nicht zusammen | Code Smell | Warnung |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Erreichte Unit fehlt im Projekt | Code Smell | Warnung |
+| [`search-path-invalid`](#search-path-invalid) | Doppelter oder nicht vorhandener Suchpfad in der .dproj | Code Smell | Hinweis |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3593,6 +3594,33 @@ uses
   Vcl.Forms,
   Haupt in 'Haupt.pas' {frmHaupt},
   Kunden.Daten in 'Kunden.Daten.pas';
+```
+
+<a id="search-path-invalid"></a>
+### search-path-invalid
+
+**Doppelter oder nicht vorhandener Suchpfad in der .dproj** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Ein Eintrag in DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath oder DCC_ObjPath der .dproj steht doppelt oder nennt einen Ordner, den es nicht gibt. Doppelte Pfade verlangsamen den Bau und verschleiern, welche Unit gewinnt; tote Pfade bleiben nach Umzügen stehen. Ausgewertet je Konfiguration und Plattform mit Vererbung (Base, dann Debug bzw. Release, dann deren Plattformgruppe); doppelt heißt derselbe Ordner zweimal in der Kette, verglichen ohne Beachtung von Groß-/Kleinschreibung, Trenner / bzw. \ und abschließendem Trenner, relativ zur .dproj. Eine Liste ohne $(DCC_UnitSearchPath) ersetzt die geerbte. Der geerbte Wert selbst zählt nicht als Eintrag; Einträge mit Makros, die in der .dproj nicht gesetzt sind (etwa $(BDS) oder Umgebungsvariablen), werden nicht gemeldet. Gemeldet am Kopf der Projektdatei mit Zeile der .dproj und den betroffenen Konfigurationen. Ohne .dproj still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur entfernt den Eintrag samt Semikolon aus der .dproj.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `paths` | string-list | `["DCC_UnitSearchPath","DCC_IncludePath","DCC_ResourcePath","DCC_ObjPath"]` | Geprüfte Pfadlisten: DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath, DCC_ObjPath. |
+
+Mit Treffer:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_UnitSearchPath>..\Common;..\Common\;..\Alt\Lib;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+</PropertyGroup>
+```
+
+Richtig:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_UnitSearchPath>..\Common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+</PropertyGroup>
 ```
 
 <a id="type-used-before-declaration"></a>

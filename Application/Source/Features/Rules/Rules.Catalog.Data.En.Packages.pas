@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..316] of string = (
+  cCatalogLinesEnPackages: array[0..340] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -78,6 +78,34 @@ const
     'fix adds the unit to the .dpr and the .dproj.",',
     '      "bad": "program Kasse;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};  // Haupt uses Kunden.Daten from the project folder",',
     '      "good": "program Kasse;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden.Daten in ''Kunden.Daten.pas'';",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "search-path-invalid",',
+    '      "name": "Duplicate or missing search path in the .dproj",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "An entry in DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath or DCC_ObjPath of the .dproj is duplicated or names a folder that does not exist. Duplicate paths slow down the ' +
+    'build and obscure which unit wins; dead paths remain after moves. Evaluated per configuration and platform with inheritance (Base, then Debug or Release, then their platform group); duplicated means t' +
+    'he same folder twice in the chain, compared ignoring case, separator / or \\ and trailing separator, relative to the .dproj. A list without $(DCC_UnitSearchPath) replaces the inherited one. The inheri' +
+    'ted value itself does not count as an entry; entries with macros not set in the .dproj (such as $(BDS) or environment variables) are not reported. Reported at the head of the project file with the .dp' +
+    'roj line and the affected configurations. Silent without .dproj; only project-wide, not while typing. The quick fix removes the entry including its semicolon from the .dproj.",',
+    '      "bad": "<PropertyGroup Condition=\"''$(Base)''!=''''\">\n  <DCC_UnitSearchPath>..\\Common;..\\Common\\;..\\Alt\\Lib;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>\n</PropertyGroup>",',
+    '      "good": "<PropertyGroup Condition=\"''$(Base)''!=''''\">\n  <DCC_UnitSearchPath>..\\Common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>\n</PropertyGroup>",',
+    '      "options": [',
+    '        {',
+    '          "name": "paths",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "DCC_UnitSearchPath",',
+    '            "DCC_IncludePath",',
+    '            "DCC_ResourcePath",',
+    '            "DCC_ObjPath"',
+    '          ],',
+    '          "description": "Checked path lists: DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath, DCC_ObjPath."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

@@ -30,6 +30,8 @@ type
     [Test]
     procedure SearchPathsUnresolvedMacro;
     [Test]
+    procedure SearchPathsKeepRepeatedEntry;
+    [Test]
     procedure SameFileIgnoresCaseAndSlash;
   end;
 
@@ -213,6 +215,16 @@ begin
   Assert.IsFalse(mEntries[2].Resolved);
   Assert.AreEqual('', mEntries[2].Expanded);
   Assert.AreEqual('C:\P\Source', mEntries[0].Expanded);
+end;
+
+procedure TProjectFileModelTests.SearchPathsKeepRepeatedEntry;
+var
+  mEntries: TArray<TSearchPathEntry>;
+begin
+  mEntries := TProjectFileModel.SearchPaths('C:\P\Demo.dproj', StringReplace(cDproj, 'Source;', 'Source;Source;', []),
+    Options(''));
+  Assert.AreEqual(4, Integer(Length(mEntries)), 'derselbe Eintrag zweimal in einer Liste');
+  Assert.AreEqual('Source', mEntries[1].Raw);
 end;
 
 procedure TProjectFileModelTests.SameFileIgnoresCaseAndSlash;
