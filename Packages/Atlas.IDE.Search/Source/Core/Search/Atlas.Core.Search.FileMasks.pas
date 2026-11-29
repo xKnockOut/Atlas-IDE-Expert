@@ -3,24 +3,34 @@
 // Dateimasken der Suche über Dateien (#2287), ohne VCL und Open Tools API:
 // - Parse: Maskenliste, durch ";" getrennt, Leerraum um die Masken zählt nicht.
 //   "!" vor einer Maske schließt aus; "*" und "?" sind Platzhalter. Ungültig:
-//   leere Maske nach "!" sowie die Zeichen < > " |.
+//   leere Maske nach "!", die Zeichen < > " | und Masken, die MatchesMask ablehnt
+//   (z. B. "[a"). Der Kern liefert nur einen Fehlercode und die betroffene Maske;
+//   die Texte setzt die Oberfläche.
 // - Accepts: Maske mit "\" oder "/" gilt für den Pfad relativ zum Basisordner
 //   ("/" wird zu "\"), jede andere nur für den Dateinamen. Groß-/Kleinschreibung
 //   ist egal. Ohne Einschlussmaske gilt jede Datei als eingeschlossen (der Aufrufer
 //   behält dann seine Endungsliste); Ausschlüsse wirken zuletzt.
-// - Liegt die Datei außerhalb des Basisordners, trifft keine Pfadmaske.
+// - Liegt die Datei außerhalb des Basisordners (Laufwerk "X:" oder "\\" am
+//   Anfang), trifft keine Pfadmaske.
+// Plattformunabhängig: Pfade werden hier selbst zerlegt, nicht mit ExtractFileName.
 // Masken nie mit TPath.Combine/TPath.IsPathRooted prüfen (lehnen * und ? ab).
 
 interface
 
+{$SCOPEDENUMS ON}
+
 type
+  TAtlasFileMaskError = (None, EmptyExclude, InvalidChar, InvalidPattern);
+
   TAtlasFileMasks = record
     /// <summary>Einschlussmasken, normalisiert: "\" statt "/", klein.</summary>
     Includes: TArray<string>;
     /// <summary>Ausschlussmasken ohne "!", normalisiert wie Includes.</summary>
     Excludes: TArray<string>;
-    /// <summary>Liest eine Maskenliste; False mit Fehlertext bei ungültiger Maske.</summary>
-    class function Parse(const AText: string; out AMasks: TAtlasFileMasks; out AError: string): Boolean; static;
+    /// <summary>Liest eine Maskenliste; False mit Fehlercode und betroffener Maske (ADetail) bei ungültiger Maske.
+    /// </summary>
+    class function Parse(const AText: string; out AMasks: TAtlasFileMasks; out AError: TAtlasFileMaskError;
+      out ADetail: string): Boolean; static;
     function IsEmpty: Boolean;
     function HasIncludes: Boolean;
     /// <summary>ARelative: Pfad relativ zum Basisordner (oder voller Pfad, wenn außerhalb, siehe RelativeTo).</summary>
@@ -62,6 +72,32 @@ begin
   end;
 end;
 
+/// <summary>True, wenn MatchesMask die Maske annimmt (sie wird dabei übersetzt).</summary>
+function IsValidPattern(const AMask: string): Boolean;
+begin
+  try
+    MatchesMask('a', AMask);
+    Result := True;
+  except
+    Result := False;
+  end;
+end;
+
+/// <summary>Dateiname: alles nach dem letzten "\".</summary>
+function NameOf(const APath: string): string;
+var
+  mPos: Integer;
+begin
+  mPos := APath.LastIndexOf('\');
+  Result := Copy(APath, mPos + 2, MaxInt);
+end;
+
+/// <summary>Pfad außerhalb des Basisordners: Laufwerk "X:" oder UNC "\\" am Anfang.</summary>
+function IsAbsolutePath(const APath: string): Boolean;
+begin
+  Result := ((Length(APath) >= 2) and (APath[2] = ':')) or ((Length(APath) >= 2) and (APath[1] = '\') and (APath[2] = '\'));
+end;
+
 function MatchesAny(const AMasks: TArray<string>; const ARelative, AName: string; AOutside: Boolean): Boolean;
 var
   mMask: string;
@@ -88,15 +124,15 @@ end;
 { TAtlasFileMasks }
 
 class function TAtlasFileMasks.Parse(const AText: string; out AMasks: TAtlasFileMasks;
-  out AError: string): Boolean;
+  out AError: TAtlasFileMaskError; out ADetail: string): Boolean;
 var
   mPart, mMask: string;
   mExclude: Boolean;
-  mBad: Char;
 begin
   AMasks.Includes := nil;
   AMasks.Excludes := nil;
-  AError := '';
+  AError := TAtlasFileMaskError.None;
+  ADetail := '';
   Result := True;
   for mPart in AText.Split([';']) do
   begin
@@ -108,20 +144,17 @@ begin
     begin
       mMask := Trim(Copy(mMask, 2, MaxInt));
       if mMask = '' then
-      begin
-        AMasks.Includes := nil;
-        AMasks.Excludes := nil;
-        AError := 'Nach "!" fehlt die Maske.'; // german-ok Fehlertext für die Meldung der Suche
-        Result := False;
-        Exit;
-      end;
+        AError := TAtlasFileMaskError.EmptyExclude;
     end;
-    mBad := FirstInvalidChar(mMask);
-    if mBad <> #0 then
+    if (AError = TAtlasFileMaskError.None) and (FirstInvalidChar(mMask) <> #0) then
+      AError := TAtlasFileMaskError.InvalidChar;
+    if (AError = TAtlasFileMaskError.None) and (not IsValidPattern(Normalize(mMask))) then
+      AError := TAtlasFileMaskError.InvalidPattern;
+    if AError <> TAtlasFileMaskError.None then
     begin
       AMasks.Includes := nil;
       AMasks.Excludes := nil;
-      AError := Format('Ungültiges Zeichen "%s" in der Maske "%s".', [mBad, mMask]); // german-ok Fehlertext für die Meldung der Suche
+      ADetail := mMask;
       Result := False;
       Exit;
     end;
@@ -155,8 +188,8 @@ var
   mOutside: Boolean;
 begin
   mPath := Normalize(ARelative);
-  mName := ExtractFileName(mPath);
-  mOutside := ExtractFileDrive(mPath) <> '';
+  mName := NameOf(mPath);
+  mOutside := IsAbsolutePath(mPath);
   Result := True;
   if HasIncludes and (not MatchesAny(Includes, mPath, mName, mOutside)) then
     Result := False
@@ -171,7 +204,9 @@ begin
   Result := AFileName;
   if ABase = '' then
     Exit;
-  mBase := IncludeTrailingPathDelimiter(ABase.Replace('/', '\'));
+  mBase := ABase.Replace('/', '\');
+  if mBase[Length(mBase)] <> '\' then
+    mBase := mBase + '\';
   mFile := AFileName.Replace('/', '\');
   if (Length(mFile) > Length(mBase)) and SameText(Copy(mFile, 1, Length(mBase)), mBase) then
     Result := Copy(mFile, Length(mBase) + 1, MaxInt);

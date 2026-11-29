@@ -35,9 +35,13 @@ type
     [Test]
     procedure InvalidMasks;
     [Test]
+    procedure InvalidPatternIsRejectedByParse;
+    [Test]
     procedure RelativeToInsideAndOutside;
     [Test]
     procedure PathMaskOutsideBaseDoesNotMatch;
+    [Test]
+    procedure RelativeToEmptyBaseAndUnc;
   end;
 
 implementation
@@ -49,22 +53,24 @@ uses
 function TAtlasFileMasksTests.Accepts(const AMasks, ARelative: string): Boolean;
 var
   mMasks: TAtlasFileMasks;
-  mError: string;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
 begin
-  Assert.IsTrue(TAtlasFileMasks.Parse(AMasks, mMasks, mError), mError);
+  Assert.IsTrue(TAtlasFileMasks.Parse(AMasks, mMasks, mError, mDetail), AMasks);
   Result := mMasks.Accepts(ARelative);
 end;
 
 procedure TAtlasFileMasksTests.EmptyMasksMatchAll;
 var
   mMasks: TAtlasFileMasks;
-  mError: string;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
 begin
-  Assert.IsTrue(TAtlasFileMasks.Parse('', mMasks, mError));
+  Assert.IsTrue(TAtlasFileMasks.Parse('', mMasks, mError, mDetail));
   Assert.IsTrue(mMasks.IsEmpty);
   Assert.IsFalse(mMasks.HasIncludes);
   Assert.IsTrue(mMasks.Accepts('Src\A.pas'));
-  Assert.IsTrue(TAtlasFileMasks.Parse(' ; ;', mMasks, mError));
+  Assert.IsTrue(TAtlasFileMasks.Parse(' ; ;', mMasks, mError, mDetail));
   Assert.IsTrue(mMasks.IsEmpty);
   Assert.IsTrue(mMasks.Accepts('Src\A.dfm'));
 end;
@@ -112,9 +118,10 @@ end;
 procedure TAtlasFileMasksTests.ExcludeOnlyHasNoIncludes;
 var
   mMasks: TAtlasFileMasks;
-  mError: string;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
 begin
-  Assert.IsTrue(TAtlasFileMasks.Parse('!*.dfm', mMasks, mError));
+  Assert.IsTrue(TAtlasFileMasks.Parse('!*.dfm', mMasks, mError, mDetail));
   Assert.IsFalse(mMasks.HasIncludes);
   Assert.IsFalse(mMasks.IsEmpty);
   Assert.IsTrue(mMasks.Accepts('A.pas'));
@@ -124,23 +131,37 @@ end;
 procedure TAtlasFileMasksTests.InvalidMasks;
 var
   mMasks: TAtlasFileMasks;
-  mError: string;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
 begin
-  Assert.IsFalse(TAtlasFileMasks.Parse('!', mMasks, mError));
-  Assert.AreNotEqual('', mError);
-  mError := '';
-  Assert.IsFalse(TAtlasFileMasks.Parse('*.pas; !  ', mMasks, mError));
-  Assert.AreNotEqual('', mError);
-  mError := '';
-  Assert.IsFalse(TAtlasFileMasks.Parse('a|b', mMasks, mError));
-  Assert.AreNotEqual('', mError);
-  Assert.IsFalse(TAtlasFileMasks.Parse('<x>', mMasks, mError));
-  Assert.IsFalse(TAtlasFileMasks.Parse('"a"', mMasks, mError));
-  mMasks.Includes := nil;
-  mMasks.Excludes := nil;
-  mError := '';
+  Assert.IsFalse(TAtlasFileMasks.Parse('!', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.EmptyExclude), Ord(mError));
+  Assert.IsFalse(TAtlasFileMasks.Parse('*.pas; !  ', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.EmptyExclude), Ord(mError));
+  Assert.IsFalse(TAtlasFileMasks.Parse('a|b', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.InvalidChar), Ord(mError));
+  Assert.AreEqual('a|b', mDetail);
+  Assert.IsFalse(TAtlasFileMasks.Parse('<x>', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.InvalidChar), Ord(mError));
+  Assert.IsFalse(TAtlasFileMasks.Parse('"a"', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.InvalidChar), Ord(mError));
+  Assert.IsTrue(TAtlasFileMasks.Parse('*.pas', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.None), Ord(mError));
+  Assert.AreEqual('', mDetail);
 end;
 
+procedure TAtlasFileMasksTests.InvalidPatternIsRejectedByParse;
+var
+  mMasks: TAtlasFileMasks;
+  mError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  Assert.IsFalse(TAtlasFileMasks.Parse('*.pas; [a', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.InvalidPattern), Ord(mError));
+  Assert.AreEqual('[a', mDetail);
+  Assert.IsFalse(TAtlasFileMasks.Parse('!Src\[b', mMasks, mError, mDetail));
+  Assert.AreEqual(Ord(TAtlasFileMaskError.InvalidPattern), Ord(mError));
+end;
 procedure TAtlasFileMasksTests.RelativeToInsideAndOutside;
 begin
   Assert.AreEqual('Src\A.pas', TAtlasFileMasks.RelativeTo('C:\P', 'C:\P\Src\A.pas'));
@@ -156,6 +177,15 @@ begin
   Assert.IsFalse(Accepts('d:\x\*', 'D:\X\A.pas'));
   Assert.IsTrue(Accepts('*.pas', 'D:\X\A.pas'));
   Assert.IsTrue(Accepts('!*\A.pas', 'D:\X\A.pas'));
+end;
+
+procedure TAtlasFileMasksTests.RelativeToEmptyBaseAndUnc;
+begin
+  Assert.AreEqual('C:\P\A.pas', TAtlasFileMasks.RelativeTo('', 'C:\P\A.pas'));
+  Assert.AreEqual('A.pas', TAtlasFileMasks.RelativeTo('\\srv\share', '\\srv\share\A.pas'));
+  Assert.AreEqual('\\srv\other\A.pas', TAtlasFileMasks.RelativeTo('\\srv\share', '\\srv\other\A.pas'));
+  Assert.IsFalse(Accepts('*\a.pas', '\\srv\x\A.pas'));
+  Assert.IsTrue(Accepts('*.pas', '\\srv\x\A.pas'));
 end;
 
 initialization
