@@ -38,6 +38,10 @@ type
     /// Editorspalten mit Tabs der Breite ATabWidth (wie TAtlasSearchResults.Entries).</summary>
     class function Group(const AText: string; const AEntries: TArray<TAtlasSearchEntry>;
       ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>; static;
+    /// <summary>Wie Group für Text, der nur als Zeilen vorliegt (Plattendateien); die Zeilen sind 0-basiert wie die
+    /// Treffer.</summary>
+    class function GroupLines(const ALines: TArray<string>; const AEntries: TArray<TAtlasSearchEntry>;
+      ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>; static;
     /// <summary>Anzahl der Gruppen mit Routine, ohne die Unit-Ebene.</summary>
     class function RoutineCount(const AGroups: TArray<TAtlasSearchRoutineGroup>): Integer; static;
   end;
@@ -301,6 +305,12 @@ begin
     mKeys.Free;
   end;
   Result := mBuilder.ToArray;
+end;
+
+class function TAtlasSearchRoutineGroups.GroupLines(const ALines: TArray<string>;
+  const AEntries: TArray<TAtlasSearchEntry>; ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>;
+begin
+  Result := Group(string.Join(#10, ALines), AEntries, ATabWidth);
 end;
 
 class function TAtlasSearchRoutineGroups.RoutineCount(const AGroups: TArray<TAtlasSearchRoutineGroup>): Integer;

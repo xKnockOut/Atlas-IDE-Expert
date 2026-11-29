@@ -29,6 +29,8 @@ type
     [Test]
     procedure RoutineCountExcludesUnitLevel;
     [Test]
+    procedure GroupLinesEqualsGroupOfJoinedText;
+    [Test]
     procedure EmptyEntries;
     [Test]
     procedure BrokenTextDoesNotRaise;
@@ -108,6 +110,17 @@ begin
   Assert.AreEqual(3, TAtlasSearchRoutineGroups.RoutineCount(mGroups));
   Assert.AreEqual(12, mGroups[2].Entries[0].Line);
   Assert.AreEqual(14, mGroups[2].Entries[2].Line);
+end;
+
+procedure TAtlasSearchRoutineGroupsTests.GroupLinesEqualsGroupOfJoinedText;
+var
+  mLines: TArray<string>;
+  mEntries: TArray<TAtlasSearchEntry>;
+begin
+  mLines := TArray<string>.Create('implementation', 'procedure TFoo.A;', 'begin', '  Foo;', 'end;');
+  mEntries := TArray<TAtlasSearchEntry>.Create(Entry(4, 3));
+  Assert.AreEqual('TFoo.A@2:1[1]', Describe(TAtlasSearchRoutineGroups.GroupLines(mLines, mEntries, 4)));
+  Assert.AreEqual(0, Integer(Length(TAtlasSearchRoutineGroups.GroupLines(nil, nil, 4))));
 end;
 
 procedure TAtlasSearchRoutineGroupsTests.ClassMethod;

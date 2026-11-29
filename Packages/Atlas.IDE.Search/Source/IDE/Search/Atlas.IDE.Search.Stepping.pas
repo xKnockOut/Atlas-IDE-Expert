@@ -36,6 +36,7 @@ uses
   Atlas.Core.Search.Matching,
   Atlas.Core.Search.Scopes,
   Atlas.Core.Search.Results,
+  Atlas.Core.Search.RoutineGroups,
   Atlas.Text.Lines,
   Atlas.UI.Search.Strings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -221,6 +222,22 @@ begin
   end;
 end;
 
+/// <summary>Treffer in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
+procedure ShowList(const AFileName, ATitle, AText: string; const AEntries: TArray<TAtlasSearchEntry>;
+  ATabWidth, ATotal: Integer);
+var
+  mGroups: TArray<TAtlasSearchRoutineGroup>;
+begin
+  if not TAtlasIdeSearchMessages.ByRoutine then
+  begin
+    TAtlasIdeSearchMessages.Show(AFileName, ATitle, AEntries, ATotal);
+    Exit;
+  end;
+  mGroups := TAtlasSearchRoutineGroups.Group(AText, AEntries, ATabWidth);
+  TAtlasIdeSearchMessages.Show(AFileName, TAtlasSearchStrings.TitleWithRoutines(ATitle,
+    TAtlasSearchRoutineGroups.RoutineCount(mGroups)), mGroups, ATotal);
+end;
+
 /// <summary>Treffer der aktiven Datei listen; False, wenn dieselbe Suche im selben Text schon steht.</summary>
 function ListUnit(const AView: IOTAEditView): Boolean;
 var
@@ -228,6 +245,7 @@ var
   mLines: TArray<string>;
   mHits: TArray<TAtlasSearchHit>;
   mLast: TAtlasSearchQuery;
+  mWidth: Integer;
 begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   // Dieselbe Suche im selben Text nicht erneut aufbauen (Enter springt auch nur weiter).
@@ -242,9 +260,10 @@ begin
   mFileName := TAtlasIdeSearchSession.FileName;
   mLines := TTextLines.SplitLines(mText);
   mHits := TAtlasTextSearch.FindAll(mLines, mLast.Text, mLast.Options, mLast.Area);
-  TAtlasIdeSearchMessages.Show(mFileName, TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchListTitle,
+  mWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
+  ShowList(mFileName, TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchListTitle,
     [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, ExtractFileName(mFileName), ListPlace(mText), Length(mHits)]),
-    TAtlasSearchResults.Entries(mLines, mHits, TAtlasEditorBuffer.TabWidth(AView.Buffer)), Length(mHits));
+    mText, TAtlasSearchResults.Entries(mLines, mHits, mWidth), mWidth, Length(mHits));
 end;
 
 { TAtlasIdeSearchSteps }

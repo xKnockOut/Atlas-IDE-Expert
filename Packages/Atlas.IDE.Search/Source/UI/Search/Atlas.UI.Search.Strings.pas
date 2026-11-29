@@ -24,7 +24,8 @@ type
     SearchNoHits, SearchNoMethod, SearchNoSelection, SearchWrapped, SearchNothing, SearchOutsideMethod,
     SearchHitPosition, SearchPreviousHint, SearchNextHint, SearchListButton, SearchListHint, SearchCloseHint,
     SearchCaseHint, SearchWholeHint, SearchIdentifierHint, SearchGroup, SearchListTitle, SearchListIdentifier,
-    SearchListScopeMethod, SearchListMore, UseUnitTitle, UseUnitTitleNone, FormsTitle, UseUnitInUses, UseUnitCycle,
+    SearchListScopeMethod, SearchListMore, SearchRoutineHead, SearchUnitLevel, SearchListRoutines, UseUnitTitle,
+    UseUnitTitleNone, FormsTitle, UseUnitInUses, UseUnitCycle,
     UseUnitCycleWarning, UseUnitCycleHint, UseUnitHints, FormsHints, UseUnitNothing, UseUnitCommand, FormsCommand,
     UseUnitIdeDialog, FormsIdeDialog, SearchToggleReplaceHint, SearchRegexHint, SearchCancelButton,
     SearchCancelHint, SearchReplaceLabel, SearchReplaceButton, SearchReplaceHint, SearchReplaceAllButton,
@@ -60,6 +61,10 @@ type
     class function Text(AId: TAtlasSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string; static;
+    /// <summary>Kopfzeile einer Routine in der Trefferliste: „Name · Anzahl“; ohne Name (leer) die Unit-Ebene.</summary>
+    class function RoutineHead(const ACaption: string; ACount: Integer): string; static;
+    /// <summary>Titel der Trefferliste mit dem Zusatz „ in n Routinen“.</summary>
+    class function TitleWithRoutines(const ATitle: string; ARoutines: Integer): string; static;
   end;
 
 implementation
@@ -145,6 +150,9 @@ const
      ' (Bezeichner)',
      ', Methode %s',
      '… %d weitere Treffer nicht aufgeführt',
+     '%s · %d',
+     'Unit-Ebene',
+     ' in %d Routinen',
      'Unit verwenden in %s',
      'Unit verwenden',
      'Formulare suchen',
@@ -354,6 +362,9 @@ const
      ' (identifier)',
      ', method %s',
      '… %d more matches not listed',
+     '%s · %d',
+     'Unit level',
+     ' in %d routines',
      'Use unit in %s',
      'Use unit',
      'Find forms',
@@ -499,6 +510,23 @@ end;
 class function TAtlasSearchStrings.Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasSearchStrings.RoutineHead(const ACaption: string; ACount: Integer): string;
+var
+  mName: string;
+begin
+  mName := ACaption;
+  if mName = '' then
+  begin
+    mName := Text(TAtlasSearchTextId.SearchUnitLevel);
+  end;
+  Result := Fmt(TAtlasSearchTextId.SearchRoutineHead, [mName, ACount]);
+end;
+
+class function TAtlasSearchStrings.TitleWithRoutines(const ATitle: string; ARoutines: Integer): string;
+begin
+  Result := ATitle + Fmt(TAtlasSearchTextId.SearchListRoutines, [ARoutines]);
 end;
 
 end.
