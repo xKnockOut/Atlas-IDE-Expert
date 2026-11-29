@@ -187,6 +187,8 @@ type
     /// <summary>Inhalt der Unit (#1921), auch zugeklappt.</summary>
     procedure UnitContents;
     procedure Toggle(AExpanded: Boolean; AGap: Integer);
+    /// <summary>Herkunft der Doku am Rumpf (#2426), auch zugeklappt.</summary>
+    procedure Origin(AGap: Integer);
   end;
 
 { TDocCell }
@@ -1112,6 +1114,10 @@ begin
   begin
     Add(ALabels.ItemSeeAlso, TAtlasDocColor.Muted);
   end;
+  if ADoc.Has(TAtlasDocSectionKind.ImplementationNote) then
+  begin
+    Add(ALabels.ItemImplementationNote, TAtlasDocColor.Muted);
+  end;
   mCount := Length(SectionsOf(ADoc, TAtlasDocSectionKind.Rationale)) - TAtlasDocLayout.cMaxRationale;
   if mCount > 0 then
   begin
@@ -1429,7 +1435,25 @@ begin
   Exceptions;
   TextSections(TAtlasDocSectionKind.Remarks, FLabels.Remarks, TAtlasDocColor.Muted);
   TextSections(TAtlasDocSectionKind.Example, FLabels.Example, TAtlasDocColor.Text);
+  TextSections(TAtlasDocSectionKind.ImplementationNote, FLabels.ImplementationNote, TAtlasDocColor.Muted);
   SeeAlso(AGap);
+end;
+
+procedure TDocSections.Origin(AGap: Integer);
+var
+  mText: string;
+begin
+  // Herkunft der Doku am Rumpf (#2426): letzte Zeile, rechtsbündig, grau.
+  if FDoc.Origin = '' then
+  begin
+    Exit;
+  end;
+  mText := Format(FLabels.DocAtBody, [FDoc.Origin]);
+  FBuilder.Gap(AGap);
+  FBuilder.SetBase(Max(0, FWidth - FMeasure(mText, FUI)));
+  FBuilder.AddSpan(mText, FUI, TAtlasDocColor.Muted, False, -1);
+  FBuilder.NewLine;
+  FBuilder.SetBase(0);
 end;
 
 procedure TDocSections.SignatureSections;
@@ -1640,6 +1664,7 @@ begin
     begin
       mSections.Toggle(Result.Expanded, AMetrics.SectionGap);
     end;
+    mSections.Origin(AMetrics.SectionGap);
     Result.Lines := mBuilder.Lines;
     Result.Links := mBuilder.Links;
   finally

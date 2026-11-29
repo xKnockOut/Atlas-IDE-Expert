@@ -87,6 +87,17 @@ type
     /// <summary>#1921: Inhalt einer Unit je Überschrift als Tabelle, immer offen, Namen als Verweise.</summary>
     [Test]
     procedure UnitContentsBelowPath;
+    /// <summary>#2426: Anmerkung zur Umsetzung als Abschnitt, Herkunft "Datei:Zeile" aus "origin".</summary>
+    [Test]
+    procedure ParsesImplementationNoteAndOrigin;
+    /// <summary>#2426: Herkunftszeile als letzte Zeile, rechtsbündig und grau.</summary>
+    [Test]
+    procedure TypesetShowsOriginLine;
+    [Test]
+    procedure TypesetShowsImplementationNoteTitle;
+    /// <summary>#2426: Zugeklappt nennt der Schalter die verborgene Anmerkung.</summary>
+    [Test]
+    procedure CollapsedListsImplementationNote;
   end;
 
 implementation
@@ -94,6 +105,7 @@ implementation
 uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Core.Documentation.Typeset,
+  Atlas.Plugin.Localization.Language,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections;
@@ -900,6 +912,63 @@ begin
     Measure, TAtlasDocLabels.German);
   Assert.AreEqual('Werk.pas|BENUTZT (1)|KlassenTKunde|WEITERE (2)|KlassenTAuftrag|RecordsTPunkt|', Texts(mResult_));
   Assert.AreEqual(3, Integer(Length(mResult_.Links)));
+end;
+
+function NoteJson: string;
+begin
+  Result := '{"sections":[{"kind":"summary","runs":[{"kind":"text","text":"Rumpf."}]},' +
+    '{"kind":"implementationNote","runs":[{"kind":"text","text":"Intern."}]}],' +
+    '"origin":{"file":"C:\\P\\ClassCompletion.pas","line":987}}';
+end;
+
+procedure TAtlasDocumentationTests.ParsesImplementationNoteAndOrigin;
+var
+  mDoc: TAtlasDoc;
+begin
+  mDoc := DocOf(NoteJson);
+  Assert.AreEqual(2, Integer(Length(mDoc.Sections)));
+  Assert.AreEqual(Ord(TAtlasDocSectionKind.ImplementationNote), Ord(mDoc.Sections[1].Kind));
+  Assert.AreEqual('Intern.', mDoc.Sections[1].Text);
+  Assert.AreEqual('ClassCompletion.pas:987', mDoc.Origin);
+  Assert.AreEqual('', DocOf(Summary('A')).Origin);
+  // Falsche Typen werfen nicht; Zeile <= 0 ergibt nur den Dateinamen.
+  Assert.AreEqual('', DocOf('{"sections":[],"origin":{"file":7,"line":3}}').Origin);
+  Assert.AreEqual('', DocOf('{"sections":[],"origin":"x"}').Origin);
+  Assert.AreEqual('A.pas', DocOf('{"sections":[],"origin":{"file":"A.pas","line":"9"}}').Origin);
+  Assert.AreEqual('A.pas', DocOf('{"sections":[],"origin":{"file":"A.pas","line":0}}').Origin);
+end;
+
+procedure TAtlasDocumentationTests.CollapsedListsImplementationNote;
+var
+  mParts: TArray<string>;
+  mColors: TArray<TAtlasDocColor>;
+begin
+  mParts := TAtlasDocTypeset.HiddenParts(DocOf(NoteJson), Default(TAtlasDocSignature), TAtlasDocLabels.German,
+    mColors);
+  Assert.AreEqual('Anmerkung', string.Join('|', mParts));
+  Assert.AreEqual(Ord(TAtlasDocColor.Muted), Ord(mColors[0]));
+  mParts := nil;
+  mColors := nil;
+end;
+
+procedure TAtlasDocumentationTests.TypesetShowsOriginLine;
+var
+  mResult_: TAtlasDocLayout;
+  mLast: TAtlasDocLine;
+begin
+  mResult_ := Layout(NoteJson, 600);
+  mLast := mResult_.Lines[High(mResult_.Lines)];
+  Assert.AreEqual('Doku am Rumpf · ClassCompletion.pas:987', LineText(mLast));
+  Assert.AreEqual(Ord(TAtlasDocColor.Muted), Ord(mLast.Spans[0].Color));
+  Assert.AreEqual(600, mLast.Spans[High(mLast.Spans)].Right);
+  Assert.IsFalse(Texts(Layout(Summary('A'), 600)).Contains('Rumpf'));
+end;
+
+procedure TAtlasDocumentationTests.TypesetShowsImplementationNoteTitle;
+begin
+  Assert.IsTrue(Texts(Layout(NoteJson, 600)).Contains('|ANMERKUNG ZUR UMSETZUNG|Intern.|'), Texts(Layout(NoteJson, 600)));
+  Assert.AreEqual('IMPLEMENTATION NOTE', TAtlasDocLabels.ForLanguage(TAtlasLanguage.English).ImplementationNote);
+  Assert.AreEqual('Doc at body · %s', TAtlasDocLabels.ForLanguage(TAtlasLanguage.English).DocAtBody);
 end;
 
 initialization

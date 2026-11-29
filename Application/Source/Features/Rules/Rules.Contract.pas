@@ -98,6 +98,9 @@ type
     /// <summary>Nicht freigegebene Felder nicht melden (refactoring.freeFields aus, #666); setzt TRuleEngine.Run.
     /// </summary>
     NoFreeFields: Boolean;
+    /// <summary>///-Block über dem Methodenrumpf zählt nicht als Doku des Mitglieds (hints.xmlDocAtBody aus,
+    /// #2426); setzt TRuleEngine.Run.</summary>
+    NoXmlDocAtBody: Boolean;
     /// <summary>Freigabe als FreeAndNil(FFeld) statt FFeld.Free (refactoring.freeFieldsStyle, #666).</summary>
     FreeFieldsFreeAndNil: Boolean;
     /// <summary>Methoden ohne Self nicht melden (refactoring.methodKind aus, #686); setzt TRuleEngine.Run.

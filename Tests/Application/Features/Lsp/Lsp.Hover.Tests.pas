@@ -82,6 +82,16 @@ type
     /// <summary>Aufzählung über mehrere Zeilen mit Kommentar je Wert: der Hover zeigt alle Werte.</summary>
     [Test]
     procedure ShowsAllValuesOfMultilineEnumeration;
+    /// <summary>#2426: Doku nur über dem Rumpf zeigt der Hover an Deklaration, Rumpf und Aufruf.</summary>
+    [Test]
+    procedure HoverOnDeclarationShowsBodyDoc;
+    [Test]
+    procedure HoverOnBodyShowsBodyDoc;
+    [Test]
+    procedure HoverOnCallShowsBodyDoc;
+    /// <summary>#2426: Mit hints.xmlDocAtBody = false bleibt die Doku am Rumpf aus.</summary>
+    [Test]
+    procedure HoverWithoutAtBodyIgnoresBodyDoc;
   end;
 
 implementation
@@ -93,6 +103,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
@@ -823,6 +834,78 @@ begin
   // An der Deklaration und an der Verwendung.
   Assert.AreEqual(cExpected, TextInfoAt(cUnitXmlTypes, 'C:\P\XmlTypes.pas', 'TXmlTokenKind', 1).Declaration);
   Assert.AreEqual(cExpected, TextInfoAt(cUnitXmlTypes, 'C:\P\XmlTypes.pas', 'TXmlTokenKind;', 1).Declaration);
+end;
+
+const
+  cRumpfFile = 'C:\P\Rumpf.pas';
+  cUnitRumpf =
+    'unit Rumpf;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TRechner = class'#10 +
+    '    procedure Rechne(A: Integer);'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    '/// <summary>Rechnet am Rumpf.</summary>'#10 +
+    'procedure TRechner.Rechne(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure Nutze(R: TRechner);'#10 +
+    'begin'#10 +
+    '  R.Rechne(1);'#10 +
+    'end;'#10 +
+    'end.';
+
+/// <summary>Hover am AOccurrence-ten "Rechne(" in cUnitRumpf; AAtBody wie hints.xmlDocAtBody.</summary>
+function BodyInfoAt(AOccurrence: Integer; AAtBody: Boolean): THoverInfo;
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+  mSource: THoverSource;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitRumpf, cRumpfFile, nil));
+  mResolver := TNameResolver.Create(mIndex);
+  try
+    mTree := TSyntaxTreeCache.Parse(cUnitRumpf);
+    try
+      mSource := THoverSource.Create(mResolver, mIndex, nil);
+      mSource.XmlDocAtBody := AAtBody;
+      Result := TLspHover.InfoAt(mSource, mTree, cUnitRumpf, cRumpfFile,
+        TTestSource.PositionOf(cUnitRumpf, 'Rechne(', AOccurrence));
+    finally
+      mTree.Free;
+    end;
+  finally
+    mResolver.Free;
+  end;
+end;
+
+procedure TLspHoverTests.HoverOnDeclarationShowsBodyDoc;
+begin
+  Assert.AreEqual('Rechnet am Rumpf.', BodyInfoAt(1, True).Documentation);
+end;
+
+procedure TLspHoverTests.HoverOnBodyShowsBodyDoc;
+begin
+  Assert.AreEqual('Rechnet am Rumpf.', BodyInfoAt(2, True).Documentation);
+end;
+
+procedure TLspHoverTests.HoverOnCallShowsBodyDoc;
+var
+  mInfo: THoverInfo;
+begin
+  mInfo := BodyInfoAt(3, True);
+  Assert.AreEqual('Rechnet am Rumpf.', mInfo.Documentation);
+  Assert.AreEqual(cRumpfFile, mInfo.Doc.BodyFile);
+  Assert.AreEqual(8, mInfo.Doc.BodyLine);
+end;
+
+procedure TLspHoverTests.HoverWithoutAtBodyIgnoresBodyDoc;
+begin
+  Assert.AreEqual('', BodyInfoAt(1, False).Documentation);
+  Assert.AreEqual('', BodyInfoAt(3, False).Documentation);
 end;
 
 initialization

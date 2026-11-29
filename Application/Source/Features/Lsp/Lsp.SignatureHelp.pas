@@ -29,6 +29,7 @@ uses
   Atlas.Common.Pascal.FormatRoutines,
   Lsp.SignatureFormat,
   Lsp.Hover,
+  Lsp.Documentation,
   Atlas.Common.Semantics.Feature;
 
 type
@@ -74,6 +75,8 @@ type
     ReadText: THoverReadText;
     /// <summary>Formatroutinen (#451); Create setzt die eingebauten.</summary>
     Routines: TArray<TFormatRoutine>;
+    /// <summary>hints.xmlDocAtBody (#2426); Create setzt True.</summary>
+    XmlDocAtBody: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ATreeText, AFileName: string; const AReadText: THoverReadText): TSignatureHelpRequest; static;
   end;
@@ -88,6 +91,7 @@ type
     FReadText: THoverReadText;
     FNamespaces: TArray<string>;
     FFormatRoutinesFor: TFormatRoutinesFunc;
+    FHintsFor: TDocHintsProvider;
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
@@ -120,6 +124,8 @@ type
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Formatroutinen je Dokument (#451); ohne gelten die eingebauten.</summary>
     property FormatRoutinesFor: TFormatRoutinesFunc read FFormatRoutinesFor write FFormatRoutinesFor;
+    /// <summary>Einstellungen "hints" je Dokument (#2426); ohne gilt die Vorgabe.</summary>
+    property HintsFor: TDocHintsProvider read FHintsFor write FHintsFor;
   end;
 
 implementation
@@ -141,7 +147,6 @@ uses
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.Attributes,
-  Lsp.Documentation,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -185,6 +190,9 @@ type
     function CollectStarts: Boolean;
     function BoundTypes: TArray<string>;
     function HeaderLines(const AStart: TTextPosition; const ABindings: TArray<string>): TArray<string>;
+    /// <summary>Signaturen samt Doku; ALoader teilt Text und Baum je Datei über alle Überladungen.</summary>
+    function CollectSignatures(ALoader: TLspDocumentation.TLoader; const ABindings: TArray<string>):
+      TArray<TSignature>;
     function Signatures: TArray<TSignature>;
     procedure MatchArguments(var ASignatures: TArray<TSignature>);
     procedure AddFormat(var AHelp: TSignatureHelp);
@@ -246,6 +254,7 @@ begin
   Result.FileName := AFileName;
   Result.ReadText := AReadText;
   Result.Routines := TFormatRoutines.Defaults;
+  Result.XmlDocAtBody := True;
 end;
 
 { TSignatureHelp }
@@ -315,6 +324,10 @@ begin
     if Assigned(FFormatRoutinesFor) then
     begin
       mRequest.Routines := FFormatRoutinesFor(mUri);
+    end;
+    if Assigned(FHintsFor) then
+    begin
+      mRequest.XmlDocAtBody := FHintsFor(mUri).XmlDocAtBody;
     end;
     mHelp := HelpAt(mRequest, TLspPositions.ReadPosition(mPositionValue));
   finally
@@ -1061,19 +1074,17 @@ begin
   end;
 end;
 
-function THelpRun.Signatures: TArray<TSignature>;
+function THelpRun.CollectSignatures(ALoader: TLspDocumentation.TLoader;
+  const ABindings: TArray<string>): TArray<TSignature>;
 var
   mIndex: Integer;
   mStart: TTextPosition;
   mSignature: TSignature;
   mKey: string;
-  mSeen, mBindings: TArray<string>;
-  mReader: TDocumentReadText;
+  mSeen: TArray<string>;
 begin
   Result := nil;
   mSeen := nil;
-  mBindings := BoundTypes;
-  mReader := TLspDocumentation.Reader(FRequest.FileName, FRequest.TreeText, FRequest.ReadText);
   for mIndex := 0 to High(FStarts) do
   begin
     mStart := FStarts[mIndex];
@@ -1081,7 +1092,7 @@ begin
     begin
       Continue;
     end;
-    mSignature := TLspSignatureHelp.ParseSignature(HeaderLines(mStart, mBindings), mStart.Line, mStart.Character);
+    mSignature := TLspSignatureHelp.ParseSignature(HeaderLines(mStart, ABindings), mStart.Line, mStart.Character);
     // Deklaration und Rumpf derselben Routine nur einmal; die Deklaration steht vorn und trägt die Doku.
     mKey := UpperCase(StringReplace(mSignature.Text, ' ', '', [rfReplaceAll]));
     if (mSignature.Text = '') or mSignature.Qualified or MatchStr(mKey, mSeen) then
@@ -1089,9 +1100,29 @@ begin
       Continue;
     end;
     mSeen := mSeen + [mKey];
-    ApplyDocumentation(mSignature, TLspDocumentation.Load(FRequest.Resolver, FStartSymbols[mIndex], FLines,
-      mStart.Line, mReader));
+    ApplyDocumentation(mSignature, TLspDocumentation.Load(ALoader, FStartSymbols[mIndex], FLines, mStart.Line,
+      FRequest.XmlDocAtBody));
     Result := Result + [mSignature];
+  end;
+end;
+
+function THelpRun.Signatures: TArray<TSignature>;
+var
+  mBindings: TArray<string>;
+  mLoader: TLspDocumentation.TLoader;
+begin
+  mBindings := BoundTypes;
+  // Ein Loader für alle Überladungen: Jede Unit wird für die Rumpfdoku nur einmal gelesen und geparst (#2426).
+  mLoader := nil;
+  if FRequest.Resolver <> nil then
+  begin
+    mLoader := TLspDocumentation.TLoader.Create(FRequest.Resolver,
+      TLspDocumentation.Reader(FRequest.FileName, FRequest.TreeText, FRequest.ReadText));
+  end;
+  try
+    Result := CollectSignatures(mLoader, mBindings);
+  finally
+    mLoader.Free;
   end;
 end;
 

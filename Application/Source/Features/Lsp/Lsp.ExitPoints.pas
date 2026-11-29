@@ -28,6 +28,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Lsp.DocumentHighlights,
+  Lsp.Documentation,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ExitPoints;
 
@@ -38,6 +39,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>highlight.exitKeywords zur Datei (nil = Standard).</summary>
     SettingsFor: THighlightSettingsProvider;
+    /// <summary>hints.xmlDocAtBody zur Datei (#2426; nil = Standard).</summary>
+    HintsFor: TDocHintsProvider;
     class function Create(const AReadText: TDocumentReadText; const ASettingsFor: THighlightSettingsProvider):
       TExitPointsReaders; static;
   end;
@@ -50,7 +53,8 @@ type
     class function Json(const ASet: TExitPointSet): TJSONObject; static;
     /// <summary>Exceptions laut XMLDoc: erst der Baum, dann über AResolver die deklarierende Unit.</summary>
     class function ExceptionLookup(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
-      const ALines: TArray<string>; const AReadText: TDocumentReadText): TExitPointExceptionLookup; static;
+      const ALines: TArray<string>; const AReadText: TDocumentReadText; AAtBody: Boolean = True):
+      TExitPointExceptionLookup; static;
     /// <summary>Vererbung über AResolver, sonst wie TExitPoints.TreeClassTest.</summary>
     class function ClassTest(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string):
       TExitPointClassTest; static;
@@ -72,8 +76,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Localization.Texts,
-  Lsp.Documentation;
+  Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
@@ -100,6 +103,7 @@ class function TExitPointsReaders.Create(const AReadText: TDocumentReadText;
 begin
   Result.ReadText := AReadText;
   Result.SettingsFor := ASettingsFor;
+  Result.HintsFor := nil;
 end;
 
 { TLspExitPoints }
@@ -145,15 +149,18 @@ begin
 end;
 
 class function TLspExitPoints.ExceptionLookup(AResolver: TNameResolver; ATree: TSyntaxTree;
-  const AFileName: string; const ALines: TArray<string>; const AReadText: TDocumentReadText): TExitPointExceptionLookup;
+  const AFileName: string; const ALines: TArray<string>; const AReadText: TDocumentReadText;
+  AAtBody: Boolean): TExitPointExceptionLookup;
 var
   mOwn: TExitPointExceptionLookup;
   mResolver: TNameResolver;
   mTree: TSyntaxTree;
   mFileName: string;
   mReader: TDocumentReadText;
+  mAtBody: Boolean;
 begin
   mOwn := TExitPoints.TreeExceptions(ATree, ALines);
+  mAtBody := AAtBody;
   mResolver := AResolver;
   mTree := ATree;
   mFileName := AFileName;
@@ -191,7 +198,7 @@ begin
         Exit;
       end;
       Lines := TTextLines.SplitLines(Text);
-      Doc := TLspDocumentation.Load(mResolver, Symbol, Lines, Symbol.Range.StartPos.Line, mReader);
+      Doc := TLspDocumentation.Load(mResolver, Symbol, Lines, Symbol.Range.StartPos.Line, mReader, mAtBody);
       for Entry in Doc.Exceptions do
       begin
         Result := Result + [TXmlDoc.NormalizeCref(Entry.Name)];
@@ -217,6 +224,16 @@ begin
       Result := mOwn(AClass, AHandler, AOffset) or
         ((mResolver <> nil) and mResolver.Queries.TypeDescendsFrom(mTree, mFileName, AOffset, AClass, AHandler));
     end;
+end;
+
+/// <summary>hints.xmlDocAtBody (#2426) für AUri aus AReaders, sonst die Vorgabe.</summary>
+function XmlDocAtBodyOf(const AReaders: TExitPointsReaders; const AUri: string): Boolean;
+begin
+  Result := THintSettings.Default.XmlDocAtBody;
+  if Assigned(AReaders.HintsFor) then
+  begin
+    Result := AReaders.HintsFor(AUri).XmlDocAtBody;
+  end;
 end;
 
 class function TLspExitPoints.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
@@ -272,7 +289,7 @@ begin
     mResolver.Namespaces := ANamespaces;
     Result := Json(TExitPoints.Find(mShared.Tree, TLspPositions.ReadPosition(AArguments.Items[1]), mOptions,
       ExceptionLookup(mResolver, mShared.Tree, mFileName, mLines, TLspDocumentation.Reader(mFileName, mDocument.Text,
-      AReaders.ReadText)), ClassTest(mResolver, mShared.Tree, mFileName)));
+      AReaders.ReadText), XmlDocAtBodyOf(AReaders, mUri)), ClassTest(mResolver, mShared.Tree, mFileName)));
   finally
     mResolver.Free;
   end;

@@ -1,0 +1,335 @@
+﻿unit Atlas.Common.Semantics.DocLoader;
+
+// XMLDoc eines Symbols samt Auflösung (#654, #2426): ///-Kommentar über der
+// Deklaration, <inheritdoc/> über Vorfahren, Interfaces oder cref, und bei
+// Methoden eines Typs die Doku über dem Rumpf. Ohne Doku an der Deklaration ist
+// sie die Doku (BodyFile, BodyLine gesetzt), sonst die Anmerkung zur Umsetzung.
+// Gemeinsam für Hover, Parameterhilfe, Detailpanel (Lsp) und get_declaration
+// (Mcp). Jede Datei wird je Loader nur einmal gelesen und geparst.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Documents.Contract;
+
+type
+  TDocLoader = class
+  public const
+    /// <summary>Höchstens so viele Stufen inheritdoc hintereinander.</summary>
+    cMaxInheritDepth = 8;
+  private
+    FResolver: TNameResolver;
+    FReadText: TDocumentReadText;
+    FLines: TDictionary<string, TArray<string>>;
+    /// <summary>Text und Baum je Datei für den Rumpf (#2426), einmal je Loader gelesen und geparst.</summary>
+    FTexts: TDictionary<string, string>;
+    FTrees: TObjectDictionary<string, TSyntaxTree>;
+    function LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
+    function TreeOf(const AFileName: string; out AText: string; out ATree: TSyntaxTree): Boolean;
+    function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+    function OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
+    function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
+    function AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+    function Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc; ADepth: Integer): TXmlDoc;
+    function BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
+    function WithBody(const ASymbol: TResolvedSymbol; const ADecl: TXmlDoc): TXmlDoc;
+  public
+    /// <summary>AResolver löst Vorfahren und cref auf, AReadText liest die Dateien (der Loader gibt beide
+    /// nicht frei).</summary>
+    constructor Create(AResolver: TNameResolver; const AReadText: TDocumentReadText);
+    destructor Destroy; override;
+    /// <summary>Kommentar über ALine (0-basiert) in ALines. Ist ASymbol gefunden und steht &lt;inheritdoc/&gt;
+    /// im Kommentar, kommt die Doku des Vorfahren bzw. des cref-Ziels dazu. Mit AAtBody kommt bei Methoden
+    /// die Doku über dem Rumpf dazu: ohne eigene Doku an der Deklaration als Doku (BodyFile, BodyLine
+    /// gesetzt), sonst als Anmerkung zur Umsetzung.</summary>
+    function Load(const ASymbol: TResolvedSymbol; const ALines: TArray<string>; ALine: Integer;
+      AAtBody: Boolean): TXmlDoc;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Lines,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.BodyDoc;
+
+/// <summary>Methode eines Typs (auch Klassenroutine); freie Routinen behalten ihr Verhalten.</summary>
+function IsTypeMethod(const ASymbol: TResolvedSymbol): Boolean;
+begin
+  Result := ((ASymbol.SymbolKind = TIndexSymbolKind.Method) or (ASymbol.SymbolKind = TIndexSymbolKind.Constructor_))
+    and (ASymbol.Container <> '');
+end;
+
+/// <summary>Parametertypen aus dem Kopf der Deklaration (Name bei ASymbol.SelectionRange) in AText mit den
+/// Token ATokens.</summary>
+function DeclParamTypes(const AText: string; const ATokens: TArray<TPascalToken>;
+  const ASymbol: TResolvedSymbol): TArray<string>;
+var
+  mIndex: Integer;
+  mHeader: TSignatureHeader;
+begin
+  Result := nil;
+  for mIndex := 0 to High(ATokens) do
+  begin
+    if ATokens[mIndex].StartPos = ASymbol.SelectionRange.StartPos then
+    begin
+      if TPascalSignatures.ReadHeader(AText, ATokens, mIndex, mHeader) then
+      begin
+        Result := mHeader.ParamTypes;
+      end;
+      Exit;
+    end;
+  end;
+end;
+
+{ TDocLoader }
+
+constructor TDocLoader.Create(AResolver: TNameResolver; const AReadText: TDocumentReadText);
+begin
+  inherited Create;
+  FResolver := AResolver;
+  FReadText := AReadText;
+  FLines := TDictionary<string, TArray<string>>.Create;
+  FTexts := TDictionary<string, string>.Create;
+  FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
+end;
+
+destructor TDocLoader.Destroy;
+begin
+  FTrees.Free;
+  FTexts.Free;
+  FLines.Free;
+  inherited;
+end;
+
+function TDocLoader.LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
+var
+  mText: string;
+begin
+  if FLines.TryGetValue(UpperCase(AFileName), ALines) then
+  begin
+    Exit(True);
+  end;
+  Result := Assigned(FReadText) and FReadText(AFileName, mText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  ALines := TTextLines.SplitLines(mText);
+  FLines.AddOrSetValue(UpperCase(AFileName), ALines);
+end;
+
+function TDocLoader.TreeOf(const AFileName: string; out AText: string;
+  out ATree: TSyntaxTree): Boolean;
+var
+  mKey: string;
+begin
+  mKey := UpperCase(AFileName);
+  if FTrees.TryGetValue(mKey, ATree) then
+  begin
+    AText := FTexts[mKey];
+    Exit(True);
+  end;
+  ATree := nil;
+  Result := Assigned(FReadText) and FReadText(AFileName, AText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  ATree := TSyntaxTreeCache.Parse(AText);
+  FTrees.Add(mKey, ATree);
+  FTexts.AddOrSetValue(mKey, AText);
+end;
+
+function TDocLoader.DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+var
+  mLines: TArray<string>;
+begin
+  Result := Default(TXmlDoc);
+  if (ASymbol.FileName = '') or not LinesOf(ASymbol.FileName, mLines) then
+  begin
+    Exit;
+  end;
+  Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(mLines, ASymbol.Range.StartPos.Line));
+  if Result.InheritDoc then
+  begin
+    Result := Resolve(ASymbol, Result, ADepth);
+  end;
+end;
+
+function TDocLoader.OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
+var
+  mOwnerUnit: TUnitIndex;
+begin
+  // Ein Typ ist sein eigener Träger, ein Member gehört zum Typ ASymbol.Container.
+  if ASymbol.Container = '' then
+  begin
+    AOwner := ASymbol;
+    Result := ASymbol.IsType;
+  end
+  else
+  begin
+    Result := FResolver.DeclaringUnit(ASymbol, mOwnerUnit) and
+      FResolver.ResolveTypeFrom(mOwnerUnit, ASymbol.Container, AOwner);
+  end;
+end;
+
+function TDocLoader.BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
+var
+  mTypeUnit: TUnitIndex;
+  mBase: TResolvedSymbol;
+  mIndex: Integer;
+begin
+  // Vorfahr zuerst, dann die implementierten Interfaces.
+  Result := nil;
+  // Helfer: nur der Vorfahr-Helfer (#848); der Zieltyp am Ende von Ancestors ist kein Vorfahr.
+  if AOwner.SymbolKind = TIndexSymbolKind.HelperType then
+  begin
+    if FResolver.Queries.HelperParent(AOwner, mBase) then
+    begin
+      Result := [mBase];
+    end;
+    Exit;
+  end;
+  if FResolver.AncestorOf(AOwner, mBase) then
+  begin
+    Result := Result + [mBase];
+  end;
+  if not FResolver.DeclaringUnit(AOwner, mTypeUnit) then
+  begin
+    Exit;
+  end;
+  for mIndex := 1 to High(AOwner.Ancestors) do
+  begin
+    if FResolver.ResolveTypeFrom(mTypeUnit, AOwner.Ancestors[mIndex], mBase) then
+    begin
+      Result := Result + [mBase];
+    end;
+  end;
+end;
+
+function TDocLoader.AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+var
+  mOwner, mBase, mCandidate: TResolvedSymbol;
+begin
+  Result := Default(TXmlDoc);
+  if (ADepth > cMaxInheritDepth) or not OwnerOf(ASymbol, mOwner) then
+  begin
+    Exit;
+  end;
+  for mBase in BasesOf(mOwner) do
+  begin
+    mCandidate := mBase;
+    if (ASymbol.Container <> '') and not FResolver.DeclaredMember(mBase, ASymbol.Name, mCandidate) then
+    begin
+      Continue;
+    end;
+    Result := DocOf(mCandidate, ADepth + 1);
+    // Ohne eigene Doku dort weiter oben suchen.
+    if Result.IsEmpty then
+    begin
+      Result := AncestorDoc(mCandidate, ADepth + 1);
+    end;
+    if not Result.IsEmpty then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
+function TDocLoader.Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc;
+  ADepth: Integer): TXmlDoc;
+var
+  mFromUnit: TUnitIndex;
+  mTarget: TResolvedSymbol;
+  mBase: TXmlDoc;
+begin
+  mBase := Default(TXmlDoc);
+  if ADepth <= cMaxInheritDepth then
+  begin
+    if ADoc.InheritCref <> '' then
+    begin
+      if FResolver.DeclaringUnit(ASymbol, mFromUnit) and
+        FResolver.LocateCref(mFromUnit, ASymbol.Container, ADoc.InheritCref, mTarget) then
+      begin
+        mBase := DocOf(mTarget, ADepth + 1);
+      end;
+    end
+    else
+    begin
+      mBase := AncestorDoc(ASymbol, ADepth);
+    end;
+  end;
+  Result := ADoc.Inherit(mBase);
+end;
+
+function TDocLoader.BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
+var
+  mText, mComment: string;
+  mTree: TSyntaxTree;
+  mLine: Integer;
+begin
+  // Der Rumpf steht in der Unit der Deklaration; ein Baum dient Kopf und Rumpfsuche.
+  Result := Default(TXmlDoc);
+  if (ASymbol.FileName = '') or not TreeOf(ASymbol.FileName, mText, mTree) then
+  begin
+    Exit;
+  end;
+  mComment := TBodyDoc.Find(mTree, mText, ASymbol.Container + '.' + ASymbol.Name,
+    DeclParamTypes(mText, mTree.Tokens, ASymbol), mLine);
+  if mComment = '' then
+  begin
+    Exit;
+  end;
+  Result := TXmlDoc.Parse(mComment);
+  if Result.InheritDoc then
+  begin
+    Result := Resolve(ASymbol, Result, 0);
+  end;
+  Result.BodyFile := ASymbol.FileName;
+  Result.BodyLine := mLine;
+end;
+
+function TDocLoader.WithBody(const ASymbol: TResolvedSymbol; const ADecl: TXmlDoc): TXmlDoc;
+var
+  mBody: TXmlDoc;
+begin
+  mBody := BodyDoc(ASymbol);
+  if ADecl.IsEmpty then
+  begin
+    Exit(mBody);
+  end;
+  Result := ADecl.WithImplementationNote(mBody);
+end;
+
+function TDocLoader.Load(const ASymbol: TResolvedSymbol; const ALines: TArray<string>; ALine: Integer;
+  AAtBody: Boolean): TXmlDoc;
+var
+  mAtBody: Boolean;
+begin
+  Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(ALines, ALine));
+  mAtBody := AAtBody and IsTypeMethod(ASymbol);
+  if not (Result.InheritDoc or mAtBody) or not ASymbol.Found then
+  begin
+    Exit;
+  end;
+  // Erst inheritdoc der Deklaration auflösen, dann die Anmerkung vom Rumpf anhängen.
+  if Result.InheritDoc then
+  begin
+    Result := Resolve(ASymbol, Result, 0);
+  end;
+  if mAtBody then
+  begin
+    Result := WithBody(ASymbol, Result);
+  end;
+end;
+
+end.

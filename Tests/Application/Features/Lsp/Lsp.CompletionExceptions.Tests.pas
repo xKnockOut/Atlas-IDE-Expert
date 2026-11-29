@@ -20,6 +20,7 @@ type
   private
     FIndex: ISymbolIndex;
     FResolver: TNameResolver;
+    FAtBody: Boolean;
     function ItemsAt(const AMarked: string; const ASettings: TCompletionSettings;
       const APostfix: TPostfixOptions): TCompletionItems; overload;
     function ItemsAt(const AMarked: string; const ASettings: TCompletionSettings): TCompletionItems; overload;
@@ -43,6 +44,9 @@ type
     procedure HandlerShowsTryClassesFirst;
     [Test]
     procedure HandlerReadsXmlDoc;
+    /// <summary>#2426: &lt;exception&gt; über dem Rumpf zählt nur mit hints.xmlDocAtBody.</summary>
+    [Test]
+    procedure HandlerReadsBodyDocOnlyWithAtBody;
     [Test]
     procedure HandlerAddsUsesForTryClasses;
     [Test]
@@ -115,9 +119,14 @@ const
     '    /// <exception cref="ELoadError">When the file is broken.</exception>'#10 +
     '    procedure Load;'#10 +
     '    procedure Run;'#10 +
+    '    procedure Save;'#10 +
     '  end;'#10 +
     'implementation'#10 +
     'procedure TWorker.Load;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <exception cref="EAppError">When saving fails.</exception>'#10 +
+    'procedure TWorker.Save;'#10 +
     'begin'#10 +
     'end;'#10 +
     'procedure TWorker.Run;'#10 +
@@ -148,6 +157,7 @@ begin
     mRequest.Index := FIndex;
     mRequest.Matching := TCompletionMatching.Prefix;
     mRequest.Settings := ASettings;
+    mRequest.XmlDocAtBody := FAtBody;
     Result := TCompletionLists.Collect(mRequest, APostfix, nil);
   finally
     mRequest.Free;
@@ -210,6 +220,7 @@ begin
   mRtl.Library_ := True;
   FIndex.AddUnit(mRtl);
   FResolver := TNameResolver.Create(FIndex);
+  FAtBody := True;
 end;
 
 procedure TCompletionExceptionsTests.TearDown;
@@ -303,6 +314,19 @@ begin
   Assert.AreEqual('ELoadError', mItems.Items[0].Name, 'Reihenfolge der Aufrufe');
   Assert.AreEqual('EConvertError', mItems.Items[1].Name);
   Assert.AreEqual(TCompletionExceptions.cGroupTry, mItems.Items[1].ExceptionGroup);
+end;
+
+procedure TCompletionExceptionsTests.HandlerReadsBodyDocOnlyWithAtBody;
+const
+  cCode = 'try'#10'    Save;'#10'  except'#10'    on E: |';
+var
+  mItem: TCompletionItem;
+begin
+  Assert.IsTrue(Find(ItemsAt(cCode), 'EAppError', mItem));
+  Assert.AreEqual(TCompletionExceptions.cGroupTry, mItem.ExceptionGroup);
+  FAtBody := False;
+  Assert.IsFalse(Find(ItemsAt(cCode), 'EAppError', mItem) and
+    (mItem.ExceptionGroup = TCompletionExceptions.cGroupTry));
 end;
 
 procedure TCompletionExceptionsTests.HandlerAddsUsesForTryClasses;

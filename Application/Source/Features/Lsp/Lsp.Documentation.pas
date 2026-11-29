@@ -23,7 +23,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.DocLoader,
   Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.Contract;
 
 type
@@ -45,29 +47,21 @@ type
   TLspDocumentation = class
   public const
     /// <summary>Höchstens so viele Stufen inheritdoc hintereinander.</summary>
-    cMaxInheritDepth = 8;
-  private type
-    TLoader = class
-    private
-      FResolver: TNameResolver;
-      FReadText: TDocumentReadText;
-      FLines: TDictionary<string, TArray<string>>;
-      function LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
-      function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
-      function OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
-      function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
-      function AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
-      function Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc; ADepth: Integer): TXmlDoc;
-    public
-      constructor Create(AResolver: TNameResolver; const AReadText: TDocumentReadText);
-      destructor Destroy; override;
-    end;
+    cMaxInheritDepth = TDocLoader.cMaxInheritDepth;
+  public type
+    /// <summary>Liest und parst jede Datei einmal (#2426); für mehrere Load einer Anfrage (Überladungen der
+    /// Parameterhilfe) gemeinsam nutzbar. Der Aufrufer gibt ihn frei.</summary>
+    TLoader = TDocLoader;
   public
     /// <summary>Kommentar über ALine (0-basiert) in ALines. Ist ASymbol gesetzt (Found) und steht
     /// &lt;inheritdoc/&gt; im Kommentar, kommt die Doku des Vorfahren bzw. des cref-Ziels dazu; AReadText
-    /// liest deren Dateien.</summary>
+    /// liest deren Dateien. Mit AAtBody kommt bei Methoden die Doku über dem Rumpf dazu (#2426): ohne eigene
+    /// Doku an der Deklaration als Doku (BodyFile, BodyLine gesetzt), sonst als Anmerkung zur Umsetzung.</summary>
     class function Load(AResolver: TNameResolver; const ASymbol: TResolvedSymbol; const ALines: TArray<string>;
-      ALine: Integer; const AReadText: TDocumentReadText): TXmlDoc; static;
+      ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean = True): TXmlDoc; overload; static;
+    /// <summary>Wie oben mit dem gemeinsamen ALoader (nil = ohne Auflösung, nur der eigene Kommentar).</summary>
+    class function Load(ALoader: TLoader; const ASymbol: TResolvedSymbol; const ALines: TArray<string>;
+      ALine: Integer; AAtBody: Boolean): TXmlDoc; overload; static;
     /// <summary>Fundorte aller cref in ADoc (Verweise und Exceptions), von AFromUnit bzw. AContainer aus
     /// aufgelöst; nicht auflösbare fehlen.</summary>
     class function Targets(AResolver: TNameResolver; const AFromUnit: TUnitIndex; const AContainer: string;
@@ -89,179 +83,33 @@ uses
   Atlas.Text.Lines,
   Lsp.IdeUnits;
 
-{ TLspDocumentation.TLoader }
-
-constructor TLspDocumentation.TLoader.Create(AResolver: TNameResolver; const AReadText: TDocumentReadText);
-begin
-  inherited Create;
-  FResolver := AResolver;
-  FReadText := AReadText;
-  FLines := TDictionary<string, TArray<string>>.Create;
-end;
-
-destructor TLspDocumentation.TLoader.Destroy;
-begin
-  FLines.Free;
-  inherited;
-end;
-
-function TLspDocumentation.TLoader.LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
-var
-  mText: string;
-begin
-  if FLines.TryGetValue(UpperCase(AFileName), ALines) then
-  begin
-    Exit(True);
-  end;
-  Result := Assigned(FReadText) and FReadText(AFileName, mText);
-  if not Result then
-  begin
-    Exit;
-  end;
-  ALines := TLspDocumentation.SplitLines(mText);
-  FLines.AddOrSetValue(UpperCase(AFileName), ALines);
-end;
-
-function TLspDocumentation.TLoader.DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
-var
-  mLines: TArray<string>;
-begin
-  Result := Default(TXmlDoc);
-  if (ASymbol.FileName = '') or not LinesOf(ASymbol.FileName, mLines) then
-  begin
-    Exit;
-  end;
-  Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(mLines, ASymbol.Range.StartPos.Line));
-  if Result.InheritDoc then
-  begin
-    Result := Resolve(ASymbol, Result, ADepth);
-  end;
-end;
-
-function TLspDocumentation.TLoader.OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
-var
-  mOwnerUnit: TUnitIndex;
-begin
-  // Ein Typ ist sein eigener Träger, ein Member gehört zum Typ ASymbol.Container.
-  if ASymbol.Container = '' then
-  begin
-    AOwner := ASymbol;
-    Result := ASymbol.IsType;
-  end
-  else
-  begin
-    Result := FResolver.DeclaringUnit(ASymbol, mOwnerUnit) and
-      FResolver.ResolveTypeFrom(mOwnerUnit, ASymbol.Container, AOwner);
-  end;
-end;
-
-function TLspDocumentation.TLoader.BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
-var
-  mTypeUnit: TUnitIndex;
-  mBase: TResolvedSymbol;
-  mIndex: Integer;
-begin
-  // Vorfahr zuerst, dann die implementierten Interfaces.
-  Result := nil;
-  // Helfer: nur der Vorfahr-Helfer (#848); der Zieltyp am Ende von Ancestors ist kein Vorfahr.
-  if AOwner.SymbolKind = TIndexSymbolKind.HelperType then
-  begin
-    if FResolver.Queries.HelperParent(AOwner, mBase) then
-    begin
-      Result := [mBase];
-    end;
-    Exit;
-  end;
-  if FResolver.AncestorOf(AOwner, mBase) then
-  begin
-    Result := Result + [mBase];
-  end;
-  if not FResolver.DeclaringUnit(AOwner, mTypeUnit) then
-  begin
-    Exit;
-  end;
-  for mIndex := 1 to High(AOwner.Ancestors) do
-  begin
-    if FResolver.ResolveTypeFrom(mTypeUnit, AOwner.Ancestors[mIndex], mBase) then
-    begin
-      Result := Result + [mBase];
-    end;
-  end;
-end;
-
-function TLspDocumentation.TLoader.AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
-var
-  mOwner, mBase, mCandidate: TResolvedSymbol;
-begin
-  Result := Default(TXmlDoc);
-  if (ADepth > TLspDocumentation.cMaxInheritDepth) or not OwnerOf(ASymbol, mOwner) then
-  begin
-    Exit;
-  end;
-  for mBase in BasesOf(mOwner) do
-  begin
-    mCandidate := mBase;
-    if (ASymbol.Container <> '') and not FResolver.DeclaredMember(mBase, ASymbol.Name, mCandidate) then
-    begin
-      Continue;
-    end;
-    Result := DocOf(mCandidate, ADepth + 1);
-    // Ohne eigene Doku dort weiter oben suchen.
-    if Result.IsEmpty then
-    begin
-      Result := AncestorDoc(mCandidate, ADepth + 1);
-    end;
-    if not Result.IsEmpty then
-    begin
-      Exit;
-    end;
-  end;
-end;
-
-function TLspDocumentation.TLoader.Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc;
-  ADepth: Integer): TXmlDoc;
-var
-  mFromUnit: TUnitIndex;
-  mTarget: TResolvedSymbol;
-  mBase: TXmlDoc;
-begin
-  mBase := Default(TXmlDoc);
-  if ADepth <= TLspDocumentation.cMaxInheritDepth then
-  begin
-    if ADoc.InheritCref <> '' then
-    begin
-      if FResolver.DeclaringUnit(ASymbol, mFromUnit) and
-        FResolver.LocateCref(mFromUnit, ASymbol.Container, ADoc.InheritCref, mTarget) then
-      begin
-        mBase := DocOf(mTarget, ADepth + 1);
-      end;
-    end
-    else
-    begin
-      mBase := AncestorDoc(ASymbol, ADepth);
-    end;
-  end;
-  Result := ADoc.Inherit(mBase);
-end;
-
 { TLspDocumentation }
 
 class function TLspDocumentation.Load(AResolver: TNameResolver; const ASymbol: TResolvedSymbol;
-  const ALines: TArray<string>; ALine: Integer; const AReadText: TDocumentReadText): TXmlDoc;
+  const ALines: TArray<string>; ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean): TXmlDoc;
 var
   mLoader: TLoader;
 begin
-  Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(ALines, ALine));
-  if not Result.InheritDoc or (AResolver = nil) or not ASymbol.Found then
+  mLoader := nil;
+  if AResolver <> nil then
   begin
-    Exit;
+    mLoader := TLoader.Create(AResolver, AReadText);
   end;
-  mLoader := TLoader.Create(AResolver, AReadText);
   try
-    Result := mLoader.Resolve(ASymbol, Result, 0);
+    Result := Load(mLoader, ASymbol, ALines, ALine, AAtBody);
   finally
     mLoader.Free;
   end;
+end;
+
+class function TLspDocumentation.Load(ALoader: TLoader; const ASymbol: TResolvedSymbol;
+  const ALines: TArray<string>; ALine: Integer; AAtBody: Boolean): TXmlDoc;
+begin
+  if ALoader = nil then
+  begin
+    Exit(TXmlDoc.Parse(TXmlDoc.CommentAbove(ALines, ALine)));
+  end;
+  Result := ALoader.Load(ASymbol, ALines, ALine, AAtBody);
 end;
 
 class function TLspDocumentation.Targets(AResolver: TNameResolver; const AFromUnit: TUnitIndex;
@@ -326,6 +174,7 @@ begin
   Result := TJSONObject.Create;
   Result.AddPair('expand', AHints.XmlDocExpand);
   Result.AddPair('maxLines', TJSONNumber.Create(AHints.XmlDocMaxLines));
+  Result.AddPair('xmlDocAtBody', TJSONBool.Create(AHints.XmlDocAtBody));
 end;
 
 class function TLspDocumentation.Reader(const AOwnFile, AOwnText: string;
@@ -414,6 +263,21 @@ begin
   end;
 end;
 
+/// <summary>Doku vom Rumpf (#2426): "origin" mit Datei und Zeile (1-basiert).</summary>
+procedure AddOrigin(AResult: TJSONObject; const ADoc: TXmlDoc);
+var
+  mOrigin: TJSONObject;
+begin
+  if ADoc.BodyFile = '' then
+  begin
+    Exit;
+  end;
+  mOrigin := TJSONObject.Create;
+  mOrigin.AddPair('file', ADoc.BodyFile);
+  mOrigin.AddPair('line', TJSONNumber.Create(ADoc.BodyLine + 1));
+  AResult.AddPair('origin', mOrigin);
+end;
+
 class function TLspDocumentation.ToJson(const ADoc: TXmlDoc; const ATargets: TArray<TDocTarget>): TJSONObject;
 var
   mSections, mRuns: TJSONArray;
@@ -447,6 +311,7 @@ begin
     mItem.AddPair('runs', mRuns);
     mSections.AddElement(mItem);
   end;
+  AddOrigin(Result, ADoc);
 end;
 
 end.

@@ -33,6 +33,12 @@ type
     [Test]
     procedure RequirePublic;
     [Test]
+    procedure RequirePublicAcceptsBodyBlock;
+    [Test]
+    procedure RequirePublicStillReportsWithoutAnyBlock;
+    [Test]
+    procedure AtBodyOffReportsAsBefore;
+    [Test]
     procedure Options;
     [Test]
     procedure CodesOnlyWhereDccReports;
@@ -380,6 +386,50 @@ begin
   Assert.AreEqual(StringReplace(mSource, '    [Weak]'#10, '    /// <summary></summary>'#10 +
     '    /// <param name="Id"></param>'#10'    /// <returns></returns>'#10'    [Weak]'#10, []),
     TTestEdits.ApplyFix(mSource, mFound[0].Fixes[0]));
+end;
+
+const
+  cRequirePublic = '{"rules": {"xmldoc-mismatch": {"requirePublic": true}}}';
+  cAtBodyOff = '{"hints": {"xmlDocAtBody": false}, "rules": {"xmldoc-mismatch": {"requirePublic": true}}}';
+
+/// <summary>Unit mit TKunde.Laden (überladen) und Suchen; über dem ersten Rumpf von Laden ALadenDoc, über Suchen ASuchenDoc (#2426).</summary>
+function Ruempfe(const ALadenDoc, ASuchenDoc: string): string;
+begin
+  Result := 'unit Kunden;'#10'interface'#10'type'#10'  TKunde = class'#10'  public'#10 +
+    '    procedure Laden(Id: Integer); overload;'#10'    procedure Laden(const Name: string); overload;'#10 +
+    '    function Suchen: Boolean;'#10'  end;'#10'implementation'#10 + ALadenDoc +
+    'procedure TKunde.Laden(Id: Integer);'#10'begin'#10'end;'#10#10 +
+    'procedure TKunde.Laden(const Name: string);'#10'begin'#10'end;'#10#10 + ASuchenDoc +
+    'function TKunde.Suchen: Boolean;'#10'begin'#10'  Result := True;'#10'end;'#10#10'end.';
+end;
+
+procedure TXmlDocRuleTests.RequirePublicAcceptsBodyBlock;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(Ruempfe('/// <summary>Lädt nach Nummer.</summary>'#10,
+    '/// <summary>Sucht.</summary>'#10'/// <returns>Gefunden.</returns>'#10), cRequirePublic);
+  // Nur die Überladung mit Name hat weder an der Deklaration noch am Rumpf Doku.
+  Assert.AreEqual(1, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  Assert.AreEqual('Öffentliches Mitglied Laden hat keinen Doku-Kommentar.', mFound[0].Message);
+  Assert.AreEqual(6, mFound[0].Range.StartPos.Line);
+end;
+
+procedure TXmlDocRuleTests.RequirePublicStillReportsWithoutAnyBlock;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(Ruempfe('', '// <summary>Kein Doku-Kommentar.</summary>'#10), cRequirePublic);
+  Assert.AreEqual(3, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+end;
+
+procedure TXmlDocRuleTests.AtBodyOffReportsAsBefore;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(Ruempfe('/// <summary>Lädt nach Nummer.</summary>'#10,
+    '/// <summary>Sucht.</summary>'#10'/// <returns>Gefunden.</returns>'#10), cAtBodyOff);
+  Assert.AreEqual(3, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
 end;
 
 procedure TXmlDocRuleTests.Options;

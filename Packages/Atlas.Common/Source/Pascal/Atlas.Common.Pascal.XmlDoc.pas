@@ -57,8 +57,10 @@ type
 
   TXmlDocRuns = TArray<TXmlDocRun>;
 
-  /// <summary>Abschnitte in der Reihenfolge der Anzeige.</summary>
-  TXmlDocSectionKind = (Summary, Param, TypeParam, Returns, Value, Exception, Remarks, Example, SeeAlso);
+  /// <summary>Abschnitte in der Reihenfolge der Anzeige. ImplementationNote ist kein Tag: Er trägt die
+  /// Doku über dem Methodenrumpf (#2426) und kommt nur aus WithImplementationNote.</summary>
+  TXmlDocSectionKind = (Summary, Param, TypeParam, Returns, Value, Exception, Remarks, Example, SeeAlso,
+    ImplementationNote);
 
   TXmlDocSection = record
     Kind: TXmlDocSectionKind;
@@ -87,7 +89,14 @@ type
     Remarks: string;
     Params: TArray<TXmlDocEntry>;
     Exceptions: TArray<TXmlDocEntry>;
+    /// <summary>Datei, in der die Doku über dem Methodenrumpf steht (Hover öffnet sie dort); '' sonst.</summary>
+    BodyFile: string;
+    /// <summary>Zeile (0-basiert) der Doku über dem Rumpf in BodyFile; -1 = Doku nicht vom Rumpf.</summary>
+    BodyLine: Integer;
     function IsEmpty: Boolean;
+    /// <summary>Hängt die Doku ANote vom Rumpf als Abschnitt ImplementationNote an: dessen Zusammenfassung,
+    /// ohne sie die Runs aller Abschnitte. Eine leere ANote lässt die Doku unverändert.</summary>
+    function WithImplementationNote(const ANote: TXmlDoc): TXmlDoc;
     /// <summary>Index des ersten Abschnitts AKind (bei Name gleich AName); -1 ohne.</summary>
     function IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer; overload;
     /// <summary>Wie oben ohne Namen (AName = '').</summary>
@@ -155,7 +164,7 @@ const
 
 const
   cSectionNames: array[TXmlDocSectionKind] of string = ('summary', 'param', 'typeparam', 'returns', 'value',
-    'exception', 'remarks', 'example', 'seealso');
+    'exception', 'remarks', 'example', 'seealso', 'implementationNote');
   cRunKindNames: array[TXmlDocRunKind] of string = ('text', 'code', 'ref', 'link', 'paramref', 'keyword', 'br',
     'para', 'codeblock', 'bullet', 'cell');
   // Tags der XML-Dokumentation (auch für xmldoc-mismatch): Ein einzelner solcher Name in "<…>" ist kein
@@ -1449,6 +1458,7 @@ begin
       TXmlDocSectionKind.Value: ;
       TXmlDocSectionKind.Example: ;
       TXmlDocSectionKind.SeeAlso: ;
+      TXmlDocSectionKind.ImplementationNote: ;
     end;
 end;
 
@@ -1457,6 +1467,39 @@ end;
 function TXmlDoc.IsEmpty: Boolean;
 begin
   Result := Length(Sections) = 0;
+end;
+
+function TXmlDoc.WithImplementationNote(const ANote: TXmlDoc): TXmlDoc;
+var
+  mSection: TXmlDocSection;
+  mNote: TXmlDocSection;
+  mIndex: Integer;
+begin
+  Result := Self;
+  if ANote.IsEmpty then
+  begin
+    Exit;
+  end;
+  mNote := Default(TXmlDocSection);
+  mNote.Kind := TXmlDocSectionKind.ImplementationNote;
+  mIndex := ANote.IndexOf(TXmlDocSectionKind.Summary);
+  if mIndex >= 0 then
+  begin
+    mNote.Runs := ANote.Sections[mIndex].Runs;
+  end
+  else
+  begin
+    for mSection in ANote.Sections do
+    begin
+      if Length(mNote.Runs) > 0 then
+      begin
+        mNote.Runs := mNote.Runs + [TXmlDocRun.Create(TXmlDocRunKind.Paragraph, '')];
+      end;
+      mNote.Runs := mNote.Runs + mSection.Runs;
+    end;
+  end;
+  // Letzter Abschnitt in der Reihenfolge der Anzeige.
+  Result.Sections := Result.Sections + [mNote];
 end;
 
 function TXmlDoc.IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer;
@@ -1534,6 +1577,8 @@ begin
     mParser.Free;
   end;
   FillPlainFields(Result);
+  Result.BodyFile := '';
+  Result.BodyLine := -1;
 end;
 
 class function TXmlDoc.CommentAbove(const ALines: TArray<string>; ALine: Integer): string;
@@ -1677,6 +1722,8 @@ begin
         mExample := cTexts[TXmlDocText.ExampleLabel].Text + #10 + mSection.Text;
       TXmlDocSectionKind.SeeAlso:
         mSeeAlso := cTexts[TXmlDocText.SeeAlso].Text + mSection.Text;
+      // Die Anmerkung zur Umsetzung zeigt nur der Hover des Plugins (#2426).
+      TXmlDocSectionKind.ImplementationNote: ;
     end;
   Result := JoinBlocks([mMain, mParamLines, mTypeLines, mFacts, mRemark, mExample, mSeeAlso]);
 end;
@@ -1717,6 +1764,7 @@ begin
         mBlocks := mBlocks + [cTexts[TXmlDocText.Example].Text, RunsMarkdown(mSection.Runs)];
       TXmlDocSectionKind.SeeAlso:
         mBlocks := mBlocks + [cTexts[TXmlDocText.SeeAlso].Text + RunsMarkdown(mSection.Runs)];
+      TXmlDocSectionKind.ImplementationNote: ;
     end;
   Result := JoinBlocks(mBlocks);
 end;

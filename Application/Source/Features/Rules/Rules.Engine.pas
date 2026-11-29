@@ -766,6 +766,7 @@ begin
   Result.NoSignatureSync := not FSettings.Refactoring.SyncSignatures;
   Result.NoForwardDeclaration := not FSettings.Refactoring.ForwardDeclaration;
   Result.NoFreeFields := not FSettings.Refactoring.FreeFields;
+  Result.NoXmlDocAtBody := not FSettings.Hints.XmlDocAtBody;
   Result.FreeFieldsFreeAndNil := SameText(FSettings.Refactoring.FreeFieldsStyle, 'freeAndNil');
   Result.NoMethodKind := not FSettings.Refactoring.MethodKind;
   Result.MethodKindStatic := FSettings.Refactoring.MethodKindStatic;

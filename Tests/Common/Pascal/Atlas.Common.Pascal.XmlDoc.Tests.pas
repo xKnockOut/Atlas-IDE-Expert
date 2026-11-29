@@ -47,6 +47,18 @@ type
     procedure PlainTextAndMarkdownContainNames;
     [Test]
     procedure LongCommentIsNotShortened;
+    [Test]
+    procedure ImplementationNoteSectionName;
+    [Test]
+    procedure WithImplementationNoteAppendsSection;
+    [Test]
+    procedure WithImplementationNoteUsesAllSectionsWithoutSummary;
+    [Test]
+    procedure WithEmptyImplementationNoteKeepsDoc;
+    [Test]
+    procedure ParseLeavesBodyLineUnset;
+    [Test]
+    procedure InheritKeepsBodyOrigin;
   end;
 
   [TestFixture]
@@ -223,12 +235,13 @@ begin
     ' <seealso cref="TBar"/>'#10 +
     ' <seealso href="https://example.org">Web</seealso>');
   mNames := '';
-  for mKind := Low(TXmlDocSectionKind) to High(TXmlDocSectionKind) do
+  // ImplementationNote kommt nicht aus einem Tag, sondern aus dem Rumpf (#2426).
+  for mKind := Low(TXmlDocSectionKind) to TXmlDocSectionKind.SeeAlso do
   begin
     Assert.IsTrue(mDoc.IndexOf(mKind) >= 0, 'Abschnitt fehlt: ' + TXmlDoc.SectionName(mKind));
   end;
   // Nach Art sortiert, nicht nach Kommentarreihenfolge.
-  for mKind := Low(TXmlDocSectionKind) to High(TXmlDocSectionKind) do
+  for mKind := Low(TXmlDocSectionKind) to TXmlDocSectionKind.SeeAlso do
   begin
     mNames := mNames + TXmlDoc.SectionName(mDoc.Sections[Ord(mKind)].Kind) + ' ';
   end;
@@ -478,6 +491,60 @@ begin
   finally
     mDetails.Free;
   end;
+end;
+
+procedure TXmlDocTests.ImplementationNoteSectionName;
+begin
+  Assert.AreEqual('implementationNote', TXmlDoc.SectionName(TXmlDocSectionKind.ImplementationNote));
+end;
+
+procedure TXmlDocTests.WithImplementationNoteAppendsSection;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := TXmlDoc.Parse('<summary>A.</summary>').WithImplementationNote(TXmlDoc.Parse('<summary>B.</summary>'));
+  Assert.AreEqual('A.', mDoc.Summary);
+  // Ord(...): FPC findet keine AreEqual-Überladung für Aufzählungen.
+  Assert.AreEqual(Ord(TXmlDocSectionKind.ImplementationNote), Ord(mDoc.Sections[High(mDoc.Sections)].Kind));
+  Assert.AreEqual('B.', mDoc.Sections[High(mDoc.Sections)].Text);
+end;
+
+procedure TXmlDocTests.WithImplementationNoteUsesAllSectionsWithoutSummary;
+var
+  mNote, mDoc: TXmlDoc;
+begin
+  mNote := TXmlDoc.Parse('<remarks>Erst.</remarks><returns>Dann.</returns>');
+  mDoc := TXmlDoc.Parse('<summary>A.</summary>').WithImplementationNote(mNote);
+  Assert.AreEqual(2, Integer(Length(mDoc.Sections)));
+  Assert.IsTrue(Pos('Erst.', mDoc.Sections[1].Text) > 0, 'Bemerkung fehlt');
+  Assert.IsTrue(Pos('Dann.', mDoc.Sections[1].Text) > 0, 'Rückgabe fehlt');
+end;
+
+procedure TXmlDocTests.WithEmptyImplementationNoteKeepsDoc;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := TXmlDoc.Parse('<summary>A.</summary>').WithImplementationNote(TXmlDoc.Parse(''));
+  Assert.AreEqual(1, Integer(Length(mDoc.Sections)));
+  Assert.AreEqual('A.', mDoc.Summary);
+end;
+
+procedure TXmlDocTests.ParseLeavesBodyLineUnset;
+begin
+  Assert.AreEqual(-1, TXmlDoc.Parse('<summary>x</summary>').BodyLine);
+  Assert.AreEqual('', TXmlDoc.Parse('<summary>x</summary>').BodyFile);
+end;
+
+procedure TXmlDocTests.InheritKeepsBodyOrigin;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := TXmlDoc.Parse('<inheritdoc/>');
+  mDoc.BodyFile := 'A.pas';
+  mDoc.BodyLine := 7;
+  mDoc := mDoc.Inherit(TXmlDoc.Parse('<summary>x</summary>'));
+  Assert.AreEqual('A.pas', mDoc.BodyFile);
+  Assert.AreEqual(7, mDoc.BodyLine);
 end;
 
 procedure TCompletionDetailsTests.LocalVariableWithoutIndexEntry;

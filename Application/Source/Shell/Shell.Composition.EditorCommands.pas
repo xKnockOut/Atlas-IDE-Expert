@@ -17,6 +17,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Lsp.Commands,
   Lsp.DocumentHighlights,
+  Lsp.Documentation,
   Lsp.ResourceStringCommands,
   Editing.SmartIndent.Protocol,
   Editing.LearnedSuggestions.Protocol,
@@ -36,6 +37,8 @@ type
     /// <summary>Namensräume des Projekts, wie die Navigation sie zuletzt bekam.</summary>
     Namespaces: TShellNamespacesFunc;
     HighlightSettingsFor: THighlightSettingsProvider;
+    /// <summary>Einstellungen "hints" für die Doku am Rumpf der Ausgänge (#2426).</summary>
+    HintsFor: TDocHintsProvider;
     StringLiteralFor: TShellStringLiteralFunc;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host der Schnellbefehle.</summary>
     ResourceStringWrite: TResourceStringWrite;
@@ -107,9 +110,13 @@ begin
 end;
 
 function TShellEditorCommands.RunExitPoints(const AArguments: TJSONArray): TJSONValue;
+var
+  mReaders: TExitPointsReaders;
 begin
+  mReaders := TExitPointsReaders.Create(ReadText, FServices.HighlightSettingsFor);
+  mReaders.HintsFor := FServices.HintsFor;
   Result := TLspExitPoints.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit, FServices.Namespaces(),
-    TExitPointsReaders.Create(ReadText, FServices.HighlightSettingsFor), AArguments);
+    mReaders, AArguments);
 end;
 
 function TShellEditorCommands.RunReassigned(const AArguments: TJSONArray;
