@@ -15,7 +15,8 @@ import re
 import sys
 from collections import defaultdict
 
-SKIP_DIRS = ('/.git/', '/Output/', '/Tests/', '/Tools/', '/Referenzprojekt/')
+# Ordner an der Wurzel des Repos, die nicht zählen; Tests/ zählt auf jeder Ebene nicht (Testordner der Packages).
+SKIP_ROOT_DIRS = ('/.git/', '/Output/', '/Tests/', '/Tools/', '/Referenzprojekt/')
 SOURCE_EXT = ('.pas', '.inc', '.dpr', '.pp')
 
 
@@ -79,7 +80,7 @@ def index_sources(repo):
     for d, dirs, files in os.walk(repo):
         dirs.sort()
         rel = d[len(repo):].replace('\\', '/') + '/'
-        if any(s in rel for s in SKIP_DIRS):
+        if rel.startswith(SKIP_ROOT_DIRS) or '/Tests/' in rel or '/Referenzprojekt/' in rel:
             continue
         for f in sorted(files):
             if f.lower().endswith(SOURCE_EXT):

@@ -59,6 +59,10 @@ jobs:
         if: always()
         run: cat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Rohdaten packen (WIP)
+        if: always()
+        run: tar -C "$RUNNER_TEMP/coverage" -cJf "$RUNNER_TEMP/coverage/raw.tar.xz" callgrind.out objdump.txt
+
       - name: Bericht als Artefakt
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,4 +73,5 @@ jobs:
             ${{ runner.temp }}/coverage/coverage-areas.md
             ${{ runner.temp }}/coverage/coverage-units.tsv
             ${{ runner.temp }}/coverage/tests.log
+            ${{ runner.temp }}/coverage/raw.tar.xz
           retention-days: 14

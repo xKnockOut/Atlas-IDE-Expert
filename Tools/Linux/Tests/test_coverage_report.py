@@ -70,13 +70,15 @@ class CoverageReportTests(unittest.TestCase):
     def test_tests_folder_not_counted(self):
         with tempfile.TemporaryDirectory() as repo:
             for rel in ('Packages/Atlas.Text/Source/Atlas.Text.Foo.pas', 'Tests/Atlas.Text.Foo.Tests.pas',
-                        'Tools/Linux/Compat/SysUtilsX.pas'):
+                        'Tools/Linux/Compat/SysUtilsX.pas', 'Application/Source/Features/Mcp/Tools/Mcp.Tools.X.pas'):
                 os.makedirs(os.path.join(repo, os.path.dirname(rel)), exist_ok=True)
                 open(os.path.join(repo, rel), 'w').close()
             index = cr.index_sources(repo)
             self.assertEqual(index['atlas.text.foo.pas'], 'Packages/Atlas.Text/Source/Atlas.Text.Foo.pas')
             self.assertNotIn('atlas.text.foo.tests.pas', index)
             self.assertNotIn('sysutilsx.pas', index)
+            # Ordner namens Tools unterhalb der Wurzel zählen (Mcp.Tools.* des Servers).
+            self.assertEqual(index['mcp.tools.x.pas'], 'Application/Source/Features/Mcp/Tools/Mcp.Tools.X.pas')
 
     def test_summarize_percent(self):
         units = cr.summarize({'a.pas': {1, 2, 3, 4}}, {'a.pas': {1, 9}}, {'a.pas': 'Packages/Atlas.Text/a.pas'})

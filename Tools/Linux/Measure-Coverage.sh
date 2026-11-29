@@ -25,7 +25,8 @@ log "Lese Zeilen mit Code (objdump)"
 objdump -w --dwarf=decodedline "$BIN" > "$OUTDIR/objdump.txt"
 
 strip --strip-all --keep-section=.debug_aranges --keep-section=.debug_info --keep-section=.debug_abbrev \
-  --keep-section=.debug_line --keep-section=.debug_frame -o "$BIN.stripped" "$BIN"
+  --keep-section=.debug_line --keep-section=.debug_frame \
+  --keep-section=.debug_str --keep-section=.debug_line_str -o "$BIN.stripped" "$BIN"
 
 log "Starte Tests unter Callgrind"
 cd "$REPO"
