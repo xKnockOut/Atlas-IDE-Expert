@@ -86,6 +86,8 @@ begin
     Assert.AreEqual('TFoo.Bar · 3', TAtlasSearchStrings.RoutineHead('TFoo.Bar', 3));
     Assert.AreEqual('Unit-Ebene · 2', TAtlasSearchStrings.RoutineHead('', 2));
     Assert.AreEqual('Titel: 5 Treffer in 2 Routinen', TAtlasSearchStrings.TitleWithRoutines('Titel: 5 Treffer', 2));
+    Assert.AreEqual('Titel: 5 Treffer', TAtlasSearchStrings.TitleWithRoutines('Titel: 5 Treffer', 0),
+      'ohne Routine kein Zusatz');
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('TFoo.Bar · 3', TAtlasSearchStrings.RoutineHead('TFoo.Bar', 3));
     Assert.AreEqual('Unit level · 2', TAtlasSearchStrings.RoutineHead('', 2));

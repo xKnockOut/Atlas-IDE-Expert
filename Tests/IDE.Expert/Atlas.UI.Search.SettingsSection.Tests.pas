@@ -92,7 +92,9 @@ begin
     ChoiceOf(mPage, 'UnitSearchGroupBy').Choice := 1;
     ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice := 3;
     EditOf(mPage, 'SearchHistory').Text := '7';
+    Assert.IsTrue(CheckOf(mPage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
     CheckOf(mPage, 'SearchRegex').Checked := False;
+    CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
     CheckOf(mPage, 'QueryEnabled').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
@@ -101,12 +103,14 @@ begin
     Assert.AreEqual('library', mSaved.UnitSearchDefaultScope);
     Assert.AreEqual(7, mSaved.SearchHistory);
     Assert.IsFalse(mSaved.SearchRegex);
+    Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(2, ChoiceOf(mPage, 'UnitSearchPathStyle').Choice);
     Assert.AreEqual(3, ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice);
     Assert.IsFalse(CheckOf(mPage, 'QueryEnabled').Checked);
+    Assert.IsFalse(CheckOf(mPage, 'SearchResultsByRoutine').Checked);
   finally
     mPage.Free;
   end;

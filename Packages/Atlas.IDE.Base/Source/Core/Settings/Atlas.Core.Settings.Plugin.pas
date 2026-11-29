@@ -313,6 +313,8 @@ type
     property SearchReplaceIde: Boolean read FEditorNavigation.SearchReplaceIde write FEditorNavigation.SearchReplaceIde;
     property SearchResultsInMessages: Boolean read FEditorNavigation.SearchResultsInMessages
       write FEditorNavigation.SearchResultsInMessages;
+    property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
+      write FEditorNavigation.SearchResultsByRoutine;
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;

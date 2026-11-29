@@ -47,6 +47,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.IDE.Foundation.Settings,
   Atlas.UI.Search.Strings;
 
 function Group(const AMessages: IOTAMessageServices; ACreate: Boolean): IOTAMessageGroup;
@@ -101,8 +102,7 @@ end;
 
 class function TAtlasIdeSearchMessages.ByRoutine: Boolean;
 begin
-  // Bis die Einstellung search.resultsByRoutine da ist, immer nach Routine.
-  Result := True;
+  Result := TAtlasIdeSettings.Current.SearchResultsByRoutine;
 end;
 
 class procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string;

@@ -50,7 +50,7 @@ type
     SettingsUnitSearchAddUses, SettingsUnitSearchKey, SettingsSearchTitle, SettingsSearchReplace,
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
-    SettingsSearchFromFirst, SettingsQuery,
+    SettingsSearchFromFirst, SettingsSearchByRoutine, SettingsQuery,
     UnitSearchGroupProject, UnitSearchGroupFolder, UnitSearchGroupNone, UnitSearchOriginActive,
     UnitSearchOriginGroup, UnitSearchOriginSearchPath, UnitSearchOriginLibrary,
     // Untermenü im Hauptmenü Atlas.
@@ -278,6 +278,7 @@ const
      'Länge des Such- und Ersetzen-Verlaufs (0 = aus)',
      'Bereiche „Offene Dateien“, „Projekt“ und „Projektgruppe“',
      'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
+     'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
      'Projekt',
      'Ordner',
@@ -490,6 +491,7 @@ const
      'Length of the search and replace history (0 = off)',
      'Scopes “Open files”, “Project” and “Project group”',
      'Jump to the first match while typing (otherwise the next one after the cursor)',
+     'Group matches in Messages by routine (otherwise a flat list)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
      'Project',
      'Folder',
@@ -526,7 +528,11 @@ end;
 
 class function TAtlasSearchStrings.TitleWithRoutines(const ATitle: string; ARoutines: Integer): string;
 begin
-  Result := ATitle + Fmt(TAtlasSearchTextId.SearchListRoutines, [ARoutines]);
+  Result := ATitle;
+  if ARoutines > 0 then
+  begin
+    Result := Result + Fmt(TAtlasSearchTextId.SearchListRoutines, [ARoutines]);
+  end;
 end;
 
 end.

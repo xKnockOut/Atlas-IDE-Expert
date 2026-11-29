@@ -346,6 +346,9 @@ type
     /// <summary>Treffer der Atlas-Suche im Reiter „Atlas-Suche“ des Fensters Meldungen auflisten (#878,
     /// search.resultsInMessages; Enter bzw. „In Meldungen“ in der Suchleiste). Vorgabe an.</summary>
     SearchResultsInMessages: Boolean;
+    /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
+    /// Liste. Vorgabe an.</summary>
+    SearchResultsByRoutine: Boolean;
     /// <summary>Ersetzen-Zeile der Suchleiste und Strg+H (#893, search.replace); aus = keine Ersetzen-Zeile, Strg+H
     /// gehört der IDE. Vorgabe an.</summary>
     SearchReplace: Boolean;
@@ -1241,6 +1244,7 @@ class function TAtlasPluginEditorNavigationSettings.Defaults: TAtlasPluginEditor
 begin
   Result.SearchReplaceIde := True;
   Result.SearchResultsInMessages := True;
+  Result.SearchResultsByRoutine := True;
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
@@ -1281,6 +1285,7 @@ procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSetting
 begin
   AIo.Flag('SearchReplaceIde', SearchReplaceIde);
   AIo.Flag('SearchResultsInMessages', SearchResultsInMessages);
+  AIo.Flag('SearchResultsByRoutine', SearchResultsByRoutine);
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);

@@ -106,6 +106,7 @@ begin
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));
   Switch('search.fromFirstHit', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFromFirst));
+  Switch('search.resultsByRoutine', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchByRoutine));
 end;
 
 { TAtlasSearchQuerySection }
