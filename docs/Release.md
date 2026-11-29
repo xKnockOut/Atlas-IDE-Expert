@@ -34,13 +34,12 @@ Ohne Delphi-Runner (`DELPHI_RUNNER` nicht `true`) enthält das Release nur die N
 
 ## Changelog je Hauptversion
 
-`CHANGELOG.md` ist mit allen Versionen seit 0.x zu groß, um es zu lesen oder zu mergen. Beim nächsten Release wird es einmalig je Hauptversion geteilt, als eigener Schritt vor `Set-Version.ps1`:
+`CHANGELOG.md` enthält `## [Unveröffentlicht]` und die Abschnitte der laufenden Hauptversion (seit 29.11.2026: 2.x); die Abschnitte älterer Hauptversionen stehen unverändert in `docs/changelog/CHANGELOG-<Hauptversion>.x.md` (`0.x`, `1.x`), am Ende von `CHANGELOG.md` je Datei ein Verweis.
 
-1. `CHANGELOG.md` behält `## [Unveröffentlicht]` und die Abschnitte der laufenden Hauptversion; die Abschnitte älterer Hauptversionen ziehen unverändert nach `docs/changelog/CHANGELOG-<Hauptversion>.x.md` (`0.x`, `1.x`), am Ende von `CHANGELOG.md` steht je Datei ein Verweis.
-2. Die Leser des Changelogs nachziehen, damit sie Abschnitte älterer Versionen in den Teildateien finden: `Tools/Get-ChangelogSection.ps1`, `Tools/Get-ReleaseNotes.ps1`, `Tools/Update-Changelog.ps1`, `Tools/Update-WhatsNew.ps1`, `Tools/Set-Version.ps1`, `Tools/Check-Version.ps1`, `Tools/New-CandidateChecklist.ps1`, `Tools/Build-Docs.ps1`, `Tools/Merge-Integration.py` und die Workflows `release.yml` und `package-dependencies.yml`.
-3. Mit jeder neuen Hauptversion wandert die vorige auf dieselbe Weise in ihre Teildatei.
+- Alte Abschnitte liest nur `Tools/Get-ChangelogSection.ps1` (und darüber `Get-ReleaseNotes.ps1`): Fehlt die Version in `CHANGELOG.md`, sucht es in der Teildatei ihrer Hauptversion. Die übrigen Leser (`Set-Version.ps1`, `Update-Changelog.ps1`, `Check-Version.ps1`, `New-CandidateChecklist.ps1`, `Update-WhatsNew.ps1`, `Build-Docs.ps1`, `Merge-Integration.py`, die Workflows) brauchen nur „Unveröffentlicht“ und die laufende Hauptversion. `whatsnew.json` enthält damit nur noch Einträge ab 2.0; wer von 1.x aktualisiert, sieht auf der Karte „Neu in Atlas“ die Neuerungen von 2.x.
+- Mit jeder neuen Hauptversion wandert die vorige auf dieselbe Weise in ihre Teildatei, als eigener Schritt vor `Set-Version.ps1`.
 
-Bis dahin gilt weiter: Einträge nur als Fragment in `changelog.d/`.
+Einträge weiter nur als Fragment in `changelog.d/`; die Teildateien ändert niemand mehr.
 
 ## Signatur der Versionsdatei
 
