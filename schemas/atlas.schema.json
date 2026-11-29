@@ -3380,8 +3380,8 @@
         "xmlDocAtBody": {
           "type": "boolean",
           "default": true,
-          "description": "XMLDoc über dem Methodenrumpf (#2426): Hat die Methode in der Deklaration (Interface, Klassenkopf) keinen ///-Kommentar, aber über dem Rumpf in der Implementierung, zeigt der Hover diesen. Ausgeschaltet zeigt er nur den XMLDoc-Kommentar der Deklaration.",
-          "x-description-en": "XMLDoc above the method body (#2426): If the method has no /// comment at its declaration (interface, class header) but one above the body in the implementation, the hover shows it. Switched off, it shows only the XMLDoc comment of the declaration.",
+          "description": "XMLDoc über dem Methodenrumpf (#2426): Hat die Methode in der Deklaration (Interface, Klassenkopf) keinen ///-Kommentar, aber über dem Rumpf in der Implementierung, zeigen Hover, Parameter-Hint und Detailpanel der IDE sowie get_declaration (MCP) diesen, und die Regel xmldoc-mismatch zählt die Methode als dokumentiert. Ausgeschaltet zählt nur der XMLDoc-Kommentar der Deklaration.",
+          "x-description-en": "XMLDoc above the method body (#2426): If the method has no /// comment at its declaration (interface, class header) but one above the body in the implementation, the IDE hover, parameter hint and detail panel and get_declaration (MCP) show it, and the rule xmldoc-mismatch counts the method as documented. Switched off, only the XMLDoc comment of the declaration counts.",
           "x-control": "Kontrollkästchen",
           "x-issue": "#2426"
         },
