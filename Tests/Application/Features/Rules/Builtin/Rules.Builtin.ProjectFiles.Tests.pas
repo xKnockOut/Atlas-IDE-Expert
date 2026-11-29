@@ -1496,7 +1496,8 @@ end;
 
 procedure TSearchPathInvalidTests.PathsOptionResourceAndObjPath;
 const
-  cExtra = 'Src</DCC_IncludePath><DCC_ResourcePath>AltRes</DCC_ResourcePath><DCC_ObjPath>AltObj';
+  cExtra = 'Src</DCC_IncludePath><DCC_ResourcePath>AltRes</DCC_ResourcePath><DCC_ObjPath>AltObj</DCC_ObjPath>' +
+    '<DCC_IncludePath>Src';
 var
   mFindings: TArray<TRuleFinding>;
 begin
