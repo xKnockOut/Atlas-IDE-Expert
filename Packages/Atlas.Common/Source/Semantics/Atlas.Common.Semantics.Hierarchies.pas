@@ -118,6 +118,10 @@ type
     /// geänderte Zeilen (#1353). False außerhalb von Routinen.</summary>
     class function RoutineAt(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       out AItem: THierarchyItem): Boolean; static;
+    /// <summary>Element zur Routine ARoutine (RoutineDecl mit Rumpf), ohne sie von der Wurzel aus zu suchen: Wer alle
+    /// Rümpfe einer großen Unit durchgeht, sucht sonst je Rumpf über alle Routinen.</summary>
+    class function RoutineOf(ATree: TSyntaxTree; const AFileName: string; ARoutine: TSyntaxNode): THierarchyItem;
+      static;
     /// <summary>Element zu einem Symbol aus dem Index.</summary>
     class function ItemOf(const AUnitName, AFileName: string; const ASymbol: TIndexSymbol): THierarchyItem; static;
     /// <summary>Ist das Element eine Routine oder Methode?</summary>
@@ -790,6 +794,12 @@ begin
   begin
     AItem := RoutineItem(ATree, mRoutine, AFileName);
   end;
+end;
+
+class function THierarchies.RoutineOf(ATree: TSyntaxTree; const AFileName: string;
+  ARoutine: TSyntaxNode): THierarchyItem;
+begin
+  Result := RoutineItem(ATree, ARoutine, AFileName);
 end;
 
 class function THierarchies.ItemOf(const AUnitName, AFileName: string; const ASymbol: TIndexSymbol): THierarchyItem;
