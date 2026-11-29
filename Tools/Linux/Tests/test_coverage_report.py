@@ -24,20 +24,18 @@ atlas.text.bar.inc                                3            0x401030         
 
 CALLGRIND = """version: 1
 creator: callgrind
-positions: line
+positions: instr line
 events: Ir
 ob=/x/AtlasFpcTests
-fl=/x/Src/atlas.text.foo.pas
-fn=FOO
-10 5
-11 0
-fi=/x/Src/atlas.text.bar.inc
-3 2
-fe=/x/Src/atlas.text.foo.pas
-cfl=/x/Src/other.pas
-cfn=BAR
-calls=1 99
-12 40
+fl=???
+fn=0x0000000000401000
+0x401000 0 5
+0x401008 0 0
+0x401030 0 2
+cfl=???
+cfn=0x0000000000402000
+calls=1 0x402000 0
+0x401004 0 40
 """
 
 
@@ -49,16 +47,21 @@ class CoverageReportTests(unittest.TestCase):
         self.assertNotIn('file', lines)
 
     def test_executed_counts_only_positive_cost(self):
-        lines = cr.executed_lines(CALLGRIND)
-        self.assertIn(10, lines['atlas.text.foo.pas'])
-        self.assertNotIn(11, lines['atlas.text.foo.pas'])
+        addrs = cr.executed_addresses(CALLGRIND)
+        self.assertIn(0x401000, addrs)
+        self.assertNotIn(0x401008, addrs)
+        # Aufrufstelle nach calls= zählt, das Ziel nicht.
+        self.assertIn(0x401004, addrs)
+        self.assertNotIn(0x402000, addrs)
 
-    def test_inline_file_switch(self):
-        lines = cr.executed_lines(CALLGRIND)
+    def test_addresses_mapped_to_lines(self):
+        lines = cr.map_addresses(cr.dwarf_rows(OBJDUMP), cr.executed_addresses(CALLGRIND))
+        self.assertEqual(lines['atlas.text.foo.pas'], {10})
         self.assertEqual(lines['atlas.text.bar.inc'], {3})
-        # Aufrufzeile gehört zur aufrufenden Datei, nicht zu cfl.
-        self.assertIn(12, lines['atlas.text.foo.pas'])
-        self.assertNotIn('other.pas', lines)
+
+    def test_address_after_sequence_end_not_mapped(self):
+        lines = cr.map_addresses(cr.dwarf_rows(OBJDUMP), {0x401024})
+        self.assertEqual(dict(lines), {})
 
     def test_area_of(self):
         self.assertEqual(cr.area_of('Packages/Atlas.IDE.Base/Source/Core/X.pas'), 'Atlas.IDE.Base (Core)')

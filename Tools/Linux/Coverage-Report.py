@@ -4,12 +4,14 @@
 Aufruf: Coverage-Report.py <Repo> <objdump.txt> <callgrind.out> <Ausgabeordner> [--exit-code N]
 
 Zeilen mit Code liefert `objdump -w --dwarf=decodedline` des ungestrippten Programms, ausgeführte Zeilen die
-Kostenzeilen von Callgrind (`--compress-pos=no`, absolute Zeilennummern). Convert-ForFpc.py legt alle Quellen
+Befehlsadressen von Callgrind
+(`--dump-instr=yes --compress-pos=no`), über die DWARF-Zeilentabelle selbst zugeordnet. Convert-ForFpc.py legt alle Quellen
 flach in einen Ordner; über den Dateinamen (klein) werden sie den Originalen im Repo zugeordnet. Testcode
 (Tests/) und RTL-Kopien (Tools/Linux/Compat/) zählen nicht.
 
 Schreibt coverage-areas.md, coverage-units.tsv und summary.md (für die Job-Zusammenfassung).
 """
+import bisect
 import os
 import re
 import sys
@@ -20,46 +22,63 @@ SKIP_ROOT_DIRS = ('/.git/', '/Output/', '/Tests/', '/Tools/', '/Referenzprojekt/
 SOURCE_EXT = ('.pas', '.inc', '.dpr', '.pp')
 
 
-def executable_lines(text):
-    """{Dateiname klein: {Zeilen}} aus objdump --dwarf=decodedline."""
-    result = defaultdict(set)
+def dwarf_rows(text):
+    """Sortierte Zeilentabelle [(Adresse, Dateiname klein oder None, Zeile)] aus objdump --dwarf=decodedline.
+
+    Zeilen mit Nummer 0 und Sequenzenden ('-') werden zu Einträgen ohne Datei: Adressen dahinter gehören zu
+    keiner Zeile. Dateinamen ohne Leerzeichen (split).
+    """
+    rows = []
     for line in text.splitlines():
         parts = line.split()
-        if len(parts) >= 3 and parts[1].isdigit() and parts[2].startswith('0x') and parts[1] != '0':
-            result[os.path.basename(parts[0]).lower()].add(int(parts[1]))
+        if len(parts) < 3 or not parts[2].startswith('0x'):
+            continue
+        if parts[1].isdigit() and parts[1] != '0':
+            rows.append((int(parts[2], 16), os.path.basename(parts[0]).lower(), int(parts[1])))
+        elif parts[1] in ('0', '-'):
+            rows.append((int(parts[2], 16), None, 0))
+    # Bei gleicher Adresse gewinnt der letzte Eintrag; stabile Sortierung erhält die Reihenfolge der Tabelle.
+    rows.sort(key=lambda r: r[0])
+    return rows
+
+
+def executable_lines(text):
+    """{Dateiname klein: {Zeilen mit Code}}."""
+    result = defaultdict(set)
+    for _, name, line in dwarf_rows(text):
+        if name:
+            result[name].add(line)
     return result
 
 
-_NAME = re.compile(r'^\((\d+)\)(?: (.*))?$')
+def executed_addresses(text):
+    """Befehlsadressen mit Kosten > 0 aus Callgrind (--dump-instr=yes --compress-pos=no).
 
-
-def executed_lines(text):
-    """{Dateiname klein: {Zeilen mit Kosten > 0}} aus einer Callgrind-Ausgabe."""
-    result = defaultdict(set)
-    names = {}
-    current = None
+    Valgrind liest die Zeileninformation von FPC nur lückenhaft (viele Funktionen unter fl=???); deshalb zählen
+    die Adressen, und map_addresses ordnet sie über die DWARF-Tabelle selbst zu. Die Zeile nach calls= ist die
+    Aufrufstelle und zählt auch ohne eigene Kosten.
+    """
+    result = set()
     after_calls = False
     for line in text.splitlines():
-        if not line:
-            continue
-        if line[0].isdigit():
+        if line.startswith('0x'):
             parts = line.split()
-            if after_calls or any(p.isdigit() and int(p) > 0 for p in parts[1:]):
-                if current and parts[0] != '0':
-                    result[current].add(int(parts[0]))
+            if after_calls or any(p.isdigit() and int(p) > 0 for p in parts[2:]):
+                result.add(int(parts[0], 16))
             after_calls = False
-            continue
-        after_calls = False
-        key, _, value = line.partition('=')
-        if key in ('fl', 'fi', 'fe'):
-            m = _NAME.match(value)
-            if m:
-                if m.group(2) is not None:
-                    names[m.group(1)] = m.group(2)
-                value = names.get(m.group(1), '')
-            current = os.path.basename(value).lower() or None
-        elif key == 'calls':
-            after_calls = True
+        else:
+            after_calls = line.startswith('calls=')
+    return result
+
+
+def map_addresses(rows, addresses):
+    """{Dateiname klein: {Zeilen}} der Adressen laut Zeilentabelle (letzter Eintrag mit Adresse <= a)."""
+    starts = [r[0] for r in rows]
+    result = defaultdict(set)
+    for address in addresses:
+        i = bisect.bisect_right(starts, address) - 1
+        if i >= 0 and rows[i][1]:
+            result[rows[i][1]].add(rows[i][2])
     return result
 
 
@@ -127,9 +146,13 @@ def main(argv):
         del argv[i:i + 2]
     repo, objdump, callgrind, outdir = argv[1:5]
     with open(objdump, encoding='utf-8', errors='replace') as f:
-        executable = executable_lines(f.read())
+        rows = dwarf_rows(f.read())
+    executable = defaultdict(set)
+    for _, name, line in rows:
+        if name:
+            executable[name].add(line)
     with open(callgrind, encoding='utf-8', errors='replace') as f:
-        executed = executed_lines(f.read())
+        executed = map_addresses(rows, executed_addresses(f.read()))
     units = summarize(executable, executed, index_sources(repo))
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, 'coverage-units.tsv'), 'w', encoding='utf-8', newline='\n') as f:

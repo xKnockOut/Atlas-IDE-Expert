@@ -6,7 +6,8 @@
 #
 # Ablauf: Test-Fpc.sh übersetzt ohne Benchmarks (die scheitern an der Verlangsamung). Zeilen mit Code liest
 # objdump aus dem ungestrippten Programm. Valgrind 3.22 bricht an der Symboltabelle von FPC ab (Assertion
-# in_rx), deshalb läuft eine Kopie, die nur die DWARF-Abschnitte behält. Coverage-Report.py wertet aus.
+# in_rx), deshalb läuft eine Kopie, die nur die DWARF-Abschnitte behält. Callgrind schreibt Befehlsadressen;
+# Coverage-Report.py ordnet sie über die objdump-Tabelle Zeilen zu (Valgrinds Zeileninfo für FPC ist lückenhaft).
 #
 # Ergebnis: Exit-Code des Testprogramms (Bericht entsteht auch bei gescheiterten Tests); 2/3 wie Test-Fpc.sh.
 
@@ -31,7 +32,7 @@ strip --strip-all --keep-section=.debug_aranges --keep-section=.debug_info --kee
 log "Starte Tests unter Callgrind"
 cd "$REPO"
 set +e
-valgrind --tool=callgrind --compress-pos=no --compress-strings=no \
+valgrind --tool=callgrind --dump-instr=yes --compress-pos=no --compress-strings=no \
   --callgrind-out-file="$OUTDIR/callgrind.out" "$BIN.stripped" > "$OUTDIR/tests.log" 2>&1
 mExit=$?
 set -e
