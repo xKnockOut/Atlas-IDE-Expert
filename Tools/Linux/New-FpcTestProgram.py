@@ -15,6 +15,12 @@ import sys
 
 REPO, PROGRAM, LIST = sys.argv[1], sys.argv[2], sys.argv[3]
 SKIP_DIRS = ('/.git', '/Output', '/Referenzprojekt')
+# Kategorien, deren Tests entfallen (Komma-Liste), z. B. Benchmark unter Valgrind (Measure-Coverage.sh).
+SKIP_CATEGORIES = {c.strip().lower() for c in os.environ.get('ATLAS_FPC_SKIP_CATEGORIES', '').split(',') if c.strip()}
+
+
+def skipped_category(attrs):
+    return any(c.lower() in SKIP_CATEGORIES for c in re.findall(r"\[Category\('([^']*)'\)\]", attrs, re.I))
 
 
 def read_list(path):
@@ -81,7 +87,8 @@ def calls_of(path):
                     setup = name
                 elif re.search(r'\[TearDown\]', joined, re.I):
                     teardown = name
-                elif re.search(r'\[(Test|TestCase)\b', joined) and not re.search(r'\[Ignore\b', joined):
+                elif re.search(r'\[(Test|TestCase)\b', joined) and not re.search(r'\[Ignore\b', joined) \
+                        and not skipped_category(joined):
                     types = parameter_types(m.group(3))
                     cases = re.findall(r"\[TestCase\('([^']*)'\s*,\s*'((?:[^']|'')*)'(?:\s*,\s*'([^']*)')?\)\]", joined)
                     if types and cases:

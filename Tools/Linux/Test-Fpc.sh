@@ -6,6 +6,8 @@
 # Aufruf: Tools/Linux/Test-Fpc.sh [<Liste>]
 #
 #   Umgebung: ATLAS_FPC_DIR (Ort von FPC trunk, wie Build-AtlasServer.sh)
+#             ATLAS_FPC_SKIP_CATEGORIES (Komma-Liste von [Category]-Namen, deren Tests entfallen)
+#             ATLAS_FPC_BUILD_ONLY=1 (nur übersetzen, nicht starten; Measure-Coverage.sh)
 #
 # Vorher muss FPC trunk bereitstehen; Tools/Linux/Build-AtlasServer.sh legt ihn an. Aufbereitet wird wie beim
 # Server (Convert-ForFpc.py), nur mit dem erzeugten Testprogramm als Wurzel und den Units unter Tests/.
@@ -61,6 +63,11 @@ if ! "$F/ppcx64" "${COMMON_FLAGS[@]}" -Cr -Co \
   grep -E "Error|Fatal" "$OUT/build.log" | head -20 >&2
   log "Übersetzen gescheitert, Protokoll: $OUT/build.log"
   exit 3
+fi
+
+if [ "${ATLAS_FPC_BUILD_ONLY:-}" = 1 ]; then
+  log "Nur übersetzt: $OUT/Bin/AtlasFpcTests"
+  exit 0
 fi
 
 log "Starte Tests"
