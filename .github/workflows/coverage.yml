@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '30 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [claude/abdeckung-ci]
 
 permissions:
   contents: read
