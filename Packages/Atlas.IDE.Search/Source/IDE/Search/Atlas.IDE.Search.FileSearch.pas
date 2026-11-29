@@ -12,6 +12,8 @@
 //   (Einfrier-Wächter #501). Ein neuer Start, Cancel oder Stop beendet die
 //   laufende Suche; Meldungen einer beendeten Suche fallen weg (Nummer des
 //   Laufs). Stop wartet auf den Thread (beim Entladen).
+// - Dateimasken (#2287): Start filtert die Dateien mit AQuery.FileMasks (Pfadmasken
+//   relativ zu BaseDirOf); die ausgelassenen zählt MaskSkipped der Zusammenfassung.
 // Nur im Hauptthread aufrufen.
 
 interface
@@ -30,10 +32,12 @@ type
       FSources: TArray<TAtlasSearchSource>;
       FQuery: TAtlasSearchQuery;
       FRun: Integer;
+      FMaskSkipped: Integer;
     protected
       procedure Execute; override;
     public
-      constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery; ARun: Integer);
+      constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
+        ARun, AMaskSkipped: Integer);
     end;
   private class var
     FWorker: TWorker;
@@ -46,6 +50,9 @@ type
   public
     /// <summary>Dateien des Bereichs; leer, wenn es keine gibt (kein Projekt).</summary>
     class function FilesOf(AScope: TAtlasSearchScope): TArray<string>; static;
+    /// <summary>Basisordner für Pfadmasken: Projektgruppe (und offene Dateien) der Ordner der .groupproj, ohne
+    /// Gruppe und für „Projekt“ der des aktiven Projekts (.dproj); '' ohne Projekt.</summary>
+    class function BaseDirOf(AScope: TAtlasSearchScope): string; static;
     /// <summary>Text aller offenen Puffer.</summary>
     class function Buffers: TArray<TAtlasSearchSource>; static;
     /// <summary>Suche in AFiles beginnen (AFirst zuerst); False ohne durchsuchbare Datei.</summary>
@@ -63,6 +70,7 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
+  Atlas.Core.Search.FileMasks,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer;
@@ -70,9 +78,10 @@ uses
 { TAtlasIdeFileSearch.TWorker }
 
 constructor TAtlasIdeFileSearch.TWorker.Create(const ASources: TArray<TAtlasSearchSource>;
-  const AQuery: TAtlasSearchQuery; ARun: Integer);
+  const AQuery: TAtlasSearchQuery; ARun, AMaskSkipped: Integer);
 begin
   FSources := ASources;
+  FMaskSkipped := AMaskSkipped;
   FQuery := AQuery;
   FRun := ARun;
   FreeOnTerminate := False;
@@ -108,6 +117,7 @@ begin
         mSummary.Cancelled := True;
       end;
     end;
+    mSummary.MaskSkipped := FMaskSkipped;
     TAtlasMainThread.Queue(TAtlasFeature.Search,
       procedure
       begin
@@ -258,6 +268,36 @@ begin
   end;
 end;
 
+class function TAtlasIdeFileSearch.BaseDirOf(AScope: TAtlasSearchScope): string;
+var
+  mServices: IOTAModuleServices;
+  mGroup: IOTAProjectGroup;
+  mProject: IOTAProject;
+  mGroupFile, mProjectFile: string;
+begin
+  Result := '';
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mGroupFile := '';
+  mProjectFile := '';
+  if AScope <> TAtlasSearchScope.Project then
+  begin
+    mGroup := mServices.MainProjectGroup;
+    if mGroup <> nil then
+    begin
+      mGroupFile := mGroup.FileName;
+    end;
+  end;
+  mProject := mServices.GetActiveProject;
+  if mProject <> nil then
+  begin
+    mProjectFile := mProject.FileName;
+  end;
+  Result := TAtlasFileMasks.BaseDirFrom(mGroupFile, mProjectFile);
+end;
+
 class function TAtlasIdeFileSearch.Buffers: TArray<TAtlasSearchSource>;
 var
   mServices: IOTAModuleServices;
@@ -293,9 +333,12 @@ class function TAtlasIdeFileSearch.Start(const AFiles: TArray<string>; const AFi
   const AOnDone: TProc<TAtlasFileSearchSummary>): Boolean;
 var
   mSources: TArray<TAtlasSearchSource>;
+  mMaskSkipped: Integer;
 begin
   Stop;
-  mSources := TAtlasFileSearch.Sources(AFiles, Buffers, AFirst);
+  // Ungültige Masken zeigt die Leiste an; hier gelten sie als leer.
+  mSources := TAtlasFileSearch.Sources(AFiles, Buffers, AFirst, TAtlasFileMasks.ParseOrEmpty(AQuery.FileMasks),
+    BaseDirOf(AQuery.Scope), mMaskSkipped);
   Result := Length(mSources) > 0;
   if not Result then
   begin
@@ -304,7 +347,7 @@ begin
   Inc(FRun);
   FOnFound := AOnFound;
   FOnDone := AOnDone;
-  FWorker := TWorker.Create(mSources, AQuery, FRun);
+  FWorker := TWorker.Create(mSources, AQuery, FRun, mMaskSkipped);
 end;
 
 class procedure TAtlasIdeFileSearch.Cancel;

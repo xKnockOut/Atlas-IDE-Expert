@@ -4498,6 +4498,16 @@
       "description": "Treffer der Atlas-Suche im Reiter „Atlas-Suche“ des Fensters Meldungen auflisten (Enter bzw. „In Meldungen“ in der Suchleiste; Doppelklick springt zum Treffer); aus = nur Markierungen und Zähler in der Leiste",
       "x-issue": "#878"
     },
+    "SearchResultsByRoutine": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.resultsByRoutine",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "description": "Treffer der Atlas-Suche im Fenster Meldungen nach Routine gruppieren: eine Kopfzeile je Routine mit Anzahl, darunter ihre Treffer; Treffer außerhalb einer Routine unter „Unit-Ebene“; aus = flache Liste wie bisher",
+      "x-issue": "#2286"
+    },
     "SearchReplace": {
       "type": "boolean",
       "default": true,
@@ -4539,6 +4549,31 @@
       "x-control": "Kontrollkästchen",
       "description": "Bereiche „Offene Dateien“, „Projekt“ und „Projektgruppe“ in der Atlas-Suchleiste (Suche im Hintergrund, Liste im Reiter „Atlas-Suche“, Ersetzen über Dateien mit Auswahl); aus = nur Methode, Unit, Auswahl",
       "x-issue": "#893"
+    },
+    "SearchFileMasks": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.fileMasks",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Dateimasken",
+      "x-captionEn": "File masks",
+      "description": "Feld „Dateien“ in der Atlas-Suchleiste bei Suchen über Dateien: Masken wie *.pas, *.dfm oder !Tests\\* (ausschließen), durch Komma oder Semikolon getrennt; wirkt auch auf „Alle ersetzen“ und F3; aus = kein Feld, alle Dateien des Bereichs",
+      "x-issue": "#2287"
+    },
+    "SearchFileMasksDefault": {
+      "type": "string",
+      "default": "",
+      "x-key": "search.fileMasks.default",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-parent": "search.fileMasks",
+      "x-control": "Textfeld",
+      "x-caption": "Vorgabe der Masken",
+      "x-captionEn": "Default masks",
+      "description": "Masken, die eine neue Suche über Dateien im Feld „Dateien“ vorfindet, z. B. !Tests\\* oder *.pas;*.dfm; leer = keine. Ein schon ausgefülltes Feld bleibt unverändert.",
+      "x-issue": "#2287"
     },
     "SearchReplaceKey": {
       "type": "integer",

@@ -124,8 +124,7 @@ end;
 
 class function TAtlasIdeSearchSession.FilesKey(const AQuery: TAtlasSearchQuery): string;
 begin
-  Result := AQuery.Text + #0 + BoolToStr(AQuery.Options.CaseSensitive) + BoolToStr(AQuery.Options.WholeWord) +
-    BoolToStr(AQuery.Options.Identifier) + BoolToStr(AQuery.Options.Regex) + #0 + IntToStr(Ord(AQuery.Scope));
+  Result := AQuery.FilesKey;
 end;
 
 class function TAtlasIdeSearchSession.FilesCurrent: Boolean;

@@ -34,8 +34,10 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Search.Matching,
+  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.Scopes,
   Atlas.Core.Search.Results,
+  Atlas.Core.Search.RoutineGroups,
   Atlas.Text.Lines,
   Atlas.UI.Search.Strings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -58,24 +60,41 @@ begin
   TAtlasIdeSearchSession.Selection := TAtlasSearchArea.Create(0, 0, 0, 0);
 end;
 
-/// <summary>Ungültiger Ausdruck (#893): Feld rot, Fehlertext der Engine, nichts markiert, gezählt oder gesucht.
+/// <summary>Ungültige Suche: nichts markiert, gezählt oder gesucht (der Fehler steht schon in der Leiste).
 /// </summary>
-function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
-var
-  mError: string;
+procedure DropInvalid(const AQuery: TAtlasSearchQuery);
 begin
-  Result := AQuery.Options.Regex and not TAtlasSearchRegex.Check(AQuery.Text, mError);
-  if not Result then
-  begin
-    Exit;
-  end;
   TAtlasIdeSearchSession.Last := AQuery;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchAcrossFiles.Drop;
   TAtlasIdeSearchSession.Repaint;
-  TAtlasIdeSearchSession.Bar.SetError(mError);
   TAtlasIdeSearchSession.Bar.SetCounter('');
   TAtlasIdeSearchSession.Bar.ClearPreview;
+end;
+
+/// <summary>Ungültiger Ausdruck (#893) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext, nichts markiert,
+/// gezählt oder gesucht. Der Ausdruck geht vor.</summary>
+function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
+var
+  mError: string;
+  mMasks: TAtlasFileMasks;
+  mMaskError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  Result := AQuery.Options.Regex and not TAtlasSearchRegex.Check(AQuery.Text, mError);
+  if Result then
+  begin
+    TAtlasIdeSearchSession.Bar.SetError(mError);
+    DropInvalid(AQuery);
+    Exit;
+  end;
+  // FileMasks ist nur bei sichtbarem Feld gefüllt.
+  Result := (AQuery.FileMasks <> '') and not TAtlasFileMasks.Parse(AQuery.FileMasks, mMasks, mMaskError, mDetail);
+  if Result then
+  begin
+    TAtlasIdeSearchSession.Bar.SetMaskError(mMaskError, mDetail);
+    DropInvalid(AQuery);
+  end;
 end;
 
 /// <summary>Kein Bereich (Cursor außerhalb jeder Methode, keine Auswahl): nichts hervorheben, Hinweis im Zähler.
@@ -221,6 +240,22 @@ begin
   end;
 end;
 
+/// <summary>Treffer in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
+procedure ShowList(const AFileName, ATitle, AText: string; const AEntries: TArray<TAtlasSearchEntry>;
+  ATabWidth, ATotal: Integer);
+var
+  mGroups: TArray<TAtlasSearchRoutineGroup>;
+begin
+  if not TAtlasIdeSearchMessages.ByRoutine then
+  begin
+    TAtlasIdeSearchMessages.Show(AFileName, ATitle, AEntries, ATotal);
+    Exit;
+  end;
+  mGroups := TAtlasSearchRoutineGroups.Group(AText, AEntries, ATabWidth);
+  TAtlasIdeSearchMessages.Show(AFileName, TAtlasSearchStrings.TitleWithRoutines(ATitle,
+    TAtlasSearchRoutineGroups.RoutineCount(mGroups)), mGroups, ATotal);
+end;
+
 /// <summary>Treffer der aktiven Datei listen; False, wenn dieselbe Suche im selben Text schon steht.</summary>
 function ListUnit(const AView: IOTAEditView): Boolean;
 var
@@ -228,6 +263,7 @@ var
   mLines: TArray<string>;
   mHits: TArray<TAtlasSearchHit>;
   mLast: TAtlasSearchQuery;
+  mWidth: Integer;
 begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   // Dieselbe Suche im selben Text nicht erneut aufbauen (Enter springt auch nur weiter).
@@ -242,9 +278,10 @@ begin
   mFileName := TAtlasIdeSearchSession.FileName;
   mLines := TTextLines.SplitLines(mText);
   mHits := TAtlasTextSearch.FindAll(mLines, mLast.Text, mLast.Options, mLast.Area);
-  TAtlasIdeSearchMessages.Show(mFileName, TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchListTitle,
+  mWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
+  ShowList(mFileName, TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchListTitle,
     [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, ExtractFileName(mFileName), ListPlace(mText), Length(mHits)]),
-    TAtlasSearchResults.Entries(mLines, mHits, TAtlasEditorBuffer.TabWidth(AView.Buffer)), Length(mHits));
+    mText, TAtlasSearchResults.Entries(mLines, mHits, mWidth), mWidth, Length(mHits));
 end;
 
 { TAtlasIdeSearchSteps }

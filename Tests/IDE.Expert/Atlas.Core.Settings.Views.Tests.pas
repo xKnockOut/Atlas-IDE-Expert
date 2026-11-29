@@ -192,6 +192,7 @@ begin
   ASettings.UnitSearchKey := $6055;
   // Suchleiste (#878): Liste in den Meldungen abschaltbar.
   ASettings.SearchResultsInMessages := False;
+  ASettings.SearchResultsByRoutine := False;
 end;
 /// <summary>Units suchen (#777): gespeicherte Werte gelesen.</summary>
 procedure AssertUnitSearchLoaded(const ALoaded: TAtlasPluginSettings);
@@ -201,6 +202,7 @@ begin
   Assert.IsFalse(ALoaded.UnitSearchReplaceUseUnitDialog);
   Assert.IsFalse(ALoaded.UnitSearchReplaceFormsDialog);
   Assert.IsFalse(ALoaded.SearchResultsInMessages);
+  Assert.IsFalse(ALoaded.SearchResultsByRoutine);
   Assert.IsFalse(ALoaded.UnitSearchRememberCollapsed);
   Assert.IsFalse(ALoaded.UnitSearchFilters);
   Assert.IsFalse(ALoaded.UnitSearchFilterSyntax);

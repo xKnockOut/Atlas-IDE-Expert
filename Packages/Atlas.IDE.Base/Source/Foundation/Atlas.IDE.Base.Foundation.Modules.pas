@@ -60,9 +60,9 @@ const
   /// 28 (#584): debug.dataBreakpoints.
   /// 29 (#895): TAtlasDebugValue.OldText/Expandable/Expanded/Rows, TAtlasEditorHover.OnDebugTree/OnDebugRow,
   /// debug.hoverExpand, debug.hoverChanges, debug.hoverMaxChildren.
-  /// 37 (#2426): TAtlasDocSectionKind.ImplementationNote, TAtlasDoc.Origin, TAtlasDocLabels.ImplementationNote/
+  /// 38 (#2426): TAtlasDocSectionKind.ImplementationNote, TAtlasDoc.Origin, TAtlasDocLabels.ImplementationNote/
   /// DocAtBody.
-  cAtlasCoreContractVersion = 37;
+  cAtlasCoreContractVersion = 38;
   /// <summary>Name der exportierten Funktion, die cAtlasCoreContractVersion liefert
   /// (Atlas.IDE.Base.Core.Modules.Handshake); ein Modul fragt sie über GetProcAddress ab.</summary>
   cAtlasCoreContractExport = 'AtlasCoreContractVersion';

@@ -346,6 +346,9 @@ type
     /// <summary>Treffer der Atlas-Suche im Reiter „Atlas-Suche“ des Fensters Meldungen auflisten (#878,
     /// search.resultsInMessages; Enter bzw. „In Meldungen“ in der Suchleiste). Vorgabe an.</summary>
     SearchResultsInMessages: Boolean;
+    /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
+    /// Liste. Vorgabe an.</summary>
+    SearchResultsByRoutine: Boolean;
     /// <summary>Ersetzen-Zeile der Suchleiste und Strg+H (#893, search.replace); aus = keine Ersetzen-Zeile, Strg+H
     /// gehört der IDE. Vorgabe an.</summary>
     SearchReplace: Boolean;
@@ -358,6 +361,12 @@ type
     /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
     /// Vorgabe an.</summary>
     SearchMultiFile: Boolean;
+    /// <summary>Feld „Dateien“ (Dateimasken) in der Suchleiste bei Suchen über Dateien (#2287, search.fileMasks).
+    /// Vorgabe an.</summary>
+    SearchFileMasks: Boolean;
+    /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
+    /// </summary>
+    SearchFileMasksDefault: string;
     /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
     /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
     SearchFromFirstHit: Boolean;
@@ -1241,10 +1250,13 @@ class function TAtlasPluginEditorNavigationSettings.Defaults: TAtlasPluginEditor
 begin
   Result.SearchReplaceIde := True;
   Result.SearchResultsInMessages := True;
+  Result.SearchResultsByRoutine := True;
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
   Result.SearchMultiFile := True;
+  Result.SearchFileMasks := True;
+  Result.SearchFileMasksDefault := '';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
   Result.QuickOpen := True;
@@ -1281,10 +1293,13 @@ procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSetting
 begin
   AIo.Flag('SearchReplaceIde', SearchReplaceIde);
   AIo.Flag('SearchResultsInMessages', SearchResultsInMessages);
+  AIo.Flag('SearchResultsByRoutine', SearchResultsByRoutine);
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);
   AIo.Flag('SearchMultiFile', SearchMultiFile);
+  AIo.Flag('SearchFileMasks', SearchFileMasks);
+  AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);

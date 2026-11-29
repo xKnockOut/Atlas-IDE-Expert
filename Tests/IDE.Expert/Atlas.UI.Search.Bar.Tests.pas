@@ -56,6 +56,18 @@ type
     /// die Suche liefe sonst mit dem alten Text und spränge zu dessen Treffern.</summary>
     [Test]
     procedure TypedTextIsNotCompletedFromTheHistory;
+    /// <summary>#2287: Das Maskenfeld gibt es nur mit search.fileMasks, search.multiFile und einem Bereich über
+    /// Dateien.</summary>
+    [Test]
+    procedure MaskFieldOnlyForFileScopes;
+    [Test]
+    procedure InvalidMaskShowsError;
+    [Test]
+    procedure QueryCarriesMasks;
+    /// <summary>Pfeil hoch/runter im Maskenfeld blättert im Verlauf der Masken; Vorgabe nur in ein leeres Feld.
+    /// </summary>
+    [Test]
+    procedure MaskHistoryAndDefault;
   end;
 
 implementation
@@ -70,6 +82,7 @@ uses
   Vcl.Forms,
   Atlas.Core.Search.Matching,
   Atlas.Core.Search.History,
+  Atlas.Core.Search.FileMasks,
   Atlas.UI.Search.Bar,
   Atlas.UI.Search.BarParts;
 
@@ -203,7 +216,7 @@ begin
   try
     // Wie TAtlasIdeSearch.CreateBar: ohne Eltern anlegen, Teile setzen, erst danach einhängen.
     mBar := TAtlasSearchBar.Create(mHost);
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True, False);
     Assert.IsFalse(mBar.HandleAllocated, 'Features darf kein Fenster anlegen');
     Assert.IsFalse(mBar.Parts.ScopeBox.HandleAllocated, 'auch nicht für die Bereichsliste');
     Assert.IsFalse(mBar.Parts.LevelBox.HandleAllocated, 'auch nicht für die Stufenliste');
@@ -366,7 +379,7 @@ begin
     mBar.ReplaceShown := True;
     Assert.IsFalse(mBar.ReplaceShown, 'ohne search.replace keine Ersetzen-Zeile');
     Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count));
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True, False);
     Assert.IsTrue(mBar.Parts.ToggleButton.Visible);
     Assert.IsTrue(mBar.Parts.RegexBox.Visible);
     Assert.AreEqual(5, Integer(mBar.Parts.ScopeBox.Items.Count), 'Unit, Methode, offene Dateien, Projekt, Projektgruppe');
@@ -376,11 +389,11 @@ begin
     mBar.Parts.RegexBox.Checked := True;
     Assert.IsTrue(mBar.Query.Options.Regex);
     // search.regex aus: Option weg, Suche ohne Regex.
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
     Assert.IsFalse(mBar.Parts.RegexBox.Visible);
     Assert.IsFalse(mBar.Query.Options.Regex);
     Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count), 'ohne search.multiFile nur die Bereiche aus #878');
-    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False, False);
     Assert.IsFalse(mBar.ReplaceShown);
     Assert.IsFalse(mBar.Parts.ReplaceRow.Visible);
   finally
@@ -397,7 +410,7 @@ begin
   mHost := NewHost;
   try
     mBar := NewBar(mHost);
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
     mBar.Prepare(SampleQuery, nil, False);
     mBar.ReplaceShown := True;
     mLog := '';
@@ -436,7 +449,7 @@ begin
   mHost := NewHost;
   try
     mBar := NewBar(mHost);
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
     mBar.Prepare(SampleQuery, nil, False);
     mBar.SetError('missing )');
     Assert.IsTrue(mBar.HasError);
@@ -470,8 +483,8 @@ begin
     mSearch := TAtlasSearchHistory.Create(20);
     mReplace := TAtlasSearchHistory.Create(20);
     mBar := NewBar(mHost);
-    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False);
-    mBar.SetHistories(mSearch, mReplace);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
+    mBar.SetHistories(mSearch, mReplace, nil);
     mBar.Prepare(SampleQuery, nil, False);
     mCount := 0;
     mBar.Events.OnQueryChanged :=
@@ -511,6 +524,154 @@ begin
   Assert.IsFalse(TAtlasSearchCombo.KeepsKey(VK_RETURN, []), 'Enter');
   Assert.IsFalse(TAtlasSearchCombo.KeepsKey(VK_F3, []), 'F3');
   Assert.IsFalse(TAtlasSearchCombo.KeepsKey(Ord('F'), [ssCtrl]), 'Strg+F');
+end;
+
+procedure SelectScope(ABar: TAtlasSearchBar; AScope: TAtlasSearchScope);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ABar.Parts.ScopeBox.Items.Count - 1 do
+  begin
+    if ABar.Parts.ScopeBox.Items[mIndex] = TAtlasSearchBar.ScopeCaption(AScope) then
+    begin
+      ABar.Parts.ScopeBox.ItemIndex := mIndex;
+    end;
+  end;
+  ABar.Parts.ScopeBox.OnChange(ABar.Parts.ScopeBox);
+end;
+
+procedure TAtlasSearchBarTests.MaskFieldOnlyForFileScopes;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'Methode: kein Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.IsTrue(mBar.Parts.MaskFrame.Visible, 'Projekt: Maskenfeld');
+    Assert.AreEqual('Dateien: *.dfm; !Tests\*', mBar.Parts.MaskEdit.TextHint);
+    SelectScope(mBar, TAtlasSearchScope.OpenFiles);
+    Assert.IsTrue(mBar.Parts.MaskFrame.Visible, 'offene Dateien: Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.UnitFile);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'Unit: kein Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    // search.fileMasks aus: nie das Feld.
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, False);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'ohne search.fileMasks');
+    // search.multiFile aus: keine Bereiche über Dateien, also kein Feld.
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False, True);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'ohne search.multiFile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.InvalidMaskShowsError;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, True, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'a<b');
+    Assert.IsTrue(mBar.HasError);
+    Assert.AreEqual('Ungültige Dateimaske „a<b“: unzulässiges Zeichen (< > " |)', mBar.InfoText);
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color),
+      'Rahmen des Maskenfelds rot');
+    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'der Rahmen des Suchfelds bleibt');
+    mBar.SetMaskError(TAtlasFileMaskError.EmptyExclude, '');
+    Assert.AreEqual('Ungültige Dateimaske: „!“ ohne Maske', mBar.InfoText);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidPattern, '[a');
+    Assert.AreEqual('Ungültige Dateimaske „[a“: Muster nicht lesbar', mBar.InfoText);
+    // Wieder gültig: Rahmen und Zeile zurück.
+    mBar.SetError('');
+    Assert.IsFalse(mBar.HasError);
+    Assert.AreEqual('', mBar.InfoText);
+    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    // Ungültiger Ausdruck färbt dagegen das Suchfeld.
+    mBar.SetError('missing )');
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor);
+    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'x|');
+    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'ein Fehler zur Zeit');
+    Assert.IsFalse(mBar.Parts.MaskFrame.ParentColor);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.QueryCarriesMasks;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.Parts.MaskEdit.Text := ' *.dfm; !Tests\* ';
+    Assert.AreEqual('', mBar.Query.FileMasks, 'Methode: Feld unsichtbar, Masken zählen nicht');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.AreEqual('*.dfm; !Tests\*', mBar.Query.FileMasks, 'Rohtext ohne Leerraum am Rand');
+    SelectScope(mBar, TAtlasSearchScope.UnitFile);
+    Assert.AreEqual('', mBar.Query.FileMasks);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.AreEqual('', mBar.Query.FileMasks, 'ohne search.fileMasks');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.MaskHistoryAndDefault;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mMasks: TAtlasSearchHistory;
+  mCount: Integer;
+begin
+  mHost := NewHost;
+  mMasks := nil;
+  try
+    mMasks := TAtlasSearchHistory.Create(20);
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.SetHistories(nil, nil, mMasks);
+    mBar.Prepare(SampleQuery, nil, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    mBar.SetDefaultMasks('*.pas');
+    Assert.AreEqual('*.pas', mBar.Parts.MaskEdit.Text, 'Vorgabe in ein leeres Feld');
+    mBar.SetDefaultMasks('*.dfm');
+    Assert.AreEqual('*.pas', mBar.Parts.MaskEdit.Text, 'ein gefülltes Feld bleibt');
+    mBar.Remember;
+    Assert.AreEqual('*.pas', mMasks.Items[0], 'Masken in den Verlauf');
+    mMasks.Remember('*.dfm');
+    mCount := 0;
+    mBar.Events.OnQueryChanged :=
+      procedure
+      begin
+        Inc(mCount);
+      end;
+    PressIn(mBar.Parts.MaskEdit, VK_UP, []);
+    Assert.AreEqual('*.dfm', mBar.Parts.MaskEdit.Text, 'Pfeil hoch holt den neuesten Eintrag');
+    Assert.AreEqual(1, mCount, 'neue Suche angestoßen');
+    // Eine ungültige Maske kommt nicht in den Verlauf.
+    mBar.Parts.MaskEdit.Text := 'a<b';
+    mBar.Remember;
+    Assert.AreEqual('*.dfm', mMasks.Items[0]);
+  finally
+    mHost.Free;
+    mMasks.Free;
+  end;
 end;
 
 procedure TAtlasSearchBarTests.TypedTextIsNotCompletedFromTheHistory;

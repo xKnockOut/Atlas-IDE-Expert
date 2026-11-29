@@ -1347,12 +1347,14 @@ Atlas.IDE.Rules	Atlas.UI.Rules.SettingsSection	UI/Rules/Atlas.UI.Rules.SettingsS
 Atlas.IDE.Rules	Atlas.UI.Rules.Strings	UI/Rules/Atlas.UI.Rules.Strings.pas	Texte des Moduls (Prüfregeln), Sprache von Base, #1455
 Atlas.IDE.Search	Atlas.Core.Query.Model	Core/Query/Atlas.Core.Query.Model.pas	Ordner `Core/Query`
 Atlas.IDE.Search	Atlas.Core.Search.BarPlan	Core/Search/Atlas.Core.Search.BarPlan.pas	Ordner `Core/Search`
+Atlas.IDE.Search	Atlas.Core.Search.FileMasks	Core/Search/Atlas.Core.Search.FileMasks.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Files	Core/Search/Atlas.Core.Search.Files.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.History	Core/Search/Atlas.Core.Search.History.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Matching	Core/Search/Atlas.Core.Search.Matching.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Replace	Core/Search/Atlas.Core.Search.Replace.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.ReplaceList	Core/Search/Atlas.Core.Search.ReplaceList.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Results	Core/Search/Atlas.Core.Search.Results.pas	Ordner `Core/Search`
+Atlas.IDE.Search	Atlas.Core.Search.RoutineGroups	Core/Search/Atlas.Core.Search.RoutineGroups.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Scopes	Core/Search/Atlas.Core.Search.Scopes.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.UnitSearch.Model	Core/UnitSearch/Atlas.Core.UnitSearch.Model.pas	Ordner `Core/UnitSearch`
 Atlas.IDE.Search	Atlas.Core.UnitSearch.Plan	Core/UnitSearch/Atlas.Core.UnitSearch.Plan.pas	Ordner `Core/UnitSearch`

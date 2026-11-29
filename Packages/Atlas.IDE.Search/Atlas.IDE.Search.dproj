@@ -100,12 +100,14 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Core\Query\Atlas.Core.Query.Model.pas"/>
+        <DCCReference Include="Source\Core\Search\Atlas.Core.Search.FileMasks.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Files.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.History.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Matching.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Replace.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.ReplaceList.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Results.pas"/>
+        <DCCReference Include="Source\Core\Search\Atlas.Core.Search.RoutineGroups.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Scopes.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.BarPlan.pas"/>
         <DCCReference Include="Source\Core\UnitSearch\Atlas.Core.UnitSearch.Model.pas"/>

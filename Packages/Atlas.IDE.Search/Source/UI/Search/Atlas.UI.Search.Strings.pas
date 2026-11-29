@@ -24,7 +24,8 @@ type
     SearchNoHits, SearchNoMethod, SearchNoSelection, SearchWrapped, SearchNothing, SearchOutsideMethod,
     SearchHitPosition, SearchPreviousHint, SearchNextHint, SearchListButton, SearchListHint, SearchCloseHint,
     SearchCaseHint, SearchWholeHint, SearchIdentifierHint, SearchGroup, SearchListTitle, SearchListIdentifier,
-    SearchListScopeMethod, SearchListMore, UseUnitTitle, UseUnitTitleNone, FormsTitle, UseUnitInUses, UseUnitCycle,
+    SearchListScopeMethod, SearchListMore, SearchRoutineHead, SearchUnitLevel, SearchListRoutines, UseUnitTitle,
+    UseUnitTitleNone, FormsTitle, UseUnitInUses, UseUnitCycle,
     UseUnitCycleWarning, UseUnitCycleHint, UseUnitHints, FormsHints, UseUnitNothing, UseUnitCommand, FormsCommand,
     UseUnitIdeDialog, FormsIdeDialog, SearchToggleReplaceHint, SearchRegexHint, SearchCancelButton,
     SearchCancelHint, SearchReplaceLabel, SearchReplaceButton, SearchReplaceHint, SearchReplaceAllButton,
@@ -34,7 +35,9 @@ type
     SearchReplaceListTitle, SearchReplaceLine, SearchReplaceCaption, SearchReplaceAction, SearchFileOne,
     SearchFileMany, SearchReplacementOne, SearchReplacementMany, SearchReplaced, SearchReplaceNone,
     SearchReplaceReadOnly, SearchReplaceChanged, SearchFilesCounter, SearchFilesRunning, SearchFilesTitle,
-    SearchFilesDone, SearchFilesCancelled, SearchFilesSkipped, SearchNoFiles, SearchFilesWait, SearchReplaceSkipped,
+    SearchFilesMasks, SearchFilesDone, SearchFilesCancelled, SearchFilesSkipped, SearchFilesMaskSkipped,
+    SearchNoFiles, SearchFilesWait, SearchReplaceSkipped, SearchMasksHint, SearchMasksTip, SearchMasksEmptyExclude,
+    SearchMasksInvalidChar, SearchMasksInvalidPattern,
     QueryCaption, QueryCommand, QueryRun, QueryCancel, QuerySaveRule, QueryCopyCsv, QuerySavedHint, QueryInputHint,
     QueryHelp, QueryHelpIntro, QueryHelpEntities, QueryRunning, QueryStatus, QueryStatusTruncated,
     QueryStatusInferred, QueryError, QuerySuggestion, QueryNoProject, QueryNoServer, QueryFailed, QueryDisabled,
@@ -49,7 +52,8 @@ type
     SettingsUnitSearchAddUses, SettingsUnitSearchKey, SettingsSearchTitle, SettingsSearchReplace,
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
-    SettingsSearchFromFirst, SettingsQuery,
+    SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
+    SettingsQuery,
     UnitSearchGroupProject, UnitSearchGroupFolder, UnitSearchGroupNone, UnitSearchOriginActive,
     UnitSearchOriginGroup, UnitSearchOriginSearchPath, UnitSearchOriginLibrary,
     // Untermenü im Hauptmenü Atlas.
@@ -60,6 +64,10 @@ type
     class function Text(AId: TAtlasSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string; static;
+    /// <summary>Kopfzeile einer Routine in der Trefferliste: „Name · Anzahl“; ohne Name die Unit-Ebene.</summary>
+    class function RoutineHead(const ACaption: string; ACount: Integer): string; static;
+    /// <summary>Titel der Trefferliste mit dem Zusatz „ in n Routinen“.</summary>
+    class function TitleWithRoutines(const ATitle: string; ARoutines: Integer): string; static;
   end;
 
 implementation
@@ -145,6 +153,9 @@ const
      ' (Bezeichner)',
      ', Methode %s',
      '… %d weitere Treffer nicht aufgeführt',
+     '%s · %d',
+     'Unit-Ebene',
+     ' in %d Routinen',
      'Unit verwenden in %s',
      'Unit verwenden',
      'Formulare suchen',
@@ -195,12 +206,19 @@ const
      '%d Treffer in %d %s',
      'Suche … %d Treffer in %d %s',
      'Suche nach „%s“%s in %s',
+     ' · Dateien: %s',
      '%d Treffer in %d von %d Dateien',
      'Abgebrochen nach %d Dateien.',
      '%d Dateien übersprungen (binär oder nicht lesbar).',
+     '%d Dateien ausgelassen',
      'Keine Dateien im Bereich',
      'Atlas-Suche: Die Suche über Dateien läuft noch.',
      '%d übersprungen (schreibgeschützt oder seit der Suche geändert)',
+     'Dateien: *.dfm; !Tests\*',
+     'Dateimasken, durch Semikolon getrennt; „!“ davor schließt aus; mit „\“ gilt die Maske für den Pfad ab dem Basisordner',
+     'Ungültige Dateimaske: „!“ ohne Maske',
+     'Ungültige Dateimaske „%s“: unzulässiges Zeichen (< > " |)',
+     'Ungültige Dateimaske „%s“: Muster nicht lesbar',
      'Atlas-Abfrage',
      'Code abfragen',
      'Ausführen',
@@ -269,7 +287,10 @@ const
      'Reguläre Ausdrücke mit Vorschau',
      'Länge des Such- und Ersetzen-Verlaufs (0 = aus)',
      'Bereiche „Offene Dateien“, „Projekt“ und „Projektgruppe“',
+     'Feld „Dateien“ mit Dateimasken (*.pas, !Tests\*) bei Suchen über Dateien',
+     'Vorgabe der Masken für neue Suchen (z. B. !Tests\*)',
      'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
+     'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
      'Projekt',
      'Ordner',
@@ -354,6 +375,9 @@ const
      ' (identifier)',
      ', method %s',
      '… %d more matches not listed',
+     '%s · %d',
+     'Unit level',
+     ' in %d routines',
      'Use unit in %s',
      'Use unit',
      'Find forms',
@@ -404,12 +428,19 @@ const
      '%d matches in %d %s',
      'Searching … %d matches in %d %s',
      'Search for “%s”%s in %s',
+     ' · Files: %s',
      '%d matches in %d of %d files',
      'Cancelled after %d files.',
      '%d files skipped (binary or unreadable).',
+     '%d files left out',
      'No files in scope',
      'Atlas Search: the search across files is still running.',
      '%d skipped (read-only or changed since the search)',
+     'Files: *.dfm; !Tests\*',
+     'File masks separated by semicolons; a leading “!” excludes; with “\” the mask applies to the path below the base folder',
+     'Invalid file mask: “!” without a mask',
+     'Invalid file mask “%s”: character not allowed (< > " |)',
+     'Invalid file mask “%s”: pattern not readable',
      'Atlas Query',
      'Query code',
      'Run',
@@ -478,7 +509,10 @@ const
      'Regular expressions with preview',
      'Length of the search and replace history (0 = off)',
      'Scopes “Open files”, “Project” and “Project group”',
+     'Field “Files” with file masks (*.pas, !Tests\*) for searches across files',
+     'Default masks for new searches (e.g. !Tests\*)',
      'Jump to the first match while typing (otherwise the next one after the cursor)',
+     'Group matches in Messages by routine (otherwise a flat list)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
      'Project',
      'Folder',
@@ -499,6 +533,27 @@ end;
 class function TAtlasSearchStrings.Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasSearchStrings.RoutineHead(const ACaption: string; ACount: Integer): string;
+var
+  mName: string;
+begin
+  mName := ACaption;
+  if mName = '' then
+  begin
+    mName := Text(TAtlasSearchTextId.SearchUnitLevel);
+  end;
+  Result := Fmt(TAtlasSearchTextId.SearchRoutineHead, [mName, ACount]);
+end;
+
+class function TAtlasSearchStrings.TitleWithRoutines(const ATitle: string; ARoutines: Integer): string;
+begin
+  Result := ATitle;
+  if ARoutines > 0 then
+  begin
+    Result := Result + Fmt(TAtlasSearchTextId.SearchListRoutines, [ARoutines]);
+  end;
 end;
 
 end.

@@ -9,8 +9,9 @@
 // - Step: Pfeil hoch (AOlder) bzw. runter im Feld. Der erste Schritt nach
 //   oben merkt sich den getippten Text; unter den neuesten Eintrag hinab
 //   kommt er zurück. Remember und Reset beginnen von vorn.
-// - ToJson/FromJson: {"search": [...], "replace": [...]} für die Datei
-//   %APPDATA%\Atlas\search-history.json (gespeichert über Neustarts).
+// - ToJson/FromJson: {"search": [...], "replace": [...], "masks": [...]} für die Datei
+//   %APPDATA%\Atlas\search-history.json (gespeichert über Neustarts). „masks“
+//   (Dateimasken, #2287) fehlt in älteren Dateien und ist dann leer.
 
 interface
 
@@ -46,10 +47,11 @@ type
 
   TAtlasSearchHistories = class
   public
-    /// <summary>Text der Datei aus beiden Verläufen.</summary>
-    class function ToText(ASearch, AReplace: TAtlasSearchHistory): string; static;
-    /// <summary>Beide Verläufe aus dem Text; False, wenn er kein Objekt ist (Datei unbrauchbar).</summary>
-    class function FromText(const AText: string; ASearch, AReplace: TAtlasSearchHistory): Boolean; static;
+    /// <summary>Text der Datei aus den drei Verläufen (Suche, Ersetzen, Dateimasken).</summary>
+    class function ToText(ASearch, AReplace, AMasks: TAtlasSearchHistory): string; static;
+    /// <summary>Die Verläufe aus dem Text; False, wenn er kein Objekt ist (Datei unbrauchbar). Ein fehlender
+    /// Schlüssel (etwa „masks“ in älteren Dateien) gibt einen leeren Verlauf.</summary>
+    class function FromText(const AText: string; ASearch, AReplace, AMasks: TAtlasSearchHistory): Boolean; static;
   end;
 
 implementation
@@ -195,7 +197,7 @@ end;
 
 { TAtlasSearchHistories }
 
-class function TAtlasSearchHistories.ToText(ASearch, AReplace: TAtlasSearchHistory): string;
+class function TAtlasSearchHistories.ToText(ASearch, AReplace, AMasks: TAtlasSearchHistory): string;
 var
   mRoot: TJSONObject;
 begin
@@ -203,18 +205,21 @@ begin
   try
     mRoot.AddPair('search', ASearch.ToJson);
     mRoot.AddPair('replace', AReplace.ToJson);
+    mRoot.AddPair('masks', AMasks.ToJson);
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
   end;
 end;
 
-class function TAtlasSearchHistories.FromText(const AText: string; ASearch, AReplace: TAtlasSearchHistory): Boolean;
+class function TAtlasSearchHistories.FromText(const AText: string;
+  ASearch, AReplace, AMasks: TAtlasSearchHistory): Boolean;
 var
   mRoot: TJSONValue;
 begin
   ASearch.Clear;
   AReplace.Clear;
+  AMasks.Clear;
   mRoot := TJSONObject.ParseJSONValue(AText);
   try
     Result := mRoot is TJSONObject;
@@ -224,6 +229,7 @@ begin
     end;
     ASearch.LoadFromJson(TJSONObject(mRoot).GetValue('search'));
     AReplace.LoadFromJson(TJSONObject(mRoot).GetValue('replace'));
+    AMasks.LoadFromJson(TJSONObject(mRoot).GetValue('masks'));
   finally
     mRoot.Free;
   end;
