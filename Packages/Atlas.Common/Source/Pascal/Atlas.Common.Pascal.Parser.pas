@@ -142,6 +142,8 @@ type
     /// <summary>Diagnosen ab FCutPos verwerfen (CutDiagnosticsAt).</summary>
     FCutDiagnostics: Boolean;
     FCutPos: TTextPosition;
+    /// <summary>Bereiche ohne Diagnosen (QuietDiagnosticsIn).</summary>
+    FQuiet: TArray<TTextRange>;
     function ParseFile: TSyntaxNode;
     procedure ParseUnit(ANode: TSyntaxNode);
     procedure ParseProgram(ANode: TSyntaxNode);
@@ -186,6 +188,9 @@ type
     /// <summary>Verwirft nach dem Lauf alle Diagnosen ab APos: Dort bindet ein {$I} Code ein, den der Parser
     /// nicht sieht.</summary>
     procedure CutDiagnosticsAt(const APos: TTextPosition);
+    /// <summary>Verwirft nach dem Lauf die Diagnosen in ARanges: Zweige, die nur vielleicht gelten (#3133).
+    /// </summary>
+    procedure QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
   end;
 
 /// <summary>Bindet ein aktives {$I datei.inc} Code ein, nicht an der Stelle eines Werts (unit X; {$I win.inc}
@@ -1127,14 +1132,12 @@ var
 begin
   mRoot := ParseFile;
   CheckTokensAndTree(mRoot);
-  if FCutDiagnostics then
+  for mIndex := FDiagnostics.Count - 1 downto 0 do
   begin
-    for mIndex := FDiagnostics.Count - 1 downto 0 do
+    if (FCutDiagnostics and not Before(FDiagnostics[mIndex].StartPos, FCutPos)) or
+      TTextRange.AnyContains(FQuiet, FDiagnostics[mIndex].StartPos) then
     begin
-      if not Before(FDiagnostics[mIndex].StartPos, FCutPos) then
-      begin
-        FDiagnostics.Delete(mIndex);
-      end;
+      FDiagnostics.Delete(mIndex);
     end;
   end;
   Result := TSyntaxTree.Create(mRoot, FAllTokens, FDiagnostics.ToArray);
@@ -1144,6 +1147,11 @@ procedure TParser.CutDiagnosticsAt(const APos: TTextPosition);
 begin
   FCutDiagnostics := True;
   FCutPos := APos;
+end;
+
+procedure TParser.QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
+begin
+  FQuiet := ARanges;
 end;
 
 { TPascalParser }
@@ -1205,6 +1213,7 @@ begin
       begin
         mParser.CutDiagnosticsAt(mCut);
       end;
+      mParser.QuietDiagnosticsIn(TPascalPreprocessor.MainUncertain(AProcessed));
       Result := mParser.Run;
     finally
       mParser.Free;
@@ -1222,7 +1231,7 @@ end;
 class function TPascalParser.ActiveDiagnostics(const AText: string; const AOptions: TPreprocessorOptions;
   out ADiagnostics: TArray<TSyntaxDiagnostic>): Boolean;
 var
-  mSkip: TArray<TTextRange>;
+  mSkip, mQuiet: TArray<TTextRange>;
   mParser: TParser;
   mTree: TSyntaxTree;
   mProcessed: TPreprocessorResult;
@@ -1235,7 +1244,8 @@ begin
   end;
   mProcessed := TPascalPreprocessor.Process(AText, AOptions);
   mSkip := TPascalPreprocessor.MainInactive(mProcessed);
-  if mSkip = nil then
+  mQuiet := TPascalPreprocessor.MainUncertain(mProcessed);
+  if (mSkip = nil) and (mQuiet = nil) then
   begin
     Exit(False);
   end;
@@ -1245,6 +1255,7 @@ begin
     begin
       mParser.CutDiagnosticsAt(mCut);
     end;
+    mParser.QuietDiagnosticsIn(mQuiet);
     mTree := mParser.Run;
     try
       ADiagnostics := mTree.Diagnostics;
