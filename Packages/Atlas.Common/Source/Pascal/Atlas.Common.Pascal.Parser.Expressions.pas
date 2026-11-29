@@ -331,6 +331,11 @@ begin
   begin
     Result.Name := Current.Text;
     Advance;
+    // Geerbte generische Methode mit Typargument: inherited GetModel<TFoo>; (#3137).
+    if IsSym('<') and LooksLikeGenericArgs then
+    begin
+      ParseGenericArgs(Result);
+    end;
   end;
   FinishNode(Result, AStart);
 end;

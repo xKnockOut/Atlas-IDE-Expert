@@ -20,6 +20,10 @@ type
     /// <summary>Sprungmarken wie @@End im asm-Block: das reservierte Wort hinter @ ist ein Bezeichner (#861).</summary>
     [Test]
     procedure ReservedWordAfterAtIsIdentifier;
+    /// <summary>#3132: Im asm-Block ist "…" eine Zeichenkette, ein ' darin beginnt keinen Pascal-String.
+    /// </summary>
+    [Test]
+    procedure ReadsDoubleQuotedStringInAsm;
     [Test]
     procedure ReadsNumbers;
     [Test]
@@ -113,6 +117,16 @@ begin
     'Symbol::|Keyword:end', Describe('JNZ @@End; @@end: end'));
   // Mit Abstand hinter @ bleibt es ein Schlüsselwort.
   Assert.AreEqual('Symbol:@|Keyword:end', Describe('@ end'));
+end;
+
+procedure TPascalLexerTests.ReadsDoubleQuotedStringInAsm;
+begin
+  Assert.AreEqual('Keyword:asm|Identifier:CMP|Identifier:AL|Symbol:,|String:"''"|Keyword:end',
+    Describe('asm CMP AL,"''" end'));
+  Assert.AreEqual('Keyword:asm|Identifier:DB|String:"ab"|Symbol:,|String:''x''|Keyword:end',
+    Describe('asm DB "ab",''x'' end'));
+  // Außerhalb des asm-Blocks bleibt " ein unbekanntes Zeichen.
+  Assert.AreEqual('Keyword:end|Unknown:"|Identifier:a|Unknown:"', Describe('end "a"'));
 end;
 
 procedure TPascalLexerTests.ReadsNumbers;

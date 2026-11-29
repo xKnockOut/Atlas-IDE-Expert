@@ -388,7 +388,9 @@ Atlas.Common.Pascal.EventAssignments.Tests
 Atlas.Common.Pascal.FormatRoutines.Tests
 Atlas.Common.Pascal.FormatStrings.Tests
 Atlas.Common.Pascal.LanguageFeatures.Tests
+Atlas.Common.Pascal.Lexer.Tests
 Atlas.Common.Pascal.Parser.Cursor.Tests
+Atlas.Common.Pascal.ParserGaps.Tests
 Atlas.Common.Pascal.Preprocessor.Expressions.Tests
 Atlas.Common.Pascal.Preprocessor.Tests
 Atlas.Common.Pascal.PureRoutines.Tests

@@ -24,6 +24,9 @@ type
     procedure UnknownConstantIsUnknownPart;
     [Test]
     procedure DeclaredAsksSettings;
+    /// <summary>#3134: Eingebaute Namen der Unit System gelten vor dem Index als deklariert.</summary>
+    [Test]
+    procedure DeclaredKnowsSystemNames;
     [Test]
     procedure VersionConstantsFollowCompilerVersion;
     [Test]
@@ -202,6 +205,29 @@ begin
   mSettings.Constants := [TPair<string, Double>.Create('MyLevel', 3)];
   Assert.AreEqual<TConditionValue>(TConditionValue.Yes, EvaluateWith(mSettings, 'MyLevel = 3', mParts));
   Assert.AreEqual<TConditionValue>(TConditionValue.Yes, EvaluateWith(mSettings, 'Declared(MyLevel)', mParts));
+end;
+
+procedure TPreprocessorExpressionsTests.DeclaredKnowsSystemNames;
+var
+  mSettings: TExpressionSettings;
+  mParts: TArray<TConditionPart>;
+begin
+  mSettings := Win64Settings;
+  Assert.AreEqual<TConditionValue>(TConditionValue.Unknown, EvaluateWith(mSettings, 'Declared(AnsiChar)', mParts));
+  mSettings.SystemNames :=
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'AnsiChar');
+    end;
+  Assert.AreEqual<TConditionValue>(TConditionValue.Yes, EvaluateWith(mSettings, 'Declared(AnsiChar)', mParts));
+  Assert.AreEqual('System', mParts[0].Origin);
+  mSettings.Declared :=
+    function(const AName: string): Boolean
+    begin
+      Result := False;
+    end;
+  Assert.AreEqual<TConditionValue>(TConditionValue.Yes, EvaluateWith(mSettings, 'Declared(AnsiChar)', mParts));
+  Assert.AreEqual<TConditionValue>(TConditionValue.Unknown, EvaluateWith(mSettings, 'Declared(TOther)', mParts));
 end;
 
 procedure TPreprocessorExpressionsTests.VersionConstantsFollowCompilerVersion;
