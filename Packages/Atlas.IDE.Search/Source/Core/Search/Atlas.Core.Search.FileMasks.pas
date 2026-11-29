@@ -62,7 +62,7 @@ const
 
 function Normalize(const AText: string): string;
 begin
-  Result := LowerCase(AText.Replace('/', '\'));
+  Result := AText.Replace('/', '\').ToLower;
 end;
 
 function FirstInvalidChar(const AMask: string): Char;

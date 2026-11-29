@@ -113,6 +113,8 @@ procedure TAtlasFileMasksTests.CaseInsensitive;
 begin
   Assert.IsTrue(Accepts('*.PAS', 'src\a.pas'));
   Assert.IsTrue(Accepts('src\*', 'SRC\A.PAS'));
+  // Umlaute in Pfaden: auch außerhalb von ASCII ohne Groß-/Kleinschreibung
+  Assert.IsTrue(Accepts('Ärger\*', 'ärger\A.pas'));
 end;
 
 procedure TAtlasFileMasksTests.QuestionMark;
