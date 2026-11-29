@@ -67,7 +67,7 @@ const
   cInitialCapacity = 8;
 
 type
-  /// <summary>Wachsende Liste der Gruppen mit Zähler je Gruppe für die Treffer (die Kapazität verdoppelt sich).</summary>
+  /// <summary>Wachsende Liste der Gruppen mit Zähler je Gruppe für die Treffer (Kapazität verdoppelt sich).</summary>
   TGroupBuilder = record
     Groups: TArray<TAtlasSearchRoutineGroup>;
     Counts: TArray<Integer>;

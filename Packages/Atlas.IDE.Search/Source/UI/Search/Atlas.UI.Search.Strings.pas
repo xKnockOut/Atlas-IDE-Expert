@@ -61,7 +61,7 @@ type
     class function Text(AId: TAtlasSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string; static;
-    /// <summary>Kopfzeile einer Routine in der Trefferliste: „Name · Anzahl“; ohne Name (leer) die Unit-Ebene.</summary>
+    /// <summary>Kopfzeile einer Routine in der Trefferliste: „Name · Anzahl“; ohne Name die Unit-Ebene.</summary>
     class function RoutineHead(const ACaption: string; ACount: Integer): string; static;
     /// <summary>Titel der Trefferliste mit dem Zusatz „ in n Routinen“.</summary>
     class function TitleWithRoutines(const ATitle: string; ARoutines: Integer): string; static;
