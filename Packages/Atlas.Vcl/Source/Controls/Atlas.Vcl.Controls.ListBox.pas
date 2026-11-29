@@ -11,7 +11,12 @@
 // letzten Zeile, ohne Zeilen die ganze Liste. Die Zeilen malen ihr Rechteck
 // selbst ganz aus. So wird nichts doppelt gemalt, mit oder ohne Puffer, und
 // die Liste hängt nicht davon ab, ob und wie die VCL in einen Puffer löscht.
-// Gefüllt wird mit dem Pinsel der Liste (Color).
+// Gefüllt wird mit dem Pinsel, mit dem die Liste ihre Zeilen malt: Windows
+// fragt ihn per CN_CTLCOLORLISTBOX ab, unter dem Thema der IDE antwortet der
+// Stil (scListBox), ohne Stil die Liste mit Color. Der eigene Pinsel (Color)
+// war unter dem dunklen Thema die Systemfarbe des Fensters, also weiß. Nur
+// eine Liste ohne seClient in StyleElements (ihr Besitzer malt die Fläche
+// selbst in Color) behält den eigenen Pinsel.
 
 interface
 
@@ -19,12 +24,15 @@ uses
   Winapi.Windows,
   Winapi.Messages,
   System.Types,
+  Vcl.Controls,
   Vcl.StdCtrls;
 
 type
   TAtlasListBox = class(TListBox)
   private
     procedure EraseOutsideRows(ADC: HDC);
+    /// <summary>Pinsel der Zeilen: der des Stils bzw. ohne Stil der Liste; ohne seClient der eigene.</summary>
+    function RowBrush(ADC: HDC): HBRUSH;
   protected
     /// <summary>WM_ERASEBKGND selbst beantworten: nur die Fläche ohne Zeilen füllen.</summary>
     procedure WndProc(var Message: TMessage); override;
@@ -60,6 +68,21 @@ begin
   end;
 end;
 
+function TAtlasListBox.RowBrush(ADC: HDC): HBRUSH;
+begin
+  Result := Brush.Handle;
+  if not (seClient in StyleElements) then
+  begin
+    Exit;
+  end;
+  // Wie Windows vor dem Malen der Zeilen; ohne Antwort bleibt der eigene Pinsel.
+  Result := HBRUSH(Perform(CN_CTLCOLORLISTBOX, WPARAM(ADC), LPARAM(Handle)));
+  if Result = 0 then
+  begin
+    Result := Brush.Handle;
+  end;
+end;
+
 procedure TAtlasListBox.EraseOutsideRows(ADC: HDC);
 var
   mArea: TRect;
@@ -67,7 +90,7 @@ begin
   mArea := FreeArea;
   if not mArea.IsEmpty then
   begin
-    FillRect(ADC, mArea, Brush.Handle);
+    FillRect(ADC, mArea, RowBrush(ADC));
   end;
 end;
 
