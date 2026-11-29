@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Search.Matching,
+  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.Scopes,
   Atlas.Core.Search.Results,
   Atlas.Text.Lines,
@@ -58,24 +59,41 @@ begin
   TAtlasIdeSearchSession.Selection := TAtlasSearchArea.Create(0, 0, 0, 0);
 end;
 
-/// <summary>Ungültiger Ausdruck (#893): Feld rot, Fehlertext der Engine, nichts markiert, gezählt oder gesucht.
+/// <summary>Ungültige Suche: nichts markiert, gezählt oder gesucht (der Fehler steht schon in der Leiste).
 /// </summary>
-function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
-var
-  mError: string;
+procedure DropInvalid(const AQuery: TAtlasSearchQuery);
 begin
-  Result := AQuery.Options.Regex and not TAtlasSearchRegex.Check(AQuery.Text, mError);
-  if not Result then
-  begin
-    Exit;
-  end;
   TAtlasIdeSearchSession.Last := AQuery;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchAcrossFiles.Drop;
   TAtlasIdeSearchSession.Repaint;
-  TAtlasIdeSearchSession.Bar.SetError(mError);
   TAtlasIdeSearchSession.Bar.SetCounter('');
   TAtlasIdeSearchSession.Bar.ClearPreview;
+end;
+
+/// <summary>Ungültiger Ausdruck (#893) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext, nichts markiert,
+/// gezählt oder gesucht. Der Ausdruck geht vor.</summary>
+function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
+var
+  mError: string;
+  mMasks: TAtlasFileMasks;
+  mMaskError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  Result := AQuery.Options.Regex and not TAtlasSearchRegex.Check(AQuery.Text, mError);
+  if Result then
+  begin
+    TAtlasIdeSearchSession.Bar.SetError(mError);
+    DropInvalid(AQuery);
+    Exit;
+  end;
+  // FileMasks ist nur bei sichtbarem Feld gefüllt.
+  Result := (AQuery.FileMasks <> '') and not TAtlasFileMasks.Parse(AQuery.FileMasks, mMasks, mMaskError, mDetail);
+  if Result then
+  begin
+    TAtlasIdeSearchSession.Bar.SetMaskError(mMaskError, mDetail);
+    DropInvalid(AQuery);
+  end;
 end;
 
 /// <summary>Kein Bereich (Cursor außerhalb jeder Methode, keine Auswahl): nichts hervorheben, Hinweis im Zähler.

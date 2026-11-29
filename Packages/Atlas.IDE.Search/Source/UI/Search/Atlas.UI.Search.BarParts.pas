@@ -33,7 +33,9 @@ type
     Regex: Boolean;
     /// <summary>search.multiFile: Bereiche über Dateien.</summary>
     MultiFile: Boolean;
-    class function Create(AReplace, ARegex, AMultiFile: Boolean): TAtlasSearchBarFeatures; static;
+    /// <summary>search.fileMasks (#2287): Maskenfeld für die Bereiche über Dateien.</summary>
+    FileMasks: Boolean;
+    class function Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean): TAtlasSearchBarFeatures; static;
   end;
 
   /// <summary>Such- bzw. Ersetzen-Feld mit Verlauf, das Bearbeitungstasten (Strg+V/C/X/A/Z/Y, Entf, Umschalt+Einfg …)
@@ -70,6 +72,9 @@ type
     procedure Paint; override;
   public
     procedure ShowError(const AText: string);
+    /// <summary>Fehler mit fertigem Text (etwa eine ungültige Dateimaske), ohne den Rahmen „Ungültiger Ausdruck“.
+    /// </summary>
+    procedure ShowErrorText(const AText: string);
     procedure ClearError;
     procedure ShowPreview(const ABefore, AAfter: string);
     procedure ClearPreview;
@@ -96,6 +101,9 @@ type
     IdentifierBox: TCheckBox;
     RegexBox: TCheckBox;
     ScopeBox: TComboBox;
+    /// <summary>Dateimasken (#2287), nur bei Bereichen über Dateien; im Rahmen (rot bei ungültiger Maske).</summary>
+    MaskFrame: TPanel;
+    MaskEdit: TAtlasSearchCombo;
     LevelBox: TComboBox;
     CounterLabel: TLabel;
     PreviousButton: TButton;
@@ -185,6 +193,7 @@ type
     function AddButton(ARow: TPanel; const ACaption: string; AHint: TAtlasSearchTextId; AWidth: Integer): TButton;
     function AddCombo(AParent: TWinControl; AStyle: TComboBoxStyle): TAtlasSearchCombo;
     procedure BuildTextPart;
+    procedure BuildMaskPart;
     procedure BuildSearchRow;
     procedure BuildReplaceRow;
   public
@@ -204,6 +213,7 @@ const
   cToggleWidth = 24;
   cTextBoxWidth = 200;
   cScopeWidth = 120;
+  cMaskBoxWidth = 160;
   cLevelWidth = 240;
   cButtonWidth = 28;
   // Knöpfe mit Text (Abbrechen, Ersetzen, Auswählen) und „Alle ersetzen“.
@@ -222,11 +232,13 @@ const
 
 { TAtlasSearchBarFeatures }
 
-class function TAtlasSearchBarFeatures.Create(AReplace, ARegex, AMultiFile: Boolean): TAtlasSearchBarFeatures;
+class function TAtlasSearchBarFeatures.Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean):
+  TAtlasSearchBarFeatures;
 begin
   Result.Replace := AReplace;
   Result.Regex := ARegex;
   Result.MultiFile := AMultiFile;
+  Result.FileMasks := AFileMasks;
 end;
 
 { TAtlasSearchCombo }
@@ -310,6 +322,12 @@ procedure TAtlasSearchInfoLine.ShowError(const AText: string);
 begin
   FKind := TKind.Error;
   FMessage := TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchRegexError, [AText]);
+end;
+
+procedure TAtlasSearchInfoLine.ShowErrorText(const AText: string);
+begin
+  FKind := TKind.Error;
+  FMessage := AText;
 end;
 
 procedure TAtlasSearchInfoLine.ClearError;
@@ -543,6 +561,22 @@ begin
   mLabel.FocusControl := FParts.TextEdit;
 end;
 
+/// <summary>Dateimasken (#2287) hinter dem Bereich: Feld im Rahmen wie das Suchfeld, unsichtbar, bis die Leiste
+/// einen Bereich über Dateien zeigt.</summary>
+procedure TAtlasSearchBarBuilder.BuildMaskPart;
+begin
+  FParts.MaskFrame := AddPanel(FParts.SearchRow, cMaskBoxWidth + 2);
+  FParts.MaskFrame.Padding.SetBounds(1, 1, 1, 1);
+  FParts.MaskFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
+  FParts.MaskFrame.Visible := False;
+  FParts.MaskEdit := AddCombo(FParts.MaskFrame, csDropDown);
+  FParts.MaskEdit.Align := alClient;
+  FParts.MaskEdit.TextHint := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchMasksHint);
+  FParts.MaskEdit.Hint := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchMasksTip);
+  FParts.MaskEdit.OnChange := FHandlers.OnChanged;
+  FParts.MaskEdit.OnDropDown := FHandlers.OnDropDown;
+end;
+
 /// <summary>Optionen, Bereich, Stufe, Zähler und Knöpfe der Suchzeile.</summary>
 procedure TAtlasSearchBarBuilder.BuildSearchRow;
 var
@@ -561,6 +595,7 @@ begin
   Place(FParts.SearchRow, FParts.ScopeBox, cScopeWidth);
   FParts.ScopeBox.OnChange := FHandlers.OnChanged;
   mLabel.FocusControl := FParts.ScopeBox;
+  BuildMaskPart;
   FParts.LevelBox := AddCombo(FParts.SearchRow, csDropDownList);
   Place(FParts.SearchRow, FParts.LevelBox, cLevelWidth);
   FParts.LevelBox.OnChange := FHandlers.OnChanged;

@@ -55,6 +55,9 @@ type
     /// <summary>Markierung beim Tippen umschließen (#672): Vorgaben, Speichern und Laden.</summary>
     [Test]
     procedure WrapSelectionOptions;
+    /// <summary>Dateimasken der Suchleiste (#2287): Vorgaben, Speichern und Laden.</summary>
+    [Test]
+    procedure SearchFileMasksOptions;
     /// <summary>Erzeugen-Menü (#719): Vorgaben, Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure GenerateMenuOptions;
@@ -484,6 +487,24 @@ begin
   Assert.IsFalse(mLoaded.WrapSelection);
   Assert.AreEqual('(<', mLoaded.WrapSelectionChars);
 end;
+procedure TAtlasEditingSettingsTests.SearchFileMasksOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.SearchFileMasks);
+  Assert.AreEqual('', mSettings.SearchFileMasksDefault);
+  mSettings.SearchFileMasks := False;
+  mSettings.SearchFileMasksDefault := '!Tests\*';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.SearchFileMasks);
+  Assert.AreEqual('!Tests\*', mLoaded.SearchFileMasksDefault);
+end;
+
 procedure TAtlasEditingSettingsTests.GenerateMenuOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

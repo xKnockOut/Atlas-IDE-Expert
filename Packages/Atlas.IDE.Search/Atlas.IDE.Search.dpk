@@ -61,6 +61,7 @@ contains
   Atlas.Core.Search.Results in 'Source\Core\Search\Atlas.Core.Search.Results.pas',
   Atlas.Core.Search.Replace in 'Source\Core\Search\Atlas.Core.Search.Replace.pas',
   Atlas.Core.Search.History in 'Source\Core\Search\Atlas.Core.Search.History.pas',
+  Atlas.Core.Search.FileMasks in 'Source\Core\Search\Atlas.Core.Search.FileMasks.pas',
   Atlas.Core.Search.Files in 'Source\Core\Search\Atlas.Core.Search.Files.pas',
   Atlas.Core.Search.ReplaceList in 'Source\Core\Search\Atlas.Core.Search.ReplaceList.pas',
   Atlas.UI.Search.Bar in 'Source\UI\Search\Atlas.UI.Search.Bar.pas',

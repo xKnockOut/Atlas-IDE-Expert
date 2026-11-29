@@ -99,6 +99,7 @@ type
     class procedure Open(AInMethod, AReplace: Boolean); static;
     class function Features: TAtlasSearchBarFeatures; static;
     class function BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar; static;
+    class function ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>; static;
     class function CreateBar: TAtlasSearchBar; static;
     class procedure Place(ABar: TAtlasSearchBar; AParent: TWinControl); static;
     class procedure Removed(ABar: TControl); static;
@@ -294,6 +295,8 @@ begin
   TAtlasIdeSearchSession.Bar := mBar;
   mBar.SetListVisible(TAtlasIdeSettings.Current.SearchResultsInMessages);
   mBar.Features := Features;
+  // Vorgabe der Masken (#2287): nur ins leere Feld.
+  mBar.SetDefaultMasks(TAtlasIdeSettings.Current.SearchFileMasksDefault);
   // Strg+H mit, Strg+F ohne Ersetzen-Zeile.
   mBar.ReplaceShown := AReplace;
   mBar.Prepare(mQuery, TAtlasSearchBarPlan.Levels(mText, mCursor), mHasSelection);
@@ -317,7 +320,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasIdeSettings.Current;
-  Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile);
+  Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
+    mSettings.SearchFileMasks);
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;
@@ -327,6 +331,20 @@ begin
   begin
     Result := TAtlasSearchBar(FHost.EnsureFor(AWindow));
   end;
+end;
+
+/// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
+class function TAtlasIdeSearch.ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>;
+begin
+  Result :=
+    procedure(AControl: TWinControl)
+    begin
+      if ABar = TAtlasIdeSearchSession.Bar then
+      begin
+        FEntered := AControl;
+        FEnteredAt := TThread.GetTickCount64;
+      end;
+    end;
 end;
 
 /// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
@@ -378,17 +396,10 @@ begin
     begin
       TAtlasIdeSearchCounter.Preview;
     end);
-  mBar.Events.OnControlEnter :=
-    procedure(AControl: TWinControl)
-    begin
-      if mBar = TAtlasIdeSearchSession.Bar then
-      begin
-        FEntered := AControl;
-        FEnteredAt := TThread.GetTickCount64;
-      end;
-    end;
+  mBar.Events.OnControlEnter := ControlEntered(mBar);
   // Verlauf und Teile nach den Einstellungen (#893); Platz und Farben setzt Place über den Host (#1248).
-  mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace);
+  mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace,
+    TAtlasIdeSearchSession.Histories.Masks);
   mBar.Features := Features;
 end;
 

@@ -317,6 +317,9 @@ type
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
     property SearchMultiFile: Boolean read FEditorNavigation.SearchMultiFile write FEditorNavigation.SearchMultiFile;
+    property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
+    property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
+      write FEditorNavigation.SearchFileMasksDefault;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
     property SearchFromFirstHit: Boolean read FEditorNavigation.SearchFromFirstHit
       write FEditorNavigation.SearchFromFirstHit;

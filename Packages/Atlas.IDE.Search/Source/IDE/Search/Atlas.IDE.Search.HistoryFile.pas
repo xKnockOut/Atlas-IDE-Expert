@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Search.HistoryFile;
 
-// Such- und Ersetzen-Verlauf der Atlas-Suche (#893) in %APPDATA%\Atlas\search-history.json über Neustarts
-// (TAtlasDataFile). Ist die Datei nicht lesbar, beginnt der Verlauf leer und die Datei wird nicht überschrieben.
+// Such-, Ersetzen- und Dateimasken-Verlauf der Atlas-Suche (#893, #2287) in
+// %APPDATA%\Atlas\search-history.json über Neustarts (TAtlasDataFile). Ist die Datei nicht
+// lesbar, beginnt der Verlauf leer und die Datei wird nicht überschrieben.
 
 interface
 
@@ -13,6 +14,7 @@ type
   private
     FSearch: TAtlasSearchHistory;
     FReplace: TAtlasSearchHistory;
+    FMasks: TAtlasSearchHistory;
     // Datei nicht lesbar: nicht überschreiben.
     FKept: Boolean;
   public
@@ -24,6 +26,8 @@ type
     procedure SetCapacity(ACapacity: Integer);
     property Search: TAtlasSearchHistory read FSearch;
     property Replace: TAtlasSearchHistory read FReplace;
+    /// <summary>Dateimasken der Suche über Dateien (#2287).</summary>
+    property Masks: TAtlasSearchHistory read FMasks;
   end;
 
 implementation
@@ -48,31 +52,35 @@ begin
   inherited Create;
   FSearch := TAtlasSearchHistory.Create(ACapacity);
   FReplace := TAtlasSearchHistory.Create(ACapacity);
+  FMasks := TAtlasSearchHistory.Create(ACapacity);
 end;
 
 destructor TAtlasIdeSearchHistories.Destroy;
 begin
   FreeAndNil(FSearch);
   FreeAndNil(FReplace);
+  FreeAndNil(FMasks);
   inherited Destroy;
 end;
 
 procedure TAtlasIdeSearchHistories.Load;
 var
-  mSearch, mReplace: TAtlasSearchHistory;
+  mSearch, mReplace, mMasks: TAtlasSearchHistory;
 begin
   mSearch := FSearch;
   mReplace := FReplace;
+  mMasks := FMasks;
   // Gesperrt: leer beginnen und die Datei nicht überschreiben; TAtlasDataFile protokolliert das ohne Pfad.
   FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryKind,
     function(const AText: string): Boolean
     begin
-      Result := TAtlasSearchHistories.FromText(AText, mSearch, mReplace);
+      Result := TAtlasSearchHistories.FromText(AText, mSearch, mReplace, mMasks);
     end));
   if FKept then
   begin
     FSearch.Clear;
     FReplace.Clear;
+    FMasks.Clear;
   end;
 end;
 
@@ -83,7 +91,7 @@ begin
     Exit;
   end;
   try
-    TAtlasDataFile.Write(HistoryFile, TAtlasSearchHistories.ToText(FSearch, FReplace));
+    TAtlasDataFile.Write(HistoryFile, TAtlasSearchHistories.ToText(FSearch, FReplace, FMasks));
   except
     on E: Exception do
       TAtlasDataFile.ReportNotWritten(cHistoryKind, E);
@@ -94,6 +102,7 @@ procedure TAtlasIdeSearchHistories.SetCapacity(ACapacity: Integer);
 begin
   FSearch.Capacity := ACapacity;
   FReplace.Capacity := ACapacity;
+  FMasks.Capacity := ACapacity;
 end;
 
 end.
