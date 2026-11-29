@@ -105,6 +105,8 @@ begin
   Switch('search.regex', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchRegex));
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));
+  Switch('search.fileMasks', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasks));
+  Line('search.fileMasks.default', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasksDefault));
   Switch('search.fromFirstHit', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFromFirst));
 end;
 

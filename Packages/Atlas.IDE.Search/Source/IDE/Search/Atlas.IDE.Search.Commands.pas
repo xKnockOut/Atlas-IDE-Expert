@@ -294,6 +294,8 @@ begin
   TAtlasIdeSearchSession.Bar := mBar;
   mBar.SetListVisible(TAtlasIdeSettings.Current.SearchResultsInMessages);
   mBar.Features := Features;
+  // Vorgabe der Masken (#2287): nur ins leere Feld.
+  mBar.SetDefaultMasks(TAtlasIdeSettings.Current.SearchFileMasksDefault);
   // Strg+H mit, Strg+F ohne Ersetzen-Zeile.
   mBar.ReplaceShown := AReplace;
   mBar.Prepare(mQuery, TAtlasSearchBarPlan.Levels(mText, mCursor), mHasSelection);
@@ -317,10 +319,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasIdeSettings.Current;
-  // Das Maskenfeld (#2287) zeigt vorerst jede Leiste mit Bereichen über Dateien; search.fileMasks folgt mit der
-  // Einstellung.
   Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
-    True);
+    mSettings.SearchFileMasks);
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;
