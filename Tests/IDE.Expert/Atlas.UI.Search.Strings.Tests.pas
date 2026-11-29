@@ -17,6 +17,8 @@ type
     [Test]
     procedure FollowsLanguageOfBase;
     [Test]
+    procedure RoutineHeadAndTitleInBothLanguages;
+    [Test]
     procedure FileMaskTextsFormat;
   end;
 
@@ -75,6 +77,27 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasSearchStringsTests.RoutineHeadAndTitleInBothLanguages;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('TFoo.Bar · 3', TAtlasSearchStrings.RoutineHead('TFoo.Bar', 3));
+    Assert.AreEqual('Unit-Ebene · 2', TAtlasSearchStrings.RoutineHead('', 2));
+    Assert.AreEqual('Titel: 5 Treffer in 2 Routinen', TAtlasSearchStrings.TitleWithRoutines('Titel: 5 Treffer', 2));
+    Assert.AreEqual('Titel: 5 Treffer', TAtlasSearchStrings.TitleWithRoutines('Titel: 5 Treffer', 0),
+      'ohne Routine kein Zusatz');
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('TFoo.Bar · 3', TAtlasSearchStrings.RoutineHead('TFoo.Bar', 3));
+    Assert.AreEqual('Unit level · 2', TAtlasSearchStrings.RoutineHead('', 2));
+    Assert.AreEqual('Title: 5 matches in 2 routines', TAtlasSearchStrings.TitleWithRoutines('Title: 5 matches', 2));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 procedure TAtlasSearchStringsTests.FileMaskTextsFormat;

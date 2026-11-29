@@ -59,6 +59,7 @@ contains
   Atlas.Core.Search.Scopes in 'Source\Core\Search\Atlas.Core.Search.Scopes.pas',
   Atlas.Core.Search.BarPlan in 'Source\Core\Search\Atlas.Core.Search.BarPlan.pas',
   Atlas.Core.Search.Results in 'Source\Core\Search\Atlas.Core.Search.Results.pas',
+  Atlas.Core.Search.RoutineGroups in 'Source\Core\Search\Atlas.Core.Search.RoutineGroups.pas',
   Atlas.Core.Search.Replace in 'Source\Core\Search\Atlas.Core.Search.Replace.pas',
   Atlas.Core.Search.History in 'Source\Core\Search\Atlas.Core.Search.History.pas',
   Atlas.Core.Search.FileMasks in 'Source\Core\Search\Atlas.Core.Search.FileMasks.pas',

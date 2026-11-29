@@ -454,6 +454,7 @@ begin
   // Entscheidung #878: Atlas ersetzt die IDE-Suche standardmäßig.
   Assert.IsTrue(mSettings.SearchReplaceIde);
   Assert.IsTrue(mSettings.SearchResultsInMessages, 'Liste in den Meldungen standardmäßig an');
+  Assert.IsTrue(mSettings.SearchResultsByRoutine, '#2286: nach Routine gruppiert, Vorgabe an');
   Assert.IsFalse(mSettings.SearchFromFirstHit, '#1242: Vorgabe ab Cursor');
   Assert.AreEqual($4046, mSettings.SearchKey);
   Assert.AreEqual($72, mSettings.SearchNextKey);

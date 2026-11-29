@@ -47,6 +47,7 @@ uses
   Atlas.Core.Search.ReplaceList,
   Atlas.Core.Search.Scopes,
   Atlas.Core.Search.Results,
+  Atlas.Core.Search.RoutineGroups,
   Atlas.Text.Lines,
   Atlas.UI.Search.Bar,
   Atlas.UI.Search.Strings,
@@ -116,6 +117,23 @@ begin
   end;
 end;
 
+/// <summary>Treffer einer Datei in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
+procedure ListFile(const AHits: TAtlasFileHits; ATabWidth: Integer);
+var
+  mEntries: TArray<TAtlasSearchEntry>;
+begin
+  mEntries := TAtlasSearchResults.Entries(AHits.Lines, AHits.Hits, ATabWidth);
+  if TAtlasIdeSearchMessages.ByRoutine then
+  begin
+    TAtlasIdeSearchMessages.AddFile(AHits.FileName, TAtlasSearchRoutineGroups.GroupLines(AHits.Lines, mEntries,
+      ATabWidth));
+  end
+  else
+  begin
+    TAtlasIdeSearchMessages.AddFile(AHits.FileName, mEntries);
+  end;
+end;
+
 { TAtlasIdeSearchAcrossFiles }
 
 class procedure TAtlasIdeSearchAcrossFiles.FileFound(const AHits: TAtlasFileHits);
@@ -127,8 +145,7 @@ begin
   TAtlasIdeSearchSession.Files.List.Add(AHits);
   if TAtlasIdeSearchSession.Files.Listed then
   begin
-    TAtlasIdeSearchMessages.AddFile(AHits.FileName, TAtlasSearchResults.Entries(AHits.Lines, AHits.Hits,
-      TAtlasIdeSearchEditor.TabWidth));
+    ListFile(AHits, TAtlasIdeSearchEditor.TabWidth);
   end;
   TAtlasIdeSearchCounter.Update;
   RefreshReplaceWindow('');
@@ -299,7 +316,7 @@ begin
   mWidth := TAtlasIdeSearchEditor.TabWidth;
   for mItem in TAtlasIdeSearchSession.Files.List.Results do
   begin
-    TAtlasIdeSearchMessages.AddFile(mItem.FileName, TAtlasSearchResults.Entries(mItem.Lines, mItem.Hits, mWidth));
+    ListFile(mItem, mWidth);
   end;
   if TAtlasIdeSearchSession.Files.Done then
   begin

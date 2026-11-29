@@ -108,6 +108,7 @@ begin
   Switch('search.fileMasks', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasks));
   Line('search.fileMasks.default', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasksDefault));
   Switch('search.fromFirstHit', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFromFirst));
+  Switch('search.resultsByRoutine', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchByRoutine));
 end;
 
 { TAtlasSearchQuerySection }
