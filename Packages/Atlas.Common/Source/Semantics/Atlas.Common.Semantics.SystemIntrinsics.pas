@@ -52,6 +52,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TokenCursor;
 
 const
@@ -528,11 +529,19 @@ begin
   end;
 end;
 
+function IsSystemName(const AName: string): Boolean;
+begin
+  Result := TSystemIntrinsics.IsKnown(AName);
+end;
+
 initialization
   // Einmal beim Laden aufbauen: Anfragen lesen die Liste danach nur noch, auch aus Worker-Threads.
   BuildAll;
+  // {$IF Declared(AnsiChar)} kennt die eingebauten Namen auch ohne Index (#3134).
+  TPascalPreprocessor.SetSystemNamesProvider(IsSystemName);
 
 finalization
+  TPascalPreprocessor.SetSystemNamesProvider(nil);
   Finalize(GEntries);
 
 end.

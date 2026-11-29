@@ -190,6 +190,9 @@ type
     /// <summary>Declared(X) ohne Options.Declared: fragt AProvider (Server: den Symbolindex); nil = keiner.
     /// </summary>
     class procedure SetDeclaredProvider(const AProvider: TDeclaredFunc); static;
+    /// <summary>Declared(X) für eingebaute Namen der Unit System, die in keiner Quelldatei stehen (#3134);
+    /// meldet Atlas.Common.Semantics.SystemIntrinsics an. nil = keiner.</summary>
+    class procedure SetSystemNamesProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
     /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)"; False bei Schaltern wie {$I+}.
@@ -371,6 +374,7 @@ const
 var
   ProviderLock: TCriticalSection;
   DeclaredProvider: TDeclaredFunc;
+  SystemNamesProvider: TDeclaredFunc;
 
 /// <summary>"R+" bzw. "r-" → Buchstabe und Stand; sonst False.</summary>
 function ParseSwitch(const AText: string; out ALetter: Char; out AOn: Boolean): Boolean;
@@ -420,6 +424,16 @@ begin
   end;
 end;
 
+function CurrentSystemNamesProvider: TDeclaredFunc;
+begin
+  ProviderLock.Enter;
+  try
+    Result := SystemNamesProvider;
+  finally
+    ProviderLock.Leave;
+  end;
+end;
+
 /// <summary>Einstellungen des $IF-Auswerters aus den Optionen und den Symbolen ADefines (Schlüssel in
 /// Großbuchstaben); Declared ohne Options.Declared fragt den Provider (SetDeclaredProvider).</summary>
 function ExpressionSettings(const AOptions: TPreprocessorOptions;
@@ -433,6 +447,7 @@ begin
   begin
     Result.Declared := CurrentDeclaredProvider();
   end;
+  Result.SystemNames := CurrentSystemNamesProvider();
   Result.ProductName := '';
   if AOptions.CompilerVersion > 0 then
   begin
@@ -1571,6 +1586,16 @@ begin
   end;
 end;
 
+class procedure TPascalPreprocessor.SetSystemNamesProvider(const AProvider: TDeclaredFunc);
+begin
+  ProviderLock.Enter;
+  try
+    SystemNamesProvider := AProvider;
+  finally
+    ProviderLock.Leave;
+  end;
+end;
+
 /// <summary>Die Zeichen ab AStart in AText lauten AUpper (Großbuchstaben, ASCII), ohne Rücksicht auf die
 /// Schreibung.</summary>
 function UpperAt(const AText: string; AStart: Integer; const AUpper: string): Boolean;
@@ -1690,6 +1715,7 @@ initialization
 
 finalization
   DeclaredProvider := nil;
+  SystemNamesProvider := nil;
   FreeAndNil(ProviderLock);
 
 end.

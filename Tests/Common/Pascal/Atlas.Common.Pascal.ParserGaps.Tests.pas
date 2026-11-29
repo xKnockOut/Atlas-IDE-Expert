@@ -77,6 +77,22 @@ type
     /// <summary>#1167 (Probe p15): Attribut an einer Inline-Variablen; Typ und Wert bleiben die Kinder.</summary>
     [Test]
     procedure InlineVariableWithAttribute;
+    /// <summary>#3130: end align mit Klammerausdruck und Konstante; kein Scheintyp "align", Ausrichtung als
+    /// Direktive am Record.</summary>
+    [Test]
+    procedure RecordAlignExpression;
+    /// <summary>#3132: "'" im asm-Block ohne Diagnose, die Routine dahinter bleibt.</summary>
+    [Test]
+    procedure AsmDoubleQuotedString;
+    /// <summary>#3134: Declared(AnsiChar) ist ohne Index wahr, nur der erste Zweig gilt.</summary>
+    [Test]
+    procedure DeclaredBuiltinType;
+    /// <summary>#3137: inherited Methode&lt;T&gt; mit und ohne Argumente, auch als Ausdruck.</summary>
+    [Test]
+    procedure InheritedGenericCall;
+    /// <summary>#3138: Typumwandlung, Konstante, Bereich und Liste als Marke im Variantenteil.</summary>
+    [Test]
+    procedure VariantLabelExpressions;
   end;
 
 implementation
@@ -137,6 +153,27 @@ const
     'unit p06_codepage_string;'#10'interface'#10'const'#10'  CP_WINANSI = 1252;'#10'type'#10 +
     '  WinAnsiString = type AnsiString(CP_WINANSI);'#10'  RawUnicode = type AnsiString(1200);'#10'var'#10 +
     '  W: WinAnsiString;'#10'implementation'#10'end.';
+  cAlignExpression =
+    'unit p3130;'#10'interface'#10'const'#10'  cAlignSize = 8;'#10'type'#10 +
+    '  TR1 = record A: Integer; end align 16;'#10'  TR2 = record A: Integer; end align (8);'#10 +
+    '  TR3 = record A: Integer; end align cAlignSize;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
+  cAsmQuote =
+    'unit p3132;'#10'interface'#10'implementation'#10'procedure P;'#10'asm'#10'  CMP AL,"''"'#10 +
+    '  JE @@x'#10'@@x:'#10'end;'#10'procedure Danach;'#10'begin'#10'end;'#10'end.';
+  cDeclaredBuiltin =
+    'unit p3134;'#10'interface'#10'type'#10'  TR = record'#10'{$IF Declared(AnsiChar)}'#10 +
+    '    A: AnsiChar;'#10'{$ELSE}'#10'    B: Byte;'#10'{$IFEND}'#10'  end;'#10'implementation'#10'end.';
+  cInheritedGeneric =
+    'unit p3137;'#10'interface'#10'type'#10'  TA = class'#10'    function GetModel<T: class>: T;'#10 +
+    '  end;'#10'  TB = class(TA)'#10'    procedure X;'#10'  end;'#10'implementation'#10 +
+    'function TA.GetModel<T>: T;'#10'begin'#10'  Result := nil;'#10'end;'#10'procedure TB.X;'#10 +
+    'var'#10'  O: TObject;'#10'begin'#10'  inherited GetModel<TObject>;'#10 +
+    '  inherited GetModel<TObject>(1);'#10'  O := inherited GetModel<TObject>;'#10'end;'#10'end.';
+  cVariantLabels =
+    'unit p3138;'#10'interface'#10'const'#10'  cTwo = 2;'#10'type'#10'  TI = Integer;'#10'  TR = record'#10 +
+    '    case Integer of'#10'      0: (a: Integer);'#10'      TI(1): (b: ShortString);'#10 +
+    '      cTwo: (c: Byte);'#10'      3..4: (d: Word);'#10'      5, TI(6): (e: Char);'#10'  end;'#10 +
+    'implementation'#10'end.';
   cRecordAlignSource =
     'unit p07_record_align;'#10'interface'#10'type'#10'  TMyRecord = record'#10'    Value: Integer;'#10 +
     '  end align 16;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
@@ -504,6 +541,85 @@ begin
     Assert.AreEqual(2, mVariable.ChildCount);
     Assert.AreEqual(Ord(TSyntaxKind.TypeReference), Ord(mVariable[0].Kind));
     Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.InlineVar, 'A,B'));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.RecordAlignExpression;
+var
+  mTree: TSyntaxTree;
+  mRecord: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cAlignExpression));
+  mTree := TPascalParser.Parse(cAlignExpression);
+  try
+    Assert.IsNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'align'), 'align ist kein Typ');
+    Assert.IsNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeReference, 'align'), 'align ist kein Typ');
+    Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'TDanach'));
+    mRecord := TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'TR3'), TSyntaxKind.RecordType, '');
+    Assert.AreEqual('A', TPascalTest.ChildNames(mRecord, TSyntaxKind.Field));
+    Assert.AreEqual('align', TPascalTest.ChildNames(mRecord, TSyntaxKind.Directive));
+    Assert.IsNotNull(TPascalTest.Find(mRecord, TSyntaxKind.Identifier, 'cAlignSize'), 'Konstante im Baum');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.AsmDoubleQuotedString;
+var
+  mTree: TSyntaxTree;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cAsmQuote));
+  mTree := TPascalParser.Parse(cAsmQuote);
+  try
+    Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Danach'), 'Routine dahinter');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.DeclaredBuiltinType;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.ParseActive(cDeclaredBuiltin, []);
+  try
+    Assert.AreEqual('A', TPascalTest.ChildNames(TPascalTest.Find(mTree.Root, TSyntaxKind.RecordType, ''),
+      TSyntaxKind.Field));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.InheritedGenericCall;
+var
+  mTree: TSyntaxTree;
+  mInherited: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cInheritedGeneric));
+  mTree := TPascalParser.Parse(cInheritedGeneric);
+  try
+    mInherited := TPascalTest.Find(mTree.Root, TSyntaxKind.InheritedExpr, 'GetModel');
+    Assert.IsNotNull(mInherited);
+    Assert.IsNotNull(TPascalTest.Find(mInherited, TSyntaxKind.GenericArgs, ''), 'Typargument im Baum');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.VariantLabelExpressions;
+var
+  mTree: TSyntaxTree;
+  mVariant: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cVariantLabels));
+  mTree := TPascalParser.Parse(cVariantLabels);
+  try
+    mVariant := TPascalTest.Find(mTree.Root, TSyntaxKind.VariantPart, '');
+    Assert.AreEqual('0,TI(1),cTwo,3..4,5, TI(6)', TPascalTest.ChildNames(mVariant, TSyntaxKind.CaseItem));
+    Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'b'));
+    Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'e'));
   finally
     mTree.Free;
   end;

@@ -100,7 +100,9 @@ type
     // 35: Mitglieder von Parametern in InlineRefs (":TTextPosition#Line" bei A.Line, #2309).
     // 36: Besitz-Zusammenfassung je Parameter (ParamOwnership, Freigabe über Unit-Grenzen).
     // 37: Lokale Routinen der Projekt-Units (LocalRoutines, Projekt-Symbolsuche).
-    const cFormatVersion = 37;
+    // 38: Parser-Lücken (#3130 kein Scheintyp align, #3132 asm-Strings, #3134 Declared eingebauter Typen, #3138
+    // Felder hinter Ausdrucksmarken im Variantenteil).
+    const cFormatVersion = 38;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;
