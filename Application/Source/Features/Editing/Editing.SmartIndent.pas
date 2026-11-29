@@ -64,11 +64,22 @@ type
     /// <summary>Nach Enter: ALine ist die neue Zeile (0-basiert), vor der Schreibmarke steht nur Leerraum.
     /// False, wenn Atlas dort nichts bestimmt (Kommentar, mehrzeiliger String, asm, alles aus).</summary>
     class function AfterEnter(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
-      out AResult: TSmartIndentResult): Boolean; static;
+      out AResult: TSmartIndentResult): Boolean; overload; static;
+    /// <summary>Wie oben; AWhole rechnet über die ganze Datei statt nur über den Ausschnitt ab WindowStart.
+    /// </summary>
+    class function AfterEnter(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
+      out AResult: TSmartIndentResult; AWhole: Boolean): Boolean; overload; static;
     /// <summary>Spalte, die eine Anweisung am Anfang der Zeile ALine bekäme (Einfügen, #1832); False wie oben.
     /// </summary>
     class function ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer): Boolean;
-      static;
+      overload; static;
+    class function ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer;
+      AWhole: Boolean): Boolean; overload; static;
+    /// <summary>Erste Zeile des Ausschnitts für ALine: der letzte Kopf in Spalte 0 darüber (Routine, class,
+    /// interface, implementation, initialization, finalization), der nicht in einem Kommentar oder String steht;
+    /// 0 ohne. Die Blockstruktur beginnt dort von vorn, große Units rechnen so nicht mehr über die ganze Datei.
+    /// </summary>
+    class function WindowStart(const AText: string; ALine: Integer): Integer; static;
   end;
 
 implementation
@@ -96,6 +107,9 @@ type
     FColumns: TArray<Integer>;
     FInfo: TArray<TIndentLineInfo>;
     FStep: Integer;
+    /// <summary>OutdentsBegin hat den Stil der Datei gezählt; im Ausschnitt fehlt dafür der Rest der Datei.
+    /// </summary>
+    FStyleCounted: Boolean;
     /// <summary>Erstes bzw. letztes Token je Zeile; -1 ohne.</summary>
     FFirst: TArray<Integer>;
     FLast: TArray<Integer>;
@@ -141,6 +155,7 @@ type
     property Step: Integer read FStep;
     property FirstToken: TArray<Integer> read FFirst;
     property LastToken: TArray<Integer> read FLast;
+    property StyleCounted: Boolean read FStyleCounted;
   end;
 
   /// <summary>Eine Rechnung von AfterEnter.</summary>
@@ -160,6 +175,7 @@ type
     constructor Create(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions);
     destructor Destroy; override;
     function Run(out AResult: TSmartIndentResult): Boolean;
+    property Scan: TIndentScan read FScan;
   end;
 
 { TSmartIndentOptions }
@@ -446,6 +462,7 @@ begin
   begin
     Exit;
   end;
+  FStyleCounted := True;
   mIndented := 0;
   mAligned := 0;
   for mLine := 0 to High(FLines) do
@@ -606,28 +623,304 @@ end;
 
 { TSmartIndent }
 
+const
+  /// <summary>Zeilen nach ALine im Ausschnitt (Reindent sieht die Zeile danach).</summary>
+  cWindowTail = 2;
+  cHeaderWords: array[0..9] of string = ('procedure', 'function', 'constructor', 'destructor', 'operator', 'class',
+    'interface', 'implementation', 'initialization', 'finalization');
+
+type
+  /// <summary>Ausschnitt von AText: Zeichen ab Start (1-basiert), Count Zeichen, beginnend mit Zeile FirstLine.
+  /// </summary>
+  TIndentWindow = record
+    FirstLine: Integer;
+    Start: Integer;
+    Count: Integer;
+    /// <summary>Der Ausschnitt ist der ganze Text.</summary>
+    Whole: Boolean;
+  end;
+
+  TWindowState = (Code, Brace, ParenStar, MultiString);
+
+function IsIdentChar(AChar: Char): Boolean;
+begin
+  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']);
+end;
+
+/// <summary>Beginnt an AIndex (Zeilenanfang) ein Kopfwort?</summary>
+function HeaderAt(const AText: string; AIndex: Integer): Boolean;
+var
+  mEnd: Integer;
+  mWord, mHeader: string;
+begin
+  mEnd := AIndex;
+  while (mEnd <= Length(AText)) and IsIdentChar(AText[mEnd]) do
+  begin
+    Inc(mEnd);
+  end;
+  mWord := LowerCase(Copy(AText, AIndex, mEnd - AIndex));
+  for mHeader in cHeaderWords do
+  begin
+    if mWord = mHeader then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Index des Zeilenumbruchs (#13 oder #10) ab AIndex; hinter dem Text Length + 1.</summary>
+function LineEnd(const AText: string; AIndex: Integer): Integer;
+begin
+  Result := AIndex;
+  while (Result <= Length(AText)) and not CharInSet(AText[Result], [#13, #10]) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>Stehen ab AIndex drei Apostrophe und danach bis zum Zeilenende nur Leerraum?</summary>
+function OpensMultiString(const AText: string; AIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Copy(AText, AIndex, 3) = '''''''';
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mIndex := AIndex + 3 to LineEnd(AText, AIndex) - 1 do
+  begin
+    if not CharInSet(AText[mIndex], [' ', #9]) then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Ende des einzeiligen Strings, der bei AIndex beginnt: Index des schließenden Apostrophs bzw. das
+/// letzte Zeichen vor dem Zeilenende.</summary>
+function StringEnd(const AText: string; AIndex: Integer): Integer;
+begin
+  Result := AIndex + 1;
+  while Result <= Length(AText) do
+  begin
+    if CharInSet(AText[Result], [#13, #10]) then
+    begin
+      Exit(Result - 1);
+    end;
+    if AText[Result] = '''' then
+    begin
+      if (Result < Length(AText)) and (AText[Result + 1] = '''') then
+      begin
+        Inc(Result, 2);
+        Continue;
+      end;
+      Exit;
+    end;
+    Inc(Result);
+  end;
+  Result := Length(AText);
+end;
+
+/// <summary>Ausschnitt für ALine: vom letzten Kopf in Spalte 0 außerhalb von Kommentaren und Strings bis
+/// cWindowTail Zeilen nach ALine. Liest jedes Zeichen davor nur einmal, ohne Tokens.</summary>
+function WindowOf(const AText: string; ALine: Integer): TIndentWindow;
+var
+  mIndex, mLine, mSkip: Integer;
+  mState: TWindowState;
+  mLineStart: Boolean;
+begin
+  Result.FirstLine := 0;
+  Result.Start := 1;
+  mState := TWindowState.Code;
+  mLine := 0;
+  mIndex := 1;
+  mLineStart := True;
+  while (mIndex <= Length(AText)) and (mLine < ALine) do
+  begin
+    if mLineStart then
+    begin
+      mLineStart := False;
+      if mState = TWindowState.MultiString then
+      begin
+        // Der schließende ''' steht als erstes in seiner Zeile.
+        mSkip := mIndex;
+        while (mSkip <= Length(AText)) and CharInSet(AText[mSkip], [' ', #9]) do
+        begin
+          Inc(mSkip);
+        end;
+        if Copy(AText, mSkip, 3) = '''''''' then
+        begin
+          mState := TWindowState.Code;
+          mIndex := mSkip + 3;
+          Continue;
+        end;
+      end
+      else if (mState = TWindowState.Code) and HeaderAt(AText, mIndex) then
+      begin
+        Result.FirstLine := mLine;
+        Result.Start := mIndex;
+      end;
+    end;
+    case mState of
+      TWindowState.Code:
+        if AText[mIndex] = '{' then
+        begin
+          mState := TWindowState.Brace;
+        end
+        else if (AText[mIndex] = '(') and (Copy(AText, mIndex + 1, 1) = '*') then
+        begin
+          mState := TWindowState.ParenStar;
+          Inc(mIndex);
+        end
+        else if (AText[mIndex] = '/') and (Copy(AText, mIndex + 1, 1) = '/') then
+        begin
+          mIndex := LineEnd(AText, mIndex) - 1;
+        end
+        else if AText[mIndex] = '''' then
+        begin
+          if OpensMultiString(AText, mIndex) then
+          begin
+            mState := TWindowState.MultiString;
+            mIndex := LineEnd(AText, mIndex) - 1;
+          end
+          else
+          begin
+            mIndex := StringEnd(AText, mIndex);
+          end;
+        end;
+      TWindowState.Brace:
+        if AText[mIndex] = '}' then
+        begin
+          mState := TWindowState.Code;
+        end;
+      TWindowState.ParenStar:
+        if (AText[mIndex] = '*') and (Copy(AText, mIndex + 1, 1) = ')') then
+        begin
+          mState := TWindowState.Code;
+          Inc(mIndex);
+        end;
+      TWindowState.MultiString:
+        // Leere Zeile: mIndex steht schon am Umbruch.
+        mIndex := Max(mIndex, LineEnd(AText, mIndex) - 1);
+    end;
+    if (mIndex >= 1) and (mIndex <= Length(AText)) and (AText[mIndex] = #10) then
+    begin
+      Inc(mLine);
+      mLineStart := True;
+    end;
+    Inc(mIndex);
+  end;
+  // Bis zum Ende der Zeile ALine + cWindowTail.
+  mIndex := Max(mIndex, Result.Start);
+  for mLine := 0 to cWindowTail do
+  begin
+    mIndex := LineEnd(AText, mIndex);
+    if mLine < cWindowTail then
+    begin
+      if (mIndex <= Length(AText)) and (AText[mIndex] = #13) then
+      begin
+        Inc(mIndex);
+      end;
+      Inc(mIndex);
+    end;
+  end;
+  Result.Count := Min(mIndex, Length(AText) + 1) - Result.Start;
+  Result.Whole := (Result.Start = 1) and (Result.Count >= Length(AText));
+end;
+
+/// <summary>Zeilen von AResult um AFirstLine verschoben (Ausschnitt → Datei).</summary>
+procedure ShiftResult(var AResult: TSmartIndentResult; AFirstLine: Integer);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AResult.Edits) do
+  begin
+    AResult.Edits[mIndex].Range.StartPos.Line := AResult.Edits[mIndex].Range.StartPos.Line + AFirstLine;
+    AResult.Edits[mIndex].Range.EndPos.Line := AResult.Edits[mIndex].Range.EndPos.Line + AFirstLine;
+  end;
+  AResult.Cursor.Line := AResult.Cursor.Line + AFirstLine;
+end;
+
+class function TSmartIndent.WindowStart(const AText: string; ALine: Integer): Integer;
+begin
+  Result := WindowOf(AText, ALine).FirstLine;
+end;
+
 class function TSmartIndent.AfterEnter(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
   out AResult: TSmartIndentResult): Boolean;
+begin
+  Result := AfterEnter(AText, ALine, AOptions, AResult, False);
+end;
+
+class function TSmartIndent.AfterEnter(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
+  out AResult: TSmartIndentResult; AWhole: Boolean): Boolean;
 var
   mRun: TEnterRun;
+  mWindow: TIndentWindow;
 begin
-  mRun := TEnterRun.Create(AText, ALine, AOptions);
+  mWindow := Default(TIndentWindow);
+  mWindow.Whole := AWhole or (ALine < 0);
+  if not mWindow.Whole then
+  begin
+    mWindow := WindowOf(AText, ALine);
+  end;
+  if mWindow.Whole then
+  begin
+    mRun := TEnterRun.Create(AText, ALine, AOptions);
+  end
+  else
+  begin
+    mRun := TEnterRun.Create(Copy(AText, mWindow.Start, mWindow.Count), ALine - mWindow.FirstLine, AOptions);
+  end;
   try
     Result := mRun.Run(AResult);
+    // Der Stil von begin hinter then/else/do zählt über die ganze Datei.
+    if not mWindow.Whole and mRun.Scan.StyleCounted then
+    begin
+      Exit(AfterEnter(AText, ALine, AOptions, AResult, True));
+    end;
   finally
     mRun.Free;
+  end;
+  if Result then
+  begin
+    ShiftResult(AResult, mWindow.FirstLine);
   end;
 end;
 
 class function TSmartIndent.ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer): Boolean;
+begin
+  Result := ColumnAt(AText, ALine, AIndentSize, AColumn, False);
+end;
+
+class function TSmartIndent.ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer;
+  AWhole: Boolean): Boolean;
 var
   mScan: TIndentScan;
+  mWindow: TIndentWindow;
+  mLine: Integer;
 begin
   AColumn := 0;
-  mScan := TIndentScan.Create(AText, ALine, AIndentSize);
+  mWindow := Default(TIndentWindow);
+  mWindow.Whole := AWhole or (ALine < 0);
+  if not mWindow.Whole then
+  begin
+    mWindow := WindowOf(AText, ALine);
+  end;
+  mLine := ALine - mWindow.FirstLine;
+  if mWindow.Whole then
+  begin
+    mScan := TIndentScan.Create(AText, mLine, AIndentSize);
+  end
+  else
+  begin
+    mScan := TIndentScan.Create(Copy(AText, mWindow.Start, mWindow.Count), mLine, AIndentSize);
+  end;
   try
-    Result := (ALine >= 0) and (ALine <= High(mScan.Lines)) and not mScan.InsideToken(ALine) and
-      mScan.TargetColumn(ALine, AColumn);
+    Result := (mLine >= 0) and (mLine <= High(mScan.Lines)) and not mScan.InsideToken(mLine) and
+      mScan.TargetColumn(mLine, AColumn);
   finally
     mScan.Free;
   end;
