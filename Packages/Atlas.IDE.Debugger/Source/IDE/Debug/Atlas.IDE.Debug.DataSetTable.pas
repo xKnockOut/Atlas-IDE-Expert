@@ -33,6 +33,9 @@ type
     /// <summary>Zeit je Schritt und für die Probe (Feldnamen, Hilfs-Unit).</summary>
     cStepBudgetMs = 3000;
     cProbeBudgetMs = 10000;
+    /// <summary>Ändern: bis zu sieben Aufrufe (Bewegen, Edit, Setter, Zurücklesen, Post, zurück), jeder lässt das
+    /// Programm kurz laufen; 3 s reichten nicht.</summary>
+    cEditBudgetMs = 15000;
   private class var
     FCurrent: TAtlasIdeDebugDataSetTable;
   private
@@ -576,7 +579,7 @@ begin
       Result := TAtlasIdeDebugSession.NewEvaluator.Modify(AExpression, FFileName, FLine, ANewValue, AResult);
     end;
   if not TAtlasDataSetTable.EditCell(FExpression, FInfo, TAtlasDataSetCell.Create(ARecNo, AField, mValue),
-    TAtlasIdeDebugEvaluator.Context(cStepBudgetMs), mModify, mMessage) then
+    TAtlasIdeDebugEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;
