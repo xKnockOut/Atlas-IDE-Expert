@@ -76,6 +76,7 @@ implementation
 
 uses
   System.IOUtils,
+  System.Variants,
   System.Classes,
   System.Actions,
   Vcl.ActnList,
@@ -87,6 +88,7 @@ uses
 const
   cRunAction = 'RunRunCommand';
   cRunNoDebugAction = 'RunRunNoDebugCommand';
+  cRunParamsOption = 'RunParams';
 
 { TAtlasIdeStartOptions }
 
@@ -191,6 +193,22 @@ begin
   end;
 end;
 
+/// <summary>Projektoption RunParams (die Startparameter, wie sie der Dialog „Parameter“ setzt). Kennt die IDE die
+/// Option nicht, bleibt es still bei der Konfiguration.</summary>
+procedure SetRunParams(const AProject: IOTAProject; const AParameters: string);
+begin
+  try
+    if (AProject.ProjectOptions <> nil) and (VarToStr(AProject.ProjectOptions.Values[cRunParamsOption]) <>
+      AParameters) then
+    begin
+      AProject.ProjectOptions.Values[cRunParamsOption] := AParameters;
+    end;
+  except
+    on E: Exception do
+      TAtlasGuard.Log('Startparameter: RunParams nicht gesetzt: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
+  end;
+end;
+
 class function TAtlasIdeStartOptions.WriteOptions(const AProject: IOTAProject; const AOptions: TAtlasStartOptions;
   out AReason: string): Boolean;
 var
@@ -214,6 +232,9 @@ begin
     mBuild.SetValue(TAtlasStartProfiles.cWorkingDirOption, AOptions.WorkingDir);
     mBuild.SetValue(TAtlasStartProfiles.cHostOption, AOptions.Host);
     mBuild.SetValue(TAtlasStartProfiles.cEnvironmentOption, AOptions.Environment);
+    // Die IDE liest die Startparameter beim Laden in eigene Optionen; ein später gesetzter Wert in der
+    // Konfiguration erreicht den Start nicht (#3116). Darum auch die Projektoption RunParams setzen.
+    SetRunParams(AProject, AOptions.Parameters);
     Result := True;
   except
     on E: Exception do
