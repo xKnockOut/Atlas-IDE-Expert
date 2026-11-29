@@ -21,6 +21,8 @@ type
   TMcpPackageOf = reference to function(const AUnitName: string): string;
   /// <summary>Einstellungen der Begründungen (#1123) des Arbeitsbereichs.</summary>
   TMcpRationaleOptions = reference to function: TRationaleOptions;
+  /// <summary>hints.xmlDocAtBody (#2426) des Arbeitsbereichs.</summary>
+  TMcpXmlDocAtBody = reference to function: Boolean;
 
   /// <summary>Eintrag aus RegisterComponents('Seite', [TKlasse, …]).</summary>
   TComponentRegistration = record
@@ -38,7 +40,9 @@ type
     FReadText: TMcpReadText;
     FPackageOf: TMcpPackageOf;
     FRationaleOptions: TMcpRationaleOptions;
+    FXmlDocAtBody: TMcpXmlDocAtBody;
     function RationaleOptions: TRationaleOptions;
+    function XmlDocAtBody: Boolean;
     function TypeMatches(const AName: string): TArray<TSymbolLocation>;
     procedure AddDescendants(ALines: TStrings; const ATypeName: string; ADepth: Integer;
       AVisited: TDictionary<string, Boolean>);
@@ -80,6 +84,8 @@ type
     property PackageOf: TMcpPackageOf read FPackageOf write FPackageOf;
     /// <summary>Ohne Zuweisung gelten TRationaleOptions.Default.</summary>
     property RationaleOptionsFunc: TMcpRationaleOptions read FRationaleOptions write FRationaleOptions;
+    /// <summary>Ohne Zuweisung gilt THintSettings.Default (Doku am Rumpf an).</summary>
+    property XmlDocAtBodyFunc: TMcpXmlDocAtBody read FXmlDocAtBody write FXmlDocAtBody;
     /// <summary>Komponentenbaum mit Typen, Ereignissen und Eigenschaften eines Formulars.</summary>
     class function DfmInfo(const AText: string): string; static;
     class function KindName(AKind: TIndexSymbolKind): string; static;
@@ -92,6 +98,14 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Rationale.Contract,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.BodyDoc,
+  Atlas.Text.Lines,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Localization.Texts;
@@ -105,7 +119,7 @@ type
     NoSourcesForInThe, NotInTheIndex, None, NoTypeInTheIndex, NoneInTheIndex, NoteTypesOfThisName, ImplementationOnly,
     MoreMatchesNarrowTheSearch, MoreDeclarationsNarrowTheName, MoreSymbolsNarrowTheName, ClassText, ObjectType,
     Helper, Field, ConstructorText, More, Line, From, None2, Unknown, Events, Signature, Ancestors,
-    RegistrationPalettePage, Ancestors2, Descendants, Line2);
+    RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody);
 
 const
   cTexts: array[TIndexToolsText] of TAtlasText = (
@@ -148,7 +162,8 @@ const
     (De: 'Registrierung (Palettenseite): '; En: 'Registration (palette page): '),
     (De: 'Vorfahren:'; En: 'Ancestors:'),
     (De: 'Nachfahren:'; En: 'Descendants:'),
-    (De: '%s%s %s%s – Zeile %d'; En: '%s%s %s%s – line %d'));
+    (De: '%s%s %s%s – Zeile %d'; En: '%s%s %s%s – line %d'),
+    (De: 'Doku am Rumpf · %s:%d'; En: 'Doc at body · %s:%d'));
 
 {$SCOPEDENUMS OFF}
 
@@ -169,6 +184,15 @@ begin
   inherited Create;
   FIndex := AIndex;
   FReadText := AReadText;
+end;
+
+function TMcpIndexTools.XmlDocAtBody: Boolean;
+begin
+  Result := THintSettings.Default.XmlDocAtBody;
+  if Assigned(FXmlDocAtBody) then
+  begin
+    Result := FXmlDocAtBody();
+  end;
 end;
 
 function TMcpIndexTools.RationaleOptions: TRationaleOptions;
@@ -387,6 +411,45 @@ begin
   end;
 end;
 
+/// <summary>Doku über dem Rumpf (#2426) einer Methode ohne eigene Doku an der Deklaration: Klartext und
+/// Herkunft (Zeile 1-basiert) in ALines.</summary>
+procedure AddBodyDoc(ALines: TStrings; const AText: string; const ALocation: TSymbolLocation);
+var
+  mTree: TSyntaxTree;
+  mIndex, mLine: Integer;
+  mHeader: TSignatureHeader;
+  mComment: string;
+begin
+  if not (ALocation.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]) or
+    (ALocation.Symbol.Container = '') or
+    (TXmlDoc.CommentAbove(TTextLines.SplitLines(AText), ALocation.Symbol.Range.StartPos.Line) <> '') then
+  begin
+    Exit;
+  end;
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    mHeader := Default(TSignatureHeader);
+    for mIndex := 0 to High(mTree.Tokens) do
+    begin
+      if (mTree.Tokens[mIndex].StartPos = ALocation.Symbol.SelectionRange.StartPos) and
+        TPascalSignatures.ReadHeader(AText, mTree.Tokens, mIndex, mHeader) then
+      begin
+        Break;
+      end;
+    end;
+    mComment := TBodyDoc.Find(mTree, AText, ALocation.Symbol.Container + '.' + ALocation.Symbol.Name,
+      mHeader.ParamTypes, mLine);
+  finally
+    mTree.Free;
+  end;
+  if mComment = '' then
+  begin
+    Exit;
+  end;
+  ALines.Add(TXmlDoc.Parse(mComment).ToPlainText);
+  ALines.Add(cTexts[TIndexToolsText.DocAtBody].Fmt([ALocation.FileName, mLine + 1]));
+end;
+
 procedure TMcpIndexTools.AddDeclaration(ALines, ASource: TStrings; const ALocation: TSymbolLocation;
   const AOptions: TRationaleOptions);
 var
@@ -406,6 +469,10 @@ begin
       ASource.Count - 1) do
     begin
       ALines.Add(ASource[mLine]);
+    end;
+    if XmlDocAtBody then
+    begin
+      AddBodyDoc(ALines, mText, ALocation);
     end;
   end;
   // Begründungen (#1123): über der Deklaration und im Rumpf der Implementierung.

@@ -36,6 +36,9 @@ type
     procedure DeclarationListsRationale;
     [Test]
     procedure ListsRationaleOfUnitAndSymbol;
+    /// <summary>#2426: Doku nur über dem Rumpf mit Herkunft; hints.xmlDocAtBody aus: ohne.</summary>
+    [Test]
+    procedure DeclarationShowsBodyDoc;
   end;
 
 implementation
@@ -382,6 +385,52 @@ begin
     Assert.AreEqual('Keine Begründungen zu "TKasse".', mTools.Rationale('', 'TKasse'));
     Assert.AreEqual('Genau eins von "unit" und "name" angeben.', mTools.Rationale('Kasse', 'TKasse'));
     Assert.AreEqual('Unit "Fehlt" nicht im Index.', mTools.Rationale('Fehlt', ''));
+  finally
+    mTools.Free;
+  end;
+end;
+
+procedure TMcpIndexToolsTests.DeclarationShowsBodyDoc;
+const
+  cFile = 'C:\P\Rumpf.pas';
+  cUnit =
+    'unit Rumpf;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TRechner = class'#10 +
+    '    procedure Rechne(A: Integer);'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    '/// <summary>Rechnet am Rumpf.</summary>'#10 +
+    'procedure TRechner.Rechne(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mIndex: ISymbolIndex;
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));
+  mTools := TMcpIndexTools.Create(mIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cUnit;
+      Result := SameText(AFileName, cFile);
+    end);
+  try
+    mText := mTools.Declaration('TRechner.Rechne');
+    Assert.Contains(mText, 'Rechnet am Rumpf.');
+    Assert.Contains(mText, 'Doku am Rumpf · C:\P\Rumpf.pas:9');
+    mTools.XmlDocAtBodyFunc :=
+      function: Boolean
+      begin
+        Result := False;
+      end;
+    mText := mTools.Declaration('TRechner.Rechne');
+    Assert.DoesNotContain(mText, 'Rechnet am Rumpf.');
+    Assert.DoesNotContain(mText, 'Doku am Rumpf');
   finally
     mTools.Free;
   end;

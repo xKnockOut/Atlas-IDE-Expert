@@ -409,6 +409,16 @@ begin
   end;
 end;
 
+/// <summary>hints.xmlDocAtBody (#2426) für AFileName; ohne Einstellungen die Vorgabe.</summary>
+function XmlDocAtBodyOf(AHooks: TCompletionHooks; const AFileName: string): Boolean;
+begin
+  Result := THintSettings.Default.XmlDocAtBody;
+  if Assigned(AHooks.HintsFor) then
+  begin
+    Result := AHooks.HintsFor(TDocumentUris.FromPath(AFileName)).XmlDocAtBody;
+  end;
+end;
+
 function TLspCompletion.HandleResolve(const AParams: TJSONValue;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -430,7 +440,8 @@ begin
   begin
     Exit;
   end;
-  mDetails := TCompletionDetails.Details(FIndex, mFileName, mText, mPosition, ReadCached);
+  mDetails := TCompletionDetails.Details(FIndex, mFileName, mText, mPosition, ReadCached,
+    XmlDocAtBodyOf(FHooks, mFileName));
   // Gebundene Typparameter (#450): "procedure Add(const Value: T)" wird zu "... Value: TKunde)".
   TCompletionDetails.Bind(mDetails, BindingsOf(mData));
   // Für Atlas (Detailpanel) strukturiert in data.atlas; für andere Clients detail und documentation.

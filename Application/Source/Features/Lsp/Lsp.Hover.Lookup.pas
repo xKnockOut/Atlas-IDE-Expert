@@ -526,13 +526,10 @@ end;
 
 procedure THoverLookupRun.ApplyDocumentation;
 begin
-  // XMLDoc mit <inheritdoc/> und den Fundorten der cref-Verweise (#654).
-  if FInfo.Doc.InheritDoc then
-  begin
-    FInfo.Doc := TLspDocumentation.Load(FSource.Resolver, FDocSymbol, FLines, FTarget.Range.StartPos.Line,
-      TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText));
-    FInfo.Documentation := FInfo.Doc.ToMarkdown;
-  end;
+  // XMLDoc mit <inheritdoc/>, Doku am Methodenrumpf (#2426) und den Fundorten der cref-Verweise (#654).
+  FInfo.Doc := TLspDocumentation.Load(FSource.Resolver, FDocSymbol, FLines, FTarget.Range.StartPos.Line,
+    TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), FSource.XmlDocAtBody);
+  FInfo.Documentation := FInfo.Doc.ToMarkdown;
   FInfo.DocTargets := TLspDocumentation.Targets(FSource.Resolver, FOwner, FDocContainer, FInfo.Doc);
 end;
 

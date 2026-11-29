@@ -136,6 +136,11 @@ begin
       Result := mCore.Settings.References(AUri);
     end;
   Result.ImpactOptionsFor := ImpactOptionsFor;
+  Result.HintsFor :=
+    function(const AUri: string): THintSettings
+    begin
+      Result := mCore.Settings.Hints(AUri);
+    end;
   Result.InlayHintSettingsFor :=
     function(const AUri: string): TInlayHintSettings
     begin

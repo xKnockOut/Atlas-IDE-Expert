@@ -47,7 +47,9 @@ type
   public const
     /// <summary>Höchstens so viele Stufen inheritdoc hintereinander.</summary>
     cMaxInheritDepth = 8;
-  private type
+  public type
+    /// <summary>Liest und parst jede Datei einmal (#2426); für mehrere Load einer Anfrage (Überladungen der
+    /// Parameterhilfe) gemeinsam nutzbar. Der Aufrufer gibt ihn frei.</summary>
     TLoader = class
     private
       FResolver: TNameResolver;
@@ -75,7 +77,10 @@ type
     /// liest deren Dateien. Mit AAtBody kommt bei Methoden die Doku über dem Rumpf dazu (#2426): ohne eigene
     /// Doku an der Deklaration als Doku (BodyFile, BodyLine gesetzt), sonst als Anmerkung zur Umsetzung.</summary>
     class function Load(AResolver: TNameResolver; const ASymbol: TResolvedSymbol; const ALines: TArray<string>;
-      ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean = True): TXmlDoc; static;
+      ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean = True): TXmlDoc; overload; static;
+    /// <summary>Wie oben mit dem gemeinsamen ALoader (nil = ohne Auflösung, nur der eigene Kommentar).</summary>
+    class function Load(ALoader: TLoader; const ASymbol: TResolvedSymbol; const ALines: TArray<string>;
+      ALine: Integer; AAtBody: Boolean): TXmlDoc; overload; static;
     /// <summary>Fundorte aller cref in ADoc (Verweise und Exceptions), von AFromUnit bzw. AContainer aus
     /// aufgelöst; nicht auflösbare fehlen.</summary>
     class function Targets(AResolver: TNameResolver; const AFromUnit: TUnitIndex; const AContainer: string;
@@ -356,27 +361,38 @@ class function TLspDocumentation.Load(AResolver: TNameResolver; const ASymbol: T
   const ALines: TArray<string>; ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean): TXmlDoc;
 var
   mLoader: TLoader;
+begin
+  mLoader := nil;
+  if AResolver <> nil then
+  begin
+    mLoader := TLoader.Create(AResolver, AReadText);
+  end;
+  try
+    Result := Load(mLoader, ASymbol, ALines, ALine, AAtBody);
+  finally
+    mLoader.Free;
+  end;
+end;
+
+class function TLspDocumentation.Load(ALoader: TLoader; const ASymbol: TResolvedSymbol;
+  const ALines: TArray<string>; ALine: Integer; AAtBody: Boolean): TXmlDoc;
+var
   mAtBody: Boolean;
 begin
   Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(ALines, ALine));
   mAtBody := AAtBody and IsTypeMethod(ASymbol);
-  if not (Result.InheritDoc or mAtBody) or (AResolver = nil) or not ASymbol.Found then
+  if not (Result.InheritDoc or mAtBody) or (ALoader = nil) or not ASymbol.Found then
   begin
     Exit;
   end;
-  mLoader := TLoader.Create(AResolver, AReadText);
-  try
-    // Erst inheritdoc der Deklaration auflösen, dann die Anmerkung vom Rumpf anhängen.
-    if Result.InheritDoc then
-    begin
-      Result := mLoader.Resolve(ASymbol, Result, 0);
-    end;
-    if mAtBody then
-    begin
-      Result := mLoader.WithBody(ASymbol, Result);
-    end;
-  finally
-    mLoader.Free;
+  // Erst inheritdoc der Deklaration auflösen, dann die Anmerkung vom Rumpf anhängen.
+  if Result.InheritDoc then
+  begin
+    Result := ALoader.Resolve(ASymbol, Result, 0);
+  end;
+  if mAtBody then
+  begin
+    Result := ALoader.WithBody(ASymbol, Result);
   end;
 end;
 
@@ -531,6 +547,21 @@ begin
   end;
 end;
 
+/// <summary>Doku vom Rumpf (#2426): "origin" mit Datei und Zeile (1-basiert).</summary>
+procedure AddOrigin(AResult: TJSONObject; const ADoc: TXmlDoc);
+var
+  mOrigin: TJSONObject;
+begin
+  if ADoc.BodyFile = '' then
+  begin
+    Exit;
+  end;
+  mOrigin := TJSONObject.Create;
+  mOrigin.AddPair('file', ADoc.BodyFile);
+  mOrigin.AddPair('line', TJSONNumber.Create(ADoc.BodyLine + 1));
+  AResult.AddPair('origin', mOrigin);
+end;
+
 class function TLspDocumentation.ToJson(const ADoc: TXmlDoc; const ATargets: TArray<TDocTarget>): TJSONObject;
 var
   mSections, mRuns: TJSONArray;
@@ -564,6 +595,7 @@ begin
     mItem.AddPair('runs', mRuns);
     mSections.AddElement(mItem);
   end;
+  AddOrigin(Result, ADoc);
 end;
 
 end.

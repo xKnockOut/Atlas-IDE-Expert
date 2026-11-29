@@ -67,6 +67,11 @@ type
     procedure ToJsonCarriesSectionsRunsAndLocations;
     [Test]
     procedure ToJsonOmitsLocationsInIdeUnits;
+    /// <summary>#2426: Doku vom Rumpf trägt ihre Herkunft (Zeile 1-basiert).</summary>
+    [Test]
+    procedure ToJsonWritesOrigin;
+    [Test]
+    procedure ToJsonWritesImplementationNote;
     [Test]
     procedure HintsJsonPassesSettings;
     [Test]
@@ -506,6 +511,49 @@ begin
   mJson := TLspDocumentation.ToJson(Default(TXmlDoc), nil);
   try
     Assert.AreEqual('{"sections":[]}', mJson.ToJSON);
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TLspDocumentationTests.ToJsonWritesOrigin;
+var
+  mDoc: TXmlDoc;
+  mJson: TJSONObject;
+begin
+  mDoc := TXmlDoc.Parse('<summary>Am Rumpf</summary>');
+  mDoc.BodyFile := cBaseFile;
+  mDoc.BodyLine := 11;
+  mJson := TLspDocumentation.ToJson(mDoc, nil);
+  try
+    Assert.AreEqual(cBaseFile, mJson.GetValue<string>('origin.file'));
+    Assert.AreEqual(12, mJson.GetValue<Integer>('origin.line'));
+  finally
+    mJson.Free;
+  end;
+  // Doku an der Deklaration: ohne Herkunft.
+  mDoc.BodyFile := '';
+  mJson := TLspDocumentation.ToJson(mDoc, nil);
+  try
+    Assert.IsNull(mJson.GetValue('origin'));
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TLspDocumentationTests.ToJsonWritesImplementationNote;
+var
+  mDoc: TXmlDoc;
+  mJson: TJSONObject;
+  mText: string;
+begin
+  mDoc := TXmlDoc.Parse('<summary>Oben</summary>').WithImplementationNote(TXmlDoc.Parse('<summary>Unten</summary>'));
+  mJson := TLspDocumentation.ToJson(mDoc, nil);
+  try
+    mText := mJson.ToJSON;
+    Assert.Contains(mText, '"kind":"implementationNote"');
+    Assert.Contains(mText, '"text":"Unten"');
+    Assert.IsNull(mJson.GetValue('origin'));
   finally
     mJson.Free;
   end;

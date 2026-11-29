@@ -14,6 +14,7 @@ uses
   Lsp.Commands,
   Atlas.Common.Semantics.References,
   Lsp.SignatureHelp,
+  Lsp.Documentation,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Impact,
   Lsp.DataFlow,
@@ -40,6 +41,8 @@ type
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Platzhalter von Format und eigenen Formatroutinen (#451).</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;
+    /// <summary>Einstellungen "hints" für die Doku am Rumpf in der Parameterhilfe (#2426).</summary>
+    HintsFor: TDocHintsProvider;
     ReferenceSettingsFor: TReferenceSettingsProvider;
     ImpactOptionsFor: TImpactOptionsProvider;
     InlayHintSettingsFor: TInlayHintSettingsProvider;
@@ -153,6 +156,7 @@ begin
   FSignatureHelp := TLspSignatureHelp.Create(FServices.Documents, FServices.EditorIndex, ReadText,
     FServices.EnsureUnit);
   FSignatureHelp.FormatRoutinesFor := FServices.FormatRoutinesFor;
+  FSignatureHelp.HintsFor := FServices.HintsFor;
   FHierarchies := THierarchies.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
     FServices.EnsureUnit);
   FHierarchies.SettingsFor := FServices.ReferenceSettingsFor;

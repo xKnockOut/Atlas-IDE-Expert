@@ -185,6 +185,12 @@ begin
     begin
       Result := TRationaleOptions.FromSettings(AWorkspace.Configuration.Settings, mRoot);
     end;
+  // Doku am Rumpf (#2426): hints.xmlDocAtBody des Arbeitsbereichs.
+  Result.XmlDocAtBodyFunc :=
+    function: Boolean
+    begin
+      Result := AWorkspace.Configuration.Settings.Hints.XmlDocAtBody;
+    end;
   Result.PackageOf :=
     function(const AUnitName: string): string
     begin
