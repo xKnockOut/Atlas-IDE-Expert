@@ -504,7 +504,8 @@ var
 begin
   mDoc := TXmlDoc.Parse('<summary>A.</summary>').WithImplementationNote(TXmlDoc.Parse('<summary>B.</summary>'));
   Assert.AreEqual('A.', mDoc.Summary);
-  Assert.AreEqual(TXmlDocSectionKind.ImplementationNote, mDoc.Sections[High(mDoc.Sections)].Kind);
+  // Ord(...): FPC findet keine AreEqual-Überladung für Aufzählungen.
+  Assert.AreEqual(Ord(TXmlDocSectionKind.ImplementationNote), Ord(mDoc.Sections[High(mDoc.Sections)].Kind));
   Assert.AreEqual('B.', mDoc.Sections[High(mDoc.Sections)].Text);
 end;
 
