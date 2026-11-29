@@ -84,6 +84,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Character,
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Configuration.Contract,
@@ -834,9 +835,19 @@ begin
   begin
     if mToken.Kind = TPascalTokenKind.Directive then
     begin
-      mText := UpperCase(StringReplace(mToken.Text, ' ', '', [rfReplaceAll]));
-      // Auch eine eigene .res mit Symbol und Versionsinfo ({$R 'Symbol.res'}, Atlas.Tests.dpr) gilt.
-      if (StartsText('{$R', mText) or StartsText('(*$R', mText)) and ContainsText(mText, '.RES') then
+      // Direktivwort R oder RESOURCE, danach Leerraum; auch eine eigene .res mit Symbol und Versionsinfo
+      // ({$R 'Symbol.res'}, Atlas.Tests.dpr) gilt.
+      mText := UpperCase(mToken.Text);
+      if StartsText('(*$', mText) then
+      begin
+        mText := Copy(mText, 4, MaxInt);
+      end
+      else
+      begin
+        mText := Copy(mText, 3, MaxInt);
+      end;
+      if (StartsText('R ', mText) or StartsText('R'#9, mText) or StartsText('RESOURCE ', mText) or
+        StartsText('RESOURCE'#9, mText)) and ContainsText(mText, '.RES') then
       begin
         Exit(True);
       end;
@@ -879,6 +890,29 @@ begin
   Result := Copy(ALine, 1, Length(ALine) - Length(TrimLeft(ALine)));
 end;
 
+/// <summary>Jeder durch Punkte getrennte Teil ein Bezeichner (Buchstabe oder _ vorn, dann auch Ziffern)?</summary>
+function IsValidQualifiedName(const AName: string): Boolean;
+var
+  mPart: string;
+  mIndex: Integer;
+begin
+  for mPart in AName.Split(['.']) do
+  begin
+    if (mPart = '') or not (mPart[1].IsLetter or (mPart[1] = '_')) then
+    begin
+      Exit(False);
+    end;
+    for mIndex := 2 to Length(mPart) do
+    begin
+      if not (mPart[mIndex].IsLetterOrDigit or (mPart[mIndex] = '_')) then
+      begin
+        Exit(False);
+      end;
+    end;
+  end;
+  Result := (AName <> '') and not AName.EndsWith('.');
+end;
+
 procedure CheckName(const AContext: TRuleContext; const ACode: TArray<TPascalToken>; const AReport: IRuleReport);
 var
   mLast: Integer;
@@ -895,7 +929,8 @@ begin
   end;
   Dec(mLast);
   mFile := ChangeFileExt(ExtractFileName(AContext.FileName), '');
-  if (mName = '') or SameText(mName, mFile) then
+  // Ist der Dateiname kein gültiger (gepunkteter) Bezeichner, bildet auch die IDE daraus keinen Namen.
+  if (mName = '') or SameText(mName, mFile) or not IsValidQualifiedName(mFile) then
   begin
     Exit;
   end;
@@ -1048,7 +1083,6 @@ begin
   end;
   if (IndexText('resource', mCases) >= 0) and not HasResource(mTokens) then
   begin
-    mEdit := Default(TTextEdit);
     if mMain >= 0 then
     begin
       mEdit := TTextEdit.Create(TTextRange.Create(mCode[mMain].StartPos.Line, 0, mCode[mMain].StartPos.Line, 0),

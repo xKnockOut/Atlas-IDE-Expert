@@ -42,9 +42,10 @@ const
     '      "group": "packages",',
     '      "description": "The .dpr compiles, but its layout is not what the IDE expects when it maintains the project source itself (adding units or forms, saving). Reported: the program or library name d' +
     'iffers from the file name (the IDE renames it when saving; compared ignoring case, dots included as in Atlas.Tests), {$R *.res} or another .res is missing (no version info and no icon), Application.In' +
-    'itialize is missing or comes after the first Application.CreateForm, and a project entry X in ''…'' stands in a second uses clause. The Initialize case applies only to VCL and FMX applications (Applicat' +
-    'ion.CreateForm or Vcl.Forms/FMX.Forms in uses), not to console programs, services (Vcl.SvcMgr) or DUnitX runners. Entries in inactive {$IFDEF} branches do not count. Checked only project-wide, not whi' +
-    'le typing. Quick fixes: rename the project, add {$R *.res} before begin (safe), insert or move Application.Initialize before the first CreateForm.",',
+    'itialize is missing or comes after the first Application.CreateForm, and a project entry X in ''…'' stands in a second uses clause (only entries with an in path; a second uses clause without such entrie' +
+    's is not reported). If the file name is not a valid identifier (My-Tool.dpr), the name is not reported. The Initialize case applies only to VCL and FMX applications (Application.CreateForm or Vcl.Form' +
+    's/FMX.Forms in uses), not to console programs, services (Vcl.SvcMgr) or DUnitX runners. Entries in inactive {$IFDEF} branches do not count. Checked only project-wide, not while typing. Quick fixes: re' +
+    'name the project, add {$R *.res} before begin (safe), insert or move Application.Initialize before the first CreateForm.",',
     '      "bad": "program Kasse;  // file: Kassensystem.dpr\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};\nbegin\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.Initialize;\n  App' +
     'lication.Run;\nend.",',
     '      "good": "program Kassensystem;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};\n{$R *.res}\nbegin\n  Application.Initialize;\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Applicatio' +

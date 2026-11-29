@@ -101,6 +101,10 @@ type
     procedure DunitxRunnerOnlyBasicCases;
     [Test]
     procedure LiveSilent;
+    [Test]
+    procedure NameFromInvalidFileNameSilent;
+    [Test]
+    procedure RegionWithResTextNotResource;
   end;
 
 implementation
@@ -981,6 +985,25 @@ end;
 procedure TProjectSourceLayoutTests.LiveSilent;
 begin
   Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Anders.dpr', cLayoutGood, '', True))), 'nur projektweit');
+end;
+
+procedure TProjectSourceLayoutTests.NameFromInvalidFileNameSilent;
+begin
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Mein-Tool.dpr', cLayoutGood, '', False))), 'Bindestrich');
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\1Kasse.dpr', cLayoutGood, '', False))), 'Ziffer vorn');
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Meine Kasse.dpr', cLayoutGood, '', False))), 'Leerzeichen');
+  Assert.AreEqual(0, Integer(Length(RunLayout('C:\P\Kasse..Neu.dpr', cLayoutGood, '', False))), 'leerer Teil');
+  Assert.AreEqual(1, Integer(Length(RunLayout('C:\P\Kasse.Neu.dpr', cLayoutGood, '', False))), 'Punkte erlaubt');
+end;
+
+procedure TProjectSourceLayoutTests.RegionWithResTextNotResource;
+begin
+  Assert.AreEqual(1, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}', '{$REGION ''x.res''}'#13#10 +
+    '{$ENDREGION}', [])))), 'REGION');
+  Assert.AreEqual(1, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}', '{$RANGECHECKS ON} // a.res',
+    [])))), 'RANGECHECKS');
+  Assert.AreEqual(0, Integer(Length(Layout(StringReplace(cLayoutGood, '{$R *.res}', '{$R'#9'*.res}', [])))),
+    'Tabulator');
 end;
 
 initialization
