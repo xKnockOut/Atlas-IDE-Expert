@@ -297,8 +297,8 @@ begin
     Result := (State = 'dsEdit') and not ModifyFails;
     if Result then
     begin
-      Pending := Copy(AExpression, Length(cDs + '.Fields[1].SetAsString(') + 1,
-        Length(AExpression) - Length(cDs + '.Fields[1].SetAsString(') - 1);
+      Pending := TAtlasDataSetTable.Decode(Copy(AExpression, Length(cDs + '.Fields[1].SetAsString(') + 1,
+        Length(AExpression) - Length(cDs + '.Fields[1].SetAsString(') - 1));
       PendingField := 1;
       // Wie der Debugger bei einer Prozedur: gelaufen, aber ohne Wert.
       Result := not SetterGivesNoValue;
@@ -307,7 +307,7 @@ begin
   end;
   if (AExpression = cDs + '.Fields[1].AsString') and (PendingField = 1) then
   begin
-    AText := Pending;
+    AText := TAtlasDataSetTable.Literal(Pending);
     Exit(True);
   end;
   Result := AnswerProperty(AExpression, AText) or AnswerMoveBy(AExpression, AEvaluation, AText) or
@@ -769,7 +769,7 @@ begin
     mFake.ModifyRefusesProperty := True;
     Assert.IsTrue(TAtlasDataSetTable.EditCell(cDs, mInfo, TAtlasDataSetCell.Create(mFake.RecNo, 1, 'Zweit'),
       ContextOf(mFake), ModifyOf(mFake), mMessage), mMessage);
-    Assert.AreEqual(TAtlasDataSetTable.Literal('Zweit'), mFake.Pending);
+    Assert.AreEqual('Zweit', mFake.Pending);
     // Setter ohne Wert: Erfolg, weil das Feld danach den neuen Wert hat.
     mFake.SetterGivesNoValue := True;
     Assert.IsTrue(TAtlasDataSetTable.EditCell(cDs, mInfo, TAtlasDataSetCell.Create(mFake.RecNo, 1, 'Dritt'),
