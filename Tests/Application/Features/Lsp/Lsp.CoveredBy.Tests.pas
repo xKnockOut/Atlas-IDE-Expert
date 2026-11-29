@@ -52,6 +52,9 @@ type
     procedure UntestedOfKeepsOrder;
     [Test]
     procedure ProjectJsonCarriesUnitsAndMethods;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyMethodsStayFast;
   end;
 
 implementation
@@ -60,6 +63,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.Diagnostics,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.Impact;
@@ -467,6 +471,41 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TCoveredByTests.ManyMethodsStayFast;
+const
+  cCount = 4000;
+var
+  mText: TStringBuilder;
+  mSource: string;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+  mMethods: TArray<TCoveredMethod>;
+begin
+  // Große Units haben Tausende Routinen; die Liste darf nicht je Eintrag neu kopiert werden.
+  mText := TStringBuilder.Create;
+  try
+    mText.Append('unit Gross;'#10'interface'#10);
+    for mIndex := 0 to cCount - 1 do
+    begin
+      mText.Append(Format('procedure P%d;'#10, [mIndex]));
+    end;
+    mText.Append('implementation'#10);
+    for mIndex := 0 to cCount - 1 do
+    begin
+      mText.Append(Format('procedure P%d;'#10'begin'#10'end;'#10, [mIndex]));
+    end;
+    mText.Append('end.'#10);
+    mSource := mText.ToString;
+  finally
+    mText.Free;
+  end;
+  mWatch := TStopwatch.StartNew;
+  mMethods := TCoveredBy.Methods('C:\P\Gross.pas', mSource, False);
+  mWatch.Stop;
+  Assert.AreEqual(cCount, Integer(Length(mMethods)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

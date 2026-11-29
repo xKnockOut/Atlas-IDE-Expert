@@ -69,6 +69,11 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LongChainStaysFast;
+    [Test]
+    procedure TestScopeUnitsIgnoreCase;
+    [Test]
+    [Category('Benchmark')]
+    procedure TestScopeWithManyUnitsStaysFast;
   end;
 
 implementation
@@ -814,6 +819,55 @@ begin
   Assert.AreEqual(5, mFound.Places[4].Level);
   // Der Vorfilter über den Index liest je Ebene nur die eine Unit, die den Namen verwendet.
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
+procedure TImpactAnalysisTests.TestScopeUnitsIgnoreCase;
+var
+  mScope: TImpactTestScope;
+begin
+  mScope := Default(TImpactTestScope);
+  mScope.Pattern := '{unit}.Tests';
+  mScope.Units := TArray<string>.Create('Kunden.Pruefung');
+  mScope.Units := mScope.Units + ['Lager.Pruefung'];
+  Assert.IsTrue(mScope.Contains('KUNDEN.pruefung'));
+  Assert.IsTrue(mScope.Contains('lager.PRUEFUNG'));
+  Assert.IsTrue(mScope.Contains('Kunden.Tests'));
+  Assert.IsFalse(mScope.Contains('Kunden'));
+  Assert.AreEqual(2, Integer(Length(mScope.Units)));
+  Assert.AreEqual('Kunden.Pruefung', mScope.Units[0]);
+end;
+
+procedure TImpactAnalysisTests.TestScopeWithManyUnitsStaysFast;
+const
+  cUnits = 3000;
+  cLookups = 30000;
+var
+  mScope: TImpactTestScope;
+  mNames: TArray<string>;
+  mIndex, mHits: Integer;
+  mWatch: TStopwatch;
+begin
+  // Ein großes Testprogramm hat Tausende Units; coveredBy und die Wirkungsanalyse fragen je Unit des Index.
+  SetLength(mNames, cUnits);
+  for mIndex := 0 to cUnits - 1 do
+  begin
+    mNames[mIndex] := Format('Bereich%d.Pruefung', [mIndex]);
+  end;
+  mScope := Default(TImpactTestScope);
+  mScope.Pattern := '{unit}.Tests';
+  mScope.Units := mNames;
+  mHits := 0;
+  mWatch := TStopwatch.StartNew;
+  for mIndex := 0 to cLookups - 1 do
+  begin
+    if mScope.Contains(Format('BEREICH%d.PRUEFUNG', [mIndex mod (2 * cUnits)])) then
+    begin
+      Inc(mHits);
+    end;
+  end;
+  mWatch.Stop;
+  Assert.AreEqual(cLookups div 2, mHits);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

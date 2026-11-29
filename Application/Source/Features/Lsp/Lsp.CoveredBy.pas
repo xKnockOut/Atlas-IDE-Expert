@@ -248,23 +248,6 @@ begin
   Result := StartsStr('destructor', mText);
 end;
 
-/// <summary>Deklaration des Typs ATypeName in AUnit; False ohne.</summary>
-function FindType(const AUnit: TUnitIndex; const ATypeName: string; out ASymbol: TIndexSymbol): Boolean;
-var
-  mSymbol: TIndexSymbol;
-begin
-  for mSymbol in AUnit.Symbols do
-  begin
-    if (mSymbol.Kind in cTypeKinds) and SameText(TTextNames.WithoutGenerics(mSymbol.Name), ATypeName) then
-    begin
-      ASymbol := mSymbol;
-      Exit(True);
-    end;
-  end;
-  ASymbol := Default(TIndexSymbol);
-  Result := False;
-end;
-
 function Inside(const AOuter, AInner: TTextRange): Boolean;
 begin
   Result := ((AOuter.StartPos.Line < AInner.StartPos.Line) or ((AOuter.StartPos.Line = AInner.StartPos.Line) and
@@ -272,53 +255,117 @@ begin
     ((AInner.StartPos.Line = AOuter.EndPos.Line) and (AInner.StartPos.Character <= AOuter.EndPos.Character)));
 end;
 
-/// <summary>Sichtbarkeit des Rumpfs AItem laut Deklaration in der Klasse; APublic = von anderen Units aufrufbar.
-/// </summary>
-procedure VisibilityOf(const AUnit: TUnitIndex; const AItem: THierarchyItem; out AVisibility: TIndexVisibility;
+/// <summary>Sichtbarkeit der Rümpfe einer Unit laut Deklaration; die Tabellen entstehen einmal je Unit, statt je
+/// Methode alle Symbole zu durchsuchen (große Units haben Tausende).</summary>
+type
+  TUnitVisibilities = class
+  private
+    FUnit: TUnitIndex;
+    /// <summary>Routinen im interface ohne Klasse, Name in Großbuchstaben.</summary>
+    FPublicRoutines: TDictionary<string, Boolean>;
+    /// <summary>Erster Typ je Name ohne generische Parameter, in Großbuchstaben: Index in FUnit.Symbols.</summary>
+    FTypes: TDictionary<string, Integer>;
+    /// <summary>Methodendeklarationen in Klassen je Name in Großbuchstaben: Indizes in FUnit.Symbols.</summary>
+    FMethods: TObjectDictionary<string, TList<Integer>>;
+  public
+    constructor Create(const AUnit: TUnitIndex);
+    destructor Destroy; override;
+    /// <summary>Sichtbarkeit des Rumpfs AItem laut Deklaration in der Klasse; APublic = von anderen Units
+    /// aufrufbar.</summary>
+    procedure Find(const AItem: THierarchyItem; out AVisibility: TIndexVisibility; out APublic: Boolean);
+  end;
+
+constructor TUnitVisibilities.Create(const AUnit: TUnitIndex);
+var
+  mIndex: Integer;
+  mSymbol: TIndexSymbol;
+  mKey: string;
+  mList: TList<Integer>;
+begin
+  inherited Create;
+  FUnit := AUnit;
+  FPublicRoutines := TDictionary<string, Boolean>.Create;
+  FTypes := TDictionary<string, Integer>.Create;
+  FMethods := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
+  for mIndex := 0 to High(AUnit.Symbols) do
+  begin
+    mSymbol := AUnit.Symbols[mIndex];
+    if (mSymbol.Kind = TIndexSymbolKind.Routine) and (mSymbol.Container = '') and mSymbol.InInterface then
+    begin
+      FPublicRoutines.AddOrSetValue(UpperCase(mSymbol.Name), True);
+    end
+    else if mSymbol.Kind in cTypeKinds then
+    begin
+      mKey := UpperCase(TTextNames.WithoutGenerics(mSymbol.Name));
+      if not FTypes.ContainsKey(mKey) then
+      begin
+        FTypes.Add(mKey, mIndex);
+      end;
+    end
+    else if (mSymbol.Kind in cMethodKinds) and (mSymbol.FileName = '') then
+    begin
+      // Nur die Deklaration in der Klasse, nicht der Rumpf im implementation-Teil.
+      mKey := UpperCase(mSymbol.Name);
+      mList := nil;
+      if not FMethods.TryGetValue(mKey, mList) then
+      begin
+        mList := TList<Integer>.Create;
+        FMethods.Add(mKey, mList);
+      end;
+      mList.Add(mIndex);
+    end;
+  end;
+end;
+
+destructor TUnitVisibilities.Destroy;
+begin
+  FMethods.Free;
+  FTypes.Free;
+  FPublicRoutines.Free;
+  inherited;
+end;
+
+procedure TUnitVisibilities.Find(const AItem: THierarchyItem; out AVisibility: TIndexVisibility;
   out APublic: Boolean);
 var
-  mSymbol, mType: TIndexSymbol;
-  mTypeName: string;
+  mTypeIndex, mIndex: Integer;
+  mList: TList<Integer>;
   mFound: Boolean;
 begin
   AVisibility := TIndexVisibility.Private;
   APublic := False;
-  mFound := False;
   if AItem.Container = '' then
   begin
-    for mSymbol in AUnit.Symbols do
+    if FPublicRoutines.ContainsKey(UpperCase(AItem.Name)) then
     begin
-      if (mSymbol.Kind = TIndexSymbolKind.Routine) and (mSymbol.Container = '') and
-        SameText(mSymbol.Name, AItem.Name) and mSymbol.InInterface then
-      begin
-        AVisibility := TIndexVisibility.Public;
-        APublic := True;
-        Exit;
-      end;
+      AVisibility := TIndexVisibility.Public;
+      APublic := True;
     end;
     Exit;
   end;
-  mTypeName := LastTypeName(AItem.Container);
-  if not FindType(AUnit, mTypeName, mType) then
+  mTypeIndex := -1;
+  mList := nil;
+  if not FTypes.TryGetValue(UpperCase(LastTypeName(AItem.Container)), mTypeIndex) or
+    not FMethods.TryGetValue(UpperCase(AItem.Name), mList) then
   begin
     Exit;
   end;
-  for mSymbol in AUnit.Symbols do
+  mFound := False;
+  for mIndex in mList do
   begin
-    // Nur die Deklaration in der Klasse, nicht der Rumpf im implementation-Teil.
-    if not ((mSymbol.Kind in cMethodKinds) and SameText(mSymbol.Name, AItem.Name) and
-      (mSymbol.FileName = '') and Inside(mType.Range, mSymbol.SelectionRange)) then
+    if not Inside(FUnit.Symbols[mTypeIndex].Range, FUnit.Symbols[mIndex].SelectionRange) then
     begin
       Continue;
     end;
     // Überladungen mit verschiedener Sichtbarkeit: die sichtbarste.
-    if not mFound or (Ord(mSymbol.Visibility) < Ord(AVisibility)) then
+    if not mFound or (Ord(FUnit.Symbols[mIndex].Visibility) < Ord(AVisibility)) then
     begin
-      AVisibility := mSymbol.Visibility;
+      AVisibility := FUnit.Symbols[mIndex].Visibility;
     end;
     mFound := True;
   end;
-  APublic := mFound and (AVisibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and mType.InInterface;
+  APublic := mFound and (AVisibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and
+    FUnit.Symbols[mTypeIndex].InInterface;
 end;
 
 { TCoveredBy }
@@ -331,12 +378,17 @@ var
   mLines: TArray<string>;
   mNode: TSyntaxNode;
   mMethod: TCoveredMethod;
+  mVisibilities: TUnitVisibilities;
+  mFound: TList<TCoveredMethod>;
 begin
   Result := nil;
   mLines := TTextLines.SplitLines(AText);
+  mVisibilities := nil;
+  mFound := TList<TCoveredMethod>.Create;
   mTree := TSyntaxTreeCache.Parse(AText);
   try
     mUnit := TIndexExtractor.Extract(mTree, AFileName);
+    mVisibilities := TUnitVisibilities.Create(mUnit);
     for mNode in BodyNodes(mTree) do
     begin
       if IsDestructor(mLines, mNode) or mNode.IsMethodResolution then
@@ -344,10 +396,7 @@ begin
         Continue;
       end;
       mMethod := Default(TCoveredMethod);
-      if not THierarchies.RoutineAt(mTree, AFileName, mNode.StartPos, mMethod.Item) then
-      begin
-        Continue;
-      end;
+      mMethod.Item := THierarchies.RoutineOf(mTree, AFileName, mNode);
       mMethod.Item.UnitName := mUnit.UnitName;
       if mMethod.Item.Container <> '' then
       begin
@@ -357,14 +406,17 @@ begin
       begin
         mMethod.Name := mMethod.Item.Name;
       end;
-      VisibilityOf(mUnit, mMethod.Item, mMethod.Visibility, mMethod.IsPublic);
+      mVisibilities.Find(mMethod.Item, mMethod.Visibility, mMethod.IsPublic);
       if mMethod.IsPublic or AIncludePrivate then
       begin
-        Result := Result + [mMethod];
+        mFound.Add(mMethod);
       end;
     end;
+    Result := mFound.ToArray;
   finally
     mTree.Free;
+    mVisibilities.Free;
+    mFound.Free;
   end;
 end;
 
