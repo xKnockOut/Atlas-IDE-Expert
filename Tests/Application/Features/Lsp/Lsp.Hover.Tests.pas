@@ -823,7 +823,9 @@ begin
   Assert.IsTrue(TReassignedTarget.ValueParams in mScope.Targets);
   Assert.IsTrue(TLspHover.ReassignedScope('field', 12, mScope));
   Assert.AreEqual(-1, mScope.FirstLine);
-  Assert.IsTrue(mScope.Targets = [TReassignedTarget.Fields]);
+  Assert.IsTrue(TReassignedTarget.Fields in mScope.Targets);
+  Assert.IsFalse(TReassignedTarget.Locals in mScope.Targets);
+  Assert.IsFalse(TReassignedTarget.ValueParams in mScope.Targets);
   // Unbekannte Art (etwa Default oder ein nicht aufgelöster Name): wie ein lokaler Name nur die Routine der Zeile.
   Assert.IsTrue(TLspHover.ReassignedScope('', 12, mScope));
   Assert.AreEqual(12, mScope.FirstLine);
