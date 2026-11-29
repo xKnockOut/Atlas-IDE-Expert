@@ -34,7 +34,9 @@
 //
 // requirePublic: public- und published-Methoden und -Properties von Typen im
 // interface ohne ///-Kommentar; override und Properties ohne Typ (geerbte
-// Doku) zählen nicht. Korrektur: Gerüst wie nach "///" (#88).
+// Doku) zählen nicht. Ein ///-Block über dem Rumpf im implementation-Teil
+// zählt, solange hints.xmlDocAtBody an ist (#2426). Korrektur: Gerüst wie
+// nach "///" (#88).
 
 interface
 
@@ -67,6 +69,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.BodyDoc,
   Rules.Builtin.XmlDoc.Scanner,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.UnresolvedNames,
@@ -523,6 +527,8 @@ type
     procedure CheckBlock(const ABlock: TDocBlock);
     /// <summary>Braucht AMember (in AOwner) einen Doku-Kommentar?</summary>
     function NeedsDoc(AOwner, AMember: TSyntaxNode): Boolean;
+    /// <summary>Steht über dem Rumpf der Methode AMember im implementation-Teil ein ///-Block (#2426)?</summary>
+    function DocumentedAtBody(AMember: TSyntaxNode): Boolean;
     /// <summary>Zeile für das Gerüst: über den Attributen der Deklaration.</summary>
     function SkeletonRow(AMember: TSyntaxNode): Integer;
     procedure ReportUndocumented(AMember: TSyntaxNode);
@@ -798,6 +804,28 @@ begin
   // Property ohne Typ veröffentlicht eine geerbte neu, deren Doku gilt.
   Result := Result and not ((AMember.Kind = TSyntaxKind.PropertyDecl) and
     (AMember.FindChild(TSyntaxKind.TypeReference) = nil));
+  Result := Result and not DocumentedAtBody(AMember);
+end;
+
+function TXmlDocCheck.DocumentedAtBody(AMember: TSyntaxNode): Boolean;
+var
+  mFirst, mFrom, mTo, mLine: Integer;
+  mHeader: TSignatureHeader;
+begin
+  Result := False;
+  if FContext.NoXmlDocAtBody or (AMember.Kind <> TSyntaxKind.RoutineHeader) then
+  begin
+    Exit;
+  end;
+  mFirst := TokenExactly(FTokens, AMember.StartOffset);
+  if (mFirst < 0) or not NameRange(FTokens, mFirst, mFrom, mTo) or
+    not TPascalSignatures.ReadHeader(FContext.Text, FTokens, mFrom, mHeader) then
+  begin
+    Exit;
+  end;
+  // Gleiche Zuordnung wie Hover und get_declaration: qualifizierter Name und Parametertypen.
+  Result := TBodyDoc.Find(FContext.Tree, FContext.Text, ContainerOf(AMember) + '.' + AMember.Name,
+    mHeader.ParamTypes, mLine) <> '';
 end;
 
 function TXmlDocCheck.SkeletonRow(AMember: TSyntaxNode): Integer;
