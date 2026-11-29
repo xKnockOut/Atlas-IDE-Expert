@@ -203,7 +203,7 @@ end;
 
 /// <summary>Liegt eine lokale Variable von ARoutine mit absolute auf AName (R: T absolute Result)? Zuweisungen an
 /// sie setzen AName, ohne dass der Kontrollfluss es sieht (PasVulkan.Audio FastExp2).</summary>
-function HasAbsoluteAlias(const AText: string; ARoutine: TSyntaxNode; const AName: string): Boolean;
+function HasAbsoluteAlias(ARoutine: TSyntaxNode; const AName: string): Boolean;
 var
   mSection, mDecl: TSyntaxNode;
   mIndex, mInner: Integer;
@@ -219,9 +219,9 @@ begin
     for mInner := 0 to mSection.ChildCount - 1 do
     begin
       mDecl := mSection[mInner];
-      // Y: T absolute X: zwischen Typ und Ausdruck steht das Wort absolute.
-      if (mDecl.Kind = TSyntaxKind.VarDecl) and (mDecl.ChildCount >= 2) and SameText(FreedPath(mDecl[1]), AName) and
-        ContainsText(Copy(AText, mDecl[0].EndOffset + 1, mDecl[1].StartOffset - mDecl[0].EndOffset), 'absolute') then
+      // Y: T absolute X: das zweite Kind ist das Ziel.
+      if (mDecl.Kind = TSyntaxKind.VarDecl) and mDecl.IsAbsolute and (mDecl.ChildCount >= 2) and
+        SameText(FreedPath(mDecl[1]), AName) then
       begin
         Exit(True);
       end;
@@ -263,7 +263,7 @@ begin
     mBlock := mRoutine.FindChild(TSyntaxKind.Block);
     mName := ShortName(mRoutine.Name);
     if HasOpaqueUse(mBlock, 'Result') or HasOpaqueUse(mBlock, mName) or
-      ContainsKind(mBlock, TSyntaxKind.InheritedExpr) or HasAbsoluteAlias(AContext.Text, mRoutine, 'Result') or HasAbsoluteAlias(AContext.Text, mRoutine, mName) then
+      ContainsKind(mBlock, TSyntaxKind.InheritedExpr) or HasAbsoluteAlias(mRoutine, 'Result') or HasAbsoluteAlias(mRoutine, mName) then
     begin
       Continue;
     end;

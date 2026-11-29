@@ -590,10 +590,25 @@ begin
   Result := Result and ((Pos(',', Symbol.Decl.Name) = 0) or (Symbol.Decl[0].Kind = TSyntaxKind.TypeReference));
 end;
 
+/// <summary>Steht im Abschnitt eine Deklaration Y: T absolute X?</summary>
+function HasAbsolute(ASection: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ASection.ChildCount - 1 do
+  begin
+    if ASection[mIndex].IsAbsolute then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TInlineMove.IsUnsupported: Boolean;
 begin
   Result := HasConditional(Tokens, Routine.StartOffset, Routine.EndOffset) or
-    (FindToken(Tokens, Section.StartOffset, Section.EndOffset, 'absolute') >= 0) or
+    HasAbsolute(Section) or
     (FindToken(Tokens, Symbol.Decl.StartOffset, Symbol.Decl.EndOffset, '=') >= 0) or
     TRoutineLocals.HasKind(Body, TSyntaxKind.GotoStatement);
   if not Result then
@@ -1033,7 +1048,7 @@ end;
 function SectionUnsupported(const ATokens: TArray<TPascalToken>; ASection: TSyntaxNode): Boolean;
 begin
   Result := (ASection.ChildCount = 0) or HasConditional(ATokens, ASection.StartOffset, ASection.EndOffset) or
-    (FindToken(ATokens, ASection.StartOffset, ASection.EndOffset, 'absolute') >= 0) or
+    HasAbsolute(ASection) or
     (FindToken(ATokens, ASection.StartOffset, ASection.EndOffset, '=') >= 0);
 end;
 

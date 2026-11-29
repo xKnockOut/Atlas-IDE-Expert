@@ -97,6 +97,9 @@ type
     /// Gliederung nennen jeden Wert einmal.</summary>
     [Test]
     procedure EnumValueBelowName;
+    /// <summary>Y: T absolute X kennzeichnet den VarDecl; ein Startwert X: T = Wert nicht.</summary>
+    [Test]
+    procedure AbsoluteFlag;
   end;
 
 implementation
@@ -667,6 +670,27 @@ begin
   Assert.IsTrue(TPascalTest.HasSymbol(U, 'TE', 'E'));
   mText := OutlineText(cEnumValues);
   Assert.AreEqual(1, Integer(Length(mText.Split(['"name":"A"']))) - 1, mText);
+end;
+
+procedure TParserGapsTests.AbsoluteFlag;
+const
+  cSource = 'unit U;'#10'interface'#10'var'#10'  G: Integer;'#10'  H: Cardinal absolute G;'#10 +
+    '  K: Integer = 1;'#10'implementation'#10'procedure P;'#10'var'#10'  A: Integer;'#10 +
+    '  B: Byte absolute A;'#10'begin'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cSource));
+  mTree := TPascalParser.Parse(cSource);
+  try
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'G').IsAbsolute, 'G');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'H').IsAbsolute, 'H');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'K').IsAbsolute, 'K');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'A').IsAbsolute, 'A');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'B').IsAbsolute, 'B');
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization
