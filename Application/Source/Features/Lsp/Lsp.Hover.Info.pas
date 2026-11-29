@@ -25,6 +25,8 @@ type
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     ReadText: TDocumentReadText;
+    /// <summary>hints.xmlDocAtBody (#2426): Doku über dem Methodenrumpf zeigen; Create setzt True.</summary>
+    XmlDocAtBody: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -254,6 +256,7 @@ begin
   Result.Resolver := AResolver;
   Result.Index := AIndex;
   Result.ReadText := AReadText;
+  Result.XmlDocAtBody := True;
 end;
 
 { THoverInfo }

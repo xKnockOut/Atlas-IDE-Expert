@@ -554,6 +554,8 @@ begin
   // Style := lbVirtualOwnerDraw erst in CreateWnd: SetStyle leert die Einträge per
   // LB_RESETCONTENT und braucht dafür das Fenster, das ohne Parent fehlt.
   FList.ItemHeight := Scale(cRowPx);
+  // Zeilen und Fläche darunter malt die Gliederung selbst in ihrer Farbe (ListDrawItem), nicht der Stil.
+  FList.StyleElements := FList.StyleElements - [seClient];
   FList.PopupMenu := FListMenu;
   FList.OnDrawItem := ListDrawItem;
   FList.OnMouseDown := ListMouseDown;

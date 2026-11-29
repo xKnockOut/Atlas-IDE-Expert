@@ -372,7 +372,8 @@ begin
   begin
     Exit;
   end;
-  mDoc := TLspDocumentation.Load(Request.Resolver, ASymbol, mFileLines, ASymbol.Range.StartPos.Line, Reader);
+  mDoc := TLspDocumentation.Load(Request.Resolver, ASymbol, mFileLines, ASymbol.Range.StartPos.Line, Reader,
+    Request.XmlDocAtBody);
   for mEntry in mDoc.Exceptions do
   begin
     AddClass(mEntry.Name, '');

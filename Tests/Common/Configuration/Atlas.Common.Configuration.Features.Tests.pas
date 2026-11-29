@@ -174,6 +174,12 @@ begin
   mSettings := Parse('{"hints": {"rationaleMarkers": "WHY"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(0, Integer(Length(mSettings.Hints.RationaleMarkers)));
+  // XMLDoc über dem Methodenrumpf (#2426): Vorgabe an, abschaltbar.
+  mSettings := Parse('{}', mIssues);
+  Assert.IsTrue(mSettings.Hints.XmlDocAtBody);
+  mSettings := Parse('{"hints": {"xmlDocAtBody": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.XmlDocAtBody);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

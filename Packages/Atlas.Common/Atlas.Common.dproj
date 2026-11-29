@@ -302,6 +302,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExpectedTypes.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CallSites.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineBody.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.BodyDoc.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ParamOwnership.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ObjectUses.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ExpressionText.pas"/>
@@ -404,6 +405,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.InterfaceMembers.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Queries.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Core.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocLoader.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Attributes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.PublishedMembers.pas"/>

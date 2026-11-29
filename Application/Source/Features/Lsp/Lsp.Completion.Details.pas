@@ -22,7 +22,8 @@ type
     /// samt Fundorten der Verweise und documentationText (#654). AReadText liest andere Dateien
     /// für &lt;inheritdoc/&gt;. Der Aufrufer übernimmt das Objekt.</summary>
     class function Details(const AIndex: ISymbolIndex; const AFileName, AText: string;
-      const APosition: TTextPosition; const AReadText: TDocumentReadText): TJSONObject; overload; static;
+      const APosition: TTextPosition; const AReadText: TDocumentReadText; AAtBody: Boolean = True): TJSONObject;
+      overload; static;
     /// <summary>Wie oben mit AReadText = nil.</summary>
     class function Details(const AIndex: ISymbolIndex; const AFileName, AText: string;
       const APosition: TTextPosition): TJSONObject; overload; static;
@@ -68,6 +69,8 @@ type
     FileName: string;
     Text: string;
     ReadText: TDocumentReadText;
+    /// <summary>hints.xmlDocAtBody (#2426).</summary>
+    AtBody: Boolean;
     Lines: TArray<string>;
     HasUnit: Boolean;
     UnitInfo: TUnitIndex;
@@ -244,7 +247,7 @@ begin
     begin
       Result := TLspDocumentation.Load(mResolver, TResolvedSymbol.FromIndex(ASite.UnitInfo, ASite.Symbol),
         ASite.Lines, ASite.Range.StartPos.Line, TLspDocumentation.Reader(ASite.FileName, ASite.Text,
-        ASite.ReadText));
+        ASite.ReadText), ASite.AtBody);
       mContainer := ASite.Symbol.Container;
       if mContainer = '' then
       begin
@@ -316,7 +319,7 @@ end;
 { TCompletionDetails }
 
 class function TCompletionDetails.Details(const AIndex: ISymbolIndex; const AFileName, AText: string;
-  const APosition: TTextPosition; const AReadText: TDocumentReadText): TJSONObject;
+  const APosition: TTextPosition; const AReadText: TDocumentReadText; AAtBody: Boolean): TJSONObject;
 var
   mSite: TDetailsSite;
   mDeclaration: string;
@@ -326,6 +329,7 @@ begin
   mSite.FileName := AFileName;
   mSite.Text := AText;
   mSite.ReadText := AReadText;
+  mSite.AtBody := AAtBody;
   mSite.Lines := TextLines(AText);
   FindSymbol(mSite, APosition);
   Result := TJSONObject.Create;

@@ -194,6 +194,8 @@ type
     UnitContents: string;
     /// <summary>Begründungen (// WHY: …, #1123) im Hover und in get_declaration.</summary>
     Rationale: Boolean;
+    /// <summary>XMLDoc einer Methode im Hover über dem Rumpf (#2426) zeigen, wenn die Deklaration keine hat.</summary>
+    XmlDocAtBody: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -1333,6 +1335,7 @@ begin
   Result.PublishedMembers := True;
   Result.UnitContents := cUnitContentsUsedFirst;
   Result.Rationale := True;
+  Result.XmlDocAtBody := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;

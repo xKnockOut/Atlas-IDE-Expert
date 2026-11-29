@@ -27,8 +27,8 @@ type
   /// codeblock, bullet, cell).</summary>
   TAtlasDocRunKind = (Text, Code, Ref, Link, ParamRef, Keyword, LineBreak, Paragraph, CodeBlock, Bullet, Cell);
 
-  TAtlasDocSectionKind = (Summary, Param, TypeParam, Returns, Value, Exception, Remarks, Example, SeeAlso, Rationale,
-    UnitContents);
+  TAtlasDocSectionKind = (Summary, Param, TypeParam, Returns, Value, Exception, Remarks, Example, SeeAlso,
+    ImplementationNote, Rationale, UnitContents);
 
   /// <summary>Adresse des Issues AKey ("312") im Tracker des aktuellen Projekts; '' ohne Tracker.</summary>
   TAtlasDocIssueUrl = reference to function(const AKey: string): string;
@@ -90,6 +90,9 @@ type
 
   TAtlasDoc = record
     Sections: TArray<TAtlasDocSection>;
+    /// <summary>Doku am Rumpf (#2426): "Datei:Zeile" (Dateiname ohne Pfad, Zeile 1-basiert) aus "origin";
+    /// '' ohne.</summary>
+    Origin: string;
     function IsEmpty: Boolean;
     function Has(AKind: TAtlasDocSectionKind): Boolean;
     /// <summary>Abschnitte der Art AKind in Reihenfolge.</summary>
@@ -157,7 +160,7 @@ const
   cRunKindNames: array[TAtlasDocRunKind] of string = ('text', 'code', 'ref', 'link', 'paramref', 'keyword', 'br',
     'para', 'codeblock', 'bullet', 'cell');
   cSectionKindNames: array[TAtlasDocSectionKind] of string = ('summary', 'param', 'typeparam', 'returns', 'value',
-    'exception', 'remarks', 'example', 'seealso', 'rationale', 'unitContents');
+    'exception', 'remarks', 'example', 'seealso', 'implementationNote', 'rationale', 'unitContents');
 
 { TAtlasDocTarget }
 
@@ -393,6 +396,33 @@ begin
   Result.Runs := DocRunsFromJson(AItem);
 end;
 
+/// <summary>"origin" {file, line} als "Datei:Zeile"; '' ohne Datei.</summary>
+function DocOriginFromJson(const AObject: TJSONObject): string;
+var
+  mOrigin: TJSONObject;
+  mFile, mLine: TJSONValue;
+begin
+  // Falsche JSON-Typen ergeben '' bzw. nur den Dateinamen statt einer Ausnahme. TJSONNumber erbt bis Delphi 12
+  // von TJSONString, ab Delphi 13 nicht mehr: Zahlen ausdrücklich ausschließen.
+  Result := '';
+  mOrigin := nil;
+  if not AObject.TryGetValue<TJSONObject>('origin', mOrigin) then
+  begin
+    Exit;
+  end;
+  mFile := mOrigin.GetValue('file');
+  if not (mFile is TJSONString) or (mFile is TJSONNumber) then
+  begin
+    Exit;
+  end;
+  Result := ExtractFileName(mFile.Value.Replace('/', PathDelim));
+  mLine := mOrigin.GetValue('line');
+  if (Result <> '') and (mLine is TJSONNumber) and (TJSONNumber(mLine).AsInt > 0) then
+  begin
+    Result := Result + ':' + IntToStr(TJSONNumber(mLine).AsInt);
+  end;
+end;
+
 class function TAtlasDoc.FromJson(const AValue: TJSONValue): TAtlasDoc;
 var
   mList: TJSONArray;
@@ -404,6 +434,7 @@ begin
   begin
     Exit;
   end;
+  Result.Origin := DocOriginFromJson(TJSONObject(AValue));
   mList := nil;
   if not TJSONObject(AValue).TryGetValue<TJSONArray>('sections', mList) then
   begin

@@ -40,6 +40,7 @@ type
     FReadText: TDocumentReadText;
     FMatching: TCompletionMatching;
     FSettings: TCompletionSettings;
+    FXmlDocAtBody: Boolean;
     FTrigger: string;
     FLines: TArray<string>;
     FLinesReady: Boolean;
@@ -83,6 +84,8 @@ type
     property ReadText: TDocumentReadText read FReadText write FReadText;
     property Matching: TCompletionMatching read FMatching write FMatching;
     property Settings: TCompletionSettings read FSettings write FSettings;
+    /// <summary>hints.xmlDocAtBody (#2426) für die Doku aufgerufener Methoden; Standard True.</summary>
+    property XmlDocAtBody: Boolean read FXmlDocAtBody write FXmlDocAtBody;
     /// <summary>context.triggerCharacter der Anfrage; '' ohne.</summary>
     property Trigger: string read FTrigger write FTrigger;
     /// <summary>Typen aus den Packages der IDE (atlas/ideTypes), auch ohne Quelltext; nil ohne Plugin.</summary>
@@ -126,6 +129,7 @@ begin
   FPosition := APosition;
   FMatching := TCompletionMatching.Fuzzy;
   FSettings := TCompletionSettings.Default;
+  FXmlDocAtBody := True;
 end;
 
 procedure TCompletionRequest.SetTree(AValue: TSyntaxTree);

@@ -374,11 +374,17 @@ function TLspHover.SymbolInfo(const AUri, AText: string; ATree: TSyntaxTree; con
   const ADelphiVersion: string): THoverInfo;
 var
   mResolver: TNameResolver;
+  mSource: THoverSource;
 begin
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
     mResolver.Namespaces := Namespaces;
-    Result := InfoAt(THoverSource.Create(mResolver, FIndex, FReadText), ATree, AText, TDocumentUris.ToPath(AUri),
+    mSource := THoverSource.Create(mResolver, FIndex, FReadText);
+    if Assigned(FHintsFor) then
+    begin
+      mSource.XmlDocAtBody := FHintsFor(AUri).XmlDocAtBody;
+    end;
+    Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);
     // Wie oft der Name geschrieben wird, für die Unterstreichung im Plugin (#712).
     if Result.Found then
