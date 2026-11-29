@@ -264,6 +264,7 @@ contains
   Atlas.Common.Semantics.ExpectedTypes in 'Source\Semantics\Atlas.Common.Semantics.ExpectedTypes.pas',
   Atlas.Common.Pascal.CallSites in 'Source\Pascal\Atlas.Common.Pascal.CallSites.pas',
   Atlas.Common.Pascal.RoutineBody in 'Source\Pascal\Atlas.Common.Pascal.RoutineBody.pas',
+  Atlas.Common.Pascal.BodyDoc in 'Source\Pascal\Atlas.Common.Pascal.BodyDoc.pas',
   Atlas.Common.Pascal.ParamOwnership in 'Source\Pascal\Atlas.Common.Pascal.ParamOwnership.pas',
   Atlas.Common.Pascal.ObjectUses in 'Source\Pascal\Atlas.Common.Pascal.ObjectUses.pas',
   Atlas.Common.Pascal.ExpressionText in 'Source\Pascal\Atlas.Common.Pascal.ExpressionText.pas',
