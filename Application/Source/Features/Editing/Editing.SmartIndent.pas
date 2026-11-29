@@ -89,6 +89,7 @@ uses
   System.Math,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
+  Atlas.Text.Chars,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Editing.Formatter.Indent;
@@ -642,11 +643,6 @@ type
 
   TWindowState = (Code, Brace, ParenStar, MultiString);
 
-function IsIdentChar(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']);
-end;
-
 /// <summary>Beginnt an AIndex (Zeilenanfang) ein Kopfwort?</summary>
 function HeaderAt(const AText: string; AIndex: Integer): Boolean;
 var
@@ -654,7 +650,7 @@ var
   mWord, mHeader: string;
 begin
   mEnd := AIndex;
-  while (mEnd <= Length(AText)) and IsIdentChar(AText[mEnd]) do
+  while (mEnd <= Length(AText)) and TTextChars.IsIdentChar(AText[mEnd]) do
   begin
     Inc(mEnd);
   end;
