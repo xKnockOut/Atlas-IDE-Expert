@@ -37,6 +37,10 @@ type
     /// <summary>MarkerPositions hält den Baum selbst fest und liefert dieselben Stellen.</summary>
     [Test]
     procedure MarkerPositionsPinTheTree;
+    /// <summary>Marken untersuchen nur Methoden, deren Kopf im Bereich endet: In großen Units lief sonst jede
+    /// Anfrage der Inlay-Hints über alle Methoden der Datei.</summary>
+    [Test]
+    procedure MarkersAnalyzeOnlyMethodsInRange;
   end;
 
 implementation
@@ -55,6 +59,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
   Editing.MethodWithoutSelf,
+  Editing.MethodWithoutSelf.Lookup,
   Editing.MethodWithoutSelf.Protocol,
   Atlas.Common.JsonRpc.TestSupport;
 
@@ -317,6 +322,47 @@ begin
     Assert.AreEqual(66, mFound[0].Character);
   finally
     mResolver.Free;
+    mTree.Free;
+  end;
+end;
+
+/// <summary>ALookup, dessen MemberLevel die Zeile jedes gefragten Knotens in ALines festhält.</summary>
+function CountingLookup(const ALookup: TMethodLookup; ALines: TList<Integer>): TMethodLookup;
+var
+  mInner: TMemberLevelFunc;
+begin
+  Result := ALookup;
+  mInner := ALookup.MemberLevel;
+  Result.MemberLevel :=
+    function(ANode: TSyntaxNode; out AVisibility: TIndexVisibility): TMemberLevel
+    begin
+      ALines.Add(ANode.StartPos.Line);
+      Result := mInner(ANode, AVisibility);
+    end;
+end;
+
+procedure TMethodWithoutSelfProtocolTests.MarkersAnalyzeOnlyMethodsInRange;
+var
+  mTree: TSyntaxTree;
+  mLines: TList<Integer>;
+  mLine: Integer;
+  mFound: TArray<TTextPosition>;
+begin
+  mTree := TPascalParser.Parse(cKunden);
+  mLines := TList<Integer>.Create;
+  try
+    // Nur TKunde.IsValidIban (Zeilen 18 bis 21); TKunde.Zeige davor fragt nach FName und IsValidIban.
+    mFound := TMethodWithoutSelfProtocol.Markers(mTree, cKunden, TTextRange.Create(TTextPosition.Create(18, 0),
+      TTextPosition.Create(21, 0)), CountingLookup(TMethodLookup.FromTree(mTree), mLines));
+    Assert.AreEqual(1, Integer(Length(mFound)));
+    Assert.AreEqual(18, mFound[0].Line);
+    for mLine in mLines do
+    begin
+      // Die Deklaration in der Klasse (Zeile 8) gehört zur Analyse von IsValidIban, der Rumpf von Zeige nicht.
+      Assert.IsFalse((mLine >= 13) and (mLine <= 17), Format('Rumpf von TKunde.Zeige (Zeile %d) untersucht', [mLine]));
+    end;
+  finally
+    mLines.Free;
     mTree.Free;
   end;
 end;

@@ -64,6 +64,10 @@ type
     /// <summary>#621: Code-Aktionen am Eintrag mit Kennung für den Hover.</summary>
     [Test]
     procedure ActionsAtEntryCarryTags;
+    /// <summary>Außerhalb der uses-Listen gibt es keine uses-Aktionen ohne fehlende Unit und keine Auflösung aller
+    /// Einträge: Sie lief sonst bei jeder Cursorbewegung über die ganze Datei (große Units: Sekunden).</summary>
+    [Test]
+    procedure NoUsesResolutionOutsideUsesClause;
     /// <summary>Verweist die Formulardatei auf ein Modul der Unit (UsedByForm), ist der Eintrag gebraucht.</summary>
     [Test]
     procedure FormReferenceCountsAsImplementationUse;
@@ -73,6 +77,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -607,6 +612,48 @@ begin
     Assert.AreEqual('Units.A ins implementation-uses verschieben=uses.move|', mFound);
   finally
     mTree.Free;
+  end;
+end;
+
+/// <summary>Auflösung ohne Treffer, die ihre Aufrufe in ACalls zählt.</summary>
+function CountingResolve(ACalls: TList<Integer>): TUsesResolveFunc;
+begin
+  Result :=
+    function(const AText: string; const AInactive: TArray<TTextRange>): TUsesResolution
+    begin
+      ACalls.Add(Length(AText));
+      Result := Default(TUsesResolution);
+    end;
+end;
+
+procedure TUsesActionsTests.NoUsesResolutionOutsideUsesClause;
+var
+  mText: string;
+  mContext: TUsesContext;
+  mTree: TSyntaxTree;
+  mCalls: TList<Integer>;
+  mActions: TArray<TCodeAction>;
+begin
+  mText := Source('Units.A, Units.B', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
+  mCalls := TList<Integer>.Create;
+  mTree := TPascalParser.Parse(mText);
+  try
+    mContext := Default(TUsesContext);
+    mContext.Info := Info;
+    mContext.Resolve := CountingResolve(mCalls);
+    // Cursor auf Foo im Rumpf (Zeile 8).
+    mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(8, 3, 8, 3), mContext, True, False);
+    Assert.AreEqual(0, Integer(Length(mActions)));
+    Assert.AreEqual(0, mCalls.Count);
+    // Im uses-Abschnitt: Units.A wird nur in der implementation gebraucht und lässt sich verschieben.
+    mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(3, 3, 3, 3), mContext, True, False);
+    Assert.IsTrue(Length(mActions) > 0);
+    Assert.AreEqual(1, mCalls.Count);
+  finally
+    mTree.Free;
+    mCalls.Free;
+    mContext := Default(TUsesContext);
+    mActions := nil;
   end;
 end;
 

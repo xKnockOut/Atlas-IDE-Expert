@@ -35,6 +35,7 @@
 interface
 
 uses
+  Atlas.Common.Semantics.Reassigned,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -118,6 +119,10 @@ type
     /// <summary>Trägt in AInfo ein, ob der Name an APosition neu zugewiesen wird (#712).</summary>
     class procedure AddReassigned(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const APosition: TTextPosition; var AInfo: THoverInfo); static;
+    /// <summary>Ausschnitt der Neu-Zuweisung für ein Symbol der Art AKind (THoverInfo.Kind) in Zeile ALine: lokale
+    /// Namen, Parameter und unbekannte Art nur aus der Routine an der Stelle, Felder über die ganze Datei.
+    /// False: Die Art kann nicht neu zugewiesen werden (Typ, Routine, Konstante, Property).</summary>
+    class function ReassignedScope(const AKind: string; ALine: Integer; out AScope: TReassignedScope): Boolean; static;
     /// <summary>Antwort als Markdown (Vorgabe) oder als Klartext.</summary>
     property Markdown: Boolean read FMarkdown write FMarkdown;
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
@@ -147,7 +152,6 @@ uses
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Dfm.DataFieldNames,
-  Atlas.Common.Semantics.Reassigned,
   Lsp.Reassigned,
   Lsp.Hover.UnitContents,
   Atlas.Common.Configuration.Contract,
@@ -534,13 +538,37 @@ begin
   Result := AInfo.ToAtlasJson;
 end;
 
+class function TLspHover.ReassignedScope(const AKind: string; ALine: Integer;
+  out AScope: TReassignedScope): Boolean;
+begin
+  AScope := TReassignedScope.Whole;
+  if AKind = 'field' then
+  begin
+    AScope.Targets := [TReassignedTarget.Fields];
+    Exit(True);
+  end;
+  Result := (AKind = 'variable') or (AKind = '');
+  if Result then
+  begin
+    // Lokale Namen und Parameter: nur Routinen, die in die Zeile reichen. Globale Variablen verfolgt die Analyse
+    // nicht. Unbekannte Art (Default, nicht aufgelöste Namen) ebenso: Die ganze Datei kostete dort Sekunden.
+    AScope.Targets := AScope.Targets - [TReassignedTarget.Fields];
+    AScope.FirstLine := ALine;
+    AScope.LastLine := ALine;
+  end;
+end;
+
 class procedure TLspHover.AddReassigned(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName,
   AText: string; const APosition: TTextPosition; var AInfo: THoverInfo);
 var
   mSymbol: TReassignedSymbol;
+  mScope: TReassignedScope;
 begin
-  if not TReassigned.SymbolAt(TLspReassigned.Analyze(AResolver, ATree, AFileName, AText), APosition, mSymbol) or
-    not mSymbol.IsReassigned then
+  // Nur so viel rechnen, wie die Art des Symbols braucht: Die ganze Datei mit Namensauflösung kostete in großen
+  // Units bei jedem Hover Sekunden.
+  if not ReassignedScope(AInfo.Kind, APosition.Line, mScope) or
+    not TReassigned.SymbolAt(TLspReassigned.Analyze(AResolver, ATree, AFileName, AText, mScope, nil), APosition,
+    mSymbol) or not mSymbol.IsReassigned then
   begin
     Exit;
   end;

@@ -411,12 +411,9 @@ var
   mTarget: TMethodTarget;
 begin
   Result := nil;
-  for mTarget in TMethodWithoutSelf.Candidates(AText, ATree, ALookup) do
+  for mTarget in TMethodWithoutSelf.Candidates(AText, ATree, ALookup, ARange.StartPos.Line, ARange.EndPos.Line) do
   begin
-    if (mTarget.HeaderEnd.Line >= ARange.StartPos.Line) and (mTarget.HeaderEnd.Line <= ARange.EndPos.Line) then
-    begin
-      Result := Result + [mTarget.HeaderEnd];
-    end;
+    Result := Result + [mTarget.HeaderEnd];
   end;
 end;
 

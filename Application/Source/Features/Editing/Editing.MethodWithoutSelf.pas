@@ -58,7 +58,11 @@ type
       const ALookup: TMethodLookup; out ATarget: TMethodTarget; out AReason: string): Boolean; static;
     /// <summary>Alle Methoden ohne Self der Datei (Marke, Hinweis).</summary>
     class function Candidates(const AText: string; ATree: TSyntaxTree;
-      const ALookup: TMethodLookup): TArray<TMethodTarget>; static;
+      const ALookup: TMethodLookup): TArray<TMethodTarget>; overload; static;
+    /// <summary>Wie oben, nur Methoden, deren Kopf in den Zeilen AFirstLine bis ALastLine (ab 0) endet; die übrigen
+    /// werden nicht untersucht (Marken im sichtbaren Teil großer Units).</summary>
+    class function Candidates(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup;
+      AFirstLine, ALastLine: Integer): TArray<TMethodTarget>; overload; static;
     /// <summary>Verwendung des Namens AName, der an AOffset beginnt; ACall: der Aufruf mit Argumenten oder nil.
     /// </summary>
     class function UseAt(ATree: TSyntaxTree; AOffset: Integer; const AName: string; out ACallee,
@@ -965,6 +969,12 @@ end;
 
 class function TMethodWithoutSelf.Candidates(const AText: string; ATree: TSyntaxTree;
   const ALookup: TMethodLookup): TArray<TMethodTarget>;
+begin
+  Result := Candidates(AText, ATree, ALookup, 0, MaxInt);
+end;
+
+class function TMethodWithoutSelf.Candidates(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup;
+  AFirstLine, ALastLine: Integer): TArray<TMethodTarget>;
 var
   mImplementation_, mRoutine, mHeader: TSyntaxNode;
   mIndex: Integer;
@@ -989,7 +999,9 @@ begin
       Continue;
     end;
     mHeader := TRoutineParts.HeaderOf(mRoutine);
-    if (mHeader <> nil) and Target(AText, ATree, mHeader.EndPos, ALookup, mFound, mReason) then
+    // Erst den Bereich prüfen: Die Analyse einer Methode kostet Namensauflösung und Läufe über die ganze Datei.
+    if (mHeader <> nil) and (mHeader.EndPos.Line >= AFirstLine) and (mHeader.EndPos.Line <= ALastLine) and
+      Target(AText, ATree, mHeader.EndPos, ALookup, mFound, mReason) then
     begin
       Result := Result + [mFound];
     end;

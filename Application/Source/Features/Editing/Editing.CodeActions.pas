@@ -54,6 +54,7 @@ implementation
 
 uses
   Atlas.Common.Pascal.UsesEdits,
+  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UsesActions,
   System.Math,
   System.StrUtils,
@@ -151,6 +152,25 @@ begin
   Result := not (Before(A.EndPos, B.StartPos) or Before(B.EndPos, A.StartPos));
 end;
 
+/// <summary>Berührt ARange eine uses-Liste (von uses bis zum Semikolon)? Nur dort lohnen Verschieben und
+/// Einzelaktionen die Namensauflösung über die ganze Unit.</summary>
+function InUsesClause(const ATokens: TArray<TPascalToken>; const ARange: TTextRange): Boolean;
+var
+  mClause: TUsesClauseInfo;
+  mClauseRange: TTextRange;
+begin
+  Result := False;
+  for mClause in TPascalUses.Clauses(ATokens) do
+  begin
+    mClauseRange.StartPos := ATokens[mClause.UsesIndex].StartPos;
+    mClauseRange.EndPos := ATokens[mClause.Semicolon].EndPos;
+    if Touches(mClauseRange, ARange) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 function NewAction(const ATitle, AKind: string; const AEdits: TArray<TTextEdit>; const ATag: string): TCodeAction;
 begin
   Result := Default(TCodeAction);
@@ -211,6 +231,8 @@ type
     procedure AddRemoveUnused;
     /// <summary>Einzelne Einträge an ARange (#621), auch in Listen mit {$IFDEF}.</summary>
     procedure AddEntryActions;
+    /// <summary>Steht der Bereich in einer uses-Liste?</summary>
+    function InUses: Boolean;
     property Actions: TArray<TCodeAction> read FActions;
   end;
 
@@ -225,6 +247,11 @@ begin
   FContext := AContext;
   FTokens := ATokens;
   FLineBreak := TTextLines.LineBreakOf(AText);
+end;
+
+function TUsesActionList.InUses: Boolean;
+begin
+  Result := InUsesClause(FTokens, FRange);
 end;
 
 procedure TUsesActionList.Add(const AAction: TCodeAction);
@@ -361,6 +388,7 @@ class function TCodeActions.UsesActions(const AText: string; ATree: TSyntaxTree;
   const AContext: TUsesContext; AEditing, ARemoveUnused: Boolean): TArray<TCodeAction>;
 var
   mList: TUsesActionList;
+  mInUses: Boolean;
 begin
   Result := nil;
   if not Assigned(AContext.Info) then
@@ -376,16 +404,22 @@ begin
     mList := TUsesActionList.Create(AText, TPascalLexer.Tokenize(AText), ARange, AContext);
   end;
   try
+    // Verschieben und Einzelaktionen nur in einer uses-Liste: Außerhalb kostete die Namensauflösung über die
+    // ganze Unit bei jeder Cursorbewegung Sekunden, ohne dass dort eine Aktion entsteht.
+    mInUses := AEditing and mList.InUses;
     if AEditing then
     begin
       mList.AddMissing(ATree);
+    end;
+    if mInUses then
+    begin
       mList.AddMoveAll;
     end;
     if ARemoveUnused then
     begin
       mList.AddRemoveUnused;
     end;
-    if AEditing then
+    if mInUses then
     begin
       mList.AddEntryActions;
     end;
