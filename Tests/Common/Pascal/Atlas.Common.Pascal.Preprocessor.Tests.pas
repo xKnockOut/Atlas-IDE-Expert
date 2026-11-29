@@ -11,6 +11,12 @@ type
   public
     [Test]
     procedure KeepsCodeWithoutDirectives;
+    /// <summary>#3133: Konstanten der Datei vor dem $IF entscheiden die Bedingung.</summary>
+    [Test]
+    procedure FileConstantsDecideIf;
+    /// <summary>#3133: SizeOf einer Aufzählung der Datei aus Anzahl der Werte und {$Z}.</summary>
+    [Test]
+    procedure EnumSizeDecidesIf;
     [Test]
     procedure HandlesIfdefElse;
     [Test]
@@ -147,6 +153,7 @@ begin
 end;
 
 { TPascalPreprocessorTests }
+
 
 procedure TPascalPreprocessorTests.KeepsCodeWithoutDirectives;
 var
@@ -713,6 +720,52 @@ begin
   mFound := TPascalSources.ForFile(nil, 'C:\P\U.pas');
   Assert.AreEqual('', mFound.FileName);
   Assert.AreEqual(0, Integer(Length(mFound.Defines)));
+end;
+
+procedure TPascalPreprocessorTests.FileConstantsDecideIf;
+var
+  R: TPreprocessorResult;
+begin
+  R := Run('const cShift = 32; {$IF cShift = 32} a {$ELSE} b {$IFEND}', []);
+  Assert.AreEqual('const cShift = 32 ; a', Code(R));
+  Assert.AreEqual('Konstante der Datei', Part(R.Checks[0].Parts, 'cShift').Origin);
+  Assert.AreEqual('32', Part(R.Checks[0].Parts, 'cShift').Value);
+  Assert.AreEqual('b', Code(Run('const cA = 4; cB = cA * 2; {$IF cB = 9} a {$ELSE} b {$ENDIF}', []))
+    .Substring(Length('const cA = 4 ; cB = cA * 2 ; ')));
+  // Der Wert mit {$IFDEF}: nur der aktive Zweig zählt.
+  Assert.AreEqual('a', Code(Run('const cV = {$IFDEF X} 1 {$ELSE} 2 {$ENDIF}; {$IF cV = 1} a {$ELSE} b {$ENDIF}',
+    ['X'])).Substring(Length('const cV = 1 ; ')));
+  // Typisierte Konstanten, lokale Konstanten einer Routine und Konstanten aus inaktiven Zweigen bleiben unbekannt.
+  Assert.EndsWith(' a b', Code(Run('const cT: Integer = 1; {$IF cT = 1} a {$ELSE} b {$ENDIF}', [])));
+  Assert.EndsWith(' a b', Code(Run('implementation procedure P; const cL = 1; begin end; ' +
+    '{$IF cL = 1} a {$ELSE} b {$ENDIF}', [])));
+  Assert.EndsWith(' a b', Code(Run('implementation procedure P; procedure Q; begin end; const cL = 1; begin end; ' +
+    '{$IF cL = 1} a {$ELSE} b {$ENDIF}', [])));
+  Assert.AreEqual('a b', Code(Run('{$IFDEF NIE} const cX = 1; {$ENDIF} {$IF cX = 1} a {$ELSE} b {$ENDIF}', [])));
+  // Klassenkonstanten gehören nicht dazu, nach der Klasse zählt die Unit wieder.
+  Assert.EndsWith(' a b c', Code(Run('type TFoo = class const cK = 1; end; const cU = 1; ' +
+    '{$IF cK = 1} a {$ELSE} b {$ENDIF} {$IF cU = 1} c {$ELSE} d {$ENDIF}', [])));
+  // Nach einer Routine samt forward zählen Konstanten der Unit wieder.
+  Assert.EndsWith(' a', Code(Run('implementation procedure F; forward; procedure P(const A: Integer); ' +
+    'begin case A of 1: ; end; end; const cN = 2; {$IF cN = 2} a {$ELSE} b {$ENDIF}', [])));
+end;
+
+procedure TPascalPreprocessorTests.EnumSizeDecidesIf;
+var
+  R: TPreprocessorResult;
+begin
+  R := Run('type TSmall = (sA, sB); {$IF SizeOf(TSmall) = 1} a {$ELSE} b {$IFEND}', []);
+  Assert.EndsWith(' a', Code(R));
+  Assert.AreEqual('1', Part(R.Checks[0].Parts, 'SizeOf(TSmall)').Value);
+  Assert.AreEqual('Aufzählung der Datei', Part(R.Checks[0].Parts, 'SizeOf(TSmall)').Origin);
+  Assert.EndsWith(' a', Code(Run('{$Z4} type TBig = (bA, bB); {$IF SizeOf(TBig) = 4} a {$ELSE} b {$IFEND}', [])));
+  Assert.EndsWith(' a', Code(Run('{$MINENUMSIZE 2} type TMid = (mA); {$IF SizeOf(TMid) = 2} a {$ELSE} b {$IFEND}',
+    [])));
+  Assert.EndsWith(' a', Code(Run('type TWide = (wA, wB = 300); {$IF SizeOf(TWide) = 2} a {$ELSE} b {$IFEND}', [])));
+  Assert.EndsWith(' a', Code(Run('const cMax = 70000; type TLarge = (lA, lB = cMax); ' +
+    '{$IF SizeOf(TLarge) = 4} a {$ELSE} b {$IFEND}', [])));
+  // Records bleiben unbekannt.
+  Assert.EndsWith(' a b', Code(Run('type TR = record a: Byte; end; {$IF SizeOf(TR) = 1} a {$ELSE} b {$IFEND}', [])));
 end;
 
 initialization
