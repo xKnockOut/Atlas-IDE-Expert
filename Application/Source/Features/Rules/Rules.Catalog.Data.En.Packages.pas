@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..340] of string = (
+  cCatalogLinesEnPackages: array[0..368] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -64,6 +64,39 @@ const
     '        }',
     '      ],',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-unit-orphan",',
+    '      "name": "Unit in the project folder used and listed nowhere",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A .pas file below the folder of a program or library is not reached through uses of the program and is listed neither in the .dpr nor as a DCCReference in the .dproj. Usually a l' +
+    'eftover after a rework or a forgotten file; sometimes intended (helper or third-party units), hence off by default (profile strict). With scope projectGroup (default), files that another project of th' +
+    'e project group lists or reaches (for example the test project) are not reported; with scope project only the own program counts. Files matching exclude (globs relative to the project folder, e.g. Fre' +
+    'md/**, or unit names) are not reported. The file list comes from the index of the project group: a unit without any uses clause is not known there and is not reported. Reported at the top of the .dpr,' +
+    ' one message per file with its relative path. Checked only project-wide (--check, background check) with fully loaded projects, not while typing; packages are not checked. Unlike unused-unit, which re' +
+    'ports listed units nobody uses, this rule reports files that are not in the project at all. Remedy: delete the file, move it to a folder outside the project, or add it to exclude.",',
+    '      "bad": "Kasse/\n  Kasse.dpr              // uses Haupt in ''Haupt.pas''\n  Haupt.pas\n  AlteDruckroutinen.pas  // not reached, not listed",',
+    '      "good": "Kasse/\n  Kasse.dpr              // uses Haupt in ''Haupt.pas''\n  Haupt.pas",',
+    '      "options": [',
+    '        {',
+    '          "name": "exclude",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Files that are not reported: globs relative to the project folder (e.g. Fremd/**) or unit names."',
+    '        },',
+    '        {',
+    '          "name": "scope",',
+    '          "type": "string",',
+    '          "default": "projectGroup",',
+    '          "description": "Whether uses in other projects of the group count (projectGroup) or only the own program (project)."',
+    '        }',
+    '      ],',
+    '      "safeFix": false,',
+    '      "profiles": [',
+    '        "strict"',
+    '      ]',
     '    },',
     '{',
     '      "id": "project-unit-not-listed",',

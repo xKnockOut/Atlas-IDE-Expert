@@ -144,8 +144,8 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Ausnahmen dieser Regel: Glob-Muster für Pfade (relativ zur Konfiguration) oder Unit-Namen.",
-                "x-description-en": "Exceptions of this rule: glob patterns for paths (relative to the configuration) or unit names."
+                "description": "Ausnahmen dieser Regel: Glob-Muster für Pfade (relativ zur Konfiguration) oder Unit-Namen. Nur project-unit-orphan (#3124): zusätzlich Dateien im Projektordner, die nicht gemeldet werden (Globs relativ zum Projektordner, z. B. Fremd/**, oder Unit-Namen).",
+                "x-description-en": "Exceptions of this rule: glob patterns for paths (relative to the configuration) or unit names. Only project-unit-orphan (#3124): also files in the project folder that are not reported (globs relative to the project folder, e.g. Fremd/**, or unit names)."
               },
               "max": {
                 "type": "integer",
@@ -947,8 +947,8 @@
                 "type": "string",
                 "enum": ["projectGroup", "project"],
                 "default": "projectGroup",
-                "description": "Nur unused-public-member (#1102): Suchbereich der Verwendungen: alle Projekte der Gruppe oder nur die Projekte der Datei.",
-                "x-description-en": "Only unused-public-member (#1102): search scope of the usages: all projects of the group or only the projects of the file."
+                "description": "Nur unused-public-member (#1102): Suchbereich der Verwendungen: alle Projekte der Gruppe oder nur die Projekte der Datei. Nur project-unit-orphan (#3124): ob Einträge und Verwendungen anderer Projekte der Gruppe zählen (projectGroup) oder nur das eigene Programm (project).",
+                "x-description-en": "Only unused-public-member (#1102): search scope of the usages: all projects of the group or only the projects of the file. Only project-unit-orphan (#3124): whether entries and uses in other projects of the group count (projectGroup) or only the own program (project)."
               },
               "testsCountAsUse": {
                 "type": "boolean",

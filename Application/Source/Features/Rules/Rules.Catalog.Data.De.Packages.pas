@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..154] of string = (
+  cCatalogLinesDePackages: array[0..169] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -36,6 +36,27 @@ const
     '        {',
     '          "name": "cases",',
     '          "description": "Geprüfte Fälle: name, resource, initialize, single-uses."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "project-unit-orphan",',
+    '      "name": "Unit im Projektordner, die niemand verwendet und nirgends eingetragen ist",',
+    '      "description": "Eine .pas unterhalb des Ordners eines Programms oder einer DLL wird über uses des Programms nicht erreicht und steht weder in der .dpr noch als DCCReference in der .dproj. Meist ' +
+    'ein Überbleibsel nach einem Umbau oder eine vergessene Datei; manchmal gewollt (Hilfs- oder Fremd-Units), daher Standard aus (Profil strict). Mit scope projectGroup (Vorgabe) bleiben Dateien ungemelde' +
+    't, die ein anderes Projekt der Projektgruppe einträgt oder erreicht (etwa das Testprojekt); mit scope project zählt nur das eigene Programm. Dateien aus exclude (Globs relativ zum Projektordner, z. B.' +
+    ' Fremd/**, oder Unit-Namen) werden nicht gemeldet. Die Dateiliste stammt aus dem Index der Projektgruppe: Eine Unit ganz ohne uses-Klausel kennt er dort nicht, sie bleibt ungemeldet. Gemeldet am Kopf ' +
+    'der .dpr, eine Meldung je Datei mit relativem Pfad. Nur projektweit (--check, Hintergrundprüfung) mit vollständig geladenen Projekten, nicht beim Tippen; Packages werden nicht geprüft. Anders als unus' +
+    'ed-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Dateien, die gar nicht im Projekt stehen. Abhilfe: Datei löschen, in einen Ordner außerhalb des Projekts verschieben oder in ' +
+    'exclude aufnehmen.",',
+    '      "options": [',
+    '        {',
+    '          "name": "exclude",',
+    '          "description": "Dateien, die nicht gemeldet werden: Globs relativ zum Projektordner (z. B. Fremd/**) oder Unit-Namen."',
+    '        },',
+    '        {',
+    '          "name": "scope",',
+    '          "description": "Ob Verwendungen in anderen Projekten der Gruppe zählen (projectGroup) oder nur das eigene Programm (project)."',
     '        }',
     '      ]',
     '    },',

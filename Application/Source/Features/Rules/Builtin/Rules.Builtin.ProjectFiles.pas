@@ -17,6 +17,10 @@
 //   einer Konfiguration und Plattform oder Ordner fehlt; geerbter Wert und unbekannte Makros zählen nicht. Am Kopf
 //   der Projektdatei mit ".dproj Zeile N"; Korrektur entfernt den Eintrag aus der .dproj.
 //
+// - project-unit-orphan (#3124): .pas unterhalb des Projektordners, die das Programm nicht erreicht und die weder in
+//   .dpr noch .dproj steht (mit scope projectGroup auch kein anderes Projekt der Gruppe). Dateiliste aus dem Uses-Graphen
+//   (Units ohne uses kennt er nicht). Am Kopf der .dpr, Standard aus (strict), nur projektweit.
+//
 // Die Erreichbarkeits-Hülle (TProjectReach) ist für weitere Regeln der Projektdateien gedacht.
 
 interface
@@ -80,6 +84,16 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+  /// <summary>project-unit-orphan (#3124): .pas im Projektordner, die niemand erreicht und nirgends eingetragen ist.
+  /// </summary>
+  TProjectUnitOrphanRule = class(TInterfacedObject, IRule)
+  public const
+    cRuleId = 'project-unit-orphan';
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
   /// <summary>search-path-invalid (#3127): doppelter oder nicht vorhandener Ordner in den Suchpfadlisten der .dproj.
   /// </summary>
   TSearchPathInvalidRule = class(TInterfacedObject, IRule)
@@ -123,7 +137,7 @@ type
   TProjectFilesText = (Title, NotListed, AddFix, SyncTitle, NoReference, NotInSource, FileMissing, FormDiffers,
     MainSourceDiffers, RequiresMissing, DcpNotRequired, AddReferenceFix, AddEntryFix, FormFix, NoForm,
     LayoutTitle, NameDiffers, NameFix, ResourceMissing, ResourceFix, InitializeMissing, InitializeLate,
-    InitializeFix, SecondUses, PathTitle, PathDuplicate, PathMissing, PathFix);
+    InitializeFix, SecondUses, PathTitle, PathDuplicate, PathMissing, PathFix, OrphanTitle, Orphan);
 
 const
   cTexts: array[TProjectFilesText] of TAtlasText = (
@@ -165,7 +179,11 @@ const
      En: '.dproj line %d: %s names %s twice (as line %d; %s)'),
     (De: '.dproj Zeile %d: %s nennt %s, den Ordner %s gibt es nicht (%s)';
      En: '.dproj line %d: %s names %s, the folder %s does not exist (%s)'),
-    (De: 'Eintrag %s aus der .dproj entfernen'; En: 'Remove entry %s from the .dproj'));
+    (De: 'Eintrag %s aus der .dproj entfernen'; En: 'Remove entry %s from the .dproj'),
+    (De: 'Unit im Projektordner, die niemand verwendet und nirgends eingetragen ist';
+     En: 'Unit in the project folder that nobody uses and that is not listed anywhere'),
+    (De: '%s im Projektordner wird nicht verwendet und steht nicht im Projekt';
+     En: '%s in the project folder is not used and is not listed in the project'));
 
 {$SCOPEDENUMS OFF}
 
@@ -178,17 +196,21 @@ type
     ['{6D2B8E41-3C7A-4F95-B0E2-9A1C5D7F3E86}']
     function TryEdges(const AFileKey: string; out AEdges: TArray<TGroupUsesEdge>): Boolean;
     function TryFileOf(const AUnitName: string; out AFileName: string): Boolean;
+    /// <summary>Alle Dateien des Graphen (Quelle oder Ziel einer Kante), je Datei einmal.</summary>
+    function Files: TArray<string>;
   end;
 
   TReachGraph = class(TInterfacedObject, IReachGraph)
   private
     FEdges: TDictionary<string, TArray<TGroupUsesEdge>>;
     FFiles: TDictionary<string, string>;
+    FAll: TArray<string>;
   public
     constructor Create(const AEdges: TArray<TGroupUsesEdge>);
     destructor Destroy; override;
     function TryEdges(const AFileKey: string; out AEdges: TArray<TGroupUsesEdge>): Boolean;
     function TryFileOf(const AUnitName: string; out AFileName: string): Boolean;
+    function Files: TArray<string>;
   end;
 
 /// <summary>Schlüssel einer Datei: vollständig, mit \ und klein.</summary>
@@ -199,8 +221,21 @@ end;
 
 { TReachGraph }
 
+/// <summary>Hängt AFileName an AList an, wenn die Datei noch nicht darin steht.</summary>
+procedure AddFile(const ASeen: TDictionary<string, Boolean>; const AFileName: string; var AList: TArray<string>);
+begin
+  if (AFileName = '') or ASeen.ContainsKey(FileKey(AFileName)) then
+  begin
+    Exit;
+  end;
+  ASeen.Add(FileKey(AFileName), True);
+  SetLength(AList, Length(AList) + 1);
+  AList[High(AList)] := AFileName;
+end;
+
 constructor TReachGraph.Create(const AEdges: TArray<TGroupUsesEdge>);
 var
+  mAll: TDictionary<string, Boolean>;
   mEdge: TGroupUsesEdge;
   mKey: string;
   mList: TArray<TGroupUsesEdge>;
@@ -208,6 +243,16 @@ begin
   inherited Create;
   FEdges := TDictionary<string, TArray<TGroupUsesEdge>>.Create;
   FFiles := TDictionary<string, string>.Create;
+  mAll := TDictionary<string, Boolean>.Create;
+  try
+    for mEdge in AEdges do
+    begin
+      AddFile(mAll, mEdge.SourceFileName, FAll);
+      AddFile(mAll, mEdge.TargetFileName, FAll);
+    end;
+  finally
+    mAll.Free;
+  end;
   for mEdge in AEdges do
   begin
     mKey := FileKey(mEdge.SourceFileName);
@@ -252,6 +297,11 @@ begin
   begin
     AFileName := FFiles[LowerCase(AUnitName)];
   end;
+end;
+
+function TReachGraph.Files: TArray<string>;
+begin
+  Result := Copy(FAll);
 end;
 
 function BuildGraph(const AEdges: TArray<TGroupUsesEdge>): IInterface;
@@ -1407,12 +1457,155 @@ begin
   end;
 end;
 
+{ TProjectUnitOrphanRule }
+
+function TProjectUnitOrphanRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cRuleId, TRuleSeverity.Hint, cTexts[TProjectFilesText.OrphanTitle].Text);
+end;
+
+/// <summary>Projekt der geprüften .dpr? Verglichen ohne Endung (.dproj, .dpr).</summary>
+function IsOwnProject(const AProject: TGroupProject; const AFileName: string): Boolean;
+begin
+  Result := SameText(ChangeFileExt(FileKey(AProject.FileName), ''), ChangeFileExt(FileKey(AFileName), ''));
+end;
+
+/// <summary>Passt ein Muster aus exclude auf den relativen Pfad oder den Unit-Namen?</summary>
+function OrphanExcluded(const AExclude: TArray<string>; const ARelative, AUnitName: string): Boolean;
+var
+  mPattern: string;
+begin
+  for mPattern in AExclude do
+  begin
+    if SameText(mPattern, AUnitName) or MatchesGlob(mPattern, ARelative) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Nennt ein anderes Programm oder Package die Datei direkt im uses (UsedBy)?</summary>
+function UsedByOtherProject(const AFiles: IProjectGroupFiles; const AFileName, AOwnFile: string): Boolean;
+var
+  mUsers: TArray<TGroupUsesStep>;
+  mUser: TGroupUsesStep;
+begin
+  if AFiles.UsedBy(AFileName, mUsers) then
+  begin
+    for mUser in mUsers do
+    begin
+      if MatchText(ExtractFileExt(mUser.SourceFileName), ['.dpr', '.dpk']) and
+        not TProjectFileModel.SameFile(mUser.SourceFileName, AOwnFile) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+procedure TProjectUnitOrphanRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mReason, mDprojFile, mDprojText, mMain, mFolder, mRelative, mSource, mFile: string;
+  mTokens: TArray<TPascalToken>;
+  mEntries: TArray<TProjectEntry>;
+  mDproj: TArray<TDprojReference>;
+  mExclude, mFound: TArray<string>;
+  mGroup: Boolean;
+  mGraph: IReachGraph;
+  mUsed: TDictionary<string, Boolean>;
+  mOther: TArray<TReachStart>;
+  mProject: TGroupProject;
+  mUnit, mCandidate: TReachedUnit;
+begin
+  if AContext.Live or (AContext.Tree = nil) or (AContext.ProjectFiles = nil) or (AContext.FileName = '') or
+    not SameText(ExtractFileExt(AContext.FileName), '.dpr') or not AContext.ProjectFiles.Complete(mReason) then
+  begin
+    Exit;
+  end;
+  mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+  if not IsProgramOrLibrary(mTokens) or
+    not Supports(AContext.ProjectFiles.UsesDerived(cGraphKey, BuildGraph), IReachGraph, mGraph) then
+  begin
+    Exit;
+  end;
+  mGroup := not SameText(TRuleOptions.Text(AContext.Options, 'scope', 'projectGroup'), 'project');
+  mExclude := TRuleOptions.Strings(AContext.Options, 'exclude', []);
+  mEntries := TProjectFileModel.ReadSource(AContext.FileName, AContext.Text);
+  mDprojFile := ChangeFileExt(AContext.FileName, '.dproj');
+  if not AContext.ProjectFiles.ReadText(mDprojFile, mDprojText) or
+    not TProjectFileModel.ReadDproj(mDprojFile, mDprojText, Default(TDprojOptions), mMain, mDproj) then
+  begin
+    mDproj := nil;
+  end;
+  mFolder := ExtractFilePath(ExpandFileName(AContext.FileName));
+  mUsed := TDictionary<string, Boolean>.Create;
+  try
+    for mUnit in TProjectReach.Closure(AContext.ProjectFiles,
+      StartsOf(TPascalUses.References(mTokens), mEntries)) do
+    begin
+      mUsed.AddOrSetValue(FileKey(mUnit.FileName), True);
+    end;
+    mOther := nil;
+    for mProject in AContext.ProjectFiles.ProjectsOf(AContext.FileName, mGroup) do
+    begin
+      for mSource in mProject.Sources do
+      begin
+        if IsOwnProject(mProject, AContext.FileName) then
+        begin
+          mUsed.AddOrSetValue(FileKey(mSource), True);
+        end
+        else if mGroup then
+        begin
+          mOther := mOther + [TReachStart.Create(ChangeFileExt(ExtractFileName(mSource), ''), mSource)];
+        end;
+      end;
+    end;
+    if mOther <> nil then
+    begin
+      for mUnit in TProjectReach.Closure(AContext.ProjectFiles, mOther) do
+      begin
+        mUsed.AddOrSetValue(FileKey(mUnit.FileName), True);
+      end;
+    end;
+    mFound := nil;
+    for mFile in mGraph.Files do
+    begin
+      if not SameText(ExtractFileExt(mFile), '.pas') or not TProjectReach.InFolder(mFolder, mFile) or
+        mUsed.ContainsKey(FileKey(mFile)) then
+      begin
+        Continue;
+      end;
+      mCandidate := Default(TReachedUnit);
+      mCandidate.UnitName := ChangeFileExt(ExtractFileName(mFile), '');
+      mCandidate.FileName := mFile;
+      mRelative := ExtractRelativePath(mFolder, ExpandFileName(StringReplace(mFile, '/', '\', [rfReplaceAll])));
+      if ListedInSource(mEntries, mCandidate) or ListedInDproj(mDproj, mCandidate) or
+        OrphanExcluded(mExclude, mRelative, mCandidate.UnitName) or
+        (mGroup and UsedByOtherProject(AContext.ProjectFiles, mFile, AContext.FileName)) then
+      begin
+        Continue;
+      end;
+      mFound := mFound + [mRelative];
+    end;
+  finally
+    mUsed.Free;
+  end;
+  TArray.Sort<string>(mFound);
+  for mRelative in mFound do
+  begin
+    AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.Orphan].Fmt([mRelative]));
+  end;
+end;
+
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
   ARegistry.Register(TProjectFilesOutOfSyncRule.Create);
   ARegistry.Register(TProjectSourceLayoutRule.Create);
   ARegistry.Register(TSearchPathInvalidRule.Create);
+  ARegistry.Register(TProjectUnitOrphanRule.Create);
 end;
 
 initialization

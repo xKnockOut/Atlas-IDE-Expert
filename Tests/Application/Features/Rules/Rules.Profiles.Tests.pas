@@ -223,7 +223,7 @@ begin
   // strict schaltet experimentelle Regeln ein (#146): security-path-traversal (#149), file-header und
   // hardcoded-string (#56), random-without-randomize (#153), die freiwillige Regel todo-comment (#68),
   // die Architekturregeln des Rollenkonzepts (ohne "prefixes" stumm), prefer-case (#646),
-  // method-without-self (#686), method-order (#1840), duplicate-routine-body.
+  // method-without-self (#686), method-order (#1840), duplicate-routine-body, project-unit-orphan (#3124).
   Assert.AreEqual(Merged(cAll, ['architecture-contract-content', 'architecture-feature-cycle',
     'architecture-role-import', 'catch-all-without-raise', 'default-parameter', 'duplicate-routine-body', 'file-header', 'forbidden-symbol',
     'global-variable',
@@ -232,7 +232,7 @@ begin
     'managed-param-without-const', 'method-order', 'method-without-self', 'missing-begin-update', 'money-as-float',
     'naming-prefix',
     'narrowing-assignment',
-    'override-case-mismatch', 'prefer-case', 'public-field', 'random-without-randomize', 'redundant-begin-end',
+    'override-case-mismatch', 'prefer-case', 'project-unit-orphan', 'public-field', 'random-without-randomize', 'redundant-begin-end',
     'redundant-parens', 'security-path-traversal', 'sql-select-star', 'string-concat-in-loop', 'string-if-chain',
     'todo-comment']), ActiveRules('strict'));
   Assert.AreEqual('abstract-class-instantiated,abstract-declaration-invalid,anonymous-capture-invalid,anonymous-method-self-cycle,anonymous-thread-not-started,ansi-api-call,argument-count-mismatch,asm-invalid,asm-without-win64,assert-side-effect,assign-to-property-member,attribute-usage-invalid,automation-invalid,bidi-control,calling-convention-required,caption-string-helper,captured-loop-variable,case-missing-enum-value,case-selector-not-ordinal,char-count-as-bytes,char-to-pchar,class-constant-unqualified,' +

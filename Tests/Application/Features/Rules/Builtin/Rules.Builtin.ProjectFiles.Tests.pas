@@ -40,6 +40,23 @@ type
   end;
 
   [TestFixture]
+  TProjectUnitOrphanTests = class
+  public
+    [Test]
+    procedure OrphanFound;
+    [Test]
+    procedure UsedByTestProjectNoFinding;
+    [Test]
+    procedure ScopeProjectReportsTestOnly;
+    [Test]
+    procedure ExcludeGlob;
+    [Test]
+    procedure ListedButUnusedNoFinding;
+    [Test]
+    procedure SilentCases;
+  end;
+
+  [TestFixture]
   TProjectFilesOutOfSyncTests = class
   public
     [Test]
@@ -151,6 +168,8 @@ type
     FDproj: string;
     FDerived: IInterface;
   public
+    /// <summary>Projekte der Gruppe für ProjectsOf (eigenes zuerst).</summary>
+    Projects: TArray<TGroupProject>;
     constructor Create(const AEdges: array of string; const ADproj: string; AComplete: Boolean);
     function Complete(out AReason: string): Boolean;
     function ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
@@ -202,7 +221,7 @@ end;
 
 function TReachProjectFiles.ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
 begin
-  Result := nil;
+  Result := Copy(Projects);
 end;
 
 function TReachProjectFiles.NameIn(const AFileName, AName: string): TNameAnswer;
@@ -437,6 +456,135 @@ begin
   Assert.IsFalse(TProjectReach.InFolder('C:\P\', 'C:\Lib\X.pas'));
   Assert.IsFalse(TProjectReach.InFolder('', 'C:\Lib\X.pas'));
   mReached := nil;
+end;
+
+{ TProjectUnitOrphanTests }
+
+const
+  cOrphanOn = '{"rules": {"project-unit-orphan": {"severity": "hint"%s}}}';
+  cTestDpr = 'C:\P\Tests\KasseTests.dpr';
+
+/// <summary>Projekt mit Datei und Units (Dateien wie FileOf).</summary>
+function GroupProject(const AFileName: string; AIsTest: Boolean; const AUnits: array of string): TGroupProject;
+var
+  mUnit: string;
+begin
+  Result := Default(TGroupProject);
+  Result.FileName := AFileName;
+  Result.Kind := TGroupProjectKind.Application;
+  Result.IsTest := AIsTest;
+  Result.Sources := TArray<string>.Create(AFileName);
+  for mUnit in AUnits do
+  begin
+    Result.Sources := Result.Sources + [FileOf(mUnit)];
+  end;
+end;
+
+/// <summary>Prüft cProgram mit project-unit-orphan; AOptions wird an die Regelkonfiguration angehängt.</summary>
+function RunOrphan(const AFiles: IProjectGroupFiles; const AOptions: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := cDprFile;
+  mContext.RelativePath := ExtractFileName(cDprFile);
+  mContext.Text := cProgram;
+  mContext.ProjectFiles := AFiles;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(cProgram, nil);
+  Result := TRuleAssert.ContextFindings(TProjectUnitOrphanRule.Create, mContext, Format(cOrphanOn, [AOptions]));
+  mContext := Default(TRuleContext);
+end;
+
+/// <summary>Gruppe: Kasse (Haupt) und Testprojekt, das Tests.Pruefung einträgt; Tests.Pruefung nutzt Druckhilfe.
+/// AlteDruckroutinen nutzt nur Lib.Werkzeug und wird von niemandem erreicht.</summary>
+function OrphanGroup: IProjectGroupFiles;
+var
+  mFiles: TReachProjectFiles;
+begin
+  mFiles := TReachProjectFiles.Create(['Haupt -> Kunden', 'AlteDruckroutinen -> Lib.Werkzeug',
+    'Tests.Pruefung -> Druckhilfe', 'Ungenutzt -> Lib.Werkzeug'],
+    DprojWith(#13#10'        <DCCReference Include="Ungenutzt.pas"/>'), True);
+  mFiles.Projects := TArray<TGroupProject>.Create(GroupProject(cDprojFile, False, ['Haupt', 'Ungenutzt']),
+    GroupProject(cTestDpr, True, ['Tests.Pruefung']));
+  Result := mFiles;
+end;
+
+function Messages(const AFindings: TArray<TRuleFinding>): string;
+var
+  mFinding: TRuleFinding;
+begin
+  Result := '';
+  for mFinding in AFindings do
+  begin
+    Result := Result + mFinding.Message + '|';
+  end;
+end;
+
+procedure TProjectUnitOrphanTests.OrphanFound;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunOrphan(OrphanGroup, '');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('AlteDruckroutinen.pas im Projektordner wird nicht verwendet und steht nicht im Projekt',
+    mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line, 'am Kopf der .dpr');
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+  Assert.AreEqual(TProjectUnitOrphanRule.cRuleId, mFindings[0].RuleId);
+  mFindings := nil;
+end;
+
+procedure TProjectUnitOrphanTests.UsedByTestProjectNoFinding;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Tests.Pruefung trägt das Testprojekt ein, Druckhilfe erreicht es: beide kein Treffer.
+  mFindings := RunOrphan(OrphanGroup, ', "scope": "projectGroup"');
+  Assert.AreEqual('AlteDruckroutinen.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|',
+    Messages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectUnitOrphanTests.ScopeProjectReportsTestOnly;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunOrphan(OrphanGroup, ', "scope": "project"');
+  Assert.AreEqual('AlteDruckroutinen.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|' +
+    'Druckhilfe.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|' +
+    'Tests.Pruefung.pas im Projektordner wird nicht verwendet und steht nicht im Projekt|', Messages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectUnitOrphanTests.ExcludeGlob;
+begin
+  Assert.AreEqual(0, Integer(Length(RunOrphan(OrphanGroup, ', "exclude": ["Alte*.pas"]'))), 'Glob');
+  Assert.AreEqual(0, Integer(Length(RunOrphan(OrphanGroup, ', "exclude": ["**/alte*"]'))), 'ohne Groß/klein');
+  Assert.AreEqual(1, Integer(Length(RunOrphan(OrphanGroup, ', "exclude": ["Fremd/**"]'))), 'Gegenprobe');
+end;
+
+procedure TProjectUnitOrphanTests.ListedButUnusedNoFinding;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Ungenutzt steht als DCCReference, Haupt in der .dpr: das meldet unused-unit bzw. niemand.
+  mFindings := RunOrphan(OrphanGroup, '');
+  Assert.AreEqual(0, Pos('Ungenutzt', Messages(mFindings)), Messages(mFindings));
+  Assert.AreEqual(0, Pos('Haupt', Messages(mFindings)), Messages(mFindings));
+  Assert.AreEqual(0, Pos('Werkzeug', Messages(mFindings)), 'außerhalb des Projektordners');
+  mFindings := nil;
+end;
+
+procedure TProjectUnitOrphanTests.SilentCases;
+var
+  mFiles: TReachProjectFiles;
+  mIntf: IProjectGroupFiles;
+begin
+  mFiles := TReachProjectFiles.Create(['AlteDruckroutinen -> Lib.Werkzeug'], DprojWith(''), False);
+  mIntf := mFiles;
+  Assert.AreEqual(0, Integer(Length(RunOrphan(mIntf, ''))), 'Gruppe nicht vollständig');
+  Assert.AreEqual(0, Integer(Length(RunOrphan(nil, ''))), 'ohne Projekte');
+  mIntf := nil;
 end;
 
 { TProjectFilesOutOfSyncTests }
@@ -1221,6 +1369,7 @@ end;
 
 initialization
   TDUnitX.RegisterTestFixture(TProjectUnitNotListedTests);
+  TDUnitX.RegisterTestFixture(TProjectUnitOrphanTests);
   TDUnitX.RegisterTestFixture(TProjectFilesOutOfSyncTests);
   TDUnitX.RegisterTestFixture(TProjectSourceLayoutTests);
   TDUnitX.RegisterTestFixture(TSearchPathInvalidTests);

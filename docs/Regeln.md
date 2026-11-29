@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 19 |
+| [Packages und Tests](#gruppe-packages) | 20 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -460,6 +460,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
 | [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdatei und .dproj passen nicht zusammen | Code Smell | Warnung |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
+| [`project-unit-orphan`](#project-unit-orphan) | Unit im Projektordner, die niemand verwendet und nirgends eingetragen ist | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Erreichte Unit fehlt im Projekt | Code Smell | Warnung |
 | [`search-path-invalid`](#search-path-invalid) | Doppelter oder nicht vorhandener Suchpfad in der .dproj | Code Smell | Hinweis |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
@@ -3568,6 +3569,37 @@ begin
   Application.CreateForm(TfrmHaupt, frmHaupt);
   Application.Run;
 end.
+```
+
+<a id="project-unit-orphan"></a>
+### project-unit-orphan
+
+**Unit im Projektordner, die niemand verwendet und nirgends eingetragen ist** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine .pas unterhalb des Ordners eines Programms oder einer DLL wird über uses des Programms nicht erreicht und steht weder in der .dpr noch als DCCReference in der .dproj. Meist ein Überbleibsel nach einem Umbau oder eine vergessene Datei; manchmal gewollt (Hilfs- oder Fremd-Units), daher Standard aus (Profil strict). Mit scope projectGroup (Vorgabe) bleiben Dateien ungemeldet, die ein anderes Projekt der Projektgruppe einträgt oder erreicht (etwa das Testprojekt); mit scope project zählt nur das eigene Programm. Dateien aus exclude (Globs relativ zum Projektordner, z. B. Fremd/**, oder Unit-Namen) werden nicht gemeldet. Die Dateiliste stammt aus dem Index der Projektgruppe: Eine Unit ganz ohne uses-Klausel kennt er dort nicht, sie bleibt ungemeldet. Gemeldet am Kopf der .dpr, eine Meldung je Datei mit relativem Pfad. Nur projektweit (--check, Hintergrundprüfung) mit vollständig geladenen Projekten, nicht beim Tippen; Packages werden nicht geprüft. Anders als unused-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Dateien, die gar nicht im Projekt stehen. Abhilfe: Datei löschen, in einen Ordner außerhalb des Projekts verschieben oder in exclude aufnehmen.
+
+Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rules` einen Schweregrad bekommt.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `exclude` | string-list | `[]` | Dateien, die nicht gemeldet werden: Globs relativ zum Projektordner (z. B. Fremd/**) oder Unit-Namen. |
+| `scope` | string | `"projectGroup"` | Ob Verwendungen in anderen Projekten der Gruppe zählen (projectGroup) oder nur das eigene Programm (project). |
+
+Mit Treffer:
+
+```pascal
+Kasse/
+  Kasse.dpr              // uses Haupt in 'Haupt.pas'
+  Haupt.pas
+  AlteDruckroutinen.pas  // not reached, not listed
+```
+
+Richtig:
+
+```pascal
+Kasse/
+  Kasse.dpr              // uses Haupt in 'Haupt.pas'
+  Haupt.pas
 ```
 
 <a id="project-unit-not-listed"></a>
