@@ -677,34 +677,40 @@ begin
   end;
 end;
 
-/// <summary>Feldwert setzen: zuerst über Ändern des Debuggers; Delphi ändert aber keine Eigenschaft mit Setter
-/// (`AsString`) und meldet dann nichts. Darum danach den Setter als Aufruf (`SetAsString('…')`, der Debugger
-/// beachtet keine Sichtbarkeit).</summary>
+/// <summary>Feldwert setzen: zuerst den Setter als Aufruf (`SetAsString('…')`; im Debugger belegt, der Debugger
+/// beachtet keine Sichtbarkeit). Er liefert als Prozedur oft keinen Wert; maßgeblich ist der Feldwert danach. Erst
+/// wenn das nichts bewirkt, Ändern des Debuggers: Es ändert keine Eigenschaft mit Setter und kann dabei lange warten,
+/// darum nur noch als Rückfall.</summary>
 function SetField(const AInner: string; ACell: TAtlasDataSetCell; const AContext: TAtlasVisualizerContext;
   const AModify: TAtlasDataSetModify; out AStep, AText: string): Boolean;
 var
-  mModifyText: string;
+  mValueExpr, mNow, mModifyText: string;
 begin
-  AStep := Format('%s.Fields[%d].AsString', [AInner, ACell.Field]);
-  Result := AModify(AStep, ACell.Value, mModifyText);
-  if Result or (Trim(mModifyText) <> '') then
+  mValueExpr := Format('%s.Fields[%d].AsString', [AInner, ACell.Field]);
+  AStep := Format('%s.Fields[%d].SetAsString(%s)', [AInner, ACell.Field, TAtlasDataSetTable.Literal(ACell.Value)]);
+  EvalText(AContext, AStep, TAtlasVisualizerEvaluation.Calls, AText);
+  Result := EvalText(AContext, mValueExpr, TAtlasVisualizerEvaluation.Calls, mNow) and
+    (TAtlasDataSetTable.Decode(mNow) = ACell.Value);
+  if Result then
   begin
-    // Erfolg oder ein echter Grund (Wert abgelehnt): kein zweiter Versuch.
-    AText := mModifyText;
     Exit;
   end;
-  AStep := Format('%s.Fields[%d].SetAsString(%s)', [AInner, ACell.Field, TAtlasDataSetTable.Literal(ACell.Value)]);
-  Result := EvalText(AContext, AStep, TAtlasVisualizerEvaluation.Calls, AText);
-  if not Result then
+  if AModify(mValueExpr, ACell.Value, mModifyText) then
   begin
-    // Prozeduraufruf: Der Debugger liefert oft keinen Wert, obwohl der Setter lief. Maßgeblich ist der Feldwert.
-    Result := EvalText(AContext, Format('%s.Fields[%d].AsString', [AInner, ACell.Field]),
-      TAtlasVisualizerEvaluation.Calls, mModifyText) and (TAtlasDataSetTable.Decode(mModifyText) = ACell.Value);
-    if not Result and (Trim(AText) = '') then
-    begin
-      // Danach noch der alte Wert: so nennen, damit klar ist, dass der Aufruf nichts bewirkt hat.
-      AText := cReadBack + TAtlasDataSetTable.Literal(TAtlasDataSetTable.Decode(mModifyText));
-    end;
+    AStep := mValueExpr;
+    AText := mModifyText;
+    Exit(True);
+  end;
+  if Trim(mModifyText) <> '' then
+  begin
+    // Ein echter Grund (Wert abgelehnt) sagt mehr als der Setter ohne Antwort.
+    AStep := mValueExpr;
+    AText := mModifyText;
+  end
+  else if Trim(AText) = '' then
+  begin
+    // Danach noch der alte Wert: so nennen, damit klar ist, dass der Aufruf nichts bewirkt hat.
+    AText := cReadBack + TAtlasDataSetTable.Literal(TAtlasDataSetTable.Decode(mNow));
   end;
 end;
 
@@ -776,8 +782,8 @@ begin
   if AInfo.EditsInBuffer(ACell.RecNo) and not AInfo.HasHelper and (ACell.Field >= 0) and
     (ACell.Field < AInfo.FieldCount) and Assigned(AModify) then
   begin
-    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm. Ohne
-    // Hilfs-Unit klappt das im Debugger meist nicht (Delphi ruft keine Setter auf); die Oberfläche sperrt vorher.
+    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm. Mit
+    // Hilfs-Unit über sie (unten), sonst über den Setter.
     Result := SetField(Inner(AExpression), ACell, AContext, AModify, mStep, mText);
     if not Result then
     begin

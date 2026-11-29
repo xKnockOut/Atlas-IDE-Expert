@@ -99,8 +99,10 @@ end;
 
 procedure TAtlasIdeDebugEvaluator.TWaiter.ThreadNotify(Reason: TOTANotifyReason);
 begin
-  // Läuft das Programm weiter oder endet, kommt keine Antwort mehr.
-  if Reason in [nrRunning, nrFault, nrException] then
+  // Bei einem Fehler im Programm kommt keine Antwort mehr. nrRunning nicht: Für einen Funktionsaufruf (Now,
+  // Hilfs-Unit) lässt der Debugger den Thread selbst kurz laufen; die Antwort kommt danach über EvaluateComplete.
+  // Läuft das Programm wirklich weiter, endet das Warten an der Frist.
+  if Reason in [nrFault, nrException] then
   begin
     Done := True;
     ReturnCode := -1;

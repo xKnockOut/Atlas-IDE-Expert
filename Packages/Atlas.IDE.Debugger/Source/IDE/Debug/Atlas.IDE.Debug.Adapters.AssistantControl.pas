@@ -401,7 +401,8 @@ begin
   mEvaluation := TAtlasVisualizerEvaluation.Fields;
   if ASideEffects then
   begin
-    mEvaluation := TAtlasVisualizerEvaluation.Properties;
+    // Mit Erlaubnis auch Funktionsaufrufe (debug_evaluate: „getters, functions“); Properties ließe nur Getter zu.
+    mEvaluation := TAtlasVisualizerEvaluation.Calls;
   end;
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, mEvaluation,
     TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs, AValue);
