@@ -27,7 +27,7 @@ type
     /// <summary>Wie Show, die Treffer nach Routine gruppiert (AGroups statt AEntries).</summary>
     class procedure Show(const AFileName, ATitle: string; const AGroups: TArray<TAtlasSearchRoutineGroup>;
       ATotal: Integer); overload; static;
-    /// <summary>Nach Routine gruppieren? Eine Stelle für die Einstellung (kommt mit #2286).</summary>
+    /// <summary>Nach Routine gruppieren? Liest search.resultsByRoutine.</summary>
     class function ByRoutine: Boolean; static;
     /// <summary>Gruppe leeren, Kopfzeile schreiben und zeigen (Suche über Dateien).</summary>
     class procedure Start(const ATitle: string); static;

@@ -1,4 +1,4 @@
-# Plugin: Befehle, Suche, Bauen, Diagnose
+﻿# Plugin: Befehle, Suche, Bauen, Diagnose
 
 Befehle, Suche, Erzeugen, Formulare, Tooltip, Bauen und Tests, Diagnose, Grundbausteine des Editors und Einstellungen je Projekt. Teil der [Architektur](../Architektur.md), Abschnitt „Umgesetzte Features“; die Regeln für Rollen und Importe stehen dort.
 
