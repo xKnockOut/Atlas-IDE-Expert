@@ -55,6 +55,21 @@ function Invoke-Gh {
     }
 }
 
+# Release-Dateien liegen auf release-assets.githubusercontent.com; die Verbindung dorthin wird zeitweise
+# zurückgesetzt (Release 2.3.0: zwei Abbrüche vor dem ersten Hochladen). Laden und Hochladen deshalb bis zu
+# fünfmal mit Pause; --clobber überschreibt halb geladene oder halb hochgeladene Dateien.
+function Invoke-GhRetry {
+    for ($mTry = 1; $mTry -le 5; $mTry++) {
+        & gh @args
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($mTry -lt 5) {
+            Write-Warning "gh $($args[0..1] -join ' ') scheiterte (Versuch $mTry von 5), neuer Versuch in 20 s"
+            Start-Sleep -Seconds 20
+        }
+    }
+    throw "gh $($args -join ' ') scheiterte nach 5 Versuchen (Exit-Code $LASTEXITCODE)"
+}
+
 if (-not $SigningKey -and -not $env:ATLAS_UPDATE_SIGNING_KEY) {
     throw 'Kein Schlüssel für die Versionsdatei: -SigningKey <PEM-Datei> angeben oder ATLAS_UPDATE_SIGNING_KEY setzen (docs/Release.md)'
 }
@@ -84,7 +99,7 @@ $Bin = Split-Path -Parent ([IO.Path]::GetFullPath($Package))
 $Work = Join-Path ([IO.Path]::GetTempPath()) ('atlas-publish-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $Work | Out-Null
 try {
-    Invoke-Gh release download $Tag -R $Repository -p $SourceName -D $Work
+    Invoke-GhRetry release download $Tag -R $Repository -p $SourceName -D $Work --clobber
     $VersionFile = Join-Path $Work 'atlas-version.json'
     & (Join-Path $PSScriptRoot 'New-VersionFile.ps1') -Version $Version -Repository $Repository -Ide $Ide `
         -SourceZip (Join-Path $Work $SourceName) -PackageZip $Package -OutFile $VersionFile | Write-Host
@@ -106,14 +121,19 @@ try {
         $Upload += $Sum
     }
     if ($PSCmdlet.ShouldProcess("Release $Tag", "Hochladen: $(($Upload | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')")) {
-        Invoke-Gh release upload $Tag -R $Repository --clobber @Upload
+        Invoke-GhRetry release upload $Tag -R $Repository --clobber @Upload
     }
 
     # Vorab-Kanal: nur ersetzen, wenn er auf diese Version zeigt; sonst ist dort schon eine neuere.
     $Channel = Join-Path $Work 'channel'
     New-Item -ItemType Directory -Force $Channel | Out-Null
-    & gh release download update-channel -R $Repository -p 'atlas-version-beta.json' -D $Channel 2>$null
     $Current = Join-Path $Channel 'atlas-version-beta.json'
+    # Fehlt die Datei im Kanal, scheitert gh ebenfalls; nach fünf Versuchen gilt der Kanal als leer. Ein Abbruch
+    # der Verbindung darf ihn nicht still als leer erscheinen lassen (sonst würde eine neuere Version ersetzt).
+    for ($Try = 1; $Try -le 5 -and -not (Test-Path -LiteralPath $Current); $Try++) {
+        & gh release download update-channel -R $Repository -p 'atlas-version-beta.json' -D $Channel --clobber 2>$null
+        if (-not (Test-Path -LiteralPath $Current) -and $Try -lt 5) { Start-Sleep -Seconds 10 }
+    }
     $ChannelVersion = ''
     if (Test-Path -LiteralPath $Current) {
         $ChannelVersion = (Get-Content -Raw -LiteralPath $Current | ConvertFrom-Json).version
@@ -125,7 +145,7 @@ try {
         Copy-Item -LiteralPath $VersionFile $Beta
         Copy-Item -LiteralPath "$VersionFile.sig" "$Beta.sig"
         if ($PSCmdlet.ShouldProcess('Release update-channel', 'atlas-version-beta.json samt Signatur ersetzen')) {
-            Invoke-Gh release upload update-channel -R $Repository --clobber $Beta "$Beta.sig"
+            Invoke-GhRetry release upload update-channel -R $Repository --clobber $Beta "$Beta.sig"
         }
     }
 
