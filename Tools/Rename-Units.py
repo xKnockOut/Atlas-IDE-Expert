@@ -55,7 +55,7 @@ cTextExtensions = {
     '.sh', '.txt', '.yml', '.yaml', '.tsv', '.xml', '.html', '.dfm', '.fmx', '.cfg',
 }
 cCompanions = ('.dfm', '.fmx')
-cDefaultExcludes = ('CHANGELOG.md', 'Tools/Rename-Units.py', 'docs/Release-Notizen/*', 'docs/adr/0[0-9][0-9][0-9]-*.md')
+cDefaultExcludes = ('CHANGELOG.md', 'docs/changelog/*', 'Tools/Rename-Units.py', 'docs/Release-Notizen/*', 'docs/adr/0[0-9][0-9][0-9]-*.md')
 cKeptAdr = 'docs/adr/0017-unit-zuordnung.md'
 cAssignment = 'Tools/UnitAssignment.tsv'
 cIdent = r'[A-Za-z_][A-Za-z0-9_]*'
