@@ -18,6 +18,8 @@ type
     [Test]
     procedure MarksSecondUses;
     [Test]
+    procedure ConditionalIgnoresApostropheInComment;
+    [Test]
     procedure ReadsRequires;
     [Test]
     procedure ReadsDcpAndForm;
@@ -120,6 +122,22 @@ begin
   Assert.IsTrue(mEntries[1].SecondUses);
 end;
 
+procedure TProjectFileModelTests.ConditionalIgnoresApostropheInComment;
+var
+  mEntries: TArray<TProjectEntry>;
+begin
+  mEntries := TProjectFileModel.ReadSource('C:\P\Demo.dpr',
+    'program Demo;'#13#10'uses'#13#10'  { Don''t touch }'#13#10'  A,'#13#10'  {$IFDEF DEBUG}'#13#10 +
+    '  B,'#13#10'  {$ENDIF}'#13#10'  (* it''s fine *)'#13#10'  C,'#13#10'  {$IFDEF X} { $ENDIF } (* $ENDIF *)'#13#10 +
+    '  D,'#13#10'  {$ENDIF}'#13#10'  E;'#13#10'begin'#13#10'end.'#13#10);
+  Assert.AreEqual(5, Integer(Length(mEntries)));
+  Assert.IsFalse(mEntries[0].InConditional);
+  Assert.IsTrue(mEntries[1].InConditional);
+  Assert.IsFalse(mEntries[2].InConditional);
+  Assert.IsTrue(mEntries[3].InConditional);
+  Assert.IsFalse(mEntries[4].InConditional);
+end;
+
 procedure TProjectFileModelTests.ReadsRequires;
 const
   cDpk = 'package Demo;'#13#10'requires'#13#10'  rtl,'#13#10'  vcl;'#13#10'contains'#13#10 +
@@ -193,6 +211,7 @@ begin
   Assert.AreEqual('$(FehltNoch)\Lib', mEntries[2].Raw);
   Assert.IsFalse(mEntries[2].&Inherited);
   Assert.IsFalse(mEntries[2].Resolved);
+  Assert.AreEqual('', mEntries[2].Expanded);
   Assert.AreEqual('C:\P\Source', mEntries[0].Expanded);
 end;
 

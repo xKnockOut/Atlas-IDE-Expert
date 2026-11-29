@@ -49,7 +49,8 @@ type
     ListName: string;
     /// <summary>Erste Konfiguration und Plattform, unter denen die Gruppe gilt.</summary>
     Config, Platform: string;
-    /// <summary>Eintrag wie geschrieben und nach Makroersetzung relativ zur .dproj aufgelöst.</summary>
+    /// <summary>Eintrag wie geschrieben und nach Makroersetzung relativ zur .dproj aufgelöst; Expanded ist ''
+    /// bei Inherited und bei Resolved = False.</summary>
     Raw, Expanded: string;
     /// <summary>Zeile des Listenelements, ab 1; 0 wenn nicht gefunden.</summary>
     Line: Integer;
@@ -119,43 +120,58 @@ begin
   Result := LowerCase(Copy(AText, AOffset + 1, mStop - AOffset - 1));
 end;
 
-/// <summary>Tiefe der $IF-Zweige vor AOffset (0-basiert); Zeichenketten und //-Kommentare zählen nicht.</summary>
+/// <summary>Tiefe der $IF-Zweige vor AOffset (0-basiert); Zeichenketten, //-, {…}- und (*…*)-Kommentare
+/// zählen nicht, nur {$…}-Direktiven.</summary>
 function ConditionalDepth(const AText: string; AOffset: Integer): Integer;
 var
   mIndex: Integer;
   mWord: string;
+  mNext: Char;
 begin
   Result := 0;
   mIndex := 1;
   while mIndex <= AOffset do
   begin
+    mNext := #0;
+    if mIndex < Length(AText) then
+    begin
+      mNext := AText[mIndex + 1];
+    end;
     if AText[mIndex] = '''' then
     begin
       mIndex := PosEx('''', AText, mIndex + 1);
-      if mIndex = 0 then
-      begin
-        Exit;
-      end;
     end
-    else if (AText[mIndex] = '/') and (mIndex < Length(AText)) and (AText[mIndex + 1] = '/') then
+    else if (AText[mIndex] = '/') and (mNext = '/') then
     begin
       mIndex := PosEx(#10, AText, mIndex);
-      if mIndex = 0 then
+    end
+    else if (AText[mIndex] = '(') and (mNext = '*') then
+    begin
+      mIndex := PosEx('*)', AText, mIndex + 2);
+      if mIndex > 0 then
       begin
-        Exit;
+        Inc(mIndex);
       end;
     end
-    else if (AText[mIndex] = '{') and (mIndex < Length(AText)) and (AText[mIndex + 1] = '$') then
+    else if AText[mIndex] = '{' then
     begin
-      mWord := UpperCase(ClauseKeyword(AText, mIndex + 1));
-      if (mWord = 'IF') or (mWord = 'IFDEF') or (mWord = 'IFNDEF') or (mWord = 'IFOPT') then
+      if mNext = '$' then
       begin
-        Inc(Result);
-      end
-      else if ((mWord = 'ENDIF') or (mWord = 'IFEND')) and (Result > 0) then
-      begin
-        Dec(Result);
+        mWord := UpperCase(ClauseKeyword(AText, mIndex + 1));
+        if (mWord = 'IF') or (mWord = 'IFDEF') or (mWord = 'IFNDEF') or (mWord = 'IFOPT') then
+        begin
+          Inc(Result);
+        end
+        else if ((mWord = 'ENDIF') or (mWord = 'IFEND')) and (Result > 0) then
+        begin
+          Dec(Result);
+        end;
       end;
+      mIndex := PosEx('}', AText, mIndex + 1);
+    end;
+    if mIndex = 0 then
+    begin
+      Exit;
     end;
     Inc(mIndex);
   end;
@@ -494,8 +510,10 @@ begin
   end;
 end;
 
-/// <summary>Liest die Suchpfadlisten der Gruppe; AKnown verhindert doppelte Einträge über mehrere Ziele.</summary>
+/// <summary>Liest die Suchpfadlisten der Gruppe AGroupIndex; AKnown verhindert doppelte Einträge über mehrere Ziele
+/// (Schlüssel aus Gruppe, Element und Eintrag, unabhängig von der gefundenen Zeile).</summary>
 procedure ReadSearchGroup(const ACursor: TTextCursor; AProperties: TMSBuildProperties; AGroup: TXmlElement;
+  AGroupIndex: Integer;
   const AFileName, AConfig, APlatform: string; AKnown: TDictionary<string, Boolean>;
   AList: TList<TSearchPathEntry>);
 var
@@ -521,7 +539,7 @@ begin
     end;
     for mRaw in TProjectPaths.SplitList(Trim(mItem.Text)) do
     begin
-      mKey := mItem.Name + '|' + IntToStr(mLine) + '|' + mRaw;
+      mKey := IntToStr(AGroupIndex) + '|' + mItem.Name + '|' + IntToStr(mIndex) + '|' + mRaw;
       if AKnown.ContainsKey(mKey) then
       begin
         Continue;
@@ -535,7 +553,7 @@ begin
       mEntry.Line := mLine;
       mEntry.&Inherited := SameText(mRaw, '$(' + mItem.Name + ')');
       mEntry.Resolved := mEntry.&Inherited or MacrosKnown(AProperties, mRaw);
-      if not mEntry.&Inherited then
+      if mEntry.Resolved and not mEntry.&Inherited then
       begin
         mEntry.Expanded := TProjectPaths.Combine(TProjectPaths.DirectoryOf(AFileName), AProperties.Expand(mRaw));
       end;
@@ -567,7 +585,7 @@ begin
       mCursor.Next('<PropertyGroup');
       if mProperties.Evaluate(mGroup.Attribute('Condition')) then
       begin
-        ReadSearchGroup(mCursor, mProperties, mGroup, AFileName, mProperties.Get('Config'),
+        ReadSearchGroup(mCursor, mProperties, mGroup, mIndex, AFileName, mProperties.Get('Config'),
           mProperties.Get('Platform'), AKnown, AList);
         ApplyGroup(mProperties, mGroup, AConfig, APlatform);
       end;
