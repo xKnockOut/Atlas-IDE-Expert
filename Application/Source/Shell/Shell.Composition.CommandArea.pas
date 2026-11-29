@@ -280,6 +280,11 @@ begin
     begin
       Result := mCore.Settings.Highlight(AUri);
     end;
+  Result.HintsFor :=
+    function(const AUri: string): THintSettings
+    begin
+      Result := mCore.Settings.Hints(AUri);
+    end;
   Result.StringLiteralFor :=
     function(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings
     begin

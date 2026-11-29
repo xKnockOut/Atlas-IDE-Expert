@@ -348,6 +348,16 @@ begin
   end;
 end;
 
+/// <summary>hints.xmlDocAtBody (#2426) für AFileName; ohne Einstellungen die Vorgabe.</summary>
+function XmlDocAtBodyOf(AHooks: TCompletionHooks; const AFileName: string): Boolean;
+begin
+  Result := THintSettings.Default.XmlDocAtBody;
+  if Assigned(AHooks.HintsFor) then
+  begin
+    Result := AHooks.HintsFor(TDocumentUris.FromPath(AFileName)).XmlDocAtBody;
+  end;
+end;
+
 function TLspCompletion.TreeAnswer(ARequest: TCompletionRequest; AAnswer: TLspCompletionAnswer;
   const AWatch: TStopwatch): TJSONValue;
 var
@@ -369,6 +379,7 @@ begin
     try
       ARequest.Settings := FHooks.SettingsOf(ARequest.Uri);
       ARequest.Matching := FHooks.MatchingOf(ARequest.Uri);
+      ARequest.XmlDocAtBody := XmlDocAtBodyOf(FHooks, ARequest.FileName);
       if TCompletionCases.Run(FTreeCases, ARequest, AAnswer) then
       begin
         Exit(ToJson(AAnswer.Exclusive));
@@ -406,16 +417,6 @@ begin
   begin
     FHooks.Log(Format(cTexts[TCompletionText.Timing].Text, [mCount, AAnswer.SentCount,
       BoolToStr(AAnswer.Incomplete, True), mParseMs, AWatch.ElapsedMilliseconds]));
-  end;
-end;
-
-/// <summary>hints.xmlDocAtBody (#2426) für AFileName; ohne Einstellungen die Vorgabe.</summary>
-function XmlDocAtBodyOf(AHooks: TCompletionHooks; const AFileName: string): Boolean;
-begin
-  Result := THintSettings.Default.XmlDocAtBody;
-  if Assigned(AHooks.HintsFor) then
-  begin
-    Result := AHooks.HintsFor(TDocumentUris.FromPath(AFileName)).XmlDocAtBody;
   end;
 end;
 

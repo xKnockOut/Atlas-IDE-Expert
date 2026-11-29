@@ -367,6 +367,7 @@ contains
   Atlas.Common.Semantics.NameResolver.InterfaceMembers in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.InterfaceMembers.pas',
   Atlas.Common.Semantics.NameResolver.Queries in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Queries.pas',
   Atlas.Common.Semantics.NameResolver.Core in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Core.pas',
+  Atlas.Common.Semantics.DocLoader in 'Source\Semantics\Atlas.Common.Semantics.DocLoader.pas',
   Atlas.Common.Semantics.Attributes in 'Source\Semantics\Atlas.Common.Semantics.Attributes.pas',
   Atlas.Common.Semantics.ComponentRoots in 'Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas',
   Atlas.Common.Index.PublishedMembers in 'Source\Index\Atlas.Common.Index.PublishedMembers.pas',

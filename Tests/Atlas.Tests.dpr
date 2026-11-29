@@ -826,6 +826,7 @@ uses
   Atlas.Plugin.Style.Signal.Tests in 'IDE.Expert\Atlas.Plugin.Style.Signal.Tests.pas',
   Atlas.Common.Pascal.XmlDoc.Tests in 'Common\Pascal\Atlas.Common.Pascal.XmlDoc.Tests.pas',
   Atlas.Common.Pascal.BodyDoc.Tests in 'Common\Pascal\Atlas.Common.Pascal.BodyDoc.Tests.pas',
+  Atlas.Common.Semantics.DocLoader.Tests in 'Common\Semantics\Atlas.Common.Semantics.DocLoader.Tests.pas',
   Atlas.Common.Pascal.UsesEdits.Tests in 'Common\Pascal\Atlas.Common.Pascal.UsesEdits.Tests.pas',
   Atlas.Common.Pascal.UsesClauses.Tests in 'Common\Pascal\Atlas.Common.Pascal.UsesClauses.Tests.pas',
   Atlas.Common.Pascal.UsesGroups.Tests in 'Common\Pascal\Atlas.Common.Pascal.UsesGroups.Tests.pas',

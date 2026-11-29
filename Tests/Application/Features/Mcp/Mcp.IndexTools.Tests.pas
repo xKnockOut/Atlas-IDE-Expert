@@ -39,6 +39,12 @@ type
     /// <summary>#2426: Doku nur über dem Rumpf mit Herkunft; hints.xmlDocAtBody aus: ohne.</summary>
     [Test]
     procedure DeclarationShowsBodyDoc;
+    /// <summary>#2426: Doku an Deklaration und Rumpf: der Rumpf erscheint als Anmerkung zur Umsetzung.</summary>
+    [Test]
+    procedure DeclarationShowsImplementationNote;
+    /// <summary>#2426: &lt;inheritdoc/&gt; am Rumpf holt die Doku des Vorfahren.</summary>
+    [Test]
+    procedure DeclarationResolvesInheritDocAtBody;
   end;
 
 implementation
@@ -431,6 +437,89 @@ begin
     mText := mTools.Declaration('TRechner.Rechne');
     Assert.DoesNotContain(mText, 'Rechnet am Rumpf.');
     Assert.DoesNotContain(mText, 'Doku am Rumpf');
+  finally
+    mTools.Free;
+  end;
+end;
+
+/// <summary>Werkzeuge über der einen Unit AUnit in AFile.</summary>
+function SingleUnitTools(const AUnit, AFile: string): TMcpIndexTools;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(AUnit, AFile, nil));
+  Result := TMcpIndexTools.Create(mIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := AUnit;
+      Result := SameText(AFileName, AFile);
+    end);
+end;
+
+procedure TMcpIndexToolsTests.DeclarationShowsImplementationNote;
+const
+  cFile = 'C:\P\Beide.pas';
+  cUnit =
+    'unit Beide;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TRechner = class'#10 +
+    '    /// <summary>Rechnet oben.</summary>'#10 +
+    '    procedure Rechne;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    '/// <summary>Rechnet mit Cache.</summary>'#10 +
+    'procedure TRechner.Rechne;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  mTools := SingleUnitTools(cUnit, cFile);
+  try
+    mText := mTools.Declaration('TRechner.Rechne');
+    Assert.Contains(mText, 'Anmerkung zur Umsetzung (Rumpf): Rechnet mit Cache.');
+    Assert.DoesNotContain(mText, 'Doku am Rumpf');
+  finally
+    mTools.Free;
+  end;
+end;
+
+procedure TMcpIndexToolsTests.DeclarationResolvesInheritDocAtBody;
+const
+  cFile = 'C:\P\Erbe.pas';
+  cUnit =
+    'unit Erbe;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TTier = class'#10 +
+    '    /// <summary>Macht Laerm.</summary>'#10 +
+    '    procedure Laut; virtual;'#10 +
+    '  end;'#10 +
+    '  THund = class(TTier)'#10 +
+    '    procedure Laut; override;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure TTier.Laut;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <inheritdoc/>'#10 +
+    'procedure THund.Laut;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  mTools := SingleUnitTools(cUnit, cFile);
+  try
+    mText := mTools.Declaration('THund.Laut');
+    Assert.Contains(mText, 'Macht Laerm.');
+    Assert.Contains(mText, 'Doku am Rumpf · C:\P\Erbe.pas:16');
   finally
     mTools.Free;
   end;

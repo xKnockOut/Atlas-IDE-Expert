@@ -99,12 +99,10 @@ uses
   System.Math,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Common.Pascal.BodyDoc,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.DocLoader,
   Atlas.Text.Lines,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Dfm.FormInfo,
@@ -119,7 +117,7 @@ type
     NoSourcesForInThe, NotInTheIndex, None, NoTypeInTheIndex, NoneInTheIndex, NoteTypesOfThisName, ImplementationOnly,
     MoreMatchesNarrowTheSearch, MoreDeclarationsNarrowTheName, MoreSymbolsNarrowTheName, ClassText, ObjectType,
     Helper, Field, ConstructorText, More, Line, From, None2, Unknown, Events, Signature, Ancestors,
-    RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody);
+    RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody, ImplementationNote);
 
 const
   cTexts: array[TIndexToolsText] of TAtlasText = (
@@ -163,7 +161,8 @@ const
     (De: 'Vorfahren:'; En: 'Ancestors:'),
     (De: 'Nachfahren:'; En: 'Descendants:'),
     (De: '%s%s %s%s – Zeile %d'; En: '%s%s %s%s – line %d'),
-    (De: 'Doku am Rumpf · %s:%d'; En: 'Doc at body · %s:%d'));
+    (De: 'Doku am Rumpf · %s:%d'; En: 'Doc at body · %s:%d'),
+    (De: 'Anmerkung zur Umsetzung (Rumpf): %s'; En: 'Implementation note (body): %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -411,43 +410,63 @@ begin
   end;
 end;
 
-/// <summary>Doku über dem Rumpf (#2426) einer Methode ohne eigene Doku an der Deklaration: Klartext und
-/// Herkunft (Zeile 1-basiert) in ALines.</summary>
-procedure AddBodyDoc(ALines: TStrings; const AText: string; const ALocation: TSymbolLocation);
-var
-  mTree: TSyntaxTree;
-  mIndex, mLine: Integer;
-  mHeader: TSignatureHeader;
-  mComment: string;
+/// <summary>Derselbe Leser als TDocumentReadText; eigene Routine, damit die Methodenreferenz keinen fremden
+/// Rahmen festhält.</summary>
+function AsDocumentReader(const AReadText: TMcpReadText): TDocumentReadText;
 begin
-  if not (ALocation.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]) or
-    (ALocation.Symbol.Container = '') or
-    (TXmlDoc.CommentAbove(TTextLines.SplitLines(AText), ALocation.Symbol.Range.StartPos.Line) <> '') then
-  begin
-    Exit;
-  end;
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    mHeader := Default(TSignatureHeader);
-    for mIndex := 0 to High(mTree.Tokens) do
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
     begin
-      if (mTree.Tokens[mIndex].StartPos = ALocation.Symbol.SelectionRange.StartPos) and
-        TPascalSignatures.ReadHeader(AText, mTree.Tokens, mIndex, mHeader) then
-      begin
-        Break;
-      end;
+      Result := AReadText(AFileName, AText);
     end;
-    mComment := TBodyDoc.Find(mTree, AText, ALocation.Symbol.Container + '.' + ALocation.Symbol.Name,
-      mHeader.ParamTypes, mLine);
-  finally
-    mTree.Free;
+end;
+
+/// <summary>Doku vom Rumpf (#2426) aus ADoc: ganz mit Herkunft (Zeile 1-basiert), wenn sie die Doku ist,
+/// sonst nur die Anmerkung zur Umsetzung.</summary>
+procedure AddBodyDocText(ALines: TStrings; const ADoc: TXmlDoc);
+var
+  mIndex: Integer;
+begin
+  if ADoc.BodyFile <> '' then
+  begin
+    ALines.Add(ADoc.ToPlainText);
+    ALines.Add(cTexts[TIndexToolsText.DocAtBody].Fmt([ADoc.BodyFile, ADoc.BodyLine + 1]));
+    Exit;
   end;
-  if mComment = '' then
+  mIndex := ADoc.IndexOf(TXmlDocSectionKind.ImplementationNote);
+  if mIndex >= 0 then
+  begin
+    ALines.Add(cTexts[TIndexToolsText.ImplementationNote].Fmt([ADoc.Sections[mIndex].Text]));
+  end;
+end;
+
+/// <summary>Doku am Rumpf (#2426) des Symbols ALocation, dessen Unit AText ist; Zusammenführung mit der
+/// Deklaration und inheritdoc wie im Hover (TDocLoader).</summary>
+procedure AddBodyDoc(ALines: TStrings; const AIndex: ISymbolIndex; const AReadText: TMcpReadText;
+  const AText: string; const ALocation: TSymbolLocation);
+var
+  mUnit: TUnitIndex;
+  mResolver: TNameResolver;
+  mLoader: TDocLoader;
+  mDoc: TXmlDoc;
+begin
+  if not AIndex.FindUnit(ALocation.UnitName, mUnit) then
   begin
     Exit;
   end;
-  ALines.Add(TXmlDoc.Parse(mComment).ToPlainText);
-  ALines.Add(cTexts[TIndexToolsText.DocAtBody].Fmt([ALocation.FileName, mLine + 1]));
+  mResolver := TNameResolver.Create(AIndex);
+  try
+    mLoader := TDocLoader.Create(mResolver, AsDocumentReader(AReadText));
+    try
+      mDoc := mLoader.Load(TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol), TTextLines.SplitLines(AText),
+        ALocation.Symbol.Range.StartPos.Line, True);
+    finally
+      mLoader.Free;
+    end;
+  finally
+    mResolver.Free;
+  end;
+  AddBodyDocText(ALines, mDoc);
 end;
 
 procedure TMcpIndexTools.AddDeclaration(ALines, ASource: TStrings; const ALocation: TSymbolLocation;
@@ -472,7 +491,7 @@ begin
     end;
     if XmlDocAtBody then
     begin
-      AddBodyDoc(ALines, mText, ALocation);
+      AddBodyDoc(ALines, FIndex, FReadText, mText, ALocation);
     end;
   end;
   // Begründungen (#1123): über der Deklaration und im Rumpf der Implementierung.

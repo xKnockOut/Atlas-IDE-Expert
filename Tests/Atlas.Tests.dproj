@@ -1048,6 +1048,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Style.Signal.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.XmlDoc.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.BodyDoc.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DocLoader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.OverviewKinds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.OverviewKinds.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas"/>
