@@ -105,6 +105,7 @@ uses
   Rules.Derived,
   Rules.ManagedTypes,
   Rules.Builtin.Flow,
+  Rules.Builtin.Flow.Shared,
   Rules.Builtin.Unused.Shared,
   Rules.Builtin.Unused.Duplicates,
   Rules.Builtin.Unused.EmptyRoutines,
@@ -219,11 +220,10 @@ begin
 end;
 
 /// <summary>"absolute AName" in einem var-Abschnitt der Routine.</summary>
-function UsedByAbsolute(const AContext: TRuleContext; ARoutine: TSyntaxNode; const AName: string): Boolean;
+function UsedByAbsolute(ARoutine: TSyntaxNode; const AName: string): Boolean;
 var
-  mIndex, mPosition: Integer;
-  mSection: TSyntaxNode;
-  mText: string;
+  mIndex, mInner: Integer;
+  mSection, mDecl: TSyntaxNode;
 begin
   for mIndex := 0 to ARoutine.ChildCount - 1 do
   begin
@@ -232,15 +232,14 @@ begin
     begin
       Continue;
     end;
-    mText := LowerCase(Copy(AContext.Text, mSection.StartOffset + 1, mSection.EndOffset - mSection.StartOffset));
-    mPosition := Pos('absolute', mText);
-    while mPosition > 0 do
+    for mInner := 0 to mSection.ChildCount - 1 do
     begin
-      if StartsStr(LowerCase(AName), TrimLeft(Copy(mText, mPosition + 8, MaxInt))) then
+      mDecl := mSection[mInner];
+      if (mDecl.Kind = TSyntaxKind.VarDecl) and mDecl.IsAbsolute and (mDecl.ChildCount >= 2) and
+        SameText(RootName(mDecl[1]), AName) then
       begin
         Exit(True);
       end;
-      mPosition := PosEx('absolute', mText, mPosition + 8);
     end;
   end;
   Result := False;
@@ -252,7 +251,7 @@ function IsUnused(const AContext: TRuleContext; const AInfo: TRoutineInfo; AUses
 begin
   Result := False;
   AConfidence := TRuleConfidence.High;
-  if AUses.ContainsKey(LowerCase(AName)) or UsedByAbsolute(AContext, AInfo.Routine, AName) then
+  if AUses.ContainsKey(LowerCase(AName)) or UsedByAbsolute(AInfo.Routine, AName) then
   begin
     Exit;
   end;
@@ -1106,7 +1105,7 @@ end;
 function TUnusedAssignmentCheck.Excluded: Boolean;
 begin
   Result := IsIgnored(FName, FPatterns) or HasOpaqueUse(FInfo.Block, FName) or UsedInNested(FRoutine, FName) or
-    UsedByAbsolute(FContext, FRoutine, FName);
+    UsedByAbsolute(FRoutine, FName);
 end;
 
 /// <summary>Holt den Graphen der Routine bei Bedarf; nur ein vollständiger taugt.</summary>

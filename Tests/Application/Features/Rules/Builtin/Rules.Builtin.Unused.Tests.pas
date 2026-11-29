@@ -37,6 +37,9 @@ type
     procedure LoopVariableCountsAsUse;
     [Test]
     procedure AbsoluteCountsAsUse;
+    /// <summary>absolute AB zählt nicht als Verwendung von A.</summary>
+    [Test]
+    procedure AbsoluteOfLongerNameIsNoUse;
     [Test]
     procedure IgnorePatternSilencesLocal;
     [Test]
@@ -314,6 +317,16 @@ procedure TUnusedRulesTests.AbsoluteCountsAsUse;
 begin
   TRuleAssert.Reports(TUnusedLocalRule.Create,
     Routine('  Foo(B);', 'procedure P;', 'var'#10'  A: Integer;'#10'  B: Cardinal absolute A;'#10), 0);
+end;
+
+procedure TUnusedRulesTests.AbsoluteOfLongerNameIsNoUse;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TUnusedLocalRule.Create, Routine('  Foo(B);', 'procedure P;',
+    'var'#10'  A: Integer;'#10'  AB: Integer;'#10'  B: Cardinal absolute AB;'#10));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, '"A"');
 end;
 
 procedure TUnusedRulesTests.IgnorePatternSilencesLocal;

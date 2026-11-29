@@ -200,22 +200,19 @@ begin
   end;
 end;
 
-/// <summary>(Use, Alloc, Release = 4): die Namen direkt nach "(" bzw. ","; der Wert hinter "=" ist eine
-/// Verwendung.</summary>
-procedure AddEnumNames(const ATokens: TArray<TPascalToken>; AFirst: Integer; ANode: TSyntaxNode;
-  AOffsets: TDictionary<Integer, Boolean>);
+/// <summary>(Use, Alloc, Release = 4): die Namen sind die direkten Kinder der Aufzählung; der Wert hinter "="
+/// hängt am Namen und ist eine Verwendung.</summary>
+procedure AddEnumNames(ANode: TSyntaxNode; AOffsets: TDictionary<Integer, Boolean>);
 var
   mIndex: Integer;
 begin
-  mIndex := AFirst + 1;
-  while (mIndex <= High(ATokens)) and (ATokens[mIndex].Offset < ANode.EndOffset) do
+  // Die Namen sind die direkten Kinder; Bezeichner im Wert (C = Ord(A)) sind Verwendungen (#3131).
+  for mIndex := 0 to ANode.ChildCount - 1 do
   begin
-    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
-      (ATokens[mIndex - 1].IsSymbol('(') or ATokens[mIndex - 1].IsSymbol(',')) then
+    if ANode[mIndex].Kind = TSyntaxKind.Identifier then
     begin
-      AOffsets.AddOrSetValue(ATokens[mIndex].Offset, True);
+      AOffsets.AddOrSetValue(ANode[mIndex].StartOffset, True);
     end;
-    Inc(mIndex);
   end;
 end;
 
@@ -263,7 +260,7 @@ begin
       Result := True;
       if ANode.Kind = TSyntaxKind.EnumType then
       begin
-        AddEnumNames(mTokens, TokenFrom(mTokens, ANode.StartOffset), ANode, mOffsets);
+        AddEnumNames(ANode, mOffsets);
       end
       else if ANode.Kind in cNamedKinds then
       begin

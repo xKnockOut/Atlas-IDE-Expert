@@ -84,6 +84,8 @@ type
     FModifier: TParameterModifier;
     // Ebenso in den Auffüllbytes.
     FDescending: Boolean;
+    // Ebenso.
+    FAbsolute: Boolean;
     FName: string;
     FParent: TSyntaxNode;
     FChildren: TObjectList<TSyntaxNode>;
@@ -142,6 +144,9 @@ type
     property Modifier: TParameterModifier read FModifier write FModifier;
     /// <summary>Nur bei ForStatement: downto statt to.</summary>
     property Descending: Boolean read FDescending write FDescending;
+    /// <summary>Nur bei VarDecl: Y: T absolute X; das zweite Kind ist dann das Ziel, kein Startwert (#3135).
+    /// </summary>
+    property IsAbsolute: Boolean read FAbsolute write FAbsolute;
     /// <summary>Name bei Deklarationen, Text bei Bezeichnern, Literalen und Operatoren.</summary>
     property Name: string read FName write FName;
     property Parent: TSyntaxNode read FParent;

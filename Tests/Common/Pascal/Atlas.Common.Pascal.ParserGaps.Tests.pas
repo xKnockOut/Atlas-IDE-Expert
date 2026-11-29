@@ -93,6 +93,13 @@ type
     /// <summary>#3138: Typumwandlung, Konstante, Bereich und Liste als Marke im Variantenteil.</summary>
     [Test]
     procedure VariantLabelExpressions;
+    /// <summary>#3131: Der Wert einer Aufzählung hängt am Namen; direkte Kinder sind nur die Namen, Index und
+    /// Gliederung nennen jeden Wert einmal.</summary>
+    [Test]
+    procedure EnumValueBelowName;
+    /// <summary>Y: T absolute X kennzeichnet den VarDecl; ein Startwert X: T = Wert nicht.</summary>
+    [Test]
+    procedure AbsoluteFlag;
   end;
 
 implementation
@@ -174,6 +181,9 @@ const
     '    case Integer of'#10'      0: (a: Integer);'#10'      TI(1): (b: ShortString);'#10 +
     '      cTwo: (c: Byte);'#10'      3..4: (d: Word);'#10'      5, TI(6): (e: Char);'#10'  end;'#10 +
     'implementation'#10'end.';
+  cEnumValues =
+    'unit p3131;'#10'interface'#10'type'#10 +
+    '  TE = (A, B = A, C = Ord(A) + 2, D = -1, E = High(Byte));'#10'implementation'#10'end.';
   cRecordAlignSource =
     'unit p07_record_align;'#10'interface'#10'type'#10'  TMyRecord = record'#10'    Value: Integer;'#10 +
     '  end align 16;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
@@ -620,6 +630,64 @@ begin
     Assert.AreEqual('0,TI(1),cTwo,3..4,5, TI(6)', TPascalTest.ChildNames(mVariant, TSyntaxKind.CaseItem));
     Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'b'));
     Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'e'));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.EnumValueBelowName;
+var
+  mTree: TSyntaxTree;
+  mEnum: TSyntaxNode;
+  U: TUnitIndex;
+  mSymbol: TIndexSymbol;
+  mCount: Integer;
+  mText: string;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cEnumValues));
+  mTree := TPascalParser.Parse(cEnumValues);
+  try
+    mEnum := TPascalTest.Find(mTree.Root, TSyntaxKind.EnumType, '');
+    Assert.AreEqual(5, mEnum.ChildCount);
+    Assert.AreEqual('A,B,C,D,E', TPascalTest.ChildNames(mEnum, TSyntaxKind.Identifier));
+    Assert.AreEqual(0, mEnum[0].ChildCount, 'A ohne Wert');
+    Assert.AreEqual('A', TPascalTest.ChildNames(mEnum[1], TSyntaxKind.Identifier), 'Wert von B');
+    Assert.AreEqual(1, mEnum[2].ChildCount, 'Wert von C');
+    Assert.AreEqual(1, mEnum[3].ChildCount, 'Wert von D');
+  finally
+    mTree.Free;
+  end;
+  U := TIndexExtractor.ExtractText(cEnumValues, cMainFile, nil);
+  mCount := 0;
+  for mSymbol in U.Symbols do
+  begin
+    if SameText(mSymbol.Name, 'A') then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Assert.AreEqual(1, mCount, 'A einmal im Index');
+  Assert.IsTrue(TPascalTest.HasSymbol(U, 'TE', 'E'));
+  mText := OutlineText(cEnumValues);
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"name":"A"']))) - 1, mText);
+end;
+
+procedure TParserGapsTests.AbsoluteFlag;
+const
+  cSource = 'unit U;'#10'interface'#10'var'#10'  G: Integer;'#10'  H: Cardinal absolute G;'#10 +
+    '  K: Integer = 1;'#10'implementation'#10'procedure P;'#10'var'#10'  A: Integer;'#10 +
+    '  B: Byte absolute A;'#10'begin'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cSource));
+  mTree := TPascalParser.Parse(cSource);
+  try
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'G').IsAbsolute, 'G');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'H').IsAbsolute, 'H');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'K').IsAbsolute, 'K');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'A').IsAbsolute, 'A');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'B').IsAbsolute, 'B');
   finally
     mTree.Free;
   end;

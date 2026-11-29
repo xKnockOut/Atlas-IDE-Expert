@@ -369,7 +369,7 @@ begin
         mPlain := mEnum.ChildCount > 0;
         for mIndex := 0 to mEnum.ChildCount - 1 do
         begin
-          mPlain := mPlain and (mEnum[mIndex].Kind = TSyntaxKind.Identifier);
+          mPlain := mPlain and (mEnum[mIndex].Kind = TSyntaxKind.Identifier) and (mEnum[mIndex].ChildCount = 0);
           mNames := mNames + IfThen(mIndex > 0, ',') + mEnum[mIndex].Name;
         end;
         if mPlain then

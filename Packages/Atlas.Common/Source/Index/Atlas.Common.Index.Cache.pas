@@ -102,7 +102,8 @@ type
     // 37: Lokale Routinen der Projekt-Units (LocalRoutines, Projekt-Symbolsuche).
     // 38: Parser-Lücken (#3130 kein Scheintyp align, #3132 asm-Strings, #3134 Declared eingebauter Typen, #3138
     // Felder hinter Ausdrucksmarken im Variantenteil).
-    const cFormatVersion = 38;
+    // 39: Wert einer Aufzählung am Namen (#3131): B = A nennt A nicht mehr als zweiten Wert.
+    const cFormatVersion = 39;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;

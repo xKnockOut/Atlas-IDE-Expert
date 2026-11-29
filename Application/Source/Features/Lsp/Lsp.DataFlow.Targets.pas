@@ -344,7 +344,7 @@ begin
   begin
     Exit(TDataFlowClimb.Use);
   end;
-  if SameText(TDataFlowSyntax.AccessorBefore(AWalk.Tree, AWalk.Current.StartPos), 'absolute') then
+  if AWalk.Parent.IsAbsolute then
   begin
     AWalk.Reason := 'absolute';
   end;
