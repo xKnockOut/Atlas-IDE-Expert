@@ -39,6 +39,9 @@ type
     class function RelativeTo(const ABase, AFileName: string): string; static;
     /// <summary>Ordner der Datei (ohne letzten "\" oder "/"); '' ohne Ordnerteil. Plattformunabhängig.</summary>
     class function DirOf(const AFileName: string): string; static;
+    /// <summary>Basisordner aus Dateinamen: Ordner der Projektgruppe, ist er leer (ungespeicherte Gruppe) oder
+    /// gibt es keine, der des Projekts; '' ohne beide.</summary>
+    class function BaseDirFrom(const AGroupFile, AProjectFile: string): string; static;
     /// <summary>Wie Parse, aber ungültiger oder leerer Text gibt leere Masken (die Fehleranzeige ist Sache der
     /// Oberfläche).</summary>
     class function ParseOrEmpty(const AText: string): TAtlasFileMasks; static;
@@ -226,6 +229,13 @@ begin
     Result := ''
   else
     Result := Copy(AFileName, 1, mPos);
+end;
+
+class function TAtlasFileMasks.BaseDirFrom(const AGroupFile, AProjectFile: string): string;
+begin
+  Result := DirOf(AGroupFile);
+  if Result = '' then
+    Result := DirOf(AProjectFile);
 end;
 
 class function TAtlasFileMasks.ParseOrEmpty(const AText: string): TAtlasFileMasks;

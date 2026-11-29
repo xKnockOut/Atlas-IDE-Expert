@@ -27,6 +27,8 @@ type
     [Test]
     procedure SourcesCountMaskSkipped;
     [Test]
+    procedure TakesFollowsExtensionAndMasks;
+    [Test]
     procedure ExcludeOnlyKeepsExtensions;
     [Test]
     procedure FilesKeyContainsMasks;
@@ -270,6 +272,17 @@ begin
   Assert.AreEqual(0, mSkipped);
   mSources := TAtlasFileSearch.Sources(mFiles, nil, 'C:\P\Form.dfm', Masks('*.pas'), 'C:\P', mSkipped);
   Assert.AreEqual('A.pas B.pas', Names(mSources), 'die aktive Datei steht nicht vorn, wenn die Maske sie ablehnt');
+end;
+
+procedure TAtlasSearchFilesTests.TakesFollowsExtensionAndMasks;
+begin
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('*.pas'), 'C:\P'));
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('!a.*'), 'C:\P'), 'Ausschluss');
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.pas', Masks('*.dfm'), 'C:\P'), 'anderer Einschluss');
+  Assert.IsFalse(TAtlasFileSearch.Takes('C:\P\A.exe', Masks('*.exe'), 'C:\P'), 'Endungsliste bleibt Obergrenze');
+  Assert.IsFalse(TAtlasFileSearch.Takes('', Default(TAtlasFileMasks), 'C:\P'));
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\Sub\A.pas', Masks('sub\*'), 'C:\P'), 'Pfadmaske');
+  Assert.IsTrue(TAtlasFileSearch.Takes('C:\P\A.pas', Default(TAtlasFileMasks), 'C:\P'));
 end;
 
 procedure TAtlasSearchFilesTests.SourcesCountMaskSkipped;

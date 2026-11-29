@@ -79,6 +79,10 @@ type
     class function Sources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
       const AFirst: string; const AMasks: TAtlasFileMasks; const ABase: string; out AMaskSkipped: Integer):
       TArray<TAtlasSearchSource>; overload; static;
+    /// <summary>Gehört die Datei in die Suche: durchsuchbare Endung und von AMasks angenommen (Pfadmasken
+    /// relativ zu ABase)? Dieselbe Entscheidung wie in Sources.</summary>
+    class function Takes(const AFileName: string; const AMasks: TAtlasFileMasks; const ABase: string): Boolean;
+      static;
     /// <summary>Treffer in einem Text (ganzer Text als Bereich).</summary>
     class function SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
       static;
@@ -227,6 +231,13 @@ begin
       end;
     end;
   end;
+end;
+
+class function TAtlasFileSearch.Takes(const AFileName: string; const AMasks: TAtlasFileMasks;
+  const ABase: string): Boolean;
+begin
+  Result := (AFileName <> '') and IsSearchable(AFileName) and
+    AMasks.Accepts(TAtlasFileMasks.RelativeTo(ABase, AFileName));
 end;
 
 class function TAtlasFileSearch.SearchText(const AFileName, AText: string;

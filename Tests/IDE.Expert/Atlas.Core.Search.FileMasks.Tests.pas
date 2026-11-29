@@ -46,6 +46,8 @@ type
     procedure DirOfCutsLastDelimiter;
     [Test]
     procedure ParseOrEmptyIgnoresInvalidText;
+    [Test]
+    procedure BaseDirFromFallsBackToProject;
   end;
 
 implementation
@@ -200,6 +202,14 @@ begin
   Assert.AreEqual('C:', TAtlasFileMasks.DirOf('C:\A.pas'));
   Assert.AreEqual('', TAtlasFileMasks.DirOf('A.pas'));
   Assert.AreEqual('', TAtlasFileMasks.DirOf(''));
+end;
+
+procedure TAtlasFileMasksTests.BaseDirFromFallsBackToProject;
+begin
+  Assert.AreEqual('C:\G', TAtlasFileMasks.BaseDirFrom('C:\G\All.groupproj', 'C:\P\A.dproj'));
+  Assert.AreEqual('C:\P', TAtlasFileMasks.BaseDirFrom('', 'C:\P\A.dproj'));
+  Assert.AreEqual('C:\P', TAtlasFileMasks.BaseDirFrom('ProjectGroup1.groupproj', 'C:\P\A.dproj'));
+  Assert.AreEqual('', TAtlasFileMasks.BaseDirFrom('', ''));
 end;
 
 procedure TAtlasFileMasksTests.ParseOrEmptyIgnoresInvalidText;

@@ -37,8 +37,8 @@ type
     protected
       procedure Execute; override;
     public
-      constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery; ARun: Integer;
-        AMaskSkipped: Integer);
+      constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
+        ARun, AMaskSkipped: Integer);
     end;
   private class var
     FWorker: TWorker;
@@ -78,7 +78,7 @@ uses
 { TAtlasIdeFileSearch.TWorker }
 
 constructor TAtlasIdeFileSearch.TWorker.Create(const ASources: TArray<TAtlasSearchSource>;
-  const AQuery: TAtlasSearchQuery; ARun: Integer; AMaskSkipped: Integer);
+  const AQuery: TAtlasSearchQuery; ARun, AMaskSkipped: Integer);
 begin
   FSources := ASources;
   FMaskSkipped := AMaskSkipped;
@@ -273,32 +273,29 @@ var
   mServices: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
   mProject: IOTAProject;
-  mFileName: string;
+  mGroupFile, mProjectFile: string;
 begin
   Result := '';
   if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
   begin
     Exit;
   end;
-  mFileName := '';
-  mGroup := nil;
+  mGroupFile := '';
+  mProjectFile := '';
   if AScope <> TAtlasSearchScope.Project then
   begin
     mGroup := mServices.MainProjectGroup;
-  end;
-  if mGroup <> nil then
-  begin
-    mFileName := mGroup.FileName;
-  end
-  else
-  begin
-    mProject := mServices.GetActiveProject;
-    if mProject <> nil then
+    if mGroup <> nil then
     begin
-      mFileName := mProject.FileName;
+      mGroupFile := mGroup.FileName;
     end;
   end;
-  Result := TAtlasFileMasks.DirOf(mFileName);
+  mProject := mServices.GetActiveProject;
+  if mProject <> nil then
+  begin
+    mProjectFile := mProject.FileName;
+  end;
+  Result := TAtlasFileMasks.BaseDirFrom(mGroupFile, mProjectFile);
 end;
 
 class function TAtlasIdeFileSearch.Buffers: TArray<TAtlasSearchSource>;

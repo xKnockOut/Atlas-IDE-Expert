@@ -96,7 +96,9 @@ begin
   begin
     Result[mIndex] := mActive;
   end
-  else if Length(mActive.Hits) > 0 then
+  else if (Length(mActive.Hits) > 0) and TAtlasFileSearch.Takes(AView.Buffer.FileName,
+    TAtlasFileMasks.ParseOrEmpty(TAtlasIdeSearchSession.Last.FileMasks),
+    TAtlasIdeFileSearch.BaseDirOf(TAtlasIdeSearchSession.Last.Scope)) then
   begin
     Result := TArray<TAtlasFileHits>.Create(mActive) + Result;
   end;
