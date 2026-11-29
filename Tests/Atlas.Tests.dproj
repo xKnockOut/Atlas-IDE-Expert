@@ -125,6 +125,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Selection.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DelphiVersions.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DprojEditor.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.FileModel.Tests.pas"/>
         <DCCReference Include="Windows\Projects\Atlas.Windows.Projects.Adapters.DelphiInstallation.Tests.pas"/>
         <DCCReference Include="Windows\Projects\Atlas.Windows.Projects.DelphiRegistry.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Tests.pas"/>

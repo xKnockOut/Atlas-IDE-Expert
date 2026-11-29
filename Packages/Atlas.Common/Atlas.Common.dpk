@@ -82,6 +82,7 @@ contains
   Atlas.Common.Projects.PackageLocator in 'Source\Projects\Atlas.Common.Projects.PackageLocator.pas',
   Atlas.Common.Projects.Selection in 'Source\Projects\Atlas.Common.Projects.Selection.pas',
   Atlas.Common.Projects.DprojEditor in 'Source\Projects\Atlas.Common.Projects.DprojEditor.pas',
+  Atlas.Common.Projects.FileModel in 'Source\Projects\Atlas.Common.Projects.FileModel.pas',
   Atlas.Common.Projects.UnitResolver in 'Source\Projects\Atlas.Common.Projects.UnitResolver.pas',
   Atlas.Common.Projects.UnitAliases in 'Source\Projects\Atlas.Common.Projects.UnitAliases.pas',
   Atlas.Common.Projects.UnitLookup in 'Source\Projects\Atlas.Common.Projects.UnitLookup.pas',

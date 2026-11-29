@@ -90,6 +90,7 @@ uses
   Atlas.Common.Projects.Selection.Tests in 'Common\Projects\Atlas.Common.Projects.Selection.Tests.pas',
   Atlas.Common.Projects.DelphiVersions.Tests in 'Common\Projects\Atlas.Common.Projects.DelphiVersions.Tests.pas',
   Atlas.Common.Projects.DprojEditor.Tests in 'Common\Projects\Atlas.Common.Projects.DprojEditor.Tests.pas',
+  Atlas.Common.Projects.FileModel.Tests in 'Common\Projects\Atlas.Common.Projects.FileModel.Tests.pas',
   Atlas.Windows.Projects.Adapters.DelphiInstallation.Tests in 'Windows\Projects\Atlas.Windows.Projects.Adapters.DelphiInstallation.Tests.pas',
   Atlas.Windows.Projects.DelphiRegistry.Tests in 'Windows\Projects\Atlas.Windows.Projects.DelphiRegistry.Tests.pas',
   Atlas.Common.Compiler.Tests in 'Common\Compiler\Atlas.Common.Compiler.Tests.pas',

@@ -120,6 +120,7 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.PackageLocator.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Selection.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DprojEditor.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.FileModel.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitResolver.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitAliases.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitLookup.pas"/>
