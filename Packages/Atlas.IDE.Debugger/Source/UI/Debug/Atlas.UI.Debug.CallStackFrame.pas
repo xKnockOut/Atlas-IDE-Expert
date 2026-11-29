@@ -164,6 +164,7 @@ const
   cBasePpi = 96;
   cFooterHeight = 17;
   cMinFrameColumn = 120;
+  cMinSearchWidth = 80;
   cChangedColor = TColor($0050A0E0);
   cHitColor = TColor($00D08020);
 
@@ -377,7 +378,7 @@ begin
   end;
   mGap := MulDiv(cGap, CurrentPPI, cBasePpi);
   mRowHeight := MulDiv(cBarHeight, CurrentPPI, cBasePpi);
-  FSearch.Width := Max(MulDiv(80, CurrentPPI, cBasePpi), Min(MulDiv(cSearchWidth, CurrentPPI, cBasePpi),
+  FSearch.Width := Max(MulDiv(cMinSearchWidth, CurrentPPI, cBasePpi), Min(MulDiv(cSearchWidth, CurrentPPI, cBasePpi),
     ClientWidth - 2 * mGap));
   mRows := FlowControls([FSearch, FCompare, FCopy], ClientWidth, mGap, mRowHeight,
     MulDiv(cEditTop, CurrentPPI, cBasePpi), True);

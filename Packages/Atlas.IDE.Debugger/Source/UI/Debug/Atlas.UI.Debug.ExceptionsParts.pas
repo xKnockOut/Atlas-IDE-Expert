@@ -87,6 +87,9 @@ const
   cBarHeight = 30;
   /// <summary>Breite der Auswahl der Klasse bei 96 dpi.</summary>
   cClassBoxWidth = 170;
+  /// <summary>Schmal höchstens zwei Fünftel der Leiste für die Klassenauswahl.</summary>
+  cClassBoxShare = 2;
+  cShareBase = 5;
 
 { TAtlasDebugExceptionsFilterBar }
 
@@ -138,9 +141,9 @@ begin
     Exit;
   end;
   mWidth := MulDiv(cClassBoxWidth, CurrentPPI, 96);
-  if mWidth > ClientWidth * 2 div 5 then
+  if mWidth > ClientWidth * cClassBoxShare div cShareBase then
   begin
-    mWidth := ClientWidth * 2 div 5;
+    mWidth := ClientWidth * cClassBoxShare div cShareBase;
   end;
   if FClassBox.Width <> mWidth then
   begin
