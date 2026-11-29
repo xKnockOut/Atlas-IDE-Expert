@@ -196,7 +196,7 @@ begin
     (AField < ADataSet.FieldCount) then
   begin
     // Das Programm bearbeitet gerade: nur der aktuelle Datensatz, nur der Puffer. Post oder Cancel bleiben beim
-    // Programm (der Debugger kann den Setter von AsString nicht selbst aufrufen).
+    // Programm.
     if (ADataSet.State = dsEdit) and (ARecNo <> ADataSet.RecNo) then
     begin
       Exit('Only the record being edited can be changed.');

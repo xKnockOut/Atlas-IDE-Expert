@@ -776,8 +776,8 @@ begin
   if AInfo.EditsInBuffer(ACell.RecNo) and not AInfo.HasHelper and (ACell.Field >= 0) and
     (ACell.Field < AInfo.FieldCount) and Assigned(AModify) then
   begin
-    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm. Ohne
-    // Hilfs-Unit klappt das im Debugger meist nicht (Delphi ruft keine Setter auf); die Oberfläche sperrt vorher.
+    // Programm bearbeitet schon diesen Datensatz: nur den Puffer setzen, Post/Cancel entscheidet das Programm. Mit
+    // Hilfs-Unit über sie (unten), sonst über den Setter.
     Result := SetField(Inner(AExpression), ACell, AContext, AModify, mStep, mText);
     if not Result then
     begin

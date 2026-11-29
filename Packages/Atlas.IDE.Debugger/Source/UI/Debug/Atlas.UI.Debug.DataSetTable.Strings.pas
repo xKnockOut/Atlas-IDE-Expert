@@ -14,8 +14,7 @@ type
     StatusAtEnd, ConsentNote, ConsentRead, ConsentCurrentOnly, NoMoveNote, UnknownPosition, HelperHint, NotADataSet,
     Running, GoToConfirm, EditConfirm, EditTitle, EditPrompt, EditFailed, GoToFailed, ReadFailed, NullValue,
     CursorRestored, SettingsDataSetTable, SettingsPageSize, SettingsMoveCursor, MoveCursorNever, MoveCursorAsk,
-    MoveCursorAlways, EditConfirmBuffer, EditBlockedEditing,
-    EditNeedsHelper);
+    MoveCursorAlways, EditConfirmBuffer, EditBlockedEditing);
 
   TAtlasDataSetTableStrings = class
   public
@@ -78,9 +77,7 @@ const
      '%s wird gerade bearbeitet (%s). %s in Datensatz %d nur im Bearbeitungspuffer auf „%s“ setzen? Gespeichert ' +
        'wird erst, wenn Ihr Programm Post aufruft; Cancel verwirft den Wert.',
      '%s wird gerade bearbeitet (%s). Ändern geht nur im aktuellen Datensatz %d; andere Datensätze erst, wenn Ihr ' +
-       'Programm Post oder Cancel aufgerufen hat.',
-     '%s wird gerade bearbeitet (%s). Ändern geht dann nur mit der Unit Atlas.Debug.DataSets aus dem Ordner ' +
-       '„Vorlagen“: Der Debugger ruft keine Setter wie AsString auf.'),
+       'Programm Post oder Cancel aufgerufen hat.'),
     ('Table …',
      'Data set: %s',
      '%s · %s · record %d of %s',
@@ -127,9 +124,7 @@ const
      '%s is being edited (%s). Set %s in record %d to “%s” in the edit buffer only? It is saved when your program ' +
        'calls Post; Cancel discards it.',
      '%s is being edited (%s). Only the current record %d can be changed; other records once your program has ' +
-       'called Post or Cancel.',
-     '%s is being edited (%s). Changing it then needs the unit Atlas.Debug.DataSets from the “Vorlagen” folder: the ' +
-       'debugger does not call setters such as AsString.'));
+       'called Post or Cancel.'));
 
 { TAtlasDataSetTableStrings }
 

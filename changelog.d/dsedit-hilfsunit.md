@@ -1,3 +1,4 @@
-### Geändert
+### Behoben
 
-- Datenmenge als Tabelle (#3024): Ändern im Bearbeiten (`dsEdit`/`dsInsert`) geht über die Hilfs-Unit `Atlas.Debug.DataSets`; sie setzt dann nur den Puffer des aktuellen Datensatzes, Post oder Cancel bleiben beim Programm. Ohne Hilfs-Unit nennt Atlas den Grund gleich: Der Debugger ruft keine Setter wie `AsString` auf.
+- Auswerten mit Funktionsaufrufen (Tabelle einer Datenmenge, Hilfs-Unit, `SetAsString`, `Now`) brach ohne Grund ab: Atlas nahm die Meldung „läuft“, mit der der Debugger den Aufruf ausführt, als Ende der Auswertung. Damit geht auch „Wert ändern“ in der Datenmengen-Tabelle (#3024), im Bearbeiten (`dsEdit`/`dsInsert`) nur im Puffer des aktuellen Datensatzes; die Hilfs-Unit `Atlas.Debug.DataSets` setzt dann ebenfalls nur den Puffer.
+- `debug_evaluate` (MCP) mit `sideEffects` ließ nur Getter zu, keine Funktionsaufrufe, anders als beschrieben.

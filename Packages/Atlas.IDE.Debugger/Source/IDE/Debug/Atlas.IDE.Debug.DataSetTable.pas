@@ -62,8 +62,8 @@ type
     function EditQuestion(ARecNo: Int64; AField: Integer; const AValue: string): string;
     /// <summary>Neuen Wert erfragen (vorbelegt mit dem gezeigten) und bestätigen lassen; False bei Abbruch.</summary>
     function AskValue(ARecNo: Int64; AField: Integer; out AValue: string): Boolean;
-    /// <summary>Darf ARecNo geändert werden? Im Bearbeiten nur der aktuelle Datensatz und nur mit Hilfs-Unit; sonst
-    /// Hinweis mit Grund.</summary>
+    /// <summary>Darf ARecNo geändert werden? Im Bearbeiten nur der aktuelle Datensatz; sonst Hinweis mit Grund.
+    /// </summary>
     function EditAllowed(ARecNo: Int64): Boolean;
   protected
     procedure SessionStopped; override;
@@ -528,20 +528,11 @@ begin
   begin
     Exit;
   end;
-  if not FInfo.EditsInBuffer(ARecNo) then
+  Result := FInfo.EditsInBuffer(ARecNo);
+  if not Result then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditBlockedEditing, [FExpression, FInfo.State,
       FInfo.RecNo]), mtInformation, [mbOK], 0);
-  end
-  else if not FInfo.HasHelper then
-  begin
-    // Delphi ruft im Debugger keine Prozeduren auf, also auch nicht den Setter von AsString; Ändern auch nicht.
-    MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditNeedsHelper, [FExpression, FInfo.State]),
-      mtInformation, [mbOK], 0);
-  end
-  else
-  begin
-    Result := True;
   end;
 end;
 
