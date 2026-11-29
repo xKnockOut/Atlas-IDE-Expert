@@ -106,6 +106,7 @@
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Replace.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.ReplaceList.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Results.pas"/>
+        <DCCReference Include="Source\Core\Search\Atlas.Core.Search.RoutineGroups.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.Scopes.pas"/>
         <DCCReference Include="Source\Core\Search\Atlas.Core.Search.BarPlan.pas"/>
         <DCCReference Include="Source\Core\UnitSearch\Atlas.Core.UnitSearch.Model.pas"/>

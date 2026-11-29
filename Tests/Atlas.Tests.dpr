@@ -2366,6 +2366,8 @@ uses
   Atlas.Core.Search.Replace.Tests in 'IDE.Expert\Atlas.Core.Search.Replace.Tests.pas',
   Atlas.Core.Search.History.Tests in 'IDE.Expert\Atlas.Core.Search.History.Tests.pas',
   Atlas.Core.Search.Files.Tests in 'IDE.Expert\Atlas.Core.Search.Files.Tests.pas',
+  Atlas.Core.Search.RoutineGroups in '..\Packages\Atlas.IDE.Search\Source\Core\Search\Atlas.Core.Search.RoutineGroups.pas',
+  Atlas.Core.Search.RoutineGroups.Tests in 'IDE.Expert\Atlas.Core.Search.RoutineGroups.Tests.pas',
   Atlas.Core.Tasks.Contract in '..\Packages\Atlas.IDE.Build\Source\Core\Tasks\Atlas.Core.Tasks.Contract.pas',
   Atlas.Core.Tasks.Definitions in '..\Packages\Atlas.IDE.Build\Source\Core\Tasks\Atlas.Core.Tasks.Definitions.pas',
   Atlas.Core.Tasks.Matchers in '..\Packages\Atlas.IDE.Build\Source\Core\Tasks\Atlas.Core.Tasks.Matchers.pas',

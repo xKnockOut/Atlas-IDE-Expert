@@ -1353,6 +1353,7 @@ Atlas.IDE.Search	Atlas.Core.Search.Matching	Core/Search/Atlas.Core.Search.Matchi
 Atlas.IDE.Search	Atlas.Core.Search.Replace	Core/Search/Atlas.Core.Search.Replace.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.ReplaceList	Core/Search/Atlas.Core.Search.ReplaceList.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Results	Core/Search/Atlas.Core.Search.Results.pas	Ordner `Core/Search`
+Atlas.IDE.Search	Atlas.Core.Search.RoutineGroups	Core/Search/Atlas.Core.Search.RoutineGroups.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.Search.Scopes	Core/Search/Atlas.Core.Search.Scopes.pas	Ordner `Core/Search`
 Atlas.IDE.Search	Atlas.Core.UnitSearch.Model	Core/UnitSearch/Atlas.Core.UnitSearch.Model.pas	Ordner `Core/UnitSearch`
 Atlas.IDE.Search	Atlas.Core.UnitSearch.Plan	Core/UnitSearch/Atlas.Core.UnitSearch.Plan.pas	Ordner `Core/UnitSearch`
