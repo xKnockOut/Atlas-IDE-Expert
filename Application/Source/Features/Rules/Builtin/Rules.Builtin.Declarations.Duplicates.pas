@@ -795,8 +795,9 @@ end;
 // (rot, gruen = rot, blau): Bezeichner direkt nach "(" oder "," sind Werte, die übrigen gehören zu Ausdrücken.
 procedure TDuplicateDeclarationScan.AddEnumValues(AEnum: TSyntaxNode);
 var
-  mIndex, mToken, mBefore: Integer;
+  mIndex, mToken: Integer;
 begin
+  // Direkte Kinder sind nur die Namen, ein Wert (B = A) hängt am Namen (#3131).
   for mIndex := 0 to AEnum.ChildCount - 1 do
   begin
     if AEnum[mIndex].Kind <> TSyntaxKind.Identifier then
@@ -804,13 +805,7 @@ begin
       Continue;
     end;
     mToken := TokenFrom(FTokens, AEnum[mIndex].StartOffset);
-    mBefore := mToken - 1;
-    while (mBefore >= 0) and (FTokens[mBefore].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
-    begin
-      Dec(mBefore);
-    end;
-    if (mBefore >= 0) and (mToken <= High(FTokens)) and (FTokens[mToken].Kind = TPascalTokenKind.Identifier) and
-      (FTokens[mBefore].IsSymbol('(') or FTokens[mBefore].IsSymbol(',')) then
+    if (mToken <= High(FTokens)) and (FTokens[mToken].Kind = TPascalTokenKind.Identifier) then
     begin
       AddName(AEnum, nil, FTokens[mToken].Text, 'EnumValue', mToken, False);
     end;

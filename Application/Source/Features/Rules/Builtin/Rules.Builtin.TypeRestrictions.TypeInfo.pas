@@ -348,9 +348,10 @@ function HasExplicitValues(AEnum: TSyntaxNode): Boolean;
 var
   mIndex: Integer;
 begin
+  // Der Wert hängt am Namen (B = A, #3131).
   for mIndex := 0 to AEnum.ChildCount - 1 do
   begin
-    if AEnum[mIndex].Kind <> TSyntaxKind.Identifier then
+    if AEnum[mIndex].ChildCount > 0 then
     begin
       Exit(True);
     end;

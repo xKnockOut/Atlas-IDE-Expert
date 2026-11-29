@@ -230,10 +230,10 @@ procedure TTypeSizes.AddEnumValues(AEnum: TSyntaxNode);
 var
   mIndex, mValue: Integer;
 begin
-  // Werte nur ohne explizite Zuweisung (a = 5) sicher.
+  // Werte nur ohne explizite Zuweisung (a = 5) sicher; der Wert hängt am Namen (#3131).
   for mIndex := 0 to AEnum.ChildCount - 1 do
   begin
-    if AEnum[mIndex].Kind <> TSyntaxKind.Identifier then
+    if AEnum[mIndex].ChildCount > 0 then
     begin
       Exit;
     end;
@@ -318,13 +318,10 @@ begin
       begin
         // Mit explizit zugewiesenen Werten (a = 5) mindestens so viele Elemente wie Namen.
         AExact := True;
+        Result := AIndexType.ChildCount;
         for mIndex := 0 to AIndexType.ChildCount - 1 do
         begin
-          if AIndexType[mIndex].Kind = TSyntaxKind.Identifier then
-          begin
-            Inc(Result);
-          end
-          else
+          if AIndexType[mIndex].ChildCount > 0 then
           begin
             AExact := False;
           end;

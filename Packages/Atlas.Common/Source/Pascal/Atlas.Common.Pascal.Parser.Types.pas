@@ -319,15 +319,22 @@ begin
 end;
 
 function TTypeParser.ParseEnumType: TSyntaxNode;
+var
+  mName: TSyntaxNode;
+  mStart: Integer;
 begin
-  // Aufzählung: (rot, gruen = 2, blau)
+  // Aufzählung: (rot, gruen = 2, blau). Der Wert hängt am Namen (Identifier gruen → Literal 2), damit die
+  // direkten Kinder nur die Namen sind (#3131); der Bereich des Namens reicht dann bis zum Ende des Werts.
   Result := StartNode(TSyntaxKind.EnumType);
   Advance;
   while not AtEnd and not IsSym(')') do
   begin
+    mName := Result;
+    mStart := NodeStart;
     if IsIdent then
     begin
-      Result.Add(Leaf(TSyntaxKind.Identifier, Current.Text));
+      mName := Leaf(TSyntaxKind.Identifier, Current.Text);
+      Result.Add(mName);
     end
     else
     begin
@@ -335,7 +342,11 @@ begin
     end;
     if AcceptSym('=') then
     begin
-      ParseExpression(Result);
+      ParseExpression(mName);
+      if mName <> Result then
+      begin
+        FinishNode(mName, mStart);
+      end;
     end;
     if not AcceptSym(',') then
     begin
