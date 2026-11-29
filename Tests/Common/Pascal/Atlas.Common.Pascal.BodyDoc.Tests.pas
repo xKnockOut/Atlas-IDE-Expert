@@ -32,6 +32,8 @@ type
     procedure BodyWithoutBlockReturnsEmpty;
     [Test]
     procedure TreeOverloadReusesTree;
+    [Test]
+    procedure IndexMatchesFind;
   end;
 
 implementation
@@ -66,6 +68,58 @@ begin
     Assert.AreEqual(8, FLine);
     Assert.IsTrue(Pos('Zwei', TBodyDoc.Find(mTree, mText, 'TFoo.Bar', TArray<string>.Create('string'), FLine)) > 0);
     Assert.AreEqual(12, FLine);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TBodyDocTests.IndexMatchesFind;
+const
+  cNames: array[0..5] of string = ('TFoo.Bar', 'tfoo.bar', 'TFoo.Baz', 'TFoo.Ohne', 'TFoo.Leer', 'TFoo.Fehlt');
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mIndex: TBodyDocIndex;
+  mName: string;
+  mTypes: TArray<TArray<string>>;
+  mTyp: Integer;
+  mLine: Integer;
+begin
+  // Mehrere Mitglieder und Rümpfe mit Überladung: der Index liefert dasselbe wie die Einzelsuche.
+  mText := 'unit U;'#13#10'interface'#13#10'type'#13#10'  TFoo = class'#13#10 +
+    '    procedure Bar(A: Integer); overload;'#13#10'    procedure Bar(A: string); overload;'#13#10 +
+    '    procedure Baz(A: Integer);'#13#10'    procedure Ohne(A: Integer);'#13#10'    procedure Leer;'#13#10 +
+    '  end;'#13#10'implementation'#13#10 +
+    '/// <summary>Eins.</summary>'#13#10'procedure TFoo.Bar(A: Integer);'#13#10'begin'#13#10'end;'#13#10 +
+    '/// <summary>Zwei.</summary>'#13#10'procedure TFoo.Bar(A: string);'#13#10'begin'#13#10'end;'#13#10 +
+    '/// <summary>Drei.</summary>'#13#10'procedure TFoo.Baz(A: Integer);'#13#10'begin'#13#10'end;'#13#10 +
+    '/// <summary>Vier.</summary>'#13#10'procedure TFoo.Ohne;'#13#10'begin'#13#10'end;'#13#10 +
+    'procedure TFoo.Leer;'#13#10'begin'#13#10'end;'#13#10'end.'#13#10;
+  SetLength(mTypes, 4);
+  mTypes[0] := TArray<string>.Create('Integer');
+  mTypes[1] := TArray<string>.Create('string');
+  mTypes[2] := nil;
+  mTypes[3] := TArray<string>.Create('Double');
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    mIndex := TBodyDocIndex.Create(mTree, mText);
+    try
+      for mName in cNames do
+      begin
+        for mTyp := 0 to High(mTypes) do
+        begin
+          Assert.AreEqual(TBodyDoc.Find(mText, mName, mTypes[mTyp], FLine),
+            mIndex.Find(mName, mTypes[mTyp], mLine), mName);
+          Assert.AreEqual(FLine, mLine, mName);
+        end;
+      end;
+      Assert.IsTrue(Pos('Zwei', mIndex.Find('TFoo.Bar', TArray<string>.Create('string'), mLine)) > 0);
+      Assert.IsTrue(Pos('Vier', mIndex.Find('TFoo.Ohne', TArray<string>.Create('Integer'), mLine)) > 0);
+      Assert.AreEqual('', mIndex.Find('TFoo.Bar', TArray<string>.Create('Double'), mLine));
+      Assert.AreEqual(-1, mLine);
+    finally
+      mIndex.Free;
+    end;
   finally
     mTree.Free;
   end;

@@ -103,6 +103,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
@@ -867,7 +868,7 @@ begin
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitRumpf, cRumpfFile, nil));
   mResolver := TNameResolver.Create(mIndex);
   try
-    mTree := TPascalParser.Parse(cUnitRumpf);
+    mTree := TSyntaxTreeCache.Parse(cUnitRumpf);
     try
       mSource := THoverSource.Create(mResolver, mIndex, nil);
       mSource.XmlDocAtBody := AAtBody;

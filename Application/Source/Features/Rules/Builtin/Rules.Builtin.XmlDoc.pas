@@ -507,6 +507,8 @@ type
     FRequirePublic: Boolean;
     FDeclarations: TDictionary<Integer, TSyntaxNode>;
     FDocumented: TDictionary<TSyntaxNode, Boolean>;
+    /// <summary>Rümpfe der Unit, beim ersten Bedarf einmal aufgebaut; nil davor.</summary>
+    FBodies: TBodyDocIndex;
     /// <summary>nil, wenn sich cref-Ziele nicht prüfen lassen.</summary>
     FCrefs: TDocCrefCheck;
     // interface-Teil der Unit [Start, Stop); leer ohne (Programm, Paket).
@@ -650,6 +652,7 @@ end;
 
 destructor TXmlDocCheck.Destroy;
 begin
+  FBodies.Free;
   FCrefs.Free;
   FDocumented.Free;
   FDeclarations.Free;
@@ -824,8 +827,11 @@ begin
     Exit;
   end;
   // Gleiche Zuordnung wie Hover und get_declaration: qualifizierter Name und Parametertypen.
-  Result := TBodyDoc.Find(FContext.Tree, FContext.Text, ContainerOf(AMember) + '.' + AMember.Name,
-    mHeader.ParamTypes, mLine) <> '';
+  if FBodies = nil then
+  begin
+    FBodies := TBodyDocIndex.Create(FContext.Tree, FContext.Text, FLines);
+  end;
+  Result := FBodies.Find(ContainerOf(AMember) + '.' + AMember.Name, mHeader.ParamTypes, mLine) <> '';
 end;
 
 function TXmlDocCheck.SkeletonRow(AMember: TSyntaxNode): Integer;
