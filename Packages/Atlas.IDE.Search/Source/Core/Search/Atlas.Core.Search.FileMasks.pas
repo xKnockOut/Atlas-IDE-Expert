@@ -104,7 +104,31 @@ end;
 /// <summary>Pfad außerhalb des Basisordners: Laufwerk "X:" oder UNC "\\" am Anfang.</summary>
 function IsAbsolutePath(const APath: string): Boolean;
 begin
-  Result := ((Length(APath) >= 2) and (APath[2] = ':')) or ((Length(APath) >= 2) and (APath[1] = '\') and (APath[2] = '\'));
+  Result := (Length(APath) >= 2) and ((APath[2] = ':') or ((APath[1] = '\') and (APath[2] = '\')));
+end;
+
+/// <summary>Fehler einer einzelnen Maske (ohne führendes "!"); leer gilt als leerer Ausschluss.</summary>
+function MaskError(const AMask: string): TAtlasFileMaskError;
+begin
+  Result := TAtlasFileMaskError.None;
+  if AMask = '' then
+  begin
+    Result := TAtlasFileMaskError.EmptyExclude;
+  end
+  else if FirstInvalidChar(AMask) <> #0 then
+  begin
+    Result := TAtlasFileMaskError.InvalidChar;
+  end
+  else if not IsValidPattern(Normalize(AMask)) then
+  begin
+    Result := TAtlasFileMaskError.InvalidPattern;
+  end;
+end;
+
+procedure AddMask(var AList: TArray<string>; const AMask: string);
+begin
+  SetLength(AList, Length(AList) + 1);
+  AList[High(AList)] := AMask;
 end;
 
 function MatchesAny(const AMasks: TArray<string>; const ARelative, AName: string; AOutside: Boolean): Boolean;
@@ -154,19 +178,8 @@ begin
     if mExclude then
     begin
       mMask := Trim(Copy(mMask, 2, MaxInt));
-      if mMask = '' then
-      begin
-        AError := TAtlasFileMaskError.EmptyExclude;
-      end;
     end;
-    if (AError = TAtlasFileMaskError.None) and (FirstInvalidChar(mMask) <> #0) then
-    begin
-      AError := TAtlasFileMaskError.InvalidChar;
-    end;
-    if (AError = TAtlasFileMaskError.None) and (not IsValidPattern(Normalize(mMask))) then
-    begin
-      AError := TAtlasFileMaskError.InvalidPattern;
-    end;
+    AError := MaskError(mMask);
     if AError <> TAtlasFileMaskError.None then
     begin
       AMasks.Includes := nil;
@@ -175,16 +188,13 @@ begin
       Result := False;
       Exit;
     end;
-    mMask := Normalize(mMask);
     if mExclude then
     begin
-      SetLength(AMasks.Excludes, Length(AMasks.Excludes) + 1);
-      AMasks.Excludes[High(AMasks.Excludes)] := mMask;
+      AddMask(AMasks.Excludes, Normalize(mMask));
     end
     else
     begin
-      SetLength(AMasks.Includes, Length(AMasks.Includes) + 1);
-      AMasks.Includes[High(AMasks.Includes)] := mMask;
+      AddMask(AMasks.Includes, Normalize(mMask));
     end;
   end;
 end;
