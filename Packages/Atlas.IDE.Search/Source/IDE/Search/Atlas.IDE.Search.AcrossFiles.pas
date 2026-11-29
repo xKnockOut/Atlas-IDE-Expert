@@ -43,6 +43,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Search.Matching,
+  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.ReplaceList,
   Atlas.Core.Search.Scopes,
   Atlas.Core.Search.Results,
@@ -170,6 +171,11 @@ begin
     TAtlasIdeSearchMessages.AddTitle(TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesSkipped,
       [ASummary.Skipped]));
   end;
+  if ASummary.MaskSkipped > 0 then
+  begin
+    TAtlasIdeSearchMessages.AddTitle(TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesMaskSkipped,
+      [ASummary.MaskSkipped]));
+  end;
   if ASummary.Cancelled then
   begin
     TAtlasIdeSearchMessages.AddTitle(TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesCancelled,
@@ -195,10 +201,17 @@ end;
 class procedure TAtlasIdeSearchAcrossFiles.StartListing;
 var
   mLast: TAtlasSearchQuery;
+  mTitle: string;
 begin
   mLast := TAtlasIdeSearchSession.Last;
-  TAtlasIdeSearchMessages.Start(TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesTitle,
-    [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, TAtlasSearchBar.ScopeCaption(mLast.Scope)]));
+  mTitle := TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesTitle,
+    [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, TAtlasSearchBar.ScopeCaption(mLast.Scope)]);
+  // Dateimasken (#2287) gelten nur, wenn sie gültig und nicht leer sind.
+  if not TAtlasFileMasks.ParseOrEmpty(mLast.FileMasks).IsEmpty then
+  begin
+    mTitle := mTitle + TAtlasSearchStrings.Fmt(TAtlasSearchTextId.SearchFilesMasks, [Trim(mLast.FileMasks)]);
+  end;
+  TAtlasIdeSearchMessages.Start(mTitle);
 end;
 
 class procedure TAtlasIdeSearchAcrossFiles.Tick;

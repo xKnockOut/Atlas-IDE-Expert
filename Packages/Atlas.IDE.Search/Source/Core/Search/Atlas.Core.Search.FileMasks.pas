@@ -37,6 +37,11 @@ type
     function Accepts(const ARelative: string): Boolean;
     /// <summary>AFileName relativ zu ABase; liegt die Datei außerhalb, kommt der volle Pfad zurück.</summary>
     class function RelativeTo(const ABase, AFileName: string): string; static;
+    /// <summary>Ordner der Datei (ohne letzten "\" oder "/"); '' ohne Ordnerteil. Plattformunabhängig.</summary>
+    class function DirOf(const AFileName: string): string; static;
+    /// <summary>Wie Parse, aber ungültiger oder leerer Text gibt leere Masken (die Fehleranzeige ist Sache der
+    /// Oberfläche).</summary>
+    class function ParseOrEmpty(const AText: string): TAtlasFileMasks; static;
   end;
 
 implementation
@@ -210,6 +215,29 @@ begin
   mFile := AFileName.Replace('/', '\');
   if (Length(mFile) > Length(mBase)) and SameText(Copy(mFile, 1, Length(mBase)), mBase) then
     Result := Copy(mFile, Length(mBase) + 1, MaxInt);
+end;
+
+class function TAtlasFileMasks.DirOf(const AFileName: string): string;
+var
+  mPos: Integer;
+begin
+  mPos := AFileName.LastDelimiter('\/');
+  if mPos < 0 then
+    Result := ''
+  else
+    Result := Copy(AFileName, 1, mPos);
+end;
+
+class function TAtlasFileMasks.ParseOrEmpty(const AText: string): TAtlasFileMasks;
+var
+  mError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  if not Parse(AText, Result, mError, mDetail) then
+  begin
+    Result.Includes := nil;
+    Result.Excludes := nil;
+  end;
 end;
 
 end.

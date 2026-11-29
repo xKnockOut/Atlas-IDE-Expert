@@ -42,6 +42,10 @@ type
     procedure PathMaskOutsideBaseDoesNotMatch;
     [Test]
     procedure RelativeToEmptyBaseAndUnc;
+    [Test]
+    procedure DirOfCutsLastDelimiter;
+    [Test]
+    procedure ParseOrEmptyIgnoresInvalidText;
   end;
 
 implementation
@@ -186,6 +190,28 @@ begin
   Assert.AreEqual('\\srv\other\A.pas', TAtlasFileMasks.RelativeTo('\\srv\share', '\\srv\other\A.pas'));
   Assert.IsFalse(Accepts('*\a.pas', '\\srv\x\A.pas'));
   Assert.IsTrue(Accepts('*.pas', '\\srv\x\A.pas'));
+end;
+
+procedure TAtlasFileMasksTests.DirOfCutsLastDelimiter;
+begin
+  Assert.AreEqual('C:\P\Src', TAtlasFileMasks.DirOf('C:\P\Src\A.pas'));
+  Assert.AreEqual('C:/P/Src', TAtlasFileMasks.DirOf('C:/P/Src/A.pas'));
+  Assert.AreEqual('C:/P\Src', TAtlasFileMasks.DirOf('C:/P\Src/A.pas'));
+  Assert.AreEqual('C:', TAtlasFileMasks.DirOf('C:\A.pas'));
+  Assert.AreEqual('', TAtlasFileMasks.DirOf('A.pas'));
+  Assert.AreEqual('', TAtlasFileMasks.DirOf(''));
+end;
+
+procedure TAtlasFileMasksTests.ParseOrEmptyIgnoresInvalidText;
+var
+  mMasks: TAtlasFileMasks;
+begin
+  mMasks := TAtlasFileMasks.ParseOrEmpty('*.pas; !Test\*');
+  Assert.AreEqual(1, Integer(Length(mMasks.Includes)));
+  Assert.AreEqual(1, Integer(Length(mMasks.Excludes)));
+  Assert.IsTrue(TAtlasFileMasks.ParseOrEmpty('').IsEmpty);
+  Assert.IsTrue(TAtlasFileMasks.ParseOrEmpty('*.pas; [a').IsEmpty);
+  Assert.IsTrue(TAtlasFileMasks.ParseOrEmpty('!').IsEmpty);
 end;
 
 initialization
