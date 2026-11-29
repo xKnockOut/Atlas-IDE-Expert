@@ -86,7 +86,8 @@ begin
   try
     MatchesMask('a', AMask);
     Result := True;
-  except
+  except // lsp-ignore: catch-all-without-raise
+    // Die Maskenübersetzung meldet jede Ungültigkeit als Ausnahme (Delphi und FPC mit verschiedenen Klassen).
     Result := False;
   end;
 end;
@@ -146,18 +147,26 @@ begin
   begin
     mMask := Trim(mPart);
     if mMask = '' then
+    begin
       Continue;
+    end;
     mExclude := mMask[1] = '!';
     if mExclude then
     begin
       mMask := Trim(Copy(mMask, 2, MaxInt));
       if mMask = '' then
+      begin
         AError := TAtlasFileMaskError.EmptyExclude;
+      end;
     end;
     if (AError = TAtlasFileMaskError.None) and (FirstInvalidChar(mMask) <> #0) then
+    begin
       AError := TAtlasFileMaskError.InvalidChar;
+    end;
     if (AError = TAtlasFileMaskError.None) and (not IsValidPattern(Normalize(mMask))) then
+    begin
       AError := TAtlasFileMaskError.InvalidPattern;
+    end;
     if AError <> TAtlasFileMaskError.None then
     begin
       AMasks.Includes := nil;
@@ -200,9 +209,13 @@ begin
   mOutside := IsAbsolutePath(mPath);
   Result := True;
   if HasIncludes and (not MatchesAny(Includes, mPath, mName, mOutside)) then
-    Result := False
-  else if MatchesAny(Excludes, mPath, mName, mOutside) then
+  begin
     Result := False;
+  end
+  else if MatchesAny(Excludes, mPath, mName, mOutside) then
+  begin
+    Result := False;
+  end;
 end;
 
 class function TAtlasFileMasks.RelativeTo(const ABase, AFileName: string): string;
@@ -211,13 +224,19 @@ var
 begin
   Result := AFileName;
   if ABase = '' then
+  begin
     Exit;
+  end;
   mBase := ABase.Replace('/', '\');
   if mBase[Length(mBase)] <> '\' then
+  begin
     mBase := mBase + '\';
+  end;
   mFile := AFileName.Replace('/', '\');
   if (Length(mFile) > Length(mBase)) and SameText(Copy(mFile, 1, Length(mBase)), mBase) then
+  begin
     Result := Copy(mFile, Length(mBase) + 1, MaxInt);
+  end;
 end;
 
 class function TAtlasFileMasks.DirOf(const AFileName: string): string;
@@ -226,16 +245,22 @@ var
 begin
   mPos := AFileName.LastDelimiter('\/');
   if mPos < 0 then
-    Result := ''
+  begin
+    Result := '';
+  end
   else
+  begin
     Result := Copy(AFileName, 1, mPos);
+  end;
 end;
 
 class function TAtlasFileMasks.BaseDirFrom(const AGroupFile, AProjectFile: string): string;
 begin
   Result := DirOf(AGroupFile);
   if Result = '' then
+  begin
     Result := DirOf(AProjectFile);
+  end;
 end;
 
 class function TAtlasFileMasks.ParseOrEmpty(const AText: string): TAtlasFileMasks;
