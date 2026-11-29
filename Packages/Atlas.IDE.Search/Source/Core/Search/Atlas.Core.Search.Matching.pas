@@ -91,7 +91,12 @@ type
     /// <summary>Bereich beim Suchen; bei Scope Selection maßgeblich (die Auswahl wandert mit den Treffern).</summary>
     Area: TAtlasSearchArea;
     FileName: string;
+    /// <summary>Dateimasken der Suche über Dateien (#2287) als Rohtext; leer = alle Quelltexte. Ungültiger Text
+    /// gilt beim Suchen als leer; gemeldet wird er von der Suchleiste.</summary>
+    FileMasks: string;
     function IsEmpty: Boolean;
+    /// <summary>Schlüssel der Suche über Dateien: Text, Optionen, Bereich und Dateimasken.</summary>
+    function FilesKey: string;
   end;
 
   TAtlasTextSearch = class
@@ -247,6 +252,12 @@ end;
 function TAtlasSearchQuery.IsEmpty: Boolean;
 begin
   Result := Text = '';
+end;
+
+function TAtlasSearchQuery.FilesKey: string;
+begin
+  Result := Text + #0 + BoolToStr(Options.CaseSensitive) + BoolToStr(Options.WholeWord) +
+    BoolToStr(Options.Identifier) + BoolToStr(Options.Regex) + #0 + IntToStr(Ord(Scope)) + #0 + FileMasks;
 end;
 
 { TAtlasTextSearch }

@@ -6,6 +6,7 @@
 //   „Projektgruppe“, jede einmal (Groß-/Kleinschreibung egal), nur Quelltexte
 //   (.pas, .dpr, .dpk, .inc, .dfm, .fmx). Ungespeicherte Puffer der IDE haben
 //   Vorrang vor der Platte: Ihr Text kommt mit, die übrigen Dateien lädt Run.
+//   Mit Dateimasken (#2287) filtert Sources danach; die Endungsliste bleibt die Obergrenze.
 // - Run: sucht Datei für Datei mit der Suche der Leiste (ganzer Text als
 //   Bereich) und meldet jede Datei mit Treffern über AFound, sobald sie fertig
 //   ist; ACancelled bricht zwischen zwei Dateien ab. Run läuft in der IDE in
@@ -21,6 +22,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Core.Search.FileMasks,
   Atlas.Core.Search.Matching;
 
 type
@@ -56,6 +58,8 @@ type
     FilesWithHits: Integer;
     Hits: Integer;
     Skipped: Integer;
+    /// <summary>Dateien, die die Dateimasken abgelehnt haben (von Sources, nicht von Run gezählt).</summary>
+    MaskSkipped: Integer;
     Cancelled: Boolean;
   end;
 
@@ -68,7 +72,13 @@ type
     /// <summary>AFiles einmal und nur Quelltexte; Puffer aus ABuffers ersetzen die Platte. Reihenfolge: aktive
     /// Datei AFirst zuerst, dann wie in AFiles.</summary>
     class function Sources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
-      const AFirst: string): TArray<TAtlasSearchSource>; static;
+      const AFirst: string): TArray<TAtlasSearchSource>; overload; static;
+    /// <summary>Wie oben, danach nur Dateien, die AMasks annehmen (Pfadmasken relativ zu ABase). Die Endungsliste
+    /// bleibt die Obergrenze: eine Maske holt keine anderen Dateien herein. AMaskSkipped: Quelltexte, die die
+    /// Masken abgelehnt haben, jede Datei einmal.</summary>
+    class function Sources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
+      const AFirst: string; const AMasks: TAtlasFileMasks; const ABase: string; out AMaskSkipped: Integer):
+      TArray<TAtlasSearchSource>; overload; static;
     /// <summary>Treffer in einem Text (ganzer Text als Bereich).</summary>
     class function SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
       static;
@@ -187,17 +197,34 @@ end;
 class function TAtlasFileSearch.Sources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
   const AFirst: string): TArray<TAtlasSearchSource>;
 var
+  mSkipped: Integer;
+begin
+  Result := Sources(AFiles, ABuffers, AFirst, Default(TAtlasFileMasks), '', mSkipped);
+end;
+
+class function TAtlasFileSearch.Sources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
+  const AFirst: string; const AMasks: TAtlasFileMasks; const ABase: string;
+  out AMaskSkipped: Integer): TArray<TAtlasSearchSource>;
+var
   mSeen: TArray<string>;
   mFileName: string;
 begin
   Result := nil;
   mSeen := nil;
+  AMaskSkipped := 0;
   for mFileName in ActiveFirst(AFiles, AFirst) do
   begin
     if (mFileName <> '') and IsSearchable(mFileName) and not ContainsText(mSeen, mFileName) then
     begin
       mSeen := mSeen + [mFileName];
-      Result := Result + [SourceFor(mFileName, ABuffers)];
+      if AMasks.Accepts(TAtlasFileMasks.RelativeTo(ABase, mFileName)) then
+      begin
+        Result := Result + [SourceFor(mFileName, ABuffers)];
+      end
+      else
+      begin
+        Inc(AMaskSkipped);
+      end;
     end;
   end;
 end;
