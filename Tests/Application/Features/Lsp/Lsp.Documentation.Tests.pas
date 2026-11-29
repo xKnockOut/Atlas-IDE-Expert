@@ -390,15 +390,16 @@ begin
   mHints.XmlDocMaxLines := 12;
   mJson := TLspDocumentation.HintsJson(mHints);
   try
-    Assert.AreEqual('{"expand":"expanded","maxLines":12}', mJson.ToJSON);
+    Assert.AreEqual('{"expand":"expanded","maxLines":12,"xmlDocAtBody":true}', mJson.ToJSON);
   finally
     mJson.Free;
   end;
   mHints.XmlDocExpand := THintSettings.cExpandCollapsed;
   mHints.XmlDocMaxLines := 0;
+  mHints.XmlDocAtBody := False;
   mJson := TLspDocumentation.HintsJson(mHints);
   try
-    Assert.AreEqual('{"expand":"collapsed","maxLines":0}', mJson.ToJSON);
+    Assert.AreEqual('{"expand":"collapsed","maxLines":0,"xmlDocAtBody":false}', mJson.ToJSON);
   finally
     mJson.Free;
   end;

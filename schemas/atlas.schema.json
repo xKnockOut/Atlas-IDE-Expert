@@ -3377,6 +3377,14 @@
           "x-description-en": "Rationales in hover and in get_declaration (#1123): comments such as // WHY: …, // HACK: … or { NOTE: … } directly above a declaration (at most one blank line in between) and in the body of a routine appear in the section \"Rationale\" below declaration and XMLDoc, from four entries behind \"Show more\". ADR-0007 opens the file from adrFolder, #312 the issue (tracker of the welcome page), URLs the browser. Off: Atlas shows no rationales; get_rationale stays switchable via mcp.disabledTools.",
           "x-issue": "#1123"
         },
+        "xmlDocAtBody": {
+          "type": "boolean",
+          "default": true,
+          "description": "XMLDoc über dem Methodenrumpf (#2426): Hat die Methode in der Deklaration (Interface, Klassenkopf) keinen ///-Kommentar, aber über dem Rumpf in der Implementierung, zeigt der Hover diesen. Ausgeschaltet zeigt er nur den XMLDoc-Kommentar der Deklaration.",
+          "x-description-en": "XMLDoc above the method body (#2426): If the method has no /// comment at its declaration (interface, class header) but one above the body in the implementation, the hover shows it. Switched off, it shows only the XMLDoc comment of the declaration.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2426"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {

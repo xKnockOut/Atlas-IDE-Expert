@@ -326,6 +326,7 @@ begin
   Result := TJSONObject.Create;
   Result.AddPair('expand', AHints.XmlDocExpand);
   Result.AddPair('maxLines', TJSONNumber.Create(AHints.XmlDocMaxLines));
+  Result.AddPair('xmlDocAtBody', TJSONBool.Create(AHints.XmlDocAtBody));
 end;
 
 class function TLspDocumentation.Reader(const AOwnFile, AOwnText: string;
