@@ -6,12 +6,21 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..127] of string = (
+  cCatalogLinesDePackages: array[0..132] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
     '      "description": "In einem Package (.dpk) verwendet eine Unit aus contains eine Unit, die weder in contains steht noch von einem Package aus requires geliefert wird. Der Compiler zieht sie implizi' +
     't hinein (W1033), was später zu doppelten Units führt, wenn ein anderes Package sie ebenfalls enthält. Die Schnellkorrektur nimmt die Unit in contains auf."',
+    '    },',
+    '{',
+    '      "id": "project-files-out-of-sync",',
+    '      "name": "Projektdatei und .dproj passen nicht zusammen",',
+    '      "description": "Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt. Gemeldet wird: ein Eintrag mit in-Pfad ohne DCCReference in der .dproj, eine DCCReference auf eine' +
+    ' .pas ohne Eintrag in der Projektdatei, eine DCCReference auf eine Datei, die es nicht gibt (steht sie auch in der .dpr, meldet das schon uses-unit-not-found), ein anderer Formularname im Kommentar {f' +
+    'rmKunde} als im Element Form, eine MainSource, die eine andere Datei nennt, und bei Packages Abweichungen zwischen requires und den DCCReference-Einträgen auf .dcp. Pfade werden ohne Beachtung von Gro' +
+    'ß-/Kleinschreibung und Trenner verglichen; DCCReference mit nicht erfüllter Condition zählt nicht. Abweichungen, die nur die .dproj betreffen, stehen am Kopf der Projektdatei mit der Zeile der .dproj.' +
+    ' Ohne .dproj ist die Regel still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur ergänzt die DCCReference, trägt die Unit in die Projektdatei ein bzw. gleicht das Formular in der .dproj an."',
     '    },',
     '{',
     '      "id": "project-unit-not-listed",',

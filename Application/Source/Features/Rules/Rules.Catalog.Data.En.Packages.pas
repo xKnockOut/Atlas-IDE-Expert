@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..281] of string = (
+  cCatalogLinesEnPackages: array[0..292] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -17,6 +17,21 @@ const
     'auses duplicate units when another package also contains it. The quick fix adds the unit to contains.",',
     '      "bad": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'';  // uHaupt uses uMathe\nend.",',
     '      "good": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'',\n  uMathe in ''uMathe.pas'';\nend.",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-files-out-of-sync",',
+    '      "name": "Project file and .dproj out of sync",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "The .dpr or .dpk and the .dproj next to it describe the same project twice. Reported: an entry with an in path but no DCCReference in the .dproj, a DCCReference to a .pas without' +
+    ' an entry in the project file, a DCCReference to a file that does not exist (if it is also in the .dpr, uses-unit-not-found already reports it), a form name in the {frmCustomer} comment that differs f' +
+    'rom the Form element, a MainSource naming another file, and for packages differences between requires and the DCCReference entries for .dcp files. Paths are compared ignoring case and separators; a DC' +
+    'CReference whose Condition does not hold does not count. Differences that concern only the .dproj are reported at the head of the project file with the .dproj line. Without a .dproj the rule is silent' +
+    '; checked only project-wide, not while typing. The quick fix adds the DCCReference, adds the unit to the project file, or aligns the form in the .dproj.",',
+    '      "bad": "program Kasse;\nuses\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden in ''Kunden.pas'';  // Kasse.dproj has no DCCReference for Kunden.pas",',
+    '      "good": "<DCCReference Include=\"Haupt.pas\">\n    <Form>frmHaupt</Form>\n</DCCReference>\n<DCCReference Include=\"Kunden.pas\"/>",',
     '      "safeFix": false',
     '    },',
     '{',

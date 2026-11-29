@@ -7,6 +7,9 @@
 //   .dpr am uses-Eintrag, über den die Kette beginnt; die Meldung nennt die Kette (Haupt → Kunden.Daten).
 //   Korrektur: Eintrag in .dpr und .dproj. Nur projektweit (nicht Live), nur mit vollständig geladenen
 //   Projekten; Packages meldet schon implicit-package-import (W1033).
+// - project-files-out-of-sync (#3125): .dpr/.dpk und .dproj daneben weichen ab (Eintrag ohne DCCReference,
+//   DCCReference ohne Eintrag oder auf fehlende Datei, verschiedenes Formular, fremde MainSource, requires gegen
+//   .dcp). Abweichungen nur der .dproj am Kopf der Projektdatei mit ".dproj Zeile N". Ohne .dproj still.
 //
 // Die Erreichbarkeits-Hülle (TProjectReach) ist für weitere Regeln der Projektdateien gedacht.
 
@@ -54,6 +57,14 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+  TProjectFilesOutOfSyncRule = class(TInterfacedObject, IRule)
+  public const
+    cRuleId = 'project-files-out-of-sync';
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
 /// <summary>Meldet die Regeln der Projektdateien in ARegistry an.</summary>
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 
@@ -61,7 +72,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Lines,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
@@ -76,7 +89,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TProjectFilesText = (Title, NotListed, AddFix);
+  TProjectFilesText = (Title, NotListed, AddFix, SyncTitle, NoReference, NotInSource, FileMissing, FormDiffers,
+    MainSourceDiffers, RequiresMissing, DcpNotRequired, AddReferenceFix, AddEntryFix, FormFix, NoForm);
 
 const
   cTexts: array[TProjectFilesText] of TAtlasText = (
@@ -84,7 +98,22 @@ const
      En: 'Reached unit from the project folder is missing in .dpr and .dproj'),
     (De: 'Unit %s (%s) steht nicht in der Projektdatei';
      En: 'Unit %s (%s) is not listed in the project file'),
-    (De: '%s in .dpr und .dproj eintragen'; En: 'Add %s to .dpr and .dproj'));
+    (De: '%s in .dpr und .dproj eintragen'; En: 'Add %s to .dpr and .dproj'),
+    (De: '.dpr bzw. .dpk und .dproj passen nicht zusammen'; En: '.dpr or .dpk and .dproj are out of sync'),
+    (De: 'Unit %s (%s) fehlt als DCCReference in der .dproj'; En: 'Unit %s (%s) has no DCCReference in the .dproj'),
+    (De: '.dproj Zeile %d: DCCReference %s fehlt in der %s'; En: '.dproj line %d: DCCReference %s is missing in the %s'),
+    (De: '.dproj Zeile %d: DCCReference %s nennt eine Datei, die es nicht gibt';
+     En: '.dproj line %d: DCCReference %s names a file that does not exist'),
+    (De: 'Formular von %s: %s in der Projektdatei, %s in der .dproj';
+     En: 'Form of %s: %s in the project file, %s in the .dproj'),
+    (De: '.dproj Zeile %d: MainSource nennt %s statt %s'; En: '.dproj line %d: MainSource names %s instead of %s'),
+    (De: 'Package %s aus requires fehlt als DCCReference in der .dproj';
+     En: 'Package %s from requires has no DCCReference in the .dproj'),
+    (De: '.dproj Zeile %d: DCCReference %s fehlt in requires'; En: '.dproj line %d: DCCReference %s is missing in requires'),
+    (De: 'DCCReference für %s in der .dproj ergänzen'; En: 'Add DCCReference for %s to the .dproj'),
+    (De: '%s in die %s eintragen'; En: 'Add %s to the %s'),
+    (De: 'Formular von %s in der .dproj angleichen'; En: 'Align the form of %s in the .dproj'),
+    (De: '–'; En: '–'));
 
 {$SCOPEDENUMS OFF}
 
@@ -424,9 +453,304 @@ begin
   end;
 end;
 
+{ TProjectFilesOutOfSyncRule }
+
+function TProjectFilesOutOfSyncRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cRuleId, TRuleSeverity.Warning, cTexts[TProjectFilesText.SyncTitle].Text);
+end;
+
+/// <summary>Bereich des Unit-Namens eines Eintrags (Zeile und Spalte ab 1).</summary>
+function EntryRange(const AEntry: TProjectEntry): TTextRange;
+begin
+  Result := TTextRange.Create(AEntry.Line - 1, AEntry.Column - 1, AEntry.Line - 1,
+    AEntry.Column - 1 + Length(AEntry.UnitName));
+end;
+
+/// <summary>Bereich des Worts requires; sonst der Kopf der Datei.</summary>
+function RequiresRange(const ATokens: TArray<TPascalToken>): TTextRange;
+var
+  mToken: TPascalToken;
+begin
+  for mToken in ATokens do
+  begin
+    if (mToken.Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and
+      SameText(mToken.Text, 'requires') then
+    begin
+      Exit(TTextRange.Create(mToken.StartPos, mToken.EndPos));
+    end;
+  end;
+  Result := RangeOf(nil, ATokens, '');
+end;
+
+/// <summary>Zeile (ab 1) des ersten Vorkommens von ANeedle; 0 ohne.</summary>
+function LineOfText(const AText, ANeedle: string): Integer;
+var
+  mPos, mIndex: Integer;
+begin
+  mPos := Pos(ANeedle, AText);
+  if mPos = 0 then
+  begin
+    Exit(0);
+  end;
+  Result := 1;
+  for mIndex := 1 to mPos - 1 do
+  begin
+    if AText[mIndex] = #10 then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+/// <summary>Name ohne Pfad und Endung, Trenner / oder \.</summary>
+function BareName(const AInclude: string): string;
+begin
+  Result := ChangeFileExt(ExtractFileName(StringReplace(AInclude, '/', '\', [rfReplaceAll])), '');
+end;
+
+function FindReference(const AReferences: TArray<TDprojReference>; const AFileName: string;
+  out AReference: TDprojReference): Boolean;
+var
+  mReference: TDprojReference;
+begin
+  AReference := Default(TDprojReference);
+  for mReference in AReferences do
+  begin
+    if TProjectFileModel.SameFile(mReference.FileName, AFileName) then
+    begin
+      AReference := mReference;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Steht die DCCReference in der .dpr/.dpk (alle Zweige; ohne in-Pfad über den Namen)?</summary>
+function InSource(const AEntries: TArray<TProjectEntry>; const AReference: TDprojReference): Boolean;
+var
+  mEntry: TProjectEntry;
+begin
+  for mEntry in AEntries do
+  begin
+    if ((mEntry.FileName <> '') and TProjectFileModel.SameFile(mEntry.FileName, AReference.FileName)) or
+      ((mEntry.FileName = '') and SameText(mEntry.UnitName, BareName(AReference.Include))) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function Shown(const AFormName: string): string;
+begin
+  Result := AFormName;
+  if Result = '' then
+  begin
+    Result := cTexts[TProjectFilesText.NoForm].Text;
+  end;
+end;
+
+function DprojFix(const ATitle, ADprojFile: string; const AEdit: TTextEdit): TArray<TRuleFix>;
+var
+  mFix: TRuleFix;
+begin
+  mFix := TRuleFix.Create(ATitle, TArray<TTextEdit>.Create(AEdit));
+  mFix.FileName := ADprojFile;
+  Result := TArray<TRuleFix>.Create(mFix);
+end;
+
+/// <summary>Edit, der das Formular der DCCReference ab Zeile AReference.Line auf AFormName setzt ('' = Form-Zeile
+/// entfernen); False, wenn es nichts zu ändern gibt.</summary>
+function FormEdit(const ALines: TArray<string>; const ALineBreak: string; const AReference: TDprojReference;
+  const AFormName: string; out AEdit: TTextEdit): Boolean;
+var
+  mStart, mLine, mPos, mStop: Integer;
+  mIndent: string;
+begin
+  AEdit := Default(TTextEdit);
+  mStart := AReference.Line - 1;
+  if (mStart < 0) or (mStart > High(ALines)) then
+  begin
+    Exit(False);
+  end;
+  mIndent := Copy(ALines[mStart], 1, Pos('<', ALines[mStart]) - 1);
+  if EndsText('/>', TrimRight(ALines[mStart])) then
+  begin
+    if AFormName = '' then
+    begin
+      Exit(False);
+    end;
+    mPos := Length(TrimRight(ALines[mStart])) - 2;
+    AEdit := TTextEdit.Create(TTextRange.Create(mStart, mPos, mStart, mPos + 2), '>' + ALineBreak + mIndent +
+      '    <Form>' + AFormName + '</Form>' + ALineBreak + mIndent + '</DCCReference>');
+    Exit(True);
+  end;
+  for mLine := mStart + 1 to High(ALines) do
+  begin
+    if Pos('</DCCReference>', ALines[mLine]) > 0 then
+    begin
+      Break;
+    end;
+    mPos := Pos('<Form>', ALines[mLine]);
+    mStop := Pos('</Form>', ALines[mLine]);
+    if (mPos > 0) and (mStop > mPos) then
+    begin
+      if AFormName = '' then
+      begin
+        AEdit := TTextEdit.Create(TTextRange.Create(mLine - 1, Length(ALines[mLine - 1]), mLine,
+          Length(ALines[mLine])), '');
+      end
+      else
+      begin
+        AEdit := TTextEdit.Create(TTextRange.Create(mLine, mPos + 5, mLine, mStop - 1), AFormName);
+      end;
+      Exit(True);
+    end;
+  end;
+  if AFormName = '' then
+  begin
+    Exit(False);
+  end;
+  AEdit := TTextEdit.Create(TTextRange.Create(mStart, Length(ALines[mStart]), mStart, Length(ALines[mStart])),
+    ALineBreak + mIndent + '    <Form>' + AFormName + '</Form>');
+  Result := True;
+end;
+
+procedure TProjectFilesOutOfSyncRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mExt, mDprojFile, mDprojText, mMain, mLineBreak, mName: string;
+  mTokens: TArray<TPascalToken>;
+  mEntries: TArray<TProjectEntry>;
+  mDproj: TArray<TDprojReference>;
+  mLines, mRequires, mChildren: TArray<string>;
+  mEntry: TProjectEntry;
+  mReference, mPair: TDprojReference;
+  mEdit: TTextEdit;
+  mFixes: TArray<TRuleFix>;
+  mFound: Boolean;
+begin
+  if AContext.Live or (AContext.Tree = nil) or (AContext.ProjectFiles = nil) or (AContext.FileName = '') then
+  begin
+    Exit;
+  end;
+  mExt := LowerCase(ExtractFileExt(AContext.FileName));
+  if (mExt <> '.dpr') and (mExt <> '.dpk') then
+  begin
+    Exit;
+  end;
+  mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+  if (mExt = '.dpr') and not IsProgramOrLibrary(mTokens) then
+  begin
+    Exit;
+  end;
+  mDprojFile := ChangeFileExt(AContext.FileName, '.dproj');
+  if not AContext.ProjectFiles.ReadText(mDprojFile, mDprojText) or
+    not TProjectFileModel.ReadDproj(mDprojFile, mDprojText, Default(TDprojOptions), mMain, mDproj) then
+  begin
+    Exit;
+  end;
+  mLineBreak := TTextLines.LineBreakOf(mDprojText);
+  mLines := mDprojText.Split([mLineBreak]);
+  mEntries := TProjectFileModel.ReadSource(AContext.FileName, AContext.Text);
+  // Fall 5: MainSource nennt eine andere Datei.
+  if (mMain <> '') and not TProjectFileModel.SameFile(mMain, AContext.FileName) then
+  begin
+    AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.MainSourceDiffers].Fmt(
+      [LineOfText(mDprojText, '<MainSource>'), ExtractFileName(mMain), ExtractFileName(AContext.FileName)]));
+  end;
+  // Fälle 1 und 4: Einträge mit in-Pfad gegen die DCCReference-Einträge.
+  for mEntry in mEntries do
+  begin
+    if (mEntry.FileName = '') or mEntry.InConditional then
+    begin
+      Continue;
+    end;
+    if not FindReference(mDproj, mEntry.FileName, mPair) then
+    begin
+      mChildren := nil;
+      if mEntry.FormName <> '' then
+      begin
+        mChildren := TArray<string>.Create('<Form>' + mEntry.FormName + '</Form>');
+      end;
+      mFixes := nil;
+      if TProjectEdits.ReferenceEdit(mDprojText, mEntry.InPath, mChildren, mEdit) then
+      begin
+        mFixes := DprojFix(cTexts[TProjectFilesText.AddReferenceFix].Fmt([mEntry.UnitName]), mDprojFile, mEdit);
+      end;
+      AReport.Add(EntryRange(mEntry), cTexts[TProjectFilesText.NoReference].Fmt([mEntry.UnitName, mEntry.InPath]),
+        mFixes);
+    end
+    else if not SameText(mEntry.FormName, mPair.FormName) then
+    begin
+      mFixes := nil;
+      if FormEdit(mLines, mLineBreak, mPair, mEntry.FormName, mEdit) then
+      begin
+        mFixes := DprojFix(cTexts[TProjectFilesText.FormFix].Fmt([mEntry.UnitName]), mDprojFile, mEdit);
+      end;
+      AReport.Add(EntryRange(mEntry), cTexts[TProjectFilesText.FormDiffers].Fmt([mEntry.UnitName,
+        Shown(mEntry.FormName), Shown(mPair.FormName)]), mFixes);
+    end;
+  end;
+  // Fälle 2 und 3: DCCReference auf eine .pas ohne Eintrag; fehlt die Datei, nur Fall 3.
+  for mReference in mDproj do
+  begin
+    if not SameText(ExtractFileExt(mReference.FileName), '.pas') or InSource(mEntries, mReference) then
+    begin
+      Continue;
+    end;
+    if Assigned(AContext.FileExists) and not AContext.FileExists(mReference.FileName) then
+    begin
+      AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.FileMissing].Fmt([mReference.Line,
+        mReference.Include]));
+      Continue;
+    end;
+    mFixes := nil;
+    if TProjectEdits.UnitProgramEdit(AContext.Text, BareName(mReference.Include), mReference.Include, mEdit) then
+    begin
+      mFixes := TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TProjectFilesText.AddEntryFix].Fmt(
+        [BareName(mReference.Include), mExt]), TArray<TTextEdit>.Create(mEdit)));
+    end;
+    AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.NotInSource].Fmt([mReference.Line,
+      mReference.Include, mExt]), mFixes);
+  end;
+  // Fall 6: requires der .dpk gegen DCCReference auf .dcp.
+  if mExt <> '.dpk' then
+  begin
+    Exit;
+  end;
+  mRequires := TProjectFileModel.ReadRequires(AContext.Text);
+  for mName in mRequires do
+  begin
+    mFound := False;
+    for mReference in mDproj do
+    begin
+      if SameText(ExtractFileExt(mReference.Include), '.dcp') and SameText(BareName(mReference.Include), mName) then
+      begin
+        mFound := True;
+        Break;
+      end;
+    end;
+    if not mFound then
+    begin
+      AReport.Add(RequiresRange(mTokens), cTexts[TProjectFilesText.RequiresMissing].Fmt([mName]));
+    end;
+  end;
+  for mReference in mDproj do
+  begin
+    if SameText(ExtractFileExt(mReference.Include), '.dcp') and
+      (IndexText(BareName(mReference.Include), mRequires) < 0) then
+    begin
+      AReport.Add(RangeOf(nil, mTokens, ''), cTexts[TProjectFilesText.DcpNotRequired].Fmt([mReference.Line,
+        mReference.Include]));
+    end;
+  end;
+end;
+
 procedure RegisterProjectFileRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
+  ARegistry.Register(TProjectFilesOutOfSyncRule.Create);
 end;
 
 initialization

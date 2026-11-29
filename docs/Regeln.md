@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 16 |
+| [Packages und Tests](#gruppe-packages) | 17 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -458,6 +458,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
+| [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdatei und .dproj passen nicht zusammen | Code Smell | Warnung |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Erreichte Unit fehlt im Projekt | Code Smell | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
@@ -3500,6 +3501,31 @@ contains
   uHaupt in 'uHaupt.pas',
   uMathe in 'uMathe.pas';
 end.
+```
+
+<a id="project-files-out-of-sync"></a>
+### project-files-out-of-sync
+
+**Projektdatei und .dproj passen nicht zusammen** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt. Gemeldet wird: ein Eintrag mit in-Pfad ohne DCCReference in der .dproj, eine DCCReference auf eine .pas ohne Eintrag in der Projektdatei, eine DCCReference auf eine Datei, die es nicht gibt (steht sie auch in der .dpr, meldet das schon uses-unit-not-found), ein anderer Formularname im Kommentar {frmKunde} als im Element Form, eine MainSource, die eine andere Datei nennt, und bei Packages Abweichungen zwischen requires und den DCCReference-Einträgen auf .dcp. Pfade werden ohne Beachtung von Groß-/Kleinschreibung und Trenner verglichen; DCCReference mit nicht erfüllter Condition zählt nicht. Abweichungen, die nur die .dproj betreffen, stehen am Kopf der Projektdatei mit der Zeile der .dproj. Ohne .dproj ist die Regel still; nur projektweit, nicht beim Tippen. Die Schnellkorrektur ergänzt die DCCReference, trägt die Unit in die Projektdatei ein bzw. gleicht das Formular in der .dproj an.
+
+Mit Treffer:
+
+```pascal
+program Kasse;
+uses
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Kunden in 'Kunden.pas';  // Kasse.dproj has no DCCReference for Kunden.pas
+```
+
+Richtig:
+
+```pascal
+<DCCReference Include="Haupt.pas">
+    <Form>frmHaupt</Form>
+</DCCReference>
+<DCCReference Include="Kunden.pas"/>
 ```
 
 <a id="project-unit-not-listed"></a>

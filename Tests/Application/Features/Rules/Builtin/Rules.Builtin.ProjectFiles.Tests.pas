@@ -36,6 +36,39 @@ type
     procedure ClosureChains;
   end;
 
+  [TestFixture]
+  TProjectFilesOutOfSyncTests = class
+  public
+    [Test]
+    procedure MissingReference;
+    [Test]
+    procedure ReferencePresent;
+    [Test]
+    procedure ReferenceWithoutDprEntry;
+    [Test]
+    procedure ReferenceFileMissing;
+    [Test]
+    procedure ReferenceFileMissingButInDpr;
+    [Test]
+    procedure FormCommentMismatch;
+    [Test]
+    procedure FormMissingInDproj;
+    [Test]
+    procedure FormOnlyInDproj;
+    [Test]
+    procedure MainSourceOther;
+    [Test]
+    procedure RequiresMismatch;
+    [Test]
+    procedure RequiresMatch;
+    [Test]
+    procedure PathSpellingsEqual;
+    [Test]
+    procedure ConditionFalseIgnored;
+    [Test]
+    procedure NoDprojSilent;
+  end;
+
 implementation
 
 uses
@@ -345,7 +378,295 @@ begin
   mReached := nil;
 end;
 
+{ TProjectFilesOutOfSyncTests }
+
+const
+  cSyncProgram =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Vcl.Forms,'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt},'#13#10 +
+    '  Kunden in ''Kunden.pas'';'#13#10 +
+    'begin'#13#10 +
+    'end.';
+  cHauptReference =
+    '        <DCCReference Include="Haupt.pas">'#13#10 +
+    '            <Form>frmHaupt</Form>'#13#10 +
+    '        </DCCReference>';
+  cKundenReference = #13#10'        <DCCReference Include="Kunden.pas"/>';
+  // Zeile 1-8 Kopf, ab Zeile 9 die Referenz auf Haupt (3 Zeilen), Zusätze ab Zeile 12.
+  cSyncDproj =
+    '<Project>'#13#10 +
+    '    <PropertyGroup>'#13#10 +
+    '        <MainSource>%s</MainSource>'#13#10 +
+    '    </PropertyGroup>'#13#10 +
+    '    <ItemGroup>'#13#10 +
+    '        <DelphiCompile Include="$(MainSource)">'#13#10 +
+    '            <MainSource>MainSource</MainSource>'#13#10 +
+    '        </DelphiCompile>'#13#10 +
+    '%s%s'#13#10 +
+    '    </ItemGroup>'#13#10 +
+    '</Project>';
+
+function SyncDproj(const AMain, AHaupt, AExtra: string): string;
+begin
+  Result := Format(cSyncDproj, [AMain, AHaupt, AExtra]);
+end;
+
+function SyncDprojWith(const AExtra: string): string;
+begin
+  Result := SyncDproj('Kasse.dpr', cHauptReference, AExtra);
+end;
+
+/// <summary>Prüft AText als AFileName gegen ADproj ('' = keine .dproj); Dateien mit "Druck" gibt es nicht.</summary>
+function RunSync(const AFileName, AText, ADproj: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := AFileName;
+  mContext.RelativePath := ExtractFileName(AFileName);
+  mContext.Text := AText;
+  mContext.ProjectFiles := NewFiles([], ADproj, True);
+  mContext.InactiveRanges := TInactiveRegions.Ranges(AText, nil);
+  mContext.FileExists :=
+    function(const AName: string): Boolean
+    begin
+      Result := Pos('druck', LowerCase(AName)) = 0;
+    end;
+  Result := TRuleAssert.ContextFindings(TProjectFilesOutOfSyncRule.Create, mContext, '');
+  mContext := Default(TRuleContext);
+end;
+
+function Sync(const AText, ADproj: string): TArray<TRuleFinding>;
+begin
+  Result := RunSync(cDprFile, AText, ADproj);
+end;
+
+procedure TProjectFilesOutOfSyncTests.MissingReference;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Sync(cSyncProgram, SyncDprojWith(''));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Unit Kunden (Kunden.pas) fehlt als DCCReference in der .dproj', mFindings[0].Message);
+  Assert.AreEqual(4, mFindings[0].Range.StartPos.Line, 'am uses-Eintrag');
+  Assert.AreEqual(2, mFindings[0].Range.StartPos.Character);
+  Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFindings[0].Severity));
+  Assert.AreEqual(TProjectFilesOutOfSyncRule.cRuleId, mFindings[0].RuleId);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(cDprojFile, mFix.FileName);
+  Assert.AreEqual(1, Integer(Length(mFix.Edits)));
+  Assert.AreEqual(cKundenReference, mFix.Edits[0].NewText);
+  Assert.AreEqual(10, mFix.Edits[0].Range.StartPos.Line, 'hinter dem letzten DCCReference');
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.ReferencePresent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSyncProgram, SyncDprojWith(cKundenReference));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectFilesOutOfSyncTests.ReferenceWithoutDprEntry;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Sync(cSyncProgram, SyncDprojWith(cKundenReference + #13#10'        <DCCReference Include="Extra.pas"/>'));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 13: DCCReference Extra.pas fehlt in der .dpr', mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line, 'am Kopf der .dpr');
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual('', mFix.FileName, 'Eintrag in der geprüften .dpr');
+  Assert.AreEqual(','#13#10'  Extra in ''Extra.pas''', mFix.Edits[0].NewText);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.ReferenceFileMissing;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSyncProgram, SyncDprojWith(cKundenReference + #13#10'        <DCCReference Include="Druck.pas"/>'));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 13: DCCReference Druck.pas nennt eine Datei, die es nicht gibt',
+    mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.ReferenceFileMissingButInDpr;
+const
+  cWithDruck =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt},'#13#10 +
+    '  Druck in ''Druck.pas'';'#13#10 +
+    'begin'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cWithDruck, SyncDprojWith(#13#10'        <DCCReference Include="Druck.pas"/>'));
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'meldet F1026: ' + TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectFilesOutOfSyncTests.FormCommentMismatch;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Sync(cSyncProgram, SyncDproj('Kasse.dpr', StringReplace(cHauptReference, 'frmHaupt', 'frmAlt', []),
+    cKundenReference));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Formular von Haupt: frmHaupt in der Projektdatei, frmAlt in der .dproj', mFindings[0].Message);
+  Assert.AreEqual(3, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(cDprojFile, mFix.FileName);
+  Assert.AreEqual('frmHaupt', mFix.Edits[0].NewText);
+  Assert.AreEqual(9, mFix.Edits[0].Range.StartPos.Line);
+  Assert.AreEqual(18, mFix.Edits[0].Range.StartPos.Character);
+  Assert.AreEqual(24, mFix.Edits[0].Range.EndPos.Character);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.FormMissingInDproj;
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Sync(cSyncProgram, SyncDproj('Kasse.dpr', '        <DCCReference Include="Haupt.pas"/>',
+    cKundenReference));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Formular von Haupt: frmHaupt in der Projektdatei, – in der .dproj', mFindings[0].Message);
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual(cDprojFile, mFix.FileName);
+  Assert.AreEqual('>'#13#10'            <Form>frmHaupt</Form>'#13#10'        </DCCReference>', mFix.Edits[0].NewText);
+  Assert.AreEqual(8, mFix.Edits[0].Range.StartPos.Line);
+  Assert.AreEqual(41, mFix.Edits[0].Range.StartPos.Character);
+  Assert.AreEqual(43, mFix.Edits[0].Range.EndPos.Character);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.FormOnlyInDproj;
+const
+  cNoForm =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Haupt in ''Haupt.pas'','#13#10 +
+    '  Kunden in ''Kunden.pas'';'#13#10 +
+    'begin'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+  mFix: TRuleFix;
+begin
+  mFindings := Sync(cNoForm, SyncDprojWith(cKundenReference));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Formular von Haupt: – in der Projektdatei, frmHaupt in der .dproj', mFindings[0].Message);
+  mFix := mFindings[0].Fixes[0];
+  Assert.AreEqual('', mFix.Edits[0].NewText, 'Form-Zeile entfernen');
+  Assert.AreEqual(8, mFix.Edits[0].Range.StartPos.Line);
+  Assert.AreEqual(9, mFix.Edits[0].Range.EndPos.Line);
+  mFix := Default(TRuleFix);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.MainSourceOther;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSyncProgram, SyncDproj('Anders.dpr', cHauptReference, cKundenReference));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('.dproj Zeile 3: MainSource nennt Anders.dpr statt Kasse.dpr', mFindings[0].Message);
+  Assert.AreEqual(0, mFindings[0].Range.StartPos.Line);
+  mFindings := nil;
+end;
+
+const
+  cSyncPackage =
+    'package Kasse;'#13#10 +
+    'requires'#13#10 +
+    '  rtl,'#13#10 +
+    '  vcl;'#13#10 +
+    'contains'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt};'#13#10 +
+    'end.';
+
+procedure TProjectFilesOutOfSyncTests.RequiresMismatch;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunSync('C:\P\Kasse.dpk', cSyncPackage, SyncDproj('Kasse.dpk', cHauptReference,
+    #13#10'        <DCCReference Include="rtl.dcp"/>'#13#10'        <DCCReference Include="dbrtl.dcp"/>'));
+  Assert.AreEqual(2, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  if mFindings[0].Range.StartPos.Line = 0 then
+  begin
+    mFindings := TArray<TRuleFinding>.Create(mFindings[1], mFindings[0]);
+  end;
+  Assert.AreEqual('Package vcl aus requires fehlt als DCCReference in der .dproj', mFindings[0].Message);
+  Assert.AreEqual(1, mFindings[0].Range.StartPos.Line, 'am Wort requires');
+  Assert.AreEqual('.dproj Zeile 13: DCCReference dbrtl.dcp fehlt in requires', mFindings[1].Message);
+  Assert.AreEqual(0, mFindings[1].Range.StartPos.Line, 'am Kopf der .dpk');
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.RequiresMatch;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunSync('C:\P\Kasse.dpk', cSyncPackage, SyncDproj('Kasse.dpk', cHauptReference,
+    #13#10'        <DCCReference Include="rtl.dcp"/>'#13#10'        <DCCReference Include="VCL.dcp"/>'));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectFilesOutOfSyncTests.PathSpellingsEqual;
+const
+  cSub =
+    'program Kasse;'#13#10 +
+    'uses'#13#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt},'#13#10 +
+    '  Kunden in ''Sub\Kunden.pas'';'#13#10 +
+    'begin'#13#10 +
+    'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSub, SyncDprojWith(#13#10'        <DCCReference Include="sub/KUNDEN.pas"/>'));
+  Assert.AreEqual(0, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectFilesOutOfSyncTests.ConditionFalseIgnored;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Sync(cSyncProgram, SyncDprojWith(
+    #13#10'        <DCCReference Include="Kunden.pas" Condition="''$(Config)''==''Nie''"/>' +
+    #13#10'        <DCCReference Include="Extra.pas" Condition="''$(Config)''==''Nie''"/>'));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Unit Kunden (Kunden.pas) fehlt als DCCReference in der .dproj', mFindings[0].Message);
+  mFindings := nil;
+end;
+
+procedure TProjectFilesOutOfSyncTests.NoDprojSilent;
+begin
+  Assert.AreEqual(0, Integer(Length(Sync(cSyncProgram, ''))), 'ohne .dproj');
+  Assert.AreEqual(0, Integer(Length(RunSync('C:\P\Kasse.dpr', cSyncProgram, 'kein xml'))), 'ungültige .dproj');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TProjectUnitNotListedTests);
+  TDUnitX.RegisterTestFixture(TProjectFilesOutOfSyncTests);
 
 end.
