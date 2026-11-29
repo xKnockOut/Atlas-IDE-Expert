@@ -103,6 +103,10 @@ type
     Example: string;
     SeeAlso: string;
     Rationale: string;
+    /// <summary>#2426: Überschrift der Anmerkung zur Umsetzung; Herkunft der Doku am Rumpf mit %s (Datei:Zeile).
+    /// </summary>
+    ImplementationNote: string;
+    DocAtBody: string;
     Undocumented: string;
     More: string;
     Less: string;
@@ -291,9 +295,9 @@ end;
 
 type
   /// <summary>Beschriftungen von TAtlasDocLabels in Feldreihenfolge.</summary>
-  TDocLabel = (Params, TypeParams, Returns, Value, Exceptions, Remarks, Example, SeeAlso, Rationale, Undocumented,
-    More, Less, CountParam, CountParams, CountTypeParam, CountTypeParams, CountException, CountExceptions,
-    CountRationale, CountRationales, ItemReturns, ItemValue, ItemRemarks, ItemExample, ItemSeeAlso);
+  TDocLabel = (Params, TypeParams, Returns, Value, Exceptions, Remarks, Example, SeeAlso, Rationale, ImplementationNote,
+    DocAtBody, Undocumented, More, Less, CountParam, CountParams, CountTypeParam, CountTypeParams, CountException,
+    CountExceptions, CountRationale, CountRationales, ItemReturns, ItemValue, ItemRemarks, ItemExample, ItemSeeAlso);
 
 const
   cDocLabels: array[TAtlasLanguage, TDocLabel] of string = (
@@ -306,6 +310,8 @@ const
      'BEISPIEL',
      'SIEHE AUCH',
      'BEGRÜNDUNG',
+     'ANMERKUNG ZUR UMSETZUNG',
+     'Doku am Rumpf · %s',
      'nicht dokumentiert',
      'Mehr anzeigen ▾',
      'Weniger anzeigen ▴',
@@ -331,6 +337,8 @@ const
      'EXAMPLE',
      'SEE ALSO',
      'RATIONALE',
+     'IMPLEMENTATION NOTE',
+     'Doc at body · %s',
      'not documented',
      'Show more ▾',
      'Show less ▴',
@@ -361,6 +369,8 @@ begin
   Result.Example := cDocLabels[ALanguage, TDocLabel.Example];
   Result.SeeAlso := cDocLabels[ALanguage, TDocLabel.SeeAlso];
   Result.Rationale := cDocLabels[ALanguage, TDocLabel.Rationale];
+  Result.ImplementationNote := cDocLabels[ALanguage, TDocLabel.ImplementationNote];
+  Result.DocAtBody := cDocLabels[ALanguage, TDocLabel.DocAtBody];
   Result.Undocumented := cDocLabels[ALanguage, TDocLabel.Undocumented];
   Result.More := cDocLabels[ALanguage, TDocLabel.More];
   Result.Less := cDocLabels[ALanguage, TDocLabel.Less];
