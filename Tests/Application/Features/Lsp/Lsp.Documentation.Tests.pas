@@ -11,7 +11,9 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver;
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Documents.Contract;
 
 type
   [TestFixture]
@@ -21,6 +23,9 @@ type
     FResolver: TNameResolver;
     function MainUnit: TUnitIndex;
     function Member(const AType, AName: string): TResolvedSymbol;
+    function BodyMember(const AName: string): TResolvedSymbol;
+    function LoadBody(const ASymbol: TResolvedSymbol; AAtBody: Boolean;
+      const AReadText: TDocumentReadText): TXmlDoc;
   public
     [Setup]
     procedure Setup;
@@ -40,6 +45,20 @@ type
     procedure InheritsFromCref;
     [Test]
     procedure WithoutSymbolKeepsOwnDoc;
+    [Test]
+    procedure UsesBodyDocWhenDeclarationHasNone;
+    [Test]
+    procedure DeclarationWinsBodyBecomesNote;
+    [Test]
+    procedure InheritDocAtBodyResolves;
+    [Test]
+    procedure OverloadsGetTheirOwnBody;
+    [Test]
+    procedure FreeRoutineUnchanged;
+    [Test]
+    procedure AtBodyOffKeepsOldBehaviour;
+    [Test]
+    procedure MissingFileNoBodyDoc;
     [Test]
     procedure LocatesTypesMembersAndGlobals;
     [Test]
@@ -65,9 +84,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.XmlDoc,
-  Lsp.Documentation,
-  Atlas.Common.Documents.Contract;
+  Lsp.Documentation;
 
 const
   cBaseFile = 'C:\P\Basis.pas';
@@ -135,6 +152,50 @@ const
     'end;'#10 +
     'end.';
 
+  cBodyFile = 'C:\P\Rumpf.pas';
+
+  // Doku über den Rümpfen (#2426).
+  cUnitBody =
+    'unit Rumpf;'#10 +
+    'interface'#10 +
+    'uses Basis;'#10 +
+    'type'#10 +
+    '  TWerk = class(TBasis)'#10 +
+    '    procedure Leer;'#10 +
+    '    /// <summary>Von der Deklaration.</summary>'#10 +
+    '    procedure Beide;'#10 +
+    '    procedure Paint(AFarbe: Integer); override;'#10 +
+    '    procedure Ueber(A: Integer); overload;'#10 +
+    '    procedure Ueber(const S: string); overload;'#10 +
+    '  end;'#10 +
+    'procedure Frei;'#10 +
+    'implementation'#10 +
+    '/// <summary>Vom Rumpf.</summary>'#10 +
+    'procedure TWerk.Leer;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <summary>Rumpf von Beide.</summary>'#10 +
+    'procedure TWerk.Beide;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <inheritdoc/>'#10 +
+    'procedure TWerk.Paint(AFarbe: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <summary>Mit Zahl.</summary>'#10 +
+    'procedure TWerk.Ueber(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <summary>Mit Text.</summary>'#10 +
+    'procedure TWerk.Ueber(const S: string);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    '/// <summary>Freier Rumpf.</summary>'#10 +
+    'procedure Frei;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+
 function ReadFiles: TDocumentReadText;
 begin
   Result :=
@@ -148,6 +209,10 @@ begin
       else if SameText(AFileName, cMainFile) then
       begin
         AText := cUnitMain;
+      end
+      else if SameText(AFileName, cBodyFile) then
+      begin
+        AText := cUnitBody;
       end
       else
       begin
@@ -181,6 +246,7 @@ begin
   FIndex := TSymbolIndex.Create;
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBase, cBaseFile, nil));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMain, cMainFile, nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBody, cBodyFile, nil));
   FResolver := TNameResolver.Create(FIndex);
 end;
 
@@ -276,6 +342,98 @@ begin
   mDoc := TLspDocumentation.Load(FResolver, mSymbol, TLspDocumentation.SplitLines(cUnitMain), SymbolLine(mSymbol),
     nil);
   Assert.AreEqual('', mDoc.Summary, 'Basis.pas nicht lesbar');
+end;
+
+function TLspDocumentationTests.BodyMember(const AName: string): TResolvedSymbol;
+var
+  mUnit: TUnitIndex;
+  mOwner: TResolvedSymbol;
+begin
+  Assert.IsTrue(FIndex.FindUnit('Rumpf', mUnit));
+  Assert.IsTrue(FResolver.ResolveTypeFrom(mUnit, 'TWerk', mOwner));
+  Assert.IsTrue(FResolver.DeclaredMember(mOwner, AName, Result), 'TWerk.' + AName);
+end;
+
+function TLspDocumentationTests.LoadBody(const ASymbol: TResolvedSymbol; AAtBody: Boolean;
+  const AReadText: TDocumentReadText): TXmlDoc;
+begin
+  Result := TLspDocumentation.Load(FResolver, ASymbol, TLspDocumentation.SplitLines(cUnitBody), SymbolLine(ASymbol),
+    AReadText, AAtBody);
+end;
+
+procedure TLspDocumentationTests.UsesBodyDocWhenDeclarationHasNone;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := LoadBody(BodyMember('Leer'), True, ReadFiles());
+  Assert.AreEqual('Vom Rumpf.', mDoc.Summary);
+  Assert.AreEqual(cBodyFile, mDoc.BodyFile);
+  Assert.AreEqual(15, mDoc.BodyLine, 'Zeile von procedure TWerk.Leer');
+end;
+
+procedure TLspDocumentationTests.DeclarationWinsBodyBecomesNote;
+var
+  mDoc: TXmlDoc;
+  mIndex: Integer;
+begin
+  mDoc := LoadBody(BodyMember('Beide'), True, ReadFiles());
+  Assert.AreEqual('Von der Deklaration.', mDoc.Summary);
+  Assert.AreEqual('', mDoc.BodyFile, 'Doku kommt von der Deklaration');
+  mIndex := mDoc.IndexOf(TXmlDocSectionKind.ImplementationNote);
+  Assert.IsTrue(mIndex >= 0, 'Anmerkung zur Umsetzung');
+  Assert.AreEqual('Rumpf von Beide.', mDoc.Sections[mIndex].Runs[0].Text);
+end;
+
+procedure TLspDocumentationTests.InheritDocAtBodyResolves;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := LoadBody(BodyMember('Paint'), True, ReadFiles());
+  Assert.AreEqual('Zeichnet die Form.', mDoc.Summary);
+  Assert.AreEqual(1, Integer(Length(mDoc.Params)), 'Parameter vom Vorfahren');
+  Assert.AreEqual(23, mDoc.BodyLine);
+end;
+
+procedure TLspDocumentationTests.OverloadsGetTheirOwnBody;
+var
+  mFirst, mSecond: TResolvedSymbol;
+begin
+  mFirst := BodyMember('Ueber');
+  Assert.AreEqual(9, mFirst.SelectionRange.StartPos.Line, 'Erste Überladung');
+  Assert.AreEqual('Mit Zahl.', LoadBody(mFirst, True, ReadFiles()).Summary);
+  // Zweite Überladung: Zeile 10, Name an derselben Spalte.
+  mSecond := mFirst;
+  mSecond.Range.StartPos.Line := 10;
+  mSecond.SelectionRange.StartPos.Line := 10;
+  Assert.AreEqual('Mit Text.', LoadBody(mSecond, True, ReadFiles()).Summary);
+end;
+
+procedure TLspDocumentationTests.FreeRoutineUnchanged;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TResolvedSymbol;
+begin
+  Assert.IsTrue(FIndex.FindUnit('Rumpf', mUnit));
+  Assert.IsTrue(FResolver.ResolveNameFrom(mUnit, 'Frei', mSymbol));
+  Assert.AreEqual('', LoadBody(mSymbol, True, ReadFiles()).Summary);
+end;
+
+procedure TLspDocumentationTests.AtBodyOffKeepsOldBehaviour;
+begin
+  Assert.IsTrue(LoadBody(BodyMember('Leer'), False, ReadFiles()).IsEmpty);
+end;
+
+procedure TLspDocumentationTests.MissingFileNoBodyDoc;
+var
+  mNone: TDocumentReadText;
+begin
+  mNone :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := False;
+    end;
+  Assert.IsTrue(LoadBody(BodyMember('Leer'), True, mNone).IsEmpty);
 end;
 
 procedure TLspDocumentationTests.LocatesTypesMembersAndGlobals;

@@ -58,6 +58,8 @@ type
       function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
       function AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
       function Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc; ADepth: Integer): TXmlDoc;
+      function BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
+      function WithBody(const ASymbol: TResolvedSymbol; const ADecl: TXmlDoc): TXmlDoc;
     public
       constructor Create(AResolver: TNameResolver; const AReadText: TDocumentReadText);
       destructor Destroy; override;
@@ -65,9 +67,10 @@ type
   public
     /// <summary>Kommentar über ALine (0-basiert) in ALines. Ist ASymbol gesetzt (Found) und steht
     /// &lt;inheritdoc/&gt; im Kommentar, kommt die Doku des Vorfahren bzw. des cref-Ziels dazu; AReadText
-    /// liest deren Dateien.</summary>
+    /// liest deren Dateien. Mit AAtBody kommt bei Methoden die Doku über dem Rumpf dazu (#2426): ohne eigene
+    /// Doku an der Deklaration als Doku (BodyFile, BodyLine gesetzt), sonst als Anmerkung zur Umsetzung.</summary>
     class function Load(AResolver: TNameResolver; const ASymbol: TResolvedSymbol; const ALines: TArray<string>;
-      ALine: Integer; const AReadText: TDocumentReadText): TXmlDoc; static;
+      ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean = True): TXmlDoc; static;
     /// <summary>Fundorte aller cref in ADoc (Verweise und Exceptions), von AFromUnit bzw. AContainer aus
     /// aufgelöst; nicht auflösbare fehlen.</summary>
     class function Targets(AResolver: TNameResolver; const AFromUnit: TUnitIndex; const AContainer: string;
@@ -87,7 +90,40 @@ implementation
 
 uses
   Atlas.Text.Lines,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.BodyDoc,
   Lsp.IdeUnits;
+
+/// <summary>Methode eines Typs (auch Klassenroutine); freie Routinen behalten ihr Verhalten.</summary>
+function IsTypeMethod(const ASymbol: TResolvedSymbol): Boolean;
+begin
+  Result := ((ASymbol.SymbolKind = TIndexSymbolKind.Method) or (ASymbol.SymbolKind = TIndexSymbolKind.Constructor_))
+    and (ASymbol.Container <> '');
+end;
+
+/// <summary>Parametertypen aus dem Kopf der Deklaration (Name bei ASymbol.SelectionRange) in AText.</summary>
+function DeclParamTypes(const AText: string; const ASymbol: TResolvedSymbol): TArray<string>;
+var
+  mTokens: TArray<TPascalToken>;
+  mIndex: Integer;
+  mHeader: TSignatureHeader;
+begin
+  Result := nil;
+  mTokens := TPascalLexer.Tokenize(AText);
+  for mIndex := 0 to High(mTokens) do
+  begin
+    if mTokens[mIndex].StartPos = ASymbol.SelectionRange.StartPos then
+    begin
+      if TPascalSignatures.ReadHeader(AText, mTokens, mIndex, mHeader) then
+      begin
+        Result := mHeader.ParamTypes;
+      end;
+      Exit;
+    end;
+  end;
+end;
 
 { TLspDocumentation.TLoader }
 
@@ -244,21 +280,68 @@ begin
   Result := ADoc.Inherit(mBase);
 end;
 
+function TLspDocumentation.TLoader.BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
+var
+  mText, mComment: string;
+  mLine: Integer;
+begin
+  // Der Rumpf steht in der Unit der Deklaration.
+  Result := Default(TXmlDoc);
+  if (ASymbol.FileName = '') or not Assigned(FReadText) or not FReadText(ASymbol.FileName, mText) then
+  begin
+    Exit;
+  end;
+  mComment := TBodyDoc.Find(mText, ASymbol.Container + '.' + ASymbol.Name, DeclParamTypes(mText, ASymbol), mLine);
+  if mComment = '' then
+  begin
+    Exit;
+  end;
+  Result := TXmlDoc.Parse(mComment);
+  if Result.InheritDoc then
+  begin
+    Result := Resolve(ASymbol, Result, 0);
+  end;
+  Result.BodyFile := ASymbol.FileName;
+  Result.BodyLine := mLine;
+end;
+
+function TLspDocumentation.TLoader.WithBody(const ASymbol: TResolvedSymbol; const ADecl: TXmlDoc): TXmlDoc;
+var
+  mBody: TXmlDoc;
+begin
+  mBody := BodyDoc(ASymbol);
+  if ADecl.IsEmpty then
+  begin
+    Exit(mBody);
+  end;
+  Result := ADecl.WithImplementationNote(mBody);
+end;
+
 { TLspDocumentation }
 
 class function TLspDocumentation.Load(AResolver: TNameResolver; const ASymbol: TResolvedSymbol;
-  const ALines: TArray<string>; ALine: Integer; const AReadText: TDocumentReadText): TXmlDoc;
+  const ALines: TArray<string>; ALine: Integer; const AReadText: TDocumentReadText; AAtBody: Boolean): TXmlDoc;
 var
   mLoader: TLoader;
+  mAtBody: Boolean;
 begin
   Result := TXmlDoc.Parse(TXmlDoc.CommentAbove(ALines, ALine));
-  if not Result.InheritDoc or (AResolver = nil) or not ASymbol.Found then
+  mAtBody := AAtBody and IsTypeMethod(ASymbol);
+  if not (Result.InheritDoc or mAtBody) or (AResolver = nil) or not ASymbol.Found then
   begin
     Exit;
   end;
   mLoader := TLoader.Create(AResolver, AReadText);
   try
-    Result := mLoader.Resolve(ASymbol, Result, 0);
+    // Erst inheritdoc der Deklaration auflösen, dann die Anmerkung vom Rumpf anhängen.
+    if Result.InheritDoc then
+    begin
+      Result := mLoader.Resolve(ASymbol, Result, 0);
+    end;
+    if mAtBody then
+    begin
+      Result := mLoader.WithBody(ASymbol, Result);
+    end;
   finally
     mLoader.Free;
   end;
