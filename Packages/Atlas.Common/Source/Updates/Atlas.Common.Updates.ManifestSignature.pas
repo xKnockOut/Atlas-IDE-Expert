@@ -25,11 +25,10 @@ type
   public const
     /// <summary>Endung der Signaturdatei neben der Versionsdatei.</summary>
     cSuffix = '.sig';
-    /// <summary>Fehlt die Signaturdatei, bricht die Vorbereitung ab (True) oder warnt nur (False). Zunächst nur
-    /// warnend, weil Releases vor der Signatur keine Signaturdatei haben. Auf True setzen in der ersten Version,
-    /// die erscheint, nachdem eine Version mit signierter Versionsdatei veröffentlicht ist: Deren Updater prüft
-    /// dann jedes Update verbindlich.</summary>
-    cRequired = False;
+    /// <summary>Fehlt die Signaturdatei, bricht die Vorbereitung ab (True) oder warnt nur (False). Pflicht seit der
+    /// ersten Version nach 2.3.0: 2.3.0 ist mit signierter Versionsdatei veröffentlicht (29.11.2026), jedes
+    /// Update danach hat also eine Signaturdatei (#3095).</summary>
+    cRequired = True;
     /// <summary>Bytes eines öffentlichen Schlüssels (X und Y) und einer Signatur (r und s).</summary>
     cKeyBytes = 64;
     cSignatureBytes = 64;

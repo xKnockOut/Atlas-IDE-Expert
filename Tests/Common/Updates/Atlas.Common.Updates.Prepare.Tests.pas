@@ -313,6 +313,8 @@ begin
   mArgs.NewModules := TUpdateNewModules.Skip;
   mPreparation := TUpdatePreparation.Create(FFake.System, mArgs, cUpdater);
   try
+    // Ohne signierte Versionsdatei wie die übrigen Tests (Prepare); die Pflicht prüfen eigene Tests.
+    mPreparation.RequireManifestSignature := FRequireSignature;
     Assert.AreEqual(0, mPreparation.Run);
     mStage := mPreparation.Stage;
   finally
