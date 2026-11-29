@@ -90,6 +90,7 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Text.Chars,
+  Atlas.Text.PascalScan,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Editing.Formatter.Indent;
@@ -641,8 +642,6 @@ type
     Whole: Boolean;
   end;
 
-  TWindowState = (Code, Brace, ParenStar, MultiString);
-
 /// <summary>Beginnt an AIndex (Zeilenanfang) ein Kopfwort?</summary>
 function HeaderAt(const AText: string; AIndex: Integer): Boolean;
 var
@@ -665,235 +664,83 @@ begin
   Result := False;
 end;
 
-/// <summary>Index des Zeilenumbruchs (#13 oder #10) ab AIndex; hinter dem Text Length + 1.</summary>
-function LineEnd(const AText: string; AIndex: Integer): Integer;
-begin
-  Result := AIndex;
-  while (Result <= Length(AText)) and not CharInSet(AText[Result], [#13, #10]) do
-  begin
-    Inc(Result);
-  end;
-end;
-
-/// <summary>Stehen ab AIndex drei Apostrophe und danach bis zum Zeilenende nur Leerraum?</summary>
-function OpensMultiString(const AText: string; AIndex: Integer): Boolean;
+/// <summary>Zeilenumbrüche (#10) in AText von AFrom bis vor ATo.</summary>
+function LineBreaks(const AText: string; AFrom, ATo: Integer): Integer;
 var
   mIndex: Integer;
 begin
-  Result := Copy(AText, AIndex, 3) = '''''''';
-  if not Result then
+  Result := 0;
+  for mIndex := AFrom to Min(ATo, Length(AText) + 1) - 1 do
   begin
-    Exit;
-  end;
-  for mIndex := AIndex + 3 to LineEnd(AText, AIndex) - 1 do
-  begin
-    if not CharInSet(AText[mIndex], [' ', #9]) then
+    if AText[mIndex] = #10 then
     begin
-      Exit(False);
+      Inc(Result);
     end;
   end;
 end;
 
-/// <summary>Ende des einzeiligen Strings, der bei AIndex beginnt: Index des schließenden Apostrophs bzw. das
-/// letzte Zeichen vor dem Zeilenende.</summary>
-function StringEnd(const AText: string; AIndex: Integer): Integer;
-begin
-  Result := AIndex + 1;
-  while Result <= Length(AText) do
-  begin
-    if CharInSet(AText[Result], [#13, #10]) then
-    begin
-      Exit(Result - 1);
-    end;
-    if AText[Result] = '''' then
-    begin
-      if (Result < Length(AText)) and (AText[Result + 1] = '''') then
-      begin
-        Inc(Result, 2);
-        Continue;
-      end;
-      Exit;
-    end;
-    Inc(Result);
-  end;
-  Result := Length(AText);
-end;
-
-type
-  /// <summary>Liest AText bis zur Zeile ALine Zeichen für Zeichen, ohne Tokens, und merkt sich den letzten Kopf
-  /// in Spalte 0 außerhalb von Kommentaren und Strings.</summary>
-  TWindowScanner = class
-  private
-    FText: string;
-    FIndex: Integer;
-    FLine: Integer;
-    FState: TWindowState;
-    FWindow: TIndentWindow;
-    function Next(AOffset: Integer): string;
-    procedure LineStart;
-    procedure StepCode;
-    procedure StepComment;
-    procedure EndTail;
-  public
-    constructor Create(const AText: string);
-    function Scan(ALine: Integer): TIndentWindow;
-  end;
-
-constructor TWindowScanner.Create(const AText: string);
-begin
-  inherited Create;
-  FText := AText;
-end;
-
-function TWindowScanner.Next(AOffset: Integer): string;
-begin
-  Result := Copy(FText, FIndex + AOffset, 1);
-end;
-
-/// <summary>Am Zeilenanfang: Ende eines mehrzeiligen Strings (''' als erstes) oder ein Kopf in Spalte 0.</summary>
-procedure TWindowScanner.LineStart;
-var
-  mSkip: Integer;
-begin
-  if FState = TWindowState.MultiString then
-  begin
-    mSkip := FIndex;
-    while (mSkip <= Length(FText)) and CharInSet(FText[mSkip], [' ', #9]) do
-    begin
-      Inc(mSkip);
-    end;
-    if Copy(FText, mSkip, 3) = '''''''' then
-    begin
-      FState := TWindowState.Code;
-      FIndex := mSkip + 3;
-    end;
-  end
-  else if (FState = TWindowState.Code) and HeaderAt(FText, FIndex) then
-  begin
-    FWindow.FirstLine := FLine;
-    FWindow.Start := FIndex;
-  end;
-end;
-
-procedure TWindowScanner.StepCode;
-begin
-  if FText[FIndex] = '{' then
-  begin
-    FState := TWindowState.Brace;
-  end
-  else if (FText[FIndex] = '(') and (Next(1) = '*') then
-  begin
-    FState := TWindowState.ParenStar;
-    Inc(FIndex);
-  end
-  else if (FText[FIndex] = '/') and (Next(1) = '/') then
-  begin
-    FIndex := LineEnd(FText, FIndex) - 1;
-  end
-  else if (FText[FIndex] = '''') and OpensMultiString(FText, FIndex) then
-  begin
-    FState := TWindowState.MultiString;
-    FIndex := LineEnd(FText, FIndex) - 1;
-  end
-  else if FText[FIndex] = '''' then
-  begin
-    FIndex := StringEnd(FText, FIndex);
-  end;
-end;
-
-procedure TWindowScanner.StepComment;
-begin
-  case FState of
-    TWindowState.Brace:
-      if FText[FIndex] = '}' then
-      begin
-        FState := TWindowState.Code;
-      end;
-    TWindowState.ParenStar:
-      if (FText[FIndex] = '*') and (Next(1) = ')') then
-      begin
-        FState := TWindowState.Code;
-        Inc(FIndex);
-      end;
-  else
-    // Mehrzeiliger String; in einer leeren Zeile steht FIndex schon am Umbruch.
-    FIndex := Max(FIndex, LineEnd(FText, FIndex) - 1);
-  end;
-end;
-
-/// <summary>Ende des Ausschnitts: Ende der Zeile cWindowTail Zeilen nach der aktuellen.</summary>
-procedure TWindowScanner.EndTail;
+/// <summary>Ende des Ausschnitts ab AFrom: Anzahl Zeichen bis zum Ende der Zeile cWindowTail Zeilen weiter.
+/// </summary>
+function TailEnd(const AText: string; AFrom: Integer): Integer;
 var
   mLine: Integer;
 begin
-  FIndex := Max(FIndex, FWindow.Start);
+  Result := AFrom;
   for mLine := 0 to cWindowTail do
   begin
-    FIndex := LineEnd(FText, FIndex);
+    Result := Pos(#10, AText, Result);
+    if Result = 0 then
+    begin
+      Exit(Length(AText) + 1);
+    end;
     if mLine < cWindowTail then
     begin
-      if (FIndex <= Length(FText)) and (FText[FIndex] = #13) then
-      begin
-        Inc(FIndex);
-      end;
-      Inc(FIndex);
+      Inc(Result);
     end;
   end;
-  FWindow.Count := Min(FIndex, Length(FText) + 1) - FWindow.Start;
-  FWindow.Whole := (FWindow.Start = 1) and (FWindow.Count >= Length(FText));
-end;
-
-function TWindowScanner.Scan(ALine: Integer): TIndentWindow;
-var
-  mLineStart: Boolean;
-begin
-  FWindow := Default(TIndentWindow);
-  FWindow.Start := 1;
-  FState := TWindowState.Code;
-  FLine := 0;
-  FIndex := 1;
-  mLineStart := True;
-  while (FIndex <= Length(FText)) and (FLine < ALine) do
+  if (Result > 1) and (AText[Result - 1] = #13) then
   begin
-    if mLineStart then
-    begin
-      LineStart;
-      if FIndex > Length(FText) then
-      begin
-        Break;
-      end;
-    end;
-    if FState = TWindowState.Code then
-    begin
-      StepCode;
-    end
-    else
-    begin
-      StepComment;
-    end;
-    mLineStart := (FIndex >= 1) and (FIndex <= Length(FText)) and (FText[FIndex] = #10);
-    if mLineStart then
-    begin
-      Inc(FLine);
-    end;
-    Inc(FIndex);
+    Dec(Result);
   end;
-  EndTail;
-  Result := FWindow;
 end;
 
 /// <summary>Ausschnitt für ALine: vom letzten Kopf in Spalte 0 außerhalb von Kommentaren und Strings bis
-/// cWindowTail Zeilen nach ALine.</summary>
+/// cWindowTail Zeilen nach ALine. Liest den Text davor nur einmal und ohne Tokens.</summary>
 function WindowOf(const AText: string; ALine: Integer): TIndentWindow;
 var
-  mScanner: TWindowScanner;
+  mIndex, mNext, mLine: Integer;
+  mLineStart: Boolean;
 begin
-  mScanner := TWindowScanner.Create(AText);
-  try
-    Result := mScanner.Scan(ALine);
-  finally
-    mScanner.Free;
+  Result := Default(TIndentWindow);
+  Result.Start := 1;
+  mIndex := 1;
+  mLine := 0;
+  mLineStart := True;
+  while (mIndex <= Length(AText)) and (mLine < ALine) do
+  begin
+    if mLineStart and HeaderAt(AText, mIndex) then
+    begin
+      Result.FirstLine := mLine;
+      Result.Start := mIndex;
+    end;
+    mNext := TPascalScan.SkipNoise(AText, mIndex);
+    if mNext > mIndex then
+    begin
+      // Kommentar oder String, auch über mehrere Zeilen.
+      Inc(mLine, LineBreaks(AText, mIndex, mNext));
+      mLineStart := False;
+      mIndex := mNext;
+      Continue;
+    end;
+    mLineStart := AText[mIndex] = #10;
+    if mLineStart then
+    begin
+      Inc(mLine);
+    end;
+    Inc(mIndex);
   end;
+  Result.Count := TailEnd(AText, Max(mIndex, Result.Start)) - Result.Start;
+  Result.Whole := (Result.Start = 1) and (Result.Count >= Length(AText));
 end;
 
 /// <summary>Zeilen von AResult um AFirstLine verschoben (Ausschnitt → Datei).</summary>
