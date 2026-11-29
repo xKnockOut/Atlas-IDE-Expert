@@ -120,8 +120,8 @@ type
     class procedure AddReassigned(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const APosition: TTextPosition; var AInfo: THoverInfo); static;
     /// <summary>Ausschnitt der Neu-Zuweisung für ein Symbol der Art AKind (THoverInfo.Kind) in Zeile ALine: lokale
-    /// Namen und Parameter nur aus der Routine an der Stelle, Felder über die ganze Datei, unbekannte Art wie bisher
-    /// alles. False: Die Art kann nicht neu zugewiesen werden (Typ, Routine, Konstante, Property).</summary>
+    /// Namen, Parameter und unbekannte Art nur aus der Routine an der Stelle, Felder über die ganze Datei.
+    /// False: Die Art kann nicht neu zugewiesen werden (Typ, Routine, Konstante, Property).</summary>
     class function ReassignedScope(const AKind: string; ALine: Integer; out AScope: TReassignedScope): Boolean; static;
     /// <summary>Antwort als Markdown (Vorgabe) oder als Klartext.</summary>
     property Markdown: Boolean read FMarkdown write FMarkdown;
@@ -536,20 +536,16 @@ class function TLspHover.ReassignedScope(const AKind: string; ALine: Integer;
   out AScope: TReassignedScope): Boolean;
 begin
   AScope := TReassignedScope.Whole;
-  if AKind = '' then
-  begin
-    Exit(True);
-  end;
   if AKind = 'field' then
   begin
     AScope.Targets := [TReassignedTarget.Fields];
     Exit(True);
   end;
-  Result := AKind = 'variable';
+  Result := (AKind = 'variable') or (AKind = '');
   if Result then
   begin
     // Lokale Namen und Parameter: nur Routinen, die in die Zeile reichen. Globale Variablen verfolgt die Analyse
-    // nicht.
+    // nicht. Unbekannte Art (Default, nicht aufgelöste Namen) ebenso: Die ganze Datei kostete dort Sekunden.
     AScope.Targets := AScope.Targets - [TReassignedTarget.Fields];
     AScope.FirstLine := ALine;
     AScope.LastLine := ALine;

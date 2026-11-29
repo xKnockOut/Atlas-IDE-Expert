@@ -824,10 +824,12 @@ begin
   Assert.IsTrue(TLspHover.ReassignedScope('field', 12, mScope));
   Assert.AreEqual(-1, mScope.FirstLine);
   Assert.IsTrue(mScope.Targets = [TReassignedTarget.Fields]);
-  // Unbekannte Art: wie bisher alles über die ganze Datei.
+  // Unbekannte Art (etwa Default oder ein nicht aufgelöster Name): wie ein lokaler Name nur die Routine der Zeile.
   Assert.IsTrue(TLspHover.ReassignedScope('', 12, mScope));
-  Assert.AreEqual(-1, mScope.FirstLine);
-  Assert.IsTrue(TReassignedTarget.Fields in mScope.Targets);
+  Assert.AreEqual(12, mScope.FirstLine);
+  Assert.AreEqual(12, mScope.LastLine);
+  Assert.IsFalse(TReassignedTarget.Fields in mScope.Targets);
+  Assert.IsTrue(TReassignedTarget.Locals in mScope.Targets);
 end;
 
 procedure TLspHoverTests.ReassignedLocalWithKindVariable;
