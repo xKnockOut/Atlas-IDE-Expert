@@ -15,6 +15,13 @@ uses
   Atlas.Common.Pascal.SyntaxTree;
 
 type
+  /// <summary>Code eines aufgelösten {$I} der Hauptdatei (#3139): Bereich der Direktive und die
+  /// bedeutungstragenden Token der eingebundenen Datei.</summary>
+  TIncludedCode = record
+    Range: TTextRange;
+    Tokens: TArray<TPascalToken>;
+  end;
+
   /// <summary>Wo der Parser nach einem Fehler wieder aufsetzt.</summary>
   TRecovery = (Declarations, Members, Statements);
 
@@ -71,6 +78,10 @@ type
   public
     constructor Create(const AText: string; const ACancellation: IPascalCancellation;
       const ASkip: TArray<TTextRange>); overload;
+    /// <summary>Wie oben; an der Stelle jedes {$I} aus AIncludes stehen dessen Token (#3139). Sie tragen den
+    /// Bereich der Direktive, damit Knoten und Meldungen in der Hauptdatei auf das {$I} fallen.</summary>
+    constructor Create(const AText: string; const ACancellation: IPascalCancellation;
+      const ASkip: TArray<TTextRange>; const AIncludes: TArray<TIncludedCode>); overload;
     constructor Create(const AText: string; const ACancellation: IPascalCancellation); overload;
     destructor Destroy; override;
   end;
@@ -228,11 +239,41 @@ end;
 
 { TParserCursor }
 
+/// <summary>AIncluded mit dem Bereich der Direktive ADirective: Das Ende liegt auf dem Ende der Direktive, der
+/// Anfang nicht davor.</summary>
+procedure AddIncluded(const ADirective: TPascalToken; const AIncluded: TArray<TPascalToken>;
+  ASignificant: TList<TPascalToken>);
+var
+  mToken, mCopy: TPascalToken;
+  mEnd: Integer;
+begin
+  mEnd := ADirective.Offset + Length(ADirective.Text);
+  for mToken in AIncluded do
+  begin
+    mCopy := mToken;
+    mCopy.StartPos := ADirective.StartPos;
+    mCopy.EndPos := ADirective.EndPos;
+    mCopy.Offset := mEnd - Length(mToken.Text);
+    if mCopy.Offset < ADirective.Offset then
+    begin
+      mCopy.Offset := ADirective.Offset;
+    end;
+    ASignificant.Add(mCopy);
+  end;
+end;
+
 constructor TParserCursor.Create(const AText: string; const ACancellation: IPascalCancellation;
   const ASkip: TArray<TTextRange>);
+begin
+  Create(AText, ACancellation, ASkip, nil);
+end;
+
+constructor TParserCursor.Create(const AText: string; const ACancellation: IPascalCancellation;
+  const ASkip: TArray<TTextRange>; const AIncludes: TArray<TIncludedCode>);
 var
   mToken: TPascalToken;
   mSignificant: TList<TPascalToken>;
+  mNext: Integer;
 begin
   inherited Create;
   FCancellation := ACancellation;
@@ -241,9 +282,18 @@ begin
   FAllTokens := TPascalLexer.Tokenize(AText);
   mSignificant := TList<TPascalToken>.Create;
   try
+    mNext := 0;
     for mToken in FAllTokens do
     begin
-      if KeepToken(mToken, ASkip, mSignificant) then
+      // Aufgelöstes {$I} (#3139): seine Token statt der Direktive.
+      if (mToken.Kind = TPascalTokenKind.Directive) and (mNext < Length(AIncludes)) and
+        (mToken.StartPos.Line = AIncludes[mNext].Range.StartPos.Line) and
+        (mToken.StartPos.Character = AIncludes[mNext].Range.StartPos.Character) then
+      begin
+        AddIncluded(mToken, AIncludes[mNext].Tokens, mSignificant);
+        Inc(mNext);
+      end
+      else if KeepToken(mToken, ASkip, mSignificant) then
       begin
         mSignificant.Add(mToken);
       end;

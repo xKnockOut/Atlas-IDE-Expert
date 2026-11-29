@@ -666,6 +666,29 @@ begin
     not IsExceptedByOptions(RuleOptions(mDescriptor.Id, ASettings), ARelativePath, AUnitName);
 end;
 
+/// <summary>AFindings ohne die an einem aufgelösten {$I} (#3139): Sie betreffen Code der eingebundenen Datei, der
+/// dort geprüft wird.</summary>
+function OutsideIncludes(const AFindings: TArray<TRuleFinding>; const AIncludes: TArray<TTextRange>):
+  TArray<TRuleFinding>;
+var
+  mFinding: TRuleFinding;
+  mKept: TList<TRuleFinding>;
+begin
+  mKept := TList<TRuleFinding>.Create;
+  try
+    for mFinding in AFindings do
+    begin
+      if not TTextRange.AnyContains(AIncludes, mFinding.Range.StartPos) then
+      begin
+        mKept.Add(mFinding);
+      end;
+    end;
+    Result := mKept.ToArray;
+  finally
+    mKept.Free;
+  end;
+end;
+
 class function TRuleEngine.Run(const ARules: TArray<IRule>; const ASettings: TServerSettings;
   const AContext: TRuleContext): TArray<TRuleFinding>;
 var
@@ -687,6 +710,10 @@ begin
     Result := mRun.Execute;
   finally
     mRun.Free;
+  end;
+  if (AContext.Tree <> nil) and (AContext.Tree.IncludeRanges <> nil) then
+  begin
+    Result := OutsideIncludes(Result, AContext.Tree.IncludeRanges);
   end;
 end;
 

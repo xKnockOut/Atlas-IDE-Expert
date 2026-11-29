@@ -22,6 +22,8 @@
 // kaputten Baum. Die Token der inaktiven Zweige bleiben in Tree.Tokens, Positionen
 // stimmen mit dem Text überein. ActiveDiagnostics liefert die Syntaxfehler dieses
 // Baums: inaktive Zweige dürfen Code eines anderen Compilers enthalten.
+// Code aus aufgelösten {$I} steht an der Stelle der Direktive im Tokenstrom und
+// trägt deren Bereich (#3139); Meldungen dazu gehören zur eingebundenen Datei.
 //
 // Lange Operatorketten (#1094): a + b + c ist linksassoziativ und wird als
 // ((a + b) + c) gebaut. Erzeugte Units verketten aber Tausende Strings mit +;
@@ -104,7 +106,6 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   System.Generics.Collections,
-  Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser.Cursor,
@@ -139,9 +140,6 @@ type
     /// <summary>Die Anweisung gehört direkt zu einem case-Zweig bzw. einem on-Handler: Dort beginnt
     /// "; else" den else-Teil von case bzw. except, kein Fehler wie E2153.</summary>
     FInCaseItem: Boolean;
-    /// <summary>Diagnosen ab FCutPos verwerfen (CutDiagnosticsAt).</summary>
-    FCutDiagnostics: Boolean;
-    FCutPos: TTextPosition;
     /// <summary>Bereiche ohne Diagnosen (QuietDiagnosticsIn).</summary>
     FQuiet: TArray<TTextRange>;
     function ParseFile: TSyntaxNode;
@@ -185,48 +183,39 @@ type
     function ParseAnonymousMethod: TSyntaxNode; override;
   public
     function Run: TSyntaxTree;
-    /// <summary>Verwirft nach dem Lauf alle Diagnosen ab APos: Dort bindet ein {$I} Code ein, den der Parser
-    /// nicht sieht.</summary>
-    procedure CutDiagnosticsAt(const APos: TTextPosition);
     /// <summary>Verwirft nach dem Lauf die Diagnosen in ARanges: Zweige, die nur vielleicht gelten (#3133).
     /// </summary>
     procedure QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
   end;
 
-/// <summary>Bindet ein aktives {$I datei.inc} Code ein, nicht an der Stelle eines Werts (unit X; {$I win.inc}
-/// end.)? Der Parser liest Include-Dateien nicht mit: Fehlt ihm deren Teil der Unit, folgen ab dort
-/// Syntaxfehler, die der Compiler nicht meldet. APos ist das Ende des letzten Tokens der Hauptdatei davor, ohne
-/// eines der Dateianfang.</summary>
-function CodeIncludeAt(const AProcessed: TPreprocessorResult; out APos: TTextPosition): Boolean;
+/// <summary>Bedeutungstragende Token je aufgelöstem {$I} der Hauptdatei (#3139).</summary>
+function IncludedCode(const AProcessed: TPreprocessorResult): TArray<TIncludedCode>;
 var
+  mSite: TIncludeSite;
   mIndex: Integer;
-  mPrevious: TPascalToken;
-  mHasPrevious: Boolean;
+  mCode: TIncludedCode;
+  mTokens: TList<TPascalToken>;
 begin
-  APos := Default(TTextPosition);
-  mPrevious := Default(TPascalToken);
-  mHasPrevious := False;
-  for mIndex := 0 to High(AProcessed.Tokens) do
-  begin
-    if AProcessed.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive] then
+  Result := nil;
+  mTokens := TList<TPascalToken>.Create;
+  try
+    for mSite in AProcessed.IncludeSites do
     begin
-      Continue;
-    end;
-    if AProcessed.FileIndexes[mIndex] = 0 then
-    begin
-      mPrevious := AProcessed.Tokens[mIndex];
-      mHasPrevious := True;
-    end
-    else if not (mHasPrevious and IncludeAsValue(mPrevious)) then
-    begin
-      if mHasPrevious then
+      mTokens.Clear;
+      for mIndex := mSite.FirstToken to mSite.FirstToken + mSite.TokenCount - 1 do
       begin
-        APos := mPrevious.EndPos;
+        if not (AProcessed.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+        begin
+          mTokens.Add(AProcessed.Tokens[mIndex]);
+        end;
       end;
-      Exit(True);
+      mCode.Range := mSite.Range;
+      mCode.Tokens := mTokens.ToArray;
+      Result := Result + [mCode];
     end;
+  finally
+    mTokens.Free;
   end;
-  Result := False;
 end;
 
 { TParser }
@@ -1134,19 +1123,12 @@ begin
   CheckTokensAndTree(mRoot);
   for mIndex := FDiagnostics.Count - 1 downto 0 do
   begin
-    if (FCutDiagnostics and not Before(FDiagnostics[mIndex].StartPos, FCutPos)) or
-      TTextRange.AnyContains(FQuiet, FDiagnostics[mIndex].StartPos) then
+    if TTextRange.AnyContains(FQuiet, FDiagnostics[mIndex].StartPos) then
     begin
       FDiagnostics.Delete(mIndex);
     end;
   end;
   Result := TSyntaxTree.Create(mRoot, FAllTokens, FDiagnostics.ToArray);
-end;
-
-procedure TParser.CutDiagnosticsAt(const APos: TTextPosition);
-begin
-  FCutDiagnostics := True;
-  FCutPos := APos;
 end;
 
 procedure TParser.QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
@@ -1195,7 +1177,6 @@ class function TPascalParser.ParseActive(const AText: string; const AOptions: TP
   const ACancellation: IPascalCancellation; out AProcessed: TPreprocessorResult): TSyntaxTree;
 var
   mParser: TParser;
-  mCut: TTextPosition;
 begin
   AProcessed := Default(TPreprocessorResult);
   // Schnell: ohne bedingte Direktive und ohne $I gibt es nichts zu überspringen und zu melden.
@@ -1207,17 +1188,18 @@ begin
   else
   begin
     AProcessed := TPascalPreprocessor.Process(AText, AOptions);
-    mParser := TParser.Create(AText, ACancellation, TPascalPreprocessor.MainInactive(AProcessed));
+    // Code aus {$I} steht an der Stelle der Direktive im Tokenstrom (#3139); Meldungen dazu fallen auf das {$I}
+    // und gehören zur eingebundenen Datei.
+    mParser := TParser.Create(AText, ACancellation, TPascalPreprocessor.MainInactive(AProcessed),
+      IncludedCode(AProcessed));
     try
-      if CodeIncludeAt(AProcessed, mCut) then
-      begin
-        mParser.CutDiagnosticsAt(mCut);
-      end;
-      mParser.QuietDiagnosticsIn(TPascalPreprocessor.MainUncertain(AProcessed));
+      mParser.QuietDiagnosticsIn(TPascalPreprocessor.MainUncertain(AProcessed) +
+        TPascalPreprocessor.MainIncludes(AProcessed));
       Result := mParser.Run;
     finally
       mParser.Free;
     end;
+    Result.IncludeRanges := TPascalPreprocessor.MainIncludes(AProcessed);
   end;
   Result.Platform := TPascalPreprocessor.PlatformOf(AOptions.Defines);
 end;
@@ -1235,26 +1217,22 @@ var
   mParser: TParser;
   mTree: TSyntaxTree;
   mProcessed: TPreprocessorResult;
-  mCut: TTextPosition;
 begin
   ADiagnostics := nil;
-  if not TPascalPreprocessor.HasConditionals(AText) then
+  if not TPascalPreprocessor.HasConditionals(AText) and
+    not (Assigned(AOptions.ResolveInclude) and TPascalPreprocessor.HasIncludes(AText)) then
   begin
     Exit(False);
   end;
   mProcessed := TPascalPreprocessor.Process(AText, AOptions);
   mSkip := TPascalPreprocessor.MainInactive(mProcessed);
-  mQuiet := TPascalPreprocessor.MainUncertain(mProcessed);
+  mQuiet := TPascalPreprocessor.MainUncertain(mProcessed) + TPascalPreprocessor.MainIncludes(mProcessed);
   if (mSkip = nil) and (mQuiet = nil) then
   begin
     Exit(False);
   end;
-  mParser := TParser.Create(AText, nil, mSkip);
+  mParser := TParser.Create(AText, nil, mSkip, IncludedCode(mProcessed));
   try
-    if CodeIncludeAt(mProcessed, mCut) then
-    begin
-      mParser.CutDiagnosticsAt(mCut);
-    end;
     mParser.QuietDiagnosticsIn(mQuiet);
     mTree := mParser.Run;
     try
