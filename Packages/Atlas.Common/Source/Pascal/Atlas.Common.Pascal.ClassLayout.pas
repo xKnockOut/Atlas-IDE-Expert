@@ -88,6 +88,8 @@ type
     function IsVirtual: Boolean;
     function IsAbstract: Boolean;
     function IsFieldGroup: Boolean;
+    /// <summary>begin … end des Rumpfs; nil ohne Rumpf oder ohne Block (asm).</summary>
+    function BodyBlock: TSyntaxNode;
   end;
 
   /// <summary>Klasse auf der Kopfzeile Line einer Unit mit Text und Syntaxbaum.</summary>
@@ -151,6 +153,8 @@ type
     function Find(const AName: string): TArray<Integer>;
     /// <summary>Mitglied, dessen Deklaration ALine enthält (Doku-Kommentar eingeschlossen); -1 ohne.</summary>
     function MemberAtLine(ALine: Integer): Integer;
+    /// <summary>Kleinste Zeile eines Rumpfs der Klasse (samt Doku-Kommentar); -1 ohne Rümpfe.</summary>
+    function FirstBodyLine: Integer;
     /// <summary>Mitglieder, die AIndex in Deklaration (Property-Zugriff) und Rumpf benutzt, ohne AIndex selbst.
     /// </summary>
     function UsedBy(AIndex: Integer): TArray<Integer>;
@@ -375,6 +379,15 @@ end;
 function TClassMember.IsFieldGroup: Boolean;
 begin
   Result := Length(GroupNames) > 1;
+end;
+
+function TClassMember.BodyBlock: TSyntaxNode;
+begin
+  Result := nil;
+  if Body <> nil then
+  begin
+    Result := Body.FindChild(TSyntaxKind.Block);
+  end;
 end;
 
 { TClassLayout }
@@ -1165,6 +1178,20 @@ begin
 end;
 
 { TClassLayout }
+
+function TClassLayout.FirstBodyLine: Integer;
+var
+  mMember: TClassMember;
+begin
+  Result := -1;
+  for mMember in Members do
+  begin
+    if (mMember.Body <> nil) and ((Result < 0) or (mMember.BodyFirstLine < Result)) then
+    begin
+      Result := mMember.BodyFirstLine;
+    end;
+  end;
+end;
 
 function TClassLayout.MemberAtLine(ALine: Integer): Integer;
 var

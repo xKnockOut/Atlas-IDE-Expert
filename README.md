@@ -105,7 +105,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 ### [Refactorings and code actions](docs/features/en/Refactorings.md)
 - **Rename** project-wide including forms, **change signature**, **safe delete**
 - **Extract method, introduce variable, convert `if` ⇄ `case`** and many more conversions; *Extract method* also replaces equal places in the unit on request, each one deselectable in the preview; **out parameter ⇄ result** including all callers
-- **Class actions:** implement interface, extract interface or superclass, generate properties, raise the visibility of a member
+- **Class actions:** implement interface, extract interface, superclass or class, generate properties, raise the visibility of a member
 - **uses:** add missing units, sort (with `/sortuses` grouped by origin: System, Delphi components, VCL/FMX, library, packages of the project group, project; optionally also when formatting the whole file, `format.sortUses`), remove unused ones; a unit counts as used only when a name really resolves to it, as dcc decides (members of its classes and names shadowed later do not count; enum values, helpers, attributes and inline bodies do)
 - **Quick fixes** for many rules (Alt+Enter) and **undo Atlas changes** across files
 
@@ -180,7 +180,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Claude Code and MCP](docs/features/en/Claude-Code.md)
 - **56 MCP tools** to read, check, build, test, rename and fix Delphi code
-- **Refactorings over MCP:** `refactor` lists the refactorings of the context menu at a position with their arguments and runs them with arguments instead of questions (change signature, extract interface or superclass, safe delete, move member, type alias …), with a preview of all files and as one undo step in the IDE
+- **Refactorings over MCP:** `refactor` lists the refactorings of the context menu at a position with their arguments and runs them with arguments instead of questions (change signature, extract interface, superclass or class, safe delete, move member, type alias …), with a preview of all files and as one undo step in the IDE
 - **Boundary cases as test cases:** `suggest_test_cases` reads them from the conditions of a routine (`>= 100` gives 99, 100, 101; case labels, text comparisons, lengths) as `[TestCase]` values; in the IDE “Suggest boundary cases …” shows them as a list and writes the picked ones into the test unit, with your expected values or “Take today’s result” from a run
 - **The started issue for AI assistants:** after "Start" the plugin stores the issue with checklist, code references, description and latest comments next to the commit prefix in the Git directory; `get_current_issue` reads it without tracker access and without a token. When someone ticks an item in the tracker, it shows there after the next refresh (`issues.shareWithAssistants`, on by default)
 - **Explain compiler messages:** `explain_compiler_message` gives the cause of messages like E2010 at their place, the known Delphi pitfall behind it (e.g. two identical method reference types under Delphi 12, `TMonitor` from `Vcl.Forms`, `Exit([...])`), the Atlas rule that catches it while typing and a safe fix as a diff; `build_project` and `get_last_build` point to it
