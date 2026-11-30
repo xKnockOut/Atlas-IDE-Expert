@@ -42,6 +42,7 @@ uses
   Atlas.Core.Outline.Model,
   Atlas.Core.Settings.Plugin,
   Atlas.UI.Outline.Strings,
+  Atlas.UI.Outline.WindowStrings,
   Atlas.UI.Outline.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Navigation,
@@ -245,7 +246,7 @@ begin
     FCursorLine := -1;
     case mSnapshot.Status of
       TAtlasOutlineStatus.NoFile:
-        mFrame.SetMessage(TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineEmpty));
+        mFrame.SetMessage(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty));
       TAtlasOutlineStatus.NoServer:
         mFrame.SetMessage(TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineNoServer));
       TAtlasOutlineStatus.Ready:

@@ -485,6 +485,7 @@ contains
   Atlas.UI.Hover.Strings in 'Source\UI\Hover\Atlas.UI.Hover.Strings.pas',
   Atlas.UI.Notifications.Strings in 'Source\UI\Notifications\Atlas.UI.Notifications.Strings.pas',
   Atlas.UI.Outline.Strings in 'Source\UI\Outline\Atlas.UI.Outline.Strings.pas',
+  Atlas.UI.Outline.WindowStrings in 'Source\UI\Outline\Atlas.UI.Outline.WindowStrings.pas',
   Atlas.UI.Problems.Strings in 'Source\UI\Problems\Atlas.UI.Problems.Strings.pas',
   Atlas.UI.Results.Strings in 'Source\UI\Results\Atlas.UI.Results.Strings.pas',
   Atlas.UI.Settings.Strings in 'Source\UI\Settings\Atlas.UI.Settings.Strings.pas',

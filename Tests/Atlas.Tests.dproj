@@ -1296,6 +1296,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Notifications.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Outline.Strings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.WindowStrings.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Outline.WindowStrings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Problems\Atlas.UI.Problems.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Problems.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.Strings.pas"/>
