@@ -128,7 +128,7 @@ type
   end;
 
 const
-  cKinds: array[0..18] of TRefactorKindSpec = (
+  cKinds: array[0..19] of TRefactorKindSpec = (
     (Key: 'promoteVariable'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'invertBoolean'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'anonymousMethod'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
@@ -151,6 +151,7 @@ const
       Params: 'name:string;unit:string;members:ids;abstract:ids'; Slot: 2),
     (Key: 'extractClass'; Shape: TRefactorShape.Prepared; Params: 'name:string;field:string;unit:string;members:ids';
       Slot: 2),
+    (Key: 'changeType'; Shape: TRefactorShape.Prepared; Params: 'newType:string;members:ids'; Slot: 2),
     (Key: 'moveMember'; Shape: TRefactorShape.Prepared; Params: 'members:ids;abstract:ids;targets:names;option:boolean';
       Slot: 3));
 

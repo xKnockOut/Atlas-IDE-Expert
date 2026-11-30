@@ -300,6 +300,8 @@
         <DCCReference Include="Application\Features\Editing\Editing.OutToResult.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ExtractClass.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ExtractClass.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.ChangeType.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.ChangeType.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.TypeAlias.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.TypeAlias.Names.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.TypeAlias.Protocol.Tests.pas"/>
@@ -2952,6 +2954,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.OutToResult.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SourceFiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Names.pas"/>
@@ -3491,6 +3495,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Parts.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Types.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Baselines.Tests.pas"/>

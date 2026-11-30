@@ -636,6 +636,8 @@ type
     ExtractSuperclassRaiseVisibility: string;
     /// <summary>Code-Aktion „Klasse herauslösen“ (#2151).</summary>
     ExtractClass: Boolean;
+    /// <summary>Code-Aktion „Typ ändern“ über den Datenfluss (#2153).</summary>
+    ChangeType: Boolean;
     /// <summary>Code-Aktionen „In Vorfahr/Nachfahren verschieben“ (#675).</summary>
     MoveMember: Boolean;
     /// <summary>Code-Aktion „Zugriffsmethode durch Feld ersetzen“ (#717).</summary>
@@ -1492,6 +1494,7 @@ begin
   ASettings.ExtractSuperclassMethodMode := 'move';
   ASettings.ExtractSuperclassRaiseVisibility := 'protected';
   ASettings.ExtractClass := True;
+  ASettings.ChangeType := True;
   ASettings.MoveMember := True;
   ASettings.InlineAccessor := True;
   ASettings.InlineAccessorEqualityCheck := True;

@@ -2066,6 +2066,13 @@
           "x-description-en": "Code action \"Extract class …\" on the header or a member of a class: chosen private fields with the methods and properties that only work with them become a class of their own that the class owns as a field (created in the constructor, freed in the destructor). Public methods and properties stay as forwards so no caller changes; the remaining bodies access them through the new field. The target is the same unit or a new one. Preview before applying.",
           "x-issue": "#2151"
         },
+        "changeType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Code-Aktion „Typ ändern …“ auf einem Feld, einer Variablen, einer Inline-Variablen, einem Parameter, einem Rückgabetyp oder einer Property: Atlas folgt dem Datenfluss in beide Richtungen und ändert jede Deklaration des Projekts, die denselben Wert mit demselben Typ hält (Property, Getter und Setter, Parameter, lokale Variablen, Rückgabetypen, Überschreibungen), und ergänzt die uses. Ziele außerhalb des Projekts, mit anderem Typ, Typumwandlungen und unsichere Kanten werden nicht geändert, sondern zum Prüfen gelistet. Vorschau mit Haken; eine abgewählte Deklaration beendet die Ausbreitung.",
+          "x-description-en": "Code action \"Change type …\" on a field, variable, inline variable, parameter, result type or property: Atlas follows the data flow in both directions and changes every declaration of the project that holds the same value with the same type (property, getter and setter, parameters, local variables, result types, overrides), and adds the uses. Targets outside the project, with another type, type casts and unsafe edges are not changed but listed for checking. Preview with check boxes; an unchecked declaration stops the propagation.",
+          "x-issue": "#2153"
+        },
         "moveMember": {
           "type": "boolean",
           "default": true,
