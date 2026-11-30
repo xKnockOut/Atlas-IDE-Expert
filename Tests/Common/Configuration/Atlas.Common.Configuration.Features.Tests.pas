@@ -186,6 +186,11 @@ begin
   mSettings := Parse('{"hints": {"genericBindings": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.GenericBindings);
+  // Verdrahtete Handler im Hover (#2592): Vorgabe an, abschaltbar.
+  Assert.IsTrue(Parse('{}', mIssues).Hints.EventBindings);
+  mSettings := Parse('{"hints": {"eventBindings": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.EventBindings);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

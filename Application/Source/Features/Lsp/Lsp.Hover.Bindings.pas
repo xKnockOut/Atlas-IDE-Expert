@@ -67,6 +67,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TypeTexts,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -81,21 +82,7 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Index des Tokens, in dem APosition steht; -1 ohne.</summary>
-function TokenAt(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ATokens) do
-  begin
-    if (TTextPosition.Compare(ATokens[mIndex].StartPos, APosition) <= 0) and
-      (TTextPosition.Compare(APosition, ATokens[mIndex].EndPos) < 0) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
+
 
 /// <summary>Name und Typ des Bezeichners direkt vor dem Punkt vor APosition ("FFindings: TObjectList&lt;TFinding&gt;");
 /// ohne Typangabe (var X := …) der Typ des Mitglieds mit den Bindungen. '' ohne Punkt davor.</summary>
@@ -103,19 +90,18 @@ function OriginOf(const ASite: THoverBindingSite; const AMember: TResolvedSymbol
   const ABindings: TArray<string>): string;
 var
   mTokens: TArray<TPascalToken>;
-  mIndex: Integer;
+  mName: Integer;
   mQualifier: TResolvedSymbol;
   mType: string;
 begin
   Result := '';
   mTokens := ASite.Tree.Tokens;
-  mIndex := TokenAt(mTokens, ASite.Position);
-  if (mIndex < 2) or not mTokens[mIndex - 1].IsSymbol('.') or
-    (mTokens[mIndex - 2].Kind <> TPascalTokenKind.Identifier) then
+  mName := QualifierAt(mTokens, ASite.Position);
+  if mName < 0 then
   begin
     Exit;
   end;
-  mQualifier := ASite.Resolver.Resolve(ASite.Tree, ASite.FileName, mTokens[mIndex - 2].StartPos);
+  mQualifier := ASite.Resolver.Resolve(ASite.Tree, ASite.FileName, mTokens[mName].StartPos);
   if not mQualifier.Found then
   begin
     Exit;

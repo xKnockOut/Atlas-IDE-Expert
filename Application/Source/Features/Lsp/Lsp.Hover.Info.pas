@@ -17,6 +17,7 @@ uses
   Atlas.Common.Index.PublishedMembers,
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
+  Lsp.Hover.EventBindings,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Documents.Contract;
 
@@ -31,6 +32,9 @@ type
     /// <summary>hints.genericBindings (#2566): Typargumente bei Mitgliedern generischer Typen einsetzen; Create
     /// setzt True.</summary>
     GenericBindings: Boolean;
+    /// <summary>hints.eventBindings (#2592): verdrahtete Handler einer Ereignis-Eigenschaft; Create setzt True.
+    /// </summary>
+    EventBindings: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -95,6 +99,8 @@ type
     /// <summary>Eingesetzte Typargumente (#2566); Declaration enthält sie schon, Bindings.Generic ist das
     /// Original.</summary>
     Bindings: THoverBindings;
+    /// <summary>Verdrahtete Handler einer Ereignis-Eigenschaft (#2592); IsEmpty bei anderen Symbolen.</summary>
+    EventBindings: THoverEventBindings;
     function Found: Boolean;
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
@@ -265,6 +271,7 @@ begin
   Result.ReadText := AReadText;
   Result.XmlDocAtBody := True;
   Result.GenericBindings := True;
+  Result.EventBindings := True;
 end;
 
 { THoverInfo }
@@ -325,6 +332,10 @@ begin
   begin
     Result := Result + #10#10 + '---' + #10#10 + FormValues;
   end;
+  if not EventBindings.IsEmpty then
+  begin
+    Result := Result + #10#10 + '---' + #10#10 + EventBindings.ToMarkdown;
+  end;
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';
@@ -379,11 +390,15 @@ begin
   begin
     Result := Result + #10#10 + StripMarkdown(Messages);
   end;
+  if not EventBindings.IsEmpty then
+  begin
+    Result := Result + #10#10 + EventBindings.ToPlainText;
+  end;
 end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
 var
-  mMembers, mBindings: TJSONObject;
+  mMembers, mBindings, mEvents: TJSONObject;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('declaration', Declaration);
@@ -413,6 +428,11 @@ begin
   end;
   AddAncestors(Result, Self);
   AddReassigned(Result, Self);
+  mEvents := EventBindings.ToJson;
+  if mEvents <> nil then
+  begin
+    Result.AddPair('eventBindings', mEvents);
+  end;
 end;
 
 end.

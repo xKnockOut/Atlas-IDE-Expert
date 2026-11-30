@@ -54,6 +54,10 @@ uses
   Atlas.Common.Index.PublishedMembers,
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
+  Lsp.Hover.EventBindings,
+  Atlas.Common.Dfm.Contract,
+  Atlas.Common.Dfm.EventHandlers,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
@@ -271,6 +275,8 @@ type
     procedure ApplySymbol(const ASymbol: TIndexSymbol);
     procedure ApplyDocumentation;
     function IsGenericMember: Boolean;
+    function EventComponent: string;
+    procedure ApplyEvents(const ASymbol: TIndexSymbol);
     procedure ApplyBindings;
     procedure ApplyTypes;
     function IsTargetClass(const ASymbol: TIndexSymbol): Boolean;
@@ -525,6 +531,43 @@ begin
     FInfo.FormValues := TFormInfo.FieldMarkdown(FormText(FTarget.FileName, FFileName, FTreeText, FSource.ReadText,
       mFormFile), mFormFile, ASymbol.Container, ASymbol.Name);
   end;
+  if (ASymbol.Kind = TIndexSymbolKind.Property_) and FSource.EventBindings and TDfmProperty.IsEventName(ASymbol.Name)
+    and TPublishedMembers.IsEventType(FSource.Index, MemberReader(FFileName, FTreeText, FSource.ReadText),
+    ASymbol.TypeName) then
+  begin
+    ApplyEvents(ASymbol);
+  end;
+end;
+
+function THoverLookupRun.EventComponent: string;
+var
+  mTokens: TArray<TPascalToken>;
+  mName: Integer;
+begin
+  // FButton.OnClick: nur die Belegungen von FButton; Self.OnClick und OnClick ohne Objekt: alle.
+  mTokens := FTree.Tokens;
+  mName := QualifierAt(mTokens, FPosition);
+  Result := '';
+  if (mName >= 0) and not SameText(mTokens[mName].Text, 'Self') then
+  begin
+    Result := mTokens[mName].Text;
+  end;
+end;
+
+procedure THoverLookupRun.ApplyEvents(const ASymbol: TIndexSymbol);
+var
+  mForms: TArray<TEventHandlerForm>;
+  mForm: TEventHandlerForm;
+begin
+  // Verdrahtete Handler (#2592) aus der Unit mit dem Hover und ihrer Formulardatei.
+  mForms := nil;
+  mForm.Text := FormText(FFileName, FFileName, FTreeText, FSource.ReadText, mForm.FileName);
+  if mForm.Text <> '' then
+  begin
+    mForms := [mForm];
+  end;
+  FInfo.EventBindings := THoverEventBindings.Select(TEventHandlers.Collect(FFileName, FTreeText, mForms, True),
+    ASymbol.Name, EventComponent);
 end;
 
 procedure THoverLookupRun.ApplyDocumentation;

@@ -221,6 +221,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Bindings.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Hover.EventBindings.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Parts.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.UnitContents.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Rationale.Tests.pas"/>
@@ -3144,6 +3145,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.Lookup.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.UnitContents.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.Bindings.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.EventBindings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.HoverTypes.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Documentation.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.HoverValues.pas"/>

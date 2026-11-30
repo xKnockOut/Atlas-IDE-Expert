@@ -3402,6 +3402,14 @@
           "x-control": "Kontrollkästchen",
           "x-issue": "#2566"
         },
+        "eventBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Verdrahtete Handler im Hover (#2592): Über einer Ereignis-Eigenschaft (FButton.OnClick, FListView.OnSelectItem, eigene Ereignisse) listet der Hover die bekannten Belegungen aus der Formulardatei (Komponente → Handler mit Datei und Zeile) und aus dem Code der Unit (X.OnClick := Handler, := nil als „wird gelöst in …“), mit einem Objekt vor dem Punkt nur dessen Belegungen. Ohne Belegung steht „Kein Handler gefunden“. Aus: nur die Deklaration der Eigenschaft.",
+          "x-description-en": "Wired handlers in hover (#2592): Over an event property (FButton.OnClick, FListView.OnSelectItem, custom events) the hover lists the known assignments from the form file (component → handler with file and line) and from the code of the unit (X.OnClick := Handler, := nil as \"is cleared in …\"), with an object before the dot only its assignments. Without assignment it shows \"No handler found\". Off: only the declaration of the property.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2592"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {

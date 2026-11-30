@@ -13,6 +13,7 @@ Zurück zum [README](../../../README_DE.md)
 - anklickbare Typen, Vererbungskette
 - Werte von Konstanten, Mengen und Resourcestrings
 - published-Mitglieder von Komponenten als Tabelle
+- über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)
 

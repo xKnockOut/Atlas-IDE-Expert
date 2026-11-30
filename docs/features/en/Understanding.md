@@ -13,6 +13,7 @@ In Atlas style instead of Help Insight:
 - clickable types, inheritance chain
 - values of constants, sets and resource strings
 - published members of components as a table
+- over event properties the wired handlers from form and code (#2592, `hints.eventBindings`)
 - symbols in `{$IFDEF}` with their origin
 - actions (go to, usages, copy declaration, help)
 

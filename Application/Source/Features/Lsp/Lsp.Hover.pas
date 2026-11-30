@@ -386,6 +386,7 @@ begin
       mHints := FHintsFor(AUri);
       mSource.XmlDocAtBody := mHints.XmlDocAtBody;
       mSource.GenericBindings := mHints.GenericBindings;
+      mSource.EventBindings := mHints.EventBindings;
     end;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);
