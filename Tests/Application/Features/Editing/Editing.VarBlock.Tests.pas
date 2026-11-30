@@ -52,13 +52,19 @@ type
     procedure NoCleanupWhenTidy;
     [Test]
     procedure SortNames;
+    /// <summary>Die Aktionen fragen die Übergabeart nur für Aufrufe der Routine an der Stelle: Vorher lief die
+    /// Neu-Zuweisung bei jeder Cursorbewegung über alle Routinen der Datei (große Units: Sekunden).</summary>
+    [Test]
+    procedure LooksUpOnlyCallsOfRoutineAtPosition;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.CodeActions.Contract,
@@ -125,7 +131,57 @@ begin
   Result := Run(AText, ANeedle, AKind, TVarBlockOptions.Default, mTitle);
 end;
 
+/// <summary>Übergabeart „unbekannt“; hält die Zeile jedes gefragten Aufrufs in ALines fest.</summary>
+function CountingLookup(ALines: TList<Integer>): TFlowSignatureLookup;
+begin
+  Result :=
+    function(ACall: TSyntaxNode; AArgument: Integer): TFlowArgumentMode
+    begin
+      ALines.Add(ACall.StartPos.Line);
+      Result := TFlowArgumentMode.Unknown;
+    end;
+end;
+
 { TVarBlockTests }
+
+procedure TVarBlockTests.LooksUpOnlyCallsOfRoutineAtPosition;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mOptions: TVarBlockOptions;
+  mLines: TList<Integer>;
+  mLine: Integer;
+begin
+  mText := Wrap(
+    'procedure P;' + cLF +           // 3
+    'var' + cLF +
+    '  A: Integer;' + cLF +
+    'begin' + cLF +
+    '  Fill(A);' + cLF +             // 7
+    'end;' + cLF +
+    'procedure Q;' + cLF +           // 9
+    'var' + cLF +
+    '  B: Integer;' + cLF +
+    'begin' + cLF +
+    '  Fill(B);' + cLF +             // 13
+    'end;');
+  mLines := TList<Integer>.Create;
+  mTree := TPascalParser.Parse(mText);
+  try
+    mOptions := TVarBlockOptions.Default;
+    mOptions.Lookup := CountingLookup(mLines);
+    TVarBlock.Actions(mText, mTree, At(mText, 'B: Integer'), mOptions);
+    Assert.IsTrue(mLines.Count > 0, 'Fill(B) gefragt');
+    for mLine in mLines do
+    begin
+      Assert.AreEqual(13, mLine, 'Aufruf außerhalb der Routine an der Stelle gefragt');
+    end;
+  finally
+    mTree.Free;
+    mLines.Free;
+    mOptions := Default(TVarBlockOptions);
+  end;
+end;
 
 procedure TVarBlockTests.SectionVariableBecomesInitializedInline;
 var

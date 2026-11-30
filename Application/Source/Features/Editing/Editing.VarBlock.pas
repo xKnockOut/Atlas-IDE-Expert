@@ -1538,6 +1538,7 @@ var
   mAction: TCodeAction;
   mOffset: Integer;
   mCleanup: TCleanup;
+  mScope: TReassignedScope;
 begin
   Result := nil;
   if (ATree = nil) or (ATree.Root = nil) then
@@ -1545,7 +1546,13 @@ begin
     Exit;
   end;
   mInfo := LineInfoOf(AText, ATree.Tokens);
-  mSymbols := TReassigned.Analyze(AText, ATree, AOptions.Lookup);
+  // Umwandeln und Aufräumen betreffen nur lokale Namen der Routine an der Stelle: Die Analyse aller Routinen mit
+  // Namensauflösung kostete in großen Units bei jeder Cursorbewegung Sekunden.
+  mScope := TReassignedScope.Whole;
+  mScope.Targets := mScope.Targets - [TReassignedTarget.Fields];
+  mScope.FirstLine := APosition.Line;
+  mScope.LastLine := APosition.Line;
+  mSymbols := TReassigned.Analyze(AText, ATree, AOptions.Lookup, mScope);
   if TReassigned.SymbolAt(mSymbols, APosition, mSymbol) then
   begin
     if AOptions.InlineVariables and InlineAction(AText, ATree, mInfo, mSymbol, mAction) then

@@ -75,6 +75,14 @@ type
     /// <summary>Neu zugewiesene Namen nennen Ziel, Zahl und Zeilen der Zuweisungen (#712).</summary>
     [Test]
     procedure ReassignedNamesInAtlasPart;
+    /// <summary>Die Neu-Zuweisung rechnet nur, was die Art des Symbols braucht: lokale Namen und Parameter nur in
+    /// der Routine an der Stelle, Felder über die Datei, Typen und Routinen gar nicht. Vorher lief bei jedem Hover
+    /// die ganze Datei mit Namensauflösung (große Units: Sekunden).</summary>
+    [Test]
+    procedure ReassignedScopeFollowsSymbolKind;
+    /// <summary>Lokaler Name mit Art „variable“ zählt im engen Ausschnitt dieselben Zuweisungen.</summary>
+    [Test]
+    procedure ReassignedLocalWithKindVariable;
     /// <summary>Mehrere Namen in einer Deklaration (A, B: Integer) zeigen nur den gehoverten Namen mit seinem
     /// Typ: Variablen, Felder, Parameter, lokale Variablen, an der Deklaration und an der Verwendung.</summary>
     [Test]
@@ -98,6 +106,7 @@ uses
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Index.DocWiki,
+  Atlas.Common.Semantics.Reassigned,
   Atlas.Tests.SourceText;
 
 const
@@ -793,6 +802,78 @@ begin
     end;
   finally
     mTree.Free;
+  end;
+end;
+
+procedure TLspHoverTests.ReassignedScopeFollowsSymbolKind;
+var
+  mScope: TReassignedScope;
+  mKind: string;
+begin
+  for mKind in TArray<string>.Create('class', 'record', 'type', 'enumMember', 'constant', 'property', 'method',
+    'constructor', 'routine') do
+  begin
+    Assert.IsFalse(TLspHover.ReassignedScope(mKind, 12, mScope), mKind);
+  end;
+  Assert.IsTrue(TLspHover.ReassignedScope('variable', 12, mScope));
+  Assert.AreEqual(12, mScope.FirstLine);
+  Assert.AreEqual(12, mScope.LastLine);
+  Assert.IsFalse(TReassignedTarget.Fields in mScope.Targets);
+  Assert.IsTrue(TReassignedTarget.Locals in mScope.Targets);
+  Assert.IsTrue(TReassignedTarget.ValueParams in mScope.Targets);
+  Assert.IsTrue(TLspHover.ReassignedScope('field', 12, mScope));
+  Assert.AreEqual(-1, mScope.FirstLine);
+  Assert.IsTrue(TReassignedTarget.Fields in mScope.Targets);
+  Assert.IsFalse(TReassignedTarget.Locals in mScope.Targets);
+  Assert.IsFalse(TReassignedTarget.ValueParams in mScope.Targets);
+  // Unbekannte Art (etwa Default oder ein nicht aufgelöster Name): wie ein lokaler Name nur die Routine der Zeile.
+  Assert.IsTrue(TLspHover.ReassignedScope('', 12, mScope));
+  Assert.AreEqual(12, mScope.FirstLine);
+  Assert.AreEqual(12, mScope.LastLine);
+  Assert.IsFalse(TReassignedTarget.Fields in mScope.Targets);
+  Assert.IsTrue(TReassignedTarget.Locals in mScope.Targets);
+end;
+
+procedure TLspHoverTests.ReassignedLocalWithKindVariable;
+const
+  cSource =
+    'unit R;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure Q;'#10 +
+    'var'#10 +
+    '  Total: Integer;'#10 +
+    'begin'#10 +
+    '  Total := 1;'#10 +
+    'end;'#10 +
+    'procedure P(A: Integer);'#10 +
+    'var'#10 +
+    '  Total: Integer;'#10 +
+    'begin'#10 +
+    '  Total := 0;'#10 +
+    '  Total := Total + A;'#10 +
+    '  Total := Total * 2;'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mInfo: THoverInfo;
+begin
+  mTree := TPascalParser.Parse(cSource);
+  try
+    mInfo := Default(THoverInfo);
+    mInfo.Kind := 'variable';
+    TLspHover.AddReassigned(FResolver, mTree, 'C:\P\R.pas', cSource, TTextPosition.Create(14, 4), mInfo);
+    Assert.AreEqual('locals', mInfo.ReassignedTarget);
+    Assert.AreEqual(3, mInfo.ReassignedWrites);
+    // Eine Routine nennt keine Neu-Zuweisung.
+    mInfo := Default(THoverInfo);
+    mInfo.Kind := 'routine';
+    TLspHover.AddReassigned(FResolver, mTree, 'C:\P\R.pas', cSource, TTextPosition.Create(14, 4), mInfo);
+    Assert.AreEqual('', mInfo.ReassignedTarget);
+  finally
+    mTree.Free;
+    mInfo := Default(THoverInfo);
   end;
 end;
 

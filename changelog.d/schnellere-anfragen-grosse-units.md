@@ -1,0 +1,3 @@
+### Behoben
+
+- Große Units: Inlay-Hints, Hover, Code-Aktionen und „Getestet von“ antworten deutlich schneller. Inlay-Hints prüfen „Methode ohne Self“ nur im sichtbaren Bereich, Hover und var-Block-Aktionen rechnen Neuzuweisungen nur für die Routine an der Stelle, „Alle Units ins implementation verschieben“ erscheint nur noch in einer uses-Liste, und „Getestet von“ sucht die Testunits binär statt jede Unit mit allen Units des Testprogramms zu vergleichen (in einer Unit mit 30 000 Zeilen: Inlay-Hints 6 s → unter 1,5 s, Code-Aktionen 4,5 s → 2 s, „Getestet von“ statt Zeitüberschreitung nach 10 s fertig).

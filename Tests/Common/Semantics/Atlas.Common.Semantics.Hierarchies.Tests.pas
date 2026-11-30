@@ -36,6 +36,8 @@ type
     procedure ItemRoundTripsThroughJson;
     [Test]
     procedure OutgoingCallsMarkInterfaceAndVirtual;
+    [Test]
+    procedure RoutineOfMatchesRoutineAt;
   end;
 
 implementation
@@ -347,6 +349,45 @@ begin
     Assert.AreEqual(Ord(TReferenceReason.None), Ord(mCalls[0].Dispatch));
   finally
     mResolver.Free;
+  end;
+end;
+
+procedure THierarchiesTests.RoutineOfMatchesRoutineAt;
+var
+  mTree: TSyntaxTree;
+  mNames: string;
+  mFound: THierarchyItem;
+  mBodies: TArray<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mItem: THierarchyItem;
+begin
+  mTree := TPascalParser.Parse(cUnitHaupt);
+  try
+    mBodies := nil;
+    mTree.Root.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      begin
+        Result := True;
+        if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode.FindChild(TSyntaxKind.Block) <> nil) then
+        begin
+          SetLength(mBodies, Length(mBodies) + 1);
+          mBodies[High(mBodies)] := ANode;
+        end;
+      end);
+    mNames := '';
+    for mNode in mBodies do
+    begin
+      mItem := THierarchies.RoutineOf(mTree, cHauptFile, mNode);
+      Assert.IsTrue(THierarchies.RoutineAt(mTree, cHauptFile, mNode.StartPos, mFound));
+      Assert.AreEqual(mFound.Name, mItem.Name);
+      Assert.AreEqual(mFound.Container, mItem.Container);
+      Assert.AreEqual(mFound.SelectionRange.StartPos.Line, mItem.SelectionRange.StartPos.Line);
+      Assert.AreEqual(mFound.Range.EndPos.Line, mItem.Range.EndPos.Line);
+      mNames := mNames + ' ' + mItem.Container + '.' + mItem.Name;
+    end;
+    Assert.AreEqual(' TFoo.Bar TFoo.Baz', mNames);
+  finally
+    mTree.Free;
   end;
 end;
 

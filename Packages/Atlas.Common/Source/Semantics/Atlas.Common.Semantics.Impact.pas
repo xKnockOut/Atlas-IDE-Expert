@@ -108,9 +108,15 @@ type
 
   /// <summary>Welche Units Testunits sind (testUnits.pattern, Units des Testprogramms).</summary>
   TImpactTestScope = record
+  private
+    FUnits: TArray<string>;
+    /// <summary>FUnits in Großbuchstaben und sortiert: Contains sucht binär statt jede Unit zu vergleichen.</summary>
+    FSorted: TArray<string>;
+    procedure SetUnits(const AValue: TArray<string>);
+  public
     Pattern: string;
     /// <summary>Units in den uses des Testprogramms (testUnits.project bzw. erkannt).</summary>
-    Units: TArray<string>;
+    property Units: TArray<string> read FUnits write SetUnits;
     function Contains(const AUnitName: string): Boolean;
     /// <summary>Muster APattern und die Units aus den uses des Testprogramms (Quelltext AProgramText; '' = keins).
     /// </summary>
@@ -208,6 +214,7 @@ uses
   System.StrUtils,
   System.Diagnostics,
   System.Generics.Collections,
+  System.Generics.Defaults,
   Atlas.Common.JsonRpc.CustomCancellation,
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Semantics.RequestCancellation,
@@ -365,11 +372,57 @@ end;
 
 { TImpactTestScope }
 
+procedure TImpactTestScope.SetUnits(const AValue: TArray<string>);
+var
+  mIndex: Integer;
+begin
+  FUnits := AValue;
+  FSorted := nil;
+  SetLength(FSorted, Length(AValue));
+  for mIndex := 0 to High(AValue) do
+  begin
+    FSorted[mIndex] := AnsiUpperCase(AValue[mIndex]);
+  end;
+  TArray.Sort<string>(FSorted, TComparer<string>.Construct(
+    function(const ALeft, ARight: string): Integer
+    begin
+      Result := CompareStr(ALeft, ARight);
+    end));
+end;
+
+/// <summary>Steht AValue in der sortierten Liste ASorted? Eigene Suche, weil TArray.BinarySearch unter FPC eine
+/// andere Signatur hat.</summary>
+function SortedContains(const ASorted: TArray<string>; const AValue: string): Boolean;
+var
+  mLow, mHigh, mMiddle, mOrder: Integer;
+begin
+  mLow := 0;
+  mHigh := High(ASorted);
+  while mLow <= mHigh do
+  begin
+    mMiddle := (mLow + mHigh) div 2;
+    mOrder := CompareStr(ASorted[mMiddle], AValue);
+    if mOrder = 0 then
+    begin
+      Exit(True);
+    end;
+    if mOrder < 0 then
+    begin
+      mLow := mMiddle + 1;
+    end
+    else
+    begin
+      mHigh := mMiddle - 1;
+    end;
+  end;
+  Result := False;
+end;
+
 function TImpactTestScope.Contains(const AUnitName: string): Boolean;
 var
   mTested: string;
 begin
-  Result := (AUnitName <> '') and ((IndexText(AUnitName, Units) >= 0) or
+  Result := (AUnitName <> '') and (SortedContains(FSorted, AnsiUpperCase(AUnitName)) or
     TTestUnitNames.TestedUnitName(AUnitName, Pattern, mTested));
 end;
 
