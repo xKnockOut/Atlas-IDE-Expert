@@ -1,8 +1,9 @@
 ﻿unit Shell.Composition.Refactorings.Types.Tests;
 
 // „Typ ändern“ (#2153) über die Befehle des Servers mit dem echten Datenfluss (Lsp.DataFlow): Das Feld bekommt
-// seinen Wert aus dem Parameter des Setters; Vorbereitung und Änderung erreichen ihn samt Rumpf, die Einstellung
-// schaltet die Code-Aktion.
+// seinen Wert aus dem Parameter des Setters und gibt ihn an FKlein weiter; Vorbereitung und Änderung erreichen alle
+// samt Rumpf, die Einstellung schaltet die Code-Aktion. Bleibt FKlein abgewählt, meldet die Prüfung mit den Regeln
+// „Compiler vorab“ die Verengung (narrowing-assignment).
 
 interface
 
@@ -11,6 +12,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
   Lsp.Commands,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings;
@@ -23,6 +25,7 @@ type
     FDocuments: IDocumentStore;
     FCommands: TLspCommands;
     FRefactorings: TShellRefactorings;
+    FIndex: ISymbolIndex;
     function SettingsFor(const AUri: string): TRefactoringSettings;
     function Run(const ACommand, AArguments: string): TJSONObject;
   public
@@ -34,6 +37,8 @@ type
     procedure ChangeTypeFollowsDataFlow;
     [Test]
     procedure ChangeTypeNeedsSetting;
+    [Test]
+    procedure ChangeTypeChecksUnchosen;
   end;
 
 implementation
@@ -42,13 +47,14 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.References,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Tests.SourceText,
+  Rules.CheckContext,
+  Rules.Builtin,
   Editing.ChangeType.Protocol,
   Shell.Composition.Refactorings.TestSupport;
 
@@ -61,6 +67,7 @@ const
     '  TLager = class'#10 +
     '  private'#10 +
     '    FBestand: Integer;'#10 +
+    '    FKlein: Integer;'#10 +
     '  public'#10 +
     '    procedure Buchen(AMenge: Integer);'#10 +
     '  end;'#10 +
@@ -68,6 +75,7 @@ const
     'procedure TLager.Buchen(AMenge: Integer);'#10 +
     'begin'#10 +
     '  FBestand := AMenge;'#10 +
+    '  FKlein := FBestand;'#10 +
     'end;'#10 +
     'end.'#10;
 
@@ -99,6 +107,37 @@ begin
     end;
 end;
 
+/// <summary>Umfeld der Prüfregeln mit allen eingebauten Regeln und AIndex.</summary>
+function RulesWith(const AIndex: ISymbolIndex): TRuleContextProvider;
+begin
+  Result :=
+    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
+    begin
+      AContext := Default(TRuleCheckContext);
+      AContext.Rules := BuiltinRules;
+      AContext.Settings := TServerSettings.Default;
+      AContext.FileName := TDocumentUris.ToPath(AUri);
+      AContext.RelativePath := ExtractFileName(AContext.FileName);
+      AContext.Services.Index := AIndex;
+      Result := True;
+    end;
+end;
+
+/// <summary>Nummer des Kandidaten AName in der Antwort der Vorbereitung; -1 ohne.</summary>
+function CandidateId(AAnswer: TJSONObject; const AName: string): Integer;
+var
+  mItem: TJSONValue;
+begin
+  Result := -1;
+  for mItem in AAnswer.GetValue<TJSONArray>('candidates') do
+  begin
+    if mItem.GetValue<string>('name') = AName then
+    begin
+      Result := mItem.GetValue<Integer>('id');
+    end;
+  end;
+end;
+
 { TShellTypeRefactoringsTests }
 
 function TShellTypeRefactoringsTests.SettingsFor(const AUri: string): TRefactoringSettings;
@@ -121,7 +160,6 @@ end;
 procedure TShellTypeRefactoringsTests.Setup;
 var
   mServices: TShellRefactoringServices;
-  mIndex: ISymbolIndex;
   mFile: string;
 begin
   FSettings := Default(TRefactoringSettings);
@@ -129,10 +167,11 @@ begin
   FDocuments := TDocumentStore.Create;
   FDocuments.Open(cUri, 'pascal', 1, cLager);
   mFile := TDocumentUris.ToPath(cUri);
-  mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cLager, mFile, nil));
+  FIndex := TSymbolIndex.Create;
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cLager, mFile, nil));
   mServices := NewRefactoringServices(FDocuments, SettingsFor);
-  mServices.Index := mIndex;
+  mServices.Index := FIndex;
+  mServices.RuleContextFor := RulesWith(FIndex);
   mServices.ProjectFiles := FilesOf(mFile);
   mServices.ReadText := ReaderOf(mFile);
   FRefactorings := TShellRefactorings.Create(mServices);
@@ -145,6 +184,7 @@ begin
   FreeAndNil(FCommands);
   FreeAndNil(FRefactorings);
   FDocuments := nil;
+  FIndex := nil;
   FSettings := Default(TRefactoringSettings);
 end;
 
@@ -154,14 +194,15 @@ var
 begin
   mAnswer := Run(TChangeTypeProtocol.cPrepareCommand, '["' + cUri + '", ' + PositionJson('FBestand') + ']');
   try
-    Assert.AreEqual(3, mAnswer.GetValue<TJSONArray>('candidates').Count, mAnswer.ToJSON);
+    Assert.AreEqual(4, mAnswer.GetValue<TJSONArray>('candidates').Count, mAnswer.ToJSON);
   finally
     mAnswer.Free;
   end;
   mAnswer := Run(TChangeTypeProtocol.cApplyCommand, '["' + cUri + '", ' + PositionJson('FBestand') +
     ', {"newType": "Int64"}]');
   try
-    Assert.AreEqual(3, mAnswer.GetValue<Integer>('declarations'), mAnswer.ToJSON);
+    Assert.AreEqual(4, mAnswer.GetValue<Integer>('declarations'), mAnswer.ToJSON);
+    Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('issues').Count, mAnswer.ToJSON);
     Assert.AreEqual(1, mAnswer.GetValue<Integer>('files'));
   finally
     mAnswer.Free;
@@ -199,6 +240,37 @@ begin
     begin
       mItem.Free;
     end;
+  end;
+end;
+
+procedure TShellTypeRefactoringsTests.ChangeTypeChecksUnchosen;
+var
+  mAnswer: TJSONObject;
+  mKlein, mId: Integer;
+  mMembers: string;
+begin
+  mAnswer := Run(TChangeTypeProtocol.cPrepareCommand, '["' + cUri + '", ' + PositionJson('FBestand') + ']');
+  try
+    mKlein := CandidateId(mAnswer, 'FKlein');
+    Assert.IsTrue(mKlein >= 0, mAnswer.ToJSON);
+    mMembers := '';
+    for mId := 0 to mAnswer.GetValue<TJSONArray>('candidates').Count - 1 do
+    begin
+      if mId <> mKlein then
+      begin
+        mMembers := mMembers + IfThen(mMembers = '', '', ', ') + IntToStr(mId);
+      end;
+    end;
+  finally
+    mAnswer.Free;
+  end;
+  mAnswer := Run(TChangeTypeProtocol.cApplyCommand, '["' + cUri + '", ' + PositionJson('FBestand') +
+    ', {"newType": "Int64", "members": [' + mMembers + ']}]');
+  try
+    Assert.AreEqual(3, mAnswer.GetValue<Integer>('declarations'), mAnswer.ToJSON);
+    Assert.IsTrue(ContainsStr(mAnswer.GetValue<TJSONArray>('issues').ToJSON, 'narrowing-assignment'), mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
   end;
 end;
 

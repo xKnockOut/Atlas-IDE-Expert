@@ -112,6 +112,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
   - for parameters and result types every header of the routine: declaration, body, ancestors, overrides and interfaces.
 - Preview with check boxes: every declaration with its location and the place the value comes through; an unchecked one stays, and the propagation stops there.
 - Check, not changed: targets outside the project (VCL property, RTL routine), declarations with another type, type casts, unsafe edges (pointers, `absolute`, `Move`) and values that leave the project (`IntToStr(X)`) are listed with a reason.
+- Checked in advance: the "Compiler ahead" rules run over the changed text (including `narrowing-assignment` from the strict profile); whatever only fires afterwards, such as the assignment to an unchosen `Integer` variable, is listed under "Check" with its rule.
 - A name declared together with others (`FAnzahl, FRest: Integer`) gets a declaration of its own; units of the new type are added to `uses`.
 - Expressions are not rewritten: `IntToStr(X)` does not become `GUIDToString(X)`.
 - Across all units as one undo step; setting `refactoring.changeType` (on by default)

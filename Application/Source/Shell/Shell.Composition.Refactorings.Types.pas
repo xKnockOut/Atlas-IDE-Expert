@@ -2,7 +2,7 @@
 
 // Internals-Rolle Shell: Refactorings an Typen und Routinen: Typ-Alias einführen und auflösen, Namenstabellen zu
 // Aufzählungen anlegen und nachziehen, Überladung anlegen, Typ ändern über den Datenfluss (#2153; die Kanten
-// kommen aus Lsp.DataFlow).
+// kommen aus Lsp.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).
 
 interface
 
@@ -44,6 +44,11 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.References,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Rules.Contract,
+  Rules.Catalog,
+  Rules.CheckContext,
   Editing.TypeAlias,
   Editing.ChangeType,
   Lsp.DataFlow,
@@ -154,6 +159,110 @@ begin
         end;
       finally
         mRequest.Tree.Free;
+      end;
+    end;
+end;
+
+/// <summary>Regeln der Gruppe „Compiler vorab“ (#1024) aus ARules.</summary>
+function CompilerRules(const ARules: TArray<IRule>): TArray<IRule>;
+var
+  mRule: IRule;
+  mEntry: TRuleCatalogEntry;
+begin
+  Result := nil;
+  for mRule in ARules do
+  begin
+    if TRuleCatalog.Shared.TryFind(mRule.Descriptor.Id, mEntry) and (mEntry.Group = TRuleGroup.Compiler) then
+    begin
+      Result := Result + [mRule];
+    end;
+  end;
+end;
+
+/// <summary>Treffer der Regeln aus AContext für AText.</summary>
+function FindingsOf(const AContext: TRuleCheckContext; const AText: string): TArray<TRuleFinding>;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := AContext.Findings(AText, mTree);
+  finally
+    mTree.Free;
+  end;
+end;
+
+/// <summary>Schlüssel eines Treffers ohne Zeile: Verschobene Zeilen gelten als derselbe Treffer.</summary>
+function FindingKey(const AFinding: TRuleFinding): string;
+begin
+  Result := LowerCase(AFinding.RuleId) + #0 + AFinding.Message;
+end;
+
+/// <summary>AContext nur mit den Regeln „Compiler vorab“ im Profil strict (auch narrowing-assignment); Einstellungen
+/// je Regel gelten weiter. False ohne solche Regeln.</summary>
+function NarrowToCompiler(var AContext: TRuleCheckContext): Boolean;
+begin
+  AContext.Rules := CompilerRules(AContext.Rules);
+  AContext.Memo := nil;
+  AContext.Settings.Profile := 'strict';
+  if AContext.Settings.TestProfile <> '' then
+  begin
+    AContext.Settings.TestProfile := 'strict';
+  end;
+  Result := AContext.Rules <> nil;
+end;
+
+/// <summary>Treffer für ANewText, die es für AOldText nicht gab (je Regel und Meldung gezählt).</summary>
+function NewFindings(const AContext: TRuleCheckContext; const AOldText, ANewText: string): TArray<TChangeTypeFinding>;
+var
+  mOld: TDictionary<string, Integer>;
+  mFinding: TRuleFinding;
+  mCount: Integer;
+  mItem: TChangeTypeFinding;
+begin
+  Result := nil;
+  mOld := TDictionary<string, Integer>.Create;
+  try
+    for mFinding in FindingsOf(AContext, AOldText) do
+    begin
+      if not mOld.TryGetValue(FindingKey(mFinding), mCount) then
+      begin
+        mCount := 0;
+      end;
+      mOld.AddOrSetValue(FindingKey(mFinding), mCount + 1);
+    end;
+    for mFinding in FindingsOf(AContext, ANewText) do
+    begin
+      if mOld.TryGetValue(FindingKey(mFinding), mCount) and (mCount > 0) then
+      begin
+        mOld[FindingKey(mFinding)] := mCount - 1;
+        Continue;
+      end;
+      mItem := Default(TChangeTypeFinding);
+      mItem.Line := mFinding.Range.StartPos.Line;
+      mItem.Rule := mFinding.RuleId;
+      mItem.Message := mFinding.Message;
+      Result := Result + [mItem];
+    end;
+  finally
+    mOld.Free;
+  end;
+end;
+
+/// <summary>Prüfung nach „Typ ändern“ (#2153): Treffer der Regeln „Compiler vorab“, die der neue Text hat und der
+/// alte nicht. Eigene Routine, damit die anonyme Methode nur ihren Parameter einfängt.</summary>
+function CheckOf(const AProvider: TRuleContextProvider): TChangeTypeCheck;
+begin
+  Result :=
+    function(const AFileName, AOldText, ANewText: string): TArray<TChangeTypeFinding>
+    var
+      mContext: TRuleCheckContext;
+    begin
+      Result := nil;
+      if Assigned(AProvider) and AProvider(TDocumentUris.FromPath(AFileName), mContext) and
+        NarrowToCompiler(mContext) then
+      begin
+        Result := NewFindings(mContext, AOldText, ANewText);
       end;
     end;
 end;
@@ -414,6 +523,7 @@ begin
   Result.Files := ProjectFiles;
   Result.ReadText := Reader;
   Result.Flow := FlowOf(AResolver, Index, Result.Files, Reader);
+  Result.Check := CheckOf(RuleContextProvider);
   Result.Namespaces := ContextFor(AUri).Namespaces;
 end;
 
