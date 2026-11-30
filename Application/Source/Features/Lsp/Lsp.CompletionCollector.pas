@@ -175,6 +175,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Index.NameIndex,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
@@ -299,13 +300,12 @@ begin
   if FTargetState = 0 then
   begin
     FTargetState := 1;
-    // Generische Erwartung (TList<string>): Nachfahren passen über den Typ ohne Argumente.
+    // Generische Erwartung (TList<string>): Typargumente vergleicht die Passung nicht, und der Name ohne sie
+    // träfe einen gleichnamigen nicht generischen Typ (System.Classes.TList); daher keine Typ-Passung.
+    // FExpected kommt ohne die Typargumente der Variablen (G: TList<string> → TList); FullAt bringt sie mit.
     mName := FExpected;
-    if Pos('<', mName) > 0 then
-    begin
-      mName := Copy(mName, 1, Pos('<', mName) - 1);
-    end;
-    if (FRequest.Tree <> nil) and (mName <> '') then
+    if (FRequest.Tree <> nil) and (mName <> '') and (Pos('<', mName) = 0) and (Pos('<',
+      TExpectedTypes.FullAt(FRequest.Resolver, FRequest.Tree, FRequest.FileName, FRequest.Position)) = 0) then
     begin
       mSymbol := FRequest.Resolver.ResolveChain(FRequest.Tree, FRequest.FileName, mName.Split(['.']),
         FContext.Offset);
@@ -359,7 +359,7 @@ begin
 end;
 
 /// <summary>Steht vor dem Wort ein Token, hinter dem ein Typ und kein Wert folgt (is, as, class of, inherited,
-/// Deklaration, Typargument)?</summary>
+/// Deklaration)? Typargumente erkennt der Kontext (Generic), nicht ein "&lt;", das auch ein Vergleich sein kann.</summary>
 function IsTypeLead(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
 var
   mIndex: Integer;
@@ -371,7 +371,7 @@ begin
     mIndex := PreviousCode(ATokens, mIndex);
   end;
   Result := (mIndex >= 0) and (IsKeywordIn(ATokens[mIndex], ['is', 'as', 'of', 'inherited']) or
-    ATokens[mIndex].IsSymbol(':') or ATokens[mIndex].IsSymbol('<'));
+    ATokens[mIndex].IsSymbol(':'));
 end;
 
 function TCompletionCollector.AtValuePosition: Boolean;
@@ -415,13 +415,52 @@ begin
   Result := True;
 end;
 
+/// <summary>Indexsymbol des Typs AType in seiner Unit (Unit, Container, Name und Position), nicht über den Namen
+/// allein: Gleichnamige Klassen anderer Units bleiben außen vor.</summary>
+function LocationOf(ARequest: TCompletionRequest; const AType: TResolvedSymbol; out ALocation: TSymbolLocation):
+  Boolean;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  ALocation := Default(TSymbolLocation);
+  if not ARequest.Index.FindUnit(AType.UnitName, mUnit) then
+  begin
+    mUnit := ARequest.UnitIndex;
+    if not SameText(mUnit.UnitName, AType.UnitName) then
+    begin
+      Exit(False);
+    end;
+  end;
+  for mSymbol in mUnit.Symbols do
+  begin
+    if (mSymbol.Kind = TIndexSymbolKind.ClassType) and SameText(mSymbol.Name, AType.Name) and
+      SameText(mSymbol.Container, AType.Container) and
+      (mSymbol.SelectionRange.StartPos.Line = AType.SelectionRange.StartPos.Line) then
+    begin
+      ALocation.UnitName := mUnit.UnitName;
+      ALocation.FileName := mUnit.FileName;
+      ALocation.Symbol := mSymbol;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TCompletionCollector.IsAbstractType(const AType: TResolvedSymbol): Boolean;
 var
   mLocation: TSymbolLocation;
   mOwners: TArray<string>;
+  mKey: string;
 begin
   Result := ContainsText(AType.Signature, ' abstract');
   if Result or (FRequest.Index = nil) then
+  begin
+    Exit;
+  end;
+  // Im Passungs-Cache mitgeführt, eigener Schlüsselraum.
+  mKey := 'ABSTRACT|' + UpperCase(AType.UnitName + '|' + AType.QualifiedName);
+  if FTypeFits.TryGetValue(mKey, Result) then
   begin
     Exit;
   end;
@@ -429,7 +468,8 @@ begin
   begin
     FAncestry := TAncestry.Create(FRequest.Index, FRequest.UnitIndex);
   end;
-  Result := FAncestry.FindClass(AType.Name, mLocation) and (FAncestry.OpenAbstractMethods(mLocation, mOwners) <> nil);
+  Result := LocationOf(FRequest, AType, mLocation) and (FAncestry.OpenAbstractMethods(mLocation, mOwners) <> nil);
+  FTypeFits.Add(mKey, Result);
 end;
 
 /// <summary>Passender Klassentyp (#3233): abstrakt markieren; an Wertpositionen als TTyp.Create übernehmen, bei
@@ -443,7 +483,7 @@ begin
     Exit;
   end;
   AItem.AbstractType := IsAbstractType(AType);
-  if not FTargetMeta and AtValuePosition then
+  if not FTargetMeta and (AType.TypeParams = '') and AtValuePosition then
   begin
     mName := AItem.InsertText;
     if mName = '' then

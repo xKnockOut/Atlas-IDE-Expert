@@ -67,6 +67,16 @@ type
     /// <summary>#3233: In Typpositionen und vor "." bzw. "(" kein .Create.</summary>
     [Test]
     procedure ClassTypeInTypePositionWithoutCreate;
+    /// <summary>#3233: Generischer erwarteter Typ (TList&lt;string&gt;): kein Typ-Eintrag passt, kein .Create.
+    /// </summary>
+    [Test]
+    procedure GenericExpectedTypeMarksNoTypes;
+    /// <summary>#3233: Klasse implementiert ein vom erwarteten abgeleitetes Interface.</summary>
+    [Test]
+    procedure DerivedInterfaceFits;
+    /// <summary>#3233: Mehr Typen als Passungsprüfungen: keine Ausnahme, Liste vollständig.</summary>
+    [Test]
+    procedure ManyTypesStayComplete;
     /// <summary>Collect mit vom Aufrufer gepinntem Baum liefert dasselbe.</summary>
     [Test]
     procedure CollectWithOuterPinSameItems;
@@ -1100,14 +1110,21 @@ const
     '  IBar = interface'#13#10'  end;'#13#10 +
     '  TBase = class(TInterfacedObject, IBar)'#13#10'  end;'#13#10 +
     '  TFoo = class(TBase)'#13#10'  end;'#13#10 +
+    '  IFoo = interface(IBar)'#13#10'  end;'#13#10 +
+    '  TImpl = class(TInterfacedObject, IFoo)'#13#10'  end;'#13#10 +
+    '  TList = class'#13#10'  end;'#13#10 +
+    '  TList<T> = class'#13#10'  end;'#13#10 +
+    '  TMyList = class(TList)'#13#10'  end;'#13#10 +
     'implementation'#13#10'end.';
   cTypeFitWeitere =
     'unit Weitere;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
     '  TSammlung = class(TListe)'#13#10'  end;'#13#10 +
     'implementation'#13#10'end.';
 
-/// <summary>Vervollständigung in Haupt (uses Basis) an AMarker der Zeile ALine im Rumpf von Teste.</summary>
-function TypeFitItems(const AIndex: ISymbolIndex; const ALine, AMarker: string): TCompletionItems;
+/// <summary>Vervollständigung in Haupt (uses Basis und AExtraUses) an AMarker der Zeile ALine im Rumpf von
+/// Teste.</summary>
+function TypeFitItems(const AIndex: ISymbolIndex; const ALine, AMarker: string;
+  const AExtraUses: string = ''): TCompletionItems;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -1116,9 +1133,10 @@ begin
   AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
   AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitWeitere, 'C:\P\Weitere.pas', nil));
   mText :=
-    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'implementation'#13#10 +
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis' + AExtraUses + ';'#13#10'implementation'#13#10 +
     'procedure Teste;'#13#10'var'#13#10 +
     '  L: TListe;'#13#10'  C: TListeClass;'#13#10'  B: IBar;'#13#10'  O: TObject;'#13#10 +
+    '  G: TList<string>;'#13#10 +
     'begin'#13#10'  ' + ALine + #13#10'end;'#13#10'end.';
   mTree := TPascalParser.Parse(mText);
   mResolver := TNameResolver.Create(AIndex);
@@ -1237,6 +1255,65 @@ begin
   Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, '.Create dahinter');
   mItems := TypeFitItems(FIndex, 'L := TS(O);', 'L := TS');
   Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'Typumwandlung');
+  mItems := TypeFitItems(FIndex, 'L := O as TS', 'O as TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'as');
+  mItems := TypeFitItems(FIndex, 'var K: class of TS', 'class of TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'class of');
+  mItems := TypeFitItems(FIndex, 'var Q: TList<TS', 'TList<TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'Typargument');
+  mItems := TypeFitItems(FIndex, 'L := inherited TS', 'inherited TS');
+  Assert.IsTrue((ItemPos(mItems, 'TStringListe') < 0) or
+    (mItems.Items[ItemPos(mItems, 'TStringListe')].InsertText = ''), 'inherited');
+end;
+
+procedure TLspCompletionProposalTests.GenericExpectedTypeMarksNoTypes;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'G := TM', 'G := TM');
+  for mItem in mItems.Items do
+  begin
+    Assert.IsFalse(mItem.Fits and MatchStr(mItem.Name, ['TMyList', 'TList']), mItem.Name);
+    Assert.IsFalse(mItem.InsertText.EndsWith('.Create'), mItem.Name);
+  end;
+end;
+
+procedure TLspCompletionProposalTests.DerivedInterfaceFits;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'B := TI', 'B := TI');
+  Assert.IsTrue(ItemNamed(mItems, 'TImpl').Fits);
+end;
+
+procedure TLspCompletionProposalTests.ManyTypesStayComplete;
+const
+  cCount = 450;
+var
+  mText: string;
+  mIndex, mFound: Integer;
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mText := 'unit Viele;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10;
+  for mIndex := 1 to cCount do
+  begin
+    mText := mText + Format('  TViel%.3d = class(TListe)'#13#10'  end;'#13#10, [mIndex]);
+  end;
+  mText := mText + 'implementation'#13#10'end.';
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\P\Viele.pas', nil));
+  mItems := TypeFitItems(FIndex, 'L := TViel', 'L := TViel', ', Viele');
+  mFound := 0;
+  for mItem in mItems.Items do
+  begin
+    if mItem.Name.StartsWith('TViel') then
+    begin
+      Inc(mFound);
+    end;
+  end;
+  // Über der Grenze der Passungsprüfungen bleiben alle Einträge in der Liste.
+  Assert.AreEqual(cCount, mFound);
 end;
 
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;
