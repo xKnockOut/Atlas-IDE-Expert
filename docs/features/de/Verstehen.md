@@ -8,11 +8,12 @@ Zurück zum [README](../../../README_DE.md)
 
 **Hover-Tooltip** im Atlas-Stil statt Help Insight:
 
-- Deklaration
+- Deklaration, bei Mitgliedern generischer Typen mit den Typargumenten der Instanz (`Add(const Value: TFinding)` bei `FFindings: TObjectList<TFinding>`) und der Bindung samt Herkunft darunter (#2566, `hints.genericBindings`)
 - XMLDoc in auf- und zuklappbaren Abschnitten
 - anklickbare Typen, Vererbungskette
 - Werte von Konstanten, Mengen und Resourcestrings
 - published-Mitglieder von Komponenten als Tabelle
+- über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)
 

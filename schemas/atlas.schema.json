@@ -3412,6 +3412,22 @@
           "x-control": "Kontrollkästchen",
           "x-issue": "#2426"
         },
+        "genericBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Typargumente im Hover (#2566): Über einem Mitglied eines generischen Typs (FFindings.Add bei FFindings: TObjectList<TFinding>) zeigt der Hover die Deklaration mit den Typargumenten der Instanz (Add(const Value: TFinding)) und darunter die Bindung mit Herkunft (T = TFinding · aus FFindings: TObjectList<TFinding>), auch für geerbte Mitglieder und verschachtelte Generics. Ist die Bindung nicht sicher, bleibt der Hover unverändert. Aus: Deklaration wie im Quelltext.",
+          "x-description-en": "Type arguments in hover (#2566): Over a member of a generic type (FFindings.Add with FFindings: TObjectList<TFinding>) the hover shows the declaration with the type arguments of the instance (Add(const Value: TFinding)) and below it the binding with its origin (T = TFinding · from FFindings: TObjectList<TFinding>), also for inherited members and nested generics. If the binding is not certain, the hover stays unchanged. Off: declaration as in the source.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2566"
+        },
+        "eventBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Verdrahtete Handler im Hover (#2592): Über einer Ereignis-Eigenschaft (FButton.OnClick, FListView.OnSelectItem, eigene Ereignisse) listet der Hover die bekannten Belegungen aus der Formulardatei (Komponente → Handler mit Datei und Zeile) und aus dem Code der Unit (X.OnClick := Handler, := nil als „wird gelöst in …“), mit einem Objekt vor dem Punkt nur dessen Belegungen. Ohne Belegung steht „Kein Handler gefunden“. Aus: nur die Deklaration der Eigenschaft.",
+          "x-description-en": "Wired handlers in hover (#2592): Over an event property (FButton.OnClick, FListView.OnSelectItem, custom events) the hover lists the known assignments from the form file (component → handler with file and line) and from the code of the unit (X.OnClick := Handler, := nil as \"is cleared in …\"), with an object before the dot only its assignments. Without assignment it shows \"No handler found\". Off: only the declaration of the property.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2592"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {

@@ -56,6 +56,9 @@ type
     function UnqualifyType(const AText: string): string; overload;
     /// <summary>Wie oben, dazu ohne Präfix AOwnUnit.</summary>
     function UnqualifyType(const AText, AOwnUnit: string): string; overload;
+    /// <summary>Bindungen "T=Kunden.TKunde" als "T=TKunde" (Typargumente ohne Unit-Präfixe, #450, #2566).
+    /// </summary>
+    function UnqualifyBindings(const ABindings: TArray<string>): TArray<string>;
     /// <summary>Felder und Methoden des Typs ATypeName und seiner Vorfahren, die ein Accessor lesen könnte.</summary>
     function AccessorCandidates(const AFromUnit: TUnitIndex; const ATypeName: string): TArray<TResolvedSymbol>;
     /// <summary>Virtuelle Methoden der Vorfahren von ATypeName, die der Typ noch nicht überschreibt.</summary>
@@ -387,6 +390,18 @@ end;
 function TResolverQueries.UnqualifyType(const AText, AOwnUnit: string): string;
 begin
   Result := TResolverUnqualify.TypeText(FParts.Place.Index, AText, AOwnUnit);
+end;
+
+function TResolverQueries.UnqualifyBindings(const ABindings: TArray<string>): TArray<string>;
+var
+  mBinding: string;
+begin
+  Result := nil;
+  for mBinding in ABindings do
+  begin
+    Result := Result + [Copy(mBinding, 1, Pos('=', mBinding)) +
+      UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt))];
+  end;
 end;
 
 function TResolverQueries.AccessorCandidates(const AFromUnit: TUnitIndex;
