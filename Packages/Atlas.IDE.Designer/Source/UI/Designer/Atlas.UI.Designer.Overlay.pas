@@ -23,7 +23,7 @@ type
   TAtlasOverlayOption = (
     /// <summary>Rahmenloses Popup statt Werkzeugfenster mit Rahmen.</summary>
     Popup,
-    /// <summary>Flächen in TAtlasDesignerOverlay.cKeyColor sind durchsichtig.</summary>
+    /// <summary>Flächen in TAtlasDesignerOverlay.cKeyColor sind durchsichtig; Schrift ohne Kantenglättung.</summary>
     KeyColor,
     /// <summary>Alle Klicks gehen durch das Fenster hindurch (WS_EX_TRANSPARENT).</summary>
     ClickThrough);
@@ -86,6 +86,9 @@ begin
     Color := cKeyColor;
     TransparentColor := True;
     TransparentColorValue := cKeyColor;
+    // Geglättete Kanten (ClearType) mischen die Schrift mit der Schlüsselfarbe; diese Pixel sind nicht
+    // durchsichtig und säumen jede Beschriftung direkt auf der Schlüsselfarbe violett.
+    Font.Quality := fqNonAntialiased;
   end;
 end;
 
