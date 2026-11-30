@@ -52,6 +52,9 @@ type
     /// <summary>Liegt AFileName in einer Unit, deren Dateiname AFilter enthält? Leerer Filter passt immer.
     /// </summary>
     class function UnitMatches(const AFileName, AFilter: string): Boolean; static;
+    /// <summary>Projekt-Units (ohne Bibliotheken) von AIndex, deren Dateiname zu AFilter passt, nach Dateiname
+    /// (find_value, find_output_source).</summary>
+    class function ProjectFiles(const AIndex: ISymbolIndex; const AFilter: string): TArray<string>; static;
   end;
 
 implementation
@@ -60,6 +63,7 @@ uses
   System.Classes,
   System.StrUtils,
   System.Generics.Collections,
+  System.Generics.Defaults,
   Atlas.Common.Localization.Texts,
   Mcp.Server;
 
@@ -166,6 +170,35 @@ end;
 class function TMcpReferenceReport.UnitMatches(const AFileName, AFilter: string): Boolean;
 begin
   Result := (AFilter = '') or ContainsText(ExtractFileName(AFileName.Replace('/', PathDelim)), AFilter);
+end;
+
+class function TMcpReferenceReport.ProjectFiles(const AIndex: ISymbolIndex; const AFilter: string): TArray<string>;
+var
+  mUnit: TUnitIndex;
+  mFiles: TList<string>;
+begin
+  mFiles := TList<string>.Create;
+  try
+    for mUnit in AIndex.Units do
+    begin
+      if not mUnit.Library_ and TMcpReferenceReport.UnitMatches(mUnit.FileName, AFilter) then
+      begin
+        mFiles.Add(mUnit.FileName);
+      end;
+    end;
+    mFiles.Sort(TComparer<string>.Construct(
+      function(const A, B: string): Integer
+      begin
+        Result := CompareText(A, B);
+        if Result = 0 then
+        begin
+          Result := CompareStr(A, B);
+        end;
+      end));
+    Result := mFiles.ToArray;
+  finally
+    mFiles.Free;
+  end;
 end;
 
 /// <summary>Stellen aus AFound in Units, die zu AFilter passen.</summary>

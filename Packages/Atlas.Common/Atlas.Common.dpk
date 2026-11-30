@@ -165,6 +165,7 @@ contains
   Atlas.Common.Semantics.ReferenceConfidence in 'Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas',
   Atlas.Common.Semantics.SignatureSearch in 'Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas',
   Atlas.Common.Semantics.ValueSearch in 'Source\Semantics\Atlas.Common.Semantics.ValueSearch.pas',
+  Atlas.Common.Semantics.OutputSource in 'Source\Semantics\Atlas.Common.Semantics.OutputSource.pas',
   Atlas.Common.Semantics.ParameterHeaders in 'Source\Semantics\Atlas.Common.Semantics.ParameterHeaders.pas',
   Atlas.Common.Semantics.References in 'Source\Semantics\Atlas.Common.Semantics.References.pas',
   Atlas.Common.Semantics.Implementations in 'Source\Semantics\Atlas.Common.Semantics.Implementations.pas',

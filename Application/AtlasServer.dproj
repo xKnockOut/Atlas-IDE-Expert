@@ -796,6 +796,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.CodeTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.ReferenceReport.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.ValueReport.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.OutputReport.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>

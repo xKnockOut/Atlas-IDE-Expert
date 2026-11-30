@@ -322,6 +322,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
@@ -896,6 +897,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.CodeTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ReferenceReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ValueReport.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.OutputReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Cache.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.WorkspaceCheck.Tests.pas"/>
@@ -3249,6 +3251,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CodeTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ReferenceReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ValueReport.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.OutputReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>

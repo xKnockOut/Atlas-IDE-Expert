@@ -31,6 +31,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Semantics.OutputSource,
   Atlas.Common.Semantics.Impact,
   Mcp.RefactorTools,
   Atlas.Common.Compiler.Contract;
@@ -107,6 +108,8 @@ type
     /// <summary>Suche nach Bedeutung (#2294, search_meaning); nil, wenn nur die Namen der Werkzeuge gebraucht
     /// werden.</summary>
     Meaning: TMeaningSearchService;
+    /// <summary>Ausgabe zur Stelle (#2613, find_output_source); nil wie Meaning.</summary>
+    OutputSources: TOutputSourceService;
     ImpactOptionsFor: TImpactOptionsProvider;
     Adapters: TMcpHostAdapters;
     /// <summary>Start des MCP-Prozesses für get_server_status.</summary>
