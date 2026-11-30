@@ -351,7 +351,7 @@ begin
     Result := Assigned(AReadText) and AReadText(AFileName, mText);
     if Result then
     begin
-      ATree := TSyntaxTreeCache.Parse(mText);
+      ATree := TSyntaxTreeCache.ParseFile(AFileName, mText);
       ATrees.Add(UpperCase(AFileName), ATree);
     end;
   end;

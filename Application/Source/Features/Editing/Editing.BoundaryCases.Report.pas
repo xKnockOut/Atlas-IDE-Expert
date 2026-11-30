@@ -63,6 +63,7 @@ uses
   System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Editing.DisableWarning,
   Atlas.Common.Localization.Texts,
@@ -232,7 +233,7 @@ var
   mRoutine: TSyntaxNode;
 begin
   Result := nil;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText);
   try
     mRoutine := RoutineOf(mTree, ALine, '');
     if mRoutine <> nil then
@@ -291,7 +292,7 @@ var
   mJson: TJSONObject;
 begin
   AReport := '';
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(ARequest.FileName, AText);
   try
     mRoutine := RoutineOf(mTree, ARequest.Line, ARequest.Routine);
     Result := mRoutine <> nil;

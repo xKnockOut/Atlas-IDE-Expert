@@ -647,7 +647,7 @@ procedure THoverLookupRun.ApplyRaises;
 begin
   // „Kann auslösen“ (#2598): raise, XMLDoc und RTL-Tabelle über die aufgerufenen Routinen.
   FInfo.Raises := TRaiseAnalysis.Collect(TRaiseSource.Create(FSource.Resolver, FSource.Index,
-    TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), RaiseDocs, FSource.RaiseCache,
+    TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), RaiseDocs(), FSource.RaiseCache,
     FSource.RaisesDepth), FDocSymbol);
 end;
 
@@ -808,7 +808,7 @@ begin
   begin
     mText := FText;
   end;
-  mClassTree := TSyntaxTreeCache.Parse(mText);
+  mClassTree := TSyntaxTreeCache.ParseFile(FTarget.FileName, mText);
   try
     Result := TMessageHandlers.Overview(FSource.Resolver, mClassTree, FTarget.FileName, AClassName,
       AsMessageReader(AReader)).ToMarkdown;

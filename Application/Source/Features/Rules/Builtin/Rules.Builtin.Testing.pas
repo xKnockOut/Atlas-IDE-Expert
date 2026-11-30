@@ -363,7 +363,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(TFileEncoding.Decode(mData, mFormat));
+  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, TFileEncoding.Decode(mData, mFormat));
   try
     mSearch := TAssertSearch.Create(mTree, FPatterns, nil);
     try

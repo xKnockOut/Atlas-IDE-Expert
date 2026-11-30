@@ -142,7 +142,7 @@ begin
   end;
   // Nur dfm-property; TRuleCheckContext.Findings zieht die Baseline nicht ab, der Befehl korrigiert alle Verstöße.
   mContext.Rules := RulesWithId(mContext.Rules, TLspDfmPropertyRules.cRuleId);
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
   try
     AFindings := mContext.Findings(mText, mTree);
   finally
