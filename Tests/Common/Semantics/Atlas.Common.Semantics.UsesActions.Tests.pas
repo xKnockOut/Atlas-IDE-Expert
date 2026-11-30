@@ -682,10 +682,13 @@ var
   mActions: TArray<TCodeAction>;
 begin
   mText := Source('Units.A, Units.B', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
-  mCalls := TList<Integer>.Create;
-  mTrees := TList<IPascalSyntaxTree>.Create;
-  mTree := TPascalParser.Parse(mText);
+  mCalls := nil;
+  mTrees := nil;
+  mTree := nil;
   try
+    mCalls := TList<Integer>.Create;
+    mTrees := TList<IPascalSyntaxTree>.Create;
+    mTree := TPascalParser.Parse(mText);
     mContext := Default(TUsesContext);
     mContext.Info := Info;
     mContext.Resolve := CountingResolve(mCalls);
@@ -694,9 +697,12 @@ begin
     Assert.IsTrue(Length(mActions) > 0);
     Assert.AreEqual(0, mCalls.Count);
     Assert.AreEqual(1, mTrees.Count);
-    Assert.IsTrue(mTrees[0] = TSyntaxTree.HandleOf(mTree));
+    Assert.AreSame(TSyntaxTree.HandleOf(mTree), mTrees[0]);
   finally
-    mTrees.Clear;
+    if mTrees <> nil then
+    begin
+      mTrees.Clear;
+    end;
     mTree.Free;
     mCalls.Free;
     mTrees.Free;
