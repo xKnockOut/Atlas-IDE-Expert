@@ -194,7 +194,7 @@ begin
   ATeardown.Step('StatusField', UnregisterStatusField);
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('History', TAtlasIdeHistory.Release);
-  ATeardown.Step('Favorites', StopEditorComposition);
+  ATeardown.Step('Editor', StopEditorComposition);
   ATeardown.Step('Symbol', TAtlasIdeSymbol.Unregister);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;
