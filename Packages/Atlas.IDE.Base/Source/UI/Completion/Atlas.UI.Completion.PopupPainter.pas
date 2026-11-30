@@ -533,7 +533,7 @@ begin
   // Rest ohne Treffer (#497) ebenso.
   // Nicht sichtbare Mitglieder (#2108) ebenso, und Typen, die zum erwarteten Typ nicht passen (#3233).
   FDimRow := ((FOptions.DimInherited and (mItem.Depth > 0)) or mItem.Unavailable or (mItem.Inaccessible <> '') or
-    TAtlasRanking.UnfitType(mItem) or ((FRestFrom >= 0) and (APosition > FRestFrom))) and
+    TAtlasRanking.UnfitType(mItem, FAnyTypeFits) or ((FRestFrom >= 0) and (APosition > FRestFrom))) and
     (APosition <> FSelected);
   DrawRowMarks(mRow, mItem, APosition);
   DrawBadge(mRow, mItem, mNameLeft);

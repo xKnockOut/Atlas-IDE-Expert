@@ -136,9 +136,12 @@ type
     /// <summary>Zuschlag für ACount Stellen im Projekt (#2109): 0 ohne, sonst 1 bis cMaxProjectBoost, logarithmisch
     /// (1 → 1, 8 → 5, 200 → 12).</summary>
     class function ProjectBoost(ACount: Integer): Integer; static;
-    /// <summary>Typ-Eintrag, der weder zum erwarteten Typ passt noch ihn enthält (#3233): wird abgeblendet.
+    /// <summary>Passt ein Typ-Eintrag (Typ, Klasse, Interface) zum erwarteten Typ (#3233)? Einmal je Liste.
     /// </summary>
-    class function UnfitType(const AItem: TAtlasCompletionItem): Boolean; static;
+    class function AnyTypeFits(const AItems: TAtlasCompletionItems): Boolean; static;
+    /// <summary>Typ-Eintrag, der weder zum erwarteten Typ passt noch ihn enthält (#3233): wird abgeblendet, aber
+    /// nur, wenn AAnyTypeFits (die Erwartung ist eine Klasse bzw. ein Interface).</summary>
+    class function UnfitType(const AItem: TAtlasCompletionItem; AAnyTypeFits: Boolean): Boolean; static;
   end;
 
 implementation
@@ -384,7 +387,14 @@ end;
 /// <summary>Eintrag der Gruppe oben nach einer Typprüfung (#2107)?</summary>
 function IsGuarded(const AItem: TAtlasCompletionItem): Boolean;
 begin
-  Result := (AItem.Narrowed <> '') or (AItem.DescendantOf <> '');
+  // Ein Eintrag „Enthält …“ (#3233) bleibt in seiner Gruppe.
+  Result := ((AItem.Narrowed <> '') or (AItem.DescendantOf <> '')) and (AItem.ContainsVia = '');
+end;
+
+/// <summary>Eintrag der Formulargruppe (#455)? Ein Eintrag „Enthält …“ (#3233) bleibt in seiner Gruppe.</summary>
+function InForm(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := (AItem.Form <> '') and (AItem.ContainsVia = '');
 end;
 
 /// <summary>0 = passt zum erwarteten Typ, 1 = enthält ihn (#3233), 2 = übrige, 3 = ohne erwarteten Typ.</summary>
@@ -742,9 +752,9 @@ begin
   end;
   if Result = 0 then
   begin
-    Result := Ord(FItems[B].Form <> '') - Ord(FItems[A].Form <> '');
+    Result := Ord(InForm(FItems[B])) - Ord(InForm(FItems[A]));
   end;
-  if (Result = 0) and (FItems[A].Form <> '') then
+  if (Result = 0) and InForm(FItems[A]) then
   begin
     Result := Ord(FItems[A].ByType) - Ord(FItems[B].ByType);
   end;
@@ -885,9 +895,9 @@ begin
   begin
     Result := AIsFirst or (APrevious.Unknown = '');
   end
-  else if AItem.Form <> '' then
+  else if InForm(AItem) then
   begin
-    Result := AIsFirst or (APrevious.Form = '');
+    Result := AIsFirst or not InForm(APrevious);
   end
   else if IsGuarded(AItem) then
   begin
@@ -913,7 +923,7 @@ function TRanker.FollowingHeader(const AItem, APrevious: TAtlasCompletionItem; c
 begin
   // Nach der Formulargruppe bzw. der Gruppe einer Typprüfung (#2107) eine Überschrift über dem Rest („Weitere“
   // bzw. die Gruppe zum erwarteten Typ).
-  if (APrevious.Form <> '') or IsGuarded(APrevious) then
+  if InForm(APrevious) or IsGuarded(APrevious) then
   begin
     Result := True;
   end
@@ -1109,9 +1119,24 @@ begin
   end;
 end;
 
-class function TAtlasRanking.UnfitType(const AItem: TAtlasCompletionItem): Boolean;
+class function TAtlasRanking.AnyTypeFits(const AItems: TAtlasCompletionItems): Boolean;
+var
+  mIndex: Integer;
 begin
-  Result := (AItem.Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_, TAtlasItemKind.Interface_,
+  Result := False;
+  for mIndex := 0 to High(AItems) do
+  begin
+    if AItems[mIndex].Fits and (AItems[mIndex].Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_,
+      TAtlasItemKind.Interface_]) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+class function TAtlasRanking.UnfitType(const AItem: TAtlasCompletionItem; AAnyTypeFits: Boolean): Boolean;
+begin
+  Result := AAnyTypeFits and (AItem.Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_, TAtlasItemKind.Interface_,
     TAtlasItemKind.Record_, TAtlasItemKind.Enum]) and (AItem.ExpectedType <> '') and not AItem.Fits and
     (AItem.ContainsVia = '');
 end;
