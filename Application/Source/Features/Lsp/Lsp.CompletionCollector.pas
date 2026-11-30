@@ -88,6 +88,7 @@ type
     FTargetMeta: Boolean;
     FTypeFits: TDictionary<string, Boolean>;
     FTypeChecks: Integer;
+    FAbstractChecks: Integer;
     FValueState: Integer;
     FImportType: TResolvedSymbol;
     FAncestry: TAncestry;
@@ -200,6 +201,9 @@ const
   /// <summary>Höchstzahl der Passungsprüfungen für Typ-Einträge je Liste (wie TypeGuards.cMaxDescentChecks).
   /// </summary>
   cMaxTypeFitChecks = 400;
+  /// <summary>Höchstzahl der teuren Abstrakt-Prüfungen (Symbolsuche und offene abstrakte Methoden der
+  /// Vorfahrenkette) je Liste; darüber gilt ein Typ ohne "class abstract" als konkret.</summary>
+  cMaxAbstractChecks = 50;
 
 function IsNearItem(const AItem: TCompletionItem): Boolean;
 begin
@@ -474,6 +478,12 @@ begin
   begin
     Exit;
   end;
+  // Bei vielen passenden Typen (erwartetes TComponent, kurzer Präfix) nicht jeden Tastendruck teuer prüfen.
+  if FAbstractChecks >= cMaxAbstractChecks then
+  begin
+    Exit(False);
+  end;
+  Inc(FAbstractChecks);
   if FAncestry = nil then
   begin
     FAncestry := TAncestry.Create(FRequest.Index, FRequest.UnitIndex);

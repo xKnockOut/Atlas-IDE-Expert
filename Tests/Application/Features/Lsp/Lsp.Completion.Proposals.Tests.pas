@@ -52,6 +52,10 @@ type
     /// <summary>#3233: Konkrete passende Klassen vor abstrakten.</summary>
     [Test]
     procedure ConcreteBeforeAbstract;
+    /// <summary>#3233: Mehr passende Typen als Abstrakt-Prüfungen: Liste vollständig, geprüfter abstrakter Typ
+    /// hinter den konkreten.</summary>
+    [Test]
+    procedure ManyFittingTypesStayComplete;
     /// <summary>#3233: Typ aus nicht eingebundener Unit passt, mit .Create und uses-Eintrag.</summary>
     [Test]
     procedure ImportedTypeFits;
@@ -1250,6 +1254,33 @@ begin
   Assert.IsTrue(ItemNamed(mItems, 'TListe').AbstractType);
   Assert.IsFalse(ItemNamed(mItems, 'TStringListe').AbstractType);
   Assert.IsTrue(ItemPos(mItems, 'TStringListe') < ItemPos(mItems, 'TListe'));
+end;
+
+procedure TLspCompletionProposalTests.ManyFittingTypesStayComplete;
+const
+  cCount = 80;
+var
+  mText: string;
+  mIndex, mAbstractPos: Integer;
+  mItems: TCompletionItems;
+begin
+  // Abstrakt nur über eine offene abstrakte Methode, nicht über "class abstract".
+  mText := 'unit Viele;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TVAbstrakt = class(TListe)'#13#10'    procedure M; virtual; abstract;'#13#10'  end;'#13#10;
+  for mIndex := 1 to cCount do
+  begin
+    mText := mText + Format('  TV%.3d = class(TListe)'#13#10'  end;'#13#10, [mIndex]);
+  end;
+  mText := mText + 'implementation'#13#10'end.';
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\P\Viele.pas', nil));
+  mItems := TypeFitItems(FIndex, 'L := TV', 'L := TV', ', Viele');
+  mAbstractPos := ItemPos(mItems, 'TVAbstrakt');
+  Assert.IsTrue(ItemNamed(mItems, 'TVAbstrakt').AbstractType);
+  for mIndex := 1 to cCount do
+  begin
+    Assert.IsTrue(ItemPos(mItems, Format('TV%.3d', [mIndex])) >= 0, Format('TV%.3d fehlt', [mIndex]));
+  end;
+  Assert.IsTrue(ItemPos(mItems, 'TV001') < mAbstractPos);
 end;
 
 procedure TLspCompletionProposalTests.ImportedTypeFits;
