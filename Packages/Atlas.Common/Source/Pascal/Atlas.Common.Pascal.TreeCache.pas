@@ -103,6 +103,10 @@ type
       overload; static;
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
     class function Parse(const AText: string): TSyntaxTree; overload; static;
+    /// <summary>Hat AAfter mehr Syntaxfehler als ABefore? Prüfung nach einer Umgestaltung: Beide Texte werden aus
+    /// allen Zweigen geparst, damit Fehler aus Zweigen auf beiden Seiten gleich zählen (#3136; der Baum eines
+    /// geöffneten Dokuments ist der aktive). ADiagnostic erhält die erste Meldung von AAfter.</summary>
+    class function MoreErrors(const ABefore, AAfter: string; out ADiagnostic: TSyntaxDiagnostic): Boolean; static;
     /// <summary>Wie Parse, aus den aktiven Zweigen unter AOptions (Dateiname, Include-Resolver, #860); AProcessed
     /// erhält den Präprozessor-Lauf.</summary>
     class function ParseActive(const AText: string; const AOptions: TPreprocessorOptions;
@@ -499,6 +503,31 @@ end;
 class function TSyntaxTreeCache.Parse(const AText: string): TSyntaxTree;
 begin
   Result := Parse(AText, nil);
+end;
+
+class function TSyntaxTreeCache.MoreErrors(const ABefore, AAfter: string;
+  out ADiagnostic: TSyntaxDiagnostic): Boolean;
+var
+  mBefore, mAfter: TSyntaxTree;
+begin
+  ADiagnostic := Default(TSyntaxDiagnostic);
+  mAfter := Parse(AAfter);
+  try
+    Result := mAfter.Diagnostics <> nil;
+    if not Result then
+    begin
+      Exit;
+    end;
+    ADiagnostic := mAfter.Diagnostics[0];
+    mBefore := Parse(ABefore);
+    try
+      Result := Length(mAfter.Diagnostics) > Length(mBefore.Diagnostics);
+    finally
+      mBefore.Free;
+    end;
+  finally
+    mAfter.Free;
+  end;
 end;
 
 class function TSyntaxTreeCache.ParseActive(const AText: string; const AOptions: TPreprocessorOptions;

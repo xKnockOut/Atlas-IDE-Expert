@@ -868,18 +868,14 @@ end;
 /// <summary>Parst die Datei nach den Änderungen nicht mehr fehlerfrei?</summary>
 function ParseIssue(AWork: TFileWork; const AEdits: TArray<TTextEdit>): string;
 var
-  mTree: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
   Result := '';
-  mTree := TSyntaxTreeCache.Parse(TTextChanges.Apply(AWork.Text, AEdits));
-  try
-    if Length(mTree.Diagnostics) > Length(AWork.Tree.Diagnostics) then
-    begin
-      Result := cTexts[TEditingMethodWithoutSelfText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AWork.FileName),
-        mTree.Diagnostics[0].StartPos.Line + 1, mTree.Diagnostics[0].Message]);
-    end;
-  finally
-    mTree.Free;
+  // Vorher und nachher aus allen Zweigen (#3136).
+  if TSyntaxTreeCache.MoreErrors(AWork.Text, TTextChanges.Apply(AWork.Text, AEdits), mDiagnostic) then
+  begin
+    Result := cTexts[TEditingMethodWithoutSelfText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AWork.FileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]);
   end;
 end;
 

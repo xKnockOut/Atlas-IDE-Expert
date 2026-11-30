@@ -382,20 +382,16 @@ begin
   end;
 end;
 
-/// <summary>EJsonRpcError, wenn AUnit nach ihren Änderungen mehr Parserfehler hat als vorher.</summary>
+/// <summary>EJsonRpcError, wenn AUnit nach ihren Änderungen mehr Parserfehler hat als vorher (beide Texte aus allen
+/// Zweigen, #3136).</summary>
 procedure CheckParses(AUnit: TSourceFile);
 var
-  mTree: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mTree := TSyntaxTreeCache.Parse(TTextChanges.Apply(AUnit.Text, AUnit.Edits));
-  try
-    if Length(mTree.Diagnostics) > Length(AUnit.Tree.Diagnostics) then
-    begin
-      raise Fail(cTexts[TPropertyFromAccessorsText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
-        mTree.Diagnostics[0].StartPos.Line + 1, mTree.Diagnostics[0].Message]));
-    end;
-  finally
-    mTree.Free;
+  if TSyntaxTreeCache.MoreErrors(AUnit.Text, TTextChanges.Apply(AUnit.Text, AUnit.Edits), mDiagnostic) then
+  begin
+    raise Fail(cTexts[TPropertyFromAccessorsText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 

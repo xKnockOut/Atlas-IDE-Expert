@@ -622,6 +622,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Preprocessor.Expressions.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Parser.Cursor.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Parser.BranchVariants.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.LanguageFeatures.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Parser.Robustness.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConditionalSyntax.Tests.pas"/>
