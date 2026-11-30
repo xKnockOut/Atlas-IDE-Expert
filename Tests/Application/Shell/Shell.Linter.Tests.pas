@@ -127,6 +127,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
   System.Diagnostics,
@@ -170,11 +171,7 @@ end;
 
 function TShellLinterTests.OutputText: string;
 begin
-  Result := '';
-  if TFile.Exists(FOutput) then
-  begin
-    Result := TFile.ReadAllText(FOutput, TEncoding.UTF8);
-  end;
+  Result := TTestData.TextOrEmpty(FOutput);
 end;
 
 procedure TShellLinterTests.Setup;
