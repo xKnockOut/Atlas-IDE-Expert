@@ -919,16 +919,99 @@ begin
   end;
 end;
 
-class function TDocComments.ChangeParams(const AText: string; ALine: Integer; const AOldNames: TArray<string>;
-  const AChanges: TArray<TDocParamChange>; out AEdit: TTextEdit): Boolean;
+/// <summary>Stehen die Gruppen ohne Lücke hintereinander?</summary>
+function Contiguous(const AGroups: TArray<TParamGroup>): Boolean;
 var
-  mLines, mNew, mParams, mRefOld, mRefNew: TArray<string>;
-  mBlock: TDocBlock;
-  mGroups: TArray<TParamGroup>;
+  mIndex: Integer;
+begin
+  Result := True;
+  for mIndex := 1 to High(AGroups) do
+  begin
+    if AGroups[mIndex].Start <> AGroups[mIndex - 1].Stop + 1 then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Alter Name des Parameters AChange; '' bei einem neuen.</summary>
+function OldNameOf(const AOldNames: TArray<string>; const AChange: TDocParamChange): string;
+begin
+  Result := '';
+  if (AChange.Origin >= 0) and (AChange.Origin <= High(AOldNames)) then
+  begin
+    Result := AOldNames[AChange.Origin];
+  end;
+end;
+
+/// <summary>Erste noch nicht verwendete Gruppe zum Namen AOld; -1 ohne.</summary>
+function FreeGroup(const AGroups: TArray<TParamGroup>; const AUsed: TArray<Boolean>; const AOld: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  if AOld = '' then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AGroups) do
+  begin
+    if not AUsed[mIndex] and SameText(AGroups[mIndex].Name, AOld) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+/// <summary>&lt;param&gt;-Zeilen in der Reihenfolge von AChanges, entfernte am Ende als Kommentar; ARefOld und
+/// ARefNew erhalten die Umbenennungen für &lt;paramref&gt;.</summary>
+function NewParamLines(const ALines: TArray<string>; const ABlock: TDocBlock; const AGroups: TArray<TParamGroup>;
+  const AOldNames: TArray<string>; const AChanges: TArray<TDocParamChange>;
+  out ARefOld, ARefNew: TArray<string>): TArray<string>;
+var
   mUsed: TArray<Boolean>;
   mChange: TDocParamChange;
   mIndex, mGroup: Integer;
   mOld: string;
+begin
+  Result := nil;
+  ARefOld := nil;
+  ARefNew := nil;
+  SetLength(mUsed, Length(AGroups));
+  for mChange in AChanges do
+  begin
+    mOld := OldNameOf(AOldNames, mChange);
+    if (mOld <> '') and not SameStr(mOld, mChange.Name) then
+    begin
+      ARefOld := ARefOld + [mOld];
+      ARefNew := ARefNew + [mChange.Name];
+    end;
+    mGroup := FreeGroup(AGroups, mUsed, mOld);
+    if mGroup < 0 then
+    begin
+      Result := Result + [ABlock.Indent + Format('/// <param name="%s"></param>', [mChange.Name])];
+      Continue;
+    end;
+    mUsed[mGroup] := True;
+    Result := Result + GroupLines(ALines, AGroups[mGroup].Start, AGroups[mGroup].Stop, AGroups[mGroup].Name,
+      mChange.Name);
+  end;
+  for mIndex := 0 to High(AGroups) do
+  begin
+    if not mUsed[mIndex] then
+    begin
+      Result := Result + RemovedLines(ALines, AGroups[mIndex]);
+    end;
+  end;
+end;
+
+class function TDocComments.ChangeParams(const AText: string; ALine: Integer; const AOldNames: TArray<string>;
+  const AChanges: TArray<TDocParamChange>; out AEdit: TTextEdit): Boolean;
+var
+  mLines, mNew, mRefOld, mRefNew: TArray<string>;
+  mBlock: TDocBlock;
+  mGroups: TArray<TParamGroup>;
+  mIndex: Integer;
 begin
   Result := False;
   AEdit := Default(TTextEdit);
@@ -939,59 +1022,12 @@ begin
   end;
   mBlock := TDocBlock.Create(AText, mLines, ALine);
   mGroups := ParamGroups(mBlock);
-  if mGroups = nil then
+  if (mGroups = nil) or not Contiguous(mGroups) then
   begin
     Exit;
   end;
-  for mIndex := 1 to High(mGroups) do
-  begin
-    if mGroups[mIndex].Start <> mGroups[mIndex - 1].Stop + 1 then
-    begin
-      Exit;
-    end;
-  end;
-  SetLength(mUsed, Length(mGroups));
-  mParams := nil;
-  mRefOld := nil;
-  mRefNew := nil;
-  for mChange in AChanges do
-  begin
-    mOld := '';
-    if (mChange.Origin >= 0) and (mChange.Origin <= High(AOldNames)) then
-    begin
-      mOld := AOldNames[mChange.Origin];
-    end;
-    mGroup := -1;
-    for mIndex := 0 to High(mGroups) do
-    begin
-      if (mOld <> '') and not mUsed[mIndex] and SameText(mGroups[mIndex].Name, mOld) then
-      begin
-        mGroup := mIndex;
-        Break;
-      end;
-    end;
-    if (mOld <> '') and not SameStr(mOld, mChange.Name) then
-    begin
-      mRefOld := mRefOld + [mOld];
-      mRefNew := mRefNew + [mChange.Name];
-    end;
-    if mGroup < 0 then
-    begin
-      mParams := mParams + [mBlock.Indent + Format('/// <param name="%s"></param>', [mChange.Name])];
-      Continue;
-    end;
-    mUsed[mGroup] := True;
-    mParams := mParams + GroupLines(mLines, mGroups[mGroup].Start, mGroups[mGroup].Stop, mGroups[mGroup].Name,
-      mChange.Name);
-  end;
-  for mIndex := 0 to High(mGroups) do
-  begin
-    if not mUsed[mIndex] then
-    begin
-      mParams := mParams + RemovedLines(mLines, mGroups[mIndex]);
-    end;
-  end;
-  mNew := Copy(mLines, mBlock.First, mGroups[0].Start - mBlock.First) + mParams +
+  mNew := Copy(mLines, mBlock.First, mGroups[0].Start - mBlock.First) +
+    NewParamLines(mLines, mBlock, mGroups, AOldNames, AChanges, mRefOld, mRefNew) +
     Copy(mLines, mGroups[High(mGroups)].Stop + 1, mBlock.Top - mGroups[High(mGroups)].Stop - 1);
   for mIndex := 0 to High(mNew) do
   begin

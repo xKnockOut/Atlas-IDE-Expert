@@ -89,14 +89,68 @@ begin
   Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_', '-', ':']);
 end;
 
+/// <summary>Name (Buchstaben, Ziffern, _ …) ab AIndex; AIndex steht danach dahinter.</summary>
+function ReadName(const ALine: string; var AIndex: Integer): string;
+var
+  mStart: Integer;
+begin
+  mStart := AIndex;
+  while (AIndex <= Length(ALine)) and IsNameChar(ALine[AIndex]) do
+  begin
+    Inc(AIndex);
+  end;
+  Result := Copy(ALine, mStart, AIndex - mStart);
+end;
+
+/// <summary>Überspringt ab AIndex alle Zeichen aus AChars.</summary>
+procedure SkipChars(const ALine: string; var AIndex: Integer; const AChars: TSysCharSet);
+begin
+  while (AIndex <= Length(ALine)) and CharInSet(ALine[AIndex], AChars) do
+  begin
+    Inc(AIndex);
+  end;
+end;
+
+/// <summary>Attribut name="wert" ab AIndex im Tag ATag; False am Ende des Tags.</summary>
+function ReadAttribute(const ALine: string; var AIndex: Integer; const ATag: string;
+  out AAttribute: TDocLineAttribute): Boolean;
+var
+  mStart: Integer;
+  mQuote: Char;
+begin
+  AAttribute := Default(TDocLineAttribute);
+  SkipChars(ALine, AIndex, [' ', #9]);
+  if (AIndex > Length(ALine)) or not IsNameChar(ALine[AIndex]) then
+  begin
+    Exit(False);
+  end;
+  AAttribute.Tag := ATag;
+  AAttribute.Name := LowerCase(ReadName(ALine, AIndex));
+  SkipChars(ALine, AIndex, [' ', #9, '=']);
+  if (AIndex > Length(ALine)) or not CharInSet(ALine[AIndex], ['"', '''']) then
+  begin
+    Exit(False);
+  end;
+  mQuote := ALine[AIndex];
+  Inc(AIndex);
+  mStart := AIndex;
+  while (AIndex <= Length(ALine)) and (ALine[AIndex] <> mQuote) do
+  begin
+    Inc(AIndex);
+  end;
+  AAttribute.Value := Copy(ALine, mStart, AIndex - mStart);
+  AAttribute.ValueStart := mStart - 1;
+  Inc(AIndex);
+  Result := True;
+end;
+
 /// <summary>Attribute der Tags in einer ///-Zeile (Tags über Zeilengrenzen zählen nicht); leer bei anderen
 /// Zeilen.</summary>
 function LineAttributes(const ALine: string): TArray<TDocLineAttribute>;
 var
-  mIndex, mStart: Integer;
+  mIndex: Integer;
   mTag: string;
   mAttribute: TDocLineAttribute;
-  mQuote: Char;
 begin
   Result := nil;
   mIndex := Pos('///', ALine);
@@ -114,50 +168,11 @@ begin
       Continue;
     end;
     Inc(mIndex);
-    mStart := mIndex;
-    while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
-    begin
-      Inc(mIndex);
-    end;
-    mTag := LowerCase(Copy(ALine, mStart, mIndex - mStart));
+    mTag := LowerCase(ReadName(ALine, mIndex));
     // Attribute bis zum Ende des Tags.
-    while mIndex <= Length(ALine) do
+    while ReadAttribute(ALine, mIndex, mTag, mAttribute) do
     begin
-      while (mIndex <= Length(ALine)) and CharInSet(ALine[mIndex], [' ', #9]) do
-      begin
-        Inc(mIndex);
-      end;
-      if (mIndex > Length(ALine)) or not IsNameChar(ALine[mIndex]) then
-      begin
-        Break;
-      end;
-      mStart := mIndex;
-      while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
-      begin
-        Inc(mIndex);
-      end;
-      mAttribute := Default(TDocLineAttribute);
-      mAttribute.Tag := mTag;
-      mAttribute.Name := LowerCase(Copy(ALine, mStart, mIndex - mStart));
-      while (mIndex <= Length(ALine)) and CharInSet(ALine[mIndex], [' ', #9, '=']) do
-      begin
-        Inc(mIndex);
-      end;
-      if (mIndex > Length(ALine)) or not CharInSet(ALine[mIndex], ['"', '''']) then
-      begin
-        Break;
-      end;
-      mQuote := ALine[mIndex];
-      Inc(mIndex);
-      mStart := mIndex;
-      while (mIndex <= Length(ALine)) and (ALine[mIndex] <> mQuote) do
-      begin
-        Inc(mIndex);
-      end;
-      mAttribute.Value := Copy(ALine, mStart, mIndex - mStart);
-      mAttribute.ValueStart := mStart - 1;
       Result := Result + [mAttribute];
-      Inc(mIndex);
     end;
   end;
 end;
