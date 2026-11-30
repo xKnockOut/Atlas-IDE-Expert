@@ -185,6 +185,7 @@ uses
   Atlas.Common.Semantics.Definitions.Tests in 'Common\Semantics\Atlas.Common.Semantics.Definitions.Tests.pas',
   Lsp.Attributes.Tests in 'Application\Features\Lsp\Lsp.Attributes.Tests.pas',
   Atlas.Common.Index.PublishedMembers.Tests in 'Common\Index\Atlas.Common.Index.PublishedMembers.Tests.pas',
+  Atlas.Common.Index.MemberTable.Tests in 'Common\Index\Atlas.Common.Index.MemberTable.Tests.pas',
   Atlas.Common.Semantics.TypeInfoClasses.Tests in 'Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas',
   Atlas.Common.Semantics.References.Tests in 'Common\Semantics\Atlas.Common.Semantics.References.Tests.pas',
   Atlas.Common.Semantics.ReferenceConfidence.Tests in 'Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas',

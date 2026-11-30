@@ -200,6 +200,11 @@ begin
   mSettings := Parse('{"hints": {"eventBindings": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.EventBindings);
+  // Mitglieder im Hover (#3076): Vorgabe an, abschaltbar.
+  Assert.IsTrue(Parse('{}', mIssues).Hints.TypeMembers);
+  mSettings := Parse('{"hints": {"typeMembers": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.TypeMembers);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

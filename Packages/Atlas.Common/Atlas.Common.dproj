@@ -412,6 +412,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Attributes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.PublishedMembers.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.MemberTable.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeInfoClasses.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Rationale.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.FuzzyMatch.pas"/>

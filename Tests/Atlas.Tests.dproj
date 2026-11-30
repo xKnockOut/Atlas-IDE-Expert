@@ -220,6 +220,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Definitions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Attributes.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.PublishedMembers.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.MemberTable.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Bindings.Tests.pas"/>

@@ -374,6 +374,7 @@ contains
   Atlas.Common.Semantics.Attributes in 'Source\Semantics\Atlas.Common.Semantics.Attributes.pas',
   Atlas.Common.Semantics.ComponentRoots in 'Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas',
   Atlas.Common.Index.PublishedMembers in 'Source\Index\Atlas.Common.Index.PublishedMembers.pas',
+  Atlas.Common.Index.MemberTable in 'Source\Index\Atlas.Common.Index.MemberTable.pas',
   Atlas.Common.Semantics.TypeInfoClasses in 'Source\Semantics\Atlas.Common.Semantics.TypeInfoClasses.pas',
   Atlas.Common.Semantics.Rationale in 'Source\Semantics\Atlas.Common.Semantics.Rationale.pas',
   Atlas.Common.Completion.FuzzyMatch in 'Source\Completion\Atlas.Common.Completion.FuzzyMatch.pas',
