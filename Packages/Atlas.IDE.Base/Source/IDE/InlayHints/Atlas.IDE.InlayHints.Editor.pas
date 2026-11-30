@@ -169,7 +169,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.Navigation,
   Atlas.Plugin.EditorLines.Tail,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.CodeView;

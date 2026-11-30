@@ -135,7 +135,7 @@ uses
   Atlas.IDE.Foundation.LineTracker,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Designer.View,
-  Atlas.Core.Editor.LineTracking;
+  Atlas.Plugin.Editor.LineTracking;
 
 { TAtlasIdeGutterColumnState }
 

@@ -68,7 +68,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor;
 
 const
   /// <summary>Höchste Nummer eines nummerierten Lesezeichens (Strg+1…9).</summary>

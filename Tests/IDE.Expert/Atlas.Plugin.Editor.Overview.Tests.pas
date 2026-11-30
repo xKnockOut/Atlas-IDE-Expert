@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Overview.Tests;
+﻿unit Atlas.Plugin.Editor.Overview.Tests;
 
 // Übersichtsleiste (#519): Arten aus der Einstellung, Lage proportional zur
 // Zeile (Zeile 900 von 1000 unten), Mindesthöhe und Zusammenfassen,
@@ -41,7 +41,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Core.Editor.Overview;
+  Atlas.Plugin.Editor.Overview;
 
 { TAtlasOverviewTests }
 

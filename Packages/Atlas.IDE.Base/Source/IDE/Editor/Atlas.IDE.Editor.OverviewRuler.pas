@@ -30,7 +30,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.Editor.Overview;
+  Atlas.Plugin.Editor.Overview;
 
 type
   TAtlasIdeOverviewRuler = class
@@ -58,7 +58,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.SelectionMatches,
+  Atlas.Plugin.Editor.SelectionMatches,
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.UI.Editor.OverviewRuler,

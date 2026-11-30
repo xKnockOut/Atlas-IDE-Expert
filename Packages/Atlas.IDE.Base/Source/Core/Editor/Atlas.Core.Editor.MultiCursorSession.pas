@@ -99,9 +99,9 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.LineMove,
+  Atlas.Plugin.Editor.LineMove,
   Atlas.Core.Editor.WrapSelection,
-  Atlas.Core.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface;
 
 { TAtlasMultiCursorSession }
 

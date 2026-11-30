@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Elements;
+﻿unit Atlas.Plugin.Editor.Elements;
 
 // Von Atlas im Editor gezeichnete Elemente (#628), ohne VCL und Open Tools
 // API. Jedes Element kennt den Schlüssel seiner Einstellung (Name der
@@ -141,7 +141,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor;
 
 const
   cSectionIds: array[0..13] of string = ('atlas.header', 'atlas.state', 'atlas.continue', 'atlas.projects',

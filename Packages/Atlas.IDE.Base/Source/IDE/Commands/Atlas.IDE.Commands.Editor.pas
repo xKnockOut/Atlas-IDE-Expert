@@ -26,7 +26,7 @@
 // - Gehe zu Typdefinition (textDocument/typeDefinition); Gehe zu
 //   Implementierung liegt im Ergebnisfenster (#400).
 // - Zwischen Deklaration und Implementierung wechseln (#775): ohne Server,
-//   direkt aus dem Puffer (Atlas.Core.Editor.MethodToggle).
+//   direkt aus dem Puffer (Atlas.Plugin.Editor.MethodToggle).
 // - Qualifizierten Namen kopieren (atlas.server.qualifiedName, #128).
 // - „Weg von hier nach …“ (#1117): Dialog „Weg zwischen Symbolen“ mit dem
 //   qualifizierten Namen am Cursor als „Von“; nur sichtbar, solange

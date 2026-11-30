@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SelectionMatches;
+﻿unit Atlas.Plugin.Editor.SelectionMatches;
 
 // Gleichen Text wie die Markierung hervorheben (#709), ohne VCL und Open
 // Tools API. Rein textuell: auch in Strings, Kommentaren und Teilwörtern.

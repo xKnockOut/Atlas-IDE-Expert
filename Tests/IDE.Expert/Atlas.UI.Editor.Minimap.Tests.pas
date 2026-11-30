@@ -51,7 +51,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Syntax,
-  Atlas.Core.Editor.Overview,
+  Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap,
   Atlas.UI.Editor.MinimapLayers;
 

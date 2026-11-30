@@ -40,7 +40,7 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Overview;
+  Atlas.Plugin.Editor.Overview;
 
 type
   TRulerAccess = class(TAtlasOverviewRuler);

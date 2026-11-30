@@ -20,7 +20,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Core.Editor.SlashTrigger,
-  Atlas.Core.Editor.TestUnit,
+  Atlas.Plugin.Editor.TestUnit,
   Atlas.IDE.Commands.EditorSelection;
 
 type

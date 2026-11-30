@@ -26,7 +26,7 @@
 //   }
 // "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
 // die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
-// Verankerung (Atlas.Core.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
+// Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
 // Notizen. Unbekannte Felder (oben und je Notiz) bleiben beim Schreiben
 // erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
 // mit höherem Format wird weder gelesen noch überschrieben. Ein leeres
@@ -41,7 +41,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor;
 
 type
   TAtlasNote = record

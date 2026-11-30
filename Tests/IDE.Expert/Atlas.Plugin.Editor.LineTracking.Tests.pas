@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LineTracking.Tests;
+﻿unit Atlas.Plugin.Editor.LineTracking.Tests;
 
 // Tests der Zeilenverfolgung (#1818): Marken folgen eingefügten und gelöschten
 // Zeilen sofort, gelöschte Zeilen tragen keine Marke mehr, Kennungen der IDE
@@ -70,7 +70,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.Core.Editor.LineTracking;
+  Atlas.Plugin.Editor.LineTracking;
 
 type
   /// <summary>Platzhalter für den Tracker der IDE; zählt, wie viele noch leben.</summary>

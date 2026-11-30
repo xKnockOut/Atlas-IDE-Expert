@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Pairs;
+﻿unit Atlas.Plugin.Editor.Pairs;
 
 // Klammer- und Blockpaare (#514), ohne Open Tools API: Ein kleiner Lexer
 // überspringt Strings, Kommentare und Direktiven und liefert für jede Klammer

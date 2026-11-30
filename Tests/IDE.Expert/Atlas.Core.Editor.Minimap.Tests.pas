@@ -55,7 +55,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Syntax,
   Atlas.Core.Outline.Model,
-  Atlas.Core.Editor.Overview,
+  Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap;
 
 function Node(const AName: string; AKind: Integer; ACategory: TAtlasOutlineCategory;

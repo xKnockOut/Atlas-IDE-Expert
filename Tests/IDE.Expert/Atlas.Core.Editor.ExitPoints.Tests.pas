@@ -40,7 +40,7 @@ uses
   System.JSON,
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Editor.ExitPoints,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin;
 
 const

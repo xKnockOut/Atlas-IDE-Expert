@@ -19,7 +19,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle;
 
 type
   /// <summary>Haltepunkt an Datei und Zeile (ab 0) mit seinem Aktiv-Zustand.</summary>
@@ -77,7 +77,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Core.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor;
 
 { TAtlasBreakpointState }
 

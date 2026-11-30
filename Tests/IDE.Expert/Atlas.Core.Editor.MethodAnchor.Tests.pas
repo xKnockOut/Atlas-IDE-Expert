@@ -39,7 +39,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Core.Editor.MethodAnchor;
 
 const

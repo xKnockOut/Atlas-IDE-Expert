@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SelectionMatches.Tests;
+﻿unit Atlas.Plugin.Editor.SelectionMatches.Tests;
 
 // Gleichen Text wie die Markierung hervorheben (#709): Suchtext aus der
 // Markierung, Treffer mit allen Kombinationen aus Groß-/Kleinschreibung und
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Core.Editor.SelectionMatches;
+  Atlas.Plugin.Editor.SelectionMatches;
 
 type
   [TestFixture]

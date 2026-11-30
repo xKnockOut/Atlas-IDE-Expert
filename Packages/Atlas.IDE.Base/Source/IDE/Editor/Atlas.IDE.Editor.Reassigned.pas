@@ -120,7 +120,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

@@ -127,7 +127,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Commands.Palette,
   Atlas.Core.Bookmarks.Store,

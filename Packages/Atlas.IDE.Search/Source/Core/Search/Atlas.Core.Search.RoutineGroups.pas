@@ -113,7 +113,7 @@ begin
 end;
 
 /// <summary>Hat die Routine einen Bezeichner nach den Schlüsselwörtern? Anonyme Methoden nicht (Absicherung:
-/// Atlas.Core.Editor.Pairs meldet sie bisher gar nicht als Routine).</summary>
+/// Atlas.Plugin.Editor.Pairs meldet sie bisher gar nicht als Routine).</summary>
 function IsNamed(const ACaption: string): Boolean;
 var
   mText, mWord: string;

@@ -33,7 +33,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Syntax,
   Atlas.Core.Outline.Model,
-  Atlas.Core.Editor.Overview;
+  Atlas.Plugin.Editor.Overview;
 
 type
 {$SCOPEDENUMS ON}

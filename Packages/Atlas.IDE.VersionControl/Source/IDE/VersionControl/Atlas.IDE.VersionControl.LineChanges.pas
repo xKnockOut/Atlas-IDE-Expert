@@ -95,7 +95,7 @@ uses
   Atlas.Core.VersionControl.LineChangesPlan,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.VersionControl.Strings,

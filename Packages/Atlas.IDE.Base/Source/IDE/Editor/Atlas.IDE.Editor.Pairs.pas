@@ -53,7 +53,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Pairs,
+  Atlas.Plugin.Editor.Pairs,
   Atlas.Core.Editor.RoutineNesting,
   Atlas.Core.Problems.Store,
   Atlas.Core.Settings.Plugin;
@@ -209,7 +209,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.Guides,
+  Atlas.Plugin.Editor.Guides,
   Atlas.Core.Editor.GuideStroke,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
@@ -219,7 +219,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Problems.Controller,
   Atlas.Text.Columns;

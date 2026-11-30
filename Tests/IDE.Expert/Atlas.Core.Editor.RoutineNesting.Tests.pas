@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Editor.Pairs,
+  Atlas.Plugin.Editor.Pairs,
   Atlas.Core.Editor.RoutineNesting;
 
 const

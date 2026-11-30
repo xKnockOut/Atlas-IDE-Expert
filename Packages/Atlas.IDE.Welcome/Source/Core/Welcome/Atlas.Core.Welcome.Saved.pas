@@ -65,7 +65,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Chars,
   Atlas.Text.Uris;
 

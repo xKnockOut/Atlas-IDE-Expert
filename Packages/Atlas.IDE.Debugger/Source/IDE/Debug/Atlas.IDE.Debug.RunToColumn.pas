@@ -20,7 +20,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.IDE.Debug.StopColumn;
 
 type
@@ -66,7 +66,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Debug.RunToColumnFlow,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Core.Debug.RunTo,
   Atlas.UI.Debug.Stepping.Strings,
   Atlas.ToolsApi.Editor.Buffer,

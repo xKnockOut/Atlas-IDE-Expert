@@ -6,7 +6,7 @@
 // Commits („Neu seit deinem letzten Öffnen“).
 // - Arbeitsstand: Reiter in ihrer Reihenfolge, aktiver Reiter, letzte
 //   Änderungsstelle je Datei (sonst die Cursorstelle) mit der Methode dort
-//   (aus der Gliederung, Atlas.Core.Editor.MethodToggle), Zeitpunkt des
+//   (aus der Gliederung, Atlas.Plugin.Editor.MethodToggle), Zeitpunkt des
 //   Schließens, HEAD-Commit sowie verfolgter Branch und dessen Commit. Die
 //   IDE schreibt ihn beim Schließen eines Projekts bzw. einer Projektgruppe
 //   und beim Beenden in den Abschnitt "continue" der Projekt-Zusammenfassung
@@ -205,7 +205,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.DateUtils,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Uris;

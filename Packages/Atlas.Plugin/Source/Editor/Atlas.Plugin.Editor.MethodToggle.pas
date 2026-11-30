@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.MethodToggle;
+﻿unit Atlas.Plugin.Editor.MethodToggle;
 
 // Zwischen Deklaration und Implementierung einer Methode wechseln (#775), ohne
 // Open Tools API und ohne Server: Ein kleiner Lexer überspringt Strings,
@@ -12,7 +12,7 @@
 // Gegenstück: gleicher Name auf der anderen Seite; bei Überladungen gewinnt die
 // gleiche Parameterliste (Typen), dann die gleiche Anzahl, sonst die erste.
 // Ein Implementierungskopf ohne Parameterliste passt zur einzigen Deklaration.
-// Bedingte Übersetzung wie beim Compiler (Atlas.Core.Editor.Conditionals): Nur
+// Bedingte Übersetzung wie beim Compiler (Atlas.Plugin.Editor.Conditionals): Nur
 // aktive Zweige werden zu Token; alternative Rümpfe in $IFDEF-Zweigen brachten
 // den Aufbau sonst durcheinander, ab dort fand sich keine Routine mehr.
 // Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.
@@ -77,7 +77,7 @@ implementation
 uses
   Atlas.Text.Chars,
   Atlas.Text.Defines,
-  Atlas.Core.Editor.Conditionals;
+  Atlas.Plugin.Editor.Conditionals;
 
 type
   TTokenKind = (tkIdent, tkNumber, tkString, tkSymbol, tkEof);

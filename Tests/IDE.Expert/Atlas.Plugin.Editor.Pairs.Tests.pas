@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Pairs.Tests;
+﻿unit Atlas.Plugin.Editor.Pairs.Tests;
 
 // Tests für Klammer- und Blockpaare (#514), ihre Besitzer-Schlüsselwörter (#653) und die Verschachtelung
 // lokaler Routinen (#1788).
@@ -68,8 +68,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.Pairs,
-  Atlas.Core.Editor.Guides;
+  Atlas.Plugin.Editor.Pairs,
+  Atlas.Plugin.Editor.Guides;
 
 /// <summary>"Text@Tiefe" je Token, Besitzer mit "*", unpaarige mit "!". AOwners: Besitzer mit ausgeben.</summary>
 function DescribeTokens(const AText: string; AOwners: Boolean): string;

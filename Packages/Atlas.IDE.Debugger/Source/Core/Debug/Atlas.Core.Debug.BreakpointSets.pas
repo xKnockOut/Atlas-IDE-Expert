@@ -25,7 +25,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Core.Editor.MethodAnchor;
 
 type

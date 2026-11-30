@@ -97,7 +97,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Core.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle;
 
 const
   /// <summary>Kurzform einer Git-Revision wie `git log --oneline`.</summary>

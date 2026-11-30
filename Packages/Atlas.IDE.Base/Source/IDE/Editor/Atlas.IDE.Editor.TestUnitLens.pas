@@ -28,7 +28,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Editor.TestUnit,
+  Atlas.Plugin.Editor.TestUnit,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type
@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,

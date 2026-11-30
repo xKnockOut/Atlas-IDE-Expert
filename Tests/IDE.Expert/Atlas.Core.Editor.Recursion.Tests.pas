@@ -34,7 +34,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Core.Editor.Recursion,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin;
 
 const

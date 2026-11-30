@@ -95,7 +95,7 @@ uses
   System.Character,
   System.Math,
   System.StrUtils,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Core.Debug.RunTo;
 
 type

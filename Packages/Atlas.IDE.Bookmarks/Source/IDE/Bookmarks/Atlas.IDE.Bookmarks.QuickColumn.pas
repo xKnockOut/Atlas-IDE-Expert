@@ -198,7 +198,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Bookmarks.Quick,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Gutter.Columns,

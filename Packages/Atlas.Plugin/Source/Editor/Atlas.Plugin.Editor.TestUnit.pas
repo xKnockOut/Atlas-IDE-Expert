@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.TestUnit;
+﻿unit Atlas.Plugin.Editor.TestUnit;
 
 // Zwischen Unit und Testunit wechseln (#189): Antwort des Servers auf
 // atlas.server.testUnit lesen, Zeile „unit …;“ für die Code Lens finden und

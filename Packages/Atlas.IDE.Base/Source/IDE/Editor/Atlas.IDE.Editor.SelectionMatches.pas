@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.SelectionMatches;
 
 // Gleichen Text wie die Markierung hervorheben (#709) im Editor. Was zählt und
-// wo die Treffer liegen, rechnet Atlas.Core.Editor.SelectionMatches aus; hier
+// wo die Treffer liegen, rechnet Atlas.Plugin.Editor.SelectionMatches aus; hier
 // bleiben Zeitgeber und Zeichnen.
 // - Ein Zeitgeber (100 ms) liest die Markierung der Ansicht vorn. Zählt sie
 //   (einzeilig, Mindestlänge, nicht nur Leerraum), sucht er die Treffer im
@@ -33,7 +33,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Editor.SelectionMatches,
+  Atlas.Plugin.Editor.SelectionMatches,
   Atlas.Vcl.Theme.EditorFont;
 
 type
@@ -105,7 +105,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.EditorLines.Tail,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.ToolsApi.Editor.Buffer,

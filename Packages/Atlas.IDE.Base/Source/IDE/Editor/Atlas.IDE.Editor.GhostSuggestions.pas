@@ -143,7 +143,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Editor.GhostKeys,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.SmartIndent,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Foundation.Settings,

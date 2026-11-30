@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Overview;
+﻿unit Atlas.Plugin.Editor.Overview;
 
 // Übersichtsleiste an der Scrollleiste (#519), ohne VCL und OTA:
 // - Marken (TAtlasOverviewMark) für die ganze Datei: Fehler, Warnungen und

@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Editor.Hide,
   Atlas.IDE.Editor.ExitPoints,
   Atlas.IDE.EditorToolbar.Service,
-  Atlas.Core.Editor.LineMove,
+  Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.StatementCompletion,
   Atlas.IDE.Editor.MultiCursor,

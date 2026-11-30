@@ -83,7 +83,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface;
 
 const
   cFile = 'C:\Projekt\Unit1.pas';

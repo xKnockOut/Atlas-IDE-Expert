@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.EditSurface;
+﻿unit Atlas.Plugin.Editor.EditSurface;
 
 // Der Editorpuffer, wie ihn eine Bearbeitungssitzung braucht, die Tasten
 // abfängt und den Puffer selbst umschreibt (Bezeichner live mitziehen,

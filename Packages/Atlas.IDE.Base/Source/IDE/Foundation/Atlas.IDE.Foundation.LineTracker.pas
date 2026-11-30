@@ -7,7 +7,7 @@
 // kennt (Tippen, Einfügen, Rückgängig, Blockoperationen), und meldet jede
 // Verschiebung mit der Kennung der Zeile (TAtlasLineTracking.Encode). Die
 // Zuordnung Quellzeile → aktuelle Zeile hält der Kern
-// (Atlas.Core.Editor.LineTracking); der Zeichner fragt sie mit SourceAt.
+// (Atlas.Plugin.Editor.LineTracking); der Zeichner fragt sie mit SourceAt.
 // - Neu angemeldet wird nur, wenn der Stand des Kanals wechselt und der Text des
 //   Stands dem Puffer entspricht (sonst stünden die Zeilen falsch); bis dahin gilt
 //   jede Zeile als sie selbst, wie ohne Verfolgung. Dasselbe gilt nach einem
@@ -35,7 +35,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Editor.LineTracking;
+  Atlas.Plugin.Editor.LineTracking;
 
 type
   TAtlasIdeLineTracker = class

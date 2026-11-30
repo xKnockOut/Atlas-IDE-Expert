@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.MethodToggle.Tests;
+﻿unit Atlas.Plugin.Editor.MethodToggle.Tests;
 
 // Tests für den Wechsel zwischen Deklaration und Implementierung (#775).
 
@@ -60,7 +60,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle;
 
 /// <summary>Text aus Zeilen, getrennt mit CR LF wie im Editor.</summary>
 function Source(const ALines: array of string): string;

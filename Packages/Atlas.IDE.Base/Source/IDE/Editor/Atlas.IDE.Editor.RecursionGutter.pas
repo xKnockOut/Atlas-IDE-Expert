@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.Recursion,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Foundation.GutterMarks,

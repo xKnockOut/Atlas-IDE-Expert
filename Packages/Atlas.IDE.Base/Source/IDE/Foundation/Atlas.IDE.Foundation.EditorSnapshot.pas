@@ -14,7 +14,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface;
 
 type
   TAtlasEditorSnapshot = record
@@ -61,7 +61,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Editor.TextOffsets,
-  Atlas.Core.Editor.LineMove,
+  Atlas.Plugin.Editor.LineMove,
   Atlas.Plugin.Diagnostics.Guard;
 
 type
