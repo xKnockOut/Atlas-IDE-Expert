@@ -115,7 +115,7 @@ uses
   Atlas.Core.Tracker.CommentEditor,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.IDE.Base.Foundation.BuildRequests,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

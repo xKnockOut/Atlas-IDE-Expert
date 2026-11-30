@@ -415,7 +415,7 @@ begin
     end);
   if FLevel <> TAtlasSafeLevel.Normal then
   begin
-    TAtlasIdeSettings.SetSession(TAtlasSafeMode.SafeSession(TAtlasIdeSettings.QuickToggles));
+    TAtlasIdeSettings.SetSession(TAtlasQuickToggles.SafeSession(TAtlasIdeSettings.QuickToggles));
   end;
   FMarker := TAtlasSessionMarker.Create(GetCurrentProcessId, TAtlasPluginVersion.cVersion, mStartedAt);
   FMarker.Level := FLevel;
@@ -521,6 +521,19 @@ begin
   end;
 end;
 
+/// <summary>Fehler je Feature der abgestürzten Sitzung AMarker.</summary>
+function FailuresOf(const AMarker: TAtlasSessionMarker): TFunc<string, Integer>;
+var
+  mMarker: TAtlasSessionMarker;
+begin
+  mMarker := AMarker;
+  Result :=
+    function(AFeature: string): Integer
+    begin
+      Result := mMarker.FailureCount(AFeature);
+    end;
+end;
+
 function Suggestion(const ADecision: TAtlasSafeDecision; const AChangedKeys: TArray<string>;
   const ACrashed: TAtlasSessionMarker): string;
 var
@@ -536,7 +549,7 @@ begin
   end;
   mToggles := TAtlasIdeSettings.QuickToggles;
   mNames := nil;
-  for mKey in TAtlasSafeMode.Suggest(mToggles, AChangedKeys, ACrashed) do
+  for mKey in TAtlasQuickToggles.SafeSuggestions(mToggles, AChangedKeys, FailuresOf(ACrashed)) do
   begin
     if TAtlasQuickToggles.Find(mToggles, mKey, mToggle) then
     begin

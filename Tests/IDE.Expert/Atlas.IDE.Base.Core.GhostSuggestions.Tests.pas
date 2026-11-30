@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Foundation.GhostSuggestions.Tests;
+﻿unit Atlas.IDE.Base.Core.GhostSuggestions.Tests;
 
 // Vertrag der Schattentext-Anbieter (#1890): Reihenfolge der Anmeldung, Abmelden, eingeschaltete Anbieter.
 
@@ -23,7 +23,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.GhostSuggestions;
+  Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Base.Core.GhostSuggestions;
 
 type
   TFakeProvider = class(TInterfacedObject, IAtlasGhostProvider)

@@ -31,12 +31,20 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Registration,
-  Atlas.Core.Settings.Contract,
   Atlas.Plugin.Registration.Contract;
 
 const
   /// <summary>Name der Liste bekannter Module in der Ablage der Einstellungen.</summary>
   cAtlasKnownModulesName = '$modules.known';
+
+type
+  /// <summary>Ablage der Liste bekannter Module: Text unter cAtlasKnownModulesName lesen und schreiben. Base
+  /// verbindet sie mit der Ablage der Einstellungen; Default = ohne Ablage.</summary>
+  TAtlasKnownModulesStore = record
+    ReadText: TFunc<string>;
+    WriteText: TProc<string>;
+    function Assigned: Boolean;
+  end;
 
 type
   /// <summary>Liste bekannter Module als Text: je Modul eine Zeile „Id Tab Name Tab Version“. Tabulatoren und
@@ -72,7 +80,7 @@ type
     FProvisions: TList<TProvision>;
     FListeners: TAtlasListenerList<IAtlasRegistryListener>;
     FKnown: TList<TAtlasModuleInfo>;
-    FStorage: IAtlasSettingsStorage;
+    FStore: TAtlasKnownModulesStore;
     FShutDown: Boolean;
     function IndexOfModule(const AModuleId: string): Integer;
     function IndexOfKnown(const AModuleId: string): Integer;
@@ -101,7 +109,7 @@ type
     function Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
     /// <summary>Ablage der Einstellungen setzen (Base beim Laden): Die dort gespeicherte Liste bekannter Module
     /// kommt zuerst, bisher bekannte, die dort fehlen, folgen; das Ergebnis wird zurückgeschrieben.</summary>
-    procedure UseStorage(const AStorage: IAtlasSettingsStorage);
+    procedure UseStorage(const AStore: TAtlasKnownModulesStore);
     /// <summary>Alle Module rückwärts abmelden und keine neuen mehr annehmen (Finalisierung von Base, Regel 5).
     /// Ergebnis wie UnregisterModule, über alle Module.</summary>
     function ShutDown: TArray<string>;
@@ -431,6 +439,13 @@ begin
   FRegistry.RemoveListener(Self);
 end;
 
+{ TAtlasKnownModulesStore }
+
+function TAtlasKnownModulesStore.Assigned: Boolean;
+begin
+  Result := System.Assigned(ReadText) and System.Assigned(WriteText);
+end;
+
 { TAtlasModuleRegistry }
 
 constructor TAtlasModuleRegistry.Create;
@@ -515,9 +530,9 @@ end;
 
 procedure TAtlasModuleRegistry.SaveKnown;
 begin
-  if FStorage <> nil then
+  if FStore.Assigned then
   begin
-    FStorage.WriteText(cAtlasKnownModulesName, TAtlasKnownModulesText.Encode(FKnown.ToArray));
+    FStore.WriteText(TAtlasKnownModulesText.Encode(FKnown.ToArray));
   end;
 end;
 
@@ -880,21 +895,21 @@ begin
   end;
   AList.Add(AInfo);
 end;
-procedure TAtlasModuleRegistry.UseStorage(const AStorage: IAtlasSettingsStorage);
+procedure TAtlasModuleRegistry.UseStorage(const AStore: TAtlasKnownModulesStore);
 var
   mMerged: TList<TAtlasModuleInfo>;
   mInfo: TAtlasModuleInfo;
 begin
   FLock.Acquire;
   try
-    FStorage := AStorage;
-    if FStorage = nil then
+    FStore := AStore;
+    if not FStore.Assigned then
     begin
       Exit;
     end;
     mMerged := TList<TAtlasModuleInfo>.Create;
     try
-      mMerged.AddRange(TAtlasKnownModulesText.Decode(FStorage.ReadText(cAtlasKnownModulesName)));
+      mMerged.AddRange(TAtlasKnownModulesText.Decode(FStore.ReadText()));
       for mInfo in FKnown do
       begin
         PutKnown(mMerged, mInfo);
