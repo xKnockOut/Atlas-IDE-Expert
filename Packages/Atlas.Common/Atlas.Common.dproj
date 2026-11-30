@@ -427,6 +427,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Queries.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Core.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocLoader.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocJson.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Attributes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.PublishedMembers.pas"/>

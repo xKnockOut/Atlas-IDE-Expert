@@ -97,6 +97,7 @@ Atlas.Common.Pascal.SignatureChanges.Tests
 Atlas.Common.Pascal.CommandLines.Tests
 Atlas.Common.Pascal.DeclarationParts.Tests
 Atlas.Common.Pascal.SourceFiles.Tests
+Atlas.Common.Semantics.DocJson.Tests
 Atlas.Common.Semantics.ClassBodies.Tests
 Atlas.Common.Pascal.BodySpacing.Tests
 Atlas.Common.Semantics.ClassCompletion.Tests
