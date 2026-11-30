@@ -16,6 +16,9 @@ type
     procedure EnclosesIncludesEnd;
     [Test]
     procedure AnyEnclosesChecksAllRanges;
+    /// <summary>Touches: Überschneidung mit beiden Enden, in beide Richtungen gleich.</summary>
+    [Test]
+    procedure TouchesIncludesBothEnds;
     [Test]
     procedure OneLineInJoinsLines;
     [Test]
@@ -46,6 +49,19 @@ begin
 end;
 
 { TTextRangeTests }
+
+procedure TTextRangeTests.TouchesIncludesBothEnds;
+var
+  mRange: TTextRange;
+begin
+  mRange := TTextRange.Create(1, 4, 2, 3);
+  Assert.IsTrue(mRange.Touches(TTextRange.Create(2, 3, 2, 3)), 'Cursor am Ende');
+  Assert.IsTrue(mRange.Touches(TTextRange.Create(0, 0, 1, 4)), 'endet am Anfang');
+  Assert.IsTrue(TTextRange.Create(0, 0, 1, 4).Touches(mRange), 'umgekehrt');
+  Assert.IsTrue(mRange.Touches(TTextRange.Create(0, 0, 5, 0)), 'umschließt');
+  Assert.IsFalse(mRange.Touches(TTextRange.Create(1, 0, 1, 3)), 'davor');
+  Assert.IsFalse(mRange.Touches(TTextRange.Create(2, 4, 3, 0)), 'dahinter');
+end;
 
 procedure TTextRangeTests.EnclosesIncludesEnd;
 var

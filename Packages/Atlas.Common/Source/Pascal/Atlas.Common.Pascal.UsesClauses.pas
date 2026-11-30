@@ -49,6 +49,8 @@ type
     /// <summary>Liegt AOffset zwischen uses und Semikolon einer der Listen AClauses?</summary>
     class function InClause(const ATokens: TArray<TPascalToken>; const AClauses: TArray<TUsesClauseInfo>;
       AOffset: Integer): Boolean; static;
+    /// <summary>Berührt ARange eine uses-Liste (von uses bis zum Semikolon, Enden eingeschlossen)?</summary>
+    class function TouchesClause(const ATokens: TArray<TPascalToken>; const ARange: TTextRange): Boolean; static;
     /// <summary>Alle Unit-Namen aus den uses-Listen (interface und implementation).</summary>
     class function UsedUnits(const ATokens: TArray<TPascalToken>): TArray<string>; static;
     /// <summary>Wie UsedUnits für den Quelltext AText.</summary>
@@ -504,6 +506,20 @@ begin
     end;
     Inc(mIndex);
   end;
+end;
+
+class function TPascalUses.TouchesClause(const ATokens: TArray<TPascalToken>; const ARange: TTextRange): Boolean;
+var
+  mClause: TUsesClauseInfo;
+begin
+  for mClause in Clauses(ATokens) do
+  begin
+    if TTextRange.Create(ATokens[mClause.UsesIndex].StartPos, ATokens[mClause.Semicolon].EndPos).Touches(ARange) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TPascalUses.IsUsed(const AUsed: TArray<string>; const AUnitName: string;
