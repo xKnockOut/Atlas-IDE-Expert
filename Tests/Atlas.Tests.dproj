@@ -3939,6 +3939,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.DesktopSwitch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.ButtonStates.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.ButtonStates.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.ChangePoll.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Core.Designer.ChangePoll.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.ClassProps.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.ClassProps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.CodeLink.pas"/>
