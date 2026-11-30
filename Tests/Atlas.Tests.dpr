@@ -2489,6 +2489,8 @@ uses
   Atlas.Core.Designer.Anchors.Tests in 'IDE.Expert\Atlas.Core.Designer.Anchors.Tests.pas',
   Atlas.Core.Designer.FormTexts in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormTexts.pas',
   Atlas.Core.Designer.FormTexts.Tests in 'IDE.Expert\Atlas.Core.Designer.FormTexts.Tests.pas',
+  Atlas.IDE.Designer.FormTextProps in '..\Packages\Atlas.IDE.Designer\Source\IDE\Designer\Atlas.IDE.Designer.FormTextProps.pas',
+  Atlas.IDE.Designer.FormTextProps.Tests in 'IDE.Expert\Atlas.IDE.Designer.FormTextProps.Tests.pas',
   Atlas.Core.Designer.LabelPairs in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.LabelPairs.pas',
   Atlas.Core.Designer.LabelPairs.Tests in 'IDE.Expert\Atlas.Core.Designer.LabelPairs.Tests.pas',
   Atlas.Core.Designer.FormGrid in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormGrid.pas',
