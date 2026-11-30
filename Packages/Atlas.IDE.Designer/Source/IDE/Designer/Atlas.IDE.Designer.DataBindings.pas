@@ -386,7 +386,8 @@ begin
       begin
         FPalette.Remember(mComponent.ClassType);
         Result[mCount] := ObjectOf(mComponent, ARoot.Name, mProps.Named(mComponent.ClassType));
-        mByName.AddOrSetValue(mComponent.Name.ToLower, mCount);
+        // LowerCase: TComponentName hat in Delphi keine String-Helfer (E2018).
+        mByName.AddOrSetValue(LowerCase(mComponent.Name), mCount);
         Inc(mCount);
       end;
     end;
@@ -395,7 +396,7 @@ begin
     begin
       mComponent := ARoot.Components[mIndex];
       if IsField(mComponent, mProps.Named(mComponent.ClassType), mDataSet, mField) and
-        mByName.TryGetValue(mDataSet.Name.ToLower, mSet) then
+        mByName.TryGetValue(LowerCase(mDataSet.Name), mSet) then
       begin
         Result[mSet].Fields := Result[mSet].Fields + [mField];
       end;
