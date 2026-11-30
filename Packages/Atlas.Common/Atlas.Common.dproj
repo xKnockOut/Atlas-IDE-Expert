@@ -152,6 +152,7 @@
         <DCCReference Include="Source\Diagnostics\Providers\Atlas.Common.Diagnostics.Providers.LogFolder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Contract.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Usages.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Accesses.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Files.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Extractor.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Extractor.Conditions.pas"/>

@@ -11,6 +11,9 @@ type
   public
     [Test]
     procedure FindsReferencesAcrossFiles;
+    /// <summary>find_references gruppiert nach Art (#2994); mit access nur die gewählte.</summary>
+    [Test]
+    procedure GroupsReferencesByAccess;
     [Test]
     procedure ShowsIncomingAndOutgoingCalls;
     [Test]
@@ -43,6 +46,7 @@ uses
   Mcp.Contract,
   Shell.Composition.Mcp,
   Mcp.CodeTools,
+  Mcp.ReferenceReport,
   Mcp.CheckTools,
   Atlas.Common.Semantics.References;
 
@@ -126,6 +130,28 @@ begin
     mText := mTools.References('TWorker.Run');
     Assert.Contains(mText, 'Verwendungen von TWorker.Run');
     Assert.Contains(mText, cMainFile + ':10: W.Run;');
+  finally
+    mTools.Free;
+  end;
+end;
+
+procedure TMcpCodeToolsTests.GroupsReferencesByAccess;
+var
+  mTools: TMcpCodeTools;
+  mRequest: TMcpReferenceRequest;
+  mText: string;
+begin
+  mTools := NewTools;
+  try
+    // TWorker: Typangabe der Variablen und TWorker.Create, beides Typverweise.
+    mText := mTools.References('TWorker');
+    Assert.Contains(mText, 'Typverweise (2):');
+    Assert.Contains(mText, cMainFile + ':9: W := TWorker.Create;');
+    mRequest := TMcpReferenceRequest.Named('TWorker.Run');
+    mRequest.Accesses := [TIndexAccess.Read];
+    mText := mTools.References(mRequest);
+    Assert.DoesNotContain(mText, 'W.Run;');
+    Assert.Contains(mText, 'Weitere: 1 mit access "call"');
   finally
     mTools.Free;
   end;

@@ -24,6 +24,7 @@ uses
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.UnresolvedNames,
   Mcp.Contract,
+  Mcp.ReferenceReport,
   Atlas.Common.Semantics.References;
 
 {$SCOPEDENUMS ON}
@@ -33,7 +34,6 @@ type
 
   TMcpCodeTools = class
   public const
-    cMaxReferences = 200;
     cMaxFindings = 200;
   private
     FIndex: ISymbolIndex;
@@ -48,8 +48,6 @@ type
     function LineText(const AFileName: string; ALine: Integer): string;
     function SettingsOf(const AFileName: string): TReferenceSettings;
     function FindReferences(const ALocation: TSymbolLocation; const AText: string): TArray<TReferenceLocation>;
-    procedure AddReferences(ALines: TStrings; const AFound: TArray<TReferenceLocation>; ASure: Boolean;
-      var ACount: Integer);
     function CheckedText(const AFileName, AText: string; AStartLine, AEndLine: Integer): string;
     function UnresolvedOf(const AFileName, AText: string; const ASource: TPascalSource): TArray<TUnresolvedName>;
   public
@@ -58,8 +56,11 @@ type
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
-    /// <summary>Alle Verwendungen des Symbols im Projekt, mit Zeile und Quelltext.</summary>
-    function References(const AName: string): string;
+    /// <summary>Alle Verwendungen des Symbols im Projekt, mit Zeile und Quelltext, nach Art gruppiert (#2994).
+    /// </summary>
+    function References(const AName: string): string; overload;
+    /// <summary>Wie oben mit Filter auf Art und Unit und wahlweise als JSON (find_references).</summary>
+    function References(const ARequest: TMcpReferenceRequest): string; overload;
     /// <summary>Aufrufer und/oder aufgerufene Routinen einer Methode oder Routine.</summary>
     function CallHierarchy(const AName: string; ADirection: TMcpCallDirection): string;
     /// <summary>get_impact (#1120) mit der Tiefe aus navigation.impactDepth.</summary>
@@ -116,13 +117,12 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCodeToolsText = (NoteSymbolsOfThisName, ViaInterface, LineAndColumnCountFrom, FileNotReadable, NoSymbolInTheIndex,
-    FileNotReadable2, InferredCheckBeforeRenaming, None, IsNotARoutineOr, ThereIsNoDeclarationFor, NoAffectedTests,
-    DepthReachedPlacesNotFollowed, MaximumOfPlacesReachedResult, TimeLimitOfMsReached, NothingUsesTheSymbol,
-    InvalidRangeTheFileHas, IsNotReadableGiveThe, WarningUnresolvedIdentifierCannotBe,
-    WarningUnresolvedIdentifierCannotBe2, NoFindingsIn, NoteUnitSystemIsNot, NoteTheNameCheckKnows,
-    UsesOfCertainInferred, CalledBy, Calls, UnitLevel, ImpactOfDepthPlacesDirect, FindingsInPositionsInThe, Virtual,
-    ImplementationText, Implementations, Inferred, More, CertainInferred, Form, Form2, AffectedTests, Level,
-    MoreFindings);
+    FileNotReadable2, None, IsNotARoutineOr, ThereIsNoDeclarationFor, NoAffectedTests, DepthReachedPlacesNotFollowed,
+    MaximumOfPlacesReachedResult, TimeLimitOfMsReached, NothingUsesTheSymbol, InvalidRangeTheFileHas,
+    IsNotReadableGiveThe, WarningUnresolvedIdentifierCannotBe, WarningUnresolvedIdentifierCannotBe2, NoFindingsIn,
+    NoteUnitSystemIsNot, NoteTheNameCheckKnows, CalledBy, Calls, UnitLevel, ImpactOfDepthPlacesDirect,
+    FindingsInPositionsInThe, Virtual, ImplementationText, Implementations, CertainInferred, Form, Form2,
+    AffectedTests, Level, MoreFindings);
 
 const
   cTexts: array[TCodeToolsText] of TAtlasText = (
@@ -133,7 +133,6 @@ const
     (De: 'Datei %s nicht lesbar'; En: 'File %s not readable'),
     (De: 'Kein Symbol "%s" im Index.'; En: 'No symbol "%s" in the index.'),
     (De: 'Datei %s nicht lesbar.'; En: 'File %s not readable.'),
-    (De: 'Erschlossen, vor dem Umbenennen prüfen:'; En: 'Inferred, check before renaming:'),
     (De: '  (keine)'; En: '  (none)'),
     (De: '%s ist keine Routine oder Methode.'; En: '%s is not a routine or method.'),
     (De: 'Zu %s gibt es keine Deklaration.'; En: 'There is no declaration for %s.'),
@@ -159,8 +158,6 @@ const
       'können Fehlalarme sein.';
      En: 'Note: the name check knows no overloads, generics, class helpers and with; single messages can be false ' +
       'alarms.'),
-    (De: '%d Verwendungen von %s (%s:%d), %d sicher, %d erschlossen:';
-     En: '%d uses of %s (%s:%d), %d certain, %d inferred:'),
     (De: 'Aufgerufen von:'; En: 'Called by:'),
     (De: 'Ruft auf:'; En: 'Calls:'),
     (De: ', Unit-Ebene'; En: ', unit level'),
@@ -171,8 +168,6 @@ const
     (De: 'virtuell'; En: 'virtual'),
     (De: ' [%s, 1 Umsetzung]'; En: ' [%s, 1 implementation]'),
     (De: ' [%s, %d Umsetzungen]'; En: ' [%s, %d implementations]'),
-    (De: ' – erschlossen (%s): %s'; En: ' – inferred (%s): %s'),
-    (De: '… %d weitere'; En: '… %d more'),
     (De: '  %d sicher, %d erschlossen'; En: '  %d certain, %d inferred'),
     (De: '%s    Formular: %s (%s:%d)'; En: '%s    Form: %s (%s:%d)'),
     (De: '  Formular: %s (%s:%d)'; En: '  Form: %s (%s:%d)'),
@@ -286,19 +281,6 @@ begin
   end;
 end;
 
-/// <summary>" – erschlossen (interface): Aufruf über …" für erschlossene Treffer, sonst ''.</summary>
-function ConfidenceSuffix(const AConfidence: TReferenceConfidence): string;
-begin
-  if AConfidence.IsSure then
-  begin
-    Result := '';
-  end
-  else
-  begin
-    Result := cTexts[TCodeToolsText.Inferred].Fmt([AConfidence.ReasonName, AConfidence.Detail]);
-  end;
-end;
-
 function TMcpCodeTools.FindReferences(const ALocation: TSymbolLocation;
   const AText: string): TArray<TReferenceLocation>;
 var
@@ -323,42 +305,6 @@ begin
     end;
   finally
     mTree.Free;
-  end;
-end;
-
-procedure TMcpCodeTools.AddReferences(ALines: TStrings; const AFound: TArray<TReferenceLocation>; ASure: Boolean;
-  var ACount: Integer);
-var
-  mReference: TReferenceLocation;
-begin
-  for mReference in AFound do
-  begin
-    if mReference.Confidence.IsSure <> ASure then
-    begin
-      Continue;
-    end;
-    if ACount >= cMaxReferences then
-    begin
-      Break;
-    end;
-    Inc(ACount);
-    ALines.Add(Format('%s:%d: %s%s', [mReference.FileName, mReference.Range.StartPos.Line + 1,
-      LineText(mReference.FileName, mReference.Range.StartPos.Line), ConfidenceSuffix(mReference.Confidence)]));
-  end;
-end;
-
-/// <summary>Zahl der sicheren Verwendungen in AFound.</summary>
-function SureCount(const AFound: TArray<TReferenceLocation>): Integer;
-var
-  mReference: TReferenceLocation;
-begin
-  Result := 0;
-  for mReference in AFound do
-  begin
-    if mReference.Confidence.IsSure then
-    begin
-      Inc(Result);
-    end;
   end;
 end;
 
@@ -436,7 +382,7 @@ begin
       if mCall.Confidence.IsSure = (mRound = 0) then
       begin
         ALines.Add(Format('  %s %s (%d×)%s%s', [AArrow, DescribeItem(mCall.Item), Length(mCall.Ranges),
-          DispatchSuffix(mCall), ConfidenceSuffix(mCall.Confidence)]));
+          DispatchSuffix(mCall), TMcpReferenceReport.ConfidenceSuffix(mCall.Confidence)]));
       end;
     end;
   end;
@@ -457,48 +403,24 @@ begin
 end;
 
 function TMcpCodeTools.References(const AName: string): string;
+begin
+  Result := References(TMcpReferenceRequest.Named(AName));
+end;
+
+function TMcpCodeTools.References(const ARequest: TMcpReferenceRequest): string;
 var
   mLocation: TSymbolLocation;
   mHint, mText: string;
-  mFound: TArray<TReferenceLocation>;
-  mLines: TStringList;
-  mCount, mSure: Integer;
 begin
-  if not Locate(AName, mLocation, mHint) then
+  if not Locate(ARequest.Name, mLocation, mHint) then
   begin
-    Exit(cTexts[TCodeToolsText.NoSymbolInTheIndex].Fmt([AName]));
+    Exit(cTexts[TCodeToolsText.NoSymbolInTheIndex].Fmt([ARequest.Name]));
   end;
   if not FReadText(mLocation.FileName, mText) then
   begin
     Exit(cTexts[TCodeToolsText.FileNotReadable2].Fmt([mLocation.FileName]));
   end;
-  mFound := FindReferences(mLocation, mText);
-  mSure := SureCount(mFound);
-  mLines := TStringList.Create;
-  try
-    mLines.Add(cTexts[TCodeToolsText.UsesOfCertainInferred].Fmt([Length(mFound),
-      mLocation.Symbol.QualifiedName, mLocation.FileName, mLocation.Symbol.SelectionRange.StartPos.Line + 1, mSure,
-      Length(mFound) - mSure]));
-    // Erst die sicheren, dann die erschlossenen: Nur die sicheren ändert ein Umbenennen ohne Prüfung.
-    mCount := 0;
-    AddReferences(mLines, mFound, True, mCount);
-    if (mSure < Length(mFound)) and (mCount < cMaxReferences) then
-    begin
-      mLines.Add(cTexts[TCodeToolsText.InferredCheckBeforeRenaming].Text);
-    end;
-    AddReferences(mLines, mFound, False, mCount);
-    if mCount < Length(mFound) then
-    begin
-      mLines.Add(cTexts[TCodeToolsText.More].Fmt([Length(mFound) - mCount]));
-    end;
-    if mHint <> '' then
-    begin
-      mLines.Add(mHint);
-    end;
-    Result := TrimRight(mLines.Text);
-  finally
-    mLines.Free;
-  end;
+  Result := TMcpReferenceReport.Report(FindReferences(mLocation, mText), mLocation, ARequest, LineText, mHint);
 end;
 
 function ImpactOptionsOf(const ATools: TMcpCodeTools; const AProvider: TImpactOptionsProvider;
@@ -621,7 +543,8 @@ begin
   begin
     mExtra := mExtra + ', Test';
   end;
-  ALines.Add(Format('%s← %s (%s)%s', [AIndent, DescribeItem(mPlace.Item), mExtra, ConfidenceSuffix(mPlace.Confidence)]));
+  ALines.Add(Format('%s← %s (%s)%s', [AIndent, DescribeItem(mPlace.Item), mExtra,
+    TMcpReferenceReport.ConfidenceSuffix(mPlace.Confidence)]));
   for mBinding in mPlace.Forms do
   begin
     ALines.Add(cTexts[TCodeToolsText.Form].Fmt([AIndent, mBinding.Text, mBinding.FileName,

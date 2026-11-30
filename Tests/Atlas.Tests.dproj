@@ -153,6 +153,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameFacts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Accesses.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.Conditions.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.InlineRefs.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.LocalRoutines.Tests.pas"/>
@@ -878,6 +879,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.Server.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.IndexTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.CodeTools.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.ReferenceReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Cache.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.WorkspaceCheck.Tests.pas"/>
@@ -3218,6 +3220,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.BuildTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CheckTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CodeTools.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ReferenceReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
