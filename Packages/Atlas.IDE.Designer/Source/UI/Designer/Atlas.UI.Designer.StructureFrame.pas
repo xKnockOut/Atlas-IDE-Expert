@@ -338,22 +338,25 @@ end;
 
 procedure TAtlasStructureFrame.RestoreOpen;
 var
-  mIndex: Integer;
   mNode: TTreeNode;
+  mIndex: Integer;
   mOpen: Boolean;
 begin
-  for mIndex := 0 to FTree.Items.Count - 1 do
+  // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
+  // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
+  mNode := FTree.Items.GetFirstNode;
+  while mNode <> nil do
   begin
-    mNode := FTree.Items[mIndex];
-    if not mNode.HasChildren or (NodeOf(mNode) < 0) then
+    mIndex := NodeOf(mNode);
+    if (mIndex >= 0) and mNode.HasChildren then
     begin
-      Continue;
+      if not FOpen.TryGetValue(FNodes[mIndex].Key, mOpen) then
+      begin
+        mOpen := DefaultOpen(FNodes[mIndex]);
+      end;
+      mNode.Expanded := mOpen;
     end;
-    if not FOpen.TryGetValue(FNodes[NodeOf(mNode)].Key, mOpen) then
-    begin
-      mOpen := DefaultOpen(FNodes[NodeOf(mNode)]);
-    end;
-    mNode.Expanded := mOpen;
+    mNode := mNode.GetNext;
   end;
 end;
 
@@ -542,15 +545,21 @@ begin
   FUpdating := True;
   try
     FTree.Selected := nil;
-    for mIndex := 0 to FTree.Items.Count - 1 do
+    mNode := nil;
+    if AName <> '' then
     begin
-      mNode := FTree.Items[mIndex];
-      if (AName <> '') and (NodeOf(mNode) >= 0) and (FNodes[NodeOf(mNode)].Kind <> TAtlasStructureNodeKind.Link) and
-        SameText(FNodes[NodeOf(mNode)].Name, AName) then
+      mNode := FTree.Items.GetFirstNode;
+    end;
+    while mNode <> nil do
+    begin
+      mIndex := NodeOf(mNode);
+      if (mIndex >= 0) and (FNodes[mIndex].Kind <> TAtlasStructureNodeKind.Link) and
+        SameText(FNodes[mIndex].Name, AName) then
       begin
         FTree.Selected := mNode;
         Break;
       end;
+      mNode := mNode.GetNext;
     end;
   finally
     FUpdating := False;

@@ -21,6 +21,8 @@ type
     procedure ClassifiesUses;
     [Test]
     procedure FindsParameterUses;
+    [Test]
+    procedure FindsHeaderName;
   end;
 
 implementation
@@ -110,6 +112,18 @@ var
 begin
   mTokens := TPascalLexer.Tokenize('begin Wert := Self.Wert + &Wert; end;');
   Assert.AreEqual(2, Integer(Length(TPascalSignatures.Uses_(mTokens, 0, High(mTokens), 'Wert'))));
+end;
+
+procedure TPascalSignaturesTests.FindsHeaderName;
+const
+  cText = 'class function TListe<T>.Teile(A: Integer): T; constructor Create; procedure; X := 1;';
+var
+  mTokens: TArray<TPascalToken>;
+begin
+  mTokens := TPascalLexer.Tokenize(cText);
+  Assert.AreEqual('Teile', mTokens[TPascalSignatures.HeaderNameToken(mTokens, 0)].Text);
+  Assert.AreEqual('Create', mTokens[TPascalSignatures.HeaderNameToken(mTokens, Pos('constructor', cText) - 1)].Text);
+  Assert.AreEqual(-1, TPascalSignatures.HeaderNameToken(mTokens, Pos('X :=', cText) - 1));
 end;
 
 initialization

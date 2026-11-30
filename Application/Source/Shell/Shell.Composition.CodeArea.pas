@@ -327,6 +327,11 @@ begin
       Result := mCore.FileOptions.NewNamesFor(AUri);
     end;
   Result.MissingUnitSetupFor := MissingUnitSetupFor;
+  Result.RuleContextFor :=
+    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
+    begin
+      Result := mCore.RuleContext.RuleContextFor(AUri, AContext);
+    end;
 end;
 
 function TShellCodeArea.CompletionServices: TShellCompletionServices;

@@ -104,6 +104,19 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - Refused with a reason: a chosen member needs one that stays, a field is used outside the class, a constructor uses a chosen member before it is created.
 - Preview of all files and one undo step; setting `refactoring.extractClass` (on by default)
 
+### Change type along the data flow
+
+- Ctrl+. on a field, variable, inline variable, parameter, result type or property: "Change type (FUmsatzCent: Integer) …" asks for the new type, for example `Int64`, `TGUID` or `TObjectList<TPosition>`.
+- Atlas follows the data flow in both directions (where from and where to) across the project and changes every declaration that holds the same value with the same old type:
+  - the property and its setter parameter, parameters the value is passed to, local variables that store it, result types of functions that return it,
+  - for parameters and result types every header of the routine: declaration, body, ancestors, overrides and interfaces.
+- Preview with check boxes: every declaration with its location and the place the value comes through; an unchecked one stays, and the propagation stops there.
+- Check, not changed: targets outside the project (VCL property, RTL routine), declarations with another type, type casts, unsafe edges (pointers, `absolute`, `Move`) and values that leave the project (`IntToStr(X)`) are listed with a reason.
+- Checked in advance: the "Compiler ahead" rules run over the changed text (including `narrowing-assignment` from the strict profile); whatever only fires afterwards, such as the assignment to an unchosen `Integer` variable, is listed under "Check" with its rule.
+- A name declared together with others (`FAnzahl, FRest: Integer`) gets a declaration of its own; units of the new type are added to `uses`.
+- Expressions are not rewritten: `IntToStr(X)` does not become `GUIDToString(X)`.
+- Across all units as one undo step; setting `refactoring.changeType` (on by default)
+
 ### Create overload
 
 - As a copy right behind the original:

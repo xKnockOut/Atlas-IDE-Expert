@@ -100,6 +100,9 @@ type
       static;
     /// <summary>Erstes Token hinter den Typargumenten "&lt;…&gt;" ab AIndex; AIndex, wenn dort keine stehen.</summary>
     class function SkipGenerics(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer; static;
+    /// <summary>Token des Namens im Kopf, der bei Offset AStart beginnt (hinter class, Schlüsselwort, TFoo. und
+    /// Typargumenten); -1, wenn dort kein Kopf von procedure, function, constructor oder destructor steht.</summary>
+    class function HeaderNameToken(const ATokens: TArray<TPascalToken>; AStart: Integer): Integer; static;
   end;
 
 implementation
@@ -831,6 +834,36 @@ class function TPascalSignatures.TokensText(const AText: string; const ATokens: 
   ALast: Integer): string;
 begin
   Result := SliceText(AText, ATokens, AFirst, ALast);
+end;
+
+class function TPascalSignatures.HeaderNameToken(const ATokens: TArray<TPascalToken>; AStart: Integer): Integer;
+var
+  mIndex, mNext: Integer;
+begin
+  Result := -1;
+  mIndex := TokenFrom(ATokens, AStart);
+  if (mIndex <= High(ATokens)) and SameText(ATokens[mIndex].Text, 'class') then
+  begin
+    mIndex := NextCodeAfter(ATokens, mIndex);
+  end;
+  if (mIndex > High(ATokens)) or not IsKeywordIn(ATokens[mIndex], ['procedure', 'function', 'constructor',
+    'destructor']) then
+  begin
+    Exit;
+  end;
+  mIndex := NextCodeAfter(ATokens, mIndex);
+  while (mIndex >= 0) and (mIndex <= High(ATokens)) do
+  begin
+    mNext := SkipGenerics(ATokens, NextCodeAfter(ATokens, mIndex));
+    if (mNext <= High(ATokens)) and ATokens[mNext].IsSymbol('.') then
+    begin
+      mIndex := NextCodeAfter(ATokens, mNext);
+    end
+    else
+    begin
+      Exit(mIndex);
+    end;
+  end;
 end;
 
 class function TPascalSignatures.SkipGenerics(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
