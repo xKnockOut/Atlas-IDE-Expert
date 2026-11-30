@@ -679,6 +679,7 @@ begin
   Result := Default(TExtractClassContext);
   Result.Index := Index;
   Result.ReadText := Reader;
+  Result.Files := ProjectFiles;
   Result.Exists := Exists;
   Result.HasProject := Project(TDocumentUris.ToPath(AUri), Result.Project);
   Result.FreeStyle := Settings(AUri).FreeFieldsStyle;
@@ -705,7 +706,7 @@ var
   mContext: TExtractClassContext;
   mAnswer: TJSONObject;
 begin
-  // Argumente: URI, Position, {name, field, unit, members}.
+  // Argumente: URI, Position, {name, field, unit, members, rewriteCallers, accessor}.
   Require(AArguments, ['uri', 'position']);
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).ExtractClass,

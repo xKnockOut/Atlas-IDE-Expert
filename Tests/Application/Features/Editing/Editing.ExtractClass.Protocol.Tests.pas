@@ -4,7 +4,7 @@
 // Code-Aktion auf Kopf und Mitglied, Antwort auf prepare mit Vorauswahl,
 // WorkspaceEdit in derselben Unit und in einer neuen Unit (über „Klasse
 // verschieben“, mit Projekteintrag), Freigabe nach refactoring.freeFieldsStyle,
-// ungültige Anfrage.
+// Aufrufer in einer anderen Unit umschreiben (rewriteCallers), ungültige Anfrage.
 
 interface
 
@@ -30,6 +30,8 @@ type
     procedure SameUnitWithFreeAndNil;
     [Test]
     procedure NewUnitJoinsProject;
+    [Test]
+    procedure RewritesCallersInOtherUnit;
     [Test]
     procedure RefusesBadRequest;
   end;
@@ -58,6 +60,7 @@ const
   cNewFile = 'C:\P\KundenAdresse.pas';
   cProgramFile = 'C:\P\Projekt.dpr';
   cProjectFile = 'C:\P\Projekt.dproj';
+  cKasseFile = 'C:\P\Kasse.pas';
 
   cUnitKunden =
     'unit Kunden;'#10 +                                       // 0
@@ -86,6 +89,18 @@ const
     'end;'#10 +
     #10 +
     'end.'#10;
+  cUnitKasse =
+    'unit Kasse;'#10 +
+    'interface'#10 +
+    'uses'#10 +
+    '  Kunden;'#10 +
+    'procedure Buche(AKunde: TKunde);'#10 +
+    'implementation'#10 +
+    'procedure Buche(AKunde: TKunde);'#10 +
+    'begin'#10 +
+    '  AKunde.Merke(AKunde.Name);'#10 +
+    'end;'#10 +
+    'end.'#10;
   cTextProgram =
     'program Projekt;'#10'uses'#10'  Kunden in ''Kunden.pas'';'#10'begin'#10'end.'#10;
   cTextProject =
@@ -98,6 +113,10 @@ begin
   if SameText(AFileName, cKundenFile) then
   begin
     Result := cUnitKunden;
+  end
+  else if SameText(AFileName, cKasseFile) then
+  begin
+    Result := cUnitKasse;
   end
   else if SameText(AFileName, cProgramFile) then
   begin
@@ -183,6 +202,7 @@ procedure TExtractClassProtocolTests.Setup;
 begin
   FIndex := TSymbolIndex.Create;
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitKunden, cKundenFile, nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitKasse, cKasseFile, nil));
 end;
 
 procedure TExtractClassProtocolTests.TearDown;
@@ -290,6 +310,32 @@ begin
     Assert.IsTrue(ContainsStr(mText, 'FAdresse: TKundenAdresse;'), mText);
     Assert.IsTrue(ContainsStr(After(mAnswer, cProgramFile), 'KundenAdresse in ''KundenAdresse.pas'''));
     Assert.IsTrue(ContainsStr(After(mAnswer, cProjectFile), '<DCCReference Include="KundenAdresse.pas"/>'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TExtractClassProtocolTests.RewritesCallersInOtherUnit;
+var
+  mRequest: TJSONObject;
+  mContext: TExtractClassContext;
+  mAnswer: TJSONObject;
+  mText: string;
+begin
+  mRequest := Request('TKundenZeilen', 'FAblage', '', [1, 2]);
+  mRequest.AddPair('rewriteCallers', TJSONBool.Create(True));
+  mContext := Context(FIndex, 'free');
+  mContext.Files := TArray<string>.Create(cKundenFile, cKasseFile);
+  mAnswer := Run(FIndex, mRequest, mContext);
+  try
+    Assert.AreEqual(0, (mAnswer.GetValue('forwarded') as TJSONNumber).AsInt, mAnswer.ToJSON);
+    Assert.AreEqual('Ablage', mAnswer.GetValue('accessor').Value);
+    mText := After(mAnswer, cKasseFile);
+    // Nur das herausgelöste Merke geht über die Property; Name bleibt in TKunde.
+    Assert.IsTrue(ContainsStr(mText, '  AKunde.Ablage.Merke(AKunde.Name);'), mText);
+    mText := After(mAnswer, cKundenFile);
+    Assert.IsTrue(ContainsStr(mText, '    property Ablage: TKundenZeilen read FAblage;'), mText);
+    Assert.IsFalse(ContainsStr(mText, 'procedure TKunde.Merke'), mText);
   finally
     mAnswer.Free;
   end;
