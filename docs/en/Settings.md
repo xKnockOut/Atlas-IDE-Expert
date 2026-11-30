@@ -52,7 +52,7 @@ All settings with page and control in the settings plugin (#227). Details on val
 | Completion | `suggestions`: `patterns` | – | atlas.json (Atlas › Project settings) | no | JSON in atlas.json (list of patterns) | #1890 |
 | Typing aids | `classCompletion`: `typeComment`, `lifecycleFirst`, `bodyStubs`, `blankLines` | – | settings.json (Tools › Options › Atlas) | no | Auswahl, Kontrollkästchen | #1834, #1835, #1836, #1837, #1839 |
 | Commands | `references`: `inferred`, `textMatches` | – | settings.json (Tools › Options › Atlas) | no | Checkbox | #1119 |
-| Commands | `navigation`: `symbolPath`, `impact`, `impactDepth` | – | settings.json (Tools › Options › Atlas) | no | Checkbox, number field | #1117, #1120 |
+| Commands | `navigation`: `symbolPath`, `impact`, `impactDepth`, `meaningSynonyms` | – | settings.json (Tools › Options › Atlas); `meaningSynonyms` in atlas.json | no | Checkbox, number field | #1117, #1120, #2294 |
 | Hints | `hints`: `xmlDocExpand`, `xmlDocFull`, `xmlDocMaxLines`, `publishedMembers`, `unitContents`, `rationale`, `xmlDocAtBody`, `genericBindings`, `eventBindings`, `typeMembers`, `raises`, `raisesDepth`, `rationaleMarkers`, `adrFolder` | – | settings.json (Tools › Options › Atlas) | no | Checkbox, number field | #654 |
 | Editor | `directives`: `completion`, `hover` | – | settings.json (Tools › Options › Atlas) | no | Checkbox | #102 |
 | Editor | `stringLiteral`: `style`, `lineBreak`, `maxLineLength` | – | atlas.json (Atlas › Project settings) | no | Choice, number field | #312 |

@@ -165,6 +165,9 @@ type
     Impact: Boolean;
     /// <summary>Vorgabe der Tiefe der Auswirkungsanalyse in IDE und MCP (1–5).</summary>
     ImpactDepth: Integer;
+    /// <summary>Eigene Synonyme der Suche nach Bedeutung (#2294) als "wort=synonym, synonym"; gelten in beide
+    /// Richtungen und ergänzen die eingebaute Liste.</summary>
+    MeaningSynonyms: TArray<string>;
     class function Default: TNavigationSettings; static;
   end;
 
@@ -1270,6 +1273,7 @@ begin
   Result.SymbolPath := True;
   Result.Impact := True;
   Result.ImpactDepth := 2;
+  Result.MeaningSynonyms := nil;
 end;
 
 { TCodeLensSettings }

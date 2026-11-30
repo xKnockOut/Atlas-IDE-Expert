@@ -30,6 +30,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Service,
+  Atlas.Common.Index.Meaning.Service,
   Atlas.Common.Semantics.Impact,
   Mcp.RefactorTools,
   Atlas.Common.Compiler.Contract;
@@ -103,6 +104,9 @@ type
     CheckSource: TPascalSourceFunc;
     Index: ISymbolIndex;
     Hotspots: THotspotService;
+    /// <summary>Suche nach Bedeutung (#2294, search_meaning); nil, wenn nur die Namen der Werkzeuge gebraucht
+    /// werden.</summary>
+    Meaning: TMeaningSearchService;
     ImpactOptionsFor: TImpactOptionsProvider;
     Adapters: TMcpHostAdapters;
     /// <summary>Start des MCP-Prozesses für get_server_status.</summary>

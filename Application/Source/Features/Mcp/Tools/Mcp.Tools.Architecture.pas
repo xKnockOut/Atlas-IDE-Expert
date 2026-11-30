@@ -1,7 +1,7 @@
 ﻿unit Mcp.Tools.Architecture;
 
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Architekturübersicht (get_architecture, #1118) und
-// Pfadsuche zwischen Symbolen (find_path, #1117).
+// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Architekturübersicht (get_architecture, #1118),
+// Pfadsuche zwischen Symbolen (find_path, #1117) und Vorschlag zum Aufteilen einer Unit (split_unit, #2154).
 
 interface
 
@@ -21,7 +21,7 @@ function FindPathOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALoc
 /// <summary>get_architecture über AArchitecture für den Ordner von AWorkspace.</summary>
 function ArchitectureOf(const AWorkspace: IMcpWorkspace; AArchitecture: TArchitectureService;
   const AAllFiles: TFunc<TArray<string>>; const ARoot: string): TMcpArchitectureFunc;
-/// <summary>Meldet get_architecture und find_path an.</summary>
+/// <summary>Meldet get_architecture, find_path und split_unit an.</summary>
 procedure RegisterArchitectureTools(const AContext: TMcpToolContext);
 
 implementation
@@ -41,13 +41,21 @@ uses
   Atlas.Common.Semantics.SymbolPath.Request,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Metrics.Contract,
+  Atlas.Common.Metrics.Limits,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Architecture.UnitSplit,
+  Atlas.Common.Architecture.UnitSplit.Report,
+  Atlas.Text.Names;
 
 type
 {$SCOPEDENUMS ON}
   TMcpArchitectureText = (GetArchitectureTool, GetArchitectureSection, GetArchitectureUnit,
     GetArchitectureCompareWith, GetArchitectureResolution, FindPathTool, FindPathFrom, FindPathTo, FindPathVia,
-    FindPathMaxSteps, FindPathAll, ArchitectureOff, ResolutionRange);
+    FindPathMaxSteps, FindPathAll, ArchitectureOff, ResolutionRange, SplitUnitTool, SplitUnitUnit, SplitUnitMaxLines,
+    SplitUnitFormat, SplitUnitNotFound, SplitUnitUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -98,7 +106,23 @@ const
     En: 'All equally short paths (at most 5) instead of only the first'),
     (De: 'Architekturübersicht ist ausgeschaltet (architecture.enabled)';
     En: 'Architecture overview is turned off (architecture.enabled)'),
-    (De: '"resolution" ist eine Zahl von 0,2 bis 5,0'; En: '"resolution" is a number from 0.2 to 5.0'));
+    (De: '"resolution" ist eine Zahl von 0,2 bis 5,0'; En: '"resolution" is a number from 0.2 to 5.0'),
+    (De: 'Vorschlag, wie sich eine große Unit nach Zusammenhang in mehrere Units schneiden lässt (#2154): Gruppen ' +
+    'aus Typen samt Methoden, Routinen und Konstanten mit Namen, Zeilen und Mitgliedern, uses zwischen den neuen ' +
+    'Units (interface oder implementation, ohne Zyklen im interface), Deklarationen, die ins interface müssen, ' +
+    'private Mitglieder, die public werden müssten, und Hinweise. Ändert nichts; verschoben wird danach mit ' +
+    'refactor (moveClass, moveMember).';
+    En: 'Proposal for cutting a large unit into several units by cohesion (#2154): groups of types with their ' +
+    'methods, routines and constants with names, lines and members, uses between the new units (interface or ' +
+    'implementation, no cycles in the interface), declarations that have to move to the interface, private ' +
+    'members that would have to become public, and notes. Changes nothing; moving is done afterwards with ' +
+    'refactor (moveClass, moveMember).'),
+    (De: 'Unit-Name oder Pfad der .pas-Datei'; En: 'Unit name or path of the .pas file'),
+    (De: 'Zielgröße je Unit in Zeilen; Vorgabe die Grenze der Regel metric-unit-length';
+    En: 'Target size per unit in lines; default the limit of the rule metric-unit-length'),
+    (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
+    (De: 'Unit %s nicht im Index'; En: 'Unit %s not in the index'),
+    (De: 'Datei %s nicht lesbar'; En: 'File %s not readable'));
 
 /// <summary>Argumente von find_path; EMcpToolError bei ungültigen Werten.</summary>
 function FindPathRequest(const AArguments: TJSONObject): TSymbolPathRequest;
@@ -328,10 +352,84 @@ begin
     ContextTool(AContext, ToolFindPath));
 end;
 
+/// <summary>Datei zu AUnitOrFile: Pfad (mit .pas oder Trennzeichen) über den Wächter, sonst über den Index.
+/// </summary>
+function SplitUnitFile(const AContext: TMcpToolContext; const AUnitOrFile: string): string;
+var
+  mUnit: TUnitIndex;
+begin
+  if TTextNames.IsPascalFile(AUnitOrFile) or (Pos('/', AUnitOrFile) > 0) or (Pos('\', AUnitOrFile) > 0) then
+  begin
+    Exit(AContext.Guard.Resolve(AUnitOrFile));
+  end;
+  if (AContext.Index = nil) or not AContext.Index.FindUnit(AUnitOrFile, mUnit) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitNotFound].Fmt([AUnitOrFile]));
+  end;
+  Result := mUnit.FileName;
+end;
+
+/// <summary>Zielgröße aus "maxLines", sonst die Grenze von metric-unit-length.</summary>
+function SplitUnitMaxLines(const AContext: TMcpToolContext; const AArguments: TJSONObject): Integer;
+begin
+  if (AArguments <> nil) and AArguments.TryGetValue<Integer>('maxLines', Result) and (Result >= 1) then
+  begin
+    Exit;
+  end;
+  Result := TMetricSettings.Limits(AContext.Workspace.Settings).Structure[TStructureKind.UnitLength];
+end;
+
+function ToolSplitUnit(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mFormat, mFile, mText: string;
+  mTree: TSyntaxTree;
+  mProposal: TUnitSplitProposal;
+begin
+  mFormat := TMcpArgs.OptionalString(AArguments, 'format');
+  if (mFormat <> '') and (mFormat <> 'markdown') and (mFormat <> 'json') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['markdown', 'json']));
+  end;
+  mFile := SplitUnitFile(AContext, TMcpArgs.RequiredString(AArguments, 'unit'));
+  if not ReadSourceText(mFile, mText) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitUnreadable].Fmt([mFile]));
+  end;
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    mProposal := TUnitSplitter.Propose(mTree, TTextNames.UnitNameOf(mFile), SplitUnitMaxLines(AContext, AArguments));
+  finally
+    mTree.Free;
+  end;
+  if mFormat = 'json' then
+  begin
+    Result := TUnitSplitReport.Json(mProposal);
+  end
+  else
+  begin
+    Result := TUnitSplitReport.Markdown(mProposal);
+  end;
+end;
+
+procedure AddSplitUnit(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('split_unit', cTexts[TMcpArchitectureText.SplitUnitTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"unit":{"type":"string","description":%s},' +
+      '"maxLines":{"type":"integer","minimum":1,"description":%s},' +
+      '"format":{"type":"string","enum":["markdown","json"],"description":%s}},' +
+      '"required":["unit"]}',
+      [cTexts[TMcpArchitectureText.SplitUnitUnit].Text,
+      cTexts[TMcpArchitectureText.SplitUnitMaxLines].Text,
+      cTexts[TMcpArchitectureText.SplitUnitFormat].Text]),
+    ContextTool(AContext, ToolSplitUnit));
+end;
+
 procedure RegisterArchitectureTools(const AContext: TMcpToolContext);
 begin
   AddGetArchitecture(AContext);
   AddFindPath(AContext);
+  AddSplitUnit(AContext);
 end;
 
 initialization
