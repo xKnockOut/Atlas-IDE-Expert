@@ -47,12 +47,23 @@ type
     procedure PreviewKeepsPinned;
     [Test]
     procedure ModeFromSetting;
+    /// <summary>Wächter: Keine Routine hält beim Schließen eines Moduls noch einen Editor oder Editorpuffer der IDE.
+    /// Die IDE gibt den Puffer im Schließen frei und wirft bei noch gehaltener Referenz (TOTAClass.BeforeDestruction,
+    /// „Exception text#4“ beim Schließen der vom Debugger geöffneten Dateien).</summary>
+    [Test]
+    procedure NoEditorReferenceWhileClosingModule;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.IOUtils;
+
+const
+  /// <summary>Kennzeichen einer gehaltenen Editorreferenz in einer Routine (klein geschrieben).</summary>
+  cEditorReferences: array[0..6] of string = ('iotaeditbuffer', 'iotasourceeditor', 'iotaformeditor', 'iotaeditview',
+    ': iotaeditor', 'modulefileeditors', 'bufferof(');
 
 function KeepModified: TAtlasOpenedFileKeep;
 begin
@@ -61,6 +72,83 @@ begin
     begin
       Result := SameText(ExtractFileName(AFileName), 'Vcl.Controls.pas');
     end;
+end;
+
+/// <summary>Ordner mit Packages oberhalb des Testprogramms; '' wenn keiner.</summary>
+function SourceRoot: string;
+var
+  mDirectory: string;
+begin
+  Result := '';
+  mDirectory := ExtractFileDir(ParamStr(0));
+  while mDirectory <> '' do
+  begin
+    if TDirectory.Exists(TPath.Combine(mDirectory, 'Packages')) then
+    begin
+      Result := mDirectory;
+      Exit;
+    end;
+    if ExtractFileDir(mDirectory) = mDirectory then
+    begin
+      Exit;
+    end;
+    mDirectory := ExtractFileDir(mDirectory);
+  end;
+end;
+
+/// <summary>Beginnt in ALine (klein geschrieben) eine Routine am Zeilenanfang?</summary>
+function StartsRoutine(const ALine: string): Boolean;
+begin
+  Result := ALine.StartsWith('procedure ') or ALine.StartsWith('function ') or ALine.StartsWith('constructor ') or
+    ALine.StartsWith('destructor ') or ALine.StartsWith('class procedure ') or ALine.StartsWith('class function ');
+end;
+
+/// <summary>Hält der Text einer Routine eine Editorreferenz?</summary>
+function HoldsEditor(const ARoutine: string): Boolean;
+var
+  mMark: string;
+begin
+  Result := False;
+  for mMark in cEditorReferences do
+  begin
+    if Pos(mMark, ARoutine) > 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Routinen in AFileName, die ein Modul schließen und dabei eine Editorreferenz halten, je als
+/// „ Unit:Zeile“.</summary>
+function EditorHeldOnClose(const AFileName: string): string;
+var
+  mLines: TArray<string>;
+  mIndex, mStart: Integer;
+  mRoutine, mLine: string;
+begin
+  Result := '';
+  mLines := TFile.ReadAllLines(AFileName, TEncoding.UTF8);
+  mStart := 0;
+  mRoutine := '';
+  for mIndex := 0 to Length(mLines) do
+  begin
+    mLine := '';
+    if mIndex < Length(mLines) then
+    begin
+      mLine := LowerCase(mLines[mIndex]);
+    end;
+    if (mIndex = Length(mLines)) or StartsRoutine(mLine) then
+    begin
+      if (Pos('.closemodule(', mRoutine) > 0) and HoldsEditor(mRoutine) then
+      begin
+        Result := Result + ' ' + ExtractFileName(AFileName) + ':' + IntToStr(mStart + 1);
+      end;
+      mStart := mIndex;
+      mRoutine := '';
+    end;
+    mRoutine := mRoutine + mLine + #10;
+  end;
 end;
 
 procedure TAtlasOpenedFilesTests.Setup;
@@ -205,6 +293,20 @@ begin
   Assert.AreEqual(Ord(TAtlasCloseOpenedFiles.Ask), Ord(TAtlasOpenedFiles.ModeOf('ask')));
   Assert.AreEqual(Ord(TAtlasCloseOpenedFiles.Ask), Ord(TAtlasOpenedFiles.ModeOf('unbekannt')));
   Assert.AreEqual('auto', TAtlasOpenedFiles.NameOf(TAtlasCloseOpenedFiles.Auto));
+end;
+
+procedure TAtlasOpenedFilesTests.NoEditorReferenceWhileClosingModule;
+var
+  mRoot, mFileName, mOffenders: string;
+begin
+  mRoot := SourceRoot;
+  Assert.AreNotEqual('', mRoot, 'Quelltexte nicht gefunden');
+  mOffenders := '';
+  for mFileName in TDirectory.GetFiles(TPath.Combine(mRoot, 'Packages'), '*.pas', TSearchOption.soAllDirectories) do
+  begin
+    mOffenders := mOffenders + EditorHeldOnClose(mFileName);
+  end;
+  Assert.AreEqual('', mOffenders, 'Editorreferenz beim Schließen eines Moduls');
 end;
 
 initialization
