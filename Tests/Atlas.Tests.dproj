@@ -177,6 +177,9 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.FlowSignatures.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Recursion.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ExitPoints.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.KnownRaises.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RaisedExceptions.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RaiseAnalysis.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ExitPoints.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Reassigned.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ExpressionTypes.Tests.pas"/>
