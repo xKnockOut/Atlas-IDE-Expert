@@ -11,14 +11,11 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Debug.DialogCompletion;
+  Atlas.IDE.Base.Foundation.Modules;
 
-/// <summary>Teile für Werte und Ausdrücke in ihrer Startreihenfolge; AProvider liefert die Vervollständigung in
-/// Debugger-Dialogen (erzeugt in Atlas.IDE.Debug.Composition), AScope ist der Scope des Moduls für Serverbefehle.
-/// </summary>
-function DebugValueParts(const AProvider: TAtlasDialogProviderFactory;
-  const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+/// <summary>Teile für Werte und Ausdrücke in ihrer Startreihenfolge; AScope ist der Scope des Moduls für
+/// Serverbefehle.</summary>
+function DebugValueParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 /// <summary>Speicherverlauf (#858): Zuhörer der Debug-Sitzung und Zeitgeber; aus = keine Messung.</summary>
 function DebugMemoryParts: TArray<IAtlasFeaturePart>;
 /// <summary>Einstellungen an „kein Zugriff“, Vervollständigung in Dialogen, die Fenster „Auswerten“ und
@@ -70,6 +67,7 @@ uses
   Atlas.IDE.Debug.ObjectMarks,
   Atlas.IDE.Debug.ObjectSummary,
   Atlas.IDE.Debug.MemoryTimeline,
+  Atlas.IDE.Debug.DialogCompletion,
   Atlas.UI.Debug.Commands.Strings,
   Atlas.UI.Debug.ObjectMarks.Strings,
   Atlas.UI.Debug.Memory.Strings;
@@ -80,9 +78,6 @@ const
   cEditValueKey = $71;
   /// <summary>Wartezeit auf die Eigenschaften aus dem Index (#895); danach nur die Felder aus dem Debugger.</summary>
   cHoverTreeTimeoutMs = 3000;
-
-var
-  GProvider: TAtlasDialogProviderFactory;
 
 { Dienste von Base }
 
@@ -159,7 +154,7 @@ begin
     function: TLspSession
     begin
       Result := Session;
-    end, LogLine, GProvider);
+    end, LogLine, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugExpressionHistory));
   TAtlasIdeDebugDialogCompletion.ApplySettings;
 end;
 
@@ -618,10 +613,8 @@ begin
     end, StartDebugObjectMarks, ReleaseDebugObjectMarks);
 end;
 
-function DebugValueParts(const AProvider: TAtlasDialogProviderFactory;
-  const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+function DebugValueParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 begin
-  GProvider := AProvider;
   Result := EditorParts + DialogParts + [WhyHerePart(AScope), ElapsedPart, ReturnValuesPart(AScope),
     EditValuePart(AScope), HoverTreePart(AScope), VariablesPart(AScope), ObjectMarksPart];
 end;
@@ -769,7 +762,7 @@ procedure ApplyValueSettings;
 begin
   // debug.explainUnavailable (#840): Ergänzungen der Fehlertexte neu lesen.
   TAtlasIdeDebugUnavailable.ApplySettings;
-  // debug.completionInDialogs (#538): Breiten des Popups.
+  // debug.completionInDialogs (#538): ausgeschaltet das Feld loslassen.
   TAtlasIdeDebugDialogCompletion.ApplySettings;
   // debug.evaluateWindow.replaceCtrlF7 (#784): Strg+F7 an- bzw. abhängen.
   TAtlasIdeDebugEvaluate.ApplySettings;

@@ -40,10 +40,6 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Core.Lsp.Session,
-  Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Providers.Expression,
-  Atlas.Core.Completion.Providers.Server,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Evaluate,
@@ -89,23 +85,6 @@ begin
     begin
       Result := Session;
     end);
-end;
-
-function ExpressionProvider(const AHistory: TFunc<TArray<string>>): IAtlasCompletionProvider;
-var
-  mProvider: TAtlasExpressionCompletionProvider;
-begin
-  mProvider := TAtlasExpressionCompletionProvider.Create(
-    function: TLspSession
-    begin
-      Result := Session;
-    end, AHistory,
-    function(AResponse: TJSONValue): TAtlasCompletionItems
-    begin
-      Result := TAtlasServerCompletionProvider.ItemsFromLsp(AResponse);
-    end, TAtlasExpressionCompletionProvider.cDefaultTimeoutMs);
-  mProvider.HistoryCaption := TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugExpressionHistory);
-  Result := mProvider;
 end;
 
 /// <summary>Scope des Moduls für Befehle mit Antwort des Servers; nil vor dem Anmelden.</summary>
@@ -205,7 +184,7 @@ end;
 /// </summary>
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  Result := LeadingParts + DebugExceptionParts + DebugValueParts(ExpressionProvider, GScope);
+  Result := LeadingParts + DebugExceptionParts + DebugValueParts(GScope);
   Result := Result + [StepFilterPart] + DebugThreadParts(GScope) + DebugLeakParts(GScope) +
     BreakpointParts + RunParts(CurrentScope) + DebugMemoryParts;
 end;

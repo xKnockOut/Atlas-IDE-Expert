@@ -111,6 +111,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.BugReport,
   Atlas.IDE.CodeInsight.Composition.HostAdapters,
+  Atlas.IDE.CodeInsight.Composition.Sources,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.UnloadSafety;
 
@@ -147,12 +148,15 @@ begin
     ManagerInstance.OnCrashIssue := CreateCrashIssue;
     ManagerIndex := mServices.AddCodeInsightManager(ManagerInstance);
   end;
+  // Vervollständigung für die Debugger-Dialoge (#538, #2935): lebt mit dem Manager.
+  ProvideExpressionCompletion(ExpressionProvider);
 end;
 
 procedure StopManager;
 var
   mServices: IOTACodeInsightServices;
 begin
+  RevokeExpressionCompletion;
   try
     if (ManagerIndex >= 0) and Supports(BorlandIDEServices, IOTACodeInsightServices, mServices) then
     begin

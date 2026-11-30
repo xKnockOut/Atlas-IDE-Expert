@@ -10,7 +10,9 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Core.Updates.Contract,
+  Atlas.Core.Completion.Contract,
   Atlas.IDE.CodeInsight.Manager.State;
 
 /// <summary>Serverprozess, Ordnerbeobachter und Quellen von Vervollständigung und Parameter-Hint aus dem Kern,
@@ -21,11 +23,15 @@ function CodeInsightAdapters: TAtlasCodeInsightAdapters;
 procedure InstallUndoAdapters;
 /// <summary>Quelle der Update-Prüfung (#495) über HTTP.</summary>
 function UpdateSource: IAtlasVersionSource;
+/// <summary>Quelle der Vervollständigung in Eingabefeldern (#538): AHistory oder atlas/expressionCompletion an
+/// den laufenden Server; ACaption beschriftet die Verlaufseinträge.</summary>
+function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
+  IAtlasCompletionProvider;
 
 implementation
 
 uses
-  System.SysUtils,
+  System.JSON,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.Providers.ServerProcess,
@@ -38,6 +44,7 @@ uses
   Atlas.Core.Completion.Providers.Server,
   Atlas.Core.Completion.Providers.Snippets,
   Atlas.Core.Completion.Providers.XmlDoc,
+  Atlas.Core.Completion.Providers.Expression,
   Atlas.Core.Undo.Contract,
   Atlas.Core.Undo.Providers.DiskTarget,
   Atlas.Core.Undo.Providers.FileStore,
@@ -46,6 +53,7 @@ uses
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Undo.Adapters.Target,
+  Atlas.IDE.Foundation.Host,
   Atlas.IDE.CodeInsight.Composition.Sources;
 
 /// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
@@ -126,6 +134,25 @@ begin
     begin
       TAtlasIdeEditorCommands.OfferActions(AActions);
     end;
+end;
+
+function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
+  IAtlasCompletionProvider;
+var
+  mProvider: TAtlasExpressionCompletionProvider;
+begin
+  mProvider := TAtlasExpressionCompletionProvider.Create(
+    function: TLspSession
+    begin
+      // Startet keinen Server.
+      Result := TAtlasIdeHost.RunningSession;
+    end, AHistory,
+    function(AResponse: TJSONValue): TAtlasCompletionItems
+    begin
+      Result := TAtlasServerCompletionProvider.ItemsFromLsp(AResponse);
+    end, TAtlasExpressionCompletionProvider.cDefaultTimeoutMs);
+  mProvider.HistoryCaption := ACaption;
+  Result := mProvider;
 end;
 
 procedure InstallUndoAdapters;
