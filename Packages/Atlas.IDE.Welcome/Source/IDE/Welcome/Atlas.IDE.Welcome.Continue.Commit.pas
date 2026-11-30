@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Welcome.Strings,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Core.VersionControl;
 
 /// <summary>Einträge für „Atlas-Ergebnisse“: die Dateien des Commits, die eigenen zuerst.</summary>
 function CommitEntries(const ACommit: TAtlasContinueCommit; const AFiles: TArray<string>): TArray<TAtlasResultEntry>;

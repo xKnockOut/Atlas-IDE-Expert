@@ -18,28 +18,18 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Diff;
+  Atlas.Text.Diff,
+  Atlas.Plugin.Editor.Contract;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasLineChangeKind = (Added, Modified, Deleted);
   TAtlasLineMark = (None, Added, Modified);
   TAtlasAgeUnit = (JustNow, Minutes, Hours, Yesterday, Days, Months, Years);
 {$SCOPEDENUMS OFF}
 
-  TAtlasLineChange = record
-    Kind: TAtlasLineChangeKind;
-    /// <summary>Erste Zeile im Puffer; bei Deleted die Zeile, vor der gelöscht wurde (am Ende = Zeilenzahl).</summary>
-    Line: Integer;
-    /// <summary>Zeilen im Puffer; bei Deleted 0.</summary>
-    Count: Integer;
-    /// <summary>Erste Zeile im Stand des Repositorys.</summary>
-    OldLine: Integer;
-    /// <summary>Alter Stand des Blocks; bei Added leer.</summary>
-    OldLines: TArray<string>;
-  end;
-
-  TAtlasLineChangeList = TArray<TAtlasLineChange>;
+  TAtlasLineChangeKind = Atlas.Plugin.Editor.Contract.TAtlasLineChangeKind;
+  TAtlasLineChange = Atlas.Plugin.Editor.Contract.TAtlasLineChange;
+  TAtlasLineChangeList = Atlas.Plugin.Editor.Contract.TAtlasLineChangeList;
 
   /// <summary>Textänderung für Revert (0-basiert, Ende ausschließlich).</summary>
   TAtlasLineEdit = record

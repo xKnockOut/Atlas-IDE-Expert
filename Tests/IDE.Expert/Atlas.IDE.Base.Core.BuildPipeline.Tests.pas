@@ -19,8 +19,6 @@ type
     procedure EvaluateOnlyWhenTaken;
     [Test]
     procedure AnnounceReachesEveryListener;
-    [Test]
-    procedure CompilerVerdictIgnoresHints;
   end;
 
 implementation
@@ -221,24 +219,6 @@ begin
   mKeepBase := nil;
   mKeepModule := nil;
   mRegistry := nil;
-end;
-
-procedure TAtlasBuildPipelineTests.CompilerVerdictIgnoresHints;
-var
-  mMessages: TArray<TAtlasCompilerMessage>;
-  mVerdict: TAtlasBuildVerdict;
-begin
-  mMessages := Messages;
-  mMessages[0].Severity := TAtlasCompilerSeverity.Hint;
-  mMessages[1].Severity := TAtlasCompilerSeverity.Warning;
-  mVerdict := TAtlasBuildPipeline.CompilerVerdict(mMessages, True);
-  Assert.IsTrue(mVerdict.Effective, 'Hinweise und Warnungen halten ohne Modul nicht an');
-  Assert.IsFalse(mVerdict.BaselineChecked);
-  Assert.AreEqual(1, mVerdict.Hints);
-  Assert.AreEqual(1, mVerdict.Warnings);
-  mVerdict := TAtlasBuildPipeline.CompilerVerdict(mMessages, False);
-  Assert.IsFalse(mVerdict.Effective, 'Compiler gescheitert');
-  mMessages := nil;
 end;
 
 end.

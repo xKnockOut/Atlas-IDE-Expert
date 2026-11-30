@@ -236,7 +236,7 @@ begin
   begin
     Exit;
   end;
-  mControl := FView.Control;
+  mControl := FView.Control as TWinControl;
   if mControl <> nil then
   begin
     mControl.Parent := Body;
@@ -252,7 +252,7 @@ begin
   begin
     Exit;
   end;
-  mControl := FView.Control;
+  mControl := FView.Control as TWinControl;
   // Erst die Ansicht vergessen: Ist sie das Steuerelement selbst, zählt sie keine Referenzen.
   FView := nil;
   mControl.Free;

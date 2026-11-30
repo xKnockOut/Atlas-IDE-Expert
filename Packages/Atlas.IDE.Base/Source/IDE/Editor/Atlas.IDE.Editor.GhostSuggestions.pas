@@ -147,6 +147,7 @@ uses
   Atlas.Core.Editor.SmartIndent,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.Plugin.Diagnostics.MainThread,
