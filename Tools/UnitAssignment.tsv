@@ -385,6 +385,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildTools	Foundation/Atlas.IDE.Base.Fo
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugControl	Foundation/Atlas.IDE.Base.Foundation.DebugControl.pas	Vertrag zwischen Modulen: Debugger für KI-Assistenten steuern (Start, Haltepunkte der Gruppe Atlas-KI, Schritte, Zustand, Auswerten; #1874)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.Foundation.DebugReport.pas	Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (Debugger → Tracker), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugStop	Foundation/Atlas.IDE.Base.Foundation.DebugStop.pas	Rahmen des Halts und Auswerten ohne Nebenwirkungen für „Test daraus anlegen …“ (Debugger → Tests), Vertrag zwischen Modulen, #1873
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugValues	Foundation/Atlas.IDE.Base.Foundation.DebugValues.pas	Werte im angehaltenen Debugger für Hover und Tooltip (Debugger → Base), Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.GhostSuggestions	Foundation/Atlas.IDE.Base.Foundation.GhostSuggestions.pas	Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (gelernte Vorschläge, später weitere), #1890
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Help	Foundation/Atlas.IDE.Base.Foundation.Help.pas	Hilfe zum Element (Base → Hilfe, #1886), Vertrag zwischen Base und Modul
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Foundation.IssueWork.pas	Vertrag Arbeitsstand je Issue zwischen Willkommensseite und Tracker (#2052)
@@ -577,7 +578,7 @@ Atlas.IDE.Base	Atlas.IDE.Foundation.TeamFile	IDE/Foundation/Atlas.IDE.Foundation
 Atlas.IDE.Base	Atlas.IDE.Generate.Commands	IDE/Generate/Atlas.IDE.Generate.Commands.pas	Ordner `IDE/Generate`
 Atlas.IDE.Base	Atlas.IDE.Generate.Gallery	IDE/Generate/Atlas.IDE.Generate.Gallery.pas	Ordner `IDE/Generate`: Kategorie Atlas in Datei › Neu › Weitere, #1821
 Atlas.IDE.Base	Atlas.IDE.Generate.NewFile	IDE/Generate/Atlas.IDE.Generate.NewFile.pas	Ordner `IDE/Generate`
-Atlas.IDE.Base	Atlas.IDE.Hover.DebugValue	IDE/Hover/Atlas.IDE.Hover.DebugValue.pas	Ordner `IDE/Hover`
+Atlas.IDE.Base	Atlas.IDE.Hover.DebugSource	IDE/Hover/Atlas.IDE.Hover.DebugSource.pas	Ordner `IDE/Hover`; Quelle der Debugwerte aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Hover.Editor	IDE/Hover/Atlas.IDE.Hover.Editor.pas	Ordner `IDE/Hover`
 Atlas.IDE.Base	Atlas.IDE.Hover.EditorContent	IDE/Hover/Atlas.IDE.Hover.EditorContent.pas	Ordner `IDE/Hover`
 Atlas.IDE.Base	Atlas.IDE.Hover.IdeHelpInsight	IDE/Hover/Atlas.IDE.Hover.IdeHelpInsight.pas	Ordner `IDE/Hover`
@@ -959,6 +960,7 @@ Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.Report	IDE/Debug/Atlas.IDE.Debug.Ada
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.SessionTarget	IDE/Debug/Atlas.IDE.Debug.Adapters.SessionTarget.pas	Ziel der Debug-Sitzung für die Phasen (IAtlasDebugTarget) über IOTADebuggerServices, #1443
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.StopSource	IDE/Debug/Atlas.IDE.Debug.Adapters.StopSource.pas	Halt der Sitzung für „Test daraus anlegen …“ (IAtlasDebugStopSource), #1873
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.ThreadEvaluator	IDE/Debug/Atlas.IDE.Debug.Adapters.ThreadEvaluator.pas	Auswertung im angehaltenen Thread als IAtlasDebugEvaluator, #1443
+Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.ValueSource	IDE/Debug/Atlas.IDE.Debug.Adapters.ValueSource.pas	Werte im Hover für Base (IAtlasDebugValueSource), #2935
 Atlas.IDE.Debugger	Atlas.IDE.Debug.AsyncOrigin	IDE/Debug/Atlas.IDE.Debug.AsyncOrigin.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.BreakpointAnchors	IDE/Debug/Atlas.IDE.Debug.BreakpointAnchors.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.BreakpointCheck	IDE/Debug/Atlas.IDE.Debug.BreakpointCheck.pas	Ordner `IDE/Debug`
@@ -1009,6 +1011,7 @@ Atlas.IDE.Debugger	Atlas.IDE.Debug.ExceptionsWindow	IDE/Debug/Atlas.IDE.Debug.Ex
 Atlas.IDE.Debugger	Atlas.IDE.Debug.FieldRequests	IDE/Debug/Atlas.IDE.Debug.FieldRequests.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Forecast	IDE/Debug/Atlas.IDE.Debug.Forecast.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.HoverTree	IDE/Debug/Atlas.IDE.Debug.HoverTree.pas	Ordner `IDE/Debug`
+Atlas.IDE.Debugger	Atlas.IDE.Debug.IdeValues	IDE/Debug/Atlas.IDE.Debug.IdeValues.pas	Ordner `IDE/Debug`; Auswerten über den Debugger der IDE (#891)
 Atlas.IDE.Debugger	Atlas.IDE.Debug.InlineValues	IDE/Debug/Atlas.IDE.Debug.InlineValues.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.InstanceBreakpoint	IDE/Debug/Atlas.IDE.Debug.InstanceBreakpoint.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.KnownErrors	IDE/Debug/Atlas.IDE.Debug.KnownErrors.pas	Bekannte Fehler beim Exception-Halt in der Leiste, Vertrag IAtlasKnownErrors, #2460

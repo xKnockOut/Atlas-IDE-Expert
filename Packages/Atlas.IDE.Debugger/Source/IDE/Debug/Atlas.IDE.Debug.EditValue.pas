@@ -117,7 +117,7 @@ uses
   Atlas.Core.Hover.DebugValue,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Hover.DebugValue,
+  Atlas.IDE.Debug.IdeValues,
   Atlas.IDE.Debug.LineEnd,
   Atlas.UI.Debug.EditValueDialog,
   Atlas.UI.Debug.Values.Strings;

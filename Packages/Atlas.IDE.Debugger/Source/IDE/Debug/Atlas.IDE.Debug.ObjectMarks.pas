@@ -101,7 +101,7 @@ uses
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Evaluator,
   Atlas.UI.Debug.ObjectMarks.Strings,
-  Atlas.IDE.Hover.DebugValue;
+  Atlas.IDE.Debug.IdeValues;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>
 function PointerSize: Integer;

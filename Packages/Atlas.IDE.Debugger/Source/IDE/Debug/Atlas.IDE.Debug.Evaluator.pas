@@ -24,7 +24,7 @@ uses
   ToolsAPI,
   Atlas.Core.Debug.Visualizers,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Hover.DebugValue;
+  Atlas.IDE.Debug.IdeValues;
 
 type
   /// <summary>Ort für den Debugger beim Auswerten in einem Thread: Datei und Zeile (1-basiert); '' und 0 ohne.

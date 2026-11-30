@@ -18,7 +18,7 @@ interface
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Hover.DebugValue;
+  Atlas.IDE.Debug.IdeValues;
 
 type
   TAtlasIdeDebugThreadValues = class

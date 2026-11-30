@@ -84,6 +84,9 @@ type
     class function Shorten(const AText: string; AMaxLength: Integer): string; static;
   end;
 
+  /// <summary>Ergebnis einer verzögerten Auswertung; läuft im Hauptthread.</summary>
+  TAtlasDebugValueEvent = reference to procedure(const AValue: TAtlasDebugValue);
+
 implementation
 
 { TAtlasDebugValue }
