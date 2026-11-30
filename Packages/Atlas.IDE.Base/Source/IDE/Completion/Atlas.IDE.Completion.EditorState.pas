@@ -181,8 +181,8 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.ToolsApi.Editor.Buffer;
 
@@ -198,19 +198,19 @@ begin
     var
       mSettings: TAtlasPluginSettings;
     begin
-      mSettings := TAtlasIdeSettings.Stored;
+      mSettings := TAtlasEditorSettings.Stored;
       mSettings.ListWidth := AListWidth;
       mSettings.PanelWidth := APanelWidth;
-      TAtlasIdeSettings.Update(mSettings);
+      TAtlasEditorSettings.Update(mSettings);
     end;
   APopup.OnPanelToggled :=
     procedure(ACollapsed: Boolean)
     var
       mSettings: TAtlasPluginSettings;
     begin
-      mSettings := TAtlasIdeSettings.Stored;
+      mSettings := TAtlasEditorSettings.Stored;
       mSettings.PanelCollapsed := ACollapsed;
-      TAtlasIdeSettings.Update(mSettings);
+      TAtlasEditorSettings.Update(mSettings);
     end;
 end;
 

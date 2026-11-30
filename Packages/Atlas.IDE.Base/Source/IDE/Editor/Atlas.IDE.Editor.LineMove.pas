@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Lsp.Session,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Foundation.Navigation;
@@ -194,7 +194,7 @@ end;
 
 class function TAtlasIdeLineMove.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.MoveLines;
+  Result := TAtlasEditorSettings.Current.MoveLines;
 end;
 
 class procedure TAtlasIdeLineMove.Run(AKind: TAtlasLineMoveKind);

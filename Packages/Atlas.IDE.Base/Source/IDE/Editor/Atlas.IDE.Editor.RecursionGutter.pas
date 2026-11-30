@@ -90,7 +90,7 @@ uses
   ToolsAPI,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.LensSession,
   Atlas.IDE.Foundation.EditorSnapshot;
@@ -131,7 +131,7 @@ end;
 
 function TAtlasIdeRecursionGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeEditorSettings.RecursionMarkersOn;
+  Result := TAtlasEditorSettings.RecursionMarkersOn;
 end;
 
 procedure TAtlasIdeRecursionGutter.Track(const AFileName, AText: string; AOpened: Boolean);
@@ -244,7 +244,7 @@ begin
     begin
       Exit;
     end;
-    mDepth := TAtlasIdeEditorSettings.RecursionMarkersDepth;
+    mDepth := TAtlasEditorSettings.RecursionMarkersDepth;
     // Andere Tiefe: der geholte Stand gilt nicht mehr.
     if (mDepth <> FFetchedDepth) and (FPoll.FetchedFile <> '') then
     begin

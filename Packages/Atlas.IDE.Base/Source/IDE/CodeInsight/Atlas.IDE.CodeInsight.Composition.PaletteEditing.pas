@@ -20,11 +20,11 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.RegionFolds,
   Atlas.UI.Editor.LearnedSuggestions,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
   Atlas.Core.Editor.NewLine,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Editor.LineMove,
@@ -41,7 +41,7 @@ uses
 
 function JumpToMatchVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.JumpToMatch;
+  Result := TAtlasEditorSettings.Current.JumpToMatch;
 end;
 
 procedure JumpToMatch;
@@ -106,7 +106,7 @@ end;
 
 function FormatCodeVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.FormatCode;
+  Result := TAtlasEditorSettings.Current.FormatCode;
 end;
 
 procedure FormatCode;
@@ -173,7 +173,7 @@ function SafeDeleteVisible: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.SafeDelete;
 end;
 

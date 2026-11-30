@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.UI.Commands.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Editor.ChangeSignature,
   Atlas.IDE.Editor.MoveClass,
@@ -243,7 +243,7 @@ var
 begin
   mPlaceholders := AHost.Placeholders;
   TAtlasIdeOverloads.Execute(AHost.Session(), AArgumentsJson,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), AHost.Say,
+    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say,
     procedure(const AView: IOTAEditView; const ABefore: string; AOffset: Integer;
       const AExpansion: TAtlasSnippetExpansion)
     begin
@@ -266,7 +266,7 @@ begin
     if ACommand = mRefactoring.Command then
     begin
       mRefactoring.Run(AHost.Session(), AArgumentsJson,
-        TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), AHost.Say);
+        TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say);
       Exit;
     end;
   end;

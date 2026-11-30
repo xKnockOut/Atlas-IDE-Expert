@@ -145,7 +145,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Gutter.Columns,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Refresh;
 
 type
@@ -480,7 +480,7 @@ end;
 function TAtlasIdeGutterColumn.Active: Boolean;
 begin
   Result := (FIndex >= 0) and not TAtlasGuard.Disabled(TAtlasFeature.GutterColumn) and
-    TAtlasIdeEditorSettings.GutterColumnOn;
+    TAtlasEditorSettings.GutterColumnOn;
 end;
 
 procedure TAtlasIdeGutterColumn.EnsureColumn;

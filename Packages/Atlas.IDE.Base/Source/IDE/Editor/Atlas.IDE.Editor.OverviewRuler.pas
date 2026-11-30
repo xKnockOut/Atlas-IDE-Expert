@@ -68,8 +68,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.OverviewMarks;
 
 const
@@ -128,7 +127,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.OverviewRuler and not TAtlasGuard.Disabled(TAtlasFeature.OverviewRuler);
+  Result := TAtlasEditorSettings.Current.OverviewRuler and not TAtlasGuard.Disabled(TAtlasFeature.OverviewRuler);
 end;
 
 { TOverviewState }
@@ -186,7 +185,7 @@ end;
 procedure TOverviewState.Tick(Sender: TObject);
 begin
   // Löst die Sicherung aus, blendet Guard die Streifen aus und danach wieder ein.
-  if not TAtlasIdeSettings.Current.OverviewRuler or not FHost.Guard then
+  if not TAtlasEditorSettings.Current.OverviewRuler or not FHost.Guard then
   begin
     Exit;
   end;
@@ -327,7 +326,7 @@ var
   mNavigateF3: Boolean;
 begin
   Result := '';
-  AMatching := TAtlasIdeEditorSettings.SelectionMatchesOn(AOptions, mNavigateF3);
+  AMatching := TAtlasEditorSettings.SelectionMatchesOn(AOptions, mNavigateF3);
   AKey := '';
   if AMatching then
   begin
@@ -455,7 +454,7 @@ begin
   FSearchText := '';
   FSearchTerm := '';
   FSearchLines := nil;
-  FKinds := TAtlasOverview.Kinds(TAtlasIdeSettings.Current.OverviewRulerKinds);
+  FKinds := TAtlasOverview.Kinds(TAtlasEditorSettings.Current.OverviewRulerKinds);
   HoverEnd;
 end;
 

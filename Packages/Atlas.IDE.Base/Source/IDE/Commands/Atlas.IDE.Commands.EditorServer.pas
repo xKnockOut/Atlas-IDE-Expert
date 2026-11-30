@@ -103,7 +103,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit;
 
@@ -373,7 +373,7 @@ begin
   begin
     // Anlegen und ins Testprojekt eintragen (#274), dann öffnen.
     mOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit,
-      TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+      TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
       TAtlasStrings.Fmt(TAtlasTextId.TestUnitLensCreate, [AInfo.Counterpart]));
     if mOutcome.Error <> '' then
     begin
@@ -514,7 +514,7 @@ var
   mIndent: Integer;
   mEdits: TArray<TLspTextEdit>;
 begin
-  if not TAtlasIdeSettings.Current.FormatCode then
+  if not TAtlasEditorSettings.Current.FormatCode then
   begin
     Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.FormatCodeOff));
     Exit;
@@ -562,8 +562,8 @@ var
   mKind: TAtlasSlashKind;
   mView: IOTAEditView;
 begin
-  if (AView = nil) or (AView.Buffer = nil) or not TAtlasIdeSettings.Current.Enabled or
-    not TAtlasIdeSettings.Current.SlashCommands then
+  if (AView = nil) or (AView.Buffer = nil) or not TAtlasEditorSettings.Current.Enabled or
+    not TAtlasEditorSettings.Current.SlashCommands then
   begin
     Exit;
   end;

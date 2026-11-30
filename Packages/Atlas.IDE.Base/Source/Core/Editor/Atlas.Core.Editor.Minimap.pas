@@ -30,7 +30,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview;

@@ -18,7 +18,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Outline.Service,
   Atlas.IDE.EditorToolbar.Service,
@@ -28,7 +28,7 @@ uses
 
 function OutlineVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Outline;
+  Result := TAtlasEditorSettings.Current.Outline;
 end;
 
 /// <summary>Gliederungsfenster (#537); nur sichtbar, solange outline.enabled an ist.</summary>

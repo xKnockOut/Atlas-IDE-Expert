@@ -90,7 +90,7 @@ uses
   Atlas.Plugin.Editor.SourceFiles,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Results.Model,
@@ -98,7 +98,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Foundation.Navigation,
@@ -259,7 +259,7 @@ end;
 
 class function TAtlasIdeMethodPlacement.Mode: string;
 begin
-  Result := TAtlasIdeSettings.Current.MethodPlacement;
+  Result := TAtlasEditorSettings.Current.MethodPlacement;
 end;
 
 class function TAtlasIdeMethodPlacement.Texts: TAtlasMethodPlacementTexts;
@@ -302,7 +302,7 @@ class function TAtlasIdeMethodPlacement.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and not SameText(mSettings.MethodPlacement, 'off');
 end;
 

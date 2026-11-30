@@ -64,8 +64,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
   Atlas.IDE.Build.Target,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Editor.SafeDelete;
 
@@ -244,7 +243,7 @@ begin
   end;
   TAtlasIdeSafeDelete.Execute(Session, TAtlasSafeDelete.Arguments(TLspSession.PathToUri(mFileName),
     mSelection.StartPos.Line, mSelection.StartPos.Character),
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
     procedure(AText: string)
     begin
       Say(AText);
@@ -277,7 +276,7 @@ var
   mCaret: TAtlasEditorCaret;
   mTarget, mStart, mStop: TAtlasMatchSpot;
 begin
-  if not TAtlasIdeSettings.Current.JumpToMatch or not Caret(mCaret) then
+  if not TAtlasEditorSettings.Current.JumpToMatch or not Caret(mCaret) then
   begin
     Exit;
   end;
@@ -311,7 +310,7 @@ begin
     Exit;
   end;
   // Gleichen Text hervorheben (#709): F3 springt zwischen dessen Treffern, mit denselben Optionen.
-  mSearch.Matching := TAtlasIdeEditorSettings.SelectionMatchesOn(mSearch.Options, mNavigateF3) and
+  mSearch.Matching := TAtlasEditorSettings.SelectionMatchesOn(mSearch.Options, mNavigateF3) and
     TAtlasSelectionMatches.Term(mSearch.Needle, mSearch.Options, mTerm);
   mBlock := mCaret.View.Block;
   mRow := mBlock.StartingRow - 1;
@@ -349,7 +348,7 @@ begin
     Exit;
   end;
   mProblems := nil;
-  if Assigned(FProblemsOf) and TAtlasIdeEditorSettings.ProblemMarksOn then
+  if Assigned(FProblemsOf) and TAtlasEditorSettings.ProblemMarksOn then
   begin
     mProblems := FProblemsOf(mCaret.View.Buffer.FileName);
   end;

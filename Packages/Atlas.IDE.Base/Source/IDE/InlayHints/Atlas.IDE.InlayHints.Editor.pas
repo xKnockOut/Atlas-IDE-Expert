@@ -165,7 +165,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.Navigation,
   Atlas.Plugin.EditorLines.Tail,
@@ -290,10 +290,10 @@ end;
 /// Blockende)?</summary>
 function AnyInlayOn: Boolean;
 begin
-  Result := TAtlasIdeEditorSettings.InlayHintsOn or TAtlasIdeEditorSettings.InlayTypeHintsOn or
-    TAtlasIdeEditorSettings.InlayDefineHintsOn;
-  Result := Result or TAtlasIdeEditorSettings.InlayCharHintsOn or TAtlasIdeEditorSettings.InlayMethodHintsOn or
-    TAtlasIdeEditorSettings.BlockEndLabelsOn;
+  Result := TAtlasEditorSettings.InlayHintsOn or TAtlasEditorSettings.InlayTypeHintsOn or
+    TAtlasEditorSettings.InlayDefineHintsOn;
+  Result := Result or TAtlasEditorSettings.InlayCharHintsOn or TAtlasEditorSettings.InlayMethodHintsOn or
+    TAtlasEditorSettings.BlockEndLabelsOn;
 end;
 
 /// <summary>Vorderste Ansicht, wenn sie eine Pascal-Datei zeigt; sonst nil.</summary>
@@ -389,9 +389,9 @@ end;
 
 procedure TAtlasEditorInlayHints.SyncMinLines;
 begin
-  if FMinLines <> TAtlasIdeEditorSettings.BlockEndLabelsMinLines then
+  if FMinLines <> TAtlasEditorSettings.BlockEndLabelsMinLines then
   begin
-    FMinLines := TAtlasIdeEditorSettings.BlockEndLabelsMinLines;
+    FMinLines := TAtlasEditorSettings.BlockEndLabelsMinLines;
     FStore.Clear;
     FClicks.Clear;
   end;
@@ -494,23 +494,23 @@ const
 function KindsOn: TAtlasInlayKinds;
 begin
   Result := [];
-  if TAtlasIdeEditorSettings.InlayHintsOn then
+  if TAtlasEditorSettings.InlayHintsOn then
   begin
     Include(Result, TAtlasInlayKind.Parameters);
   end;
-  if TAtlasIdeEditorSettings.InlayTypeHintsOn then
+  if TAtlasEditorSettings.InlayTypeHintsOn then
   begin
     Include(Result, TAtlasInlayKind.InferredTypes);
   end;
-  if TAtlasIdeEditorSettings.InlayDefineHintsOn then
+  if TAtlasEditorSettings.InlayDefineHintsOn then
   begin
     Include(Result, TAtlasInlayKind.Defines);
   end;
-  if TAtlasIdeEditorSettings.InlayCharHintsOn then
+  if TAtlasEditorSettings.InlayCharHintsOn then
   begin
     Include(Result, TAtlasInlayKind.Chars);
   end;
-  if TAtlasIdeEditorSettings.InlayMethodHintsOn then
+  if TAtlasEditorSettings.InlayMethodHintsOn then
   begin
     Include(Result, TAtlasInlayKind.Method);
   end;
@@ -583,9 +583,9 @@ begin
     end;
     mOn := KindsOn;
     // .atlas erst, wenn die Zeile im Editor der im Speicher entspricht (Stored ist dann gesetzt).
-    if TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasIdeEditorSettings.BlockEndLabelsOn, nil) and
+    if TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, nil) and
       LineMatches(FStore, Context, mHints) and
-      TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasIdeEditorSettings.BlockEndLabelsOn, HiddenIn(Context.FileName)) then
+      TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, HiddenIn(Context.FileName)) then
     begin
       DrawHints(Rect, Context, mHints);
     end;
@@ -703,8 +703,8 @@ var
 begin
   mCharacter := -1;
   mStored := AHit.Actions and FStore.MethodOnLine(AHit.FileName, AHit.Line, mCharacter);
-  Result := TAtlasInlayPlan.HitStillShown(AHit, TAtlasIdeEditorSettings.BlockEndLabelsOn,
-    TAtlasIdeEditorSettings.InlayMethodHintsOn, mStored, mCharacter);
+  Result := TAtlasInlayPlan.HitStillShown(AHit, TAtlasEditorSettings.BlockEndLabelsOn,
+    TAtlasEditorSettings.InlayMethodHintsOn, mStored, mCharacter);
 end;
 
 function TAtlasInlayHintClicks.HitAt(const AView: IOTAEditView; AX, AY: Integer; out AHit: TAtlasInlayPillHit): Boolean;

@@ -33,7 +33,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Lsp.Session,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Editor.EnterWatch,
@@ -126,15 +126,15 @@ end;
 
 class function TAtlasIdeCommentContinuation.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.ContinueComments;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ContinueComments;
 end;
 
 class function TAtlasIdeCommentContinuation.Options: TAtlasCommentOptions;
 begin
   Result := TAtlasCommentOptions.Defaults;
-  Result.LineComments := TAtlasIdeSettings.Current.ContinueCommentsLineComments;
-  Result.Lists := TAtlasIdeSettings.Current.ContinueCommentsLists;
-  Result.BlockPrefix := TAtlasIdeSettings.Current.ContinueCommentsBlockPrefix;
+  Result.LineComments := TAtlasEditorSettings.Current.ContinueCommentsLineComments;
+  Result.Lists := TAtlasEditorSettings.Current.ContinueCommentsLists;
+  Result.BlockPrefix := TAtlasEditorSettings.Current.ContinueCommentsBlockPrefix;
 end;
 
 end.

@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Uris,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Foundation.Navigation,
   Atlas.UI.Editor.LearnedSuggestions;
@@ -159,7 +159,7 @@ end;
 
 class function TAtlasIdeLearnedSuggestions.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.SuggestionsLearned;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.SuggestionsLearned;
 end;
 
 class function TAtlasIdeLearnedSuggestions.Usage: TAtlasLearnedUsage;
@@ -267,7 +267,7 @@ end;
 
 class procedure TAtlasIdeLearnedSuggestions.Accepted(const AId: string);
 begin
-  if (FUsage <> nil) and TAtlasIdeSettings.Current.SuggestionsLearnFromUsage then
+  if (FUsage <> nil) and TAtlasEditorSettings.Current.SuggestionsLearnFromUsage then
   begin
     UpdateGroup;
     FUsage.Accepted(AId);
@@ -277,7 +277,7 @@ end;
 
 class procedure TAtlasIdeLearnedSuggestions.Rejected(const AId: string);
 begin
-  if (FUsage <> nil) and TAtlasIdeSettings.Current.SuggestionsLearnFromUsage then
+  if (FUsage <> nil) and TAtlasEditorSettings.Current.SuggestionsLearnFromUsage then
   begin
     UpdateGroup;
     FUsage.Rejected(AId);

@@ -236,8 +236,7 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Hover.DebugSource,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Results.Commands,
   Atlas.UI.Hover.Strings;
@@ -293,7 +292,7 @@ var
   mTargets, mStyle, mColor: string;
   mEnabled: Boolean;
 begin
-  mEnabled := TAtlasIdeEditorSettings.ReassignedOn(mTargets, mStyle, mColor) and
+  mEnabled := TAtlasEditorSettings.ReassignedOn(mTargets, mStyle, mColor) and
     not TAtlasGuard.Disabled(TAtlasFeature.Reassigned);
   Result := TAtlasHoverPlan.ShowsReassigned(mEnabled, mTargets, AData.ReassignedTarget);
 end;
@@ -313,8 +312,8 @@ begin
   end
   else
   begin
-    Result.Display := TAtlasDocDisplay.Create(TAtlasDocDisplay.ExpandOf(TAtlasIdeSettings.Current.XmlDocExpand),
-      TAtlasIdeSettings.Current.XmlDocMaxLines);
+    Result.Display := TAtlasDocDisplay.Create(TAtlasDocDisplay.ExpandOf(TAtlasEditorSettings.Current.XmlDocExpand),
+      TAtlasEditorSettings.Current.XmlDocMaxLines);
   end;
   if not ShowsReassigned(Result.Data) then
   begin
@@ -336,7 +335,7 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if not Assigned(FOnExplanation) or not TAtlasIdeSettings.Current.HoverExplainMessages then
+  if not Assigned(FOnExplanation) or not TAtlasEditorSettings.Current.HoverExplainMessages then
   begin
     Exit;
   end;
@@ -365,11 +364,11 @@ end;
 
 procedure TAtlasEditorHoverContent.Refresh;
 begin
-  FTip.ProblemActions := TAtlasIdeSettings.Current.HoverProblemActions;
-  FTip.RuleExamples := TAtlasIdeSettings.Current.HoverRuleExamples;
-  FTip.HideCompilerCode := not TAtlasIdeSettings.Current.ProblemsShowCompilerCode;
-  FTip.MembersMaxLines := TAtlasIdeSettings.Current.HoverMembersMaxLines;
-  FTip.SignatureParams := TAtlasIdeSettings.Current.HoverSignatureParams;
+  FTip.ProblemActions := TAtlasEditorSettings.Current.HoverProblemActions;
+  FTip.RuleExamples := TAtlasEditorSettings.Current.HoverRuleExamples;
+  FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
+  FTip.MembersMaxLines := TAtlasEditorSettings.Current.HoverMembersMaxLines;
+  FTip.SignatureParams := TAtlasEditorSettings.Current.HoverSignatureParams;
   FTip.UpdateContent(CurrentView);
 end;
 
@@ -702,7 +701,7 @@ begin
   CancelDebug;
   FDebugValue := Default(TAtlasDebugValue);
   FCallsHint := False;
-  if (FDebugExpression = '') or FProblemsOnly or not TAtlasIdeSettings.Current.DebugHoverValues then
+  if (FDebugExpression = '') or FProblemsOnly or not TAtlasEditorSettings.Current.DebugHoverValues then
   begin
     Exit;
   end;

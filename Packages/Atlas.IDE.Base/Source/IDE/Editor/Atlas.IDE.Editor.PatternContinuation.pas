@@ -91,7 +91,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Editor.EnterWatch,
@@ -250,7 +250,7 @@ end;
 
 class function TAtlasIdePatternContinuation.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.ContinuePattern;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ContinuePattern;
 end;
 
 class function TAtlasIdePatternContinuation.Visible: Boolean;
@@ -312,7 +312,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasPatternContinuation.Suggest(mLines, mLine, TAtlasIdeSettings.Current.ContinuePatternMinLines,
+  if not TAtlasPatternContinuation.Suggest(mLines, mLine, TAtlasEditorSettings.Current.ContinuePatternMinLines,
     function(const AMember: string; ALine, ACharacter: Integer): TArray<string>
     begin
       Result := EnumValues(mFileName, mText, AMember, ALine, ACharacter);

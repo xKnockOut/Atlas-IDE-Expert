@@ -40,9 +40,9 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Foundation.Navigation;
@@ -142,14 +142,14 @@ end;
 
 class function TAtlasIdeBlockComment.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.ToggleBlockComment;
+  Result := TAtlasEditorSettings.Current.ToggleBlockComment;
 end;
 
 class function TAtlasIdeBlockComment.Options: TAtlasBlockCommentOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result.Style := TAtlasBlockComment.StyleOf(mSettings.ToggleBlockCommentStyle);
   Result.Fallback := TAtlasBlockComment.FallbackOf(mSettings.ToggleBlockCommentFallback);
   Result.OwnLines := mSettings.ToggleBlockCommentOwnLines;

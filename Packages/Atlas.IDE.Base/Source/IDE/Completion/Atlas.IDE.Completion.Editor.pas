@@ -118,7 +118,7 @@ uses
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.IDE.Completion.History,
@@ -138,8 +138,8 @@ begin
   Result := ADetails;
   if not Result.Display.Known then
   begin
-    Result.Display := TAtlasDocDisplay.Create(TAtlasDocDisplay.ExpandOf(TAtlasIdeSettings.Current.XmlDocExpand),
-      TAtlasIdeSettings.Current.XmlDocMaxLines);
+    Result.Display := TAtlasDocDisplay.Create(TAtlasDocDisplay.ExpandOf(TAtlasEditorSettings.Current.XmlDocExpand),
+      TAtlasEditorSettings.Current.XmlDocMaxLines);
   end;
 end;
 
@@ -391,7 +391,7 @@ begin
     Exit;
   end;
   // Commit-Zeichen direkt hinter dem Wort (#429): übernehmen, das Zeichen bleibt.
-  if TAtlasCompletionEditorPlan.CommitsOnCharacter(TAtlasIdeSettings.Current.CommitCharacters, ALineText, AIndex,
+  if TAtlasCompletionEditorPlan.CommitsOnCharacter(TAtlasEditorSettings.Current.CommitCharacters, ALineText, AIndex,
     ACharacter, FController.CanCommitOnCharacter) then
   begin
     FCommitChar.WordEnd := ACharacter - 1;
@@ -491,7 +491,7 @@ begin
   mKey := AKey;
   // Helper aus nicht eingebundener Unit (#456): Hinweis, dass Enter die uses ergänzt.
   mAddsUnit := '';
-  if mItem.IsHelper and TAtlasIdeSettings.Current.AutoUses then
+  if mItem.IsHelper and TAtlasEditorSettings.Current.AutoUses then
   begin
     mAddsUnit := TAtlasItemPresentation.MissingUnit(mItem);
   end;
@@ -577,7 +577,7 @@ var
   mCharacter: Integer;
 begin
   Result := '';
-  if not TAtlasIdeSettings.Current.Preview or not FController.Visible or not FController.SelectedItem(mItem) then
+  if not TAtlasEditorSettings.Current.Preview or not FController.Visible or not FController.SelectedItem(mItem) then
   begin
     Exit;
   end;

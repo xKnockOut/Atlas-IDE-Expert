@@ -100,7 +100,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.EditorToolbar.ReturnPoint,
@@ -112,7 +112,7 @@ uses
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.EditorToolbar.FindMethod;
 
@@ -323,7 +323,7 @@ end;
 
 class function TToolbarState.ToolbarOn: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.EditorToolbar;
+  Result := TAtlasEditorSettings.Current.EditorToolbar;
 end;
 
 class function TToolbarState.CrumbsOf(AHost: TWinControl): TAtlasBreadcrumbBar;
@@ -348,8 +348,8 @@ var
 begin
   mBar := TAtlasEditorToolbar.Create(nil);
   mHost := FHost;
-  mBar.SetColors(TAtlasIdeStyle.BarColors(TAtlasIdeSettings.Current.BreadcrumbsIdeColors));
-  mBar.Labels := TAtlasIdeSettings.Current.EditorToolbarLabels;
+  mBar.SetColors(TAtlasIdeStyle.BarColors(TAtlasEditorSettings.Current.BreadcrumbsIdeColors));
+  mBar.Labels := TAtlasEditorSettings.Current.EditorToolbarLabels;
   mBar.MoreHint := TAtlasStrings.Text(TAtlasTextId.EditorToolbarMore);
   mBar.GearHint := TAtlasStrings.Text(TAtlasTextId.EditorToolbarCustomizeCommand);
   mBar.CustomizeCaption := TAtlasStrings.Text(TAtlasTextId.EditorToolbarCustomizeCommand);
@@ -405,7 +405,7 @@ var
   mWidth_, mTop: Integer;
 begin
   mCrumbs := CrumbsOf(AHost);
-  mPlacement := TAtlasToolbarPlan.PlacementOf(TAtlasIdeSettings.Current.EditorToolbarPosition, mCrumbs <> nil);
+  mPlacement := TAtlasToolbarPlan.PlacementOf(TAtlasEditorSettings.Current.EditorToolbarPosition, mCrumbs <> nil);
   if mPlacement = TAtlasToolbarPlacement.InBreadcrumbs then
   begin
     if ABar.Parent <> mCrumbs then
@@ -481,9 +481,9 @@ var
   mPoint: TAtlasReturnPoint;
   mHint: string;
 begin
-  ABar.Labels := TAtlasIdeSettings.Current.EditorToolbarLabels;
+  ABar.Labels := TAtlasEditorSettings.Current.EditorToolbarLabels;
   ABar.SetButtons(ButtonsFor(AFileName, ALine, ACharacter));
-  if TAtlasIdeSettings.Current.EditorToolbarReturnButton and FPoints.Find(AFileName, mPoint) then
+  if TAtlasEditorSettings.Current.EditorToolbarReturnButton and FPoints.Find(AFileName, mPoint) then
   begin
     if mPoint.Context <> '' then
     begin
@@ -511,7 +511,7 @@ var
   mPinned, mIndex: Integer;
 begin
   Result := nil;
-  mItems := TAtlasToolbarItems.Parse(TAtlasIdeSettings.Current.EditorToolbarItems);
+  mItems := TAtlasToolbarItems.Parse(TAtlasEditorSettings.Current.EditorToolbarItems);
   mPinned := TAtlasToolbarItems.PinnedCount(mItems);
   mSection := FSections.SectionAt(ALine, ACharacter);
   for mIndex := 0 to High(mItems) do
@@ -723,7 +723,7 @@ begin
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
-      TAtlasEditorToolbar(ABar).Labels := TAtlasIdeSettings.Current.EditorToolbarLabels;
+      TAtlasEditorToolbar(ABar).Labels := TAtlasEditorSettings.Current.EditorToolbarLabels;
     end);
   ApplyTheme;
   ReadCommands;
@@ -734,7 +734,7 @@ begin
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
-      TAtlasEditorToolbar(ABar).SetColors(TAtlasIdeStyle.BarColors(TAtlasIdeSettings.Current.BreadcrumbsIdeColors));
+      TAtlasEditorToolbar(ABar).SetColors(TAtlasIdeStyle.BarColors(TAtlasEditorSettings.Current.BreadcrumbsIdeColors));
     end);
 end;
 
@@ -789,7 +789,7 @@ end;
 
 class function TAtlasIdeEditorToolbar.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.EditorToolbar;
+  Result := TAtlasEditorSettings.Current.EditorToolbar;
 end;
 
 class procedure TAtlasIdeEditorToolbar.GoToSection(ATarget: TAtlasSectionTarget);
@@ -903,7 +903,7 @@ var
   mConfig: TAtlasToolbarConfig;
   mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasEditorSettings.Stored;
   mConfig.Items := TAtlasToolbarItems.Parse(mNext.EditorToolbarItems);
   mConfig.Labels := mNext.EditorToolbarLabels;
   mConfig.Position := mNext.EditorToolbarPosition;
@@ -914,7 +914,7 @@ begin
   mNext.EditorToolbarItems := TAtlasToolbarItems.Format(mConfig.Items);
   mNext.EditorToolbarLabels := mConfig.Labels;
   mNext.EditorToolbarPosition := mConfig.Position;
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasEditorSettings.Update(mNext);
 end;
 
 class function TAtlasIdeEditorToolbar.CommandInfos: TArray<TAtlasToolbarCommandInfo>;

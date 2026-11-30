@@ -60,8 +60,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Editor.WrapSelection,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot;
 
@@ -212,13 +212,13 @@ class function TAtlasIdeWrapSelection.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.WrapSelection;
 end;
 
 class function TAtlasIdeWrapSelection.Chars: string;
 begin
-  Result := TAtlasWrapSelection.Normalize(TAtlasIdeSettings.Current.WrapSelectionChars);
+  Result := TAtlasWrapSelection.Normalize(TAtlasEditorSettings.Current.WrapSelectionChars);
 end;
 
 class function TAtlasIdeWrapSelection.Run(AOpen: Char): Boolean;

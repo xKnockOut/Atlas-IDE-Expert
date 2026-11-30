@@ -34,7 +34,7 @@
 // (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen
 // lokaler Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet.
 // Einstellungen: je Zeichnen einmal gelesen (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder.
-// TAtlasIdeSettings.Current liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
+// TAtlasEditorSettings.Current liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
 // Ränder beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter
 // fehlt), hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel
 // (ScrollDC), wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf
@@ -56,7 +56,7 @@ uses
   Atlas.Plugin.Editor.Pairs,
   Atlas.Core.Editor.RoutineNesting,
   Atlas.Core.Problems.Store,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.Values;
 
 type
   TAtlasEditorPairs = class
@@ -217,7 +217,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Elements,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Outline.StickyScroll,
@@ -698,7 +698,7 @@ begin
   try
     FCheck := True;
     // Die einzige Kopie des Einstellungsrecords je Zeichnen; Läufe und Zeilen lesen FPaint.
-    FPaint.Settings := TAtlasIdeSettings.Current;
+    FPaint.Settings := TAtlasEditorSettings.Current;
     FPaint.TabWidth := -1;
     FBaseTextHeight := 0;
   except

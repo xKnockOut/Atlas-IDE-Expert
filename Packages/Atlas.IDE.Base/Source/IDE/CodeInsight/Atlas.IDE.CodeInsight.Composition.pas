@@ -195,6 +195,7 @@ begin
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('History', TAtlasIdeHistory.Release);
   ATeardown.Step('Editor', StopEditorComposition);
+  ATeardown.Step('PluginSettings', RevokeIdeAdapters);
   ATeardown.Step('Symbol', TAtlasIdeSymbol.Unregister);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;

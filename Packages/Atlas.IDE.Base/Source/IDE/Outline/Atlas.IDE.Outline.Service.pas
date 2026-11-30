@@ -40,13 +40,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.UI.Outline.Strings,
   Atlas.UI.Outline.WindowStrings,
   Atlas.UI.Outline.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.Outline.Window;
 
@@ -76,7 +76,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Outline and not TAtlasGuard.Disabled(TAtlasFeature.Outline);
+  Result := TAtlasEditorSettings.Current.Outline and not TAtlasGuard.Disabled(TAtlasFeature.Outline);
 end;
 
 { TOutlineState }
@@ -161,9 +161,9 @@ end;
 
 procedure TOutlineState.Wire(AFrame: TAtlasOutlineFrame);
 begin
-  AFrame.Alphabetical := TAtlasIdeSettings.Current.OutlineAlphabetical;
-  AFrame.FollowCursor := TAtlasIdeSettings.Current.OutlineFollowCursor;
-  AFrame.ShowConditions := TAtlasIdeSettings.Current.OutlineConditions;
+  AFrame.Alphabetical := TAtlasEditorSettings.Current.OutlineAlphabetical;
+  AFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
+  AFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
   AFrame.OnOpen :=
     procedure(ANode: Integer; AImplementation: Boolean)
     begin
@@ -178,18 +178,18 @@ begin
     var
       Next: TAtlasPluginSettings;
     begin
-      Next := TAtlasIdeSettings.Stored;
+      Next := TAtlasEditorSettings.Stored;
       Next.OutlineAlphabetical := AValue;
-      TAtlasIdeSettings.Update(Next);
+      TAtlasEditorSettings.Update(Next);
     end;
   AFrame.OnFollowChanged :=
     procedure(AValue: Boolean)
     var
       Next: TAtlasPluginSettings;
     begin
-      Next := TAtlasIdeSettings.Stored;
+      Next := TAtlasEditorSettings.Stored;
       Next.OutlineFollowCursor := AValue;
-      TAtlasIdeSettings.Update(Next);
+      TAtlasEditorSettings.Update(Next);
     end;
   Reset;
 end;
@@ -314,9 +314,9 @@ begin
   begin
     Exit;
   end;
-  mFrame.Alphabetical := TAtlasIdeSettings.Current.OutlineAlphabetical;
-  mFrame.FollowCursor := TAtlasIdeSettings.Current.OutlineFollowCursor;
-  mFrame.ShowConditions := TAtlasIdeSettings.Current.OutlineConditions;
+  mFrame.Alphabetical := TAtlasEditorSettings.Current.OutlineAlphabetical;
+  mFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
+  mFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
 end;
 
 class procedure TAtlasIdeOutline.ThemeChanged;

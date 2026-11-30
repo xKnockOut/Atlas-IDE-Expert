@@ -107,7 +107,7 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.ToolsApi.Theme.Style,
@@ -268,7 +268,7 @@ var
 begin
   ATerm := '';
   AView := nil;
-  if TAtlasIdeEditorSettings.SelectionMatchesOn(AOptions, mNavigateF3) and
+  if TAtlasEditorSettings.SelectionMatchesOn(AOptions, mNavigateF3) and
     not TAtlasGuard.Disabled(TAtlasFeature.SelectionMatches) then
   begin
     AView := TAtlasEditorBuffer.ActiveView;
