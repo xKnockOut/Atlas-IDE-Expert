@@ -1,0 +1,113 @@
+﻿unit Atlas.IDE.CodeInsight.Composition.EditorPalette;
+
+// Befehle der Editor-Funktionen für Palette und Tasten (#502, #520), die Base über IAtlasCommandSource fragt
+// (#2935): Bearbeiten (PaletteEditing), Gliederung (#537), Atlas-Editorleiste (#1101) und Editorbefehle (#399,
+// #509, #628). Bei jedem Aufruf neu gebaut, damit die Texte der aktuellen Sprache folgen. Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules;
+
+/// <summary>Alle Befehle der Editor-Funktionen in der Reihenfolge, in der die Palette sie bei Gleichstand zeigt.
+/// </summary>
+function EditorPaletteCommands: TArray<TAtlasModuleCommand>;
+
+implementation
+
+uses
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Outline.Service,
+  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Hide,
+  Atlas.IDE.CodeInsight.Adapters.EditorContributions,
+  Atlas.IDE.CodeInsight.Composition.PaletteEditing;
+
+function OutlineVisible: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.Outline;
+end;
+
+/// <summary>Gliederungsfenster (#537); nur sichtbar, solange outline.enabled an ist.</summary>
+procedure AddOutlineCommands(var AList: TAtlasEditorCommandList);
+begin
+  AList.Add('Atlas.Outline', TAtlasTextId.OutlineCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.Outline, TAtlasIdeOutline.ShowWindow), OutlineVisible);
+end;
+
+/// <summary>Atlas-Editorleiste (#1101): Abschnittssprünge, Rücksprung und „Methode suchen“ auch ohne Leiste.
+/// </summary>
+procedure AddToolbarCommands(var AList: TAtlasEditorCommandList);
+begin
+  AList.Add('Atlas.GotoInterface', TAtlasTextId.GotoInterfaceCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInterface));
+  AList.Add('Atlas.GotoImplementation', TAtlasTextId.GotoImplementationCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoImplementation));
+  AList.Add('Atlas.GotoUses', TAtlasTextId.GotoUsesCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoUses));
+  AList.Add('Atlas.GotoInitialization', TAtlasTextId.GotoInitializationCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInitialization));
+  AList.Add('Atlas.ReturnFromSection', TAtlasTextId.ReturnFromSectionCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.ReturnFromSection));
+  AList.Add('Atlas.FindMethod', TAtlasTextId.FindMethodCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.FindMethod));
+  AList.Add('Atlas.EditorToolbarCustomize', TAtlasTextId.EditorToolbarCustomizeCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.Customize));
+end;
+
+procedure NextProblem;
+begin
+  TAtlasIdeEditorCommands.StepProblem(True);
+end;
+
+procedure PreviousProblem;
+begin
+  TAtlasIdeEditorCommands.StepProblem(False);
+end;
+
+procedure CopyQualifiedName;
+begin
+  TAtlasIdeEditorCommands.CopyQualifiedName(False);
+end;
+
+procedure CopyQualifiedNameParams;
+begin
+  TAtlasIdeEditorCommands.CopyQualifiedName(True);
+end;
+
+/// <summary>Editorbefehle (#399): Code-Aktionen, Ausblenden, Befunde, Auswahl, Typ, Methode, Namen, Testunit.
+/// </summary>
+procedure AddEditorCommands(var AList: TAtlasEditorCommandList);
+begin
+  AList.Add('Atlas.CodeActions', TAtlasTextId.EditorActions, TAtlasIdeEditorCommands.CodeActions);
+  // Ausblenden am Element (#628).
+  AList.Add('Atlas.HideElement', TAtlasTextId.HideElementCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.Hide, TAtlasIdeHide.ShowForCommand));
+  // Nächster/vorheriger Befund (#509).
+  AList.Add('Atlas.NextProblem', TAtlasTextId.ProblemNextCommand, NextProblem);
+  AList.Add('Atlas.PreviousProblem', TAtlasTextId.ProblemPreviousCommand, PreviousProblem);
+  AList.Add('Atlas.ExpandSelection', TAtlasTextId.EditorExpand, TAtlasIdeEditorCommands.ExpandSelection);
+  AList.Add('Atlas.ShrinkSelection', TAtlasTextId.EditorShrink, TAtlasIdeEditorCommands.ShrinkSelection);
+  AList.Add('Atlas.TypeDefinition', TAtlasTextId.EditorTypeDefinition, TAtlasIdeEditorCommands.GoToTypeDefinition);
+  AList.Add('Atlas.ToggleMethod', TAtlasTextId.EditorMethodToggle, TAtlasIdeEditorCommands.ToggleMethod);
+  AList.Add('Atlas.CopyQualifiedName', TAtlasTextId.EditorCopyQualified, CopyQualifiedName);
+  AList.Add('Atlas.CopyQualifiedNameParams', TAtlasTextId.EditorCopyQualifiedParams, CopyQualifiedNameParams);
+  AList.Add('Atlas.SwitchTestUnit', TAtlasTextId.EditorTestUnit, TAtlasIdeEditorCommands.SwitchTestUnit);
+end;
+
+function EditorPaletteCommands: TArray<TAtlasModuleCommand>;
+var
+  mList: TAtlasEditorCommandList;
+begin
+  mList := Default(TAtlasEditorCommandList);
+  AddOutlineCommands(mList);
+  AddToolbarCommands(mList);
+  AddEditingCommands(mList);
+  AddEditorCommands(mList);
+  Result := mList.Items;
+end;
+
+end.

@@ -352,6 +352,7 @@ contains
   Atlas.IDE.CodeInsight.Composition.Drawing in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Drawing.pas',
   Atlas.IDE.CodeInsight.Composition.Editing in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Editing.pas',
   Atlas.IDE.CodeInsight.Composition.EditorDrawing in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorDrawing.pas',
+  Atlas.IDE.CodeInsight.Composition.EditorPalette in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorPalette.pas',
   Atlas.IDE.CodeInsight.Composition.EditorBars in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorBars.pas',
   Atlas.IDE.CodeInsight.Composition.EditorTools in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorTools.pas',
   Atlas.IDE.CodeInsight.Composition.Features in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Features.pas',
