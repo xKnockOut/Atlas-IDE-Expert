@@ -3424,6 +3424,14 @@
           "x-control": "Kontrollkästchen",
           "x-issue": "#2592"
         },
+        "typeMembers": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mitglieder im Hover über Records, Klassen und Interfaces (#3076): Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden (zugeklappt), Konstruktoren und class operator, dazu geerbte Mitglieder mit deklarierendem Typ und umgesetzte Interfaces. Es erscheint nur, was von der Hover-Stelle aus sichtbar ist (private nur in der eigenen Unit, protected auch in Nachfahren). Komponenten zeigen weiter zuerst die published-Ansicht. Aus: keine Mitgliederliste außer der published-Ansicht.",
+          "x-description-en": "Members in hover over records, classes and interfaces (#3076): fields (with the branch of the variant part), properties with access, methods (collapsed), constructors and class operators, plus inherited members with their declaring type and implemented interfaces. Only what is visible from the hover position appears (private only in the own unit, protected also in descendants). Components still show the published view first. Off: no member list besides the published view.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#3076"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {
