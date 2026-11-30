@@ -3443,6 +3443,24 @@
           "x-control": "Kontrollkästchen",
           "x-issue": "#3076"
         },
+        "raises": {
+          "type": "boolean",
+          "default": true,
+          "description": "Abschnitt „Kann auslösen“ im Hover über Routinen (#2598): Exception-Klassen aus raise-Anweisungen, <exception cref> der XMLDoc und bekannten RTL-Routinen, auch über aufgerufene Routinen (Tiefe in raisesDepth). Je Klasse der kürzeste Weg bzw. die Fundstelle; was ein except derselben Routine fängt und nicht weiterreicht, fällt weg. Virtuelle Aufrufe und Methodenzeiger werden nicht geraten, sondern als nicht verfolgt gezählt. Aus: kein Abschnitt.",
+          "x-description-en": "Section “Can raise” in hover over routines (#2598): exception classes from raise statements, <exception cref> in XMLDoc and known RTL routines, also through called routines (depth in raisesDepth). Per class the shortest path or the location; what an except of the same routine catches and does not pass on is left out. Virtual calls and method pointers are not guessed but counted as not followed. Off: no section.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2598"
+        },
+        "raisesDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 3,
+          "description": "Verfolgte Aufrufebenen für „Kann auslösen“ im Hover (#2598); 1 = nur die Routine selbst.",
+          "x-description-en": "Call levels followed for “Can raise” in hover (#2598); 1 = only the routine itself.",
+          "x-control": "Zahlenfeld",
+          "x-issue": "#2598"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {

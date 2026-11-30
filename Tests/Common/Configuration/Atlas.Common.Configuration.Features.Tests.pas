@@ -205,6 +205,17 @@ begin
   mSettings := Parse('{"hints": {"typeMembers": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.TypeMembers);
+  // „Kann auslösen“ (#2598): Vorgabe an mit Tiefe 3, Tiefe 1 bis 5.
+  mSettings := Parse('{}', mIssues);
+  Assert.IsTrue(mSettings.Hints.Raises);
+  Assert.AreEqual(3, mSettings.Hints.RaisesDepth);
+  mSettings := Parse('{"hints": {"raises": false, "raisesDepth": 5}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.Raises);
+  Assert.AreEqual(5, mSettings.Hints.RaisesDepth);
+  mSettings := Parse('{"hints": {"raisesDepth": 9}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual(3, mSettings.Hints.RaisesDepth);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

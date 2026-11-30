@@ -14,6 +14,7 @@ Zurück zum [README](../../../README_DE.md)
 - Werte von Konstanten, Mengen und Resourcestrings
 - published-Mitglieder von Komponenten als Tabelle
 - Mitglieder von Records, Klassen und Interfaces: Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden zugeklappt, geerbte mit deklarierendem Typ; nur was von der Hover-Stelle aus sichtbar ist (#3076, `hints.typeMembers`)
+- „Kann auslösen“ über Routinen: Exception-Klassen aus raise, XMLDoc und bekannten RTL-Routinen, auch über aufgerufene Routinen bis Tiefe 3 (`hints.raisesDepth`), je Klasse mit dem kürzesten Weg; was ein except derselben Routine fängt, fällt weg; virtuelle Aufrufe und Methodenzeiger werden als nicht verfolgt gezählt (#2598, `hints.raises`)
 - über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)

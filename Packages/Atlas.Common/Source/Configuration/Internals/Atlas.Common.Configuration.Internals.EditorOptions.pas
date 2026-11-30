@@ -32,7 +32,7 @@ type
     MemberOrderMustBeAList, ExitKeywordsMustBeAList, AllowedAreFuzzyAndPrefix, AllowedArePrivateProtectedAnd,
     AllowedAreAsAndCast, AllowedArePrivateAndProtected, AllowedArePrefixAndUses, AllowedAreOffHelperAnd,
     AllowedAreFreeAndFreeAndNil, ExpectedIsAUnitName, UnknownEntryInMemberOrder, UnitContentsMustBeOffTypes,
-    MeaningSynonymsMustBeAList);
+    RaisesDepthMustBeAWhole, MeaningSynonymsMustBeAList);
 
 const
   cTexts: array[TEditorOptionsText] of TAtlasText = (
@@ -66,6 +66,8 @@ const
     (De: 'Unbekannter Eintrag "%s" in "memberOrder.%s"'; En: 'Unknown entry "%s" in "memberOrder.%s"'),
     (De: '"unitContents" muss "off", "types", "usedFirst" oder "all" sein';
      En: '"unitContents" must be "off", "types", "usedFirst" or "all"'),
+    (De: '"raisesDepth" muss eine ganze Zahl von %d bis %d sein';
+     En: '"raisesDepth" must be a whole number from %d to %d'),
     (De: '"meaningSynonyms" muss eine Liste von Einträgen "wort=synonym, synonym" sein';
      En: '"meaningSynonyms" must be a list of entries "word=synonym, synonym"'));
 
@@ -264,6 +266,15 @@ begin
     ASettings.Hints.XmlDocMaxLines);
 end;
 
+/// <summary>Verfolgte Aufrufebenen für „Kann auslösen“ (#2598).</summary>
+procedure ReadRaisesDepth(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ExpectInteger(AValue, THintSettings.cMinRaisesDepth, THintSettings.cMaxRaisesDepth,
+    cTexts[TEditorOptionsText.RaisesDepthMustBeAWhole].Fmt([THintSettings.cMinRaisesDepth,
+    THintSettings.cMaxRaisesDepth]), ASettings.Hints.RaisesDepth);
+end;
+
 /// <summary>Inhalt der Unit im Hover über Unit-Namen (#1921).</summary>
 procedure ReadUnitContents(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var ASettings: TServerSettings);
@@ -322,9 +333,9 @@ begin
 end;
 
 const
-  cHintMembers: array[0..3] of TMemberOption = ((Key: 'xmlDocMaxLines'; Read: ReadXmlDocMaxLines),
+  cHintMembers: array[0..4] of TMemberOption = ((Key: 'xmlDocMaxLines'; Read: ReadXmlDocMaxLines),
     (Key: 'rationaleMarkers'; Read: ReadRationaleMarkers), (Key: 'adrFolder'; Read: ReadAdrFolder),
-    (Key: 'unitContents'; Read: ReadUnitContents));
+    (Key: 'unitContents'; Read: ReadUnitContents), (Key: 'raisesDepth'; Read: ReadRaisesDepth));
 
 procedure ReadHints(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -341,7 +352,8 @@ begin
     TFlagOption.Create('xmlDocAtBody', ASettings.Hints.XmlDocAtBody),
     TFlagOption.Create('genericBindings', ASettings.Hints.GenericBindings),
     TFlagOption.Create('eventBindings', ASettings.Hints.EventBindings),
-    TFlagOption.Create('typeMembers', ASettings.Hints.TypeMembers)];
+    TFlagOption.Create('typeMembers', ASettings.Hints.TypeMembers),
+    TFlagOption.Create('raises', ASettings.Hints.Raises)];
   mExpandSet := False;
   for mIndex := 0 to ANode.Count - 1 do
   begin

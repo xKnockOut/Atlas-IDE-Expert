@@ -126,6 +126,11 @@ type
     class function ItemOf(const AUnitName, AFileName: string; const ASymbol: TIndexSymbol): THierarchyItem; static;
     /// <summary>Ist das Element eine Routine oder Methode?</summary>
     class function IsRoutine(const AItem: THierarchyItem): Boolean; static;
+    /// <summary>Element zu einem aufgelösten Symbol, als Deklaration.</summary>
+    class function ItemOfResolved(const ASymbol: TResolvedSymbol): THierarchyItem; static;
+    /// <summary>Routine mit Rumpf zu AItem in ATree (gleicher Name mit Typ-Präfix bzw. dieselbe Startposition); nil
+    /// ohne. Bei Überladungen der erste passende Rumpf.</summary>
+    class function BodyOf(ATree: TSyntaxTree; const AItem: THierarchyItem): TSyntaxNode; static;
     class function IncomingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AItem: THierarchyItem;
       const AFiles: TArray<string>; const AReadText: TReferenceReadText;
       const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>; overload; static;
@@ -810,6 +815,16 @@ end;
 class function THierarchies.IsRoutine(const AItem: THierarchyItem): Boolean;
 begin
   Result := AItem.SymbolKind in cRoutineKinds;
+end;
+
+class function THierarchies.ItemOfResolved(const ASymbol: TResolvedSymbol): THierarchyItem;
+begin
+  Result := FromResolved(ASymbol);
+end;
+
+class function THierarchies.BodyOf(ATree: TSyntaxTree; const AItem: THierarchyItem): TSyntaxNode;
+begin
+  Result := FindBody(ATree.Root, AItem);
 end;
 
 class function THierarchies.IncomingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex;
