@@ -42,7 +42,8 @@
 //     vor der Gruppe des unbekannten Namens.
 //   - Erwarteter Typ T (#417, #3233): „Passt zu T“ (konkrete vor abstrakten Typen), dann „Enthält T“ (Einträge
 //     mit ContainsVia wie Memo1.Lines), dann „Weitere“. Ein Enthält-Eintrag hält die Gruppen auch ohne
-//     Passendes; Typ-Einträge der übrigen blendet das Popup ab (UnfitType).
+//     Passendes; Typ-Einträge der übrigen blendet das Popup ab (UnfitType). Nicht passende Formulareinträge
+//     stehen dann nicht oben, sondern als Formularblock vor „Weitere“; passende bleiben oben.
 
 interface
 
@@ -646,6 +647,7 @@ type
     FNone: TAtlasCompletionItem;
     function ScoreOf(AIndex: Integer; const APattern: string): Integer;
     procedure Collect(const APattern: string; AFound: TList<Integer>);
+    function FormLeads(const AItem: TAtlasCompletionItem): Boolean;
     function CompareKind(A, B: Integer): Integer;
     function CompareGroup(A, B: Integer): Integer;
     function CompareGrouped(A, B: Integer): Integer;
@@ -737,6 +739,13 @@ begin
   end;
 end;
 
+/// <summary>Steht AItem in der Formulargruppe ganz oben? Bei gesetztem erwarteten Typ nur, wenn er passt; die
+/// übrigen Formulareinträge folgen hinter „Passt zu“ und „Enthält“ als eigener Block.</summary>
+function TRanker.FormLeads(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := InForm(AItem) and not (FAnyFits and (AItem.ExpectedType <> '') and not AItem.Fits);
+end;
+
 /// <summary>Art des Eintrags: Favoriten, Hinweise, Formular, Angeheftetes, Aktionen, Postfix, Verfügbarkeit.</summary>
 function TRanker.CompareKind(A, B: Integer): Integer;
 begin
@@ -752,9 +761,9 @@ begin
   end;
   if Result = 0 then
   begin
-    Result := Ord(InForm(FItems[B])) - Ord(InForm(FItems[A]));
+    Result := Ord(FormLeads(FItems[B])) - Ord(FormLeads(FItems[A]));
   end;
-  if (Result = 0) and InForm(FItems[A]) then
+  if (Result = 0) and FormLeads(FItems[A]) then
   begin
     Result := Ord(FItems[A].ByType) - Ord(FItems[B].ByType);
   end;
@@ -786,10 +795,21 @@ end;
 function TRanker.CompareGroup(A, B: Integer): Integer;
 begin
   Result := GroupOf(FItems[A], FAnyFits) - GroupOf(FItems[B], FAnyFits);
+  // Nicht passende Formulareinträge als Block vorn in den übrigen.
+  if Result = 0 then
+  begin
+    Result := Ord(InForm(FItems[B])) - Ord(InForm(FItems[A]));
+  end;
+  if (Result = 0) and InForm(FItems[A]) then
+  begin
+    Result := Ord(FItems[A].ByType) - Ord(FItems[B].ByType);
+  end;
   // Abstrakte passende Typen hinter den konkreten (#3233).
   if Result = 0 then
   begin
     Result := Ord(FItems[A].AbstractType) - Ord(FItems[B].AbstractType);
+    // Typen mit .Create für ein schon belegtes Ziel ans Ende der passenden (zweites Create leckte).
+    Result := Result + 2 * (Ord(FItems[A].FitsLate) - Ord(FItems[B].FitsLate));
   end;
   // Vollständige inherited-Aufrufe vor den Namen der Vorfahrmethoden (#482).
   if Result = 0 then

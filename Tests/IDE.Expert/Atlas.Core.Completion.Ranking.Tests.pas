@@ -80,6 +80,14 @@ type
     /// <summary>#3233: Ein Enthält-Eintrag mit Formular- oder Prüfmarke bleibt unter „Enthält“.</summary>
     [Test]
     procedure ContainsStaysOutOfFormAndGuardGroups;
+    /// <summary>Erwarteter Typ: unpassende Formularfelder hinter „Passt zu“ und „Enthält“, passende oben.
+    /// </summary>
+    [Test]
+    procedure UnfitFormFieldsAfterFits;
+    /// <summary>FitsLate: Typ mit .Create für ein belegtes Ziel hinter den passenden Werten; aus data.fitsLate.
+    /// </summary>
+    [Test]
+    procedure LateTypeAfterFittingValues;
     /// <summary>#3233: containsVia und abstractType aus data.</summary>
     [Test]
     procedure ReadOriginReadsContainsAndAbstract;
@@ -1072,11 +1080,12 @@ begin
   mItems[3].NarrowedName := 'mListe';
   mItems[3].NarrowedLine := 7;
   mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
-  Assert.AreEqual('#,Edit1,#,mListe,#,TStringList,#,Memo1.Lines', OrderNames(mItems, mOrder));
+  // Edit1 passt nicht: Formularblock hinter „Enthält“ (Handtest 2.3.1).
+  Assert.AreEqual('#,mListe,#,TStringList,#,Memo1.Lines,#,Edit1', OrderNames(mItems, mOrder));
   mSaved := TAtlasStrings.Language;
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
-    Assert.AreEqual('Enthält TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 6));
+    Assert.AreEqual('Enthält TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 4));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -1084,7 +1093,66 @@ begin
   mItems[1].Form := '';
   mItems[1].DescendantOf := 'TPersistent';
   mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
-  Assert.AreEqual('#,Edit1,#,mListe,#,TStringList,#,Memo1.Lines', OrderNames(mItems, mOrder));
+  Assert.AreEqual('#,mListe,#,TStringList,#,Memo1.Lines,#,Edit1', OrderNames(mItems, mOrder));
+end;
+
+procedure TAtlasRankingTests.LateTypeAfterFittingValues;
+var
+  mItems: TAtlasCompletionItems;
+  mJson: TJSONObject;
+begin
+  mItems := [Expecting('TStringList', 0, TAtlasItemKind.Class_), Expecting('mList', 1, TAtlasItemKind.Variable),
+    Expecting('TStrings', 2, TAtlasItemKind.Class_)];
+  mItems[0].Fits := True;
+  mItems[1].Fits := True;
+  mItems[2].Fits := True;
+  mItems[2].AbstractType := True;
+  Assert.AreEqual('#,TStringList,mList,TStrings', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+  // Ziel schon belegt: Typen mit .Create hinter die passenden Werte, auch hinter abstrakte.
+  mItems[0].FitsLate := True;
+  Assert.AreEqual('#,mList,TStrings,TStringList', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+  mJson := TJSONObject.ParseJSONValue('{"label":"T","kind":7,"data":{"expected":"T","fits":true,' +
+    '"fitsLate":true}}') as TJSONObject;
+  try
+    Assert.IsTrue(TAtlasServerCompletionProvider.ItemFromLsp(mJson, 0).FitsLate);
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TAtlasRankingTests.UnfitFormFieldsAfterFits;
+var
+  mItems: TAtlasCompletionItems;
+  mOrder: TArray<Integer>;
+  mSaved: TAtlasLanguage;
+begin
+  mItems := [Expecting('Panel1', 0, TAtlasItemKind.Field), Expecting('mList', 1, TAtlasItemKind.Variable),
+    Expecting('Memo1.Lines', 2, TAtlasItemKind.Property_), Expecting('TStream', 3, TAtlasItemKind.Class_),
+    Expecting('Memo2', 4, TAtlasItemKind.Field)];
+  mItems[0].Form := 'fDlgLogin';
+  mItems[1].Fits := True;
+  mItems[2].ContainsVia := 'Lines';
+  mItems[4].Form := 'fDlgLogin';
+  mItems[4].Fits := True;
+  mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
+  // Passendes Formularfeld bleibt oben, das unpassende folgt hinter „Passt zu“ und „Enthält“.
+  Assert.AreEqual('#,Memo2,#,mList,#,Memo1.Lines,#,Panel1,#,TStream', OrderNames(mItems, mOrder));
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Passt zu TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 2));
+    Assert.AreEqual('Formular fDlgLogin', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 6));
+    Assert.AreEqual('Weitere', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 8));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  // Ohne erwarteten Typ steht das Formular weiter vorn.
+  mItems := [Member('mList', '', 0, 1, TAtlasItemKind.Variable), Member('Panel1', '', 0, 0, TAtlasItemKind.Field)];
+  mItems[1].Form := 'fDlgLogin';
+  Assert.AreEqual('#,Panel1,#,mList', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
 end;
 
 procedure TAtlasRankingTests.ReadOriginReadsContainsAndAbstract;

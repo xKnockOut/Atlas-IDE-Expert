@@ -321,6 +321,11 @@ begin
   begin
     // Gängige Exception-Klassen schon nach "raise " bzw. "on E: " mit uses-Eintrag (#483).
     FCollector.AddFromOtherUnits(ExceptionImportNames(FRequest, FContext));
+  end
+  else
+  begin
+    // Nachfahren des erwarteten Typs schon ohne Eingabe ("L := ", Handtest 2.3.1).
+    FCollector.AddDescendantImports;
   end;
   FCollector.AddUnavailable;
   FCollector.AddKeywords(KeywordsAt(FContext));

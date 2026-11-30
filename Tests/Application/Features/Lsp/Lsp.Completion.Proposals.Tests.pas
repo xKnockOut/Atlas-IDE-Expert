@@ -81,6 +81,22 @@ type
     /// <summary>#3233: Mehr Typen als Passungsprüfungen: keine Ausnahme, Liste vollständig.</summary>
     [Test]
     procedure ManyTypesStayComplete;
+    /// <summary>Leerer Präfix: Nachfahr aus nicht eingebundener Unit passt, mit uses-Eintrag (Handtest 2.3.1).
+    /// </summary>
+    [Test]
+    procedure EmptyPrefixOffersImportedDescendant;
+    /// <summary>Leerer Präfix mit mehr Typen als Passungsprüfungen und Höchstzahl: der zuletzt deklarierte
+    /// Nachfahr passt und bleibt in der Liste (Handtest 2.3.1).</summary>
+    [Test]
+    procedure EmptyPrefixManyTypesKeepsDescendant;
+    /// <summary>Lokales Ziel schon mit Create belegt: passender Typ mit .Create hinter der Variablen (FitsLate);
+    /// nach Free, FreeAndNil oder := nil und ohne frühere Zuweisung wieder vorn.</summary>
+    [Test]
+    procedure AssignedTargetPutsCreateLast;
+    /// <summary>Das Ziel der Zuweisung selbst passt nicht (gleiche Deklaration): lokal, verdecktes Globales bleibt
+    /// passend, Feld auch über Self.</summary>
+    [Test]
+    procedure AssignTargetDoesNotFit;
     /// <summary>#3233: Bei ausgeschalteten Typargument-Filtern gilt "TList&lt;TS" trotzdem nicht als Wertposition.
     /// </summary>
     [Test]
@@ -1540,6 +1556,92 @@ begin
   end;
   // Über der Grenze der Passungsprüfungen bleiben alle Einträge in der Liste.
   Assert.AreEqual(cCount, mFound);
+end;
+
+procedure TLspCompletionProposalTests.EmptyPrefixOffersImportedDescendant;
+var
+  mItem: TCompletionItem;
+begin
+  mItem := ItemNamed(TypeFitItems(FIndex, 'L := ', 'L := '), 'TSammlung');
+  Assert.IsTrue(mItem.Fits);
+  Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
+end;
+
+procedure TLspCompletionProposalTests.AssignedTargetPutsCreateLast;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L := ', 'Create; L := ');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'belegt: passt');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').FitsLate, 'belegt');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L.Free; L := ', 'Free; L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'Free');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; FreeAndNil(L); L := ', '(L); L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'FreeAndNil');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L := nil; L := ', 'nil; L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'nil');
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'ohne');
+end;
+
+procedure TLspCompletionProposalTests.AssignTargetDoesNotFit;
+const
+  cGlobal =
+    'unit Glob;'#13#10'interface'#13#10'uses Basis;'#13#10'var'#13#10'  L: TListe;'#13#10 +
+    '  M: TListe;'#13#10'implementation'#13#10'end.';
+  cFeld =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TForm1 = class'#13#10'    FList: TListe;'#13#10'    FAndere: TListe;'#13#10'    procedure Run;'#13#10 +
+    '  end;'#13#10'implementation'#13#10'procedure TForm1.Run;'#13#10'begin'#13#10 +
+    '  FList := ;'#13#10'  Self.FList := ;'#13#10'end;'#13#10'end.';
+  cZahl =
+    'unit Haupt;'#13#10'interface'#13#10'implementation'#13#10'procedure Teste;'#13#10'var'#13#10 +
+    '  Count: Integer;'#13#10'begin'#13#10'  Count := Co'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  // Lokales Ziel: L steht unter „Weitere“, die Typen passen weiter.
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'L').Fits, 'lokal');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'Typ');
+  // Lokales L verdeckt das globale: Nur die Deklaration des Ziels passt nicht, M aus Glob passt.
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cGlobal, 'C:\P\Glob.pas', nil));
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ', ', Glob');
+  Assert.IsTrue(ItemNamed(mItems, 'M').Fits, 'globales M');
+  for mItem in mItems.Items do
+  begin
+    if mItem.Name = 'L' then
+    begin
+      Assert.AreEqual(EndsText('Glob.pas', mItem.SourceFile), mItem.Fits, 'L aus ' + mItem.SourceFile);
+    end;
+  end;
+  // Feld als Ziel, auch über Self.
+  mItems := ItemsAt(cFeld, '  FList := ');
+  Assert.IsFalse(ItemNamed(mItems, 'FList').Fits, 'Feld');
+  Assert.IsTrue(ItemNamed(mItems, 'FAndere').Fits, 'anderes Feld');
+  mItems := ItemsAt(cFeld, 'Self.FList := ');
+  Assert.IsFalse(ItemNamed(mItems, 'FList').Fits, 'Self.Feld');
+  // Einfacher Typ: "Count := Co" behält Count unter „Passt zu“ (Count := Count + 1).
+  mItems := ItemsAt(cZahl, 'Count := Co');
+  Assert.IsTrue(ItemNamed(mItems, 'Count').Fits, 'Integer-Ziel');
+end;
+
+procedure TLspCompletionProposalTests.EmptyPrefixManyTypesKeepsDescendant;
+const
+  cCount = 1100;
+var
+  mText: string;
+  mIndex: Integer;
+begin
+  mText := 'unit Viele;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10;
+  for mIndex := 1 to cCount do
+  begin
+    mText := mText + Format('  TFremd%.4d = class'#13#10'  end;'#13#10, [mIndex]);
+  end;
+  mText := mText + '  TZuletzt = class(TListe)'#13#10'  end;'#13#10'implementation'#13#10'end.';
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\P\Viele.pas', nil));
+  Assert.IsTrue(ItemNamed(TypeFitItems(FIndex, 'L := ', 'L := ', ', Viele'), 'TZuletzt').Fits);
 end;
 
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;

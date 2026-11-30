@@ -120,6 +120,10 @@ type
     /// <summary>Passender Klassentyp, der abstrakt ist (class abstract oder offene abstrakte Methoden, #3233);
     /// steht hinter den konkreten.</summary>
     AbstractType: Boolean;
+    /// <summary>Passender Klassentyp mit .Create, dessen lokales Ziel (oder Result) in der Routine schon belegt ist
+    /// (ohne Free, FreeAndNil oder := nil dazwischen): ein zweites Create leckte, steht am Ende der passenden.
+    /// </summary>
+    FitsLate: Boolean;
     /// <summary>Enthält den erwarteten Typ (#3233): Name des Mitglieds ("Lines"), über das der Eintrag
     /// ("Memo1.Lines") passt; '' sonst. Fits ist dann False, Atlas zeigt die Gruppe „Enthält …“.</summary>
     ContainsVia: string;
