@@ -35,7 +35,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  System.SyncObjs,
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Forms,
@@ -45,7 +44,8 @@ uses
   Atlas.Core.Completion.Controller,
   Atlas.Core.Debug.DialogCompletion,
   Atlas.UI.Completion.Popup,
-  Atlas.ToolsApi.Keys.Hook;
+  Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Debug.DialogHistory;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -59,31 +59,11 @@ type
   TAtlasIdeDebugDialogCompletion = class
   public const
     cTickMs = 100;
-    cHistoryFileName = 'debug-expressions.json';
   private type
     TKeys = class(TAtlasKeyClient)
     protected
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
-    end;
-    /// <summary>Verlauf der Ausdrücke je Projekt; Items auch im Hintergrund (unter der Sperre).</summary>
-    THistoryStore = class
-    private
-      FHistory: TAtlasExpressionHistory;
-      FLock: TCriticalSection;
-      FLoaded: Boolean;
-      FKept: Boolean;
-      FProject: string;
-    public
-      constructor Create;
-      destructor Destroy; override;
-      /// <summary>Einmal aus HistoryFile lesen.</summary>
-      procedure Load;
-      /// <summary>Projekt, dessen Ausdrücke Items liefert.</summary>
-      procedure UseProject(const AProject: string);
-      function Items: TArray<string>;
-      /// <summary>AExpression zum aktuellen Projekt aufnehmen und speichern.</summary>
-      procedure Add(const AExpression: string);
     end;
   public class var
     /// <summary>True für das Eingabefeld des Fensters „Auswerten“ (#784); setzt TAtlasIdeDebugEvaluate.</summary>
@@ -98,7 +78,7 @@ type
     FPopup: TAtlasCompletionPopup;
     FController: TAtlasCompletionController;
     FKeys: TKeys;
-    FHistory: THistoryStore;
+    FHistory: TAtlasIdeDebugDialogHistory;
     // Verfolgtes Feld.
     FEdit: HWND;
     FForm: TCustomForm;
@@ -145,14 +125,12 @@ type
 implementation
 
 uses
-  System.IOUtils,
   System.Math,
   Winapi.Messages,
   Vcl.StdCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Debug.CallStack,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Core.Settings.Plugin,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
@@ -163,11 +141,6 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debug.EvaluateStore;
-
-const
-  /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
-  cHistoryKind = 'Verlauf der Debug-Ausdrücke';
-
 
 type
   // FocusControl ist in TCustomLabel geschützt.
@@ -236,12 +209,6 @@ begin
   begin
     Result := nil;
   end;
-end;
-
-function HistoryFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
-    TAtlasIdeDebugDialogCompletion.cHistoryFileName);
 end;
 
 /// <summary>Label mit FocusControl = AControl; False ohne.</summary>
@@ -428,87 +395,6 @@ begin
   Result.Right := Result.Left + 1;
 end;
 
-{ TAtlasIdeDebugDialogCompletion.THistoryStore }
-
-constructor TAtlasIdeDebugDialogCompletion.THistoryStore.Create;
-begin
-  inherited Create;
-  FHistory := TAtlasExpressionHistory.Create;
-  FLock := TCriticalSection.Create;
-end;
-
-destructor TAtlasIdeDebugDialogCompletion.THistoryStore.Destroy;
-begin
-  FLock.Free;
-  FHistory.Free;
-  inherited;
-end;
-
-procedure TAtlasIdeDebugDialogCompletion.THistoryStore.Load;
-begin
-  if FLoaded then
-  begin
-    Exit;
-  end;
-  FLoaded := True;
-  // Gesperrt: leer beginnen und die Datei nicht überschreiben; TAtlasDataFile protokolliert ohne Pfad.
-  FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryKind,
-    function(const AText: string): Boolean
-    begin
-      FLock.Acquire;
-      try
-        Result := FHistory.LoadFromText(AText);
-      finally
-        FLock.Release;
-      end;
-    end));
-end;
-
-procedure TAtlasIdeDebugDialogCompletion.THistoryStore.UseProject(const AProject: string);
-begin
-  FLock.Acquire;
-  try
-    FProject := AProject;
-  finally
-    FLock.Release;
-  end;
-end;
-
-function TAtlasIdeDebugDialogCompletion.THistoryStore.Items: TArray<string>;
-begin
-  FLock.Acquire;
-  try
-    Result := FHistory.Items(FProject);
-  finally
-    FLock.Release;
-  end;
-end;
-
-procedure TAtlasIdeDebugDialogCompletion.THistoryStore.Add(const AExpression: string);
-var
-  mChanged: Boolean;
-  mText: string;
-begin
-  Load;
-  FLock.Acquire;
-  try
-    mChanged := FHistory.Add(TAtlasIdeEvaluateStore.CurrentProject, AExpression);
-    mText := FHistory.ToText;
-  finally
-    FLock.Release;
-  end;
-  if not mChanged or FKept then
-  begin
-    Exit;
-  end;
-  try
-    TAtlasDataFile.Write(HistoryFile, mText);
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(cHistoryKind, E);
-  end;
-end;
-
 { TAtlasIdeDebugDialogCompletion.TKeys }
 
 function TAtlasIdeDebugDialogCompletion.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
@@ -538,7 +424,7 @@ begin
   inherited Create;
   FSession := ASession;
   FLog := ALog;
-  FHistory := THistoryStore.Create;
+  FHistory := TAtlasIdeDebugDialogHistory.Create;
   FLogged := TStringList.Create;
   FLogged.Sorted := True;
   FLogged.Duplicates := dupIgnore;

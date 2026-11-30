@@ -997,6 +997,7 @@ Atlas.IDE.Debugger	Atlas.IDE.Debug.DataBreakpoint	IDE/Debug/Atlas.IDE.Debug.Data
 Atlas.IDE.Debugger	Atlas.IDE.Debug.DataSetTable	IDE/Debug/Atlas.IDE.Debug.DataSetTable.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Deadlocks	IDE/Debug/Atlas.IDE.Debug.Deadlocks.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.DialogCompletion	IDE/Debug/Atlas.IDE.Debug.DialogCompletion.pas	Ordner `IDE/Debug`
+Atlas.IDE.Debugger	Atlas.IDE.Debug.DialogHistory	IDE/Debug/Atlas.IDE.Debug.DialogHistory.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.DisplayRules	IDE/Debug/Atlas.IDE.Debug.DisplayRules.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.DockPanel	IDE/Debug/Atlas.IDE.Debug.DockPanel.pas	Gemeinsamer Gastgeber für neue andockbare Fenster des Debuggers (TAtlasIdeDockWindow)
 Atlas.IDE.Debugger	Atlas.IDE.Debug.EditValue	IDE/Debug/Atlas.IDE.Debug.EditValue.pas	Ordner `IDE/Debug`
