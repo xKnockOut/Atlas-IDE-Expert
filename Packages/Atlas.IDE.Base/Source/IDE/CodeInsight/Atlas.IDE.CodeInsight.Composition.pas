@@ -31,8 +31,8 @@ uses
   Atlas.IDE.Settings.Experimental,
   Atlas.IDE.Settings.Transfer,
   Atlas.IDE.Completion.History,
-  Atlas.IDE.Completion.Favorites,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
+  Atlas.IDE.CodeInsight.Composition.Editor,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
   Atlas.IDE.CodeInsight.Composition.Tools,
@@ -194,7 +194,7 @@ begin
   ATeardown.Step('StatusField', UnregisterStatusField);
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('History', TAtlasIdeHistory.Release);
-  ATeardown.Step('Favorites', TAtlasIdeFavorites.Release);
+  ATeardown.Step('Editor', StopEditorComposition);
   ATeardown.Step('Symbol', TAtlasIdeSymbol.Unregister);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;
@@ -271,6 +271,8 @@ end;
 initialization
   // Vor dem ersten Lesen der Einstellungen: der Speicher in der Registry und die übrigen Adapter der IDE.
   InstallIdeAdapters;
+  // Die Editor-Funktionen (#2935; mit #2929 im Register des Moduls).
+  StartEditorComposition;
   TAtlasModuleHost.ConnectRegistry;
 
 finalization

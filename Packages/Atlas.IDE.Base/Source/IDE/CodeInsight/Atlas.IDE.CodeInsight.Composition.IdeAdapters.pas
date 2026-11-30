@@ -4,8 +4,8 @@
 // Editor und offene Puffer, Sicht des Planers, Puffer der Editoransicht, Palette als Befehlsziel, Einrichtung,
 // Schattentext aus dem Index und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die Features bekommen
 // sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als Parameter. Server und IDE für den Ablauf der
-// Probleme setzt Atlas.IDE.CodeInsight.Composition.ProblemsAdapters ein, die Fenster als Ansichten der Controller
-// Atlas.IDE.CodeInsight.Composition.UiAdapters.
+// Probleme setzt Atlas.IDE.CodeInsight.Composition.ProblemsAdapters ein; die Adapter der Editor-Funktionen
+// Atlas.IDE.CodeInsight.Composition.EditorAdapters.
 
 interface
 
@@ -13,7 +13,6 @@ uses
   System.SysUtils,
   Atlas.Core.Setup.Checklist,
   Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.IDE.Commands.Palette,
   Atlas.IDE.Setup.Checklist,
   Atlas.Core.Commands.Contract,
@@ -22,8 +21,8 @@ uses
   Atlas.Core.Status.FieldFlow;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
-/// der Editoransicht, dazu die Adapter der Probleme (InstallProblemsAdapters) und die Fenster-Adapter
-/// (InstallUiAdapters). Ab der Unit-Initialisierung, vor dem ersten Lesen der Einstellungen.</summary>
+/// der Editoransicht, dazu die Adapter der Probleme (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem
+/// ersten Lesen der Einstellungen.</summary>
 procedure InstallIdeAdapters;
 /// <summary>Aktiver Editor für TAtlasIdeHost.</summary>
 function ActiveEditorAdapter: IAtlasActiveEditor;
@@ -31,8 +30,6 @@ function ActiveEditorAdapter: IAtlasActiveEditor;
 function EditorFilesAdapter: IAtlasEditorFiles;
 /// <summary>Die Palette als Ziel der Befehle der Teile.</summary>
 function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
-/// <summary>Vorschläge aus dem Index des Servers für den Schattentext (#1890).</summary>
-function LearnedGhostProvider: IAtlasGhostProvider;
 /// <summary>Atlas-Feld (#591) über ARegistry mit den Statuszeilen der Editorfenster als Oberfläche und den
 /// Einstellungen der IDE.</summary>
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
@@ -55,11 +52,9 @@ uses
   Atlas.IDE.Editor.Surfaces,
   Atlas.IDE.Editor.Adapters.EditEnvironment,
   Atlas.IDE.Editor.Adapters.EditSurface,
-  Atlas.IDE.Editor.Adapters.LearnedGhost,
   Atlas.IDE.Commands.Adapters.PaletteRegistry,
   Atlas.IDE.Setup.Adapters.Environment,
   Atlas.IDE.Status.Adapters.FieldSurface,
-  Atlas.IDE.CodeInsight.Composition.UiAdapters,
   Atlas.IDE.CodeInsight.Composition.ProblemsAdapters,
   Atlas.Plugin.Editor.Contract;
 
@@ -81,7 +76,6 @@ begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
   InstallProblemsAdapters;
-  InstallUiAdapters;
 end;
 
 function ActiveEditorAdapter: IAtlasActiveEditor;
@@ -97,11 +91,6 @@ end;
 function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
 begin
   Result := TAtlasPaletteCommandRegistry.Create(APalette);
-end;
-
-function LearnedGhostProvider: IAtlasGhostProvider;
-begin
-  Result := TAtlasLearnedGhostProvider.Create;
 end;
 
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;

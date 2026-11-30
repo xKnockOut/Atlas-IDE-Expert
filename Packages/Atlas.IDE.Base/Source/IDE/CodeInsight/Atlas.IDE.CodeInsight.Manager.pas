@@ -157,7 +157,7 @@ begin
   inherited Create(AAdapters);
   // Gemeinsamer Pufferstand für Probleme und Inlay-Hints.
   TAtlasEditorSnapshots.Install;
-  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideSources, FAdapters.ProvideProblemsAt);
+  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideProblemsAt);
   // Strg+Klick im mitlaufenden Kopf springt über den Manager (#2935).
   if Assigned(FAdapters.ProvideDefinitionJump) then
   begin

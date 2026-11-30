@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Commands.BlockFolds,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.CodeInsight.Composition.EditorCommands,
   Atlas.IDE.Foundation.Host;
 
