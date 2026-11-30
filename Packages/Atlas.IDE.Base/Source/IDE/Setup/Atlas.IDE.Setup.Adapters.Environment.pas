@@ -4,6 +4,8 @@
 // Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
 // Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
 // Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight und öffnen die Tastenkonflikte.
+// Ein gewählter Pfad, der der mitgelieferte Server ist, wird nicht fest gespeichert: Sonst bliebe das Plugin nach
+// einem Update am alten Ort, falls er sich ändert (#3164).
 // Erzeugt nur die Kompositionswurzel; Atlas.IDE.Setup.Checklist bekommt es über die Schnittstelle.
 
 interface
@@ -22,6 +24,7 @@ type
     FKeysAt: UInt64;
     FKeysRead: Boolean;
     function Keys: TArray<TAtlasSetupKey>;
+    function DefaultServerPath: string;
   public
     constructor Create(const AHooks: TAtlasSetupHooks);
     /// <summary>Tasten beim nächsten Snapshot neu lesen („Erneut prüfen“, nach den Tastenkonflikten).</summary>
@@ -75,6 +78,15 @@ begin
   Result := FKeys;
 end;
 
+function TAtlasIdeSetupEnvironment.DefaultServerPath: string;
+begin
+  Result := '';
+  if Assigned(FHooks.DefaultServerPath) then
+  begin
+    Result := FHooks.DefaultServerPath();
+  end;
+end;
+
 procedure TAtlasIdeSetupEnvironment.ForgetKeys;
 begin
   FKeysRead := False;
@@ -113,7 +125,7 @@ function TAtlasIdeSetupEnvironment.Snapshot: TAtlasSetupInput;
 var
   mSettings: TAtlasPluginSettings;
   mServices: IOTAServices;
-  mPath: string;
+  mPath, mBundled: string;
   mPercent: Integer;
 begin
   Result := Default(TAtlasSetupInput);
@@ -124,6 +136,9 @@ begin
     mPath := FHooks.ServerPath();
   end;
   Result.ServerFound := (mPath <> '') and FileExists(mPath);
+  mBundled := DefaultServerPath;
+  Result.BundledServerElsewhere := TAtlasSetupServerSource.BundledElsewhere(mSettings.ServerPath, mPath, mBundled,
+    (mBundled <> '') and FileExists(mBundled));
   if Assigned(FHooks.ServerInfo) then
   begin
     Result.Server := FHooks.ServerInfo();
@@ -181,7 +196,7 @@ var
 begin
   // Wie die Optionsseite: gespeicherte Werte, ohne Sitzungswerte der Schnellschalter.
   mSettings := TAtlasIdeSettings.Stored;
-  mSettings.ServerPath := APath;
+  mSettings.ServerPath := TAtlasSetupServerSource.PathToStore(APath, DefaultServerPath);
   TAtlasIdeSettings.Update(mSettings);
   TAtlasGuard.Log('Einrichtung: Server-Pfad gewählt (#625)'); // german-ok Protokoll
 end;

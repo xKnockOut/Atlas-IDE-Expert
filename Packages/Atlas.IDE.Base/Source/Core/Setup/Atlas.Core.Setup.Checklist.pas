@@ -5,7 +5,10 @@
 // (TAtlasSetupInput), und liefern je Prüfung Befund, Ampel (grün, gelb, rot),
 // den Knopf, der das Problem behebt oder erklärt, und ob der Befund noch im
 // Gange ist (Server startet, Index wird aufgebaut):
-// - Server: gefunden, gestartet und Version passend zum Plugin.
+// - Server: gefunden, gestartet und Version passend zum Plugin. Kommt ein
+//   unpassender Server aus dem eingestellten Pfad und liegt der mitgelieferte
+//   anderswo, setzt der Knopf auf ihn zurück: Ein Update ersetzt nur den
+//   mitgelieferten, ein fester Pfad hielte das Plugin beim alten (#3164).
 // - Delphi: Version der IDE und Plattform des aktiven Projekts erkannt.
 // - Index: alle Projekte der Gruppe indiziert, Fortschritt je Projekt (#619)
 //   mit Prozent, Stufe und Warten (#2142): Stufe und Warten aus
@@ -35,15 +38,15 @@ type
   TAtlasSetupCheck = (Server, Delphi, Index, LibraryCache, ErrorInsight, Keys);
   /// <summary>Befund einer Prüfung; die Oberfläche macht daraus Text und Erklärung.</summary>
   TAtlasSetupFinding = (ServerReady, ServerMissing, ServerNotStarted, ServerStarting, ServerStopped, ServerFailed,
-    ServerVersionUnknown, ServerVersionMismatch,
+    ServerVersionUnknown, ServerVersionMismatch, ServerVersionCustom,
     DelphiReady, DelphiNoProject, DelphiUnknown,
     IndexReady, IndexBuilding, IndexIncomplete, IndexNoServer, IndexNoProjects,
     LibraryReady, LibraryMissing, LibraryPending, LibraryUnknown,
     ErrorInsightAtlas, ErrorInsightIde, ErrorInsightDuplicate, ErrorInsightNone, ErrorInsightRestart,
     KeysReady, KeysConflict);
   /// <summary>Knopf eines gelben oder roten Punkts: beheben oder (Explain) erklären.</summary>
-  TAtlasSetupFix = (None, Explain, ChooseServerPath, StartServer, RestartServer, RebuildIndex, BuildLibraryCache,
-    DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts);
+  TAtlasSetupFix = (None, Explain, ChooseServerPath, UseBundledServer, StartServer, RestartServer, RebuildIndex,
+    BuildLibraryCache, DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts);
   TAtlasSetupProjectState = (Done, Building, Missing);
   /// <summary>Stufe des Aufbaus eines Projekts (#2142); Unknown bei älterem Server.</summary>
   TAtlasSetupIndexStage = (Unknown, ProjectFiles, SearchPaths, Library_);
@@ -84,9 +87,9 @@ type
     /// erledigt, öffnet die Prüfliste beim Start aber nicht von selbst.</summary>
     Pending: Boolean;
     /// <summary>Werte für den Text, je Befund fest: ServerReady [Version]; ServerFailed [Grund];
-    /// ServerVersionMismatch [Server, Plugin]; DelphiReady [Produkt, Plattform]; DelphiNoProject [Produkt];
-    /// IndexReady [Projekte, Units oder ''], IndexBuilding [fertig, gesamt, Prozent oder ''];
-    /// IndexIncomplete [fehlend, gesamt, Namen]; LibraryReady [Byte]; KeysReady [mit Vorrang];
+    /// ServerVersionMismatch und ServerVersionCustom [Server, Plugin]; DelphiReady [Produkt, Plattform];
+    /// DelphiNoProject [Produkt]; IndexReady [Projekte, Units oder ''], IndexBuilding [fertig, gesamt,
+    /// Prozent oder '']; IndexIncomplete [fehlend, gesamt, Namen]; LibraryReady [Byte]; KeysReady [mit Vorrang];
     /// KeysConflict [Anzahl, Taste, Belegung]; sonst leer.</summary>
     Args: TArray<string>;
     /// <summary>Nur beim Index: Stand je Projekt der Gruppe.</summary>
@@ -131,6 +134,9 @@ type
   TAtlasSetupInput = record
     /// <summary>AtlasServer.exe am eingestellten bzw. vorgegebenen Pfad vorhanden.</summary>
     ServerFound: Boolean;
+    /// <summary>Der Server kommt aus dem eingestellten Pfad (ServerPath), und der mitgelieferte AtlasServer.exe
+    /// liegt an anderer Stelle (#3164).</summary>
+    BundledServerElsewhere: Boolean;
     Server: TAtlasServerInfo;
     PluginVersion: string;
     /// <summary>Version der laufenden IDE aus ihrem Registry-Schlüssel, z. B. "37.0"; '' = unbekannt.</summary>
@@ -214,6 +220,20 @@ type
     class function StateMark(AState: TAtlasStatusState): string; static;
   end;
 
+  /// <summary>Woher der Server kommt (#3164): eingestellter Pfad oder der mitgelieferte, den das Update ersetzt.
+  /// </summary>
+  TAtlasSetupServerSource = class
+  public
+    /// <summary>Gleiche Datei (Groß-/Kleinschreibung und / bzw. \ egal).</summary>
+    class function SamePath(const A, B: string): Boolean; static;
+    /// <summary>Ein Pfad ist eingestellt (ASetting), der gestartete Server (AUsed) ist nicht der mitgelieferte
+    /// (ABundled), und den gibt es.</summary>
+    class function BundledElsewhere(const ASetting, AUsed, ABundled: string; ABundledExists: Boolean): Boolean;
+      static;
+    /// <summary>Wert für ServerPath nach der Wahl AChosen: '' (Vorgabe), wenn es der mitgelieferte ist.</summary>
+    class function PathToStore(const AChosen, ABundled: string): string; static;
+  end;
+
   /// <summary>Zustand für die Prüfungen sammeln (Hauptthread, schnell; die Serverabfrage läuft im
   /// Hintergrund).</summary>
   TAtlasSetupSnapshot = reference to function: TAtlasSetupInput;
@@ -243,7 +263,8 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Settings.Choices,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.Names;
 
 function Make(ACheck: TAtlasSetupCheck; AFinding: TAtlasSetupFinding; AState: TAtlasStatusState;
   AFix: TAtlasSetupFix; APending: Boolean; const AArgs: TArray<string>): TAtlasSetupResult;
@@ -453,6 +474,13 @@ begin
       begin
         Result := Make(cC, TAtlasSetupFinding.ServerVersionUnknown, TAtlasStatusState.Yellow, TAtlasSetupFix.Explain,
           True, nil);
+      end
+      else if not VersionsMatch(AInput.Server.Version, AInput.PluginVersion) and AInput.BundledServerElsewhere then
+      begin
+        // Fester Pfad auf einen anderen Server (z. B. aus einem entpackten Paket): Das Update hat nur den
+        // mitgelieferten ersetzt (#3164).
+        Result := Make(cC, TAtlasSetupFinding.ServerVersionCustom, TAtlasStatusState.Red,
+          TAtlasSetupFix.UseBundledServer, False, [Trim(AInput.Server.Version), AInput.PluginVersion]);
       end
       else if not VersionsMatch(AInput.Server.Version, AInput.PluginVersion) then
       begin
@@ -927,6 +955,28 @@ begin
   end;
 end;
 
+{ TAtlasSetupServerSource }
+
+class function TAtlasSetupServerSource.SamePath(const A, B: string): Boolean;
+begin
+  Result := TTextNames.FolderKey(Trim(A)) = TTextNames.FolderKey(Trim(B));
+end;
+
+class function TAtlasSetupServerSource.BundledElsewhere(const ASetting, AUsed, ABundled: string;
+  ABundledExists: Boolean): Boolean;
+begin
+  Result := (Trim(ASetting) <> '') and ABundledExists and (Trim(ABundled) <> '') and not SamePath(AUsed, ABundled);
+end;
+
+class function TAtlasSetupServerSource.PathToStore(const AChosen, ABundled: string): string;
+begin
+  Result := Trim(AChosen);
+  if (Trim(ABundled) <> '') and SamePath(Result, ABundled) then
+  begin
+    Result := '';
+  end;
+end;
+
 { TAtlasSetupController }
 
 constructor TAtlasSetupController.Create(const AEnvironment: IAtlasSetupEnvironment;
@@ -976,6 +1026,12 @@ begin
           // Mit dem neuen Pfad starten, damit die Prüfung gleich den neuen Server sieht.
           FEnvironment.StartServer(True);
         end;
+      end;
+    TAtlasSetupFix.UseBundledServer:
+      begin
+        // Leer = Vorgabe: der mitgelieferte Server, den auch das nächste Update ersetzt.
+        FEnvironment.SaveServerPath('');
+        Result := FEnvironment.StartServer(True);
       end;
     TAtlasSetupFix.StartServer:
       Result := FEnvironment.StartServer(False);

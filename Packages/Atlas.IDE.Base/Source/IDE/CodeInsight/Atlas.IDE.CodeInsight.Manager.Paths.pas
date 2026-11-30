@@ -2,11 +2,17 @@
 
 // Pfade und Protokoll des Code Insight-Managers: Server aus HKCU\Software\Atlas\IdePlugin (ServerPath,
 // ServerArguments), ersatzweise aus dem früheren Schlüssel HKCU\Software\BetterDelphiLSP\IdePlugin (#403). Ohne
-// Eintrag: AtlasServer.exe neben dem Plugin, sonst ..\..\..\Win64\Debug\Bin\ (Ausgabeordner des Repos).
+// Eintrag (DefaultServerPathIn): im Release-Ordner (BPL in <Ziel>\Win32 bzw. \Win64) der Server in <Ziel>, den
+// auch das Update ersetzt; eine Kopie neben der BPL verdeckt ihn nicht (#3164). Sonst AtlasServer.exe neben dem
+// Plugin, eine Ebene darüber, zuletzt der Ausgabeordner des Repos in derselben Konfiguration wie die BPL
+// (Output\Win32\Release\Bpl → Output\Win64\Release\Bin), dann Debug.
 // Diagnose = 1 (DWORD) im selben Schlüssel protokolliert die Aufrufe der IDE in Atlas.IDE.Expert<Version>.log neben
 // dem Plugin (Name der BPL bis 1.x).
 
 interface
+
+uses
+  System.SysUtils;
 
 type
   /// <summary>Pfade von Server und Protokoll und Zeilen im Protokoll des Managers.</summary>
@@ -15,8 +21,13 @@ type
     /// <summary>Pfad zu AtlasServer.exe aus den Einstellungen, sonst DefaultServerPath; AArguments: zusätzliche
     /// Argumente aus der Registry. Auch für die Aufrufe der Optionsseite (#227).</summary>
     class function ServerPath(out AArguments: string): string; static;
-    /// <summary>Server ohne eingestellten Pfad: neben dem Plugin, sonst Output\Win64\Debug\Bin im Repo.</summary>
+    /// <summary>Server ohne eingestellten Pfad (DefaultServerPathIn mit dem Ordner der geladenen BPL).</summary>
     class function DefaultServerPath: string; static;
+    /// <summary>Server ohne eingestellten Pfad für die BPL in APluginDir: der erste vorhandene der Kandidaten
+    /// (Release-Ordner, neben dem Plugin, eine Ebene darüber, Ausgabeordner des Repos); keiner vorhanden: der Pfad
+    /// im Ausgabeordner (Win64, Konfiguration der BPL).</summary>
+    class function DefaultServerPathIn(const APluginDir: string; const AExists: TFunc<string, Boolean>): string;
+      static;
     /// <summary>Protokolldatei neben dem Plugin.</summary>
     class function DiagnoseLog: string; static;
     /// <summary>Diagnose = 1 (DWORD): Aufrufe der IDE und Ergebnisse in DiagnoseLog.</summary>
@@ -32,7 +43,6 @@ implementation
 
 uses
   Winapi.Windows,
-  System.SysUtils,
   System.IOUtils,
   System.RegularExpressions,
   System.Win.Registry,
@@ -97,27 +107,65 @@ begin
 end;
 
 class function TAtlasCodeInsightPaths.DefaultServerPath: string;
-var
-  mPluginDir: string;
 begin
-  mPluginDir := ExtractFilePath(GetModuleName(HInstance));
-  Result := mPluginDir + 'AtlasServer.exe';
-  if FileExists(Result) then
+  Result := DefaultServerPathIn(ExtractFilePath(GetModuleName(HInstance)),
+    function(APath: string): Boolean
+    begin
+      Result := FileExists(APath);
+    end);
+end;
+
+/// <summary>True, wenn ADir (ohne abschließenden Trenner) Win32 oder Win64 heißt.</summary>
+function IsPlatformFolder(const ADir: string): Boolean;
+var
+  mName: string;
+begin
+  mName := ExtractFileName(ExcludeTrailingPathDelimiter(ADir));
+  Result := SameText(mName, 'Win32') or SameText(mName, 'Win64');
+end;
+
+class function TAtlasCodeInsightPaths.DefaultServerPathIn(const APluginDir: string;
+  const AExists: TFunc<string, Boolean>): string;
+const
+  cExe = 'AtlasServer.exe';
+var
+  mPluginDir, mParent, mOutput, mConfig, mCandidate: string;
+  mCandidates: TArray<string>;
+begin
+  mPluginDir := IncludeTrailingPathDelimiter(APluginDir);
+  mParent := ExtractFilePath(ExcludeTrailingPathDelimiter(mPluginDir));
+  // Release-Paket (#495): Den Server in <Ziel> ersetzt das Update; eine liegengebliebene Kopie neben der BPL
+  // hielte das Plugin nach dem Update sonst beim alten Server (#3164).
+  if IsPlatformFolder(mPluginDir) then
   begin
-    Exit;
-  end;
-  // Release-Paket (#495): BPL in <Ziel>\Win32 bzw. \Win64, der Server eine Ebene darüber.
-  Result := ExpandFileName(mPluginDir + '..\AtlasServer.exe');
-  if FileExists(Result) then
+    mCandidates := TArray<string>.Create(mParent + cExe, mPluginDir + cExe);
+  end
+  else
   begin
-    Exit;
+    mCandidates := TArray<string>.Create(mPluginDir + cExe, mParent + cExe);
   end;
-  // Ausgabeordner des Repos: Win64 bevorzugt, sonst ein Win32-Bau des Servers.
-  Result := ExpandFileName(mPluginDir + '..\..\..\Win64\Debug\Bin\AtlasServer.exe');
-  if not FileExists(Result) and FileExists(ExpandFileName(mPluginDir + '..\..\..\Win32\Debug\Bin\AtlasServer.exe')) then
+  // Ausgabeordner des Repos (Output\<Plattform>\<Konfiguration>\Bpl): zuerst dieselbe Konfiguration wie die BPL,
+  // ein Release-Bau fand seinen Server sonst nicht und verlangte einen festen Pfad.
+  mOutput := IncludeTrailingPathDelimiter(ExpandFileName(mPluginDir + '..\..\..'));
+  mConfig := 'Debug';
+  if SameText(ExtractFileName(ExcludeTrailingPathDelimiter(mPluginDir)), 'Bpl') then
   begin
-    Result := ExpandFileName(mPluginDir + '..\..\..\Win32\Debug\Bin\AtlasServer.exe');
+    mConfig := ExtractFileName(ExcludeTrailingPathDelimiter(mParent));
   end;
+  if not SameText(mConfig, 'Debug') then
+  begin
+    mCandidates := mCandidates + [mOutput + 'Win64\' + mConfig + '\Bin\' + cExe,
+      mOutput + 'Win32\' + mConfig + '\Bin\' + cExe];
+  end;
+  mCandidates := mCandidates + [mOutput + 'Win64\Debug\Bin\' + cExe, mOutput + 'Win32\Debug\Bin\' + cExe];
+  for mCandidate in mCandidates do
+  begin
+    if AExists(mCandidate) then
+    begin
+      Exit(mCandidate);
+    end;
+  end;
+  Result := mOutput + 'Win64\' + mConfig + '\Bin\' + cExe;
 end;
 
 class function TAtlasCodeInsightPaths.DiagnoseLog: string;
