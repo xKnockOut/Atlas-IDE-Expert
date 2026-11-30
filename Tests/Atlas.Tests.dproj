@@ -495,6 +495,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ConsideredUsed.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.Adapters.GroupFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Naming.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Casts.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.UnsafeCode.Tests.pas"/>
@@ -2857,6 +2859,8 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Visibility.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Scanner.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.BulkFixRules.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.CallOwnership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.pas"/>
@@ -3918,6 +3922,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.Anchors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.FormTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\IDE\Designer\Atlas.IDE.Designer.FormTextProps.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.FormTextProps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.LabelPairs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.LabelPairs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormGrid.pas"/>

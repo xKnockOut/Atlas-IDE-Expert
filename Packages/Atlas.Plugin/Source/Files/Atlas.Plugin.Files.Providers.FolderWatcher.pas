@@ -43,7 +43,7 @@ type
     /// <summary>AChanges gehört weiter dem Aufrufer und muss den Beobachter überleben.</summary>
     constructor Create(AChanges: TAtlasWatchedChanges);
     destructor Destroy; override;
-    /// <summary>Beobachtet genau diese Ordner; neue starten, weggefallene enden.</summary>
+    /// <inheritdoc/>
     procedure SetRoots(const ARoots: TArray<string>);
     function Roots: TArray<string>;
   end;

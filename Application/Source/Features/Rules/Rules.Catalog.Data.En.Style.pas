@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnStyle: array[0..1159] of string = (
+  cCatalogLinesEnStyle: array[0..1178] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Unused local variable",',
@@ -884,6 +884,31 @@ const
     '        }',
     '      ],',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "xmldoc-inheritdoc",',
+    '      "name": "XMLDoc repeats the documentation of the ancestor",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "style",',
+    '      "description": "A /// comment on an override (or a property redeclared without a type), on a method that implements an interface method, or on a type with an ancestor type repeats the documentat' +
+    'ion of the ancestor word for word: every section (summary, param, typeparam, returns, value, exception, remarks …) has the same content as the matching section of the ancestor, whitespace and line bre' +
+    'aks do not count, and the block has no sections of its own. Such copies drift apart when the original changes later, and the hover on the descendant shows the old text. The ancestor is determined like' +
+    ' the <inheritdoc/> resolution in the hover: the overridden member in the nearest ancestor, otherwise the implemented interfaces; a method without override only looks at interfaces. Silent for blocks t' +
+    'hat already contain <inheritdoc/>, for overloads, for ancestors without source and without an index. With partial, blocks where only some sections are equal are reported too. Quick fix: replace the bl' +
+    'ock with /// <inheritdoc/>; the hover shows the same text afterwards. With partial, the equal sections are replaced by <inheritdoc/> and the own ones stay.",',
+    '      "bad": "/// <summary>Lädt den Kunden mit der Nummer ANummer.</summary>\n/// <param name=\"ANummer\">Kundennummer, größer 0.</param>\n/// <returns>Name des Kunden oder leer.</returns>\nfunction L' +
+    'ade(ANummer: Integer): string; override;",',
+    '      "good": "/// <inheritdoc/>\nfunction Lade(ANummer: Integer): string; override;",',
+    '      "options": [',
+    '        {',
+    '          "name": "partial",',
+    '          "type": "boolean",',
+    '          "default": false,',
+    '          "description": "Also report blocks where only some sections repeat the ancestor."',
+    '        }',
+    '      ],',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "missing-begin-end",',
