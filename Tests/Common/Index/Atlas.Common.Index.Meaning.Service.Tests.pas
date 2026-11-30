@@ -177,7 +177,7 @@ begin
   mDocuments := DocumentsOf(cOrders);
   Assert.AreEqual(3, Integer(Length(mDocuments)));
   Assert.AreEqual('TAuftrag', mDocuments[0].Name);
-  Assert.IsTrue(mDocuments[0].Kind = TMeaningKind.TypeDecl);
+  Assert.AreEqual(Ord(TMeaningKind.TypeDecl), Ord(mDocuments[0].Kind));
   Assert.AreEqual('TAuftrag.NachlassAnwenden', mDocuments[1].Name);
   Assert.AreEqual(12, mDocuments[1].Line);
   Assert.AreEqual('SummenBlock', mDocuments[2].Name);

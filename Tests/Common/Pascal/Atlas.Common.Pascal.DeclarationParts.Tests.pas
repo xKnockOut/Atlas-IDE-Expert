@@ -219,7 +219,7 @@ begin
   Collect(cUnit);
   mPart := FParts[High(FParts)];
   Assert.AreEqual('initialization', mPart.Owner);
-  Assert.IsTrue(mPart.Kind = TDeclarationPartKind.Section);
+  Assert.AreEqual(Ord(TDeclarationPartKind.Section), Ord(mPart.Kind));
   Assert.IsTrue(mPart.IsBody);
 end;
 

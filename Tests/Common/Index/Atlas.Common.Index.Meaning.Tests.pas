@@ -101,7 +101,9 @@ begin
   end;
   Assert.AreEqual(TMeaningTerms.Stem('preis') + ' rabatt', string.Join(' ', mDocument.Terms));
   Assert.AreEqual(Double(4), Double(mDocument.Weights[1]), 'Name 3 + Kommentar 1');
-  Assert.IsTrue(mDocument.Fields[1] = [TMeaningField.Name, TMeaningField.Comment]);
+  Assert.IsTrue(TMeaningField.Name in mDocument.Fields[1]);
+  Assert.IsTrue(TMeaningField.Comment in mDocument.Fields[1]);
+  Assert.IsFalse(TMeaningField.Doc in mDocument.Fields[1]);
   Assert.AreEqual(Double(5), Double(mDocument.Size));
 end;
 
