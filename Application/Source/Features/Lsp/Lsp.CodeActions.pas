@@ -94,6 +94,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
@@ -190,10 +191,15 @@ type
     FWantsOrganize: Boolean;
     FWantsFixAll: Boolean;
     FWantsRemoveUnused: Boolean;
+    /// <summary>Der Bereich berührt eine uses-Liste: dort entstehen nur uses-, Regel- und Quell-Aktionen.</summary>
+    FInUses: Boolean;
     FResult: TJSONArray;
     /// <summary>Abbruchsignal der Anfrage; beendet nur das Warten auf einen laufenden Lauf.</summary>
     FCancellation: IJsonRpcCancellationToken;
     procedure ReadWanted(const AOnly: TArray<string>);
+    /// <summary>Aktionen am Code (Klasse, Anweisung, Deklaration, Umbauten): angefragt und nicht in einer uses-Liste.
+    /// </summary>
+    function WantsCode: Boolean;
     /// <summary>Treffer der Prüfregeln: aus dem Memo bei gleichem Text, sonst selbst gerechnet und abgelegt.
     /// </summary>
     function RuleFindings: TArray<TRuleFinding>;
@@ -223,6 +229,13 @@ type
   end;
 
 { TCodeActionBuilder }
+
+function TCodeActionBuilder.WantsCode: Boolean;
+begin
+  // In der uses-Liste entsteht keine dieser Aktionen; sie liefen aber über die ganze Unit (Felder, Umbauten, große
+  // Units: Sekunden) und ließen „Alle ungenutzten entfernen“ im Hover ins Zeitlimit laufen.
+  Result := FWantsEditing and not FInUses;
+end;
 
 constructor TCodeActionBuilder.Create(AOwner: TLspCodeActions; const AUri: string; const ARange: TTextRange;
   const ADocument: ITextDocument; ATree: TSyntaxTree);
@@ -449,7 +462,7 @@ procedure TCodeActionBuilder.AddEditingActions(const ASite: TCodeActionSite);
 begin
   AddRuleActions(ASite.Refactoring, ASite.Style);
   // Klassen-Aktionen (#42) und Felder im Destruktor freigeben (#666).
-  if FOwner.FSourceActions <> nil then
+  if WantsCode and (FOwner.FSourceActions <> nil) then
   begin
     Add(FOwner.FSourceActions.Structure(ASite));
   end;
@@ -470,10 +483,11 @@ begin
   ReadWanted(AOnly);
   FCancellation := ACancellation;
   ACancellation.ThrowIfCancellationRequested;
+  FInUses := (FTree <> nil) and TPascalUses.TouchesClause(FTree.Tokens, FRange);
   CollectFindings;
   mSources := FOwner.FSourceActions;
   mSite := Site;
-  mHasCompletion := FWantsEditing and (mSources <> nil) and mSources.MissingBodies(mSite, mCompletion);
+  mHasCompletion := WantsCode and (mSources <> nil) and mSources.MissingBodies(mSite, mCompletion);
   mUsesActions := nil;
   if mSources <> nil then
   begin
@@ -492,18 +506,18 @@ begin
       Add(mCompletion);
     end;
     // Zuweisung tauschen und String-Literale (#312).
-    if FWantsEditing and (mSources <> nil) then
+    if WantsCode and (mSources <> nil) then
     begin
       Add(mSources.Statements(mSite));
     end;
     Add(mUsesActions);
     // Dokumentationskommentar erzeugen bzw. an die Signatur anpassen (#88) und Klassenmitglieder ordnen (#89).
-    if FWantsEditing and (mSources <> nil) then
+    if WantsCode and (mSources <> nil) then
     begin
       Add(mSources.Declarations(mSite));
     end;
     AddSourceActions;
-    if FWantsEditing then
+    if WantsCode then
     begin
       AddExtraActions;
     end;

@@ -45,6 +45,11 @@ type
     procedure UsesEntryActionsCarryTag;
     [Test]
     procedure MatchesRequestedKinds;
+    /// <summary>Im uses-Abschnitt nur die uses-Aktionen: Klassen-, Anweisungs-, Deklarations- und Umbau-Aktionen
+    /// entstehen dort nie, kosteten in großen Units aber Sekunden („Alle ungenutzten entfernen“ im Hover lief ins
+    /// Zeitlimit).</summary>
+    [Test]
+    procedure UsesClauseAsksOnlyForUsesActions;
   end;
 
 implementation
@@ -58,6 +63,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Tests.LspRules,
   Atlas.Common.Semantics.Contract,
+  Lsp.Contract,
   Editing.Composition,
   Adapters.Lsp.SourceActions;
 
@@ -267,6 +273,92 @@ begin
   finally
     mResponse.Free;
   end;
+end;
+
+type
+  /// <summary>Leere Aktionen, die zählt, welche Teile der Builder fragt.</summary>
+  TCountingSources = class(TInterfacedObject, ILspSourceActions)
+  private
+    FAsked: string;
+  public
+    function Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    function MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    function Statements(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    property Asked: string read FAsked write FAsked;
+  end;
+
+function TCountingSources.Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  FAsked := FAsked + 'Structure|';
+  Result := nil;
+end;
+
+function TCountingSources.MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+begin
+  FAsked := FAsked + 'MissingBodies|';
+  AAction := Default(TCodeAction);
+  Result := False;
+end;
+
+function TCountingSources.Statements(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  FAsked := FAsked + 'Statements|';
+  Result := nil;
+end;
+
+function TCountingSources.UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  FAsked := FAsked + 'Uses|';
+  Result := nil;
+end;
+
+function TCountingSources.Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  FAsked := FAsked + 'Declarations|';
+  Result := nil;
+end;
+
+function TCountingSources.OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+begin
+  FAsked := FAsked + 'Organize|';
+  AAction := Default(TCodeAction);
+  Result := False;
+end;
+
+procedure TLspCodeActionsTests.UsesClauseAsksOnlyForUsesActions;
+const
+  cUsesText = 'unit Haupt;' + cLB + 'interface' + cLB + 'uses' + cLB + '  Vcl.Grids, Vcl.Menus;' + cLB +
+    'implementation' + cLB + 'procedure P;' + cLB + 'begin' + cLB + 'end;' + cLB + 'end.';
+var
+  mSources: TCountingSources;
+  mKeep: ILspSourceActions;
+  mExtras: Integer;
+begin
+  mSources := TCountingSources.Create;
+  mKeep := mSources;
+  mExtras := 0;
+  FActions.SourceActions := mKeep;
+  FActions.ExtraActions :=
+    function(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>
+    begin
+      Inc(mExtras);
+      Result := nil;
+    end;
+  // Cursor auf Vcl.Menus.
+  Titles(cUsesText, 3);
+  Assert.AreEqual('Uses|', mSources.Asked);
+  Assert.AreEqual(0, mExtras);
+  // Im Rumpf von P fragt er alles.
+  mSources.Asked := '';
+  Titles(cUsesText, 7);
+  Assert.AreEqual('MissingBodies|Uses|Structure|Statements|Declarations|', mSources.Asked);
+  Assert.AreEqual(1, mExtras);
+  FActions.SourceActions := nil;
+  FActions.ExtraActions := nil;
+  mKeep := nil;
 end;
 
 procedure TLspCodeActionsTests.MatchesRequestedKinds;
