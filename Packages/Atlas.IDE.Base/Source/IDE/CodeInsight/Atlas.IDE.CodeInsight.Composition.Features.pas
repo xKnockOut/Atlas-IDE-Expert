@@ -40,11 +40,9 @@ uses
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Commands.Editor,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Diagnostics.KnownPackages,
   Atlas.IDE.Editor.ExitPoints,
-  Atlas.IDE.Editor.Reassigned,
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
@@ -152,16 +150,9 @@ begin
   Features.Add('Palette', TAtlasSafeLevel.Safe, PaletteStarted, StartPalette, StopPalette);
 end;
 
-function HideWanted(ALevel: TAtlasSafeLevel): Boolean;
+function ElementsWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
   Result := ALevel <> TAtlasSafeLevel.Minimal;
-end;
-
-/// <summary>Editor-Zeichnungen: im normalen Start oder mit einer ihrer Einstellungen.</summary>
-function PairsWanted(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasIdeSettings.Current.PairColors or
-    TAtlasIdeSettings.Current.PairGuides or TAtlasIdeSettings.Current.InactiveDim;
 end;
 
 /// <summary>Nicht minimal und dazu normal oder mit Einstellung AOn.</summary>
@@ -170,20 +161,11 @@ begin
   Result := (ALevel <> TAtlasSafeLevel.Minimal) and ((ALevel = TAtlasSafeLevel.Normal) or AOn);
 end;
 
+/// <summary>Rinne: sobald eine angemeldete Schicht (Module, Rekursionssymbole der Editor-Funktionen) will.
+/// </summary>
 function GutterMarksWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.RecursionMarkers or
-    TAtlasIdeGutterMarks.ModuleLayersWanted);
-end;
-
-function GutterColumnWanted(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.GutterColumn);
-end;
-
-function SelectionMatchesWanted(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.SelectionMatches);
+  Result := NormalOrSetting(ALevel, TAtlasIdeGutterMarks.ModuleLayersWanted);
 end;
 
 function ExitPointsWanted(ALevel: TAtlasSafeLevel): Boolean;
@@ -191,44 +173,25 @@ begin
   Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.ExitPoints);
 end;
 
-function ReassignedWanted(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.Reassigned);
-end;
-
 function ExitPointsStarted: Boolean;
 begin
   Result := TAtlasIdeExitPoints.Installed;
 end;
 
-function ReassignedStarted: Boolean;
-begin
-  Result := TAtlasIdeReassigned.Installed;
-end;
-
-/// <summary>Ausblenden, Klammerpaare, Fenster „Atlas-Prüfung“, Rinne, Atlas-Spalte, gleicher Text,
-/// Austrittspunkte und neu zugewiesene Variablen.</summary>
+/// <summary>Gezeichnete Elemente, Fenster „Atlas-Prüfung“, Rinne und Austrittspunkte. Ausblenden, Klammerpaare,
+/// Atlas-Spalte, gleicher Text und neu zugewiesene Variablen melden die Editor-Funktionen an (#2935).</summary>
 procedure AddDrawingFeatures;
 begin
-  // Gezeichnete Elemente und Ausblenden am Element (#628): vor den Zeichnern, Abbau nach ihnen.
-  Features.AddWanted('Hide', HideWanted, HideStarted, StartHide, StopHide);
-  Features.AddWanted('Pairs', PairsWanted, PairsStarted, StartPairs, StopPairs);
+  // Gezeichnete Elemente (#628): vor den Zeichnern, Abbau nach ihnen.
+  Features.AddWanted('Elements', ElementsWanted, ElementsStarted, StartElements, StopElements);
   // Fenster „Atlas-Prüfung“ (#909): liest den Problemspeicher des Managers.
   Features.Add('ProblemsWindow', TAtlasSafeLevel.Normal, ProblemsWindowStarted, StartProblemsWindow,
     StopProblemsWindow);
   // Gemeinsame Zeichenschicht der Rinne: Rekursionssymbole (#623) und die Schichten der Module (Notizen und
   // Lesezeichen, #545, #622, #1455), die sie über die Registry findet.
   Features.AddWanted('GutterMarks', GutterMarksWanted, GutterMarksStarted, StartGutterMarks, StopGutterMarks);
-  // Atlas-Spalte in der Zeilenleiste (#768): eigene Spalte, nur im normalen Start oder mit Einstellung.
-  Features.AddWanted('GutterColumn', GutterColumnWanted, GutterColumnStarted, StartGutterColumn,
-    StopGutterColumn);
-  // Gleichen Text wie die Markierung hervorheben (#709): nur im normalen Start oder mit Einstellung.
-  Features.AddWanted('SelectionMatches', SelectionMatchesWanted, SelectionMatchesStarted, StartSelectionMatches,
-    StopSelectionMatches);
   // Austrittspunkte hervorheben (#698): nur im normalen Start oder mit Einstellung.
   Features.AddWanted('ExitPoints', ExitPointsWanted, ExitPointsStarted, StartExitPoints, StopExitPoints);
-  // Neu zugewiesene Variablen unterstreichen (#712): nur im normalen Start oder mit Einstellung.
-  Features.AddWanted('Reassigned', ReassignedWanted, ReassignedStarted, StartReassigned, StopReassigned);
 end;
 
 /// <summary>Eigene Tasten für Vervollständigung und Parameter-Hint: nicht minimal, normal oder mit Atlas an.
@@ -317,8 +280,6 @@ begin
   begin
     MainMenu.UpdateKeyMap;
   end;
-  // Abschaltbare Einträge im Kontextmenü des Editors (#1120).
-  TAtlasIdeEditorCommands.UpdateContextMenus;
   // Phase und Fortschritt des Servers melden sich aus jedem Thread; gezeichnet wird gesammelt.
   if (Manager <> nil) and (StatusField <> nil) then
   begin
