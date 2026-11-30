@@ -6,7 +6,10 @@
 // Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88).
 // Die Schnellbefehle fragen im Hintergrund (TAtlasBackgroundRequest): Wartet
 // der Hauptthread auf onTypeFormatting, hängt die IDE bis zu 3 s. Die Antwort gilt nur für den unveränderten Text
-// (TAtlasSlashTrigger.StillValid); wurde weitergetippt, verfällt sie.
+// (TAtlasSlashTrigger.StillValid). Verfällt sie, weil sich der Text geändert hat, fragt Atlas mit dem neuen Stand
+// erneut; ein Auslöser während einer laufenden Anfrage wird nachgeholt. Kommt keine Antwort (Zeitlimit, Fehler),
+// steht ein Hinweis im Meldungsfenster, und Enter an derselben Stelle löst wieder aus. Vorher verschwand der Befehl
+// in allen drei Fällen still.
 // Ebenso Unit ⇄ Testunit: Ein Klick auf die Code Lens hielt die IDE 9 s an,
 // solange atlas.server.testUnit lief; jetzt öffnet die Antwort das Ziel.
 
@@ -23,11 +26,24 @@ uses
 type
   /// <summary>Editorbefehle mit Anfrage an den Server.</summary>
   TAtlasEditorServerCommands = class(TAtlasEditorSelectionCommands)
+  protected type
+    /// <summary>Gestellte Anfrage eines Schnellbefehls: Ansicht, Art, Datei und Text beim Fragen.</summary>
+    TSlashAsked = record
+      View: IOTAEditView;
+      Kind: TAtlasSlashKind;
+      FileName: string;
+      Text: string;
+    end;
   protected class var
     /// <summary>Anfrage der Schnellbefehle; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
     FSlashRequest: TAtlasBackgroundRequest;
     /// <summary>Anfrage von „Zur Testunit wechseln“; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
     FTestUnitRequest: TAtlasBackgroundRequest;
+    /// <summary>Wiederholungen nach verfallener Antwort hintereinander (TAtlasSlashTrigger.RetryAfterStale).</summary>
+    FSlashRetries: Integer;
+    /// <summary>Ein Auslöser kam, während eine Anfrage lief: nach deren Ende erneut auf die Schreibmarke sehen.
+    /// </summary>
+    FSlashPending: Boolean;
   protected
     /// <summary>Qualifizierter Name am Cursor (#128); False mit Meldung ohne Server oder Editor, True mit
     /// AName = '' ohne Symbol.</summary>
@@ -38,6 +54,12 @@ type
     /// <summary>Antwort AEdits für AFileName mit Text AText; nur, wenn der Text der Ansicht unverändert ist.</summary>
     class procedure SlashAnswered(const AView: IOTAEditView; AKind: TAtlasSlashKind; const AFileName, AText: string;
       const AEdits: TArray<TLspTextEdit>); static;
+    /// <summary>Ende der Anfrage AAsked: Antwort einsetzen, bei geändertem Text neu fragen, ohne Antwort einen
+    /// Hinweis zeigen; danach einen nachzuholenden Auslöser.</summary>
+    class procedure SlashDone(const AAsked: TSlashAsked; AOk: Boolean; const AError: string;
+      const AEdits: TArray<TLspTextEdit>); static;
+    /// <summary>Den gemerkten Auslöser vergessen und die Schreibmarke der aktiven Ansicht erneut prüfen.</summary>
+    class procedure AskSlashAgain; static;
     /// <summary>Antwort von atlas.server.testUnit: Gegenstück öffnen bzw. anlegen und öffnen.</summary>
     class procedure TestUnitAnswered(const AInfo: TAtlasTestUnitInfo; const AEdit: TLspWorkspaceEdit); static;
     /// <summary>atlas.server.testUnit für AFileName an der Zeile ALine (0-basiert) im Hintergrund fragen.</summary>
@@ -186,8 +208,7 @@ var
   mLines: TArray<string>;
   mLine, mCharacter: Integer;
   mOptions: TLspFormatOptions;
-  mView: IOTAEditView;
-  mKind: TAtlasSlashKind;
+  mAsked: TSlashAsked;
   mEdits: TArray<TLspTextEdit>;
 begin
   mRunning := Session;
@@ -201,8 +222,9 @@ begin
   end;
   if FSlashRequest.Busy then
   begin
-    // Nicht verschluckt: Die nächste Änderung an dieser Stelle fragt erneut.
+    // Nicht verschluckt: Nach dem Ende der laufenden Anfrage sieht SlashDone erneut nach.
     FLastSlash := '';
+    FSlashPending := True;
     Exit;
   end;
   mFileName := AView.Buffer.FileName;
@@ -219,8 +241,11 @@ begin
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   mTrigger := TAtlasSlashTrigger.TriggerChar(AKind);
   mOptions := TLspFormatOptions.Create(TAtlasEditorBuffer.BlockIndent(AView.Buffer), True);
-  mView := AView;
-  mKind := AKind;
+  mAsked := Default(TSlashAsked);
+  mAsked.View := AView;
+  mAsked.Kind := AKind;
+  mAsked.FileName := mFileName;
+  mAsked.Text := mText;
   mEdits := nil;
   FSlashRequest.Start(
     procedure
@@ -229,18 +254,66 @@ begin
     end,
     procedure(AOk: Boolean; const AError: string)
     begin
-      if not AOk then
-      begin
-        // Beim Tippen keine Meldung; nur ins Protokoll.
-        TAtlasGuard.Log('Schnellbefehl: ' + TAtlasGuard.MessageText(AError));
-        Exit;
-      end;
       TAtlasGuard.Run(TAtlasFeature.SlashCommands,
         procedure
         begin
-          SlashAnswered(mView, mKind, mFileName, mText, mEdits);
+          SlashDone(mAsked, AOk, AError, mEdits);
         end);
     end);
+end;
+
+class procedure TAtlasEditorServerCommands.AskSlashAgain;
+var
+  mView: IOTAEditView;
+begin
+  FLastSlash := '';
+  mView := TAtlasEditorBuffer.ActiveView;
+  if mView <> nil then
+  begin
+    EditorModified(mView);
+  end;
+end;
+
+class procedure TAtlasEditorServerCommands.SlashDone(const AAsked: TSlashAsked; AOk: Boolean; const AError: string;
+  const AEdits: TArray<TLspTextEdit>);
+var
+  mView: IOTAEditView;
+  mStale: Boolean;
+begin
+  mView := AAsked.View;
+  mStale := (mView <> nil) and (mView.Buffer <> nil) and (mView = TAtlasEditorBuffer.ActiveView) and
+    not TAtlasSlashTrigger.StillValid(AAsked.FileName, AAsked.Text, mView.Buffer.FileName,
+    TAtlasEditorBuffer.Text(mView.Buffer));
+  if mStale and TAtlasSlashTrigger.RetryAfterStale(AAsked.FileName, mView.Buffer.FileName, FSlashRetries) then
+  begin
+    // Der Text hat sich seit der Anfrage geändert (Einrückung nach Enter, weitergetippt): mit dem neuen Stand
+    // fragen, falls der Befehl noch über der Schreibmarke steht.
+    Inc(FSlashRetries);
+    FSlashPending := False;
+    AskSlashAgain;
+    Exit;
+  end;
+  FSlashRetries := 0;
+  if not AOk then
+  begin
+    TAtlasGuard.Log('Schnellbefehl: ' + TAtlasGuard.MessageText(AError));
+    // Keine Antwort für den unveränderten Text (Zeitlimit, Fehler): sagen, und Enter an derselben Stelle löst
+    // wieder aus.
+    FLastSlash := '';
+    if not mStale then
+    begin
+      Say(TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
+    end;
+  end
+  else if not mStale then
+  begin
+    SlashAnswered(mView, AAsked.Kind, AAsked.FileName, AAsked.Text, AEdits);
+  end;
+  if FSlashPending then
+  begin
+    FSlashPending := False;
+    AskSlashAgain;
+  end;
 end;
 
 class procedure TAtlasEditorServerCommands.SlashAnswered(const AView: IOTAEditView; AKind: TAtlasSlashKind;
