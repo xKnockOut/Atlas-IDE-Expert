@@ -3867,6 +3867,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.Anchors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.FormTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\IDE\Designer\Atlas.IDE.Designer.FormTextProps.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.FormTextProps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.LabelPairs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.LabelPairs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormGrid.pas"/>

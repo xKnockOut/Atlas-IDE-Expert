@@ -86,7 +86,8 @@ begin
   end;
 end;
 
-/// <summary>Objekt und letzten Teil von APath: Name und Index (-1 bei String-Eigenschaft).</summary>
+/// <summary>Objekt und letzten Teil von APath: Name und Index (-1 bei String-Eigenschaft); False bei leerem
+/// Pfad (Komponente ohne Beschriftung).</summary>
 function Resolve(AComponent: TComponent; const APath: string; out AObject: TObject; out AName: string;
   out AIndex: Integer): Boolean;
 var
@@ -95,6 +96,12 @@ var
 begin
   mParts := APath.Split(['.']);
   AObject := AComponent;
+  AName := '';
+  AIndex := -1;
+  if Length(mParts) = 0 then
+  begin
+    Exit(False);
+  end;
   for mPart := 0 to High(mParts) - 1 do
   begin
     SplitPart(mParts[mPart], AName, AIndex);
@@ -105,7 +112,7 @@ begin
     end;
   end;
   SplitPart(mParts[High(mParts)], AName, AIndex);
-  Result := Length(mParts) > 0;
+  Result := True;
 end;
 
 function IsText(AObject: TObject; const AName: string): Boolean;
