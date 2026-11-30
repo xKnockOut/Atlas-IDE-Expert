@@ -3325,13 +3325,24 @@
           "maximum": 5,
           "description": "Vorgabe der Tiefe der Auswirkungsanalyse in IDE und MCP: 1 = nur direkte Aufrufer und Verweise, jede weitere Ebene geht einen Schritt weiter zurück.",
           "x-description-en": "Default depth of the impact analysis in IDE and MCP: 1 = only direct callers and references, each further level goes one step further back."
+        },
+        "meaningSynonyms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Eigene Synonyme der Suche nach Bedeutung (MCP-Werkzeug search_meaning), je Eintrag \"wort=synonym, synonym\", etwa \"Rabatt=Nachlass, Skonto\". Sie gelten in beide Richtungen und ergänzen die eingebaute Liste deutscher und englischer Fachwörter. Gehört ins Projekt (atlas.json), weil die Fachsprache je Projekt verschieden ist.",
+          "x-description-en": "Own synonyms of the search by meaning (MCP tool search_meaning), one entry each as \"word=synonym, synonym\", for example \"discount=rebate, allowance\". They work in both directions and add to the built-in list of German and English technical words. Belongs to the project (atlas.json) because the vocabulary differs per project.",
+          "x-scope": "project",
+          "x-issue": "#2294"
         }
       },
       "x-scope": "global",
       "x-area": "editor",
       "x-page": "Befehle",
       "x-control": "Kontrollkästchen, Zahlenfeld",
-      "x-issue": "#1117, #1120"
+      "x-issue": "#1117, #1120, #2294"
     },
     "hints": {
       "type": "object",
