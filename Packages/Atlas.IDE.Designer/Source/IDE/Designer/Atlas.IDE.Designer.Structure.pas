@@ -10,7 +10,10 @@
 //   Komponente (RTTI); Ziele in einem Datenmodul heißen „dmDaten.dsKunden“.
 //   Ein Takt (300 ms) vergleicht eine Kennung aus Namen, Klassen, Eltern und
 //   Verweisen und füllt bei Änderung neu; so erscheinen neue, gelöschte und
-//   umbenannte Komponenten sofort, ohne eigenen Designer-Notifier.
+//   umbenannte Komponenten sofort. Die Kennung rechnet er nur, wenn der
+//   Designer eine Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision),
+//   das Formular gewechselt hat oder seit dem letzten Mal 3 s vergangen sind
+//   (TAtlasDesignerChanges): Sie liest alle Komponenten.
 // - Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
 //   Leiste, vom Desktop-Wechsel versteckt, mit dem X geschlossen), ruht der
 //   Takt. Er wacht auf, sobald der Baum wieder gezeichnet wird (OnPainted):
@@ -51,7 +54,8 @@ uses
   Atlas.UI.Designer.Bar,
   Atlas.UI.Designer.StructureFrame,
   Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.IDE.Designer.PaletteImages;
+  Atlas.IDE.Designer.PaletteImages,
+  Atlas.IDE.Designer.OpenWatch;
 
 type
   /// <summary>Symbole auf der Formularfläche über den Befehl der IDE aus- und wieder einblenden, nur wenn ein
@@ -96,6 +100,8 @@ type
     FFilter: string;
     FByKind: Boolean;
     FHide: TAtlasIdeStructureHide;
+    /// <summary>Meldungen des Designers: Kennung nur bei neuem Stand rechnen.</summary>
+    FChanges: TAtlasDesignerChanges;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund): Symbole auf der Formularfläche
     /// folgen designer.structureHideOnForm.</summary>
     FOpen: Boolean;
@@ -114,6 +120,8 @@ type
     procedure Tick(Sender: TObject);
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
+    /// <summary>Kennung des Formulars im Designer für TAtlasDesignerChangePoll; leer ohne.</summary>
+    class function RootKey: string; static;
     function Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
     procedure Fill(AForce: Boolean);
     procedure SyncSelection;
@@ -158,6 +166,8 @@ uses
 
 const
   cTick = 300;
+  /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers.</summary>
+  cFullMs = 3000;
   cWindowWidth = 320;
   cBasePpi = 96;
   cHideAction = 'ToggleNonVisualComponentVisibilityCommand';
@@ -373,6 +383,7 @@ begin
   FTimer.Interval := cTick;
   FTimer.OnTimer := Tick;
   FHide := TAtlasIdeStructureHide.Create(AOnMessage);
+  FChanges := TAtlasDesignerChanges.Create;
   FPalette := TAtlasPaletteImages.Create;
   FMenu := TPopupMenu.Create(nil);
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
@@ -408,6 +419,7 @@ begin
   FMenu.Free;
   FPalette.Free;
   FHide.Free;
+  FChanges.Free;
   inherited Destroy;
 end;
 
@@ -442,6 +454,7 @@ begin
   end;
   Wire(Frame);
   FSignature := '';
+  FChanges.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
   FTimer.Enabled := True;
 end;
@@ -462,6 +475,7 @@ begin
   end;
   Wire(Frame);
   FSignature := '';
+  FChanges.Reset;
   Fill(True);
 end;
 
@@ -561,8 +575,23 @@ begin
   end;
   SetOpen(True);
   FHide.Apply(False);
-  Fill(False);
+  if FChanges.Due(RootKey, cFullMs) then
+  begin
+    Fill(False);
+  end;
   SyncSelection;
+end;
+
+class function TAtlasIdeStructure.RootKey: string;
+var
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
+begin
+  Result := '';
+  if TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  begin
+    Result := mEditor.FileName.ToLower + #0 + mRoot.Name;
+  end;
 end;
 
 procedure TAtlasIdeStructure.Painted;
