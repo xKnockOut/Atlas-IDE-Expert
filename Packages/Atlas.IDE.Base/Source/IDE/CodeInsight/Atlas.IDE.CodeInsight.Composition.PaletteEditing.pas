@@ -9,10 +9,10 @@
 interface
 
 uses
-  Atlas.IDE.Commands.Palette;
+  Atlas.IDE.CodeInsight.Adapters.EditorContributions;
 
-/// <summary>Bearbeitungsbefehle in Startreihenfolge an APalette.</summary>
-procedure AddEditingCommands(APalette: TAtlasIdePalette);
+/// <summary>Bearbeitungsbefehle in Startreihenfolge an AList.</summary>
+procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
 
 implementation
 
@@ -37,8 +37,7 @@ uses
   Atlas.IDE.Editor.MultiCursor,
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Commands.BlockFolds,
-  Atlas.IDE.Editor.LearnedSuggestions,
-  Atlas.IDE.CodeInsight.Composition.Session;
+  Atlas.IDE.Editor.LearnedSuggestions;
 
 function JumpToMatchVisible: Boolean;
 begin
@@ -209,62 +208,62 @@ begin
 end;
 
 /// <summary>Sprung zum Gegenstück (#635), Änderungen (#507) und Zeilen verschieben und duplizieren (#634).</summary>
-procedure AddLineCommands(APalette: TAtlasIdePalette);
+procedure AddLineCommands(var AList: TAtlasEditorCommandList);
 begin
-  AddCommand(APalette, 'Atlas.JumpToMatch', TAtlasTextId.JumpToMatchCommand,
-    Guarded(TAtlasFeature.EditorCommands, JumpToMatch), JumpToMatchVisible);
-  AddCommand(APalette, 'Atlas.JumpToMatchSelect', TAtlasTextId.JumpToMatchSelectCommand,
-    Guarded(TAtlasFeature.EditorCommands, SelectToMatch), JumpToMatchVisible);
-  AddCommand(APalette, 'Atlas.NextChange', TAtlasTextId.NextChangeCommand,
-    Guarded(TAtlasFeature.LineChanges, NextChange), ChangesVisible);
-  AddCommand(APalette, 'Atlas.PreviousChange', TAtlasTextId.PreviousChangeCommand,
-    Guarded(TAtlasFeature.LineChanges, PreviousChange), ChangesVisible);
-  AddCommand(APalette, 'Atlas.MoveLinesUp', TAtlasTextId.MoveLinesUpCommand,
-    Guarded(TAtlasFeature.EditorCommands, MoveLinesUp), MoveLinesVisible);
-  AddCommand(APalette, 'Atlas.MoveLinesDown', TAtlasTextId.MoveLinesDownCommand,
-    Guarded(TAtlasFeature.EditorCommands, MoveLinesDown), MoveLinesVisible);
-  AddCommand(APalette, 'Atlas.DuplicateLinesUp', TAtlasTextId.DuplicateLinesUpCommand,
-    Guarded(TAtlasFeature.EditorCommands, DuplicateLinesUp), MoveLinesVisible);
-  AddCommand(APalette, 'Atlas.DuplicateLinesDown', TAtlasTextId.DuplicateLinesDownCommand,
-    Guarded(TAtlasFeature.EditorCommands, DuplicateLinesDown), MoveLinesVisible);
+  AList.Add('Atlas.JumpToMatch', TAtlasTextId.JumpToMatchCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, JumpToMatch), JumpToMatchVisible);
+  AList.Add('Atlas.JumpToMatchSelect', TAtlasTextId.JumpToMatchSelectCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, SelectToMatch), JumpToMatchVisible);
+  AList.Add('Atlas.NextChange', TAtlasTextId.NextChangeCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.LineChanges, NextChange), ChangesVisible);
+  AList.Add('Atlas.PreviousChange', TAtlasTextId.PreviousChangeCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.LineChanges, PreviousChange), ChangesVisible);
+  AList.Add('Atlas.MoveLinesUp', TAtlasTextId.MoveLinesUpCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, MoveLinesUp), MoveLinesVisible);
+  AList.Add('Atlas.MoveLinesDown', TAtlasTextId.MoveLinesDownCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, MoveLinesDown), MoveLinesVisible);
+  AList.Add('Atlas.DuplicateLinesUp', TAtlasTextId.DuplicateLinesUpCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, DuplicateLinesUp), MoveLinesVisible);
+  AList.Add('Atlas.DuplicateLinesDown', TAtlasTextId.DuplicateLinesDownCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, DuplicateLinesDown), MoveLinesVisible);
 end;
 
 /// <summary>Anweisung vervollständigen (#697), Formatieren (#43), Blockkommentar (#703), neue Zeile (#700),
 /// Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenreihenfolge (#660) und sicher löschen (#716).
 /// </summary>
-procedure AddCodeCommands(APalette: TAtlasIdePalette);
+procedure AddCodeCommands(var AList: TAtlasEditorCommandList);
 begin
-  AddCommand(APalette, 'Atlas.CompleteStatement', TAtlasTextId.CompleteStatementCommand,
-    Guarded(TAtlasFeature.EditorCommands, CompleteStatement), CompleteStatementVisible);
-  AddCommand(APalette, 'Atlas.FormatCode', TAtlasTextId.FormatCodeCommand,
-    Guarded(TAtlasFeature.EditorCommands, FormatCode), FormatCodeVisible);
-  AddCommand(APalette, 'Atlas.ToggleBlockComment', TAtlasTextId.ToggleBlockCommentCommand,
-    Guarded(TAtlasFeature.EditorCommands, ToggleBlockComment), ToggleBlockCommentVisible);
-  AddCommand(APalette, 'Atlas.NewLineBelow', TAtlasTextId.NewLineBelowCommand,
-    Guarded(TAtlasFeature.EditorCommands, NewLineBelow), NewLineAroundVisible);
-  AddCommand(APalette, 'Atlas.NewLineAbove', TAtlasTextId.NewLineAboveCommand,
-    Guarded(TAtlasFeature.EditorCommands, NewLineAbove), NewLineAroundVisible);
-  AddCommand(APalette, 'Atlas.Unwrap', TAtlasTextId.UnwrapCommand, Guarded(TAtlasFeature.Unwrap, Unwrap),
+  AList.Add('Atlas.CompleteStatement', TAtlasTextId.CompleteStatementCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, CompleteStatement), CompleteStatementVisible);
+  AList.Add('Atlas.FormatCode', TAtlasTextId.FormatCodeCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, FormatCode), FormatCodeVisible);
+  AList.Add('Atlas.ToggleBlockComment', TAtlasTextId.ToggleBlockCommentCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, ToggleBlockComment), ToggleBlockCommentVisible);
+  AList.Add('Atlas.NewLineBelow', TAtlasTextId.NewLineBelowCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, NewLineBelow), NewLineAroundVisible);
+  AList.Add('Atlas.NewLineAbove', TAtlasTextId.NewLineAboveCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, NewLineAbove), NewLineAroundVisible);
+  AList.Add('Atlas.Unwrap', TAtlasTextId.UnwrapCommand, TAtlasGuard.Wrap(TAtlasFeature.Unwrap, Unwrap),
     UnwrapVisible);
-  AddCommand(APalette, 'Atlas.ExpressionType', TAtlasTextId.ExpressionTypeCommand,
-    Guarded(TAtlasFeature.ExpressionType, ShowExpressionType), ExpressionTypeVisible);
-  AddCommand(APalette, 'Atlas.MethodOrder', TAtlasTextId.MethodOrderCommand,
-    Guarded(TAtlasFeature.MethodPlacement, ArrangeMethods), MethodOrderVisible);
-  AddCommand(APalette, 'Atlas.SafeDelete', TAtlasTextId.SafeDeleteCommand,
-    Guarded(TAtlasFeature.EditorCommands, SafeDelete), SafeDeleteVisible);
+  AList.Add('Atlas.ExpressionType', TAtlasTextId.ExpressionTypeCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.ExpressionType, ShowExpressionType), ExpressionTypeVisible);
+  AList.Add('Atlas.MethodOrder', TAtlasTextId.MethodOrderCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MethodPlacement, ArrangeMethods), MethodOrderVisible);
+  AList.Add('Atlas.SafeDelete', TAtlasTextId.SafeDeleteCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, SafeDelete), SafeDeleteVisible);
 end;
 
 /// <summary>Mehrere Einfügemarken (#589).</summary>
-procedure AddMultiCursorCommands(APalette: TAtlasIdePalette);
+procedure AddMultiCursorCommands(var AList: TAtlasEditorCommandList);
 begin
-  AddCommand(APalette, 'Atlas.MultiCursorNext', TAtlasTextId.MultiCursorNextCommand,
-    Guarded(TAtlasFeature.MultiCursor, MultiCursorNext), MultiCursorVisible);
-  AddCommand(APalette, 'Atlas.MultiCursorLineEnds', TAtlasTextId.MultiCursorLineEndsCommand,
-    Guarded(TAtlasFeature.MultiCursor, MultiCursorLineEnds), MultiCursorVisible);
-  AddCommand(APalette, 'Atlas.MultiCursorAbove', TAtlasTextId.MultiCursorAboveCommand,
-    Guarded(TAtlasFeature.MultiCursor, MultiCursorAbove), MultiCursorVisible);
-  AddCommand(APalette, 'Atlas.MultiCursorBelow', TAtlasTextId.MultiCursorBelowCommand,
-    Guarded(TAtlasFeature.MultiCursor, MultiCursorBelow), MultiCursorVisible);
+  AList.Add('Atlas.MultiCursorNext', TAtlasTextId.MultiCursorNextCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorNext), MultiCursorVisible);
+  AList.Add('Atlas.MultiCursorLineEnds', TAtlasTextId.MultiCursorLineEndsCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorLineEnds), MultiCursorVisible);
+  AList.Add('Atlas.MultiCursorAbove', TAtlasTextId.MultiCursorAboveCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorAbove), MultiCursorVisible);
+  AList.Add('Atlas.MultiCursorBelow', TAtlasTextId.MultiCursorBelowCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorBelow), MultiCursorVisible);
 end;
 
 function RegionFoldsVisible: Boolean;
@@ -283,12 +282,14 @@ begin
 end;
 
 /// <summary>Alle Regionen zu- bzw. aufklappen (#1814).</summary>
-procedure AddRegionCommands(APalette: TAtlasIdePalette);
+procedure AddRegionCommands(var AList: TAtlasEditorCommandList);
 begin
-  APalette.RegisterCommand('Atlas.CollapseRegions', TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand),
-    '', Guarded(TAtlasFeature.RegionFolds, CollapseRegions), RegionFoldsVisible);
-  APalette.RegisterCommand('Atlas.ExpandRegions', TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand),
-    '', Guarded(TAtlasFeature.RegionFolds, ExpandRegions), RegionFoldsVisible);
+  AList.AddText('Atlas.CollapseRegions',
+    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.RegionFolds, CollapseRegions), RegionFoldsVisible);
+  AList.AddText('Atlas.ExpandRegions',
+    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.RegionFolds, ExpandRegions), RegionFoldsVisible);
 end;
 
 function BlockFoldsVisible: Boolean;
@@ -312,15 +313,17 @@ begin
 end;
 
 /// <summary>Große Anweisungsblöcke ein- und aufklappen (#2795).</summary>
-procedure AddBlockFoldCommands(APalette: TAtlasIdePalette);
+procedure AddBlockFoldCommands(var AList: TAtlasEditorCommandList);
 begin
-  APalette.RegisterCommand('Atlas.FoldBlock', TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand),
-    '', Guarded(TAtlasFeature.RegionFolds, FoldBlock), BlockFoldsVisible);
-  APalette.RegisterCommand('Atlas.FoldLargeBlocks',
-    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldLargeBlocksCommand), '',
-    Guarded(TAtlasFeature.RegionFolds, FoldLargeBlocks), BlockFoldsVisible);
-  APalette.RegisterCommand('Atlas.UnfoldBlocks', TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.UnfoldBlocksCommand),
-    '', Guarded(TAtlasFeature.RegionFolds, UnfoldBlocks), BlockFoldsVisible);
+  AList.AddText('Atlas.FoldBlock',
+    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.RegionFolds, FoldBlock), BlockFoldsVisible);
+  AList.AddText('Atlas.FoldLargeBlocks',
+    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldLargeBlocksCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.RegionFolds, FoldLargeBlocks), BlockFoldsVisible);
+  AList.AddText('Atlas.UnfoldBlocks',
+    TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.UnfoldBlocksCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.RegionFolds, UnfoldBlocks), BlockFoldsVisible);
 end;
 
 function LearnedSuggestionsVisible: Boolean;
@@ -333,16 +336,16 @@ begin
   TAtlasIdeLearnedSuggestions.ShowPatterns;
 end;
 
-procedure AddEditingCommands(APalette: TAtlasIdePalette);
+procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
 begin
   // Gelernte Vorschläge (#1890): Liste mit Schaltern und „Vergessen“.
-  APalette.RegisterCommand('Atlas.LearnedSuggestions', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command), '',
-    Guarded(TAtlasFeature.LearnedSuggestions, ShowLearnedSuggestions), LearnedSuggestionsVisible);
-  AddLineCommands(APalette);
-  AddCodeCommands(APalette);
-  AddMultiCursorCommands(APalette);
-  AddRegionCommands(APalette);
-  AddBlockFoldCommands(APalette);
+  AList.AddText('Atlas.LearnedSuggestions', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command),
+    TAtlasGuard.Wrap(TAtlasFeature.LearnedSuggestions, ShowLearnedSuggestions), LearnedSuggestionsVisible);
+  AddLineCommands(AList);
+  AddCodeCommands(AList);
+  AddMultiCursorCommands(AList);
+  AddRegionCommands(AList);
+  AddBlockFoldCommands(AList);
 end;
 
 end.

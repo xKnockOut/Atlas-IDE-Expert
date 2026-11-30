@@ -2,8 +2,9 @@
 
 // Befehlspalette (#502) mit allen Atlas-Befehlen in Startreihenfolge, ihren Tasten (#520) und der Zusatzquelle
 // der Module (#1270, #1455). Hier stehen die Befehle für Erzeugen (#719), Einstellungen (#723), Projekt (#66,
-// #486), Diagnose (#108, #1356) und Versionsverwaltung (#1288, #1292); die übrigen melden die Units
-// PaletteNavigation und PaletteEditing an.
+// #486), Diagnose (#108, #1356) und Versionsverwaltung (#1288, #1292); Suchen und Springen meldet
+// PaletteNavigation an. Die Befehle der Editor-Funktionen (Composition.EditorPalette) fragt die Palette wie die
+// der Module über IAtlasCommandSource.
 
 interface
 
@@ -50,7 +51,6 @@ uses
   Atlas.IDE.CodeInsight.Composition.Build,
   Atlas.IDE.CodeInsight.Composition.Tools,
   Atlas.IDE.CodeInsight.Composition.PaletteNavigation,
-  Atlas.IDE.CodeInsight.Composition.PaletteEditing,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
   Atlas.Core.Commands.Contract;
 
@@ -229,11 +229,8 @@ procedure RegisterPalette;
 begin
   PaletteInstance := TAtlasIdePalette.Create;
   AddNavigationCommands(PaletteInstance);
-  AddEditingCommands(PaletteInstance);
   AddHierarchyCommands(PaletteInstance);
   AddSettingsCommands(PaletteInstance);
-  // Editorbefehle (#399).
-  AddEditorCommands(PaletteInstance);
   AddProjectCommands(PaletteInstance);
 end;
 

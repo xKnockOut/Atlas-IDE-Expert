@@ -433,9 +433,11 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Drawing	IDE/CodeInsight/Atlas.I
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editing.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editor	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editor.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorAdapters	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorAdapters.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorAppearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorAppearance.pas	Thema und Einstellungen der Fenster und Leisten der Editor-Funktionen
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorBars	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorBars.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorCommands.pas	Anmeldung der Tasten und Menüeinträge der Editorbefehle
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorDrawing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorDrawing.pas	Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorPalette.pas	Befehle der Editor-Funktionen für Palette und Tasten (IAtlasCommandSource)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorServices.pas	Haken des Managers für die Editor-Funktionen (Anmeldung der Features, IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorTools	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorTools.pas	Teil „EditorTools“ der Editor-Funktionen in der Feature-Tabelle
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Features	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Features.pas	Ordner `IDE/CodeInsight`
