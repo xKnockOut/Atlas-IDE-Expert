@@ -9,6 +9,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
@@ -53,12 +54,18 @@ function ContainerOf(ANode: TSyntaxNode): string;
 function NameRange(const ATokens: TArray<TPascalToken>; AStart: Integer; out AFrom, ATo: Integer): Boolean;
 /// <summary>Trägt AMember die Direktive override?</summary>
 function Overrides(AMember: TSyntaxNode): Boolean;
+/// <summary>Deklaration hinter ABlock aus ADeclarations (CollectDeclarations); nil ohne.</summary>
+function DocDeclaration(const ATokens: TArray<TPascalToken>; ADeclarations: TDictionary<Integer, TSyntaxNode>;
+  const ABlock: TDocBlock): TSyntaxNode;
+/// <summary>Bereich des Namens von ANode (NameRange), sonst leer am Anfang von ANode.</summary>
+function DeclarationNameRange(const ATokens: TArray<TPascalToken>; ANode: TSyntaxNode): TTextRange;
 
 implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Common.Pascal.TokenCursor;
 
 { TDocBlock }
 
@@ -285,6 +292,34 @@ begin
     end;
   end;
   Result := False;
+end;
+
+function DocDeclaration(const ATokens: TArray<TPascalToken>; ADeclarations: TDictionary<Integer, TSyntaxNode>;
+  const ABlock: TDocBlock): TSyntaxNode;
+var
+  mToken: Integer;
+begin
+  Result := nil;
+  mToken := DeclarationToken(ATokens, ABlock.LastToken);
+  if mToken >= 0 then
+  begin
+    ADeclarations.TryGetValue(ATokens[mToken].Offset, Result);
+  end;
+end;
+
+function DeclarationNameRange(const ATokens: TArray<TPascalToken>; ANode: TSyntaxNode): TTextRange;
+var
+  mFirst, mLast: Integer;
+begin
+  mFirst := TokenExactly(ATokens, ANode.StartOffset);
+  if (mFirst >= 0) and NameRange(ATokens, mFirst, mFirst, mLast) then
+  begin
+    Result := TTextRange.Create(ATokens[mFirst].StartPos, ATokens[mLast].EndPos);
+  end
+  else
+  begin
+    Result := TTextRange.Create(ANode.StartPos, ANode.StartPos);
+  end;
 end;
 
 end.

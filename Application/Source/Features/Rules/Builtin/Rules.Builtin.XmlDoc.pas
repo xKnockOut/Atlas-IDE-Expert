@@ -469,15 +469,8 @@ begin
 end;
 
 function TXmlDocCheck.DeclarationAfter(const ABlock: TDocBlock): TSyntaxNode;
-var
-  mToken: Integer;
 begin
-  Result := nil;
-  mToken := DeclarationToken(FTokens, ABlock.LastToken);
-  if mToken >= 0 then
-  begin
-    FDeclarations.TryGetValue(FTokens[mToken].Offset, Result);
-  end;
+  Result := DocDeclaration(FTokens, FDeclarations, ABlock);
 end;
 
 function TXmlDocCheck.ScanBlock(const ABlock: TDocBlock; out AElements: TArray<TDocElement>): Boolean;
@@ -705,18 +698,8 @@ begin
 end;
 
 function TXmlDocCheck.DeclarationRange(ANode: TSyntaxNode): TTextRange;
-var
-  mFirst, mLast: Integer;
 begin
-  mFirst := TokenExactly(FTokens, ANode.StartOffset);
-  if (mFirst >= 0) and NameRange(FTokens, mFirst, mFirst, mLast) then
-  begin
-    Result := TTextRange.Create(FTokens[mFirst].StartPos, FTokens[mLast].EndPos);
-  end
-  else
-  begin
-    Result := TTextRange.Create(ANode.StartPos, ANode.StartPos);
-  end;
+  Result := DeclarationNameRange(FTokens, ANode);
 end;
 
 function TXmlDocCheck.XmlRange(const ABlock: TDocBlock; AStart, AStop: Integer): TTextRange;

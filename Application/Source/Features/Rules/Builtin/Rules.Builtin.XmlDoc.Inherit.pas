@@ -44,7 +44,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.DocLoader,
@@ -285,15 +284,8 @@ begin
 end;
 
 function TXmlDocInheritCheck.DeclarationAfter(const ABlock: TDocBlock): TSyntaxNode;
-var
-  mToken: Integer;
 begin
-  Result := nil;
-  mToken := DeclarationToken(FTokens, ABlock.LastToken);
-  if mToken >= 0 then
-  begin
-    FDeclarations.TryGetValue(FTokens[mToken].Offset, Result);
-  end;
+  Result := DocDeclaration(FTokens, FDeclarations, ABlock);
 end;
 
 function TXmlDocInheritCheck.BaseOf(ADeclaration: TSyntaxNode; out ABase: TXmlDoc; out ASourceName: string): Boolean;
@@ -350,18 +342,8 @@ begin
 end;
 
 function TXmlDocInheritCheck.DeclarationRange(ANode: TSyntaxNode): TTextRange;
-var
-  mFirst, mLast: Integer;
 begin
-  mFirst := TokenExactly(FTokens, ANode.StartOffset);
-  if (mFirst >= 0) and NameRange(FTokens, mFirst, mFirst, mLast) then
-  begin
-    Result := TTextRange.Create(FTokens[mFirst].StartPos, FTokens[mLast].EndPos);
-  end
-  else
-  begin
-    Result := TTextRange.Create(ANode.StartPos, ANode.StartPos);
-  end;
+  Result := DeclarationNameRange(FTokens, ANode);
 end;
 
 function TXmlDocInheritCheck.BlockFix(const ABlock: TDocBlock): TRuleFix;

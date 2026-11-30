@@ -25,6 +25,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.Lines,
@@ -76,6 +77,8 @@ begin
     Assert.IsTrue(mMap.TryGetValue(mTree.Tokens[mToken].Offset, mNode));
     Assert.IsTrue(mNode.Kind = TSyntaxKind.RoutineHeader);
     Assert.AreEqual('Lade', mNode.Name);
+    Assert.IsTrue(DocDeclaration(mTree.Tokens, mMap, mBlocks[0]) = mNode);
+    Assert.AreEqual('Lade', DeclarationNameRange(mTree.Tokens, mNode).TextIn(TTextLines.SplitLines(cSource)));
   finally
     mMap.Free;
     mTree.Free;
