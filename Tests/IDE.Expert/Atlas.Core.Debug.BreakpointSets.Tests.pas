@@ -52,7 +52,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor;
 
 const
   cSource =

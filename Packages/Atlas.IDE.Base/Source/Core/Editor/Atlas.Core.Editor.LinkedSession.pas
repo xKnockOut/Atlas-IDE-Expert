@@ -123,7 +123,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Lines,
-  Atlas.Core.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface;
 
 { TAtlasLinkedState }
 

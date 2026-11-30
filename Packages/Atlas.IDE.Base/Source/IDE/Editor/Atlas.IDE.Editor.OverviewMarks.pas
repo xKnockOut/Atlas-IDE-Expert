@@ -10,7 +10,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.Editor.Overview;
+  Atlas.Plugin.Editor.Overview;
 
 type
   TAtlasIdeOverviewMarks = class

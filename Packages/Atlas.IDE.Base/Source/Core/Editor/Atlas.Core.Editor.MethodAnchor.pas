@@ -20,8 +20,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Editor.LineAnchor,
-  Atlas.Core.Editor.MethodToggle;
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Plugin.Editor.MethodToggle;
 
 type
   TAtlasMethodAnchor = record

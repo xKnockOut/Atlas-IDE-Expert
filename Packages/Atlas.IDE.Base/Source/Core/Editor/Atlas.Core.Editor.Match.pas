@@ -65,8 +65,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Lines,
-  Atlas.Core.Editor.Pairs,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.Pairs,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Chars;
 
 type

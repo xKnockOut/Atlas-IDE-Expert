@@ -98,8 +98,8 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Editor.LineAnchor,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Json;
 
 { TAtlasAnchoredBreakpoint }

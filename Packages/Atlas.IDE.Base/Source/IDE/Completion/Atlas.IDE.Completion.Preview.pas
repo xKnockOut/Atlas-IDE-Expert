@@ -18,7 +18,7 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Editor.Elements;
+  Atlas.Plugin.Editor.Elements;
 
 type
   TAtlasEditorPreview = class

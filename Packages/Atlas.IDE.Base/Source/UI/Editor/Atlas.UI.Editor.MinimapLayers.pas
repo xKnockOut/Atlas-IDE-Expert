@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Syntax,
   Atlas.Core.Outline.Model,
-  Atlas.Core.Editor.Overview,
+  Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap;
 
 type

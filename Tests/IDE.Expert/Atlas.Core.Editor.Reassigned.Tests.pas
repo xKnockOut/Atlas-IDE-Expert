@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Core.Editor.Reassigned,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.Plugin.Style.Color;

@@ -35,7 +35,7 @@ uses
   System.Win.Registry,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.Guides,
+  Atlas.Plugin.Editor.Guides,
   Atlas.Core.Outline.NavigationOption,
   Atlas.IDE.Foundation.Settings;
 

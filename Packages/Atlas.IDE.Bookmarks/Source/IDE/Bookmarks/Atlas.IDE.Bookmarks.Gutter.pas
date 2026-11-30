@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Bookmarks.Store,
   Atlas.IDE.Foundation.GutterMarks;
 
@@ -46,7 +46,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.UI.Bookmarks.Strings,
   Atlas.IDE.Bookmarks.Service,
   Atlas.IDE.Foundation.Settings;

@@ -75,7 +75,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.ToolsApi.Editor.Buffer,
   System.Classes,
   System.DateUtils,

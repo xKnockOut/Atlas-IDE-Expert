@@ -36,7 +36,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Text.Lines,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.UI.Tracker.NewIssue.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,

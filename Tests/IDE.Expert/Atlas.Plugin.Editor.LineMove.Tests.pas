@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LineMove.Tests;
+﻿unit Atlas.Plugin.Editor.LineMove.Tests;
 
 // Tests für Zeilen und Blöcke verschieben und duplizieren (#634): Einzug über
 // Blockgrenzen, Duplikate mit Cursor, Methoden samt Kommentaren und die
@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineMove;
+  Atlas.Plugin.Editor.LineMove;
 
 const
   cLoop =

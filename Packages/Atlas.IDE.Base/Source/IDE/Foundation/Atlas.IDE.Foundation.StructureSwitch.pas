@@ -60,7 +60,7 @@ uses
   System.Win.Registry,
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Editor.Guides,
+  Atlas.Plugin.Editor.Guides,
   Atlas.Core.Editor.CodeInsightKeys,
   Atlas.UI.Foundation.Strings,
   Atlas.IDE.Foundation.Settings,

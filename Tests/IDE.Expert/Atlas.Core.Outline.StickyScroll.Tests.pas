@@ -76,7 +76,7 @@ uses
   Lsp.DocumentSymbols,
   Atlas.Core.Outline.Model,
   Atlas.Core.Outline.StickyScroll,
-  Atlas.Core.Editor.Pairs;
+  Atlas.Plugin.Editor.Pairs;
 
 type
   /// <summary>Zeilen (0-basiert) im erzeugten Quelltext.</summary>

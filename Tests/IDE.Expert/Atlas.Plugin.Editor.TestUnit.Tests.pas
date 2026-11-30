@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.TestUnit.Tests;
+﻿unit Atlas.Plugin.Editor.TestUnit.Tests;
 
 // Tests für die Plugin-Seite des Wechsels zwischen Unit und Testunit (#189):
 // Antwort des Servers lesen, Lens wählen, Zeile „unit …;“ finden.
@@ -32,7 +32,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Core.Editor.TestUnit;
+  Atlas.Plugin.Editor.TestUnit;
 
 function Parse(const AJson: string): TAtlasTestUnitInfo;
 var

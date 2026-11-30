@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Core.Problems.InlineHints,
-  Atlas.Core.Editor.SelectionMatches;
+  Atlas.Plugin.Editor.SelectionMatches;
 
 type
   TAtlasIdeEditorSettings = class

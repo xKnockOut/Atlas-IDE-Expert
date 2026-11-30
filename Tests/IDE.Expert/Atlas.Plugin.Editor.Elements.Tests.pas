@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Elements.Tests;
+﻿unit Atlas.Plugin.Editor.Elements.Tests;
 
 // Wächtertest der gezeichneten Elemente (#628, #265): Jedes Element, das Atlas
 // im Editor zeichnet, liefert einen Schlüssel, der im Einstellungskatalog
@@ -32,7 +32,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.Hide,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,

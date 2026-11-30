@@ -1,17 +1,17 @@
-﻿unit Atlas.Core.Editor.LineMove;
+﻿unit Atlas.Plugin.Editor.LineMove;
 
 // Zeilen und Blöcke verschieben und duplizieren (#634), ohne Open Tools API:
 // - Verschieben (Alt+↑/↓): die Zeilen AFirst..ALast tauschen mit der Zeile
 //   darüber bzw. darunter. Wandern sie dabei über einen Blockanfang oder ein
 //   Blockende (begin/end, try/end, repeat/until, case, class/record … end;
-//   gepaarte Blöcke aus Atlas.Core.Editor.Pairs), ändert sich ihr Einzug um
+//   gepaarte Blöcke aus Atlas.Plugin.Editor.Pairs), ändert sich ihr Einzug um
 //   die Einrückungsweite je Ebene: Abwärts über "begin" eine Ebene tiefer,
 //   über "end;" eine höher, aufwärts umgekehrt. finally/except, "end else
 //   begin" und Blöcke in einer Zeile ändern nichts. Leere Zeilen bleiben leer.
 // - Duplizieren (Umschalt+Alt+↑/↓): die Zeilen noch einmal darüber bzw.
 //   darunter; der Block (und mit ihm der Cursor) ist danach die Kopie.
 // - Methode: Steht der Cursor ohne Markierung auf dem Kopf einer
-//   Implementierung (Atlas.Core.Editor.MethodToggle), wandert die ganze
+//   Implementierung (Atlas.Plugin.Editor.MethodToggle), wandert die ganze
 //   Methode samt der Kommentare direkt darüber an der Nachbarmethode vorbei.
 //   Zwischen beiden dürfen nur Leerzeilen und Kommentare stehen; sie bleiben
 //   in der Mitte. Ohne Nachbarmethode passiert nichts.
@@ -82,8 +82,8 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.Pairs,
-  Atlas.Core.Editor.MethodToggle,
+  Atlas.Plugin.Editor.Pairs,
+  Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Chars,
   Atlas.Text.Lines;
 

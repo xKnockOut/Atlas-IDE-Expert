@@ -3,7 +3,7 @@
 // Tests der persönlichen Notizen (#545): Notizbuch (Anlegen, Ändern, Löschen,
 // Neuverankern, Liste mit verwaisten Notizen am Ende) und Ablage (Format,
 // unbekannte Felder, höheres Format, Platte, alle Notizbücher ohne geöffnetes
-// Projekt). Die Verankerung selbst testet Atlas.Core.Editor.LineAnchor.Tests.
+// Projekt). Die Verankerung selbst testet Atlas.Plugin.Editor.LineAnchor.Tests.
 
 interface
 
@@ -66,7 +66,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Notes.Store,
   Atlas.Core.Projects.Summary,

@@ -52,7 +52,7 @@ uses
   Vcl.StdCtrls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.Hide,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,

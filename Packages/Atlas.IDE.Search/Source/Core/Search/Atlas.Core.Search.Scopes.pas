@@ -3,7 +3,7 @@
 // Suchbereiche der Atlas-Suche (#877, #878), ohne VCL und Open Tools API:
 // - Methode: Routine mit Rumpf am Cursor, vom Kopf (samt „class“) über die
 //   lokalen Deklarationen bis zum end des Rumpfs. Die Routinen kommen aus den
-//   Blockpaaren (Atlas.Core.Editor.Pairs, #653): ein begin- bzw. asm-Block,
+//   Blockpaaren (Atlas.Plugin.Editor.Pairs, #653): ein begin- bzw. asm-Block,
 //   dessen Besitzer procedure, function, constructor, destructor, operator
 //   oder class ist. Bei verschachtelten Routinen liefert RoutinesAt alle
 //   umgebenden, die innerste zuerst; Stufe 0 = innerste, höhere Stufen nach
@@ -47,7 +47,7 @@ uses
   System.StrUtils,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
-  Atlas.Core.Editor.Pairs;
+  Atlas.Plugin.Editor.Pairs;
 
 /// <summary>Bezeichner ab ACharacter (0-basiert) in ALine, klein.</summary>
 function WordAtPos(const ALine: string; ACharacter: Integer): string;

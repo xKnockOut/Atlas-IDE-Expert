@@ -75,7 +75,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.TestUnit,
+  Atlas.Plugin.Editor.TestUnit,
   Atlas.Core.UnitSearch.Plan,
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,

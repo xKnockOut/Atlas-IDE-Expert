@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Conditionals;
+﻿unit Atlas.Plugin.Editor.Conditionals;
 
 // Bedingte Übersetzung für die eigenen Lexer des Plugins (#775 und folgende):
 // Welche Zweige von $IFDEF, $IFNDEF, $IF, $ELSEIF, $ELSE und $ENDIF/$IFEND

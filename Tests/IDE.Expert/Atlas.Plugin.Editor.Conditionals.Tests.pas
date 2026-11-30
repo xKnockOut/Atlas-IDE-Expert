@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Conditionals.Tests;
+﻿unit Atlas.Plugin.Editor.Conditionals.Tests;
 
 // Bedingte Übersetzung für die Lexer des Plugins: aktive Zweige von $IFDEF,
 // $IFNDEF, $IF, $ELSEIF, $ELSE, verschachtelt, mit $DEFINE und $UNDEF.
@@ -30,7 +30,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.Conditionals;
+  Atlas.Plugin.Editor.Conditionals;
 
 function NewConditionals: TAtlasConditionals;
 begin

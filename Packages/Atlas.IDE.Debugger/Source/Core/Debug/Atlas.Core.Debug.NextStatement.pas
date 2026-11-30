@@ -17,7 +17,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle;
 
 type
   {$SCOPEDENUMS ON}
@@ -81,7 +81,7 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Core.Editor.LineAnchor,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.Core.Debug.RunTo;
 
 type

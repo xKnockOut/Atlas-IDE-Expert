@@ -4,7 +4,7 @@
 // kommagetrennte Namen ("diagnostics,search,changes,breakpoints,bookmarks,
 // cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Liegt bei den
 // Einstellungen, damit der Parser ohne den Editor-Kern auskommt; die Marken
-// selbst rechnet Atlas.Core.Editor.Overview.
+// selbst rechnet Atlas.Plugin.Editor.Overview.
 
 interface
 

@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.HiddenPlaces;
 

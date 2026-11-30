@@ -51,7 +51,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Findings.Suppressions,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Core.Settings.Plugin,

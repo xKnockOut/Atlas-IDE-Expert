@@ -77,7 +77,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.UI.Analysis.Strings,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.MetricsSource,

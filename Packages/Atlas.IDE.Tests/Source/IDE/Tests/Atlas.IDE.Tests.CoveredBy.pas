@@ -136,7 +136,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.UI.Tests.Strings,
   Atlas.IDE.Foundation.Host,

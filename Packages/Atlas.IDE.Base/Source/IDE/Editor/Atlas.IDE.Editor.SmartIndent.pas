@@ -66,7 +66,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Editor.EnterWatch,
-  Atlas.Core.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface;
 
 const
   cHandlerName = 'SmartIndent';

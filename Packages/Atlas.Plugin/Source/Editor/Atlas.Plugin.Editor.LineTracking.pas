@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LineTracking;
+﻿unit Atlas.Plugin.Editor.LineTracking;
 
 // Marken folgen ihrer Zeile sofort (#1818, editor.trackLines), ohne VCL und
 // Open Tools API. Die IDE verfolgt Zeilen eines Puffers (IOTAEditLineTracker)

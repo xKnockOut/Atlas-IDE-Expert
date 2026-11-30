@@ -111,7 +111,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.CloseRules,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Rules.OwnershipPlan,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Core.Settings.Plugin,

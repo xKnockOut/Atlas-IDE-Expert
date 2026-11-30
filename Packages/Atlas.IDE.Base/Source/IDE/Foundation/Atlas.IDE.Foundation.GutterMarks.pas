@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.Elements,
+  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.GutterMarks,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.Vcl.Popup.TitledTip;

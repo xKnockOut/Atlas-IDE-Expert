@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LineAnchor;
+﻿unit Atlas.Plugin.Editor.LineAnchor;
 
 // Verankerung an einer Codezeile, ohne VCL und Open Tools API; gemeinsam für
 // persönliche Notizen (#545) und benannte Lesezeichen (#622). Ein Anker merkt

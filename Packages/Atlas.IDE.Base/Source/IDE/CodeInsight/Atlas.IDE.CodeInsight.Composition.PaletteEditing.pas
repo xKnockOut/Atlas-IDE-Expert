@@ -22,7 +22,7 @@ uses
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.LineMove,
+  Atlas.Plugin.Editor.LineMove,
   Atlas.Core.Editor.NewLine,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Commands.Editor,

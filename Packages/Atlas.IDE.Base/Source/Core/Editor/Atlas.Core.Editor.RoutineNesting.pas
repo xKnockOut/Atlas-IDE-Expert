@@ -2,7 +2,7 @@
 
 // Lokale Routinen in Paarfarben und Blocklinien abheben (#1788). Die Tiefe eines Blocks zählt nur offene
 // Blöcke; zwischen den Routinen ist keiner offen, also hätten lokale und äußere Routine dieselbe Farbe. Die
-// Analyse (Atlas.Core.Editor.Pairs) liefert deshalb je Token und Block die Verschachtelung der Routine; hier
+// Analyse (Atlas.Plugin.Editor.Pairs) liefert deshalb je Token und Block die Verschachtelung der Routine; hier
 // wird daraus die Farbe:
 // - outer:  wie bisher, nur die Tiefe zählt.
 // - deeper: jede umschließende Routine zählt als weitere Stufe.
@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Editor.Pairs;
+  Atlas.Plugin.Editor.Pairs;
 
 type
   /// <summary>Wie lokale Routinen gefärbt werden (highlight.nestedRoutines, #1788).</summary>

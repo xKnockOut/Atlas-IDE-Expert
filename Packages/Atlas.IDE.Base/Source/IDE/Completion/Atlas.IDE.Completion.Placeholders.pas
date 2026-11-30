@@ -114,7 +114,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.UI.Completion.Strings,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.Core.Editor.EditSurface,
+  Atlas.Plugin.Editor.EditSurface,
   Atlas.IDE.Foundation.EditorSnapshot;
 
 { TAtlasEditorPlaceholders.TEvents }

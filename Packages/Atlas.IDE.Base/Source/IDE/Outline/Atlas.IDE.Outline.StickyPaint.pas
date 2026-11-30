@@ -19,8 +19,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Outline.StickyScroll,
-  Atlas.Core.Editor.Pairs,
-  Atlas.Core.Editor.Guides,
+  Atlas.Plugin.Editor.Pairs,
+  Atlas.Plugin.Editor.Guides,
   Atlas.Core.Editor.RoutineNesting;
 
 type

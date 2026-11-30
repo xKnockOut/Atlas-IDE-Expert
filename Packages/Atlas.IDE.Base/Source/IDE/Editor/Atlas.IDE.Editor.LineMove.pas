@@ -4,7 +4,7 @@
 // verschiebt die Cursorzeile bzw. alle von der Markierung berührten Zeilen,
 // Umschalt+Alt+↑/↓ dupliziert sie darüber bzw. darunter. Auf einem
 // Methodenkopf ohne Markierung wandert die ganze Methode. Was sich ändert,
-// berechnet Atlas.Core.Editor.LineMove; hier bleiben Puffer, Cursor und
+// berechnet Atlas.Plugin.Editor.LineMove; hier bleiben Puffer, Cursor und
 // Markierung.
 // - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 //   Rückgängig-Schritt. Folgt ein Tastendruck direkt auf den vorigen (dieselbe
@@ -21,7 +21,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.LineMove;
+  Atlas.Plugin.Editor.LineMove;
 
 type
   TAtlasIdeLineMove = class

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Guides;
+﻿unit Atlas.Plugin.Editor.Guides;
 
 // Blocklinien in den Paarfarben (#514): Für jeden gepaarten Block über mehrere
 // Zeilen eine senkrechte Linie vom Öffner bis zum Schließer, in der Farbe
@@ -17,7 +17,7 @@
 interface
 
 uses
-  Atlas.Core.Editor.Pairs;
+  Atlas.Plugin.Editor.Pairs;
 
 type
   TAtlasGuide = record
