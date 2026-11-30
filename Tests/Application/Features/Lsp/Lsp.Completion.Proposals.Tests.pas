@@ -93,6 +93,10 @@ type
     /// nach Free, FreeAndNil oder := nil und ohne frühere Zuweisung wieder vorn.</summary>
     [Test]
     procedure AssignedTargetPutsCreateLast;
+    /// <summary>Das Ziel der Zuweisung selbst passt nicht (gleiche Deklaration): lokal, verdecktes Globales bleibt
+    /// passend, Feld auch über Self.</summary>
+    [Test]
+    procedure AssignTargetDoesNotFit;
     /// <summary>#3233: Bei ausgeschalteten Typargument-Filtern gilt "TList&lt;TS" trotzdem nicht als Wertposition.
     /// </summary>
     [Test]
@@ -1563,21 +1567,6 @@ begin
   Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
 end;
 
-/// <summary>Position von AName in AItems; -1 ohne.</summary>
-function ItemPosition(const AItems: TCompletionItems; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(AItems.Items) do
-  begin
-    if AItems.Items[mIndex].Name = AName then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-end;
-
 procedure TLspCompletionProposalTests.AssignedTargetPutsCreateLast;
 var
   mItems: TCompletionItems;
@@ -1585,7 +1574,6 @@ begin
   mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L := ', 'Create; L := ');
   Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'belegt: passt');
   Assert.IsTrue(ItemNamed(mItems, 'TStringListe').FitsLate, 'belegt');
-  Assert.IsTrue(ItemPosition(mItems, 'L') < ItemPosition(mItems, 'TStringListe'), 'belegt: L vorn');
   mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L.Free; L := ', 'Free; L := ');
   Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'Free');
   mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; FreeAndNil(L); L := ', '(L); L := ');
@@ -1594,6 +1582,43 @@ begin
   Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'nil');
   mItems := TypeFitItems(FIndex, 'L := ', 'L := ');
   Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'ohne');
+end;
+
+procedure TLspCompletionProposalTests.AssignTargetDoesNotFit;
+const
+  cGlobal =
+    'unit Glob;'#13#10'interface'#13#10'uses Basis;'#13#10'var'#13#10'  L: TListe;'#13#10 +
+    '  M: TListe;'#13#10'implementation'#13#10'end.';
+  cFeld =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TForm1 = class'#13#10'    FList: TListe;'#13#10'    FAndere: TListe;'#13#10'    procedure Run;'#13#10 +
+    '  end;'#13#10'implementation'#13#10'procedure TForm1.Run;'#13#10'begin'#13#10 +
+    '  FList := ;'#13#10'  Self.FList := ;'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  // Lokales Ziel: L steht unter „Weitere“, die Typen passen weiter.
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'L').Fits, 'lokal');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'Typ');
+  // Lokales L verdeckt das globale: Nur die Deklaration des Ziels passt nicht, M aus Glob passt.
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cGlobal, 'C:\P\Glob.pas', nil));
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ', ', Glob');
+  Assert.IsTrue(ItemNamed(mItems, 'M').Fits, 'globales M');
+  for mItem in mItems.Items do
+  begin
+    if mItem.Name = 'L' then
+    begin
+      Assert.AreEqual(EndsText('Glob.pas', mItem.SourceFile), mItem.Fits, 'L aus ' + mItem.SourceFile);
+    end;
+  end;
+  // Feld als Ziel, auch über Self.
+  mItems := ItemsAt(cFeld, '  FList := ');
+  Assert.IsFalse(ItemNamed(mItems, 'FList').Fits, 'Feld');
+  Assert.IsTrue(ItemNamed(mItems, 'FAndere').Fits, 'anderes Feld');
+  mItems := ItemsAt(cFeld, 'Self.FList := ');
+  Assert.IsFalse(ItemNamed(mItems, 'FList').Fits, 'Self.Feld');
 end;
 
 procedure TLspCompletionProposalTests.EmptyPrefixManyTypesKeepsDescendant;

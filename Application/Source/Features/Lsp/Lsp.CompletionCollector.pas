@@ -97,6 +97,10 @@ type
     FDescendantKeys: TDictionary<string, Boolean>;
     // Ziel der Zuweisung schon belegt (0 offen, 1 nein, 2 ja).
     FAssignedState: Integer;
+    // Deklaration links vom ":=" (0 offen, 1 keine, 2 FAssignTarget).
+    FAssignTargetState: Integer;
+    FAssignTarget: TResolvedSymbol;
+    function IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
     function DescendantKeys: TDictionary<string, Boolean>;
     function TargetAlreadyAssigned: Boolean;
     function MemberFits(const AMember: TResolvedSymbol): Boolean;
@@ -461,6 +465,65 @@ begin
   begin
     Result := TokenBeforePosition(ATokens, mTarget.SelectionRange.StartPos) + 1;
   end;
+end;
+
+/// <summary>Kette links vom ":=" vor APosition ("Self.FList := |" → Self, FList); nil ohne Zuweisung. AOffset ist
+/// der Anfang der Kette.</summary>
+function AssignTargetChain(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition;
+  out AOffset: Integer): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  AOffset := 0;
+  mIndex := PreviousCode(ATokens, TokenBeforePosition(ATokens, APosition) + 1);
+  if (mIndex >= 0) and (ATokens[mIndex].Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and
+    (TTextPosition.Compare(APosition, ATokens[mIndex].EndPos) <= 0) then
+  begin
+    mIndex := PreviousCode(ATokens, mIndex);
+  end;
+  if (mIndex < 0) or not ATokens[mIndex].IsSymbol(':=') then
+  begin
+    Exit;
+  end;
+  mIndex := PreviousCode(ATokens, mIndex);
+  while (mIndex >= 0) and (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) do
+  begin
+    Result := [ATokens[mIndex].Text] + Result;
+    AOffset := ATokens[mIndex].Offset;
+    mIndex := PreviousCode(ATokens, mIndex);
+    if (mIndex < 0) or not ATokens[mIndex].IsSymbol('.') then
+    begin
+      Break;
+    end;
+    mIndex := PreviousCode(ATokens, mIndex);
+  end;
+end;
+
+function TCompletionCollector.IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
+var
+  mChain: TArray<string>;
+  mOffset: Integer;
+begin
+  if FAssignTargetState = 0 then
+  begin
+    FAssignTargetState := 1;
+    if FRequest.Tree <> nil then
+    begin
+      mChain := AssignTargetChain(FRequest.Tree.Tokens, FRequest.Position, mOffset);
+      if mChain <> nil then
+      begin
+        FAssignTarget := FRequest.Resolver.ResolveChain(FRequest.Tree, FRequest.FileName, mChain, mOffset);
+        if FAssignTarget.Found and (FAssignTarget.FileName <> '') then
+        begin
+          FAssignTargetState := 2;
+        end;
+      end;
+    end;
+  end;
+  // Gleiche Deklaration (Datei und Stelle), nicht nur gleicher Name: ein verdecktes globales mList bleibt passend.
+  Result := (FAssignTargetState = 2) and SameText(ASymbol.FileName, FAssignTarget.FileName) and
+    (TTextPosition.Compare(ASymbol.SelectionRange.StartPos, FAssignTarget.SelectionRange.StartPos) = 0);
 end;
 
 function TCompletionCollector.TargetAlreadyAssigned: Boolean;
@@ -1044,7 +1107,9 @@ begin
   begin
     mType := FImportType;
   end;
-  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType);
+  // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
+  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType) and
+    not IsAssignTarget(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;

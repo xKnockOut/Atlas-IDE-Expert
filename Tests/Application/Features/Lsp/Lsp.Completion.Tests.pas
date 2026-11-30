@@ -302,15 +302,16 @@ const
     'var'#10 +
     '  Total: Integer;'#10 +
     'begin'#10 +
-    '  Total := '#10 +
+    '  Result := '#10 +
     'end;'#10 +
     'end.';
 var
   mItems: TCompletionItems;
   mTotalAt, mCustomerAt, mDiscountAt: Integer;
 begin
-  // #488, Abnahme: ohne Präfix lokal vor Parameter vor Feld.
-  mItems := ItemsAt(cText, 'Total := ');
+  // #488, Abnahme: ohne Präfix lokal vor Parameter vor Feld. Ziel ist Result, denn das Ziel selbst passt nicht
+  // zum erwarteten Typ und stünde unter „Weitere“.
+  mItems := ItemsAt(cText, 'Result := ');
   mTotalAt := IndexOfItem(mItems, 'Total');
   mCustomerAt := IndexOfItem(mItems, 'ACustomer');
   mDiscountAt := IndexOfItem(mItems, 'FDiscount');
