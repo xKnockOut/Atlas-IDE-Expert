@@ -42,33 +42,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Parser;
-
-/// <summary>Art und Name von ANode mit allen Kindern, z. B. "RoutineDecl:P(RoutineHeader:P,Block)".</summary>
-function Shape(ANode: TSyntaxNode): string;
-var
-  mIndex: Integer;
-begin
-  Result := SyntaxKindName(ANode.Kind);
-  if ANode.Name <> '' then
-  begin
-    Result := Result + ':' + ANode.Name;
-  end;
-  if ANode.ChildCount = 0 then
-  begin
-    Exit;
-  end;
-  Result := Result + '(';
-  for mIndex := 0 to ANode.ChildCount - 1 do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + Shape(ANode[mIndex]);
-  end;
-  Result := Result + ')';
-end;
+  Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.TestSupport;
 
 /// <summary>Kinder des implementation-Abschnitts von ATree, nur Art und Name, durch Komma getrennt.</summary>
 function ImplementationKinds(ATree: TSyntaxTree): string;
@@ -116,7 +91,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
     Assert.AreEqual('RoutineDecl:F,RoutineDecl:G', ImplementationKinds(mTree));
     Assert.AreEqual('RoutineDecl:F(RoutineHeader:F(TypeReference:Integer),AsmBlock,BranchVariant:0.1(AsmBlock))',
-      Shape(FirstRoutine(mTree)));
+      TPascalTest.Shape(FirstRoutine(mTree)));
   finally
     mTree.Free;
   end;
@@ -136,7 +111,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
     Assert.AreEqual('RoutineDecl:P', ImplementationKinds(mTree));
     Assert.AreEqual('BranchVariant:0.1(ConstSection:const(ConstDecl:B(Literal:2)),' +
-      'Block(CallStatement:Q(Call:Q(Identifier:Q,Identifier:B))))', Shape(FirstRoutine(mTree).FindChild(TSyntaxKind.BranchVariant)));
+      'Block(CallStatement:Q(Call:Q(Identifier:Q,Identifier:B))))', TPascalTest.Shape(FirstRoutine(mTree).FindChild(TSyntaxKind.BranchVariant)));
     Assert.IsNotNull(FirstRoutine(mTree).FindChild(TSyntaxKind.VarSection));
   finally
     mTree.Free;
@@ -174,7 +149,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
     mRoutine := FirstRoutine(mTree);
     Assert.AreEqual('RoutineDecl:P(RoutineHeader:P,Block,BranchVariant:0.1(Block),BranchVariant:0.2(AsmBlock))',
-      Shape(mRoutine));
+      TPascalTest.Shape(mRoutine));
   finally
     mTree.Free;
   end;
@@ -192,7 +167,7 @@ begin
   try
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
     Assert.AreEqual('RoutineDecl:P(RoutineHeader:P,Block,BranchVariant:0.1/1.0(AsmBlock),' +
-      'BranchVariant:0.1/1.1(Block))', Shape(FirstRoutine(mTree)));
+      'BranchVariant:0.1/1.1(Block))', TPascalTest.Shape(FirstRoutine(mTree)));
   finally
     mTree.Free;
   end;
@@ -211,7 +186,7 @@ begin
     Assert.AreEqual('RoutineDecl:P', ImplementationKinds(mTree));
     Assert.AreEqual('RoutineDecl:P(RoutineHeader:P(Parameters(Parameter:A(TypeReference:Integer))),' +
       'BranchVariant:0.1(RoutineHeader:P(Parameters(Parameter:A(TypeReference:Int64)))),Block)',
-      Shape(FirstRoutine(mTree)));
+      TPascalTest.Shape(FirstRoutine(mTree)));
   finally
     mTree.Free;
   end;
@@ -230,7 +205,7 @@ begin
     Assert.AreEqual('RoutineDecl:P', ImplementationKinds(mTree));
     Assert.AreEqual('BranchVariant:0.1(RoutineHeader:P(Parameters(Parameter:A(TypeReference:Int64))),' +
       'VarSection:var(VarDecl:B(TypeReference:Int64)))',
-      Shape(FirstRoutine(mTree).FindChild(TSyntaxKind.BranchVariant)));
+      TPascalTest.Shape(FirstRoutine(mTree).FindChild(TSyntaxKind.BranchVariant)));
     Assert.IsNotNull(FirstRoutine(mTree).FindChild(TSyntaxKind.Block));
   finally
     mTree.Free;
@@ -279,7 +254,7 @@ begin
   try
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
     Assert.AreEqual('RoutineDecl:P(RoutineHeader:P,RoutineDecl:Local(RoutineHeader:Local,Block),Block)',
-      Shape(FirstRoutine(mTree)));
+      TPascalTest.Shape(FirstRoutine(mTree)));
   finally
     mTree.Free;
   end;
@@ -295,7 +270,7 @@ begin
     '{$ELSE}' + sLineBreak + 'asm' + sLineBreak + 'end;' + sLineBreak + '{$ENDIF}'), nil);
   try
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
-    Assert.AreEqual('RoutineDecl:P(RoutineHeader:P,AsmBlock)', Shape(FirstRoutine(mTree)));
+    Assert.AreEqual('RoutineDecl:P(RoutineHeader:P,AsmBlock)', TPascalTest.Shape(FirstRoutine(mTree)));
   finally
     mTree.Free;
   end;

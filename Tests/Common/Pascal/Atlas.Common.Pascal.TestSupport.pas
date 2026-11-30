@@ -25,6 +25,8 @@ type
     /// <summary>Index des AOccurrence-ten Tokens (ab 1) mit dem Text AText; -1 ohne.</summary>
     class function TokenOf(const ATokens: TArray<TPascalToken>; const AText: string; AOccurrence: Integer): Integer;
       static;
+    /// <summary>Art und Name von ANode mit allen Kindern, z. B. "Call:F(Identifier:F,Literal:1)".</summary>
+    class function Shape(ANode: TSyntaxNode): string; static;
   end;
 
 implementation
@@ -121,6 +123,31 @@ begin
     end;
   end;
   Result := -1;
+end;
+
+class function TPascalTest.Shape(ANode: TSyntaxNode): string;
+var
+  mIndex: Integer;
+begin
+  Result := SyntaxKindName(ANode.Kind);
+  if ANode.Name <> '' then
+  begin
+    Result := Result + ':' + ANode.Name;
+  end;
+  if ANode.ChildCount = 0 then
+  begin
+    Exit;
+  end;
+  Result := Result + '(';
+  for mIndex := 0 to ANode.ChildCount - 1 do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + Shape(ANode[mIndex]);
+  end;
+  Result := Result + ')';
 end;
 
 end.
