@@ -31,6 +31,10 @@ type
     [Test]
     procedure SharedHelperGoesToInternals;
     [Test]
+    procedure LargeInterfaceTypeStaysOutOfInternals;
+    [Test]
+    procedure ConstantPrefixIsDroppedFromName;
+    [Test]
     procedure InterfaceCycleMergesGroups;
     [Test]
     procedure BodyCycleKeepsGroupsAndCountsBackEdge;
@@ -217,6 +221,46 @@ begin
   Assert.AreEqual('Probe.Internals', FProposal.Groups[mHelper].UnitName);
   Assert.AreEqual(1, Integer(Length(FProposal.Groups[mHelper].Members)));
   Assert.AreNotEqual(GroupOf('TA1'), GroupOf('TB1'));
+end;
+
+procedure TUnitSplitTests.LargeInterfaceTypeStaysOutOfInternals;
+var
+  mFields: string;
+  mIndex: Integer;
+begin
+  // Wie SharedHelperGoesToInternals, nur ist Text ein großer Typ im interface (40 Felder): Er ist die
+  // Schnittstelle der Unit und kommt nicht nach Probe.Internals (#2154).
+  mFields := '';
+  for mIndex := 1 to 40 do
+  begin
+    mFields := mFields + '    FWert' + IntToStr(mIndex) + ': Integer;' + sLineBreak;
+  end;
+  Propose(UnitText(
+    ClassDecl('TA1', '', '') + ClassDecl('TA2', '', '') + ClassDecl('TA3', '', '') + ClassDecl('TB1', '', '') +
+    ClassDecl('TB2', '', '') + ClassDecl('TB3', '', '') + '  Text = class' + sLineBreak + mFields + '  end;' +
+    sLineBreak,
+    RunBody('TA1', ['TA2', 'TA3', 'Text'], 10) + RunBody('TA2', ['TA1', 'TA3', 'Text'], 10) +
+    RunBody('TA3', ['TA1', 'TA2', 'Text'], 10) + RunBody('TB1', ['TB2', 'TB3', 'Text'], 10) +
+    RunBody('TB2', ['TB1', 'TB3', 'Text'], 10) + RunBody('TB3', ['TB1', 'TB2', 'Text'], 10)), 70);
+  Assert.IsFalse(FProposal.Groups[GroupOf('Text')].Shared);
+  Assert.AreNotEqual('Probe.Internals', FProposal.Groups[GroupOf('Text')].UnitName);
+end;
+
+procedure TUnitSplitTests.ConstantPrefixIsDroppedFromName;
+var
+  mLines: string;
+  mIndex: Integer;
+begin
+  // Eine Gruppe, deren größter Teil die Konstante cTexts ist, heißt Probe.Texts, nicht Probe.cTexts.
+  mLines := '';
+  for mIndex := 1 to 30 do
+  begin
+    mLines := mLines + '    ''Zeile ' + IntToStr(mIndex) + ''',' + sLineBreak;
+  end;
+  Propose(UnitText(ClassDecl('TAlpha', '', '') + ClassDecl('TBeta', '', ''),
+    'const' + sLineBreak + '  cTexts: array[0..30] of string = (' + sLineBreak + mLines + '    ''Ende'');' +
+    sLineBreak + sLineBreak + RunBody('TAlpha', ['TBeta', 'TBeta'], 30) + RunBody('TBeta', ['TAlpha'], 30)), 40);
+  Assert.AreEqual('Probe.Texts', FProposal.Groups[GroupOf('cTexts')].UnitName);
 end;
 
 procedure TUnitSplitTests.InterfaceCycleMergesGroups;

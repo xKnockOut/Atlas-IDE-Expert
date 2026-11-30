@@ -62,6 +62,8 @@ type
   TMeaningQueryWord = record
     Word: string;
     Variants: TArray<string>;
+    /// <summary>Variants zum Anzeigen (Wörter statt Stämme), gleich lang; nil = Variants.</summary>
+    Shown: TArray<string>;
   end;
 
   /// <summary>Wie ein Wort der Frage ein Dokument getroffen hat.</summary>

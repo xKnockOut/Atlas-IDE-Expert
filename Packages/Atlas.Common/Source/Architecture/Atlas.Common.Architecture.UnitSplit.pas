@@ -71,6 +71,10 @@ type
     cInternalsThreshold = 10;
     /// <summary>Gewicht einer Vererbungskante zusätzlich zum Vorkommen des Namens.</summary>
     cInheritanceWeight = 3;
+    /// <summary>Ein Typ im interface mit mehr als max(cMinLargeInterfaceLines, Grenze div
+    /// cLargeInterfaceDivisor) Zeilen kommt nie nach Internals: Er ist die Schnittstelle der Unit.</summary>
+    cMinLargeInterfaceLines = 20;
+    cLargeInterfaceDivisor = 10;
   public
     /// <summary>Vorschlag für die Unit AUnitName aus ATree; AMaxLines ist die Zielgröße je Unit.</summary>
     class function Propose(ATree: TSyntaxTree; const AUnitName: string; AMaxLines: Integer): TUnitSplitProposal;
@@ -350,9 +354,10 @@ procedure TSplitRun.FindShared;
 var
   mUsers: TArray<Integer>;
   mEdge: TSplitEdge;
-  mNode, mLimit: Integer;
+  mNode, mLimit, mLarge: Integer;
 begin
-  // Gemeinsam genutzt: von mindestens 40 % der übrigen Knoten verwendet (mindestens 3), erst ab 6 Knoten.
+  // Gemeinsam genutzt: von mindestens 40 % der übrigen Knoten verwendet (mindestens 3), erst ab 6 Knoten. Ein
+  // großer Typ im interface ist die Schnittstelle der Unit, kein Hilfsbaustein: Er bleibt draußen (#2154).
   SetLength(FShared, Length(FNodes));
   if Length(FNodes) < 6 then
   begin
@@ -364,9 +369,11 @@ begin
     Inc(mUsers[mEdge.Target]);
   end;
   mLimit := Max(3, Ceil(0.4 * (Length(FNodes) - 1)));
+  mLarge := Max(TUnitSplitter.cMinLargeInterfaceLines, FMaxLines div TUnitSplitter.cLargeInterfaceDivisor);
   for mNode := 0 to High(FNodes) do
   begin
-    FShared[mNode] := mUsers[mNode] >= mLimit;
+    FShared[mNode] := (mUsers[mNode] >= mLimit) and not (FNodes[mNode].InInterface and
+      (FNodes[mNode].Lines > mLarge));
   end;
 end;
 
@@ -670,6 +677,17 @@ begin
   end;
 end;
 
+/// <summary>Name einer neuen Unit nach ihrem größten Teil: ohne Typpräfix (TFoo → Foo) und ohne Präfix c der
+/// Konstanten; die Texttabelle cTexts heißt Texts.</summary>
+function PartName(const AName: string): string;
+begin
+  Result := TTextNames.WithoutTypePrefix(AName);
+  if (Length(Result) > 1) and (Result[1] = 'c') and CharInSet(Result[2], ['A'..'Z']) then
+  begin
+    Result := Copy(Result, 2, MaxInt);
+  end;
+end;
+
 function TSplitRun.GroupName(const AUnitName: string; AGroup, AKeeper: Integer): string;
 var
   mNode, mMain: Integer;
@@ -690,7 +708,7 @@ begin
       mMain := mNode;
     end;
   end;
-  Result := AUnitName + '.' + TTextNames.WithoutTypePrefix(FNodes[mMain].Name);
+  Result := AUnitName + '.' + PartName(FNodes[mMain].Name);
 end;
 
 function TSplitRun.BuildGroup(AGroup: Integer): TUnitSplitGroup;

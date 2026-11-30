@@ -43,7 +43,9 @@ type
   TMeaningSynonyms = class
   private
     FMap: TObjectDictionary<string, TList<string>>;
+    FShown: TDictionary<string, string>;
     procedure Link(const A, B: string);
+    procedure Remember(const AText, ATerm: string);
   public
     constructor Create;
     destructor Destroy; override;
@@ -51,6 +53,9 @@ type
     procedure AddEntries(const AEntries: TArray<string>);
     /// <summary>Synonyme des Terms ATerm als Terme, ohne ATerm selbst, sortiert; nil ohne.</summary>
     function Expand(const ATerm: string): TArray<string>;
+    /// <summary>Wort, wie es im Eintrag steht (klein, Umlaute umschrieben), zum Term ATerm; ATerm ohne Eintrag.
+    /// </summary>
+    function Shown(const ATerm: string): string;
   end;
 
 implementation
@@ -60,10 +65,11 @@ uses
   System.Character;
 
 const
-  cStopWords: array[0..74] of string = (
+  cStopWords: array[0..80] of string = (
     'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'und', 'oder', 'wo', 'wie',
     'was', 'wer', 'wird', 'werden', 'wurde', 'ist', 'sind', 'im', 'in', 'am', 'an', 'auf', 'aus', 'bei', 'mit', 'von',
-    'vom', 'zu', 'zum', 'zur', 'fuer', 'ob', 'es', 'sich', 'nicht', 'dass', 'man', 'hier', 'the', 'a', 'an', 'of',
+    'vom', 'zu', 'zum', 'zur', 'fuer', 'ob', 'es', 'sich', 'nicht', 'dass', 'man', 'hier', 'nach', 'beim', 'vor',
+    'ueber', 'unter', 'durch', 'the', 'a', 'an', 'of',
     'to', 'is', 'are', 'be', 'and', 'or', 'for', 'on', 'at', 'by', 'with', 'from', 'where', 'how', 'what', 'which',
     'does', 'do', 'it', 'this', 'that',
     // Marken der XML-Doku.
@@ -254,10 +260,12 @@ constructor TMeaningSynonyms.Create;
 begin
   inherited Create;
   FMap := TObjectDictionary<string, TList<string>>.Create([doOwnsValues]);
+  FShown := TDictionary<string, string>.Create;
 end;
 
 destructor TMeaningSynonyms.Destroy;
 begin
+  FShown.Free;
   FMap.Free;
   inherited Destroy;
 end;
@@ -307,12 +315,40 @@ begin
       Continue;
     end;
     mHead := FirstTerm(Copy(mEntry, 1, mAt - 1));
+    Remember(Copy(mEntry, 1, mAt - 1), mHead);
     for mOther in Copy(mEntry, mAt + 1, MaxInt).Split([',']) do
     begin
       mTerm := FirstTerm(mOther);
+      Remember(mOther, mTerm);
       Link(mHead, mTerm);
       Link(mTerm, mHead);
     end;
+  end;
+end;
+
+procedure TMeaningSynonyms.Remember(const AText, ATerm: string);
+var
+  mWord: string;
+begin
+  if (ATerm = '') or FShown.ContainsKey(ATerm) then
+  begin
+    Exit;
+  end;
+  for mWord in TMeaningTerms.Words(AText) do
+  begin
+    if not TMeaningTerms.IsStopWord(mWord) then
+    begin
+      FShown.Add(ATerm, mWord);
+      Exit;
+    end;
+  end;
+end;
+
+function TMeaningSynonyms.Shown(const ATerm: string): string;
+begin
+  if not FShown.TryGetValue(ATerm, Result) then
+  begin
+    Result := ATerm;
   end;
 end;
 

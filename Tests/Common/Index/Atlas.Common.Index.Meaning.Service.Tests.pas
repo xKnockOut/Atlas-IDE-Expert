@@ -49,6 +49,8 @@ type
     [Test]
     procedure TextReportShowsReasonAndPosition;
     [Test]
+    procedure WordsShowSynonymsAsWritten;
+    [Test]
     procedure TextReportWithoutWords;
     [Test]
     procedure JsonReportCarriesHits;
@@ -274,6 +276,8 @@ begin
   Assert.AreEqual('rabatt', mWords[0].Word);
   Assert.AreEqual('berechnet', mWords[1].Word);
   Assert.AreEqual(1, Integer(Length(mWords[0].Variants)));
+  // Füllwörter aus der Auswertung (#2294): nach, beim.
+  Assert.AreEqual(3, Integer(Length(TMeaningSearchService.QueryWords('Einrückung nach begin beim Laden', nil))));
 end;
 
 procedure TMeaningServiceTests.TextReportShowsReasonAndPosition;
@@ -293,6 +297,25 @@ begin
   Assert.IsTrue(mText.Contains('Wörter: rabatt (≈ discount, nachlass)'), mText);
   Assert.IsTrue(mText.Contains('1. TAuftrag.NachlassAnwenden (Routine) – uAuftrag.pas:13 – Name: nachlass ≈ rabatt'),
     mText);
+end;
+
+procedure TMeaningServiceTests.WordsShowSynonymsAsWritten;
+var
+  mSynonyms: TMeaningSynonyms;
+  mWords: TArray<TMeaningQueryWord>;
+begin
+  // Die Zeile „Wörter“ zeigt die Synonyme wie im Eintrag, nicht als Stamm (languag, str).
+  mSynonyms := TMeaningSynonyms.Create;
+  try
+    mSynonyms.AddEntries(TArray<string>.Create('Sprache=language, locale'));
+    mWords := TMeaningSearchService.QueryWords('Sprache', mSynonyms);
+  finally
+    mSynonyms.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(mWords)));
+  Assert.AreEqual(TMeaningTerms.Stem('language') + ' ' + TMeaningTerms.Stem('locale'),
+    string.Join(' ', Copy(mWords[0].Variants, 1, MaxInt)));
+  Assert.AreEqual('sprache language locale', string.Join(' ', mWords[0].Shown));
 end;
 
 procedure TMeaningServiceTests.TextReportWithoutWords;

@@ -18,8 +18,9 @@ type
   public
     class function Text(const AResult: TMeaningResult; const ARoot: string): string; static;
     class function Json(const AResult: TMeaningResult; const ARoot: string): string; static;
-    /// <summary>Grund eines Treffers in einer Zeile.</summary>
-    class function Reason(const AHit: TMeaningHit): string; static;
+    /// <summary>Grund eines Treffers in einer Zeile; Synonyme als Wörter aus AWords (Shown) statt als Stämme.
+    /// </summary>
+    class function Reason(const AHit: TMeaningHit; const AWords: TArray<TMeaningQueryWord>): string; static;
   end;
 
 implementation
@@ -99,6 +100,41 @@ begin
   Result := TMeaningField.Context;
 end;
 
+/// <summary>Varianten von AWord zum Anzeigen: Shown, wenn gleich lang, sonst die Terme.</summary>
+function ShownOf(const AWord: TMeaningQueryWord): TArray<string>;
+begin
+  Result := AWord.Variants;
+  if Length(AWord.Shown) = Length(AWord.Variants) then
+  begin
+    Result := AWord.Shown;
+  end;
+end;
+
+/// <summary>Anzeigeform des Terms ATerm, den das Wort AWord getroffen hat; ATerm, wenn unbekannt.</summary>
+function ShownTerm(const AWords: TArray<TMeaningQueryWord>; const AWord, ATerm: string): string;
+var
+  mEntry: TMeaningQueryWord;
+  mShown: TArray<string>;
+  mIndex: Integer;
+begin
+  for mEntry in AWords do
+  begin
+    if mEntry.Word <> AWord then
+    begin
+      Continue;
+    end;
+    mShown := ShownOf(mEntry);
+    for mIndex := 0 to High(mEntry.Variants) do
+    begin
+      if mEntry.Variants[mIndex] = ATerm then
+      begin
+        Exit(mShown[mIndex]);
+      end;
+    end;
+  end;
+  Result := ATerm;
+end;
+
 function WordsLine(const AWords: TArray<TMeaningQueryWord>): string;
 var
   mWord: TMeaningQueryWord;
@@ -111,14 +147,14 @@ begin
     mPart := mWord.Word;
     if Length(mWord.Variants) > 1 then
     begin
-      mPart := mPart + ' (≈ ' + string.Join(', ', Copy(mWord.Variants, 1, MaxInt)) + ')';
+      mPart := mPart + ' (≈ ' + string.Join(', ', Copy(ShownOf(mWord), 1, MaxInt)) + ')';
     end;
     mParts := mParts + [mPart];
   end;
   Result := cTexts[TMeaningText.WordsLine].Fmt([string.Join(', ', mParts)]);
 end;
 
-class function TMeaningReport.Reason(const AHit: TMeaningHit): string;
+class function TMeaningReport.Reason(const AHit: TMeaningHit; const AWords: TArray<TMeaningQueryWord>): string;
 var
   mMatch: TMeaningMatch;
   mParts: TArray<string>;
@@ -130,7 +166,7 @@ begin
     mPart := FieldLabel(FirstField(mMatch.Fields)) + ': ';
     if mMatch.Synonym then
     begin
-      mPart := mPart + mMatch.Term + ' ≈ ' + mMatch.Word;
+      mPart := mPart + ShownTerm(AWords, mMatch.Word, mMatch.Term) + ' ≈ ' + mMatch.Word;
     end
     else
     begin
@@ -174,7 +210,7 @@ begin
     begin
       mHit := AResult.Hits[mIndex];
       mLines.Add(Format('%d. %s (%s) – %s:%d – %s', [mIndex + 1, mHit.Document.Name, KindLabel(mHit.Document.Kind),
-        FileOf(ARoot, mHit.Document.FileName), mHit.Document.Line + 1, Reason(mHit)]));
+        FileOf(ARoot, mHit.Document.FileName), mHit.Document.Line + 1, Reason(mHit, AResult.Words)]));
     end;
     Result := mLines.Text.TrimRight;
   finally

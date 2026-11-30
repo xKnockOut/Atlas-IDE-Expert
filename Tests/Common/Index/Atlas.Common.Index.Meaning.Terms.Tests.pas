@@ -102,6 +102,9 @@ begin
     Assert.AreEqual('discount nachlass skonto', Joined(mSynonyms.Expand('rabatt')));
     Assert.AreEqual('rabatt', Joined(mSynonyms.Expand('nachlass')));
     Assert.AreEqual('', Joined(mSynonyms.Expand('preis')));
+    Assert.AreEqual('nachlass', mSynonyms.Shown('nachlass'));
+    Assert.AreEqual('discount', mSynonyms.Shown(TMeaningTerms.Stem('discount')));
+    Assert.AreEqual('preis', mSynonyms.Shown('preis'), 'ohne Eintrag der Term selbst');
   finally
     mSynonyms.Free;
   end;

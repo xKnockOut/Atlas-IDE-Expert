@@ -161,7 +161,7 @@ end;
 class function TMeaningSearchService.QueryWords(const AQuery: string;
   ASynonyms: TMeaningSynonyms): TArray<TMeaningQueryWord>;
 var
-  mWord, mTerm: string;
+  mWord, mTerm, mSynonym: string;
   mSeen: TDictionary<string, Boolean>;
   mEntry: TMeaningQueryWord;
 begin
@@ -182,9 +182,14 @@ begin
       mSeen.Add(mTerm, True);
       mEntry.Word := mWord;
       mEntry.Variants := [mTerm];
+      mEntry.Shown := [mWord];
       if ASynonyms <> nil then
       begin
-        mEntry.Variants := mEntry.Variants + ASynonyms.Expand(mTerm);
+        for mSynonym in ASynonyms.Expand(mTerm) do
+        begin
+          mEntry.Variants := mEntry.Variants + [mSynonym];
+          mEntry.Shown := mEntry.Shown + [ASynonyms.Shown(mSynonym)];
+        end;
       end;
       Result := Result + [mEntry];
     end;
