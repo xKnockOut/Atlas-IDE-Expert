@@ -44,6 +44,9 @@ type
     Overload: string;
     HasValue: Boolean;
     Value: Int64;
+    /// <summary>Wert eines Gleitkomma-, Text- oder Mengenausdrucks als Text (2.5, 'Atlas.x', [fsBold]) (#2561);
+    /// '' ohne sicheren Wert. Ganzzahlen stehen in Value.</summary>
+    ValueText: string;
     Error: TExpressionErrorKind;
     /// <summary>Name bzw. Operator und Operandentypen zum Fehler.</summary>
     ErrorDetail: string;

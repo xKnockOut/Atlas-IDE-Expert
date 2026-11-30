@@ -333,6 +333,7 @@ contains
   Atlas.Common.Semantics.ResolvedSignatures in 'Source\Semantics\Atlas.Common.Semantics.ResolvedSignatures.pas',
   Atlas.Common.Semantics.OrdinalConstants in 'Source\Semantics\Atlas.Common.Semantics.OrdinalConstants.pas',
   Atlas.Common.Semantics.ConstantValues in 'Source\Semantics\Atlas.Common.Semantics.ConstantValues.pas',
+  Atlas.Common.Semantics.ConstantTexts in 'Source\Semantics\Atlas.Common.Semantics.ConstantTexts.pas',
   Atlas.Common.Pascal.ConditionalBranches in 'Source\Pascal\Atlas.Common.Pascal.ConditionalBranches.pas',
   Atlas.Common.Pascal.RoutineSignatures in 'Source\Pascal\Atlas.Common.Pascal.RoutineSignatures.pas',
   Atlas.Common.Pascal.Signatures in 'Source\Pascal\Atlas.Common.Pascal.Signatures.pas',
