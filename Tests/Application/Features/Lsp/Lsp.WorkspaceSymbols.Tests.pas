@@ -42,6 +42,9 @@ type
     /// <summary>Lokale Routinen der Projekt-Units mit Unit und umgebender Routine als containerName.</summary>
     [Test]
     procedure FindsLocalRoutinesOfProjectUnits;
+    /// <summary>#2610: "fn(…)" sucht nach Signatur; ein ungültiges Muster liefert nichts.</summary>
+    [Test]
+    procedure SearchesBySignature;
   end;
 
 implementation
@@ -123,6 +126,18 @@ begin
   Assert.AreEqual('TKundenListe', Names('TKL'));
   Assert.AreEqual('TKundenListe', Names('tkl'));
   Assert.AreEqual('KundeLaden TKundenListe', Names('KL'));
+end;
+
+procedure TLspWorkspaceSymbolsTests.SearchesBySignature;
+var
+  mFound: TArray<TWorkspaceSymbol>;
+begin
+  mFound := TLspWorkspaceSymbols.Search(FIndex, 'fn(): TKunde', 10);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual('KundeLaden', mFound[0].Symbol.Name);
+  Assert.AreEqual('C:\P\Kunden.pas', mFound[0].FileName);
+  Assert.AreEqual('KundeLaden Speichere', Names('fn()'));
+  Assert.AreEqual('', Names('fn(string'));
 end;
 
 procedure TLspWorkspaceSymbolsTests.IgnoresCase;

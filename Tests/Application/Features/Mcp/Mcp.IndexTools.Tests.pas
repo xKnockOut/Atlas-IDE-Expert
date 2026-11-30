@@ -17,6 +17,9 @@ type
     procedure FallsBackToSubstring;
     [Test]
     procedure ReportsMissingSymbol;
+    /// <summary>#2610: find_symbol mit signature.</summary>
+    [Test]
+    procedure FindsRoutinesBySignature;
     [Test]
     procedure ShowsAncestorsAndDescendants;
     [Test]
@@ -179,6 +182,36 @@ begin
     mText := mTools.FindSymbol('THund.Laut');
     Assert.Contains(mText, 'THund.Laut (Methode');
     Assert.DoesNotContain(mText, 'TTier.Laut');
+  finally
+    mTools.Free;
+  end;
+end;
+
+procedure TMcpIndexToolsTests.FindsRoutinesBySignature;
+const
+  cUnit =
+    'unit Pfade;'#10 +
+    'interface'#10 +
+    'function SplitPaths(const AText, ASep: string): TArray<string>;'#10 +
+    'function Zaehle(ACount: Integer; const AText: string): Integer;'#10 +
+    'implementation'#10 +
+    'end.';
+var
+  mIndex: ISymbolIndex;
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnit, 'C:\P\Pfade.pas', nil));
+  mTools := TMcpIndexTools.Create(mIndex, nil);
+  try
+    mText := mTools.FindSignature('fn(string, string): TArray<string>', False);
+    Assert.StartsWith('1 Routinen mit passender Signatur zu fn(string, string): TArray<string>:', mText);
+    Assert.Contains(mText, 'SplitPaths – function SplitPaths(const AText, ASep: string): ');
+    Assert.Contains(mText, ' – Unit Pfade, C:\P\Pfade.pas:3 (genau)');
+    Assert.StartsWith('Keine Routine', mTools.FindSignature('fn(string, Integer): Integer', False));
+    Assert.Contains(mTools.FindSignature('fn(string, Integer): Integer', True), 'Zaehle');
+    Assert.StartsWith('Muster ungültig (Spalte 10)', mTools.FindSignature('fn(string', False));
   finally
     mTools.Free;
   end;

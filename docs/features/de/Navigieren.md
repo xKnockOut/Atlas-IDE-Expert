@@ -15,6 +15,7 @@ Zurück zum [README](../../../README_DE.md)
 - **Gehe zu** auch Implementierung und Typdefinition
 - **Sprung zum Gegenstück** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
 - projektweite **Symbolsuche**, auch nach lokalen Prozeduren und Funktionen der Projekt-Units
+- **Suche nach Signatur** (#2610): `fn(string, string): TArray<string>` findet Routinen und Methoden nach Parameter- und Ergebnistypen statt nach Namen; `*` steht für einen beliebigen Typ, `...` für beliebig viele weitere Parameter, ohne `: Typ` zählen auch Prozeduren. Typen passen genau, über Alias (`TFileName` = `string`), Typparameter, `array of T` = `TArray<T>` oder Vorfahr (`TFileStream` passt auf einen Parameter `TStream`); untypisierte Parameter nur auf `*`. Genaue Treffer zuerst, dann gleiche Parameterzahl vor Standardwerten, Projekt vor Bibliothek. Über MCP `find_symbol` (`signature`, `order: "any"`), in Code-Abfragen (`routines where signature matches 'fn(TStream, ...): Boolean'`) und mit `fn(` in der Symbolsuche `workspace/symbol`
 - **Navigationsverlauf** über Dateien hinweg; die Zurück- und Vor-Taste der Maus blättern darin wie Alt+←/Alt+→, im Code-Editor und im Formular-Designer. Über der Issue-Vorschau blättern sie in deren Verlauf (`navigation.mouseButtons`)
 
 ## Leisten

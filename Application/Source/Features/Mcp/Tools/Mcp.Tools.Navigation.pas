@@ -16,6 +16,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.StrUtils,
   Mcp.Server,
   Mcp.CodeTools,
   Mcp.ReferenceReport,
@@ -25,9 +26,9 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TMcpNavigationText = (FindSymbolTool, FindSymbolName, GetDeclarationTool, GetDeclarationName, GetRationaleTool,
-    GetRationaleUnit, GetRationaleName, GetTypeHierarchyTool, GetTypeHierarchyName, GetComponentInfoTool,
-    GetComponentInfoName, GetUnitOutlineTool, GetUnitOutlineUnit, FindReferencesTool, FindReferencesName,
+  TMcpNavigationText = (FindSymbolTool, FindSymbolName, FindSymbolSignature, FindSymbolOrder, GetDeclarationTool,
+    GetDeclarationName, GetRationaleTool, GetRationaleUnit, GetRationaleName, GetTypeHierarchyTool,
+    GetTypeHierarchyName, GetComponentInfoTool, GetComponentInfoName, GetUnitOutlineTool, GetUnitOutlineUnit, FindReferencesTool, FindReferencesName,
     FindReferencesAccess, FindReferencesUnit, FindReferencesFormat,
     GetCallHierarchyTool, GetCallHierarchyName, GetCallHierarchyDirection, GetImpactTool, GetImpactName,
     GetImpactDepth, GetImpactFormat, QualifiedNameTool, QualifiedNameFile, QualifiedNameLine, QualifiedNameColumn,
@@ -39,12 +40,22 @@ const
   cTexts: array[TMcpNavigationText] of TAtlasText = (
     (De: 'Sucht Delphi-Symbole (Typen, Methoden, Felder, Konstanten …) im Projekt und in RTL/VCL. Liefert Art, ' +
     'Typ, Unit und Datei:Zeile. Name einfach ("Execute") oder qualifiziert ("TMyForm.Execute"); ohne exakten ' +
-    'Treffer wird nach Teilstrings gesucht.';
+    'Treffer wird nach Teilstrings gesucht. Mit "signature" statt "name" findet es Routinen und Methoden nach ' +
+    'Parameter- und Ergebnistypen (#2610), z. B. fn(string, string): TArray<string> - nützlich, bevor man eine ' +
+    'Funktion schreibt, die es vielleicht schon gibt.';
     En: 'Searches Delphi symbols (types, methods, fields, constants …) in the project and in RTL/VCL. Returns ' +
     'kind, type, unit and file:line. Name simple ("Execute") or qualified ("TMyForm.Execute"); without an ' +
-    'exact match it searches for substrings.'),
-    (De: 'Symbolname, optional mit Typ davor (TFoo.Bar)';
-    En: 'Symbol name, optionally with the type in front (TFoo.Bar)'),
+    'exact match it searches for substrings. With "signature" instead of "name" it finds routines and methods by ' +
+    'parameter and result types (#2610), e.g. fn(string, string): TArray<string> - useful before writing a ' +
+    'function that may already exist.'),
+    (De: 'Symbolname, optional mit Typ davor (TFoo.Bar); statt signature';
+    En: 'Symbol name, optionally with the type in front (TFoo.Bar); instead of signature'),
+    (De: 'Signatur statt Name: fn(Typ, …): Ergebnis; * = beliebiger Typ, ... = weitere Parameter, ohne ": Typ" ' +
+    'auch Prozeduren. Passt auch über Alias, Typparameter und Vorfahr (TFileStream auf TStream).';
+    En: 'Signature instead of name: fn(type, …): result; * = any type, ... = further parameters, without ' +
+    '": type" procedures too. Also matches via alias, type parameter and ancestor (TFileStream for TStream).'),
+    (De: 'Mit signature: "any" = Reihenfolge der Parameter egal, Vorgabe "fixed"';
+    En: 'With signature: "any" = parameter order does not matter, default "fixed"'),
     (De: 'Vollständiger Quelltext der Deklaration eines Symbols, auch aus RTL/VCL, ohne die ganze Datei zu lesen. ' +
     'Dazu die Begründungen (// WHY:, // HACK:, // NOTE: … über der Deklaration und im Rumpf).';
     En: 'Complete source of the declaration of a symbol, also from RTL/VCL, without reading the whole file. Plus ' +
@@ -122,15 +133,36 @@ const
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'));
 
 function ToolFindSymbol(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mName, mSignature, mOrder: string;
 begin
-  Result := AContext.Tools.FindSymbol(TMcpArgs.RequiredString(AArguments, 'name'));
+  mName := TMcpArgs.OptionalString(AArguments, 'name').Trim;
+  mSignature := TMcpArgs.OptionalString(AArguments, 'signature').Trim;
+  mOrder := TMcpArgs.OptionalString(AArguments, 'order').Trim;
+  if (mName = '') = (mSignature = '') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.ExactlyOne(['name', 'signature']));
+  end;
+  if (mOrder <> '') and not MatchText(mOrder, ['any', 'fixed']) then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('order', ['any', 'fixed']));
+  end;
+  if mSignature <> '' then
+  begin
+    Result := AContext.Tools.FindSignature(mSignature, SameText(mOrder, 'any'));
+  end
+  else
+  begin
+    Result := AContext.Tools.FindSymbol(mName);
+  end;
 end;
 
 procedure AddFindSymbol(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('find_symbol', cTexts[TMcpNavigationText.FindSymbolTool].Text,
-    TMcpArgs.StringSchema(['name'],
-      [cTexts[TMcpNavigationText.FindSymbolName].Text]),
+    TMcpArgs.StringSchema(['name', 'signature', 'order'],
+      [cTexts[TMcpNavigationText.FindSymbolName].Text, cTexts[TMcpNavigationText.FindSymbolSignature].Text,
+      cTexts[TMcpNavigationText.FindSymbolOrder].Text], 0),
     ContextTool(AContext, ToolFindSymbol));
 end;
 

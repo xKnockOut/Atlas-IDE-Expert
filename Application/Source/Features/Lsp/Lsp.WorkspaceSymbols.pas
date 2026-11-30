@@ -10,7 +10,8 @@
 // Routinen der Projekt-Units (TUnitIndex.LocalRoutines) gehören dazu,
 // containerName ist dann Unit und umgebende Routine („uKunde.TFoo.Bar“).
 // Eine leere Anfrage liefert nichts, damit der Client nicht den ganzen
-// Index erhält. Benannte Stellen außerhalb des Index (die Shell reicht die
+// Index erhält. Eine Anfrage "fn(…)" sucht nach Signatur statt nach Namen
+// (#2610, TSignatureSearch); ein ungültiges Muster liefert nichts. Benannte Stellen außerhalb des Index (die Shell reicht die
 // Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
 // wenn PlacesFor gesetzt ist.
 
@@ -81,6 +82,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Completion.FuzzyMatch,
+  Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -221,6 +223,30 @@ begin
   end;
 end;
 
+/// <summary>Treffer der Suche nach Signatur (#2610) in deren Rangfolge, höchstens AMax.</summary>
+function SignatureSymbols(const AIndex: ISymbolIndex; const AQuery: string; AMax: Integer): TArray<TWorkspaceSymbol>;
+var
+  mPattern: TSignaturePattern;
+  mError: TSignatureError;
+  mHits: TArray<TSignatureHit>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if not TSignaturePattern.TryParse(AQuery, mPattern, mError) then
+  begin
+    Exit;
+  end;
+  mHits := TSignatureSearch.Search(AIndex, mPattern);
+  SetLength(Result, Min(AMax, Length(mHits)));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Symbol := mHits[mIndex].Location.Symbol;
+    Result[mIndex].UnitName := mHits[mIndex].Location.UnitName;
+    Result[mIndex].FileName := mHits[mIndex].Location.FileName;
+    Result[mIndex].Place := False;
+  end;
+end;
+
 class function TLspWorkspaceSymbols.Search(const AIndex: ISymbolIndex; const AQuery: string; AMax: Integer;
   const ACancellation: IJsonRpcCancellationToken): TArray<TWorkspaceSymbol>;
 var
@@ -235,6 +261,10 @@ begin
   if mQuery = '' then
   begin
     Exit;
+  end;
+  if TSignaturePattern.IsPattern(mQuery) then
+  begin
+    Exit(SignatureSymbols(AIndex, AQuery, AMax));
   end;
   mCandidates := TList<TCandidate>.Create;
   mSeen := TDictionary<string, Boolean>.Create;
