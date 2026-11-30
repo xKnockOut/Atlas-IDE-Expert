@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..143] of string = (
+  cCatalogLinesDePackages: array[0..158] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -46,6 +46,24 @@ const
     ' Umzug des Projekts bricht den Bau. Units außerhalb des Projektordners (Suchpfade, Bibliothekspfade, Installation, Packages) zählen nicht. Steht die Unit nur in einer der beiden Dateien, meldet das pr' +
     'oject-files-out-of-sync. Nur für Programme und Bibliotheken; in Packages meldet implicit-package-import. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht ' +
     'beim Tippen. Gemeldet am Eintrag der .dpr, von dem die Kette ausgeht; die Meldung nennt die Kette (Haupt → Kunden.Daten). Schnellkorrektur: Unit in .dpr und .dproj eintragen."',
+    '    },',
+    '{',
+    '      "id": "project-unit-orphan",',
+    '      "name": "Verwaiste Unit im Projektordner",',
+    '      "description": "Eine .pas unterhalb des Projektordners wird vom Programm nicht über uses erreicht und steht weder in der .dpr noch als DCCReference in der .dproj. Meist ein Überbleibsel nach ein' +
+    'em Umbau oder eine vergessene Datei; manchmal gewollt (Hilfs- oder Fremd-Units), daher standardmäßig aus. Mit scope projectGroup zählen Dateien nicht, die ein anderes Projekt der Gruppe einträgt oder ' +
+    'erreicht (etwa das Testprojekt). Ordner, die mit __ beginnen (__history, __recovery), bleiben außen vor. Anders als unused-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Datei' +
+    'en, die gar nicht im Projekt stehen. Gemeldet am Programmnamen, eine Meldung je Datei mit relativem Pfad. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist.",',
+    '      "options": [',
+    '        {',
+    '          "name": "scope",',
+    '          "description": "Ob Verwendungen in anderen Projekten der Gruppe zählen (projectGroup) oder nur das eigene Projekt (project)."',
+    '        },',
+    '        {',
+    '          "name": "ignore",',
+    '          "description": "Globs relativ zum Projektordner, deren Dateien nicht gemeldet werden, z. B. Fremd/**."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "ota-notifier-not-removed",',

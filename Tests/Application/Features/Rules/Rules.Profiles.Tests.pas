@@ -232,7 +232,7 @@ begin
     'managed-param-without-const', 'method-order', 'method-without-self', 'missing-begin-update', 'money-as-float',
     'naming-prefix',
     'narrowing-assignment',
-    'override-case-mismatch', 'prefer-case', 'public-field', 'random-without-randomize', 'redundant-begin-end',
+    'override-case-mismatch', 'prefer-case', 'project-unit-orphan', 'public-field', 'random-without-randomize', 'redundant-begin-end',
     'redundant-parens', 'security-path-traversal', 'sql-select-star', 'string-concat-in-loop', 'string-if-chain',
     'todo-comment']), ActiveRules('strict'));
   Assert.AreEqual('abstract-class-instantiated,abstract-declaration-invalid,anonymous-capture-invalid,anonymous-method-self-cycle,anonymous-thread-not-started,ansi-api-call,argument-count-mismatch,asm-invalid,asm-without-win64,assert-side-effect,assign-to-property-member,attribute-usage-invalid,automation-invalid,bidi-control,calling-convention-required,caption-string-helper,captured-loop-variable,case-missing-enum-value,case-selector-not-ordinal,char-count-as-bytes,char-to-pchar,class-constant-unqualified,' +

@@ -373,8 +373,8 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Nur unused-local, unused-parameter, unused-assignment, shadowed-name (#934) und naming-prefix (#1111): Namensmuster (* und ?), die nie gemeldet werden. Bei shadowed-name ohne Angabe Sender und Value.",
-                "x-description-en": "Only unused-local, unused-parameter, unused-assignment, shadowed-name (#934) and naming-prefix (#1111): name patterns (* and ?) that are never reported. For shadowed-name without it Sender and Value."
+                "description": "Nur unused-local, unused-parameter, unused-assignment, shadowed-name (#934) und naming-prefix (#1111): Namensmuster (* und ?), die nie gemeldet werden. Bei shadowed-name ohne Angabe Sender und Value. Bei project-unit-orphan (#3124) Globs relativ zum Projektordner (z. B. Fremd/**), deren Dateien nicht gemeldet werden.",
+                "x-description-en": "Only unused-local, unused-parameter, unused-assignment, shadowed-name (#934) and naming-prefix (#1111): name patterns (* and ?) that are never reported. For shadowed-name without it Sender and Value. For project-unit-orphan (#3124) globs relative to the project folder (e.g. Fremd/**) whose files are not reported."
               },
               "local": {
                 "type": "string",
@@ -936,8 +936,8 @@
                 "type": "string",
                 "enum": ["projectGroup", "project"],
                 "default": "projectGroup",
-                "description": "Nur unused-public-member (#1102): Suchbereich der Verwendungen: alle Projekte der Gruppe oder nur die Projekte der Datei.",
-                "x-description-en": "Only unused-public-member (#1102): search scope of the usages: all projects of the group or only the projects of the file."
+                "description": "Nur unused-public-member (#1102) und project-unit-orphan (#3124): Suchbereich der Verwendungen: alle Projekte der Gruppe oder nur die Projekte der Datei.",
+                "x-description-en": "Only unused-public-member (#1102) and project-unit-orphan (#3124): search scope of the usages: all projects of the group or only the projects of the file."
               },
               "testsCountAsUse": {
                 "type": "boolean",

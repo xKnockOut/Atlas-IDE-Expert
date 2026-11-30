@@ -65,6 +65,9 @@ type
     /// <summary>Prüft, ob es einen Ordner relativ zu AFolder oder absolut gibt (Suchpfade der .dproj, #3127).
     /// </summary>
     class function FolderExists(const AFolder: string): TRuleFileExists; static;
+    /// <summary>.pas-Dateien unter einem Ordner relativ zu AFolder oder absolut, ohne Ordner "__…" (#3124).
+    /// </summary>
+    class function ListUnits(const AFolder: string): TRuleListUnits; static;
   end;
 
   /// <summary>Grundlage der Anbieter, die mit Regeln, Projekt und Symbolen prüfen, die der Host beim Anlegen
@@ -242,6 +245,45 @@ begin
     end;
 end;
 
+/// <summary>.pas unter AFolder samt Unterordnern ohne "__history", "__recovery" und andere Ordner mit "__".</summary>
+procedure AddUnits(const AFolder: string; var AFiles: TArray<string>);
+var
+  mFolder: string;
+begin
+  AFiles := AFiles + TDirectory.GetFiles(AFolder, '*.pas', TSearchOption.soTopDirectoryOnly);
+  for mFolder in TDirectory.GetDirectories(AFolder) do
+  begin
+    if not ExtractFileName(mFolder).StartsWith('__') then
+    begin
+      AddUnits(mFolder, AFiles);
+    end;
+  end;
+end;
+
+class function TRuleFolderFiles.ListUnits(const AFolder: string): TRuleListUnits;
+begin
+  Result :=
+    function(const AName: string): TArray<string>
+    var
+      mFolder: string;
+    begin
+      Result := nil;
+      mFolder := TProjectPaths.Combine(AFolder, AName);
+      if TDirectory.Exists(mFolder) then
+      begin
+        try
+          AddUnits(mFolder, Result);
+        except
+          // Ein Ordner ohne Leserecht: die Liste ist unvollständig, also lieber keine.
+          on EInOutError do
+          begin
+            Result := nil;
+          end;
+        end;
+      end;
+    end;
+end;
+
 class function TRuleFolderFiles.FolderExists(const AFolder: string): TRuleFileExists;
 begin
   Result :=
@@ -259,6 +301,7 @@ begin
   AContext.ReadFile := TRuleFolderFiles.Reader(ExtractFilePath(AFileName));
   AContext.FileExists := TRuleFolderFiles.Exists(ExtractFilePath(AFileName));
   AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(AFileName));
+  AContext.ListUnits := TRuleFolderFiles.ListUnits(ExtractFilePath(AFileName));
 end;
 
 { TCheckOrigin }

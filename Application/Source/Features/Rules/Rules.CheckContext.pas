@@ -39,6 +39,8 @@ type
     FileExists: TRuleFileExists;
     /// <summary>Gibt es einen Ordner relativ zur Unit oder absolut (#3127)? nil = unbekannt.</summary>
     FolderExists: TRuleFileExists;
+    /// <summary>.pas-Dateien eines Ordners samt Unterordnern (#3124); nil = unbekannt.</summary>
+    ListUnits: TRuleListUnits;
     /// <summary>Absoluter Pfad der Datei (#46).</summary>
     FileName: string;
     /// <summary>Anwendungsart des Projekts der Datei (#926); Unknown ohne Projekt.</summary>
@@ -105,6 +107,7 @@ begin
   Result.ReadFile := ReadFile;
   Result.FileExists := FileExists;
   Result.FolderExists := FolderExists;
+  Result.ListUnits := ListUnits;
   Result.FileName := FileName;
   Result.Application := Application;
   Result.ProjectName := ProjectName;

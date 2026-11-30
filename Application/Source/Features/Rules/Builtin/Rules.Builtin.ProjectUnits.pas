@@ -14,8 +14,11 @@
 // Projektordners (Suchpfade, Bibliothek, Packages) zählen nicht. Steht eine
 // Unit nur in einer der beiden Dateien, meldet das project-files-out-of-sync.
 // Nur Programme und Bibliotheken: In Packages meldet implicit-package-import.
-// Nur projektweit, nicht live, und erst wenn die Gruppe vollständig indiziert
-// ist.
+// Dazu .pas im Projektordner, die weder eingetragen noch erreicht sind
+// (project-unit-orphan, #3124, Standard aus): erreicht zählt mit scope
+// projectGroup auch von den Quelltexten der anderen Projekte der Gruppe aus.
+// Beide nur projektweit, nicht live, und erst wenn die Gruppe vollständig
+// indiziert ist.
 
 interface
 
@@ -25,9 +28,16 @@ uses
 
 const
   cProjectUnitNotListedRuleId = 'project-unit-not-listed';
+  cProjectUnitOrphanRuleId = 'project-unit-orphan';
 
 type
   TProjectUnitNotListedRule = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+  TProjectUnitOrphanRule = class(TInterfacedObject, IRule)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -51,13 +61,14 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.ProjectFiles;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TProjectUnitsText = (Title, NotListed, AddUnit);
+  TProjectUnitsText = (Title, NotListed, AddUnit, OrphanTitle, Orphan);
 
 const
   cTexts: array[TProjectUnitsText] of TAtlasText = (
@@ -65,7 +76,11 @@ const
      En: 'Unit from the project folder is reached via uses but is listed neither in the .dpr nor in the .dproj.'),
     (De: '"%s" (%s) wird über %s erreicht, steht aber weder in %s noch in %s.';
      En: '"%s" (%s) is reached via %s but is listed neither in %s nor in %s.'),
-    (De: '"%s" in %s und %s eintragen'; En: 'Add "%s" to %s and %s'));
+    (De: '"%s" in %s und %s eintragen'; En: 'Add "%s" to %s and %s'),
+    (De: 'Unit im Projektordner wird nicht verwendet und steht weder in der .dpr noch in der .dproj.';
+     En: 'Unit in the project folder is not used and is listed neither in the .dpr nor in the .dproj.'),
+    (De: '"%s" im Projektordner wird nicht erreicht und steht weder in %s noch in %s.';
+     En: '"%s" in the project folder is not reached and is listed neither in %s nor in %s.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -121,6 +136,9 @@ type
     FSeen: TDictionary<string, Boolean>;
     /// <summary>Gefundene Datei je Unit-Name (Großschreibung) bei der Suche wie der Compiler; '' = keine.</summary>
     FFound: TDictionary<string, string>;
+    /// <summary>Nächster Knoten der Breitensuche.</summary>
+    FNext: Integer;
+    FIgnore: TArray<string>;
     function SourceName: string;
     function ProjectName: string;
     function EntryFile(AEntry: Integer): string;
@@ -130,13 +148,19 @@ type
     function FindOnDisk(const AUnitName: string): string;
     procedure VisitUnindexed(AIndex: Integer; const AEdges: TArray<TGroupUsesEdge>);
     procedure Visit(const AFileName, AUnitName: string; AParent, AEntry: Integer);
+    procedure Expand;
     procedure Walk;
     procedure Report(AIndex: Integer);
+    function ListedFile(const AFileName, AUnitName: string): Boolean;
+    procedure ReportOrphans;
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport; const ASource: TPackageSource;
       const AProject: TProjectInfo; const AProjectText, AProjectFile: string; const AMap: IProjectUsesMap);
     destructor Destroy; override;
     procedure Run;
+    /// <summary>project-unit-orphan: erreicht ab den Einträgen von .dpr und .dproj, mit AWholeGroup auch ab den
+    /// Quelltexten aller Projekte der Gruppe; AIgnore sind Globs relativ zum Projektordner.</summary>
+    procedure RunOrphans(AWholeGroup: Boolean; const AIgnore: TArray<string>);
   end;
 
 /// <summary>Pfad vollständig und normalisiert in Großschreibung als Schlüssel; Prüfen einzelner Dateien gibt
@@ -304,23 +328,28 @@ begin
     CharInSet(mKey[Length(mFolder) + 1], ['\', '/']);
 end;
 
-/// <summary>Steht in der .dpr (Pfad oder Name) oder in der .dproj (Datei oder Name)?</summary>
 function TProjectUnitsCheck.Listed(const AReached: TReachedUnit): Boolean;
+begin
+  Result := ListedFile(AReached.FileName, AReached.UnitName);
+end;
+
+/// <summary>Steht in der .dpr (Pfad oder Name) oder in der .dproj (Datei oder Name)?</summary>
+function TProjectUnitsCheck.ListedFile(const AFileName, AUnitName: string): Boolean;
 var
   mEntry: TPackageEntry;
   mUnit: TProjectUnit;
 begin
   for mEntry in FSource.Uses_ do
   begin
-    if SameText(mEntry.Name, AReached.UnitName) or ((mEntry.Path <> '') and
-      (FileKey(TProjectPaths.Combine(FDirectory, mEntry.Path)) = FileKey(AReached.FileName))) then
+    if SameText(mEntry.Name, AUnitName) or ((mEntry.Path <> '') and
+      (FileKey(TProjectPaths.Combine(FDirectory, mEntry.Path)) = FileKey(AFileName))) then
     begin
       Exit(True);
     end;
   end;
   for mUnit in FProject.Units do
   begin
-    if SameText(mUnit.Name, AReached.UnitName) or (FileKey(mUnit.FileName) = FileKey(AReached.FileName)) then
+    if SameText(mUnit.Name, AUnitName) or (FileKey(mUnit.FileName) = FileKey(AFileName)) then
     begin
       Exit(True);
     end;
@@ -425,28 +454,33 @@ begin
   end;
 end;
 
-procedure TProjectUnitsCheck.Walk;
+/// <summary>Breitensuche ab FNext bis zum Ende der Liste: die kürzeste Kette je Unit.</summary>
+procedure TProjectUnitsCheck.Expand;
 var
-  mEntry, mIndex: Integer;
   mEdge: TGroupUsesEdge;
   mEdges: TArray<TGroupUsesEdge>;
+begin
+  while FNext < FReached.Count do
+  begin
+    mEdges := FMap.Outgoing(FileKey(FReached[FNext].FileName));
+    for mEdge in mEdges do
+    begin
+      Visit(mEdge.TargetFileName, mEdge.TargetUnit, FNext, FReached[FNext].Entry);
+    end;
+    VisitUnindexed(FNext, mEdges);
+    Inc(FNext);
+  end;
+end;
+
+procedure TProjectUnitsCheck.Walk;
+var
+  mEntry: Integer;
 begin
   for mEntry := 0 to High(FSource.Uses_) do
   begin
     Visit(EntryFile(mEntry), FSource.Uses_[mEntry].Name, -1, mEntry);
   end;
-  // Breitensuche: die kürzeste Kette je Unit.
-  mIndex := 0;
-  while mIndex < FReached.Count do
-  begin
-    mEdges := FMap.Outgoing(FileKey(FReached[mIndex].FileName));
-    for mEdge in mEdges do
-    begin
-      Visit(mEdge.TargetFileName, mEdge.TargetUnit, mIndex, FReached[mIndex].Entry);
-    end;
-    VisitUnindexed(mIndex, mEdges);
-    Inc(mIndex);
-  end;
+  Expand;
 end;
 
 procedure TProjectUnitsCheck.Report(AIndex: Integer);
@@ -494,6 +528,56 @@ begin
   end;
 end;
 
+procedure TProjectUnitsCheck.ReportOrphans;
+var
+  mFile, mPath, mPattern: string;
+  mIgnored: Boolean;
+begin
+  for mFile in FContext.ListUnits(FDirectory) do
+  begin
+    if FSeen.ContainsKey(FileKey(mFile)) or ListedFile(mFile, TProjectPaths.BaseName(mFile)) then
+    begin
+      Continue;
+    end;
+    mPath := TProjectPaths.RelativeTo(FDirectory, mFile);
+    mIgnored := False;
+    for mPattern in FIgnore do
+    begin
+      mIgnored := mIgnored or MatchesGlob(mPattern, mPath);
+    end;
+    if not mIgnored then
+    begin
+      FReport.Add(FSource.NameRange, cTexts[TProjectUnitsText.Orphan].Fmt([mPath, SourceName, ProjectName]));
+    end;
+  end;
+end;
+
+procedure TProjectUnitsCheck.RunOrphans(AWholeGroup: Boolean; const AIgnore: TArray<string>);
+var
+  mUnit: TProjectUnit;
+  mProject: TGroupProject;
+  mFile: string;
+begin
+  FIgnore := AIgnore;
+  Walk;
+  for mUnit in FProject.Units do
+  begin
+    Visit(mUnit.FileName, mUnit.Name, -1, -1);
+  end;
+  if AWholeGroup then
+  begin
+    for mProject in FContext.ProjectFiles.ProjectsOf('', True) do
+    begin
+      for mFile in mProject.Sources do
+      begin
+        Visit(mFile, TProjectPaths.BaseName(mFile), -1, -1);
+      end;
+    end;
+  end;
+  Expand;
+  ReportOrphans;
+end;
+
 { TProjectUnitNotListedRule }
 
 function TProjectUnitNotListedRule.Descriptor: TRuleDescriptor;
@@ -511,27 +595,68 @@ begin
     end), IProjectUsesMap, Result);
 end;
 
-procedure TProjectUnitNotListedRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+/// <summary>Lauf für beide Regeln; nil, wenn sie schweigen (live, Gruppe nicht fertig, kein Programm, keine
+/// .dproj oder kein Uses-Graph).</summary>
+function CreateCheck(const AContext: TRuleContext; const AReport: IRuleReport): TProjectUnitsCheck;
 var
   mSource: TPackageSource;
   mProjectText, mProjectFile, mReason: string;
   mProject: TProjectInfo;
   mMap: IProjectUsesMap;
-  mCheck: TProjectUnitsCheck;
 begin
+  Result := nil;
   if AContext.Live or (AContext.ProjectFiles = nil) or not AContext.ProjectFiles.Complete(mReason) or
     not ReadProjectFiles(AContext, mSource, mProjectText, mProjectFile, mProject) or not mSource.IsProgram then
   begin
     Exit;
   end;
   mMap := UsesMap(AContext);
-  if mMap = nil then
+  if mMap <> nil then
+  begin
+    Result := TProjectUnitsCheck.Create(AContext, AReport, mSource, mProject, mProjectText, mProjectFile, mMap);
+  end;
+end;
+
+procedure TProjectUnitNotListedRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mCheck: TProjectUnitsCheck;
+begin
+  mCheck := CreateCheck(AContext, AReport);
+  if mCheck = nil then
   begin
     Exit;
   end;
-  mCheck := TProjectUnitsCheck.Create(AContext, AReport, mSource, mProject, mProjectText, mProjectFile, mMap);
   try
     mCheck.Run;
+  finally
+    mCheck.Free;
+  end;
+end;
+
+{ TProjectUnitOrphanRule }
+
+function TProjectUnitOrphanRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cProjectUnitOrphanRuleId, TRuleSeverity.Hint,
+    cTexts[TProjectUnitsText.OrphanTitle].Text);
+end;
+
+procedure TProjectUnitOrphanRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mCheck: TProjectUnitsCheck;
+begin
+  if not Assigned(AContext.ListUnits) then
+  begin
+    Exit;
+  end;
+  mCheck := CreateCheck(AContext, AReport);
+  if mCheck = nil then
+  begin
+    Exit;
+  end;
+  try
+    mCheck.RunOrphans(not SameText(TRuleOptions.Text(AContext.Options, 'scope', 'projectGroup'), 'project'),
+      TRuleOptions.Strings(AContext.Options, 'ignore', nil));
   finally
     mCheck.Free;
   end;
@@ -540,6 +665,7 @@ end;
 procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
+  ARegistry.Register(TProjectUnitOrphanRule.Create);
 end;
 
 end.

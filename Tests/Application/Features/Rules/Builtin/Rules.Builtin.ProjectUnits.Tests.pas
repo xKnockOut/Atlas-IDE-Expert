@@ -32,6 +32,10 @@ type
     [Test]
     procedure SilentLiveIncompleteAndForPackages;
     [Test]
+    procedure OrphanFilesReported;
+    [Test]
+    procedure OrphanScopeAndIgnore;
+    [Test]
     procedure RuleIsRegistered;
   end;
 
@@ -40,6 +44,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Parser,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Projects.Contract.Group,
@@ -61,10 +66,13 @@ type
     FEdges: TArray<TGroupUsesEdge>;
     FComplete: Boolean;
     FTexts: TArray<string>;
+    FProjects: TArray<string>;
   public
     constructor Create(const AEdges: TArray<string>; AComplete: Boolean);
     /// <summary>Texte als "Unit=Quelltext"; ReadText liefert sie für die Datei der Unit.</summary>
     property Texts: TArray<string> read FTexts write FTexts;
+    /// <summary>Quelltexte eines weiteren Projekts der Gruppe.</summary>
+    property Projects: TArray<string> read FProjects write FProjects;
     function Complete(out AReason: string): Boolean;
     function ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
     function NameIn(const AFileName, AName: string): TNameAnswer;
@@ -112,8 +120,16 @@ begin
 end;
 
 function TGraphFiles.ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
+var
+  mProject: TGroupProject;
 begin
   Result := nil;
+  if FProjects <> nil then
+  begin
+    mProject := Default(TGroupProject);
+    mProject.Sources := FProjects;
+    Result := [mProject];
+  end;
 end;
 
 function TGraphFiles.NameIn(const AFileName, AName: string): TNameAnswer;
@@ -203,6 +219,42 @@ var
 begin
   mFiles := TGraphFiles.Create(AEdges, True);
   Result := RunWith(ASource, 'Kasse.dpr', AProject, mFiles, False);
+end;
+
+function RunOrphans(const AFiles: IProjectGroupFiles; const AOptions: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+  mIssues: TArray<TConfigurationIssue>;
+  mProject: string;
+begin
+  mProject := KasseProject(cHaupt + '        <DCCReference Include="Eingetragen.pas"/>'#10);
+  mTree := TPascalParser.Parse(cProgram);
+  try
+    mContext := Default(TRuleContext);
+    mContext.RelativePath := 'Kasse.dpr';
+    mContext.UnitName := 'Kasse';
+    mContext.Text := cProgram;
+    mContext.Tree := mTree;
+    mContext.FileName := 'C:\P\Kasse.dpr';
+    mContext.ProjectFiles := AFiles;
+    mContext.ReadFile :=
+      function(const AName: string; out AData: TBytes): Boolean
+      begin
+        Result := SameText(AName, 'Kasse.dproj');
+        AData := TEncoding.UTF8.GetBytes(mProject);
+      end;
+    mContext.ListUnits :=
+      function(const AFolder: string): TArray<string>
+      begin
+        Result := TArray<string>.Create('C:\P\Haupt.pas', 'C:\P\Kunden.pas', 'C:\P\Eingetragen.pas',
+          'C:\P\Alt.pas', 'C:\P\Fremd\Lib.pas', 'C:\P\Haupt.Tests.pas', 'C:\P\Hilfe.pas');
+      end;
+    Result := TRuleEngine.Run([IRule(TProjectUnitOrphanRule.Create)], TConfigurationParser.Parse(
+      '{"rules": {"project-unit-orphan": {"severity": "hint"' + AOptions + '}}}', mIssues), mContext);
+  finally
+    mTree.Free;
+  end;
 end;
 
 { TProjectUnitsRuleTests }
@@ -329,17 +381,60 @@ begin
   Assert.AreEqual(0, Integer(Length(RunWith(cProgram, 'Kasse.dpr', KasseProject(cHaupt), mFiles, False))));
 end;
 
+procedure TProjectUnitsRuleTests.OrphanFilesReported;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+  mFiles: TGraphFiles;
+  mHold: IProjectGroupFiles;
+begin
+  // Haupt erreicht Kunden; Eingetragen steht nur in der .dproj (unbenutzt: das wäre unused-unit); das Testprojekt
+  // der Gruppe nennt Haupt.Tests, das Hilfe verwendet.
+  mFiles := TGraphFiles.Create(TArray<string>.Create('Haupt -> Kunden', 'Haupt.Tests -> Hilfe'), True);
+  mHold := mFiles;
+  mFiles.Projects := TArray<string>.Create('C:\P\Haupt.Tests.pas');
+  mFindings := RunOrphans(mHold, '');
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.AreEqual(2, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('0:8 "Alt.pas" im Projektordner wird nicht erreicht und steht weder in Kasse.dpr ' +
+    'noch in Kasse.dproj.'), mText);
+  Assert.IsTrue(mText.Contains('"Fremd\Lib.pas"'), mText);
+  Assert.AreEqual(cProjectUnitOrphanRuleId, mFindings[0].RuleId);
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+end;
+
+procedure TProjectUnitsRuleTests.OrphanScopeAndIgnore;
+var
+  mText: string;
+  mFiles: TGraphFiles;
+  mHold: IProjectGroupFiles;
+begin
+  mFiles := TGraphFiles.Create(TArray<string>.Create('Haupt -> Kunden', 'Haupt.Tests -> Hilfe'), True);
+  mHold := mFiles;
+  mFiles.Projects := TArray<string>.Create('C:\P\Haupt.Tests.pas');
+  // Nur das eigene Projekt: die Dateien des Testprojekts zählen dann als verwaist.
+  mText := TRuleAssert.PositionMessages(RunOrphans(mHold, ', "scope": "project", "ignore": ["Fremd/**"]'));
+  Assert.IsTrue(mText.Contains('"Haupt.Tests.pas"'), mText);
+  Assert.IsTrue(mText.Contains('"Hilfe.pas"'), mText);
+  Assert.IsTrue(mText.Contains('"Alt.pas"'), mText);
+  Assert.IsFalse(mText.Contains('Fremd'), mText);
+  Assert.IsFalse(mText.Contains('Kunden'), mText);
+end;
+
 procedure TProjectUnitsRuleTests.RuleIsRegistered;
 var
   mRule: IRule;
-  mFound: Boolean;
+  mFound, mOrphan: Boolean;
 begin
   mFound := False;
+  mOrphan := False;
   for mRule in BuiltinRules do
   begin
     mFound := mFound or (mRule.Descriptor.Id = cProjectUnitNotListedRuleId);
+    mOrphan := mOrphan or (mRule.Descriptor.Id = cProjectUnitOrphanRuleId);
   end;
   Assert.IsTrue(mFound);
+  Assert.IsTrue(mOrphan);
 end;
 
 initialization

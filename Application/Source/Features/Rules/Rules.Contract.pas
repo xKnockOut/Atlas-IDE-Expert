@@ -40,6 +40,9 @@ type
   TRuleFileReader = reference to function(const AFileName: string; out AData: TBytes): Boolean;
   /// <summary>Gibt es die Datei AFileName, relativ zum Ordner der Unit oder absolut (#1379)? Liest nichts.</summary>
   TRuleFileExists = reference to function(const AFileName: string): Boolean;
+  /// <summary>Alle .pas unter dem Ordner AFolder (relativ zum Ordner der Unit oder absolut), auch in Unterordnern,
+  /// mit vollem Pfad (#3124). Ordner, die mit "__" beginnen (Sicherungen der IDE), fehlen.</summary>
+  TRuleListUnits = reference to function(const AFolder: string): TArray<string>;
 
 
 
@@ -90,6 +93,8 @@ type
     /// <summary>Gibt es einen Ordner, relativ zum Ordner der Unit oder absolut (#3127)? nil = unbekannt, die Regel
     /// schweigt.</summary>
     FolderExists: TRuleFileExists;
+    /// <summary>.pas-Dateien eines Ordners samt Unterordnern (#3124); nil = unbekannt, die Regel schweigt.</summary>
+    ListUnits: TRuleListUnits;
     /// <summary>Eigenschaftsregeln für Formulardateien aus atlas.json (#309); setzt TRuleEngine.Run.</summary>
     DfmPropertyRules: TArray<TDfmPropertyRule>;
     /// <summary>Keine Aktionen, die Deklaration und Rumpf angleichen (refactoring.syncSignatures aus, #100);
