@@ -52,11 +52,11 @@ type
     procedure SetHelp(AValue: TAtlasIdeHelp);
     procedure SetSetup(AValue: TAtlasIdeSetup);
   public
-    /// <summary>Titel, Reihenfolge und Inhalt nach den Einstellungen (bei jedem Sync der Steuerung).</summary>
+    /// <inheritdoc/>
     procedure Refresh; override;
-    /// <summary>Alle anhalten (Beenden der IDE oder Entladen).</summary>
+    /// <inheritdoc/>
     procedure Stop; override;
-    /// <summary>Nach den Frames: alle Quellen freigeben.</summary>
+    /// <inheritdoc/>
     procedure Release; override;
     function News: IAtlasWhatsNewSource; override;
     function NewsActive: Boolean; override;

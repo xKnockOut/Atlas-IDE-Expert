@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeStyle: array[0..586] of string = (
+  cCatalogLinesDeStyle: array[0..597] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Ungenutzte lokale Variable",',
@@ -506,6 +506,23 @@ const
     '        {',
     '          "name": "checkReturns",',
     '          "description": "<returns> prüfen."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "xmldoc-inheritdoc",',
+    '      "name": "XMLDoc wiederholt die Doku des Vorfahren",',
+    '      "description": "Ein ///-Kommentar an einer Überschreibung (oder einer Property, die ohne Typ neu veröffentlicht wird), an einer Methode, die eine Interface-Methode umsetzt, oder an einem Typ mit' +
+    ' Vorfahrtyp wiederholt die Doku des Vorfahren Wort für Wort: Jeder Abschnitt (summary, param, typeparam, returns, value, exception, remarks …) hat denselben Inhalt wie der entsprechende Abschnitt des ' +
+    'Vorfahren, Leerraum und Zeilenumbrüche zählen nicht, und der Block hat keine eigenen Abschnitte. Solche Kopien laufen auseinander, wenn sich die Vorlage später ändert, und der Hover am Nachfahren zeig' +
+    't den alten Text. Den Vorfahren bestimmt die Regel wie die Auflösung von <inheritdoc/> im Hover: das überschriebene Mitglied im nächsten Vorfahren, sonst die implementierten Interfaces; eine Methode o' +
+    'hne override sieht nur Interfaces an. Still bei Blöcken mit <inheritdoc/>, bei Überladungen, bei Vorfahren ohne Quelltext und ohne Index. Mit partial auch Blöcke, in denen nur einige Abschnitte gleich' +
+    ' sind. Schnellkorrektur: Block durch /// <inheritdoc/> ersetzen; der Hover zeigt danach denselben Text. Mit partial ersetzt sie die gleichen Abschnitte durch <inheritdoc/> und lässt die eigenen stehen' +
+    '.",',
+    '      "options": [',
+    '        {',
+    '          "name": "partial",',
+    '          "description": "Auch Blöcke melden, in denen nur einige Abschnitte den Vorfahren wiederholen."',
     '        }',
     '      ]',
     '    },',

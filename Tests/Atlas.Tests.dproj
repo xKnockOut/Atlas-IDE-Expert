@@ -171,6 +171,9 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.ProcessFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Processes.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Memory.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Terms.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Service.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Content.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Builder.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas"/>
@@ -279,6 +282,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.AssignmentSwap.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.SignatureChanges.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.CommandLines.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclarationParts.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.GenericLists.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.GenericLists.Parts.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.StringLiterals.Tests.pas"/>
@@ -383,6 +387,8 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.TestSupport.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UsesService.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitRelations.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Report.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Search.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Request.Tests.pas"/>
@@ -487,6 +493,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ConsideredUsed.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.Adapters.GroupFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Naming.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Casts.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.UnsafeCode.Tests.pas"/>
@@ -2849,6 +2857,8 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Visibility.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Scanner.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.BulkFixRules.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.CallOwnership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.pas"/>
@@ -3907,6 +3917,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.Anchors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.FormTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\IDE\Designer\Atlas.IDE.Designer.FormTextProps.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.FormTextProps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.LabelPairs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Designer.LabelPairs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.FormGrid.pas"/>

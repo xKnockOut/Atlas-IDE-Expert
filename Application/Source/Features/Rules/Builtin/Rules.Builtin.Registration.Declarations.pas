@@ -43,6 +43,7 @@ uses
   Rules.Builtin.DuplicateBodies,
   Rules.Builtin.DeadCode,
   Rules.Builtin.XmlDoc,
+  Rules.Builtin.XmlDoc.Inherit,
   Rules.Builtin.Naming,
   Rules.Builtin.MethodWithoutSelf;
 
@@ -75,6 +76,7 @@ begin
   RegisterDuplicateBodyRules(ARegistry);
   RegisterDeadCodeRules(ARegistry);
   RegisterXmlDocRules(ARegistry);
+  RegisterXmlDocInheritRules(ARegistry);
   RegisterNamingRules(ARegistry);
   RegisterMethodWithoutSelfRules(ARegistry);
 end;

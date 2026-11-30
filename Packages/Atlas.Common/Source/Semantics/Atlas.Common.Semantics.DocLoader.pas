@@ -35,6 +35,11 @@ type
     function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
     function OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
     function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
+    /// <summary>Doku des Mitglieds AName (bei '' des Typs selbst) im nächsten Vorfahren bzw. Interface von
+    /// AOwner, das eine hat; ohne AClassBases nur aus Interfaces. ASource ist das Symbol, dessen Doku es ist.
+    /// </summary>
+    function BaseDoc(const AOwner: TResolvedSymbol; const AName: string; AClassBases: Boolean; ADepth: Integer;
+      out ASource: TResolvedSymbol): TXmlDoc;
     function AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
     function Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc; ADepth: Integer): TXmlDoc;
     function BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
@@ -50,6 +55,12 @@ type
     /// gesetzt), sonst als Anmerkung zur Umsetzung.</summary>
     function Load(const ASymbol: TResolvedSymbol; const ALines: TArray<string>; ALine: Integer;
       AAtBody: Boolean): TXmlDoc;
+    /// <summary>Doku, die &lt;inheritdoc/&gt; am Mitglied AName des Typs AOwner (bei AName = '' am Typ selbst)
+    /// erben würde (#2427): die des nächsten Vorfahren bzw. Interfaces mit Doku, inheritdoc dort aufgelöst. Ohne
+    /// AClassBases nur aus Interfaces (Methode ohne override). ASource ist das Symbol, von dem sie stammt; leer
+    /// ohne.</summary>
+    function InheritedDoc(const AOwner: TResolvedSymbol; const AName: string; AClassBases: Boolean;
+      out ASource: TResolvedSymbol): TXmlDoc;
   end;
 
 implementation
@@ -216,19 +227,21 @@ begin
   end;
 end;
 
-function TDocLoader.AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+function TDocLoader.BaseDoc(const AOwner: TResolvedSymbol; const AName: string; AClassBases: Boolean;
+  ADepth: Integer; out ASource: TResolvedSymbol): TXmlDoc;
 var
-  mOwner, mBase, mCandidate: TResolvedSymbol;
+  mBase, mCandidate: TResolvedSymbol;
 begin
   Result := Default(TXmlDoc);
-  if (ADepth > cMaxInheritDepth) or not OwnerOf(ASymbol, mOwner) then
+  ASource := Default(TResolvedSymbol);
+  for mBase in BasesOf(AOwner) do
   begin
-    Exit;
-  end;
-  for mBase in BasesOf(mOwner) do
-  begin
+    if not AClassBases and (mBase.SymbolKind <> TIndexSymbolKind.InterfaceType) then
+    begin
+      Continue;
+    end;
     mCandidate := mBase;
-    if (ASymbol.Container <> '') and not FResolver.DeclaredMember(mBase, ASymbol.Name, mCandidate) then
+    if (AName <> '') and not FResolver.DeclaredMember(mBase, AName, mCandidate) then
     begin
       Continue;
     end;
@@ -240,9 +253,28 @@ begin
     end;
     if not Result.IsEmpty then
     begin
+      ASource := mCandidate;
       Exit;
     end;
   end;
+end;
+
+function TDocLoader.AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+var
+  mOwner, mSource: TResolvedSymbol;
+  mName: string;
+begin
+  Result := Default(TXmlDoc);
+  if (ADepth > cMaxInheritDepth) or not OwnerOf(ASymbol, mOwner) then
+  begin
+    Exit;
+  end;
+  mName := '';
+  if ASymbol.Container <> '' then
+  begin
+    mName := ASymbol.Name;
+  end;
+  Result := BaseDoc(mOwner, mName, True, ADepth, mSource);
 end;
 
 function TDocLoader.Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc;
@@ -330,6 +362,12 @@ begin
   begin
     Result := WithBody(ASymbol, Result);
   end;
+end;
+
+function TDocLoader.InheritedDoc(const AOwner: TResolvedSymbol; const AName: string; AClassBases: Boolean;
+  out ASource: TResolvedSymbol): TXmlDoc;
+begin
+  Result := BaseDoc(AOwner, AName, AClassBases, 0, ASource);
 end;
 
 end.
