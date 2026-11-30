@@ -550,5 +550,7 @@ uses
   CmNs in 'Faelle\CmNs.pas',
   CmNs.Teil in 'Faelle\CmNs.Teil.pas';
 
+{$R *.res}
+
 begin
 end.

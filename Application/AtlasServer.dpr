@@ -136,6 +136,7 @@ uses
   Rules.Builtin.Packages in 'Source\Features\Rules\Builtin\Rules.Builtin.Packages.pas',
   Rules.Builtin.ProjectFiles in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas',
   Rules.Builtin.ProjectUnits in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas',
+  Rules.Builtin.ProjectSourceLayout in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas',
   Rules.Builtin.PaletteIcons in 'Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas',
   Rules.Builtin.Performance in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.pas',
   Rules.Builtin.Performance.DynamicArrays in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas',

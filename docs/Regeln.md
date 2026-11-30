@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 19 |
+| [Packages und Tests](#gruppe-packages) | 20 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -463,6 +463,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
+| [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3624,6 +3625,46 @@ Kasse/
   Kasse.dpr
   Haupt.pas
 // AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore
+```
+
+<a id="project-source-layout"></a>
+### project-source-layout
+
+**Projektquelle nicht so aufgebaut, wie die IDE sie erwartet** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldete Fälle (Option cases): name: Der Programm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atlas.Tests; ungemeldet, wenn der Dateiname kein gültiger Bezeichner ist, z. B. Mein-Tool.dpr). resource: {$R *.res} bzw. eine andere .res fehlt (keine Versionsinfo und kein Symbol). initialize: Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht Bibliotheken (DLLs mit Formularen), Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. single-uses: Ein Projekteintrag X in '…' steht in einer zweiten uses-Klausel, die die IDE nicht pflegt. Einträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Packages und Units werden nicht geprüft. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor das erste CreateForm einfügen bzw. verschieben.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["name","resource","initialize","single-uses"]` | Geprüfte Fälle: name, resource, initialize, single-uses. |
+
+Mit Treffer:
+
+```pascal
+program Kasse;  // file: Kassensystem.dpr
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt};
+begin
+  Application.CreateForm(TfrmHaupt, frmHaupt);
+  Application.Initialize;
+  Application.Run;
+end.
+```
+
+Richtig:
+
+```pascal
+program Kassensystem;
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt};
+{$R *.res}
+begin
+  Application.Initialize;
+  Application.CreateForm(TfrmHaupt, frmHaupt);
+  Application.Run;
+end.
 ```
 
 <a id="type-used-before-declaration"></a>

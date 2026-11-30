@@ -31,6 +31,7 @@ uses
   Rules.Builtin.Packages,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
+  Rules.Builtin.ProjectSourceLayout,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
@@ -63,6 +64,7 @@ begin
   RegisterPackageRules(ARegistry);
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);
+  RegisterProjectSourceLayoutRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
