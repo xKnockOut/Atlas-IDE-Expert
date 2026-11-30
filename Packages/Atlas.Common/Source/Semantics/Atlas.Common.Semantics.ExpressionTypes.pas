@@ -21,7 +21,8 @@
 //     entspricht; bei mehreren Überladungen deren Kopf.
 //   - Wert konstanter Ganzzahl-Ausdrücke über TConstantValues, SizeOf auch für
 //     Records derselben Unit mit Feldern fester Größe (Ausrichtung wie {$A8}
-//     bzw. packed).
+//     bzw. packed); Gleitkomma, Texte und Mengen als Text über TConstantTexts
+//     (#2561).
 //   - Fehler statt Typ: kein Ausdruck, unbekannter Name, Operator passt nicht,
 //     Prozedur ohne Ergebnis, Typ nicht bestimmbar.
 // Rekursion nur entlang der Ausdrucksstruktur mit Tiefenschranke.
@@ -103,6 +104,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Semantics.ConstantTexts,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Semantics.ExpressionTypes.RecordSizes,
   Atlas.Common.Semantics.OrdinalConstants,
@@ -883,11 +885,22 @@ begin
   end;
   if not ATyped.Known and (ATyped.Error = TExpressionErrorKind.None) then
   begin
-    // Untypisierte Konstante: aus ihrem Wert.
-    Result := (mSymbol.SymbolKind = TIndexSymbolKind.Constant) and Evaluate(ANode, mValue);
-    if Result then
+    // Untypisierte Konstante: aus ihrem Ausdruck in dieser Unit (1.5, 'x', #9, [a]; #2561), sonst aus ihrem
+    // Wert (Konstanten anderer Units).
+    Result := False;
+    if mSymbol.SymbolKind = TIndexSymbolKind.Constant then
     begin
-      ATyped := TExpressionOperators.Typed('Integer');
+      ATyped := TypeNode(TConstantTexts.DeclarationValue(FTree, FFileName, mSymbol));
+      Result := ATyped.Known;
+    end;
+    if not Result then
+    begin
+      Result := (mSymbol.SymbolKind = TIndexSymbolKind.Constant) and Evaluate(ANode, mValue);
+      ATyped := Default(TTyped);
+      if Result then
+      begin
+        ATyped := TExpressionOperators.Typed('Integer');
+      end;
     end;
   end;
 end;
@@ -1310,6 +1323,8 @@ var
   mSaved: TArray<TExpressionConversion>;
   mTarget: TTyped;
   mValue: Int64;
+  mTexts: TConstantTexts;
+  mBase: string;
 begin
   AInfo.TypeName := AFound.Name;
   AInfo.BaseName := AFound.Base;
@@ -1336,6 +1351,21 @@ begin
     if AInfo.HasValue then
     begin
       AInfo.Value := mValue;
+    end;
+  end
+  else if FOptions.ConstValue and (ANode.Kind <> TSyntaxKind.Literal) and
+    (AFound.Category in [TExpressionCategory.Float, TExpressionCategory.String_, TExpressionCategory.Set_]) then
+  begin
+    mBase := AFound.Base;
+    if mBase = '' then
+    begin
+      mBase := AFound.Name;
+    end;
+    mTexts := TConstantTexts.Create(FResolver, FTree, FFileName, FText, FIndex);
+    try
+      mTexts.TextOf(ANode, mBase, AInfo.ValueText);
+    finally
+      mTexts.Free;
     end;
   end;
 end;

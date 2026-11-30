@@ -199,6 +199,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.VarBlock.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OrdinalConstants.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ConstantValues.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ConstantTexts.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConditionalBranches.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.RoutineSignatures.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Signatures.Tests.pas"/>
@@ -222,6 +223,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Definitions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Attributes.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.PublishedMembers.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.MemberTable.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hover.Bindings.Tests.pas"/>
@@ -341,6 +343,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TypeConversions.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.EnclosingTypes.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SignatureHelp.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.SignatureValues.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SignatureFormat.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Hierarchies.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Impact.Tests.pas"/>
@@ -3112,6 +3115,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionJson.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SignatureHelp.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SignatureValues.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SignatureFormat.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CoveredBy.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Implementations.pas"/>

@@ -387,6 +387,7 @@ begin
       mSource.XmlDocAtBody := mHints.XmlDocAtBody;
       mSource.GenericBindings := mHints.GenericBindings;
       mSource.EventBindings := mHints.EventBindings;
+      mSource.TypeMembers := mHints.TypeMembers;
     end;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);

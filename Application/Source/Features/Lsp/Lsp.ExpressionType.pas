@@ -15,11 +15,13 @@
 //    "conversions": [{"expression": "Count", "from": "Integer", "to": "Currency",
 //                     "kind": "widen" | "convert"}],
 //    "overload": "function Max(A, B: Double): Double;", "value": 48,
+//    "valueText": "2.5" | "'Atlas.x'" | "[fsBold, fsItalic]",
 //    "error": {"kind": "noExpression" | "unknownName" | "operator" |
 //              "noResult" | "unknown", "detail": "…"}}
 //   detail: unknownName der Name, noResult die Routine, unknown der Ausdruck;
 //   operator "Operator|links|rechts" (binär) bzw. "Operator||Operand" (unär).
-// "location", "value" und "error" fehlen ohne Angabe. Die Analyse steht in
+// "location", "value", "valueText" und "error" fehlen ohne Angabe; value gilt für
+// Ganzzahlen, valueText für Gleitkomma, Texte und Mengen (#2561). Die Analyse steht in
 // Atlas.Common.Semantics.ExpressionTypes.
 
 interface
@@ -142,6 +144,10 @@ begin
   if AInfo.HasValue then
   begin
     Result.AddPair('value', TJSONNumber.Create(AInfo.Value));
+  end;
+  if AInfo.ValueText <> '' then
+  begin
+    Result.AddPair('valueText', AInfo.ValueText);
   end;
   if AInfo.Error <> TExpressionErrorKind.None then
   begin

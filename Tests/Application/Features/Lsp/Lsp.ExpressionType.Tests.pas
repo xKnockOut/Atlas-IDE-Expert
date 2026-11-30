@@ -65,7 +65,7 @@ const
     'uses Preise;' + cLB +
     'procedure Probe;' + cLB +
     'const' + cLB +
-    '  Zwei = 2;' + cLB +
+    '  Zwei = 2; Halb = 0.5;' + cLB +
     'var' + cLB +
     '  Price: TPreis;' + cLB +
     '  Count: Integer;' + cLB +
@@ -73,6 +73,7 @@ const
     '  Price := Price * Count;' + cLB +                  // 11
     '  Count := Zwei * 21;' + cLB +                      // 12
     '  Count := Count + Nichts;' + cLB +                 // 13
+    '  Price := Halb * 3;' + cLB +                       // 14
     'end;' + cLB +
     'end.';
 
@@ -179,6 +180,16 @@ begin
   try
     Assert.AreEqual('Zwei * 21', mReply.GetValue('expression').Value);
     Assert.AreEqual('42', mReply.GetValue('value').Value);
+    Assert.IsNull(mReply.GetValue('valueText'), 'Ganzzahlen nur in value');
+  finally
+    mReply.Free;
+  end;
+  // Gleitkomma als Text (#2561).
+  mReply := Run(14, 11, 19, '');
+  try
+    Assert.AreEqual('Halb * 3', mReply.GetValue('expression').Value);
+    Assert.AreEqual('1.5', mReply.GetValue('valueText').Value);
+    Assert.IsNull(mReply.GetValue('value'));
   finally
     mReply.Free;
   end;

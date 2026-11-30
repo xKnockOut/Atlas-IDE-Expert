@@ -631,6 +631,7 @@ uses
   Lsp.CompletionCollector in 'Source\Features\Lsp\Lsp.CompletionCollector.pas',
   Lsp.CompletionJson in 'Source\Features\Lsp\Lsp.CompletionJson.pas',
   Lsp.SignatureHelp in 'Source\Features\Lsp\Lsp.SignatureHelp.pas',
+  Lsp.SignatureValues in 'Source\Features\Lsp\Lsp.SignatureValues.pas',
   Lsp.SignatureFormat in 'Source\Features\Lsp\Lsp.SignatureFormat.pas',
   Lsp.CoveredBy in 'Source\Features\Lsp\Lsp.CoveredBy.pas',
   Lsp.Implementations in 'Source\Features\Lsp\Lsp.Implementations.pas',
