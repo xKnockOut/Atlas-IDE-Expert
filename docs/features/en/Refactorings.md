@@ -6,8 +6,8 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 
 ## Rename and signature
 
-- **Rename** project-wide with preview, including `.dfm`/`.fmx` and automatically named event handlers
-- **Change signature** in a dialog: add, remove, move and rename parameters, with preview
+- **Rename** project-wide with preview, including `.dfm`/`.fmx` and automatically named event handlers; the XML documentation follows (`<param>`, `<paramref>`, `cref`)
+- **Change signature** in a dialog: add, remove, move and rename parameters, with preview; the `<param>` elements of the XML documentation follow the new order, removed ones stay as a comment
 
 ## Extract and introduce
 

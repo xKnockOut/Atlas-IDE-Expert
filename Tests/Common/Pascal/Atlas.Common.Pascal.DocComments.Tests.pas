@@ -46,6 +46,13 @@ type
     /// <summary>„Parameter abgleichen“ auf jeder Zeile des Blocks; ohne Abweichung nichts.</summary>
     [Test]
     procedure AdjustBlockFromInsideComment;
+    /// <summary>„Signatur ändern“ (#2424): param umordnen, neue ergänzen, entfernte auskommentieren,
+    /// paramref umbenennen.</summary>
+    [Test]
+    procedure ChangeParamsRenamesAddsAndRemoves;
+    /// <summary>Umordnen hält mehrzeilige param zusammen; ohne param oder ohne Änderung nichts.</summary>
+    [Test]
+    procedure ChangeParamsReordersMultiline;
   end;
 
 implementation
@@ -56,6 +63,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.CodeActions.Contract,
+  Atlas.Tests.TextEdits,
   Atlas.Common.Pascal.DocComments;
 
 const
@@ -404,6 +412,59 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+const
+  cSpeichere =
+    'type'#10 +                                                                      // 0
+    '  T = class'#10 +                                                               // 1
+    '    /// <summary>Speichert <paramref name="AName"/>.</summary>'#10 +              // 2
+    '    /// <param name="ANummer">Nummer.</param>'#10 +                              // 3
+    '    /// <param name="AName">Name.</param>'#10 +                                  // 4
+    '    /// <returns>Erfolg.</returns>'#10 +                                         // 5
+    '    function Speichere(ANummer: Integer; const AName: string): Boolean;'#10 +    // 6
+    '  end;';
+
+function ParamChange(AOrigin: Integer; const AName: string): TDocParamChange;
+begin
+  Result.Origin := AOrigin;
+  Result.Name := AName;
+end;
+
+procedure TDocCommentsTests.ChangeParamsRenamesAddsAndRemoves;
+var
+  mEdit: TTextEdit;
+begin
+  Assert.IsTrue(TDocComments.ChangeParams(cSpeichere, 6, ['ANummer', 'AName'], [ParamChange(1, 'ATitel'),
+    ParamChange(-1, 'AFarbe')], mEdit));
+  Assert.AreEqual('type'#10'  T = class'#10 +
+    '    /// <summary>Speichert <paramref name="ATitel"/>.</summary>'#10 +
+    '    /// <param name="ATitel">Name.</param>'#10 +
+    '    /// <param name="AFarbe"></param>'#10 +
+    '    /// <!-- entfernt: ANummer: Nummer. -->'#10 +
+    '    /// <returns>Erfolg.</returns>'#10 +
+    '    function Speichere(ANummer: Integer; const AName: string): Boolean;'#10'  end;',
+    TTestEdits.Apply(cSpeichere, mEdit));
+end;
+
+procedure TDocCommentsTests.ChangeParamsReordersMultiline;
+var
+  mText: string;
+  mEdit: TTextEdit;
+begin
+  mText := StringReplace(cSpeichere, '    /// <param name="ANummer">Nummer.</param>'#10,
+    '    /// <param name="ANummer">Nummer,'#10'    ///   größer 0.</param>'#10, []);
+  Assert.IsTrue(TDocComments.ChangeParams(mText, 7, ['ANummer', 'AName'], [ParamChange(1, 'AName'),
+    ParamChange(0, 'ANummer')], mEdit));
+  Assert.AreEqual(StringReplace(mText, '    /// <param name="ANummer">Nummer,'#10'    ///   größer 0.</param>'#10 +
+    '    /// <param name="AName">Name.</param>'#10, '    /// <param name="AName">Name.</param>'#10 +
+    '    /// <param name="ANummer">Nummer,'#10'    ///   größer 0.</param>'#10, []), TTestEdits.Apply(mText, mEdit));
+  // Gleiche Reihenfolge und Namen: nichts zu tun.
+  Assert.IsFalse(TDocComments.ChangeParams(cSpeichere, 6, ['ANummer', 'AName'], [ParamChange(0, 'ANummer'),
+    ParamChange(1, 'AName')], mEdit));
+  // Block ohne param: nichts ergänzen.
+  Assert.IsFalse(TDocComments.ChangeParams('type'#10'  T = class'#10'    /// <summary>Tut.</summary>'#10 +
+    '    procedure Tue(A: Integer);'#10'  end;', 3, ['A'], [ParamChange(0, 'B')], mEdit));
 end;
 
 initialization

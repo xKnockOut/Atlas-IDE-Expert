@@ -162,6 +162,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Pascal.DocComments,
   Atlas.Text.Names;
 
 {$SCOPEDENUMS ON}
@@ -247,7 +248,7 @@ type
     procedure CheckCollision;
     procedure AddHeaderEdits(AUnit: TSourceFile; const AMember: TMember);
     procedure AddRenameEdits(AUnit: TSourceFile; const AMember: TMember; const AChange: TParameterChange);
-    procedure AddDocRemovals(AUnit: TSourceFile; const AMember: TMember);
+    procedure AddDocEdits(AUnit: TSourceFile; const AMember: TMember; const AHeader: TSignatureHeader);
     procedure AddMemberEdits(const AMember: TMember);
     procedure AddOverloadDeclaration(AUnit: TSourceFile; const ALineBreak: string);
     procedure AddOverloadBody(AUnit: TSourceFile; const ALineBreak: string);
@@ -468,20 +469,6 @@ begin
     end;
   end;
   Result := OpenEdits(mEdits, mDone);
-end;
-
-/// <summary>Zeilen mit /// direkt über dem Token AStart.</summary>
-function DocComments(const ATokens: TArray<TPascalToken>; AStart: Integer): TArray<Integer>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  mIndex := AStart - 1;
-  while (mIndex >= 0) and (ATokens[mIndex].Kind = TPascalTokenKind.Comment) and StartsStr('///', ATokens[mIndex].Text) do
-  begin
-    Result := [mIndex] + Result;
-    Dec(mIndex);
-  end;
 end;
 
 /// <summary>Stellen im Rumpf, an denen der Parameter AName steht.</summary>
@@ -795,7 +782,7 @@ end;
 
 procedure TSignatureEditor.AddRenameEdits(AUnit: TSourceFile; const AMember: TMember; const AChange: TParameterChange);
 var
-  mOldName, mNewName, mComment: string;
+  mOldName, mNewName: string;
   mToken: Integer;
 begin
   mOldName := AMember.Decl.Parameters[AChange.Origin].Name;
@@ -808,40 +795,32 @@ begin
   begin
     AddEdit(FEdits, AMember.FileName, ReplaceToken(AUnit, mToken, mNewName));
   end;
-  // <param name="Alt"> in den ///-Zeilen über der Deklaration.
-  for mToken in DocComments(AUnit.Tokens, AMember.Decl.StartToken) do
-  begin
-    mComment := AUnit.Tokens[mToken].Text;
-    if ContainsText(mComment, 'name="' + mOldName + '"') then
-    begin
-      AddEdit(FEdits, AMember.FileName, ReplaceToken(AUnit, mToken, StringReplace(mComment, 'name="' + mOldName +
-        '"', 'name="' + mNewName + '"', [rfIgnoreCase])));
-    end;
-  end;
 end;
 
-procedure TSignatureEditor.AddDocRemovals(AUnit: TSourceFile; const AMember: TMember);
+procedure TSignatureEditor.AddDocEdits(AUnit: TSourceFile; const AMember: TMember; const AHeader: TSignatureHeader);
 var
-  mIndex, mToken, mLine: Integer;
-  mComment: string;
+  mChanges: TArray<TDocParamChange>;
+  mChange: TDocParamChange;
+  mRequested: TParameterChange;
+  mEdit: TTextEdit;
 begin
-  // Doku entfernter Parameter: einzeilige <param>-Zeilen löschen.
-  for mIndex := 0 to High(AMember.Decl.Parameters) do
+  // ///-Block über dem Kopf an die neue Signatur anpassen (#2424): <param> umordnen, umbenennen, neue leer
+  // ergänzen, entfernte als <!-- entfernt: … --> behalten; <paramref> folgen.
+  mChanges := nil;
+  for mRequested in FRequest.Changes do
   begin
-    if IsKept(FRequest.Changes, mIndex) then
+    if mRequested.Origin > High(AMember.Decl.Parameters) then
     begin
       Continue;
     end;
-    for mToken in DocComments(AUnit.Tokens, AMember.Decl.StartToken) do
-    begin
-      mComment := AUnit.Tokens[mToken].Text;
-      if ContainsText(mComment, '<param name="' + AMember.Decl.Parameters[mIndex].Name + '"') and
-        ContainsText(mComment, '</param>') then
-      begin
-        mLine := AUnit.Tokens[mToken].StartPos.Line;
-        AddEdit(FEdits, AMember.FileName, MakeEdit(TEditKind.Rename, TTextRange.Create(mLine, 0, mLine + 1, 0), ''));
-      end;
-    end;
+    mChange.Origin := mRequested.Origin;
+    mChange.Name := TChangeSignature.NewParameters(AMember.Decl.Parameters, [mRequested], FRootNames, False)[0].Name;
+    mChanges := mChanges + [mChange];
+  end;
+  if TDocComments.ChangeParams(AUnit.Text, AUnit.Tokens[AHeader.StartToken].StartPos.Line,
+    ParameterNames(AMember.Decl.Parameters), mChanges, mEdit) then
+  begin
+    AddEdit(FEdits, AMember.FileName, MakeEdit(TEditKind.Rename, mEdit.Range, mEdit.NewText));
   end;
 end;
 
@@ -860,7 +839,11 @@ begin
       AddRenameEdits(mUnit, AMember, mChange);
     end;
   end;
-  AddDocRemovals(mUnit, AMember);
+  AddDocEdits(mUnit, AMember, AMember.Decl);
+  if AMember.HasBody and not AMember.DeclIsBody then
+  begin
+    AddDocEdits(mUnit, AMember, AMember.Body);
+  end;
 end;
 
 procedure TSignatureEditor.AddOverloadDeclaration(AUnit: TSourceFile; const ALineBreak: string);

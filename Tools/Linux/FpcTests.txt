@@ -102,6 +102,7 @@ Atlas.Common.Semantics.ClassCompletion.Tests
 Atlas.Common.Pascal.ClassLayout.Tests
 Atlas.Common.Pascal.Destructors.Tests
 Editing.CodeActions.Tests
+Editing.ChangeSignature.Protocol.Tests
 Atlas.Common.Semantics.UsesActions.Tests
 Editing.MethodWithoutSelf.Protocol.Tests
 Editing.OutToResult.Tests
@@ -303,6 +304,7 @@ Atlas.Common.Semantics.Definitions.Tests
 Lsp.Definition.Tests
 Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
+Atlas.Common.Semantics.RenameDocs.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests

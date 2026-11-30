@@ -6,8 +6,8 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 
 ## Umbenennen und Signatur
 
-- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler
-- **Signatur ändern** im Dialog: Parameter hinzufügen, entfernen, verschieben, umbenennen, mit Vorschau
+- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler; die XML-Doku zieht mit (`<param>`, `<paramref>`, `cref`)
+- **Signatur ändern** im Dialog: Parameter hinzufügen, entfernen, verschieben, umbenennen, mit Vorschau; die `<param>` der XML-Doku folgen der neuen Reihenfolge, entfernte bleiben als Kommentar stehen
 
 ## Umbauten im Code
 
