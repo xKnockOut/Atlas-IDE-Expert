@@ -200,6 +200,11 @@ begin
   mSettings := Parse('{"hints": {"eventBindings": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.EventBindings);
+  // Mitglieder im Hover (#3076): Vorgabe an, abschaltbar.
+  Assert.IsTrue(Parse('{}', mIssues).Hints.TypeMembers);
+  mSettings := Parse('{"hints": {"typeMembers": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.TypeMembers);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var
@@ -896,6 +901,9 @@ begin
   // #2152: out-Parameter zum Rückgabewert machen.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.OutToResult);
   Assert.IsFalse(Parse('{"refactoring": {"outToResult": false}}', mIssues).Refactoring.OutToResult);
+  // #2151: Klasse herauslösen.
+  Assert.IsTrue(Parse('{}', mIssues).Refactoring.ExtractClass);
+  Assert.IsFalse(Parse('{"refactoring": {"extractClass": false}}', mIssues).Refactoring.ExtractClass);
 
   // #681: Typ-Alias.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.TypeAlias);

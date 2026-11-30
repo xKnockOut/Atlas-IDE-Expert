@@ -2065,6 +2065,13 @@
           "x-control": "Auswahl",
           "x-issue": "#713"
         },
+        "extractClass": {
+          "type": "boolean",
+          "default": true,
+          "description": "Code-Aktion „Klasse herauslösen …“ auf dem Kopf oder einem Mitglied einer Klasse: Gewählte private Felder samt der Methoden und Properties, die nur mit ihnen arbeiten, werden eine eigenständige Klasse, die die Klasse als Feld besitzt (erzeugt im Konstruktor, freigegeben im Destruktor). Öffentliche Methoden und Properties bleiben als Weiterleitung, damit sich kein Aufrufer ändert; die übrigen Rümpfe greifen über das neue Feld zu. Ziel ist dieselbe Unit oder eine neue. Vorschau vor dem Übernehmen.",
+          "x-description-en": "Code action \"Extract class …\" on the header or a member of a class: chosen private fields with the methods and properties that only work with them become a class of their own that the class owns as a field (created in the constructor, freed in the destructor). Public methods and properties stay as forwards so no caller changes; the remaining bodies access them through the new field. The target is the same unit or a new one. Preview before applying.",
+          "x-issue": "#2151"
+        },
         "moveMember": {
           "type": "boolean",
           "default": true,
@@ -3422,6 +3429,14 @@
           "x-description-en": "Wired handlers in hover (#2592): Over an event property (FButton.OnClick, FListView.OnSelectItem, custom events) the hover lists the known assignments from the form file (component → handler with file and line) and from the code of the unit (X.OnClick := Handler, := nil as \"is cleared in …\"), with an object before the dot only its assignments. Without assignment it shows \"No handler found\". Off: only the declaration of the property.",
           "x-control": "Kontrollkästchen",
           "x-issue": "#2592"
+        },
+        "typeMembers": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mitglieder im Hover über Records, Klassen und Interfaces (#3076): Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden (zugeklappt), Konstruktoren und class operator, dazu geerbte Mitglieder mit deklarierendem Typ und umgesetzte Interfaces. Es erscheint nur, was von der Hover-Stelle aus sichtbar ist (private nur in der eigenen Unit, protected auch in Nachfahren). Komponenten zeigen weiter zuerst die published-Ansicht. Aus: keine Mitgliederliste außer der published-Ansicht.",
+          "x-description-en": "Members in hover over records, classes and interfaces (#3076): fields (with the branch of the variant part), properties with access, methods (collapsed), constructors and class operators, plus inherited members with their declaring type and implemented interfaces. Only what is visible from the hover position appears (private only in the own unit, protected also in descendants). Components still show the published view first. Off: no member list besides the published view.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#3076"
         },
         "rationaleMarkers": {
           "type": "array",

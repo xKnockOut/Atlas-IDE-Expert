@@ -103,6 +103,8 @@ Atlas.Common.Semantics.UsesActions.Tests
 Editing.MethodWithoutSelf.Protocol.Tests
 Editing.OutToResult.Tests
 Editing.OutToResult.Protocol.Tests
+Editing.ExtractClass.Tests
+Editing.ExtractClass.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
 Editing.CompilerFixes.Tests
 Atlas.Common.Compiler.ProcessRuns.Tests
@@ -202,6 +204,7 @@ Atlas.Common.History.Report.Tests
 Atlas.Common.Index.Extractor.Conditions.Tests
 Atlas.Common.Index.Extractor.InlineRefs.Tests
 Atlas.Common.Index.Extractor.Routines.Tests
+Atlas.Common.Index.MemberTable.Tests
 Atlas.Common.Index.Extractor.ParamOwnership.Tests
 Atlas.Common.Index.Extractor.LocalRoutines.Tests
 Lsp.WorkspaceSymbols.Tests
@@ -275,6 +278,8 @@ Lsp.HoverValues.Tests
 Lsp.Hover.Tests
 Lsp.Hover.Bindings.Tests
 Lsp.Hover.EventBindings.Tests
+Lsp.SignatureValues.Tests
+Lsp.SignatureHelp.Tests
 Atlas.Common.Semantics.RequestCancellation.Tests
 Atlas.Common.Semantics.Feature.Tests
 Lsp.KeywordHighlights.Tests
@@ -579,6 +584,7 @@ Atlas.Common.Semantics.ExpressionTypes.Operators.Tests
 Atlas.Common.Semantics.ExpressionTypes.RecordSizes.Tests
 Atlas.Common.Semantics.FreeRoutineMembers.Tests
 Atlas.Common.Semantics.OrdinalConstants.Tests
+Atlas.Common.Semantics.ConstantTexts.Tests
 Atlas.Common.Semantics.Reassigned.Tests
 Atlas.Common.Semantics.RtlMethodReferences.Tests
 Atlas.Common.Semantics.StepCalls.Tests

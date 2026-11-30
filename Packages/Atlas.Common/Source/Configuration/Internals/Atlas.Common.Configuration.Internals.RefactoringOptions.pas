@@ -92,6 +92,7 @@ begin
     TFlagOption.Create('overloads', ARefactoring.Overloads),
     TFlagOption.Create('extractInterface', ARefactoring.ExtractInterface),
     TFlagOption.Create('extractSuperclass', ARefactoring.ExtractSuperclass),
+    TFlagOption.Create('extractClass', ARefactoring.ExtractClass),
     TFlagOption.Create('moveMember', ARefactoring.MoveMember),
     TFlagOption.Create('inlineAccessor', ARefactoring.InlineAccessor),
     TFlagOption.Create('inlineAccessorEqualityCheck', ARefactoring.InlineAccessorEqualityCheck),

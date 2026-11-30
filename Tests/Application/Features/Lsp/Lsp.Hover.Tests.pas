@@ -100,6 +100,9 @@ type
     /// <summary>#2426: Mit hints.xmlDocAtBody = false bleibt die Doku am Rumpf aus.</summary>
     [Test]
     procedure HoverWithoutAtBodyIgnoresBodyDoc;
+    /// <summary>#3076: Mitglieder im Hover über Records, nach der Hover-Stelle gefiltert.</summary>
+    [Test]
+    procedure RecordShowsMemberTable;
   end;
 
 implementation
@@ -987,6 +990,43 @@ procedure TLspHoverTests.HoverWithoutAtBodyIgnoresBodyDoc;
 begin
   Assert.AreEqual('', BodyInfoAt(1, False).Documentation);
   Assert.AreEqual('', BodyInfoAt(3, False).Documentation);
+end;
+
+const
+  cMemberUnit =
+    'unit Mitglieder;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TPunkt = record'#10 +
+    '    X, Y: Integer;'#10 +
+    '  private'#10 +
+    '    FName: string;'#10 +
+    '  public'#10 +
+    '    function Laenge: Double;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'function TPunkt.Laenge: Double; begin Result := 0; end;'#10 +
+    'var'#10 +
+    '  P: TPunkt;'#10 +
+    'end.';
+
+procedure TLspHoverTests.RecordShowsMemberTable;
+var
+  mInfo: THoverInfo;
+  mJson, mMembers: TJSONObject;
+begin
+  mInfo := TextInfoAt(cMemberUnit, 'C:\P\Mitglieder.pas', 'TPunkt;', 1);
+  Assert.AreEqual('X,Y,FName,Laenge', mInfo.MemberTable.Members[0].Name + ',' + mInfo.MemberTable.Members[1].Name +
+    ',' + mInfo.MemberTable.Members[2].Name + ',' + mInfo.MemberTable.Members[3].Name);
+  Assert.Contains(mInfo.ToMarkdown, '`FName: string`');
+  mJson := mInfo.ToAtlasJson;
+  try
+    mMembers := mJson.GetValue('members') as TJSONObject;
+    Assert.AreEqual('members', mMembers.GetValue<string>('view'));
+    Assert.AreEqual('record', mMembers.GetValue<string>('kind'));
+  finally
+    mJson.Free;
+  end;
 end;
 
 initialization

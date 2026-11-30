@@ -200,6 +200,9 @@ type
     GenericBindings: Boolean;
     /// <summary>Hover über Ereignis-Eigenschaften (#2592): verdrahtete Handler aus Formular und Code.</summary>
     EventBindings: Boolean;
+    /// <summary>Hover über Records, Klassen und Interfaces (#3076): Mitglieder, die von der Stelle aus sichtbar sind.
+    /// </summary>
+    TypeMembers: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -624,6 +627,8 @@ type
     ExtractSuperclassMethodMode: string;
     /// <summary>Sichtbarkeit gehobener private-Mitglieder: protected oder strictProtected (#713).</summary>
     ExtractSuperclassRaiseVisibility: string;
+    /// <summary>Code-Aktion „Klasse herauslösen“ (#2151).</summary>
+    ExtractClass: Boolean;
     /// <summary>Code-Aktionen „In Vorfahr/Nachfahren verschieben“ (#675).</summary>
     MoveMember: Boolean;
     /// <summary>Code-Aktion „Zugriffsmethode durch Feld ersetzen“ (#717).</summary>
@@ -1344,6 +1349,7 @@ begin
   Result.XmlDocAtBody := True;
   Result.GenericBindings := True;
   Result.EventBindings := True;
+  Result.TypeMembers := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;
@@ -1476,6 +1482,7 @@ begin
   ASettings.ExtractSuperclassNameSuffix := 'Base';
   ASettings.ExtractSuperclassMethodMode := 'move';
   ASettings.ExtractSuperclassRaiseVisibility := 'protected';
+  ASettings.ExtractClass := True;
   ASettings.MoveMember := True;
   ASettings.InlineAccessor := True;
   ASettings.InlineAccessorEqualityCheck := True;

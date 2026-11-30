@@ -1,0 +1,3 @@
+### Neu
+
+- Mitglieder im Hover über Records, Klassen und Interfaces, Serverteil (#3076): Felder (mit dem Zweig des varianten Teils), Properties mit Zugriff, Methoden (im Markdown zugeklappt), Konstruktoren, Destruktoren und `class operator`, dazu geerbte Mitglieder mit deklarierendem Typ und die umgesetzten Interfaces. Es erscheint nur, was von der Hover-Stelle aus sichtbar ist: private nur in der Unit des Typs, strict private nur im Typ, protected auch in Nachfahren. Für den Atlas-Tooltip steht alles strukturiert in `atlas.members`; Komponenten zeigen weiter zuerst die published-Ansicht. Einstellung `hints.typeMembers` (Vorgabe an). Die Darstellung im Tooltip des Plugins folgt.

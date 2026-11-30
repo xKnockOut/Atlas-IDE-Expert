@@ -31,7 +31,8 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Editing.ExtractInterface;
 
 type
   /// <summary>Gibt es die Datei (auf der Platte oder als offenes Dokument)?</summary>
@@ -59,6 +60,9 @@ type
     cApplyCommand = 'atlas.server.extractSuperclass';
     cAnnotationId = 'extractSuperclass';
   public
+    /// <summary>Ist ein Name in der Unit von ATree oder im Index als Typ vergeben? Auch für „Klasse herauslösen“.
+    /// </summary>
+    class function TypeNameInUse(ATree: TSyntaxTree; const AIndex: ISymbolIndex): TNameInUse; static;
     /// <summary>Die Code-Aktion an APosition, wenn eingeschaltet und die Klasse dort Kandidaten hat; sonst nil.
     /// Der Aufrufer übernimmt die Objekte.</summary>
     class function Actions(AEnabled: Boolean; ATree: TSyntaxTree; const AText, AUri: string;
@@ -86,7 +90,6 @@ uses
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
-  Editing.ExtractInterface,
   Atlas.Common.Pascal.MemberTransfer,
   Editing.ExtractSuperclass,
   Editing.MoveClass,
@@ -163,8 +166,9 @@ begin
     end;
 end;
 
-/// <summary>Ist AName in der Unit oder im Index als Typ vergeben?</summary>
-function NameCheck(ATree: TSyntaxTree; const AIndex: ISymbolIndex): TNameInUse;
+{ TExtractSuperclassProtocol }
+
+class function TExtractSuperclassProtocol.TypeNameInUse(ATree: TSyntaxTree; const AIndex: ISymbolIndex): TNameInUse;
 begin
   Result :=
     function(const AName: string): Boolean
@@ -197,8 +201,6 @@ begin
       Result := Found;
     end;
 end;
-
-{ TExtractSuperclassProtocol }
 
 class function TExtractSuperclassProtocol.Actions(AEnabled: Boolean; ATree: TSyntaxTree; const AText, AUri: string;
   const APosition: TTextPosition): TArray<TJSONObject>;
@@ -267,7 +269,7 @@ var
   mList, mNotes, mUnits: TJSONArray;
 begin
   if not TExtractSuperclass.Prepare(TClassSource.Create(ATree, AText, APosition.Line), AContext.NameSuffix,
-    NameCheck(ATree, AContext.Index), mInfo, mReason) then
+    TypeNameInUse(ATree, AContext.Index), mInfo, mReason) then
   begin
     raise Failed(mReason);
   end;
@@ -385,7 +387,8 @@ var
   mReason: string;
 begin
   if not TExtractSuperclass.Plan(TClassSource.Create(FTree, FText, FPosition.Line), FRequest,
-    InterfaceCheck(FTree, FContext.Index), NameCheck(FTree, FContext.Index), FPlan, mReason) then
+    InterfaceCheck(FTree, FContext.Index), TExtractSuperclassProtocol.TypeNameInUse(FTree, FContext.Index), FPlan,
+    mReason) then
   begin
     raise Failed(mReason);
   end;

@@ -1,0 +1,412 @@
+﻿unit Editing.ExtractClass.Protocol;
+
+// „Klasse herauslösen“ über das Protokoll (#2151):
+//   - Code-Aktion „Klasse aus TFoo herauslösen …“ auf dem Kopf und jedem
+//     Mitglied einer Klasse mit wählbaren Mitgliedern, nur mit
+//     refactoring.extractClass. Sie trägt den Client-Befehl atlas.extractClass
+//     mit [uri, position].
+//   - atlas.server.extractClass.prepare [uri, position]: Klasse, eigene Unit,
+//     vorgeschlagene Namen von Klasse und Feld, Kandidaten (id, name, kind,
+//     display, visibility, checked, enabled, reason, note, needs) und die
+//     vorgeschlagene neue Unit (units); unit '' = dieselbe Unit.
+//   - atlas.server.extractClass [uri, position, {name, field, unit, members}]:
+//     WorkspaceEdit mit Änderungsanmerkung. unit leer oder der eigene Name:
+//     Die neue Klasse steht über der Klasse. Sonst entsteht sie zuerst dort und
+//     wandert mit „Klasse verschieben“ (#103) in die neue Unit (uses, Eintrag ins
+//     Projekt). Freigabe nach refactoring.freeFieldsStyle.
+// Die Logik liegt in Editing.ExtractClass.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.References;
+
+type
+  /// <summary>Gibt es die Datei (auf der Platte oder als offenes Dokument)?</summary>
+  TExtractClassExists = reference to function(const AFileName: string): Boolean;
+
+  TExtractClassContext = record
+    Index: ISymbolIndex;
+    HasProject: Boolean;
+    Project: TProjectInfo;
+    ReadText: TReferenceReadText;
+    Exists: TExtractClassExists;
+    /// <summary>refactoring.freeFieldsStyle.</summary>
+    FreeStyle: string;
+    /// <summary>Auflöser für Execute in eine neue Unit; gehört dem Aufrufer. Prepare braucht ihn nicht.</summary>
+    Resolver: TNameResolver;
+  end;
+
+  TExtractClassProtocol = class
+  public const
+    cClientCommand = 'atlas.extractClass';
+    cPrepareCommand = 'atlas.server.extractClass.prepare';
+    cApplyCommand = 'atlas.server.extractClass';
+    cAnnotationId = 'extractClass';
+  public
+    /// <summary>Die Code-Aktion an APosition, wenn die Klasse dort wählbare Mitglieder hat; sonst nil. Der
+    /// Aufrufer übernimmt die Objekte.</summary>
+    class function Actions(ATree: TSyntaxTree; const AText, AUri: string;
+      const APosition: TTextPosition): TArray<TJSONObject>; static;
+    /// <summary>Antwort auf prepare; EJsonRpcError ohne Klasse oder Kandidaten. Der Aufrufer übernimmt das
+    /// Objekt.</summary>
+    class function Prepare(ATree: TSyntaxTree; const AText: string; const APosition: TTextPosition;
+      const AContext: TExtractClassContext): TJSONObject; static;
+    /// <summary>{"edit": WorkspaceEdit, "warnings": [...], "file": URI der Unit mit der neuen Klasse, "line":
+    /// Zeile dort (0-basiert), "name", "moved", "forwarded"}; EJsonRpcError bei ungültiger Anfrage. Der Aufrufer
+    /// übernimmt das Objekt.</summary>
+    class function Execute(ATree: TSyntaxTree; const AFileName, AText: string; const APosition: TTextPosition;
+      ARequest: TJSONValue; const AContext: TExtractClassContext): TJSONObject; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Positions,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.Destructors,
+  Atlas.Common.Pascal.MemberTransfer,
+  Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Localization.Texts,
+  Atlas.Text.Json,
+  Editing.ExtractClass,
+  Editing.ExtractSuperclass.Protocol,
+  Editing.MoveClass,
+  Editing.MoveClass.Protocol,
+  Editing.WorkspaceChanges;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TExtractClassProtocolText = (Prefix, ActionTitle, NoLongerParses, RequestMissing, BadUnit, CannotMove, Unresolved,
+    Description, Label_, FileExists, InProject);
+
+const
+  cTexts: array[TExtractClassProtocolText] of TAtlasText = (
+    (De: 'Klasse herauslösen: '; En: 'Extract class: '),
+    (De: 'Klasse aus %s herauslösen …'; En: 'Extract class from %s …'),
+    (De: 'Nach der Änderung parst %s nicht mehr fehlerfrei (Zeile %d: %s).';
+     En: 'After the change %s no longer parses without errors (line %d: %s).'),
+    (De: 'Anfrage mit name, field, unit und members fehlt'; En: 'Request with name, field, unit and members missing'),
+    (De: '"%s" ist kein gültiger Unit-Name.'; En: '"%s" is not a valid unit name.'),
+    (De: 'Die neue Klasse lässt sich nicht in eine eigene Unit verschieben: %s';
+     En: 'The new class cannot be moved into a unit of its own: %s'),
+    (De: 'Unbekannte Herkunft von %s: Die neue Unit übernimmt dafür die uses der alten.';
+     En: 'Unknown origin of %s: the new unit takes over the uses of the old one for it.'),
+    (De: '%s mit %d Mitgliedern, %d Weiterleitungen, %d Dateien'; En: '%s with %d members, %d forwards, %d files'),
+    (De: 'Klasse herauslösen'; En: 'Extract class'),
+    (De: '%s gibt es schon.'; En: '%s already exists.'),
+    (De: '%s steht schon im Projekt.'; En: '%s is already in the project.'));
+
+{$SCOPEDENUMS OFF}
+
+function Failed(const AMessage: string): EJsonRpcError;
+begin
+  Result := EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed,
+    cTexts[TExtractClassProtocolText.Prefix].Text + AMessage);
+end;
+
+{ TExtractClassProtocol }
+
+class function TExtractClassProtocol.Actions(ATree: TSyntaxTree; const AText, AUri: string;
+  const APosition: TTextPosition): TArray<TJSONObject>;
+var
+  mInfo: TExtractClassInfo;
+  mReason, mTitle: string;
+  mArguments: TJSONArray;
+  mCommand, mAction: TJSONObject;
+begin
+  Result := nil;
+  if (ATree = nil) or (TExtractClass.ClassAt(ATree, APosition.Line) = nil) or
+    not TExtractClass.Prepare(TClassSource.Create(ATree, AText, APosition.Line), nil, mInfo, mReason) then
+  begin
+    Exit;
+  end;
+  mTitle := cTexts[TExtractClassProtocolText.ActionTitle].Fmt([mInfo.ClassName]);
+  mArguments := TJSONArray.Create;
+  mArguments.Add(AUri);
+  mArguments.AddElement(TLspPositions.PositionToJson(APosition));
+  mCommand := TJSONObject.Create;
+  mCommand.AddPair('title', mTitle);
+  mCommand.AddPair('command', cClientCommand);
+  mCommand.AddPair('arguments', mArguments);
+  mAction := TJSONObject.Create;
+  mAction.AddPair('title', mTitle);
+  mAction.AddPair('kind', TExtractClass.cKind);
+  mAction.AddPair('command', mCommand);
+  Result := [mAction];
+end;
+
+function CandidateJson(const AItem: TExtractClassCandidate): TJSONObject;
+var
+  mNeeds: TJSONArray;
+  mNeed: Integer;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('id', TJSONNumber.Create(AItem.Item.Id));
+  Result.AddPair('name', AItem.Item.Name);
+  Result.AddPair('kind', TMemberTransfer.KindKey(AItem.Item.Kind));
+  Result.AddPair('display', AItem.Item.Display);
+  Result.AddPair('visibility', TClassEdits.VisibilityName(AItem.Item.Visibility));
+  Result.AddPair('checked', TJSONBool.Create(AItem.Checked));
+  Result.AddPair('enabled', TJSONBool.Create(AItem.Item.Enabled));
+  Result.AddPair('reason', AItem.Item.Reason);
+  Result.AddPair('note', AItem.Note);
+  mNeeds := TJSONArray.Create;
+  for mNeed in AItem.Item.Needs do
+  begin
+    mNeeds.AddElement(TJSONNumber.Create(mNeed));
+  end;
+  Result.AddPair('needs', mNeeds);
+end;
+
+class function TExtractClassProtocol.Prepare(ATree: TSyntaxTree; const AText: string;
+  const APosition: TTextPosition; const AContext: TExtractClassContext): TJSONObject;
+var
+  mInfo: TExtractClassInfo;
+  mReason: string;
+  mItem: TExtractClassCandidate;
+  mList, mUnits: TJSONArray;
+begin
+  if not TExtractClass.Prepare(TClassSource.Create(ATree, AText, APosition.Line),
+    TExtractSuperclassProtocol.TypeNameInUse(ATree, AContext.Index), mInfo, mReason) then
+  begin
+    raise Failed(mReason);
+  end;
+  Result := TJSONObject.Create;
+  Result.AddPair('className', mInfo.ClassName);
+  Result.AddPair('ownUnit', TPascalUses.OwnName(ATree.Tokens));
+  Result.AddPair('name', mInfo.SuggestedName);
+  Result.AddPair('field', mInfo.SuggestedField);
+  mList := TJSONArray.Create;
+  for mItem in mInfo.Candidates do
+  begin
+    mList.AddElement(CandidateJson(mItem));
+  end;
+  Result.AddPair('candidates', mList);
+  mUnits := TJSONArray.Create;
+  mUnits.Add(TMoveClass.DefaultUnitName(mInfo.SuggestedName));
+  Result.AddPair('units', mUnits);
+  Result.AddPair('unit', '');
+end;
+
+type
+  /// <summary>Ein Lauf von atlas.server.extractClass: Plan, Verschieben in eine neue Unit, Antwort.</summary>
+  TClassExtraction = class
+  private
+    FTree: TSyntaxTree;
+    FFileName: string;
+    FText: string;
+    FPosition: TTextPosition;
+    FContext: TExtractClassContext;
+    FRequest: TExtractClassRequest;
+    FUnitName: string;
+    FPlan: TExtractClassPlan;
+    FChanges: TWorkspaceChanges;
+    FTargetFile: string;
+    FFinalText: string;
+    procedure ReadRequest(ARequest: TJSONValue);
+    procedure RefuseExisting;
+    procedure MoveOut;
+    procedure CheckResult;
+    function Answer: TJSONObject;
+  public
+    constructor Create(ATree: TSyntaxTree; const AFileName, AText: string; const APosition: TTextPosition;
+      const AContext: TExtractClassContext);
+    destructor Destroy; override;
+    function Run(ARequest: TJSONValue): TJSONObject;
+  end;
+
+constructor TClassExtraction.Create(ATree: TSyntaxTree; const AFileName, AText: string;
+  const APosition: TTextPosition; const AContext: TExtractClassContext);
+begin
+  inherited Create;
+  FTree := ATree;
+  FFileName := AFileName;
+  FText := AText;
+  FPosition := APosition;
+  FContext := AContext;
+  FTargetFile := AFileName;
+  FChanges := TWorkspaceChanges.Create;
+end;
+
+destructor TClassExtraction.Destroy;
+begin
+  FChanges.Free;
+  inherited;
+end;
+
+procedure TClassExtraction.ReadRequest(ARequest: TJSONValue);
+var
+  mBody: TJSONObject;
+begin
+  if not (ARequest is TJSONObject) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
+      cTexts[TExtractClassProtocolText.RequestMissing].Text);
+  end;
+  mBody := TJSONObject(ARequest);
+  FRequest := Default(TExtractClassRequest);
+  FRequest.Name := TJsonRead.TrimmedText(mBody, 'name');
+  FRequest.Field := TJsonRead.TrimmedText(mBody, 'field');
+  FRequest.Members := TJsonRead.Ints(mBody, 'members');
+  FRequest.FreeStyle := TPascalDestructors.StyleOf(FContext.FreeStyle);
+  FUnitName := TJsonRead.TrimmedText(mBody, 'unit');
+  FRequest.SameUnit := (FUnitName = '') or SameText(FUnitName, TPascalUses.OwnName(FTree.Tokens));
+  if not FRequest.SameUnit and not IsIdentifier(StringReplace(FUnitName, '.', '_', [rfReplaceAll])) then
+  begin
+    raise Failed(cTexts[TExtractClassProtocolText.BadUnit].Fmt([FUnitName]));
+  end;
+end;
+
+procedure TClassExtraction.RefuseExisting;
+var
+  mUnit: TProjectUnit;
+begin
+  if Assigned(FContext.Exists) and FContext.Exists(FTargetFile) then
+  begin
+    raise Failed(cTexts[TExtractClassProtocolText.FileExists].Fmt([ExtractFileName(FTargetFile)]));
+  end;
+  if FContext.HasProject then
+  begin
+    for mUnit in FContext.Project.Units do
+    begin
+      if SameText(mUnit.Name, FUnitName) then
+      begin
+        raise Failed(cTexts[TExtractClassProtocolText.InProject].Fmt([FUnitName]));
+      end;
+    end;
+  end;
+end;
+
+procedure TClassExtraction.MoveOut;
+var
+  mTree: TSyntaxTree;
+  mMove: TMoveClassPlan;
+  mReason: string;
+  mPlanned: Boolean;
+begin
+  // Die neue Klasse steht jetzt über der Klasse; „Klasse verschieben“ bringt sie in die neue Unit.
+  FTargetFile := TProjectPaths.Combine(TProjectPaths.DirectoryOf(FFileName), FUnitName + '.pas');
+  RefuseExisting;
+  mTree := TSyntaxTreeCache.Parse(FPlan.Text);
+  try
+    FContext.Resolver.PinTree(mTree, FFileName);
+    try
+      mPlanned := TMoveClass.Plan(TMoveClassSource.Create(FFileName, FPlan.Text, mTree),
+        TTextPosition.Create(FPlan.NewLine, 0), FUnitName, TMoveClassProtocol.Lookup(FContext.Resolver), mMove,
+        mReason);
+    finally
+      FContext.Resolver.UnpinTree;
+    end;
+  finally
+    mTree.Free;
+  end;
+  if not mPlanned then
+  begin
+    raise Failed(cTexts[TExtractClassProtocolText.CannotMove].Fmt([mReason]));
+  end;
+  FFinalText := TTextChanges.Apply(FPlan.Text, mMove.OriginEdits);
+  FChanges.CreateFile(FTargetFile, mMove.Text);
+  if mMove.Unresolved <> nil then
+  begin
+    FChanges.Warn(cTexts[TExtractClassProtocolText.Unresolved].Fmt([string.Join(', ', mMove.Unresolved)]));
+  end;
+end;
+
+procedure TClassExtraction.CheckResult;
+var
+  mCheck: TSyntaxTree;
+begin
+  mCheck := TSyntaxTreeCache.Parse(FFinalText);
+  try
+    if Length(mCheck.Diagnostics) > Length(FTree.Diagnostics) then
+    begin
+      raise Failed(cTexts[TExtractClassProtocolText.NoLongerParses].Fmt([ExtractFileName(FFileName),
+        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
+    end;
+  finally
+    mCheck.Free;
+  end;
+end;
+
+function TClassExtraction.Answer: TJSONObject;
+var
+  mLine: Integer;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('edit', FChanges.ToJson(TExtractClassProtocol.cAnnotationId,
+    cTexts[TExtractClassProtocolText.Label_].Text, cTexts[TExtractClassProtocolText.Description].Fmt([FPlan.NewName,
+    Length(FPlan.Moved), Length(FPlan.Forwarded), FChanges.FileCount])));
+  Result.AddPair('warnings', FChanges.WarningsJson);
+  Result.AddPair('file', TDocumentUris.FromPath(FTargetFile));
+  // Zeile der neuen Klasse in derselben Unit; in der neuen Unit vom Anfang an.
+  mLine := 0;
+  if FRequest.SameUnit then
+  begin
+    mLine := FPlan.NewLine;
+  end;
+  Result.AddPair('line', TJSONNumber.Create(mLine));
+  Result.AddPair('name', FPlan.NewName);
+  Result.AddPair('moved', TJSONNumber.Create(Length(FPlan.Moved)));
+  Result.AddPair('forwarded', TJSONNumber.Create(Length(FPlan.Forwarded)));
+end;
+
+function TClassExtraction.Run(ARequest: TJSONValue): TJSONObject;
+var
+  mReason, mWarning: string;
+begin
+  ReadRequest(ARequest);
+  if not TExtractClass.Plan(TClassSource.Create(FTree, FText, FPosition.Line), FRequest,
+    TExtractSuperclassProtocol.TypeNameInUse(FTree, FContext.Index), FPlan, mReason) then
+  begin
+    raise Failed(mReason);
+  end;
+  for mWarning in FPlan.Warnings do
+  begin
+    FChanges.Warn(mWarning);
+  end;
+  FFinalText := FPlan.Text;
+  if not FRequest.SameUnit then
+  begin
+    MoveOut;
+  end;
+  CheckResult;
+  FChanges.Add(FFileName, TTextChanges.Diff(FText, FFinalText));
+  if not FRequest.SameUnit then
+  begin
+    FChanges.RegisterUnit(FContext.HasProject, FContext.Project, FContext.ReadText, FTargetFile, FUnitName);
+  end;
+  Result := Answer;
+end;
+
+class function TExtractClassProtocol.Execute(ATree: TSyntaxTree; const AFileName, AText: string;
+  const APosition: TTextPosition; ARequest: TJSONValue; const AContext: TExtractClassContext): TJSONObject;
+var
+  mRun: TClassExtraction;
+begin
+  mRun := TClassExtraction.Create(ATree, AFileName, AText, APosition, AContext);
+  try
+    Result := mRun.Run(ARequest);
+  finally
+    mRun.Free;
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Editing.ExtractClass.Protocol', cTexts);
+
+end.

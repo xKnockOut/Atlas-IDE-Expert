@@ -55,9 +55,11 @@ uses
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
   Lsp.Hover.EventBindings,
+  Atlas.Common.Index.MemberTable,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.EventHandlers,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
@@ -277,6 +279,8 @@ type
     function IsGenericMember: Boolean;
     function EventComponent: string;
     procedure ApplyEvents(const ASymbol: TIndexSymbol);
+    function SiteTypeName: string;
+    procedure ApplyMembers(const ASymbol: TIndexSymbol);
     procedure ApplyBindings;
     procedure ApplyTypes;
     function IsTargetClass(const ASymbol: TIndexSymbol): Boolean;
@@ -537,6 +541,38 @@ begin
   begin
     ApplyEvents(ASymbol);
   end;
+  if FSource.TypeMembers and (ASymbol.Container = '') and (ASymbol.Kind in [TIndexSymbolKind.ClassType,
+    TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType, TIndexSymbolKind.InterfaceType]) then
+  begin
+    ApplyMembers(ASymbol);
+  end;
+end;
+
+function THoverLookupRun.SiteTypeName: string;
+var
+  mNode: TSyntaxNode;
+begin
+  // Typ, in dessen Deklaration oder Methode die Hover-Stelle steht; '' außerhalb.
+  Result := '';
+  mNode := TSyntaxNodes.DeepestAt(FTree.Root, TLineTable.Build(FTreeText).OffsetAt(FPosition));
+  while mNode <> nil do
+  begin
+    if mNode.Kind = TSyntaxKind.TypeDecl then
+    begin
+      Exit(mNode.EnclosingTypeName);
+    end;
+    if (mNode.Kind = TSyntaxKind.RoutineDecl) and (Pos('.', mNode.Name) > 0) then
+    begin
+      Exit(Copy(mNode.Name, 1, LastDelimiter('.', mNode.Name) - 1));
+    end;
+    mNode := mNode.Parent;
+  end;
+end;
+
+procedure THoverLookupRun.ApplyMembers(const ASymbol: TIndexSymbol);
+begin
+  FInfo.MemberTable := TMemberTable.Collect(FSource.Index, FOwner, ASymbol,
+    TMemberSite.Create(FFileName, SiteTypeName));
 end;
 
 function THoverLookupRun.EventComponent: string;
