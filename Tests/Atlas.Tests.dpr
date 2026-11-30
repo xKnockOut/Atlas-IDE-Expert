@@ -2540,6 +2540,8 @@ uses
   Atlas.Core.Designer.DesktopSwitch.Tests in 'IDE.Expert\Atlas.Core.Designer.DesktopSwitch.Tests.pas',
   Atlas.Core.Designer.ButtonStates in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.ButtonStates.pas',
   Atlas.Core.Designer.ButtonStates.Tests in 'IDE.Expert\Atlas.Core.Designer.ButtonStates.Tests.pas',
+  Atlas.Core.Designer.ClassProps in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.ClassProps.pas',
+  Atlas.Core.Designer.ClassProps.Tests in 'IDE.Expert\Atlas.Core.Designer.ClassProps.Tests.pas',
   Atlas.Core.Designer.CodeLink in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.CodeLink.pas',
   Atlas.Core.Designer.CodeLink.Tests in 'IDE.Expert\Atlas.Core.Designer.CodeLink.Tests.pas',
   Atlas.Core.Designer.PropertySearch in '..\Packages\Atlas.IDE.Designer\Source\Core\Designer\Atlas.Core.Designer.PropertySearch.pas',
