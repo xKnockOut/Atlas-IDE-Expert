@@ -516,6 +516,12 @@ begin
       // Gebundene Typparameter des Typs (#450): Mitglieder von TObjectList<TKunde> kennen T=TKunde.
       mMember := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]).AsMember(ADepth, False);
       mMember.Bindings := AType.Bindings;
+      // "property Enabled;" im published-Teil nennt keinen Typ: Typ und Zugriffe der geerbten, sonst passt die
+      // Property nie zum erwarteten Typ und steht hinter ihrem Getter (wie FindMembers).
+      if mMember.SymbolKind = TIndexSymbolKind.Property_ then
+      begin
+        mMember := FParts.Members.MergedProperty(AType, mMember);
+      end;
       if DeclaredIn(AType, AUnit.Symbols[mPosition]) then
       begin
         AList.AddDeclared(mMember);

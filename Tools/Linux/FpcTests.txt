@@ -254,6 +254,7 @@ Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
 Atlas.Common.Pascal.TypeConversions.Tests
 Lsp.Completion.ProjectFrequency.Tests
+Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
