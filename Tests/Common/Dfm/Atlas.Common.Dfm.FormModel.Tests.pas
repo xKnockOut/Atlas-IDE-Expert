@@ -27,6 +27,10 @@ type
     procedure WorksWithoutUnit;
     [Test]
     procedure ForeignModulesSkipOwnNames;
+    /// <summary>Klassen der eigenen Komponenten (auch eingebettete Rahmen), ohne Formular, geerbte Objekte und
+    /// Collection-Einträge, jede einmal.</summary>
+    [Test]
+    procedure ComponentClassesOfOwnObjects;
   end;
 
 implementation
@@ -243,8 +247,39 @@ begin
   finally
     mModel.Free;
   end;
-  Assert.AreEqual('Form1,DM', string.Join(',', TFormModel.ForeignModulesOf(cForm)));
-  Assert.AreEqual(0, Integer(Length(TFormModel.ForeignModulesOf(''))));
+end;
+
+procedure TFormModelTests.ComponentClassesOfOwnObjects;
+const
+  cForm =
+    'object Form2: TForm2'#10 +
+    '  object dtp: TJvDateTimePicker'#10 +
+    '  end'#10 +
+    '  inline Frame11: TFrame1'#10 +
+    '  end'#10 +
+    '  inherited Basis: TButton'#10 +
+    '  end'#10 +
+    '  object Grid: TDBGrid'#10 +
+    '    Columns = <'#10 +
+    '      item'#10 +
+    '        Expanded = False'#10 +
+    '      end>'#10 +
+    '    object dtp2: TJvDateTimePicker'#10 +
+    '    end'#10 +
+    '  end'#10 +
+    '  object Query: TFDQuery'#10 +
+    '    Connection = DM.Connection'#10 +
+    '  end'#10 +
+    'end'#10;
+var
+  mModules, mClasses: TArray<string>;
+begin
+  TFormModel.UsesNamesOf(cForm, mModules, mClasses);
+  Assert.AreEqual('DM', string.Join(',', mModules));
+  Assert.AreEqual('TJvDateTimePicker,TFrame1,TDBGrid,TFDQuery', string.Join(',', mClasses));
+  TFormModel.UsesNamesOf('', mModules, mClasses);
+  Assert.AreEqual(0, Integer(Length(mModules)));
+  Assert.AreEqual(0, Integer(Length(mClasses)));
 end;
 
 initialization
