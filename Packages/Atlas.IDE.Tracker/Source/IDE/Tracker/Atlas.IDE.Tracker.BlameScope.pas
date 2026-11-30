@@ -80,7 +80,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.IssueLookups;
 
 type

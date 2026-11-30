@@ -55,7 +55,7 @@ uses
   Atlas.UI.Welcome.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Welcome.Search,

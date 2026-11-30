@@ -48,7 +48,7 @@ type
   public
     Updates: Integer;
     constructor Create(AOwner: TComponent);
-    function Control: TWinControl;
+    function Control: TComponent;
     function BodyHeight: Integer;
     procedure UpdateContent;
   end;
@@ -77,7 +77,7 @@ begin
   FControl := TPanel.Create(AOwner);
 end;
 
-function TFakeView.Control: TWinControl;
+function TFakeView.Control: TComponent;
 begin
   Result := FControl;
 end;
@@ -218,7 +218,7 @@ begin
     mFrame := TAtlasWelcomeViews.CreateView(cTileId, mOwner);
     Assert.IsNotNull(mFrame);
     Assert.AreEqual(cTileId, mFrame.SectionId);
-    mControl := mTile.LastView.Control;
+    mControl := mTile.LastView.Control as TWinControl;
     Assert.AreSame(mFrame.Body, mControl.Parent, 'Inhalt in der Inhaltsfläche');
     mFrame.UpdateContent;
     Assert.AreEqual(1, mTile.LastView.Updates);

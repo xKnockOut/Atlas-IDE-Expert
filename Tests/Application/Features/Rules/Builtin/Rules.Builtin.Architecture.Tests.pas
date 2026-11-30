@@ -107,6 +107,8 @@ type
     procedure ChecksRoleAfterThingAndSubContract;
     [Test]
     procedure ChecksContractOfDomainPackage;
+    [Test]
+    procedure ChecksFoundationOfBasePackage;
   end;
 
 implementation
@@ -809,8 +811,30 @@ const
 begin
   Assert.AreEqual(1, Integer(Length(ContractFindings('unit App.Modul.Orders.Contract;'#10'interface'#10'type'#10 +
     '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Contract eines Hosted-Features');
-  Assert.AreEqual(0, Integer(Length(ContractFindings('unit App.Modul.Foundation.Orders;'#10'interface'#10'type'#10 +
-    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Host-Rolle, kein Contract');
+  Assert.AreEqual(1, Integer(Length(ContractFindings('unit App.Modul.Foundation.Orders;'#10'interface'#10'type'#10 +
+    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Foundation ist vertragsförmig');
+  Assert.AreEqual(0, Integer(Length(ContractFindings('unit App.Modul.Core.Orders;'#10'interface'#10'type'#10 +
+    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Host-Rolle Core, kein Contract');
+end;
+
+procedure TContractContentRuleTests.ChecksFoundationOfBasePackage;
+const
+  // Base steht noch in layerPackages: Seine Foundation gilt trotzdem als vertragsförmig.
+  cConfig = '{ "rules": { "architecture-contract-content": { "severity": "warning", ' +
+    '"prefixes": ["App.Base", "App.Modul"], "domainPackages": ["App.Base", "App.Modul"], ' +
+    '"basePackage": "App.Base", "layerPrefixes": ["App.Ui"], "layerPackages": ["App.Base", "App.Modul"] } } }';
+  cHost = '{ "rules": { "architecture-contract-content": { "severity": "warning", "prefixes": ["App"], ' +
+    '"hostRoles": ["Foundation", "Core"] } } }';
+begin
+  Assert.AreEqual(1, Integer(Length(ContractFindings('unit App.Base.Foundation.Orders;'#10'interface'#10'type'#10 +
+    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Foundation von Base');
+  Assert.AreEqual(0, Integer(Length(ContractFindings('unit App.Base.Core.Orders;'#10'interface'#10'type'#10 +
+    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cConfig))), 'Core von Base');
+  Assert.AreEqual(0, Integer(Length(ContractFindings('unit App.Base.Foundation.Orders;'#10'interface'#10'type'#10 +
+    '  EOrder = class(Exception);'#10'  IOrders = interface'#10'  end;'#10'implementation'#10'end.', cConfig))),
+    'Ausnahmen und Interfaces');
+  Assert.AreEqual(1, Integer(Length(ContractFindings('unit Foundation.Orders;'#10'interface'#10'type'#10 +
+    '  TOrderList = class'#10'  end;'#10'implementation'#10'end.', cHost))), 'Foundation der Anwendung');
 end;
 
 initialization

@@ -9,15 +9,16 @@
 // unsichtbar; fehlt das Modul, verschwindet sie samt Ansichten.
 // Umgekehrt stellt die Willkommensseite IAtlasWelcomeBoard (Inhalt einer
 // Kachel geändert) und IAtlasWelcomeProjects (Projektliste und gewähltes
-// Projekt) bereit. Nur Interfaces und Records, kein Code; die Ansicht
-// übergibt ein Steuerelement, daher Vcl.Controls. Liegt in Base (Source/Foundation, #1456).
+// Projekt) bereit. Nur Interfaces und Records, kein Code und kein Framework:
+// Die Ansicht übergibt ihr Steuerelement als TComponent, die Willkommensseite
+// wandelt es mit as TWinControl um (beide bauen mit derselben VCL). Liegt in
+// Base (Source/Foundation, #1456).
 // Alle Aufrufe im Hauptthread.
 
 interface
 
 uses
-  System.Classes,
-  Vcl.Controls;
+  System.Classes;
 
 type
 {$SCOPEDENUMS ON}
@@ -53,8 +54,9 @@ type
   /// <summary>Eine gezeigte Kachel; die Willkommensseite und das Fenster „Atlas-Start“ haben je eine.</summary>
   IAtlasWelcomeTileView = interface
     ['{15C5EE05-10F6-476E-BEAC-4F0182B68F46}']
-    /// <summary>Inhalt; die Seite setzt Parent und Align. Besitzer ist der AOwner von CreateView.</summary>
-    function Control: TWinControl;
+    /// <summary>Inhalt, ein TWinControl; die Seite setzt Parent und Align. Besitzer ist der AOwner von CreateView.
+    /// </summary>
+    function Control: TComponent;
     /// <summary>Höhe des Inhalts in Pixeln bei der aktuellen Skalierung, ohne Titelzeile.</summary>
     function BodyHeight: Integer;
     /// <summary>Inhalt neu lesen und zeichnen.</summary>

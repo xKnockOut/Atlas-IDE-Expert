@@ -143,7 +143,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Editor.SourceFiles,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Core.VersionControl;
 
 { TAtlasIdeProjectSummaries.TIdeNotifier }
 

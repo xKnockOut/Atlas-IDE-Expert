@@ -71,6 +71,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Foundation.Navigation,
   Atlas.UI.Editor.LearnedSuggestions;
 
