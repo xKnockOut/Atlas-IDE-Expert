@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Welcome.Adapters.Tiles.Tests;
 
 // Tests zu TAtlasIdeWelcomeTiles (#1455): Kacheln anderer Module erscheinen als
-// Bereich mit Fabrik, sobald ein Modul sie bereitstellt, und verschwinden samt
-// Steuerelementen, sobald es sie zurückzieht; Board und Projekte erreichen
+// Bereich mit Fabrik, sobald ein Modul sie bereitstellt, bekommen das Fenster
+// der Inhaltsfläche, sobald es eins gibt, und verschwinden samt Ansicht,
+// sobald es sie zurückzieht; Board und Projekte erreichen
 // nach dem Stopp nichts mehr. Kopien eines Bereichs (die Tafel hält sie bis
 // zum nächsten Rebuild) halten die zurückgezogene Kachel nicht fest.
 
@@ -31,8 +32,9 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Vcl.Controls,
-  Vcl.ExtCtrls,
+  Vcl.Forms,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Core.Welcome.Sections,
@@ -42,13 +44,15 @@ uses
   Atlas.Plugin.Registration.Contract;
 
 type
+  TFakeTile = class;
+
   TFakeView = class(TInterfacedObject, IAtlasWelcomeTileView)
   private
-    FControl: TPanel;
+    FTile: TFakeTile;
   public
-    Updates: Integer;
-    constructor Create(AOwner: TComponent);
-    function Control: TComponent;
+    constructor Create(ATile: TFakeTile);
+    destructor Destroy; override;
+    procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
     function BodyHeight: Integer;
     procedure UpdateContent;
   end;
@@ -56,14 +60,18 @@ type
   TFakeTile = class(TInterfacedObject, IAtlasWelcomeTile)
   public
     On_: Boolean;
-    LastView: TFakeView;
     LastHost: IAtlasWelcomeTileHost;
+    /// <summary>Lebende Ansichten, Aufrufe von Place und UpdateContent, letztes Fenster aus Place.</summary>
+    Views: Integer;
+    Places: Integer;
+    Updates: Integer;
+    LastParent: THandle;
     /// <summary>Wird beim Freigeben True gesetzt; nil = keiner.</summary>
     Freed: PBoolean;
     destructor Destroy; override;
     function Info: TAtlasWelcomeTileInfo;
     function Enabled: Boolean;
-    function CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
 const
@@ -71,15 +79,23 @@ const
 
 { TFakeView }
 
-constructor TFakeView.Create(AOwner: TComponent);
+constructor TFakeView.Create(ATile: TFakeTile);
 begin
   inherited Create;
-  FControl := TPanel.Create(AOwner);
+  FTile := ATile;
+  Inc(FTile.Views);
 end;
 
-function TFakeView.Control: TComponent;
+destructor TFakeView.Destroy;
 begin
-  Result := FControl;
+  Dec(FTile.Views);
+  inherited Destroy;
+end;
+
+procedure TFakeView.Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
+begin
+  Inc(FTile.Places);
+  FTile.LastParent := AParent;
 end;
 
 function TFakeView.BodyHeight: Integer;
@@ -89,7 +105,7 @@ end;
 
 procedure TFakeView.UpdateContent;
 begin
-  Inc(Updates);
+  Inc(FTile.Updates);
 end;
 
 { TFakeTile }
@@ -118,11 +134,10 @@ begin
   Result := On_;
 end;
 
-function TFakeTile.CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+function TFakeTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
 begin
-  LastView := TFakeView.Create(AOwner);
   LastHost := AHost;
-  Result := LastView;
+  Result := TFakeView.Create(Self);
 end;
 
 function NewAccess(const ASelected: string): TAtlasWelcomeProjectsAccess;
@@ -199,39 +214,47 @@ var
   mTile: TFakeTile;
   mKeep: IAtlasWelcomeTile;
   mProvided: IAtlasRegistration;
-  mOwner: TComponent;
+  mForm: TForm;
   mFrame: TAtlasWelcomeSectionFrame;
-  mControl: TWinControl;
+  mArea: TWinControl;
 begin
   mRegistry := TAtlasModuleRegistry.Create;
   mSections := nil;
   mTiles := nil;
-  mOwner := nil;
+  mForm := nil;
   try
     mSections := TAtlasWelcomeSections.Create;
     mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
-    mOwner := TComponent.Create(nil);
+    mForm := TForm.CreateNew(nil);
     mTiles.Start(NewAccess(''));
     mTile := TFakeTile.Create;
     mKeep := mTile;
     mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
-    mFrame := TAtlasWelcomeViews.CreateView(cTileId, mOwner);
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
     Assert.IsNotNull(mFrame);
     Assert.AreEqual(cTileId, mFrame.SectionId);
-    mControl := mTile.LastView.Control as TWinControl;
-    Assert.AreSame(mFrame.Body, mControl.Parent, 'Inhalt in der Inhaltsfläche');
+    Assert.AreEqual(1, mTile.Views);
+    Assert.AreEqual(0, mTile.Places, 'ohne Fenster kein Place');
+    mFrame.Parent := mForm;
+    mArea := (mFrame as TAtlasWelcomeTileFrame).Area;
+    Assert.AreSame(mFrame.Body, mArea.Parent, 'Fläche in der Inhaltsfläche');
+    mArea.HandleNeeded;
+    Assert.IsTrue(mTile.Places > 0, 'Place, sobald die Fläche ein Fenster hat');
+    Assert.IsTrue(mTile.LastParent = mArea.Handle, 'Fenster der Fläche');
     mFrame.UpdateContent;
-    Assert.AreEqual(1, mTile.LastView.Updates);
+    Assert.AreEqual(1, mTile.Updates);
     Assert.AreEqual(1, Integer(Length(mTiles.FramesOf(cTileId))));
     mProvided.Revoke;
-    Assert.IsFalse((mFrame as TAtlasWelcomeTileFrame).HasView, 'Steuerelement freigegeben');
+    Assert.IsTrue(mTile.LastParent = 0, 'vor dem Abbau aus dem Fenster genommen');
+    Assert.AreEqual(0, mTile.Views, 'Ansicht freigegeben');
+    Assert.IsFalse((mFrame as TAtlasWelcomeTileFrame).HasView);
     Assert.AreEqual(0, mFrame.Body.ControlCount);
     mFrame.UpdateContent;
-    Assert.AreEqual(1, mTile.LastView.Updates, 'danach nichts mehr');
+    Assert.AreEqual(1, mTile.Updates, 'danach nichts mehr');
     mFrame.Free;
     Assert.AreEqual(0, Integer(Length(mTiles.FramesOf(cTileId))));
   finally
-    mOwner.Free;
+    mForm.Free;
     mTiles.Free;
     mSections.Free;
   end;
