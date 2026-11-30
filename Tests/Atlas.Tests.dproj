@@ -4015,6 +4015,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.Overlay.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.TabOverlay.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.TabOverlay.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.CaptionEditor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Designer.CaptionEditor.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.UpdateFakes.pas"/>
         <DCCReference Include="Support\Atlas.Tests.EditorFilesFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DebugTargetFake.pas"/>
