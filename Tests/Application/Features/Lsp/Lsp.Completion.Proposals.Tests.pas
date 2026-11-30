@@ -81,6 +81,14 @@ type
     /// <summary>#3233: Mehr Typen als Passungsprüfungen: keine Ausnahme, Liste vollständig.</summary>
     [Test]
     procedure ManyTypesStayComplete;
+    /// <summary>Leerer Präfix: Nachfahr aus nicht eingebundener Unit passt, mit uses-Eintrag (Handtest 2.3.1).
+    /// </summary>
+    [Test]
+    procedure EmptyPrefixOffersImportedDescendant;
+    /// <summary>Leerer Präfix mit mehr Typen als Passungsprüfungen und Höchstzahl: der zuletzt deklarierte
+    /// Nachfahr passt und bleibt in der Liste (Handtest 2.3.1).</summary>
+    [Test]
+    procedure EmptyPrefixManyTypesKeepsDescendant;
     /// <summary>#3233: Bei ausgeschalteten Typargument-Filtern gilt "TList&lt;TS" trotzdem nicht als Wertposition.
     /// </summary>
     [Test]
@@ -1540,6 +1548,32 @@ begin
   end;
   // Über der Grenze der Passungsprüfungen bleiben alle Einträge in der Liste.
   Assert.AreEqual(cCount, mFound);
+end;
+
+procedure TLspCompletionProposalTests.EmptyPrefixOffersImportedDescendant;
+var
+  mItem: TCompletionItem;
+begin
+  mItem := ItemNamed(TypeFitItems(FIndex, 'L := ', 'L := '), 'TSammlung');
+  Assert.IsTrue(mItem.Fits);
+  Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
+end;
+
+procedure TLspCompletionProposalTests.EmptyPrefixManyTypesKeepsDescendant;
+const
+  cCount = 1100;
+var
+  mText: string;
+  mIndex: Integer;
+begin
+  mText := 'unit Viele;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10;
+  for mIndex := 1 to cCount do
+  begin
+    mText := mText + Format('  TFremd%.4d = class'#13#10'  end;'#13#10, [mIndex]);
+  end;
+  mText := mText + '  TZuletzt = class(TListe)'#13#10'  end;'#13#10'implementation'#13#10'end.';
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\P\Viele.pas', nil));
+  Assert.IsTrue(ItemNamed(TypeFitItems(FIndex, 'L := ', 'L := ', ', Viele'), 'TZuletzt').Fits);
 end;
 
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;

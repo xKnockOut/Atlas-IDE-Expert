@@ -92,6 +92,10 @@ type
     FValueState: Integer;
     FImportType: TResolvedSymbol;
     FAncestry: TAncestry;
+    // Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index (Handtest 2.3.1): "UNIT|NAME" und
+    // "NAME", einmal je Liste ermittelt; nil = noch offen.
+    FDescendantKeys: TDictionary<string, Boolean>;
+    function DescendantKeys: TDictionary<string, Boolean>;
     function MemberFits(const AMember: TResolvedSymbol): Boolean;
     function ExpectedTarget(out ATarget: TResolvedSymbol): Boolean;
     function TypeEntryFits(const AType: TResolvedSymbol): Boolean;
@@ -137,6 +141,10 @@ type
     /// <summary>Nur die Symbole namens ANames aus nicht eingebundenen Units (#465: bekannte Attributklassen schon
     /// nach "[" ohne Eingabe); der Name muss zum getippten Anfang passen.</summary>
     procedure AddFromOtherUnits(const ANames: TArray<string>); overload;
+    /// <summary>Nachfahren bzw. Implementierer des erwarteten Klassen- oder Interfacetyps aus nicht eingebundenen
+    /// Units mit uses-Eintrag, auch ohne getippten Namen (Handtest 2.3.1: "L := " bot TStringList nicht an).
+    /// </summary>
+    procedure AddDescendantImports;
     /// <summary>Typen aus den Packages der IDE (TCompletionRequest.IdeTypes), die weder die Liste noch der Index
     /// bringt: aus eingebundenen Units ohne Quelltext direkt, sonst mit uses-Eintrag wie Bibliotheks-Importe.
     /// Ohne Vorfilter (SetAdmit), denn die Art des Typs ist unbekannt.</summary>
@@ -264,6 +272,7 @@ begin
   FBaseTypes.Free;
   FDescends.Free;
   FTypeFits.Free;
+  FDescendantKeys.Free;
   FAncestry.Free;
   inherited;
 end;
@@ -336,6 +345,51 @@ begin
   Result := FTargetState = 2;
 end;
 
+function TCompletionCollector.DescendantKeys: TDictionary<string, Boolean>;
+var
+  mTarget: TResolvedSymbol;
+  mPending: TList<string>;
+  mPosition: Integer;
+  mLocation: TSymbolLocation;
+  mName: string;
+begin
+  if FDescendantKeys = nil then
+  begin
+    FDescendantKeys := TDictionary<string, Boolean>.Create;
+    if (FRequest.Index <> nil) and ExpectedTarget(mTarget) then
+    begin
+      // Transitiv über die direkten Nachfahren des Index; die Namensliste verhindert Schleifen.
+      mPending := TList<string>.Create;
+      try
+        mPending.Add(UpperCase(mTarget.Name));
+        FDescendantKeys.Add(UpperCase(mTarget.Name), True);
+        mPosition := 0;
+        while mPosition < mPending.Count do
+        begin
+          for mLocation in FRequest.Index.Descendants(mPending[mPosition]) do
+          begin
+            if not (mLocation.Symbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) then
+            begin
+              Continue;
+            end;
+            mName := UpperCase(mLocation.Symbol.Name);
+            FDescendantKeys.AddOrSetValue(UpperCase(mLocation.UnitName) + '|' + mName, True);
+            if not FDescendantKeys.ContainsKey(mName) then
+            begin
+              FDescendantKeys.Add(mName, True);
+              mPending.Add(mName);
+            end;
+          end;
+          Inc(mPosition);
+        end;
+      finally
+        mPending.Free;
+      end;
+    end;
+  end;
+  Result := FDescendantKeys;
+end;
+
 function TCompletionCollector.TypeEntryFits(const AType: TResolvedSymbol): Boolean;
 var
   mTarget: TResolvedSymbol;
@@ -356,6 +410,13 @@ begin
   if FTypeFits.TryGetValue(mKey, Result) then
   begin
     Exit;
+  end;
+  // Nachfahren aus dem Index ohne Obergrenze (Handtest 2.3.1: bei leerem Präfix verbrauchten andere Typen die
+  // Prüfungen, bevor TStringList drankam); die Einzelprüfung bleibt für Typen, die der Index so nicht kennt.
+  if DescendantKeys.ContainsKey(UpperCase(AType.UnitName + '|' + AType.Name)) then
+  begin
+    FTypeFits.Add(mKey, True);
+    Exit(True);
   end;
   if FTypeChecks >= cMaxTypeFitChecks then
   begin
@@ -1419,6 +1480,35 @@ end;
 procedure TCompletionCollector.AddFromOtherUnits;
 begin
   AddImports(Self, nil);
+end;
+
+procedure TCompletionCollector.AddDescendantImports;
+var
+  mTarget: TResolvedSymbol;
+  mWanted: TDictionary<string, Boolean>;
+  mKey: string;
+begin
+  if (FRequest.Index = nil) or (FRequest.Tree = nil) or not ExpectedTarget(mTarget) then
+  begin
+    Exit;
+  end;
+  mWanted := TDictionary<string, Boolean>.Create;
+  try
+    // Nur die Namensschlüssel (ohne "UNIT|"); Add prüft die Passung je Unit.
+    for mKey in DescendantKeys.Keys do
+    begin
+      if Pos('|', mKey) = 0 then
+      begin
+        mWanted.Add(mKey, True);
+      end;
+    end;
+    if mWanted.Count > 0 then
+    begin
+      AddImports(Self, mWanted);
+    end;
+  finally
+    mWanted.Free;
+  end;
 end;
 
 const
