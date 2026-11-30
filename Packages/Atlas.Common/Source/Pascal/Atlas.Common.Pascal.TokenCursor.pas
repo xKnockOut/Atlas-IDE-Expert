@@ -134,6 +134,9 @@ function TokenTouching(const ATokens: TArray<TPascalToken>; const APosition: TTe
 /// <summary>Bezeichner, auf dem APosition steht oder direkt dahinter (TokenTouching mit Identifier); -1 ohne.
 /// </summary>
 function IdentifierAt(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
+/// <summary>Bezeichner vor dem Punkt des Bezeichners an APosition (FButton in FButton.OnClick, #2566, #2592);
+/// -1, wenn dort kein Punkt mit einem Bezeichner davor steht.</summary>
+function QualifierAt(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
 
 implementation
 
@@ -564,6 +567,26 @@ end;
 function IdentifierAt(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
 begin
   Result := TokenTouching(ATokens, APosition, [TPascalTokenKind.Identifier]);
+end;
+
+function QualifierAt(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
+var
+  mDot: Integer;
+begin
+  Result := -1;
+  mDot := IdentifierAt(ATokens, APosition);
+  if mDot >= 0 then
+  begin
+    mDot := PreviousCode(ATokens, mDot);
+  end;
+  if (mDot >= 0) and ATokens[mDot].IsSymbol('.') then
+  begin
+    Result := PreviousCode(ATokens, mDot);
+  end;
+  if (Result >= 0) and (ATokens[Result].Kind <> TPascalTokenKind.Identifier) then
+  begin
+    Result := -1;
+  end;
 end;
 
 { TTokenCursor }

@@ -9,7 +9,8 @@
 // - Aus dem Code: Zuweisungen Komponente.OnXyz := Methode bzw.
 //   OnXyz := Methode (am Formular selbst) und Self.Methode als Wert.
 //   Container ist die Klasse der umgebenden Methode. Anonyme Methoden,
-//   nil und Methoden fremder Objekte (Form1.Tick) zählen nicht.
+//   nil und Methoden fremder Objekte (Form1.Tick) zählen nicht; mit
+//   AWithCleared kommen nil-Zuweisungen als Cleared dazu (Hover, #2592).
 // Den Rumpf sucht die Unit selbst (Klasse.Methode mit begin); fehlt er
 // (geerbtes Formular, Handler im Vorfahren), bleibt Line -1, und die
 // Server-Seite (Lsp.EventHandlers) sucht über den Index weiter.
@@ -53,6 +54,9 @@ type
     SourceLine: Integer;
     /// <summary>Interval der Komponente in ms; -1 ohne Angabe.</summary>
     Interval: Integer;
+    /// <summary>Zuweisung von nil im Code (Komponente.OnClick := nil): der Handler wird gelöst; Handler ''.
+    /// </summary>
+    Cleared: Boolean;
   end;
 
   /// <summary>Rumpf einer Methode: Zeile des begin und der ersten Anweisung (bzw. des end).</summary>
@@ -70,7 +74,10 @@ type
   public
     /// <summary>Handler der Unit AUnitFile aus ihren Formulardateien AForms und ihrem Code.</summary>
     class function Collect(const AUnitFile, AUnitText: string;
-      const AForms: TArray<TEventHandlerForm>): TArray<TEventHandler>; static;
+      const AForms: TArray<TEventHandlerForm>): TArray<TEventHandler>; overload; static;
+    /// <summary>Wie oben; AWithCleared: nil-Zuweisungen im Code als Cleared mitliefern.</summary>
+    class function Collect(const AUnitFile, AUnitText: string; const AForms: TArray<TEventHandlerForm>;
+      AWithCleared: Boolean): TArray<TEventHandler>; overload; static;
     /// <summary>Handler aus einer Formulardatei; Rümpfe aus ABodies (Klasse.Methode klein → begin-Zeile).</summary>
     class function FromForm(const AForm: TEventHandlerForm; const AUnitFile: string;
       ABodies: TDictionary<string, TEventHandlerBody>): TArray<TEventHandler>; static;
@@ -79,7 +86,7 @@ type
       ABodies: TDictionary<string, TEventHandlerBody>): Boolean; static;
     /// <summary>Zuweisungen von Handlern im Code.</summary>
     class function FromCode(ATree: TSyntaxTree; const AUnitFile, AUnitText: string;
-      ABodies: TDictionary<string, TEventHandlerBody>): TArray<TEventHandler>; static;
+      ABodies: TDictionary<string, TEventHandlerBody>; AWithCleared: Boolean): TArray<TEventHandler>; static;
     /// <summary>Rümpfe der Methoden: Klasse.Methode (klein) → Zeilen des Rumpfs.</summary>
     class procedure Bodies(ATree: TSyntaxTree; ABodies: TDictionary<string, TEventHandlerBody>); static;
     /// <summary>Lohnt das Lesen des Codes? Nur mit einer Zuweisung an On…, Before… oder After….</summary>
@@ -129,6 +136,12 @@ end;
 
 class function TEventHandlers.Collect(const AUnitFile, AUnitText: string;
   const AForms: TArray<TEventHandlerForm>): TArray<TEventHandler>;
+begin
+  Result := Collect(AUnitFile, AUnitText, AForms, False);
+end;
+
+class function TEventHandlers.Collect(const AUnitFile, AUnitText: string; const AForms: TArray<TEventHandlerForm>;
+  AWithCleared: Boolean): TArray<TEventHandler>;
 var
   mTree: TSyntaxTree;
   mBodies: TDictionary<string, TEventHandlerBody>;
@@ -149,7 +162,7 @@ begin
     end;
     if MayAssignHandlers(AUnitText) then
     begin
-      Result := Result + FromCode(mTree, AUnitFile, AUnitText, mBodies);
+      Result := Result + FromCode(mTree, AUnitFile, AUnitText, mBodies, AWithCleared);
     end;
   finally
     mTree.Free;
@@ -281,15 +294,28 @@ begin
     (AValue.Children[0].Kind = TSyntaxKind.Identifier) and SameText(AValue.Children[0].Name, 'Self');
 end;
 
-/// <summary>Methode aus dem Wert einer Zuweisung (Methode oder Self.Methode); nil, anonyme Methoden und fremde
-/// Objekte zählen nicht.</summary>
-function ReadEventValue(AValue: TSyntaxNode; var AHandler: TEventHandler): Boolean;
+/// <summary>Methode aus dem Wert einer Zuweisung (Methode oder Self.Methode); anonyme Methoden und fremde Objekte
+/// zählen nicht, nil nur mit AWithCleared (dann Cleared und Handler '').</summary>
+function ReadEventValue(AValue: TSyntaxNode; AWithCleared: Boolean; var AHandler: TEventHandler): Boolean;
+var
+  mIsNil: Boolean;
 begin
-  Result := (AValue.Kind = TSyntaxKind.Identifier) or IsSelfMember(AValue);
-  if Result then
+  mIsNil := (AValue.Kind in [TSyntaxKind.Literal, TSyntaxKind.Identifier]) and SameText(AValue.Name, 'nil');
+  Result := (AValue.Kind = TSyntaxKind.Identifier) or IsSelfMember(AValue) or mIsNil;
+  if not Result then
   begin
-    AHandler.Handler := AValue.Name;
-    Result := (AHandler.Handler <> '') and not SameText(AHandler.Handler, 'nil');
+    Exit;
+  end;
+  AHandler.Handler := AValue.Name;
+  if mIsNil then
+  begin
+    AHandler.Handler := '';
+    AHandler.Cleared := True;
+    Result := AWithCleared;
+  end
+  else
+  begin
+    Result := AHandler.Handler <> '';
   end;
 end;
 
@@ -305,7 +331,8 @@ end;
 
 /// <summary>Zuordnung aus der Zuweisung ANode (Komponente.OnXyz := Methode) in einer Methode; False sonst.
 /// </summary>
-function CodeHandlerOf(ANode: TSyntaxNode; const AUnitFile, AUnitText: string; out AHandler: TEventHandler): Boolean;
+function CodeHandlerOf(ANode: TSyntaxNode; const AUnitFile, AUnitText: string; AWithCleared: Boolean;
+  out AHandler: TEventHandler): Boolean;
 var
   mRoutine: TSyntaxNode;
 begin
@@ -316,7 +343,8 @@ begin
   AHandler.Interval := -1;
   mRoutine := nil;
   Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) and
-    ReadEventTarget(ANode.Children[0], AUnitText, AHandler) and ReadEventValue(ANode.Children[1], AHandler);
+    ReadEventTarget(ANode.Children[0], AUnitText, AHandler) and
+    ReadEventValue(ANode.Children[1], AWithCleared, AHandler);
   if Result then
   begin
     mRoutine := EnclosingMethod(ANode);
@@ -332,7 +360,7 @@ begin
 end;
 
 class function TEventHandlers.FromCode(ATree: TSyntaxTree; const AUnitFile, AUnitText: string;
-  ABodies: TDictionary<string, TEventHandlerBody>): TArray<TEventHandler>;
+  ABodies: TDictionary<string, TEventHandlerBody>; AWithCleared: Boolean): TArray<TEventHandler>;
 var
   mFound: TArray<TEventHandler>;
 begin
@@ -347,7 +375,7 @@ begin
       mHandler: TEventHandler;
     begin
       Result := True;
-      if CodeHandlerOf(ANode, AUnitFile, AUnitText, mHandler) then
+      if CodeHandlerOf(ANode, AUnitFile, AUnitText, AWithCleared, mHandler) then
       begin
         // Nur Methoden der eigenen Klasse: lokale Variablen mit Methodenzeigern haben keinen Rumpf hier.
         Resolve(mHandler, AUnitFile, ABodies);
