@@ -240,6 +240,19 @@ TAtlasVcsBranchBase = record
     function Succeeded: Boolean;
   end;
 
+  /// <summary>Frage „Branch anlegen“ beim Beginnen eines Issues (#765, #1288): Ordner des Projekts, Lage der
+  /// Arbeitskopie, vorgeschlagener Name, Commit-Nachricht und Kennung des Issues, SVN-Vorgaben;
+  /// OfferNeverAsk zeigt „Nicht mehr fragen“.</summary>
+  TAtlasVcsBranchAsk = record
+    Folder: string;
+    Facts: TAtlasVcsBranchFacts;
+    Name: string;
+    Message: string;
+    Key: string;
+    Svn: TAtlasVcsSvnBranchOptions;
+    OfferNeverAsk: Boolean;
+  end;
+
   /// <summary>Fortschritt: Schritt AIndex (ab 0) von ACount beginnt (aus dem Hintergrund-Thread).</summary>
   TAtlasVcsBranchProgress = reference to procedure(AIndex, ACount: Integer; const AStep: TAtlasVcsBranchStep);
 

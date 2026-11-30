@@ -34,7 +34,7 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.LineChanges;
 
 { TAtlasVcsModule }

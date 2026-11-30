@@ -26,7 +26,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.Contract;
 
 type

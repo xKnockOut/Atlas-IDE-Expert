@@ -156,7 +156,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Welcome.Strings,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Projects.Summaries;

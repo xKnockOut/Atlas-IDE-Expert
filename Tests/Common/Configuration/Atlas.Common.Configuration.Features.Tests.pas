@@ -884,6 +884,10 @@ begin
   Assert.IsFalse(Parse('{"refactoring": {"methodKind": false}}', mIssues).Refactoring.MethodKind);
   Assert.IsFalse(Parse('{"refactoring": {"methodKindMarker": false}}', mIssues).Refactoring.MethodKindMarker);
   Assert.IsFalse(Parse('{"refactoring": {"methodKindStatic": false}}', mIssues).Refactoring.MethodKindStatic);
+  // #2152: out-Parameter zum Rückgabewert machen.
+  Assert.IsTrue(Parse('{}', mIssues).Refactoring.OutToResult);
+  Assert.IsFalse(Parse('{"refactoring": {"outToResult": false}}', mIssues).Refactoring.OutToResult);
+
   // #681: Typ-Alias.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.TypeAlias);
   Assert.IsFalse(Parse('{"refactoring": {"typeAlias": false}}', mIssues).Refactoring.TypeAlias);

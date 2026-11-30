@@ -111,7 +111,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.UI.Tracker.Issue.Strings,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Tracker.IssueLookups,
   Atlas.Vcl.Controls.Menus;
 

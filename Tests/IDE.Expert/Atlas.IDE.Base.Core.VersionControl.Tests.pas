@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Foundation.VersionControl.Tests;
+﻿unit Atlas.IDE.Base.Core.VersionControl.Tests;
 
 // Zugang zur Versionsverwaltung (#1891): Ohne Modul antwortet TAtlasIdeVcs mit
 // dem Null-Objekt (keine Arbeitskopie, nichts im Hintergrund, keine Dialoge);
@@ -35,7 +35,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.Plugin.Projects.VersionControl,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl;
 
 type
   /// <summary>Dienst eines gedachten Moduls: zählt Aufrufe, Hauptbranch „main“, Zeitlimit 5 s.</summary>

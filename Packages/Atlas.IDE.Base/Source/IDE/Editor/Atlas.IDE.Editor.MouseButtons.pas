@@ -32,7 +32,7 @@ uses
   Vcl.AppEvnts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.MouseButtons,
-  Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.NavHistory;
 
@@ -74,7 +74,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.NavHistory,
     procedure
     begin
-      mTaken := TAtlasMouseHistory.Route(mWindow, mDirection) or
+      mTaken := TAtlasMouseHistory.Route(mWindow, mDirection = TAtlasNavDirection.Forward) or
         TAtlasIdeNavHistory.Step(mDirection = TAtlasNavDirection.Forward);
     end);
   AHandled := mTaken;

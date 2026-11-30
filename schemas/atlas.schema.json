@@ -1944,6 +1944,13 @@
           "x-description-en": "\"Convert to class method\" sets static (without the hidden Self of the class); always for records.",
           "x-issue": "#686"
         },
+        "outToResult": {
+          "type": "boolean",
+          "default": true,
+          "description": "Code-Aktionen „out-Parameter X zum Rückgabewert machen“ (Prozedur mit genau einem out-Parameter wird Funktion, im Rumpf X → Result, Aufrufe F(A, V); → V := F(A); und eine nur dafür deklarierte Variable nach inlineVar → var V := F(A)) und „Rückgabewert zum out-Parameter machen“ (Funktion wird Prozedur mit out AResult, Aufrufe V := F(A); → F(A, V);, in Ausdrücken über eine Hilfsvariable davor). Überschreibungen, Interfaces und inherited folgen; Vorschau, ein Rückgängig-Schritt je Datei. Gesperrt mit Grund: mehrere out-Parameter, var statt out, schon eine Funktion, Methodenzeiger, gebundene Ereignisse.",
+          "x-description-en": "Code actions \"Make out parameter X the result\" (a procedure with exactly one out parameter becomes a function, X → Result in the body, calls F(A, V); → V := F(A); and a variable declared only for it becomes var V := F(A) according to inlineVar) and \"Make the result an out parameter\" (a function becomes a procedure with out AResult, calls V := F(A); → F(A, V);, in expressions via a helper variable before them). Overrides, interfaces and inherited follow; preview, one undo step per file. Blocked with a reason: several out parameters, var instead of out, already a function, method pointers, bound events.",
+          "x-issue": "#2152"
+        },
         "typeAlias": {
           "type": "boolean",
           "default": true,

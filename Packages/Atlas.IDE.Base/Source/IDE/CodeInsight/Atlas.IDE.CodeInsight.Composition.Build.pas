@@ -42,6 +42,7 @@ uses
   Atlas.UI.CodeInsight.Strings,
   Atlas.Core.Build.Events,
   Atlas.Core.Build.Messages,
+  Atlas.Core.Build.Verdict,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -59,27 +60,8 @@ uses
   Atlas.IDE.CodeInsight.Adapters.BuildNotifications,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Registration.Contract;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Benutzertexte dieser Unit.</summary>
-  TBuildCompositionText = (MessagesWindow);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TAtlasLanguage, TBuildCompositionText] of string = (
-    ('Meldungsfenster: %s (z. B. %s, Zeile %d)'),
-    ('Messages window: %s (e.g. %s, line %d)'));
-
-/// <summary>Text AId in der Sprache der Oberfläche.</summary>
-function UiText(AId: TBuildCompositionText): string;
-begin
-  Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
 
 const
   cMetricsCommand = 'atlas.server.metrics';
@@ -265,7 +247,7 @@ begin
   if not TAtlasBuildPipeline.Evaluate(AMessages, AProject, ASucceeded, mFailures) then
   begin
     mFailures := mFailures + TAtlasBuildPipeline.Announce(AMessages, AProject,
-      TAtlasBuildPipeline.CompilerVerdict(AMessages, ASucceeded));
+      TAtlasBuildVerdicts.Evaluate(AMessages, nil, ASucceeded, Default(TAtlasBuildVerdictSettings)));
   end;
   for mFailure in mFailures do
   begin
@@ -377,7 +359,7 @@ begin
   end;
   if Length(AMessages) > 0 then
   begin
-    Manager.Report(Format(UiText(TBuildCompositionText.MessagesWindow), [AInfo, AMessages[0].FileName,
+    Manager.Report(TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.MessagesWindow, [AInfo, AMessages[0].FileName,
       AMessages[0].Line]));
   end
   else
@@ -491,8 +473,5 @@ function ProjectSummariesStarted: Boolean;
 begin
   Result := ProjectSummaries <> nil;
 end;
-
-initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Composition.Build', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

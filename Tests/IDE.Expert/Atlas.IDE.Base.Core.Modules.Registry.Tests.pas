@@ -692,6 +692,24 @@ begin
   end;
 end;
 
+/// <summary>Liste bekannter Module in AStorage.</summary>
+function KnownStore(const AStorage: IAtlasSettingsStorage): TAtlasKnownModulesStore;
+var
+  mStorage: IAtlasSettingsStorage;
+begin
+  mStorage := AStorage;
+  Result.ReadText :=
+    function: string
+    begin
+      Result := mStorage.ReadText(cAtlasKnownModulesName);
+    end;
+  Result.WriteText :=
+    procedure(AText: string)
+    begin
+      mStorage.WriteText(cAtlasKnownModulesName, AText);
+    end;
+end;
+
 procedure TModuleRegistryTests.UseStorageMergesAndSavesKnown;
 var
   mLog: TLog;
@@ -707,7 +725,7 @@ begin
     mRegistry := TAtlasModuleRegistry.Create;
     mRegistryRef := mRegistry;
     mRegistryRef.RegisterModule(TFakeModule.Create(mLog, 'atlas.b', 'B', '2.0.0', 0) as IAtlasModule);
-    mRegistry.UseStorage(mStorage);
+    mRegistry.UseStorage(KnownStore(mStorage));
     mKnown := mRegistryRef.Known;
     Assert.AreEqual(2, Integer(Length(mKnown)));
     Assert.AreEqual('atlas.alt', mKnown[0].Info.Id);

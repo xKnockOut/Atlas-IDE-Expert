@@ -156,8 +156,7 @@ uses
   Vcl.Graphics,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.MouseButtons,
-  Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.IDE.Base.Core.MouseHistory,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Tracker.IssueWindow;
@@ -606,9 +605,9 @@ begin
   FParts.Context.Start;
   // Zurück-/Vor-Taste der Maus über dem Fenster blättern in dessen Verlauf (#1889).
   FMouseHistory := TAtlasMouseHistory.Register(
-    function(AWindow: HWND; ADirection: TAtlasNavDirection): Boolean
+    function(AWindow: THandle; AForward: Boolean): Boolean
     begin
-      Result := mOwner.MouseStep(AWindow, ADirection = TAtlasNavDirection.Forward);
+      Result := mOwner.MouseStep(AWindow, AForward);
     end);
 end;
 

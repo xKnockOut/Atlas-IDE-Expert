@@ -467,6 +467,8 @@ uses
   Editing.MethodWithoutSelf.Analysis in 'Source\Features\Editing\Editing.MethodWithoutSelf.Analysis.pas',
   Editing.MethodWithoutSelf.Texts in 'Source\Features\Editing\Editing.MethodWithoutSelf.Texts.pas',
   Editing.MethodWithoutSelf.Protocol in 'Source\Features\Editing\Editing.MethodWithoutSelf.Protocol.pas',
+  Editing.OutToResult in 'Source\Features\Editing\Editing.OutToResult.pas',
+  Editing.OutToResult.Protocol in 'Source\Features\Editing\Editing.OutToResult.Protocol.pas',
   Editing.TypeAlias in 'Source\Features\Editing\Editing.TypeAlias.pas',
   Editing.SourceFiles in 'Source\Features\Editing\Editing.SourceFiles.pas',
   Editing.TypeAlias.Names in 'Source\Features\Editing\Editing.TypeAlias.Names.pas',

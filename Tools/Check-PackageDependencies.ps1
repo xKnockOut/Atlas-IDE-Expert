@@ -998,6 +998,11 @@ function Test-ContractRole($Unit) {
     return $null -ne $Unit -and $Unit.Role -ne 'Host' -and $Unit.Roles.Count -gt 0 -and $Unit.Roles[-1] -eq 'Contract'
 }
 
+function Test-FoundationRole($Unit) {
+    # Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (Konzept 8.1): vertragsförmig wie ein Contract.
+    return $null -ne $Unit -and $Unit.Role -eq 'Host' -and $Unit.HostRole -ieq 'Foundation'
+}
+
 if ($SelfTest) {
     $data = Get-Content -Raw -Encoding UTF8 (Join-Path $Root 'Tests/Data/Architecture/role-imports.json') | ConvertFrom-Json
     $failures = @()
@@ -1222,7 +1227,10 @@ foreach ($dir in @('Packages', 'Application')) {
             if (-not $internals -and (Test-RoleApproved $ownUnit $unit.Name)) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Rollenmatrix: $(Get-RoleDescription $source $target)"
         }
-        if (-not (Test-ContractRole $source)) { continue }
+        # Die Foundation wird wie ein Ziel eingeordnet: Base bekommt sie vor der Umstellung aus "layerPackages".
+        if (-not (Test-ContractRole $source) -and -not (Test-FoundationRole (Get-UnitRole $ownUnit $RoleScheme 'Target'))) {
+            continue
+        }
         foreach ($unit in Get-ClauseEntries $text 'uses') {
             if ($unit.Name -notmatch $ContractFrameworks) { continue }
             if ($ContractFrameworkAllow | Where-Object { $ownUnit -like $_.Unit -and $unit.Name -like $_.Uses }) { continue }
