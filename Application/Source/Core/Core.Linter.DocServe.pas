@@ -8,6 +8,7 @@
 interface
 
 uses
+  Atlas.Common.Http.Contract,
   Atlas.Common.Http.Server,
   Core.CommandLine,
   Core.Linter.Host,
@@ -22,8 +23,9 @@ type
     FSite: TDocServeSite;
     FServer: THttpServer;
   public
-    /// <summary>Übernimmt AProject; lauscht an 127.0.0.1:APort (0 = frei).</summary>
-    constructor Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean; APort: Integer);
+    /// <summary>Übernimmt AProject; beantwortet Anfragen an AListener.</summary>
+    constructor Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean;
+      const AListener: IHttpListener);
     destructor Destroy; override;
     function Port: Integer;
     /// <summary>http://127.0.0.1:Port/</summary>
@@ -53,7 +55,6 @@ uses
   Atlas.Common.DocBrowser.Model,
   Atlas.Common.Http.Messages,
   Atlas.Common.Localization.Texts,
-  Platform.Server,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files;
@@ -61,7 +62,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterDocServeText = (Port, Serving);
+  TLinterDocServeText = (Port, Serving, PortBusy);
 
 {$SCOPEDENUMS OFF}
 
@@ -69,7 +70,8 @@ const
   cTexts: array[TLinterDocServeText] of TAtlasText = (
     (De: '--doc-port erwartet einen Port von 0 (frei) bis 65535, nicht "%s"';
     En: '--doc-port expects a port from 0 (free) to 65535, not "%s"'),
-    (De: 'Doku unter %s (Strg+C beendet)'; En: 'Documentation at %s (Ctrl+C stops)'));
+    (De: 'Doku unter %s (Strg+C beendet)'; En: 'Documentation at %s (Ctrl+C stops)'),
+    (De: 'Port %d an 127.0.0.1 lässt sich nicht öffnen (belegt?)'; En: 'Cannot open port %d on 127.0.0.1 (in use?)'));
 
 function ReadDocText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -111,16 +113,17 @@ begin
 end;
 
 constructor TLinterDocServer.Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean;
-  APort: Integer);
+  const AListener: IHttpListener);
 begin
   inherited Create;
   FProject := AProject;
   FSite := TDocServeSite.Create(SourceOf(AProject, ATitle, ABodyDocs));
-  FServer := THttpServer.Create(THttpLoopback.Open(APort), SiteHandler(FSite));
+  FServer := THttpServer.Create(AListener, SiteHandler(FSite));
 end;
 
 destructor TLinterDocServer.Destroy;
 begin
+  // Erst den Thread anhalten, dann Seiten und Index, die er benutzt.
   FServer.Free;
   FSite.Free;
   FProject.Free;
@@ -158,6 +161,7 @@ var
   mTarget: TLinterTarget;
   mSettings: TServerSettings;
   mProject: TLinterProjectIndex;
+  mListener: IHttpListener;
 begin
   AServer := nil;
   TLinterOutput.Warnings(AOptions);
@@ -173,13 +177,19 @@ begin
   try
     mSettings := TLinterSettings.Load(mTarget.ConfigRoot);
     TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
-    mProject := TLinterProjectIndex.Create(AOptions, mTarget, mSettings, AHost);
+    // Erst den Port öffnen: Ist er belegt, scheitert der Aufruf, bevor der Index geladen ist.
     try
-      AServer := TLinterDocServer.Create(mProject, mTarget.Title, mSettings.Hints.XmlDocAtBody, mPort);
+      mListener := AHost.HttpListener(mPort);
     except
-      mProject.Free;
-      raise;
+      on EHttpListenError do
+      begin
+        TLinterOutput.Error(cTexts[TLinterDocServeText.PortBusy].Fmt([mPort]));
+        Exit(TFindingsOutput.cExitFailure);
+      end;
     end;
+    mProject := TLinterProjectIndex.Create(AOptions, mTarget, mSettings, AHost);
+    // Der Server übernimmt mProject, auch wenn sein Konstruktor scheitert (Destroy gibt es frei).
+    AServer := TLinterDocServer.Create(mProject, mTarget.Title, mSettings.Hints.XmlDocAtBody, mListener);
     Result := TFindingsOutput.cExitClean;
   except
     on E: Exception do

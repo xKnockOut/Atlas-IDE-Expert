@@ -1,13 +1,13 @@
-﻿unit Atlas.Windows.Http.Listener;
+﻿unit Atlas.Windows.Http.Adapters.Listener;
 
-// Platform-Feature "Http" für Windows (#2429): Gegenstück zu Atlas.Linux.Http.Listener. Lauschender TCP-Socket nur an
-// 127.0.0.1 für THttpServer (Atlas.Common.Http.Server) über Winsock; Warten mit select.
+// Platform-Feature "Http" für Windows (#2429): Gegenstück zu Atlas.Linux.Http.Adapters.Listener. Lauschender TCP-Socket nur an
+// 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract) über Winsock; Warten mit select.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Http.Server;
+  Atlas.Common.Http.Contract;
 
 type
   THttpLoopback = class
@@ -172,7 +172,7 @@ begin
   FillChar(AAddress, SizeOf(AAddress), 0);
   AAddress.sin_family := AF_INET;
   AAddress.sin_port := htons(Word(APort));
-  AAddress.sin_addr.S_addr := htonl(THttpServer.cLoopback);
+  AAddress.sin_addr.S_addr := htonl(THttpLoopbackAddress.cValue);
 end;
 
 class function THttpLoopback.Open(APort: Integer): IHttpListener;
@@ -187,7 +187,7 @@ begin
   begin
     closesocket(mSocket);
     WSACleanup;
-    raise EHttpListenError.CreateFmt(THttpServer.PortBusyText, [APort]);
+    raise EHttpListenError.CreateFmt('bind 127.0.0.1:%d', [APort]);
   end;
   mLength := SizeOf(mAddress);
   getsockname(mSocket, PSockAddr(@mAddress), mLength);

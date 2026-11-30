@@ -15,6 +15,7 @@ uses
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Formatting.Outcome,
+  Atlas.Common.Http.Contract,
   Core.VersionControlChanges,
   Core.WorkspaceGroup;
 
@@ -80,6 +81,10 @@ type
     Instructions: TCoreLinterInstructions;
     Rules: TCoreLinterRules;
     Formatter: TCoreLinterFormat;
+    /// <summary>Lauschende Sockets an 127.0.0.1 (--doc-serve, #2429).</summary>
+    HttpListener: THttpListenerFactory;
+    /// <summary>Dateizugriff des Index (Zeitstempel für den Abgleich, #2429).</summary>
+    IndexFileSystem: TFunc<IIndexFileSystem>;
   end;
 
 implementation

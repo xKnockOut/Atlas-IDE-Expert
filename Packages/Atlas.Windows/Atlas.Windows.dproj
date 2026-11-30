@@ -83,7 +83,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Windows.Diagnostics.StackTrace.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Windows.Diagnostics.StackGuard.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Windows.Diagnostics.ProcessInfo.pas"/>
-        <DCCReference Include="Source\Http\Atlas.Windows.Http.Listener.pas"/>
+        <DCCReference Include="Source\Http\Atlas.Windows.Http.Adapters.Listener.pas"/>
         <DCCReference Include="Source\Process\Atlas.Windows.Process.ParentWatcher.pas"/>
         <DCCReference Include="Source\Process\Atlas.Windows.Process.Instances.pas"/>
         <DCCReference Include="Source\Profiling\Atlas.Windows.Profiling.Adapters.Sampler.pas"/>

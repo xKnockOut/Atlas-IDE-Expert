@@ -1,7 +1,7 @@
 ﻿unit Atlas.Common.Http.Server;
 
 // Platform-Feature Http (#2429): kleiner HTTP-Server für den Doku-Browser (und #1902). Die Sockets liefert die
-// Plattform (Atlas.Windows bzw. Atlas.Linux, über Platform.Server) als IHttpListener, der nur an 127.0.0.1 lauscht.
+// Plattform (Atlas.Windows bzw. Atlas.Linux, von der Shell erzeugt) als IHttpListener, der nur an 127.0.0.1 lauscht.
 // Ein Thread nimmt Verbindungen an und beantwortet je Verbindung eine Anfrage (GET oder HEAD, "Connection: close").
 
 interface
@@ -9,31 +9,10 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Common.Http.Contract,
   Atlas.Common.Http.Messages;
 
 type
-  /// <summary>Socket ließ sich nicht öffnen (Port belegt) oder Senden scheiterte.</summary>
-  EHttpListenError = class(Exception);
-
-  /// <summary>Eine angenommene Verbindung; freigegeben schließt sie.</summary>
-  IHttpConnection = interface
-    ['{6F0B3D52-2E4A-4C86-9B8E-4C51B7E7A9D1}']
-    /// <summary>Nächste empfangene Bytes in AData; False, wenn die Gegenseite geschlossen hat, nach ATimeoutMs
-    /// nichts kam oder ein Fehler auftrat.</summary>
-    function Receive(out AData: TBytes; ATimeoutMs: Integer): Boolean;
-    /// <summary>Schickt AData ganz.</summary>
-    procedure Send(const AData: TBytes);
-  end;
-
-  /// <summary>Lauschender Socket an 127.0.0.1; freigegeben schließt er.</summary>
-  IHttpListener = interface
-    ['{0C6E1F7A-8B1D-4F0B-A2C3-5D9E4F6A7B80}']
-    /// <summary>Port, an dem er lauscht (auch wenn 0 = frei gewählt verlangt war).</summary>
-    function Port: Integer;
-    /// <summary>Nächste Verbindung; nil, wenn binnen ATimeoutMs keine kam.</summary>
-    function Accept(ATimeoutMs: Integer): IHttpConnection;
-  end;
-
   /// <summary>Beantwortet eine Anfrage; Ausnahmen werden zu 500.</summary>
   THttpHandler = reference to function(const ARequest: THttpRequest): THttpResponse;
 
@@ -43,8 +22,6 @@ type
     cMaxHead = 16384;
     /// <summary>Wartezeit auf die nächsten Bytes einer Anfrage.</summary>
     cReceiveTimeoutMs = 5000;
-    /// <summary>127.0.0.1 in Host-Reihenfolge; an keine andere Adresse binden die Plattformen.</summary>
-    cLoopback = $7F000001;
   private
     FListener: IHttpListener;
     FThread: TThread;
@@ -54,29 +31,12 @@ type
     /// <summary>Hält den Thread an und schließt den Socket.</summary>
     destructor Destroy; override;
     function Port: Integer;
-    /// <summary>Meldung "Port %d belegt" in der Sprache der Oberfläche (für die Plattformen).</summary>
-    class function PortBusyText: string; static;
     /// <summary>Liest eine Anfrage von AConnection, beantwortet sie mit AHandler (Fehler als 400, 405, 431, 500).
     /// </summary>
     class procedure Serve(const AConnection: IHttpConnection; const AHandler: THttpHandler); static;
   end;
 
 implementation
-
-uses
-  Atlas.Common.Localization.Texts;
-
-{$SCOPEDENUMS ON}
-
-type
-  THttpServerText = (PortBusy);
-
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[THttpServerText] of TAtlasText = (
-    (De: 'Port %d an 127.0.0.1 lässt sich nicht öffnen (belegt?)';
-    En: 'Cannot open port %d on 127.0.0.1 (in use?)'));
 
 type
   TAcceptThread = class(TThread)
@@ -137,11 +97,6 @@ end;
 function THttpServer.Port: Integer;
 begin
   Result := FListener.Port;
-end;
-
-class function THttpServer.PortBusyText: string;
-begin
-  Result := cTexts[THttpServerText.PortBusy].Text;
 end;
 
 /// <summary>Liest bis zur Leerzeile; Status 0 bei Erfolg, sonst 400 (abgebrochen) oder 431 (zu groß).</summary>
@@ -215,8 +170,5 @@ begin
   end;
   AConnection.Send(THttpWire.Encode(mResponse, mHeadOnly));
 end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Http.Server', cTexts);
 
 end.

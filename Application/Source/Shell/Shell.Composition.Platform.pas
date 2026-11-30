@@ -14,21 +14,26 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Core.Workspace.Setup,
   Core.VersionControlChanges,
+  Atlas.Common.Http.Contract,
 {$IFDEF MSWINDOWS}
   Atlas.Windows.Compiler.Adapters.ProcessRunner,
-  Atlas.Windows.Projects.Adapters.DelphiInstallation;
+  Atlas.Windows.Projects.Adapters.DelphiInstallation,
+  Atlas.Windows.Http.Adapters.Listener;
 {$ELSE}
   Atlas.Linux.Compiler.Adapters.ProcessRunner,
-  Atlas.Linux.Projects.Adapters.DelphiInstallation;
+  Atlas.Linux.Projects.Adapters.DelphiInstallation,
+  Atlas.Linux.Http.Adapters.Listener;
 {$ENDIF}
 
 type
 {$IFDEF MSWINDOWS}
   TProcessRunner = Atlas.Windows.Compiler.Adapters.ProcessRunner.TProcessRunner;
   TDelphiInstallation = Atlas.Windows.Projects.Adapters.DelphiInstallation.TDelphiInstallation;
+  THttpLoopback = Atlas.Windows.Http.Adapters.Listener.THttpLoopback;
 {$ELSE}
   TProcessRunner = Atlas.Linux.Compiler.Adapters.ProcessRunner.TProcessRunner;
   TDelphiInstallation = Atlas.Linux.Projects.Adapters.DelphiInstallation.TDelphiInstallation;
+  THttpLoopback = Atlas.Linux.Http.Adapters.Listener.THttpLoopback;
 {$ENDIF}
 
   /// <summary>Erzeuger der plattformabhängigen Adapter, die keinen eigenen Typalias haben.</summary>
@@ -47,6 +52,8 @@ type
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
     class function VcsAccess: TCoreVcsAccess; static;
+    /// <summary>Lauschende Sockets an 127.0.0.1 für den HTTP-Server (#2429).</summary>
+    class function HttpListeners: THttpListenerFactory; static;
   end;
 
 implementation
@@ -158,6 +165,15 @@ begin
   Result.Process := TProcessRunner.Create;
   Result.Runner := CreateVcsRunner(True, nil);
   Result.Open := OpenVersionControl;
+end;
+
+class function TShellPlatformAdapters.HttpListeners: THttpListenerFactory;
+begin
+  Result :=
+    function(APort: Integer): IHttpListener
+    begin
+      Result := THttpLoopback.Open(APort);
+    end;
 end;
 
 end.

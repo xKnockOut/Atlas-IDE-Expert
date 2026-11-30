@@ -2,7 +2,8 @@
 
 // Tests für die plattformabhängigen Adapter der Shell (#1109): der Prozessläufer für git und svn
 // (unter Windows TAtlasVcsProcessRunner, unter Linux Adapters.VersionControl.LinuxRunner):
-// Hauptthread abgelehnt, fehlendes Programm, Zeitlimit, stdout gelesen.
+// Hauptthread abgelehnt, fehlendes Programm, Zeitlimit, stdout gelesen. HTTP über 127.0.0.1 (#2429) mit den Sockets der
+// Plattform (Atlas.Windows.Http.Adapters.Listener bzw. Atlas.Linux.Http.Adapters.Listener).
 
 interface
 
@@ -21,6 +22,12 @@ type
     procedure TearDown;
     [Test]
     procedure VcsRunnerRefusesMainThreadAndHonoursTimeout;
+    /// <summary>Freier Port, Anfrage über einen echten Socket, Antwort zurück.</summary>
+    [Test]
+    procedure HttpLoopbackRoundTrip;
+    /// <summary>Belegter Port: EHttpListenError.</summary>
+    [Test]
+    procedure HttpLoopbackPortInUse;
   end;
 
 implementation
@@ -30,6 +37,9 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Common.Http.Contract,
+  Atlas.Common.Http.Messages,
+  Atlas.Common.Http.Server,
   Shell.Composition.Platform,
   Atlas.Tests.TempFolder;
 
@@ -89,6 +99,59 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome, 'gelaufen');
   Assert.AreEqual(0, mAnswer.ExitCode);
   Assert.IsTrue(Length(mAnswer.Output) > 0, 'stdout gelesen');
+end;
+
+function Hello(const ARequest: THttpRequest): THttpResponse;
+begin
+  Result := THttpResponse.Text(200, 'text/plain', 'Hallo ' + ARequest.QueryValue('name'));
+end;
+
+/// <summary>Alles, was über AConnection kommt, bis die Gegenseite schließt.</summary>
+function ReadAll(const AConnection: IHttpConnection): string;
+var
+  mData, mAll: TBytes;
+begin
+  mAll := nil;
+  while AConnection.Receive(mData, 5000) do
+  begin
+    mAll := mAll + mData;
+  end;
+  Result := TEncoding.UTF8.GetString(mAll);
+end;
+
+procedure TShellPlatformAdaptersTests.HttpLoopbackRoundTrip;
+var
+  mServer: THttpServer;
+  mClient: IHttpConnection;
+  mAnswer: string;
+begin
+  mServer := THttpServer.Create(TShellPlatformAdapters.HttpListeners()(0), Hello);
+  try
+    Assert.IsTrue(mServer.Port > 0, 'freier Port');
+    mClient := THttpLoopback.Connect(mServer.Port);
+    mClient.Send(TEncoding.ASCII.GetBytes('GET /?name=%C3%84 HTTP/1.1'#13#10'Host: 127.0.0.1'#13#10#13#10));
+    mAnswer := ReadAll(mClient);
+    mClient := nil;
+  finally
+    mServer.Free;
+  end;
+  Assert.IsTrue(mAnswer.StartsWith('HTTP/1.1 200 OK'#13#10), mAnswer);
+  Assert.IsTrue(mAnswer.EndsWith(#13#10#13#10'Hallo Ä'), mAnswer);
+end;
+
+procedure TShellPlatformAdaptersTests.HttpLoopbackPortInUse;
+var
+  mFirst: IHttpListener;
+  mPort: Integer;
+begin
+  mFirst := THttpLoopback.Open(0);
+  mPort := mFirst.Port;
+  Assert.WillRaise(
+    procedure
+    begin
+      THttpLoopback.Open(mPort);
+    end, EHttpListenError);
+  mFirst := nil;
 end;
 
 initialization

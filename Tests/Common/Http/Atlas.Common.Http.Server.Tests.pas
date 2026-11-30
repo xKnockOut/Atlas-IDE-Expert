@@ -38,6 +38,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
+  Atlas.Common.Http.Contract,
   Atlas.Common.Http.Messages,
   Atlas.Common.Http.Server;
 

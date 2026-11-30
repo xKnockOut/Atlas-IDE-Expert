@@ -1,13 +1,13 @@
-﻿unit Atlas.Linux.Http.Listener;
+﻿unit Atlas.Linux.Http.Adapters.Listener;
 
-// Platform-Feature "Http" für Linux (#2429): Gegenstück zu Atlas.Windows.Http.Listener. Lauschender TCP-Socket nur an
-// 127.0.0.1 für THttpServer (Atlas.Common.Http.Server); Warten mit poll, Senden ohne SIGPIPE.
+// Platform-Feature "Http" für Linux (#2429): Gegenstück zu Atlas.Windows.Http.Adapters.Listener. Lauschender TCP-Socket nur an
+// 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract); Warten mit poll, Senden ohne SIGPIPE.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Http.Server;
+  Atlas.Common.Http.Contract;
 
 type
   THttpLoopback = class
@@ -164,11 +164,11 @@ begin
   FillChar(mAddress, SizeOf(mAddress), 0);
   mAddress.sin_family := AF_INET;
   mAddress.sin_port := htons(Word(APort));
-  mAddress.sin_addr.s_addr := htonl(THttpServer.cLoopback);
+  mAddress.sin_addr.s_addr := htonl(THttpLoopbackAddress.cValue);
   if (fpBind(mSocket, @mAddress, SizeOf(mAddress)) <> 0) or (fpListen(mSocket, cBacklog) <> 0) then
   begin
     CloseSocket(mSocket);
-    raise EHttpListenError.CreateFmt(THttpServer.PortBusyText, [APort]);
+    raise EHttpListenError.CreateFmt('bind 127.0.0.1:%d', [APort]);
   end;
   mLength := SizeOf(mAddress);
   fpGetSockName(mSocket, @mAddress, @mLength);
@@ -188,7 +188,7 @@ begin
   FillChar(mAddress, SizeOf(mAddress), 0);
   mAddress.sin_family := AF_INET;
   mAddress.sin_port := htons(Word(APort));
-  mAddress.sin_addr.s_addr := htonl(THttpServer.cLoopback);
+  mAddress.sin_addr.s_addr := htonl(THttpLoopbackAddress.cValue);
   if fpConnect(mSocket, @mAddress, SizeOf(mAddress)) <> 0 then
   begin
     CloseSocket(mSocket);

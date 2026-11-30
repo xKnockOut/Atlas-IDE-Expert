@@ -27,6 +27,9 @@ type
     /// <summary>Kaputter Port: Exit-Code 3, ohne zu warten.</summary>
     [Test]
     procedure BadPortFails;
+    /// <summary>Belegter Port: Exit-Code 3, bevor der Index geladen wird.</summary>
+    [Test]
+    procedure PortInUseFails;
     /// <summary>--doc-serve setzt den Befehl doc-serve.</summary>
     [Test]
     procedure CommandName;
@@ -37,11 +40,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Http.Server,
-  Platform.Server,
+  Atlas.Common.Http.Contract,
+  Shell.Composition.Platform,
   Core.CommandLine,
   Core.Linter.DocServe,
   Core.Workspace.Listings,
+  Atlas.Tests.TempFolder,
   Shell.Linter;
 
 const
@@ -62,10 +66,7 @@ end;
 procedure TLinterDocServeTests.TearDown;
 begin
   TSharedUnitListings.Clear;
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
+  TTestTempFolder.Remove(FFolder);
   FFolder := '';
 end;
 
@@ -132,6 +133,15 @@ end;
 procedure TLinterDocServeTests.BadPortFails;
 begin
   Assert.AreEqual(3, TLinterShell.DocServe(Options(FFolder, 'acht')));
+end;
+
+procedure TLinterDocServeTests.PortInUseFails;
+var
+  mBusy: IHttpListener;
+begin
+  mBusy := THttpLoopback.Open(0);
+  Assert.AreEqual(3, TLinterShell.DocServe(Options(FFolder, IntToStr(mBusy.Port))));
+  mBusy := nil;
 end;
 
 procedure TLinterDocServeTests.CommandName;

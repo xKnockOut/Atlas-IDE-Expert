@@ -206,6 +206,7 @@ contains
   Atlas.Common.DocCoverage.Analysis in 'Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas',
   Atlas.Common.DocCoverage.Report in 'Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas',
   Atlas.Common.DocBrowser.Model in 'Source\DocBrowser\Atlas.Common.DocBrowser.Model.pas',
+  Atlas.Common.Http.Contract in 'Source\Http\Atlas.Common.Http.Contract.pas',
   Atlas.Common.Http.Messages in 'Source\Http\Atlas.Common.Http.Messages.pas',
   Atlas.Common.Http.Server in 'Source\Http\Atlas.Common.Http.Server.pas',
   Atlas.Common.Todos.Keywords in 'Source\Todos\Atlas.Common.Todos.Keywords.pas',

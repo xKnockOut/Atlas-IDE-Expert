@@ -23,6 +23,11 @@ type
     FFiles: TArray<string>;
     FRoot: string;
     FSources: TPascalSourceFunc;
+    FFileSystem: IIndexFileSystem;
+    /// <summary>Stände der Dateien beim Aufbau des eigenen Index (ohne Gruppe).</summary>
+    FStamps: TArray<Int64>;
+    function Stamps: TArray<Int64>;
+    function OwnIndexChanged: Boolean;
   public
     /// <summary>Lädt den Index zu ATarget mit ASettings; wartet, bis er steht.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget;
@@ -43,7 +48,6 @@ implementation
 uses
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Index.Freshness,
-  Atlas.Common.Index.Providers.DiskFileSystem,
   Core.Linter.Files,
   Core.Linter.Index;
 
@@ -54,6 +58,7 @@ var
   mTimings: TCheckTimings;
 begin
   inherited Create;
+  FFileSystem := AHost.IndexFileSystem();
   FFiles := TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, FRoot, FSources);
   // Der Index des Projekts wie bei --check: Ziel .dproj wählt das Projekt der Gruppe.
   mOptions := AOptions;
@@ -68,6 +73,39 @@ begin
   begin
     TLinterIndex.Release(FGroup);
     FGroup := nil;
+    FStamps := Stamps;
+    FIndex := TLinterFiles.IndexOf(FFiles, FSources);
+  end;
+end;
+
+function TLinterProjectIndex.Stamps: TArray<Int64>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(FFiles));
+  for mIndex := 0 to High(FFiles) do
+  begin
+    if not FFileSystem.FileStamp(FFiles[mIndex], Result[mIndex]) then
+    begin
+      Result[mIndex] := -1;
+    end;
+  end;
+end;
+
+function TLinterProjectIndex.OwnIndexChanged: Boolean;
+var
+  mStamps: TArray<Int64>;
+  mIndex: Integer;
+begin
+  mStamps := Stamps;
+  Result := False;
+  for mIndex := 0 to High(mStamps) do
+  begin
+    Result := Result or (mStamps[mIndex] <> FStamps[mIndex]);
+  end;
+  if Result then
+  begin
+    FStamps := mStamps;
     FIndex := TLinterFiles.IndexOf(FFiles, FSources);
   end;
 end;
@@ -83,15 +121,14 @@ function TLinterProjectIndex.Refresh: Boolean;
 var
   mChanges: TArray<TFileChange>;
 begin
-  mChanges := TIndexFreshness.Changes(FIndex, TDiskIndexFileSystem.Create, FFiles);
+  if FGroup = nil then
+  begin
+    Exit(OwnIndexChanged);
+  end;
+  mChanges := TIndexFreshness.Changes(FIndex, FFileSystem, FFiles);
   Result := Length(mChanges) > 0;
   if not Result then
   begin
-    Exit;
-  end;
-  if FGroup = nil then
-  begin
-    FIndex := TLinterFiles.IndexOf(FFiles, FSources);
     Exit;
   end;
   // Wie im MCP-Modus: Die Projekte der Gruppe teilen den Index; der Hauptarbeitsbereich übernimmt die Änderungen.

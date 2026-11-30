@@ -33,6 +33,7 @@ uses
   Core.Linter.Settings,
   Core.Linter.ProjectIndex,
   Core.Workspace.Listings,
+  Atlas.Tests.TempFolder,
   Shell.Linter;
 
 const
@@ -52,10 +53,7 @@ end;
 procedure TLinterProjectIndexTests.TearDown;
 begin
   TSharedUnitListings.Clear;
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
+  TTestTempFolder.Remove(FFolder);
   FFolder := '';
 end;
 
