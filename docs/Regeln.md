@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 18 |
+| [Packages und Tests](#gruppe-packages) | 19 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -461,6 +461,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdateien passen nicht zusammen | Code Smell | Warnung |
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
+| [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3590,6 +3591,38 @@ uses
 
 // Kasse.dproj
 <DCCReference Include="Kunden.Daten.pas"/>
+```
+
+<a id="project-unit-orphan"></a>
+### project-unit-orphan
+
+**Verwaiste Unit im Projektordner** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine .pas unterhalb des Projektordners wird vom Programm nicht über uses erreicht und steht weder in der .dpr noch als DCCReference in der .dproj. Meist ein Überbleibsel nach einem Umbau oder eine vergessene Datei; manchmal gewollt (Hilfs- oder Fremd-Units), daher standardmäßig aus. Mit scope projectGroup zählen Dateien nicht, die ein anderes Projekt der Gruppe einträgt oder erreicht (etwa das Testprojekt). Ordner, die mit __ beginnen (__history, __recovery), bleiben außen vor. Anders als unused-unit, das eingetragene Units ohne Verwendung meldet, meldet diese Regel Dateien, die gar nicht im Projekt stehen. Gemeldet am Programmnamen, eine Meldung je Datei mit relativem Pfad. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist.
+
+Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rules` einen Schweregrad bekommt.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `scope` | string | `"projectGroup"` | Ob Verwendungen in anderen Projekten der Gruppe zählen (projectGroup) oder nur das eigene Projekt (project). |
+| `ignore` | string-list | `[]` | Globs relativ zum Projektordner, deren Dateien nicht gemeldet werden, z. B. Fremd/**. |
+
+Mit Treffer:
+
+```pascal
+Kasse/
+  Kasse.dpr               // uses Haupt in 'Haupt.pas'
+  Haupt.pas
+  AlteDruckroutinen.pas    // not reached, not listed
+```
+
+Richtig:
+
+```pascal
+Kasse/
+  Kasse.dpr
+  Haupt.pas
+// AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore
 ```
 
 <a id="type-used-before-declaration"></a>

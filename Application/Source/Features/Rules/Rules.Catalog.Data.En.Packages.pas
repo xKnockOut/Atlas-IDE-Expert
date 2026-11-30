@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..316] of string = (
+  cCatalogLinesEnPackages: array[0..344] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -77,6 +77,37 @@ const
     'the .dpr entry the chain starts from; the message names the chain (Haupt → Kunden.Daten). Quick fix: add the unit to the .dpr and the .dproj.",',
     '      "bad": "// Kasse.dpr (Haupt uses Kunden.Daten, Kunden.Daten.pas is in the project folder)\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};",',
     '      "good": "// Kasse.dpr\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden.Daten in ''Kunden.Daten.pas'';\n\n// Kasse.dproj\n<DCCReference Include=\"Kunden.Daten.pas\"/>",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-unit-orphan",',
+    '      "name": "Orphaned unit in the project folder",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "profiles": [',
+    '        "strict"',
+    '      ],',
+    '      "description": "A .pas file below the project folder is not reached via uses from the program and is listed neither in the .dpr nor as DCCReference in the .dproj. Usually a leftover after a refa' +
+    'ctoring or a forgotten file; sometimes intended (helper or third-party units), therefore off by default. With scope projectGroup files that another project of the group lists or reaches (for example t' +
+    'he test project) do not count. Folders starting with __ (__history, __recovery) are skipped. Unlike unused-unit, which reports listed units nobody uses, this rule reports files that are not part of th' +
+    'e project at all. Reported at the program name, one finding per file with its relative path. Runs project-wide (--check, background check) once the project group is indexed.",',
+    '      "bad": "Kasse/\n  Kasse.dpr               // uses Haupt in ''Haupt.pas''\n  Haupt.pas\n  AlteDruckroutinen.pas    // not reached, not listed",',
+    '      "good": "Kasse/\n  Kasse.dpr\n  Haupt.pas\n// AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore",',
+    '      "options": [',
+    '        {',
+    '          "name": "scope",',
+    '          "type": "string",',
+    '          "default": "projectGroup",',
+    '          "description": "Whether uses in other projects of the group count (projectGroup) or only the own project (project)."',
+    '        },',
+    '        {',
+    '          "name": "ignore",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

@@ -1922,6 +1922,34 @@
       "safeFix": false
     },
     {
+      "id": "project-unit-orphan",
+      "name": "Orphaned unit in the project folder",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "profiles": [
+        "strict"
+      ],
+      "description": "A .pas file below the project folder is not reached via uses from the program and is listed neither in the .dpr nor as DCCReference in the .dproj. Usually a leftover after a refactoring or a forgotten file; sometimes intended (helper or third-party units), therefore off by default. With scope projectGroup files that another project of the group lists or reaches (for example the test project) do not count. Folders starting with __ (__history, __recovery) are skipped. Unlike unused-unit, which reports listed units nobody uses, this rule reports files that are not part of the project at all. Reported at the program name, one finding per file with its relative path. Runs project-wide (--check, background check) once the project group is indexed.",
+      "bad": "Kasse/\n  Kasse.dpr               // uses Haupt in 'Haupt.pas'\n  Haupt.pas\n  AlteDruckroutinen.pas    // not reached, not listed",
+      "good": "Kasse/\n  Kasse.dpr\n  Haupt.pas\n// AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore",
+      "options": [
+        {
+          "name": "scope",
+          "type": "string",
+          "default": "projectGroup",
+          "description": "Whether uses in other projects of the group count (projectGroup) or only the own project (project)."
+        },
+        {
+          "name": "ignore",
+          "type": "string-list",
+          "default": [],
+          "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."
+        }
+      ],
+      "safeFix": false
+    },
+    {
       "id": "type-used-before-declaration",
       "name": "Type used before its declaration",
       "category": "bug",
