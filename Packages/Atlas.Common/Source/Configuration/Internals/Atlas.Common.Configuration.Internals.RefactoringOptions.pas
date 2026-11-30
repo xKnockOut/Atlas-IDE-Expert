@@ -85,6 +85,7 @@ begin
     TFlagOption.Create('methodKind', ARefactoring.MethodKind),
     TFlagOption.Create('methodKindMarker', ARefactoring.MethodKindMarker),
     TFlagOption.Create('methodKindStatic', ARefactoring.MethodKindStatic),
+    TFlagOption.Create('outToResult', ARefactoring.OutToResult),
     TFlagOption.Create('typeAlias', ARefactoring.TypeAlias),
     TFlagOption.Create('enumTables', ARefactoring.EnumTables),
     TFlagOption.Create('enumTablesResourceStrings', ARefactoring.EnumTablesResourceStrings),

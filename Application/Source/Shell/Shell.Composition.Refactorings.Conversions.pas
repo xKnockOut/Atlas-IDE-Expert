@@ -1,7 +1,7 @@
 ﻿unit Shell.Composition.Refactorings.Conversions;
 
 // Internals-Rolle Shell: Umwandlungen: Boolean umkehren, lokale Variable und Feld umwandeln, anonyme Methode und
-// Methode umwandeln, Methode ohne Self umwandeln.
+// Methode umwandeln, Methode ohne Self umwandeln, out-Parameter zum Rückgabewert machen und zurück.
 
 interface
 
@@ -23,6 +23,8 @@ type
     function AnonymousMethod(const AArguments: TJSONArray): TJSONValue;
     function MethodKindActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
     function MethodKind(const AArguments: TJSONArray): TJSONValue;
+    function OutToResultActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    function OutToResult(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
@@ -38,15 +40,17 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.JsonRpc.Positions,
+  Atlas.Common.Pascal.LanguageFeatures,
   Editing.InvertBoolean.Protocol,
   Editing.PromoteVariable.Protocol,
   Editing.AnonymousMethods.Protocol,
   Editing.MethodWithoutSelf.Protocol,
+  Editing.OutToResult.Protocol,
   Atlas.Common.Localization.Texts;
 
 type
 {$SCOPEDENUMS ON}
-  TConversionRefactoringText = (InvertBoolean, PromoteVariable, AnonymousMethod, MethodKind);
+  TConversionRefactoringText = (InvertBoolean, PromoteVariable, AnonymousMethod, MethodKind, OutToResult);
 {$SCOPEDENUMS OFF}
 
 const
@@ -54,7 +58,8 @@ const
     (De: 'Boolean umkehren'; En: 'Invert Boolean'),
     (De: 'Lokale Variable und Feld umwandeln'; En: 'Convert local variable and field'),
     (De: 'Anonyme Methode und Methode umwandeln'; En: 'Convert anonymous method and method'),
-    (De: 'Methode ohne Self umwandeln'; En: 'Convert method without Self'));
+    (De: 'Methode ohne Self umwandeln'; En: 'Convert method without Self'),
+    (De: 'out-Parameter zum Rückgabewert machen'; En: 'Make out parameter the result'));
 
 function InvertBooleanContextOf(const ASettings: TRefactoringSettings): TInvertBooleanContext;
 begin
@@ -72,6 +77,7 @@ begin
   ACommands.Register(TPromoteVariableProtocol.cApplyCommand, PromoteVariable);
   ACommands.Register(TAnonymousMethodsProtocol.cApplyCommand, AnonymousMethod);
   ACommands.Register(TMethodWithoutSelfProtocol.cApplyCommand, MethodKind);
+  ACommands.Register(TOutToResultProtocol.cApplyCommand, OutToResult);
 end;
 
 function TShellConversionRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
@@ -80,6 +86,7 @@ begin
   Result := Result + PromoteVariableActions(AUri, ARange.StartPos);
   Result := Result + AnonymousMethodActions(AUri, ARange.StartPos);
   Result := Result + MethodKindActions(AUri, ARange.StartPos);
+  Result := Result + OutToResultActions(AUri, ARange.StartPos);
 end;
 
 function TShellConversionRefactorings.InvertBooleanActions(const AUri: string;
@@ -343,6 +350,52 @@ begin
     mResolver.Free;
   end;
   Log(Format('Methode ohne Self umwandeln: %d Änderungen, %d Aufrufe, %d Warnungen', [Number(mAnswer, 'places'),
+    Number(mAnswer, 'calls'), Count(mAnswer, 'warnings')]));
+  Result := mAnswer;
+end;
+
+function TShellConversionRefactorings.OutToResultActions(const AUri: string;
+  const APosition: TTextPosition): TArray<TJSONObject>;
+var
+  mDocument: ITextDocument;
+begin
+  Result := nil;
+  if TryOpen(AUri, Settings(AUri).OutToResult, mDocument) then
+  begin
+    Result := TOutToResultProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+      APosition);
+  end;
+end;
+
+function TShellConversionRefactorings.OutToResult(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri: string;
+  mDocument: ITextDocument;
+  mResolver: TNameResolver;
+  mAnswer: TJSONObject;
+  mSettings: TRefactoringSettings;
+  mContext: TOutToResultContext;
+begin
+  // Argumente: URI, Position.
+  Require(AArguments, ['uri', 'position']);
+  mUri := AArguments.Items[0].Value;
+  mSettings := Settings(mUri);
+  mDocument := Open(mUri, mSettings.OutToResult,
+    Disabled(cTexts[TConversionRefactoringText.OutToResult].Text, 'refactoring.outToResult'));
+  mContext := Default(TOutToResultContext);
+  mContext.Index := Index;
+  mContext.Files := ProjectFiles;
+  mContext.ReadText := Reader;
+  mContext.InlineVar := mSettings.InlineVar and TLanguageFeatures.IsAvailable(TLanguageFeature.InlineVariable,
+    LanguageLevel(mUri));
+  mResolver := NewResolver;
+  try
+    mAnswer := TOutToResultProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
+  finally
+    mResolver.Free;
+  end;
+  Log(Format('Out parameter to result: %d changes, %d calls, %d warnings', [Number(mAnswer, 'places'),
     Number(mAnswer, 'calls'), Count(mAnswer, 'warnings')]));
   Result := mAnswer;
 end;
