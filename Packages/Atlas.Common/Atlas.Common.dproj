@@ -172,6 +172,11 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Cache.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheHousekeeping.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Memory.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Terms.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Documents.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Service.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Builder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProjectFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
@@ -196,6 +201,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Colors.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ParameterHeaders.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.References.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Implementations.pas"/>
@@ -243,6 +249,8 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UsesLocator.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UsesService.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitRelations.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Report.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Search.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Request.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Nodes.pas"/>
@@ -286,6 +294,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.QualifiedNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SignatureChanges.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CommandLines.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DeclarationParts.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.LegacyListKinds.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.GenericLists.Syntax.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.GenericLists.Source.pas"/>

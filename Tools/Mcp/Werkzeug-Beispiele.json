@@ -238,6 +238,14 @@
       "arguments": { "from": "Ref.Formulare.Haupt", "to": "Ref.Daten.Suche" },
       "contains": "Ref.Daten.Suche"
     },
+    "split_unit": {
+      "arguments": { "unit": "Ref.Daten.Suche", "maxLines": 20 },
+      "contains": "Ref.Daten.Suche"
+    },
+    "search_meaning": {
+      "arguments": { "query": "Kunden suchen" },
+      "contains": "TKundenSuche"
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"
