@@ -32,7 +32,8 @@
 // ohne sichtbaren Eintrag fehlt. Einträge der Module unter Ansicht › Atlas
 // (TAtlasMenuPlace.ViewMenu, etwa „Atlas-Abfrage“ der Suche) baut es beim Öffnen
 // dort. Was die übrigen Einträge ausführen, steht in TAtlasMenuActions
-// (Atlas.IDE.Commands.MenuActions).
+// (Atlas.IDE.Commands.MenuActions); die Editorbefehle führt IAtlasEditorMenu
+// aus der Registry aus (Atlas.IDE.Base.Foundation.EditorMenu, #2935).
 // „Gliederung …“ (#537)
 // öffnet TAtlasIdeOutline; sichtbar nur bei outline.enabled.
 // Das Atlas-Symbol (#751) steht am Menü und an den Einträgen für Einstellungen
@@ -133,7 +134,8 @@ type
     /// <summary>Untermenü im Atlas-Menü; folgende AddItem landen darin.</summary>
     function AddGroup(AText: TAtlasTextId): TMenuItem; overload;
     function AddGroup(const ACaption: string): TMenuItem; overload;
-    /// <summary>„Alle Regionen zu-/aufklappen“ (#1814) nach editor.regionFolds ein- oder ausblenden.</summary>
+    /// <summary>„Alle Regionen zu-/aufklappen“ (#1814), Blöcke falten (#2795) und Methodenreihenfolge (#660) nach
+    /// den Editorbefehlen ein- oder ausblenden.</summary>
     procedure UpdateRegionItems;
   public
     /// <summary>„Symbol umbenennen…“ (#397).</summary>
@@ -177,7 +179,6 @@ type
     procedure RenameClick(Sender: TObject);
     procedure ResultsClick(Sender: TObject);
     procedure EditorClick(Sender: TObject);
-    procedure SectionClick(Sender: TObject);
     procedure UndoClick(Sender: TObject);
     procedure OutlineClick(Sender: TObject);
     procedure ProblemsClick(Sender: TObject);
@@ -219,10 +220,9 @@ uses
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Outline.Service,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
-  Atlas.IDE.Commands.BlockFolds,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.IDE.Commands.MenuActions,
@@ -306,20 +306,21 @@ end;
 procedure TAtlasMainMenuItems.UpdateRegionItems;
 var
   mItem: TMenuItem;
+  mMenu: IAtlasEditorMenu;
+  mKnown: Boolean;
 begin
-  // Regionen zu-/aufklappen (#1814) nach editor.regionFolds.
-  // Große Blöcke ein-/aufklappen (#2795) nach editor.blockFolds.
+  // Regionen zu-/aufklappen (#1814) nach editor.regionFolds, große Blöcke ein-/aufklappen (#2795) nach
+  // editor.blockFolds; Text und Schalter gehören den Editorbefehlen (#2935), ohne sie fehlen die Einträge.
+  mKnown := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorMenu, mMenu);
   for mItem in FRegionItems do
   begin
-    if mItem.Tag >= TAtlasMenuActions.cEditorFoldBlock then
+    mItem.Visible := mKnown and mMenu.Shown(TAtlasEditorMenuCommand(mItem.Tag));
+    if mItem.Visible then
     begin
-      mItem.Visible := TAtlasIdeBlockFolds.Enabled;
-    end
-    else
-    begin
-      mItem.Visible := TAtlasIdeRegionFolds.Enabled;
+      mItem.Caption := mMenu.Caption(TAtlasEditorMenuCommand(mItem.Tag));
     end;
   end;
+  ShowItem(FMethodOrderItem, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.MethodOrder));
 end;
 
 procedure TAtlasMainMenuItems.UpdateKeyMap;
@@ -338,12 +339,11 @@ begin
   // Formatieren (#43) nach editor.format.
   ShowItem(FFormatItem, TAtlasIdeSettings.Current.FormatCode);
   // Methodenreihenfolge (#660) nach editor.methodPlacement.
-  ShowItem(FMethodOrderItem, TAtlasIdeMethodPlacement.Enabled);
+  UpdateRegionItems;
   if (FCodeGroup <> nil) and (FGenerateItem <> nil) and (FMethodOrderItem <> nil) then
   begin
     FCodeGroup.Visible := FGenerateItem.Visible or FMethodOrderItem.Visible;
   end;
-  UpdateRegionItems;
   // Gliederung (#537) nach outline.enabled.
   ShowItem(FOutlineItem, TAtlasIdeSettings.Current.Outline);
   // Atlas-Prüfung (#909) nach problems.window.
@@ -424,15 +424,15 @@ var
 begin
   AddItem(TAtlasTextId.RenameMenu, 0, RenameClick);
   // Editorbefehle (#399) und Ergebnisfenster (#400); Tag wählt den Befehl in EditorClick bzw. ResultsClick.
-  AddItem(TAtlasTextId.EditorActions, TAtlasMenuActions.cEditorCodeActions, EditorClick);
+  AddItem(TAtlasTextId.EditorActions, Ord(TAtlasEditorMenuCommand.CodeActions), EditorClick);
   // Formatieren (#43).
-  FFormatItem := AddItem(TAtlasTextId.FormatCodeCommand, TAtlasMenuActions.cEditorFormat, EditorClick);
+  FFormatItem := AddItem(TAtlasTextId.FormatCodeCommand, Ord(TAtlasEditorMenuCommand.Format), EditorClick);
   AddItem(TAtlasTextId.MenuSymbolSearch, TAtlasMenuActions.cResultsSymbolSearch, ResultsClick);
   FProblemsItem := AddItem(TAtlasTextId.ProblemsWindowCaption, 0, ProblemsClick);
   // Untermenü Code: Erzeugen-Menü (#719), Methodenrümpfe wie die Klasse ordnen (#660).
   FCodeGroup := AddGroup(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuGroupCode));
-  FGenerateItem := AddItem(TAtlasTextId.GenerateMenuCommand, TAtlasMenuActions.cEditorGenerate, EditorClick);
-  FMethodOrderItem := AddItem(TAtlasTextId.MethodOrderCommand, TAtlasMenuActions.cEditorMethodOrder, EditorClick);
+  FGenerateItem := AddItem(TAtlasTextId.GenerateMenuCommand, Ord(TAtlasEditorMenuCommand.Generate), EditorClick);
+  FMethodOrderItem := AddItem(TAtlasTextId.MethodOrderCommand, Ord(TAtlasEditorMenuCommand.MethodOrder), EditorClick);
   FParent := FRoot;
   // Einträge der Module (#1455) in ihren Untermenüs (Section), z. B. Debuggen, Haltepunkte, Designer, Tests.
   mAnchor := AddItem('', 0, nil);
@@ -442,33 +442,29 @@ begin
 end;
 
 procedure TAtlasMainMenu.AddNavigationGroup;
+var
+  mCommand: TAtlasEditorMenuCommand;
 begin
   AddGroup(TAtlasTextId.MenuGroupNavigation);
-  AddItem(TAtlasTextId.EditorTypeDefinition, TAtlasMenuActions.cEditorTypeDefinition, EditorClick);
-  AddItem(TAtlasTextId.EditorMethodToggle, TAtlasMenuActions.cEditorMethodToggle, EditorClick);
-  AddItem(TAtlasTextId.EditorTestUnit, TAtlasMenuActions.cEditorTestUnit, EditorClick);
-  AddItem(TAtlasTextId.GotoInterfaceCommand, TAtlasMenuActions.cSectionInterface, SectionClick);
-  AddItem(TAtlasTextId.GotoImplementationCommand, TAtlasMenuActions.cSectionImplementation, SectionClick);
-  AddItem(TAtlasTextId.GotoUsesCommand, TAtlasMenuActions.cSectionUses, SectionClick);
-  AddItem(TAtlasTextId.GotoInitializationCommand, TAtlasMenuActions.cSectionInitialization, SectionClick);
-  AddItem(TAtlasTextId.ReturnFromSectionCommand, TAtlasMenuActions.cSectionReturn, SectionClick);
-  AddItem(TAtlasTextId.FindMethodCommand, TAtlasMenuActions.cSectionFindMethod, SectionClick);
-  AddItem(TAtlasTextId.EditorExpand, TAtlasMenuActions.cEditorExpand, EditorClick);
-  AddItem(TAtlasTextId.EditorShrink, TAtlasMenuActions.cEditorShrink, EditorClick);
+  AddItem(TAtlasTextId.EditorTypeDefinition, Ord(TAtlasEditorMenuCommand.TypeDefinition), EditorClick);
+  AddItem(TAtlasTextId.EditorMethodToggle, Ord(TAtlasEditorMenuCommand.MethodToggle), EditorClick);
+  AddItem(TAtlasTextId.EditorTestUnit, Ord(TAtlasEditorMenuCommand.TestUnit), EditorClick);
+  AddItem(TAtlasTextId.GotoInterfaceCommand, Ord(TAtlasEditorMenuCommand.GotoInterface), EditorClick);
+  AddItem(TAtlasTextId.GotoImplementationCommand, Ord(TAtlasEditorMenuCommand.GotoImplementation), EditorClick);
+  AddItem(TAtlasTextId.GotoUsesCommand, Ord(TAtlasEditorMenuCommand.GotoUses), EditorClick);
+  AddItem(TAtlasTextId.GotoInitializationCommand, Ord(TAtlasEditorMenuCommand.GotoInitialization), EditorClick);
+  AddItem(TAtlasTextId.ReturnFromSectionCommand, Ord(TAtlasEditorMenuCommand.ReturnFromSection), EditorClick);
+  AddItem(TAtlasTextId.FindMethodCommand, Ord(TAtlasEditorMenuCommand.FindMethod), EditorClick);
+  AddItem(TAtlasTextId.EditorExpand, Ord(TAtlasEditorMenuCommand.ExpandSelection), EditorClick);
+  AddItem(TAtlasTextId.EditorShrink, Ord(TAtlasEditorMenuCommand.ShrinkSelection), EditorClick);
   FOutlineItem := AddItem(TAtlasTextId.OutlineCommand, 0, OutlineClick);
-  // Regionen zu-/aufklappen (#1814).
-  FRegionItems := TArray<TMenuItem>.Create(
-    AddItem(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand),
-      TAtlasMenuActions.cEditorCollapseRegions, EditorClick),
-    AddItem(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand),
-      TAtlasMenuActions.cEditorExpandRegions, EditorClick),
-    // Große Blöcke ein-/aufklappen (#2795).
-    AddItem(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand),
-      TAtlasMenuActions.cEditorFoldBlock, EditorClick),
-    AddItem(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldLargeBlocksCommand),
-      TAtlasMenuActions.cEditorFoldLargeBlocks, EditorClick),
-    AddItem(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.UnfoldBlocksCommand),
-      TAtlasMenuActions.cEditorUnfoldBlocks, EditorClick));
+  // Regionen zu-/aufklappen (#1814), große Blöcke ein-/aufklappen (#2795); die Texte nennen die Editorbefehle
+  // (UpdateRegionItems).
+  FRegionItems := nil;
+  for mCommand := TAtlasEditorMenuCommand.CollapseRegions to TAtlasEditorMenuCommand.UnfoldBlocks do
+  begin
+    FRegionItems := FRegionItems + [AddItem('', Ord(mCommand), EditorClick)];
+  end;
 end;
 
 procedure TAtlasMainMenu.AddSearchGroups;
@@ -489,8 +485,8 @@ begin
   FParent.Add(NewLine);
   AddItem(TAtlasTextId.MenuResultsWindow, cResultsWindowTag, ResultsClick);
   AddGroup(TAtlasTextId.MenuGroupCopy);
-  AddItem(TAtlasTextId.EditorCopyQualified, TAtlasMenuActions.cEditorCopyQualified, EditorClick);
-  AddItem(TAtlasTextId.EditorCopyQualifiedParams, TAtlasMenuActions.cEditorCopyQualifiedParams, EditorClick);
+  AddItem(TAtlasTextId.EditorCopyQualified, Ord(TAtlasEditorMenuCommand.CopyQualified), EditorClick);
+  AddItem(TAtlasTextId.EditorCopyQualifiedParams, Ord(TAtlasEditorMenuCommand.CopyQualifiedParams), EditorClick);
   // Atlas-Änderungen über mehrere Dateien (#721); Tag wählt den Befehl in UndoClick.
   AddGroup(TAtlasTextId.MenuGroupChanges);
   AddItem(TAtlasTextId.UndoMenu, 0, UndoClick);
@@ -604,13 +600,14 @@ begin
 end;
 
 procedure TAtlasMainMenu.EditorClick(Sender: TObject);
+var
+  mMenu: IAtlasEditorMenu;
 begin
-  TAtlasMenuActions.RunEditor(TMenuItem(Sender).Tag);
-end;
-
-procedure TAtlasMainMenu.SectionClick(Sender: TObject);
-begin
-  TAtlasMenuActions.RunSection(TMenuItem(Sender).Tag);
+  // Bei jedem Klick neu gesucht: Ein abgemeldetes Modul erreicht der Eintrag nicht mehr (#2935).
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorMenu, mMenu) then
+  begin
+    mMenu.Run(TAtlasEditorMenuCommand(TMenuItem(Sender).Tag));
+  end;
 end;
 
 procedure TAtlasMainMenu.UndoClick(Sender: TObject);
