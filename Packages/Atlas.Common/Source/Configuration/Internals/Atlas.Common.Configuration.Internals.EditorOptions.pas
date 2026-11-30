@@ -301,7 +301,8 @@ begin
   end;
   mFlags := [TFlagOption.Create('publishedMembers', ASettings.Hints.PublishedMembers),
     TFlagOption.Create('rationale', ASettings.Hints.Rationale),
-    TFlagOption.Create('xmlDocAtBody', ASettings.Hints.XmlDocAtBody)];
+    TFlagOption.Create('xmlDocAtBody', ASettings.Hints.XmlDocAtBody),
+    TFlagOption.Create('genericBindings', ASettings.Hints.GenericBindings)];
   mExpandSet := False;
   for mIndex := 0 to ANode.Count - 1 do
   begin

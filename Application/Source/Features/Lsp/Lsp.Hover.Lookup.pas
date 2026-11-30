@@ -53,6 +53,7 @@ uses
   Lsp.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
   Lsp.Hover.UnitContents,
+  Lsp.Hover.Bindings,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
@@ -269,6 +270,8 @@ type
     function ValueOf(const ASymbol: TIndexSymbol): string;
     procedure ApplySymbol(const ASymbol: TIndexSymbol);
     procedure ApplyDocumentation;
+    function IsGenericMember: Boolean;
+    procedure ApplyBindings;
     procedure ApplyTypes;
     function IsTargetClass(const ASymbol: TIndexSymbol): Boolean;
     function MessagesOf(const AClassName: string): string;
@@ -533,6 +536,48 @@ begin
   FInfo.DocTargets := TLspDocumentation.Targets(FSource.Resolver, FOwner, FDocContainer, FInfo.Doc);
 end;
 
+function THoverLookupRun.IsGenericMember: Boolean;
+var
+  mSymbol: TIndexSymbol;
+begin
+  // Nur Mitglieder eines generischen Typs: Die zweite Namensauflösung kostet sonst bei jedem Hover.
+  Result := False;
+  if FDocContainer = FSelfName then
+  begin
+    Exit;
+  end;
+  for mSymbol in FOwner.Symbols do
+  begin
+    if (mSymbol.TypeParams <> '') and (mSymbol.Container = '') and SameText(mSymbol.Name, FDocContainer) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure THoverLookupRun.ApplyBindings;
+var
+  mSite: THoverBindingSite;
+begin
+  // Typargumente der Instanz in die Deklaration einsetzen (#2566); Typen werden aus der eigenen Datei aufgelöst.
+  if not FSource.GenericBindings or not IsGenericMember then
+  begin
+    Exit;
+  end;
+  mSite := Default(THoverBindingSite);
+  mSite.Resolver := FSource.Resolver;
+  if not TIndexFiles.UnitOf(FSource.Index, FFileName, mSite.FromUnit) then
+  begin
+    mSite.FromUnit := TIndexExtractor.Extract(FTree, FFileName);
+  end;
+  mSite.Tree := FTree;
+  mSite.FileName := FFileName;
+  mSite.Position := FPosition;
+  mSite.TargetFile := FTarget.FileName;
+  mSite.TargetStart := FTarget.SelectionRange.StartPos;
+  FInfo.Bindings := THoverBindings.Apply(mSite, FInfo.Declaration);
+end;
+
 procedure THoverLookupRun.ApplyTypes;
 var
   mChainName: string;
@@ -650,6 +695,7 @@ begin
       end;
     end;
     ApplyDocumentation;
+    ApplyBindings;
     ApplyTypes;
     for mSymbol in FOwner.Symbols do
     begin

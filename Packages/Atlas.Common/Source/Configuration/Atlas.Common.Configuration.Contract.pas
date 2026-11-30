@@ -196,6 +196,8 @@ type
     Rationale: Boolean;
     /// <summary>XMLDoc einer Methode im Hover über dem Rumpf (#2426) zeigen, wenn die Deklaration keine hat.</summary>
     XmlDocAtBody: Boolean;
+    /// <summary>Hover über Mitgliedern generischer Typen (#2566): Typargumente der Instanz einsetzen.</summary>
+    GenericBindings: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -1336,6 +1338,7 @@ begin
   Result.UnitContents := cUnitContentsUsedFirst;
   Result.Rationale := True;
   Result.XmlDocAtBody := True;
+  Result.GenericBindings := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;

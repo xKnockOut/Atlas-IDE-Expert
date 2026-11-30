@@ -727,6 +727,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.Info.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.Lookup.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.UnitContents.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.Hover.Bindings.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.HoverTypes.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Documentation.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.HoverValues.pas"/>

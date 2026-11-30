@@ -375,6 +375,7 @@ function TLspHover.SymbolInfo(const AUri, AText: string; ATree: TSyntaxTree; con
 var
   mResolver: TNameResolver;
   mSource: THoverSource;
+  mHints: THintSettings;
 begin
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
@@ -382,7 +383,9 @@ begin
     mSource := THoverSource.Create(mResolver, FIndex, FReadText);
     if Assigned(FHintsFor) then
     begin
-      mSource.XmlDocAtBody := FHintsFor(AUri).XmlDocAtBody;
+      mHints := FHintsFor(AUri);
+      mSource.XmlDocAtBody := mHints.XmlDocAtBody;
+      mSource.GenericBindings := mHints.GenericBindings;
     end;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);

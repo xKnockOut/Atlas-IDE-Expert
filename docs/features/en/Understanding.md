@@ -8,7 +8,7 @@ Back to the [README](../../../README.md)
 
 In Atlas style instead of Help Insight:
 
-- declaration
+- declaration, for members of generic types with the type arguments of the instance (`Add(const Value: TFinding)` for `FFindings: TObjectList<TFinding>`) and the binding with its origin below (#2566, `hints.genericBindings`)
 - XMLDoc in collapsible sections
 - clickable types, inheritance chain
 - values of constants, sets and resource strings

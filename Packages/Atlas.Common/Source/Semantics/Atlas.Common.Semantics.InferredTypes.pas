@@ -82,17 +82,8 @@ end;
 
 /// <summary>Typtext mit eingesetzten Bindungen ("T" wird zu "TKunde"), ohne Unit davor.</summary>
 function BoundText(AResolver: TNameResolver; const AText: string; const ABindings: TArray<string>): string;
-var
-  mBinding: string;
-  mUnqualified: TArray<string>;
 begin
-  mUnqualified := nil;
-  for mBinding in ABindings do
-  begin
-    mUnqualified := mUnqualified + [Copy(mBinding, 1, Pos('=', mBinding)) +
-      AResolver.Queries.UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt))];
-  end;
-  Result := TPascalTypeTexts.SubstituteWords(AText, mUnqualified);
+  Result := TPascalTypeTexts.SubstituteWords(AText, AResolver.Queries.UnqualifyBindings(ABindings));
 end;
 
 /// <summary>Namen der Kette A.B.C von AFirst bis ALast; False, wenn dort etwas anderes steht (z. B. ein Aufruf).

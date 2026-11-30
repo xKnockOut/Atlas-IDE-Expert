@@ -8,7 +8,7 @@ Zurück zum [README](../../../README_DE.md)
 
 **Hover-Tooltip** im Atlas-Stil statt Help Insight:
 
-- Deklaration
+- Deklaration, bei Mitgliedern generischer Typen mit den Typargumenten der Instanz (`Add(const Value: TFinding)` bei `FFindings: TObjectList<TFinding>`) und der Bindung samt Herkunft darunter (#2566, `hints.genericBindings`)
 - XMLDoc in auf- und zuklappbaren Abschnitten
 - anklickbare Typen, Vererbungskette
 - Werte von Konstanten, Mengen und Resourcestrings

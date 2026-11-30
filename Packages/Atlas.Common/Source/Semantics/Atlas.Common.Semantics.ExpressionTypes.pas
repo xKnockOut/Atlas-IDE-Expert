@@ -195,17 +195,7 @@ begin
   Result := Result + '<' + string.Join(', ', mValues) + '>';
 end;
 
-function Unqualified(AResolver: TNameResolver; const ABindings: TArray<string>): TArray<string>;
-var
-  mBinding: string;
-begin
-  Result := nil;
-  for mBinding in ABindings do
-  begin
-    Result := Result + [Copy(mBinding, 1, Pos('=', mBinding)) +
-      AResolver.Queries.UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt))];
-  end;
-end;
+
 
 function SameType(const A, B: string): Boolean;
 begin
@@ -1091,7 +1081,7 @@ end;
 
 function TExpressionTypes.ArrayText(const ASymbol, ATypeInfo: TResolvedSymbol; ATypeFound: Boolean): string;
 begin
-  Result := Substitute(ASymbol.TypeName, Unqualified(FResolver, ASymbol.Bindings));
+  Result := Substitute(ASymbol.TypeName, FResolver.Queries.UnqualifyBindings(ASymbol.Bindings));
   if (Result = '') and SameText(ASymbol.FileName, FFileName) then
   begin
     Result := LocalArrayText(FTree, FText, ASymbol);
@@ -1189,7 +1179,7 @@ begin
   end
   else if ASymbol.TypeName <> '' then
   begin
-    Result := FromText(Substitute(ASymbol.TypeName, Unqualified(FResolver, ASymbol.Bindings)), ASymbol);
+    Result := FromText(Substitute(ASymbol.TypeName, FResolver.Queries.UnqualifyBindings(ASymbol.Bindings)), ASymbol);
     if (Result.Symbol.Name = '') and ATypeFound and not AType.Builtin then
     begin
       Result.Symbol := AType;
@@ -1240,8 +1230,8 @@ begin
     mSaved := FConversions;
     mArgument := TypeNode(ANode[mIndex]);
     FConversions := mSaved;
-    mParameter := FromText(Substitute(ARoutine.ParamTypes[mIndex - 1], Unqualified(FResolver, ARoutine.Bindings)),
-      ARoutine);
+    mParameter := FromText(Substitute(ARoutine.ParamTypes[mIndex - 1],
+      FResolver.Queries.UnqualifyBindings(ARoutine.Bindings)), ARoutine);
     if mArgument.Known and mParameter.Known then
     begin
       NoteOperand(ANode[mIndex], mArgument, mParameter, False);

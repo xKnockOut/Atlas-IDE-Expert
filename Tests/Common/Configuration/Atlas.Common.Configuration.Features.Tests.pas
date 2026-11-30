@@ -180,6 +180,12 @@ begin
   mSettings := Parse('{"hints": {"xmlDocAtBody": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.XmlDocAtBody);
+  // Typargumente im Hover (#2566): Vorgabe an, abschaltbar.
+  mSettings := Parse('{}', mIssues);
+  Assert.IsTrue(mSettings.Hints.GenericBindings);
+  mSettings := Parse('{"hints": {"genericBindings": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.GenericBindings);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

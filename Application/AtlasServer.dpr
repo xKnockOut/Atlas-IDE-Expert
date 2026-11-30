@@ -681,6 +681,7 @@ uses
   Lsp.Hover.Info in 'Source\Features\Lsp\Lsp.Hover.Info.pas',
   Lsp.Hover.Lookup in 'Source\Features\Lsp\Lsp.Hover.Lookup.pas',
   Lsp.Hover.UnitContents in 'Source\Features\Lsp\Lsp.Hover.UnitContents.pas',
+  Lsp.Hover.Bindings in 'Source\Features\Lsp\Lsp.Hover.Bindings.pas',
   Lsp.HoverTypes in 'Source\Features\Lsp\Lsp.HoverTypes.pas',
   Lsp.Documentation in 'Source\Features\Lsp\Lsp.Documentation.pas',
   Lsp.HoverValues in 'Source\Features\Lsp\Lsp.HoverValues.pas',
