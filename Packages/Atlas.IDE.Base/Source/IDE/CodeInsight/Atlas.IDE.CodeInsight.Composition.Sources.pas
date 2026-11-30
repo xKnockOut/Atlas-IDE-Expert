@@ -9,7 +9,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Completion.Editor,
   Atlas.IDE.Signature.Editor;
 
