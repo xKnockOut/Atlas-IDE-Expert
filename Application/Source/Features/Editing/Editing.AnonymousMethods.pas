@@ -640,7 +640,7 @@ end;
 function TSiteAnalysis.ReadClass(AHeader: TSyntaxNode): string;
 begin
   Result := '';
-  FSite.TypeBody := TRoutineBody.TypeBody(FSite.Input.Tree.Root, FSite.ClassName);
+  FSite.TypeBody := TRoutineBody.TypeBody(FSite.Input.Tree, FSite.ClassName);
   if FSite.TypeBody = nil then
   begin
     Result := cTexts[TEditingAnonymousMethodsText.ClassNotInTheFile].Fmt([FSite.ClassName]);

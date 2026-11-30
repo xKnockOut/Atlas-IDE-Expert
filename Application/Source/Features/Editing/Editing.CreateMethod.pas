@@ -767,7 +767,7 @@ var
 begin
   AEdits := nil;
   Result := False;
-  mBody := TRoutineBody.TypeBody(ATree.Root, APlan.TypeName.Substring(APlan.TypeName.LastIndexOf('.') + 1));
+  mBody := TRoutineBody.TypeBody(ATree, APlan.TypeName.Substring(APlan.TypeName.LastIndexOf('.') + 1));
   if mBody = nil then
   begin
     Exit;

@@ -17,6 +17,7 @@
 interface
 
 uses
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
@@ -64,6 +65,26 @@ type
       const ATypeName: string): TTypeShape; static;
     /// <summary>Typ des Felds AName; False ohne.</summary>
     function FieldType(const AName: string; out ATypeName: string): Boolean;
+  end;
+
+  /// <summary>Formen aller Typen einer Unit, in einem Durchlauf über die Symbole gelesen: TTypeShape.Read je Typ
+  /// läuft über alle Symbole und wuchs über alle Typen quadratisch mit der Unit.</summary>
+  TTypeShapes = class
+  private type
+    TEntry = record
+      Shape: TTypeShape;
+      HasType: Boolean;
+      TypeLine: Integer;
+    end;
+  private
+    FLines: TArray<string>;
+    // Typname klein -> Typ und Mitglieder.
+    FEntries: TDictionary<string, TEntry>;
+  public
+    constructor Create(const AUnit: TUnitIndex; const ALines: TArray<string>);
+    destructor Destroy; override;
+    /// <summary>Wie TTypeShape.Read(AUnit, ALines, ATypeName).</summary>
+    function ShapeOf(const ATypeName: string): TTypeShape;
   end;
 
   /// <summary>Rang einer Methode beim Ordnen: Gruppe, darin Stelle.</summary>
@@ -242,6 +263,86 @@ begin
   begin
     Result.Summary := TTypeComments.SummaryAbove(ALines, mType.Range.StartPos.Line);
   end;
+end;
+
+{ TTypeShapes }
+
+constructor TTypeShapes.Create(const AUnit: TUnitIndex; const ALines: TArray<string>);
+var
+  mSymbol: TIndexSymbol;
+  mEntry: TTypeShapes.TEntry;
+  mKey: string;
+  mIsType: Boolean;
+begin
+  inherited Create;
+  FLines := ALines;
+  FEntries := TDictionary<string, TTypeShapes.TEntry>.Create;
+  for mSymbol in AUnit.Symbols do
+  begin
+    mIsType := mSymbol.Kind in cTypeKinds;
+    if mIsType then
+    begin
+      mKey := LowerCase(TypeNameOf(mSymbol));
+    end
+    else if (mSymbol.Kind = TIndexSymbolKind.Field) or (mSymbol.Kind = TIndexSymbolKind.Property_) then
+    begin
+      mKey := LowerCase(mSymbol.Container);
+    end
+    else
+    begin
+      Continue;
+    end;
+    if not FEntries.TryGetValue(mKey, mEntry) then
+    begin
+      mEntry := Default(TTypeShapes.TEntry);
+    end;
+    // Wie Read: Der erste Typ des Namens zählt, ein späterer gleichen Namens wird nichts.
+    if mIsType then
+    begin
+      if mEntry.HasType then
+      begin
+        Continue;
+      end;
+      mEntry.HasType := True;
+      mEntry.TypeLine := mSymbol.Range.StartPos.Line;
+      mEntry.Shape.IsClass := mSymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType];
+      if Length(mSymbol.Ancestors) > 0 then
+      begin
+        mEntry.Shape.Ancestor := mSymbol.Ancestors[0];
+      end;
+    end
+    else if mSymbol.Kind = TIndexSymbolKind.Field then
+    begin
+      mEntry.Shape.Fields := mEntry.Shape.Fields + [mSymbol];
+    end
+    else
+    begin
+      mEntry.Shape.Properties := mEntry.Shape.Properties + [PropertyOf(ALines, mSymbol)];
+    end;
+    FEntries.AddOrSetValue(mKey, mEntry);
+  end;
+end;
+
+destructor TTypeShapes.Destroy;
+begin
+  FEntries.Free;
+  inherited Destroy;
+end;
+
+function TTypeShapes.ShapeOf(const ATypeName: string): TTypeShape;
+var
+  mEntry: TTypeShapes.TEntry;
+begin
+  Result := Default(TTypeShape);
+  if FEntries.TryGetValue(LowerCase(ATypeName), mEntry) then
+  begin
+    Result := mEntry.Shape;
+    if mEntry.HasType then
+    begin
+      Result.Summary := TTypeComments.SummaryAbove(FLines, mEntry.TypeLine);
+    end;
+  end;
+  Result.TypeName := ATypeName;
 end;
 
 function TTypeShape.FieldType(const AName: string; out ATypeName: string): Boolean;

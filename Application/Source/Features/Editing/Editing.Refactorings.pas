@@ -589,7 +589,7 @@ begin
       Exit;
     end;
     mLineBreak := TTextLines.LineBreakOf(mOtherText);
-    mClassBody := TRoutineBody.TypeBody(mOtherTree.Root, AResolved.Name);
+    mClassBody := TRoutineBody.TypeBody(mOtherTree, AResolved.Name);
     for mUnitName in FUnits do
     begin
       if not SameText(mUnitName, AOwner.UnitName) and not TPascalUses.IsUsed(mUses, mUnitName,

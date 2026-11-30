@@ -28,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ControlFlow,
@@ -126,6 +127,13 @@ type
     FLocals: TArray<string>;
     FTearDowns: TArray<string>;
     FQualifiedClass: string;
+    // Einmal je Lauf statt je Methode über alle Routinen bzw. den ganzen Baum (#quadratisch): aufgerufener
+    // Name (groß) -> aufrufende Routinen, Routinenname (groß) -> Routinen, Klassenname (groß) -> Deklaration.
+    FCallers: TObjectDictionary<string, TList<TSyntaxNode>>;
+    FByName: TObjectDictionary<string, TList<TSyntaxNode>>;
+    FClassTypes: TDictionary<string, TSyntaxNode>;
+    procedure IndexRoutines;
+    function ClassTypeOf(const AClassName: string): TSyntaxNode;
     function Text(ANode: TSyntaxNode): string;
     function Releasing(ARoutine: TSyntaxNode): Boolean;
     function OnlyCalledWhileReleasing(ARoutine: TSyntaxNode): Boolean;
@@ -139,6 +147,7 @@ type
     procedure CheckRoutine(const ACache: IRuleDerivedCache; ARoutine: TSyntaxNode);
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    destructor Destroy; override;
     procedure Run;
   end;
 
@@ -149,6 +158,79 @@ begin
   inherited Create;
   FContext := AContext;
   FReport := AReport;
+  FCallers := TObjectDictionary<string, TList<TSyntaxNode>>.Create([doOwnsValues]);
+  FByName := TObjectDictionary<string, TList<TSyntaxNode>>.Create([doOwnsValues]);
+  FClassTypes := TDictionary<string, TSyntaxNode>.Create;
+end;
+
+destructor TFieldFreeCheck.Destroy;
+begin
+  FClassTypes.Free;
+  FByName.Free;
+  FCallers.Free;
+  inherited Destroy;
+end;
+
+/// <summary>Fügt ARoutine unter AKey an, außer sie steht dort schon als letzte.</summary>
+procedure AddRoutine(ATable: TObjectDictionary<string, TList<TSyntaxNode>>; const AKey: string;
+  ARoutine: TSyntaxNode);
+var
+  mList: TList<TSyntaxNode>;
+begin
+  if not ATable.TryGetValue(AKey, mList) then
+  begin
+    mList := TList<TSyntaxNode>.Create;
+    ATable.Add(AKey, mList);
+  end;
+  if (mList.Count = 0) or (mList.Last <> ARoutine) then
+  begin
+    mList.Add(ARoutine);
+  end;
+end;
+
+/// <summary>Namen aller Methoden, die ARoutine aufruft (wie CallsMethod, einschließlich lokaler Routinen).
+/// </summary>
+procedure CollectCalls(ARoutine: TSyntaxNode; ACallers: TObjectDictionary<string, TList<TSyntaxNode>>);
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    var
+      mName: string;
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if (ANode.Kind in [TSyntaxKind.CallStatement, TSyntaxKind.Call]) and (ANode.ChildCount > 0) then
+      begin
+        mName := FreedPath(ANode[0]);
+        if mName <> '' then
+        begin
+          AddRoutine(ACallers, UpperCase(mName), ARoutine);
+        end;
+      end;
+    end);
+end;
+
+procedure TFieldFreeCheck.IndexRoutines;
+var
+  mRoutine: TSyntaxNode;
+begin
+  for mRoutine in FRoutines do
+  begin
+    AddRoutine(FByName, UpperCase(mRoutine.Name), mRoutine);
+    CollectCalls(mRoutine, FCallers);
+  end;
+end;
+
+function TFieldFreeCheck.ClassTypeOf(const AClassName: string): TSyntaxNode;
+var
+  mKey: string;
+begin
+  mKey := UpperCase(AClassName);
+  if not FClassTypes.TryGetValue(mKey, Result) then
+  begin
+    Result := FindClassType(FContext.Tree.Root, AClassName);
+    FClassTypes.Add(mKey, Result);
+  end;
 end;
 
 function TFieldFreeCheck.Text(ANode: TSyntaxNode): string;
@@ -184,17 +266,21 @@ end;
 /// </summary>
 function TFieldFreeCheck.OnlyCalledWhileReleasing(ARoutine: TSyntaxNode): Boolean;
 var
+  mCallerList: TList<TSyntaxNode>;
   mOther: TSyntaxNode;
   mCallers: Integer;
 begin
   mCallers := 0;
   Result := True;
-  for mOther in FRoutines do
+  if FCallers.TryGetValue(UpperCase(MethodOf(ARoutine)), mCallerList) then
   begin
-    if Result and (mOther <> ARoutine) and CallsMethod(mOther, MethodOf(ARoutine)) then
+    for mOther in mCallerList do
     begin
-      Result := StartsText(FQualifiedClass + '.', mOther.Name) and Releasing(mOther);
-      Inc(mCallers);
+      if Result and (mOther <> ARoutine) then
+      begin
+        Result := StartsText(FQualifiedClass + '.', mOther.Name) and Releasing(mOther);
+        Inc(mCallers);
+      end;
     end;
   end;
   Result := Result and (mCallers > 0);
@@ -203,12 +289,16 @@ end;
 /// <summary>Methode derselben Klasse, die APath zuweist.</summary>
 function TFieldFreeCheck.AssignerMethod(const AName, APath: string): Boolean;
 var
+  mNamed: TList<TSyntaxNode>;
   mOther: TSyntaxNode;
 begin
   Result := False;
-  for mOther in FRoutines do
+  if FByName.TryGetValue(UpperCase(FQualifiedClass + '.' + AName), mNamed) then
   begin
-    Result := Result or (SameText(mOther.Name, FQualifiedClass + '.' + AName) and SubtreeAssigns(mOther, APath));
+    for mOther in mNamed do
+    begin
+      Result := Result or SubtreeAssigns(mOther, APath);
+    end;
   end;
 end;
 
@@ -320,7 +410,7 @@ begin
     Exit;
   end;
   FQualifiedClass := Copy(ARoutine.Name, 1, mDot - 1);
-  mClassType := FindClassType(FContext.Tree.Root, DeclaredClassName(FQualifiedClass));
+  mClassType := ClassTypeOf(DeclaredClassName(FQualifiedClass));
   FFields := ClassFields(mClassType);
   Result := FFields <> nil;
   if Result then
@@ -365,6 +455,7 @@ begin
   FIgnore := TRuleOptions.Strings(FContext.Options, 'ignoreMethods', TFieldFreeWithoutNilRule.DefaultIgnoreMethods);
   mCache := TRuleDerived.Open(FContext);
   FRoutines := TRuleDerived.Routines(mCache, FContext);
+  IndexRoutines;
   for mRoutine in FRoutines do
   begin
     CheckRoutine(mCache, mRoutine);

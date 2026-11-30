@@ -477,19 +477,12 @@ begin
   end;
 end;
 
-/// <summary>Rang der Methode AMethod (#1836); die Form ihres Typs liest AShapes einmal je Typ.</summary>
-function RankOfMethod(const AMethod: TDeclaredMethod; const AUnit: TUnitIndex; const ALines: TArray<string>;
-  AShapes: TDictionary<string, TTypeShape>): TMethodRank;
-var
-  mShape: TTypeShape;
+/// <summary>Rang der Methode AMethod (#1836) nach der Form ihres Typs aus AShapes.</summary>
+function RankOfMethod(const AMethod: TDeclaredMethod; const ALines: TArray<string>;
+  AShapes: TTypeShapes): TMethodRank;
 begin
-  if not AShapes.TryGetValue(LowerCase(AMethod.TypeName), mShape) then
-  begin
-    mShape := TTypeShape.Read(AUnit, ALines, AMethod.TypeName);
-    AShapes.Add(LowerCase(AMethod.TypeName), mShape);
-  end;
-  Result := TClassBodies.RankOf(mShape, TClassBodies.DeclarationText(ALines, AMethod.Declaration.Range),
-    AMethod.Declaration.Name);
+  Result := TClassBodies.RankOf(AShapes.ShapeOf(AMethod.TypeName),
+    TClassBodies.DeclarationText(ALines, AMethod.Declaration.Range), AMethod.Declaration.Name);
 end;
 
 /// <summary>Ist ASymbol eine Deklaration des implementation-Teils, die ein Rumpf ohne Qualifizierung nennt
@@ -602,19 +595,19 @@ var
   mMarks: TLineMarks;
   mMethod: TDeclaredMethod;
   mUnit: TUnitIndex;
-  mShapes: TDictionary<string, TTypeShape>;
+  mShapes: TTypeShapes;
 begin
   Result := nil;
   mMarks := Default(TLineMarks);
   mMarks.Build(ATree, Length(ALines), AIgnore);
   mUnit := TIndexExtractor.Extract(ATree, '');
-  mShapes := TDictionary<string, TTypeShape>.Create;
+  mShapes := TTypeShapes.Create(mUnit, ALines);
   try
     for mMethod in TClassCompletion.DeclaredMethods(ATree, AText) do
     begin
       if mMethod.HasBody and (mMethod.Body.Range.EndPos.Line <= High(ALines)) then
       begin
-        Result := Result + [BlockOf(mMethod, ALines, mMarks, RankOfMethod(mMethod, mUnit, ALines, mShapes))];
+        Result := Result + [BlockOf(mMethod, ALines, mMarks, RankOfMethod(mMethod, ALines, mShapes))];
       end;
     end;
   finally
@@ -645,7 +638,11 @@ type
   TOrderText = record
     Lines: TArray<string>;
     Origins: TArray<Integer>;
+    // Belegte Einträge beim Aufbau mit Add; Close kürzt Lines und Origins darauf.
+    Count: Integer;
     procedure Add(const ALine: string; AOrigin: Integer);
+    /// <summary>Beendet den Aufbau mit Add: Lines und Origins haben danach genau Count Einträge.</summary>
+    procedure Close;
     procedure AddBlock(const ALines: TArray<string>; const ABlock: TBlock);
     /// <summary>Stelle der alten Zeile AOrigin; -1 ohne.</summary>
     function IndexOf(AOrigin: Integer): Integer;
@@ -664,8 +661,21 @@ type
 
 procedure TOrderText.Add(const ALine: string; AOrigin: Integer);
 begin
-  Lines := Lines + [ALine];
-  Origins := Origins + [AOrigin];
+  // Je Zeile anhängen kopierte das Array jedes Mal; die Prüfung baut den Text je Typ neu auf.
+  if Count = Length(Lines) then
+  begin
+    SetLength(Lines, 2 * Count + 64);
+    SetLength(Origins, Length(Lines));
+  end;
+  Lines[Count] := ALine;
+  Origins[Count] := AOrigin;
+  Inc(Count);
+end;
+
+procedure TOrderText.Close;
+begin
+  SetLength(Lines, Count);
+  SetLength(Origins, Count);
 end;
 
 procedure TOrderText.AddBlock(const ALines: TArray<string>; const ABlock: TBlock);
@@ -704,6 +714,7 @@ begin
   end;
   Lines := Copy(Lines, 0, AIndex) + ALines + Copy(Lines, AIndex, MaxInt);
   Origins := Copy(Origins, 0, AIndex) + mOrigins + Copy(Origins, AIndex, MaxInt);
+  Count := Length(Lines);
 end;
 
 function IsBlank(const ALines: TArray<string>; ALine: Integer): Boolean;
@@ -1090,6 +1101,7 @@ begin
     end;
     Result.Add(mSpaced[mIndex], mOrigin);
   end;
+  Result.Close;
 end;
 
 /// <summary>AText, bei AOptions.BlankLines mit angeglichenen Leerzeilen (SpacedText).</summary>
@@ -1199,6 +1211,7 @@ begin
       Inc(mLine);
     end;
   end;
+  Result.Close;
   ApplyHeaders(Result, AHeaders, ABlocks);
 end;
 
@@ -1248,6 +1261,20 @@ begin
   end;
 end;
 
+/// <summary>Bekommt jeder Platz aus ASlots den Rumpf, der schon dort steht?</summary>
+function SameBlocks(const ASlots, ATarget: TBlocks): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(ASlots) = Length(ATarget);
+  mIndex := 0;
+  while Result and (mIndex < Length(ASlots)) do
+  begin
+    Result := (ASlots[mIndex].First = ATarget[mIndex].First) and (ASlots[mIndex].Last = ATarget[mIndex].Last);
+    Inc(mIndex);
+  end;
+end;
+
 /// <summary>Ordnet die verschiebbaren Rümpfe aus ABlocks nach AOptions; die Kommentare AHeaders gehen mit. Ein
 /// Rumpf wandert nicht über eine Deklaration, die er braucht.</summary>
 function ArrangeBlocks(const ALines: TArray<string>; const ABlocks: TBlocks; const AHeaders: THeaders;
@@ -1260,6 +1287,12 @@ begin
   Result := Default(TMethodOrderResult);
   mSlots := MovableOf(ABlocks);
   mTarget := Placeable(mSlots, Sorted(mSlots, AOptions));
+  // Bleibt jeder Rumpf an seinem Platz und kommt kein Kommentar dazu, entstünde derselbe Text: ohne Änderung
+  // fertig. Review prüft je Typ; den Text der ganzen Datei je Typ neu aufzubauen wuchs quadratisch mit der Unit.
+  if (AHeaders = nil) and SameBlocks(mSlots, mTarget) then
+  begin
+    Exit;
+  end;
   // Jeder Platz bekommt den Rumpf, der in der Ordnung an seiner Stelle steht.
   mText := FinalText(ALines, Rearranged(ALines, ABlocks, mSlots, mTarget, AHeaders), ABlocks, AOptions);
   if TBodySpacing.LinesEdit(ALines, mText.Lines, ALineBreak, mEdit) then
@@ -1613,6 +1646,7 @@ begin
       Result.AddBlock(Lines, mBlock);
     end;
   end;
+  Result.Close;
   ApplyHeaders(Result, AHeaders, ABlocks);
 end;
 
@@ -1842,7 +1876,8 @@ type
     Options: TMethodOrderOptions;
     Blocks: TBlocks;
     Headers: THeaders;
-    UnitIndex: TUnitIndex;
+    // Formen der Typen der Unit; gehört Review.
+    Shapes: TTypeShapes;
     function ReviewOf(const ATypeName: string): TMethodTypeReview;
     procedure AddComment(var AReview: TMethodTypeReview);
   end;
@@ -1873,7 +1908,7 @@ begin
   mHeader := Default(THeader);
   mHeader.TypeName := AReview.TypeName;
   mHeader.Comment := TTypeComment.None;
-  Restyle(mHeader, Options, TTypeShape.Read(UnitIndex, Lines, AReview.TypeName).Summary);
+  Restyle(mHeader, Options, Shapes.ShapeOf(AReview.TypeName).Summary);
   AReview.CommentText := CommentTextOf(mHeader);
   AReview.CommentEdits := ArrangeBlocks(Lines, MovableOnly(Blocks, AReview.TypeName, False),
     TArray<THeader>.Create(mHeader), Options, LineBreak).Edits;
@@ -1935,7 +1970,7 @@ begin
   mReview.Lines := TTextLines.SplitLines(AText);
   mReview.LineBreak := TTextLines.LineBreakOf(AText);
   mReview.Blocks := PreparedBlocks(ATree, AText, mReview.Lines, mReview.Headers);
-  mReview.UnitIndex := TIndexExtractor.Extract(ATree, '');
+  mReview.Shapes := TTypeShapes.Create(TIndexExtractor.Extract(ATree, ''), mReview.Lines);
   mDone := TDictionary<string, Boolean>.Create;
   try
     for mBlock in mReview.Blocks do
@@ -1949,6 +1984,7 @@ begin
     end;
   finally
     mDone.Free;
+    mReview.Shapes.Free;
   end;
 end;
 

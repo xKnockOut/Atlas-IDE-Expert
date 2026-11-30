@@ -145,19 +145,42 @@ end;
 /// </summary>
 function NodesOf(ARoot: TSyntaxNode; const AKinds, ASkip: TSyntaxKinds): TArray<TSyntaxNode>;
 var
-  mFound: TArray<TSyntaxNode>;
+  mFound: TList<TSyntaxNode>;
 begin
-  mFound := nil;
-  ARoot.Walk(
-    function(ANode: TSyntaxNode): Boolean
-    begin
-      if ANode.Kind in AKinds then
+  // Liste statt Array + [Knoten]: Das Anhängen kopierte je Treffer das ganze Array (alle Bezeichner der Unit).
+  mFound := TList<TSyntaxNode>.Create;
+  try
+    ARoot.Walk(
+      function(ANode: TSyntaxNode): Boolean
       begin
-        mFound := mFound + [ANode];
-      end;
-      Result := (ANode = ARoot) or not (ANode.Kind in ASkip);
-    end);
-  Result := mFound;
+        if ANode.Kind in AKinds then
+        begin
+          mFound.Add(ANode);
+        end;
+        Result := (ANode = ARoot) or not (ANode.Kind in ASkip);
+      end);
+    Result := mFound.ToArray;
+  finally
+    mFound.Free;
+  end;
+end;
+
+type
+  /// <summary>Typen und Routinen der Unit, unter denen DeclarationOf die Deklaration eines Rumpfs sucht; einmal je
+  /// Lauf gesammelt statt je Rumpf durch den ganzen Baum.</summary>
+  TDeclarationNodes = record
+    /// <summary>Typdeklarationen außerhalb von Rümpfen.</summary>
+    Types: TArray<TSyntaxNode>;
+    /// <summary>Routinen außerhalb von Rümpfen und Typen.</summary>
+    Routines: TArray<TSyntaxNode>;
+    class function Collect(ARoot: TSyntaxNode): TDeclarationNodes; static;
+  end;
+
+class function TDeclarationNodes.Collect(ARoot: TSyntaxNode): TDeclarationNodes;
+begin
+  Result.Types := NodesOf(ARoot, [TSyntaxKind.TypeDecl], [TSyntaxKind.Block, TSyntaxKind.RoutineDecl]);
+  Result.Routines := NodesOf(ARoot, [TSyntaxKind.RoutineDecl], [TSyntaxKind.Block, TSyntaxKind.RoutineDecl,
+    TSyntaxKind.TypeDecl]);
 end;
 
 type
@@ -202,12 +225,12 @@ begin
 end;
 
 /// <summary>Methode in der Klasse ATypeName; False, wenn sie fehlt oder die Überladung nicht eindeutig ist.</summary>
-function MethodDeclaration(const AText: string; ARoot: TSyntaxNode; const ATypeName: string;
+function MethodDeclaration(const AText: string; const ANodes: TDeclarationNodes; const ATypeName: string;
   var ASearch: TDeclarationSearch): Boolean;
 var
   mNode: TSyntaxNode;
 begin
-  for mNode in NodesOf(ARoot, [TSyntaxKind.TypeDecl], [TSyntaxKind.Block, TSyntaxKind.RoutineDecl]) do
+  for mNode in ANodes.Types do
   begin
     if SameText(TRoutineSignatures.WithoutTypeParams(mNode.Name), ATypeName) and (mNode.ChildCount > 0) then
     begin
@@ -231,13 +254,12 @@ end;
 
 /// <summary>Routine im interface oder als forward vor AHeader; False, wenn die Überladung nicht eindeutig ist.
 /// </summary>
-function RoutineDeclaration(const AText: string; ARoot, ARoutine, AHeader: TSyntaxNode;
+function RoutineDeclaration(const AText: string; const ANodes: TDeclarationNodes; ARoutine, AHeader: TSyntaxNode;
   var ASearch: TDeclarationSearch): Boolean;
 var
   mNode: TSyntaxNode;
 begin
-  for mNode in NodesOf(ARoot, [TSyntaxKind.RoutineDecl], [TSyntaxKind.Block, TSyntaxKind.RoutineDecl,
-    TSyntaxKind.TypeDecl]) do
+  for mNode in ANodes.Routines do
   begin
     if IsBodilessRoutine(mNode, ARoutine) and SameText(mNode[0].Name, ASearch.Name) and
       (mNode[0].StartOffset < AHeader.StartOffset) then
@@ -260,8 +282,8 @@ end;
 /// oder als forward, mit gleicher Parameterliste. nil ohne eigene Deklaration. AFound False, wenn eine Methode
 /// ihre Klasse nicht findet (dann ist nichts sicher). AVisibility: Abschnitt in der Klasse ('' = ohne Angabe);
 /// AClass: Typknoten der Klasse bzw. nil.</summary>
-function DeclarationOf(const AText: string; ARoot, ARoutine: TSyntaxNode; out AFound: Boolean;
-  out AVisibility: string; out AClass: TSyntaxNode): TSyntaxNode;
+function DeclarationOf(const AText: string; const ANodes: TDeclarationNodes; ARoutine: TSyntaxNode;
+  out AFound: Boolean; out AVisibility: string; out AClass: TSyntaxNode): TSyntaxNode;
 var
   mHeader: TSyntaxNode;
   mTypeName: string;
@@ -287,11 +309,11 @@ begin
   mSearch.Params := ParamsText(AText, mHeader);
   if mTypeName <> '' then
   begin
-    AFound := MethodDeclaration(AText, ARoot, mTypeName, mSearch);
+    AFound := MethodDeclaration(AText, ANodes, mTypeName, mSearch);
   end
   else
   begin
-    AFound := RoutineDeclaration(AText, ARoot, ARoutine, mHeader, mSearch);
+    AFound := RoutineDeclaration(AText, ANodes, ARoutine, mHeader, mSearch);
   end;
   Result := mSearch.Header;
   AVisibility := mSearch.Visibility;
@@ -743,6 +765,7 @@ type
     FMinRecordSize: Integer;
     FIgnoreOverrides: Boolean;
     FRoot: TSyntaxNode;
+    FDeclarations: TDeclarationNodes;
     function Range(AStart, AEnd: Integer): TTextRange;
     function ResolvedMode(ACall: TSyntaxNode; AArgument: Integer): TFlowArgumentMode;
     function RecordCandidate(const ATypeText: string; var ACandidate: TParamCandidate): Boolean;
@@ -969,7 +992,7 @@ begin
   begin
     Exit(False);
   end;
-  AInfo.Declaration := DeclarationOf(FContext.Text, FRoot, ARoutine, mFound, mVisibility, mClassNode);
+  AInfo.Declaration := DeclarationOf(FContext.Text, FDeclarations, ARoutine, mFound, mVisibility, mClassNode);
   AInfo.IsOverride := TSyntaxNodes.HasDirective(AInfo.Header, ['override']) or TSyntaxNodes.HasDirective(AInfo.Declaration, ['override']);
   mName := Copy(AInfo.Header.Name, LastDelimiter('.', AInfo.Header.Name) + 1, MaxInt);
   Result := mFound and not FixedSignature(AInfo) and not FixedByClass(mClassNode, mVisibility) and
@@ -1191,6 +1214,7 @@ var
   mRoutine: TSyntaxNode;
 begin
   FRoot := FContext.Tree.Root;
+  FDeclarations := TDeclarationNodes.Collect(FRoot);
   FMinRecordSize := TRuleOptions.Int(FContext.Options, 'minRecordSize', 16);
   FIgnoreOverrides := TRuleOptions.Bool(FContext.Options, 'ignoreOverrides', True);
   FCache := TRuleDerived.Open(FContext);
