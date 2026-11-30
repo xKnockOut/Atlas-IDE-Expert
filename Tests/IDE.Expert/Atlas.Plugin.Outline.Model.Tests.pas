@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Model.Tests;
+﻿unit Atlas.Plugin.Outline.Model.Tests;
 
 // Tests für das Gliederungsfenster (#537): Knoten aus der Antwort des Servers
 // (über den echten Aufbau von documentSymbol), Rümpfe bei ihren Deklarationen,
@@ -39,7 +39,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Core.Outline.TestSupport;
 
 const

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Model;
+﻿unit Atlas.Plugin.Outline.Model;
 
 // Gliederungsfenster (#537), Kern ohne VCL und OTA:
 // - FromJson liest die Antwort von textDocument/documentSymbol samt der

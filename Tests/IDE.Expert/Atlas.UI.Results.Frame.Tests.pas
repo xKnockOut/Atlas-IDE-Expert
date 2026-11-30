@@ -50,7 +50,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Forms,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Contract,
   Atlas.UI.Results.Strings,
   Atlas.UI.Results.Texts,

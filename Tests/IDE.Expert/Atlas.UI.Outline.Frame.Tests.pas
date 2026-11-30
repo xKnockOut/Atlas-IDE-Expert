@@ -52,7 +52,7 @@ uses
   Atlas.UI.Outline.WindowStrings,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Core.Outline.TestSupport;
 

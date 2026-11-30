@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Results.Model.Tests;
+﻿unit Atlas.Plugin.Results.Model.Tests;
 
 // Tests für die Daten des Ergebnisfensters (#400).
 
@@ -31,7 +31,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Results.Model;
+  Atlas.Plugin.Results.Model;
 
 { TAtlasResultsTests }
 

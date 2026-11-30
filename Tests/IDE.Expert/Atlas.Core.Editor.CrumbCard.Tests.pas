@@ -32,7 +32,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Core.Editor.Metrics,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Core.Editor.CrumbCard,
   Atlas.Core.Outline.TestSupport;
 

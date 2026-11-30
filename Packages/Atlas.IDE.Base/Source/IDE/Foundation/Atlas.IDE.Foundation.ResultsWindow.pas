@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Core.Undo.Contract,
   Atlas.Core.SymbolPath.Model,
   Atlas.Plugin.Lsp.Contract,

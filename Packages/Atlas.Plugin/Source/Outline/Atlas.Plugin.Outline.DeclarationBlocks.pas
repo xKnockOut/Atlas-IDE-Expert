@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.DeclarationBlocks;
+﻿unit Atlas.Plugin.Outline.DeclarationBlocks;
 
 // Deklarationsblöcke der Unit-Ebene (#1766), Kern ohne VCL und OTA:
 // - Ein Block beginnt mit type, const, var, resourcestring, threadvar, label
@@ -15,7 +15,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Deklarationsblock der Unit-Ebene.</summary>
@@ -66,7 +66,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Outline.TypeText;
+  Atlas.Plugin.Outline.TypeText;
 
 const
   cBlockWords: array[0..6] of string = ('type', 'const', 'var', 'resourcestring', 'threadvar', 'label', 'exports');

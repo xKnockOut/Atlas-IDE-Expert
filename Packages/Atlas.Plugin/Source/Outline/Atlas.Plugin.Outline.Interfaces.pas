@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Interfaces;
+﻿unit Atlas.Plugin.Outline.Interfaces;
 
 // Interface-Marke an Methodengliedern der Brotkrumenleiste (#1785), Kern ohne
 // VCL und OTA:
@@ -15,7 +15,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Interface-Methode, die eine Methode erfüllt.</summary>

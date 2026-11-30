@@ -31,7 +31,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   TAtlasStickyRow = record

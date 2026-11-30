@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Directives;
+﻿unit Atlas.Plugin.Outline.Directives;
 
 // Compilerdirektiven im Text (#1763), Kern ohne VCL und OTA: {$…} und (*$…*)
 // mit Name und Argument und ihrer Stelle. Direktiven in Kommentaren ({ },

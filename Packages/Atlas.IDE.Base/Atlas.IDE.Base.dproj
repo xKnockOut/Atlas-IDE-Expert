@@ -861,7 +861,7 @@
         <DCCReference Include="Source\Core\InlayHints\Atlas.Core.InlayHints.Store.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.InlayPlan.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.PlaceholderPlan.pas"/>
-        <DCCReference Include="Source\Core\Results\Atlas.Core.Results.Model.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas"/>
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.Plan.pas"/>
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.CallDiagramTemplate.pas"/>
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.CallDiagram.pas"/>
@@ -1012,7 +1012,7 @@
         <DCCReference Include="Source\UI\Editor\Atlas.UI.Editor.Peek.pas"/>
         <DCCReference Include="Source\IDE\Results\Atlas.IDE.Results.Peek.pas"/>
         <DCCReference Include="Source\IDE\Results\Atlas.IDE.Results.Impact.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Model.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
         <DCCReference Include="Source\UI\Outline\Atlas.UI.Outline.Frame.pas">
             <Form>AtlasOutlineFrame</Form>
             <FormType>dfm</FormType>
@@ -1024,22 +1024,22 @@
         <DCCReference Include="Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Cache.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.SectionEdit.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Breadcrumbs.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Breadcrumbs.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.CrumbPlan.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.VisibilitySections.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.TypeText.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.MemberBlocks.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.DeclarationBlocks.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Directives.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Conditionals.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Regions.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Statements.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.VisibilitySections.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.TypeText.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.MemberBlocks.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.DeclarationBlocks.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Directives.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Conditionals.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Regions.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Statements.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.SectionEdit.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.CrumbMenu.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.CrumbMenu.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.CrumbLists.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Overloads.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.Interfaces.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Overloads.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Interfaces.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.CrumbCard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MouseButtons.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.StickyScroll.pas"/>

@@ -93,7 +93,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.UI.Results.View,

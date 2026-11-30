@@ -25,8 +25,8 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 type
   /// <summary>Verwendungen am Namen (Datei, Zeile, Spalte 0-basiert, Name) im Ergebnisfenster zeigen.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.VisibilitySections;
+﻿unit Atlas.Plugin.Outline.VisibilitySections;
 
 // Sichtbarkeitsabschnitte im Deklarationsteil eines Typs (#1759), Kern ohne
 // VCL und OTA:
@@ -20,7 +20,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Ein Sichtbarkeitsschlüsselwort im Deklarationsteil eines Typs.</summary>
@@ -74,7 +74,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.TypeText;
+  Atlas.Plugin.Outline.TypeText;
 
 const
   cMaxAncestorDepth = 16;

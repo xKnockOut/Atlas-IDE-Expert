@@ -76,7 +76,7 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Core.Lsp.Session,
   Atlas.UI.Welcome.Strings,
   Atlas.IDE.Foundation.Settings,

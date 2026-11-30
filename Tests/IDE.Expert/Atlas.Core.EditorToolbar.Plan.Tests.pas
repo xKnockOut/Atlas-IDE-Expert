@@ -42,7 +42,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Core.EditorToolbar.Plan;

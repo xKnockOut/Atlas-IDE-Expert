@@ -54,7 +54,7 @@ uses
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Syntax,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap;
 

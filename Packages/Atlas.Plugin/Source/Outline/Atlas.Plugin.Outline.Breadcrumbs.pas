@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Breadcrumbs;
+﻿unit Atlas.Plugin.Outline.Breadcrumbs;
 
 // Brotkrumenleiste (#590), Kern ohne VCL und OTA:
 // - Path berechnet aus der Gliederung (TAtlasOutline.FromJson) und dem Text
@@ -65,10 +65,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Editor.Sections,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Interfaces,
-  Atlas.Core.Outline.Directives,
-  Atlas.Core.Outline.DeclarationBlocks;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Interfaces,
+  Atlas.Plugin.Outline.Directives,
+  Atlas.Plugin.Outline.DeclarationBlocks;
 
 type
   /// <summary>Sprungziel eines Glieds ohne Knoten der Gliederung (Sichtbarkeitsabschnitt, #1759).</summary>
@@ -222,12 +222,12 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Completion.Matching,
-  Atlas.Core.Outline.Conditionals,
-  Atlas.Core.Outline.MemberBlocks,
-  Atlas.Core.Outline.Overloads,
-  Atlas.Core.Outline.Regions,
-  Atlas.Core.Outline.Statements,
-  Atlas.Core.Outline.VisibilitySections;
+  Atlas.Plugin.Outline.Conditionals,
+  Atlas.Plugin.Outline.MemberBlocks,
+  Atlas.Plugin.Outline.Overloads,
+  Atlas.Plugin.Outline.Regions,
+  Atlas.Plugin.Outline.Statements,
+  Atlas.Plugin.Outline.VisibilitySections;
 
 function MakeBadge(AKind: TAtlasBadgeKind; const ACode: string): TAtlasBadge;
 begin

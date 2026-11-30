@@ -56,7 +56,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.UI.Outline.Breadcrumbs;
 
 /// <summary>Punkt als lParam einer Mausnachricht.</summary>

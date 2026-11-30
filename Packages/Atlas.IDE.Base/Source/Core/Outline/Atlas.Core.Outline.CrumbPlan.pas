@@ -13,8 +13,8 @@ interface
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 type
   /// <summary>Wovon der gezeigte Pfad abhängt, außer dem Stand des Gliederungs-Caches: Datei, Stand der Gliederung

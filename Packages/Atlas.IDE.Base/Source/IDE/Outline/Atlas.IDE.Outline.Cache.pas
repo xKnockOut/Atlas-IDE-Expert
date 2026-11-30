@@ -32,8 +32,8 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Interfaces;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Interfaces;
 
 type
 {$SCOPEDENUMS ON}

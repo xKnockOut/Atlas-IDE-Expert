@@ -5,7 +5,7 @@
 // Treffersicherheit einer Fundstelle (#1119), Ergebnis der Auswirkungsanalyse (#1120), Bezeichner für
 // Werte beim Debuggen (#508) und Inlay-Hints (#401).
 // Sie liegen im Lsp-Feature, weil die Protokollschicht unten liegt; Atlas.Plugin.Problems.Contract und
-// Atlas.Core.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
+// Atlas.Plugin.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
 
 interface
 

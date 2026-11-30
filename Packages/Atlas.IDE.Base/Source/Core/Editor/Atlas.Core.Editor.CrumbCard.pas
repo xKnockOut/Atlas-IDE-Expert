@@ -18,7 +18,7 @@ interface
 
 uses
   Atlas.Core.Editor.Metrics,
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
 {$SCOPEDENUMS ON}
@@ -57,7 +57,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbMenu;
 
 const

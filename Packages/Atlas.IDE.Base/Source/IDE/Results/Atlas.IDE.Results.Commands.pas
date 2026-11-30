@@ -24,7 +24,7 @@ uses
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.UI.Results.CallDiagram,
   Atlas.UI.Results.DataFlow;
 

@@ -76,7 +76,7 @@ uses
   System.Generics.Collections,
   Vcl.Dialogs,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.Editor.Rename,

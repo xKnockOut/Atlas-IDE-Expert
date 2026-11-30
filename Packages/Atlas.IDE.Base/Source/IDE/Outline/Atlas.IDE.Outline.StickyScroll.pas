@@ -129,7 +129,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Core.Outline.StickyScroll,
   Atlas.Core.Editor.StickyPlan,
   Atlas.Plugin.Editor.Pairs,

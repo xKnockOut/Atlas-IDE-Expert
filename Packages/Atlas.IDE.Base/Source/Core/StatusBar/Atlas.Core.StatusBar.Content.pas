@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Findings,
   Atlas.Plugin.Settings.ProblemsUpdate,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Core.Editor.Metrics;
 
 type
@@ -135,7 +135,7 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 { TAtlasStatusMethod }
 

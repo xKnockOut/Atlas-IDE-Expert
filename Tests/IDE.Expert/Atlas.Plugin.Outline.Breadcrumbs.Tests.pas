@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Breadcrumbs.Tests;
+﻿unit Atlas.Plugin.Outline.Breadcrumbs.Tests;
 
 // Brotkrumenleiste (#590): Pfad aus der Gliederung (verschachtelte Typen,
 // lokale Prozeduren, interface/implementation, uses und initialization),
@@ -57,8 +57,8 @@ uses
   Lsp.DocumentSymbols,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Sections,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

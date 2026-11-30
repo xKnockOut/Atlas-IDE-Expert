@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Welcome.Strings,

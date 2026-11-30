@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.Core.Results.DataFlow;

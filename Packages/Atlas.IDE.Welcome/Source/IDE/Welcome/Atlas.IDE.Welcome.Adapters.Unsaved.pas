@@ -111,7 +111,7 @@ uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Core.Welcome.Search,
   Atlas.Core.Welcome.Projects,

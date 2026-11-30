@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Regions;
+﻿unit Atlas.Plugin.Outline.Regions;
 
 // Regionen am Caret für die Brotkrumenleiste (#1764), Kern ohne VCL und OTA:
 // - Eine Region reicht von {$REGION 'Name'} bis zum Ende des passenden
@@ -11,7 +11,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Directives;
+  Atlas.Plugin.Outline.Directives;
 
 type
   TAtlasRegionMark = record
@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.TypeText;
+  Atlas.Plugin.Outline.TypeText;
 
 /// <summary>Name aus dem Argument von {$REGION}: ohne Anführungszeichen.</summary>
 function RegionName(const AArgument: string): string;

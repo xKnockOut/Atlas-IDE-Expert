@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.TypeText;
+﻿unit Atlas.Plugin.Outline.TypeText;
 
 // Text einer Typdeklaration als Folge von Wörtern und Zeichen (#1759, #1767),
 // Kern ohne VCL und OTA: Kommentare, Direktiven und Strings fallen weg, der
@@ -12,7 +12,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   TAtlasTypeToken = record

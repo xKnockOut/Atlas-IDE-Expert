@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.DeclarationBlocks.Tests;
+﻿unit Atlas.Plugin.Outline.DeclarationBlocks.Tests;
 
 // Deklarationsblock der Unit in der Brotkrumenleiste (#1766): Blöcke beider
 // Teile, Ende an Routinen und Schlüsselwörtern, lokale Blöcke und
@@ -33,9 +33,9 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.DeclarationBlocks,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.DeclarationBlocks,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

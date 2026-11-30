@@ -60,7 +60,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 type
   TBarAccess = class(TAtlasBreadcrumbBar);
