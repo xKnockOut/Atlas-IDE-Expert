@@ -41,6 +41,8 @@ type
     [Test]
     procedure FormReferenceKeepsUnit;
     [Test]
+    procedure FormComponentClassKeepsUnit;
+    [Test]
     procedure MemberNameDoesNotKeepUnit;
     /// <summary>Der Editor fragt unter denselben Kennungen wie die Regeln (Findings.Contract).</summary>
     [Test]
@@ -300,6 +302,30 @@ begin
   Assert.AreEqual('', Names(TRuleAssert.ContextFindings(TUnusedUsesRule.Create, mContext, '')));
   mContext.FormText := StringReplace(cFormText, 'HauptForm.', 'Query2.', []);
   Assert.AreEqual('Aus Haupt wird nichts verwendet;', Names(TRuleAssert.ContextFindings(TUnusedUsesRule.Create,
+    mContext, '')));
+end;
+
+procedure TUnusedUsesTests.FormComponentClassKeepsUnit;
+const
+  cPicker = 'unit Picker;'#13#10'interface'#13#10'type'#13#10'  TJvDateTimePicker = class'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.'#13#10;
+  cFormText = 'object BerichtForm: TBerichtForm'#13#10'  object dtpVon: TJvDateTimePicker'#13#10'  end'#13#10 +
+    'end'#13#10;
+var
+  mIndex: ISymbolIndex;
+  mContext: TRuleContext;
+begin
+  // Die Formulardatei legt einen TJvDateTimePicker an, das Feld dazu steht im interface-Teil: Picker bleibt dort,
+  // auch wenn die Unit die Klasse nicht nennt.
+  mIndex := Index;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cPicker, 'Picker.pas', nil, nil, True));
+  mContext := Default(TRuleContext);
+  mContext.Text := UnitText('Andere, Picker');
+  mContext.Index := mIndex;
+  mContext.FormText := cFormText;
+  Assert.AreEqual('', Names(TRuleAssert.ContextFindings(TUnusedUsesRule.Create, mContext, '')));
+  mContext.FormText := StringReplace(cFormText, 'TJvDateTimePicker', 'TDateTimePicker', []);
+  Assert.AreEqual('Aus Picker wird nichts verwendet;', Names(TRuleAssert.ContextFindings(TUnusedUsesRule.Create,
     mContext, '')));
 end;
 
