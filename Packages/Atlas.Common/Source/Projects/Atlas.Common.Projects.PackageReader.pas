@@ -2,6 +2,8 @@
 
 // Liest requires und contains einer Package-Datei (.dpk, #46). Die Listen sind
 // Teil des Quelltexts: "requires rtl, vcl;" und "contains A in 'A.pas', B;".
+// Bei Programmen und Bibliotheken (.dpr) ist es die uses-Liste der
+// Projekteinträge "A in 'A.pas' {frmA}" samt Formular-Kommentar (#3125).
 // contains und requires sind am Anweisungsanfang gemeint; Kommentare und
 // Direktiven zwischen den Einträgen werden übergangen. Für die Prüfung an der
 // .dpk (implicit-package-import) behält jeder Eintrag seine Stelle, und das
@@ -21,12 +23,27 @@ type
     Path: string;
     /// <summary>Stelle des Namens.</summary>
     Range: TTextRange;
+    /// <summary>Formular aus dem Kommentar hinter dem Pfad ({frmKunde} oder {dmDaten: TDataModule}); '' ohne.
+    /// </summary>
+    Form: string;
+    /// <summary>Klasse aus dem Formular-Kommentar ({dmDaten: TDataModule} → TDataModule); '' bei Formularen.
+    /// </summary>
+    FormClass: string;
   end;
 
   TPackageSource = record
     /// <summary>Die Datei beginnt mit "package"; sonst sind die übrigen Felder leer.</summary>
     IsPackage: Boolean;
+    /// <summary>Die Datei beginnt mit "program" oder "library" (#3125); Uses sind dann die Projekteinträge.
+    /// </summary>
+    IsProgram: Boolean;
     Name: string;
+    /// <summary>Stelle des Namens hinter package, program oder library.</summary>
+    NameRange: TTextRange;
+    Uses_: TArray<TPackageEntry>;
+    /// <summary>uses ist vorhanden; UsesEnd ist dann die Stelle des abschließenden Semikolons.</summary>
+    HasUses: Boolean;
+    UsesEnd: TTextPosition;
     Requires: TArray<TPackageEntry>;
     Contains: TArray<TPackageEntry>;
     /// <summary>contains ist vorhanden; ContainsEnd ist dann die Stelle des abschließenden Semikolons.</summary>
@@ -36,10 +53,13 @@ type
     function ContainsIndex(const AName: string): Integer;
     /// <summary>AName steht in requires (ohne Groß-/Kleinschreibung).</summary>
     function RequiresPackage(const AName: string): Boolean;
+    /// <summary>Einträge mit Pfad des Projekts: contains eines Packages, uses eines Programms.</summary>
+    function ProjectEntries: TArray<TPackageEntry>;
   end;
 
   TPackageReader = class
   public
+    /// <summary>Liest .dpk, .dpr (program oder library); sonst sind IsPackage und IsProgram falsch.</summary>
     class function Read(const AText: string): TPackageSource; static;
     /// <summary>Text für einen neuen contains-Eintrag vor ContainsEnd: ", Zeilenende, zwei Leerzeichen,
     /// Name in 'Pfad'" (APath '' = ohne in).</summary>
@@ -66,6 +86,31 @@ begin
   begin
     Result := Copy(Result, 2, Length(Result) - 2).Replace('''''', '''');
   end;
+end;
+
+/// <summary>Formular aus einem Kommentar: "{frmKunde}" → frmKunde, "{dmDaten: TDataModule}" → dmDaten und
+/// TDataModule; Zeilenkommentare ergeben nichts.</summary>
+procedure ReadFormComment(const AText: string; var AEntry: TPackageEntry);
+var
+  mInner: string;
+  mColon: Integer;
+begin
+  mInner := '';
+  if AText.StartsWith('{') then
+  begin
+    mInner := Copy(AText, 2, Length(AText) - 2);
+  end
+  else if AText.StartsWith('(*') then
+  begin
+    mInner := Copy(AText, 3, Length(AText) - 4);
+  end;
+  mColon := Pos(':', mInner);
+  if mColon > 0 then
+  begin
+    AEntry.FormClass := Trim(Copy(mInner, mColon + 1, MaxInt));
+    mInner := Copy(mInner, 1, mColon - 1);
+  end;
+  AEntry.Form := Trim(mInner);
 end;
 
 type
@@ -112,6 +157,10 @@ begin
     if mToken.Kind = TPascalTokenKind.StringLiteral then
     begin
       AState.Entry.Path := Unquote(mToken.Text);
+    end
+    else if (mToken.Kind = TPascalTokenKind.Comment) and (AState.Entry.Form = '') then
+    begin
+      ReadFormComment(mToken.Text, AState.Entry);
     end;
   end
   else if (mToken.Kind = TPascalTokenKind.Identifier) or mToken.IsSymbol('.') then
@@ -188,6 +237,15 @@ begin
   Result := False;
 end;
 
+function TPackageSource.ProjectEntries: TArray<TPackageEntry>;
+begin
+  Result := Uses_;
+  if IsPackage then
+  begin
+    Result := Contains;
+  end;
+end;
+
 { TPackageReader }
 
 /// <summary>Liest die Anweisung ab AIndex (hinter einem Semikolon): requires oder contains. Liefert den Index des
@@ -195,7 +253,19 @@ end;
 function ReadSection(const ATokens: TArray<TPascalToken>; AIndex: Integer; var ASource: TPackageSource): Integer;
 begin
   Result := AIndex;
-  if IsWord(ATokens[AIndex], 'requires') then
+  if ASource.IsProgram then
+  begin
+    if IsWord(ATokens[AIndex], 'uses') then
+    begin
+      Result := ReadList(ATokens, AIndex + 1, ASource.Uses_);
+      if Result >= 0 then
+      begin
+        ASource.HasUses := True;
+        ASource.UsesEnd := ATokens[Result].StartPos;
+      end;
+    end;
+  end
+  else if IsWord(ATokens[AIndex], 'requires') then
   begin
     Result := ReadList(ATokens, AIndex + 1, ASource.Requires);
   end
@@ -220,17 +290,27 @@ begin
   Result := Default(TPackageSource);
   mTokens := TPascalLexer.Tokenize(AText);
   mIndex := NextCode(mTokens, 0);
-  if (mIndex > High(mTokens)) or not IsWord(mTokens[mIndex], 'package') then
+  if mIndex > High(mTokens) then
   begin
     Exit;
   end;
-  Result.IsPackage := True;
+  Result.IsPackage := IsWord(mTokens[mIndex], 'package');
+  Result.IsProgram := IsWord(mTokens[mIndex], 'program') or IsWord(mTokens[mIndex], 'library');
+  if not Result.IsPackage and not Result.IsProgram then
+  begin
+    Exit;
+  end;
   mIndex := NextCode(mTokens, mIndex + 1);
   while (mIndex <= High(mTokens)) and not mTokens[mIndex].IsSymbol(';') do
   begin
     if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) or mTokens[mIndex].IsSymbol('.') then
     begin
+      if Result.Name = '' then
+      begin
+        Result.NameRange.StartPos := mTokens[mIndex].StartPos;
+      end;
       Result.Name := Result.Name + mTokens[mIndex].Text;
+      Result.NameRange.EndPos := mTokens[mIndex].EndPos;
     end;
     mIndex := NextCode(mTokens, mIndex + 1);
   end;

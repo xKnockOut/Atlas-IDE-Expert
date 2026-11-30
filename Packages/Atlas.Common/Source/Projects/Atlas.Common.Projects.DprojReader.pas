@@ -197,6 +197,7 @@ type
     Directory: string;
     Properties: TMSBuildProperties;
     Units: TList<TProjectUnit>;
+    Packages: TList<TProjectUnit>;
     Origins: TList<TPair<string, string>>;
   end;
 
@@ -261,7 +262,20 @@ begin
   end;
 end;
 
-/// <summary>Übernimmt die Units (DCCReference auf .pas) einer ItemGroup.</summary>
+/// <summary>Formular aus &lt;Form&gt; eines DCCReference; '' ohne.</summary>
+function FormOf(AItem: TXmlElement): string;
+var
+  mForm: TXmlElement;
+begin
+  Result := '';
+  mForm := AItem.Find('Form');
+  if mForm <> nil then
+  begin
+    Result := Trim(mForm.Text);
+  end;
+end;
+
+/// <summary>Übernimmt die Units (DCCReference auf .pas) und Packages (.dcp) einer ItemGroup.</summary>
 procedure ReadItems(const AState: TDprojState; AGroup: TXmlElement);
 var
   mIndex: Integer;
@@ -277,11 +291,17 @@ begin
       Continue;
     end;
     mInclude := AState.Properties.Expand(mItem.Attribute('Include'));
+    mUnit.Name := TProjectPaths.BaseName(mInclude);
+    mUnit.FileName := TProjectPaths.Combine(AState.Directory, mInclude);
+    mUnit.Form := FormOf(mItem);
+    mUnit.Line := mItem.Line;
     if TProjectPaths.Extension(mInclude) = '.pas' then
     begin
-      mUnit.Name := TProjectPaths.BaseName(mInclude);
-      mUnit.FileName := TProjectPaths.Combine(AState.Directory, mInclude);
       AState.Units.Add(mUnit);
+    end
+    else if TProjectPaths.Extension(mInclude) = '.dcp' then
+    begin
+      AState.Packages.Add(mUnit);
     end;
   end;
 end;
@@ -328,6 +348,7 @@ begin
     TProjectPaths.SplitList(AState.Properties.Get('DCC_UnitSearchPath')));
   Result.Namespaces := TProjectPaths.SplitList(AState.Properties.Get('DCC_Namespace'));
   Result.Units := AState.Units.ToArray;
+  Result.PackageReferences := AState.Packages.ToArray;
   Result.Properties := AState.Properties.ToArray;
   Result.Configs := nil;
   Result.Platforms := nil;
@@ -351,6 +372,7 @@ begin
   mState.Directory := TProjectPaths.DirectoryOf(AFileName);
   mState.Properties := TMSBuildProperties.Create(AOptions.FileExists);
   mState.Units := TList<TProjectUnit>.Create;
+  mState.Packages := TList<TProjectUnit>.Create;
   mState.Origins := TList<TPair<string, string>>.Create;
   try
     if mRoot.Name <> 'Project' then
@@ -362,6 +384,7 @@ begin
     Result := ProjectInfo(mState, AFileName, mRoot);
   finally
     mState.Origins.Free;
+    mState.Packages.Free;
     mState.Units.Free;
     mState.Properties.Free;
     mRoot.Free;

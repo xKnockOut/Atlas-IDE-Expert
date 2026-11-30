@@ -1,0 +1,249 @@
+﻿unit Rules.Builtin.ProjectFiles.Tests;
+
+// Tests der Regel project-files-out-of-sync (#3125): .dpr bzw. .dpk und .dproj
+// weichen in Einträgen, Formularen, MainSource oder requires voneinander ab.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TProjectFilesRuleTests = class
+  public
+    [Test]
+    procedure EntryWithoutReference;
+    [Test]
+    procedure ReferenceWithoutEntry;
+    [Test]
+    procedure ReferenceToMissingFile;
+    [Test]
+    procedure FormDiffers;
+    [Test]
+    procedure MainSourceNamesOtherFile;
+    [Test]
+    procedure PackageRequiresAndDcp;
+    [Test]
+    procedure PathSpellingsMatch;
+    [Test]
+    procedure ConditionalReferenceCountsOnlyWhenActive;
+    [Test]
+    procedure SilentWithoutProjectFile;
+    [Test]
+    procedure MatchingFilesAreSilent;
+    [Test]
+    procedure RuleIsRegistered;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.Parser,
+  Rules.Contract,
+  Rules.Trees,
+  Rules.Engine,
+  Rules.Builtin,
+  Rules.Builtin.ProjectFiles,
+  Atlas.Tests.RuleAssert,
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Findings.Contract;
+
+const
+  cProgram =
+    'program Kasse;'#10 +
+    'uses'#10 +
+    '  Vcl.Forms,'#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt},'#10 +
+    '  Daten in ''Daten.pas'' {dmDaten: TDataModule};'#10 +
+    '{$R *.res}'#10 +
+    'begin'#10 +
+    'end.';
+  cHaupt = '        <DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>'#10;
+  cDaten = '        <DCCReference Include="Daten.pas"><Form>dmDaten</Form><FormType>dfm</FormType>' +
+    '<DesignClass>TDataModule</DesignClass></DCCReference>'#10;
+  cMainForm = '        <DCCReference Include="Haupt.pas"><Form>frmMain</Form></DCCReference>'#10;
+
+function Project(const AReferences: string): string;
+begin
+  Result :=
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#10 +
+    '    <PropertyGroup>'#10 +
+    '        <MainSource>Kasse.dpr</MainSource>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <ItemGroup>'#10 +
+    '        <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#10 +
+    AReferences +
+    '    </ItemGroup>'#10 +
+    '</Project>';
+end;
+
+function Run(const ASource, AFileName, AProject: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.Parse(ASource);
+  try
+    mContext := Default(TRuleContext);
+    mContext.RelativePath := AFileName;
+    mContext.UnitName := ChangeFileExt(AFileName, '');
+    mContext.Text := ASource;
+    mContext.Tree := mTree;
+    mContext.FileName := 'C:\P\' + AFileName;
+    mContext.ReadFile :=
+      function(const AName: string; out AData: TBytes): Boolean
+      begin
+        Result := (AProject <> '') and SameText(AName, ChangeFileExt(AFileName, '.dproj'));
+        AData := TEncoding.UTF8.GetBytes(AProject);
+      end;
+    mContext.FileExists :=
+      function(const AName: string): Boolean
+      begin
+        Result := not AName.EndsWith('Druck.pas');
+      end;
+    Result := TRuleEngine.Run([IRule(TProjectFilesOutOfSyncRule.Create)], TServerSettings.Default, mContext);
+  finally
+    mTree.Free;
+  end;
+end;
+
+{ TProjectFilesRuleTests }
+
+procedure TProjectFilesRuleTests.EntryWithoutReference;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := Run(cProgram, 'Kasse.dpr', Project(cHaupt));
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.AreEqual(1, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('4:2 "Daten" steht in Kasse.dpr, aber nicht als DCCReference in Kasse.dproj.'), mText);
+  Assert.AreEqual(cProjectFilesOutOfSyncRuleId, mFindings[0].RuleId);
+  Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFindings[0].Severity));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  Assert.AreEqual('C:\P\Kasse.dproj', mFindings[0].Fixes[0].FileName);
+  mText := TTestEdits.Apply(Project(cHaupt), mFindings[0].Fixes[0].Edits[0]);
+  Assert.IsTrue(mText.Contains('</DCCReference>'#10'        <DCCReference Include="Daten.pas">'#10 +
+    '            <Form>dmDaten</Form>'#10'            <FormType>dfm</FormType>'#10 +
+    '            <DesignClass>TDataModule</DesignClass>'#10'        </DCCReference>'#10'    </ItemGroup>'), mText);
+end;
+
+procedure TProjectFilesRuleTests.ReferenceWithoutEntry;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+    '        <DCCReference Include="Sub\Bericht.pas"><Form>frmBericht</Form></DCCReference>'#10));
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.AreEqual(1, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('0:8 "Bericht" steht als DCCReference in Kasse.dproj (Zeile 9), aber nicht in ' +
+    'Kasse.dpr.'), mText);
+  Assert.AreEqual('', mFindings[0].Fixes[0].FileName);
+  Assert.AreEqual(','#10'  Bericht in ''Sub\Bericht.pas'' {frmBericht}',
+    mFindings[0].Fixes[0].Edits[0].NewText);
+end;
+
+procedure TProjectFilesRuleTests.ReferenceToMissingFile;
+var
+  mText: string;
+begin
+  mText := TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+    '        <DCCReference Include="Druck.pas"/>'#10)));
+  Assert.IsTrue(mText.Contains('0:8 DCCReference "Druck" in Kasse.dproj (Zeile 9) verweist auf eine Datei, die es ' +
+    'nicht gibt, und fehlt in Kasse.dpr.'), mText);
+  Assert.IsFalse(mText.Contains('steht als DCCReference'), mText);
+end;
+
+procedure TProjectFilesRuleTests.FormDiffers;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := Run(cProgram, 'Kasse.dpr', Project(cMainForm + cDaten));
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.AreEqual(1, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('3:2 Formular von "Haupt" weicht ab: Kasse.dpr nennt "frmHaupt", Kasse.dproj nennt ' +
+    '"frmMain".'), mText);
+  mText := TTestEdits.Apply(Project(cMainForm + cDaten), mFindings[0].Fixes[0].Edits[0]);
+  Assert.IsTrue(mText.Contains('        <DCCReference Include="Haupt.pas">'#10'            <Form>frmHaupt</Form>'#10 +
+    '        </DCCReference>'#10'        <DCCReference Include="Daten.pas">'), mText);
+  // Ohne Kommentar in der .dpr ist unklar, welche Seite stimmt: Treffer ohne Korrektur.
+  mFindings := Run(cProgram.Replace(' {frmHaupt}', ''), 'Kasse.dpr', Project(cHaupt + cDaten));
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.IsTrue(mText.Contains('Kasse.dpr nennt keines, Kasse.dproj nennt "frmHaupt".'), mText);
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+end;
+
+procedure TProjectFilesRuleTests.MainSourceNamesOtherFile;
+var
+  mText: string;
+begin
+  mText := TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr',
+    Project(cHaupt + cDaten).Replace('<MainSource>Kasse.dpr</MainSource>', '<MainSource>Alt.dpr</MainSource>')));
+  Assert.IsTrue(mText.Contains('0:8 Kasse.dproj nennt als MainSource "Alt.dpr", nicht diese Datei.'), mText);
+end;
+
+procedure TProjectFilesRuleTests.PackageRequiresAndDcp;
+const
+  cPackage = 'package Werkzeug;'#10'requires'#10'  rtl,'#10'  vcl;'#10'contains'#10'  Haupt in ''Haupt.pas'';'#10'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := Run(cPackage, 'Werkzeug.dpk', Project('        <DCCReference Include="rtl.dcp"/>'#10 +
+    '        <DCCReference Include="dbrtl.dcp"/>'#10'        <DCCReference Include="Haupt.pas"/>'#10).Replace(
+    'Kasse.dpr', 'Werkzeug.dpk'));
+  mText := TRuleAssert.PositionMessages(mFindings);
+  Assert.AreEqual(2, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('3:2 Package "vcl" steht in requires, aber nicht als DCCReference in Werkzeug.dproj.'),
+    mText);
+  Assert.IsTrue(mText.Contains('0:8 DCCReference "dbrtl.dcp" in Werkzeug.dproj (Zeile 8) fehlt in requires.'), mText);
+end;
+
+procedure TProjectFilesRuleTests.PathSpellingsMatch;
+begin
+  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram.Replace('''Daten.pas''', '''sub/Daten.pas'''),
+    'Kasse.dpr', Project(cHaupt + cDaten.Replace('"Daten.pas"', '"SUB\daten.pas"')))));
+end;
+
+procedure TProjectFilesRuleTests.ConditionalReferenceCountsOnlyWhenActive;
+begin
+  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+    '        <DCCReference Include="Linux.pas" Condition="''$(Platform)''==''Linux64''"/>'#10))));
+end;
+
+procedure TProjectFilesRuleTests.SilentWithoutProjectFile;
+begin
+  Assert.AreEqual(0, Integer(Length(Run(cProgram, 'Kasse.dpr', ''))));
+  Assert.AreEqual(0, Integer(Length(Run(cProgram, 'Kasse.dpr', '<Project><ItemGroup></Project>'))));
+  Assert.AreEqual(0, Integer(Length(Run('unit Haupt;'#10'interface'#10'implementation'#10'end.', 'Haupt.pas',
+    Project('')))));
+end;
+
+procedure TProjectFilesRuleTests.MatchingFilesAreSilent;
+begin
+  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten))));
+end;
+
+procedure TProjectFilesRuleTests.RuleIsRegistered;
+var
+  mRule: IRule;
+  mFound: Boolean;
+begin
+  mFound := False;
+  for mRule in BuiltinRules do
+  begin
+    mFound := mFound or (mRule.Descriptor.Id = cProjectFilesOutOfSyncRuleId);
+  end;
+  Assert.IsTrue(mFound);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TProjectFilesRuleTests);
+
+end.

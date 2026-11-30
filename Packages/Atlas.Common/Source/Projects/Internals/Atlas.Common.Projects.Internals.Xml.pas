@@ -23,6 +23,7 @@ type
     FAttributeValues: TList<string>;
     FChildren: TObjectList<TXmlElement>;
     FText: string;
+    FLine: Integer;
     function GetChildCount: Integer;
     function GetChild(AIndex: Integer): TXmlElement;
   public
@@ -36,6 +37,8 @@ type
     property Name: string read FName;
     /// <summary>Zusammengefügter Text direkt in diesem Element (ohne Kinder).</summary>
     property Text: string read FText;
+    /// <summary>Zeile des öffnenden "&lt;" im Dokument, ab 0 (für Meldungen mit Zeilenangabe).</summary>
+    property Line: Integer read FLine;
     property ChildCount: Integer read GetChildCount;
     property Children[AIndex: Integer]: TXmlElement read GetChild; default;
   end;
@@ -84,6 +87,10 @@ type
   private
     FText: string;
     FPos: Integer;
+    /// <summary>Bis FLineScan gezählte Zeilenumbrüche (FLines) für CurrentLine.</summary>
+    FLineScan: Integer;
+    FLines: Integer;
+    function CurrentLine: Integer;
     procedure Fail(const AMessage: string);
     function AtEnd: Boolean;
     function Peek(AOffset: Integer): Char; overload;
@@ -184,6 +191,20 @@ begin
   inherited Create;
   FText := AText;
   FPos := TTextChars.StartAfterBom(FText);
+  FLineScan := 1;
+end;
+
+function TParser.CurrentLine: Integer;
+begin
+  while FLineScan < FPos do
+  begin
+    if FText[FLineScan] = #10 then
+    begin
+      Inc(FLines);
+    end;
+    Inc(FLineScan);
+  end;
+  Result := FLines;
 end;
 
 procedure TParser.Fail(const AMessage: string);
@@ -486,6 +507,7 @@ function TParser.ParseElement: TXmlElement;
 begin
   Expect('<');
   Result := TXmlElement.Create(ReadName);
+  Result.FLine := CurrentLine;
   try
     if not ReadAttributes(Result) then
     begin

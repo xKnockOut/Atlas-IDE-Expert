@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 15 |
+| [Packages und Tests](#gruppe-packages) | 16 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -458,6 +458,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
+| [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdateien passen nicht zusammen | Code Smell | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3499,6 +3500,38 @@ contains
   uHaupt in 'uHaupt.pas',
   uMathe in 'uMathe.pas';
 end.
+```
+
+<a id="project-files-out-of-sync"></a>
+### project-files-out-of-sync
+
+**Projektdateien passen nicht zusammen** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt und weichen voneinander ab: ein Eintrag X in 'X.pas' ohne DCCReference, ein DCCReference auf eine .pas, die nicht eingetragen ist (oder deren Datei fehlt), ein anderes Formular ({frmX} gegen <Form>), ein MainSource, das eine andere Datei nennt, oder bei Packages weichen requires und die DCCReference auf .dcp voneinander ab. Dann zeigt die Projektverwaltung etwas anderes, als der Compiler übersetzt, und MSBuild baut anders als die IDE. Pfade werden normalisiert verglichen (Schrägstriche, Groß-/Kleinschreibung, relativ zur Projektdatei); ein DCCReference mit Condition zählt nur, wenn die Bedingung für Vorgabe-Konfiguration und -Plattform gilt. Gemeldet in der .dpr bzw. .dpk am Eintrag, sonst am Projektnamen mit der Zeile der .dproj. Schnellkorrekturen: DCCReference in der .dproj ergänzen oder ihr Formular angleichen, Eintrag in der .dpr ergänzen, .dcp-Verweis für ein Package aus requires ergänzen. Ohne .dproj still.
+
+Mit Treffer:
+
+```pascal
+// Kasse.dpr
+uses
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Kunden in 'Kunden.pas';  // no DCCReference for Kunden.pas
+
+// Kasse.dproj
+<DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>
+```
+
+Richtig:
+
+```pascal
+// Kasse.dpr
+uses
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Kunden in 'Kunden.pas';
+
+// Kasse.dproj
+<DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>
+<DCCReference Include="Kunden.pas"/>
 ```
 
 <a id="type-used-before-declaration"></a>

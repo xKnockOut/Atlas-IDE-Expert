@@ -29,6 +29,7 @@ uses
   Rules.Builtin.SlashCommands,
   Rules.Builtin.FreeFields,
   Rules.Builtin.Packages,
+  Rules.Builtin.ProjectFiles,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
@@ -59,6 +60,7 @@ begin
   RegisterSlashCommandRules(ARegistry);
   RegisterFreeFieldRules(ARegistry);
   RegisterPackageRules(ARegistry);
+  RegisterProjectFileRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);

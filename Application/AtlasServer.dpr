@@ -134,6 +134,7 @@ uses
   Rules.Builtin.Ownership.TokenScan in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.TokenScan.pas',
   Rules.Builtin.Ownership.TryFinally in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.TryFinally.pas',
   Rules.Builtin.Packages in 'Source\Features\Rules\Builtin\Rules.Builtin.Packages.pas',
+  Rules.Builtin.ProjectFiles in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas',
   Rules.Builtin.PaletteIcons in 'Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas',
   Rules.Builtin.Performance in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.pas',
   Rules.Builtin.Performance.DynamicArrays in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas',

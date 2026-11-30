@@ -20,6 +20,10 @@ type
   TProjectUnit = record
     Name: string;
     FileName: string;
+    /// <summary>Formular aus &lt;Form&gt; des DCCReference bzw. dem Kommentar {frmX} der .dpr; '' ohne.</summary>
+    Form: string;
+    /// <summary>Zeile des DCCReference in der .dproj, ab 0; setzt nur TDprojReader.</summary>
+    Line: Integer;
   end;
 
   /// <summary>Ausgewertetes Projekt für eine Konfiguration und Plattform.</summary>
@@ -40,6 +44,8 @@ type
     /// <summary>Unit-Namespaces (DCC_Namespace), z. B. System, Vcl, Winapi.</summary>
     Namespaces: TArray<string>;
     Units: TArray<TProjectUnit>;
+    /// <summary>DCCReference auf Packages (.dcp), Name ohne Endung, z. B. rtl, vcl (#3125).</summary>
+    PackageReferences: TArray<TProjectUnit>;
     /// <summary>Alle ausgewerteten Eigenschaften als Name=Wert, für Diagnose und spätere Auswertungen.</summary>
     Properties: TArray<TPair<string, string>>;
     /// <summary>Konfigurationen der Datei (BuildConfiguration ohne Base), z. B. Debug, Release (#46).</summary>

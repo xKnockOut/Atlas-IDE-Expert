@@ -73,7 +73,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Paths,
   Editing.TestUnits,
-  Editing.UnitTemplates,
+  Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts;
 
@@ -148,7 +148,7 @@ begin
   if (AProject.MainSource <> '') and Assigned(AReadText) and AReadText(AProject.MainSource, mText) then
   begin
     mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(AProject.MainSource), ANewFile);
-    if TUnitTemplates.UnitProgramEdit(mText, AUnitName, mRelative, mEdit) then
+    if TProjectFileEdits.UsesEntryEdit(mText, AUnitName, mRelative, '', mEdit) then
     begin
       Add(AProject.MainSource, [mEdit]);
     end
@@ -162,7 +162,7 @@ begin
   begin
     mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(mProjectFile), ANewFile);
     if (Pos('"' + mRelative + '"', mText) = 0) and
-      TUnitTemplates.ProjectEdit(mText, mRelative, '', TFormKind.Form, False, mEdit) then
+      TProjectFileEdits.ReferenceEdit(mText, mRelative, '', '', mEdit) then
     begin
       Add(mProjectFile, [mEdit]);
     end;

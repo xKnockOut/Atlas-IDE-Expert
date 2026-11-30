@@ -41,6 +41,7 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Index.Contract,
   Editing.UnitTemplates,
+  Atlas.Common.Projects.ProjectFileEdits,
   Editing.TestUnits,
   Editing.TestDrafts,
   Editing.CommandSource,
@@ -610,8 +611,8 @@ begin
   mMainSource := AProject.Info.MainSource;
   if (mMainSource <> '') and AContext.Host.ReadFile(mMainSource, mMainText) then
   begin
-    if not TUnitTemplates.UnitProgramEdit(mMainText, AName,
-      TTestUnits.RelativePath(TProjectPaths.DirectoryOf(mMainSource), AFileName), mEdit) then
+    if not TProjectFileEdits.UsesEntryEdit(mMainText, AName,
+      TTestUnits.RelativePath(TProjectPaths.DirectoryOf(mMainSource), AFileName), '', mEdit) then
     begin
       Exit(cTexts[TProjectCommandsText.HasNoUsesOrContains].Fmt([ExtractFileName(mMainSource), AName]));
     end;
@@ -1006,13 +1007,13 @@ begin
   end;
   mRelative := TTestUnits.RelativePath(TProjectPaths.DirectoryOf(ATarget.TestProgram), ATarget.FileName);
   if AContext.Host.ReadFile(ATarget.TestProgram, mMainText) and
-    TUnitTemplates.UnitProgramEdit(mMainText, ATarget.UnitName, mRelative, mEdit) then
+    TProjectFileEdits.UsesEntryEdit(mMainText, ATarget.UnitName, mRelative, '', mEdit) then
   begin
     Result := Result + [TSlashFile.Create(ATarget.TestProgram, TTextChanges.Apply(mMainText, TArray<TTextEdit>.Create(mEdit)), False)];
   end;
   mProjectFile := ChangeFileExt(ATarget.TestProgram, '.dproj');
   if AContext.Host.ReadFile(mProjectFile, mProjectText) and (Pos('"' + mRelative + '"', mProjectText) = 0) and
-    TUnitTemplates.ProjectEdit(mProjectText, mRelative, '', TFormKind.Form, False, mEdit) then
+    TProjectFileEdits.ReferenceEdit(mProjectText, mRelative, '', '', mEdit) then
   begin
     Result := Result + [TSlashFile.Create(mProjectFile, TTextChanges.Apply(mProjectText, TArray<TTextEdit>.Create(mEdit)), False)];
   end;
