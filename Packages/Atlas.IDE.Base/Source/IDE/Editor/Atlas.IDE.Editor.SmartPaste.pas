@@ -34,7 +34,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Editor.SmartPaste,
   Atlas.UI.Editor.SmartPaste,

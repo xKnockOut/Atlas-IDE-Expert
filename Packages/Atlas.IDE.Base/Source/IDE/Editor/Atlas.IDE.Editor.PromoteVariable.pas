@@ -13,7 +13,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.WorkspacePlan;
 
 type

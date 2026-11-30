@@ -41,7 +41,7 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
   Atlas.IDE.Foundation.Settings,

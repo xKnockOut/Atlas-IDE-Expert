@@ -103,7 +103,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
   Atlas.UI.Editor.Strings,

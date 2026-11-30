@@ -119,7 +119,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbPlan,

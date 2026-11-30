@@ -32,7 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,

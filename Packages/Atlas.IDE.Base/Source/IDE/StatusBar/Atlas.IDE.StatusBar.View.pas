@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.StatusBarItems,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,

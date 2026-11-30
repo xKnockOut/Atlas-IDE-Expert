@@ -9,7 +9,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.CrashCases,
   Atlas.Core.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,

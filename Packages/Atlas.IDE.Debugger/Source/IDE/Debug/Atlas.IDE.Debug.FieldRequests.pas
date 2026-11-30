@@ -14,7 +14,7 @@ interface
 uses
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Lsp.Session;
 
 type
   /// <summary>Felder im Hauptthread; nil ohne Server oder ohne Felder.</summary>

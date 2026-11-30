@@ -76,7 +76,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Core.Designer.CodeLink,
   Atlas.UI.Results.Items,

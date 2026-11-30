@@ -29,7 +29,7 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.Visualizers,
   Atlas.Core.Debug.DisplayRules;
 

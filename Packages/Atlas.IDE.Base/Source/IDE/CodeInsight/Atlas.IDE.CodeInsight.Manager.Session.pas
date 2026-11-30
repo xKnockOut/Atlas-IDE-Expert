@@ -15,7 +15,7 @@ uses
   System.SyncObjs,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.IDE.CodeInsight.Manager.State;

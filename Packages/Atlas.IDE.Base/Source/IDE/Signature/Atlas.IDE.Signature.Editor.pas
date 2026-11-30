@@ -114,7 +114,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Editor.Windows;
 

@@ -106,7 +106,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Core.Debug.CallStack,
   Atlas.Core.Debug.CallStackParams,

@@ -66,7 +66,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Buffer;
 
 { TAtlasEnterWatch }

@@ -30,7 +30,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.UI.Debug.VariablesFrame,
   Atlas.Core.Debug.Variables,
   Atlas.IDE.Debug.StopView,

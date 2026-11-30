@@ -932,8 +932,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Base.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeTypes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Lsp\Atlas.Core.Lsp.Session.Requests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Lsp\Atlas.Core.Lsp.Session.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Uris.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Localization.Language.Tests.pas"/>
@@ -961,10 +961,10 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ThreadList.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Processes.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Contract.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Lsp.Session.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Session.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.IdeTypes.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.IdeMembers.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Lsp.Session.Requests.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Session.Requests.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Lsp.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Framing.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Providers.ServerProcess.Tests.pas"/>

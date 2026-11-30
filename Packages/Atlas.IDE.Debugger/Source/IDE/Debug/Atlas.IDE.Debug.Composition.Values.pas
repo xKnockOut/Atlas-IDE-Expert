@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

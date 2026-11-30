@@ -20,7 +20,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.WorkspacePlan;
 
 type

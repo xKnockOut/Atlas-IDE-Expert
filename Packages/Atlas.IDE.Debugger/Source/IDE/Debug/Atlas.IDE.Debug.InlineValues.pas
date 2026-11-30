@@ -38,7 +38,7 @@ uses
   Vcl.Graphics,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Debug.InlineValues,
   Atlas.Core.Debug.InlineValuesFlow,

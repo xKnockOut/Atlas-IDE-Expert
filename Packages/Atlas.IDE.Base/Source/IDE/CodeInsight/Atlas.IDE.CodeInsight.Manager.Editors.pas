@@ -15,7 +15,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Problems.Contract,

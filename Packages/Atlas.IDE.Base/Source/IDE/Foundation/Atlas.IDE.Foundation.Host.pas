@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
   Atlas.Core.Commands.Palette,

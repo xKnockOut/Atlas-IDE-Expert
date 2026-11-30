@@ -33,7 +33,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Projects.UnitRename;
 
 { TAtlasUnitRenameTests }

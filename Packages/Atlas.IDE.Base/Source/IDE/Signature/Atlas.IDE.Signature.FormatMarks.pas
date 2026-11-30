@@ -61,7 +61,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh;
 

@@ -67,7 +67,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.StopProgress,
   Atlas.Core.Debug.Variables,
   Atlas.ToolsApi.Files.Service,

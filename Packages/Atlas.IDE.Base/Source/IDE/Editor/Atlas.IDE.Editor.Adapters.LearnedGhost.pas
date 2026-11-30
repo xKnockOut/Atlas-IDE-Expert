@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Core.Editor.LearnedSuggestions,

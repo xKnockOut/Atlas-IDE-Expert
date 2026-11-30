@@ -21,7 +21,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Results.Model,

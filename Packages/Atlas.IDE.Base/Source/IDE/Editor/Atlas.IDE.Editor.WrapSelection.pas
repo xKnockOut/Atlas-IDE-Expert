@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Text.Lines,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.WrapSelection,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.EditorSettings.Reader,

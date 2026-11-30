@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Crashes,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract,
   Atlas.Tests.Wait;
 

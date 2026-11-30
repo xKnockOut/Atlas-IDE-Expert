@@ -23,7 +23,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.UI.SymbolPath.Dialog,
   Atlas.IDE.Architecture.Service;
 

@@ -15,7 +15,7 @@ uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.IDE.Editor.WorkspaceEdit;

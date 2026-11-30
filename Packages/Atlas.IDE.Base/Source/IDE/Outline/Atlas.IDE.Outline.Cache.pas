@@ -31,7 +31,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Interfaces;
 

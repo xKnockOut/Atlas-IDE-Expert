@@ -105,7 +105,7 @@ uses
   System.Math,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Style.Palette,
   Atlas.Text.Columns,
   Atlas.Core.Editor.PlaceholderPlan,

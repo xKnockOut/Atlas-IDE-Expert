@@ -40,7 +40,7 @@ uses
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.EditorPlan,
   Atlas.ToolsApi.Editor.CloseRules,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Completion.EditorState,
   Atlas.IDE.Completion.EditorCommit;
 

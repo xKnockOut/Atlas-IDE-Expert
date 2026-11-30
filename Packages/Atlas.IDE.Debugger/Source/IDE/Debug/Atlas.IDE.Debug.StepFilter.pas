@@ -33,7 +33,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.StepFilter,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.StepFilter,
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Trace,

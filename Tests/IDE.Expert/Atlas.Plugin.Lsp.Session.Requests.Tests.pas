@@ -1,6 +1,6 @@
-﻿unit Atlas.Core.Lsp.Session.Requests.Tests;
+﻿unit Atlas.Plugin.Lsp.Session.Requests.Tests;
 
-// Vorfahren der LSP-Sitzung allein (Aufteilung von Atlas.Core.Lsp.Session in Json, Base, Requests): Abgleich in
+// Vorfahren der LSP-Sitzung allein (Aufteilung von Atlas.Plugin.Lsp.Session in Json, Base, Requests): Abgleich in
 // TLspSessionBase und eine Anfrage in TLspSessionRequests mit einem Client, der feste Antworten gibt.
 
 interface
@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.Session.Base,
-  Atlas.Core.Lsp.Session.Requests,
+  Atlas.Plugin.Lsp.Session.Requests,
   Atlas.Plugin.Lsp.Framing;
 
 /// <summary>Methode und Parameter der gerahmten Nachricht ABytes.</summary>

@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.MethodBreakpoints,
   Atlas.UI.Debug.MethodBreakpoints,
   Atlas.IDE.Debug.Session,

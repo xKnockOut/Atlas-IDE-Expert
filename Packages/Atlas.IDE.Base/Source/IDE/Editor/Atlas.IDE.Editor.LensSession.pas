@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type

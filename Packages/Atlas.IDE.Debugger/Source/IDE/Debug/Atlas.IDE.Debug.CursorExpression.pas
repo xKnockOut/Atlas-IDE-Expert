@@ -18,7 +18,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.Evaluate,
   Atlas.ToolsApi.Editor.Buffer;
 

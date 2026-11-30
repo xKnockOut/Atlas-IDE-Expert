@@ -25,7 +25,7 @@ uses
   Vcl.Controls,
   Vcl.Menus,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Core.Hover.Contract,
   Atlas.Core.Hover.History,

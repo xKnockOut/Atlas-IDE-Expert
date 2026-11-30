@@ -111,7 +111,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Debug.InlineValues,
   Atlas.Plugin.Hover.DebugValue,

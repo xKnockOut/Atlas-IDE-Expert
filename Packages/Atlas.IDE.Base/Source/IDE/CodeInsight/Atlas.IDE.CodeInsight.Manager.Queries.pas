@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Lsp.Session;
 
 type
   /// <summary>Editorposition, Auslöser und Antworten des Servers für die Einstiegspunkte der IDE.</summary>

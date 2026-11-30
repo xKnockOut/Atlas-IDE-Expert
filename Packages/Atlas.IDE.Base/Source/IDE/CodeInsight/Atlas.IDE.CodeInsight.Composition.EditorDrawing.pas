@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.ElementHiding,

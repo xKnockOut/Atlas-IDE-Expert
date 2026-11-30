@@ -49,7 +49,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.Peek,
   Atlas.Core.Editor.PeekPlan,
   Atlas.UI.Results.Strings,

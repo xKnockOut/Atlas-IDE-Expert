@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Query.Model,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Search.Commands,

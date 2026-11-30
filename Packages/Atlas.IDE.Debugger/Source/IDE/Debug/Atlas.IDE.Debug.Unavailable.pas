@@ -37,7 +37,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Debug.Unavailable,
   Atlas.Core.Debug.Phases,

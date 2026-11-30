@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.CrashCases,
   Atlas.IDE.CodeInsight.Manager.Commands;
 

@@ -34,7 +34,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.Core.Editor.Reassigned,
   Atlas.IDE.Foundation.EditorSnapshot,

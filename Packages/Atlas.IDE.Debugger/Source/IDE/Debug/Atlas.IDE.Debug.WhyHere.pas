@@ -31,7 +31,7 @@ uses
   System.Generics.Collections,
   Vcl.Controls,
   ToolsAPI.Editor,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.WhyHere,
   Atlas.IDE.Debug.StopView,
 

@@ -47,7 +47,7 @@ uses
   Atlas.Core.AiProviders.Providers.Http,
   Atlas.Core.Credentials.Contract,
   Atlas.Core.Credentials.Providers.Windows,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Assistants.Adapters.AiGhost,
   Atlas.IDE.Assistants.AiProbe,

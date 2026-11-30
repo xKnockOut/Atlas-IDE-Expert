@@ -23,7 +23,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.GutterColumn,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest;
 
 type

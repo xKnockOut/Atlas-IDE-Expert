@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Adapters.Sources,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Outline.StickyScroll,

@@ -42,7 +42,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Search.Scopes,
   Atlas.Text.Lines,
   Atlas.ToolsApi.Editor.Buffer;
