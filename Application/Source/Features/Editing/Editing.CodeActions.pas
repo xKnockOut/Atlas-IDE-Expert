@@ -140,37 +140,6 @@ begin
   Result := OrganizeImports(AText, ASort, AAction, False);
 end;
 
-/// <summary>Überschneiden sich die Bereiche? Enden zählen mit, damit ein Cursor am Namen trifft.</summary>
-function Touches(const A, B: TTextRange): Boolean;
-
-  function Before(const AX, AY: TTextPosition): Boolean;
-  begin
-    Result := (AX.Line < AY.Line) or ((AX.Line = AY.Line) and (AX.Character < AY.Character));
-  end;
-
-begin
-  Result := not (Before(A.EndPos, B.StartPos) or Before(B.EndPos, A.StartPos));
-end;
-
-/// <summary>Berührt ARange eine uses-Liste (von uses bis zum Semikolon)? Nur dort lohnen Verschieben und
-/// Einzelaktionen die Namensauflösung über die ganze Unit.</summary>
-function InUsesClause(const ATokens: TArray<TPascalToken>; const ARange: TTextRange): Boolean;
-var
-  mClause: TUsesClauseInfo;
-  mClauseRange: TTextRange;
-begin
-  Result := False;
-  for mClause in TPascalUses.Clauses(ATokens) do
-  begin
-    mClauseRange.StartPos := ATokens[mClause.UsesIndex].StartPos;
-    mClauseRange.EndPos := ATokens[mClause.Semicolon].EndPos;
-    if Touches(mClauseRange, ARange) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
 function NewAction(const ATitle, AKind: string; const AEdits: TArray<TTextEdit>; const ATag: string): TCodeAction;
 begin
   Result := Default(TCodeAction);
@@ -213,6 +182,7 @@ type
     FActions: TArray<TCodeAction>;
     FResolution: TUsesResolution;
     FResolved: Boolean;
+    FTree: TSyntaxTree;
     procedure Add(const AAction: TCodeAction);
     /// <summary>Nutzung der uses-Einträge aus der Namensauflösung (#1925), einmal je Aktionsliste.</summary>
     function Resolution: TUsesResolution;
@@ -221,9 +191,10 @@ type
     /// <summary>Gibt der Aktion für alle verschiebbaren Units die Kennung UsesMoveTag.</summary>
     procedure TagMoveAll(const AUnitName: string);
   public
-    /// <summary>ATokens: die des Syntaxbaums zu AText (große Units nicht je Code-Aktion neu zerlegen).</summary>
-    constructor Create(const AText: string; const ATokens: TArray<TPascalToken>; const ARange: TTextRange;
-      const AContext: TUsesContext);
+    /// <summary>ATokens: die des Syntaxbaums ATree zu AText (große Units nicht je Code-Aktion neu zerlegen); ATree
+    /// nil ohne Baum.</summary>
+    constructor Create(const AText: string; ATree: TSyntaxTree; const ATokens: TArray<TPascalToken>;
+      const ARange: TTextRange; const AContext: TUsesContext);
     /// <summary>Fehlende Unit zum Bezeichner an ARange.StartPos (Quick-Fix).</summary>
     procedure AddMissing(ATree: TSyntaxTree);
     /// <summary>interface-Units ins implementation verschieben (Rewrite).</summary>
@@ -238,11 +209,12 @@ type
 
 { TUsesActionList }
 
-constructor TUsesActionList.Create(const AText: string; const ATokens: TArray<TPascalToken>;
+constructor TUsesActionList.Create(const AText: string; ATree: TSyntaxTree; const ATokens: TArray<TPascalToken>;
   const ARange: TTextRange; const AContext: TUsesContext);
 begin
   inherited Create;
   FText := AText;
+  FTree := ATree;
   FRange := ARange;
   FContext := AContext;
   FTokens := ATokens;
@@ -251,7 +223,8 @@ end;
 
 function TUsesActionList.InUses: Boolean;
 begin
-  Result := InUsesClause(FTokens, FRange);
+  // Nur dort lohnen Verschieben und Einzelaktionen die Namensauflösung über die ganze Unit.
+  Result := TPascalUses.TouchesClause(FTokens, FRange);
 end;
 
 procedure TUsesActionList.Add(const AAction: TCodeAction);
@@ -263,7 +236,15 @@ function TUsesActionList.Resolution: TUsesResolution;
 begin
   if not FResolved then
   begin
-    FResolution := FContext.Resolution(FText, FContext.Inactive);
+    // Mit Baum über ResolveTree: Resolve zerlegte den Text noch einmal (große Units: die Hälfte der Zeit).
+    if (FTree <> nil) and Assigned(FContext.ResolveTree) then
+    begin
+      FResolution := FContext.ResolveTree(TSyntaxTree.HandleOf(FTree), FContext.Inactive);
+    end
+    else
+    begin
+      FResolution := FContext.Resolution(FText, FContext.Inactive);
+    end;
     FResolved := True;
   end;
   Result := FResolution;
@@ -369,7 +350,7 @@ begin
   mUnused := UnusedRanges(mEntries);
   for mEntry in mEntries do
   begin
-    if not Touches(mEntry.Range, FRange) then
+    if not mEntry.Range.Touches(FRange) then
     begin
       Continue;
     end;
@@ -397,17 +378,18 @@ begin
   end;
   if ATree <> nil then
   begin
-    mList := TUsesActionList.Create(AText, ATree.Tokens, ARange, AContext);
+    mList := TUsesActionList.Create(AText, ATree, ATree.Tokens, ARange, AContext);
   end
   else
   begin
-    mList := TUsesActionList.Create(AText, TPascalLexer.Tokenize(AText), ARange, AContext);
+    mList := TUsesActionList.Create(AText, nil, TPascalLexer.Tokenize(AText), ARange, AContext);
   end;
   try
     // Verschieben und Einzelaktionen nur in einer uses-Liste: Außerhalb kostete die Namensauflösung über die
     // ganze Unit bei jeder Cursorbewegung Sekunden, ohne dass dort eine Aktion entsteht.
     mInUses := AEditing and mList.InUses;
-    if AEditing then
+    // In der uses-Liste steht ein Unit-Name, kein Bezeichner, dem eine Unit fehlt.
+    if AEditing and not mInUses then
     begin
       mList.AddMissing(ATree);
     end;
