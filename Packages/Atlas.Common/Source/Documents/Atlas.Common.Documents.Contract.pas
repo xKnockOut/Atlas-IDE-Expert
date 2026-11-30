@@ -39,6 +39,9 @@ type
     function TextIn(const ALines: TArray<string>): string;
     /// <summary>Umschließt einer der Bereiche ARanges APosition (Encloses)?</summary>
     class function AnyEncloses(const ARanges: TArray<TTextRange>; const APosition: TTextPosition): Boolean; static;
+    /// <summary>Überschneiden sich die Bereiche? Beide Enden zählen mit, damit ein Cursor am Ende eines Namens
+    /// trifft.</summary>
+    function Touches(const AOther: TTextRange): Boolean;
   end;
 
   /// <summary>Textänderung: Bereich Range ersetzen durch NewText (früher TTextEdit in Rules.Contract).</summary>
@@ -213,6 +216,12 @@ end;
 function TTextRange.Encloses(const APosition: TTextPosition): Boolean;
 begin
   Result := (TTextPosition.Compare(StartPos, APosition) <= 0) and (TTextPosition.Compare(APosition, EndPos) <= 0);
+end;
+
+function TTextRange.Touches(const AOther: TTextRange): Boolean;
+begin
+  Result := (TTextPosition.Compare(EndPos, AOther.StartPos) >= 0) and
+    (TTextPosition.Compare(AOther.EndPos, StartPos) >= 0);
 end;
 
 class function TTextRange.AnyEncloses(const ARanges: TArray<TTextRange>; const APosition: TTextPosition): Boolean;

@@ -31,6 +31,9 @@ type
     procedure ActiveTokens_DropsTokensOfInactiveRanges;
     [Test]
     procedure ActiveTokens_WithoutRanges_KeepsAll;
+    /// <summary>Von uses bis zum Semikolon beider Listen, Enden eingeschlossen; Rumpf und Kopf nicht.</summary>
+    [Test]
+    procedure TouchesClauseFromUsesToSemicolon;
   end;
 
 implementation
@@ -57,6 +60,30 @@ const
     'end.';
 
 { TPascalUsesTests }
+
+procedure TPascalUsesTests.TouchesClauseFromUsesToSemicolon;
+var
+  mTokens: TArray<TPascalToken>;
+
+  function At(ALine, ACharacter: Integer): Boolean;
+  begin
+    Result := TPascalUses.TouchesClause(mTokens, TTextRange.Create(ALine, ACharacter, ALine, ACharacter));
+  end;
+
+begin
+  mTokens := TPascalLexer.Tokenize(cUnitText);
+  Assert.IsTrue(At(2, 0), 'uses');
+  Assert.IsTrue(At(2, 49), 'direkt hinter dem Semikolon');
+  Assert.IsFalse(At(2, 50), 'danach');
+  Assert.IsTrue(At(5, 4), 'Classes in der implementation');
+  Assert.IsTrue(At(6, 15), 'Semikolon der zweiten Liste');
+  Assert.IsFalse(At(0, 3), 'Kopf');
+  Assert.IsFalse(At(3, 2), 'implementation');
+  Assert.IsFalse(At(8, 0), 'Rumpf');
+  Assert.IsTrue(TPascalUses.TouchesClause(mTokens, TTextRange.Create(1, 0, 3, 0)), 'Auswahl über die Liste');
+  Assert.IsFalse(TPascalUses.TouchesClause(TPascalLexer.Tokenize('program P;'#10'begin'#10'end.'),
+    TTextRange.Create(0, 0, 2, 0)), 'ohne uses');
+end;
 
 procedure TPascalUsesTests.ReadsUsedUnitsOfBothSections;
 begin

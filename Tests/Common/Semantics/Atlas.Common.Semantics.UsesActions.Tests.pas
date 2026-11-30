@@ -68,6 +68,10 @@ type
     /// Einträge: Sie lief sonst bei jeder Cursorbewegung über die ganze Datei (große Units: Sekunden).</summary>
     [Test]
     procedure NoUsesResolutionOutsideUsesClause;
+    /// <summary>Mit Baum löst die uses-Aktion über ResolveTree auf und zerlegt den Text nicht neu: Das kostete in
+    /// großen Units die Hälfte von „Alle ungenutzten entfernen“.</summary>
+    [Test]
+    procedure UsesActionsResolveTheGivenTree;
     /// <summary>Verweist die Formulardatei auf ein Modul der Unit (UsedByForm), ist der Eintrag gebraucht.</summary>
     [Test]
     procedure FormReferenceCountsAsImplementationUse;
@@ -652,6 +656,50 @@ begin
   finally
     mTree.Free;
     mCalls.Free;
+    mContext := Default(TUsesContext);
+    mActions := nil;
+  end;
+end;
+
+/// <summary>Auflösung ohne Treffer, die die Handles der Bäume in ATrees sammelt.</summary>
+function CountingTreeResolve(ATrees: TList<IPascalSyntaxTree>): TUsesTreeResolveFunc;
+begin
+  Result :=
+    function(const ATree: IPascalSyntaxTree; const AInactive: TArray<TTextRange>): TUsesResolution
+    begin
+      ATrees.Add(ATree);
+      Result := Default(TUsesResolution);
+    end;
+end;
+
+procedure TUsesActionsTests.UsesActionsResolveTheGivenTree;
+var
+  mText: string;
+  mContext: TUsesContext;
+  mTree: TSyntaxTree;
+  mCalls: TList<Integer>;
+  mTrees: TList<IPascalSyntaxTree>;
+  mActions: TArray<TCodeAction>;
+begin
+  mText := Source('Units.A, Units.B', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
+  mCalls := TList<Integer>.Create;
+  mTrees := TList<IPascalSyntaxTree>.Create;
+  mTree := TPascalParser.Parse(mText);
+  try
+    mContext := Default(TUsesContext);
+    mContext.Info := Info;
+    mContext.Resolve := CountingResolve(mCalls);
+    mContext.ResolveTree := CountingTreeResolve(mTrees);
+    mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(3, 3, 3, 3), mContext, True, True);
+    Assert.IsTrue(Length(mActions) > 0);
+    Assert.AreEqual(0, mCalls.Count);
+    Assert.AreEqual(1, mTrees.Count);
+    Assert.IsTrue(mTrees[0] = TSyntaxTree.HandleOf(mTree));
+  finally
+    mTrees.Clear;
+    mTree.Free;
+    mCalls.Free;
+    mTrees.Free;
     mContext := Default(TUsesContext);
     mActions := nil;
   end;
