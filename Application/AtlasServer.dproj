@@ -264,6 +264,8 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Visibility.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Scanner.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.BulkFixRules.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CallOwnership.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Catalog.pas"/>

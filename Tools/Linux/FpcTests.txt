@@ -958,6 +958,8 @@ Atlas.Core.Designer.Created.Tests
 Rules.Builtin.Inheritance.Abstract.Tests
 Rules.Builtin.Inheritance.Tests
 Rules.Builtin.XmlDoc.Tests
+Rules.Builtin.XmlDoc.Blocks.Tests
+Rules.Builtin.XmlDoc.Inherit.Tests
 Atlas.Core.Editor.Pairs.Tests
 
 # Server (Shell)

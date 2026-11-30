@@ -218,6 +218,8 @@ uses
   Rules.Builtin.Visibility in 'Source\Features\Rules\Builtin\Rules.Builtin.Visibility.pas',
   Rules.Builtin.XmlDoc in 'Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.pas',
   Rules.Builtin.XmlDoc.Scanner in 'Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Scanner.pas',
+  Rules.Builtin.XmlDoc.Blocks in 'Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Blocks.pas',
+  Rules.Builtin.XmlDoc.Inherit in 'Source\Features\Rules\Builtin\Rules.Builtin.XmlDoc.Inherit.pas',
   Rules.BulkFixRules in 'Source\Features\Rules\Rules.BulkFixRules.pas',
   Rules.CallOwnership in 'Source\Features\Rules\Rules.CallOwnership.pas',
   Rules.Catalog in 'Source\Features\Rules\Rules.Catalog.pas',

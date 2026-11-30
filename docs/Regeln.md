@@ -20,7 +20,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
-| [Stil und Metriken](#gruppe-style) | 57 |
+| [Stil und Metriken](#gruppe-style) | 58 |
 | [Packages und Tests](#gruppe-packages) | 19 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
@@ -434,6 +434,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`trivial-accessor`](#trivial-accessor) | Zugriffsmethode liest bzw. setzt nur ein Feld | Code Smell | Hinweis |
 | [`write-only-property`](#write-only-property) | Property ohne read | Code Smell | Hinweis |
 | [`xmldoc-mismatch`](#xmldoc-mismatch) | XMLDoc passt nicht zur Signatur | Code Smell | Hinweis |
+| [`xmldoc-inheritdoc`](#xmldoc-inheritdoc) | XMLDoc wiederholt die Doku des Vorfahren | Code Smell | Hinweis |
 | [`missing-begin-end`](#missing-begin-end) | Bedingung oder Schleife ohne begin … end | Code Smell | Hinweis |
 | [`unused-public-member`](#unused-public-member) | Öffentliches Mitglied wird im Projekt nie verwendet | Code Smell | Hinweis |
 | [`duplicate-routine-body`](#duplicate-routine-body) | Wortgleicher Rumpf in einer anderen Unit | Code Smell | Hinweis |
@@ -4986,6 +4987,35 @@ Richtig:
 /// <param name="Id">Kundennummer</param>
 /// <param name="Aktive"></param>
 function Suchen(const Id: Integer; Aktive: Boolean): TKunde;
+```
+
+<a id="xmldoc-inheritdoc"></a>
+### xmldoc-inheritdoc
+
+**XMLDoc wiederholt die Doku des Vorfahren** · Code Smell · Hinweis · Gruppe Stil und Metriken
+
+Ein ///-Kommentar an einer Überschreibung (oder einer Property, die ohne Typ neu veröffentlicht wird), an einer Methode, die eine Interface-Methode umsetzt, oder an einem Typ mit Vorfahrtyp wiederholt die Doku des Vorfahren Wort für Wort: Jeder Abschnitt (summary, param, typeparam, returns, value, exception, remarks …) hat denselben Inhalt wie der entsprechende Abschnitt des Vorfahren, Leerraum und Zeilenumbrüche zählen nicht, und der Block hat keine eigenen Abschnitte. Solche Kopien laufen auseinander, wenn sich die Vorlage später ändert, und der Hover am Nachfahren zeigt den alten Text. Den Vorfahren bestimmt die Regel wie die Auflösung von <inheritdoc/> im Hover: das überschriebene Mitglied im nächsten Vorfahren, sonst die implementierten Interfaces; eine Methode ohne override sieht nur Interfaces an. Still bei Blöcken mit <inheritdoc/>, bei Überladungen, bei Vorfahren ohne Quelltext und ohne Index. Mit partial auch Blöcke, in denen nur einige Abschnitte gleich sind. Schnellkorrektur: Block durch /// <inheritdoc/> ersetzen; der Hover zeigt danach denselben Text. Mit partial ersetzt sie die gleichen Abschnitte durch <inheritdoc/> und lässt die eigenen stehen.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix xmldoc-inheritdoc`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `partial` | boolean | `false` | Auch Blöcke melden, in denen nur einige Abschnitte den Vorfahren wiederholen. |
+
+Mit Treffer:
+
+```pascal
+/// <summary>Lädt den Kunden mit der Nummer ANummer.</summary>
+/// <param name="ANummer">Kundennummer, größer 0.</param>
+/// <returns>Name des Kunden oder leer.</returns>
+function Lade(ANummer: Integer): string; override;
+```
+
+Richtig:
+
+```pascal
+/// <inheritdoc/>
+function Lade(ANummer: Integer): string; override;
 ```
 
 <a id="queue-nil-in-package"></a>
