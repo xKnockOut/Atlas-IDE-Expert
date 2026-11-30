@@ -106,6 +106,8 @@ Atlas.Common.Semantics.UsesActions.Tests
 Editing.MethodWithoutSelf.Protocol.Tests
 Editing.OutToResult.Tests
 Editing.OutToResult.Protocol.Tests
+Editing.ExtractClass.Tests
+Editing.ExtractClass.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
 Editing.CompilerFixes.Tests
 Atlas.Common.Compiler.ProcessRuns.Tests

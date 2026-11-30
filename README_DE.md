@@ -105,7 +105,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ### [Umbauen und Code-Aktionen](docs/features/de/Umbauen.md)
 - **Umbenennen** projektweit samt Formularen, **Signatur ändern**, **sicheres Löschen**
 - **Methode extrahieren, Variable einführen, `if` ⇄ `case`** und viele weitere Umwandlungen; *Methode extrahieren* ersetzt auf Wunsch auch gleiche Stellen der Unit, jede in der Vorschau abwählbar; **out-Parameter ⇄ Rückgabewert** samt aller Aufrufer
-- **Klassenaktionen:** Interface implementieren, Interface oder Basisklasse herauslösen, Properties erzeugen, Sichtbarkeit eines Mitglieds anheben
+- **Klassenaktionen:** Interface implementieren, Interface, Basisklasse oder eigene Klasse herauslösen, Properties erzeugen, Sichtbarkeit eines Mitglieds anheben
 - **uses:** fehlende Units ergänzen, sortieren (mit `/sortuses` nach Herkunft gegliedert: System, Delphi-Komponenten, VCL/FMX, Bibliothek, Packages der Projektgruppe, Projekt; wahlweise auch beim Formatieren der ganzen Datei, `format.sortUses`), ungenutzte entfernen; eine Unit gilt nur als benutzt, wenn ein Name wirklich zu ihr aufgelöst wird, so wie dcc entscheidet (Mitglieder ihrer Klassen und später verdeckte Namen zählen nicht, Aufzählungswerte, Helper, Attribute und inline-Rümpfe schon)
 - **Schnellkorrekturen** für viele Regeln (Alt+Enter) und **Atlas-Änderungen rückgängig** über Dateien hinweg
 
@@ -180,7 +180,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ### [Claude Code und MCP](docs/features/de/Claude-Code.md)
 - **58 MCP-Werkzeuge** zum Lesen, Prüfen, Bauen, Testen, Umbenennen und Korrigieren von Delphi-Code
-- **Refactorings über MCP:** `refactor` listet die Umbauten des Kontextmenüs an einer Stelle mit ihren Argumenten und führt sie mit Argumenten statt Rückfragen aus (Signatur ändern, Interface oder Basisklasse herauslösen, sicher löschen, Mitglied verschieben, Typ-Alias …), mit Vorschau aller Dateien und als ein Rückgängig-Schritt in der IDE
+- **Refactorings über MCP:** `refactor` listet die Umbauten des Kontextmenüs an einer Stelle mit ihren Argumenten und führt sie mit Argumenten statt Rückfragen aus (Signatur ändern, Interface, Basisklasse oder Klasse herauslösen, sicher löschen, Mitglied verschieben, Typ-Alias …), mit Vorschau aller Dateien und als ein Rückgängig-Schritt in der IDE
 - **Grenzfälle als Testfälle:** `suggest_test_cases` liest sie aus den Bedingungen einer Routine ab (`>= 100` gibt 99, 100, 101; case-Marken, Textvergleiche, Längen) als Werte für `[TestCase]`; in der IDE zeigt „Grenzfälle vorschlagen …“ sie als Liste und schreibt die gewählten in die Testunit, mit eigenen Erwartungen oder „Heutiges Ergebnis übernehmen“ aus einem Lauf
 - **Das begonnene Issue für KI-Assistenten:** Nach „Beginnen“ legt das Plugin das Issue samt Checkliste, Codeverweisen, Beschreibung und letzten Kommentaren neben das Commit-Präfix ins Git-Verzeichnis; `get_current_issue` liest es, ohne Tracker-Zugang und ohne Token. Hakt jemand im Tracker etwas ab, steht es nach der nächsten Auffrischung dort (`issues.shareWithAssistants`, Vorgabe an)
 - **Compilermeldungen erklären:** `explain_compiler_message` nennt zu Meldungen wie E2010 die Ursache an der Stelle, die bekannte Delphi-Falle dahinter (z. B. zwei gleiche Methodenreferenztypen unter Delphi 12, `TMonitor` aus `Vcl.Forms`, `Exit([...])`), die Atlas-Regel, die sie schon beim Tippen meldet, und eine sichere Korrektur als Diff; `build_project` und `get_last_build` verweisen darauf
