@@ -374,6 +374,31 @@ begin
   TArray.Sort<TAtlasInlayHint>(FTypes, mOrder);
   TArray.Sort<TAtlasInlayHint>(FDefines, mOrder);
   TArray.Sort<TAtlasInlayHint>(FChars, mOrder);
+  // Eine Endmarke je Zeile: sortiert findet EndLabelOn sie binär.
+  TArray.Sort<TAtlasInlayHint>(FEnds, mOrder);
+end;
+
+/// <summary>Erster Hinweis in AHints (nach Zeile und Spalte sortiert) mit Zeile ALine oder dahinter (binäre Suche):
+/// Die Abfragen je gezeichneter Zeile liefen sonst über alle Hinweise der Datei.</summary>
+function FirstOnLine(const AHints: TArray<TAtlasInlayHint>; ALine: Integer): Integer;
+var
+  mLow, mHigh, mMiddle: Integer;
+begin
+  mLow := 0;
+  mHigh := Length(AHints);
+  while mLow < mHigh do
+  begin
+    mMiddle := (mLow + mHigh) div 2;
+    if AHints[mMiddle].Line < ALine then
+    begin
+      mLow := mMiddle + 1;
+    end
+    else
+    begin
+      mHigh := mMiddle;
+    end;
+  end;
+  Result := mLow;
 end;
 class function TAtlasInlayHintStore.IsVagueName(const AName: string): Boolean;
 var
@@ -397,15 +422,14 @@ end;
 /// <summary>Namen der Hinweise aus AHints in ALine, in Reihenfolge.</summary>
 function NamesOn(const AHints: TArray<TAtlasInlayHint>; ALine: Integer): TArray<string>;
 var
-  mHint: TAtlasInlayHint;
+  mIndex: Integer;
 begin
   Result := nil;
-  for mHint in AHints do
+  mIndex := FirstOnLine(AHints, ALine);
+  while (mIndex <= High(AHints)) and (AHints[mIndex].Line = ALine) do
   begin
-    if mHint.Line = ALine then
-    begin
-      Result := Result + [mHint.Name];
-    end;
+    Result := Result + [AHints[mIndex].Name];
+    Inc(mIndex);
   end;
 end;
 
@@ -554,7 +578,7 @@ end;
 function TAtlasInlayHintStore.OnLine(const AFileName: string; ALine: Integer): TArray<string>;
 var
   mEntry: TEntry;
-  mHint: TAtlasInlayHint;
+  mIndex: Integer;
 begin
   Result := nil;
   mEntry := Find(AFileName);
@@ -562,19 +586,19 @@ begin
   begin
     Exit;
   end;
-  for mHint in mEntry.FHints do
+  mIndex := FirstOnLine(mEntry.FHints, ALine);
+  while (mIndex <= High(mEntry.FHints)) and (mEntry.FHints[mIndex].Line = ALine) do
   begin
-    if mHint.Line = ALine then
-    begin
-      Result := Result + [LabelOf(mHint.Name, ArgumentAt(mEntry.FLines[ALine], mHint.Character))];
-    end;
+    Result := Result + [LabelOf(mEntry.FHints[mIndex].Name, ArgumentAt(mEntry.FLines[ALine],
+      mEntry.FHints[mIndex].Character))];
+    Inc(mIndex);
   end;
 end;
 
 function TAtlasInlayHintStore.TypesOnLine(const AFileName: string; ALine: Integer): TArray<string>;
 var
   mEntry: TEntry;
-  mHint: TAtlasInlayHint;
+  mIndex: Integer;
 begin
   Result := nil;
   mEntry := Find(AFileName);
@@ -583,12 +607,11 @@ begin
     Exit;
   end;
   // In Spaltenreihenfolge, wie die Variablen in der Zeile stehen.
-  for mHint in mEntry.FTypes do
+  mIndex := FirstOnLine(mEntry.FTypes, ALine);
+  while (mIndex <= High(mEntry.FTypes)) and (mEntry.FTypes[mIndex].Line = ALine) do
   begin
-    if mHint.Line = ALine then
-    begin
-      Result := Result + [TypeLabelOf(mHint.Name)];
-    end;
+    Result := Result + [TypeLabelOf(mEntry.FTypes[mIndex].Name)];
+    Inc(mIndex);
   end;
 end;
 
@@ -658,7 +681,7 @@ function TAtlasInlayHintStore.EndLabelOn(const AFileName: string; ALine: Integer
   out AHint: TAtlasInlayHint): Boolean;
 var
   mEntry: TEntry;
-  mHint: TAtlasInlayHint;
+  mIndex: Integer;
 begin
   AText := '';
   ALabel := '';
@@ -668,15 +691,13 @@ begin
   begin
     Exit(False);
   end;
-  for mHint in mEntry.FEnds do
+  mIndex := FirstOnLine(mEntry.FEnds, ALine);
+  if (mIndex <= High(mEntry.FEnds)) and (mEntry.FEnds[mIndex].Line = ALine) then
   begin
-    if mHint.Line = ALine then
-    begin
-      AText := mHint.Name;
-      ALabel := EndLabelOf(mHint.Name);
-      AHint := mHint;
-      Exit(True);
-    end;
+    AHint := mEntry.FEnds[mIndex];
+    AText := AHint.Name;
+    ALabel := EndLabelOf(AHint.Name);
+    Exit(True);
   end;
   Result := False;
 end;

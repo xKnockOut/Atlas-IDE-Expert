@@ -285,10 +285,10 @@ type
     function OwnerName(ANode: Integer): string;
     function IsInterfaceRoutine(ANode: Integer): Boolean;
     function IsBody(ANode: Integer): Boolean;
-    function BodyOrdinal(AIndex: Integer): Integer;
     function Declares(AOther, AIndex: Integer; const AShort, AOwner: string): Boolean;
     procedure Connect(AIndex, AOther: Integer);
-    procedure LinkBody(AIndex: Integer);
+    procedure LinkBody(AIndex, AWanted: Integer; ACandidates: TList<Integer>);
+    function RoutineDeclarations: TObjectDictionary<string, TList<Integer>>;
     procedure Link;
   public
     constructor Create;
@@ -425,21 +425,6 @@ begin
     not IsInterfaceRoutine(ANode);
 end;
 
-/// <summary>Wievielter Rumpf seines Namens AIndex ist (ab 0).</summary>
-function TOutlineReader.BodyOrdinal(AIndex: Integer): Integer;
-var
-  mOther: Integer;
-begin
-  Result := 0;
-  for mOther := 0 to AIndex - 1 do
-  begin
-    if IsBody(mOther) and SameText(FNodes[mOther].Name, FNodes[AIndex].Name) then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
 /// <summary>Ob AOther eine Deklaration ist, zu der der Rumpf AIndex (Name AShort, Besitzer AOwner) passen kann.
 /// </summary>
 function TOutlineReader.Declares(AOther, AIndex: Integer; const AShort, AOwner: string): Boolean;
@@ -479,22 +464,27 @@ begin
   FNodes[AOther] := mNode;
 end;
 
-/// <summary>Rumpf AIndex der n-ten Deklaration gleichen Namens zuordnen (Überladungen in Reihenfolge).</summary>
-procedure TOutlineReader.LinkBody(AIndex: Integer);
+/// <summary>Rumpf AIndex der AWanted-ten (ab 0) Deklaration gleichen Namens aus ACandidates zuordnen (Überladungen
+/// in Reihenfolge); ACandidates: Routinen außerhalb von Rümpfen mit dem kurzen Namen, aufsteigend, nil ohne.
+/// </summary>
+procedure TOutlineReader.LinkBody(AIndex, AWanted: Integer; ACandidates: TList<Integer>);
 var
-  mOther, mCount, mWanted: Integer;
+  mOther, mCount: Integer;
   mShort, mOwner: string;
 begin
+  if ACandidates = nil then
+  begin
+    Exit;
+  end;
   SplitName(FNodes[AIndex].Name, mShort, mOwner);
-  mWanted := BodyOrdinal(AIndex);
   mCount := 0;
-  for mOther := 0 to FNodes.Count - 1 do
+  for mOther in ACandidates do
   begin
     if not Declares(mOther, AIndex, mShort, mOwner) then
     begin
       Continue;
     end;
-    if mCount = mWanted then
+    if mCount = AWanted then
     begin
       Connect(AIndex, mOther);
       Exit;
@@ -503,16 +493,61 @@ begin
   end;
 end;
 
-procedure TOutlineReader.Link;
+/// <summary>Routinen außerhalb von Rümpfen je Name (groß), aufsteigend; der Aufrufer gibt die Tabelle frei.
+/// </summary>
+function TOutlineReader.RoutineDeclarations: TObjectDictionary<string, TList<Integer>>;
 var
   mIndex: Integer;
+  mCandidates: TList<Integer>;
 begin
+  Result := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
   for mIndex := 0 to FNodes.Count - 1 do
   begin
-    if IsBody(mIndex) then
+    if not IsBody(mIndex) and IsRoutineKind(FNodes[mIndex].Kind) then
     begin
-      LinkBody(mIndex);
+      if not Result.TryGetValue(UpperCase(FNodes[mIndex].Name), mCandidates) then
+      begin
+        mCandidates := TList<Integer>.Create;
+        Result.Add(UpperCase(FNodes[mIndex].Name), mCandidates);
+      end;
+      mCandidates.Add(mIndex);
     end;
+  end;
+end;
+
+procedure TOutlineReader.Link;
+var
+  mIndex, mOrdinal: Integer;
+  mShort, mOwner: string;
+  // Rümpfe je Name bisher (für die Stelle unter gleichnamigen) und mögliche Deklarationen je kurzem Namen: Je
+  // Rumpf über alle Knoten zu laufen wuchs quadratisch mit der Unit.
+  mBodies: TDictionary<string, Integer>;
+  mDeclarations: TObjectDictionary<string, TList<Integer>>;
+  mCandidates: TList<Integer>;
+begin
+  mBodies := TDictionary<string, Integer>.Create;
+  mDeclarations := RoutineDeclarations;
+  try
+    for mIndex := 0 to FNodes.Count - 1 do
+    begin
+      if IsBody(mIndex) then
+      begin
+        if not mBodies.TryGetValue(UpperCase(FNodes[mIndex].Name), mOrdinal) then
+        begin
+          mOrdinal := 0;
+        end;
+        mBodies.AddOrSetValue(UpperCase(FNodes[mIndex].Name), mOrdinal + 1);
+        SplitName(FNodes[mIndex].Name, mShort, mOwner);
+        if not mDeclarations.TryGetValue(UpperCase(mShort), mCandidates) then
+        begin
+          mCandidates := nil;
+        end;
+        LinkBody(mIndex, mOrdinal, mCandidates);
+      end;
+    end;
+  finally
+    mDeclarations.Free;
+    mBodies.Free;
   end;
 end;
 

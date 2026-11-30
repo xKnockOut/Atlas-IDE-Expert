@@ -269,17 +269,29 @@ begin
   Result := UpperCase(AItem.Name + #0 + AItem.SameNameOf);
 end;
 
-/// <summary>Hängt die Varianten zur aktiven mit dem Schlüssel AKey in ihrer Reihenfolge an AMoved.</summary>
-procedure AddVariants(const AItems: TAtlasCompletionItems; AFound, AMoved: TList<Integer>; const AKey: string);
+/// <summary>Hängt AIndex an die Liste zu AKey in AGroups an (legt sie bei Bedarf an).</summary>
+procedure AddToGroup(AGroups: TObjectDictionary<string, TList<Integer>>; const AKey: string; AIndex: Integer);
 var
-  mVariant: Integer;
+  mList: TList<Integer>;
 begin
-  for mVariant in AFound do
+  if not AGroups.TryGetValue(AKey, mList) then
   begin
-    if (AItems[mVariant].SameNameOf <> '') and (OriginKey(AItems[mVariant]) = AKey) then
-    begin
-      AMoved.Add(mVariant);
-    end;
+    mList := TList<Integer>.Create;
+    AGroups.Add(AKey, mList);
+  end;
+  mList.Add(AIndex);
+end;
+
+/// <summary>Hängt die Varianten zur aktiven mit dem Schlüssel AKey aus AVariants (Schlüssel -> Varianten in der
+/// Reihenfolge von AFound) an AMoved.</summary>
+procedure AddVariants(AVariants: TObjectDictionary<string, TList<Integer>>; AMoved: TList<Integer>;
+  const AKey: string);
+var
+  mList: TList<Integer>;
+begin
+  if AVariants.TryGetValue(AKey, mList) then
+  begin
+    AMoved.AddRange(mList);
   end;
 end;
 
@@ -288,10 +300,13 @@ end;
 procedure MoveVariants(const AItems: TAtlasCompletionItems; AFound: TList<Integer>);
 var
   mActives: TDictionary<string, Boolean>;
+  mVariants: TObjectDictionary<string, TList<Integer>>;
   mMoved: TList<Integer>;
   mIndex: Integer;
 begin
   mActives := TDictionary<string, Boolean>.Create;
+  // Varianten je aktiver einmal gruppiert: Die Suche je aktiver über alle Treffer wuchs quadratisch (je Tastendruck).
+  mVariants := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
   mMoved := TList<Integer>.Create;
   try
     for mIndex in AFound do
@@ -307,12 +322,19 @@ begin
     end;
     for mIndex in AFound do
     begin
+      if AItems[mIndex].SameNameOf <> '' then
+      begin
+        AddToGroup(mVariants, OriginKey(AItems[mIndex]), mIndex);
+      end;
+    end;
+    for mIndex in AFound do
+    begin
       if AItems[mIndex].SameNameOf = '' then
       begin
         mMoved.Add(mIndex);
         if AItems[mIndex].SameNameActive then
         begin
-          AddVariants(AItems, AFound, mMoved, ActiveKey(AItems[mIndex]));
+          AddVariants(mVariants, mMoved, ActiveKey(AItems[mIndex]));
         end;
       end
       else if not mActives.ContainsKey(OriginKey(AItems[mIndex])) then
@@ -324,6 +346,7 @@ begin
     AFound.AddRange(mMoved);
   finally
     mMoved.Free;
+    mVariants.Free;
     mActives.Free;
   end;
 end;
@@ -498,45 +521,67 @@ begin
   end;
 end;
 
+/// <summary>Erster noch nicht gesetzter Umwandlungseintrag aus ACandidates, der zum Filter passt; -1 ohne.</summary>
+function FreeConversion(const AItems: TAtlasCompletionItems; ACandidates: TList<Integer>;
+  const APlaced: TArray<Boolean>; const AOptions: TAtlasRankOptions): Integer;
+var
+  mConversion: Integer;
+begin
+  Result := -1;
+  for mConversion in ACandidates do
+  begin
+    if not APlaced[mConversion] and TAtlasRanking.Matches(AItems[mConversion], AOptions.Chip) then
+    begin
+      Exit(mConversion);
+    end;
+  end;
+end;
+
 /// <summary>Umwandlungseinträge (#490) je direkt vor ihr Original in AOrder; jeder höchstens einmal.</summary>
 function WithConversions(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>;
   const AOptions: TAtlasRankOptions): TArray<Integer>;
 var
   mPlaced: TArray<Boolean>;
   mIndex, mConversion: Integer;
-  mAny: Boolean;
+  // Umwandlungseinträge je Original (ConvertFrom groß) in Reihenfolge der Einträge: Die Suche je Eintrag über alle
+  // Einträge wuchs quadratisch (je Tastendruck).
+  mByOrigin: TObjectDictionary<string, TList<Integer>>;
+  mCandidates: TList<Integer>;
+  mResult: TList<Integer>;
 begin
-  mAny := False;
-  for mIndex := 0 to High(AItems) do
-  begin
-    if AItems[mIndex].Conversion <> '' then
+  mByOrigin := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
+  mResult := TList<Integer>.Create;
+  try
+    for mIndex := 0 to High(AItems) do
     begin
-      mAny := True;
-    end;
-  end;
-  if not mAny then
-  begin
-    Exit(AOrder);
-  end;
-  SetLength(mPlaced, Length(AItems));
-  Result := nil;
-  for mIndex in AOrder do
-  begin
-    if mIndex >= 0 then
-    begin
-      for mConversion := 0 to High(AItems) do
+      if AItems[mIndex].Conversion <> '' then
       begin
-        if not mPlaced[mConversion] and (AItems[mConversion].Conversion <> '') and
-          SameText(AItems[mConversion].ConvertFrom, AItems[mIndex].Name) and
-          TAtlasRanking.Matches(AItems[mConversion], AOptions.Chip) then
-        begin
-          mPlaced[mConversion] := True;
-          Result := Result + [mConversion];
-          Break;
-        end;
+        AddToGroup(mByOrigin, UpperCase(AItems[mIndex].ConvertFrom), mIndex);
       end;
     end;
-    Result := Result + [mIndex];
+    if mByOrigin.Count = 0 then
+    begin
+      Result := AOrder;
+      Exit;
+    end;
+    SetLength(mPlaced, Length(AItems));
+    for mIndex in AOrder do
+    begin
+      if (mIndex >= 0) and mByOrigin.TryGetValue(UpperCase(AItems[mIndex].Name), mCandidates) then
+      begin
+        mConversion := FreeConversion(AItems, mCandidates, mPlaced, AOptions);
+        if mConversion >= 0 then
+        begin
+          mPlaced[mConversion] := True;
+          mResult.Add(mConversion);
+        end;
+      end;
+      mResult.Add(mIndex);
+    end;
+    Result := mResult.ToArray;
+  finally
+    mResult.Free;
+    mByOrigin.Free;
   end;
 end;
 
