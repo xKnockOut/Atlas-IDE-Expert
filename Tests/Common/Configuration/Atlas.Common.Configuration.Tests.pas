@@ -59,6 +59,8 @@ type
     [Test]
     procedure ReadsNavigationImpact;
     [Test]
+    procedure ReadsMeaningSynonyms;
+    [Test]
     procedure ReadsAffectedTests;
     [Test]
     procedure MetricsSwitchesOffMetricRules;
@@ -394,8 +396,11 @@ begin
   Assert.IsFalse(mIssues[1].IsError);
   Parse('{"navigation": true}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
-  // Steht navigation in der Datei, gilt ihr Objekt ganz, auch mit den Vorgaben.
+  // Gemischtes Objekt (#2294): Die Datei setzt nur die Glieder, die sie nennt.
   mSettings := TConfigurationParser.ParseLayered('{"navigation": {"symbolPath": false}}', '{"navigation": {}}', mIssues);
+  Assert.IsFalse(mSettings.Navigation.SymbolPath);
+  mSettings := TConfigurationParser.ParseLayered('{"navigation": {"symbolPath": false}}',
+    '{"navigation": {"symbolPath": true}}', mIssues);
   Assert.IsTrue(mSettings.Navigation.SymbolPath);
 end;
 procedure TConfigurationParserTests.ReadsAllSettings;
@@ -673,8 +678,32 @@ begin
   Assert.IsFalse(mIssues[1].IsError);
   Parse('{"navigation": true}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
+  // Gemischtes Objekt (#2294): Die Datei überschreibt nur die Glieder, die sie nennt.
   mSettings := TConfigurationParser.ParseLayered('{"navigation": {"impactDepth": 5}}', '{"navigation": {}}', mIssues);
-  Assert.AreEqual(2, mSettings.Navigation.ImpactDepth);
+  Assert.AreEqual(5, mSettings.Navigation.ImpactDepth);
+  mSettings := TConfigurationParser.ParseLayered('{"navigation": {"impactDepth": 5}}',
+    '{"navigation": {"impactDepth": 3}}', mIssues);
+  Assert.AreEqual(3, mSettings.Navigation.ImpactDepth);
+end;
+procedure TConfigurationParserTests.ReadsMeaningSynonyms;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mSettings.Navigation.MeaningSynonyms)));
+  mSettings := Parse('{"navigation": {"meaningSynonyms": ["Rabatt=Nachlass, Skonto", "Kunde=Debitor"]}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('Rabatt=Nachlass, Skonto|Kunde=Debitor', string.Join('|', mSettings.Navigation.MeaningSynonyms));
+  Parse('{"navigation": {"meaningSynonyms": "Rabatt=Nachlass"}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  // Synonyme aus atlas.json lassen die Schalter des Editors stehen.
+  mSettings := TConfigurationParser.ParseLayered('{"navigation": {"impact": false, "impactDepth": 4}}',
+    '{"navigation": {"meaningSynonyms": ["Kunde=Debitor"]}}', mIssues);
+  Assert.IsFalse(mSettings.Navigation.Impact);
+  Assert.AreEqual(4, mSettings.Navigation.ImpactDepth);
+  Assert.AreEqual('Kunde=Debitor', string.Join('|', mSettings.Navigation.MeaningSynonyms));
 end;
 procedure TConfigurationParserTests.ReadsAffectedTests;
 var

@@ -1,14 +1,15 @@
 ﻿unit Mcp.Tools.Navigation;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zur Navigation im Symbolindex:
-// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen und qualifizierte Namen.
+// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen, qualifizierte Namen und die
+// Suche nach Bedeutung (#2294).
 
 interface
 
 uses
   Mcp.Tools.Context;
 
-/// <summary>Meldet find_symbol bis get_impact, find_implementations, find_value und qualified_name an.</summary>
+/// <summary>Meldet find_symbol bis get_impact, find_implementations, find_value, qualified_name und search_meaning an.</summary>
 procedure RegisterNavigationTools(const AContext: TMcpToolContext);
 
 implementation
@@ -23,7 +24,9 @@ uses
   Mcp.ValueReport,
   Mcp.ImplementationTools,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Index.Meaning.Report;
 
 type
 {$SCOPEDENUMS ON}
@@ -35,7 +38,8 @@ type
     GetImpactDepth, GetImpactFormat, QualifiedNameTool, QualifiedNameFile, QualifiedNameLine, QualifiedNameColumn,
     QualifiedNameWithParameters, FindImplementationsTool, FindImplementationsName, FindImplementationsFile,
     FindImplementationsLine, FindImplementationsColumn, FindImplementationsIncludeBody, FindImplementationsFormat,
-    FindValueTool, FindValueValue, FindValueSystemColors, FindValueUnit);
+    FindValueTool, FindValueValue, FindValueSystemColors, FindValueUnit,
+    SearchMeaningTool, SearchMeaningQuery, SearchMeaningLimit, SearchMeaningFormat, SearchMeaningUnavailable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -148,7 +152,22 @@ const
     (De: 'Auch Systemfarben (clBtnFace …) mit diesem Standardwert; ihr Wert hängt vom Rechner ab (Vorgabe false)';
     En: 'Also system colors (clBtnFace …) with this default value; their value depends on the machine ' +
     '(default false)'),
-    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'));
+    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text')),
+    (De: 'Suche nach Bedeutung (#2294) ohne KI: Welche Routinen und Typen passen zu einer Frage in Worten ' +
+    '("Wo wird der Rabatt berechnet?")? Bewertet Namen (zerlegt nach CamelCase), XMLDoc, Kommentare, ' +
+    'String-Literale und Unit nach BM25, mit Wortstämmen und Synonymen deutsch/englisch (eigene in ' +
+    'navigation.meaningSynonyms). Liefert Rang, Name, Art, Datei:Zeile und den Grund je Treffer. Ergänzt ' +
+    'find_symbol, wenn der Name unbekannt ist.';
+    En: 'Search by meaning (#2294) without AI: which routines and types match a question in words ("Where is ' +
+    'the discount calculated?")? Scores names (split by CamelCase), XMLDoc, comments, string literals and unit ' +
+    'with BM25, with word stems and German/English synonyms (own ones in navigation.meaningSynonyms). Returns ' +
+    'rank, name, kind, file:line and the reason per match. Complements find_symbol when the name is unknown.'),
+    (De: 'Frage oder Stichwörter, deutsch oder englisch'; En: 'Question or keywords, German or English'),
+    (De: 'Höchstens so viele Treffer (Vorgabe 20, höchstens 100)';
+    En: 'At most this many matches (default 20, at most 100)'),
+    (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'),
+    (De: 'Die Suche nach Bedeutung ist ohne Projekt nicht verfügbar.';
+    En: 'The search by meaning is not available without a project.'));
 
 function ToolFindSymbol(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -435,6 +454,51 @@ begin
     ContextTool(AContext, ToolFindValue));
 end;
 
+function ToolSearchMeaning(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mQuery, mFormat: string;
+  mLimit: Integer;
+  mResult: TMeaningResult;
+begin
+  mQuery := TMcpArgs.RequiredString(AArguments, 'query');
+  mFormat := TMcpArgs.OptionalString(AArguments, 'format');
+  if (mFormat <> '') and not SameText(mFormat, 'text') and not SameText(mFormat, 'json') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'json']));
+  end;
+  if (AContext.Meaning = nil) or (AContext.Workspace = nil) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpNavigationText.SearchMeaningUnavailable].Text);
+  end;
+  if not AArguments.TryGetValue<Integer>('limit', mLimit) then
+  begin
+    mLimit := TMeaningSearchService.cDefaultLimit;
+  end;
+  mResult := AContext.Meaning.Search(mQuery, mLimit, AContext.Workspace.Settings.Navigation.MeaningSynonyms);
+  if SameText(mFormat, 'json') then
+  begin
+    Result := TMeaningReport.Json(mResult, AContext.Root);
+  end
+  else
+  begin
+    Result := TMeaningReport.Text(mResult, AContext.Root);
+  end;
+end;
+
+procedure AddSearchMeaning(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('search_meaning', cTexts[TMcpNavigationText.SearchMeaningTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"query":{"type":"string","description":%s},' +
+      '"limit":{"type":"integer","minimum":1,"maximum":100,"description":%s},' +
+      '"format":{"type":"string","enum":["text","json"],"description":%s}},' +
+      '"required":["query"]}',
+      [cTexts[TMcpNavigationText.SearchMeaningQuery].Text,
+      cTexts[TMcpNavigationText.SearchMeaningLimit].Text,
+      cTexts[TMcpNavigationText.SearchMeaningFormat].Text]),
+    ContextTool(AContext, ToolSearchMeaning));
+end;
+
 procedure RegisterNavigationTools(const AContext: TMcpToolContext);
 begin
   AddFindSymbol(AContext);
@@ -449,6 +513,7 @@ begin
   AddFindImplementations(AContext);
   AddFindValue(AContext);
   AddQualifiedName(AContext);
+  AddSearchMeaning(AContext);
 end;
 
 initialization

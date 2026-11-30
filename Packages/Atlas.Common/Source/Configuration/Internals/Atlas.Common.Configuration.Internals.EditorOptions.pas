@@ -32,7 +32,7 @@ type
     MemberOrderMustBeAList, ExitKeywordsMustBeAList, AllowedAreFuzzyAndPrefix, AllowedArePrivateProtectedAnd,
     AllowedAreAsAndCast, AllowedArePrivateAndProtected, AllowedArePrefixAndUses, AllowedAreOffHelperAnd,
     AllowedAreFreeAndFreeAndNil, ExpectedIsAUnitName, UnknownEntryInMemberOrder, UnitContentsMustBeOffTypes,
-    RaisesDepthMustBeAWhole);
+    RaisesDepthMustBeAWhole, MeaningSynonymsMustBeAList);
 
 const
   cTexts: array[TEditorOptionsText] of TAtlasText = (
@@ -67,7 +67,9 @@ const
     (De: '"unitContents" muss "off", "types", "usedFirst" oder "all" sein';
      En: '"unitContents" must be "off", "types", "usedFirst" or "all"'),
     (De: '"raisesDepth" muss eine ganze Zahl von %d bis %d sein';
-     En: '"raisesDepth" must be a whole number from %d to %d'));
+     En: '"raisesDepth" must be a whole number from %d to %d'),
+    (De: '"meaningSynonyms" muss eine Liste von Einträgen "wort=synonym, synonym" sein';
+     En: '"meaningSynonyms" must be a list of entries "word=synonym, synonym"'));
 
 {$SCOPEDENUMS OFF}
 
@@ -155,8 +157,20 @@ begin
     ASettings.Navigation.ImpactDepth);
 end;
 
+procedure ReadMeaningSynonyms(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ExpectStrings(AValue, AKey, cTexts[TEditorOptionsText.MeaningSynonymsMustBeAList].Text, mItems) then
+  begin
+    ASettings.Navigation.MeaningSynonyms := mItems;
+  end;
+end;
+
 const
-  cNavigationMembers: array[0..0] of TMemberOption = ((Key: 'impactDepth'; Read: ReadImpactDepth));
+  cNavigationMembers: array[0..1] of TMemberOption = ((Key: 'impactDepth'; Read: ReadImpactDepth),
+    (Key: 'meaningSynonyms'; Read: ReadMeaningSynonyms));
 
 procedure ReadNavigation(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
@@ -165,8 +179,30 @@ begin
 end;
 
 procedure TakeNavigation(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+var
+  mMember: string;
 begin
-  ATarget.Navigation := ASource.Navigation;
+  // Gemischtes Objekt: meaningSynonyms gehört ins Projekt, der Rest ist global. Nur die Glieder, die die Datei
+  // nennt, sonst überschriebe atlas.json die globalen Schalter mit der Vorgabe.
+  for mMember in ObjectMemberKeys(AFileText, 'navigation') do
+  begin
+    if mMember = 'symbolPath' then
+    begin
+      ATarget.Navigation.SymbolPath := ASource.Navigation.SymbolPath;
+    end
+    else if mMember = 'impact' then
+    begin
+      ATarget.Navigation.Impact := ASource.Navigation.Impact;
+    end
+    else if mMember = 'impactDepth' then
+    begin
+      ATarget.Navigation.ImpactDepth := ASource.Navigation.ImpactDepth;
+    end
+    else if mMember = 'meaningSynonyms' then
+    begin
+      ATarget.Navigation.MeaningSynonyms := Copy(ASource.Navigation.MeaningSynonyms);
+    end;
+  end;
 end;
 
 procedure ReadDirectives(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);

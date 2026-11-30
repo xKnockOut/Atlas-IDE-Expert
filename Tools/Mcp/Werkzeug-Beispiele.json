@@ -242,6 +242,14 @@
       "arguments": { "value": "$78" },
       "contains": "StandardBreite"
     },
+    "split_unit": {
+      "arguments": { "unit": "Ref.Daten.Suche", "maxLines": 20 },
+      "contains": "Ref.Daten.Suche"
+    },
+    "search_meaning": {
+      "arguments": { "query": "Kunden suchen" },
+      "contains": "TKundenSuche"
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"
