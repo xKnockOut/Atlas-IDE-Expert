@@ -22,7 +22,8 @@ uses
   Editing.Refactorings,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.Contract,
-  Lsp.SyntaxDiagnostics;
+  Lsp.SyntaxDiagnostics,
+  Rules.CheckContext;
 
 type
   /// <summary>Liste von Namen, z. B. Dateien des Projekts oder Namensräume.</summary>
@@ -62,6 +63,9 @@ type
     MissingUnitSetupFor: TShellMissingUnitSetupFunc;
     /// <summary>classCompletion.typeComment der Datei (#1838).</summary>
     TypeCommentFor: TShellUriTextFunc;
+    /// <summary>Umfeld der Prüfregeln einer Datei, z. B. für die Prüfung nach „Typ ändern“ (#2153); nil = keine
+    /// Prüfung.</summary>
+    RuleContextFor: TRuleContextProvider;
   end;
 
   /// <summary>Basis der Teile: Zugriff auf die Dienste und die Prüfungen, die jeder Befehl braucht.</summary>
@@ -116,6 +120,7 @@ type
     /// Pascal zum Absturz).</summary>
     property UsesProvider: TUsesContextProvider read FServices.UsesContextFor;
     property SetupProvider: TShellMissingUnitSetupFunc read FServices.MissingUnitSetupFor;
+    property RuleContextProvider: TRuleContextProvider read FServices.RuleContextFor;
     property Index: ISymbolIndex read FServices.Index;
     property Documents: IDocumentStore read FServices.Documents;
   public

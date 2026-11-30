@@ -65,7 +65,7 @@ const
   /// <summary>Aufruf der zweiten Ausführung: Vorbereitung und Ausführung des ersten Laufs, dann Vorbereitung.</summary>
   cSecondExecute = 3;
   /// <summary>Umbauten mit Befehl, die refactor kennt.</summary>
-  cCommandKinds = 19;
+  cCommandKinds = 20;
 
 type
   /// <summary>Ersatz des Servers: feste Code-Aktionen, Antworten je Befehl, Mitschnitt der Aufrufe.</summary>
@@ -598,6 +598,7 @@ begin
   Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('outToResult'));
   Assert.AreNotEqual(-1, IndexStr('outToResult', mKinds));
   Assert.AreNotEqual(-1, IndexStr('extractClass', mKinds));
+  Assert.AreNotEqual(-1, IndexStr('changeType', mKinds));
   Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('disableWarning'));
   Assert.Contains(TMcpRefactorTools.ExpectedArguments('changeSignature'),
     'parameters: [{origin?, name, type, modifier?, value?}, …]');

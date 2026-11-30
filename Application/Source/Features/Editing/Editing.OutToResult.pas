@@ -266,37 +266,6 @@ begin
   end;
 end;
 
-/// <summary>Token des Namens im Kopf, der bei AStart beginnt (hinter class, Schlüsselwort, TFoo. und
-/// Typargumenten); -1 ohne.</summary>
-function HeaderNameToken(const ATokens: TArray<TPascalToken>; AStart: Integer): Integer;
-var
-  mIndex, mNext: Integer;
-begin
-  Result := -1;
-  mIndex := TokenFrom(ATokens, AStart);
-  if (mIndex <= High(ATokens)) and SameText(ATokens[mIndex].Text, 'class') then
-  begin
-    mIndex := NextCodeAfter(ATokens, mIndex);
-  end;
-  if (mIndex > High(ATokens)) or not IsKeywordIn(ATokens[mIndex], ['procedure', 'function']) then
-  begin
-    Exit;
-  end;
-  mIndex := NextCodeAfter(ATokens, mIndex);
-  while (mIndex >= 0) and (mIndex <= High(ATokens)) do
-  begin
-    mNext := TPascalSignatures.SkipGenerics(ATokens, NextCodeAfter(ATokens, mIndex));
-    if (mNext <= High(ATokens)) and ATokens[mNext].IsSymbol('.') then
-    begin
-      mIndex := NextCodeAfter(ATokens, mNext);
-    end
-    else
-    begin
-      Exit(mIndex);
-    end;
-  end;
-end;
-
 /// <summary>Stelle des Parameters, auf dessen Namen ATokens[AToken] steht; -1 sonst.</summary>
 function ParameterAt(const ATokens: TArray<TPascalToken>; const AHeader: TSignatureHeader; AToken: Integer): Integer;
 var
@@ -421,7 +390,7 @@ begin
   begin
     Exit;
   end;
-  mName := HeaderNameToken(mTokens, mNode.StartOffset);
+  mName := TPascalSignatures.HeaderNameToken(mTokens, mNode.StartOffset);
   if (mName < 0) or not TPascalSignatures.ReadHeader(AText, mTokens, mName, mHeader) or
     mHeader.HasDirective('message') then
   begin

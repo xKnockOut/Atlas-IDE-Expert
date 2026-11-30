@@ -104,6 +104,19 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Abgelehnt mit Grund: Gewähltes braucht ein bleibendes Mitglied, ein Feld wird außerhalb der Klasse benutzt, ein Konstruktor benutzt Gewähltes vor dem Erzeugen.
 - Vorschau aller Dateien und ein Rückgängig-Schritt; Einstellung `refactoring.extractClass` (Vorgabe an)
 
+### **Typ ändern über den Datenfluss**
+
+- Strg+. auf einem Feld, einer Variablen, einer Inline-Variablen, einem Parameter, einem Rückgabetyp oder einer Property: „Typ ändern (FUmsatzCent: Integer) …“ fragt den neuen Typ, etwa `Int64`, `TGUID` oder `TObjectList<TPosition>`.
+- Atlas folgt dem Datenfluss in beide Richtungen (Woher und Wohin) über das Projekt und ändert jede Deklaration, die denselben Wert mit demselben alten Typ hält:
+  - die Property und ihren Setter-Parameter, Parameter, an die der Wert geht, lokale Variablen, die ihn zwischenspeichern, Rückgabetypen von Funktionen, die ihn liefern,
+  - bei Parametern und Rückgabetypen alle Köpfe der Routine: Deklaration, Rumpf, Vorfahren, Überschreibungen und Interfaces.
+- Vorschau mit Haken: jede Deklaration mit Fundort und der Stelle, über die der Wert kommt; eine abgewählte bleibt, und dort endet die Ausbreitung.
+- Prüfen, nicht geändert: Ziele außerhalb des Projekts (VCL-Property, RTL-Routine), Deklarationen mit anderem Typ, Typumwandlungen, unsichere Kanten (Zeiger, `absolute`, `Move`) und Werte, die das Projekt verlassen (`IntToStr(X)`), stehen mit Grund in einer eigenen Liste.
+- Vorab geprüft: Die Regeln der Gruppe „Compiler vorab“ laufen über den geänderten Text (auch `narrowing-assignment` aus dem Profil strict); was erst danach anschlägt, etwa die Zuweisung an eine abgewählte `Integer`-Variable, steht mit der Regel unter „Prüfen“.
+- Steht der Name mit anderen in einer Deklaration (`FAnzahl, FRest: Integer`), wird sie geteilt; Units des neuen Typs kommen ins `uses`.
+- Ausdrücke werden nicht umgeschrieben: aus `IntToStr(X)` wird nicht `GUIDToString(X)`.
+- über alle Units als ein Rückgängig-Schritt; Einstellung `refactoring.changeType` (Vorgabe an)
+
 ### **Typ-Alias einführen und auflösen**
 
 - `TList<TKunde>`, Arrays, Mengen und Methodenreferenzen bekommen einen benannten Alias vor der ersten Verwendung.

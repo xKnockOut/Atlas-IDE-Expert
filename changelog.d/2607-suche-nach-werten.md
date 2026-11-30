@@ -1,0 +1,3 @@
+### Neu
+
+- Suche nach Werten (#2607): MCP `find_value` findet eine Zahl oder Farbe in allen Schreibweisen in den Units des Projekts: `$00F0F0F0` auch als `$F0F0F0`, `15790320`, `RGB(240, 240, 240)`, als Konstante mit diesem Wert (auch aus einer anderen Unit) und in konstanten Ausdrücken wie `10 * 60 * 1000`; dazu `%binär`, `&oktal`, `1_000`, `#13` und benannte Farben, Systemfarben (`clBtnFace`) mit `systemColors`. Kommentare und Strings zählen nicht, als 32-Bit-Wert gleiche Zahlen gelten als gleich (`$FFFFFFFB` = `-5`). Je Fundstelle Datei:Zeile:Spalte, Schreibweise und Quelltextzeile; `unit` grenzt ein.
