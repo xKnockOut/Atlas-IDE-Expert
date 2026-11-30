@@ -581,6 +581,11 @@ begin
       mTexts := mTexts + [mText];
     end;
   end;
+  if mSelf < 0 then
+  begin
+    // Ohne eigenen Text (Spaltentitel eines Grids): keine Tastenkürzel im Container.
+    Exit;
+  end;
   mOutlines := nil;
   mArea := AControl.Parent.ClientRect;
   for mIndex in TAtlasInlineCaption.Duplicates(mTexts, mSelf) + [mSelf] do

@@ -82,6 +82,7 @@ uses
   System.Variants,
   Vcl.Forms,
   Atlas.Core.Forms.Text,
+  Atlas.Core.Designer.ClassProps,
   Atlas.ToolsApi.Designer.View;
 
 const
@@ -241,7 +242,7 @@ class function TAtlasDesignerAccess.Selection(const AEditor: IOTAFormEditor;
 var
   mDesigner: IDesigner;
   mList: IDesignerSelections;
-  mIndex: Integer;
+  mIndex, mCount: Integer;
   mItem: TPersistent;
 begin
   Result := nil;
@@ -252,14 +253,20 @@ begin
   end;
   mList := CreateSelectionList;
   mDesigner.GetSelections(mList);
+  // Vorab in voller Länge: Mit allem gewählt (Strg+A) kopierte das Anhängen je Komponente alle vorigen, und das
+  // in mehreren Takten der Designer-Leiste.
+  SetLength(Result, mList.Count);
+  mCount := 0;
   for mIndex := 0 to mList.Count - 1 do
   begin
     mItem := mList[mIndex];
     if (mItem is TComponent) and (mItem <> ARoot) and (TComponent(mItem).Owner = ARoot) then
     begin
-      Result := Result + [TComponent(mItem)];
+      Result[mCount] := TComponent(mItem);
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TAtlasDesignerAccess.Siblings(const ASelected: TArray<TComponent>): TArray<TControl>;
@@ -439,16 +446,8 @@ begin
 end;
 
 class function TAtlasDesignerAccess.ClassChain(AComponent: TComponent): TArray<string>;
-var
-  mClass: TClass;
 begin
-  Result := nil;
-  mClass := AComponent.ClassType;
-  while (mClass <> nil) and (mClass <> TPersistent) do
-  begin
-    Result := Result + [mClass.ClassName];
-    mClass := mClass.ClassParent;
-  end;
+  Result := TAtlasDesignerClassProps.ChainOf(AComponent.ClassType);
 end;
 
 class function TAtlasDesignerAccess.FormText(ARoot: TComponent; const ADesigner: IDesigner): string;

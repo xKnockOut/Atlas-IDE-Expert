@@ -1170,6 +1170,7 @@ Atlas.IDE.Debugger	Atlas.UI.Debug.ViewerImage	UI/Debug/Atlas.UI.Debug.ViewerImag
 Atlas.IDE.Designer	Atlas.Core.Designer.Anchors	Core/Designer/Atlas.Core.Designer.Anchors.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonBar	Core/Designer/Atlas.Core.Designer.ButtonBar.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonStates	Core/Designer/Atlas.Core.Designer.ButtonStates.pas	Ordner `Core/Designer`
+Atlas.IDE.Designer	Atlas.Core.Designer.ClassProps	Core/Designer/Atlas.Core.Designer.ClassProps.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.CodeLink	Core/Designer/Atlas.Core.Designer.CodeLink.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.Components	Core/Designer/Atlas.Core.Designer.Components.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.Contract	Core/Designer/Atlas.Core.Designer.Contract.pas	Vertrag IAtlasDesignSurface des Formular-Designers ohne VCL und Open Tools API, #1443
@@ -1271,6 +1272,7 @@ Atlas.IDE.Designer	Atlas.IDE.Designer.SelectionSets	IDE/Designer/Atlas.IDE.Desig
 Atlas.IDE.Designer	Atlas.IDE.Designer.ShowComponent	IDE/Designer/Atlas.IDE.Designer.ShowComponent.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.Snapshot	IDE/Designer/Atlas.IDE.Designer.Snapshot.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.Structure	IDE/Designer/Atlas.IDE.Designer.Structure.pas	Ordner `IDE/Designer`
+Atlas.IDE.Designer	Atlas.IDE.Designer.StructureDock	IDE/Designer/Atlas.IDE.Designer.StructureDock.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.Surface	IDE/Designer/Atlas.IDE.Designer.Surface.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.TabOrder	IDE/Designer/Atlas.IDE.Designer.TabOrder.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.Tool	IDE/Designer/Atlas.IDE.Designer.Tool.pas	Ordner `IDE/Designer`; gemeinsame Basis der Werkzeuge (Meldungen, Umrisse, Thema)
