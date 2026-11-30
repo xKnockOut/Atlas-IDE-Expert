@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.Sources;
 
-// Vervollständigung und Parameter-Hint der Anbindungen (TAtlasCodeInsightEditors) als Quellen für den
+// Vervollständigung und Parameter-Hint der Editor-Features (TAtlasEditorFeatureSet) als Quellen für den
 // CodeInsight-Manager (Atlas.IDE.Base.Foundation.CodeInsight), dazu das Einsetzen von Vorlagen
 // (Atlas.IDE.Base.Foundation.Snippets). Composition.Sources meldet sie an, die Anbindungen
 // nehmen das vor ihrem Abbau zurück; angelegt wird die Vervollständigung erst beim ersten Öffnen. Nur im Hauptthread.
