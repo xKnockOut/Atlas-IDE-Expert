@@ -238,6 +238,10 @@
       "arguments": { "from": "Ref.Formulare.Haupt", "to": "Ref.Daten.Suche" },
       "contains": "Ref.Daten.Suche"
     },
+    "find_output_source": {
+      "arguments": { "text": "12 Einträge für Meier" },
+      "contains": "Ref.Pruefung.Verstoesse.pas"
+    },
     "find_value": {
       "arguments": { "value": "$78" },
       "contains": "StandardBreite"

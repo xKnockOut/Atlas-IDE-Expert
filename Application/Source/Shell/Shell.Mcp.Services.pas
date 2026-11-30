@@ -22,6 +22,7 @@ uses
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Semantics.OutputSource,
   Core.Workspace,
   Core.WorkspaceGroup,
   Mcp.Contract.Workspace,
@@ -45,6 +46,7 @@ type
     Architecture: TArchitectureService;
     Hotspots: THotspotService;
     Meaning: TMeaningSearchService;
+    OutputSources: TOutputSourceService;
     PathGraphs: TUsesGraphService;
     PathLocator: TUsesLocator;
     /// <summary>Legt Index, Gruppe und Dienste für den Ordner ARoot an; noch ohne Laden.</summary>
@@ -427,6 +429,7 @@ begin
     DefinesOf(Result.Group));
   Result.Hotspots := THotspotService.Create(Result.Index, TCoreBootstrap.SourceReader());
   Result.Meaning := TMeaningSearchService.Create(Result.Index, TCoreBootstrap.SourceReader());
+  Result.OutputSources := TOutputSourceService.Create(Result.Index, TCoreBootstrap.SourceReader());
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units (Start oder Ziel).
   mPathOptions := TUsesGraphOptions.Default;
   mPathOptions.IncludeLibrary := True;
@@ -441,6 +444,7 @@ begin
   Code.Free;
   Tools.Free;
   Architecture.Free;
+  OutputSources.Free;
   Meaning.Free;
   Hotspots.Free;
   PathLocator.Free;
@@ -475,6 +479,7 @@ begin
   Result.Index := Index;
   Result.Hotspots := Hotspots;
   Result.Meaning := Meaning;
+  Result.OutputSources := OutputSources;
   Result.ImpactOptionsFor := Code.ImpactOptionsFor;
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor);
