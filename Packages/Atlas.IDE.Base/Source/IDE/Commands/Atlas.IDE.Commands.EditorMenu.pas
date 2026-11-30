@@ -117,12 +117,13 @@ begin
 end;
 
 const
-  // Plätze im Kontextmenü für Einträge der Module (#1455). Untermenüs nach Section: Notizen und Lesezeichen 7,
-  // Debuggen 3, Tests 2; direkt: Analyse 1, Tracker 1. Reserve für Regeln und Willkommensseite. Zu wenige meldet
-  // das Log.
+  // Plätze im Kontextmenü für Einträge der Module (#1455). Untermenüs nach Section: Debuggen 19, Tests 13,
+  // Notizen und Lesezeichen 8; direkt: Logpunkt, Analyse, Tracker, Designer, Assistenten. Die Plätze der
+  // Untermenüs liegen in der nicht registrierten Liste (FSubActions) und kosten die IDE nichts; ihr Vorrat hält
+  // deshalb reichlich Reserve. Zu wenige meldet das Log (dann fehlen Einträge im Menü).
   cModuleTopSlots = 8;
   cModuleGroups = 4;
-  cModuleGroupSlots = 10;
+  cModuleGroupSlots = 32;
 
 { TAtlasEditorMenu }
 
