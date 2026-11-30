@@ -122,6 +122,14 @@ type
     Body: string;
   end;
 
+  /// <summary>Aufgelöstes {$I} der Hauptdatei (#3139): Bereich der Direktive und ihre Token in Tokens (auch aus
+  /// darin eingebundenen Dateien).</summary>
+  TIncludeSite = record
+    Range: TTextRange;
+    FirstToken: Integer;
+    TokenCount: Integer;
+  end;
+
   TPreprocessorResult = record
     /// <summary>Aktive Token ohne die verarbeiteten Direktiven.</summary>
     Tokens: TArray<TPascalToken>;
@@ -141,6 +149,8 @@ type
     Checks: TArray<TConditionCheck>;
     /// <summary>Übrige wirksame Direktiven, auch aus Include-Dateien (#558).</summary>
     DirectiveSites: TArray<TDirectiveSite>;
+    /// <summary>Aufgelöste {$I} der Hauptdatei in Reihenfolge (#3139).</summary>
+    IncludeSites: TArray<TIncludeSite>;
   end;
 
   TPascalPreprocessor = record
@@ -172,6 +182,9 @@ type
     /// <summary>Aktive Zweige der Hauptdatei, die nur vielleicht gelten (#3133): Syntaxfehler dort sind keine
     /// sicheren Befunde.</summary>
     class function MainUncertain(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
+    /// <summary>Bereiche der aufgelösten {$I} der Hauptdatei (#3139): Dort steht im Baum der eingebundene Code.
+    /// </summary>
+    class function MainIncludes(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
     /// <summary>Kann AText bedingte Zweige enthalten ($IF, $IFDEF, $IFNDEF, $IFOPT)?</summary>
     class function HasConditionals(const AText: string): Boolean; static;
     /// <summary>Kann AText {$I datei} oder {$INCLUDE datei} enthalten (#860)? Schalter wie {$I+} zählen nicht.
@@ -289,6 +302,7 @@ type
     FIssues: TList<TPreprocessorIssue>;
     FDefineSites: TList<TDefineSite>;
     FDirectiveSites: TList<TDirectiveSite>;
+    FIncludeSites: TList<TIncludeSite>;
     FChecks: TList<TConditionCheck>;
     FSwitches: TSwitchTable;
     FSwitchStack: TObjectStack<TSwitchTable>;
@@ -609,6 +623,7 @@ begin
   FIssues := TList<TPreprocessorIssue>.Create;
   FDefineSites := TList<TDefineSite>.Create;
   FDirectiveSites := TList<TDirectiveSite>.Create;
+  FIncludeSites := TList<TIncludeSite>.Create;
   FIncludeStack := TList<string>.Create;
   FDeclarations := TFileDeclarations.Create(
     function(const AExpression: string; out AValue: Double): Boolean
@@ -620,6 +635,7 @@ end;
 destructor TPreprocessorRun.Destroy;
 begin
   FDeclarations.Free;
+  FIncludeSites.Free;
   FIncludeStack.Free;
   FChecks.Free;
   FSwitchStack.Free;
@@ -719,6 +735,7 @@ procedure TPreprocessorRun.Include(const AName: string; AFileIndex, ADepth: Inte
 var
   mFileName, mText, mExisting: string;
   mIndex: Integer;
+  mSite: TIncludeSite;
 begin
   if AFileIndex = 0 then
   begin
@@ -753,10 +770,17 @@ begin
   end;
   mIndex := FFiles.Add(mFileName);
   FIncludeStack.Add(mFileName);
+  mSite.Range := TTextRange.Create(AToken.StartPos, AToken.EndPos);
+  mSite.FirstToken := FTokens.Count;
   try
     ProcessText(mText, mIndex, ADepth + 1);
   finally
     FIncludeStack.Delete(FIncludeStack.Count - 1);
+  end;
+  if AFileIndex = 0 then
+  begin
+    mSite.TokenCount := FTokens.Count - mSite.FirstToken;
+    FIncludeSites.Add(mSite);
   end;
 end;
 
@@ -1324,6 +1348,7 @@ begin
   Result.Issues := FIssues.ToArray;
   Result.DefineSites := FDefineSites.ToArray;
   Result.DirectiveSites := FDirectiveSites.ToArray;
+  Result.IncludeSites := FIncludeSites.ToArray;
   Result.Checks := FChecks.ToArray;
   mDefines := TList<string>.Create;
   try
@@ -1555,6 +1580,17 @@ begin
     begin
       Result := Result + [mConditional.Range];
     end;
+  end;
+end;
+
+class function TPascalPreprocessor.MainIncludes(const AResult: TPreprocessorResult): TArray<TTextRange>;
+var
+  mSite: TIncludeSite;
+begin
+  Result := nil;
+  for mSite in AResult.IncludeSites do
+  begin
+    Result := Result + [mSite.Range];
   end;
 end;
 

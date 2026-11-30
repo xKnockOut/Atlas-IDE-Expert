@@ -35,6 +35,9 @@ type
     procedure GlobalExcludeSkipsFile;
     [Test]
     procedure SuppressesSameLine;
+    /// <summary>#3139: Befunde an einem aufgelösten {$I} gehören zur eingebundenen Datei.</summary>
+    [Test]
+    procedure FindingsAtIncludeAreDropped;
     [Test]
     procedure SuppressesNextLine;
     [Test]
@@ -521,6 +524,28 @@ procedure TRuleEngineTests.GlobalExcludeSkipsFile;
 begin
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TMarkerRule.Create('marker', False), cSource,
     '{ "exclude": ["Generated/**"] }', 'Generated\U.pas'))));
+end;
+
+procedure TRuleEngineTests.FindingsAtIncludeAreDropped;
+var
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+  mRule: IRule;
+begin
+  mRule := TMarkerRule.Create('marker', False);
+  mTree := TPascalParser.Parse(cSource);
+  try
+    mContext := Default(TRuleContext);
+    mContext.Text := cSource;
+    mContext.Tree := mTree;
+    Assert.AreEqual(1, Integer(Length(TRuleEngine.Run([mRule], TServerSettings.Default, mContext))));
+    mTree.IncludeRanges := [TTextRange.Create(5, 2, 5, 8)];
+    Assert.AreEqual(0, Integer(Length(TRuleEngine.Run([mRule], TServerSettings.Default, mContext))));
+    mTree.IncludeRanges := [TTextRange.Create(4, 0, 4, 5)];
+    Assert.AreEqual(1, Integer(Length(TRuleEngine.Run([mRule], TServerSettings.Default, mContext))));
+  finally
+    mTree.Free;
+  end;
 end;
 
 procedure TRuleEngineTests.SuppressesSameLine;

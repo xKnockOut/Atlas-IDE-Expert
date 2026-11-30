@@ -100,6 +100,13 @@ type
     /// <summary>Y: T absolute X kennzeichnet den VarDecl; ein Startwert X: T = Wert nicht.</summary>
     [Test]
     procedure AbsoluteFlag;
+    /// <summary>#3139: Code aus {$I} mitten in uses, Vorfahr, Feldliste und Anweisungen steht im Baum, an der
+    /// Stelle der Direktive.</summary>
+    [Test]
+    procedure IncludedCodeInTree;
+    /// <summary>#3139: Fehler hinter einem Code-Include bleiben, Fehler im eingebundenen Code nicht.</summary>
+    [Test]
+    procedure IncludedCodeKeepsLaterErrors;
   end;
 
 implementation
@@ -111,6 +118,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
@@ -670,6 +678,98 @@ begin
   Assert.IsTrue(TPascalTest.HasSymbol(U, 'TE', 'E'));
   mText := OutlineText(cEnumValues);
   Assert.AreEqual(1, Integer(Length(mText.Split(['"name":"A"']))) - 1, mText);
+end;
+
+/// <summary>Optionen mit Include-Dateien aus festen Texten (Name=Inhalt).</summary>
+function IncludeOptions: TPreprocessorOptions;
+begin
+  Result := TPascalPreprocessor.EditorOptions(nil, cMainFile,
+    function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
+    begin
+      AFileName := 'C:\P\' + AName;
+      Result := True;
+      if SameText(AName, 'c33uses.inc') then
+      begin
+        AText := ', Classes';
+      end
+      else if SameText(AName, 'c33anc.inc') then
+      begin
+        AText := 'TObject';
+      end
+      else if SameText(AName, 'fields.inc') then
+      begin
+        AText := 'A: Integer;'#10'B: string;';
+      end
+      else if SameText(AName, 'body.inc') then
+      begin
+        AText := 'X := 1;';
+      end
+      else if SameText(AName, 'broken.inc') then
+      begin
+        AText := 'X := ;';
+      end
+      else
+      begin
+        Result := False;
+      end;
+    end);
+end;
+
+function ActiveErrors(const AText: string): string;
+var
+  mDiagnostics: TArray<TSyntaxDiagnostic>;
+  mDiagnostic: TSyntaxDiagnostic;
+begin
+  Result := '';
+  if TPascalParser.ActiveDiagnostics(AText, IncludeOptions, mDiagnostics) then
+  begin
+    for mDiagnostic in mDiagnostics do
+    begin
+      Result := Result + IntToStr(mDiagnostic.StartPos.Line + 1) + ' ';
+    end;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TParserGapsTests.IncludedCodeInTree;
+const
+  cSource = 'unit U;'#10'interface'#10'uses'#10'  SysUtils {$I c33uses.inc};'#10'type'#10 +
+    '  TX = class({$I c33anc.inc})'#10'  end;'#10'  TR = record'#10'    {$I fields.inc}'#10'  end;'#10 +
+    'implementation'#10'procedure P;'#10'var'#10'  X: Integer;'#10'begin'#10'  {$I body.inc}'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+  mProcessed: TPreprocessorResult;
+  mClasses, mRecord: TSyntaxNode;
+begin
+  mTree := TPascalParser.ParseActive(cSource, IncludeOptions, nil, mProcessed);
+  try
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
+    mClasses := TPascalTest.Find(mTree.Root, TSyntaxKind.UsedUnit, 'Classes');
+    Assert.IsNotNull(mClasses, 'Classes in uses');
+    Assert.AreEqual(3, mClasses.StartPos.Line, 'an der Stelle des {$I}');
+    Assert.AreEqual(11, mClasses.StartPos.Character);
+    Assert.IsNotNull(TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.ClassType, ''),
+      TSyntaxKind.TypeReference, 'TObject'), 'Vorfahr');
+    mRecord := TPascalTest.Find(mTree.Root, TSyntaxKind.RecordType, '');
+    Assert.AreEqual('A,B', TPascalTest.ChildNames(mRecord, TSyntaxKind.Field));
+    Assert.IsNotNull(TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.ImplementationSection, ''),
+      TSyntaxKind.AssignStatement, ''), 'Anweisung');
+    Assert.AreEqual(4, Integer(Length(mTree.IncludeRanges)));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.IncludedCodeKeepsLaterErrors;
+const
+  cHead = 'unit U;'#10'interface'#10'uses'#10'  SysUtils {$I c33uses.inc};'#10'implementation'#10 +
+    'procedure P;'#10'begin'#10;
+begin
+  Assert.AreEqual('', ActiveErrors(cHead + '  {$I body.inc}'#10'end;'#10'end.'));
+  // Früher schnitt das erste Code-Include alle späteren Meldungen ab.
+  Assert.AreEqual('8', ActiveErrors(cHead + '  X := ;'#10'end;'#10'end.'));
+  // Ein Fehler im eingebundenen Code gehört zur eingebundenen Datei.
+  Assert.AreEqual('', ActiveErrors(cHead + '  {$I broken.inc}'#10'end;'#10'end.'));
 end;
 
 procedure TParserGapsTests.AbsoluteFlag;
