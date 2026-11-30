@@ -365,6 +365,9 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.Statements.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Recursion.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExitPoints.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.KnownRaises.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RaisedExceptions.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RaiseAnalysis.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Reassigned.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExpressionTypes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExpressionTypes.Contract.pas"/>
@@ -373,6 +376,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ResolvedSignatures.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OrdinalConstants.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ConstantValues.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ConstantTexts.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ConditionalBranches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineSignatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Signatures.pas"/>
@@ -413,6 +417,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Attributes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.PublishedMembers.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.MemberTable.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeInfoClasses.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Rationale.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.FuzzyMatch.pas"/>

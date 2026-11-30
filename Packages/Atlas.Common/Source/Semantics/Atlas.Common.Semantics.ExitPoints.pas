@@ -129,6 +129,8 @@ type
     /// <summary>Name der Routine, die der Aufruf mit dem Ziel ACallee meint: einfacher Name oder Self.Name;
     /// '' bei Aufrufen über andere Objekte.</summary>
     class function PlainCallee(ACallee: TSyntaxNode): string; static;
+    /// <summary>Klasse eines raise-Ausdrucks: EFoo.Create(…) bzw. EFoo.CreateFmt(…) → EFoo; '' sonst.</summary>
+    class function RaisedClassOf(ARaise: TSyntaxNode): string; static;
   end;
 
 implementation
@@ -1104,6 +1106,11 @@ begin
   begin
     Result := ACallee.Name;
   end;
+end;
+
+class function TExitPoints.RaisedClassOf(ARaise: TSyntaxNode): string;
+begin
+  Result := RaisedClass(ARaise);
 end;
 
 /// <summary>RoutineDecl mit Rumpf, in deren Kopf AOffset liegt; nil sonst.</summary>

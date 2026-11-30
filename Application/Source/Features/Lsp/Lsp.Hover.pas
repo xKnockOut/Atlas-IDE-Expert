@@ -45,6 +45,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.RaiseAnalysis,
   Lsp.Documentation,
   Lsp.ConditionalSymbols,
   Atlas.Common.Semantics.Rationale,
@@ -76,6 +77,8 @@ type
     FSymbolsFor: TConditionalContextFunc;
     FRationaleFor: THoverRationaleProvider;
     FMarkdown: Boolean;
+    /// <summary>Rümpfe für „Kann auslösen“ (#2598) über Anfragen hinweg.</summary>
+    FRaiseCache: TRaiseCache;
     function HandleHover(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     function OpenTree(const AUri: string; const ACancellation: IPascalCancellation; out AText: string;
       out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
@@ -98,6 +101,7 @@ type
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AReadText: THoverReadText); overload;
+    destructor Destroy; override;
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Hover-Inhalt an APosition; ATreeText ist der Text von ATree.</summary>
     class function InfoAt(const ASource: THoverSource; ATree: TSyntaxTree; const ATreeText, AFileName: string;
@@ -233,12 +237,19 @@ begin
   FReadText := AReadText;
   FEnsureUnit := AEnsureUnit;
   FMarkdown := True;
+  FRaiseCache := TRaiseCache.Create;
 end;
 
 constructor TLspHover.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
   const AReadText: THoverReadText);
 begin
   Create(AStore, AIndex, AReadText, nil);
+end;
+
+destructor TLspHover.Destroy;
+begin
+  FRaiseCache.Free;
+  inherited Destroy;
 end;
 
 function TLspHover.GetNamespaces: TArray<string>;
@@ -387,7 +398,11 @@ begin
       mSource.XmlDocAtBody := mHints.XmlDocAtBody;
       mSource.GenericBindings := mHints.GenericBindings;
       mSource.EventBindings := mHints.EventBindings;
+      mSource.TypeMembers := mHints.TypeMembers;
+      mSource.Raises := mHints.Raises;
+      mSource.RaisesDepth := mHints.RaisesDepth;
     end;
+    mSource.RaiseCache := FRaiseCache;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);
     // Wie oft der Name geschrieben wird, für die Unterstreichung im Plugin (#712).

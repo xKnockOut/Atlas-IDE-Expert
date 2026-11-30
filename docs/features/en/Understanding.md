@@ -12,7 +12,8 @@ In Atlas style instead of Help Insight:
 - XMLDoc in collapsible sections
 - clickable types, inheritance chain
 - values of constants, sets and resource strings
-- published members of components as a table
+- members of records, classes and interfaces: fields (with the branch of the variant part), properties with access, methods collapsed, inherited ones with their declaring type; only what is visible from the hover position (#3076, `hints.typeMembers`)
+- “Can raise” over routines: exception classes from raise, XMLDoc and known RTL routines, also through called routines up to depth 3 (`hints.raisesDepth`), each class with the shortest path; what an except of the same routine catches is left out; virtual calls and method pointers are counted as not followed (#2598, `hints.raises`)
 - over event properties the wired handlers from form and code (#2592, `hints.eventBindings`)
 - symbols in `{$IFDEF}` with their origin
 - actions (go to, usages, copy declaration, help)

@@ -173,6 +173,9 @@ type
   THintSettings = record
   public const
     cMaxXmlDocLines = 50;
+    cMinRaisesDepth = 1;
+    cMaxRaisesDepth = 5;
+    cDefaultRaisesDepth = 3;
     cExpandCollapsed = 'collapsed';
     cExpandLast = 'last';
     cExpandExpanded = 'expanded';
@@ -200,6 +203,13 @@ type
     GenericBindings: Boolean;
     /// <summary>Hover über Ereignis-Eigenschaften (#2592): verdrahtete Handler aus Formular und Code.</summary>
     EventBindings: Boolean;
+    /// <summary>Hover über Records, Klassen und Interfaces (#3076): Mitglieder, die von der Stelle aus sichtbar sind.
+    /// </summary>
+    TypeMembers: Boolean;
+    /// <summary>Hover über Routinen (#2598): Exceptions, die sie auslösen kann, über RaisesDepth Aufrufebenen.
+    /// </summary>
+    Raises: Boolean;
+    RaisesDepth: Integer;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -1346,6 +1356,9 @@ begin
   Result.XmlDocAtBody := True;
   Result.GenericBindings := True;
   Result.EventBindings := True;
+  Result.TypeMembers := True;
+  Result.Raises := True;
+  Result.RaisesDepth := cDefaultRaisesDepth;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;

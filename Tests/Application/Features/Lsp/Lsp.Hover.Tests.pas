@@ -100,6 +100,11 @@ type
     /// <summary>#2426: Mit hints.xmlDocAtBody = false bleibt die Doku am Rumpf aus.</summary>
     [Test]
     procedure HoverWithoutAtBodyIgnoresBodyDoc;
+    /// <summary>#3076: Mitglieder im Hover über Records, nach der Hover-Stelle gefiltert.</summary>
+    [Test]
+    procedure RecordShowsMemberTable;
+    [Test]
+    procedure RoutineShowsRaises;
   end;
 
 implementation
@@ -450,6 +455,7 @@ procedure TLspHoverTests.WritesMarkdown;
 var
   mInfo: THoverInfo;
 begin
+  mInfo := Default(THoverInfo);
   mInfo.Declaration := 'procedure P;';
   mInfo.Documentation := 'Tut etwas.';
   mInfo.UnitName := 'U';
@@ -460,6 +466,7 @@ procedure TLspHoverTests.WritesPlainText;
 var
   mInfo: THoverInfo;
 begin
+  mInfo := Default(THoverInfo);
   mInfo.Declaration := 'procedure P(X: Integer);';
   mInfo.Documentation := 'Tut etwas.'#10#10'*X*: Wert';
   mInfo.UnitName := 'U';
@@ -472,6 +479,7 @@ procedure TLspHoverTests.WritesPlainTextWithValueAndDeprecation;
 var
   mInfo: THoverInfo;
 begin
+  mInfo := Default(THoverInfo);
   mInfo.Declaration := 'Max = 10;';
   mInfo.Deprecation := '**Veraltet**';
   mInfo.Value := '10';
@@ -987,6 +995,104 @@ procedure TLspHoverTests.HoverWithoutAtBodyIgnoresBodyDoc;
 begin
   Assert.AreEqual('', BodyInfoAt(1, False).Documentation);
   Assert.AreEqual('', BodyInfoAt(3, False).Documentation);
+end;
+
+const
+  cMemberUnit =
+    'unit Mitglieder;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TPunkt = record'#10 +
+    '    X, Y: Integer;'#10 +
+    '  private'#10 +
+    '    FName: string;'#10 +
+    '  public'#10 +
+    '    function Laenge: Double;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'function TPunkt.Laenge: Double; begin Result := 0; end;'#10 +
+    'var'#10 +
+    '  P: TPunkt;'#10 +
+    'end.';
+
+procedure TLspHoverTests.RecordShowsMemberTable;
+var
+  mInfo: THoverInfo;
+  mJson, mMembers: TJSONObject;
+begin
+  mInfo := TextInfoAt(cMemberUnit, 'C:\P\Mitglieder.pas', 'TPunkt;', 1);
+  Assert.AreEqual('X,Y,FName,Laenge', mInfo.MemberTable.Members[0].Name + ',' + mInfo.MemberTable.Members[1].Name +
+    ',' + mInfo.MemberTable.Members[2].Name + ',' + mInfo.MemberTable.Members[3].Name);
+  Assert.Contains(mInfo.ToMarkdown, '`FName: string`');
+  mJson := mInfo.ToAtlasJson;
+  try
+    mMembers := mJson.GetValue('members') as TJSONObject;
+    Assert.AreEqual('members', mMembers.GetValue<string>('view'));
+    Assert.AreEqual('record', mMembers.GetValue<string>('kind'));
+  finally
+    mJson.Free;
+  end;
+end;
+
+const
+  cRaisesUnit =
+    'unit Ausloeser;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  EDatei = class(TObject)'#10 +
+    '  end;'#10 +
+    'procedure Lesen;'#10 +
+    'procedure Laden;'#10 +
+    'implementation'#10 +
+    'procedure Lesen;'#10 +
+    'begin'#10 +
+    '  raise EDatei.Create;'#10 +
+    'end;'#10 +
+    'procedure Laden;'#10 +
+    'begin'#10 +
+    '  Lesen;'#10 +
+    'end;'#10 +
+    'end.';
+
+procedure TLspHoverTests.RoutineShowsRaises;
+var
+  mInfo: THoverInfo;
+  mSource: THoverSource;
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+  mJson, mRaises: TJSONObject;
+begin
+  mInfo := TextInfoAt(cRaisesUnit, 'C:\P\Ausloeser.pas', 'Laden;', 1);
+  Assert.AreEqual(1, Integer(Length(mInfo.Raises.Items)));
+  Assert.AreEqual('Lesen ← Laden', mInfo.Raises.PathText(mInfo.Raises.Items[0]));
+  Assert.IsTrue(Pos('`EDatei`', mInfo.ToMarkdown) > 0);
+  mJson := mInfo.ToAtlasJson;
+  try
+    mRaises := mJson.GetValue('raises') as TJSONObject;
+    Assert.AreEqual('EDatei', (mRaises.GetValue<TJSONArray>('items').Items[0] as TJSONObject).GetValue<string>(
+      'class'));
+  finally
+    mJson.Free;
+  end;
+  // hints.raises aus: kein Abschnitt.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cRaisesUnit, 'C:\P\Ausloeser.pas', nil));
+  mResolver := TNameResolver.Create(mIndex);
+  try
+    mTree := TPascalParser.Parse(cRaisesUnit);
+    try
+      mSource := THoverSource.Create(mResolver, mIndex, nil);
+      mSource.Raises := False;
+      mInfo := TLspHover.InfoAt(mSource, mTree, cRaisesUnit, 'C:\P\Ausloeser.pas',
+        TTestSource.PositionOf(cRaisesUnit, 'Laden;', 1));
+      Assert.IsTrue(mInfo.Raises.IsEmpty);
+    finally
+      mTree.Free;
+    end;
+  finally
+    mResolver.Free;
+  end;
 end;
 
 initialization

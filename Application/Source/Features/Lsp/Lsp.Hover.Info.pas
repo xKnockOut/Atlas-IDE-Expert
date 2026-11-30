@@ -15,6 +15,9 @@ uses
   Lsp.Documentation,
   Lsp.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
+  Atlas.Common.Index.MemberTable,
+  Atlas.Common.Semantics.RaisedExceptions,
+  Atlas.Common.Semantics.RaiseAnalysis,
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
   Lsp.Hover.EventBindings,
@@ -35,6 +38,15 @@ type
     /// <summary>hints.eventBindings (#2592): verdrahtete Handler einer Ereignis-Eigenschaft; Create setzt True.
     /// </summary>
     EventBindings: Boolean;
+    /// <summary>hints.typeMembers (#3076): Mitglieder von Records, Klassen und Interfaces; Create setzt True.
+    /// </summary>
+    TypeMembers: Boolean;
+    /// <summary>hints.raises und hints.raisesDepth (#2598): „Kann auslösen“ über Routinen; Create setzt True und
+    /// TRaiseAnalysis.cDefaultDepth.</summary>
+    Raises: Boolean;
+    RaisesDepth: Integer;
+    /// <summary>Zwischenspeicher der Rümpfe über Anfragen hinweg; nil = nur innerhalb des Hovers.</summary>
+    RaiseCache: TRaiseCache;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -54,6 +66,9 @@ type
     /// <summary>Dieselben Mitglieder und die Standard-Property strukturiert für den Atlas-Tooltip (#110).</summary>
     PublishedItems: TArray<TPublishedMember>;
     DefaultProperty: string;
+    /// <summary>Von der Hover-Stelle sichtbare Mitglieder eines Records, einer Klasse oder eines Interfaces (#3076);
+    /// im Markdown nur ohne published-Ansicht.</summary>
+    MemberTable: TMemberTable;
     /// <summary>Link zur DocWiki bei RTL- und VCL-Symbolen (#27); sonst ''.</summary>
     DocWikiUrl: string;
     /// <summary>Microsoft-Link und 64-Bit-Hinweis bei Windows-API-Funktionen (#120); sonst ''.</summary>
@@ -101,6 +116,8 @@ type
     Bindings: THoverBindings;
     /// <summary>Verdrahtete Handler einer Ereignis-Eigenschaft (#2592); IsEmpty bei anderen Symbolen.</summary>
     EventBindings: THoverEventBindings;
+    /// <summary>Exceptions, die eine Routine auslösen kann (#2598); leer sonst.</summary>
+    Raises: TRaisedExceptions;
     function Found: Boolean;
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
@@ -272,6 +289,10 @@ begin
   Result.XmlDocAtBody := True;
   Result.GenericBindings := True;
   Result.EventBindings := True;
+  Result.TypeMembers := True;
+  Result.Raises := True;
+  Result.RaisesDepth := TRaiseAnalysis.cDefaultDepth;
+  Result.RaiseCache := nil;
 end;
 
 { THoverInfo }
@@ -281,7 +302,19 @@ begin
   Result := Declaration <> '';
 end;
 
+/// <summary>AText mit ASeparator und APart dahinter; ohne APart unverändert.</summary>
+function WithPart(const AText, ASeparator, APart: string): string;
+begin
+  Result := AText;
+  if APart <> '' then
+  begin
+    Result := Result + ASeparator + APart;
+  end;
+end;
+
 function THoverInfo.ToMarkdown: string;
+const
+  cRule = #10#10 + '---' + #10#10;
 begin
   Result := '```pascal' + #10 + Declaration + #10 + '```';
   if not Bindings.IsEmpty then
@@ -320,22 +353,16 @@ begin
   begin
     Result := Result + #10#10 + WinApi;
   end;
-  if Members <> '' then
+  // Mitglieder aller Art nur ohne published-Ansicht (#3076).
+  Result := WithPart(Result, cRule, Members);
+  if Members = '' then
   begin
-    Result := Result + #10#10 + '---' + #10#10 + Members;
+    Result := WithPart(Result, cRule, MemberTable.ToMarkdown);
   end;
-  if Messages <> '' then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + Messages;
-  end;
-  if FormValues <> '' then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + FormValues;
-  end;
-  if not EventBindings.IsEmpty then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + EventBindings.ToMarkdown;
-  end;
+  Result := WithPart(Result, cRule, Messages);
+  Result := WithPart(Result, cRule, FormValues);
+  Result := WithPart(Result, cRule, EventBindings.ToMarkdown);
+  Result := WithPart(Result, cRule, Raises.ToMarkdown);
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';
@@ -385,6 +412,10 @@ begin
   if Members <> '' then
   begin
     Result := Result + #10#10 + StripMarkdown(Members);
+  end
+  else if not MemberTable.IsEmpty then
+  begin
+    Result := Result + #10#10 + StripMarkdown(MemberTable.ToMarkdown);
   end;
   if Messages <> '' then
   begin
@@ -394,11 +425,13 @@ begin
   begin
     Result := Result + #10#10 + EventBindings.ToPlainText;
   end;
+  Result := WithPart(Result, #10#10, StripMarkdown(Raises.ToMarkdown));
 end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
 var
-  mMembers, mBindings, mEvents: TJSONObject;
+  mMembers, mBindings, mEvents, mTypeMembers, mRaises: TJSONObject;
+  mView: string;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('declaration', Declaration);
@@ -426,12 +459,28 @@ begin
   begin
     Result.AddPair('published', mMembers);
   end;
+  // Alle sichtbaren Mitglieder (#3076); Komponenten zeigen zuerst die published-Ansicht.
+  mView := 'members';
+  if Length(PublishedItems) > 0 then
+  begin
+    mView := 'published';
+  end;
+  mTypeMembers := MemberTable.ToJson(mView);
+  if mTypeMembers <> nil then
+  begin
+    Result.AddPair('members', mTypeMembers);
+  end;
   AddAncestors(Result, Self);
   AddReassigned(Result, Self);
   mEvents := EventBindings.ToJson;
   if mEvents <> nil then
   begin
     Result.AddPair('eventBindings', mEvents);
+  end;
+  mRaises := Raises.ToJson;
+  if mRaises <> nil then
+  begin
+    Result.AddPair('raises', mRaises);
   end;
 end;
 
