@@ -239,6 +239,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Snippets.pas"/>
         <DCCReference Include="Source\Core\Completion\Internals\Atlas.Core.Completion.Internals.Async.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Composite.pas"/>
         <DCCReference Include="Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Fixed.pas"/>
@@ -720,6 +721,8 @@
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Sources.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Expression.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Snippets.pas"/>
+        <DCCReference Include="Source\IDE\Snippets\Atlas.IDE.Snippets.Collection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildPipeline.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.WelcomeTiles.pas"/>

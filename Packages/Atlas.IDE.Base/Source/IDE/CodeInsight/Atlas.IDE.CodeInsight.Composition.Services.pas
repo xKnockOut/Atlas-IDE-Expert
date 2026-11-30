@@ -19,7 +19,8 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Build.Events,
-  Atlas.Core.Completion.Snippets,
+  Atlas.IDE.Snippets.Collection,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
@@ -82,11 +83,7 @@ end;
 
 function FileSnippets: TAtlasSnippetList;
 begin
-  Result := nil;
-  if (Manager <> nil) and (Manager.Completion <> nil) then
-  begin
-    Result := Manager.Completion.FileSnippets;
-  end;
+  Result := TAtlasIdeSnippets.FileSnippets;
 end;
 
 procedure OpenUpdate;

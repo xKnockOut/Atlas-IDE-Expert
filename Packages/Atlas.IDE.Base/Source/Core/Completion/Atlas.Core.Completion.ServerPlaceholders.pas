@@ -10,7 +10,8 @@ interface
 
 uses
   System.JSON,
-  Atlas.Core.Completion.Snippets;
+  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets;
 
 type
   TAtlasServerPlaceholders = class

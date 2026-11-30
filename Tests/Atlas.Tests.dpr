@@ -743,6 +743,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges.Tests in 'IDE.Expert\Atlas.Plugin.Lsp.TextChanges.Tests.pas',
   Atlas.Core.Completion.Contract in '..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Contract.pas',
   Atlas.Plugin.Completion.Contract in '..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas',
+  Atlas.Plugin.Completion.Snippets in '..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Snippets.pas',
   Atlas.Core.Completion.Internals.Async in '..\Packages\Atlas.IDE.Base\Source\Core\Completion\Internals\Atlas.Core.Completion.Internals.Async.pas',
   Atlas.Core.Completion.Composite in '..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Composite.pas',
   Atlas.Core.Completion.Providers.Fixed in '..\Packages\Atlas.IDE.Base\Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Fixed.pas',

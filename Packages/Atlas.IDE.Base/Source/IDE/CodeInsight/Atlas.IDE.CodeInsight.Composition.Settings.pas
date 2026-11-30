@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Settings.Experimental,
   Atlas.IDE.Completion.History,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Snippets.Collection,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.Undo.Changes,
@@ -144,8 +144,8 @@ begin
   mHooks.ToolbarCommands := TAtlasIdeEditorToolbar.CommandInfos;
   mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
-  mHooks.IdeTemplateFolder := TAtlasEditorCompletion.IdeTemplateFolder;
-  mHooks.SnippetFolder := TAtlasEditorCompletion.SnippetFolder;
+  mHooks.IdeTemplateFolder := TAtlasIdeSnippets.IdeTemplateFolder;
+  mHooks.SnippetFolder := TAtlasIdeSnippets.SnippetFolder;
   // Abschnitte der Module (#1455): Die IDE legt die Seite selbst an, die Registry kommt von hier.
   TAtlasSettingsSectionsPart.UseRegistry(AtlasModuleRegistry, TAtlasRegistryWatch.Subscribe);
   TAtlasOptionsRegistration.Register(mHooks);

@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Completion.Snippets,
   Atlas.UI.Settings.Strings,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,

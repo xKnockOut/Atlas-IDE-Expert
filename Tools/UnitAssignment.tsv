@@ -397,6 +397,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Found
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Rules	Foundation/Atlas.IDE.Base.Foundation.Rules.pas	Baseline aktualisieren (Prüfregeln → Willkommensseite) und Regel-Aktionen am Befund (Base → Prüfregeln, #1755), Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Snippets	Foundation/Atlas.IDE.Base.Foundation.Snippets.pas	Einsetzen von Code-Vorlagen und Platzhalter-Modus im Editor, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundation.Tests.pas	Testprojekte ausführen, Tests debuggen und finden, Ende eines Laufs; für andere Module, Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
@@ -636,6 +637,7 @@ Atlas.IDE.Base	Atlas.IDE.Setup.Adapters.Environment	IDE/Setup/Atlas.IDE.Setup.Ad
 Atlas.IDE.Base	Atlas.IDE.Setup.Checklist	IDE/Setup/Atlas.IDE.Setup.Checklist.pas	Ordner `IDE/Setup`
 Atlas.IDE.Base	Atlas.IDE.Signature.Editor	IDE/Signature/Atlas.IDE.Signature.Editor.pas	Ordner `IDE/Signature`
 Atlas.IDE.Base	Atlas.IDE.Signature.FormatMarks	IDE/Signature/Atlas.IDE.Signature.FormatMarks.pas	Ordner `IDE/Signature`
+Atlas.IDE.Base	Atlas.IDE.Snippets.Collection	IDE/Snippets/Atlas.IDE.Snippets.Collection.pas	Ordner `IDE/Snippets`; Code-Vorlagen der IDE als eigenes Feature von Base
 Atlas.IDE.Base	Atlas.IDE.Status.Adapters.FieldSurface	IDE/Status/Atlas.IDE.Status.Adapters.FieldSurface.pas	Ordner `IDE/Status`
 Atlas.IDE.Base	Atlas.IDE.Status.Lines	IDE/Status/Atlas.IDE.Status.Lines.pas	Ordner `IDE/Status`
 Atlas.IDE.Base	Atlas.IDE.Status.ServerWindow	IDE/Status/Atlas.IDE.Status.ServerWindow.pas	Ordner `IDE/Status`

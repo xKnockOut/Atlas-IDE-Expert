@@ -49,7 +49,6 @@
   "Packages/Atlas.IDE.Base/Source/IDE/Completion/Atlas.IDE.Completion.Editor.pas": 4,
   "Packages/Atlas.IDE.Base/Source/IDE/Completion/Atlas.IDE.Completion.EditorCommit.pas": 5,
   "Packages/Atlas.IDE.Base/Source/IDE/Completion/Atlas.IDE.Completion.EditorOpen.pas": 4,
-  "Packages/Atlas.IDE.Base/Source/IDE/Completion/Atlas.IDE.Completion.EditorSnippets.pas": 2,
   "Packages/Atlas.IDE.Base/Source/IDE/Completion/Atlas.IDE.Completion.EditorState.pas": 1,
   "Packages/Atlas.IDE.Base/Source/IDE/Diagnostics/Atlas.IDE.Diagnostics.PluginTimings.pas": 1,
   "Packages/Atlas.IDE.Base/Source/IDE/Diagnostics/Atlas.IDE.Diagnostics.StackCapture.pas": 4,

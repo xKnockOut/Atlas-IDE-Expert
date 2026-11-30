@@ -91,6 +91,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,
   Atlas.IDE.Foundation.Keys,

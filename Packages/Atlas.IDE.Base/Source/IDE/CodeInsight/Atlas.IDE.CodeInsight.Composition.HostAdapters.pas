@@ -41,6 +41,7 @@ uses
   Atlas.Core.Signature.Contract,
   Atlas.Core.Signature.Providers.Server,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.Providers.Server,
   Atlas.Core.Completion.Providers.Snippets,
   Atlas.Core.Completion.Providers.XmlDoc,
@@ -89,11 +90,6 @@ begin
     procedure(AList: TAtlasSnippetList)
     begin
       mSnippets.SetSnippets(AList);
-    end;
-  Result.SnippetList :=
-    function: TAtlasSnippetList
-    begin
-      Result := mSnippets.Snippets;
     end;
 end;
 

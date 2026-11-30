@@ -21,6 +21,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Generate.Contract,
   Atlas.Core.Generate.Menu;
 

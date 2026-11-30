@@ -12,7 +12,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Completion.Snippets;
+  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets;
 
 {$SCOPEDENUMS ON}
 

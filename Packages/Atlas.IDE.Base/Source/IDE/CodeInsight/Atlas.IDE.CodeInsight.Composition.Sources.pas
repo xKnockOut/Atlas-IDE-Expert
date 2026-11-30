@@ -1,9 +1,10 @@
 ﻿unit Atlas.IDE.CodeInsight.Composition.Sources;
 
 // Meldet Vervollständigung und Parameter-Hint der Editor-Anbindungen als Quellen des CodeInsight-Managers an
-// (Atlas.IDE.Base.Foundation.CodeInsight, #2935). Die Anbindungen rufen es beim Anlegen und nehmen die Anmeldungen
-// vor ihrem Abbau zurück. Dazu die Vervollständigung für Eingabefelder außerhalb des Editors
-// (Atlas.IDE.Base.Foundation.ExpressionCompletion, Debugger-Dialoge #538); sie lebt mit dem Manager.
+// (Atlas.IDE.Base.Foundation.CodeInsight, #2935), dazu das Einsetzen von Vorlagen (Foundation.Snippets). Die
+// Anbindungen rufen es beim Anlegen und nehmen die Anmeldungen vor ihrem Abbau zurück. Dazu die Vervollständigung
+// für Eingabefelder außerhalb des Editors (Atlas.IDE.Base.Foundation.ExpressionCompletion, Debugger-Dialoge #538);
+// sie lebt mit dem Manager.
 
 interface
 
@@ -28,6 +29,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.CodeInsight,
+  Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Adapters.Sources,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
@@ -42,13 +44,15 @@ function ProvideEditorSources(const ACompletion, AExistingCompletion: TFunc<TAtl
 var
   mCompletion: IAtlasEditorCompletion;
   mSignature: IAtlasEditorSignature;
+  mSnippets: IAtlasSnippetEditing;
 begin
   mCompletion := TAtlasCompletionSourceAdapter.Create(ACompletion, AExistingCompletion, AEditView);
   mSignature := TAtlasSignatureSourceAdapter.Create(ASignature, AEditView);
-  Result := nil;
-  SetLength(Result, 2);
-  Result[0] := AtlasModuleRegistry.Provide(IAtlasEditorCompletion, mCompletion);
-  Result[1] := AtlasModuleRegistry.Provide(IAtlasEditorSignature, mSignature);
+  mSnippets := TAtlasSnippetEditingAdapter.Create(ACompletion, AEditView);
+  Result := TArray<IAtlasRegistration>.Create(
+    AtlasModuleRegistry.Provide(IAtlasEditorCompletion, mCompletion),
+    AtlasModuleRegistry.Provide(IAtlasEditorSignature, mSignature),
+    AtlasModuleRegistry.Provide(IAtlasSnippetEditing, mSnippets));
 end;
 
 procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);

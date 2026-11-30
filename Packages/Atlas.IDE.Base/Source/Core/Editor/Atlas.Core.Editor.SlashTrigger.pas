@@ -26,7 +26,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Snippets;
+  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets;
 
 type
 {$SCOPEDENUMS ON}

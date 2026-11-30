@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Problems.Contract;
 
 type

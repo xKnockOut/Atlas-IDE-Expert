@@ -27,6 +27,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.Placeholders,
   Atlas.Core.Completion.ServerPlaceholders;
 

@@ -20,6 +20,7 @@ uses
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.Parentheses,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Completion.Preview,
@@ -43,7 +44,6 @@ type
     /// <summary>Code-Vorlagen in der Liste und kontextabhängige Vorlagen des Servers ein/aus.</summary>
     SetSnippetsEnabled: TProc<Boolean>;
     SetSnippetList: TProc<TAtlasSnippetList>;
-    SnippetList: TFunc<TAtlasSnippetList>;
   end;
 
   TAtlasCompletionSourcesFactory = reference to function(const ASession: TAtlasSessionFunc;
@@ -52,12 +52,10 @@ type
   /// <summary>Eigene Code-Vorlagen (#51): Stand des Ordners, letzte Prüfung; Postfix-Vorlagen (#188) gehen an den
   /// Server, neu nach Änderung, neuem Server oder einer Minute; Dateivorlagen (#759) für „Neu mit Atlas“.</summary>
   TAtlasEditorSnippetState = record
-    Postfix: TAtlasSnippetList;
-    Files: TAtlasSnippetList;
+    /// <summary>Übernommener Stand von TAtlasIdeSnippets.Version; 0 = noch keiner.</summary>
+    Version: Integer;
     PostfixSession: TLspSession;
     PostfixSent: UInt64;
-    Stamp: string;
-    Checked: UInt64;
   end;
 
   /// <summary>Detailpanel (#424): Schlüssel des gewählten Eintrags, Zeitpunkt der Anfrage, schon angefragt;

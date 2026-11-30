@@ -25,7 +25,10 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Explanation,
   Atlas.Core.Hover.View,
-  Atlas.Core.Completion.Snippets,
+  Atlas.IDE.Snippets.Collection,
+  Atlas.IDE.Base.Foundation.Snippets,
+  Atlas.IDE.CodeInsight.Sources,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Problems.Store,
@@ -189,10 +192,13 @@ end;
 /// <summary>///-Gerüst (#88): Tab springt durch die Beschreibungen, wie bei Code-Vorlagen.</summary>
 procedure Placeholders(const AView: IOTAEditView; const ABefore: string; AOffset: Integer;
   const AExpansion: TAtlasSnippetExpansion);
+var
+  mEditing: IAtlasSnippetEditing;
 begin
-  if (Manager <> nil) and (Manager.Completion <> nil) then
+  mEditing := TAtlasCodeInsightSources.SnippetEditing;
+  if (mEditing <> nil) and (AView <> nil) and (AView.Buffer <> nil) then
   begin
-    Manager.Completion.StartPlaceholders(AView, ABefore, AOffset, AExpansion);
+    mEditing.StartPlaceholders(AView.Buffer.FileName, ABefore, AOffset, AExpansion);
   end;
 end;
 
@@ -208,11 +214,7 @@ end;
 
 function Snippets: TAtlasSnippetList;
 begin
-  Result := nil;
-  if Manager <> nil then
-  begin
-    Result := Manager.Completion.Snippets;
-  end;
+  Result := TAtlasIdeSnippets.Snippets;
 end;
 
 /// <summary>Erzeugen-Menü (#719): Vorlagen und ihr Einsetzen mit Platzhaltern kommen aus der Vervollständigung.
@@ -221,10 +223,13 @@ procedure InstallGenerate;
 begin
   TAtlasIdeGenerate.Install(ActiveSession, Warnings(), Snippets,
     procedure(AView: IOTAEditView; ASnippet: TAtlasSnippet)
+    var
+      mEditing: IAtlasSnippetEditing;
     begin
-      if Manager <> nil then
+      mEditing := TAtlasCodeInsightSources.SnippetEditing;
+      if (mEditing <> nil) and (AView <> nil) and (AView.Buffer <> nil) then
       begin
-        Manager.Completion.InsertSnippet(AView, ASnippet);
+        mEditing.Insert(AView.Buffer.FileName, ASnippet);
       end;
     end,
     procedure(AAction: TLspCodeAction)

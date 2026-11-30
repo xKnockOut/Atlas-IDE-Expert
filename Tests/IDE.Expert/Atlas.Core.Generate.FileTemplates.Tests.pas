@@ -32,6 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu,
   Atlas.Core.Generate.FileTemplates;
 

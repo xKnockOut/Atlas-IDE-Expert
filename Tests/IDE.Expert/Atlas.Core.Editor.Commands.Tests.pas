@@ -42,6 +42,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Editor.Selection,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Editor.SlashTrigger;
 
 function Chain: TArray<TLspRange>;
