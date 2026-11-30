@@ -160,6 +160,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Index.NameFacts,
+  Atlas.Common.Pascal.PropertyAccessors,
   Atlas.Common.Semantics.UnresolvedNames;
 
 const
@@ -168,27 +169,14 @@ const
 
 /// <summary>Wort hinter read bzw. write im Kopf einer Property; '' ohne.</summary>
 function AccessorName(const ASignature: string; AWrite: Boolean): string;
-var
-  mWords: TArray<string>;
-  mIndex: Integer;
-  mKeyword: string;
 begin
-  Result := '';
   if AWrite then
   begin
-    mKeyword := 'write';
+    Result := TPropertyAccessors.Accessor(ASignature, 'write');
   end
   else
   begin
-    mKeyword := 'read';
-  end;
-  mWords := ASignature.Replace(';', ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
-  for mIndex := 0 to High(mWords) - 1 do
-  begin
-    if SameText(mWords[mIndex], mKeyword) then
-    begin
-      Exit(mWords[mIndex + 1]);
-    end;
+    Result := TPropertyAccessors.Accessor(ASignature, 'read');
   end;
 end;
 

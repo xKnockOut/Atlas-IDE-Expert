@@ -59,7 +59,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.PropertyAccessors;
 
 /// <summary>Verdecken die Methoden AMembers ab AFrom die gleichnamigen der Vorfahren nicht? So ist es, wenn jede
 /// overload trägt oder eine Methode überschreibt (override einer überladenen Methode bleibt überladen, Indy
@@ -81,30 +82,13 @@ begin
   end;
 end;
 
-/// <summary>Wort hinter AKeyword (read, write) in der Signatur einer Property; '' ohne.</summary>
-function PropertyAccessor(const ASignature, AKeyword: string): string;
-var
-  mWords: TArray<string>;
-  mIndex: Integer;
-begin
-  Result := '';
-  mWords := ASignature.Replace(';', ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
-  for mIndex := 0 to High(mWords) - 1 do
-  begin
-    if SameText(mWords[mIndex], AKeyword) then
-    begin
-      Exit(mWords[mIndex + 1]);
-    end;
-  end;
-end;
-
 /// <summary>Zugriff AKeyword (read, write) aus AOwn, sonst aus AInherited.</summary>
 function MergedAccessor(const AOwn, AInherited, AKeyword: string): string;
 begin
-  Result := PropertyAccessor(AOwn, AKeyword);
+  Result := TPropertyAccessors.Accessor(AOwn, AKeyword);
   if Result = '' then
   begin
-    Result := PropertyAccessor(AInherited, AKeyword);
+    Result := TPropertyAccessors.Accessor(AInherited, AKeyword);
   end;
 end;
 

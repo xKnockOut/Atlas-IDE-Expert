@@ -15,6 +15,10 @@ type
     procedure GroupsInheritedMembersWithHeaders;
     [Test]
     procedure ScopeOrdersAfterExpectedTypeBeforeBoost;
+    /// <summary>Bei gleicher Güte: Getter/Setter einer Property, geschützte Mitglieder eines fremden Objekts und lose
+    /// Passung nachrangig; deprecated am Ende der Gruppe, ohne Präfix innerhalb der Vererbungstiefe.</summary>
+    [Test]
+    procedure SecondaryMarksOrderWithinGroup;
     [Test]
     procedure PrefixLiftsInheritedMatchWithoutHeaders;
     [Test]
@@ -267,6 +271,43 @@ begin
   // Mit Präfix: bessere Güte vor Bereich, bei gleicher Güte der nähere Bereich.
   mItems := [Scoped('Totalbetrag', 5), Scoped('Total', 4), Scoped('TotalLokal', 1)];
   Assert.AreEqual('Total,TotalLokal,Totalbetrag', OrderNames(mItems, TAtlasRanking.Order(mItems, 'Total', mOptions)));
+end;
+
+procedure TAtlasRankingTests.SecondaryMarksOrderWithinGroup;
+
+  function Fitting(const AName: string): TAtlasCompletionItem;
+  begin
+    Result := Member(AName, 'TSteuer', 0, 0, TAtlasItemKind.Property_);
+    Result.ExpectedType := 'Integer';
+    Result.Fits := True;
+  end;
+
+var
+  mOptions: TAtlasRankOptions;
+  mItems: TAtlasCompletionItems;
+begin
+  mItems := [Fitting('WertA'), Fitting('WertB'), Fitting('WertC'), Fitting('WertD'), Fitting('WertE'),
+    Fitting('Wert')];
+  mItems[0].AccessorOf := 'Wert';
+  mItems[1].Restricted := True;
+  mItems[2].FitsLoosely := True;
+  mItems[4].Deprecated := True;
+  mItems[5].Deprecated := True;
+  mOptions := TAtlasRankOptions.Defaults;
+  // Gleiche Güte: ohne Merkmal, lose Passung, geschützt, Zugriff; deprecated zuletzt, auch der genaue Treffer.
+  Assert.AreEqual('#,WertD,WertC,WertB,WertA,Wert,WertE',
+    OrderNames(mItems, TAtlasRanking.Order(mItems, 'Wert', mOptions)));
+  // Bessere Güte schlägt die Merkmale: Der Getter mit Präfixtreffer steht vor der Property mit Wortanfang.
+  mItems := [Member('LeseWert', 'TSteuer', 0, 0, TAtlasItemKind.Property_), Member('Wertlesen', 'TSteuer', 0, 0)];
+  mItems[1].AccessorOf := 'LeseWert';
+  Assert.AreEqual('Wertlesen,LeseWert', OrderNames(mItems, TAtlasRanking.Order(mItems, 'Wert', mOptions)));
+  // Ohne Präfix: je Vererbungstiefe, darin Zugriffe und deprecated hinten; die Überschriften bleiben.
+  mItems := [Member('Alt', 'TBox', 0, 0), Member('Enabled', 'TBox', 0, 1), Member('GetEnabled', 'TSteuer', 1, 0),
+    Member('Visible', 'TSteuer', 1, 1)];
+  mItems[0].Deprecated := True;
+  mItems[2].AccessorOf := 'Enabled';
+  mOptions.GroupInherited := True;
+  Assert.AreEqual('Enabled,Alt,#,Visible,GetEnabled', OrderNames(mItems, TAtlasRanking.Order(mItems, '', mOptions)));
 end;
 
 procedure TAtlasRankingTests.PrefixLiftsInheritedMatchWithoutHeaders;

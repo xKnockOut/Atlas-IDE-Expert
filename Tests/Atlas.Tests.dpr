@@ -169,6 +169,7 @@ uses
   Atlas.Common.Semantics.ConstantValues.Tests in 'Common\Semantics\Atlas.Common.Semantics.ConstantValues.Tests.pas',
   Atlas.Common.Semantics.ConstantTexts.Tests in 'Common\Semantics\Atlas.Common.Semantics.ConstantTexts.Tests.pas',
   Atlas.Common.Pascal.ConditionalBranches.Tests in 'Common\Pascal\Atlas.Common.Pascal.ConditionalBranches.Tests.pas',
+  Atlas.Common.Pascal.PropertyAccessors.Tests in 'Common\Pascal\Atlas.Common.Pascal.PropertyAccessors.Tests.pas',
   Atlas.Common.Pascal.RoutineSignatures.Tests in 'Common\Pascal\Atlas.Common.Pascal.RoutineSignatures.Tests.pas',
   Atlas.Common.Pascal.Signatures.Tests in 'Common\Pascal\Atlas.Common.Pascal.Signatures.Tests.pas',
   Atlas.Common.Pascal.FormatStrings.Tests in 'Common\Pascal\Atlas.Common.Pascal.FormatStrings.Tests.pas',

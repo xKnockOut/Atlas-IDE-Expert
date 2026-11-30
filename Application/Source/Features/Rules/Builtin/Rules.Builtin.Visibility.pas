@@ -82,6 +82,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Pascal.PropertyAccessors,
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.Ancestry,
@@ -220,29 +221,6 @@ function MemberRange(ANode: TSyntaxNode): TTextRange;
 begin
   Result := TTextRange.Create(ANode.EndPos.Line, ANode.EndPos.Character - Length(ANode.Name), ANode.EndPos.Line,
     ANode.EndPos.Character);
-end;
-
-/// <summary>Wörter hinter read und write einer Property-Signatur (bei read FPunkt.X nur FPunkt).</summary>
-function AccessorNames(const ASignature: string): TArray<string>;
-var
-  mWords: TArray<string>;
-  mIndex: Integer;
-  mName: string;
-begin
-  Result := nil;
-  mWords := ASignature.Replace(';', ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
-  for mIndex := 0 to High(mWords) - 1 do
-  begin
-    if SameText(mWords[mIndex], 'read') or SameText(mWords[mIndex], 'write') then
-    begin
-      mName := mWords[mIndex + 1];
-      if Pos('.', mName) > 0 then
-      begin
-        mName := Copy(mName, 1, Pos('.', mName) - 1);
-      end;
-      Result := Result + [mName];
-    end;
-  end;
 end;
 
 /// <summary>Sucht das Mitglied AName unter den Mitgliedern von AType.</summary>
@@ -761,7 +739,7 @@ var
   mMember: TIndexSymbol;
 begin
   mReported := nil;
-  for mName in AccessorNames(ASymbol.Signature) do
+  for mName in TPropertyAccessors.Names(ASymbol.Signature) do
   begin
     // Im eigenen Typ deklariert: kein Fall für W1045.
     if (IndexText(mName, mReported) < 0) and not FindTypeMember(AAncestry, AOwner, mName, mMember) and

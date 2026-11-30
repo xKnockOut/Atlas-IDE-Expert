@@ -354,6 +354,7 @@ contains
   Atlas.Common.Semantics.ConstantValues in 'Source\Semantics\Atlas.Common.Semantics.ConstantValues.pas',
   Atlas.Common.Semantics.ConstantTexts in 'Source\Semantics\Atlas.Common.Semantics.ConstantTexts.pas',
   Atlas.Common.Pascal.ConditionalBranches in 'Source\Pascal\Atlas.Common.Pascal.ConditionalBranches.pas',
+  Atlas.Common.Pascal.PropertyAccessors in 'Source\Pascal\Atlas.Common.Pascal.PropertyAccessors.pas',
   Atlas.Common.Pascal.RoutineSignatures in 'Source\Pascal\Atlas.Common.Pascal.RoutineSignatures.pas',
   Atlas.Common.Pascal.Signatures in 'Source\Pascal\Atlas.Common.Pascal.Signatures.pas',
   Atlas.Common.Pascal.FormatStrings in 'Source\Pascal\Atlas.Common.Pascal.FormatStrings.pas',
