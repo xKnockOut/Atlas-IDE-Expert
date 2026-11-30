@@ -33,7 +33,8 @@ name: Server und Tests
 
 on:
   push:
-    branches: [main, main-merging, 'release/**']
+    # Branch-Filter unterscheiden Groß- und Kleinschreibung: Die Wartungszweige heißen Release/v<Version>.
+    branches: [main, main-merging, 'release/**', 'Release/**']
   pull_request:
 
 permissions:
