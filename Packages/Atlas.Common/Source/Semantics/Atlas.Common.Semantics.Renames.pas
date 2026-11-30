@@ -15,6 +15,8 @@
 // ({ TKunde }, // TKunde, {$REGION 'TKunde'}) mit (#1838).
 // Ein Parameter wird in beiden Köpfen seiner Routine und im Rumpf umbenannt,
 // von jedem Kopf und jeder Verwendung aus (#2425).
+// Namen in ///-Blöcken (param, paramref, cref) ziehen mit (#2424,
+// Atlas.Common.Semantics.RenameDocs).
 
 interface
 
@@ -146,6 +148,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Dfm.ComponentRename,
   Atlas.Common.Pascal.TypeComments,
+  Atlas.Common.Semantics.RenameDocs,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor;
@@ -304,18 +307,6 @@ begin
   end;
 end;
 
-function SameSymbol(const A, B: TResolvedSymbol): Boolean;
-begin
-  Result := (A.Kind = B.Kind) and (A.Kind <> TResolvedKind.None) and SameText(A.Name, B.Name) and
-    SameText(A.Container, B.Container) and SameText(A.FileName, B.FileName) and (A.SymbolKind = B.SymbolKind);
-  // Routinen haben Deklaration und Rumpf; sonst entscheidet die Stelle.
-  if Result and not (A.SymbolKind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
-    TIndexSymbolKind.Routine]) then
-  begin
-    Result := A.SelectionRange.StartPos = B.SelectionRange.StartPos;
-  end;
-end;
-
 /// <summary>Gewinnt AWinner an derselben Stelle gegen ALoser? Gleicher Bereich zählt als Konflikt, außer
 /// bei globalen Namen aus verschiedenen Units (dort entscheidet die uses-Reihenfolge wie bisher).</summary>
 function Hides(const AWinner, ALoser: TResolvedSymbol): Boolean;
@@ -404,7 +395,7 @@ begin
     // Vorhandene Verwendung des neuen Namens: Sieht sie das umbenannte Symbol und läge es näher?
     mBefore := AScope.Resolver.ResolveChain(ATree, AFile, [AScope.NewName], AToken.Offset, False);
     mAfter := AScope.Resolver.ResolveChain(ATree, AFile, [AScope.OldName], AToken.Offset, False);
-    if SameSymbol(mAfter, AScope.Renamed) and Hides(AScope.Renamed, mBefore) then
+    if TRenameDocs.SameSymbol(mAfter, AScope.Renamed) and Hides(AScope.Renamed, mBefore) then
     begin
       mRenamed := AScope.Renamed;
       mRenamed.Name := AScope.NewName;
@@ -685,6 +676,37 @@ begin
   end;
 end;
 
+/// <summary>Namen in ///-Blöcken (#2424): param/paramref bei Parametern, cref bei Symbolen; nicht auflösbare
+/// cref kommen zu AUnchanged.</summary>
+function DocEdits(const AScope: TRenameScope; const AChecked: TRenameCheck;
+  const ALocations: TArray<TReferenceLocation>; var AUnchanged: TArray<TReferenceLocation>): TArray<TRenameEdit>;
+var
+  mDocEdit: TRenameDocEdit;
+  mEdit: TRenameEdit;
+  mUnchanged: TArray<TReferenceLocation>;
+  mFiles: TArray<string>;
+begin
+  Result := nil;
+  if not Assigned(AScope.Search.ReadText) then
+  begin
+    Exit;
+  end;
+  mFiles := AScope.Search.Files;
+  if IndexText(AScope.Search.FileName, mFiles) < 0 then
+  begin
+    mFiles := mFiles + [AScope.Search.FileName];
+  end;
+  for mDocEdit in TRenameDocs.Edits(AScope.Resolver, RenamedSymbol(AScope.Resolver, AScope.Tree, AScope.Search,
+    ALocations), AChecked.Name, AScope.Request.NewName, ALocations, mFiles, AScope.Search.ReadText, mUnchanged) do
+  begin
+    mEdit.FileName := mDocEdit.FileName;
+    mEdit.Range := mDocEdit.Range;
+    mEdit.NewText := mDocEdit.NewText;
+    Result := Result + [mEdit];
+  end;
+  AUnchanged := AUnchanged + mUnchanged;
+end;
+
 /// <summary>EJsonRpcError, wenn eine Ersetzung ein binär gespeichertes Formular trifft (#121).</summary>
 procedure CheckTextForms(const AEdits: TArray<TRenameEdit>);
 var
@@ -831,7 +853,8 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
   end;
-  Result := LocationEdits(mLocations, ARequest.NewName) + TypeCommentEdits(mScope, mChecked);
+  Result := LocationEdits(mLocations, ARequest.NewName) + TypeCommentEdits(mScope, mChecked) +
+    DocEdits(mScope, mChecked, mLocations, AUnchanged);
   if ARequest.RenameHandlers and Assigned(ASearch.ReadText) then
   begin
     Result := Result + HandlerEdits(mScope, mChecked);

@@ -11,11 +11,11 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SourceFiles,
   Atlas.Common.Documents.Contract;
 
 type
@@ -25,11 +25,8 @@ type
     cMaxInheritDepth = 8;
   private
     FResolver: TNameResolver;
-    FReadText: TDocumentReadText;
-    FLines: TDictionary<string, TArray<string>>;
-    /// <summary>Text und Baum je Datei für den Rumpf (#2426), einmal je Loader gelesen und geparst.</summary>
-    FTexts: TDictionary<string, string>;
-    FTrees: TObjectDictionary<string, TSyntaxTree>;
+    /// <summary>Text, Zeilen und Baum je Datei (#2426), einmal je Loader gelesen und geparst.</summary>
+    FFiles: TSourceFileCache;
     function LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
     function TreeOf(const AFileName: string; out AText: string; out ATree: TSyntaxTree): Boolean;
     function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
@@ -66,9 +63,7 @@ type
 implementation
 
 uses
-  Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.BodyDoc;
 
@@ -107,17 +102,12 @@ constructor TDocLoader.Create(AResolver: TNameResolver; const AReadText: TDocume
 begin
   inherited Create;
   FResolver := AResolver;
-  FReadText := AReadText;
-  FLines := TDictionary<string, TArray<string>>.Create;
-  FTexts := TDictionary<string, string>.Create;
-  FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
+  FFiles := TSourceFileCache.Create(AReadText);
 end;
 
 destructor TDocLoader.Destroy;
 begin
-  FTrees.Free;
-  FTexts.Free;
-  FLines.Free;
+  FFiles.Free;
   inherited;
 end;
 
@@ -125,39 +115,22 @@ function TDocLoader.LinesOf(const AFileName: string; out ALines: TArray<string>)
 var
   mText: string;
 begin
-  if FLines.TryGetValue(UpperCase(AFileName), ALines) then
+  ALines := nil;
+  Result := FFiles.Text(AFileName, mText);
+  if Result then
   begin
-    Exit(True);
+    ALines := FFiles.Lines(AFileName);
   end;
-  Result := Assigned(FReadText) and FReadText(AFileName, mText);
-  if not Result then
-  begin
-    Exit;
-  end;
-  ALines := TTextLines.SplitLines(mText);
-  FLines.AddOrSetValue(UpperCase(AFileName), ALines);
 end;
 
-function TDocLoader.TreeOf(const AFileName: string; out AText: string;
-  out ATree: TSyntaxTree): Boolean;
-var
-  mKey: string;
+function TDocLoader.TreeOf(const AFileName: string; out AText: string; out ATree: TSyntaxTree): Boolean;
 begin
-  mKey := UpperCase(AFileName);
-  if FTrees.TryGetValue(mKey, ATree) then
-  begin
-    AText := FTexts[mKey];
-    Exit(True);
-  end;
   ATree := nil;
-  Result := Assigned(FReadText) and FReadText(AFileName, AText);
-  if not Result then
+  Result := FFiles.Text(AFileName, AText);
+  if Result then
   begin
-    Exit;
+    ATree := FFiles.Tree(AFileName);
   end;
-  ATree := TSyntaxTreeCache.Parse(AText);
-  FTrees.Add(mKey, ATree);
-  FTexts.AddOrSetValue(mKey, AText);
 end;
 
 function TDocLoader.DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;

@@ -16,6 +16,9 @@
 // "Parameter abgleichen" (Strg+Leer in einem bestehenden Block) liefert
 // dieselbe Anpassung wie die Code-Aktion.
 // Abschaltbar mit "completeBlocks.docComment" (Aufrufer prüft die Einstellung).
+// "Signatur ändern" (#2424) passt den Block mit ChangeParams an: <param> in der neuen
+// Reihenfolge, umbenannte mit ihrer Beschreibung, neue leer, entfernte als
+// <!-- entfernt: … -->; <paramref> folgen der Umbenennung.
 
 interface
 
@@ -30,6 +33,14 @@ type
     HasResult: Boolean;
     TypeParams: TArray<string>;
     Params: TArray<string>;
+  end;
+
+  /// <summary>Ein Parameter der neuen Signatur für <see cref="TDocComments.ChangeParams"/>.</summary>
+  TDocParamChange = record
+    /// <summary>Stelle in der alten Parameterliste; -1 für einen neuen Parameter.</summary>
+    Origin: Integer;
+    /// <summary>Neuer Name.</summary>
+    Name: string;
   end;
 
   TDocComments = class
@@ -52,6 +63,13 @@ type
       out AAction: TCodeAction): Boolean; static;
     /// <summary>Code-Aktionen zur Deklaration in Zeile ALine: Kommentar erzeugen, &lt;param&gt; anpassen.</summary>
     class function Actions(const AText: string; ATree: TSyntaxTree; ALine: Integer): TArray<TCodeAction>; static;
+    /// <summary>Passt den ///-Block über der Deklaration in Zeile ALine an eine neue Signatur an (#2424):
+    /// &lt;param&gt; in der Reihenfolge von AChanges, umbenannte mit ihrer Beschreibung, neue leer, entfernte als
+    /// &lt;!-- entfernt: … --&gt;; &lt;paramref&gt; folgen der Umbenennung. AOldNames: Parameter der alten
+    /// Signatur. False, wenn der Block kein &lt;param&gt; hat, die &lt;param&gt; nicht zusammenstehen oder sich
+    /// nichts ändert.</summary>
+    class function ChangeParams(const AText: string; ALine: Integer; const AOldNames: TArray<string>;
+      const AChanges: TArray<TDocParamChange>; out AEdit: TTextEdit): Boolean; static;
   end;
 
 implementation
@@ -808,6 +826,220 @@ begin
   begin
     Result := [mAction];
   end;
+end;
+
+type
+  /// <summary>Ein &lt;param&gt; im Block: Zeilen Start..Stop.</summary>
+  TParamGroup = record
+    Name: string;
+    Start: Integer;
+    Stop: Integer;
+  end;
+
+/// <summary>&lt;param&gt; des Blocks in Reihenfolge; ein mehrzeiliger reicht bis &lt;/param&gt;.</summary>
+function ParamGroups(const ABlock: TDocBlock): TArray<TParamGroup>;
+var
+  mLine: Integer;
+  mGroup: TParamGroup;
+begin
+  Result := nil;
+  mLine := ABlock.First;
+  while mLine < ABlock.Top do
+  begin
+    mGroup.Name := ParamName(ABlock.Lines[mLine]);
+    if mGroup.Name = '' then
+    begin
+      Inc(mLine);
+      Continue;
+    end;
+    mGroup.Start := mLine;
+    mGroup.Stop := mLine;
+    while (mGroup.Stop < ABlock.Top - 1) and not ContainsStr(ABlock.Lines[mGroup.Stop], '</param>') do
+    begin
+      Inc(mGroup.Stop);
+    end;
+    if not ContainsStr(ABlock.Lines[mGroup.Stop], '</param>') then
+    begin
+      mGroup.Stop := mLine;
+    end;
+    Result := Result + [mGroup];
+    mLine := mGroup.Stop + 1;
+  end;
+end;
+
+/// <summary>Zeilen ALines[AStart..AStop]; mit ARename beginnt die erste mit dem umbenannten &lt;param&gt;.
+/// </summary>
+function GroupLines(const ALines: TArray<string>; AStart, AStop: Integer; const AOld, ANew: string): TArray<string>;
+begin
+  Result := Copy(ALines, AStart, AStop - AStart + 1);
+  Result[0] := StringReplace(Result[0], Format('<param name="%s"', [AOld]), Format('<param name="%s"', [ANew]), []);
+end;
+
+/// <summary>Zeilen des &lt;param&gt; AGroup als &lt;!-- entfernt: … --&gt;, wie "Parameter abgleichen".</summary>
+function RemovedLines(const ALines: TArray<string>; const AGroup: TParamGroup): TArray<string>;
+var
+  mEdit: TTextEdit;
+  mLine: Integer;
+begin
+  Result := Copy(ALines, AGroup.Start, AGroup.Stop - AGroup.Start + 1);
+  // MarkRemoved ändert je Zeile höchstens eine Stelle.
+  for mEdit in MarkRemoved(ALines, AGroup.Start, AGroup.Stop, AGroup.Name) do
+  begin
+    mLine := mEdit.Range.StartPos.Line - AGroup.Start;
+    Result[mLine] := Copy(Result[mLine], 1, mEdit.Range.StartPos.Character) + mEdit.NewText +
+      Copy(Result[mLine], mEdit.Range.EndPos.Character + 1, MaxInt);
+  end;
+end;
+
+/// <summary>&lt;paramref name="X"&gt; in ALine nach AOldNames/ANewNames umbenannt (gleichzeitig, auch bei
+/// Tausch).</summary>
+function RenameRefs(const ALine: string; const AOldNames, ANewNames: TArray<string>): string;
+const
+  cRef = '<paramref name="';
+var
+  mStart, mStop, mIndex: Integer;
+begin
+  Result := ALine;
+  mStart := Pos(cRef, Result);
+  while mStart > 0 do
+  begin
+    mStart := mStart + Length(cRef);
+    mStop := PosEx('"', Result, mStart);
+    if mStop = 0 then
+    begin
+      Break;
+    end;
+    mIndex := IndexText(Copy(Result, mStart, mStop - mStart), AOldNames);
+    if mIndex >= 0 then
+    begin
+      Result := Copy(Result, 1, mStart - 1) + ANewNames[mIndex] + Copy(Result, mStop, MaxInt);
+      mStop := mStart + Length(ANewNames[mIndex]);
+    end;
+    mStart := PosEx(cRef, Result, mStop);
+  end;
+end;
+
+/// <summary>Stehen die Gruppen ohne Lücke hintereinander?</summary>
+function Contiguous(const AGroups: TArray<TParamGroup>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := True;
+  for mIndex := 1 to High(AGroups) do
+  begin
+    if AGroups[mIndex].Start <> AGroups[mIndex - 1].Stop + 1 then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Alter Name des Parameters AChange; '' bei einem neuen.</summary>
+function OldNameOf(const AOldNames: TArray<string>; const AChange: TDocParamChange): string;
+begin
+  Result := '';
+  if (AChange.Origin >= 0) and (AChange.Origin <= High(AOldNames)) then
+  begin
+    Result := AOldNames[AChange.Origin];
+  end;
+end;
+
+/// <summary>Erste noch nicht verwendete Gruppe zum Namen AOld; -1 ohne.</summary>
+function FreeGroup(const AGroups: TArray<TParamGroup>; const AUsed: TArray<Boolean>; const AOld: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  if AOld = '' then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AGroups) do
+  begin
+    if not AUsed[mIndex] and SameText(AGroups[mIndex].Name, AOld) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+/// <summary>&lt;param&gt;-Zeilen in der Reihenfolge von AChanges, entfernte am Ende als Kommentar; ARefOld und
+/// ARefNew erhalten die Umbenennungen für &lt;paramref&gt;.</summary>
+function NewParamLines(const ALines: TArray<string>; const ABlock: TDocBlock; const AGroups: TArray<TParamGroup>;
+  const AOldNames: TArray<string>; const AChanges: TArray<TDocParamChange>;
+  out ARefOld, ARefNew: TArray<string>): TArray<string>;
+var
+  mUsed: TArray<Boolean>;
+  mChange: TDocParamChange;
+  mIndex, mGroup: Integer;
+  mOld: string;
+begin
+  Result := nil;
+  ARefOld := nil;
+  ARefNew := nil;
+  SetLength(mUsed, Length(AGroups));
+  for mChange in AChanges do
+  begin
+    mOld := OldNameOf(AOldNames, mChange);
+    if (mOld <> '') and not SameStr(mOld, mChange.Name) then
+    begin
+      ARefOld := ARefOld + [mOld];
+      ARefNew := ARefNew + [mChange.Name];
+    end;
+    mGroup := FreeGroup(AGroups, mUsed, mOld);
+    if mGroup < 0 then
+    begin
+      Result := Result + [ABlock.Indent + Format('/// <param name="%s"></param>', [mChange.Name])];
+      Continue;
+    end;
+    mUsed[mGroup] := True;
+    Result := Result + GroupLines(ALines, AGroups[mGroup].Start, AGroups[mGroup].Stop, AGroups[mGroup].Name,
+      mChange.Name);
+  end;
+  for mIndex := 0 to High(AGroups) do
+  begin
+    if not mUsed[mIndex] then
+    begin
+      Result := Result + RemovedLines(ALines, AGroups[mIndex]);
+    end;
+  end;
+end;
+
+class function TDocComments.ChangeParams(const AText: string; ALine: Integer; const AOldNames: TArray<string>;
+  const AChanges: TArray<TDocParamChange>; out AEdit: TTextEdit): Boolean;
+var
+  mLines, mNew, mRefOld, mRefNew: TArray<string>;
+  mBlock: TDocBlock;
+  mGroups: TArray<TParamGroup>;
+  mIndex: Integer;
+begin
+  Result := False;
+  AEdit := Default(TTextEdit);
+  mLines := TTextLines.SplitLines(AText);
+  if (ALine < 0) or (ALine > High(mLines)) then
+  begin
+    Exit;
+  end;
+  mBlock := TDocBlock.Create(AText, mLines, ALine);
+  mGroups := ParamGroups(mBlock);
+  if (mGroups = nil) or not Contiguous(mGroups) then
+  begin
+    Exit;
+  end;
+  mNew := Copy(mLines, mBlock.First, mGroups[0].Start - mBlock.First) +
+    NewParamLines(mLines, mBlock, mGroups, AOldNames, AChanges, mRefOld, mRefNew) +
+    Copy(mLines, mGroups[High(mGroups)].Stop + 1, mBlock.Top - mGroups[High(mGroups)].Stop - 1);
+  for mIndex := 0 to High(mNew) do
+  begin
+    mNew[mIndex] := RenameRefs(mNew[mIndex], mRefOld, mRefNew);
+  end;
+  if TTextArrays.Same<string>(mNew, Copy(mLines, mBlock.First, mBlock.Top - mBlock.First)) then
+  begin
+    Exit;
+  end;
+  AEdit := TTextEdit.Create(TTextRange.Create(mBlock.First, 0, mBlock.Top, 0),
+    TTextLines.JoinLines(mNew, mBlock.LineBreak) + mBlock.LineBreak);
+  Result := True;
 end;
 
 initialization

@@ -207,6 +207,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.References.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Implementations.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Definitions.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RenameDocs.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Renames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.EnumSlots.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.Contract.pas"/>
@@ -315,6 +316,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CallSites.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineBody.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.BodyDoc.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SourceFiles.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ParamOwnership.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ObjectUses.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ExpressionText.pas"/>
