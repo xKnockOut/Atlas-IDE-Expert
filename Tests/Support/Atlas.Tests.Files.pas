@@ -46,6 +46,9 @@ type
     ///   Erfundener Projektordner AName für Pfadtests: C:\Projekte\AName unter Windows, sonst /projekte/aname.
     /// </summary>
     class function ProjectRoot(const AName: string): string; static;
+    /// <summary>Inhalt (UTF-8) der Datei AFileName auf der Platte, '' wenn es sie nicht gibt (etwa eine
+    /// --output-Datei).</summary>
+    class function TextOrEmpty(const AFileName: string): string; static;
   end;
 
 implementation
@@ -166,6 +169,15 @@ begin
   else
   begin
     Result := '/projekte/' + LowerCase(AName);
+  end;
+end;
+
+class function TTestData.TextOrEmpty(const AFileName: string): string;
+begin
+  Result := '';
+  if TFile.Exists(AFileName) then
+  begin
+    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
   end;
 end;
 

@@ -42,6 +42,10 @@ type
     /// </summary>
     [Test]
     procedure GetDiagnosticsUsesIndex;
+    /// <summary>#2428: get_doc_coverage zählt die Units des Projekts aus dem Index und nennt die Lücke mit Datei.
+    /// </summary>
+    [Test]
+    procedure GetDocCoverageCountsProjectUnits;
   end;
 
 implementation
@@ -218,6 +222,7 @@ begin
     Joined(NamesOf(RegisterEditingTools)));
   Assert.AreEqual(' query_code ', Joined(NamesOf(RegisterQueryTools)));
   Assert.AreEqual(' find_unused_code get_unit_dependencies ', Joined(NamesOf(RegisterDeadCodeTools)));
+  Assert.AreEqual(' get_doc_coverage ', Joined(NamesOf(RegisterDocCoverageTools)));
   Assert.AreEqual(' get_server_status ', Joined(NamesOf(RegisterStatusTools)));
   Assert.AreEqual(' get_affected_tests ', Joined(NamesOf(RegisterAffectedTestsTool)));
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
@@ -468,6 +473,86 @@ begin
   finally
     mServer.Free;
     // Die Ordnerlisten teilen alle Arbeitsbereiche des Prozesses; je Testordner bliebe sonst ein Eintrag stehen.
+    TSharedUnitListings.Clear;
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+/// <summary>Text der Antwort von get_doc_coverage mit AArguments (JSON).</summary>
+function DocCoverageText(AServer: TMcpServer; const AArguments: string): string;
+var
+  mParams, mCalled: TJSONObject;
+begin
+  mParams := TJSONObject.Create;
+  try
+    mParams.AddPair('name', 'get_doc_coverage');
+    mParams.AddPair('arguments', TJSONObject.ParseJSONValue(AArguments) as TJSONObject);
+    mCalled := AServer.CallTool(mParams);
+    try
+      Result := mCalled.GetValue<TJSONArray>('content').Items[0].GetValue<string>('text');
+    finally
+      mCalled.Free;
+    end;
+  finally
+    mParams.Free;
+  end;
+end;
+
+procedure TMcpToolsTests.GetDocCoverageCountsProjectUnits;
+const
+  cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '  <PropertyGroup>'#13#10'    <MainSource>Lauf.dpr</MainSource>'#13#10 +
+    '    <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10'  </PropertyGroup>'#13#10 +
+    '  <ItemGroup>'#13#10 +
+    '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '    <DCCReference Include="Farben.pas"/>'#13#10 +
+    '  </ItemGroup>'#13#10'</Project>'#13#10;
+  cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Farben in ''Farben.pas'';'#13#10'begin'#13#10'end.'#13#10;
+  cFarben = 'unit Farben;'#13#10'interface'#13#10'/// <summary>Rot.</summary>'#13#10'function Rot: Integer;'#13#10 +
+    'function Gruen: Integer;'#13#10'implementation'#13#10'function Rot: Integer;'#13#10'begin'#13#10 +
+    '  Result := 1;'#13#10'end;'#13#10'function Gruen: Integer;'#13#10'begin'#13#10'  Result := Rot;'#13#10 +
+    'end;'#13#10'end.'#13#10;
+var
+  mFolder: string;
+  mServices: TMcpServices;
+  mServer: TMcpServer;
+  mLogger: ILogger;
+  mJson: TJSONObject;
+begin
+  mLogger := TLogger.Create;
+  mFolder := NewFolder;
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dproj'), cDproj);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dpr'), cProgramm);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Farben.pas'), cFarben);
+    mServices := TMcpServices.Create(mFolder, mLogger);
+    try
+      mServices.Group.CacheRoot := TPath.Combine(mFolder, 'Cache');
+      RegisterContextTools(mServices.ToolContext(mServer));
+      mServices.Group.Load('');
+      Assert.IsTrue(mServices.Group.WaitForIndex(60000), 'Index fertig');
+      mJson := TJSONObject.ParseJSONValue(DocCoverageText(mServer, '{"scope": "Lauf.dproj", "format": "json"}')) as
+        TJSONObject;
+      try
+        Assert.IsNotNull(mJson);
+        Assert.AreEqual(2, mJson.GetValue<Integer>('total'));
+        Assert.AreEqual(1, mJson.GetValue<Integer>('documented'));
+        Assert.AreEqual('Gruen', mJson.GetValue<TJSONArray>('gaps').Items[0].GetValue<string>('name'));
+        Assert.AreEqual('Farben.pas', mJson.GetValue<TJSONArray>('gaps').Items[0].GetValue<string>('file'));
+      finally
+        mJson.Free;
+      end;
+      Assert.Contains(DocCoverageText(mServer, '{}'), '50 %');
+      Assert.Contains(DocCoverageText(mServer, '{"visibility": "private"}'), 'visibility');
+      mServices.Group.Stop;
+    finally
+      mServices.Free;
+    end;
+  finally
+    mServer.Free;
     TSharedUnitListings.Clear;
     TDirectory.Delete(mFolder, True);
   end;

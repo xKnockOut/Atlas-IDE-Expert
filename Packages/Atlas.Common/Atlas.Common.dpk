@@ -203,6 +203,8 @@ contains
   Atlas.Common.Todos.Contract in 'Source\Todos\Atlas.Common.Todos.Contract.pas',
   Atlas.Common.Todos.Scanner in 'Source\Todos\Atlas.Common.Todos.Scanner.pas',
   Atlas.Common.Todos.Report in 'Source\Todos\Atlas.Common.Todos.Report.pas',
+  Atlas.Common.DocCoverage.Analysis in 'Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas',
+  Atlas.Common.DocCoverage.Report in 'Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas',
   Atlas.Common.Todos.Keywords in 'Source\Todos\Atlas.Common.Todos.Keywords.pas',
   Atlas.Common.Mutation.Contract in 'Source\Mutation\Atlas.Common.Mutation.Contract.pas',
   Atlas.Common.Mutation.Generator in 'Source\Mutation\Atlas.Common.Mutation.Generator.pas',

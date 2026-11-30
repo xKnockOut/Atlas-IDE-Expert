@@ -82,6 +82,11 @@
 //                         aus atlas.json (queries) aus. --format text (Standard), json oder csv;
 //                         Exit-Code 0, Fehler in der Abfrage 3, query.enabled aus 3
 //   --fail-on-match       mit --query Exit-Code 1, sobald die Abfrage etwas findet
+// Doku-Abdeckung (#2428):
+//   --doc-coverage <Pfad> Doku-Abdeckung des Ziels (Package, Ordner oder Unit wie bei --check) mit Symbolindex:
+//                         gesamt, je Ordner bzw. Unit und die wichtigsten Lücken nach Verwendungen;
+//                         --format text (Markdown, Standard) oder json, --output
+//   --fail-on <Prozent>   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
 // Hotspots (#1354):
 //   --hotspots <Datei>    Hotspots des Ziels aus --check (Standard: aktueller Ordner) aus
 //                         Änderungshäufigkeit und Komplexität samt Methoden und
@@ -180,6 +185,8 @@ type
     ReplayFile: string;
     /// <summary>--query: Code-Abfrage oder @name einer gespeicherten (#1351); '' = keine.</summary>
     QueryText: string;
+    /// <summary>--doc-coverage: Ziel der Doku-Abdeckung (#2428); '' = keine.</summary>
+    DocCoverageTarget: string;
     /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
     FailOnMatch: Boolean;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
@@ -504,6 +511,20 @@ begin
   end;
 end;
 
+/// <summary>Zahl, auch mit % dahinter (Untergrenze von --doc-coverage).</summary>
+function IsPercent(const AValue: string): Boolean;
+var
+  mText: string;
+  mValue: Double;
+begin
+  mText := Trim(AValue);
+  if mText.EndsWith('%') then
+  begin
+    mText := Trim(Copy(mText, 1, Length(mText) - 1));
+  end;
+  Result := TryStrToFloat(StringReplace(mText, ',', '.', []), mValue, TFormatSettings.Invariant);
+end;
+
 procedure ApplyFailOn(var AOptions: TCommandLineOptions; const AValue: string);
 var
   mFailOn: TFailOn;
@@ -515,8 +536,9 @@ begin
   begin
     AOptions.FailOn := mFailOn;
   end
-  // Abweichungsarten für --compare (#1121) prüft der Architekturbericht.
-  else if not TArchitectureComparer.ParseKindList(AValue, mKinds, mKindError) then
+  // Abweichungsarten für --compare (#1121) prüft der Architekturbericht, Prozent für --doc-coverage (#2428)
+  // TLinterDocCoverage.
+  else if not TArchitectureComparer.ParseKindList(AValue, mKinds, mKindError) and not IsPercent(AValue) then
   begin
     AddWarning(AOptions, TCommandLineWarningKind.FailOn, AValue);
   end;
@@ -553,6 +575,7 @@ begin
     StringOption('--architecture', @AOptions.ArchitectureFile), StringOption('--compare', @AOptions.CompareFile),
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
+    StringOption('--doc-coverage', @AOptions.DocCoverageTarget),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
@@ -772,6 +795,10 @@ begin
   else if QueryText <> '' then
   begin
     Result := 'query';
+  end
+  else if DocCoverageTarget <> '' then
+  begin
+    Result := 'doc-coverage';
   end
   else if HotspotsFile <> '' then
   begin
