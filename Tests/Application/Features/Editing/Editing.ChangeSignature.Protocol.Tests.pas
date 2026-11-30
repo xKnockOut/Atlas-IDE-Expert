@@ -127,6 +127,9 @@ const
     'begin'#10 +
     '  Result := A div B;'#10 +
     'end;'#10 +
+    '/// <summary>Zeigt <paramref name="B"/>.</summary>'#10 +
+    '/// <param name="A">Erster.</param>'#10 +
+    '/// <param name="B">Zweiter.</param>'#10 +
     'procedure TBasis.Leer(A: Integer; B: Integer);'#10 +
     'begin'#10 +
     '  Writeln(B);'#10 +
@@ -482,6 +485,9 @@ begin
     TNewParameterMode.Overload);
   Assert.Contains(Applied(mOutcome, cHauptFile), 'B.Leer(2);');
   Assert.Contains(Applied(mOutcome, cBasisFile), 'procedure TBasis.Leer(B: Integer);');
+  // Doku folgt der Signatur (#2424): entfernte Parameter bleiben als Kommentar.
+  Assert.Contains(Applied(mOutcome, cBasisFile), '/// <param name="B">Zweiter.</param>'#10 +
+    '/// <!-- entfernt: A: Erster. -->'#10'procedure TBasis.Leer(B: Integer);');
   AssertParses(mOutcome);
 end;
 

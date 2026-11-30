@@ -6,8 +6,8 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 
 ## Umbenennen und Signatur
 
-- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler
-- **Signatur ändern** im Dialog: Parameter hinzufügen, entfernen, verschieben, umbenennen, mit Vorschau
+- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler; die XML-Doku zieht mit (`<param>`, `<paramref>`, `cref`)
+- **Signatur ändern** im Dialog: Parameter hinzufügen, entfernen, verschieben, umbenennen, mit Vorschau; die `<param>` der XML-Doku folgen der neuen Reihenfolge, entfernte bleiben als Kommentar stehen
 
 ## Umbauten im Code
 
@@ -99,6 +99,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
   - öffentliche und geschützte Methoden bleiben in der alten Klasse und rufen `FAdresse.FormatAdresse` auf,
   - Properties bleiben mit ihren Zugriffsmethoden; liest eine Property ein Feld, bekommt sie `GetOrt`/`SetOrt`,
   - die übrigen Rümpfe greifen über `FAdresse.` zu, `Self.FPlz` wird `FAdresse.FPlz`.
+- Option „Aufrufer umschreiben“ statt Weiterleitung: Die alte Klasse bekommt `property Adresse: TKundenAdresse read FAdresse`, die Mitglieder wandern ganz (in der neuen Klasse public), und die Referenzsuche schreibt jeden Aufrufer im Projekt um (`Kunde.FormatAdresse` → `Kunde.Adresse.FormatAdresse`). Hat ein Mitglied eine erschlossene Stelle oder einen Verweis außerhalb von Pascal-Quelltext, bleibt es Weiterleitung, und eine Warnung nennt die Stelle.
 - Das neue Feld wird in jedem Konstruktor direkt hinter `inherited` erzeugt und im Destruktor vor `inherited` freigegeben (`refactoring.freeFieldsStyle`); fehlen sie, legt Atlas `Create` bzw. bei einem Vorfahren `AfterConstruction` und `Destroy` an. Freigaben gewählter Felder wandern in einen Destruktor der neuen Klasse.
 - Nicht wählbar mit Grund: published-Mitglieder, class-Mitglieder, nicht private Felder, virtuelle Methoden und Nachrichten, Methoden mit `inherited` oder `Self` allein, Index- und Array-Properties, generische Klassen.
 - Abgelehnt mit Grund: Gewähltes braucht ein bleibendes Mitglied, ein Feld wird außerhalb der Klasse benutzt, ein Konstruktor benutzt Gewähltes vor dem Erzeugen.

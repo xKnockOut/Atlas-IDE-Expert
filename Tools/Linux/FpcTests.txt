@@ -96,12 +96,14 @@ Atlas.Common.Pascal.CaseCompletion.Tests
 Atlas.Common.Pascal.SignatureChanges.Tests
 Atlas.Common.Pascal.CommandLines.Tests
 Atlas.Common.Pascal.DeclarationParts.Tests
+Atlas.Common.Pascal.SourceFiles.Tests
 Atlas.Common.Semantics.ClassBodies.Tests
 Atlas.Common.Pascal.BodySpacing.Tests
 Atlas.Common.Semantics.ClassCompletion.Tests
 Atlas.Common.Pascal.ClassLayout.Tests
 Atlas.Common.Pascal.Destructors.Tests
 Editing.CodeActions.Tests
+Editing.ChangeSignature.Protocol.Tests
 Atlas.Common.Semantics.UsesActions.Tests
 Editing.MethodWithoutSelf.Protocol.Tests
 Editing.OutToResult.Tests
@@ -307,6 +309,7 @@ Atlas.Common.Semantics.Definitions.Tests
 Lsp.Definition.Tests
 Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
+Atlas.Common.Semantics.RenameDocs.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
@@ -695,6 +698,7 @@ Atlas.Core.Debug.Profiler.Tests
 Atlas.Core.Debug.ObjectCount.Tests
 Atlas.Core.Designer.Structure.Tests
 Atlas.Core.Designer.ClassProps.Tests
+Atlas.Core.Designer.ChangePoll.Tests
 Atlas.Core.Designer.DataBindings.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests

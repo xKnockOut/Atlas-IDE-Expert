@@ -56,7 +56,7 @@ uses
   Vcl.StdCtrls,
   ToolsAPI,
   DesignIntf,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Editor.WorkspacePlan,

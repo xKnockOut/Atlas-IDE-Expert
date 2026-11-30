@@ -1,10 +1,10 @@
-﻿unit Atlas.Core.Generate.Choice;
+﻿unit Atlas.Plugin.Generate.Choice;
 
 // Auswahl aus einer Liste mit Suchfeld (Assistenten der Objektgalerie, #1821),
 // ohne VCL: Matches liefert die Indizes der Einträge, die jedes Wort der Suche
 // enthalten (ohne Rücksicht auf Groß- und Kleinschreibung), in der Reihenfolge
 // der Liste; eine leere Suche trifft alle. Den Dialog zeichnet
-// Atlas.UI.Generate.Choice.
+// Atlas.Vcl.Forms.Choice.
 
 interface
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Documentation.View.Tests;
+﻿unit Atlas.Vcl.Documentation.View.Tests;
 
 // Tests der Überschriften der XMLDoc-Abschnitte in der Sprache der Oberfläche.
 
@@ -18,9 +18,9 @@ type
 implementation
 
 uses
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Documentation.View;
+  Atlas.Vcl.Documentation.View;
 
 procedure TAtlasDocLabelTextsTests.German;
 var

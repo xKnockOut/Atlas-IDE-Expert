@@ -45,7 +45,7 @@ uses
   Atlas.Core.Undo.Contract,
   Atlas.UI.Undo.Strings,
   Atlas.UI.Undo.Messages,
-  Atlas.UI.Undo.DiffView,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.UI.Results.Frame;
 
 function Content(const AText: string): TAtlasTextFileContent;

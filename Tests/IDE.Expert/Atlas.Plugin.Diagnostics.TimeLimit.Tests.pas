@@ -85,6 +85,7 @@ uses
   Atlas.Plugin.Diagnostics.UnloadSafety,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Client,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Composite,
   Atlas.Core.Completion.Internals.Async,

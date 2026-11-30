@@ -39,7 +39,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.EditorToolbar.Layout,
   Atlas.Vcl.Controls.EditorBar;
 
@@ -179,7 +179,7 @@ uses
   System.Math,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.UI.EditorToolbar.Glyphs;
+  Atlas.Vcl.Images.ToolbarGlyphs;
 
 const
   // Maße bei 96 dpi.

@@ -4,7 +4,7 @@
 // Abhängigkeiten, wann ein privates Mitglied gehoben wird, neu geschriebene
 // Deklarationen (abstrakt, virtuell, überschreibend), Einfügen in eine
 // vorhandene Klasse (Felder vor Methoden, Abschnitte nach Sichtbarkeit) und
-// das Umsetzen in einen anderen Abschnitt.
+// das Umsetzen in einen anderen Abschnitt; Zeilen in Klasse und Rümpfen.
 
 interface
 
@@ -27,6 +27,8 @@ type
     procedure RelocatesFieldIntoNewSection;
     [Test]
     procedure KindKeysForJson;
+    [Test]
+    procedure InsideClassCoversBodies;
   end;
 
 implementation
@@ -85,6 +87,23 @@ begin
     Assert.AreEqual(1, Integer(Length(TMemberTransfer.MissingNeeds(mLayout, [3], [3]))));
     Assert.AreEqual(0, Integer(Length(TMemberTransfer.MissingNeeds(mLayout, [3], [2, 3]))));
     Assert.AreEqual(4, TMemberTransfer.IndexOf(mItems, 4));
+  finally
+    mLayout.Free;
+    mTree.Free;
+  end;
+end;
+
+procedure TMemberTransferTests.InsideClassCoversBodies;
+var
+  mLayout: TClassLayout;
+  mTree: TSyntaxTree;
+begin
+  mLayout := TMemberTransfer.ParseLayout(cSource, 'TFoo', mTree);
+  try
+    Assert.IsTrue(TMemberTransfer.InsideClass(mLayout, 3), 'Kopf');
+    Assert.IsTrue(TMemberTransfer.InsideClass(mLayout, 18), 'Rumpf von Step');
+    Assert.IsFalse(TMemberTransfer.InsideClass(mLayout, 2), 'type');
+    Assert.IsFalse(TMemberTransfer.InsideClass(mLayout, 15), 'Leerzeile vor den Rümpfen');
   finally
     mLayout.Free;
     mTree.Free;

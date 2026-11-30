@@ -33,7 +33,7 @@ uses
   Atlas.Core.Editor.Recursion,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Editor.Lens;
+  Atlas.ToolsApi.EditorLines.Lens;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -91,7 +91,9 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Foundation.EditorSettings,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.LensSession,
+  Atlas.IDE.Foundation.EditorSnapshot;
 
 { TAtlasIdeRecursionGutter }
 
@@ -248,7 +250,7 @@ begin
     begin
       Clear;
     end;
-    if FPoll.Due(mView, cQuietMs, cRefreshMs) then
+    if FPoll.Due(mView.Buffer.FileName, TAtlasEditorSnapshots.Get(mView).Text, cQuietMs, cRefreshMs) then
     begin
       Fetch(mDepth);
     end;
@@ -271,7 +273,8 @@ begin
   finally
     mValues.Free;
   end;
-  FPoll.AskAsync(FSession(), FRun, Feature, TAtlasLensRequest.Create(cCommand, mArguments, cTimeoutMs), cRetryMs,
+  FPoll.AskAsync(TAtlasLensSessions.SyncOf(FSession()), FRun, Feature,
+    TAtlasLensRequest.Create(cCommand, mArguments, cTimeoutMs), cRetryMs,
     Answer(ADepth));
 end;
 

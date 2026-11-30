@@ -104,7 +104,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.Core.Editor.Elements,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Foundation.EditorSettings,

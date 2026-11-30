@@ -231,8 +231,8 @@ uses
   System.Math,
   Vcl.Forms,
   Atlas.Plugin.Settings.StatusBarItems,
-  Atlas.Core.EditorToolbar.Icons,
-  Atlas.UI.EditorToolbar.Glyphs,
+  Atlas.Plugin.Toolbar.Icons,
+  Atlas.Vcl.Images.ToolbarGlyphs,
   Atlas.UI.Problems.KindIcon,
   Atlas.Plugin.Status.Signal;
 

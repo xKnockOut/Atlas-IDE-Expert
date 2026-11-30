@@ -124,7 +124,7 @@ uses
   Winapi.Windows,
   System.Math,
   Atlas.Core.UnitSearch.UseUnit,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Theme.Service,
   Atlas.UI.Search.Strings;

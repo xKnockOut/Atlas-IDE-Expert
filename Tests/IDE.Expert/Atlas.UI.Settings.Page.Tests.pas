@@ -71,7 +71,7 @@ uses
   System.Classes,
   System.UITypes,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Favorites,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Settings.Page,

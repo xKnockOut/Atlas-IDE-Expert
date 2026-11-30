@@ -137,7 +137,7 @@ uses
   Atlas.UI.Generate.Strings,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Completion.Presentation;
+  Atlas.Plugin.Completion.Presentation;
 
 type
   TCommandCaption = record

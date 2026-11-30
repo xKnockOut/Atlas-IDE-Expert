@@ -40,7 +40,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.TeamFile;
@@ -61,7 +60,7 @@ begin
   mTeam := TAtlasIdeTeamFile.Read(Result.ProjectFile);
   if mTeam.Vcs.Configured then
   begin
-    Result.Team := [TAtlasVcsProjectMapping.FromTeamFile(Result.ProjectFile, mTeam.Vcs.Provider,
+    Result.Team := [TAtlasVcsProjects.TeamMapping(Result.ProjectFile, mTeam.Vcs.Provider,
       mTeam.Vcs.MainBranch)];
   end;
 end;

@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Completion.Internals.Async;
 

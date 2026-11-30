@@ -41,7 +41,7 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   Atlas.Text.Columns,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Generate.Choice;
+﻿unit Atlas.Vcl.Forms.Choice;
 
 // Auswahldialog der Assistenten in der Objektgalerie (#1821), reine VCL: oben
 // ein Suchfeld, darunter die Liste (Treffer aus TAtlasChoiceFilter), dazu
@@ -43,9 +43,9 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Core.Generate.Choice,
+  Atlas.Plugin.Generate.Choice,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.UI.Generate.Strings;
+  Atlas.Vcl.Forms.Strings;
 
 const
   cGap = 12;
@@ -83,7 +83,7 @@ begin
   FSearch := TEdit.Create(Self);
   FSearch.Parent := Self;
   FSearch.SetBounds(mGap, mY, ScaledPx(Self, cWidth), FSearch.Height);
-  FSearch.TextHint := TAtlasGenerateStrings.Text(TAtlasGenerateTextId.GalleryChoiceSearch);
+  FSearch.TextHint := TAtlasFormsStrings.Text(TAtlasFormsTextId.Search);
   FSearch.OnChange := SearchChange;
   FSearch.OnKeyDown := SearchKeyDown;
   FPrompt.FocusControl := FSearch;
@@ -95,14 +95,14 @@ begin
   Inc(mY, FList.Height + mGap);
   FCancel := TButton.Create(Self);
   FCancel.Parent := Self;
-  FCancel.Caption := TAtlasGenerateStrings.Text(TAtlasGenerateTextId.GalleryChoiceCancel);
+  FCancel.Caption := TAtlasFormsStrings.Text(TAtlasFormsTextId.Cancel);
   FCancel.Cancel := True;
   FCancel.ModalResult := mrCancel;
   FCancel.Top := mY;
   FCancel.Left := ClientWidth - mGap - FCancel.Width;
   FOk := TButton.Create(Self);
   FOk.Parent := Self;
-  FOk.Caption := TAtlasGenerateStrings.Text(TAtlasGenerateTextId.GalleryChoiceOk);
+  FOk.Caption := TAtlasFormsStrings.Text(TAtlasFormsTextId.Ok);
   FOk.Default := True;
   FOk.ModalResult := mrOk;
   FOk.Top := mY;

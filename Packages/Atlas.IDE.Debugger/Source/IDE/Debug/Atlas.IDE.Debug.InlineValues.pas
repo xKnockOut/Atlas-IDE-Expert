@@ -149,7 +149,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.Core.Debug.CallStack,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,

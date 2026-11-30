@@ -8,6 +8,7 @@ interface
 uses
   System.SyncObjs,
   System.Generics.Collections,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract;
 
 type

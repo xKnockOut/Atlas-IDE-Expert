@@ -45,7 +45,6 @@ uses
   Vcl.ExtCtrls,
   Vcl.Graphics,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.BranchPlan,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -289,7 +288,8 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.VersionControl.Repository.BranchPlan;
 
 const
   cGap = 8;

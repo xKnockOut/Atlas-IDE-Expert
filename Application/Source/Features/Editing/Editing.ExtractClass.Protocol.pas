@@ -14,6 +14,12 @@
 //     Die neue Klasse steht über der Klasse. Sonst entsteht sie zuerst dort und
 //     wandert mit „Klasse verschieben“ (#103) in die neue Unit (uses, Eintrag ins
 //     Projekt). Freigabe nach refactoring.freeFieldsStyle.
+//     Mit rewriteCallers (und optional accessor) schreibt der Befehl die
+//     Aufrufer der von außen sichtbaren Mitglieder über die Referenzsuche auf
+//     Objekt.Accessor.Name um, statt Weiterleitungen anzulegen. Hat ein
+//     Mitglied eine erschlossene Stelle (#1119) oder einen Verweis außerhalb
+//     von Pascal-Quelltext, bleibt es Weiterleitung, und eine Warnung nennt die
+//     Stelle.
 // Die Logik liegt in Editing.ExtractClass.
 
 interface
@@ -37,6 +43,9 @@ type
     HasProject: Boolean;
     Project: TProjectInfo;
     ReadText: TReferenceReadText;
+    /// <summary>Dateien, in denen Aufrufer umgeschrieben werden (rewriteCallers); nil = nur die eigene Unit.
+    /// </summary>
+    Files: TArray<string>;
     Exists: TExtractClassExists;
     /// <summary>refactoring.freeFieldsStyle.</summary>
     FreeStyle: string;
@@ -69,6 +78,11 @@ type
 implementation
 
 uses
+  System.StrUtils,
+  System.Generics.Collections,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Documents.Uris,
@@ -92,7 +106,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TExtractClassProtocolText = (Prefix, ActionTitle, NoLongerParses, RequestMissing, BadUnit, CannotMove, Unresolved,
-    Description, Label_, FileExists, InProject);
+    Description, Label_, FileExists, InProject, KeptForward);
 
 const
   cTexts: array[TExtractClassProtocolText] of TAtlasText = (
@@ -109,7 +123,9 @@ const
     (De: '%s mit %d Mitgliedern, %d Weiterleitungen, %d Dateien'; En: '%s with %d members, %d forwards, %d files'),
     (De: 'Klasse herauslösen'; En: 'Extract class'),
     (De: '%s gibt es schon.'; En: '%s already exists.'),
-    (De: '%s steht schon im Projekt.'; En: '%s is already in the project.'));
+    (De: '%s steht schon im Projekt.'; En: '%s is already in the project.'),
+    (De: '%s bleibt als Weiterleitung: Die Stelle %s lässt sich nicht sicher umschreiben.';
+     En: '%s stays as a forward: the place %s cannot be rewritten safely.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -218,7 +234,22 @@ type
     FChanges: TWorkspaceChanges;
     FTargetFile: string;
     FFinalText: string;
+    /// <summary>Baum und Text der eigenen Unit nach dem Umschreiben der Aufrufer; sonst FTree und FText.</summary>
+    FRewrittenTree: TSyntaxTree;
+    FRewrittenText: string;
+    /// <summary>Einfügungen „Accessor.“ je Datei (Schlüssel klein geschrieben).</summary>
+    FCallerEdits: TDictionary<string, TArray<TTextEdit>>;
+    FCallerNames: TDictionary<string, string>;
+    /// <summary>Token je Datei für das Umschreiben; gehört dem Lauf.</summary>
+    FTokens: TDictionary<string, TArray<TPascalToken>>;
     procedure ReadRequest(ARequest: TJSONValue);
+    function SearchFiles: TArray<string>;
+    function TokensOf(const AFileName: string; out ATokens: TArray<TPascalToken>): Boolean;
+    function NamePosition(const AMember: TClassMember; out APosition: TTextPosition): Boolean;
+    function CallerEdit(ALayout: TClassLayout; const ALocation: TReferenceLocation; out ASkip: Boolean;
+      out AEdit: TTextEdit): Boolean;
+    procedure CollectCallers(ALayout: TClassLayout; AId: Integer);
+    procedure RewriteCallers;
     procedure RefuseExisting;
     procedure MoveOut;
     procedure CheckResult;
@@ -241,10 +272,17 @@ begin
   FContext := AContext;
   FTargetFile := AFileName;
   FChanges := TWorkspaceChanges.Create;
+  FCallerEdits := TDictionary<string, TArray<TTextEdit>>.Create;
+  FCallerNames := TDictionary<string, string>.Create;
+  FTokens := TDictionary<string, TArray<TPascalToken>>.Create;
 end;
 
 destructor TClassExtraction.Destroy;
 begin
+  FRewrittenTree.Free;
+  FTokens.Free;
+  FCallerNames.Free;
+  FCallerEdits.Free;
   FChanges.Free;
   inherited;
 end;
@@ -264,11 +302,206 @@ begin
   FRequest.Field := TJsonRead.TrimmedText(mBody, 'field');
   FRequest.Members := TJsonRead.Ints(mBody, 'members');
   FRequest.FreeStyle := TPascalDestructors.StyleOf(FContext.FreeStyle);
+  FRequest.RewriteCallers := TJsonRead.Flag(mBody, 'rewriteCallers');
+  FRequest.Accessor := TJsonRead.TrimmedText(mBody, 'accessor');
   FUnitName := TJsonRead.TrimmedText(mBody, 'unit');
   FRequest.SameUnit := (FUnitName = '') or SameText(FUnitName, TPascalUses.OwnName(FTree.Tokens));
   if not FRequest.SameUnit and not IsIdentifier(StringReplace(FUnitName, '.', '_', [rfReplaceAll])) then
   begin
     raise Failed(cTexts[TExtractClassProtocolText.BadUnit].Fmt([FUnitName]));
+  end;
+end;
+
+function TClassExtraction.SearchFiles: TArray<string>;
+begin
+  Result := FContext.Files;
+  if Result = nil then
+  begin
+    Result := TArray<string>.Create(FFileName);
+  end;
+end;
+
+function TClassExtraction.TokensOf(const AFileName: string; out ATokens: TArray<TPascalToken>): Boolean;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+begin
+  if SameText(AFileName, FFileName) then
+  begin
+    ATokens := FTree.Tokens;
+    Exit(True);
+  end;
+  if FTokens.TryGetValue(LowerCase(AFileName), ATokens) then
+  begin
+    Exit(True);
+  end;
+  Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk', '.inc']) and Assigned(FContext.ReadText) and
+    FContext.ReadText(AFileName, mText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    ATokens := mTree.Tokens;
+  finally
+    mTree.Free;
+  end;
+  FTokens.Add(LowerCase(AFileName), ATokens);
+end;
+
+/// <summary>Beginnt AToken in der Deklaration von AMember (ab ihrem Knoten bis zur letzten Zeile)?</summary>
+function InDeclaration(const AToken: TPascalToken; const AMember: TClassMember): Boolean;
+begin
+  if AToken.StartPos.Line = AMember.Node.StartPos.Line then
+  begin
+    Result := AToken.StartPos.Character >= AMember.Node.StartPos.Character;
+  end
+  else
+  begin
+    Result := (AToken.StartPos.Line > AMember.Node.StartPos.Line) and (AToken.StartPos.Line <= AMember.LastLine);
+  end;
+end;
+
+function TClassExtraction.NamePosition(const AMember: TClassMember; out APosition: TTextPosition): Boolean;
+var
+  mToken: TPascalToken;
+begin
+  for mToken in FTree.Tokens do
+  begin
+    if InDeclaration(mToken, AMember) and (mToken.Kind = TPascalTokenKind.Identifier) and
+      SameText(mToken.Text, AMember.Name) then
+    begin
+      APosition := mToken.StartPos;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TClassExtraction.CallerEdit(ALayout: TClassLayout; const ALocation: TReferenceLocation; out ASkip: Boolean;
+  out AEdit: TTextEdit): Boolean;
+var
+  mTokens: TArray<TPascalToken>;
+  mCursor: TTokenCursor;
+  mIndex, mQualifier: Integer;
+  mDotted: Boolean;
+  mQualifierText: string;
+begin
+  ASkip := False;
+  AEdit := TTextEdit.Create(TTextRange.Create(ALocation.Range.StartPos, ALocation.Range.StartPos),
+    FRequest.Accessor + '.');
+  mIndex := -1;
+  if TokensOf(ALocation.FileName, mTokens) then
+  begin
+    mIndex := IdentifierAt(mTokens, ALocation.Range.StartPos);
+  end;
+  if mIndex < 0 then
+  begin
+    Exit(False);
+  end;
+  mCursor := TTokenCursor.Create(mTokens);
+  mDotted := mCursor.Is_(mCursor.PreviousCode(mIndex), '.');
+  mQualifier := QualifierAt(mTokens, ALocation.Range.StartPos);
+  mQualifierText := '';
+  if mQualifier >= 0 then
+  begin
+    mQualifierText := mTokens[mQualifier].Text;
+  end;
+  // Kopf des Rumpfs (TKunde.Name) und Zugriffe der Klasse auf sich selbst schreibt der Plan um.
+  ASkip := SameText(mQualifierText, ALayout.Name) or (SameText(ALocation.FileName, FFileName) and
+    TMemberTransfer.InsideClass(ALayout, ALocation.Range.StartPos.Line) and
+    (not mDotted or SameText(mQualifierText, 'Self')));
+  Result := ALocation.Confidence.IsSure;
+end;
+
+procedure TClassExtraction.CollectCallers(ALayout: TClassLayout; AId: Integer);
+var
+  mPosition: TTextPosition;
+  mSettings: TReferenceSettings;
+  mLocation: TReferenceLocation;
+  mEdit: TTextEdit;
+  mSkip: Boolean;
+  mFound: TArray<TReferenceLocation>;
+  mEdits: TArray<TTextEdit>;
+  mKey: string;
+begin
+  if not NamePosition(ALayout.Members[AId], mPosition) then
+  begin
+    Exit;
+  end;
+  mSettings := TReferenceSettings.Default;
+  mSettings.Inferred := True;
+  mFound := TReferences.Find(FContext.Resolver, FContext.Index, FTree, TReferenceSearch.Create(FFileName, mPosition,
+    False, SearchFiles, FContext.ReadText), mSettings, nil);
+  // Erst prüfen, dann übernehmen: Eine unsichere Stelle lässt das ganze Mitglied als Weiterleitung.
+  for mLocation in mFound do
+  begin
+    if not CallerEdit(ALayout, mLocation, mSkip, mEdit) and not mSkip then
+    begin
+      FRequest.Keep := FRequest.Keep + [ALayout.Members[AId].Name];
+      FChanges.Warn(cTexts[TExtractClassProtocolText.KeptForward].Fmt([ALayout.Members[AId].Name,
+        Format('%s:%d', [ExtractFileName(mLocation.FileName), mLocation.Range.StartPos.Line + 1])]));
+      Exit;
+    end;
+  end;
+  for mLocation in mFound do
+  begin
+    if CallerEdit(ALayout, mLocation, mSkip, mEdit) and not mSkip then
+    begin
+      mKey := LowerCase(mLocation.FileName);
+      if not FCallerEdits.TryGetValue(mKey, mEdits) then
+      begin
+        mEdits := nil;
+      end;
+      FCallerEdits.AddOrSetValue(mKey, mEdits + [mEdit]);
+      FCallerNames.AddOrSetValue(mKey, mLocation.FileName);
+    end;
+  end;
+end;
+
+procedure TClassExtraction.RewriteCallers;
+var
+  mClass: TSyntaxNode;
+  mLayout: TClassLayout;
+  mId: Integer;
+  mKey: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  FRewrittenText := FText;
+  mClass := TExtractClass.ClassAt(FTree, FPosition.Line);
+  if (mClass = nil) or (FContext.Resolver = nil) then
+  begin
+    Exit;
+  end;
+  if FRequest.Accessor = '' then
+  begin
+    FRequest.Accessor := TExtractClass.AccessorOf(FRequest.Field);
+  end;
+  mLayout := TClassLayout.Read(FTree, FText, mClass);
+  try
+    for mId in TExtractClass.SeenOutside(mLayout, FRequest.Members) do
+    begin
+      CollectCallers(mLayout, mId);
+    end;
+  finally
+    mLayout.Free;
+  end;
+  for mKey in FCallerEdits.Keys do
+  begin
+    mEdits := FCallerEdits[mKey];
+    if SameText(FCallerNames[mKey], FFileName) then
+    begin
+      FRewrittenText := TTextChanges.Apply(FText, mEdits);
+    end
+    else
+    begin
+      FChanges.Add(FCallerNames[mKey], mEdits);
+    end;
+  end;
+  if FRewrittenText <> FText then
+  begin
+    FRewrittenTree := TSyntaxTreeCache.Parse(FRewrittenText);
   end;
 end;
 
@@ -363,15 +596,27 @@ begin
   Result.AddPair('name', FPlan.NewName);
   Result.AddPair('moved', TJSONNumber.Create(Length(FPlan.Moved)));
   Result.AddPair('forwarded', TJSONNumber.Create(Length(FPlan.Forwarded)));
+  Result.AddPair('accessor', FPlan.Accessor);
 end;
 
 function TClassExtraction.Run(ARequest: TJSONValue): TJSONObject;
 var
   mReason, mWarning: string;
+  mTree: TSyntaxTree;
 begin
   ReadRequest(ARequest);
-  if not TExtractClass.Plan(TClassSource.Create(FTree, FText, FPosition.Line), FRequest,
-    TExtractSuperclassProtocol.TypeNameInUse(FTree, FContext.Index), FPlan, mReason) then
+  FRewrittenText := FText;
+  mTree := FTree;
+  if FRequest.RewriteCallers then
+  begin
+    RewriteCallers;
+    if FRewrittenTree <> nil then
+    begin
+      mTree := FRewrittenTree;
+    end;
+  end;
+  if not TExtractClass.Plan(TClassSource.Create(mTree, FRewrittenText, FPosition.Line), FRequest,
+    TExtractSuperclassProtocol.TypeNameInUse(mTree, FContext.Index), FPlan, mReason) then
   begin
     raise Failed(mReason);
   end;

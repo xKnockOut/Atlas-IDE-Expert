@@ -55,7 +55,7 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Outline.Breadcrumbs,
   Atlas.UI.Outline.Breadcrumbs;
 

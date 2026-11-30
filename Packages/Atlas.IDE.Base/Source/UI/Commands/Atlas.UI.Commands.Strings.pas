@@ -31,7 +31,9 @@ type
     ViewMenuResults, ViewMenuOutline, ViewMenuServer,
     // Tasten der Palettenbefehle zuweisen (#2938).
     KeyMapWithoutKey, KeyMapAssign, KeyMapNotAssignable, KeyAssignTitle, KeyAssignPrompt, KeyAssignFree,
-    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey);
+    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey,
+    // Schnellbefehl ohne Antwort des Servers (Zeitlimit, Fehler).
+    SlashNoAnswer);
 
   TAtlasCommandsStrings = class
   public
@@ -142,7 +144,8 @@ const
      'Entfernen',
      'OK',
      'Abbrechen',
-     '(keine)'),
+     '(keine)',
+     'Atlas: Schnellbefehl ohne Antwort des Servers (%s). Enter hinter dem Befehl versucht es erneut.'),
     ('Project settings (atlas.json)…',
      'Atlas',
      'Options…',
@@ -236,7 +239,8 @@ const
      'Remove',
      'OK',
      'Cancel',
-     '(none)'));
+     '(none)',
+     'Atlas: Quick command got no answer from the server (%s). Press Enter after the command to try again.'));
 
 { TAtlasCommandsStrings }
 

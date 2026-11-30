@@ -2,7 +2,7 @@
 
 // Atlas-Editorleiste (#1101), Belegung ohne VCL und OTA. Gehört zu den
 // Einstellungen, weil der Parser (Atlas.Core.Settings.Plugin) die Liste
-// bereinigt; die Symbole je Befehl stehen in Atlas.Core.EditorToolbar.Icons.
+// bereinigt; die Symbole je Befehl stehen in Atlas.Plugin.Toolbar.Icons.
 // - editor.toolbar.items ist eine Liste von Befehlskennungen der Befehlspalette
 //   (#600), durch Komma getrennt; „|“ ist ein Trennstrich. Das Format ist so
 //   angelegt, dass eigene Werkzeugleisten (#633) es wiederverwenden.

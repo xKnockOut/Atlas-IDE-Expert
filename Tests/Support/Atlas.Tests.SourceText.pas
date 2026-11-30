@@ -6,7 +6,8 @@
 interface
 
 uses
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Common.Documents.Contract;
 
 type
   TTestSource = record
@@ -33,6 +34,8 @@ type
     class function Parses(const AText: string): Boolean; static;
     /// <summary>Prüft, dass AText ohne Syntaxfehler parst; die Meldung nennt den Text.</summary>
     class procedure AssertParses(const AText: string); static;
+    /// <summary>Liest nur die Datei AFileName (Groß- und Kleinschreibung egal) mit dem Inhalt AText.</summary>
+    class function Reader(const AFileName, AText: string): TDocumentReadText; static;
   end;
 
 implementation
@@ -149,6 +152,20 @@ end;
 class procedure TTestSource.AssertParses(const AText: string);
 begin
   Assert.AreEqual(0, SyntaxErrors(AText), AText);
+end;
+
+class function TTestSource.Reader(const AFileName, AText: string): TDocumentReadText;
+begin
+  Result :=
+    function(const AName: string; out AContent: string): Boolean
+    begin
+      Result := SameText(AName, AFileName);
+      AContent := '';
+      if Result then
+      begin
+        AContent := AText;
+      end;
+    end;
 end;
 
 end.

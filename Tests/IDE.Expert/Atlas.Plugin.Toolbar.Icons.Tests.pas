@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Icons.Tests;
+﻿unit Atlas.Plugin.Toolbar.Icons.Tests;
 
 // Atlas-Editorleiste (#1101): Symbole je Befehl und ihre Vektorformen.
 
@@ -30,8 +30,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.EditorToolbar.Icons,
-  Atlas.Core.EditorToolbar.Glyphs;
+  Atlas.Plugin.Toolbar.Icons,
+  Atlas.Plugin.Toolbar.Glyphs;
 
 { TAtlasToolbarIconsTests }
 

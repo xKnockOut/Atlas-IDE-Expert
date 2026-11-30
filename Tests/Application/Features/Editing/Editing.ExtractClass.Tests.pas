@@ -19,6 +19,8 @@ type
     [Test]
     procedure ForwardsPublicMembers;
     [Test]
+    procedure RewriteCallersAddsProperty;
+    [Test]
     procedure CreatesConstructorAndDestructor;
     [Test]
     procedure UsesExistingConstructorAndDestructor;
@@ -157,6 +159,39 @@ begin
   end;
 end;
 
+/// <summary>Plan mit „Aufrufer umschreiben“; AKeep bleiben Weiterleitungen. AResult: Grund bzw. neuer Text.
+/// </summary>
+function PlannedRewrite(const ANames, AKeep: array of string; out AResult: string): Boolean;
+var
+  mTree: TSyntaxTree;
+  mRequest: TExtractClassRequest;
+  mPlan: TExtractClassPlan;
+  mName: string;
+begin
+  mTree := TSyntaxTreeCache.Parse(cKunde);
+  try
+    mRequest := Default(TExtractClassRequest);
+    mRequest.Name := 'TKundenAdresse';
+    mRequest.Field := 'FAdresse';
+    mRequest.Members := Ids(Prepared(cKunde, 6), ANames);
+    mRequest.SameUnit := True;
+    mRequest.FreeStyle := TFreeFieldsStyle.Free;
+    mRequest.RewriteCallers := True;
+    for mName in AKeep do
+    begin
+      mRequest.Keep := mRequest.Keep + [mName];
+    end;
+    Result := TExtractClass.Plan(TClassSource.Create(mTree, cKunde, 6), mRequest, nil, mPlan, AResult);
+    if Result then
+    begin
+      AResult := mPlan.Text;
+      Assert.AreEqual('Adresse', mPlan.Accessor);
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
 procedure TExtractClassTests.PreselectsFromField;
 var
   mInfo: TExtractClassInfo;
@@ -202,6 +237,27 @@ begin
   Assert.Contains(mText, 'function TKundenAdresse.FormatAdresse: string;'#10'begin'#10 +
     '  Result := FStrasse + '', '' + FPlz + '' '' + FOrt;', mText);
   Assert.DoesNotContain(mText, 'FStrasse, FPlz', mText);
+end;
+
+procedure TExtractClassTests.RewriteCallersAddsProperty;
+var
+  mText: string;
+begin
+  Assert.IsTrue(PlannedRewrite(['FStrasse', 'FPlz', 'FOrt', 'GetOrt', 'FormatAdresse', 'Ort'], [], mText), mText);
+  // Keine Weiterleitungen: Die alte Klasse zeigt das neue Feld als Property.
+  Assert.Contains(mText, '    property Adresse: TKundenAdresse read FAdresse;', mText);
+  Assert.DoesNotContain(mText, 'function TKunde.FormatAdresse', mText);
+  Assert.DoesNotContain(mText, 'function TKunde.GetOrt', mText);
+  Assert.DoesNotContain(mText, 'property Ort: string read GetOrt;'#10'    property Adresse', mText);
+  Assert.Contains(mText, '  Result := FName + #10 + FAdresse.FormatAdresse + #10 + FAdresse.FPlz;', mText);
+  Assert.Contains(mText, '  public'#10'    function FormatAdresse: string;'#10'    property Ort: string read GetOrt;' +
+    #10'  end;'#10#10'  TKunde = class', mText);
+  // Was in Keep steht, bleibt Weiterleitung.
+  Assert.IsTrue(PlannedRewrite(['FStrasse', 'FPlz', 'FOrt', 'GetOrt', 'FormatAdresse', 'Ort'], ['FormatAdresse'],
+    mText), mText);
+  Assert.Contains(mText, 'function TKunde.FormatAdresse: string;'#10'begin'#10'  Result := FAdresse.FormatAdresse;',
+    mText);
+  Assert.DoesNotContain(mText, 'function TKunde.GetOrt', mText);
 end;
 
 procedure TExtractClassTests.CreatesConstructorAndDestructor;

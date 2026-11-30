@@ -76,7 +76,7 @@ uses
   Atlas.Core.Results.Model,
   Atlas.UI.Tracker.Issue.Strings,
   Atlas.UI.Tracker.IssueTip,
-  Atlas.UI.Undo.DiffView,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.ResultsWindow,

@@ -4,8 +4,10 @@
 // 3 und 4; Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles): TAtlasIdeWelcomeTiles
 // beobachtet die Registry auf IAtlasWelcomeTile und meldet jede Kachel als
 // Bereich (TAtlasWelcomeSections) mit Fabrik (TAtlasWelcomeViews) an. Die
-// Fabrik baut einen Bereichsrahmen mit Titelzeile und legt die Ansicht der
-// Kachel in dessen Inhaltsfläche. Zieht ein Modul seine Kachel zurück, gibt
+// Fabrik baut einen Bereichsrahmen mit Titelzeile; in dessen Inhaltsfläche
+// liegt eine Fläche (TArea), deren Fenster die Ansicht der Kachel bekommt
+// (Place mit Lage und Skalierung, beim Anlegen, bei jeder Größenänderung und
+// vor dem Abbau des Fensters mit 0). Zieht ein Modul seine Kachel zurück, gibt
 // TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und meldet
 // den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf
 // (Regel 3), auch wenn sie ihre Rahmen erst später neu ordnet. Der Bereich
@@ -22,6 +24,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
+  Vcl.Controls,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.Core.Welcome.Sections,
@@ -64,12 +67,27 @@ type
     public
       procedure HeightChanged;
     end;
+
+    /// <summary>Fläche in der Inhaltsfläche, deren Fenster die Ansicht der Kachel bekommt.</summary>
+    TArea = class(TWinControl)
+    private
+      FFrame: TAtlasWelcomeTileFrame;
+    protected
+      procedure CreateWnd; override;
+      procedure DestroyWnd; override;
+      procedure Resize; override;
+    end;
   private
     FTiles: TAtlasIdeWelcomeTiles;
+    FArea: TArea;
     FHost: THost;
     FHostRef: IAtlasWelcomeTileHost;
     FView: IAtlasWelcomeTileView;
     procedure Attach(const AView: IAtlasWelcomeTileView);
+    /// <summary>Ansicht in das Fenster der Fläche legen; ohne Fenster nichts.</summary>
+    procedure PlaceView;
+    /// <summary>Ansicht aus dem Fenster der Fläche nehmen, bevor es verschwindet.</summary>
+    procedure UnplaceView;
   protected
     function BodyHeight: Integer; override;
   public
@@ -79,6 +97,8 @@ type
     /// <summary>Steuerelement der Kachel freigeben und die Ansicht vergessen; der Rahmen bleibt leer.</summary>
     procedure Detach;
     function HasView: Boolean;
+    /// <summary>Fläche der Ansicht; nil ohne Ansicht.</summary>
+    function Area: TWinControl;
   end;
 
   TAtlasIdeWelcomeTiles = class
@@ -147,7 +167,7 @@ type
 implementation
 
 uses
-  Vcl.Controls;
+  System.Types;
 
 type
   TTileLink = class(TInterfacedObject, IAtlasWelcomeTileLink)
@@ -187,6 +207,35 @@ begin
   end;
 end;
 
+{ TAtlasWelcomeTileFrame.TArea }
+
+procedure TAtlasWelcomeTileFrame.TArea.CreateWnd;
+begin
+  inherited CreateWnd;
+  if FFrame <> nil then
+  begin
+    FFrame.PlaceView;
+  end;
+end;
+
+procedure TAtlasWelcomeTileFrame.TArea.DestroyWnd;
+begin
+  if FFrame <> nil then
+  begin
+    FFrame.UnplaceView;
+  end;
+  inherited DestroyWnd;
+end;
+
+procedure TAtlasWelcomeTileFrame.TArea.Resize;
+begin
+  inherited Resize;
+  if FFrame <> nil then
+  begin
+    FFrame.PlaceView;
+  end;
+end;
+
 { TAtlasWelcomeTileFrame }
 
 constructor TAtlasWelcomeTileFrame.Create(AOwner: TComponent);
@@ -201,6 +250,11 @@ destructor TAtlasWelcomeTileFrame.Destroy;
 begin
   FHost.FFrame := nil;
   FHostRef := nil;
+  UnplaceView;
+  if FArea <> nil then
+  begin
+    FArea.FFrame := nil;
+  end;
   FView := nil;
   if FTiles <> nil then
   begin
@@ -228,35 +282,51 @@ begin
 end;
 
 procedure TAtlasWelcomeTileFrame.Attach(const AView: IAtlasWelcomeTileView);
-var
-  mControl: TWinControl;
 begin
   FView := AView;
   if FView = nil then
   begin
     Exit;
   end;
-  mControl := FView.Control as TWinControl;
-  if mControl <> nil then
+  FArea := TArea.Create(Self);
+  FArea.FFrame := Self;
+  FArea.Align := alClient;
+  FArea.Parent := Body;
+  PlaceView;
+end;
+
+procedure TAtlasWelcomeTileFrame.PlaceView;
+begin
+  if (FView <> nil) and (FArea <> nil) and FArea.HandleAllocated then
   begin
-    mControl.Parent := Body;
-    mControl.Align := alClient;
+    FView.Place(FArea.Handle, FArea.ClientRect, FArea.CurrentPPI);
+  end;
+end;
+
+procedure TAtlasWelcomeTileFrame.UnplaceView;
+begin
+  if (FView <> nil) and (FArea <> nil) and FArea.HandleAllocated then
+  begin
+    FView.Place(0, TRect.Empty, 0);
   end;
 end;
 
 procedure TAtlasWelcomeTileFrame.Detach;
-var
-  mControl: TWinControl;
 begin
   if FView = nil then
   begin
     Exit;
   end;
-  mControl := FView.Control as TWinControl;
-  // Erst die Ansicht vergessen: Ist sie das Steuerelement selbst, zählt sie keine Referenzen.
+  UnplaceView;
+  // Mit der letzten Referenz gibt das Modul sein Steuerelement frei, solange es noch geladen ist (Regel 3).
   FView := nil;
-  mControl.Free;
+  FreeAndNil(FArea);
   Invalidate;
+end;
+
+function TAtlasWelcomeTileFrame.Area: TWinControl;
+begin
+  Result := FArea;
 end;
 
 function TAtlasWelcomeTileFrame.HasView: Boolean;
@@ -454,7 +524,7 @@ begin
   mFrame.SectionId := AId;
   mFrame.FTiles := Self;
   FFrames.Add(mFrame);
-  mFrame.Attach(mTile.CreateView(mFrame, mFrame.FHostRef));
+  mFrame.Attach(mTile.CreateView(mFrame.FHostRef));
   Result := mFrame;
 end;
 

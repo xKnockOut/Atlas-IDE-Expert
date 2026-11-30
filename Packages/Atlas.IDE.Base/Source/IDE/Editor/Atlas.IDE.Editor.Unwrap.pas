@@ -28,7 +28,7 @@ uses
   Atlas.Core.Editor.Unwrap,
   Atlas.UI.Editor.Unwrap,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Editor.CaretPopup;
+  Atlas.ToolsApi.Editor.CaretPopup;
 
 type
   TAtlasUnwrapSessionFunc = reference to function: TLspSession;

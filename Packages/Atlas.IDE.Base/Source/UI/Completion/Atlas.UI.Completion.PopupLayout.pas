@@ -8,8 +8,8 @@ interface
 
 uses
   System.Types,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Contract,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.UI.Completion.PopupTexts,
   Atlas.UI.Completion.PopupState;
 

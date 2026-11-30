@@ -27,7 +27,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Editor.Metrics,
-  Atlas.IDE.Editor.Lens;
+  Atlas.ToolsApi.EditorLines.Lens;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -91,7 +91,9 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.LensSession,
+  Atlas.IDE.Foundation.EditorSnapshot;
 
 const
   cMetricsCommand = 'atlas.server.metrics';
@@ -128,7 +130,7 @@ end;
 
 procedure TAtlasEditorMetricsSource.Fetch;
 begin
-  FPoll.AskAsync(FSession(), FRun, TAtlasFeature.CodeLens,
+  FPoll.AskAsync(TAtlasLensSessions.SyncOf(FSession()), FRun, TAtlasFeature.CodeLens,
     TAtlasLensRequest.Create(cMetricsCommand, FPoll.UriArguments, cTimeoutMs), cRetryMs, Answer());
 end;
 
@@ -218,7 +220,7 @@ begin
     end;
     mView := TAtlasEditorBuffer.TopView;
     if (mView <> nil) and (mView.Buffer <> nil) and TAtlasSourceFiles.IsCompiled(mView.Buffer.FileName) and
-      FPoll.Due(mView, cQuietMs, cRefreshMs) then
+      FPoll.Due(mView.Buffer.FileName, TAtlasEditorSnapshots.Get(mView).Text, cQuietMs, cRefreshMs) then
     begin
       Fetch;
     end;

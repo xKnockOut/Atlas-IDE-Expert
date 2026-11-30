@@ -22,6 +22,13 @@
 //     neuer Create bzw. AfterConstruction), Freigeben im Destruktor vor
 //     inherited (refactoring.freeFieldsStyle). Freigaben gewählter Felder
 //     wandern in einen Destruktor der neuen Klasse.
+//   - Aufrufer umschreiben (RewriteCallers): Statt Weiterleitungen bekommt die
+//     alte Klasse eine öffentliche Property (FAdresse → Adresse), die von außen
+//     sichtbaren Mitglieder wandern mit und werden in der neuen Klasse public.
+//     Die Aufrufer schreibt Editing.ExtractClass.Protocol über die
+//     Referenzsuche um, bevor der Plan rechnet; Mitglieder mit Stellen, die
+//     sich nicht sicher umschreiben lassen, stehen in Keep und bleiben
+//     Weiterleitungen.
 //
 // Gerechnet wird in Schritten (Änderungen anwenden, neu parsen): erst die
 // alte Klasse und ihre Rümpfe ändern, dann Feld und neue Mitglieder einfügen,
@@ -62,6 +69,12 @@ type
     /// <summary>Die neue Klasse bleibt in der Unit der Klasse.</summary>
     SameUnit: Boolean;
     FreeStyle: TFreeFieldsStyle;
+    /// <summary>Aufrufer umschreiben statt weiterleiten; die alte Klasse bekommt die Property Accessor.</summary>
+    RewriteCallers: Boolean;
+    /// <summary>Name der Property auf das neue Feld; '' = TExtractClass.AccessorOf(Field).</summary>
+    Accessor: string;
+    /// <summary>Mit RewriteCallers: Mitglieder, die trotzdem als Weiterleitung bleiben.</summary>
+    Keep: TArray<string>;
   end;
 
   TExtractClassPlan = record
@@ -75,6 +88,8 @@ type
     Moved: TArray<string>;
     /// <summary>Mitglieder, die in der alten Klasse als Weiterleitung bleiben.</summary>
     Forwarded: TArray<string>;
+    /// <summary>Property der alten Klasse auf das neue Feld; '' ohne (nur mit RewriteCallers).</summary>
+    Accessor: string;
     Warnings: TArray<string>;
   end;
 
@@ -88,6 +103,12 @@ type
     /// ohne Klasse, bei generischer Klasse oder ohne wählbare Mitglieder.</summary>
     class function Prepare(const ASource: TClassSource; const ANameInUse: TNameInUse; out AInfo: TExtractClassInfo;
       out AReason: string): Boolean; static;
+    /// <summary>Name der Property auf das Feld AField: ohne führendes F vor einem Großbuchstaben, sonst mit
+    /// angehängtem „Part“.</summary>
+    class function AccessorOf(const AField: string): string; static;
+    /// <summary>Mitglieder (Ids), die ohne RewriteCallers Weiterleitungen würden: Methoden und Properties unter
+    /// AMembers, die außerhalb der Klasse zu sehen sind oder in der Unit über „.Name“ benutzt werden.</summary>
+    class function SeenOutside(ALayout: TClassLayout; const AMembers: TArray<Integer>): TArray<Integer>; static;
     /// <summary>Neuer Text der Unit für ARequest; False mit Grund.</summary>
     class function Plan(const ASource: TClassSource; const ARequest: TExtractClassRequest;
       const ANameInUse: TNameInUse; out APlan: TExtractClassPlan; out AReason: string): Boolean; static;
@@ -543,6 +564,8 @@ type
     FRequest: TExtractClassRequest;
     FName: string;
     FField: string;
+    /// <summary>Property auf das neue Feld mit RewriteCallers; '' sonst.</summary>
+    FAccessor: string;
     FBreak: string;
     FChosen: TArray<Integer>;
     FForwarded: TArray<Integer>;
@@ -560,6 +583,7 @@ type
     function MemberOfName(const AName: string): Integer;
     procedure ChooseForwards;
     function CheckNames(const ANameInUse: TNameInUse): string;
+    function CheckAccessor: string;
     function CheckChoice(const ACandidates: TArray<TExtractClassCandidate>): string;
     function CheckNeeds: string;
     function CheckOutside: string;
@@ -611,6 +635,15 @@ begin
   FRequest := ARequest;
   FName := Trim(ARequest.Name);
   FField := Trim(ARequest.Field);
+  FAccessor := '';
+  if ARequest.RewriteCallers then
+  begin
+    FAccessor := Trim(ARequest.Accessor);
+    if FAccessor = '' then
+    begin
+      FAccessor := TExtractClass.AccessorOf(FField);
+    end;
+  end;
   FBreak := ALayout.LineBreak;
   FChosen := nil;
   for mId in ARequest.Members do
@@ -662,13 +695,22 @@ begin
   end;
 end;
 
-function TClassExtractionBuilder.IsSeenOutside(AId: Integer): Boolean;
+/// <summary>Methode oder Property, die außerhalb der Klasse zu sehen ist oder in der Unit über „.Name“ benutzt
+/// wird.</summary>
+function SeenFromOutside(ALayout: TClassLayout; AId: Integer): Boolean;
 var
   mMember: TClassMember;
 begin
-  mMember := FLayout.Members[AId];
+  mMember := ALayout.Members[AId];
   Result := (mMember.Kind in [TClassMemberKind.Method, TClassMemberKind.Property_]) and
-    ((mMember.Visibility >= TClassVisibility.StrictProtected) or TMemberTransfer.UsedOutside(FLayout, mMember.Name));
+    ((mMember.Visibility >= TClassVisibility.StrictProtected) or TMemberTransfer.UsedOutside(ALayout, mMember.Name));
+end;
+
+function TClassExtractionBuilder.IsSeenOutside(AId: Integer): Boolean;
+begin
+  // Mit RewriteCallers schreibt das Protokoll die Aufrufer um; nur Mitglieder in Keep bleiben Weiterleitungen.
+  Result := SeenFromOutside(FLayout, AId) and (not FRequest.RewriteCallers or
+    MatchText(FLayout.Members[AId].Name, FRequest.Keep));
 end;
 
 procedure TClassExtractionBuilder.ForwardAccessor(AProperty: Integer; const AName: string);
@@ -740,6 +782,23 @@ begin
   else if FLayout.Find(FField) <> nil then
   begin
     Result := cTexts[TEditingExtractClassText.FieldTaken].Fmt([FLayout.Name, FField]);
+  end
+  else if FRequest.RewriteCallers then
+  begin
+    Result := CheckAccessor;
+  end;
+end;
+
+function TClassExtractionBuilder.CheckAccessor: string;
+begin
+  Result := '';
+  if not IsIdentifier(FAccessor) then
+  begin
+    Result := cTexts[TEditingExtractClassText.BadIdentifier].Fmt([FAccessor]);
+  end
+  else if SameText(FAccessor, FField) or (FLayout.Find(FAccessor) <> nil) then
+  begin
+    Result := cTexts[TEditingExtractClassText.FieldTaken].Fmt([FLayout.Name, FAccessor]);
   end;
 end;
 
@@ -800,7 +859,9 @@ var
 begin
   for mId in Moving do
   begin
-    if TMemberTransfer.UsedOutside(FLayout, FLayout.Members[mId].Name) then
+    // Umgeschriebene Aufrufer von Methoden und Properties erreichen das Mitglied über die Property.
+    if TMemberTransfer.UsedOutside(FLayout, FLayout.Members[mId].Name) and not (FRequest.RewriteCallers and
+      SeenFromOutside(FLayout, mId)) then
     begin
       Exit(cTexts[TEditingExtractClassText.UsedOutside].Fmt([FLayout.Members[mId].Name]));
     end;
@@ -1334,6 +1395,11 @@ var
 begin
   Result := TArray<TTransferDeclaration>.Create(TTransferDeclaration.Create(FField + ': ' + FName + ';',
     TClassVisibility.Private_, True));
+  if FAccessor <> '' then
+  begin
+    Result := Result + [TTransferDeclaration.Create('property ' + FAccessor + ': ' + FName + ' read ' + FField + ';',
+      TClassVisibility.Public_, False)];
+  end;
   ABodies := nil;
   for mId in FAccessorProperties do
   begin
@@ -1459,6 +1525,11 @@ end;
 function TClassExtractionBuilder.FinalVisibility(AId: Integer): TClassVisibility;
 begin
   Result := FLayout.Members[AId].Visibility;
+  // Umgeschriebene Aufrufer erreichen das Mitglied über die Property von außen: public.
+  if FRequest.RewriteCallers and SeenFromOutside(FLayout, AId) and not Has(FForwarded, AId) then
+  begin
+    Exit(TClassVisibility.Public_);
+  end;
   // Was die alte Klasse weiter erreicht, muss sie sehen: strict nie, aus einer anderen Unit nur public.
   if Has(FAccessed, AId) and ((Result in [TClassVisibility.StrictPrivate, TClassVisibility.StrictProtected]) or
     not FRequest.SameUnit) then
@@ -1644,6 +1715,7 @@ begin
   APlan.ClassName := FLayout.Name;
   APlan.NewName := FName;
   APlan.FieldName := FField;
+  APlan.Accessor := FAccessor;
   FAccessed := nil;
   for mId := 0 to High(FLayout.Members) do
   begin
@@ -1700,6 +1772,32 @@ begin
     mLayout.Free;
   end;
   Result := AReason = '';
+end;
+
+class function TExtractClass.AccessorOf(const AField: string): string;
+begin
+  if (Length(AField) > 1) and CharInSet(AField[1], ['F', 'f']) and CharInSet(AField[2], ['A'..'Z']) then
+  begin
+    Result := Copy(AField, 2, MaxInt);
+  end
+  else
+  begin
+    Result := AField + 'Part';
+  end;
+end;
+
+class function TExtractClass.SeenOutside(ALayout: TClassLayout; const AMembers: TArray<Integer>): TArray<Integer>;
+var
+  mId: Integer;
+begin
+  Result := nil;
+  for mId in AMembers do
+  begin
+    if (mId >= 0) and (mId <= High(ALayout.Members)) and SeenFromOutside(ALayout, mId) then
+    begin
+      Result := Result + [mId];
+    end;
+  end;
 end;
 
 initialization

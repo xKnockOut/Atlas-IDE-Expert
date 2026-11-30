@@ -54,7 +54,7 @@ uses
   Atlas.Core.Hover.Items,
   Atlas.Core.Hover.Layout,
   Atlas.Core.Hover.View,
-  Atlas.UI.Documentation.View,
+  Atlas.Vcl.Documentation.View,
   Atlas.Vcl.Popup.Styled,
   Atlas.Vcl.Popup.Window;
 
@@ -257,8 +257,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   System.StrUtils,
-  Atlas.Core.Documentation.Layout,
-  Atlas.Core.Documentation.Typeset,
+  Atlas.Plugin.Documentation.Layout,
+  Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Hover.Strings,
   Atlas.Vcl.Popup.Draw,

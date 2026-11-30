@@ -307,6 +307,8 @@ begin
   FSessionOf := ASessionOf;
   FMessage := AMessage;
   FLastSlash := '';
+  FSlashRetries := 0;
+  FSlashPending := False;
   FAnchorFile := '';
   FNotifierIndex := -1;
   FContextMenu := TAtlasIdeContextMenu.Create;

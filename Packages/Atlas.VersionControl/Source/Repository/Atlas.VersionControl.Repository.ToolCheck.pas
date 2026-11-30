@@ -11,28 +11,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools;
+  Atlas.VersionControl.Repository.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Found: Programm antwortet mit Version. Missing: nicht gefunden (oder eigener Pfad fehlt).
-  /// StartFailed: Exit-Code ungleich 0 oder Start misslungen. NoAnswer: Zeitgrenze überschritten.
-  /// NotRecognized: Exit-Code 0, aber keine Versionsangabe von git bzw. svn.</summary>
-  TAtlasVcsToolState = (Found, Missing, StartFailed, NoAnswer, NotRecognized);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Ergebnis einer Prüfung.</summary>
-  TAtlasVcsToolCheck = record
-    Kind: TAtlasVcsKind;
-    State: TAtlasVcsToolState;
-    /// <summary>Versionsangabe, z. B. "git version 2.47.1" bzw. "svn 1.14.3"; '' ohne.</summary>
-    Version: string;
-    /// <summary>Exit-Code bei StartFailed; -1, wenn der Prozess nicht lief.</summary>
-    ExitCode: Integer;
-    Location: TAtlasVcsToolLocation;
-  end;
-
   TAtlasVcsToolChecks = class
   public const
     /// <summary>Zeitgrenze für „Prüfen“.</summary>

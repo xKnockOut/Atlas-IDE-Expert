@@ -86,7 +86,7 @@ uses
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Assistants.LogEntries,
-  Atlas.UI.Undo.DiffView,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.UI.Assistants.Strings;
 
 type

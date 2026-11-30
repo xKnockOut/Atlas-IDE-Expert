@@ -181,7 +181,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
-  Atlas.Core.Completion.Presentation;
+  Atlas.Plugin.Completion.Presentation;
 
 const
   /// <summary>Maße in Pixeln bei 96 dpi.</summary>

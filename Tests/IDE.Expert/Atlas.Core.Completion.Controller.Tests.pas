@@ -83,8 +83,9 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.Ranking,
   Atlas.Core.Completion.Composite,

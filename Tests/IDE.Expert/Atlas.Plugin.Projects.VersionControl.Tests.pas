@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.Matching,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.VersionControl.Repository.Contract;
@@ -52,7 +53,7 @@ const
 
 function Row(const AMatch, AProvider, AMain: string): TAtlasVcsProjectMapping;
 begin
-  Result := TAtlasVcsProjectMapping.Create(AMatch, AProvider, AMain);
+  Result := TAtlasVcsProjects.Mapping(AMatch, AProvider, AMain);
 end;
 
 { TAtlasVcsProjectsTests }
@@ -64,7 +65,7 @@ var
 begin
   Assert.AreEqual('[]', TAtlasVcsProjects.ToJson(nil));
   mRows := [Row(cKasseFolder, 'svn', ''), Row(cLibFolder, 'GIT', 'develop'),
-    TAtlasVcsProjectMapping.FromTeamFile(cKasseProject, 'git', 'main')];
+    TAtlasVcsProjects.TeamMapping(cKasseProject, 'git', 'main')];
   mJson := TAtlasVcsProjects.ToJson(mRows);
   Assert.AreEqual('[{"match": "C:\\Projekte\\Kasse", "provider": "svn"}, ' +
     '{"match": "C:\\Projekte\\Kasse\\Fremd\\Lib", "provider": "git", "mainBranch": "develop"}]', mJson,
@@ -74,8 +75,8 @@ begin
   Assert.AreEqual(cLibFolder, mRows[1].Match);
   Assert.AreEqual('git', mRows[1].Provider);
   Assert.AreEqual('develop', mRows[1].MainBranch);
-  Assert.IsFalse(mRows[1].ReadOnly);
-  Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Folder, mRows[0].Kind);
+  Assert.IsFalse(mRows[1].Team);
+  Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Folder, TAtlasProjectMatching.KindOf(mRows[0].Match));
 end;
 
 procedure TAtlasVcsProjectsTests.ReadSkipsEmptyDuplicateAndUnknown;
@@ -163,13 +164,13 @@ begin
   Assert.AreEqual('trunk', mResult.MainBranch, 'Hauptbranch der Zeile, wenn die .atlas keinen setzt');
   Assert.IsTrue(TAtlasVcsProjects.Covered(mRows[0], True, cKasseProject, ''));
   Assert.IsFalse(TAtlasVcsProjects.Covered(mRows[0], False, cKasseProject, ''));
-  Assert.IsFalse(TAtlasVcsProjects.Covered(TAtlasVcsProjectMapping.FromTeamFile(cKasseProject, 'git', ''), True,
+  Assert.IsFalse(TAtlasVcsProjects.Covered(TAtlasVcsProjects.TeamMapping(cKasseProject, 'git', ''), True,
     cKasseProject, ''), 'die Zeile der .atlas selbst');
   mContext := TAtlasVcsProjectContext.Empty;
   Assert.IsFalse(mContext.HasTeam);
-  mContext.Team := [TAtlasVcsProjectMapping.FromTeamFile(cKasseProject, 'git', '')];
+  mContext.Team := [TAtlasVcsProjects.TeamMapping(cKasseProject, 'git', '')];
   Assert.IsTrue(mContext.HasTeam);
-  Assert.IsTrue(mContext.Team[0].ReadOnly);
+  Assert.IsTrue(mContext.Team[0].Team);
 end;
 
 procedure TAtlasVcsProjectsTests.EmptyListBehavesAsBefore;

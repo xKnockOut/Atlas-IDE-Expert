@@ -38,6 +38,7 @@ uses
   Atlas.UI.Settings.Page.Tree,
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.UI.Settings.Page,
   Atlas.VersionControl.Repository.Contract,
@@ -439,7 +440,7 @@ begin
       Result := TAtlasVcsProjectContext.Empty;
       Result.ProjectFile := 'C:\Projekte\Kasse\Kasse.dproj';
       Result.GroupFile := 'C:\Projekte\Kasse\Kasse.groupproj';
-      Result.Team := [TAtlasVcsProjectMapping.FromTeamFile('C:\Projekte\Kasse\Kasse.dproj', '', 'develop')];
+      Result.Team := [TAtlasVcsProjects.TeamMapping('C:\Projekte\Kasse\Kasse.dproj', '', 'develop')];
     end;
 end;
 /// <summary>Persönliche Zeile vor der aus der .atlas; diese nur ansehen.</summary>

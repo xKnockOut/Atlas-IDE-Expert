@@ -47,7 +47,7 @@ uses
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.Format,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Diagnostics.BugReport;
 
 function ServerName(AKind: TFileEncodingKind): string;

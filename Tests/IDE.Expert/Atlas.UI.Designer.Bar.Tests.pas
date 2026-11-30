@@ -42,7 +42,7 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Controls,
-  Atlas.Core.EditorToolbar.Icons;
+  Atlas.Plugin.Toolbar.Icons;
 
 function Middle(const ARect: TRect): TPoint;
 begin

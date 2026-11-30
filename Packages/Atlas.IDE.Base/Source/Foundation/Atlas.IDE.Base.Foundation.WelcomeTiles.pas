@@ -4,21 +4,21 @@
 // Module auf der Willkommensseite. Ein Modul (Tracker: „Meine Issues“,
 // Sprint) stellt je Kachel ein IAtlasWelcomeTile über seinen Scope bereit; die
 // Willkommensseite hört auf die Registry, zeigt die Kachel mit Titelzeile,
-// Griff und Spalte wie ihre eigenen Bereiche und legt das Steuerelement der
-// Kachel in die Inhaltsfläche. Fehlt die Willkommensseite, bleibt die Kachel
+// Griff und Spalte wie ihre eigenen Bereiche und gibt der Ansicht der Kachel
+// das Fenster ihrer Inhaltsfläche. Fehlt die Willkommensseite, bleibt die Kachel
 // unsichtbar; fehlt das Modul, verschwindet sie samt Ansichten.
 // Umgekehrt stellt die Willkommensseite IAtlasWelcomeBoard (Inhalt einer
 // Kachel geändert) und IAtlasWelcomeProjects (Projektliste und gewähltes
 // Projekt) bereit. Nur Interfaces und Records, kein Code und kein Framework:
-// Die Ansicht übergibt ihr Steuerelement als TComponent, die Willkommensseite
-// wandelt es mit as TWinControl um (beide bauen mit derselben VCL). Liegt in
-// Base (Source/Foundation, #1456).
+// Die Seite reicht ein Fenster-Handle mit Lage und Skalierung (Place), die
+// Ansicht legt ihr Steuerelement selbst hinein und gibt es mit der letzten
+// Referenz frei. Liegt in Base (Source/Foundation, #1456).
 // Alle Aufrufe im Hauptthread.
 
 interface
 
 uses
-  System.Classes;
+  System.Types;
 
 type
 {$SCOPEDENUMS ON}
@@ -51,12 +51,14 @@ type
     procedure HeightChanged;
   end;
 
-  /// <summary>Eine gezeigte Kachel; die Willkommensseite und das Fenster „Atlas-Start“ haben je eine.</summary>
+  /// <summary>Eine gezeigte Kachel; die Willkommensseite und das Fenster „Atlas-Start“ haben je eine. Die Ansicht
+  /// gehört dem Interface: Mit der letzten Referenz gibt das Modul sein Steuerelement frei.</summary>
   IAtlasWelcomeTileView = interface
-    ['{15C5EE05-10F6-476E-BEAC-4F0182B68F46}']
-    /// <summary>Inhalt, ein TWinControl; die Seite setzt Parent und Align. Besitzer ist der AOwner von CreateView.
-    /// </summary>
-    function Control: TComponent;
+    ['{7B3E91D4-2C58-4A6F-9E1B-5D84C0A7F362}']
+    /// <summary>Inhalt in das Fenster AParent der Seite legen bzw. dort neu ausrichten: ABounds in Pixeln von
+    /// AParent, APixelsPerInch der Seite (die Ansicht skaliert sich darauf). AParent 0 nimmt den Inhalt heraus,
+    /// bevor das Fenster der Seite verschwindet; ein späteres Place legt ihn wieder hinein.</summary>
+    procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
     /// <summary>Höhe des Inhalts in Pixeln bei der aktuellen Skalierung, ohne Titelzeile.</summary>
     function BodyHeight: Integer;
     /// <summary>Inhalt neu lesen und zeichnen.</summary>
@@ -65,12 +67,12 @@ type
 
   /// <summary>Kachel eines Moduls.</summary>
   IAtlasWelcomeTile = interface
-    ['{09456528-9EB2-4004-B7A8-7262803964DF}']
+    ['{C4A0D7E2-6B19-4F83-A5C2-91E6B3D8F07A}']
     function Info: TAtlasWelcomeTileInfo;
     /// <summary>Schalter der Kachel; False blendet sie aus, sie bleibt in „Seite anpassen“ wählbar.</summary>
     function Enabled: Boolean;
-    /// <summary>Neue Ansicht mit Besitzer AOwner; nil, wenn gerade keine möglich ist.</summary>
-    function CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+    /// <summary>Neue Ansicht; nil, wenn gerade keine möglich ist. Bis zum ersten Place zeigt sie nichts.</summary>
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
   /// <summary>Stellt die Willkommensseite bereit: Änderungen einer Kachel melden.</summary>

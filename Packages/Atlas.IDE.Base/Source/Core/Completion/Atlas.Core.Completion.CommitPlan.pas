@@ -13,7 +13,7 @@
 interface
 
 uses
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Completion.Placeholders;
 
@@ -131,7 +131,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Core.Completion.Parentheses,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Editor.TextOffsets;

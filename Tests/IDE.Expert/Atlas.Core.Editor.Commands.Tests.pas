@@ -31,6 +31,8 @@ type
     /// <summary>Antwort im Hintergrund: gilt nur für dieselbe Datei mit unverändertem Text.</summary>
     [Test]
     procedure SlashAnswerOnlyForUnchangedText;
+    [Test]
+    procedure SlashAsksAgainAfterStaleAnswer;
   end;
 
 implementation
@@ -164,6 +166,16 @@ begin
   Assert.IsTrue(TAtlasSlashTrigger.StillValid('C:\P\A.pas', '/try'#13#10, 'c:\p\a.pas', '/try'#13#10));
   Assert.IsFalse(TAtlasSlashTrigger.StillValid('A.pas', '/try'#13#10, 'A.pas', '/try'#13#10'x'), 'weitergetippt');
   Assert.IsFalse(TAtlasSlashTrigger.StillValid('A.pas', '/try'#13#10, 'B.pas', '/try'#13#10), 'andere Datei');
+end;
+
+procedure TAtlasEditorCommandsTests.SlashAsksAgainAfterStaleAnswer;
+begin
+  // Text nach dem Enter geändert (Einrückung): mit dem neuen Stand erneut fragen statt still verwerfen.
+  Assert.IsTrue(TAtlasSlashTrigger.RetryAfterStale('C:\P\A.pas', 'c:\p\a.pas', 0));
+  Assert.IsTrue(TAtlasSlashTrigger.RetryAfterStale('A.pas', 'A.pas', TAtlasSlashTrigger.cMaxRetries - 1));
+  Assert.IsFalse(TAtlasSlashTrigger.RetryAfterStale('A.pas', 'A.pas', TAtlasSlashTrigger.cMaxRetries),
+    'nicht endlos');
+  Assert.IsFalse(TAtlasSlashTrigger.RetryAfterStale('A.pas', 'B.pas', 0), 'andere Datei');
 end;
 
 initialization

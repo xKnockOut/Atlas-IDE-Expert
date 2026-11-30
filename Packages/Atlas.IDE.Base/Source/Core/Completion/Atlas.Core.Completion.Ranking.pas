@@ -45,6 +45,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract;
 
 {$SCOPEDENUMS ON}
@@ -141,7 +142,7 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Matching;
+  Atlas.Plugin.Completion.Matching;
 
 { TAtlasRankOptions }
 

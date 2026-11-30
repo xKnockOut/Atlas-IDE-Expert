@@ -51,6 +51,11 @@
 // (Git log --all --grep, SVN log --search), Branches samt entfernten bzw. unter
 // ^/branches, Vorsprung und Rückstand gegenüber einer Basis und den Inhalt einer
 // Datei in einem Commit bzw. davor (für den Diff).
+// Auch die Daten, die der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl)
+// braucht, stehen hier: Fundort und Prüfung der Werkzeuge (TAtlasVcsToolLocation, TAtlasVcsToolCheck),
+// Zugang zum Server (TAtlasVcsServerCheck) und Fakten, Anfrage und Ergebnis von „Branch anlegen“
+// (TAtlasVcsBranchFacts, TAtlasVcsBranchRequest, TAtlasVcsBranchRun); die Abläufe dazu bleiben in
+// Tools, ToolCheck, ServerCheck und BranchPlan.
 
 interface
 
@@ -672,6 +677,265 @@ function AtlasVcsExternalSuggestOf(const AText: string): TAtlasVcsExternalSugges
 /// <summary>vcs.externals.update: "without", "ask", sonst WithExternals.</summary>
 function AtlasVcsExternalsUpdateOf(const AText: string): TAtlasVcsExternalsUpdate;
 
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Zugang zum Server. Unknown: nicht geprüft. Reachable: Antwort mit gültiger Anmeldung.
+  /// LoginNeeded: Server verlangt Zugangsdaten, die fehlen oder abgelehnt werden. Unreachable: DNS, Verbindung
+  /// oder Zeitgrenze. NoServer: kein Remote bzw. keine Repository-Wurzel. ToolMissing: git bzw. svn fehlt.
+  /// Failed: anderer Fehler.</summary>
+  TAtlasVcsServerState = (Unknown, Reachable, LoginNeeded, Unreachable, NoServer, ToolMissing, Failed);
+{$SCOPEDENUMS OFF}
+
+{$SCOPEDENUMS ON}
+  /// <summary>Fundort von git bzw. svn (#1285). None: nicht gefunden. Configured: eigener Pfad aus den
+  /// Einstellungen. Path: aus PATH. KnownDir: aus einem üblichen Installationsordner. ConfiguredMissing: eigener
+  /// Pfad gesetzt, die Datei fehlt dort.</summary>
+  TAtlasVcsToolSource = (None, Configured, Path, KnownDir, ConfiguredMissing);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Gefundenes Programm mit Fundort (#1285).</summary>
+  TAtlasVcsToolLocation = record
+    /// <summary>Vollständiger Pfad; '' wenn nicht gefunden.</summary>
+    Executable: string;
+    Source: TAtlasVcsToolSource;
+    /// <summary>Eigener Pfad aus den Einstellungen, wie eingetragen; '' ohne.</summary>
+    Configured: string;
+    class function Empty: TAtlasVcsToolLocation; static;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Found: Programm antwortet mit Version. Missing: nicht gefunden (oder eigener Pfad fehlt).
+  /// StartFailed: Exit-Code ungleich 0 oder Start misslungen. NoAnswer: Zeitgrenze überschritten.
+  /// NotRecognized: Exit-Code 0, aber keine Versionsangabe von git bzw. svn.</summary>
+  TAtlasVcsToolState = (Found, Missing, StartFailed, NoAnswer, NotRecognized);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Ergebnis einer Prüfung.</summary>
+  TAtlasVcsToolCheck = record
+    Kind: TAtlasVcsKind;
+    State: TAtlasVcsToolState;
+    /// <summary>Versionsangabe, z. B. "git version 2.47.1" bzw. "svn 1.14.3"; '' ohne.</summary>
+    Version: string;
+    /// <summary>Exit-Code bei StartFailed; -1, wenn der Prozess nicht lief.</summary>
+    ExitCode: Integer;
+    Location: TAtlasVcsToolLocation;
+  end;
+
+  /// <summary>Ergebnis der Prüfung einer Arbeitskopie.</summary>
+  TAtlasVcsServerCheck = record
+    Kind: TAtlasVcsKind;
+    /// <summary>Wurzel der Arbeitskopie.</summary>
+    Root: string;
+    /// <summary>Git: Remote des verfolgten Branchs (sonst origin bzw. das erste); SVN: ''.</summary>
+    Remote: string;
+    /// <summary>Git: Adresse des Remotes; SVN: Repository-Wurzel. Ohne Benutzer und Kennwort.</summary>
+    Url: string;
+    State: TAtlasVcsServerState;
+    /// <summary>Zeitpunkt der Prüfung (Ortszeit); 0 = nie geprüft.</summary>
+    CheckedAt: TDateTime;
+    class function Empty: TAtlasVcsServerCheck; static;
+    /// <summary>„Anmelden …“ ist möglich: Anmeldung nötig und ein Server bekannt.</summary>
+    function CanLogin: Boolean;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Wovon der neue Branch abzweigt.</summary>
+  TAtlasVcsBranchBaseKind = (
+    /// <summary>Git: origin/&lt;Hauptbranch&gt; im Stand des letzten Abrufs.</summary>
+    RemoteMain,
+    /// <summary>Git: lokaler Hauptbranch.</summary>
+    LocalMain,
+    /// <summary>Git: aktueller Branch (losgelöst: HEAD).</summary>
+    Current,
+    /// <summary>SVN: Hauptbranch @ HEAD.</summary>
+    Head,
+    /// <summary>SVN: Pfad der Arbeitskopie @ ihrer Revision.</summary>
+    WorkingCopy);
+  /// <summary>vcs.branch.git.base (#1289): Vorgabe der Basis unter Git.</summary>
+  TAtlasVcsGitBaseOption = (
+    /// <summary>Stand auf dem Server: vorher fetch, dann &lt;Remote&gt;/&lt;Hauptbranch&gt;.</summary>
+    Remote,
+    /// <summary>Lokaler Hauptbranch, sonst origin/&lt;Hauptbranch&gt; (Verhalten vor #1289).</summary>
+    Local,
+    /// <summary>Aktueller Branch (losgelöst: HEAD).</summary>
+    Current);
+
+  /// <summary>vcs.branch.git.uncommitted (#1289): offene Änderungen beim Umschalten.</summary>
+  TAtlasVcsGitUncommitted = (
+    /// <summary>Wandern mit (checkout -b, Verhalten vor #1289).</summary>
+    Carry,
+    /// <summary>Vorher beiseitelegen (stash push --include-untracked); der Stash bleibt liegen.</summary>
+    Stash,
+    /// <summary>Nachfragen: mitnehmen, beiseitelegen oder abbrechen.</summary>
+    Ask);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Git-Vorgaben für „Branch anlegen“ (#1289) aus vcs.branch.git.*; der Dialog zeigt sie vorbelegt.
+  /// </summary>
+  TAtlasVcsGitBranchOptions = record
+  public const
+    cDefaultWorktreeFolder = '..\{repo}-{kennung}';
+  public
+    Base: TAtlasVcsGitBaseOption;
+    /// <summary>vcs.branch.git.push = now: nach dem Anlegen pushen und verfolgen.</summary>
+    PushNow: Boolean;
+    Uncommitted: TAtlasVcsGitUncommitted;
+    /// <summary>vcs.branch.git.worktree: Branch in eigenem Ordner (git worktree add).</summary>
+    Worktree: Boolean;
+    /// <summary>vcs.branch.git.worktreeFolder mit {repo}, {name}, {kennung}; relativ zur Wurzel der
+    /// Arbeitskopie.</summary>
+    WorktreeFolder: string;
+    /// <summary>Verhalten vor #1289: lokaler Hauptbranch, beim ersten Push, mitnehmen, kein worktree.</summary>
+    class function Classic: TAtlasVcsGitBranchOptions; static;
+    /// <summary>Aus den Werten der Einstellungen ("remote"/"local"/"current", "later"/"now",
+    /// "carry"/"stash"/"ask"); Unbekanntes gilt als Vorgabe des Schemas (remote, later, carry), ein leerer
+    /// Ordner als DefaultWorktreeFolder.</summary>
+    class function FromSettings(const ABase, APush, AUncommitted: string; AWorktree: Boolean;
+      const AWorktreeFolder: string): TAtlasVcsGitBranchOptions; static;
+  end;
+
+  /// <summary>Git- und SVN-Vorgaben zusammen (für „Beginnen“ ohne Dialog): je nach Art der Arbeitskopie gilt die
+  /// eine oder die andere Gruppe.</summary>
+  TAtlasVcsBranchOptions = record
+    Git: TAtlasVcsGitBranchOptions;
+    Svn: TAtlasVcsSvnBranchOptions;
+    class function Make(const AGit: TAtlasVcsGitBranchOptions;
+      const ASvn: TAtlasVcsSvnBranchOptions): TAtlasVcsBranchOptions; static;
+  end;
+
+  TAtlasVcsBranchBase = record
+  public const
+    /// <summary>Remote ohne eigene Angabe.</summary>
+    cDefaultRemote = 'origin';
+  public
+    Kind: TAtlasVcsBranchBaseKind;
+    /// <summary>Git: Branch ohne "origin/" ('' = losgelöster HEAD); SVN: Pfad im Repository wie "trunk".
+    /// </summary>
+    Name: string;
+    /// <summary>SVN: Revision der Quelle; '' = HEAD beim Kopieren. Git ''.</summary>
+    Revision: string;
+    /// <summary>Git (#1289): Remote für Basis, Abruf und Push; '' = origin.</summary>
+    Remote: string;
+    class function Make(AKind: TAtlasVcsBranchBaseKind; const AName, ARevision: string): TAtlasVcsBranchBase;
+      overload; static;
+    class function Make(AKind: TAtlasVcsBranchBaseKind; const AName, ARevision,
+      ARemote: string): TAtlasVcsBranchBase; overload; static;
+    /// <summary>Remote oder origin.</summary>
+    function RemoteName: string;
+  end;
+
+  /// <summary>Was Atlas vor dem Anlegen über die Arbeitskopie weiß.</summary>
+  TAtlasVcsBranchFacts = record
+    Kind: TAtlasVcsKind;
+    /// <summary>Ergebnis von Inspect; ungleich Ok: keine Basen.</summary>
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>Git: aktueller Branch ('' = losgelöst); SVN: voller Pfad der Arbeitskopie im Repository wie
+    /// "Kasse/trunk".</summary>
+    Current: string;
+    /// <summary>SVN: Revision der Arbeitskopie; Git ''.</summary>
+    Revision: string;
+    /// <summary>Hauptbranch: der erste der Kandidaten, den es gibt (Git lokal oder auf origin); SVN der erste
+    /// Kandidat. '' = keiner.</summary>
+    MainBranch: string;
+    LocalMain: Boolean;
+    RemoteMain: Boolean;
+    /// <summary>SVN: Revision von ^/&lt;MainBranch&gt; auf dem Server (InspectServer); '' = unbekannt.</summary>
+    HeadRevision: string;
+    /// <summary>InspectServer ist gelaufen (mit ServerOutcome).</summary>
+    ServerChecked: Boolean;
+    ServerOutcome: TAtlasVcsOutcome;
+    /// <summary>SVN: die Arbeitskopie hat svn:externals.</summary>
+    Externals: Boolean;
+    /// <summary>Wurzel der Arbeitskopie (AVcs.WorkingCopy.Root); '' ohne. Git (#1289): Bezug für den
+    /// worktree-Ordner.</summary>
+    Root: string;
+    /// <summary>Git (#1289): Remote des lokalen Hauptbranchs (verfolgter Branch), sonst origin.</summary>
+    Remote: string;
+    /// <summary>Geänderte Dateien der Arbeitskopie (ohne unversionierte); setzt der Aufrufer, Inspect nicht.
+    /// </summary>
+    LocalChanges: Integer;
+    /// <summary>SVN (#1290): Projektwurzel im Repository ohne "^/" ('' = Wurzel des Repositorys), gültig mit
+    /// LayoutKnown; ohne erkennbares Layout (kein trunk, branches/&lt;x&gt;, tags/&lt;x&gt;) False.</summary>
+    ProjectRoot: string;
+    LayoutKnown: Boolean;
+    /// <summary>SVN (#1290): Arbeitskopie hat mehrere Revisionen (svnversion mit ":"); Revision ist die höchste.
+    /// </summary>
+    MixedRevision: Boolean;
+    /// <summary>SVN (#1291): Zeilen aus svn:externals mit Zustand, die Definitionen je Ordner (zum Umschreiben),
+    /// die URL der Wurzel des Repositorys und die Version von svn ('' unbekannt).</summary>
+    SvnExternals: TArray<TAtlasVcsSvnExternal>;
+    SvnDefinitions: TArray<TAtlasVcsSvnExternalDefinition>;
+    RepositoryRoot: string;
+    SvnVersion: string;
+    class function Empty: TAtlasVcsBranchFacts; static;
+    /// <summary>Werte vom Server noch nötig: SVN, bevor InspectServer gelaufen ist.</summary>
+    function NeedsServer: Boolean;
+  end;
+
+  /// <summary>Was angelegt werden soll; im Dialog änderbar.</summary>
+  TAtlasVcsBranchRequest = record
+    Kind: TAtlasVcsKind;
+    Name: string;
+    Base: TAtlasVcsBranchBase;
+    /// <summary>SVN: Nachricht für svn copy; '' = "Branch &lt;Name&gt;".</summary>
+    Message: string;
+    /// <summary>SVN (#1290): Ort des Branchs im Repository ohne "^/"; Make setzt "branches/&lt;Name&gt;" (wie vor
+    /// #1290), ApplySvn den Ort aus den Optionen. '' = kein Ort, keine Schritte.</summary>
+    Location: string;
+    /// <summary>SVN (#1290): was nach der Kopie passiert; Make setzt Switch.</summary>
+    After: TAtlasVcsSvnAfter;
+    /// <summary>SVN (#1290): vollständiger Ordner für After = Checkout; sonst ''.</summary>
+    CheckoutFolder: string;
+    /// <summary>SVN (#1291): Externals aus den Fakten, je External die Wahl und bei Branch der Ort des Packages
+    /// (ohne "^/"); dazu Definitionen, Wurzel des Repositorys und Version von svn aus den Fakten. Make setzt
+    /// alles leer (Externals unverändert wie vor #1291).</summary>
+    Externals: TArray<TAtlasVcsSvnExternal>;
+    ExternalActions: TArray<TAtlasVcsExternalAction>;
+    ExternalLocations: TArray<string>;
+    Definitions: TArray<TAtlasVcsSvnExternalDefinition>;
+    RepositoryRoot: string;
+    SvnVersion: string;
+    /// <summary>SVN (#1291): Arbeitsordner für das Umschreiben der Externals ('' = keiner nötig bzw. keiner da).
+    /// </summary>
+    WorkFolder: string;
+    /// <summary>Git (#1289): vorher fetch &lt;Remote&gt; &lt;Hauptbranch&gt;; nur mit Basis RemoteMain.</summary>
+    Fetch: Boolean;
+    /// <summary>Git: danach push --set-upstream.</summary>
+    PushNow: Boolean;
+    /// <summary>Git: vorher stash push --include-untracked (nicht mit worktree).</summary>
+    Stash: Boolean;
+    /// <summary>Git: vollständiger Ordner für git worktree add; '' = in dieser Arbeitskopie umschalten.</summary>
+    WorktreeFolder: string;
+    class function Make(AKind: TAtlasVcsKind; const AName: string; const ABase: TAtlasVcsBranchBase;
+      const AMessage: string): TAtlasVcsBranchRequest; static;
+  end;
+
+  /// <summary>Ergebnis der Ausführung.</summary>
+  TAtlasVcsBranchRun = record
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>So viele Schritte sind fertig.</summary>
+    Done: Integer;
+    /// <summary>Index des gescheiterten Schritts; -1 ohne.</summary>
+    Failed: Integer;
+    function Succeeded: Boolean;
+  end;
+
+  /// <summary>Frage „Branch anlegen“ beim Beginnen eines Issues (#765, #1288): Ordner des Projekts, Lage der
+  /// Arbeitskopie, vorgeschlagener Name, Commit-Nachricht und Kennung des Issues, SVN-Vorgaben;
+  /// OfferNeverAsk zeigt „Nicht mehr fragen“.</summary>
+  TAtlasVcsBranchAsk = record
+    Folder: string;
+    Facts: TAtlasVcsBranchFacts;
+    Name: string;
+    Message: string;
+    Key: string;
+    Svn: TAtlasVcsSvnBranchOptions;
+    OfferNeverAsk: Boolean;
+  end;
+
+  /// <summary>Fortschritt: Schritt AIndex (ab 0) von ACount beginnt (aus dem Hintergrund-Thread).</summary>
+  TAtlasVcsBranchProgress = reference to procedure(AIndex, ACount: Integer; const AStep: TAtlasVcsBranchStep);
+
 implementation
 
 function AtlasVcsKindName(AKind: TAtlasVcsKind): string;
@@ -1021,6 +1285,173 @@ begin
   Result.Message := cLegacyBranchMessage;
   Result.ExternalsOnBranch := TAtlasVcsExternalAction.Keep;
   Result.ExternalsSuggest := TAtlasVcsExternalSuggest.Never;
+end;
+
+{ TAtlasVcsToolLocation }
+
+class function TAtlasVcsToolLocation.Empty: TAtlasVcsToolLocation;
+begin
+  Result.Executable := '';
+  Result.Source := TAtlasVcsToolSource.None;
+  Result.Configured := '';
+end;
+
+{ TAtlasVcsServerCheck }
+
+class function TAtlasVcsServerCheck.Empty: TAtlasVcsServerCheck;
+begin
+  Result.Kind := TAtlasVcsKind.None;
+  Result.Root := '';
+  Result.Remote := '';
+  Result.Url := '';
+  Result.State := TAtlasVcsServerState.Unknown;
+  Result.CheckedAt := 0;
+end;
+
+function TAtlasVcsServerCheck.CanLogin: Boolean;
+begin
+  Result := (State = TAtlasVcsServerState.LoginNeeded) and (Root <> '') and
+    ((Kind = TAtlasVcsKind.Svn) or ((Kind = TAtlasVcsKind.Git) and (Remote <> '')));
+end;
+
+{ TAtlasVcsGitBranchOptions }
+
+class function TAtlasVcsGitBranchOptions.Classic: TAtlasVcsGitBranchOptions;
+begin
+  Result.Base := TAtlasVcsGitBaseOption.Local;
+  Result.PushNow := False;
+  Result.Uncommitted := TAtlasVcsGitUncommitted.Carry;
+  Result.Worktree := False;
+  Result.WorktreeFolder := cDefaultWorktreeFolder;
+end;
+
+class function TAtlasVcsGitBranchOptions.FromSettings(const ABase, APush, AUncommitted: string; AWorktree: Boolean;
+  const AWorktreeFolder: string): TAtlasVcsGitBranchOptions;
+begin
+  Result.Base := TAtlasVcsGitBaseOption.Remote;
+  if SameText(Trim(ABase), 'local') then
+  begin
+    Result.Base := TAtlasVcsGitBaseOption.Local;
+  end
+  else if SameText(Trim(ABase), 'current') then
+  begin
+    Result.Base := TAtlasVcsGitBaseOption.Current;
+  end;
+  Result.PushNow := SameText(Trim(APush), 'now');
+  Result.Uncommitted := TAtlasVcsGitUncommitted.Carry;
+  if SameText(Trim(AUncommitted), 'stash') then
+  begin
+    Result.Uncommitted := TAtlasVcsGitUncommitted.Stash;
+  end
+  else if SameText(Trim(AUncommitted), 'ask') then
+  begin
+    Result.Uncommitted := TAtlasVcsGitUncommitted.Ask;
+  end;
+  Result.Worktree := AWorktree;
+  Result.WorktreeFolder := Trim(AWorktreeFolder);
+  if Result.WorktreeFolder = '' then
+  begin
+    Result.WorktreeFolder := cDefaultWorktreeFolder;
+  end;
+end;
+
+{ TAtlasVcsBranchOptions }
+
+class function TAtlasVcsBranchOptions.Make(const AGit: TAtlasVcsGitBranchOptions;
+  const ASvn: TAtlasVcsSvnBranchOptions): TAtlasVcsBranchOptions;
+begin
+  Result.Git := AGit;
+  Result.Svn := ASvn;
+end;
+
+{ TAtlasVcsBranchBase }
+
+class function TAtlasVcsBranchBase.Make(AKind: TAtlasVcsBranchBaseKind; const AName,
+  ARevision: string): TAtlasVcsBranchBase;
+begin
+  Result := Make(AKind, AName, ARevision, '');
+end;
+
+class function TAtlasVcsBranchBase.Make(AKind: TAtlasVcsBranchBaseKind; const AName, ARevision,
+  ARemote: string): TAtlasVcsBranchBase;
+begin
+  Result.Kind := AKind;
+  Result.Name := AName;
+  Result.Revision := ARevision;
+  Result.Remote := ARemote;
+end;
+
+function TAtlasVcsBranchBase.RemoteName: string;
+begin
+  Result := Remote;
+  if Result = '' then
+  begin
+    Result := TAtlasVcsBranchBase.cDefaultRemote;
+  end;
+end;
+
+{ TAtlasVcsBranchFacts }
+
+class function TAtlasVcsBranchFacts.Empty: TAtlasVcsBranchFacts;
+begin
+  Result.Kind := TAtlasVcsKind.None;
+  Result.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
+  Result.Current := '';
+  Result.Revision := '';
+  Result.MainBranch := '';
+  Result.LocalMain := False;
+  Result.RemoteMain := False;
+  Result.HeadRevision := '';
+  Result.ServerChecked := False;
+  Result.ServerOutcome := TAtlasVcsOutcome.Ok;
+  Result.Externals := False;
+  Result.Root := '';
+  Result.Remote := '';
+  Result.LocalChanges := 0;
+  Result.ProjectRoot := '';
+  Result.LayoutKnown := False;
+  Result.MixedRevision := False;
+  Result.SvnExternals := nil;
+  Result.SvnDefinitions := nil;
+  Result.RepositoryRoot := '';
+  Result.SvnVersion := '';
+end;
+
+function TAtlasVcsBranchFacts.NeedsServer: Boolean;
+begin
+  Result := (Kind = TAtlasVcsKind.Svn) and (Outcome = TAtlasVcsOutcome.Ok) and not ServerChecked;
+end;
+
+{ TAtlasVcsBranchRequest }
+
+class function TAtlasVcsBranchRequest.Make(AKind: TAtlasVcsKind; const AName: string;
+  const ABase: TAtlasVcsBranchBase; const AMessage: string): TAtlasVcsBranchRequest;
+begin
+  Result.Kind := AKind;
+  Result.Name := AName;
+  Result.Base := ABase;
+  Result.Message := AMessage;
+  Result.Location := 'branches/' + AName;
+  Result.After := TAtlasVcsSvnAfter.Switch;
+  Result.CheckoutFolder := '';
+  Result.Externals := nil;
+  Result.ExternalActions := nil;
+  Result.ExternalLocations := nil;
+  Result.Definitions := nil;
+  Result.RepositoryRoot := '';
+  Result.SvnVersion := '';
+  Result.WorkFolder := '';
+  Result.Fetch := False;
+  Result.PushNow := False;
+  Result.Stash := False;
+  Result.WorktreeFolder := '';
+end;
+
+{ TAtlasVcsBranchRun }
+
+function TAtlasVcsBranchRun.Succeeded: Boolean;
+begin
+  Result := (Outcome = TAtlasVcsOutcome.Ok) and (Failed < 0);
 end;
 
 end.

@@ -11,7 +11,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Controller;
 
 type

@@ -74,7 +74,7 @@ uses
   DesignIntf,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.Client,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.Session.Json,

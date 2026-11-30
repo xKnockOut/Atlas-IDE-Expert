@@ -77,7 +77,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Designer.Components,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,

@@ -227,7 +227,7 @@ begin
     '  while Reader.Trim do'#10'    Inc(I);')));
 end;
 
-/// <summary>.Text eines Record-Felds liest nur (Atlas.Core.Documentation.Layout, Settings.JsonText); Delete ändert
+/// <summary>.Text eines Record-Felds liest nur (Atlas.Plugin.Documentation.Layout, Settings.JsonText); Delete ändert
 /// die Variable der Bedingung (Slashed in Atlas.VersionControl.Repository.WorkingCopies).</summary>
 procedure TPerformanceRulesTests.FieldTextAndDeleteInLoopSilent;
 const

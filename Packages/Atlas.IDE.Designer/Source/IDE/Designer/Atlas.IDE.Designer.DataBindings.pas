@@ -16,7 +16,9 @@
 //   Glieder zur einzigen gewählten Komponente.
 // - Ein Takt (400 ms) vergleicht eine Kennung aus Objekten, Verweisen und
 //   Auswahl und zeichnet nur bei Änderung neu; er läuft nur, solange die
-//   Leiste eingeschaltet ist.
+//   Leiste eingeschaltet ist. Die Objekte aller Formulare liest er nur nach
+//   einer Meldung des Designers (TAtlasDesignerChanges) oder spätestens nach
+//   3 s neu, sonst nur die Auswahl.
 // - Klick auf ein Glied wählt die Komponente im Designer; liegt sie in einem
 //   anderen Modul, zeigt Atlas dessen Designer und wählt sie dort.
 // Nur im Hauptthread.
@@ -33,7 +35,8 @@ uses
   Atlas.UI.Designer.Bar,
   Atlas.UI.Designer.BindingBar,
   Atlas.ToolsApi.EditorBars.Host,
-  Atlas.IDE.Designer.PaletteImages;
+  Atlas.IDE.Designer.PaletteImages,
+  Atlas.IDE.Designer.OpenWatch;
 
 type
   TAtlasIdeDataBindings = class
@@ -45,9 +48,13 @@ type
     FPalette: TAtlasPaletteImages;
     FShown: Boolean;
     FKey: string;
+    FChanges: TAtlasDesignerChanges;
+    FAll: TArray<TAtlasBindingObject>;
+    FSignature: string;
     function CreateBar: TAtlasBindingBar;
     procedure Tick(Sender: TObject);
     procedure Refresh;
+    procedure ReadObjects(const AKey: string; ARoot: TComponent);
     function ObjectsOf(ARoot: TComponent): TArray<TAtlasBindingObject>;
     procedure Select(const AId: string);
     procedure Hide;
@@ -71,7 +78,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.EditorBars.Order,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.ButtonStates,
@@ -81,6 +88,7 @@ uses
 
 const
   cTick = 400;
+  cFullMs = 3000;
   cFieldName = 'FieldName';
   cKeySeparator = '#';
 
@@ -223,6 +231,7 @@ constructor TAtlasIdeDataBindings.Create;
 begin
   inherited Create;
   FPalette := TAtlasPaletteImages.Create;
+  FChanges := TAtlasDesignerChanges.Create;
   FHost := TAtlasEditorBarHost.Create('Datenbindung', TAtlasFeature.DesignerBar,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -245,6 +254,7 @@ destructor TAtlasIdeDataBindings.Destroy;
 begin
   FTimer.Free;
   FHost.Free;
+  FChanges.Free;
   FPalette.Free;
   inherited Destroy;
 end;
@@ -292,12 +302,33 @@ begin
     end);
 end;
 
+procedure TAtlasIdeDataBindings.ReadObjects(const AKey: string; ARoot: TComponent);
+var
+  mOther: IOTAFormEditor;
+  mOtherRoot: TComponent;
+begin
+  // Alle Formulare über RTTI lesen ist bei vielen Komponenten teuer: nur nach einer Änderung (Due).
+  if not FChanges.Due(AKey, cFullMs) then
+  begin
+    Exit;
+  end;
+  FAll := ObjectsOf(ARoot);
+  for mOther in OpenFormEditors do
+  begin
+    mOtherRoot := TAtlasIdeDesignerView.RootOf(mOther);
+    if (mOtherRoot <> nil) and (mOtherRoot <> ARoot) then
+    begin
+      FAll := FAll + ObjectsOf(mOtherRoot);
+    end;
+  end;
+  FSignature := TAtlasDataBindings.Signature(FAll);
+end;
+
 procedure TAtlasIdeDataBindings.Refresh;
 var
-  mEditor, mOther: IOTAFormEditor;
-  mRoot, mOtherRoot: TComponent;
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
   mSelected: TArray<TComponent>;
-  mAll: TArray<TAtlasBindingObject>;
   mName, mKey: string;
   mTrail: TAtlasBindingTrail;
 begin
@@ -305,28 +336,20 @@ begin
   begin
     Exit;
   end;
-  mAll := ObjectsOf(mRoot);
-  for mOther in OpenFormEditors do
-  begin
-    mOtherRoot := TAtlasIdeDesignerView.RootOf(mOther);
-    if (mOtherRoot <> nil) and (mOtherRoot <> mRoot) then
-    begin
-      mAll := mAll + ObjectsOf(mOtherRoot);
-    end;
-  end;
+  ReadObjects(mEditor.FileName.ToLower + #0 + mRoot.Name, mRoot);
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
   mName := '';
   if Length(mSelected) = 1 then
   begin
     mName := mSelected[0].Name;
   end;
-  mKey := mRoot.Name + cKeySeparator + mName + cKeySeparator + TAtlasDataBindings.Signature(mAll);
+  mKey := mRoot.Name + cKeySeparator + mName + cKeySeparator + FSignature;
   if mKey = FKey then
   begin
     Exit;
   end;
   FKey := mKey;
-  mTrail := TAtlasDataBindings.Trail(mAll, mRoot.Name, mName);
+  mTrail := TAtlasDataBindings.Trail(FAll, mRoot.Name, mName);
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
@@ -417,6 +440,7 @@ begin
   FShown := False;
   FTimer.Enabled := False;
   FKey := '';
+  FAll := nil;
   if FHost.Count > 0 then
   begin
     FHost.Clear;
@@ -445,6 +469,7 @@ begin
   end;
   FShown := True;
   FKey := '';
+  FChanges.Reset;
   FHost.Ensure;
   Refresh;
   FTimer.Enabled := True;

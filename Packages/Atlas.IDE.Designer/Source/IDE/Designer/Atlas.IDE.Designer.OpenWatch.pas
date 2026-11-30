@@ -7,12 +7,17 @@
 //   Projekt geladen), danach DesignerOpened/DesignerClosed.
 // - AOnChange kommt, wenn sich „mindestens einer offen“ ändert; der Besitzer
 //   schaltet damit seinen Timer und räumt beim letzten Schließen ab.
+// - Revision zählt jede Meldung des Designers (Komponente eingefügt,
+//   gelöscht, geändert, Designer geöffnet oder geschlossen). Takte, die das
+//   ganze Formular lesen, arbeiten nur bei neuem Stand
+//   (TAtlasDesignerChangePoll).
 // Nur im Hauptthread.
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Core.Designer.ChangePoll;
 
 type
   TAtlasDesignerOpenWatch = class
@@ -21,14 +26,34 @@ type
     FNotificationRef: IInterface;
     FCount: Integer;
     FOnChange: TProc;
+    FRevision: Cardinal;
     procedure Opened;
     procedure Closed;
+    procedure Changed;
   public
     /// <summary>AOnChange: Wechsel zwischen „kein Designer“ und „mindestens einer“.</summary>
     constructor Create(const AOnChange: TProc);
     destructor Destroy; override;
     /// <summary>Ist mindestens ein Formular-Designer offen?</summary>
     function Any: Boolean;
+    /// <summary>Zählerstand der Meldungen des Designers; ändert sich bei jeder Änderung an einem Formular.</summary>
+    property Revision: Cardinal read FRevision;
+  end;
+
+  /// <summary>Takt, der das ganze Formular liest, nur nach einer Meldung des Designers (TAtlasDesignerChangePoll
+  /// über Revision einer eigenen TAtlasDesignerOpenWatch).</summary>
+  TAtlasDesignerChanges = class
+  private
+    FWatch: TAtlasDesignerOpenWatch;
+    FPoll: TAtlasDesignerChangePoll;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Fällig für das Formular AKey: neues Formular, Meldung des Designers seit dem letzten Mal oder
+    /// AFullMs vergangen.</summary>
+    function Due(const AKey: string; AFullMs: UInt64): Boolean;
+    /// <summary>Der nächste Aufruf von Due ist fällig.</summary>
+    procedure Reset;
   end;
 
 implementation
@@ -42,6 +67,7 @@ type
   TNotification = class(TInterfacedObject, IDesignNotification)
   private
     FOwner: TAtlasDesignerOpenWatch;
+    procedure Modified;
   public
     procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
     procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
@@ -79,16 +105,28 @@ end;
 
 { TNotification }
 
+procedure TNotification.Modified;
+begin
+  // Nach dem Abmelden (FOwner nil) erreicht keine Meldung mehr den Besitzer.
+  if Assigned(FOwner) then
+  begin
+    FOwner.Changed;
+  end;
+end;
+
 procedure TNotification.ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
 begin
+  Modified;
 end;
 
 procedure TNotification.ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
 begin
+  Modified;
 end;
 
 procedure TNotification.ItemsModified(const ADesigner: IDesigner);
 begin
+  Modified;
 end;
 
 procedure TNotification.SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
@@ -141,8 +179,23 @@ begin
   Result := FCount > 0;
 end;
 
+procedure TAtlasDesignerOpenWatch.Changed;
+begin
+  // Überlauf gewollt: Nur der Vergleich mit dem vorigen Stand zählt.
+{$IFOPT Q+}
+{$DEFINE ATLAS_OPENWATCH_Q}
+{$Q-}
+{$ENDIF}
+  Inc(FRevision);
+{$IFDEF ATLAS_OPENWATCH_Q}
+{$Q+}
+{$UNDEF ATLAS_OPENWATCH_Q}
+{$ENDIF}
+end;
+
 procedure TAtlasDesignerOpenWatch.Opened;
 begin
+  Changed;
   Inc(FCount);
   if (FCount = 1) and Assigned(FOnChange) then
   begin
@@ -152,6 +205,7 @@ end;
 
 procedure TAtlasDesignerOpenWatch.Closed;
 begin
+  Changed;
   if FCount = 0 then
   begin
     Exit;
@@ -161,6 +215,30 @@ begin
   begin
     FOnChange();
   end;
+end;
+
+{ TAtlasDesignerChanges }
+
+constructor TAtlasDesignerChanges.Create;
+begin
+  inherited Create;
+  FWatch := TAtlasDesignerOpenWatch.Create(nil);
+end;
+
+destructor TAtlasDesignerChanges.Destroy;
+begin
+  FWatch.Free;
+  inherited Destroy;
+end;
+
+function TAtlasDesignerChanges.Due(const AKey: string; AFullMs: UInt64): Boolean;
+begin
+  Result := FPoll.Due(AKey, FWatch.Revision, TThread.GetTickCount64, AFullMs);
+end;
+
+procedure TAtlasDesignerChanges.Reset;
+begin
+  FPoll.Reset;
 end;
 
 end.
