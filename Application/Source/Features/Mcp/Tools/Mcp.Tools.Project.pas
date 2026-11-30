@@ -441,62 +441,74 @@ begin
   Result := ReadSourceText(AFileName, AText);
 end;
 
+function DocCoverageOptions(const AContext: TMcpToolContext; const AArguments: TJSONObject;
+  out AFormat: string): TDocCoverageOptions;
+begin
+  AFormat := TMcpArgs.OptionalString(AArguments, 'format');
+  if (AFormat <> '') and not SameText(AFormat, 'text') and not SameText(AFormat, 'markdown') and
+    not SameText(AFormat, 'json') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'markdown', 'json']));
+  end;
+  Result := TDocCoverageOptions.Default;
+  if not TDocCoverageOptions.TryParseVisibility(TMcpArgs.OptionalString(AArguments, 'visibility'),
+    Result.Visibility) then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('visibility', ['published', 'public', 'protected']));
+  end;
+  Result.MinReferences := TJsonRead.IntOr(AArguments, 'minReferences', 0);
+  Result.Limit := TJsonRead.IntOr(AArguments, 'limit', Result.Limit);
+  if Result.MinReferences < 0 then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['minReferences', 0]));
+  end;
+  if Result.Limit < 1 then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['limit', 1]));
+  end;
+  Result.BodyDocs := AContext.Workspace.Settings.Hints.XmlDocAtBody;
+end;
+
+function DocCoverageFiles(const AContext: TMcpToolContext; const AArguments: TJSONObject;
+  out AFolder, ATitle: string): TArray<string>;
+var
+  mScope, mExt: string;
+begin
+  mScope := TMcpArgs.OptionalString(AArguments, 'scope');
+  AFolder := '';
+  ATitle := '';
+  if mScope = '' then
+  begin
+    Result := AContext.Workspace.ProjectFiles;
+    Exit;
+  end;
+  Result := nil;
+  mScope := AContext.Guard.Resolve(mScope);
+  mExt := LowerCase(ExtractFileExt(mScope));
+  ATitle := ChangeFileExt(ExtractFileName(ExcludeTrailingPathDelimiter(mScope)), '');
+  if (mExt = '.dproj') or (mExt = '.dpk') then
+  begin
+    Result := ProjectUnitFiles(mScope);
+  end
+  else if mExt = '.pas' then
+  begin
+    Result := [mScope];
+  end
+  else
+  begin
+    AFolder := mScope;
+  end;
+end;
+
 function ToolGetDocCoverage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mScope, mFormat, mFolder, mTitle, mExt: string;
+  mFormat, mFolder, mTitle: string;
   mFiles: TArray<string>;
   mOptions: TDocCoverageOptions;
   mResult: TDocCoverageResult;
 begin
-  mFormat := TMcpArgs.OptionalString(AArguments, 'format');
-  if (mFormat <> '') and not SameText(mFormat, 'text') and not SameText(mFormat, 'markdown') and
-    not SameText(mFormat, 'json') then
-  begin
-    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'markdown', 'json']));
-  end;
-  mOptions := TDocCoverageOptions.Default;
-  if not TDocCoverageOptions.TryParseVisibility(TMcpArgs.OptionalString(AArguments, 'visibility'),
-    mOptions.Visibility) then
-  begin
-    raise EMcpToolError.Create(TRequestTexts.Choice('visibility', ['published', 'public', 'protected']));
-  end;
-  mOptions.MinReferences := TJsonRead.IntOr(AArguments, 'minReferences', 0);
-  mOptions.Limit := TJsonRead.IntOr(AArguments, 'limit', mOptions.Limit);
-  if mOptions.MinReferences < 0 then
-  begin
-    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['minReferences', 0]));
-  end;
-  if mOptions.Limit < 1 then
-  begin
-    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['limit', 1]));
-  end;
-  mOptions.BodyDocs := AContext.Workspace.Settings.Hints.XmlDocAtBody;
-  mScope := TMcpArgs.OptionalString(AArguments, 'scope');
-  mFolder := '';
-  mFiles := nil;
-  mTitle := '';
-  if mScope = '' then
-  begin
-    mFiles := AContext.Workspace.ProjectFiles;
-  end
-  else
-  begin
-    mScope := AContext.Guard.Resolve(mScope);
-    mExt := LowerCase(ExtractFileExt(mScope));
-    mTitle := ChangeFileExt(ExtractFileName(ExcludeTrailingPathDelimiter(mScope)), '');
-    if (mExt = '.dproj') or (mExt = '.dpk') then
-    begin
-      mFiles := ProjectUnitFiles(mScope);
-    end
-    else if mExt = '.pas' then
-    begin
-      mFiles := [mScope];
-    end
-    else
-    begin
-      mFolder := mScope;
-    end;
-  end;
+  mOptions := DocCoverageOptions(AContext, AArguments, mFormat);
+  mFiles := DocCoverageFiles(AContext, AArguments, mFolder, mTitle);
   mResult := TDocCoverage.FromIndex(AContext.Workspace.Index, mFolder, mFiles, AContext.Root, ReadDocText, mOptions);
   if SameText(mFormat, 'json') then
   begin

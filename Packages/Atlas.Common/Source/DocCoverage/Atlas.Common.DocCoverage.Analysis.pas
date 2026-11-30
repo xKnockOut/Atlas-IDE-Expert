@@ -449,6 +449,31 @@ begin
   end;
 end;
 
+function SourceFor(ASources: TObjectDictionary<string, TDocSource>; const AFileName: string;
+  const AReadText: TDocumentReadText): TDocSource;
+begin
+  if not ASources.TryGetValue(AFileName, Result) then
+  begin
+    Result := TDocSource.Create(AFileName, AReadText);
+    ASources.Add(AFileName, Result);
+  end;
+end;
+
+function NewGap(const ASymbol: TIndexSymbol; const AFileName: string;
+  const AUsageCount: TDocCoverageUsageCount): TDocGap;
+begin
+  Result := Default(TDocGap);
+  Result.Name := ASymbol.QualifiedName;
+  Result.Kind := KindName(ASymbol.Kind);
+  Result.Signature := ASymbol.Signature;
+  Result.FileName := AFileName;
+  Result.Line := ASymbol.SelectionRange.StartPos.Line + 1;
+  if Assigned(AUsageCount) then
+  begin
+    Result.References := AUsageCount(ASymbol.Name);
+  end;
+end;
+
 class function TDocCoverage.Analyze(const AInput: TDocCoverageInput; const AOptions: TDocCoverageOptions):
   TDocCoverageResult;
 var
@@ -456,8 +481,7 @@ var
   mSources: TObjectDictionary<string, TDocSource>;
   mUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
-  mSource: TDocSource;
-  mFile, mRelative: string;
+  mFile: string;
   mDocumented: Boolean;
   mGap: TDocGap;
   mGaps: TArray<TDocGap>;
@@ -477,34 +501,16 @@ begin
           Continue;
         end;
         mFile := mUnit.SymbolFile(mSymbol);
-        if not mSources.TryGetValue(mFile, mSource) then
-        begin
-          mSource := TDocSource.Create(mFile, AInput.ReadText);
-          mSources.Add(mFile, mSource);
-        end;
-        mDocumented := IsDocumented(mSymbol, mSource, AOptions.BodyDocs);
-        mRelative := TDocCoverage.RelativePath(mFile, AInput.Root);
+        mDocumented := IsDocumented(mSymbol, SourceFor(mSources, mFile, AInput.ReadText), AOptions.BodyDocs);
         Inc(Result.Total);
-        if mDocumented then
-        begin
-          Inc(Result.Documented);
-        end;
+        Inc(Result.Documented, Ord(mDocumented));
         CountIn(mFolders, FolderOf(TDocCoverage.RelativePath(mUnit.FileName, AInput.Root)), mDocumented);
         CountIn(mUnits, mUnit.UnitName, mDocumented);
         if mDocumented then
         begin
           Continue;
         end;
-        mGap := Default(TDocGap);
-        mGap.Name := mSymbol.QualifiedName;
-        mGap.Kind := KindName(mSymbol.Kind);
-        mGap.Signature := mSymbol.Signature;
-        mGap.FileName := mRelative;
-        mGap.Line := mSymbol.SelectionRange.StartPos.Line + 1;
-        if Assigned(AInput.UsageCount) then
-        begin
-          mGap.References := AInput.UsageCount(mSymbol.Name);
-        end;
+        mGap := NewGap(mSymbol, TDocCoverage.RelativePath(mFile, AInput.Root), AInput.UsageCount);
         if mGap.References >= AOptions.MinReferences then
         begin
           mGaps := mGaps + [mGap];
