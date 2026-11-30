@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.SourceText,
   System.SysUtils,
   System.Classes,
   System.StrUtils,
@@ -120,15 +121,6 @@ begin
   Result := TTextPosition.Create(ALine, mIndex - 1);
 end;
 
-function ReadProbe(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := SameText(AFileName, cProbeFile);
-  if Result then
-  begin
-    AText := cUnitProbe;
-  end;
-end;
-
 /// <summary>Umbenennen an APosition nach ANewName; AUnchanged erhält die nicht geänderten Stellen.</summary>
 function RenameAt(const APosition: TTextPosition; const ANewName: string;
   out AUnchanged: TArray<TReferenceLocation>): TArray<TRenameEdit>;
@@ -143,7 +135,7 @@ begin
   mTree := TSyntaxTreeCache.Parse(cUnitProbe);
   try
     Result := TRenames.Edits(mResolver, mIndex, mTree, TReferenceSearch.Create(cProbeFile, APosition, True,
-      [cProbeFile], ReadProbe), TRenameRequest.Create(ANewName), AUnchanged);
+      [cProbeFile], TTestSource.Reader(cProbeFile, cUnitProbe)), TRenameRequest.Create(ANewName), AUnchanged);
   finally
     mTree.Free;
     mResolver.Free;

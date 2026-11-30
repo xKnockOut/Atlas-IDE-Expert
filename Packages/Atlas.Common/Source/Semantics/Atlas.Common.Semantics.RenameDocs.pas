@@ -49,7 +49,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Pascal.SourceFiles,
   Atlas.Text.Lines;
 
 type
@@ -61,21 +61,6 @@ type
     ValueStart: Integer;
   end;
 
-  /// <summary>Gelesene Dateien eines Umbenennens; Bäume nur bei Bedarf.</summary>
-  TRenameDocFiles = class
-  private
-    FReadText: TDocumentReadText;
-    FLines: TDictionary<string, TArray<string>>;
-    FTexts: TDictionary<string, string>;
-    FTrees: TObjectDictionary<string, TSyntaxTree>;
-  public
-    constructor Create(const AReadText: TDocumentReadText);
-    destructor Destroy; override;
-    function Text(const AFileName: string; out AText: string): Boolean;
-    function Lines(const AFileName: string): TArray<string>;
-    function Tree(const AFileName: string): TSyntaxTree;
-  end;
-
   /// <summary>Ein Umbenennen: Auflösung, Dateien, Ergebnis.</summary>
   TRenameDocRun = class
   private
@@ -83,7 +68,7 @@ type
     FRenamed: TResolvedSymbol;
     FOldName: string;
     FNewName: string;
-    FFiles: TRenameDocFiles;
+    FFiles: TSourceFileCache;
     FEdits: TList<TRenameDocEdit>;
     FUnchanged: TList<TReferenceLocation>;
     FSeen: TDictionary<string, Boolean>;
@@ -276,70 +261,6 @@ begin
   Result := -1;
 end;
 
-{ TRenameDocFiles }
-
-constructor TRenameDocFiles.Create(const AReadText: TDocumentReadText);
-begin
-  inherited Create;
-  FReadText := AReadText;
-  FLines := TDictionary<string, TArray<string>>.Create;
-  FTexts := TDictionary<string, string>.Create;
-  FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
-end;
-
-destructor TRenameDocFiles.Destroy;
-begin
-  FTrees.Free;
-  FTexts.Free;
-  FLines.Free;
-  inherited;
-end;
-
-function TRenameDocFiles.Text(const AFileName: string; out AText: string): Boolean;
-begin
-  if FTexts.TryGetValue(UpperCase(AFileName), AText) then
-  begin
-    Exit(True);
-  end;
-  Result := Assigned(FReadText) and FReadText(AFileName, AText);
-  if Result then
-  begin
-    FTexts.Add(UpperCase(AFileName), AText);
-  end;
-end;
-
-function TRenameDocFiles.Lines(const AFileName: string): TArray<string>;
-var
-  mText: string;
-begin
-  if FLines.TryGetValue(UpperCase(AFileName), Result) then
-  begin
-    Exit;
-  end;
-  Result := nil;
-  if Text(AFileName, mText) then
-  begin
-    Result := TTextLines.SplitLines(mText);
-  end;
-  FLines.Add(UpperCase(AFileName), Result);
-end;
-
-function TRenameDocFiles.Tree(const AFileName: string): TSyntaxTree;
-var
-  mText: string;
-begin
-  if FTrees.TryGetValue(UpperCase(AFileName), Result) then
-  begin
-    Exit;
-  end;
-  Result := nil;
-  if Text(AFileName, mText) then
-  begin
-    Result := TSyntaxTreeCache.Parse(mText);
-    FTrees.Add(UpperCase(AFileName), Result);
-  end;
-end;
-
 { TRenameDocRun }
 
 constructor TRenameDocRun.Create(AResolver: TNameResolver; const ARenamed: TResolvedSymbol;
@@ -350,7 +271,7 @@ begin
   FRenamed := ARenamed;
   FOldName := AOldName;
   FNewName := ANewName;
-  FFiles := TRenameDocFiles.Create(AReadText);
+  FFiles := TSourceFileCache.Create(AReadText);
   FEdits := TList<TRenameDocEdit>.Create;
   FUnchanged := TList<TReferenceLocation>.Create;
   FSeen := TDictionary<string, Boolean>.Create;

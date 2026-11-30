@@ -315,6 +315,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CallSites.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineBody.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.BodyDoc.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SourceFiles.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ParamOwnership.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ObjectUses.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ExpressionText.pas"/>
