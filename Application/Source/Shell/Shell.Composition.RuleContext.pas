@@ -259,6 +259,7 @@ begin
   // {$R} (#1379).
   AContext.ReadFile := TRuleFolderFiles.Reader(ExtractFilePath(mFileName));
   AContext.FileExists := TRuleFolderFiles.Exists(ExtractFilePath(mFileName));
+  AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(mFileName));
   AContext.Memo := FMemo;
   Result := True;
 end;

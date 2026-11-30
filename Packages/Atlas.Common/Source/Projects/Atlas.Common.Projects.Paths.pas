@@ -43,6 +43,12 @@ type
     /// <summary>DCU-Ausgabeordner (DCC_DcuOutput) von AProject mit eingesetzter Plattform und Konfiguration,
     /// absolut zum Projektordner; '' ohne.</summary>
     class function DcuOutputOf(const AProject: TProjectInfo): string; static;
+    /// <summary>Ausgabeordner AName (etwa DCC_ExeOutput) von AProject mit eingesetzter Plattform und
+    /// Konfiguration, absolut zum Projektordner; '' ohne.</summary>
+    class function OutputOf(const AProject: TProjectInfo; const AName: string): string; static;
+    /// <summary>Wert der Eigenschaft AName von AProject (ohne Beachtung der Groß-/Kleinschreibung, der letzte
+    /// gewinnt); '' ohne.</summary>
+    class function PropertyOf(const AProject: TProjectInfo; const AName: string): string; static;
   end;
 
 implementation
@@ -346,17 +352,27 @@ begin
 end;
 
 class function TProjectPaths.DcuOutputOf(const AProject: TProjectInfo): string;
+begin
+  Result := OutputOf(AProject, 'DCC_DcuOutput');
+end;
+
+class function TProjectPaths.PropertyOf(const AProject: TProjectInfo; const AName: string): string;
 var
   mPair: TPair<string, string>;
 begin
   Result := '';
   for mPair in AProject.Properties do
   begin
-    if SameText(mPair.Key, 'DCC_DcuOutput') then
+    if SameText(mPair.Key, AName) then
     begin
       Result := mPair.Value;
     end;
   end;
+end;
+
+class function TProjectPaths.OutputOf(const AProject: TProjectInfo; const AName: string): string;
+begin
+  Result := PropertyOf(AProject, AName);
   if Result = '' then
   begin
     Exit;

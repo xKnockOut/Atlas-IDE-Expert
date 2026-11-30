@@ -9,7 +9,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Documents.Contract;
 
 type
   {$SCOPEDENUMS ON}
@@ -26,6 +27,11 @@ type
     /// "'$(AKey)'!=''". Fehlt die Eigenschaft, kommt eine Zeile "AValue;$(AProperty)" dazu.</summary>
     class function AddToList(const AText, AKey, AProperty, AValue: string; out ANewText: string): TDprojEditResult;
       static;
+    /// <summary>Edits, die Einträge der Liste AProperty ("&lt;DCC_UnitSearchPath&gt;A;B&lt;/…&gt;" in einer Zeile)
+    /// entfernen, für die AMatches gilt, samt Trenner (#3127). Mit AKeepFirst bleibt der erste passende Eintrag der
+    /// Datei stehen (doppelte Einträge).</summary>
+    class function ListItemEdits(const AText, AProperty: string; const AMatches: TFunc<string, Boolean>;
+      AKeepFirst: Boolean): TArray<TTextEdit>; static;
   end;
 
 implementation
@@ -288,6 +294,83 @@ begin
   begin
     ANewText := AText;
   end;
+end;
+
+type
+  /// <summary>Stand beim Lauf über die Einträge der Listen.</summary>
+  TListItemScan = record
+    Matches: TFunc<string, Boolean>;
+    KeepFirst: Boolean;
+    Count: Integer;
+    Edits: TArray<TTextEdit>;
+  end;
+
+/// <summary>Einträge der Liste zwischen AFirst und AStop (ab 1, ohne Tags) in Zeile ALine.</summary>
+procedure ScanListLine(const ALine: string; ALineIndex, AFirst, AStop: Integer; var AScan: TListItemScan);
+var
+  mStart, mStop, mFrom, mTo: Integer;
+  mPreviousRemoved, mRemove: Boolean;
+begin
+  mStart := AFirst;
+  mPreviousRemoved := False;
+  while mStart <= AStop do
+  begin
+    mStop := Pos(';', ALine, mStart);
+    if (mStop = 0) or (mStop > AStop) then
+    begin
+      mStop := AStop;
+    end;
+    mRemove := (mStop > mStart) and AScan.Matches(UnescapeXml(Copy(ALine, mStart, mStop - mStart)));
+    if mRemove then
+    begin
+      Inc(AScan.Count);
+      mRemove := not AScan.KeepFirst or (AScan.Count > 1);
+    end;
+    if mRemove then
+    begin
+      mFrom := mStart;
+      mTo := mStop;
+      if mStop < AStop then
+      begin
+        mTo := mStop + 1;
+      end
+      else if (mStart > AFirst) and not mPreviousRemoved then
+      begin
+        mFrom := mStart - 1;
+      end;
+      AScan.Edits := AScan.Edits + [TTextEdit.Create(TTextRange.Create(ALineIndex, mFrom - 1, ALineIndex, mTo - 1), '')];
+    end;
+    mPreviousRemoved := mRemove;
+    mStart := mStop + 1;
+  end;
+end;
+
+class function TDprojEditor.ListItemEdits(const AText, AProperty: string; const AMatches: TFunc<string, Boolean>;
+  AKeepFirst: Boolean): TArray<TTextEdit>;
+var
+  mLines: TArray<string>;
+  mIndex, mOpen, mClose: Integer;
+  mScan: TListItemScan;
+begin
+  mScan := Default(TListItemScan);
+  mScan.Matches := AMatches;
+  mScan.KeepFirst := AKeepFirst;
+  mLines := AText.Split([TTextLines.LineBreakOf(AText)]);
+  for mIndex := 0 to High(mLines) do
+  begin
+    mOpen := FindText('<' + AProperty + '>', mLines[mIndex], 1);
+    if mOpen = 0 then
+    begin
+      Continue;
+    end;
+    mOpen := mOpen + Length(AProperty) + 2;
+    mClose := FindText('</' + AProperty + '>', mLines[mIndex], mOpen);
+    if mClose > 0 then
+    begin
+      ScanListLine(mLines[mIndex], mIndex, mOpen, mClose, mScan);
+    end;
+  end;
+  Result := mScan.Edits;
 end;
 
 end.

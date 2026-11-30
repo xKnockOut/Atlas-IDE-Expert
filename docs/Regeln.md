@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 16 |
+| [Packages und Tests](#gruppe-packages) | 17 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -459,6 +459,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 |---|---|---|---|
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
 | [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdateien passen nicht zusammen | Code Smell | Warnung |
+| [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3532,6 +3533,33 @@ uses
 // Kasse.dproj
 <DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>
 <DCCReference Include="Kunden.pas"/>
+```
+
+<a id="search-path-invalid"></a>
+### search-path-invalid
+
+**Ungültiger Suchpfad** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Ein Eintrag in DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath oder DCC_ObjPath der .dproj steht doppelt oder zeigt auf einen Ordner, den es nicht gibt. Doppelte Pfade verlangsamen den Bau und verschleiern, welche Unit gewinnt; tote Pfade bleiben nach Umzügen stehen und lassen Units scheinbar zufällig fehlen. Ausgewertet je Konfiguration und Plattform mit Vererbung, wie der DprojReader sie liest: derselbe Ordner zweimal (normalisiert: Schrägstriche, Groß-/Kleinschreibung, abschließender Trenner, relativ oder absolut), auch über Vererbung (Base und Debug nennen ihn beide). Einträge mit unaufgelöstem Makro wie $(BDS) ohne Installation und der geerbte Wert $(DCC_UnitSearchPath) zählen nicht. Gemeldet am Projektnamen der .dpr bzw. .dpk mit Konfiguration, Plattform und Pfad. Schnellkorrektur: doppelte Einträge (der erste der Datei bleibt) bzw. den toten Eintrag aus der .dproj entfernen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `paths` | string-list | `["DCC_UnitSearchPath","DCC_IncludePath","DCC_ResourcePath","DCC_ObjPath"]` | Pfadlisten der .dproj, die geprüft werden. |
+
+Mit Treffer:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_UnitSearchPath>..\Common;..\Common\;..\Alt\Lib;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+</PropertyGroup>
+```
+
+Richtig:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_UnitSearchPath>..\Common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+</PropertyGroup>
 ```
 
 <a id="type-used-before-declaration"></a>

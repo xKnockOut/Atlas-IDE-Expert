@@ -37,6 +37,8 @@ type
     ReadFile: TRuleFileReader;
     /// <summary>Gibt es eine Datei neben der Unit (#1379)? nil = unbekannt.</summary>
     FileExists: TRuleFileExists;
+    /// <summary>Gibt es einen Ordner relativ zur Unit oder absolut (#3127)? nil = unbekannt.</summary>
+    FolderExists: TRuleFileExists;
     /// <summary>Absoluter Pfad der Datei (#46).</summary>
     FileName: string;
     /// <summary>Anwendungsart des Projekts der Datei (#926); Unknown ohne Projekt.</summary>
@@ -102,6 +104,7 @@ begin
   Result.FormFile := FormFile;
   Result.ReadFile := ReadFile;
   Result.FileExists := FileExists;
+  Result.FolderExists := FolderExists;
   Result.FileName := FileName;
   Result.Application := Application;
   Result.ProjectName := ProjectName;

@@ -49,10 +49,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojReader,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Leaks.Contract,
   Lsp.LeakSetup,
   Atlas.Common.Localization.Texts,
@@ -184,20 +184,6 @@ begin
   end;
 end;
 
-function PropertyOf(const AProject: TProjectInfo; const AName: string): string;
-var
-  mPair: TPair<string, string>;
-begin
-  Result := '';
-  for mPair in AProject.Properties do
-  begin
-    if SameText(mPair.Key, AName) then
-    begin
-      Result := mPair.Value;
-    end;
-  end;
-end;
-
 /// <summary>Symbole und Ausgabeordner der Konfiguration Debug; ohne lesbare .dproj leer.</summary>
 procedure ReadDebugConfiguration(const AServices: TShellLeakSetupServices; const AProject: TProjectInfo;
   var AInput: TLeakSetupInput);
@@ -211,7 +197,7 @@ begin
   try
     mDebug := TDprojReader.Load(AProject.FileName, mOptions);
     AInput.DebugDefines := mDebug.Defines;
-    AInput.OutputFolder := TShellLeakSetup.OutputFolderOf(AProject.FileName, PropertyOf(mDebug, 'DCC_ExeOutput'));
+    AInput.OutputFolder := TShellLeakSetup.OutputFolderOf(AProject.FileName, TProjectPaths.PropertyOf(mDebug, 'DCC_ExeOutput'));
   except
     on E: Exception do
     begin
