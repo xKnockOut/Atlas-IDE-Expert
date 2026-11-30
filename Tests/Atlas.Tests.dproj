@@ -2326,6 +2326,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Setup\Atlas.Core.Setup.Checklist.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Setup\Atlas.Core.Setup.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Setup.Checklist.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Manager.Paths.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.CodeInsight.Manager.Paths.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Setup\Atlas.UI.Setup.Window.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Setup.Window.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas"/>

@@ -201,6 +201,7 @@ const
     TAtlasSetupTextId.SetupServerMissing, TAtlasSetupTextId.SetupServerNotStarted,
     TAtlasSetupTextId.SetupServerStarting, TAtlasSetupTextId.SetupServerStopped, TAtlasSetupTextId.SetupServerFailed,
     TAtlasSetupTextId.SetupServerVersionUnknown, TAtlasSetupTextId.SetupServerVersionMismatch,
+    TAtlasSetupTextId.SetupServerVersionCustom,
     TAtlasSetupTextId.SetupDelphiReady, TAtlasSetupTextId.SetupDelphiNoProject, TAtlasSetupTextId.SetupDelphiUnknown,
     TAtlasSetupTextId.SetupIndexReady, TAtlasSetupTextId.SetupIndexBuilding, TAtlasSetupTextId.SetupIndexIncomplete,
     TAtlasSetupTextId.SetupIndexNoServer, TAtlasSetupTextId.SetupIndexNoProjects, TAtlasSetupTextId.SetupLibraryReady,
@@ -209,9 +210,9 @@ const
     TAtlasSetupTextId.SetupErrorInsightDuplicate, TAtlasSetupTextId.SetupErrorInsightNone,
     TAtlasSetupTextId.SetupErrorInsightRestart, TAtlasSetupTextId.SetupKeysReady, TAtlasSetupTextId.SetupKeysConflict);
   /// <summary>Befunde, deren Hauptzeile Werte der Prüfung einsetzt.</summary>
-  cFormattedResults = [TAtlasSetupFinding.ServerVersionMismatch, TAtlasSetupFinding.DelphiReady,
-    TAtlasSetupFinding.DelphiNoProject, TAtlasSetupFinding.IndexReady, TAtlasSetupFinding.IndexBuilding,
-    TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict];
+  cFormattedResults = [TAtlasSetupFinding.ServerVersionMismatch, TAtlasSetupFinding.ServerVersionCustom,
+    TAtlasSetupFinding.DelphiReady, TAtlasSetupFinding.DelphiNoProject, TAtlasSetupFinding.IndexReady,
+    TAtlasSetupFinding.IndexBuilding, TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict];
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -381,6 +382,8 @@ begin
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixExplain);
     TAtlasSetupFix.ChooseServerPath:
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixChoosePath);
+    TAtlasSetupFix.UseBundledServer:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixUseBundled);
     TAtlasSetupFix.StartServer:
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixStart);
     TAtlasSetupFix.RestartServer:
