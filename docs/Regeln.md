@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 57 |
-| [Packages und Tests](#gruppe-packages) | 17 |
+| [Packages und Tests](#gruppe-packages) | 18 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -460,6 +460,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`implicit-package-import`](#implicit-package-import) | Implizit eingebundene Unit | Code Smell | Warnung |
 | [`project-files-out-of-sync`](#project-files-out-of-sync) | Projektdateien passen nicht zusammen | Code Smell | Warnung |
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
+| [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -3560,6 +3561,35 @@ Richtig:
 <PropertyGroup Condition="'$(Base)'!=''">
   <DCC_UnitSearchPath>..\Common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 </PropertyGroup>
+```
+
+<a id="project-unit-not-listed"></a>
+### project-unit-not-listed
+
+**Projekt-Unit nicht eingetragen** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Eine Unit aus dem Projektordner wird vom Programm über uses erreicht (interface oder implementation, über beliebig viele Stufen), steht aber weder in der .dpr (X in 'X.pas') noch als DCCReference in der .dproj. Der Compiler findet sie nur über den Projektordner oder den Suchpfad; die Projektverwaltung zeigt sie nicht, Umbenennen und Refactorings der IDE übergehen sie, und ein Umzug des Projekts bricht den Bau. Units außerhalb des Projektordners (Suchpfade, Bibliothekspfade, Installation, Packages) zählen nicht. Steht die Unit nur in einer der beiden Dateien, meldet das project-files-out-of-sync. Nur für Programme und Bibliotheken; in Packages meldet implicit-package-import. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht beim Tippen. Gemeldet am Eintrag der .dpr, von dem die Kette ausgeht; die Meldung nennt die Kette (Haupt → Kunden.Daten). Schnellkorrektur: Unit in .dpr und .dproj eintragen.
+
+Mit Treffer:
+
+```pascal
+// Kasse.dpr (Haupt uses Kunden.Daten, Kunden.Daten.pas is in the project folder)
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+Richtig:
+
+```pascal
+// Kasse.dpr
+uses
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Kunden.Daten in 'Kunden.Daten.pas';
+
+// Kasse.dproj
+<DCCReference Include="Kunden.Daten.pas"/>
 ```
 
 <a id="type-used-before-declaration"></a>

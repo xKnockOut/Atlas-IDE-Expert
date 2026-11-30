@@ -45,6 +45,10 @@ type
     procedure RuleIsRegistered;
   end;
 
+/// <summary>.dproj des Testprogramms Kasse.dpr mit den DCCReference-Zeilen AReferences, auch für die Tests von
+/// project-unit-not-listed.</summary>
+function KasseProject(const AReferences: string): string;
+
 implementation
 
 uses
@@ -77,7 +81,7 @@ const
     '<DesignClass>TDataModule</DesignClass></DCCReference>'#10;
   cMainForm = '        <DCCReference Include="Haupt.pas"><Form>frmMain</Form></DCCReference>'#10;
 
-function Project(const AReferences: string): string;
+function KasseProject(const AReferences: string): string;
 begin
   Result :=
     '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#10 +
@@ -128,7 +132,7 @@ var
   mFindings: TArray<TRuleFinding>;
   mText: string;
 begin
-  mFindings := Run(cProgram, 'Kasse.dpr', Project(cHaupt));
+  mFindings := Run(cProgram, 'Kasse.dpr', KasseProject(cHaupt));
   mText := TRuleAssert.PositionMessages(mFindings);
   Assert.AreEqual(1, Integer(Length(mFindings)), mText);
   Assert.IsTrue(mText.Contains('4:2 "Daten" steht in Kasse.dpr, aber nicht als DCCReference in Kasse.dproj.'), mText);
@@ -136,7 +140,7 @@ begin
   Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFindings[0].Severity));
   Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
   Assert.AreEqual('C:\P\Kasse.dproj', mFindings[0].Fixes[0].FileName);
-  mText := TTestEdits.Apply(Project(cHaupt), mFindings[0].Fixes[0].Edits[0]);
+  mText := TTestEdits.Apply(KasseProject(cHaupt), mFindings[0].Fixes[0].Edits[0]);
   Assert.IsTrue(mText.Contains('</DCCReference>'#10'        <DCCReference Include="Daten.pas">'#10 +
     '            <Form>dmDaten</Form>'#10'            <FormType>dfm</FormType>'#10 +
     '            <DesignClass>TDataModule</DesignClass>'#10'        </DCCReference>'#10'    </ItemGroup>'), mText);
@@ -147,7 +151,7 @@ var
   mFindings: TArray<TRuleFinding>;
   mText: string;
 begin
-  mFindings := Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+  mFindings := Run(cProgram, 'Kasse.dpr', KasseProject(cHaupt + cDaten +
     '        <DCCReference Include="Sub\Bericht.pas"><Form>frmBericht</Form></DCCReference>'#10));
   mText := TRuleAssert.PositionMessages(mFindings);
   Assert.AreEqual(1, Integer(Length(mFindings)), mText);
@@ -162,7 +166,7 @@ procedure TProjectFilesRuleTests.ReferenceToMissingFile;
 var
   mText: string;
 begin
-  mText := TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+  mText := TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', KasseProject(cHaupt + cDaten +
     '        <DCCReference Include="Druck.pas"/>'#10)));
   Assert.IsTrue(mText.Contains('0:8 DCCReference "Druck" in Kasse.dproj (Zeile 9) verweist auf eine Datei, die es ' +
     'nicht gibt, und fehlt in Kasse.dpr.'), mText);
@@ -174,16 +178,16 @@ var
   mFindings: TArray<TRuleFinding>;
   mText: string;
 begin
-  mFindings := Run(cProgram, 'Kasse.dpr', Project(cMainForm + cDaten));
+  mFindings := Run(cProgram, 'Kasse.dpr', KasseProject(cMainForm + cDaten));
   mText := TRuleAssert.PositionMessages(mFindings);
   Assert.AreEqual(1, Integer(Length(mFindings)), mText);
   Assert.IsTrue(mText.Contains('3:2 Formular von "Haupt" weicht ab: Kasse.dpr nennt "frmHaupt", Kasse.dproj nennt ' +
     '"frmMain".'), mText);
-  mText := TTestEdits.Apply(Project(cMainForm + cDaten), mFindings[0].Fixes[0].Edits[0]);
+  mText := TTestEdits.Apply(KasseProject(cMainForm + cDaten), mFindings[0].Fixes[0].Edits[0]);
   Assert.IsTrue(mText.Contains('        <DCCReference Include="Haupt.pas">'#10'            <Form>frmHaupt</Form>'#10 +
     '        </DCCReference>'#10'        <DCCReference Include="Daten.pas">'), mText);
   // Ohne Kommentar in der .dpr ist unklar, welche Seite stimmt: Treffer ohne Korrektur.
-  mFindings := Run(cProgram.Replace(' {frmHaupt}', ''), 'Kasse.dpr', Project(cHaupt + cDaten));
+  mFindings := Run(cProgram.Replace(' {frmHaupt}', ''), 'Kasse.dpr', KasseProject(cHaupt + cDaten));
   mText := TRuleAssert.PositionMessages(mFindings);
   Assert.IsTrue(mText.Contains('Kasse.dpr nennt keines, Kasse.dproj nennt "frmHaupt".'), mText);
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
@@ -194,7 +198,7 @@ var
   mText: string;
 begin
   mText := TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr',
-    Project(cHaupt + cDaten).Replace('<MainSource>Kasse.dpr</MainSource>', '<MainSource>Alt.dpr</MainSource>')));
+    KasseProject(cHaupt + cDaten).Replace('<MainSource>Kasse.dpr</MainSource>', '<MainSource>Alt.dpr</MainSource>')));
   Assert.IsTrue(mText.Contains('0:8 Kasse.dproj nennt als MainSource "Alt.dpr", nicht diese Datei.'), mText);
 end;
 
@@ -205,7 +209,7 @@ var
   mFindings: TArray<TRuleFinding>;
   mText: string;
 begin
-  mFindings := Run(cPackage, 'Werkzeug.dpk', Project('        <DCCReference Include="rtl.dcp"/>'#10 +
+  mFindings := Run(cPackage, 'Werkzeug.dpk', KasseProject('        <DCCReference Include="rtl.dcp"/>'#10 +
     '        <DCCReference Include="dbrtl.dcp"/>'#10'        <DCCReference Include="Haupt.pas"/>'#10).Replace(
     'Kasse.dpr', 'Werkzeug.dpk'));
   mText := TRuleAssert.PositionMessages(mFindings);
@@ -218,12 +222,12 @@ end;
 procedure TProjectFilesRuleTests.PathSpellingsMatch;
 begin
   Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram.Replace('''Daten.pas''', '''sub/Daten.pas'''),
-    'Kasse.dpr', Project(cHaupt + cDaten.Replace('"Daten.pas"', '"SUB\daten.pas"')))));
+    'Kasse.dpr', KasseProject(cHaupt + cDaten.Replace('"Daten.pas"', '"SUB\daten.pas"')))));
 end;
 
 procedure TProjectFilesRuleTests.ConditionalReferenceCountsOnlyWhenActive;
 begin
-  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten +
+  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', KasseProject(cHaupt + cDaten +
     '        <DCCReference Include="Linux.pas" Condition="''$(Platform)''==''Linux64''"/>'#10))));
 end;
 
@@ -232,12 +236,12 @@ begin
   Assert.AreEqual(0, Integer(Length(Run(cProgram, 'Kasse.dpr', ''))));
   Assert.AreEqual(0, Integer(Length(Run(cProgram, 'Kasse.dpr', '<Project><ItemGroup></Project>'))));
   Assert.AreEqual(0, Integer(Length(Run('unit Haupt;'#10'interface'#10'implementation'#10'end.', 'Haupt.pas',
-    Project('')))));
+    KasseProject('')))));
 end;
 
 procedure TProjectFilesRuleTests.MatchingFilesAreSilent;
 begin
-  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten))));
+  Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', KasseProject(cHaupt + cDaten))));
 end;
 
 const

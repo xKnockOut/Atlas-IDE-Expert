@@ -30,6 +30,7 @@ uses
   Rules.Builtin.FreeFields,
   Rules.Builtin.Packages,
   Rules.Builtin.ProjectFiles,
+  Rules.Builtin.ProjectUnits,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
@@ -61,6 +62,7 @@ begin
   RegisterFreeFieldRules(ARegistry);
   RegisterPackageRules(ARegistry);
   RegisterProjectFileRules(ARegistry);
+  RegisterProjectUnitRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
