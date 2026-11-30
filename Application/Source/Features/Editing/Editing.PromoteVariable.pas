@@ -1190,7 +1190,7 @@ function TPromotePlan.Build(const ANewName: string; const AStyle: TFormatStyle; 
 var
   mEdits: TArray<TTextEdit>;
   mDone: string;
-  mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
   AResult := Default(TPromoteResult);
   if not IsValidName(ANewName) then
@@ -1210,14 +1210,10 @@ begin
     Exit;
   end;
   mDone := TTextChanges.Apply(Text, mEdits);
-  mCheck := TSyntaxTreeCache.Parse(mDone);
-  try
-    if Length(mCheck.Diagnostics) > 0 then
-    begin
-      Exit(Fail(cTexts[TEditingPromoteVariableText.ResultDoesNotParse].Text, AReason));
-    end;
-  finally
-    mCheck.Free;
+  // Gemessen am Text vorher (#3136): Fehler aus Zweigen der bedingten Übersetzung sperren die Datei sonst ganz.
+  if TSyntaxTreeCache.MoreErrors(Text, mDone, mDiagnostic) then
+  begin
+    Exit(Fail(cTexts[TEditingPromoteVariableText.ResultDoesNotParse].Text, AReason));
   end;
   if (Direction = TPromoteDirection.ToLocal) and not WrittenFirst(mDone, ANewName, AReason) then
   begin

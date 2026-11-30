@@ -795,7 +795,7 @@ function Finish(const AChanges: TArray<TFileChange>; var AResult: TTypeAliasResu
 var
   mChange: TFileChange;
   mItem: TTypeAliasFileEdits;
-  mTree: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
   for mChange in AChanges do
   begin
@@ -803,16 +803,11 @@ begin
     begin
       Continue;
     end;
-    mTree := TSyntaxTreeCache.Parse(TTextChanges.Apply(mChange.Text, mChange.Edits));
-    try
-      if Length(mTree.Diagnostics) > Length(mChange.Tree.Diagnostics) then
-      begin
-        Exit(Fail(cTexts[TEditingTypeAliasText.AfterTheChangeNoLonger].Fmt([ExtractFileName(mChange.FileName),
-          mTree.Diagnostics[0].StartPos.Line + 1, mTree.Diagnostics[0].Message]),
-          AReason));
-      end;
-    finally
-      mTree.Free;
+    // Vorher und nachher aus allen Zweigen (#3136): der Baum der eigenen Datei ist der aktive.
+    if TSyntaxTreeCache.MoreErrors(mChange.Text, TTextChanges.Apply(mChange.Text, mChange.Edits), mDiagnostic) then
+    begin
+      Exit(Fail(cTexts[TEditingTypeAliasText.AfterTheChangeNoLonger].Fmt([ExtractFileName(mChange.FileName),
+        mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]), AReason));
     end;
     mItem.FileName := mChange.FileName;
     mItem.Edits := mChange.Edits;

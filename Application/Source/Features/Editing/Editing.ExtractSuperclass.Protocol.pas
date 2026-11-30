@@ -303,20 +303,16 @@ begin
   end;
 end;
 
-/// <summary>Fehlerfrei parsen wie vorher; sonst EJsonRpcError mit der ersten Meldung.</summary>
-procedure CheckParses(const AFileName, ANewText: string; ABefore: Integer);
+/// <summary>Höchstens so viele Syntaxfehler wie ABefore (beide Texte aus allen Zweigen, #3136); sonst EJsonRpcError
+/// mit der ersten Meldung.</summary>
+procedure CheckParses(const AFileName, ABefore, ANewText: string);
 var
-  mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mCheck := TSyntaxTreeCache.Parse(ANewText);
-  try
-    if Length(mCheck.Diagnostics) > ABefore then
-    begin
-      raise Failed(cTexts[TExtractSuperclassProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
-        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
-    end;
-  finally
-    mCheck.Free;
+  if TSyntaxTreeCache.MoreErrors(ABefore, ANewText, mDiagnostic) then
+  begin
+    raise Failed(cTexts[TExtractSuperclassProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 
@@ -515,7 +511,7 @@ begin
   begin
     MoveToNewUnit;
   end;
-  CheckParses(FFileName, FNewText, Length(FTree.Diagnostics));
+  CheckParses(FFileName, FText, FNewText);
   FChanges.Add(FFileName, TTextChanges.Diff(FText, FNewText));
   if not FRequest.SameUnit then
   begin

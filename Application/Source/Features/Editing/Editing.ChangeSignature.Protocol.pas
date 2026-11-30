@@ -996,23 +996,17 @@ end;
 
 procedure TSignatureEditor.CheckParses(AUnit: TSourceFile; const AName: string; const AFinal: TArray<TFileEdit>);
 var
-  mTree: TSyntaxTree;
   mDiagnostic: TSyntaxDiagnostic;
 begin
   if AUnit.Tree = nil then
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(TTextChanges.Apply(AUnit.Text, ToTextEdits(AFinal)));
-  try
-    if Length(mTree.Diagnostics) > Length(AUnit.Tree.Diagnostics) then
-    begin
-      mDiagnostic := mTree.Diagnostics[0];
-      raise SignatureError(cTexts[TChangeSignatureProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AName),
-        mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
-    end;
-  finally
-    mTree.Free;
+  // Vorher und nachher aus allen Zweigen (#3136): AUnit.Tree ist bei geöffneten Dateien der aktive Baum.
+  if TSyntaxTreeCache.MoreErrors(AUnit.Text, TTextChanges.Apply(AUnit.Text, ToTextEdits(AFinal)), mDiagnostic) then
+  begin
+    raise SignatureError(cTexts[TChangeSignatureProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 

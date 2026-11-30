@@ -348,20 +348,16 @@ begin
   Result := '';
 end;
 
-/// <summary>Fehlerfrei parsen wie vorher (ABefore Meldungen); sonst EJsonRpcError mit der ersten Meldung.</summary>
-procedure CheckParses(const AFileName, ANewText: string; ABefore: Integer);
+/// <summary>Höchstens so viele Syntaxfehler wie ABefore (beide Texte aus allen Zweigen, #3136); sonst EJsonRpcError
+/// mit der ersten Meldung.</summary>
+procedure CheckParses(const AFileName, ABefore, ANewText: string);
 var
-  mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mCheck := TSyntaxTreeCache.Parse(ANewText);
-  try
-    if Length(mCheck.Diagnostics) > ABefore then
-    begin
-      raise Failed(cTexts[TExtractInterfaceProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
-        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
-    end;
-  finally
-    mCheck.Free;
+  if TSyntaxTreeCache.MoreErrors(ABefore, ANewText, mDiagnostic) then
+  begin
+    raise Failed(cTexts[TExtractInterfaceProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 
@@ -540,7 +536,7 @@ begin
       mEdits := mEdits + [mEdit];
     end;
     mNewText := TTextChanges.Apply(mTargetText, mEdits);
-    CheckParses(FTargetFile, mNewText, Length(mTargetTree.Diagnostics));
+    CheckParses(FTargetFile, mTargetText, mNewText);
     FChanges.Add(FTargetFile, TTextChanges.Diff(mTargetText, mNewText));
   finally
     mTargetTree.Free;
@@ -631,7 +627,7 @@ begin
   end;
   PlaceInterface;
   // Die Unit der Klasse muss weiter fehlerfrei parsen.
-  CheckParses(FFileName, TTextChanges.Apply(FText, FClassEdits), Length(FTree.Diagnostics));
+  CheckParses(FFileName, FText, TTextChanges.Apply(FText, FClassEdits));
   FChanges.Add(FFileName, FClassEdits);
   if FIsNew then
   begin
