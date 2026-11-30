@@ -351,6 +351,7 @@ uses
   Shell.Composition.Stdio in 'Source\Shell\Shell.Composition.Stdio.pas',
   Shell.Composition.AffectedTests in 'Source\Shell\Shell.Composition.AffectedTests.pas',
   Shell.Composition.CoveredBy in 'Source\Shell\Shell.Composition.CoveredBy.pas',
+  Shell.Composition.DocBrowser in 'Source\Shell\Shell.Composition.DocBrowser.pas',
   Shell.Composition.DfmPropertyRules in 'Source\Shell\Shell.Composition.DfmPropertyRules.pas',
   Shell.Composition.LeakSetup in 'Source\Shell\Shell.Composition.LeakSetup.pas',
   Shell.Composition.Instructions in 'Source\Shell\Shell.Composition.Instructions.pas',

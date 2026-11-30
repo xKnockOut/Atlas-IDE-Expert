@@ -76,7 +76,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Editing.TestUnits.Protocol,
-  Shell.Composition.CoveredBy;
+  Shell.Composition.CoveredBy,
+  Shell.Composition.DocBrowser;
 
 { TShellAnalysisArea }
 
@@ -89,6 +90,7 @@ begin
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
   FBaselines := TShellBaselines.Create(BaselineServices);

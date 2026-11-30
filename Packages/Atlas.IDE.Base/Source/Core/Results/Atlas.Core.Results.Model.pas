@@ -123,9 +123,13 @@ var
   mBucket: TAtlasResultGroup;
   mItem: Integer;
   mEntries: TArray<TAtlasResultEntry>;
+  // Treffer je Gruppe: Das Anhängen an das Array der Gruppe im Record kopierte es je Treffer (quadratisch in den
+  // Treffern einer Datei, im Hauptthread).
+  mLists: TObjectList<TList<TAtlasResultEntry>>;
 begin
   mGroups := TList<TAtlasResultGroup>.Create;
   mIndex := TDictionary<string, Integer>.Create;
+  mLists := TObjectList<TList<TAtlasResultEntry>>.Create;
   try
     for mEntry in AEntries do
     begin
@@ -134,16 +138,15 @@ begin
         mBucket := Default(TAtlasResultGroup);
         mBucket.FileName := mEntry.FileName;
         mPosition := mGroups.Add(mBucket);
+        mLists.Add(TList<TAtlasResultEntry>.Create);
         mIndex.Add(AnsiUpperCase(mEntry.FileName), mPosition);
       end;
-      mBucket := mGroups[mPosition];
-      mBucket.Entries := mBucket.Entries + [mEntry];
-      mGroups[mPosition] := mBucket;
+      mLists[mPosition].Add(mEntry);
     end;
     for mItem := 0 to mGroups.Count - 1 do
     begin
       mBucket := mGroups[mItem];
-      mEntries := mBucket.Entries;
+      mEntries := mLists[mItem].ToArray;
       TArray.Sort<TAtlasResultEntry>(mEntries, TComparer<TAtlasResultEntry>.Construct(
         function(const A, B: TAtlasResultEntry): Integer
         begin
@@ -167,6 +170,7 @@ begin
       end));
     Result := mGroups.ToArray;
   finally
+    mLists.Free;
     mIndex.Free;
     mGroups.Free;
   end;

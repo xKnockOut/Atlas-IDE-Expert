@@ -40,6 +40,10 @@ type
     /// Form1.Connection): Der Eintrag gilt als im implementation-Teil verwendet, die IDE braucht ihn
     /// (dfm-reference-unit-missing).</summary>
     UsedByForm: Boolean;
+    /// <summary>Die Formulardatei der geprüften Unit enthält eine Komponente einer Klasse aus dem interface dieser
+    /// Unit (object dtp: TJvDateTimePicker): Der Eintrag gilt als im interface verwendet, auch ohne Feld im Code.
+    /// Die IDE trägt ihn beim Speichern wieder ein, und das Formular braucht die Klasse beim Laden.</summary>
+    HoldsFormClass: Boolean;
   end;
 
   TUsesUnitInfoFunc = reference to function(const AUnitName: string): TUsesUnitInfo;

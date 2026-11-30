@@ -75,6 +75,10 @@ type
     /// <summary>Verweist die Formulardatei auf ein Modul der Unit (UsedByForm), ist der Eintrag gebraucht.</summary>
     [Test]
     procedure FormReferenceCountsAsImplementationUse;
+    /// <summary>Steht eine Komponente einer Klasse der Unit in der Formulardatei (HoldsFormClass), bleibt der
+    /// Eintrag im interface, auch ohne Feld in der Unit.</summary>
+    [Test]
+    procedure FormClassCountsAsInterfaceUse;
   end;
 
 implementation
@@ -117,6 +121,11 @@ begin
   begin
     Result.Names := ['TForm1', 'Form1'];
     Result.UsedByForm := True;
+  end
+  else if SameText(AUnitName, 'Units.Comp') then
+  begin
+    Result.Names := ['TPicker'];
+    Result.HoldsFormClass := True;
   end
   else if SameText(AUnitName, 'Units.Reg') then
   begin
@@ -718,6 +727,16 @@ begin
   // Der Code nennt nichts aus Units.Form, die Formulardatei aber Form1.Connection.
   mText := Source('Units.A, Units.Form', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
   Assert.AreEqual('Units.A:impl|Units.Form:impl|', States(mText, nil, nil));
+  Assert.AreEqual(0, Integer(Length(TUsesActions.UnusedUnits(TPascalLexer.Tokenize(mText), Info, nil))));
+end;
+
+procedure TUsesActionsTests.FormClassCountsAsInterfaceUse;
+var
+  mText: string;
+begin
+  // Der Code nennt TPicker nicht, die Formulardatei hat aber ein Objekt dieser Klasse.
+  mText := Source('Units.A, Units.Comp', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
+  Assert.AreEqual('Units.A:impl|', States(mText, nil, nil));
   Assert.AreEqual(0, Integer(Length(TUsesActions.UnusedUnits(TPascalLexer.Tokenize(mText), Info, nil))));
 end;
 
