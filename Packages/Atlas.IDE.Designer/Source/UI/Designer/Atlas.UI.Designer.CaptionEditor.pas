@@ -12,7 +12,9 @@
 // Basis ist TAtlasPopupForm (ohne Rahmen, Abo beim Themendienst): Bei einem
 // Wechsel des IDE-Themas holt das Feld Akzent und Grund neu. Rahmen und Feld
 // zeichnet nicht der VCL-Stil, sondern die Farben der Palette (StyleElements
-// leer), damit der Akzentrahmen sichtbar bleibt.
+// leer), damit der Akzentrahmen sichtbar bleibt. Die Schrift übernimmt Name,
+// Größe und Stil der Komponente, die Farbe aber vom Thema: Der Grund ist die
+// Fläche des Themas, schwarzer Text wäre im dunklen Thema kaum lesbar.
 
 interface
 
@@ -58,8 +60,10 @@ type
     procedure EditKey(AKey: Word);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
-    /// <summary>Akzent und Grund des neuen Themas.</summary>
+    /// <summary>Akzent, Grund und Textfarbe des neuen Themas.</summary>
     procedure ColorsChanged; override;
+    /// <summary>Schrift der Komponente (AFont, darf nil sein) in der Textfarbe des Themas.</summary>
+    procedure UseFont(AFont: TFont);
   public
     /// <summary>AOwnerWindow: Hauptfenster der IDE.</summary>
     constructor CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors);
@@ -122,6 +126,17 @@ begin
   // Der Akzent als Grund des Fensters ist der Rahmen um das Feld (Padding).
   Color := TColor(Colors.Accent);
   FMemo.Color := TColor(Colors.Surface);
+  FMemo.Font.Color := TColor(Colors.Text);
+end;
+
+procedure TAtlasCaptionEditor.UseFont(AFont: TFont);
+begin
+  if AFont <> nil then
+  begin
+    FMemo.Font.Assign(AFont);
+  end;
+  // Der Grund ist die Fläche des Themas, nicht die Farbe der Komponente: Textfarbe passend dazu.
+  FMemo.Font.Color := TColor(Colors.Text);
 end;
 
 function TAtlasCaptionEditor.IsShortCut(var Message: TWMKey): Boolean;
@@ -270,10 +285,7 @@ begin
   FDone := False;
   FPassChar := False;
   FMultiLine := AMultiLine;
-  if AFont <> nil then
-  begin
-    FMemo.Font.Assign(AFont);
-  end;
+  UseFont(AFont);
   FMemo.Alignment := AAlignment;
   FMemo.OnChange := nil;
   FMemo.Text := AText;
