@@ -87,6 +87,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
+  Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Foundation.Host,
   Atlas.Core.Commands.Contract,
   Atlas.Core.Setup.Contract;
@@ -272,6 +273,7 @@ begin
   mHooks.StartServer := StartServer;
   mHooks.ServerCommand := SendServerCommand;
   mHooks.ServerPath := ServerPath;
+  mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mEnvironment := SetupEnvironment(mHooks, mForgetKeys, mSnapshot);
   SetupInstance := TAtlasIdeSetupChecklist.Create(TAtlasStatusRegistry.Default, mEnvironment, mSnapshot,
     mForgetKeys);

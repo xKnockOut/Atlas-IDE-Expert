@@ -7,7 +7,10 @@
 //   hinzugekommene Dateien.
 // - Eine laufende EXE (z. B. AtlasServer.exe für KI-Assistenten (MCP)) lässt sich nicht
 //   überschreiben, aber umbenennen: Sie wird als <Name>.atlas-old
-//   beiseitegelegt; aufgeräumt wird beim nächsten Update.
+//   beiseitegelegt; aufgeräumt wird beim nächsten Update. Läuft eine solche
+//   Datei von einem früheren Update noch (MCP-Server), lässt sie sich nicht
+//   ersetzen; dann bekommt die alte EXE einen freien Namen <Name>.<n>.atlas-old,
+//   statt dass der ganze Tausch zurückgenommen wird (#3164).
 
 interface
 
@@ -32,6 +35,7 @@ type
     FBackup: string;
     FSteps: TList<TUpdateFileStep>;
     function Backup(const APath: string): Boolean;
+    function AsideName(const ATarget: string): string;
     procedure Replace(const ASource, ATarget: string);
   public
     constructor Create(const AFiles: IUpdateFiles; const ATarget, ABackup: string);
@@ -42,8 +46,8 @@ type
     procedure Remove(const APath: string);
     /// <summary>Alle Schritte rückwärts zurücknehmen; Fehler einzelner Dateien landen in ALog.</summary>
     procedure Rollback(const ALog: TUpdateLog);
-    /// <summary>Beiseitegelegte EXE-Dateien (*.atlas-old) im Atlas-Ordner löschen, soweit nicht mehr gesperrt.
-    /// </summary>
+    /// <summary>Beiseitegelegte EXE-Dateien (*.atlas-old, auch nummerierte wie *.1.atlas-old) im Atlas-Ordner
+    /// löschen, soweit nicht mehr gesperrt.</summary>
     class procedure CleanupOld(const AFiles: IUpdateFiles; const ATarget: string; const ALog: TUpdateLog); static;
     function Steps: TArray<TUpdateFileStep>;
   end;
@@ -91,6 +95,32 @@ begin
   end;
 end;
 
+function TUpdateFileSwap.AsideName(const ATarget: string): string;
+var
+  mNumber: Integer;
+begin
+  Result := ATarget + TUpdateLayout.cOldSuffix;
+  if not FFiles.FileExists(Result) then
+  begin
+    Exit;
+  end;
+  try
+    FFiles.DeleteFile(Result);
+    Exit;
+  except
+    on EInOutError do
+    begin
+      // Läuft noch (z. B. ein MCP-Server aus einem früheren Update): freien Namen nehmen (#3164).
+    end;
+  end;
+  mNumber := 1;
+  while FFiles.FileExists(ATarget + '.' + IntToStr(mNumber) + TUpdateLayout.cOldSuffix) do
+  begin
+    Inc(mNumber);
+  end;
+  Result := ATarget + '.' + IntToStr(mNumber) + TUpdateLayout.cOldSuffix;
+end;
+
 procedure TUpdateFileSwap.Replace(const ASource, ATarget: string);
 begin
   try
@@ -99,7 +129,7 @@ begin
     on EInOutError do
     begin
       // Gesperrt (laufende EXE): umbenennen geht, dann neu schreiben.
-      FFiles.MoveFile(ATarget, ATarget + TUpdateLayout.cOldSuffix);
+      FFiles.MoveFile(ATarget, AsideName(ATarget));
       FFiles.CopyFile(ASource, ATarget);
     end;
   end;
