@@ -44,18 +44,25 @@
 // kommen zuerst: Die Wahl des Benutzers geht den festen Atlas-Tasten vor. Sie führen den Befehl über
 // TAtlasIdeHost.ExecuteCommand aus und suchen ihn erst beim Drücken, so erreicht die Taste ein abgemeldetes
 // Modul nicht mehr.
-// Die Tasten selbst nimmt TAtlasEditorKeyList (Atlas.IDE.Commands.KeyList) auf; die Gruppen stehen in
-// Atlas.IDE.Commands.KeysEditing und Atlas.IDE.Commands.KeysNavigation.
+// Die Tasten selbst nimmt TAtlasEditorKeyList (Atlas.IDE.Commands.KeyList) auf; die Gruppen nennt
+// IAtlasEditorKeyGroups aus der Registry (Atlas.IDE.Base.Foundation.EditorKeys, #2935), bei jedem Neubelegen neu
+// gesucht; ohne Anbieter belegt Rebind nur die Tasten der Palette und der Module.
 
 interface
 
 uses
   System.Classes,
   ToolsAPI,
+  Atlas.Core.Settings.Plugin,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.EditorKeys,
   Atlas.IDE.Commands.KeyList;
 
 type
+  /// <summary>Legt zur Liste AList den Adapter an, über den IAtlasEditorKeyGroups die Tasten aufnimmt (#2935).
+  /// </summary>
+  TAtlasEditorKeySinkFactory = reference to function(AList: TAtlasEditorKeyList): IAtlasEditorKeySink;
+
   TAtlasIdeEditorKeys = class(TAtlasEditorKeyList)
   private type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
@@ -73,12 +80,16 @@ type
     // Hält das Binding am Leben: Abmelden gibt die Referenz der IDE frei, Rebind meldet es neu an.
     FBindingRef: IOTAKeyboardBinding;
     FBindingIndex: Integer;
+    FNewSink: TAtlasEditorKeySinkFactory;
     /// <summary>Taste eines Moduls (#1455) nach ihrem Vorrang.</summary>
     procedure AddModuleKey(const AKey: TAtlasModuleKey);
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938).</summary>
     procedure AddCommandKeys(const ACommandKeys: string);
+    /// <summary>Tasten der Gruppen AGroups aus IAtlasEditorKeyGroups (#2935); ohne Anbieter keine.</summary>
+    procedure AddGroups(const AGroups: array of TAtlasEditorKeyGroup; const ASettings: TAtlasPluginSettings);
   public
-    constructor Create;
+    /// <summary>ANewSink: Adapter der Liste für die Tastengruppen; setzt die Composition.</summary>
+    constructor Create(const ANewSink: TAtlasEditorKeySinkFactory);
     destructor Destroy; override;
     /// <summary>Tasten nach den Einstellungen (neu) belegen; bei Konflikt ohne Vorrang nicht (#494).</summary>
     procedure Rebind;
@@ -95,7 +106,6 @@ uses
   Atlas.Core.Commands.KeyStroke,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
@@ -103,9 +113,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.Core.Commands.Contract,
   Atlas.Core.Commands.CustomKeys,
-  Atlas.Core.Commands.KeyMap,
-  Atlas.IDE.Commands.KeysEditing,
-  Atlas.IDE.Commands.KeysNavigation;
+  Atlas.Core.Commands.KeyMap;
 
 /// <summary>Taste AId eines Moduls (#1455): sucht sie beim Drücken neu, so erreicht die Taste ein abgemeldetes
 /// Modul nicht mehr (Regel 3); ohne Modul geht sie an die IDE.</summary>
@@ -308,11 +316,12 @@ end;
 
 { TAtlasIdeEditorKeys }
 
-constructor TAtlasIdeEditorKeys.Create;
+constructor TAtlasIdeEditorKeys.Create(const ANewSink: TAtlasEditorKeySinkFactory);
 var
   mKeyboard: IOTAKeyboardServices;
 begin
   inherited Create;
+  FNewSink := ANewSink;
   FBindingIndex := -1;
   if Supports(BorlandIDEServices, IOTAKeyboardServices, mKeyboard) then
   begin
@@ -376,6 +385,25 @@ begin
   end;
 end;
 
+procedure TAtlasIdeEditorKeys.AddGroups(const AGroups: array of TAtlasEditorKeyGroup;
+  const ASettings: TAtlasPluginSettings);
+var
+  mSource: IAtlasEditorKeyGroups;
+  mSink: IAtlasEditorKeySink;
+  mGroup: TAtlasEditorKeyGroup;
+begin
+  if not Assigned(FNewSink) or not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorKeyGroups,
+    mSource) then
+  begin
+    Exit;
+  end;
+  mSink := FNewSink(Self);
+  for mGroup in AGroups do
+  begin
+    mSource.AddKeys(mGroup, mSink, ASettings);
+  end;
+end;
+
 procedure TAtlasIdeEditorKeys.Rebind;
 var
   mSettings: TAtlasPluginSettings;
@@ -390,9 +418,7 @@ begin
   mPrevious := Bound;
   Clear;
   AddCommandKeys(mSettings.CommandKeys);
-  TAtlasEditingKeys.AddBasics(Self, mSettings);
-  TAtlasEditingKeys.AddChecks(Self, mSettings);
-  TAtlasEditingKeys.AddTextEdits(Self, mSettings);
+  AddGroups([TAtlasEditorKeyGroup.Basics, TAtlasEditorKeyGroup.Checks, TAtlasEditorKeyGroup.TextEdits], mSettings);
   // Tasten der Module (#1455), z. B. „Gezielt hineinspringen“ des Debuggers: ohne Treffer an die IDE.
   // Lesezeichen (#622, #1104) samt Akkord und Zifferntasten kommen ebenso vom Modul.
   for mModuleKey in TAtlasModuleContributions.Keys(AtlasModuleRegistry) do
@@ -401,11 +427,8 @@ begin
   end;
   // Nach den Tasten der Module: Belegt die Suche (#878) F3 bzw. Umschalt+F3, schließt ihr Versuch Austrittspunkte
   // und Markierungssuche mit ein; sonst gelten die Tasten aus AddSearch.
-  TAtlasEditingKeys.AddSearch(Self, mSettings);
-  TAtlasNavigationKeys.AddJumps(Self, mSettings);
-  TAtlasNavigationKeys.AddWindows(Self, mSettings);
-  TAtlasEditingKeys.AddLineEdits(Self, mSettings);
-  TAtlasEditingKeys.AddCursorAndUndo(Self, mSettings);
+  AddGroups([TAtlasEditorKeyGroup.Search, TAtlasEditorKeyGroup.Jumps, TAtlasEditorKeyGroup.Windows,
+    TAtlasEditorKeyGroup.LineEdits, TAtlasEditorKeyGroup.CursorAndUndo], mSettings);
   if (Bound = mPrevious) and ((FBindingIndex >= 0) = (Bound <> '')) then
   begin
     Exit;

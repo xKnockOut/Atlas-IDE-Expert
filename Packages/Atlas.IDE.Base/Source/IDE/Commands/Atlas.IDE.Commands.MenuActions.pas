@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Commands.MenuActions;
 
 // Was die Einträge des Hauptmenüs „Atlas“ ausführen, Teil von
-// Atlas.IDE.Commands.MainMenu: Ergebnisfenster (#400), Editorbefehle (#399),
-// Abschnittssprünge der Editorleiste (#1101), Atlas-Änderungen (#721) und
-// „Prozesse am Projekt…“ (#62). Der Tag des Menüeintrags wählt den Befehl; jeder
+// Atlas.IDE.Commands.MainMenu: Ergebnisfenster (#400), Atlas-Änderungen (#721)
+// und „Prozesse am Projekt…“ (#62). Die Editorbefehle und Abschnittssprünge
+// führt IAtlasEditorMenu aus (#2935). Der Tag des Menüeintrags wählt den Befehl; jeder
 // Befehl mit einer Kennung der Befehlspalette meldet sich vorher bei den
 // Tastenkürzel-Tipps (#600) als Aufruf per Menü.
 
@@ -30,40 +30,10 @@ type
     cResultsImpact = 9;
     cResultsDataFlowSources = 10;
     cResultsDataFlowTargets = 11;
-    // Tags der Editorbefehle (RunEditor); 8 und 9 sind frei.
-    cEditorCodeActions = 0;
-    cEditorExpand = 1;
-    cEditorShrink = 2;
-    cEditorTypeDefinition = 3;
-    cEditorCopyQualified = 4;
-    cEditorCopyQualifiedParams = 5;
-    cEditorMethodToggle = 6;
-    cEditorTestUnit = 7;
-    cEditorGenerate = 10;
-    cEditorFormat = 11;
-    cEditorMethodOrder = 12;
-    cEditorCollapseRegions = 13;
-    cEditorExpandRegions = 14;
-    cEditorFoldBlock = 15;
-    cEditorFoldLargeBlocks = 16;
-    cEditorUnfoldBlocks = 17;
-    // Tags der Abschnittssprünge (RunSection).
-    cSectionInterface = 0;
-    cSectionImplementation = 1;
-    cSectionUses = 2;
-    cSectionInitialization = 3;
-    cSectionReturn = 4;
-    cSectionFindMethod = 5;
   public
     /// <summary>Ergebnisfenster (#400): 0 Referenzen, 1 Implementierungen, 2 Symbolsuche, 3–6 Hierarchien,
     /// 7 Fenster, 8 Aufrufdiagramm, 9 Auswirkungen, 10/11 Datenfluss.</summary>
     class procedure RunResults(ACommand: Integer); static;
-    /// <summary>Editorbefehle (#399): 0 Code-Aktionen, 1/2 Auswahl, 3 Typdefinition, 4/5 qualifizierter Name,
-    /// 6 Methode, 7 Testunit, 10 Erzeugen, 11 Formatieren, 12 Methodenreihenfolge, 13/14 Regionen zu/auf.</summary>
-    class procedure RunEditor(ACommand: Integer); static;
-    /// <summary>Abschnittssprünge der Editorleiste (#1101): 0 interface, 1 implementation, 2 uses,
-    /// 3 initialization, 4 zurück, 5 Methode suchen.</summary>
-    class procedure RunSection(ACommand: Integer); static;
     /// <summary>Atlas-Änderungen (#721): 0 zurücknehmen, 1 wiederherstellen, 2 Liste.</summary>
     class procedure RunUndo(ACommand: Integer); static;
     /// <summary>„Prozesse am Projekt…“ (#62); ACommand führt den Serverbefehl im Hintergrund aus (nil ohne Server).
@@ -84,27 +54,13 @@ uses
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Undo.Changes,
-  Atlas.IDE.EditorToolbar.Service,
-  Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
-  Atlas.IDE.Commands.BlockFolds,
-  Atlas.IDE.Generate.Commands,
   Atlas.IDE.Commands.ShortcutTips;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Tag der Einträge.
-  cEditorIds: array[0..17] of string = ('Atlas.CodeActions', 'Atlas.ExpandSelection', 'Atlas.ShrinkSelection',
-    'Atlas.TypeDefinition', 'Atlas.CopyQualifiedName', 'Atlas.CopyQualifiedNameParams', 'Atlas.ToggleMethod',
-    'Atlas.SwitchTestUnit', '', '', 'Atlas.GenerateMenu', 'Atlas.FormatCode',
-    'Atlas.MethodOrder', 'Atlas.CollapseRegions', 'Atlas.ExpandRegions', 'Atlas.FoldBlock', 'Atlas.FoldLargeBlocks',
-    'Atlas.UnfoldBlocks');
   cResultsIds: array[0..11] of string = ('Atlas.References', 'Atlas.Implementations', 'Atlas.SymbolSearch',
     'Atlas.Callers', 'Atlas.Calls', 'Atlas.Supertypes', 'Atlas.Subtypes', 'Atlas.ResultsWindow', 'Atlas.CallDiagram',
     'Atlas.Impact', 'Atlas.DataFlowSources', 'Atlas.DataFlowTargets');
-  // Editorleiste (#1101), je Tag von RunSection.
-  cSectionIds: array[0..5] of string = ('Atlas.GotoInterface', 'Atlas.GotoImplementation', 'Atlas.GotoUses',
-    'Atlas.GotoInitialization', 'Atlas.ReturnFromSection', 'Atlas.FindMethod');
   cUndoIds: array[0..2] of string = ('Atlas.UndoChange', 'Atlas.RedoChange', 'Atlas.ChangeList');
 
 /// <summary>Meldet AIds[ACommand] bei den Tastenkürzel-Tipps, wenn es den Tag dort gibt.</summary>
@@ -133,59 +89,6 @@ begin
     TAtlasMenuActions.cResultsDataFlowTargets: TAtlasIdeResults.ShowDataFlow(TAtlasDataFlowDirection.Targets);
   else
     TAtlasIdeResults.ShowWindow;
-  end;
-end;
-
-/// <summary>Regionen und Blöcke ein- und aufklappen (#1814, #2795).</summary>
-procedure FoldCommand(ACommand: Integer);
-begin
-  case ACommand of
-    TAtlasMenuActions.cEditorCollapseRegions: TAtlasIdeRegionFolds.CollapseAll;
-    TAtlasMenuActions.cEditorExpandRegions: TAtlasIdeRegionFolds.ExpandAll;
-    TAtlasMenuActions.cEditorFoldBlock: TAtlasIdeBlockFolds.FoldAtCursor;
-    TAtlasMenuActions.cEditorFoldLargeBlocks: TAtlasIdeBlockFolds.FoldLarge;
-  else
-    TAtlasIdeBlockFolds.UnfoldAll;
-  end;
-end;
-
-/// <summary>Editorbefehl ACommand; im Schutz von TAtlasFeature.EditorCommands.</summary>
-procedure EditorCommand(ACommand: Integer);
-begin
-  case ACommand of
-    TAtlasMenuActions.cEditorCodeActions: TAtlasIdeEditorCommands.CodeActions;
-    TAtlasMenuActions.cEditorExpand: TAtlasIdeEditorCommands.ExpandSelection;
-    TAtlasMenuActions.cEditorShrink: TAtlasIdeEditorCommands.ShrinkSelection;
-    TAtlasMenuActions.cEditorTypeDefinition: TAtlasIdeEditorCommands.GoToTypeDefinition;
-    TAtlasMenuActions.cEditorCopyQualified: TAtlasIdeEditorCommands.CopyQualifiedName(False);
-    TAtlasMenuActions.cEditorMethodToggle: TAtlasIdeEditorCommands.ToggleMethod;
-    TAtlasMenuActions.cEditorTestUnit: TAtlasIdeEditorCommands.SwitchTestUnit;
-    TAtlasMenuActions.cEditorGenerate: TAtlasIdeGenerate.Show;
-    TAtlasMenuActions.cEditorFormat: TAtlasIdeEditorCommands.FormatCode;
-    TAtlasMenuActions.cEditorMethodOrder:
-      TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasIdeMethodPlacement.Run);
-    TAtlasMenuActions.cEditorCollapseRegions .. TAtlasMenuActions.cEditorUnfoldBlocks:
-      TAtlasGuard.Run(TAtlasFeature.RegionFolds,
-        procedure
-        begin
-          FoldCommand(ACommand);
-        end);
-  else
-    TAtlasIdeEditorCommands.CopyQualifiedName(True);
-  end;
-end;
-
-/// <summary>Abschnittssprung ACommand; im Schutz von TAtlasFeature.EditorToolbar.</summary>
-procedure SectionCommand(ACommand: Integer);
-begin
-  case ACommand of
-    TAtlasMenuActions.cSectionInterface: TAtlasIdeEditorToolbar.GotoInterface;
-    TAtlasMenuActions.cSectionImplementation: TAtlasIdeEditorToolbar.GotoImplementation;
-    TAtlasMenuActions.cSectionUses: TAtlasIdeEditorToolbar.GotoUses;
-    TAtlasMenuActions.cSectionInitialization: TAtlasIdeEditorToolbar.GotoInitialization;
-    TAtlasMenuActions.cSectionReturn: TAtlasIdeEditorToolbar.ReturnFromSection;
-  else
-    TAtlasIdeEditorToolbar.FindMethod;
   end;
 end;
 
@@ -238,26 +141,6 @@ begin
     procedure
     begin
       ResultsCommand(ACommand);
-    end);
-end;
-
-class procedure TAtlasMenuActions.RunEditor(ACommand: Integer);
-begin
-  Invoked(cEditorIds, ACommand);
-  TAtlasGuard.Run(TAtlasFeature.EditorCommands,
-    procedure
-    begin
-      EditorCommand(ACommand);
-    end);
-end;
-
-class procedure TAtlasMenuActions.RunSection(ACommand: Integer);
-begin
-  Invoked(cSectionIds, ACommand);
-  TAtlasGuard.Run(TAtlasFeature.EditorToolbar,
-    procedure
-    begin
-      SectionCommand(ACommand);
     end);
 end;
 

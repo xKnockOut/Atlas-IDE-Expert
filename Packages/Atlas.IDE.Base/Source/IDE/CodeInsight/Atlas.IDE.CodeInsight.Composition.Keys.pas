@@ -31,7 +31,10 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Commands.KeyList,
   Atlas.IDE.Commands.Bindings,
+  Atlas.IDE.Base.Foundation.EditorKeys,
+  Atlas.IDE.CodeInsight.Adapters.KeySink,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
   Atlas.IDE.CodeInsight.Composition.Build,
@@ -114,9 +117,15 @@ begin
   end;
 end;
 
+/// <summary>Adapter der Tastenliste für IAtlasEditorKeyGroups (#2935).</summary>
+function NewKeySink(AList: TAtlasEditorKeyList): IAtlasEditorKeySink;
+begin
+  Result := TAtlasEditorKeySinkAdapter.Create(AList);
+end;
+
 procedure StartEditorKeys;
 begin
-  EditorKeys := TAtlasIdeEditorKeys.Create;
+  EditorKeys := TAtlasIdeEditorKeys.Create(NewKeySink);
 end;
 
 procedure StopEditorKeys;

@@ -89,7 +89,7 @@ uses
   Vcl.Controls,
   Atlas.Vcl.Controls.ListBox,
   Atlas.UI.Settings.Page.Sheets,
-  Atlas.UI.Editor.LearnedSuggestions,
+  Atlas.UI.Settings.EditorTexts,
   Atlas.UI.Settings.Strings,
   Atlas.Core.Completion.Ranking;
 
@@ -215,11 +215,15 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListScopeEverywhere)]);
   BindCheck('Preview', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPreview)));
   // Gelernte Vorschläge (#1890): Schattentext nach Enter aus dem eigenen Code.
-  BindCheck('SuggestionsLearned', AddCheck(TAtlasLearnedTexts.Text(TAtlasLearnedText.SettingLearned)));
-  BindText('SuggestionsDelayMs', AddNumber(TAtlasLearnedTexts.Text(TAtlasLearnedText.SettingDelay)));
-  BindText('SuggestionsMinShare', AddNumber(TAtlasLearnedTexts.Text(TAtlasLearnedText.SettingMinShare)));
-  BindText('SuggestionsMinCount', AddNumber(TAtlasLearnedTexts.Text(TAtlasLearnedText.SettingMinCount)));
-  BindCheck('SuggestionsLearnFromUsage', AddCheck(TAtlasLearnedTexts.Text(TAtlasLearnedText.SettingLearnFromUsage)));
+  BindCheck('SuggestionsLearned',
+    AddCheck(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsLearned)));
+  BindText('SuggestionsDelayMs', AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsDelay)));
+  BindText('SuggestionsMinShare',
+    AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsMinShare)));
+  BindText('SuggestionsMinCount',
+    AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsMinCount)));
+  BindCheck('SuggestionsLearnFromUsage',
+    AddCheck(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsLearnFromUsage)));
   mPanel := AddPanel(cButtonRowHeight);
   FResetHistory := AddColumnButton(mPanel, 0, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsResetHistory),
     ResetHistoryClick);

@@ -65,7 +65,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.UI.Settings.EditorTexts,
   Atlas.Core.Settings.Plugin.Store,
   Atlas.Core.Problems.InlineHints;
 
@@ -254,10 +254,12 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMethodPlacementAlphabetical),
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMethodPlacementOff)]);
   // Regionen beim Öffnen (#1814).
-  FRegionFolds := AddChoice(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.Setting), TAtlasRegionFoldsTexts.Choices);
+  FRegionFolds := AddChoice(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.RegionFolds),
+    TAtlasSettingsEditorTexts.RegionFoldChoices);
   // Große Blöcke einklappen (#2795): an/aus und Mindestlänge.
-  BindCheck('BlockFolds', AddCheck(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.BlockSetting)));
-  BindText('BlockFoldsMinLines', AddNumber(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.BlockMinLines)));
+  BindCheck('BlockFolds', AddCheck(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.BlockFolds)));
+  BindText('BlockFoldsMinLines',
+    AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.BlockFoldsMinLines)));
   // Übersichtsleiste (#519): an/aus und je Art ein Häkchen.
   BindCheck('OverviewRuler', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOverviewRuler)));
   FOverviewKinds[TAtlasOverviewKind.Diagnostics] :=
