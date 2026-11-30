@@ -102,15 +102,6 @@ begin
   Result := Copy(ALine, mStart, AIndex - mStart);
 end;
 
-/// <summary>Überspringt ab AIndex alle Zeichen aus AChars.</summary>
-procedure SkipChars(const ALine: string; var AIndex: Integer; const AChars: TSysCharSet);
-begin
-  while (AIndex <= Length(ALine)) and CharInSet(ALine[AIndex], AChars) do
-  begin
-    Inc(AIndex);
-  end;
-end;
-
 /// <summary>Attribut name="wert" ab AIndex im Tag ATag; False am Ende des Tags.</summary>
 function ReadAttribute(const ALine: string; var AIndex: Integer; const ATag: string;
   out AAttribute: TDocLineAttribute): Boolean;
@@ -119,14 +110,20 @@ var
   mQuote: Char;
 begin
   AAttribute := Default(TDocLineAttribute);
-  SkipChars(ALine, AIndex, [' ', #9]);
+  while (AIndex <= Length(ALine)) and CharInSet(ALine[AIndex], [' ', #9]) do
+  begin
+    Inc(AIndex);
+  end;
   if (AIndex > Length(ALine)) or not IsNameChar(ALine[AIndex]) then
   begin
     Exit(False);
   end;
   AAttribute.Tag := ATag;
   AAttribute.Name := LowerCase(ReadName(ALine, AIndex));
-  SkipChars(ALine, AIndex, [' ', #9, '=']);
+  while (AIndex <= Length(ALine)) and CharInSet(ALine[AIndex], [' ', #9, '=']) do
+  begin
+    Inc(AIndex);
+  end;
   if (AIndex > Length(ALine)) or not CharInSet(ALine[AIndex], ['"', '''']) then
   begin
     Exit(False);
