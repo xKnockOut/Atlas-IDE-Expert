@@ -504,11 +504,14 @@ function TCompletionCollector.IsAssignTarget(const ASymbol: TResolvedSymbol): Bo
 var
   mChain: TArray<string>;
   mOffset: Integer;
+  mType: TResolvedSymbol;
 begin
   if FAssignTargetState = 0 then
   begin
     FAssignTargetState := 1;
-    if FRequest.Tree <> nil then
+    // Nur bei Klassen, Interfaces und Metaklassen ist die Selbstzuweisung sinnlos; "Count := Count + 1" und
+    // "S := S + 'x'" behalten das Ziel unter „Passt zu“.
+    if (FRequest.Tree <> nil) and ExpectedTarget(mType) then
     begin
       mChain := AssignTargetChain(FRequest.Tree.Tokens, FRequest.Position, mOffset);
       if mChain <> nil then

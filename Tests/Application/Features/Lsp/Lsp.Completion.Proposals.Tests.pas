@@ -1594,6 +1594,9 @@ const
     '  TForm1 = class'#13#10'    FList: TListe;'#13#10'    FAndere: TListe;'#13#10'    procedure Run;'#13#10 +
     '  end;'#13#10'implementation'#13#10'procedure TForm1.Run;'#13#10'begin'#13#10 +
     '  FList := ;'#13#10'  Self.FList := ;'#13#10'end;'#13#10'end.';
+  cZahl =
+    'unit Haupt;'#13#10'interface'#13#10'implementation'#13#10'procedure Teste;'#13#10'var'#13#10 +
+    '  Count: Integer;'#13#10'begin'#13#10'  Count := Co'#13#10'end;'#13#10'end.';
 var
   mItems: TCompletionItems;
   mItem: TCompletionItem;
@@ -1619,6 +1622,9 @@ begin
   Assert.IsTrue(ItemNamed(mItems, 'FAndere').Fits, 'anderes Feld');
   mItems := ItemsAt(cFeld, 'Self.FList := ');
   Assert.IsFalse(ItemNamed(mItems, 'FList').Fits, 'Self.Feld');
+  // Einfacher Typ: "Count := Co" behält Count unter „Passt zu“ (Count := Count + 1).
+  mItems := ItemsAt(cZahl, 'Count := Co');
+  Assert.IsTrue(ItemNamed(mItems, 'Count').Fits, 'Integer-Ziel');
 end;
 
 procedure TLspCompletionProposalTests.EmptyPrefixManyTypesKeepsDescendant;
