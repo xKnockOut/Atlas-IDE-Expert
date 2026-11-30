@@ -1,0 +1,3 @@
+### Neu
+
+- Suche nach Signatur (#2610): MCP `find_symbol` nimmt statt `name` ein Muster `signature` wie `fn(string, string): TArray<string>` (`*` beliebiger Typ, `...` weitere Parameter, ohne `: Typ` auch Prozeduren, `order: "any"` für beliebige Reihenfolge) und findet Routinen und Methoden nach Parameter- und Ergebnistypen. Typen passen genau, über Alias und Typparameter, als `array of T`/`TArray<T>` oder über den Vorfahren (`TFileStream` auf `TStream`); genaue Treffer zuerst, dann gleiche Parameterzahl, Projekt vor Bibliothek. Dasselbe als Prädikat `signature matches 'fn(…)'` in `query_code` und mit `fn(` in der Symbolsuche `workspace/symbol`.

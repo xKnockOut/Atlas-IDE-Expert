@@ -32,6 +32,8 @@ type
     [Test]
     procedure HasAttributeWithAndWithoutSuffix;
     [Test]
+    procedure SignatureMatchesPattern;
+    [Test]
     procedure LikeNotAndVisibility;
     [Test]
     procedure TypeCountsAndRecords;
@@ -380,6 +382,15 @@ begin
   Assert.AreEqual('Data.Kunden,Main', RowNames(mResult));
   Assert.AreEqual(Int64(2), CellOf(mResult, 0, 'uses').Number);
   Assert.AreEqual('TMainForm', RowNames(Query('classes where uses Data.Kunden')));
+end;
+
+procedure TQueryEngineTests.SignatureMatchesPattern;
+begin
+  // #2610: dieselben Treffer wie die Suche nach Signatur, auch mit anderen Bedingungen verknüpft.
+  Assert.AreEqual('TKunde.Rechne,TKunde.Rechne', RowNames(Query('methods where signature matches ''fn(Integer, ...)''')));
+  Assert.AreEqual('TKunde.Rechne', RowNames(Query('methods where signature matches "fn(Integer, Integer): Integer"')));
+  Assert.AreEqual('TKunde.Rechne', RowNames(Query('methods where signature matches ''fn(Integer)'' and params = 1')));
+  Assert.AreEqual('', RowNames(Query('routines where signature matches ''fn(string)''')));
 end;
 
 procedure TQueryEngineTests.HasAttributeWithAndWithoutSuffix;

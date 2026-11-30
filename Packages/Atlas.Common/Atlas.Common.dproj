@@ -196,6 +196,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Colors.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ParameterHeaders.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.References.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Implementations.pas"/>

@@ -7,7 +7,7 @@
 //   glied      = faktor {and faktor}
 //   faktor     = not faktor | "(" ausdruck ")" | prädikat | vergleich
 //   prädikat   = inherits wert | implements wert | uses wert | calls wert
-//              | has attribute wert
+//              | has attribute wert | signature matches 'fn(…): Typ' (#2610)
 //   vergleich  = feld ("=" | "<>" | "<" | ">" | "<=" | ">=") wert
 //              | feld [not] like wert
 //   wert       = zahl | 'text' | "text" | name | true | false
@@ -130,6 +130,8 @@ type
     function ParseTerm: TQueryNode;
     function ParseFactor: TQueryNode;
     function ParsePredicate(AKind: TQueryPredicateKind; AColumn: Integer): TQueryNode;
+    /// <summary>signature matches 'fn(…)' (#2610): prüft das Muster schon beim Lesen.</summary>
+    function ParseSignature(AColumn: Integer): TQueryNode;
     function ParseComparison: TQueryNode;
     function ParseValue(const AField: TQueryFieldInfo; ALike: Boolean): TQueryValue;
     function FieldFor(const AToken: TQueryToken): TQueryFieldInfo;
@@ -163,7 +165,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Fuzzy,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.SignatureSearch;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
@@ -172,7 +175,8 @@ type
     IsATruthValueTrue, ExpectedComparisonOrLikeAfter, IsATruthValueAllowed, DoesNotExistFor, ExpectedNameAfterFound,
     ExpectedForInColumnFound, ExpectedAttributeAfterHasFound, ExpectedSetFound, ExpectedByAfterOrderFound,
     ExpectedCountAfterLimitFound, ExpectedWhereOrderByOr, UnexpectedConditionsAreJoinedWith, UnknownField, FieldsOf,
-    QueryColumn, UnexpectedCharacter, DidYouMean, UnknownSet, EmptyQueryExampleClassesWhere);
+    QueryColumn, UnexpectedCharacter, DidYouMean, UnknownSet, EmptyQueryExampleClassesWhere,
+    ExpectedMatchesAfterSignature, ExpectedPatternAfterMatches);
 
 const
   cTexts: array[TLanguageText] of TAtlasText = (
@@ -209,7 +213,10 @@ const
     (De: '%s `%s`, meintest du `%s`?'; En: '%s `%s`, did you mean `%s`?'),
     (De: 'Unbekannte Menge'; En: 'Unknown set'),
     (De: 'Leere Abfrage; Beispiel: classes where methods > 40';
-     En: 'Empty query; example: classes where methods > 40'));
+     En: 'Empty query; example: classes where methods > 40'),
+    (De: 'Erwartet: `matches` nach `signature`, gefunden %s'; En: 'Expected: `matches` after `signature`, found %s'),
+    (De: 'Erwartet: Muster in Anführungszeichen nach `signature matches`, gefunden %s';
+     En: 'Expected: pattern in quotation marks after `signature matches`, found %s'));
 
 const
   cOperatorChars = ['=', '<', '>', '!'];
@@ -639,6 +646,40 @@ begin
   Result := mNode;
 end;
 
+function TQueryParser.ParseSignature(AColumn: Integer): TQueryNode;
+var
+  mToken: TQueryToken;
+  mPattern: TSignaturePattern;
+  mError: TSignatureError;
+  mNode: TQueryPredicateNode;
+begin
+  if not (FEntity in TQueryCatalog.PredicateEntities(TQueryPredicateKind.Signature)) then
+  begin
+    Fail(cTexts[TLanguageText.DoesNotExistFor].Fmt([TQueryCatalog.PredicateName(TQueryPredicateKind.Signature),
+      TQueryCatalog.EntityName(FEntity)]), AColumn);
+  end;
+  if not Current.Is_('matches') then
+  begin
+    Fail(cTexts[TLanguageText.ExpectedMatchesAfterSignature].Fmt([Describe(Current)]), Current.Column, 'matches');
+  end;
+  Next;
+  mToken := Next;
+  if mToken.Kind <> TQueryTokenKind.Text then
+  begin
+    Fail(cTexts[TLanguageText.ExpectedPatternAfterMatches].Fmt([Describe(mToken)]), mToken.Column);
+  end;
+  if not TSignaturePattern.TryParse(mToken.Text, mPattern, mError) then
+  begin
+    // Spalte im Muster hinter dem Anführungszeichen.
+    Fail(mError.Message, mToken.Column + mError.Column);
+  end;
+  mNode := TQueryPredicateNode.Create;
+  mNode.Column := AColumn;
+  mNode.Kind := TQueryPredicateKind.Signature;
+  mNode.Argument := mToken.Text;
+  Result := mNode;
+end;
+
 function TQueryParser.ParseComparison: TQueryNode;
 var
   mToken, mOperatorToken: TQueryToken;
@@ -830,6 +871,10 @@ begin
   begin
     AKind := TQueryPredicateKind.HasAttribute;
   end
+  else if AToken.Is_('signature') then
+  begin
+    AKind := TQueryPredicateKind.Signature;
+  end
   else
   begin
     // "uses" ist bei Units auch ein Feld: mit Vergleich das Feld, sonst das Prädikat.
@@ -852,6 +897,10 @@ begin
         'attribute');
     end;
     Next;
+  end
+  else if AKind = TQueryPredicateKind.Signature then
+  begin
+    Exit(ParseSignature(mColumn));
   end;
   Result := ParsePredicate(AKind, mColumn);
 end;

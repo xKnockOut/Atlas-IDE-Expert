@@ -187,6 +187,7 @@ uses
   Atlas.Common.Semantics.TypeInfoClasses.Tests in 'Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas',
   Atlas.Common.Semantics.References.Tests in 'Common\Semantics\Atlas.Common.Semantics.References.Tests.pas',
   Atlas.Common.Semantics.ReferenceConfidence.Tests in 'Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas',
+  Atlas.Common.Semantics.SignatureSearch.Tests in 'Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas',
   Atlas.Common.Semantics.ParameterHeaders.Tests in 'Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas',
   Atlas.Common.Semantics.Renames.Tests in 'Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas',
   Lsp.Completion.Tests in 'Application\Features\Lsp\Lsp.Completion.Tests.pas',

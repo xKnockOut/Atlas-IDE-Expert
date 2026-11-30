@@ -23,7 +23,7 @@ type
   /// <summary>Art eines Felds: Zahl, Text oder Wahrheitswert.</summary>
   TQueryFieldType = (Number, Text, Flag);
 
-  TQueryPredicateKind = (Inherits, Implements, Uses_, Calls, HasAttribute);
+  TQueryPredicateKind = (Inherits, Implements, Uses_, Calls, HasAttribute, Signature);
 
   TQueryFieldInfo = record
     Name: string;
@@ -82,7 +82,7 @@ type
     CallsTheRoutineOrMethod, CarriesTheAttributeWithOr, SetWhereConditionOrderBy, Predicates, ClassesAlsoObject,
     RoutinesAtUnitLevel, FieldsOfTypes, PropertiesOfTypes, DeclaredTypeOrResultType, CalledRoutines, DirectAncestor,
     ExamplesClassesWhereInheritsTForm, NestingDepth, NumberOfParameters, LocalVariables, ExitsExitRaise, Number,
-    Boolean);
+    Boolean, SignatureMatches);
 
 const
   cTexts: array[TQueryCatalogText] of TAtlasText = (
@@ -147,7 +147,9 @@ const
     (De: 'Lokale Variablen'; En: 'Local variables'),
     (De: 'Ausstiege (Exit, raise)'; En: 'Exits (Exit, raise)'),
     (De: 'Zahl'; En: 'number'),
-    (De: 'Wahrheitswert'; En: 'Boolean'));
+    (De: 'Wahrheitswert'; En: 'Boolean'),
+    (De: 'Signatur passt zum Muster ''fn(Typ, *, ...): Ergebnis'' (#2610), auch über Alias und Vorfahr';
+     En: 'signature matches the pattern ''fn(type, *, ...): result'' (#2610), also via alias and ancestor'));
 
 function Field(const AName: string; AType: TQueryFieldType; AEntities: TQueryEntities;
   const ADescription: string): TQueryFieldInfo;
@@ -355,6 +357,8 @@ begin
       Result := 'uses';
     TQueryPredicateKind.Calls:
       Result := 'calls';
+    TQueryPredicateKind.Signature:
+      Result := 'signature matches';
   else
     Result := 'has attribute';
   end;
@@ -366,7 +370,7 @@ begin
     TQueryPredicateKind.Inherits, TQueryPredicateKind.Implements:
       // Bei Mitgliedern gilt der Typ, der sie deklariert.
       Result := cTypeEntities + cMemberEntities;
-    TQueryPredicateKind.Calls:
+    TQueryPredicateKind.Calls, TQueryPredicateKind.Signature:
       Result := cRoutineEntities;
     TQueryPredicateKind.HasAttribute:
       Result := cAllEntities - [TQueryEntity.Units];
@@ -386,6 +390,8 @@ begin
       Result := cTexts[TQueryCatalogText.TheUnitOrTheUnit].Text;
     TQueryPredicateKind.Calls:
       Result := cTexts[TQueryCatalogText.CallsTheRoutineOrMethod].Text;
+    TQueryPredicateKind.Signature:
+      Result := cTexts[TQueryCatalogText.SignatureMatches].Text;
   else
     Result := cTexts[TQueryCatalogText.CarriesTheAttributeWithOr].Text;
   end;
@@ -394,7 +400,7 @@ end;
 class function TQueryCatalog.Keywords: TArray<string>;
 begin
   Result := TArray<string>.Create('where', 'and', 'or', 'not', 'like', 'order', 'by', 'asc', 'desc', 'limit',
-    'inherits', 'implements', 'uses', 'calls', 'has', 'attribute', 'true', 'false');
+    'inherits', 'implements', 'uses', 'calls', 'has', 'attribute', 'signature', 'matches', 'true', 'false');
 end;
 
 class function TQueryCatalog.FieldTypeName(AType: TQueryFieldType): string;

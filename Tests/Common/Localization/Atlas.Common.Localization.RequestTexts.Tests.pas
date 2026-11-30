@@ -26,6 +26,8 @@ type
     [Test]
     procedure ChoiceListsAllowedValues;
     [Test]
+    procedure ExactlyOneNamesBoth;
+    [Test]
     procedure NoProjectFollowsLanguage;
   end;
 
@@ -74,6 +76,14 @@ begin
   Assert.AreEqual('"format" ist markdown oder json', TRequestTexts.Choice('format', ['markdown', 'json']));
   TAtlasLocale.Use(TTextLanguage.English);
   Assert.AreEqual('"section" is hotspots or coupling', TRequestTexts.Choice('section', ['hotspots', 'coupling']));
+end;
+
+procedure TRequestTextsTests.ExactlyOneNamesBoth;
+begin
+  TAtlasLocale.Use(TTextLanguage.German);
+  Assert.AreEqual('Genau eins von "name" und "signature" angeben', TRequestTexts.ExactlyOne(['name', 'signature']));
+  TAtlasLocale.Use(TTextLanguage.English);
+  Assert.AreEqual('Give exactly one of "name" and "signature"', TRequestTexts.ExactlyOne(['name', 'signature']));
 end;
 
 procedure TRequestTextsTests.NoProjectFollowsLanguage;

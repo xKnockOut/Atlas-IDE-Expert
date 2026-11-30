@@ -288,6 +288,7 @@ Lsp.Processes.Tests
 Editing.RaiseVisibility.Protocol.Tests
 Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
+Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.References.Tests
 Atlas.Common.Semantics.SymbolPath.Request.Tests
 Atlas.Common.Semantics.Implementations.Tests
@@ -323,6 +324,7 @@ Mcp.IdeDebug.Tests
 Mcp.DocsIndex.Tests
 Mcp.DocsTools.Tests
 Mcp.ReferenceReport.Tests
+Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
 Mcp.ExtractTools.Tests
 Editing.Providers.Extract.Tests
@@ -422,6 +424,7 @@ Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
 Atlas.Common.Projects.ProjectFileEdits.Tests
+Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
