@@ -140,20 +140,19 @@ implementation
 
 uses
   Winapi.Windows,
-  System.IniFiles,
   System.TypInfo,
   System.Actions,
   Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.ComCtrls,
   ToolsAPI,
   PaletteAPI,
   DesignIntf,
   DesignEditors,
   Atlas.Core.EditorToolbar.Icons,
+  Atlas.Core.Designer.ClassProps,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.Model,
+  Atlas.IDE.Designer.StructureDock,
   Atlas.IDE.Foundation.Settings,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -162,100 +161,6 @@ const
   cWindowWidth = 320;
   cBasePpi = 96;
   cHideAction = 'ToggleNonVisualComponentVisibilityCommand';
-
-type
-  TStructureDock = class(TInterfacedObject, INTACustomDockableForm)
-  private
-    FOnFrame: TProc<TCustomFrame>;
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-    property OnFrame: TProc<TCustomFrame> read FOnFrame write FOnFrame;
-  end;
-
-{ TStructureDock }
-
-function TStructureDock.GetCaption: string;
-begin
-  Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StCaption);
-end;
-
-function TStructureDock.GetIdentifier: string;
-begin
-  Result := 'AtlasStructure';
-end;
-
-function TStructureDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasStructureFrame;
-end;
-
-procedure TStructureDock.FrameCreated(AFrame: TCustomFrame);
-begin
-  if Assigned(FOnFrame) then
-  begin
-    FOnFrame(AFrame);
-  end;
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
-end;
-
-function TStructureDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TStructureDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TStructureDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TStructureDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TStructureDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TStructureDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TStructureDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TStructureDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TStructureDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TStructureDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
 
 { Hilfen }
 
@@ -288,35 +193,29 @@ begin
   Result := AComponent.Name;
 end;
 
-/// <summary>Veröffentlichte Eigenschaften vom Typ einer Komponente, ohne Unterkomponenten (EditLabel …).
-/// </summary>
-function RefsOf(AComponent, ARoot: TComponent): TArray<TAtlasStructureRef>;
+/// <summary>Veröffentlichte Eigenschaften vom Typ einer Komponente, ohne Unterkomponenten (EditLabel …); die
+/// Eigenschaften je Klasse aus AProps.</summary>
+function RefsOf(AComponent, ARoot: TComponent; AProps: TAtlasDesignerClassProps): TArray<TAtlasStructureRef>;
 var
-  mList: PPropList;
-  mCount, mIndex: Integer;
-  mProp: PPropInfo;
+  mProps: TArray<PPropInfo>;
+  mIndex, mCount: Integer;
   mValue: TObject;
 begin
   Result := nil;
-  mCount := GetPropList(AComponent, mList);
-  try
-    for mIndex := 0 to mCount - 1 do
+  mProps := AProps.ComponentRefs(AComponent.ClassType);
+  SetLength(Result, Length(mProps));
+  mCount := 0;
+  for mIndex := 0 to High(mProps) do
+  begin
+    mValue := GetObjectProp(AComponent, mProps[mIndex]);
+    if (mValue = nil) or not (csSubComponent in TComponent(mValue).ComponentStyle) then
     begin
-      mProp := mList^[mIndex];
-      if (mProp^.PropType^.Kind <> tkClass) or
-        not GetTypeData(mProp^.PropType^).ClassType.InheritsFrom(TComponent) then
-      begin
-        Continue;
-      end;
-      mValue := GetObjectProp(AComponent, mProp);
-      if (mValue = nil) or not (csSubComponent in TComponent(mValue).ComponentStyle) then
-      begin
-        Result := Result + [TAtlasStructureRef.Create(string(mProp^.Name), TargetName(TComponent(mValue), ARoot))];
-      end;
+      Result[mCount] := TAtlasStructureRef.Create(string(mProps[mIndex]^.Name),
+        TargetName(TComponent(mValue), ARoot));
+      Inc(mCount);
     end;
-  finally
-    FreeMem(mList);
   end;
+  SetLength(Result, mCount);
 end;
 
 function FindHideAction: TContainedAction;
@@ -522,21 +421,16 @@ begin
 end;
 
 procedure TAtlasIdeStructure.EnsureHost;
-var
-  mDock: TStructureDock;
 begin
   if FHost <> nil then
   begin
     Exit;
   end;
-  mDock := TStructureDock.Create;
-  mDock.OnFrame :=
+  FHost := TAtlasStructureDock.NewHost(
     procedure(AFrame: TCustomFrame)
     begin
       FrameArrived(AFrame);
-    end;
-  // Im Desktop angemeldet, damit es angedockt seinen Platz behält.
-  FHost := TAtlasIdeDockWindow.Create(mDock, True);
+    end);
 end;
 
 procedure TAtlasIdeStructure.FrameArrived(AFrame: TCustomFrame);
@@ -678,39 +572,49 @@ end;
 
 function TAtlasIdeStructure.Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
 var
-  mIndex: Integer;
+  mIndex, mCount: Integer;
   mComponent: TComponent;
-  mItem: TAtlasStructureItem;
+  mProps: TAtlasDesignerClassProps;
 begin
   Result := nil;
   FPalette.Forget;
-  for mIndex := -1 to ARoot.ComponentCount - 1 do
-  begin
-    if mIndex < 0 then
+  // Läuft in jedem Takt über alle Komponenten: Eigenschaften und Klassenkette je Klasse nur einmal ermitteln,
+  // das Ergebnis vorab in voller Länge anlegen (Anhängen kopierte bei jeder Zeile alle vorigen).
+  mProps := TAtlasDesignerClassProps.Create(nil);
+  try
+    SetLength(Result, ARoot.ComponentCount + 1);
+    mCount := 0;
+    for mIndex := -1 to ARoot.ComponentCount - 1 do
     begin
-      mComponent := ARoot;
-    end
-    else
-    begin
-      mComponent := ARoot.Components[mIndex];
+      if mIndex < 0 then
+      begin
+        mComponent := ARoot;
+      end
+      else
+      begin
+        mComponent := ARoot.Components[mIndex];
+      end;
+      if not (mComponent is TControl) and not IsNonVisual(mComponent, ARoot) then
+      begin
+        Continue;
+      end;
+      Result[mCount] := Default(TAtlasStructureItem);
+      Result[mCount].Name := mComponent.Name;
+      Result[mCount].ClassChain := mProps.Chain(mComponent.ClassType);
+      // Das Formular ist die Wurzel des Baums, auch als Datenmodul.
+      Result[mCount].IsControl := (mComponent is TControl) or (mComponent = ARoot);
+      if Result[mCount].IsControl and (mComponent <> ARoot) then
+      begin
+        Result[mCount].Parent := TargetName(TControl(mComponent).Parent, ARoot);
+      end;
+      Result[mCount].Position := PositionOf(mComponent);
+      Result[mCount].Refs := RefsOf(mComponent, ARoot, mProps);
+      FPalette.Remember(mComponent.ClassType);
+      Inc(mCount);
     end;
-    if not (mComponent is TControl) and not IsNonVisual(mComponent, ARoot) then
-    begin
-      Continue;
-    end;
-    mItem := Default(TAtlasStructureItem);
-    mItem.Name := mComponent.Name;
-    mItem.ClassChain := TAtlasDesignerAccess.ClassChain(mComponent);
-    // Das Formular ist die Wurzel des Baums, auch als Datenmodul.
-    mItem.IsControl := (mComponent is TControl) or (mComponent = ARoot);
-    if mItem.IsControl and (mComponent <> ARoot) then
-    begin
-      mItem.Parent := TargetName(TControl(mComponent).Parent, ARoot);
-    end;
-    mItem.Position := PositionOf(mComponent);
-    mItem.Refs := RefsOf(mComponent, ARoot);
-    FPalette.Remember(mComponent.ClassType);
-    Result := Result + [mItem];
+    SetLength(Result, mCount);
+  finally
+    mProps.Free;
   end;
 end;
 
