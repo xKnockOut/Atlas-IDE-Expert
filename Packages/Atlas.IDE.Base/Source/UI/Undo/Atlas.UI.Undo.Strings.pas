@@ -12,7 +12,7 @@ type
   TAtlasUndoTextId = (
     UndoListTitle, UndoDisabled, UndoConflictChanged, UndoConflictExists, UndoConflictMissing, UndoFailed,
     UndoStateApplied, UndoStatePartly, UndoStateUndone, UndoKindCreated, UndoKindDeleted, UndoDiffTitle, UndoNoDiff,
-    UndoSetCaption, UndoClose, UndoNothing, RedoNothing, UndoDone, RedoDone, UndoPartial, RedoPartial, UndoAborted,
+    UndoSetCaption, UndoNothing, RedoNothing, UndoDone, RedoDone, UndoPartial, RedoPartial, UndoAborted,
     RedoAborted, UndoRecycleBinNotReachable);
 
   TAtlasUndoStrings = class
@@ -44,7 +44,6 @@ const
      'Atlas-Änderung: %s',
      '(kein Unterschied im Text)',
      '%s · %d Dateien · %s · %s',
-     'Schließen',
      'Atlas: keine Atlas-Änderung zum Zurücknehmen.',
      'Atlas: keine Atlas-Änderung zum Wiederherstellen.',
      'Atlas: „%s“ in %d Dateien zurückgenommen.',
@@ -68,7 +67,6 @@ const
      'Atlas change: %s',
      '(no difference in the text)',
      '%s · %d files · %s · %s',
-     'Close',
      'Atlas: no Atlas change to undo.',
      'Atlas: no Atlas change to redo.',
      'Atlas: "%s" undone in %d files.',

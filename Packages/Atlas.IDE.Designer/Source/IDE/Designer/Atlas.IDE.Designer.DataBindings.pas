@@ -69,7 +69,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.EditorBars.Order,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.ButtonStates,

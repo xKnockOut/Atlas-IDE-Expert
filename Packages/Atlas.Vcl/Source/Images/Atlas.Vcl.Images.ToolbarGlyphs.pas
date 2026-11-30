@@ -1,7 +1,7 @@
-﻿unit Atlas.UI.EditorToolbar.Glyphs;
+﻿unit Atlas.Vcl.Images.ToolbarGlyphs;
 
 // Atlas-Editorleiste (#1101): zeichnet die Vektorsymbole aus
-// Atlas.Core.EditorToolbar.Glyphs geglättet in jeder Größe. Ohne GDI+: Das
+// Atlas.Plugin.Toolbar.Glyphs geglättet in jeder Größe. Ohne GDI+: Das
 // Symbol entsteht vierfach vergrößert mit runden Linienenden in einer Bitmap
 // auf der Hintergrundfarbe und wird mit HALFTONE auf die Zielgröße
 // verkleinert. So skaliert es mit der DPI des Editors (16 px bei 100 %) und
@@ -14,7 +14,7 @@ uses
   Winapi.Windows,
   System.Types,
   Vcl.Graphics,
-  Atlas.Core.EditorToolbar.Icons;
+  Atlas.Plugin.Toolbar.Icons;
 
 type
   TAtlasGlyphPainter = class
@@ -29,7 +29,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Core.EditorToolbar.Glyphs;
+  Atlas.Plugin.Toolbar.Glyphs;
 
 const
   /// <summary>Überabtastung für die Glättung.</summary>

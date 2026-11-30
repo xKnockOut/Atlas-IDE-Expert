@@ -54,7 +54,7 @@ uses
   Atlas.Core.Hover.Items,
   Atlas.Core.Hover.Layout,
   Atlas.Core.Hover.View,
-  Atlas.UI.Documentation.View,
+  Atlas.Vcl.Documentation.View,
   Atlas.Vcl.Popup.Styled,
   Atlas.Vcl.Popup.Window;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.CaretPopup;
+﻿unit Atlas.ToolsApi.Editor.CaretPopup;
 
 // Gerüst für ein kleines Fenster an der Schreibmarke, das Tasten des Editors
 // abnimmt und auf Wunsch eine Markierung in den Editor zeichnet (Umschließung

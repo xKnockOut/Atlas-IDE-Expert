@@ -12,7 +12,7 @@ interface
 
 uses
   Vcl.Controls,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Settings.Plugin,
   Atlas.UI.Designer.FormPreview,
   Atlas.IDE.Designer.Preview;

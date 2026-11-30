@@ -77,7 +77,7 @@ uses
   Atlas.Core.Undo.Names,
   Atlas.UI.Undo.Strings,
   Atlas.UI.Undo.Messages,
-  Atlas.UI.Undo.DiffView,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.UI.Results.Frame,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.ResultsWindow;

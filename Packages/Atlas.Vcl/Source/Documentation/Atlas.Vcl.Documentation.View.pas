@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Documentation.View;
+﻿unit Atlas.Vcl.Documentation.View;
 
 // Zeichnet die gesetzte XMLDoc (#654, #770) in Hover-Tooltip und Detailpanel:
 // ein Ausschnitt fester Höhe, der mit dem Mausrad scrollt (rechts ein schmaler

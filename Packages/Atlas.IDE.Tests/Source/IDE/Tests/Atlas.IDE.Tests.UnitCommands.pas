@@ -40,7 +40,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Commands.Editor,
-  Atlas.UI.Generate.Choice,
+  Atlas.Vcl.Forms.Choice,
   Atlas.UI.Tests.Strings;
 
 /// <summary>Testunits (mit Fixtures) der Units AUnits unter AFiles und die vollen Namen ihrer Fixtures.</summary>

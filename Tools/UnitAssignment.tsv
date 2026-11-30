@@ -229,8 +229,6 @@ Atlas.IDE.Base	Atlas.Core.Editor.TestUnit	Core/Editor/Atlas.Core.Editor.TestUnit
 Atlas.IDE.Base	Atlas.Core.Editor.Unwrap	Core/Editor/Atlas.Core.Editor.Unwrap.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.WorkspacePlan	Core/Editor/Atlas.Core.Editor.WorkspacePlan.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.WrapSelection	Core/Editor/Atlas.Core.Editor.WrapSelection.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.EditorToolbar.Glyphs	Core/EditorToolbar/Atlas.Core.EditorToolbar.Glyphs.pas	Ordner `Core/EditorToolbar`
-Atlas.IDE.Base	Atlas.Core.EditorToolbar.Icons	Core/EditorToolbar/Atlas.Core.EditorToolbar.Icons.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.Layout	Core/EditorToolbar/Atlas.Core.EditorToolbar.Layout.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.Plan	Core/EditorToolbar/Atlas.Core.EditorToolbar.Plan.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.ReturnPoint	Core/EditorToolbar/Atlas.Core.EditorToolbar.ReturnPoint.pas	Ordner `Core/EditorToolbar`
@@ -238,7 +236,6 @@ Atlas.IDE.Base	Atlas.Core.EditorToolbar.Sections	Core/EditorToolbar/Atlas.Core.E
 Atlas.IDE.Base	Atlas.Core.Forms.Changes	Core/Forms/Atlas.Core.Forms.Changes.pas	Ordner `Core/Forms`
 Atlas.IDE.Base	Atlas.Core.Forms.PropertyValues	Core/Forms/Atlas.Core.Forms.PropertyValues.pas	Ordner `Core/Forms`
 Atlas.IDE.Base	Atlas.Core.Forms.Text	Core/Forms/Atlas.Core.Forms.Text.pas	Ordner `Core/Forms`
-Atlas.IDE.Base	Atlas.Core.Generate.Choice	Core/Generate/Atlas.Core.Generate.Choice.pas	Ordner `Core/Generate`: Auswahl mit Suchfeld, #1821
 Atlas.IDE.Base	Atlas.Core.Generate.FileTemplates	Core/Generate/Atlas.Core.Generate.FileTemplates.pas	Ordner `Core/Generate`
 Atlas.IDE.Base	Atlas.Core.Generate.Gallery	Core/Generate/Atlas.Core.Generate.Gallery.pas	Ordner `Core/Generate`: Assistenten der Objektgalerie, #1821
 Atlas.IDE.Base	Atlas.Core.Generate.Menu	Core/Generate/Atlas.Core.Generate.Menu.pas	Ordner `Core/Generate`
@@ -496,7 +493,6 @@ Atlas.IDE.Base	Atlas.IDE.Editor.Adapters.EditSurface	IDE/Editor/Atlas.IDE.Editor
 Atlas.IDE.Base	Atlas.IDE.Editor.Adapters.LearnedGhost	IDE/Editor/Atlas.IDE.Editor.Adapters.LearnedGhost.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.AnonymousMethod	IDE/Editor/Atlas.IDE.Editor.AnonymousMethod.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.BlockComment	IDE/Editor/Atlas.IDE.Editor.BlockComment.pas	Ordner `IDE/Editor`
-Atlas.IDE.Base	Atlas.IDE.Editor.CaretPopup	IDE/Editor/Atlas.IDE.Editor.CaretPopup.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.ChangeSignature	IDE/Editor/Atlas.IDE.Editor.ChangeSignature.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.ClassExtraction	IDE/Editor/Atlas.IDE.Editor.ClassExtraction.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.CommentContinuation	IDE/Editor/Atlas.IDE.Editor.CommentContinuation.pas	Ordner `IDE/Editor`
@@ -669,7 +665,6 @@ Atlas.IDE.Base	Atlas.UI.Diagnostics.ReportDialog	UI/Diagnostics/Atlas.UI.Diagnos
 Atlas.IDE.Base	Atlas.UI.Diagnostics.SafeModeNotice	UI/Diagnostics/Atlas.UI.Diagnostics.SafeModeNotice.pas	Ordner `UI/Diagnostics`
 Atlas.IDE.Base	Atlas.UI.Diagnostics.Strings	UI/Diagnostics/Atlas.UI.Diagnostics.Strings.pas	Ordner `UI/Diagnostics`
 Atlas.IDE.Base	Atlas.UI.Diagnostics.TimingFrame	UI/Diagnostics/Atlas.UI.Diagnostics.TimingFrame.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Documentation.View	UI/Documentation/Atlas.UI.Documentation.View.pas	Ordner `UI/Documentation`
 Atlas.IDE.Base	Atlas.UI.Editor.ActionChoices	UI/Editor/Atlas.UI.Editor.ActionChoices.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.ChangeSignature	UI/Editor/Atlas.UI.Editor.ChangeSignature.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.ExpressionType	UI/Editor/Atlas.UI.Editor.ExpressionType.pas	Ordner `UI/Editor`
@@ -686,10 +681,8 @@ Atlas.IDE.Base	Atlas.UI.Editor.Strings	UI/Editor/Atlas.UI.Editor.Strings.pas	Ord
 Atlas.IDE.Base	Atlas.UI.Editor.Unwrap	UI/Editor/Atlas.UI.Editor.Unwrap.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.EditorToolbar.Bar	UI/EditorToolbar/Atlas.UI.EditorToolbar.Bar.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Base	Atlas.UI.EditorToolbar.Customize	UI/EditorToolbar/Atlas.UI.EditorToolbar.Customize.pas	Ordner `UI/EditorToolbar`
-Atlas.IDE.Base	Atlas.UI.EditorToolbar.Glyphs	UI/EditorToolbar/Atlas.UI.EditorToolbar.Glyphs.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Base	Atlas.UI.EditorToolbar.Strings	UI/EditorToolbar/Atlas.UI.EditorToolbar.Strings.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Base	Atlas.UI.Foundation.Strings	UI/Foundation/Atlas.UI.Foundation.Strings.pas	Ordner `UI/Foundation`
-Atlas.IDE.Base	Atlas.UI.Generate.Choice	UI/Generate/Atlas.UI.Generate.Choice.pas	Ordner `UI/Generate`: Auswahldialog der Assistenten, #1821
 Atlas.IDE.Base	Atlas.UI.Generate.Strings	UI/Generate/Atlas.UI.Generate.Strings.pas	Ordner `UI/Generate`
 Atlas.IDE.Base	Atlas.UI.Generate.Window	UI/Generate/Atlas.UI.Generate.Window.pas	Ordner `UI/Generate`
 Atlas.IDE.Base	Atlas.UI.Hover.Adapters.TipMeasure	UI/Hover/Atlas.UI.Hover.Adapters.TipMeasure.pas	Ordner `UI/Hover`
@@ -769,7 +762,6 @@ Atlas.IDE.Base	Atlas.UI.StatusBar.Bar	UI/StatusBar/Atlas.UI.StatusBar.Bar.pas	Or
 Atlas.IDE.Base	Atlas.UI.StatusBar.Strings	UI/StatusBar/Atlas.UI.StatusBar.Strings.pas	Ordner `UI/StatusBar`
 Atlas.IDE.Base	Atlas.UI.SymbolPath.Chain	UI/SymbolPath/Atlas.UI.SymbolPath.Chain.pas	Darstellung eines Wegs zwischen Symbolen im Ergebnisfenster von Base (#1117); das Modul Analyse sucht den Weg, #1455
 Atlas.IDE.Base	Atlas.UI.SymbolPath.Strings	UI/SymbolPath/Atlas.UI.SymbolPath.Strings.pas	Texte der Kette eines Wegs (`UI.SymbolPath.Chain`) im Ergebnisfenster von Base; Suche und Dialog im Modul Analyse haben eigene Texte
-Atlas.IDE.Base	Atlas.UI.Undo.DiffView	UI/Undo/Atlas.UI.Undo.DiffView.pas	Ordner `UI/Undo`
 Atlas.IDE.Base	Atlas.UI.Undo.Messages	UI/Undo/Atlas.UI.Undo.Messages.pas	Ordner `UI/Undo`
 Atlas.IDE.Base	Atlas.UI.Undo.Strings	UI/Undo/Atlas.UI.Undo.Strings.pas	Ordner `UI/Undo`
 Atlas.IDE.Base	Atlas.UI.Updates.Consent	UI/Updates/Atlas.UI.Updates.Consent.pas	Ordner `UI/Updates`

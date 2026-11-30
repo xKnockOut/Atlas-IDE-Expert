@@ -124,7 +124,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.UI.Designer.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Designer.Access,

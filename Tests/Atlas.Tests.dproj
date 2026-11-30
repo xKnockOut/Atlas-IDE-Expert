@@ -1047,6 +1047,7 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Theme.Service.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>
@@ -1253,7 +1254,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\UI\Rules\Atlas.UI.Rules.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Localization.Strings.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Documentation.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Documentation.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Signature.FormatText.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\CodeInsight\Atlas.UI.CodeInsight.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.CodeInsight.Strings.Tests.pas"/>
@@ -1529,7 +1530,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.Development.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Core\Tracker\Atlas.Core.Tracker.Attach.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.Attach.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Documentation\Atlas.UI.Documentation.View.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\UI\Tracker\Atlas.UI.Tracker.DocBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\UI\Tracker\Atlas.UI.Tracker.IssueBoxes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\UI\Tracker\Atlas.UI.Tracker.IssueFrame.Types.pas"/>
@@ -2002,8 +2003,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Commands.ProjectSelection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Generate\Atlas.Core.Generate.Gallery.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Generate.Gallery.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Generate\Atlas.Core.Generate.Choice.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Generate.Choice.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Choice.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Generate.Choice.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Core\Architecture\Atlas.Core.Architecture.RoleUnit.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Architecture.RoleUnit.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Core\Rules\Atlas.Core.Rules.CustomLayer.pas"/>
@@ -2317,7 +2318,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.Providers.DiskTarget.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Undo.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Undo\Atlas.UI.Undo.Messages.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Undo\Atlas.UI.Undo.DiffView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.DiffView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.Entries.pas"/>
@@ -3600,14 +3601,14 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ToolbarItems.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Icons.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.Icons.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Icons.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Toolbar.Icons.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Layout.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.Layout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.ReturnPoint.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.ReturnPoint.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Glyphs.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\EditorToolbar\Atlas.UI.EditorToolbar.Glyphs.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Glyphs.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.ToolbarGlyphs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\EditorToolbar\Atlas.UI.EditorToolbar.Bar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.EditorToolbar.Bar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\EditorToolbar\Atlas.UI.EditorToolbar.Customize.pas"/>
@@ -4125,7 +4126,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.ActionChoices.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.ChangeSignature.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.ExtractMembers.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Generate\Atlas.UI.Generate.Choice.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Choice.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\UI\Tests\Atlas.UI.Tests.BoundaryCases.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\UI\Tests\Atlas.UI.Tests.CaseTable.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\UI\Tests\Atlas.UI.Tests.Compare.pas"/>

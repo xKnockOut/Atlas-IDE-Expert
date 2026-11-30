@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Undo.DiffView;
+﻿unit Atlas.Vcl.Forms.DiffView;
 
 // Unterschied einer Atlas-Änderung (#721) aus der Liste „Atlas-Änderungen“:
 // ein kleines Fenster mit den Zeilen vorher („- “) und nachher („+ “) in
@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.UI.Undo.Strings;
+  Atlas.Vcl.Forms.Strings;
 
 { TAtlasUndoDiffView }
 
@@ -62,7 +62,7 @@ begin
   mBottom.Height := ScaleValue(cBottomHeight);
   FClose := TButton.Create(Self);
   FClose.Parent := mBottom;
-  FClose.Caption := TAtlasUndoStrings.Text(TAtlasUndoTextId.UndoClose);
+  FClose.Caption := TAtlasFormsStrings.Text(TAtlasFormsTextId.Close);
   FClose.ModalResult := mrCancel;
   FClose.Cancel := True;
   FClose.Default := True;

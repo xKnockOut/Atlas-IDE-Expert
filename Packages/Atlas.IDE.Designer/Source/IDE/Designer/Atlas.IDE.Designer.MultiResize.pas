@@ -84,7 +84,7 @@ uses
   System.UITypes,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Designer.KeptComponents,
   Atlas.UI.Designer.ToolStrings,
   Atlas.IDE.Designer.Access,

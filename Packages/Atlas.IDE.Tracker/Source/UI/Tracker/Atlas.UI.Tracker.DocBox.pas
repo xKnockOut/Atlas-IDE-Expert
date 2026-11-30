@@ -15,7 +15,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.UI.Documentation.View;
+  Atlas.Vcl.Documentation.View;
 
 type
   /// <summary>Eine gesetzte Doku in voller Höhe (Beschreibung bzw. Kommentar).</summary>

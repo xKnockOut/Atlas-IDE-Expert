@@ -103,7 +103,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.EditorToolbar.ReturnPoint,
   Atlas.Core.EditorToolbar.Plan,
   Atlas.Plugin.Localization.Strings,

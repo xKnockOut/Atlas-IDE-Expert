@@ -68,7 +68,7 @@ type
 implementation
 
 uses
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.UI.Designer.Strings;
 
 { TAtlasIdeDesignerCommands }

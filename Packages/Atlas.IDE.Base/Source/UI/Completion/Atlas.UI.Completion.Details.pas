@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.UI.Documentation.View,
+  Atlas.Vcl.Documentation.View,
   Atlas.Vcl.Popup.Styled;
 
 type

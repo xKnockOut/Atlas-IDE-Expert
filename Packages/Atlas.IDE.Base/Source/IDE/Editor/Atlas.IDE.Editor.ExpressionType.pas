@@ -31,7 +31,7 @@ uses
   Atlas.Core.Editor.ExpressionType,
   Atlas.UI.Editor.ExpressionType,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Editor.CaretPopup;
+  Atlas.ToolsApi.Editor.CaretPopup;
 
 type
   TAtlasExpressionTypeSessionFunc = reference to function: TLspSession;
