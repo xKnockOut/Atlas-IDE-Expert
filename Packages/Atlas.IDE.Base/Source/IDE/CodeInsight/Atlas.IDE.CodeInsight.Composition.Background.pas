@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.Watchdog,
   Atlas.IDE.Files.Reloader,

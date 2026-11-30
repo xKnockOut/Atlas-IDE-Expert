@@ -52,7 +52,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Settings.Plugin.Debug,
+  Atlas.Plugin.Settings.Values.Debug,
   Atlas.Core.Debug.EventLog;
 
 function Entry(AKind: TAtlasEventKind; const AText: string): TAtlasEventEntry;

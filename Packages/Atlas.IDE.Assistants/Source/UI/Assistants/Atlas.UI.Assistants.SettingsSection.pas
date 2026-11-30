@@ -191,7 +191,7 @@ implementation
 uses
   System.Types,
   Vcl.Dialogs,
-  Atlas.Core.Settings.Plugin.Assistants,
+  Atlas.Plugin.Settings.Values.Assistants,
   Atlas.UI.Assistants.Strings,
   Atlas.Core.Assistants.IdeProviders;
 

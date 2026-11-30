@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Plugin.Localization.Strings;
 
 type

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.OpenBuildSettings.Tests;
+﻿unit Atlas.Plugin.Build.OpenBuildSettings.Tests;
 
 // Werte der Einstellungen „Bauen beim Öffnen“ (#1293).
 
@@ -23,8 +23,8 @@ type
 implementation
 
 uses
-  Atlas.Core.Build.Events,
-  Atlas.Core.Build.OpenBuildSettings;
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.OpenBuildSettings;
 
 { TAtlasOpenBuildSettingsTests }
 

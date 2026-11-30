@@ -31,9 +31,9 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Text.IdeContext,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.Core.Assistants.ContextState;
 
 procedure TAtlasAssistantContextTests.WritesAfterQuietTime;

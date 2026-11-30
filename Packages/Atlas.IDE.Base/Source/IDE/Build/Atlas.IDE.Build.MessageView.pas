@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages;
 
 type

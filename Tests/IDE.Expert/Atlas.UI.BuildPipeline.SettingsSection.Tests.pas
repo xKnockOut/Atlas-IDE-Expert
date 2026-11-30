@@ -38,7 +38,7 @@ implementation
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Build.PipelineSettings,
+  Atlas.Plugin.Build.PipelineSettings,
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport;
 

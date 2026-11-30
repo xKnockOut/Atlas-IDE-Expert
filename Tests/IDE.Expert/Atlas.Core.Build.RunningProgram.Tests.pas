@@ -46,9 +46,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.RunningProgram,
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   cExe = 'C:\Projekte\Demo\Win32\Debug\AtlasDemo.exe';

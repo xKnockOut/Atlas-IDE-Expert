@@ -106,13 +106,9 @@ Atlas.IDE.Assistants	Atlas.UI.Assistants.QuestionDialog	UI/Assistants/Atlas.UI.A
 Atlas.IDE.Assistants	Atlas.UI.Assistants.SettingsSection	UI/Assistants/Atlas.UI.Assistants.SettingsSection.pas	Ordner `UI/Assistants`
 Atlas.IDE.Assistants	Atlas.UI.Assistants.Strings	UI/Assistants/Atlas.UI.Assistants.Strings.pas	Ordner `UI/Assistants`
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
-Atlas.IDE.Base	Atlas.Core.Build.Events	Core/Build/Atlas.Core.Build.Events.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
 Atlas.IDE.Base	Atlas.Core.Build.Messages	Core/Build/Atlas.Core.Build.Messages.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
-Atlas.IDE.Base	Atlas.Core.Build.OpenBuildSettings	Core/Build/Atlas.Core.Build.OpenBuildSettings.pas	Werte der Einstellungen „Bauen beim Öffnen“ für Einstellungen und Optionsdialog, #1455
-Atlas.IDE.Base	Atlas.Core.Build.PipelineSettings	Core/Build/Atlas.Core.Build.PipelineSettings.pas	Werte der Einstellungen von Prüfung vor dem Kompilieren und Release-Wächter für Einstellungen und Optionsdialog, #1455
-Atlas.IDE.Base	Atlas.Core.Build.Verdict	Core/Build/Atlas.Core.Build.Verdict.pas	Bewertung als Typen und `IAtlasBuildVerdictListener`; Benachrichtigungszentrale (Base) und Module lesen sie, #1455
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.Contract	Core/Commands/Atlas.Core.Commands.Contract.pas	Contract des Features Commands, Verträge zu Modulen, #1443
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
@@ -278,22 +274,6 @@ Atlas.IDE.Base	Atlas.Core.Settings.ModuleSwitches	Core/Settings/Atlas.Core.Setti
 Atlas.IDE.Base	Atlas.Core.Settings.NodeScope	Core/Settings/Atlas.Core.Settings.NodeScope.pas	Ordner `Core/Settings`; Knoten je Package in den Optionen (#1903)
 Atlas.IDE.Base	Atlas.Core.Settings.Parts	Core/Settings/Atlas.Core.Settings.Parts.pas	Ordner `Core/Settings`; zentrale Stelle der Einstellungsteile (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.Core.Settings.Plugin	Core/Settings/Atlas.Core.Settings.Plugin.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Assistants	Core/Settings/Atlas.Core.Settings.Plugin.Assistants.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Bookmarks	Core/Settings/Atlas.Core.Settings.Plugin.Bookmarks.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Build	Core/Settings/Atlas.Core.Settings.Plugin.Build.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.CodeActions	Core/Settings/Atlas.Core.Settings.Plugin.CodeActions.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Completion	Core/Settings/Atlas.Core.Settings.Plugin.Completion.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Debug	Core/Settings/Atlas.Core.Settings.Plugin.Debug.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Editor	Core/Settings/Atlas.Core.Settings.Plugin.Editor.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.General	Core/Settings/Atlas.Core.Settings.Plugin.General.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Highlighting	Core/Settings/Atlas.Core.Settings.Plugin.Highlighting.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Issues	Core/Settings/Atlas.Core.Settings.Plugin.Issues.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Keys	Core/Settings/Atlas.Core.Settings.Plugin.Keys.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Rules	Core/Settings/Atlas.Core.Settings.Plugin.Rules.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Snippets	Core/Settings/Atlas.Core.Settings.Plugin.Snippets.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Store	Core/Settings/Atlas.Core.Settings.Plugin.Store.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.VersionControl	Core/Settings/Atlas.Core.Settings.Plugin.VersionControl.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin.Welcome	Core/Settings/Atlas.Core.Settings.Plugin.Welcome.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Settings.QueryMigration	Core/Settings/Atlas.Core.Settings.QueryMigration.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Settings.QuickToggles	Core/Settings/Atlas.Core.Settings.QuickToggles.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Settings.Renames	Core/Settings/Atlas.Core.Settings.Renames.pas	Ordner `Core/Settings`

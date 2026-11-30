@@ -28,7 +28,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Tasks.PreBuild;
 
 function Project(const AFileName: string; AKind: TAtlasCompileKind): TAtlasCompileProject;

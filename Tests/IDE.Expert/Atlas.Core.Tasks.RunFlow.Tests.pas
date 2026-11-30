@@ -66,7 +66,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Tasks.Runs,
   Atlas.Core.Tasks.PreBuild;
 

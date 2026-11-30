@@ -46,7 +46,7 @@ uses
   Atlas.IDE.BuildPipeline.Runner,
   Atlas.IDE.BuildPipeline.Gate,
   Atlas.IDE.BuildPipeline.ReleaseGuard,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.IDE.BuildPipeline.Adapters.Module;
 
 var

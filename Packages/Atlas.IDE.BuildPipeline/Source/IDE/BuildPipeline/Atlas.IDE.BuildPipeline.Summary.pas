@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.BuildPipeline.Summary;
 
 // Schranke für Hinweise und Warnungen in der IDE (#530); die Bewertung steht
-// in Atlas.Core.Build.Verdict.
+// in Atlas.Plugin.Build.Verdict.
 // - Zusammenfassung nach einem Build des Benutzers in der Atlas-Gruppe des
 //   Meldungsfensters: „Build Kasse erfolgreich, aber 2 Warnungen, 1 Hinweis“
 //   und darunter die maßgebliche Meldung als Zeile mit Datei und Position
@@ -18,8 +18,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Events,
-  Atlas.Core.Build.Verdict;
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.Verdict;
 
 type
   TAtlasIdeBuildSummary = class

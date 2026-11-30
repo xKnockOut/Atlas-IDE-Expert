@@ -55,7 +55,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.Plugin.Assistants,
+  Atlas.Plugin.Settings.Values.Assistants,
   Atlas.Core.Assistants.Contract.IdeAi,
   Atlas.IDE.Assistants.Adapters.TextRequests,
   Atlas.IDE.Assistants.Adapters.TextSource,

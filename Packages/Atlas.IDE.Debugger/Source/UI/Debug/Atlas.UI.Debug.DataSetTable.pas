@@ -131,7 +131,7 @@ uses
   System.UITypes,
   Vcl.Graphics,
   Vcl.Clipbrd,
-  Atlas.Core.Settings.Plugin.Debug,
+  Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.UI.Debug.DataSetTable.Strings;

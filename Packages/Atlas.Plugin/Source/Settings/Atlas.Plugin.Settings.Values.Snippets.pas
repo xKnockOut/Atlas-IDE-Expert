@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Snippets;
+﻿unit Atlas.Plugin.Settings.Values.Snippets;
 
 // Einstellungen des IDE-Plugins, Bereich Vorlagen und Snippets (snippets.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 type
   /// <summary>Plugin-Einstellungen: Vorlagen und Snippets.</summary>

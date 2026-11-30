@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Store,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Projects.Summary,
   Atlas.Core.Tests.Run,

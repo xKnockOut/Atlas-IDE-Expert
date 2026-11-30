@@ -23,7 +23,7 @@ type
   /// <summary>Keep: beim Öffnen nichts ändern (Befehle bleiben); Collapse/Expand: beim Öffnen alle zu- bzw.
   /// aufklappen; Off: weder beim Öffnen noch Befehle.</summary>
   TAtlasRegionFoldMode = (Keep, Collapse, Expand, Off);
-  // Reihenfolge wie AtlasRegionFoldModes (Atlas.Core.Settings.Plugin.Store).
+  // Reihenfolge wie AtlasRegionFoldModes (Atlas.Plugin.Settings.Exchange).
 {$SCOPEDENUMS OFF}
 
   /// <summary>Eine Region: Kopf- und Schlusszeile (1-basiert), Tiefe 0 = äußerste.</summary>
@@ -59,7 +59,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 {$SCOPEDENUMS ON}
 

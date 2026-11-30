@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Rules;
+﻿unit Atlas.Plugin.Settings.Values.Rules;
 
 // Einstellungen des IDE-Plugins, Bereich Prüfregeln (problems.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 type
   /// <summary>Plugin-Einstellungen: Prüfregeln und Problemliste.</summary>

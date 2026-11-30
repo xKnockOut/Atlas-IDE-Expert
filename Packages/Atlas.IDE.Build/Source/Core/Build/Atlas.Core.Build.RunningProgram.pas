@@ -20,7 +20,7 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
   /// <summary>Wert von build.stopRunningProgram.</summary>

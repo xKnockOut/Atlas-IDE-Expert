@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.CodeActions;
+﻿unit Atlas.Plugin.Settings.Values.CodeActions;
 
 // Einstellungen des IDE-Plugins, Bereich Code-Aktionen (codeActions.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 type
   /// <summary>Plugin-Einstellungen: Code-Aktionen und Befehle zum Erzeugen.</summary>

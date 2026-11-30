@@ -15,7 +15,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
   /// <summary>Grund, aus dem ein Auftrag nicht gebaut wird.</summary>

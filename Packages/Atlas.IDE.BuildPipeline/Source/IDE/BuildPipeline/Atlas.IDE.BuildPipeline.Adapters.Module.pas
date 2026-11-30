@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Projects.Summaries,
@@ -82,7 +82,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.BuildPipeline.Strings,
   Atlas.IDE.Base.Core.BuildPipeline,
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 class function TAtlasBuildPipelineModule.ReleaseSettings: TAtlasReleaseSettings;
 var

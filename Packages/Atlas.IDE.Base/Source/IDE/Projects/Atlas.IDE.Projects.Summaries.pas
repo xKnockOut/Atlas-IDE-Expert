@@ -30,7 +30,7 @@ uses
   Atlas.Core.Projects.Summary,
   Atlas.Core.Projects.Baseline,
   Atlas.Core.Projects.VcsQueries,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
   Atlas.Core.Problems.Store,
   Atlas.IDE.Base.Foundation.Projects;

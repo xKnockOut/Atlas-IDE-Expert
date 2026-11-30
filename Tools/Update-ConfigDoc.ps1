@@ -79,8 +79,8 @@ $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Schema = Get-Content -Raw -Encoding utf8 $SchemaPath | ConvertFrom-Json -AsHashtable
 $PluginSchemaPath = Join-Path $Root 'schemas/atlas-plugin.schema.json'
 $PluginSchema = Get-Content -Raw -Encoding utf8 $PluginSchemaPath | ConvertFrom-Json -AsHashtable
-# TAtlasPluginSettings und seine Bereichs-Units Atlas.Core.Settings.Plugin.<Bereich> (Records je x-area).
-$PluginFolder = Join-Path $Root 'Packages/Atlas.IDE.Base/Source/Core/Settings'
+# TAtlasPluginSettings und seine Bereichs-Units Atlas.Plugin.Settings.Values.<Bereich> (Records je x-area).
+$PluginFolder = Join-Path $Root 'Packages/Atlas.Plugin/Source/Settings'
 $ProfileFolder = Join-Path $Root 'Setup/Profile'
 
 function Has([hashtable] $Node, [string] $Key) { $Node.ContainsKey($Key) -and $null -ne $Node[$Key] }
@@ -887,8 +887,8 @@ Check-English '' $Schema
 $SaveNames = [Collections.Generic.List[string]]::new()
 $CatalogNames = @($PluginSchema['properties'].Keys)
 $AreaUnits = @{ 'vcs' = 'VersionControl' }
-foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Core.Settings.Plugin.*.pas') {
-    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Core.Settings.Plugin.'.Length)
+foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Settings.Values.*.pas') {
+    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Plugin.Settings.Values.'.Length)
     $AreaText = [IO.File]::ReadAllText($AreaFile.FullName, $Utf8)
     foreach ($Match in [regex]::Matches($AreaText, "AIo\.(?:Flag|Number|Text|TrimmedText)\('(\w+)'")) {
         $Name = $Match.Groups[1].Value
@@ -899,7 +899,7 @@ foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Core.Sett
         $Expected = $Area.Substring(0, 1).ToUpperInvariant() + $Area.Substring(1)
         if ($AreaUnits.ContainsKey($Area)) { $Expected = $AreaUnits[$Area] }
         if ($Expected -cne $AreaUnit) {
-            $Problems.Add("Plugin-Katalog: ""$Name"" steht in Atlas.Core.Settings.Plugin.$AreaUnit, gehört nach x-area ""$Area""")
+            $Problems.Add("Plugin-Katalog: ""$Name"" steht in Atlas.Plugin.Settings.Values.$AreaUnit, gehört nach x-area ""$Area""")
         }
     }
 }

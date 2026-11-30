@@ -24,7 +24,7 @@ uses
   System.Types,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Status.Contract,

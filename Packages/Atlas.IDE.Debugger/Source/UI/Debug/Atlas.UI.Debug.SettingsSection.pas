@@ -64,7 +64,7 @@ implementation
 uses
   Atlas.Plugin.Settings.EventBreakNames,
   Atlas.Plugin.Settings.DataBreakClasses,
-  Atlas.Core.Settings.Plugin.Debug,
+  Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.FolderList,
   Atlas.Core.Debug.EventLog,
   Atlas.Plugin.Localization.Strings,

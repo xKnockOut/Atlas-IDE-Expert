@@ -13,7 +13,7 @@
 interface
 
 uses
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
   TAtlasIdeRunningProgram = class

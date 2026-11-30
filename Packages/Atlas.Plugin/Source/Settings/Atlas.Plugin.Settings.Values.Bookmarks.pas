@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Bookmarks;
+﻿unit Atlas.Plugin.Settings.Values.Bookmarks;
 
 // Einstellungen des IDE-Plugins, Bereich Lesezeichen (bookmarks.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Höchste Wartezeit in ms auf den zweiten Teil der Faltungsakkorde (#1104,

@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.Core.Build.Messages,
   Atlas.Text.AssistantOrigin,

@@ -39,7 +39,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.Core.Editor.RegionFolds,
   Atlas.Tests.RecordText;
 

@@ -38,7 +38,7 @@ implementation
 uses
   System.SysUtils,
   System.TypInfo,
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.Core.Tasks.Contract,
   Atlas.Core.Tasks.Definitions;
 

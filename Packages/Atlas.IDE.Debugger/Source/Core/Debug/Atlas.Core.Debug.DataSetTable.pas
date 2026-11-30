@@ -183,7 +183,7 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.Core.Settings.Plugin.Debug,
+  Atlas.Plugin.Settings.Values.Debug,
   Atlas.Core.Debug.Visualizers.Format;
 
 const

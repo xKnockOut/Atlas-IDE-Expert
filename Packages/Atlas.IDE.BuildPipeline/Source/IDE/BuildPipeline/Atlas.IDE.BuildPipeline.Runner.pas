@@ -30,7 +30,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   PlatformAPI,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
   Atlas.Plugin.Build.Contract.Requests;
 

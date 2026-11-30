@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Verdict;
+﻿unit Atlas.Plugin.Build.Verdict;
 
 // Schranke für Hinweise und Warnungen (#530), ohne VCL und Open Tools API:
 // die eine Bewertung eines Builds aus seinen Compilermeldungen (#528). Die

@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Core.Build.OpenBuildSettings;
+  Atlas.Plugin.Build.OpenBuildSettings;
 
 type
   /// <summary>Ergebnis eines Laufs beim Öffnen.</summary>

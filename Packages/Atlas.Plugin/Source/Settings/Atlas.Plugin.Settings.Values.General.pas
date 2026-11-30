@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.General;
+﻿unit Atlas.Plugin.Settings.Values.General;
 
 // Einstellungen des IDE-Plugins, Bereich Allgemein (Statusfeld, Server, Index, Robustheit) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   cMinHangThreshold = 100;

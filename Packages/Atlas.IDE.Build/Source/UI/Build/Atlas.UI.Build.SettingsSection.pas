@@ -41,8 +41,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.OpenBuildSettings,
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.UI.Build.Strings;
 
 const

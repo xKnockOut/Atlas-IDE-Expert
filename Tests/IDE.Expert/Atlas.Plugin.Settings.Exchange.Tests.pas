@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Store.Tests;
+﻿unit Atlas.Plugin.Settings.Exchange.Tests;
 
 // Laden und Speichern der Plugin-Einstellungen über TAtlasSettingsExchange (#227, Records je Bereich):
 // Lesen behält ohne gespeicherten Wert die Vorgabe, Schreiben legt Wahrheitswerte als 0/1 ab,
@@ -27,6 +27,10 @@ type
     /// <summary>Ohne XmlDocExpand gilt XmlDocFull von vor #770.</summary>
     [Test]
     procedure XmlDocFullIsAdopted;
+    /// <summary>LoadFrom liest, was SaveTo geschrieben hat; die Werte kommen ohne Ablage von Base aus (#2929).
+    /// </summary>
+    [Test]
+    procedure SaveToAndLoadFromRoundTrip;
   end;
 
 implementation
@@ -35,22 +39,23 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.Plugin.Store,
-  Atlas.Core.Settings.Plugin.Assistants,
-  Atlas.Core.Settings.Plugin.Bookmarks,
-  Atlas.Core.Settings.Plugin.Build,
-  Atlas.Core.Settings.Plugin.CodeActions,
-  Atlas.Core.Settings.Plugin.Completion,
-  Atlas.Core.Settings.Plugin.Debug,
-  Atlas.Core.Settings.Plugin.Editor,
-  Atlas.Core.Settings.Plugin.General,
-  Atlas.Core.Settings.Plugin.Highlighting,
-  Atlas.Core.Settings.Plugin.Issues,
-  Atlas.Core.Settings.Plugin.Keys,
-  Atlas.Core.Settings.Plugin.Rules,
-  Atlas.Core.Settings.Plugin.Snippets,
-  Atlas.Core.Settings.Plugin.VersionControl,
-  Atlas.Core.Settings.Plugin.Welcome,
+  Atlas.Plugin.Settings.Exchange,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Values.Assistants,
+  Atlas.Plugin.Settings.Values.Bookmarks,
+  Atlas.Plugin.Settings.Values.Build,
+  Atlas.Plugin.Settings.Values.CodeActions,
+  Atlas.Plugin.Settings.Values.Completion,
+  Atlas.Plugin.Settings.Values.Debug,
+  Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.General,
+  Atlas.Plugin.Settings.Values.Highlighting,
+  Atlas.Plugin.Settings.Values.Issues,
+  Atlas.Plugin.Settings.Values.Keys,
+  Atlas.Plugin.Settings.Values.Rules,
+  Atlas.Plugin.Settings.Values.Snippets,
+  Atlas.Plugin.Settings.Values.VersionControl,
+  Atlas.Plugin.Settings.Values.Welcome,
   Atlas.Core.Settings.TestSupport,
   Atlas.Core.Settings.Contract;
 
@@ -223,7 +228,7 @@ procedure WriteAreas(const AStore: IAtlasSettingsStore);
 var
   mWriter: TAtlasSettingsExchange;
 begin
-  mWriter := TAtlasSettingsExchange.Writer(AStore);
+  mWriter := TAtlasSettingsExchange.Writer(SettingsIo(AStore));
   WriteCodingAreas(mWriter);
   WriteEditorAreas(mWriter);
   WriteGeneralAreas(mWriter);
@@ -241,7 +246,7 @@ var
   mText: string;
 begin
   mStore := TMemoryStore.Create;
-  mReader := TAtlasSettingsExchange.Reader(mStore);
+  mReader := TAtlasSettingsExchange.Reader(SettingsIo(mStore));
   mFlag := True;
   mNumber := 7;
   mText := 'Vorgabe';
@@ -266,7 +271,7 @@ begin
   mStore.WriteInteger('Schalter', 0);
   mStore.WriteInteger('Zahl', 42);
   mStore.WriteString('Text', 'gespeichert');
-  mReader := TAtlasSettingsExchange.Reader(mStore);
+  mReader := TAtlasSettingsExchange.Reader(SettingsIo(mStore));
   mFlag := True;
   mNumber := 7;
   mText := 'Vorgabe';
@@ -286,7 +291,7 @@ var
   mOff: Boolean;
 begin
   mStore := TMemoryStore.Create;
-  mWriter := TAtlasSettingsExchange.Writer(mStore);
+  mWriter := TAtlasSettingsExchange.Writer(SettingsIo(mStore));
   mOn := True;
   mOff := False;
   mWriter.Flag('An', mOn);
@@ -303,11 +308,11 @@ var
 begin
   mStore := TMemoryStore.Create;
   mText := '  C:\Atlas ';
-  TAtlasSettingsExchange.Writer(mStore).TrimmedText('Pfad', mText);
+  TAtlasSettingsExchange.Writer(SettingsIo(mStore)).TrimmedText('Pfad', mText);
   Assert.AreEqual('C:\Atlas', mStore.ReadString('Pfad', ''));
   Assert.AreEqual('  C:\Atlas ', mText, 'Schreiben ändert den Wert nicht');
   mStore.WriteString('Pfad', ' D:\Neu  ');
-  TAtlasSettingsExchange.Reader(mStore).TrimmedText('Pfad', mText);
+  TAtlasSettingsExchange.Reader(SettingsIo(mStore)).TrimmedText('Pfad', mText);
   Assert.AreEqual('D:\Neu', mText);
 end;
 
@@ -351,6 +356,22 @@ begin
   mStore.WriteString('XmlDocExpand', 'last');
   mSettings.Load(mStore);
   Assert.AreEqual('last', mSettings.XmlDocExpand, 'XmlDocExpand hat Vorrang');
+end;
+
+procedure TSettingsExchangeTests.SaveToAndLoadFromRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSaved: Atlas.Plugin.Settings.Values.TAtlasPluginSettings;
+  mLoaded: Atlas.Plugin.Settings.Values.TAtlasPluginSettings;
+begin
+  mStore := TMemoryStore.Create;
+  mSaved := Atlas.Plugin.Settings.Values.TAtlasPluginSettings.Defaults;
+  mSaved.VisibleRows := mSaved.VisibleRows + 1;
+  mSaved.AutoUses := not mSaved.AutoUses;
+  mSaved.SaveTo(SettingsIo(mStore));
+  mLoaded.LoadFrom(SettingsIo(mStore));
+  Assert.AreEqual(mSaved.VisibleRows, mLoaded.VisibleRows);
+  Assert.AreEqual(mSaved.AutoUses, mLoaded.AutoUses);
 end;
 
 initialization

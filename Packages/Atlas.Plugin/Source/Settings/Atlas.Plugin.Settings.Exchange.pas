@@ -1,12 +1,10 @@
-﻿unit Atlas.Core.Settings.Plugin.Store;
+﻿unit Atlas.Plugin.Settings.Exchange;
 
 // Ablage der Plugin-Einstellungen (#227): Lese- und Schreibschnittstelle, der gemeinsame Weg von Laden und
-// Speichern (TAtlasSettingsExchange) und Hilfen, die mehrere Bereiche brauchen.
+// Speichern (TAtlasSettingsExchange) und Hilfen, die mehrere Bereiche brauchen. Die Ablage selbst kommt als
+// TAtlasSettingsIo (Methodenreferenzen); Base baut sie aus IAtlasSettingsStore (#2929).
 
 interface
-
-uses
-  Atlas.Core.Settings.Contract;
 
 const
   /// <summary>Werte von bookmarks.quick.scope (#1104) in der Reihenfolge der Optionsseite.</summary>
@@ -27,18 +25,31 @@ const
   cStopRunningProgramNames: array[0..2] of string = ('ask', 'always', 'never');
 
 type
+  TAtlasSettingsReadInteger = reference to function(const AName: string; ADefault: Integer): Integer;
+  TAtlasSettingsWriteInteger = reference to procedure(const AName: string; AValue: Integer);
+  TAtlasSettingsReadString = reference to function(const AName, ADefault: string): string;
+  TAtlasSettingsWriteString = reference to procedure(const AName, AValue: string);
+
+  /// <summary>Ablage der Einstellungen als Lese- und Schreibfunktionen; fehlt ein Wert, liefern die
+  /// Lesefunktionen ADefault.</summary>
+  TAtlasSettingsIo = record
+    ReadInteger: TAtlasSettingsReadInteger;
+    WriteInteger: TAtlasSettingsWriteInteger;
+    ReadString: TAtlasSettingsReadString;
+    WriteString: TAtlasSettingsWriteString;
+  end;
 
   /// <summary>Liest oder schreibt Einstellungen über eine Ablage: Laden und Speichern eines Bereichs
   /// gehen über dieselbe Liste (Exchange), damit Name und Art jedes Werts nur einmal stehen.</summary>
   TAtlasSettingsExchange = record
   private
-    FStore: IAtlasSettingsStore;
+    FStore: TAtlasSettingsIo;
     FWriting: Boolean;
   public
     /// <summary>Liest; fehlt ein Wert in AStore, bleibt der bisherige (die Vorgabe).</summary>
-    class function Reader(const AStore: IAtlasSettingsStore): TAtlasSettingsExchange; static;
+    class function Reader(const AStore: TAtlasSettingsIo): TAtlasSettingsExchange; static;
     /// <summary>Schreibt jeden Wert nach AStore.</summary>
-    class function Writer(const AStore: IAtlasSettingsStore): TAtlasSettingsExchange; static;
+    class function Writer(const AStore: TAtlasSettingsIo): TAtlasSettingsExchange; static;
     /// <summary>Wahrheitswert unter AName (abgelegt als 0/1).</summary>
     procedure Flag(const AName: string; var AValue: Boolean);
     /// <summary>Ganze Zahl unter AName.</summary>
@@ -48,7 +59,7 @@ type
     /// <summary>Text unter AName ohne Leerraum am Rand; beim Schreiben bleibt AValue unverändert.</summary>
     procedure TrimmedText(const AName: string; var AValue: string);
     /// <summary>Die Ablage, für Werte mit eigenem Übergang (z. B. umbenannte Namen).</summary>
-    property Store: IAtlasSettingsStore read FStore;
+    property Store: TAtlasSettingsIo read FStore;
     /// <summary>True beim Speichern, False beim Laden.</summary>
     property Writing: Boolean read FWriting;
   end;
@@ -124,13 +135,13 @@ end;
 
 { TAtlasSettingsExchange }
 
-class function TAtlasSettingsExchange.Reader(const AStore: IAtlasSettingsStore): TAtlasSettingsExchange;
+class function TAtlasSettingsExchange.Reader(const AStore: TAtlasSettingsIo): TAtlasSettingsExchange;
 begin
   Result.FStore := AStore;
   Result.FWriting := False;
 end;
 
-class function TAtlasSettingsExchange.Writer(const AStore: IAtlasSettingsStore): TAtlasSettingsExchange;
+class function TAtlasSettingsExchange.Writer(const AStore: TAtlasSettingsIo): TAtlasSettingsExchange;
 begin
   Result.FStore := AStore;
   Result.FWriting := True;

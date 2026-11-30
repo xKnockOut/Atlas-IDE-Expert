@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Assistants;
+﻿unit Atlas.Plugin.Settings.Values.Assistants;
 
 // Einstellungen des IDE-Plugins, Bereich KI-Anbieter des Moduls KI-Assistenten (assistants.*, #1922, #2056,
 // Anbieter der IDE #2744, #2745):
@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen und Vorgabe für assistants.contextLines.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Issues;
+﻿unit Atlas.Plugin.Settings.Values.Issues;
 
 // Einstellungen des IDE-Plugins, Bereich Issue-Tracker (issues.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen und Vorgabe von issues.attach.maxImageWidth (#1276), wie TAtlasAttachImage.</summary>

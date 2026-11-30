@@ -43,7 +43,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
   Atlas.Text.AssistantOrigin,
   Atlas.Core.Assistants.BuildInbox,

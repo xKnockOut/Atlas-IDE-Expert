@@ -79,7 +79,7 @@ type
   TAtlasTestHistory = class
   public const
     cFormat = 1;
-    /// <summary>Grenzen und Vorgabe wie tests.flaky.runs (Atlas.Core.Settings.Plugin.Build).</summary>
+    /// <summary>Grenzen und Vorgabe wie tests.flaky.runs (Atlas.Plugin.Settings.Values.Build).</summary>
     cMinRuns = 3;
     cMaxRuns = 50;
     cDefaultRuns = 10;

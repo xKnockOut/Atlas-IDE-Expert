@@ -28,7 +28,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.CheckOnSave;
 
 type

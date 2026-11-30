@@ -23,7 +23,7 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Tasks.Contract,
   Atlas.Core.Tasks.Runs,
   Atlas.Core.Tasks.PreBuild;
