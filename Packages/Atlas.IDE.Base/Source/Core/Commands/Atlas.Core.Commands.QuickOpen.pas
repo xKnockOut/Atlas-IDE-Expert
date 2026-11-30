@@ -133,7 +133,7 @@ uses
   System.IOUtils,
   System.Diagnostics,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Text.Files;
 
 const

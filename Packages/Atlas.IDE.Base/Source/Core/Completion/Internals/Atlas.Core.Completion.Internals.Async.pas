@@ -16,6 +16,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.ThreadList;

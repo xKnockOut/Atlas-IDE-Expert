@@ -10,7 +10,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.CommitPlan,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Lsp.Session,

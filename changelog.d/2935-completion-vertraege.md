@@ -1,0 +1,1 @@
+- Umbau: Die Datentypen der Codevervollständigung (Einträge, Abgleich, Darstellung) und das Dokumentationslayout liegen jetzt in `Atlas.Plugin` (`Atlas.Plugin.Completion.*`, `Atlas.Plugin.Documentation.*`); die Schnittstellen der Vervollständigung bleiben in `Atlas.Core.Completion.Contract` (#2935).

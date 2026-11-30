@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Completion.Placeholders,
   Atlas.Core.Completion.CommitPlan;

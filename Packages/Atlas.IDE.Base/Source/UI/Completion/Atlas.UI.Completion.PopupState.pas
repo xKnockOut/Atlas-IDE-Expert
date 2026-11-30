@@ -15,10 +15,10 @@ uses
   System.Classes,
   System.Types,
   Vcl.ExtCtrls,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Width,
   Atlas.Core.Completion.Ranking,
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Popup.Tip,
   Atlas.UI.Completion.Details;

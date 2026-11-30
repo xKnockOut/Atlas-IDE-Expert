@@ -117,7 +117,7 @@ uses
   System.JSON,
   System.Generics.Defaults,
   Atlas.Text.Fuzzy,
-  Atlas.Core.Completion.Matching;
+  Atlas.Plugin.Completion.Matching;
 
 { TAtlasPaletteRows }
 

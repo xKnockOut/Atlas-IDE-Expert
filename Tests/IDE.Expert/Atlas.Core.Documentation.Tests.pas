@@ -10,7 +10,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Core.Documentation.Layout;
+  Atlas.Plugin.Documentation.Layout;
 
 type
   [TestFixture]
@@ -104,7 +104,7 @@ implementation
 
 uses
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Core.Documentation.Typeset,
+  Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Localization.Language,
   System.SysUtils,
   System.JSON,

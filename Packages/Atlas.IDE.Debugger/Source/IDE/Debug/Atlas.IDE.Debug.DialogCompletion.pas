@@ -124,7 +124,8 @@ type
     procedure Untrack;
     procedure Remember(const AExpression: string);
     procedure Query(AHistory, AAutomatic: Boolean);
-    procedure Commit(const AItem: TAtlasCompletionItem);
+    /// <summary>AInsert an der Schreibmarke einsetzen (Wort ersetzen).</summary>
+    procedure Commit(const AInsert: string);
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
     procedure HandleKey(AKey: Word);
     procedure LogLine(const AText: string);
@@ -159,6 +160,7 @@ uses
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Sources,
   Atlas.Core.Debug.DialogInput,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debug.EvaluateStore;
 
@@ -170,6 +172,16 @@ const
 type
   // FocusControl ist in TCustomLabel geschützt.
   TLabelAccess = class(TCustomLabel);
+
+/// <summary>Einzusetzender Text eines Eintrags: InsertText, sonst Name.</summary>
+function InsertOf(const AItem: TAtlasCompletionItem): string;
+begin
+  Result := AItem.InsertText;
+  if Result = '' then
+  begin
+    Result := AItem.Name;
+  end;
+end;
 
 function NavigationOf(AKey: Word; out ANavigation: TAtlasNavigationKey): Boolean;
 begin
@@ -542,7 +554,7 @@ begin
   FController.OnCommit :=
     procedure(const AItem: TAtlasCompletionItem)
     begin
-      Commit(AItem);
+      Commit(InsertOf(AItem));
     end;
   FPopup.OnSelect :=
     procedure(APosition: Integer)
@@ -804,24 +816,18 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Commit(const AItem: TAtlasCompletionItem);
+procedure TAtlasIdeDebugDialogCompletion.Commit(const AInsert: string);
 var
-  mInsert: string;
   mCommit: TAtlasDialogCommit;
 begin
   if (FEdit = 0) or not IsWindow(FEdit) then
   begin
     Exit;
   end;
-  mInsert := AItem.InsertText;
-  if mInsert = '' then
-  begin
-    mInsert := AItem.Name;
-  end;
-  mCommit := TAtlasDialogInput.Commit(FText, FCaret, FWordStart, mInsert, FHistoryMode);
+  mCommit := TAtlasDialogInput.Commit(FText, FCaret, FWordStart, AInsert, FHistoryMode);
   SendMessage(FEdit, EM_SETSEL, WPARAM(mCommit.SelStart), LPARAM(mCommit.SelStop));
   // Mit Rückgängig-Eintrag (wParam = 1): Strg+Z im Feld nimmt es zurück.
-  SendMessage(FEdit, EM_REPLACESEL, 1, LPARAM(PChar(mInsert)));
+  SendMessage(FEdit, EM_REPLACESEL, 1, LPARAM(PChar(AInsert)));
   SendMessage(FEdit, EM_SETSEL, WPARAM(mCommit.Caret), LPARAM(mCommit.Caret));
   FText := WindowText(FEdit);
   FCaret := mCommit.Caret;

@@ -58,6 +58,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Ranking,
   Atlas.Core.Completion.Usage,
@@ -275,8 +276,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Timing,
   System.Math,
-  Atlas.Core.Completion.Matching,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Matching,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.Core.Completion.Sets;
 
 /// <summary>Art des Kontexts für den Diagnosemodus (#479); nie Text aus dem Editor.</summary>

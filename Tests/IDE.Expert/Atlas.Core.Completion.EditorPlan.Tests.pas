@@ -44,7 +44,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.EditorPlan;
 

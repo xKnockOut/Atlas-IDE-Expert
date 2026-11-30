@@ -13,7 +13,7 @@
 // Parameter der Signatur (#770) aus der Deklaration (Name, Art, Typ;
 // Ergebnistyp), damit die Doku jeden Parameter in der Reihenfolge der Signatur
 // zeigen kann. Den Zustand „wie zuletzt“ hält TAtlasDocExpandState in
-// Atlas.Core.Documentation.Layout.
+// Atlas.Plugin.Documentation.Layout.
 
 interface
 

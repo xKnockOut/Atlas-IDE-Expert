@@ -216,7 +216,7 @@ Eingeordnet wird nach `Ausgabeartefakt.Feature.Rolle.Sache`: längstes passendes
 
 Die Rollen folgen dem Konzept ohne Abweichung; maßgeblich ist, wessen Interface eine Klasse implementiert, nicht ob sie Platte, Prozess oder Netz berührt:
 
-- **Providers** implementieren Interfaces aus dem **eigenen** Contract (`Atlas.Core.Completion.Providers.Snippets` erfüllt `IAtlasCompletionProvider` aus `Atlas.Core.Completion.Contract`).
+- **Providers** implementieren Interfaces aus dem **eigenen** Contract (`Atlas.Core.Completion.Providers.Snippets` erfüllt `IAtlasCompletionProvider` aus `Atlas.Plugin.Completion.Contract`).
 - **Adapters** implementieren Interfaces aus dem Contract eines **fremden** Features. Fremd ist auch dasselbe Feature in einem anderen Ausgabeartefakt oder einer anderen Schicht: `Atlas.Windows.Compiler.Adapters.ProcessRunner` implementiert `ICompilerProcess` aus `Atlas.Common.Compiler.Contract`, eine Unit von `Atlas.IDE.Welcome` eine Quelle aus `Atlas.UI.Welcome`.
 - Die Verträge zwischen Modulen (`Atlas.IDE.Base.Foundation.*` in Base) sind für jedes Modul ein fremder Contract: Ein Modul erfüllt sie in `Atlas.IDE.<Modul>.Adapters.<Sache>`.
 - Eine Unit ohne Rolle (Root), `Internals` und `Contract` implementiert kein Interface eines fremden Features; diese Klasse gehört in eine eigene Unit unter `Adapters`. Das gilt auch für `Composition`: Die Modulklasse eines Moduls steht in `Atlas.IDE.<Modul>.Adapters.Module`. Ausgenommen sind `Hosting` (Notifier und Wizards der Open Tools API) und die Host-Units der Anwendung (`Shell.*`).

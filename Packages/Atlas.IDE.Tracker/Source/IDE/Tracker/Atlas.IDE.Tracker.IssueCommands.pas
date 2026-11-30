@@ -67,7 +67,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Core.Tracker.Preview,
   Atlas.UI.Tracker.Issue.Strings,
   Atlas.UI.Tracker.IssueTip,

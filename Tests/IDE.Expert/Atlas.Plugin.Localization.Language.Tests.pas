@@ -57,7 +57,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Files.ExternalChanges,
   Atlas.Plugin.Files.Format,
   Atlas.Plugin.Localization.Language,

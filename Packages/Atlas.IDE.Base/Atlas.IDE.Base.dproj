@@ -237,11 +237,12 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.WorkspaceEdits.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas"/>
         <DCCReference Include="Source\Core\Completion\Internals\Atlas.Core.Completion.Internals.Async.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Composite.pas"/>
         <DCCReference Include="Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Fixed.pas"/>
         <DCCReference Include="Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Server.pas"/>
-        <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Matching.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Matching.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Controller.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.EditorPlan.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.Contract.pas"/>
@@ -261,8 +262,8 @@
         <DCCReference Include="Source\Core\Hover\Atlas.Core.Hover.DebugValue.pas"/>
         <DCCReference Include="Source\Core\Hover\Atlas.Core.Hover.IdeHelpInsight.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Contract.pas"/>
-        <DCCReference Include="Source\Core\Documentation\Atlas.Core.Documentation.Layout.pas"/>
-        <DCCReference Include="Source\Core\Documentation\Atlas.Core.Documentation.Typeset.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Layout.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.CallScanner.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.EditorPlan.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.Controller.pas"/>
@@ -278,7 +279,7 @@
         <DCCReference Include="Source\UI\Completion\Atlas.UI.Completion.PopupPainter.pas"/>
         <DCCReference Include="Source\UI\Completion\Atlas.UI.Completion.PopupTexts.pas"/>
         <DCCReference Include="Source\UI\Completion\Atlas.UI.Completion.Details.pas"/>
-        <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Presentation.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Presentation.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSnapshot.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorFiles.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.ActiveEditor.pas"/>

@@ -181,7 +181,7 @@ uses
   System.Math,
   Winapi.ShellAPI,
   Vcl.Forms,
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Core.Completion.Ranking,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,

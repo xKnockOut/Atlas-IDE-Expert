@@ -16,8 +16,8 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Documentation.Layout,
-  Atlas.Core.Documentation.Typeset;
+  Atlas.Plugin.Documentation.Layout,
+  Atlas.Plugin.Documentation.Typeset;
 
 type
   /// <summary>Überschriften der XMLDoc-Abschnitte in der Sprache der Oberfläche; eine Stelle für Hover und

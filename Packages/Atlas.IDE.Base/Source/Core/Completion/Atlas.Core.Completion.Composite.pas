@@ -27,6 +27,7 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.TimeLimit;

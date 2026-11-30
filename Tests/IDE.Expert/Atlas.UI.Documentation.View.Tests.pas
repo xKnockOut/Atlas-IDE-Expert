@@ -18,7 +18,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Documentation.View;
 

@@ -952,13 +952,14 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Providers.ServerProcess.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.TextChanges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Internals\Atlas.Core.Completion.Internals.Async.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Composite.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Fixed.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Server.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.TestSupport.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Matching.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Matching.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Controller.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.EditorPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.EditorPlan.Tests.pas"/>
@@ -1024,8 +1025,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Debug.DataBreakpoint.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Hover.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Contract.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Documentation\Atlas.Core.Documentation.Layout.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Documentation\Atlas.Core.Documentation.Typeset.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Layout.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Documentation.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Signature\Atlas.Core.Signature.CallScanner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Signature\Atlas.Core.Signature.EditorPlan.pas"/>
@@ -1067,7 +1068,7 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.Symbol.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Canvas.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Style.Symbol.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Presentation.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Presentation.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Word.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Style.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Style.Signal.Tests.pas"/>

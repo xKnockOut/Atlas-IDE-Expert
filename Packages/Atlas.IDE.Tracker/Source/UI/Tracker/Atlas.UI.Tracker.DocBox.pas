@@ -66,8 +66,8 @@ uses
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Documentation.Layout,
-  Atlas.Core.Documentation.Typeset,
+  Atlas.Plugin.Documentation.Layout,
+  Atlas.Plugin.Documentation.Typeset,
   Atlas.Core.Tracker.Markdown;
 
 const

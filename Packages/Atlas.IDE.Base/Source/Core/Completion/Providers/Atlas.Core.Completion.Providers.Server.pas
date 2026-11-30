@@ -20,6 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Internals.Async,
   Atlas.Core.Lsp.Session;

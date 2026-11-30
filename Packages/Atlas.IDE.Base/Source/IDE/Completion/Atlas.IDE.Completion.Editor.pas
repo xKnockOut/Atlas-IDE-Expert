@@ -36,7 +36,7 @@ interface
 uses
   System.Classes,
   ToolsAPI,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.EditorPlan,
   Atlas.ToolsApi.Editor.CloseRules,
@@ -116,7 +116,7 @@ uses
   Atlas.Core.Completion.Parentheses,
   Atlas.Core.Completion.Preview,
   Atlas.Core.Completion.Favorites,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -124,7 +124,8 @@ uses
   Atlas.IDE.Completion.History,
   Atlas.IDE.Completion.Favorites,
   Atlas.IDE.Signature.Editor,
-  Atlas.UI.Completion.Strings;
+  Atlas.UI.Completion.Strings,
+  Atlas.Core.Completion.Contract;
 
 const
   /// <summary>Ruhe nach einem Wechsel der Auswahl, bevor die Details nachgefragt werden (#424).</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Presentation;
+﻿unit Atlas.Plugin.Completion.Presentation;
 
 // Darstellung eines Eintrags in der Liste (#420, #421), ohne Fenster:
 //   - Badge: Kürzel und Farbart nach der Art; Funktion oder Prozedur nach
@@ -21,7 +21,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Style.Palette;
 
 type
@@ -93,7 +93,7 @@ uses
   System.Character,
   System.Math,
   System.StrUtils,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -819,6 +819,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Core.Completion.Presentation', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.Presentation', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

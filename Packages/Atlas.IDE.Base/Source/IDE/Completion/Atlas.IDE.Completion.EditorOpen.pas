@@ -10,7 +10,7 @@ uses
   Winapi.Windows,
   System.Types,
   ToolsAPI,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Completion.EditorSnippets;
 
 type
