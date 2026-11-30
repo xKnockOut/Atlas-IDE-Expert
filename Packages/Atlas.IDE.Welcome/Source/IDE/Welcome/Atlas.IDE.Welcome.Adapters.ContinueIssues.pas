@@ -65,12 +65,11 @@ type
     /// (gehört dem Aufrufer); AChanged: Bereich neu zeichnen.</summary>
     constructor Create(const AMessage: TProc<string>; AChanges: TDictionary<string, TAtlasWorkTab>;
       const AChanged: TProc);
-    /// <summary>Danach wirkungslos; laufende Abfragen tun nichts mehr.</summary>
+    /// <inheritdoc/>
     procedure Stop; override;
     /// <summary>welcomePage.continue.issues (mit Willkommensseite und „Weiterarbeiten“) an?</summary>
     function Enabled: Boolean;
-    /// <summary>„Zuletzt“ hat ASnapshot für ATarget geschrieben (Schließen, Beenden): denselben Stand unter dem
-    /// aktiven Issue sichern.</summary>
+    /// <inheritdoc/>
     procedure ProjectWritten(const ATarget: string; const ASnapshot: TAtlasContinueSnapshot); override;
     function Source: IAtlasContinueIssuesSource; override;
     { IAtlasIssueWork (über TAtlasWelcomeIssueWork weiter unten) }
