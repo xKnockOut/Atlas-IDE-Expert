@@ -57,6 +57,9 @@ type
     /// <summary>Pfad der AtlasServer.exe nach den Einstellungen ('' ohne Haken: statt Import des
     /// Code Insight-Managers).</summary>
     ServerPath: TFunc<string>;
+    /// <summary>Pfad des mitgelieferten Servers, der ohne eingestellten Pfad gilt und den das Update ersetzt
+    /// (#3164).</summary>
+    DefaultServerPath: TFunc<string>;
   end;
 
   TAtlasIdeSetupChecklist = class

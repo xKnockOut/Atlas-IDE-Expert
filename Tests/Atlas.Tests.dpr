@@ -2131,6 +2131,8 @@ uses
   Atlas.Core.Setup.Checklist in '..\Packages\Atlas.IDE.Base\Source\Core\Setup\Atlas.Core.Setup.Checklist.pas',
   Atlas.Core.Setup.Contract in '..\Packages\Atlas.IDE.Base\Source\Core\Setup\Atlas.Core.Setup.Contract.pas',
   Atlas.Core.Setup.Checklist.Tests in 'IDE.Expert\Atlas.Core.Setup.Checklist.Tests.pas',
+  Atlas.IDE.CodeInsight.Manager.Paths in '..\Packages\Atlas.IDE.Base\Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Manager.Paths.pas',
+  Atlas.IDE.CodeInsight.Manager.Paths.Tests in 'IDE.Expert\Atlas.IDE.CodeInsight.Manager.Paths.Tests.pas',
   Atlas.UI.Setup.Window in '..\Packages\Atlas.IDE.Base\Source\UI\Setup\Atlas.UI.Setup.Window.pas',
   Atlas.UI.Setup.Window.Tests in 'IDE.Expert\Atlas.UI.Setup.Window.Tests.pas',
   Atlas.Core.Undo.LinePatch in '..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas',

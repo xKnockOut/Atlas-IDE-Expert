@@ -448,6 +448,8 @@ begin
   begin
     raise EInOutError.Create('defekt: ' + ASource);
   end;
+  // Wie MoveFileEx mit MOVEFILE_REPLACE_EXISTING: Ein gesperrtes Ziel (laufende EXE) lässt sich nicht ersetzen.
+  CheckLocked(ATarget);
   mText := ReadText(ASource);
   mLocked := FLocked.Contains(TTextNames.FolderKey(ASource));
   FLocked.Remove(TTextNames.FolderKey(ASource));
