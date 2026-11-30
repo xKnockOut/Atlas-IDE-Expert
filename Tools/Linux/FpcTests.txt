@@ -275,6 +275,8 @@ Lsp.HoverValues.Tests
 Lsp.Hover.Tests
 Lsp.Hover.Bindings.Tests
 Lsp.Hover.EventBindings.Tests
+Lsp.SignatureValues.Tests
+Lsp.SignatureHelp.Tests
 Atlas.Common.Semantics.RequestCancellation.Tests
 Atlas.Common.Semantics.Feature.Tests
 Lsp.KeywordHighlights.Tests

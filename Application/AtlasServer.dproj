@@ -675,6 +675,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionJson.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SignatureHelp.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.SignatureValues.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SignatureFormat.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CoveredBy.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Implementations.pas"/>

@@ -12,6 +12,8 @@
 // erste verträgliche mit genug Parametern.
 // Formatroutinen (#451): Ist die Routine Format oder eine andere Formatroutine (Pascal.FormatRoutines, dazu eigene
 // aus FormatRoutinesFor), steht unter "format" die Zuordnung Platzhalter → Argument (Lsp.SignatureFormat).
+// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, stehen seine
+// Werte und der Standardwert der Deklaration in data.values der Signatur (Lsp.SignatureValues).
 
 interface
 
@@ -28,6 +30,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.FormatRoutines,
   Lsp.SignatureFormat,
+  Lsp.SignatureValues,
   Lsp.Hover,
   Lsp.Documentation,
   Atlas.Common.Semantics.Feature;
@@ -40,6 +43,8 @@ type
     Documentation: string;
     /// <summary>Typ hinter dem Doppelpunkt ohne Vorgabewert; '' bei untypisierten Parametern (#498).</summary>
     TypeName: string;
+    /// <summary>Vorgabewert hinter dem Gleichheitszeichen; '' ohne (#2584).</summary>
+    DefaultValue: string;
   end;
 
   TSignature = record
@@ -52,6 +57,8 @@ type
     Fits: Boolean;
     /// <summary>Erstes unverträgliches Argument, -1 ohne.</summary>
     Mismatch: Integer;
+    /// <summary>Erlaubte Werte des aktiven Parameters (#2584); Found False bei anderen Typen.</summary>
+    Values: TSignatureValues;
   end;
 
   TSignatureHelp = record
@@ -147,6 +154,7 @@ uses
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Semantics.EnumTypes,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -196,6 +204,7 @@ type
     function Signatures: TArray<TSignature>;
     procedure MatchArguments(var ASignatures: TArray<TSignature>);
     procedure AddFormat(var AHelp: TSignatureHelp);
+    procedure AddValues(var AHelp: TSignatureHelp);
   public
     constructor Create(const ARequest: TSignatureHelpRequest; const APosition: TTextPosition);
     function Run: TSignatureHelp;
@@ -478,19 +487,34 @@ begin
   end;
 end;
 
-function NewParameter(AStart, AEnd: Integer; const ATypeName: string): TSignatureParameter;
+/// <summary>Vorgabewert hinter dem Gleichheitszeichen der Gruppe; '' ohne.</summary>
+function GroupDefault(const AGroupText: string): string;
+var
+  mEqual, mColon: Integer;
+begin
+  Result := '';
+  mEqual := Pos('=', AGroupText);
+  mColon := Pos(':', AGroupText);
+  if (mColon > 0) and (mEqual > mColon) then
+  begin
+    Result := Trim(Copy(AGroupText, mEqual + 1, MaxInt));
+  end;
+end;
+
+function NewParameter(AStart, AEnd: Integer; const ATypeName, ADefaultValue: string): TSignatureParameter;
 begin
   Result := Default(TSignatureParameter);
   Result.StartIndex := AStart;
   Result.EndIndex := AEnd;
   Result.TypeName := ATypeName;
+  Result.DefaultValue := ADefaultValue;
 end;
 
 /// <summary>Parameter der Gruppe AText[AFrom..ATo) (1-basiert, ATo exklusiv). A, B: Integer gibt je Name einen
 /// Parameter, hervorgehoben wird nur der Name.</summary>
 function GroupParameters(const AText: string; AFrom, ATo: Integer): TArray<TSignatureParameter>;
 var
-  mGroup, mNames, mTypeName, mItem: string;
+  mGroup, mNames, mTypeName, mItem, mDefault: string;
   mFrom, mOffset, mSearch: Integer;
 begin
   Result := nil;
@@ -502,17 +526,19 @@ begin
     Exit;
   end;
   mTypeName := GroupType(mGroup);
+  mDefault := GroupDefault(mGroup);
   mNames := GroupNames(mGroup);
   if Pos(',', mNames) = 0 then
   begin
-    Result := TArray<TSignatureParameter>.Create(NewParameter(mFrom - 1, mFrom - 1 + Length(mGroup), mTypeName));
+    Result := TArray<TSignatureParameter>.Create(NewParameter(mFrom - 1, mFrom - 1 + Length(mGroup), mTypeName,
+      mDefault));
     Exit;
   end;
   mSearch := mFrom;
   for mItem in mNames.Split([',']) do
   begin
     mOffset := PosEx(Trim(mItem), AText, mSearch);
-    Result := Result + [NewParameter(mOffset - 1, mOffset - 1 + Length(Trim(mItem)), mTypeName)];
+    Result := Result + [NewParameter(mOffset - 1, mOffset - 1 + Length(Trim(mItem)), mTypeName, mDefault)];
     mSearch := mOffset + Length(Trim(mItem));
   end;
 end;
@@ -1178,6 +1204,50 @@ begin
     MatchArguments(Result.Signatures);
     Result.ActiveSignature := PreferredSignature(Result.Signatures, FSite.ActiveParameter);
     AddFormat(Result);
+    AddValues(Result);
+  end;
+end;
+
+procedure THelpRun.AddValues(var AHelp: TSignatureHelp);
+var
+  mLookup: TEnumLookup;
+  mOffset, mIndex: Integer;
+  mParameter: TSignatureParameter;
+  mSeen: TDictionary<string, TSignatureValues>;
+  mValues: TSignatureValues;
+begin
+  // Erlaubte Werte des aktiven Parameters (#2584); je Typ nur einmal aufgelöst, Überladungen teilen ihn oft.
+  mLookup := Default(TEnumLookup);
+  mLookup.Resolver := FRequest.Resolver;
+  mLookup.Index := FRequest.Index;
+  mLookup.Tree := FRequest.Tree;
+  mLookup.Text := FRequest.TreeText;
+  mLookup.FileName := FRequest.FileName;
+  mLookup.ReadText := FRequest.ReadText;
+  mOffset := TokenOffsetAt(FRequest.Tree.Tokens, FSite.NamePosition);
+  mSeen := TDictionary<string, TSignatureValues>.Create;
+  try
+    for mIndex := 0 to High(AHelp.Signatures) do
+    begin
+      if AHelp.ActiveParameter > High(AHelp.Signatures[mIndex].Parameters) then
+      begin
+        Continue;
+      end;
+      mParameter := AHelp.Signatures[mIndex].Parameters[AHelp.ActiveParameter];
+      if mParameter.TypeName = '' then
+      begin
+        Continue;
+      end;
+      if not mSeen.TryGetValue(LowerCase(mParameter.TypeName), mValues) then
+      begin
+        mValues := TSignatureValues.Of_(mLookup, mOffset, mParameter.TypeName, '');
+        mSeen.Add(LowerCase(mParameter.TypeName), mValues);
+      end;
+      mValues.DefaultValue := mParameter.DefaultValue;
+      AHelp.Signatures[mIndex].Values := mValues;
+    end;
+  finally
+    mSeen.Free;
   end;
 end;
 
@@ -1220,7 +1290,7 @@ end;
 class function TLspSignatureHelp.ToJson(const AHelp: TSignatureHelp): TJSONValue;
 var
   mSignatures, mParameters, mLabelRange: TJSONArray;
-  mSignature, mParameter, mDocumentation, mData, mFormatJson: TJSONObject;
+  mSignature, mParameter, mDocumentation, mData, mFormatJson, mValues: TJSONObject;
   mItem: TSignature;
   mIndex: Integer;
 begin
@@ -1260,6 +1330,12 @@ begin
     mData := TJSONObject.Create;
     mData.AddPair('fits', TJSONBool.Create(mItem.Fits));
     mData.AddPair('mismatch', TJSONNumber.Create(mItem.Mismatch));
+    // Erlaubte Werte des aktiven Parameters (#2584).
+    mValues := mItem.Values.ToJson;
+    if mValues <> nil then
+    begin
+      mData.AddPair('values', mValues);
+    end;
     mSignature.AddPair('data', mData);
   end;
   Result := TJSONObject.Create;
