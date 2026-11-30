@@ -16,6 +16,9 @@ type
   public
     [Test]
     procedure ReadsHints;
+    /// <summary>Schalter des Hovers unter hints (#2426, #2566, #2592, #3076).</summary>
+    [Test]
+    procedure ReadsHoverSwitches;
     [Test]
     procedure ReadsMcpDisabledTools;
     [Test]
@@ -174,6 +177,12 @@ begin
   mSettings := Parse('{"hints": {"rationaleMarkers": "WHY"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(0, Integer(Length(mSettings.Hints.RationaleMarkers)));
+end;
+procedure TConfigurationFeatureTests.ReadsHoverSwitches;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
   // XMLDoc über dem Methodenrumpf (#2426): Vorgabe an, abschaltbar.
   mSettings := Parse('{}', mIssues);
   Assert.IsTrue(mSettings.Hints.XmlDocAtBody);
