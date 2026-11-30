@@ -42,7 +42,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,

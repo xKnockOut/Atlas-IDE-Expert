@@ -39,7 +39,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Lsp.Session.Json,
-  Atlas.Core.Results.Model;
+  Atlas.Plugin.Results.Model;
 
 class function TAtlasResultsPlan.Spot(const AText: string; ACursorLine, ACursorColumn, ATabWidth: Integer;
   out ASpot: TAtlasResultsSpot): Boolean;

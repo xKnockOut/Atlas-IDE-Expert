@@ -17,7 +17,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.UI.Results.View;
 
 type

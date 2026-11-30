@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.MemberBlocks;
+﻿unit Atlas.Plugin.Outline.MemberBlocks;
 
 // Unterblöcke im Deklarationsteil eines Typs (#1767), Kern ohne VCL und OTA:
 // - Ein Unterblock beginnt mit const, type oder class var und endet am
@@ -17,7 +17,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Unterblock im Deklarationsteil eines Typs.</summary>
@@ -60,8 +60,8 @@ type
 implementation
 
 uses
-  Atlas.Core.Outline.TypeText,
-  Atlas.Core.Outline.VisibilitySections;
+  Atlas.Plugin.Outline.TypeText,
+  Atlas.Plugin.Outline.VisibilitySections;
 
 const
   cClassVar = 'class var';

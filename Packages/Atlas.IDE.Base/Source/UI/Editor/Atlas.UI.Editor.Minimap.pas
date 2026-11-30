@@ -19,7 +19,7 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap,
   Atlas.UI.Editor.MinimapLayers;

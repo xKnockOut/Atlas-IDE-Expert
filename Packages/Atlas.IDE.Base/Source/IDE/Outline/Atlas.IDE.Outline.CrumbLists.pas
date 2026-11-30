@@ -18,9 +18,9 @@ interface
 
 uses
   System.Types,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.Interfaces,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Interfaces,
   Atlas.UI.Outline.Breadcrumbs;
 
 type
@@ -59,9 +59,9 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Commands.Palette,
-  Atlas.Core.Outline.VisibilitySections,
+  Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
-  Atlas.Core.Outline.Overloads,
+  Atlas.Plugin.Outline.Overloads,
   Atlas.Core.Outline.CrumbPlan,
   Atlas.UI.Outline.Strings,
   Atlas.UI.Commands.Palette,

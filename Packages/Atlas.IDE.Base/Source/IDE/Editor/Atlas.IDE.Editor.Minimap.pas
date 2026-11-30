@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap,
   Atlas.UI.Editor.Minimap,

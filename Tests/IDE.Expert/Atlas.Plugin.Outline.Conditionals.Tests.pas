@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Conditionals.Tests;
+﻿unit Atlas.Plugin.Outline.Conditionals.Tests;
 
 // Bedingungszweig in der Brotkrumenleiste (#1763): Direktiven ohne
 // Kommentare und Strings, Zweige von IFDEF, ELSE und ELSEIF, verschachtelte
@@ -33,10 +33,10 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.Directives,
-  Atlas.Core.Outline.Conditionals,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Directives,
+  Atlas.Plugin.Outline.Conditionals,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

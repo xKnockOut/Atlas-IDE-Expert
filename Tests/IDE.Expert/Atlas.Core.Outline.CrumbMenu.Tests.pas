@@ -30,8 +30,8 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

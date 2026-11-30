@@ -234,24 +234,12 @@ Atlas.IDE.Base	Atlas.Core.Hover.View	Core/Hover/Atlas.Core.Hover.View.pas	Ordner
 Atlas.IDE.Base	Atlas.Core.InlayHints.Store	Core/InlayHints/Atlas.Core.InlayHints.Store.pas	Ordner `Core/InlayHints`
 Atlas.IDE.Base	Atlas.Core.Lsp.Session	Core/Lsp/Atlas.Core.Lsp.Session.pas	Ordner `Core/Lsp`
 Atlas.IDE.Base	Atlas.Core.Lsp.Session.Requests	Core/Lsp/Atlas.Core.Lsp.Session.Requests.pas	Ordner `Core/Lsp`
-Atlas.IDE.Base	Atlas.Core.Outline.Breadcrumbs	Core/Outline/Atlas.Core.Outline.Breadcrumbs.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Conditionals	Core/Outline/Atlas.Core.Outline.Conditionals.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbMenu	Core/Outline/Atlas.Core.Outline.CrumbMenu.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbPlan	Core/Outline/Atlas.Core.Outline.CrumbPlan.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.DeclarationBlocks	Core/Outline/Atlas.Core.Outline.DeclarationBlocks.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Directives	Core/Outline/Atlas.Core.Outline.Directives.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Interfaces	Core/Outline/Atlas.Core.Outline.Interfaces.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.LoadGuard	Core/Outline/Atlas.Core.Outline.LoadGuard.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.MemberBlocks	Core/Outline/Atlas.Core.Outline.MemberBlocks.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Model	Core/Outline/Atlas.Core.Outline.Model.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.NavigationOption	Core/Outline/Atlas.Core.Outline.NavigationOption.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Overloads	Core/Outline/Atlas.Core.Outline.Overloads.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Regions	Core/Outline/Atlas.Core.Outline.Regions.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.SectionEdit	Core/Outline/Atlas.Core.Outline.SectionEdit.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.Statements	Core/Outline/Atlas.Core.Outline.Statements.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.StickyScroll.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.TypeText	Core/Outline/Atlas.Core.Outline.TypeText.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.VisibilitySections	Core/Outline/Atlas.Core.Outline.VisibilitySections.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Problems.AtCaret	Core/Problems/Atlas.Core.Problems.AtCaret.pas	Ordner `Core/Problems`: Befund unter der Schreibmarke, ohne IDE testbar (#1967)
 Atlas.IDE.Base	Atlas.Core.Problems.Contract.Sync	Core/Problems/Atlas.Core.Problems.Contract.Sync.pas	Ordner `Core/Problems`: Verträge des Abgleichs mit Server und IDE (`IAtlasProblemsServer`, `IAtlasProblemsEditors`)
 Atlas.IDE.Base	Atlas.Core.Problems.Findings	Core/Problems/Atlas.Core.Problems.Findings.pas	Ordner `Core/Problems`
@@ -281,7 +269,6 @@ Atlas.IDE.Base	Atlas.Core.Projects.VcsSettings	Core/Projects/Atlas.Core.Projects
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagram	Core/Results/Atlas.Core.Results.CallDiagram.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagramTemplate	Core/Results/Atlas.Core.Results.CallDiagramTemplate.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.DataFlow	Core/Results/Atlas.Core.Results.DataFlow.pas	Ordner `Core/Results`
-Atlas.IDE.Base	Atlas.Core.Results.Model	Core/Results/Atlas.Core.Results.Model.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.Plan	Core/Results/Atlas.Core.Results.Plan.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Settings.Contract	Core/Settings/Atlas.Core.Settings.Contract.pas	Ordner `Core/Settings`; Vertrag für die Einstellungsteile der Module (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.Core.Settings.Experimental	Core/Settings/Atlas.Core.Settings.Experimental.pas	Ordner `Core/Settings`

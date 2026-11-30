@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Interfaces.Tests;
+﻿unit Atlas.Plugin.Outline.Interfaces.Tests;
 
 // Interface-Marke an Methodengliedern (#1785): Antwort lesen, Ziele je Knoten
 // über Zeile und Namen, Text der Marke.
@@ -28,8 +28,8 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Interfaces,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Interfaces,
   Atlas.Core.Outline.TestSupport;
 
 const

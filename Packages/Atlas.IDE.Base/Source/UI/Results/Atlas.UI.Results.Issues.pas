@@ -8,7 +8,7 @@ interface
 
 uses
   Vcl.ComCtrls,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.UI.Results.View;
 
 type

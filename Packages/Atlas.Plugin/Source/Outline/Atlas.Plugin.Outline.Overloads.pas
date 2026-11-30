@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Overloads;
+﻿unit Atlas.Plugin.Outline.Overloads;
 
 // Überladungen in der Brotkrumenleiste (#1784), Kern ohne VCL und OTA:
 // - Find nennt alle Überladungen einer Routine: gleichnamige Methoden bzw.
@@ -13,7 +13,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   TAtlasOverloads = class

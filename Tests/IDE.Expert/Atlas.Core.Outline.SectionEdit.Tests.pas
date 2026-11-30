@@ -40,9 +40,9 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.VisibilitySections,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
   Atlas.Core.Outline.TestSupport;
 

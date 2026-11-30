@@ -39,7 +39,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Outline.Model,
+  Atlas.Plugin.Outline.Model,
   Atlas.Core.Settings.Plugin,
   Atlas.UI.Outline.Strings,
   Atlas.UI.Outline.WindowStrings,

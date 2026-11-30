@@ -16,7 +16,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   TAtlasIdeSectionEdit = class
@@ -42,7 +42,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Outline.VisibilitySections,
+  Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,

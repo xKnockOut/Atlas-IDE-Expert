@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Core.Commands.Palette,
   Atlas.Core.Commands.QuickOpen,
   Atlas.Core.Commands.QuickOpenTarget,

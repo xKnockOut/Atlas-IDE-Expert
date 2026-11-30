@@ -31,7 +31,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Steuerelemente des Seitenfensters „Gliederung“; Grundlage von TAtlasOutlineFrame.</summary>

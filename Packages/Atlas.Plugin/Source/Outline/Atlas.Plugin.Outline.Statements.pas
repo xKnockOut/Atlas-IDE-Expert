@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Statements;
+﻿unit Atlas.Plugin.Outline.Statements;
 
 // Rahmen im Rumpf einer Routine für die Brotkrumenleiste (#1769), Kern ohne
 // VCL und OTA:
@@ -16,7 +16,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   /// <summary>Teil eines Rahmens als Sprungziel (try, except, finally, Marke eines Zweigs, else).</summary>
@@ -54,7 +54,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Core.Outline.TypeText;
+  Atlas.Plugin.Outline.TypeText;
 
 const
   cCaseWord = 'case ';

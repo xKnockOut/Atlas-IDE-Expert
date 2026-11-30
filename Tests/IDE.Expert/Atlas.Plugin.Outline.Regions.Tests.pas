@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Regions.Tests;
+﻿unit Atlas.Plugin.Outline.Regions.Tests;
 
 // Region in der Brotkrumenleiste (#1764): Regionen mit Tiefe, innerste am
 // Caret, Regionen ohne Namen, Glied hinter Unit bzw. Abschnitt.
@@ -30,10 +30,10 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.Directives,
-  Atlas.Core.Outline.Regions,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Directives,
+  Atlas.Plugin.Outline.Regions,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

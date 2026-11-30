@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Overloads.Tests;
+﻿unit Atlas.Plugin.Outline.Overloads.Tests;
 
 // Überladungen in der Brotkrumenleiste (#1784): Liste je Typ und Unit-Ebene,
 // Zähler am Glied im interface- und implementation-Teil, Parameterliste,
@@ -31,9 +31,9 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.Overloads,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Overloads,
   Atlas.Core.Outline.TestSupport;
 
 const

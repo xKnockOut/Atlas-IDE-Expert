@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Outline.Model;
+  Atlas.Plugin.Outline.Model;
 
 type
   TAtlasReturnPoint = record
@@ -60,7 +60,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 { TAtlasReturnPoints }
 

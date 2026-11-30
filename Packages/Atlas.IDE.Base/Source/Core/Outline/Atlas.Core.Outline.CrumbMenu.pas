@@ -19,8 +19,8 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 type
 {$SCOPEDENUMS ON}

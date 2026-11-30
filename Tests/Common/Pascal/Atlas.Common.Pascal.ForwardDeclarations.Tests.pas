@@ -48,7 +48,7 @@ type
     [Test]
     procedure ForwardOnlyForClassReferenceIsUnneeded;
     /// <summary>TX = UnitY.TX weiter unten: Davor gilt UnitY.TX aus uses, die Verwendung übersetzt
-    /// (TAtlasResultEntry.Confidence in Atlas.Core.Results.Model).</summary>
+    /// (TAtlasResultEntry.Confidence in Atlas.Plugin.Results.Model).</summary>
     [Test]
     procedure SameNameAliasLaterIsSilent;
     /// <summary>TX = class(UnitY.TX) weiter unten (Zwischenklasse für ein Formular): Davor gilt UnitY.TX.</summary>

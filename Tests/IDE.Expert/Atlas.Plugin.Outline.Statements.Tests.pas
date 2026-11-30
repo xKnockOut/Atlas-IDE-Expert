@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Statements.Tests;
+﻿unit Atlas.Plugin.Outline.Statements.Tests;
 
 // try/except/finally und case-Zweig in der Brotkrumenleiste (#1769): Teile
 // des try-Blocks, case-Kopf und Zweig, else des case gegen else des if,
@@ -33,9 +33,9 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.Statements,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Statements,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

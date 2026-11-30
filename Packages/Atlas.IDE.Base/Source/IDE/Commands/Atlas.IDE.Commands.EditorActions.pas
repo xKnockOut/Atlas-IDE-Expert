@@ -56,7 +56,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Commands.Palette,
   Atlas.Core.Editor.WorkspacePlan,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
   Atlas.UI.Commands.Palette,

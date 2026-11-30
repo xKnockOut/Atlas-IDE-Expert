@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Results.Model;
+﻿unit Atlas.Plugin.Results.Model;
 
 // Daten des Ergebnisfensters (#400), ohne VCL und Open Tools API:
 // Fundstellen (Referenzen, Implementierungen, Umbenennen-Vorschau) mit

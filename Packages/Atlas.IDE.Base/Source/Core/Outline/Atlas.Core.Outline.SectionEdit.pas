@@ -22,8 +22,8 @@
 interface
 
 uses
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.VisibilitySections;
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.VisibilitySections;
 
 type
   /// <summary>Einzufügende Zeilen und Cursor danach.</summary>

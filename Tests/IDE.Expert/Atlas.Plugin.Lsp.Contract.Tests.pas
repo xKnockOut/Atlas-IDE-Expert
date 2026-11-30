@@ -33,7 +33,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Results.Model;
+  Atlas.Plugin.Results.Model;
 
 { TLspContractTests }
 
@@ -60,8 +60,8 @@ procedure TLspContractTests.AliasesAreTheSameTypes;
 var
   mProblem: Atlas.Plugin.Problems.Contract.TAtlasProblem;
   mDirect: Atlas.Plugin.Lsp.Contract.TAtlasProblem;
-  mItem: Atlas.Core.Results.Model.TAtlasHierarchyItem;
-  mSymbol: Atlas.Core.Results.Model.TAtlasSymbol;
+  mItem: Atlas.Plugin.Results.Model.TAtlasHierarchyItem;
+  mSymbol: Atlas.Plugin.Results.Model.TAtlasSymbol;
 begin
   mDirect := Default(Atlas.Plugin.Lsp.Contract.TAtlasProblem);
   mDirect.Message := 'x';
@@ -76,7 +76,7 @@ begin
   mSymbol := Default(Atlas.Plugin.Lsp.Contract.TAtlasSymbol);
   mSymbol.Kind := 12;
   Assert.AreEqual(12, mSymbol.Kind);
-  Assert.IsTrue(TAtlasResults.IsCallHierarchy(Atlas.Core.Results.Model.TAtlasHierarchyDirection.Incoming));
+  Assert.IsTrue(TAtlasResults.IsCallHierarchy(Atlas.Plugin.Results.Model.TAtlasHierarchyDirection.Incoming));
 end;
 
 procedure TLspContractTests.SyntaxErrorsCannotBeSuppressed;

@@ -24,7 +24,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Results.Model,
+  Atlas.Plugin.Results.Model,
   Atlas.Core.Projects.Todos,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.Conditionals;
+﻿unit Atlas.Plugin.Outline.Conditionals;
 
 // Bedingungszweige am Caret für die Brotkrumenleiste (#1763), Kern ohne VCL
 // und OTA:
@@ -15,7 +15,7 @@
 interface
 
 uses
-  Atlas.Core.Outline.Directives;
+  Atlas.Plugin.Outline.Directives;
 
 type
   /// <summary>Teil eines Bedingungsblocks (IF, ELSEIF, ELSE, ENDIF) als Sprungziel.</summary>
@@ -53,7 +53,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.TypeText;
+  Atlas.Plugin.Outline.TypeText;
 
 const
   /// <summary>Längste Bedingung im Text eines Glieds; danach „…“.</summary>

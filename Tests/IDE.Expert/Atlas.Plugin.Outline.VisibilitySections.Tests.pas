@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.VisibilitySections.Tests;
+﻿unit Atlas.Plugin.Outline.VisibilitySections.Tests;
 
 // Sichtbarkeitsabschnitt in der Brotkrumenleiste (#1759): Abschnitt am Caret
 // auch zwischen den Mitgliedern, verschachtelte Typen, implizite Sichtbarkeit,
@@ -46,9 +46,9 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.VisibilitySections,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

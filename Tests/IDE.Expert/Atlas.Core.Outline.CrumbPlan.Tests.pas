@@ -38,8 +38,8 @@ implementation
 uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbPlan;
 
 function OffSettings: TAtlasPluginSettings;

@@ -63,7 +63,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.ExtCtrls,
-  Atlas.Core.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Vcl.Controls.EditorBar;
 
 type
@@ -248,7 +248,7 @@ uses
   Atlas.Plugin.Style.Palette,
   System.Math,
   Vcl.Forms,
-  Atlas.Core.Outline.Interfaces;
+  Atlas.Plugin.Outline.Interfaces;
 
 const
   cSeparator = '›';

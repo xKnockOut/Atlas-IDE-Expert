@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.MemberBlocks.Tests;
+﻿unit Atlas.Plugin.Outline.MemberBlocks.Tests;
 
 // Unterblöcke in Typen für die Brotkrumenleiste (#1767): const, type und
 // class var, Ende an var, Methoden, Eigenschaften und Abschnitten,
@@ -37,10 +37,10 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.Outline.Model,
-  Atlas.Core.Outline.TypeText,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.Outline.MemberBlocks,
+  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.TypeText,
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.MemberBlocks,
   Atlas.Core.Outline.CrumbMenu,
   Atlas.Core.Outline.TestSupport;
 

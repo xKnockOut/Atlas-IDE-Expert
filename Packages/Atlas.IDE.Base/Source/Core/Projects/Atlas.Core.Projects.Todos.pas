@@ -21,7 +21,7 @@
 interface
 
 uses
-  Atlas.Core.Results.Model;
+  Atlas.Plugin.Results.Model;
 
 type
   /// <summary>Filter der TODO-Liste (#68); leere Felder filtern nicht.</summary>
