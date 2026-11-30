@@ -74,6 +74,8 @@ type
     procedure NoSourceTextInMeasurements;
     [Test]
     procedure OffMeasuresNothing;
+    [Test]
+    procedure EmptyListCountsAsShown;
   end;
 
 implementation
@@ -1050,6 +1052,39 @@ begin
   end;
   Assert.IsTrue(mSlowWarn, 'verzögerte Quelle über dem Budget');
   Assert.IsTrue(mFastSeen);
+end;
+
+procedure TAtlasCompletionTimingTests.EmptyListCountsAsShown;
+var
+  mView: TFakeView;
+  mViewRef: IAtlasCompletionView;
+  mController: TAtlasCompletionController;
+  mStart: TAtlasContext;
+  mProvider: IAtlasCompletionProvider;
+  mQueries: TArray<TAtlasQueryTiming>;
+begin
+  TAtlasQueryTimings.Shared.Clear;
+  TAtlasQueryTimings.Enabled := True;
+  mView := TFakeView.Create;
+  mViewRef := mView;
+  // Kein Eintrag passt zum Präfix: Atlas zeigt den leeren Zustand, und die Messung endet dort.
+  mProvider := TAtlasFixedCompletionProvider.Create([Item('Anders')]);
+  mController := TAtlasCompletionController.Create(mProvider, mViewRef);
+  try
+    mStart := Context('Xyz');
+    mStart.Started := TAtlasQueryTimings.Stamp;
+    mController.Start(mStart);
+    Assert.IsTrue(TTestWait.Synchronized(
+      function: Boolean
+      begin
+        Result := not mController.Loading;
+      end));
+  finally
+    mController.Free;
+  end;
+  mQueries := TAtlasQueryTimings.Shared.Snapshot;
+  Assert.AreEqual(1, Integer(Length(mQueries)));
+  Assert.IsTrue(mQueries[0].FirstVisibleMs >= 0, 'leere Liste zählt als gezeigt');
 end;
 
 procedure TAtlasCompletionTimingTests.NoSourceTextInMeasurements;

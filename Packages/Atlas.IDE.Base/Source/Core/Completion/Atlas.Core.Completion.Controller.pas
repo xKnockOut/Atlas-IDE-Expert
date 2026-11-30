@@ -861,11 +861,12 @@ begin
   FSelected := PositionOf(FOrder, mKept, FSelected);
   FEmpty := False;
   FPassive := IsPassive(FItems, FOrder, FSelected, FRestStart, mKept);
-  if (mTimings <> nil) and (FSelected >= 0) then
+  ShowResult;
+  // Auch der leere Zustand ist eine sichtbare Liste; sonst lief die Messung bis zur nächsten Eingabe weiter.
+  if (mTimings <> nil) and ((FSelected >= 0) or FEmpty) then
   begin
     mTimings.ListShown;
   end;
-  ShowResult;
 end;
 
 procedure TAtlasCompletionController.ShowResult;
