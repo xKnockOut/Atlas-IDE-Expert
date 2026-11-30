@@ -226,7 +226,7 @@ end;
 /// <summary>Rumpf der Klasse AClass; nil ohne.</summary>
 function BodyOfClass(ASource: TCommandSource; const AClass: TIndexSymbol): TSyntaxNode;
 begin
-  Result := TRoutineBody.TypeBody(ASource.Tree.Root, AClass.Name.Substring(AClass.Name.LastIndexOf('.') + 1));
+  Result := TRoutineBody.TypeBody(ASource.Tree, AClass.Name.Substring(AClass.Name.LastIndexOf('.') + 1));
 end;
 
 /// <summary>Erster Abschnitt AName (oder "strict AName") im Klassenrumpf; nil ohne.</summary>

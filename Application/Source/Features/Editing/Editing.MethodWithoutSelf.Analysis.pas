@@ -47,7 +47,12 @@ type
     HeadUsesClassType: Boolean;
     UsesClassLevel: Boolean;
     StrictName: string;
-    constructor Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup);
+    OwnsCache: Boolean;
+    constructor Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup); overload;
+    /// <summary>Wie oben mit Zeilentabelle und Cache des Aufrufers (gehört dem Aufrufer): Candidates prüft alle
+    /// Methoden einer Datei und baute sonst beides je Methode über die ganze Datei neu.</summary>
+    constructor Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup;
+      const ALines: TLineTable; ACache: TLocalsCache); overload;
     destructor Destroy; override;
     function Analyze(AOffset: Integer; out AReason: string): Boolean;
     /// <summary>Virtuell, Teil eines Interfaces, Zugriffsmethode oder Ereignis der Formulardatei?</summary>
@@ -107,11 +112,27 @@ begin
   Lines := TLineTable.Build(AText);
   Lookup := ALookup;
   Cache := TLocalsCache.Create(AText, ATree);
+  OwnsCache := True;
+end;
+
+constructor TMethodPlan.Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup;
+  const ALines: TLineTable; ACache: TLocalsCache);
+begin
+  inherited Create;
+  Text := AText;
+  Tree := ATree;
+  Tokens := ATree.Tokens;
+  Lines := ALines;
+  Lookup := ALookup;
+  Cache := ACache;
 end;
 
 destructor TMethodPlan.Destroy;
 begin
-  Cache.Free;
+  if OwnsCache then
+  begin
+    Cache.Free;
+  end;
   inherited;
 end;
 
@@ -300,7 +321,7 @@ var
   mFound: Integer;
 begin
   Result := '';
-  APlan.TypeBody := TRoutineBody.TypeBody(APlan.Tree.Root, APlan.Target.ClassName);
+  APlan.TypeBody := TRoutineBody.TypeBody(APlan.Tree, APlan.Target.ClassName);
   if (APlan.TypeBody = nil) or not (APlan.TypeBody.Kind in [TSyntaxKind.ClassType, TSyntaxKind.RecordType]) then
   begin
     Exit(cTexts[TEditingMethodWithoutSelfText.ClassNotInTheFile].Fmt([APlan.Target.ClassName]));

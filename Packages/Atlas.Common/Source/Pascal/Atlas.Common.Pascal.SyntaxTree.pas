@@ -191,7 +191,11 @@ type
     FDerived: IInterface;
     /// <summary>Handle des Baums für Verträge (Handle); im Konstruktor angelegt, im Destruktor gelöst.</summary>
     FHandle: IPascalSyntaxTree;
+    /// <summary>TypeDecl-Knoten nach Namen ohne Typparameter (groß), je Name in Baumreihenfolge; nil, solange
+    /// TypeDeclsNamed nicht gefragt wurde. Einmal gebaut, danach nur gelesen; unter System.TMonitor(Self).</summary>
+    FTypeDecls: TObjectDictionary<string, TList<TSyntaxNode>>;
     procedure Measure;
+    procedure IndexTypeDecls;
   public
     constructor Create(ARoot: TSyntaxNode; const ATokens: TArray<TPascalToken>;
       const ADiagnostics: TArray<TSyntaxDiagnostic>);
@@ -221,6 +225,11 @@ type
     /// Aufruf legt sie mit AFactory an, alle weiteren teilen sie; sie leben so lange wie der Baum. Threadsicher.
     /// Vorher extrahierte jeder Anbieter einer Code-Aktion die ganze Unit neu.</summary>
     function Derived(const AFactory: TFunc<IInterface>): IInterface;
+    /// <summary>Alle TypeDecl-Knoten, deren Name ohne Typparameter wie AName ohne Typparameter heißt (ohne
+    /// Groß-/Kleinschreibung), in Baumreihenfolge wie bei Root.Search. Die Tabelle entsteht beim ersten Aufruf
+    /// einmal je Baum (threadsicher): Regeln, die je Methode nach einem Typ der Datei suchten, liefen sonst je
+    /// Methode über den ganzen Baum. Aufrufer prüfen den genauen Namen selbst.</summary>
+    function TypeDeclsNamed(const AName: string): TArray<TSyntaxNode>;
     /// <summary>Handle für ATree, über das der Baum durch Verträge geht (IPascalSyntaxTree im Pascal-Contract);
     /// nil ohne Baum. Jeder Baum hat genau einen Handle: Zwei Handles sind gleich, wenn ihre Bäume gleich sind.
     /// </summary>
@@ -649,6 +658,7 @@ begin
   end;
   FHandle := nil;
   FDerived := nil;
+  FTypeDecls.Free;
   FRoot.Free;
   inherited;
 end;
@@ -842,6 +852,67 @@ begin
   if mObject is TSyntaxTreeHandle then
   begin
     Result := TSyntaxTreeHandle(mObject).FTree;
+  end;
+end;
+
+/// <summary>Schlüssel für TypeDeclsNamed: Name vor den Typparametern, groß.</summary>
+function TypeDeclKey(const AName: string): string;
+var
+  mOpen: Integer;
+begin
+  Result := AName;
+  mOpen := Pos('<', Result);
+  if mOpen > 0 then
+  begin
+    Result := Copy(Result, 1, mOpen - 1);
+  end;
+  Result := UpperCase(Trim(Result));
+end;
+
+procedure TSyntaxTree.IndexTypeDecls;
+var
+  mTable: TObjectDictionary<string, TList<TSyntaxNode>>;
+  mNode: TSyntaxNode;
+  mList: TList<TSyntaxNode>;
+  mKey: string;
+begin
+  mTable := TObjectDictionary<string, TList<TSyntaxNode>>.Create([doOwnsValues]);
+  if FRoot <> nil then
+  begin
+    for mNode in TSyntaxNode.PreOrder(FRoot) do
+    begin
+      if mNode.Kind = TSyntaxKind.TypeDecl then
+      begin
+        mKey := TypeDeclKey(mNode.Name);
+        if not mTable.TryGetValue(mKey, mList) then
+        begin
+          mList := TList<TSyntaxNode>.Create;
+          mTable.Add(mKey, mList);
+        end;
+        mList.Add(mNode);
+      end;
+    end;
+  end;
+  FTypeDecls := mTable;
+end;
+
+function TSyntaxTree.TypeDeclsNamed(const AName: string): TArray<TSyntaxNode>;
+var
+  mList: TList<TSyntaxNode>;
+begin
+  Result := nil;
+  System.TMonitor.Enter(Self);
+  try
+    if FTypeDecls = nil then
+    begin
+      IndexTypeDecls;
+    end;
+    if FTypeDecls.TryGetValue(TypeDeclKey(AName), mList) then
+    begin
+      Result := mList.ToArray;
+    end;
+  finally
+    System.TMonitor.Exit(Self);
   end;
 end;
 

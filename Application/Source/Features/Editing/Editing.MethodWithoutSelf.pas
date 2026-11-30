@@ -978,8 +978,10 @@ class function TMethodWithoutSelf.Candidates(const AText: string; ATree: TSyntax
 var
   mImplementation_, mRoutine, mHeader: TSyntaxNode;
   mIndex: Integer;
-  mFound: TMethodTarget;
   mReason: string;
+  mLines: TLineTable;
+  mCache: TLocalsCache;
+  mPlan: TMethodPlan;
 begin
   Result := nil;
   if (ATree = nil) or (ATree.Root = nil) then
@@ -991,20 +993,36 @@ begin
   begin
     Exit;
   end;
-  for mIndex := 0 to mImplementation_.ChildCount - 1 do
-  begin
-    mRoutine := mImplementation_[mIndex];
-    if (mRoutine.Kind <> TSyntaxKind.RoutineDecl) or (TRoutineBody.QualifierOf(mRoutine.Name) = '') then
+  // Zeilentabelle und Cache der lokalen Namen einmal je Datei statt je Methode: Beide entstehen aus der ganzen
+  // Datei, je Methode neu gebaut wuchs die Prüfung quadratisch mit der Größe der Unit.
+  mLines := TLineTable.Build(AText);
+  mCache := TLocalsCache.Create(AText, ATree);
+  try
+    for mIndex := 0 to mImplementation_.ChildCount - 1 do
     begin
-      Continue;
+      mRoutine := mImplementation_[mIndex];
+      if (mRoutine.Kind <> TSyntaxKind.RoutineDecl) or (TRoutineBody.QualifierOf(mRoutine.Name) = '') then
+      begin
+        Continue;
+      end;
+      mHeader := TRoutineParts.HeaderOf(mRoutine);
+      // Erst den Bereich prüfen: Die Analyse einer Methode kostet Namensauflösung.
+      if (mHeader = nil) or (mHeader.EndPos.Line < AFirstLine) or (mHeader.EndPos.Line > ALastLine) then
+      begin
+        Continue;
+      end;
+      mPlan := TMethodPlan.Create(AText, ATree, ALookup, mLines, mCache);
+      try
+        if mPlan.Analyze(mLines.OffsetAt(mHeader.EndPos), mReason) then
+        begin
+          Result := Result + [mPlan.Target];
+        end;
+      finally
+        mPlan.Free;
+      end;
     end;
-    mHeader := TRoutineParts.HeaderOf(mRoutine);
-    // Erst den Bereich prüfen: Die Analyse einer Methode kostet Namensauflösung und Läufe über die ganze Datei.
-    if (mHeader <> nil) and (mHeader.EndPos.Line >= AFirstLine) and (mHeader.EndPos.Line <= ALastLine) and
-      Target(AText, ATree, mHeader.EndPos, ALookup, mFound, mReason) then
-    begin
-      Result := Result + [mFound];
-    end;
+  finally
+    mCache.Free;
   end;
 end;
 

@@ -237,7 +237,7 @@ begin
   end
   else
   begin
-    FTypeBody := TRoutineBody.TypeBody(FInput.Tree.Root, FClassName);
+    FTypeBody := TRoutineBody.TypeBody(FInput.Tree, FClassName);
     if FTypeBody = nil then
     begin
       Result := cTexts[TEmbedText.ClassNotInTheFile].Fmt([FClassName]);

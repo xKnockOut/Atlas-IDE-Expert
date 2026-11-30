@@ -108,6 +108,9 @@ begin
     if not FEntries.TryGetValue(mKey, Result) then
     begin
       Result := TIndexExtractor.Extract(FTree, AFileName);
+      // Namenstabelle (baut sich erst beim ersten Nachschlagen): Ohne sie schlug SymbolsNamed linear über alle
+      // Symbole nach, je Bezeichner, und die Namensauflösung wuchs quadratisch mit der Unit.
+      Result.PrepareNames;
       FEntries.Add(mKey, Result);
     end;
   finally
@@ -210,6 +213,8 @@ begin
   mEntry := Default(TEntry);
   mEntry.FileName := AFileName;
   mEntry.Extracted := TIndexExtractor.Extract(FTree, AFileName);
+  // Wie TTreeExtracts.Extracted: Namenstabelle statt linearer Suche je Bezeichner.
+  mEntry.Extracted.PrepareNames;
   Inc(FExtractions);
   FEntries.Add(mEntry);
   Result := mEntry.Extracted;

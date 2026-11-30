@@ -58,6 +58,10 @@ type
     /// (#1896); außerhalb aller Kinder der Knoten selbst.</summary>
     [Test]
     procedure InnermostAtFindsTypeReference;
+    /// <summary>TypeDeclsNamed: alle Typdeklarationen eines Namens über die Tabelle statt Suche durch den Baum.
+    /// </summary>
+    [Test]
+    procedure TypeDeclsNamedFindsEveryDeclaration;
   end;
 
   [TestFixture]
@@ -157,6 +161,41 @@ begin
 end;
 
 { TSyntaxTreeTests }
+
+procedure TSyntaxTreeTests.TypeDeclsNamedFindsEveryDeclaration;
+const
+  cTypes =
+    'unit T;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TFoo = class;'#10 +
+    '  TListe<T> = class'#10 +
+    '  end;'#10 +
+    '  TFoo = class'#10 +
+    '  type'#10 +
+    '    TInnen = record'#10 +
+    '    end;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mFound: TArray<TSyntaxNode>;
+begin
+  mTree := TPascalParser.Parse(cTypes);
+  try
+    mFound := mTree.TypeDeclsNamed('tfoo');
+    Assert.AreEqual(2, Integer(Length(mFound)), 'Vorwärtsdeklaration und Klasse');
+    Assert.IsTrue(mFound[0].StartPos.Line < mFound[1].StartPos.Line, 'in Baumreihenfolge');
+    Assert.AreEqual(1, Integer(Length(mTree.TypeDeclsNamed('TListe'))), 'generisch ohne Typparameter');
+    Assert.AreEqual(1, Integer(Length(mTree.TypeDeclsNamed('TListe<T>'))), 'generisch mit Typparameter');
+    Assert.AreEqual(1, Integer(Length(mTree.TypeDeclsNamed('TInnen'))), 'verschachtelt');
+    Assert.AreEqual(0, Integer(Length(mTree.TypeDeclsNamed('TFehlt'))));
+    Assert.AreEqual(Ord(TSyntaxKind.TypeDecl), Ord(mTree.TypeDeclsNamed('TInnen')[0].Kind));
+  finally
+    mTree.Free;
+  end;
+end;
 
 procedure TSyntaxTreeTests.WalkVisitsAllNodesInTreeOrder;
 var

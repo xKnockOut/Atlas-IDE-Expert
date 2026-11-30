@@ -55,12 +55,18 @@ type
     procedure PlaceNewKeepsExistingTypeComment;
     [Test]
     procedure KeepsBodiesBelowLocalDeclarations;
+    /// <summary>Review einer Unit mit 400 Klassen: baute den Text der ganzen Datei je Typ zeilenweise neu auf und
+    /// las die Form jedes Typs über alle Symbole (quadratisch).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ReviewOfLargeUnitStaysFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
@@ -387,6 +393,65 @@ begin
     mTree.Free;
   end;
   Result := TTextChanges.Apply(AText, mOrder.Edits);
+end;
+
+/// <summary>Unit mit ACount Klassen zu je drei Methoden; die Rümpfe stehen umgekehrt und ohne Typkommentar.
+/// </summary>
+function ManyTypes(ACount: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit U;'#10'interface'#10'type'#10);
+    for mIndex := 0 to ACount - 1 do
+    begin
+      mBuilder.Append(Format('  TK%d = class'#10'    procedure A;'#10'    procedure B;'#10'    procedure C;'#10 +
+        '  end;'#10, [mIndex]));
+    end;
+    mBuilder.Append('implementation'#10);
+    for mIndex := 0 to ACount - 1 do
+    begin
+      mBuilder.Append(Format(#10'procedure TK%0:d.C;'#10'begin'#10'end;'#10#10'procedure TK%0:d.B;'#10'begin'#10 +
+        'end;'#10#10'procedure TK%0:d.A;'#10'begin'#10'end;'#10, [mIndex]));
+    end;
+    mBuilder.Append('end.'#10);
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+procedure TMethodOrderTests.ReviewOfLargeUnitStaysFast;
+const
+  cTypes = 400;
+  cLimitMs = 20000;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mOptions: TMethodOrderOptions;
+  mFound: TArray<TMethodTypeReview>;
+  mWatch: TStopwatch;
+begin
+  mText := ManyTypes(cTypes);
+  mOptions := TMethodOrderOptions.Create(TMethodPlacement.Declaration);
+  mOptions.TypeComment := TTypeCommentStyle.Brace;
+  mTree := TPascalParser.Parse(mText);
+  try
+    mWatch := TStopwatch.StartNew;
+    mFound := TMethodOrder.Review(mTree, mText, mOptions);
+    mWatch.Stop;
+  finally
+    mTree.Free;
+  end;
+  System.Writeln(Format('MethodOrder.Review: %d Typen, %d ms', [cTypes, mWatch.ElapsedMilliseconds]));
+  Assert.AreEqual(cTypes, Integer(Length(mFound)));
+  Assert.IsTrue(mFound[cTypes - 1].OrderEdits <> nil, 'umgekehrte Rümpfe');
+  Assert.IsTrue(mFound[cTypes - 1].CommentEdits <> nil, 'fehlender Kommentar');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mFound := nil;
+  mText := '';
 end;
 
 function PlacedWith(const ABefore, AText: string; const AOptions: TMethodOrderOptions): string;

@@ -469,7 +469,7 @@ begin
     AHook.Handler := mValue.Name;
   end;
   AHook.ClassName := ClassOf(ARoutine);
-  mBody := TRoutineBody.TypeBody(FContext.Tree.Root, AHook.ClassName);
+  mBody := TRoutineBody.TypeBody(FContext.Tree, AHook.ClassName);
   if (AHook.Handler = '') or (mBody = nil) or not HasMethod(mBody, AHook.Handler) then
   begin
     Exit;
