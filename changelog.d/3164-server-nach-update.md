@@ -1,4 +1,0 @@
-### Behoben
-
-- Update „Beim Beenden installieren“ (#3164): Lief eine beim letzten Update beiseitegelegte `AtlasServer.exe.atlas-old` noch (etwa als MCP-Server), scheiterte der Tausch mit „Zugriff verweigert“, und Atlas blieb ganz auf der alten Version. Die laufende `AtlasServer.exe` wird jetzt unter einem freien Namen beiseitegelegt (`AtlasServer.exe.1.atlas-old` …). Das nächste Update räumt sie weg.
-- Server nach einem Update (#3164): Im Atlas-Ordner gilt ohne eingestellten Pfad zuerst der Server, den das Update ersetzt. Eine Kopie neben der BPL hält das Plugin nicht mehr beim alten Server fest. Wählt man in der Einrichtung den mitgelieferten Server, wird kein fester Pfad gespeichert. Passt ein Server aus einem eingestellten Pfad nicht zum Plugin, bietet die Einrichtung „Mitgelieferten Server nehmen“ an. Ein Quelltext-Bau in der Konfiguration Release findet seinen Server jetzt auch unter `Output\Win64\Release\Bin`.
