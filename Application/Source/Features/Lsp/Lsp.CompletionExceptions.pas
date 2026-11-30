@@ -39,13 +39,6 @@ type
     Handled: TArray<string>;
   end;
 
-  /// <summary>Bekannte Exception einer Routine der RTL ohne XMLDoc.</summary>
-  TKnownRaise = record
-    Routine: string;
-    ClassName: string;
-    UnitName: string;
-  end;
-
   TCompletionExceptions = class
   public const
     /// <summary>Exception-Klassen, die schon ohne Eingabe aus nicht eingebundenen Units kommen.</summary>
@@ -62,10 +55,8 @@ type
       static;
     /// <summary>Vorfilter für den Sammler: nur Exception-Klassen.</summary>
     class function Admit(AResolver: TNameResolver): TCompletionAdmitFunc; static;
-    /// <summary>Bekannte Exceptions der RTL-Routine AName (ohne Unit, ohne Empfänger); nil ohne.</summary>
-    class function KnownRaises(const AName: string): TArray<TKnownRaise>; static;
-    /// <summary>Klassen (ohne Unit), die der try-Block von ASite laut XMLDoc bzw. KnownRaises auslösen kann, in der
-    /// Reihenfolge der Aufrufe; dazu je Klasse die Unit aus KnownRaises in AUnits ('' sonst).</summary>
+    /// <summary>Klassen (ohne Unit), die der try-Block von ASite laut XMLDoc bzw. TKnownRaises auslösen kann, in der
+    /// Reihenfolge der Aufrufe; dazu je Klasse die Unit aus TKnownRaises in AUnits ('' sonst).</summary>
     class function TryClasses(ARequest: TCompletionRequest; const ASite: TExceptionSite;
       out AUnits: TArray<string>): TArray<string>; static;
     /// <summary>Nur Exception-Klassen, sortiert und mit Gruppen bzw. Übernahmetext (siehe oben).</summary>
@@ -83,33 +74,11 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Semantics.KnownRaises,
   Lsp.Documentation,
   Atlas.Common.Completion.FuzzyMatch,
   Lsp.CompletionGenerics,
   Atlas.Common.Documents.Contract;
-
-const
-  cKnownRaiseTable: array[0..19] of TKnownRaise = (
-    (Routine: 'StrToInt'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToInt64'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToUInt'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToUInt64'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToFloat'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToCurr'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToDate'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToTime'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToDateTime'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StrToBool'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'StringToGUID'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'EncodeDate'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'EncodeTime'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'Format'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'FmtStr'; ClassName: 'EConvertError'; UnitName: 'System.SysUtils'),
-    (Routine: 'Abort'; ClassName: 'EAbort'; UnitName: 'System.SysUtils'),
-    (Routine: 'Assert'; ClassName: 'EAssertionFailed'; UnitName: 'System.SysUtils'),
-    (Routine: 'RaiseLastOSError'; ClassName: 'EOSError'; UnitName: 'System.SysUtils'),
-    (Routine: 'LoadFromFile'; ClassName: 'EFOpenError'; UnitName: 'System.Classes'),
-    (Routine: 'SaveToFile'; ClassName: 'EFCreateError'; UnitName: 'System.Classes'));
 
 function IsWord(const AToken: TPascalToken; const AWord: string): Boolean;
 begin
@@ -290,20 +259,6 @@ begin
     end;
 end;
 
-class function TCompletionExceptions.KnownRaises(const AName: string): TArray<TKnownRaise>;
-var
-  mKnown: TKnownRaise;
-begin
-  Result := nil;
-  for mKnown in cKnownRaiseTable do
-  begin
-    if SameText(mKnown.Routine, AName) then
-    begin
-      Result := Result + [mKnown];
-    end;
-  end;
-end;
-
 type
   /// <summary>Sucht die Exceptions der Aufrufe im try-Block (TCompletionExceptions.TryClasses).</summary>
   TTryScan = record
@@ -404,7 +359,7 @@ begin
   // Bekannte Fälle der RTL, deren Quelltext keine XMLDoc hat; eine eigene Routine gleichen Namens zählt nicht.
   if mFromLibrary then
   begin
-    for mKnown in TCompletionExceptions.KnownRaises(ATokens[AIndex].Text) do
+    for mKnown in TKnownRaises.Find(ATokens[AIndex].Text) do
     begin
       AddClass(mKnown.ClassName, mKnown.UnitName);
     end;

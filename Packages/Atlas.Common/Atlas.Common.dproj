@@ -363,6 +363,9 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.Statements.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Recursion.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExitPoints.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.KnownRaises.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RaisedExceptions.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RaiseAnalysis.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Reassigned.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExpressionTypes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ExpressionTypes.Contract.pas"/>
