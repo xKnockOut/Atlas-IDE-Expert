@@ -149,7 +149,7 @@ uses
   Atlas.Common.Semantics.TreeUnits,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.CodeActions.Contract,
-  Editing.UnitTemplates,
+  Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts,
@@ -466,7 +466,7 @@ begin
   // Ins Testprojekt: uses der .dpr und DCCReference der .dproj, jeweils mit relativem Pfad.
   mRelative := TTestUnits.RelativePath(ExtractFilePath(AContext.TestProgram), ATarget.NewFile);
   mText := AContext.ReadText(AContext.TestProgram);
-  if TUnitTemplates.UnitProgramEdit(mText, ATarget.Counterpart, mRelative, mEdit) then
+  if TProjectFileEdits.UsesEntryEdit(mText, ATarget.Counterpart, mRelative, '', mEdit) then
   begin
     mChanges.AddElement(DocumentEdit(TDocumentUris.FromPath(AContext.TestProgram), [mEdit]));
   end;
@@ -475,7 +475,7 @@ begin
   begin
     mText := AContext.ReadText(mProjectFile);
     if (Pos('"' + mRelative + '"', mText) = 0) and
-      TUnitTemplates.ProjectEdit(mText, mRelative, '', TFormKind.Form, False, mEdit) then
+      TProjectFileEdits.ReferenceEdit(mText, mRelative, '', '', mEdit) then
     begin
       mChanges.AddElement(DocumentEdit(TDocumentUris.FromPath(mProjectFile), [mEdit]));
     end;

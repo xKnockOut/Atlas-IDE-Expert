@@ -412,6 +412,7 @@ Atlas.Common.Projects.GroupProjects.Tests
 Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
+Atlas.Common.Projects.ProjectFileEdits.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
@@ -491,6 +492,7 @@ Rules.Builtin.Ownership.Interfaces.Tests
 Rules.Builtin.Ownership.TryFinally.Tests
 Rules.Builtin.Ownership.TokenScan.Tests
 Rules.Builtin.PaletteIcons.Tests
+Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
 Rules.Builtin.Performance.Tests

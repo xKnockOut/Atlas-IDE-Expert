@@ -180,6 +180,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.TokenScan.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.TryFinally.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Packages.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas"/>

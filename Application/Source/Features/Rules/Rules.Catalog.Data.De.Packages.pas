@@ -6,12 +6,22 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..122] of string = (
+  cCatalogLinesDePackages: array[0..127] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
     '      "description": "In einem Package (.dpk) verwendet eine Unit aus contains eine Unit, die weder in contains steht noch von einem Package aus requires geliefert wird. Der Compiler zieht sie implizi' +
     't hinein (W1033), was später zu doppelten Units führt, wenn ein anderes Package sie ebenfalls enthält. Die Schnellkorrektur nimmt die Unit in contains auf."',
+    '    },',
+    '{',
+    '      "id": "project-files-out-of-sync",',
+    '      "name": "Projektdateien passen nicht zusammen",',
+    '      "description": "Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt und weichen voneinander ab: ein Eintrag X in ''X.pas'' ohne DCCReference, ein DCCReference auf eine .' +
+    'pas, die nicht eingetragen ist (oder deren Datei fehlt), ein anderes Formular ({frmX} gegen <Form>), ein MainSource, das eine andere Datei nennt, oder bei Packages weichen requires und die DCCReferenc' +
+    'e auf .dcp voneinander ab. Dann zeigt die Projektverwaltung etwas anderes, als der Compiler übersetzt, und MSBuild baut anders als die IDE. Pfade werden normalisiert verglichen (Schrägstriche, Groß-/K' +
+    'leinschreibung, relativ zur Projektdatei); ein DCCReference mit Condition zählt nur, wenn die Bedingung für Vorgabe-Konfiguration und -Plattform gilt. Gemeldet in der .dpr bzw. .dpk am Eintrag, sonst ' +
+    'am Projektnamen mit der Zeile der .dproj. Schnellkorrekturen: DCCReference in der .dproj ergänzen oder ihr Formular angleichen, Eintrag in der .dpr ergänzen, .dcp-Verweis für ein Package aus requires ' +
+    'ergänzen. Ohne .dproj still."',
     '    },',
     '{',
     '      "id": "ota-notifier-not-removed",',

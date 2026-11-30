@@ -25,10 +25,19 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="Source\Ref.Komponenten.Anzeige.pas"/>
-        <DCCReference Include="Source\Ref.Formulare.Basis.pas"/>
-        <DCCReference Include="Source\Ref.Formulare.Detail.pas"/>
-        <DCCReference Include="Source\Ref.Formulare.Suchrahmen.pas"/>
-        <DCCReference Include="Source\Ref.Formulare.Haupt.pas"/>
+        <DCCReference Include="Source\Ref.Formulare.Basis.pas">
+            <Form>BasisFormular</Form>
+        </DCCReference>
+        <DCCReference Include="Source\Ref.Formulare.Detail.pas">
+            <Form>DetailFormular</Form>
+        </DCCReference>
+        <DCCReference Include="Source\Ref.Formulare.Suchrahmen.pas">
+            <Form>Suchrahmen</Form>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Ref.Formulare.Haupt.pas">
+            <Form>HauptFormular</Form>
+        </DCCReference>
         <DCCReference Include="Source\Ref.Sprache.Merkmale.pas"/>
         <DCCReference Include="Source\Ref.Daten.Suche.pas"/>
         <DCCReference Include="Source\Ref.Pruefung.Verstoesse.pas"/>

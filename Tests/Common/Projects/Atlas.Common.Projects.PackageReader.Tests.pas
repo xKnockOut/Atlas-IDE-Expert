@@ -21,6 +21,11 @@ type
     procedure PackageWithoutContains;
     [Test]
     procedure InsertionFollowsLineBreak;
+    /// <summary>#3125: Projekteinträge eines Programms samt Formular-Kommentar.</summary>
+    [Test]
+    procedure ReadsProgramUsesWithForms;
+    [Test]
+    procedure LibraryIsProgram;
   end;
 
 implementation
@@ -104,6 +109,48 @@ begin
     TPackageReader.ContainsInsertion('uRunden', 'uRunden.pas', #13#10));
   Assert.AreEqual(','#10'  uRunden', TPackageReader.ContainsInsertion('uRunden', '', #10));
   Assert.AreEqual(','#10'  A in ''O''''Brien.pas''', TPackageReader.ContainsInsertion('A', 'O''Brien.pas', #10));
+end;
+
+procedure TPackageReaderTests.ReadsProgramUsesWithForms;
+var
+  mSource: TPackageSource;
+begin
+  mSource := TPackageReader.Read(
+    'program Kasse;'#10 +
+    'uses'#10 +
+    '  Vcl.Forms,'#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt},'#10 +
+    '  Daten in ''Daten\Daten.pas'' {dmDaten: TDataModule},'#10 +
+    '  Hilfe in ''Hilfe.pas'' // Zeile'#10 +
+    '  ;'#10 +
+    '{$R *.res}'#10 +
+    'begin'#10 +
+    'end.');
+  Assert.IsTrue(mSource.IsProgram);
+  Assert.IsFalse(mSource.IsPackage);
+  Assert.AreEqual('Kasse', mSource.Name);
+  Assert.AreEqual(4, Integer(Length(mSource.ProjectEntries)));
+  Assert.AreEqual('', mSource.Uses_[0].Path);
+  Assert.AreEqual('frmHaupt', mSource.Uses_[1].Form);
+  Assert.AreEqual('Daten\Daten.pas', mSource.Uses_[2].Path);
+  Assert.AreEqual('dmDaten', mSource.Uses_[2].Form);
+  Assert.AreEqual('TDataModule', mSource.Uses_[2].FormClass);
+  Assert.AreEqual('', mSource.Uses_[1].FormClass);
+  Assert.AreEqual(8, mSource.NameRange.StartPos.Character);
+  Assert.AreEqual(13, mSource.NameRange.EndPos.Character);
+  Assert.AreEqual('', mSource.Uses_[3].Form);
+  Assert.IsTrue(mSource.HasUses);
+  Assert.AreEqual(6, mSource.UsesEnd.Line);
+end;
+
+procedure TPackageReaderTests.LibraryIsProgram;
+var
+  mSource: TPackageSource;
+begin
+  mSource := TPackageReader.Read('library Werkzeug;'#10'uses A in ''A.pas'';'#10'begin'#10'end.');
+  Assert.IsTrue(mSource.IsProgram);
+  Assert.AreEqual('A.pas', mSource.ProjectEntries[0].Path);
+  Assert.AreEqual(0, Integer(Length(mSource.Contains)));
 end;
 
 end.

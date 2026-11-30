@@ -15,6 +15,8 @@ type
     procedure DecodesEntitiesAndSkipsComments;
     [Test]
     procedure RejectsMismatchedTags;
+    [Test]
+    procedure ElementsKnowTheirLine;
   end;
 
   [TestFixture]
@@ -150,7 +152,7 @@ const
     '  </PropertyGroup>'#13#10 +
     '  <ItemGroup>'#13#10 +
     '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
-    '    <DCCReference Include="Source\Main.pas"/>'#13#10 +
+    '    <DCCReference Include="Source\Main.pas"><Form>frmMain</Form></DCCReference>'#13#10 +
     '    <DCCReference Include="..\Shared\Source\Shared.Tools.pas"/>'#13#10 +
     '    <DCCReference Include="vcl.dcp"/>'#13#10 +
     '    <BuildConfiguration Include="Base"><Key>Base</Key></BuildConfiguration>'#13#10 +
@@ -224,6 +226,20 @@ begin
     begin
       TXmlReader.Parse('<a><b></a>').Free;
     end, EXmlError);
+end;
+
+procedure TProjectXmlTests.ElementsKnowTheirLine;
+var
+  mRoot: TXmlElement;
+begin
+  mRoot := TXmlReader.Parse('<?xml version="1.0"?>'#13#10'<a>'#13#10'  <b/>'#10#10'  <c'#10'x="1"/></a>');
+  try
+    Assert.AreEqual(1, mRoot.Line);
+    Assert.AreEqual(2, mRoot.Find('b').Line);
+    Assert.AreEqual(4, mRoot.Find('c').Line);
+  finally
+    mRoot.Free;
+  end;
 end;
 
 { TMSBuildTests }
@@ -424,6 +440,13 @@ begin
   Assert.AreEqual('C:\Work\App\Source\Main.pas', mProject.Units[0].FileName);
   Assert.AreEqual('Shared.Tools', mProject.Units[1].Name);
   Assert.AreEqual('C:\Work\Shared\Source\Shared.Tools.pas', mProject.Units[1].FileName);
+  // #3125: Formular und Zeile je Eintrag, Packages getrennt.
+  Assert.AreEqual('frmMain', mProject.Units[0].Form);
+  Assert.AreEqual('', mProject.Units[1].Form);
+  Assert.AreEqual(36, mProject.Units[0].Line);
+  Assert.AreEqual(37, mProject.Units[1].Line);
+  Assert.AreEqual(1, Integer(Length(mProject.PackageReferences)));
+  Assert.AreEqual('vcl', mProject.PackageReferences[0].Name);
 end;
 
 procedure TDprojReaderTests.RejectsInvalidXml;

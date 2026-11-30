@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..270] of string = (
+  cCatalogLinesEnPackages: array[0..281] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -17,6 +17,23 @@ const
     'auses duplicate units when another package also contains it. The quick fix adds the unit to contains.",',
     '      "bad": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'';  // uHaupt uses uMathe\nend.",',
     '      "good": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'',\n  uMathe in ''uMathe.pas'';\nend.",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-files-out-of-sync",',
+    '      "name": "Project files out of sync",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "The .dpr or .dpk and the .dproj next to it describe the same project twice and differ: an entry X in ''X.pas'' without DCCReference, a DCCReference to a .pas that is not listed (or' +
+    ' whose file does not exist), a different form ({frmX} against <Form>), a MainSource naming another file, or in packages requires and the DCCReference to .dcp files differ. Then the Project Manager sho' +
+    'ws something else than the compiler builds, and MSBuild builds differently from the IDE. Paths are compared normalized (slashes, case, relative to the project file); a DCCReference with Condition only' +
+    ' counts when the condition holds for the default configuration and platform. Reported in the .dpr or .dpk at the entry, otherwise at the project name with the line of the .dproj. Quick fixes: add the ' +
+    'DCCReference to the .dproj or align its form, add the entry to the .dpr, add the .dcp reference for a package from requires. Silent without .dproj.",',
+    '      "bad": "// Kasse.dpr\nuses\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden in ''Kunden.pas'';  // no DCCReference for Kunden.pas\n\n// Kasse.dproj\n<DCCReference Include=\"Haupt.pas\"><Form>frmHaupt' +
+    '</Form></DCCReference>",',
+    '      "good": "// Kasse.dpr\nuses\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden in ''Kunden.pas'';\n\n// Kasse.dproj\n<DCCReference Include=\"Haupt.pas\"><Form>frmHaupt</Form></DCCReference>\n<DCCRefere' +
+    'nce Include=\"Kunden.pas\"/>",',
     '      "safeFix": false',
     '    },',
     '{',

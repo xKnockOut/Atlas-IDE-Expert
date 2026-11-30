@@ -27,12 +27,6 @@ type
     procedure ProgramFrameWithoutCreateForm;
     [Test]
     procedure ProjectGetsReference;
-    [Test]
-    procedure ProgramGetsPlainUnit;
-    [Test]
-    procedure PackageGetsContains;
-    [Test]
-    procedure ProjectWithoutUnitsGetsReference;
   end;
 
 implementation
@@ -178,55 +172,6 @@ begin
   Assert.IsTrue(TUnitTemplates.ProjectEdit(cProject, 'Werkzeug.pas', '', TFormKind.Form, False, mEdit));
   Assert.AreEqual(#10'        <DCCReference Include="Werkzeug.pas"/>', mEdit.NewText);
   Assert.IsFalse(TUnitTemplates.ProjectEdit('<Project/>', 'A.pas', 'TA', TFormKind.Form, True, mEdit));
-end;
-
-procedure TUnitTemplatesTests.ProgramGetsPlainUnit;
-const
-  cTests = 'program Tests;'#10'uses'#10'  DUnitX.TestFramework,'#10'  Kunden.Tests in ''Kunden.Tests.pas'';'#10 +
-    'begin'#10'end.';
-var
-  mEdit: TTextEdit;
-  mText: string;
-begin
-  Assert.IsTrue(TUnitTemplates.UnitProgramEdit(cTests, 'Rechnung.Tests', 'Sub\Rechnung.Tests.pas', mEdit));
-  mText := TTestEdits.Apply(cTests, mEdit);
-  Assert.IsTrue(Pos('  Kunden.Tests in ''Kunden.Tests.pas'','#10'  Rechnung.Tests in ''Sub\Rechnung.Tests.pas'';',
-    mText) > 0, mText);
-  Assert.IsTrue(TTestSource.Parses(mText), mText);
-  // Schon eingetragen (auch mit anderer Schreibweise): kein Edit.
-  Assert.IsFalse(TUnitTemplates.UnitProgramEdit(cTests, 'kunden.tests', 'Kunden.Tests.pas', mEdit));
-  Assert.IsFalse(TUnitTemplates.UnitProgramEdit('program P;'#10'begin'#10'end.', 'A', 'A.pas', mEdit));
-end;
-
-procedure TUnitTemplatesTests.PackageGetsContains;
-const
-  cPackage = 'package Paket;'#10'requires'#10'  rtl,'#10'  vcl;'#10'contains'#10 +
-    '  Haupt in ''Haupt.pas'';'#10'end.';
-var
-  mEdit: TTextEdit;
-  mText: string;
-begin
-  // Units einer .dpk stehen unter contains, nicht unter requires (#299).
-  Assert.IsTrue(TUnitTemplates.UnitProgramEdit(cPackage, 'Knopf', 'Knopf.pas', mEdit));
-  mText := TTestEdits.Apply(cPackage, mEdit);
-  Assert.IsTrue(Pos('  vcl;'#10'contains'#10'  Haupt in ''Haupt.pas'','#10'  Knopf in ''Knopf.pas'';'#10'end.',
-    mText) > 0, mText);
-  Assert.IsFalse(TUnitTemplates.UnitProgramEdit(cPackage, 'haupt', 'Haupt.pas', mEdit));
-end;
-
-procedure TUnitTemplatesTests.ProjectWithoutUnitsGetsReference;
-const
-  cProject = '<Project>'#10'    <ItemGroup>'#10'        <DelphiCompile Include="App.dpr"/>'#10 +
-    '        <BuildConfiguration Include="Base">'#10'            <Key>Base</Key>'#10 +
-    '        </BuildConfiguration>'#10'    </ItemGroup>'#10'</Project>';
-var
-  mEdit: TTextEdit;
-  mText: string;
-begin
-  Assert.IsTrue(TUnitTemplates.ProjectEdit(cProject, 'Werkzeug.pas', '', TFormKind.Form, False, mEdit));
-  mText := TTestEdits.Apply(cProject, mEdit);
-  Assert.IsTrue(Pos('<DelphiCompile Include="App.dpr"/>'#10'        <DCCReference Include="Werkzeug.pas"/>'#10 +
-    '        <BuildConfiguration Include="Base">', mText) > 0, mText);
 end;
 
 initialization
