@@ -58,18 +58,8 @@ uses
 { TAtlasCodeInsightQueries }
 
 class function TAtlasCodeInsightQueries.CurrentEditView: IOTAEditView;
-var
-  mServices: IOTACodeInsightServices;
 begin
-  Result := nil;
-  if Supports(BorlandIDEServices, IOTACodeInsightServices, mServices) then
-  begin
-    mServices.GetEditView(Result);
-  end;
-  if Result = nil then
-  begin
-    Result := (BorlandIDEServices as IOTAEditorServices).TopView;
-  end;
+  Result := TAtlasEditorBuffer.CodeInsightView;
 end;
 
 class function TAtlasCodeInsightQueries.InXmlDocLine: Boolean;

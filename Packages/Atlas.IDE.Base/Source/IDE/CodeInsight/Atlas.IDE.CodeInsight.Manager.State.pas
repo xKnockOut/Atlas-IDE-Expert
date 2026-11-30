@@ -18,9 +18,7 @@ uses
   Atlas.Plugin.Lsp.CrashCases,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
-  Atlas.Core.Signature.Contract,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.IDE.Completion.Editor,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
@@ -30,17 +28,13 @@ type
     /// EOSError aus.</summary>
     NewServer: TFunc<string, string, TAtlasLspConnect, IAtlasLspServer>;
     NewFolderWatcher: TFunc<TAtlasWatchedChanges, IAtlasFolderWatcher>;
-    NewCompletionSources: TAtlasCompletionSourcesFactory;
-    NewSignatureSource: TFunc<TAtlasSessionFunc, IAtlasSignatureSource>;
-    /// <summary>Code-Aktionen an der Schreibmarke öffnen wie Strg+. (Klick auf die Marke „braucht kein Self“,
-    /// #686); nil = nur der Sprung.</summary>
-    OpenCodeActions: TProc;
-    /// <summary>Code-Aktionen zur Wahl wie Strg+., etwa für ein nicht sichtbares Mitglied der Vervollständigung
-    /// (#2108); nil = Enter darauf tut nichts.</summary>
-    OfferActions: TAtlasOfferActionsProc;
     /// <summary>Editor-Features anlegen und als Quellen des Managers anmelden (#2935); nil = keine, die IDE zeigt
     /// dann ihr eigenes CodeInsight.</summary>
     ProvideSources: TAtlasEditorSourcesProvider;
+    /// <summary>Probleme an einer Stelle als IAtlasProblemsAt anmelden (#2935); nil = nicht.</summary>
+    ProvideProblemsAt: TAtlasProblemsAtProvider;
+    /// <summary>Sprung zur Definition als IAtlasDefinitionJump anmelden (#2935); nil = nicht.</summary>
+    ProvideDefinitionJump: TAtlasDefinitionJumpProvider;
   end;
 
   /// <summary>Phase des Servers für das Statusfeld (#591) mit Beginn (Ortszeit) und „von Atlas beendet“ (#754).

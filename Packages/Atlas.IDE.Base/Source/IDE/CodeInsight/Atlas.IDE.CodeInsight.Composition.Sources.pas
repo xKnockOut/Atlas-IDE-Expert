@@ -16,6 +16,11 @@ uses
 /// <summary>Editor-Features anlegen und in der Registry anmelden; Ergebnis: die Anmeldungen und das Freigeben.
 /// </summary>
 function ProvideEditorSources(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
+/// <summary>Mitlaufenden Kopf beim Manager anmelden (IAtlasStickyHeader); Strg+Klick im Kopf springt über
+/// IAtlasDefinitionJump. Nach TAtlasIdeStickyScroll.Install.</summary>
+procedure ConnectStickyHeader;
+/// <summary>Anmeldung des Kopfs zurücknehmen; vor TAtlasIdeStickyScroll.Uninstall.</summary>
+procedure DisconnectStickyHeader;
 /// <summary>Vervollständigung für Eingabefelder anmelden (IAtlasExpressionCompletion); ANewProvider legt die
 /// Quelle der Liste an.</summary>
 procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);
@@ -33,10 +38,17 @@ uses
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Adapters.Sources,
+  Atlas.Core.Lsp.Session,
+  Atlas.Core.Signature.Contract,
+  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.CodeInsight.Adapters.EditorFeatures,
+  Atlas.IDE.CodeInsight.Adapters.StickyHeader,
+  Atlas.IDE.CodeInsight.Composition.HostAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
+  GStickyHeader: IAtlasRegistration;
   GExpression: IAtlasRegistration;
   GExpressionCompletion: IAtlasExpressionCompletion;
 
@@ -90,6 +102,34 @@ begin
     end);
 end;
 
+/// <summary>Quellen aus dem Kern (HostAdapters) und die Code-Aktionen der Editor-Befehle.</summary>
+function FeatureFactories: TAtlasEditorFeatureFactories;
+begin
+  Result.NewCompletionSources :=
+    function(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources
+    begin
+      Result := EditorCompletionSources(ASession, ALog);
+    end;
+  Result.NewSignatureSource :=
+    function(ASession: TAtlasSessionFunc): IAtlasSignatureSource
+    begin
+      Result := EditorSignatureSource(ASession);
+    end;
+  // Klick auf die Marke „braucht kein Self“ (#686): dieselbe Auswahl wie Strg+.
+  Result.OpenCodeActions :=
+    procedure
+    begin
+      TAtlasIdeEditorCommands.CodeActions;
+    end;
+  // Enter auf einem nicht sichtbaren Mitglied der Vervollständigung (#2108): Sichtbarkeit anheben, Eigenschaft
+  // anlegen.
+  Result.OfferActions :=
+    procedure(const AActions: TArray<TLspCodeAction>)
+    begin
+      TAtlasIdeEditorCommands.OfferActions(AActions);
+    end;
+end;
+
 function ProvideEditorSources(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
 var
   mFeatures: TAtlasEditorFeatureSet;
@@ -97,7 +137,7 @@ var
   mExisting: TFunc<TAtlasEditorCompletion>;
   mSignature: TFunc<TAtlasEditorSignature>;
 begin
-  mFeatures := TAtlasEditorFeatureSet.Create(AHooks);
+  mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories);
   mCompletion := CompletionOf(mFeatures, False);
   mExisting := CompletionOf(mFeatures, True);
   mSignature := SignatureOf(mFeatures);
@@ -110,6 +150,38 @@ begin
       TAtlasSnippetEditingAdapter.Create(mCompletion, AHooks.EditView) as IAtlasSnippetEditing),
     AtlasModuleRegistry.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)));
   Result.Release := ReleaseOf(mFeatures);
+end;
+
+procedure ConnectStickyHeader;
+begin
+  if GStickyHeader <> nil then
+  begin
+    Exit;
+  end;
+  TAtlasIdeStickyScroll.SetDefinitionJump(
+    procedure(const AFileName: string; ALine, ACharacter: Integer)
+    var
+      mJump: IAtlasDefinitionJump;
+    begin
+      // Den Sprung macht der Manager, solange er angemeldet ist.
+      if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasDefinitionJump, mJump) then
+      begin
+        mJump.JumpToDefinition(AFileName, ALine, ACharacter);
+      end;
+    end);
+  GStickyHeader := AtlasModuleRegistry.Provide(IAtlasStickyHeader,
+    TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
+end;
+
+procedure DisconnectStickyHeader;
+begin
+  if GStickyHeader = nil then
+  begin
+    Exit;
+  end;
+  GStickyHeader.Revoke;
+  GStickyHeader := nil;
+  TAtlasIdeStickyScroll.SetDefinitionJump(nil);
 end;
 
 procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);

@@ -9,6 +9,12 @@
 interface
 
 type
+  {$SCOPEDENUMS ON}
+  /// <summary>Was der mitlaufende Kopf an einem Punkt zeigt: nichts (Editor darunter), Quelltext oder eine Zeile ohne
+  /// Quelltext (verdeckt).</summary>
+  TAtlasStickyHit = (None, Source, Covered);
+  {$SCOPEDENUMS OFF}
+
   /// <summary>Vervollständigung im Editor. Alle Aufrufe im Hauptthread der IDE.</summary>
   IAtlasEditorCompletion = interface
     ['{9C41E7A2-5D38-4B6F-8E12-A7F3C0D96B54}']
@@ -40,6 +46,27 @@ type
     /// <summary>Nach dem Schließen der Verbindung: Anfragen, die die Sitzung noch halten, kehren sofort zurück.
     /// </summary>
     procedure SessionClosed;
+  end;
+
+  /// <summary>Stellt der mitlaufende Kopf bereit (#2935): Der Manager fragt ihn für den Tooltip und Gehe zu
+  /// Definition der IDE. Nur im Hauptthread der IDE.</summary>
+  IAtlasStickyHeader = interface
+    ['{62B71C91-79CF-4EC8-8AA9-13685984B362}']
+    /// <summary>Was der Kopf der Code-Insight-Ansicht am letzten Mauspunkt in Spalte AColumn (1-basiert) zeigt; bei
+    /// Source die Stelle im Quelltext: Zeile ALine (1-basiert), Zeichen AIndex (0-basiert).</summary>
+    function MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
+    /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag: Den Sprung übernimmt der Kopf. Gilt
+    /// einmal je Klick.</summary>
+    function TakeCtrlClick(const AFileName: string): Boolean;
+  end;
+
+  /// <summary>Stellt der Manager bereit: zur Definition eines Bezeichners springen (Strg+Klick im mitlaufenden
+  /// Kopf). Nur im Hauptthread der IDE.</summary>
+  IAtlasDefinitionJump = interface
+    ['{B755C5ED-E7D9-4AD1-BAAA-5BA33DBA4C17}']
+    /// <summary>Zur Definition des Bezeichners an ALine, ACharacter (0-basiert) in AFileName springen; tut nichts,
+    /// wenn die Datei nicht im oberen Editor steht oder Atlas sie nicht bedient.</summary>
+    procedure JumpToDefinition(const AFileName: string; ALine, ACharacter: Integer);
   end;
 
 implementation

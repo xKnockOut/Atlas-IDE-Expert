@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.CodeInsight.Composition.HostAdapters;
 
 // Adapters, Providers und Compositions der Core-Features für die Kompositionswurzel: Serverprozess,
-// Ordnerbeobachter, Quellen von Vervollständigung und Parameter-Hint, Code-Aktionen für den Klick auf eine Marke,
+// Ordnerbeobachter, Quellen von Vervollständigung und Parameter-Hint (für Composition.Sources),
 // Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Nur diese
 // Unit erzeugt sie; die Features bekommen sie über
 // Schnittstellen und Fabriken. Die Adapter der IDE- und UI-Features legt
@@ -12,12 +12,20 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Updates.Contract,
+  Atlas.Core.Lsp.Session,
   Atlas.Core.Completion.Contract,
+  Atlas.Core.Signature.Contract,
+  Atlas.IDE.Completion.Editor,
   Atlas.IDE.CodeInsight.Manager.State;
 
-/// <summary>Serverprozess, Ordnerbeobachter und Quellen von Vervollständigung und Parameter-Hint aus dem Kern,
-/// Code-Aktionen für den Klick auf die Marke „braucht kein Self“.</summary>
+/// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
+/// Composition.EditorServices.</summary>
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
+/// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
+function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
+  TAtlasCompletionSources;
+/// <summary>Quelle des Parameter-Hints: der Server.</summary>
+function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
 /// <summary>Ziel auf der Platte und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndoTarget und
 /// TAtlasIdeUndo einsetzen.</summary>
 procedure InstallUndoAdapters;
@@ -33,12 +41,10 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.Providers.ServerProcess,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Files.Providers.FolderWatcher,
-  Atlas.Core.Signature.Contract,
   Atlas.Core.Signature.Providers.Server,
   Atlas.Core.Completion.Snippets,
   Atlas.Plugin.Completion.Snippets,
@@ -50,15 +56,12 @@ uses
   Atlas.Core.Undo.Providers.DiskTarget,
   Atlas.Core.Undo.Providers.FileStore,
   Atlas.Core.Updates.Providers.HttpSource,
-  Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Commands.Editor,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Undo.Adapters.Target,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.CodeInsight.Composition.Sources;
+  Atlas.IDE.Foundation.Host;
 
-/// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
-function CompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources;
+function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
+  TAtlasCompletionSources;
 var
   mServer: TAtlasServerCompletionProvider;
   mSnippets: TAtlasSnippetCompletionProvider;
@@ -105,31 +108,11 @@ begin
     begin
       Result := TAtlasFolderWatcher.Create(AChanges);
     end;
-  Result.NewSignatureSource :=
-    function(ASession: TAtlasSessionFunc): IAtlasSignatureSource
-    begin
-      Result := TAtlasServerSignatureProvider.Create(ASession);
-    end;
-  Result.NewCompletionSources :=
-    function(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources
-    begin
-      Result := CompletionSources(ASession, ALog);
-    end;
-  // Quellen des Managers in der Registry (#2935).
-  Result.ProvideSources := ProvideEditorSources;
-  // Klick auf die Marke „braucht kein Self“ (#686): dieselbe Auswahl wie Strg+.
-  Result.OpenCodeActions :=
-    procedure
-    begin
-      TAtlasIdeEditorCommands.CodeActions;
-    end;
-  // Enter auf einem nicht sichtbaren Mitglied der Vervollständigung (#2108): Sichtbarkeit anheben, Eigenschaft
-  // anlegen.
-  Result.OfferActions :=
-    procedure(const AActions: TArray<TLspCodeAction>)
-    begin
-      TAtlasIdeEditorCommands.OfferActions(AActions);
-    end;
+end;
+
+function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
+begin
+  Result := TAtlasServerSignatureProvider.Create(ASession);
 end;
 
 function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):

@@ -10,6 +10,8 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Core.Lsp.Session,
+  Atlas.Core.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,
   Atlas.IDE.Signature.Editor,
@@ -19,11 +21,22 @@ uses
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
+  /// <summary>Quellen und Aktionen der Editor-Features aus der Komposition.</summary>
+  TAtlasEditorFeatureFactories = record
+    NewCompletionSources: TAtlasCompletionSourcesFactory;
+    NewSignatureSource: TFunc<TAtlasSessionFunc, IAtlasSignatureSource>;
+    /// <summary>Code-Aktionen an der Schreibmarke öffnen (Klick auf die Marke „braucht kein Self“, #686).</summary>
+    OpenCodeActions: TProc;
+    /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
+    OfferActions: TAtlasOfferActionsProc;
+  end;
+
   /// <summary>Besitzt die Editor-Features einer Sitzung; Destroy gibt sie in der Reihenfolge frei, die der Abbau
   /// braucht (nach dem Zurücknehmen der Anmeldungen).</summary>
   TAtlasEditorFeatureSet = class
   private
     FHooks: TAtlasCodeInsightEditorHooks;
+    FFactories: TAtlasEditorFeatureFactories;
     FCompletion: TAtlasEditorCompletion;
     FSignature: TAtlasEditorSignature;
     FHover: TAtlasEditorHover;
@@ -35,7 +48,7 @@ type
     function NewSignature: TAtlasEditorSignature;
   public
     /// <summary>Hover, Inlay-Hints und Code Lens anlegen.</summary>
-    constructor Create(const AHooks: TAtlasCodeInsightEditorHooks);
+    constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AFactories: TAtlasEditorFeatureFactories);
     destructor Destroy; override;
     /// <summary>Vervollständigung, beim ersten Aufruf angelegt.</summary>
     function Completion: TAtlasEditorCompletion;
@@ -64,14 +77,30 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Problems.Contract,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Core.Modules.Registry;
+
+/// <summary>Probleme an einer Stelle, wenn Base sie gerade anbietet (IAtlasProblemsAt).</summary>
+function ProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
+var
+  mSource: IAtlasProblemsAt;
+begin
+  Result := nil;
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemsAt, mSource) then
+  begin
+    Result := mSource.ProblemsAt(AFileName, ALine, ACharacter);
+  end;
+end;
 
 { TAtlasEditorFeatureSet }
 
-constructor TAtlasEditorFeatureSet.Create(const AHooks: TAtlasCodeInsightEditorHooks);
+constructor TAtlasEditorFeatureSet.Create(const AHooks: TAtlasCodeInsightEditorHooks;
+  const AFactories: TAtlasEditorFeatureFactories);
 begin
   inherited Create;
   FHooks := AHooks;
+  FFactories := AFactories;
   CreateHover;
   CreateLenses;
 end;
@@ -110,7 +139,10 @@ begin
     begin
       mDiagnose(AMessage);
     end,
-    FHooks.ProblemsAt,
+    function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
+    begin
+      Result := ProblemsAt(AFileName, ALine, ACharacter);
+    end,
     function(const AFileName: string): Boolean
     begin
       Result := mHandles(AFileName);
@@ -128,7 +160,7 @@ begin
     function: TLspSession
     begin
       Result := mReady();
-    end, FHooks.OpenCodeActions);
+    end, FFactories.OpenCodeActions);
   // Code Lens zur Testunit (#189); startet ebenfalls keinen Server.
   FTestUnitLens := TAtlasEditorTestUnitLens.Create(
     function: TLspSession
@@ -156,10 +188,10 @@ begin
     begin
       mDiagnose(AMessage);
     end,
-    FHooks.NewCompletionSources);
+    FFactories.NewCompletionSources);
   // Nach "Add(|)" den Parameter-Hint öffnen (#430).
   // Enter auf einem nicht sichtbaren Mitglied (#2108): dieselbe Auswahl wie Strg+.
-  Result.OnOfferActions := FHooks.OfferActions;
+  Result.OnOfferActions := FFactories.OfferActions;
   Result.OnOpenSignature :=
     procedure
     begin
@@ -175,7 +207,7 @@ begin
   mRunning := FHooks.RunningSession;
   mDiagnose := FHooks.Diagnose;
   Result := TAtlasEditorSignature.Create(
-    FHooks.NewSignatureSource(
+    FFactories.NewSignatureSource(
       function: TLspSession
       begin
         // Im Hauptthread beim Öffnen des Hints: nur eine laufende Sitzung, nie ein Start.

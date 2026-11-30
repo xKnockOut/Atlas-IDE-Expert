@@ -39,6 +39,9 @@ type
     /// <summary>Oberste Editoransicht der IDE (IOTAEditorServices.TopView); nil ohne. Liegt der Fokus außerhalb des
     /// Editors, kann sie fehlen, siehe ActiveView.</summary>
     class function TopView: IOTAEditView; static;
+    /// <summary>Ansicht, in der Code Insight der IDE gerade läuft (IOTACodeInsightServices.GetEditView), sonst
+    /// TopView.</summary>
+    class function CodeInsightView: IOTAEditView; static;
     /// <summary>Wie TopView, aber nil, wenn die Ansicht keinen Puffer hat.</summary>
     class function TopSourceView: IOTAEditView; static;
     /// <summary>Datei des obersten Editorpuffers (IOTAEditorServices.TopBuffer); '' ohne.</summary>
@@ -235,6 +238,21 @@ begin
   if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
   begin
     Result := mEditors.TopView;
+  end;
+end;
+
+class function TAtlasEditorBuffer.CodeInsightView: IOTAEditView;
+var
+  mServices: IOTACodeInsightServices;
+begin
+  Result := nil;
+  if Supports(BorlandIDEServices, IOTACodeInsightServices, mServices) then
+  begin
+    mServices.GetEditView(Result);
+  end;
+  if Result = nil then
+  begin
+    Result := TopView;
   end;
 end;
 
