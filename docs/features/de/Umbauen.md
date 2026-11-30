@@ -90,6 +90,20 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Aufrufe in Schleifenbedingungen, hinter `and`/`or` oder in einem Bedingungsausdruck lehnt der Umbau mit Datei und Zeile ab, statt die Auswertung zu ändern.
 - Einstellung `refactoring.outToResult` (Vorgabe an)
 
+### **Klasse herauslösen**
+
+- Strg+. auf dem Kopf oder einem Mitglied einer Klasse: „Klasse aus TKunde herauslösen …“ macht gewählte Felder samt der Methoden und Properties, die nur mit ihnen arbeiten, zu einer eigenständigen Klasse, die die alte als Feld besitzt (Komposition statt Vererbung).
+- Vorauswahl ab dem Mitglied an der Stelle: auf `FStrasse` sind die ganze Feldgruppe `FStrasse, FPlz, FOrt` und alles, was nur sie benutzt, angehakt; ein Mitglied, das auch anderes liest, bleibt mit dem Hinweis „nutzt auch FName“.
+- Namen der Klasse und des Felds werden vorgeschlagen (`TKundeStrasse`, `FStrasse` bzw. `FKundeStrasse`), das Ziel ist dieselbe Unit oder eine neue über „Klasse in eigene Unit verschieben“.
+- Weiterleitung statt Umschreiben der Aufrufer:
+  - öffentliche und geschützte Methoden bleiben in der alten Klasse und rufen `FAdresse.FormatAdresse` auf,
+  - Properties bleiben mit ihren Zugriffsmethoden; liest eine Property ein Feld, bekommt sie `GetOrt`/`SetOrt`,
+  - die übrigen Rümpfe greifen über `FAdresse.` zu, `Self.FPlz` wird `FAdresse.FPlz`.
+- Das neue Feld wird in jedem Konstruktor direkt hinter `inherited` erzeugt und im Destruktor vor `inherited` freigegeben (`refactoring.freeFieldsStyle`); fehlen sie, legt Atlas `Create` bzw. bei einem Vorfahren `AfterConstruction` und `Destroy` an. Freigaben gewählter Felder wandern in einen Destruktor der neuen Klasse.
+- Nicht wählbar mit Grund: published-Mitglieder, class-Mitglieder, nicht private Felder, virtuelle Methoden und Nachrichten, Methoden mit `inherited` oder `Self` allein, Index- und Array-Properties, generische Klassen.
+- Abgelehnt mit Grund: Gewähltes braucht ein bleibendes Mitglied, ein Feld wird außerhalb der Klasse benutzt, ein Konstruktor benutzt Gewähltes vor dem Erzeugen.
+- Vorschau aller Dateien und ein Rückgängig-Schritt; Einstellung `refactoring.extractClass` (Vorgabe an)
+
 ### **Typ-Alias einführen und auflösen**
 
 - `TList<TKunde>`, Arrays, Mengen und Methodenreferenzen bekommen einen benannten Alias vor der ersten Verwendung.
@@ -126,6 +140,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Property aus vorhandenen Zugriffsmethoden
 - Interface aus einer Klasse herauslösen
 - Basisklasse herauslösen
+- Klasse herauslösen (Felder und Methoden in eine eigene Klasse, mit Weiterleitung)
 - Mitglied in Vorfahr oder Nachfahren verschieben
 - triviale Zugriffsmethode durch Feld ersetzen (einzeln oder für Unit und Projekt)
 - Sichtbarkeit eines Mitglieds auf protected oder public anheben (Deklaration samt Doku-Kommentar wandert, der Abschnitt entsteht bei Bedarf)

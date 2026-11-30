@@ -284,15 +284,6 @@ begin
     MatchText(Trim(Copy(mLast, ANode.EndPos.Character + 1, MaxInt)), ['', ';']);
 end;
 
-function BlockOf(ABody: TSyntaxNode): TSyntaxNode;
-begin
-  Result := nil;
-  if ABody <> nil then
-  begin
-    Result := ABody.FindChild(TSyntaxKind.Block);
-  end;
-end;
-
 /// <summary>Index der Anweisung mit inherited; -1 ohne.</summary>
 function InheritedIndex(ABlock: TSyntaxNode): Integer;
 var
@@ -414,7 +405,7 @@ begin
   ASplit := Default(TStatementSplit);
   ASplit.Member := AMember;
   mMember := ALayout.Members[AMember];
-  mBlock := BlockOf(mMember.Body);
+  mBlock := mMember.BodyBlock;
   // Der Destruktor der Basisklasse läuft nur über override.
   if (mBlock = nil) or (mMember.Kind = TClassMemberKind.Destructor_) and not mMember.HasDirective('override') then
   begin
@@ -902,21 +893,6 @@ begin
     AMember.HasDirective('reintroduce');
 end;
 
-/// <summary>Kleinste Rumpfzeile der Klasse; -1 ohne Rümpfe.</summary>
-function FirstBodyLine(ALayout: TClassLayout): Integer;
-var
-  mMember: TClassMember;
-begin
-  Result := -1;
-  for mMember in ALayout.Members do
-  begin
-    if (mMember.Body <> nil) and ((Result < 0) or (mMember.BodyFirstLine < Result)) then
-    begin
-      Result := mMember.BodyFirstLine;
-    end;
-  end;
-end;
-
 { TSuperclassBuilder }
 
 constructor TSuperclassBuilder.Create(ALayout: TClassLayout; const ARequest: TSuperclassRequest;
@@ -1088,7 +1064,7 @@ var
   mIndent: string;
 begin
   mMember := FLayout.Members[ASplit.Member];
-  mIndent := TTextLines.IndentOf(FLayout.Lines[BlockOf(mMember.Body).StartPos.Line]);
+  mIndent := TTextLines.IndentOf(FLayout.Lines[mMember.BodyBlock.StartPos.Line]);
   Result := BodyHeader(FLayout, ASplit.Member, FName) + FLineBreak + mIndent + 'begin' + FLineBreak;
   if (mMember.Kind = TClassMemberKind.Constructor_) and (ASplit.Inherited_ <> nil) then
   begin
@@ -1221,7 +1197,7 @@ var
   mFirst, mLine: Integer;
 begin
   Result := '';
-  mFirst := FirstBodyLine(ANext);
+  mFirst := ANext.FirstBodyLine;
   if mFirst >= 0 then
   begin
     AEdits := AEdits + [TClassEdits.InsertBeforeLine(mFirst, string.Join(FLineBreak + FLineBreak, ABodies) +

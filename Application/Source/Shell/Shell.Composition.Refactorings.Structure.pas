@@ -2,7 +2,7 @@
 
 // Internals-Rolle Shell: Refactorings am Aufbau von Klassen: Signatur ändern, Klasse in eigene Unit verschieben,
 // Property aus Getter und Setter (#583), Zugriffsmethode durch Feld ersetzen, Sicher löschen, Interface und
-// Basisklasse herauslösen, Mitglied verschieben. Die Befehle mit Rückfrage haben je einen
+// Basisklasse herauslösen, Klasse herauslösen, Mitglied verschieben. Die Befehle mit Rückfrage haben je einen
 // Befehl zum Vorbereiten und einen zum Ausführen.
 
 interface
@@ -14,6 +14,7 @@ uses
   Lsp.Commands,
   Editing.ExtractInterface.Protocol,
   Editing.ExtractSuperclass.Protocol,
+  Editing.ExtractClass.Protocol,
   Editing.MoveMember.Protocol,
   Shell.Composition.Refactorings.Services;
 
@@ -43,6 +44,10 @@ type
     function ExtractSuperclassContextOf(const AUri: string): TExtractSuperclassContext;
     function ExtractSuperclassPrepare(const AArguments: TJSONArray): TJSONValue;
     function ExtractSuperclass(const AArguments: TJSONArray): TJSONValue;
+    function ExtractClassActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    function ExtractClassContextOf(const AUri: string): TExtractClassContext;
+    function ExtractClassPrepare(const AArguments: TJSONArray): TJSONValue;
+    function ExtractClass(const AArguments: TJSONArray): TJSONValue;
     function MoveMemberActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
     function MoveMemberContextOf(const AArguments: TJSONArray; out ADocument: ITextDocument): TMoveMemberContext;
     function MoveMemberPrepare(const AArguments: TJSONArray): TJSONValue;
@@ -78,7 +83,7 @@ type
 {$SCOPEDENUMS ON}
   TStructureRefactoringText = (ChangeSignature, ExtractInterface, ExtractSuperclass, ExtractMissing, SignatureMissing,
     BulkOff, DirectionMissing, MembersMissing, MoveClass, PropertyFromAccessors, InlineAccessor, SafeDelete,
-    MoveMember);
+    MoveMember, ExtractClass);
 {$SCOPEDENUMS OFF}
 
 const
@@ -97,7 +102,8 @@ const
     (De: 'Property aus Getter und Setter'; En: 'Property from getter and setter'),
     (De: 'Zugriffsmethode durch Feld ersetzen'; En: 'Replace accessor with field'),
     (De: 'Sicher löschen'; En: 'Safe delete'),
-    (De: 'Mitglied verschieben'; En: 'Move member'));
+    (De: 'Mitglied verschieben'; En: 'Move member'),
+    (De: 'Klasse herauslösen'; En: 'Extract class'));
 
 /// <summary>Ansatz für „Signatur ändern“: Dokument und Position aus den Argumenten (URI, Position).</summary>
 function SignatureSource(AResolver: TNameResolver; const AIndex: ISymbolIndex; const ADocument: ITextDocument;
@@ -176,6 +182,8 @@ begin
   ACommands.Register(TExtractInterfaceProtocol.cApplyCommand, ExtractInterface);
   ACommands.Register(TExtractSuperclassProtocol.cPrepareCommand, ExtractSuperclassPrepare);
   ACommands.Register(TExtractSuperclassProtocol.cApplyCommand, ExtractSuperclass);
+  ACommands.Register(TExtractClassProtocol.cPrepareCommand, ExtractClassPrepare);
+  ACommands.Register(TExtractClassProtocol.cApplyCommand, ExtractClass);
   ACommands.Register(TMoveMemberProtocol.cPrepareCommand, MoveMemberPrepare);
   ACommands.Register(TMoveMemberProtocol.cApplyCommand, MoveMember);
 end;
@@ -189,6 +197,7 @@ begin
   Result := Result + SafeDeleteActions(AUri, ARange.StartPos);
   Result := Result + ExtractInterfaceActions(AUri, ARange.StartPos);
   Result := Result + ExtractSuperclassActions(AUri, ARange.StartPos);
+  Result := Result + ExtractClassActions(AUri, ARange.StartPos);
   Result := Result + MoveMemberActions(AUri, ARange.StartPos);
 end;
 
@@ -649,6 +658,68 @@ begin
     mContext.Resolver.Free;
   end;
   Log(Format('Basisklasse herauslösen: %d Mitglieder', [Number(mAnswer, 'moved')]));
+  Result := mAnswer;
+end;
+
+function TShellStructureRefactorings.ExtractClassActions(const AUri: string;
+  const APosition: TTextPosition): TArray<TJSONObject>;
+var
+  mDocument: ITextDocument;
+begin
+  Result := nil;
+  if TryOpen(AUri, Settings(AUri).ExtractClass, mDocument) then
+  begin
+    Result := TExtractClassProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+      APosition);
+  end;
+end;
+
+function TShellStructureRefactorings.ExtractClassContextOf(const AUri: string): TExtractClassContext;
+begin
+  Result := Default(TExtractClassContext);
+  Result.Index := Index;
+  Result.ReadText := Reader;
+  Result.Exists := Exists;
+  Result.HasProject := Project(TDocumentUris.ToPath(AUri), Result.Project);
+  Result.FreeStyle := Settings(AUri).FreeFieldsStyle;
+end;
+
+function TShellStructureRefactorings.ExtractClassPrepare(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri: string;
+  mDocument: ITextDocument;
+begin
+  // Argumente: URI, Position.
+  Require(AArguments, ['uri', 'position']);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri, Settings(mUri).ExtractClass,
+    Disabled(cTexts[TStructureRefactoringText.ExtractClass].Text, 'refactoring.extractClass'));
+  Result := TExtractClassProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+    TLspPositions.ReadPosition(AArguments.Items[1]), ExtractClassContextOf(mUri));
+end;
+
+function TShellStructureRefactorings.ExtractClass(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri: string;
+  mDocument: ITextDocument;
+  mContext: TExtractClassContext;
+  mAnswer: TJSONObject;
+begin
+  // Argumente: URI, Position, {name, field, unit, members}.
+  Require(AArguments, ['uri', 'position']);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri, Settings(mUri).ExtractClass,
+    Disabled(cTexts[TStructureRefactoringText.ExtractClass].Text, 'refactoring.extractClass'));
+  Require(AArguments, 3, cTexts[TStructureRefactoringText.ExtractMissing].Text);
+  mContext := ExtractClassContextOf(mUri);
+  mContext.Resolver := NewResolver;
+  try
+    mAnswer := TExtractClassProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+      mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], mContext);
+  finally
+    mContext.Resolver.Free;
+  end;
+  Log(Format('Extract class: %d members, %d forwards', [Number(mAnswer, 'moved'), Number(mAnswer, 'forwarded')]));
   Result := mAnswer;
 end;
 

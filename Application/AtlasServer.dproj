@@ -515,6 +515,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.MethodWithoutSelf.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.OutToResult.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.OutToResult.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.TypeAlias.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SourceFiles.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.TypeAlias.Names.pas"/>

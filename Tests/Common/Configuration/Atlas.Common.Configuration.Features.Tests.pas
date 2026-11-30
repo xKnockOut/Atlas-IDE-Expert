@@ -876,6 +876,9 @@ begin
   // #2152: out-Parameter zum Rückgabewert machen.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.OutToResult);
   Assert.IsFalse(Parse('{"refactoring": {"outToResult": false}}', mIssues).Refactoring.OutToResult);
+  // #2151: Klasse herauslösen.
+  Assert.IsTrue(Parse('{}', mIssues).Refactoring.ExtractClass);
+  Assert.IsFalse(Parse('{"refactoring": {"extractClass": false}}', mIssues).Refactoring.ExtractClass);
 
   // #681: Typ-Alias.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.TypeAlias);
