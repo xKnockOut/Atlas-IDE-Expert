@@ -1,7 +1,8 @@
 ﻿unit Atlas.UI.Designer.Overlay.Tests;
 
 // Basis der Fenster über dem Designer: Art des Fensters je Option (Popup,
-// Schlüsselfarbe, Klicks durchlassen), nie aktivierbar, Besitzer und Farben.
+// Schlüsselfarbe, Klicks durchlassen), nie aktivierbar, Besitzer und Farben;
+// Schrift ohne Kantenglättung auf der Schlüsselfarbe.
 
 interface
 
@@ -16,6 +17,8 @@ type
     [Test]
     procedure PopupWithKeyColorLetsClicksThrough;
     [Test]
+    procedure KeyColorDrawsTextWithoutSmoothing;
+    [Test]
     procedure PlainWindowKeepsFrameAndClicks;
     [Test]
     procedure ApplyColorsReplacesColors;
@@ -26,6 +29,7 @@ implementation
 uses
   Winapi.Windows,
   System.SysUtils,
+  Vcl.Graphics,
   Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
@@ -65,6 +69,29 @@ begin
     Assert.AreEqual<HWND>(cOwnerWindow, mParams.WndParent, 'gehört dem Hauptfenster');
   finally
     mOverlay.Free;
+  end;
+end;
+
+procedure TAtlasDesignerOverlayTests.KeyColorDrawsTextWithoutSmoothing;
+var
+  mKeyed, mPlain: TAtlasDesignerOverlay;
+  mCanvasFont: TFont;
+begin
+  // Geglättete Kanten mischen die Schrift mit der Schlüsselfarbe: Diese Pixel sind nicht durchsichtig und
+  // säumen die Beschriftung violett (Namen der Umrisse wirkten „matschig“).
+  mKeyed := TAtlasDesignerOverlay.CreateOverlayWindow(nil, 0, TAtlasColors.Light,
+    [TAtlasOverlayOption.Popup, TAtlasOverlayOption.KeyColor]);
+  mPlain := TAtlasDesignerOverlay.CreateOverlayWindow(nil, 0, TAtlasColors.Light, [TAtlasOverlayOption.Popup]);
+  mCanvasFont := TFont.Create;
+  try
+    Assert.AreEqual<TFontQuality>(fqNonAntialiased, mKeyed.Font.Quality, 'Schlüsselfarbe: ohne Glättung');
+    mCanvasFont.Assign(mKeyed.Font);
+    Assert.AreEqual<TFontQuality>(fqNonAntialiased, mCanvasFont.Quality, 'Canvas.Font übernimmt die Qualität');
+    Assert.AreEqual<TFontQuality>(fqDefault, mPlain.Font.Quality, 'fester Grund: geglättet wie üblich');
+  finally
+    mCanvasFont.Free;
+    mPlain.Free;
+    mKeyed.Free;
   end;
 end;
 

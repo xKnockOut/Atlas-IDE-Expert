@@ -96,8 +96,9 @@ type
     FRegistered: Boolean;
     /// <summary>Offene Gruppe (Index in FEntries); -1 = keine.</summary>
     FGroup: Integer;
-    /// <summary>Form des Vorrats für Module: Plätze direkt, Untermenüs und Plätze je Untermenü.</summary>
-    FModuleTop, FModuleGroups, FModuleGroupSize: Integer;
+    /// <summary>Vorrat für Module. Die Plätze werden bei jeder Änderung der Registry und jedem Öffnen neu belegt;
+    /// Missing hält die zuletzt protokollierte Zahl ohne Platz.</summary>
+    FModulePool: TAtlasSlotPool;
     procedure Append(const AEntry: TEntry);
     function NewEntry(AKind: TEntryKind; const ACaption: string): TEntry;
     function KeyOf(AIndex: Integer): Integer;
@@ -482,14 +483,16 @@ var
   mLayout: TAtlasSlotLayout;
   mIndex: Integer;
 begin
-  if FModuleTop + FModuleGroups = 0 then
+  if FModulePool.TopCount + FModulePool.GroupCount = 0 then
   begin
     Exit;
   end;
   mCommands := ModuleMenuCommands(mItems);
-  mLayout := TAtlasMenuSlots.Layout(mItems, FModuleTop, FModuleGroups, FModuleGroupSize);
-  if mLayout.Missing > 0 then
+  mLayout := TAtlasMenuSlots.Layout(mItems, FModulePool.TopCount, FModulePool.GroupCount,
+    FModulePool.GroupSize);
+  if mLayout.Missing <> FModulePool.Missing then
   begin
+    FModulePool.Missing := mLayout.Missing;
     TAtlasGuard.Log(Format('Kontextmenü: %d Einträge der Module ohne Platz', [mLayout.Missing]));
   end;
   for mIndex := 0 to Min(High(FEntries), High(FItems)) do
@@ -559,9 +562,9 @@ var
   mGroup, mSlot, mParent: Integer;
 begin
   EndGroup;
-  FModuleTop := ATopCount;
-  FModuleGroups := AGroupCount;
-  FModuleGroupSize := AGroupSize;
+  FModulePool.TopCount := ATopCount;
+  FModulePool.GroupCount := AGroupCount;
+  FModulePool.GroupSize := AGroupSize;
   for mGroup := 0 to AGroupCount - 1 do
   begin
     mEntry := NewEntry(TEntryKind.ekModuleGroup, '');
