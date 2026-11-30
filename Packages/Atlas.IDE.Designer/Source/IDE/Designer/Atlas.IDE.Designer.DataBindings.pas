@@ -65,7 +65,9 @@ implementation
 
 uses
   System.TypInfo,
+  System.Generics.Collections,
   ToolsAPI,
+  Atlas.Core.Designer.ClassProps,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.EditorBars.Order,
   Atlas.Plugin.Style.Palette,
@@ -110,25 +112,47 @@ begin
   end;
 end;
 
-/// <summary>Wert der Eigenschaft AName: Text, bei einem Verweis der Name des Ziels (aus einem anderen Modul
-/// „Modul.Name“); leer ohne sie.</summary>
-function PropValue(AComponent: TComponent; const AName: string): string;
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Eigenschaften, die ObjectOf liest, in der Reihenfolge von cProps.</summary>
+  TBindingProp = (Connection, SQLConnection, DataSet, MasterSource, DataSource, ListSource, ProviderName, DataField,
+    ListField, KeyField, FieldName);
+{$SCOPEDENUMS OFF}
+
+const
+  cProps: array[TBindingProp] of string = ('Connection', 'SQLConnection', 'DataSet', 'MasterSource', 'DataSource',
+    'ListSource', 'ProviderName', 'DataField', 'ListField', 'KeyField', cFieldName);
+
+/// <summary>Eigenschaften für TAtlasDesignerClassProps.Named.</summary>
+function PropNames: TArray<string>;
 var
-  mProp: PPropInfo;
+  mProp: TBindingProp;
+begin
+  Result := nil;
+  SetLength(Result, Length(cProps));
+  for mProp := Low(TBindingProp) to High(TBindingProp) do
+  begin
+    Result[Ord(mProp)] := cProps[mProp];
+  end;
+end;
+
+/// <summary>Wert der Eigenschaft AProp: Text, bei einem Verweis der Name des Ziels (aus einem anderen Modul
+/// „Modul.Name“); leer ohne sie (nil).</summary>
+function PropValue(AComponent: TComponent; AProp: PPropInfo): string;
+var
   mTarget: TObject;
 begin
   Result := '';
-  mProp := GetPropInfo(AComponent, AName);
-  if mProp = nil then
+  if AProp = nil then
   begin
     Exit;
   end;
-  case mProp^.PropType^.Kind of
+  case AProp^.PropType^.Kind of
     tkString, tkLString, tkWString, tkUString:
-      Result := GetStrProp(AComponent, mProp);
+      Result := GetStrProp(AComponent, AProp);
     tkClass:
       begin
-        mTarget := GetObjectProp(AComponent, mProp);
+        mTarget := GetObjectProp(AComponent, AProp);
         if (mTarget is TComponent) and (TComponent(mTarget).Name <> '') then
         begin
           Result := TComponent(mTarget).Name;
@@ -141,36 +165,39 @@ begin
   end;
 end;
 
-/// <summary>Persistentes Feld: Komponente mit FieldName, deren Elternobjekt eine Komponente ist.</summary>
-function IsField(AComponent: TComponent; out ADataSet: TComponent; out AFieldName: string): Boolean;
+/// <summary>Persistentes Feld: Komponente mit FieldName, deren Elternobjekt eine Komponente ist. AProps: die
+/// Eigenschaften ihrer Klasse (TAtlasDesignerClassProps.Named).</summary>
+function IsField(AComponent: TComponent; const AProps: TArray<PPropInfo>; out ADataSet: TComponent;
+  out AFieldName: string): Boolean;
 begin
   ADataSet := nil;
   AFieldName := '';
-  Result := AComponent.HasParent and (GetPropInfo(AComponent, cFieldName) <> nil);
+  Result := AComponent.HasParent and (AProps[Ord(TBindingProp.FieldName)] <> nil);
   if Result then
   begin
     ADataSet := AComponent.GetParentComponent;
-    AFieldName := PropValue(AComponent, cFieldName);
+    AFieldName := PropValue(AComponent, AProps[Ord(TBindingProp.FieldName)]);
     Result := (ADataSet <> nil) and (AFieldName <> '');
   end;
 end;
 
-function ObjectOf(AComponent: TComponent; const AModule: string): TAtlasBindingObject;
+function ObjectOf(AComponent: TComponent; const AModule: string;
+  const AProps: TArray<PPropInfo>): TAtlasBindingObject;
 begin
   Result := Default(TAtlasBindingObject);
   Result.Module := AModule;
   Result.Name := AComponent.Name;
   Result.ClassName := AComponent.ClassName;
-  Result.Connection := PropValue(AComponent, 'Connection');
-  Result.SQLConnection := PropValue(AComponent, 'SQLConnection');
-  Result.DataSet := PropValue(AComponent, 'DataSet');
-  Result.MasterSource := PropValue(AComponent, 'MasterSource');
-  Result.DataSource := PropValue(AComponent, 'DataSource');
-  Result.ListSource := PropValue(AComponent, 'ListSource');
-  Result.ProviderName := PropValue(AComponent, 'ProviderName');
-  Result.DataField := PropValue(AComponent, 'DataField');
-  Result.ListField := PropValue(AComponent, 'ListField');
-  Result.KeyField := PropValue(AComponent, 'KeyField');
+  Result.Connection := PropValue(AComponent, AProps[Ord(TBindingProp.Connection)]);
+  Result.SQLConnection := PropValue(AComponent, AProps[Ord(TBindingProp.SQLConnection)]);
+  Result.DataSet := PropValue(AComponent, AProps[Ord(TBindingProp.DataSet)]);
+  Result.MasterSource := PropValue(AComponent, AProps[Ord(TBindingProp.MasterSource)]);
+  Result.DataSource := PropValue(AComponent, AProps[Ord(TBindingProp.DataSource)]);
+  Result.ListSource := PropValue(AComponent, AProps[Ord(TBindingProp.ListSource)]);
+  Result.ProviderName := PropValue(AComponent, AProps[Ord(TBindingProp.ProviderName)]);
+  Result.DataField := PropValue(AComponent, AProps[Ord(TBindingProp.DataField)]);
+  Result.ListField := PropValue(AComponent, AProps[Ord(TBindingProp.ListField)]);
+  Result.KeyField := PropValue(AComponent, AProps[Ord(TBindingProp.KeyField)]);
 end;
 
 /// <summary>Formular-Editor des Moduls AName samt Formular; nil ohne.</summary>
@@ -309,33 +336,51 @@ end;
 
 function TAtlasIdeDataBindings.ObjectsOf(ARoot: TComponent): TArray<TAtlasBindingObject>;
 var
-  mIndex, mSet: Integer;
+  mIndex, mCount, mSet: Integer;
   mComponent, mDataSet: TComponent;
   mField: string;
+  mProps: TAtlasDesignerClassProps;
+  mFields: TList<Integer>;
+  mByName: TDictionary<string, Integer>;
 begin
   Result := nil;
-  for mIndex := 0 to ARoot.ComponentCount - 1 do
-  begin
-    mComponent := ARoot.Components[mIndex];
-    if (mComponent.Name <> '') and not IsField(mComponent, mDataSet, mField) then
+  // Läuft in jedem Takt über alle Komponenten aller offenen Formulare: Eigenschaften je Klasse einmal suchen,
+  // Felder über die Namen der Datenmengen zuordnen statt jedes Feld gegen alle Objekte zu prüfen.
+  mProps := TAtlasDesignerClassProps.Create(PropNames);
+  mFields := TList<Integer>.Create;
+  mByName := TDictionary<string, Integer>.Create;
+  try
+    SetLength(Result, ARoot.ComponentCount);
+    mCount := 0;
+    for mIndex := 0 to ARoot.ComponentCount - 1 do
     begin
-      FPalette.Remember(mComponent.ClassType);
-      Result := Result + [ObjectOf(mComponent, ARoot.Name)];
+      mComponent := ARoot.Components[mIndex];
+      if IsField(mComponent, mProps.Named(mComponent.ClassType), mDataSet, mField) then
+      begin
+        mFields.Add(mIndex);
+      end
+      else if mComponent.Name <> '' then
+      begin
+        FPalette.Remember(mComponent.ClassType);
+        Result[mCount] := ObjectOf(mComponent, ARoot.Name, mProps.Named(mComponent.ClassType));
+        mByName.AddOrSetValue(mComponent.Name.ToLower, mCount);
+        Inc(mCount);
+      end;
     end;
-  end;
-  for mIndex := 0 to ARoot.ComponentCount - 1 do
-  begin
-    if not IsField(ARoot.Components[mIndex], mDataSet, mField) then
+    SetLength(Result, mCount);
+    for mIndex in mFields do
     begin
-      Continue;
-    end;
-    for mSet := 0 to High(Result) do
-    begin
-      if SameText(Result[mSet].Name, mDataSet.Name) then
+      mComponent := ARoot.Components[mIndex];
+      if IsField(mComponent, mProps.Named(mComponent.ClassType), mDataSet, mField) and
+        mByName.TryGetValue(mDataSet.Name.ToLower, mSet) then
       begin
         Result[mSet].Fields := Result[mSet].Fields + [mField];
       end;
     end;
+  finally
+    mByName.Free;
+    mFields.Free;
+    mProps.Free;
   end;
 end;
 

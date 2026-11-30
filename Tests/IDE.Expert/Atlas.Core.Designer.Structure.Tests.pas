@@ -51,6 +51,9 @@ type
     procedure HideKeepsUserChoice;
     [Test]
     procedure HideNothingWhenReached;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyComponentsStayFast;
   end;
 
 implementation
@@ -58,6 +61,7 @@ implementation
 uses
   System.Types,
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Core.Designer.FormModel,
   Atlas.Core.Designer.Structure;
 
@@ -435,6 +439,71 @@ begin
     TAtlasStructureHide.Step(HideState(False, False, False, False, False)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.None,
     TAtlasStructureHide.Step(HideState(True, True, False, True, False)));
+end;
+
+/// <summary>Großes Formular: 40 Panels mit je 60 Steuerelementen (jedes mit PopupMenu), dazu je 100 Abfragen,
+/// DataSources und Popup-Menüs, die aufeinander verweisen.</summary>
+function ManyItems: TArray<TAtlasStructureItem>;
+const
+  cPanels = 40;
+  cPerPanel = 60;
+  cNonVisual = 100;
+var
+  mPanel, mChild, mIndex, mCount: Integer;
+
+  procedure Add(const AName, AClass, AParent: string; AIsControl: Boolean;
+    const ARefs: TArray<TAtlasStructureRef>);
+  begin
+    Result[mCount] := Default(TAtlasStructureItem);
+    Result[mCount].Name := AName;
+    Result[mCount].ClassChain := TArray<string>.Create(AClass, 'TComponent');
+    Result[mCount].IsControl := AIsControl;
+    Result[mCount].Parent := AParent;
+    Result[mCount].Refs := ARefs;
+    Inc(mCount);
+  end;
+
+begin
+  Result := nil;
+  SetLength(Result, 1 + cPanels * (cPerPanel + 1) + 3 * cNonVisual);
+  mCount := 0;
+  Add('MainForm', 'TMainForm', '', True, nil);
+  for mPanel := 1 to cPanels do
+  begin
+    Add(Format('Panel%d', [mPanel]), 'TPanel', 'MainForm', True, nil);
+    for mChild := 1 to cPerPanel do
+    begin
+      Add(Format('Edit%d_%d', [mPanel, mChild]), 'TEdit', Format('Panel%d', [mPanel]), True,
+        TArray<TAtlasStructureRef>.Create(TAtlasStructureRef.Create('PopupMenu',
+        Format('PopupMenu%d', [mChild mod cNonVisual + 1]))));
+    end;
+  end;
+  for mIndex := 1 to cNonVisual do
+  begin
+    Add(Format('Query%d', [mIndex]), 'TFDQuery', '', False,
+      TArray<TAtlasStructureRef>.Create(TAtlasStructureRef.Create('Connection', '')));
+    Add(Format('Source%d', [mIndex]), 'TDataSource', '', False,
+      TArray<TAtlasStructureRef>.Create(TAtlasStructureRef.Create('DataSet', Format('Query%d', [mIndex]))));
+    Add(Format('PopupMenu%d', [mIndex]), 'TPopupMenu', '', False, nil);
+  end;
+end;
+
+procedure TAtlasStructureTests.ManyComponentsStayFast;
+var
+  mItems: TArray<TAtlasStructureItem>;
+  mNodes: TArray<TAtlasStructureNode>;
+  mWatch: TStopwatch;
+begin
+  mItems := ManyItems;
+  mWatch := TStopwatch.StartNew;
+  mNodes := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  mWatch.Stop;
+  Assert.AreEqual(40 * 61, mNodes[0].Count, 'alle Steuerelemente ohne das Formular');
+  Assert.AreEqual(300, mNodes[40 * 61 + 2].Count, 'alle nichtvisuellen Komponenten');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 150,
+    Format('Zeilen für %d Komponenten in %d ms', [Length(mItems), mWatch.ElapsedMilliseconds]));
+  mItems := nil;
+  mNodes := nil;
 end;
 
 initialization

@@ -158,8 +158,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Defaults,
-  System.Generics.Collections,
-  Atlas.Core.Designer.Names;
+  System.Generics.Collections;
 
 type
   TKindClass = record
@@ -253,13 +252,136 @@ begin
   Result := (AFilter = '') or AItem.Name.ToLower.Contains(AFilter) or AItem.ClassName.ToLower.Contains(AFilter);
 end;
 
-function ItemIndex(const AItems: TArray<TAtlasStructureItem>; const AName: string): Integer;
+type
+  /// <summary>Verweis AItems[Item].Refs[Ref].</summary>
+  TRefAt = record
+    Item: Integer;
+    Ref: Integer;
+  end;
+
+  /// <summary>Nachschlagetabellen über die Zeilen eines Formulars, einmal je Aufruf von Nodes angelegt: Name →
+  /// Zeile, Elternelement → Kinder, Ziel → Verweise darauf. Ohne sie suchte jede Zeile die ganze Liste ab
+  /// (quadratisch, bei einigen tausend Komponenten Sekunden).</summary>
+  TItemIndex = class
+  private
+    FItems: TArray<TAtlasStructureItem>;
+    FNames: TDictionary<string, Integer>;
+    FChildren: TObjectDictionary<string, TList<Integer>>;
+    FIncoming: TObjectDictionary<string, TList<TRefAt>>;
+    procedure AddChild(AIndex: Integer);
+    procedure AddRefs(AIndex: Integer);
+  public
+    constructor Create(const AItems: TArray<TAtlasStructureItem>);
+    destructor Destroy; override;
+    /// <summary>Erste Zeile mit dem Namen AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
+    function IndexOf(const AName: string): Integer;
+    /// <summary>Steuerelemente mit dem Elternelement AParent in der Reihenfolge der Zeilen; nil ohne.</summary>
+    function ChildrenOf(const AParent: string): TList<Integer>;
+    /// <summary>Verweise auf AName in der Reihenfolge der Zeilen und ihrer Verweise; nil ohne.</summary>
+    function RefsTo(const AName: string): TList<TRefAt>;
+    property Items: TArray<TAtlasStructureItem> read FItems;
+  end;
+
+constructor TItemIndex.Create(const AItems: TArray<TAtlasStructureItem>);
+var
+  mIndex: Integer;
 begin
-  Result := TAtlasDesignerNames.IndexOfName<TAtlasStructureItem>(AItems, AName,
-    function(AItem: TAtlasStructureItem): string
+  inherited Create;
+  FItems := AItems;
+  FNames := TDictionary<string, Integer>.Create(Length(AItems));
+  FChildren := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
+  FIncoming := TObjectDictionary<string, TList<TRefAt>>.Create([doOwnsValues]);
+  for mIndex := 0 to High(AItems) do
+  begin
+    // Der erste Eintrag eines Namens gilt, wie bei der Suche von vorn.
+    FNames.TryAdd(AItems[mIndex].Name.ToLower, mIndex);
+    if AItems[mIndex].IsControl then
     begin
-      Result := AItem.Name;
-    end);
+      AddChild(mIndex);
+    end;
+    AddRefs(mIndex);
+  end;
+end;
+
+procedure TItemIndex.AddChild(AIndex: Integer);
+var
+  mKey: string;
+  mChildren: TList<Integer>;
+begin
+  mKey := FItems[AIndex].Parent.ToLower;
+  if not FChildren.TryGetValue(mKey, mChildren) then
+  begin
+    mChildren := TList<Integer>.Create;
+    FChildren.Add(mKey, mChildren);
+  end;
+  mChildren.Add(AIndex);
+end;
+
+procedure TItemIndex.AddRefs(AIndex: Integer);
+var
+  mRef: Integer;
+  mKey: string;
+  mIncoming: TList<TRefAt>;
+  mAt: TRefAt;
+begin
+  for mRef := 0 to High(FItems[AIndex].Refs) do
+  begin
+    mKey := FItems[AIndex].Refs[mRef].Target.ToLower;
+    if mKey = '' then
+    begin
+      Continue;
+    end;
+    if not FIncoming.TryGetValue(mKey, mIncoming) then
+    begin
+      mIncoming := TList<TRefAt>.Create;
+      FIncoming.Add(mKey, mIncoming);
+    end;
+    mAt.Item := AIndex;
+    mAt.Ref := mRef;
+    mIncoming.Add(mAt);
+  end;
+end;
+
+destructor TItemIndex.Destroy;
+begin
+  FIncoming.Free;
+  FChildren.Free;
+  FNames.Free;
+  FItems := nil;
+  inherited Destroy;
+end;
+
+function TItemIndex.IndexOf(const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  if FNames.TryGetValue(AName.ToLower, mIndex) then
+  begin
+    Result := mIndex;
+  end;
+end;
+
+function TItemIndex.ChildrenOf(const AParent: string): TList<Integer>;
+var
+  mChildren: TList<Integer>;
+begin
+  Result := nil;
+  if FChildren.TryGetValue(AParent.ToLower, mChildren) then
+  begin
+    Result := mChildren;
+  end;
+end;
+
+function TItemIndex.RefsTo(const AName: string): TList<TRefAt>;
+var
+  mIncoming: TList<TRefAt>;
+begin
+  Result := nil;
+  if FIncoming.TryGetValue(AName.ToLower, mIncoming) then
+  begin
+    Result := mIncoming;
+  end;
 end;
 
 function NewNode(AKind: TAtlasStructureNodeKind; ALevel: Integer; const AKey: string): TAtlasStructureNode;
@@ -279,53 +401,59 @@ begin
 end;
 
 /// <summary>Steuerelemente unter AParent, rekursiv; ohne Formular.</summary>
-procedure AddChildren(const AItems: TArray<TAtlasStructureItem>; const AParent: string; ALevel: Integer;
-  var ANodes: TArray<TAtlasStructureNode>; var ACount: Integer);
+procedure AddChildren(AIndex: TItemIndex; const AParent: string; ALevel: Integer;
+  ANodes: TList<TAtlasStructureNode>; var ACount: Integer);
 var
-  mItem: TAtlasStructureItem;
+  mChildren: TList<Integer>;
+  mChild: Integer;
 begin
   if ALevel > cMaxDepth then
   begin
     Exit;
   end;
-  for mItem in AItems do
+  mChildren := AIndex.ChildrenOf(AParent);
+  if mChildren = nil then
   begin
-    if mItem.IsControl and SameText(mItem.Parent, AParent) and not SameText(mItem.Name, AParent) then
+    Exit;
+  end;
+  for mChild in mChildren do
+  begin
+    if SameText(AIndex.Items[mChild].Name, AParent) then
     begin
-      ANodes := ANodes + [ItemNode(TAtlasStructureNodeKind.Control, ALevel, mItem)];
-      Inc(ACount);
-      AddChildren(AItems, mItem.Name, ALevel + 1, ANodes, ACount);
+      Continue;
     end;
+    ANodes.Add(ItemNode(TAtlasStructureNodeKind.Control, ALevel, AIndex.Items[mChild]));
+    Inc(ACount);
+    AddChildren(AIndex, AIndex.Items[mChild].Name, ALevel + 1, ANodes, ACount);
   end;
 end;
 
-function ControlNodes(const AItems: TArray<TAtlasStructureItem>; const ARoot, AFilter: string;
-  out ACount: Integer): TArray<TAtlasStructureNode>;
+procedure AddControlNodes(AIndex: TItemIndex; const ARoot, AFilter: string; ANodes: TList<TAtlasStructureNode>;
+  out ACount: Integer);
 var
   mItem: TAtlasStructureItem;
   mRoot: Integer;
 begin
-  Result := nil;
   ACount := 0;
   if AFilter <> '' then
   begin
     // Gefiltert: Treffer ohne Baum.
-    for mItem in AItems do
+    for mItem in AIndex.Items do
     begin
       if mItem.IsControl and not SameText(mItem.Name, ARoot) and Matches(mItem, AFilter) then
       begin
-        Result := Result + [ItemNode(TAtlasStructureNodeKind.Control, 1, mItem)];
+        ANodes.Add(ItemNode(TAtlasStructureNodeKind.Control, 1, mItem));
         Inc(ACount);
       end;
     end;
     Exit;
   end;
-  mRoot := ItemIndex(AItems, ARoot);
+  mRoot := AIndex.IndexOf(ARoot);
   if mRoot >= 0 then
   begin
-    Result := [ItemNode(TAtlasStructureNodeKind.Control, 1, AItems[mRoot])];
+    ANodes.Add(ItemNode(TAtlasStructureNodeKind.Control, 1, AIndex.Items[mRoot]));
   end;
-  AddChildren(AItems, ARoot, 2, Result, ACount);
+  AddChildren(AIndex, ARoot, 2, ANodes, ACount);
 end;
 
 function GroupKeyOf(const AItem: TAtlasStructureItem; AByKind: Boolean): string;
@@ -340,33 +468,49 @@ begin
   end;
 end;
 
+/// <summary>Nichtvisuelle Komponenten nach Gruppe und Name (Indizes in AItems).</summary>
 function SortedNonVisual(const AItems: TArray<TAtlasStructureItem>; AByKind: Boolean;
-  const AFilter: string): TArray<TAtlasStructureItem>;
+  const AFilter: string): TArray<Integer>;
 var
-  mItem: TAtlasStructureItem;
+  mIndex, mCount: Integer;
+  mKinds: TArray<TAtlasStructureKind>;
 begin
   Result := nil;
-  for mItem in AItems do
+  SetLength(Result, Length(AItems));
+  SetLength(mKinds, Length(AItems));
+  mCount := 0;
+  for mIndex := 0 to High(AItems) do
   begin
-    if not mItem.IsControl and Matches(mItem, AFilter) then
+    if not AItems[mIndex].IsControl and Matches(AItems[mIndex], AFilter) then
     begin
-      Result := Result + [mItem];
+      Result[mCount] := mIndex;
+      Inc(mCount);
+      if AByKind then
+      begin
+        mKinds[mIndex] := TAtlasStructure.KindOf(AItems[mIndex].ClassChain);
+      end;
     end;
   end;
-  TArray.Sort<TAtlasStructureItem>(Result, TComparer<TAtlasStructureItem>.Construct(
-    function(const ALeft, ARight: TAtlasStructureItem): Integer
+  SetLength(Result, mCount);
+  TArray.Sort<Integer>(Result, TComparer<Integer>.Construct(
+    function(const ALeft, ARight: Integer): Integer
     begin
       if AByKind then
       begin
-        Result := Ord(TAtlasStructure.KindOf(ALeft.ClassChain)) - Ord(TAtlasStructure.KindOf(ARight.ClassChain));
+        Result := Ord(mKinds[ALeft]) - Ord(mKinds[ARight]);
       end
       else
       begin
-        Result := CompareText(ALeft.ClassName, ARight.ClassName);
+        Result := CompareText(AItems[ALeft].ClassName, AItems[ARight].ClassName);
       end;
       if Result = 0 then
       begin
-        Result := CompareText(ALeft.Name, ARight.Name);
+        Result := CompareText(AItems[ALeft].Name, AItems[ARight].Name);
+      end;
+      if Result = 0 then
+      begin
+        // Sortieren ist nicht stabil: bei gleichem Namen nach der Reihenfolge im Formular.
+        Result := ALeft - ARight;
       end;
     end));
 end;
@@ -378,31 +522,6 @@ begin
   if not AByKind then
   begin
     Result.ClassName := AItem.ClassName;
-  end;
-end;
-
-function NonVisualNodes(const AItems: TArray<TAtlasStructureItem>; AByKind: Boolean;
-  const AFilter: string; out ACount: Integer): TArray<TAtlasStructureNode>;
-var
-  mItem: TAtlasStructureItem;
-  mGroup: Integer;
-  mNode: TAtlasStructureNode;
-begin
-  Result := nil;
-  ACount := 0;
-  mGroup := -1;
-  for mItem in SortedNonVisual(AItems, AByKind, AFilter) do
-  begin
-    if (mGroup < 0) or (Result[mGroup].Key <> GroupKeyOf(mItem, AByKind)) then
-    begin
-      Result := Result + [GroupNode(mItem, AByKind)];
-      mGroup := High(Result);
-    end;
-    Inc(Result[mGroup].Count);
-    Inc(ACount);
-    mNode := ItemNode(TAtlasStructureNodeKind.Component, 2, mItem);
-    mNode.Finding := TAtlasStructure.FindingOf(AItems, mItem.Name);
-    Result := Result + [mNode] + TAtlasStructure.Links(AItems, mItem.Name, cLinkLevel);
   end;
 end;
 
@@ -422,22 +541,122 @@ begin
   end;
 end;
 
-function IsUsed(const AItems: TArray<TAtlasStructureItem>; const AName: string): Boolean;
+/// <summary>Verweist eine andere Zeile als AName selbst auf AName?</summary>
+function IsUsed(AIndex: TItemIndex; const AName: string): Boolean;
 var
-  mItem: TAtlasStructureItem;
-  mRef: TAtlasStructureRef;
+  mIncoming: TList<TRefAt>;
+  mAt: TRefAt;
 begin
-  for mItem in AItems do
+  mIncoming := AIndex.RefsTo(AName);
+  if mIncoming <> nil then
   begin
-    for mRef in mItem.Refs do
+    for mAt in mIncoming do
     begin
-      if SameText(mRef.Target, AName) and not SameText(mItem.Name, AName) then
+      if not SameText(AIndex.Items[mAt.Item].Name, AName) then
       begin
         Exit(True);
       end;
     end;
   end;
   Result := False;
+end;
+
+/// <summary>Verknüpfungen der Zeile AName: zuerst ihre Verweise, dann die anderer Zeilen auf sie.</summary>
+procedure AddLinks(AIndex: TItemIndex; const AName: string; ALevel: Integer; ANodes: TList<TAtlasStructureNode>);
+var
+  mIndex, mFirst, mTarget: Integer;
+  mRef: TAtlasStructureRef;
+  mIncoming: TList<TRefAt>;
+  mAt: TRefAt;
+  mNode: TAtlasStructureNode;
+begin
+  mIndex := AIndex.IndexOf(AName);
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  mFirst := ANodes.Count;
+  for mRef in AIndex.Items[mIndex].Refs do
+  begin
+    if (mRef.Target <> '') or InList(cRequired, mRef.Prop) then
+    begin
+      ANodes.Add(LinkNode(AName, ALevel, mRef, False, mRef.Target));
+    end;
+  end;
+  mIncoming := AIndex.RefsTo(AName);
+  if mIncoming <> nil then
+  begin
+    for mAt in mIncoming do
+    begin
+      if not SameText(AIndex.Items[mAt.Item].Name, AName) then
+      begin
+        ANodes.Add(LinkNode(AName, ALevel, AIndex.Items[mAt.Item].Refs[mAt.Ref], True, AIndex.Items[mAt.Item].Name));
+      end;
+    end;
+  end;
+  for mIndex := mFirst to ANodes.Count - 1 do
+  begin
+    mTarget := AIndex.IndexOf(ANodes[mIndex].Name);
+    if mTarget >= 0 then
+    begin
+      mNode := ANodes[mIndex];
+      mNode.ClassName := AIndex.Items[mTarget].ClassName;
+      ANodes[mIndex] := mNode;
+    end;
+  end;
+end;
+
+function FindingIn(AIndex: TItemIndex; const AName: string): TAtlasStructureFinding;
+var
+  mIndex: Integer;
+  mClass: string;
+begin
+  Result := TAtlasStructureFinding.None;
+  mIndex := AIndex.IndexOf(AName);
+  if (mIndex < 0) or IsUsed(AIndex, AName) then
+  begin
+    Exit;
+  end;
+  for mClass in AIndex.Items[mIndex].ClassChain do
+  begin
+    if InList(cUsedByOthers, mClass) then
+    begin
+      Exit(TAtlasStructureFinding.Unused);
+    end;
+  end;
+end;
+
+procedure AddNonVisualNodes(AIndex: TItemIndex; AByKind: Boolean; const AFilter: string;
+  ANodes: TList<TAtlasStructureNode>; out ACount: Integer);
+var
+  mSorted: Integer;
+  mGroup: Integer;
+  mGroupKey, mKey: string;
+  mNode: TAtlasStructureNode;
+  mItem: TAtlasStructureItem;
+begin
+  ACount := 0;
+  mGroup := -1;
+  mGroupKey := '';
+  for mSorted in SortedNonVisual(AIndex.Items, AByKind, AFilter) do
+  begin
+    mItem := AIndex.Items[mSorted];
+    mKey := GroupKeyOf(mItem, AByKind);
+    if (mGroup < 0) or (mGroupKey <> mKey) then
+    begin
+      ANodes.Add(GroupNode(mItem, AByKind));
+      mGroup := ANodes.Count - 1;
+      mGroupKey := mKey;
+    end;
+    mNode := ANodes[mGroup];
+    Inc(mNode.Count);
+    ANodes[mGroup] := mNode;
+    Inc(ACount);
+    mNode := ItemNode(TAtlasStructureNodeKind.Component, 2, mItem);
+    mNode.Finding := FindingIn(AIndex, mItem.Name);
+    ANodes.Add(mNode);
+    AddLinks(AIndex, mItem.Name, cLinkLevel, ANodes);
+  end;
 end;
 
 { TAtlasStructure }
@@ -470,79 +689,60 @@ class function TAtlasStructure.Nodes(const AItems: TArray<TAtlasStructureItem>; 
   AByKind: Boolean; const AFilter: string): TArray<TAtlasStructureNode>;
 var
   mFilter: string;
-  mControls, mNonVisual: TArray<TAtlasStructureNode>;
-  mControlCount, mNonVisualCount: Integer;
-  mSection: TAtlasStructureNode;
+  mIndex: TItemIndex;
+  mNodes: TList<TAtlasStructureNode>;
+  mCount, mSection: Integer;
+  mNode: TAtlasStructureNode;
 begin
   mFilter := AFilter.Trim.ToLower;
-  mControls := ControlNodes(AItems, ARoot, mFilter, mControlCount);
-  mNonVisual := NonVisualNodes(AItems, AByKind, mFilter, mNonVisualCount);
-  mSection := NewNode(TAtlasStructureNodeKind.Controls, 0, 'section:controls');
-  mSection.Count := mControlCount;
-  Result := [mSection] + mControls;
-  mSection := NewNode(TAtlasStructureNodeKind.NonVisual, 0, 'section:nonvisual');
-  mSection.Count := mNonVisualCount;
-  Result := Result + [mSection] + mNonVisual;
+  mIndex := TItemIndex.Create(AItems);
+  mNodes := TList<TAtlasStructureNode>.Create;
+  try
+    mNodes.Capacity := 2 * Length(AItems) + 2;
+    mNodes.Add(NewNode(TAtlasStructureNodeKind.Controls, 0, 'section:controls'));
+    AddControlNodes(mIndex, ARoot, mFilter, mNodes, mCount);
+    mNode := mNodes[0];
+    mNode.Count := mCount;
+    mNodes[0] := mNode;
+    mSection := mNodes.Add(NewNode(TAtlasStructureNodeKind.NonVisual, 0, 'section:nonvisual'));
+    AddNonVisualNodes(mIndex, AByKind, mFilter, mNodes, mCount);
+    mNode := mNodes[mSection];
+    mNode.Count := mCount;
+    mNodes[mSection] := mNode;
+    Result := mNodes.ToArray;
+  finally
+    mNodes.Free;
+    mIndex.Free;
+  end;
 end;
 
 class function TAtlasStructure.Links(const AItems: TArray<TAtlasStructureItem>; const AName: string;
   ALevel: Integer): TArray<TAtlasStructureNode>;
 var
-  mIndex, mTarget: Integer;
-  mItem: TAtlasStructureItem;
-  mRef: TAtlasStructureRef;
+  mIndex: TItemIndex;
+  mNodes: TList<TAtlasStructureNode>;
 begin
-  Result := nil;
-  mIndex := ItemIndex(AItems, AName);
-  if mIndex < 0 then
-  begin
-    Exit;
-  end;
-  for mRef in AItems[mIndex].Refs do
-  begin
-    if (mRef.Target <> '') or InList(cRequired, mRef.Prop) then
-    begin
-      Result := Result + [LinkNode(AName, ALevel, mRef, False, mRef.Target)];
-    end;
-  end;
-  for mItem in AItems do
-  begin
-    for mRef in mItem.Refs do
-    begin
-      if SameText(mRef.Target, AName) and not SameText(mItem.Name, AName) then
-      begin
-        Result := Result + [LinkNode(AName, ALevel, mRef, True, mItem.Name)];
-      end;
-    end;
-  end;
-  for mIndex := 0 to High(Result) do
-  begin
-    mTarget := ItemIndex(AItems, Result[mIndex].Name);
-    if mTarget >= 0 then
-    begin
-      Result[mIndex].ClassName := AItems[mTarget].ClassName;
-    end;
+  mIndex := TItemIndex.Create(AItems);
+  mNodes := TList<TAtlasStructureNode>.Create;
+  try
+    AddLinks(mIndex, AName, ALevel, mNodes);
+    Result := mNodes.ToArray;
+  finally
+    mNodes.Free;
+    mIndex.Free;
   end;
 end;
 
 class function TAtlasStructure.FindingOf(const AItems: TArray<TAtlasStructureItem>;
   const AName: string): TAtlasStructureFinding;
 var
-  mIndex: Integer;
-  mClass: string;
+  mIndex: TItemIndex;
 begin
-  Result := TAtlasStructureFinding.None;
-  mIndex := ItemIndex(AItems, AName);
-  if (mIndex < 0) or IsUsed(AItems, AName) then
-  begin
-    Exit;
-  end;
-  for mClass in AItems[mIndex].ClassChain do
-  begin
-    if InList(cUsedByOthers, mClass) then
-    begin
-      Exit(TAtlasStructureFinding.Unused);
-    end;
+  mIndex := TItemIndex.Create(AItems);
+  try
+    Result := FindingIn(mIndex, AName);
+  finally
+    mIndex.Free;
   end;
 end;
 
@@ -655,15 +855,20 @@ end;
 class function TAtlasStructureModel.Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
 var
   mItem: TAtlasStructureItem;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AItems));
+  mCount := 0;
   for mItem in AItems do
   begin
     if not mItem.IsControl then
     begin
-      Result := Result + [mItem.Position];
+      Result[mCount] := mItem.Position;
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TAtlasStructureModel.PositionOf(ADesignInfo: Integer): TPoint;
