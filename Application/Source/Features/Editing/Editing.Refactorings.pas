@@ -282,7 +282,7 @@ var
   mResolved: TResolvedSymbol;
 begin
   Result := Default(TProbedType);
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(AContext.FileName, AText);
   mResolver := NewResolver(AContext);
   try
     for mFound in TInferredTypes.Find(mResolver, mTree, AContext.FileName, TTextRange.Create(ANamePos.Line, 0,
@@ -582,7 +582,7 @@ begin
   FPlan.Section := 'public';
   FPlan.CaretInBody := False;
   mUses := AOwner.InterfaceUses;
-  mOtherTree := TSyntaxTreeCache.Parse(mOtherText);
+  mOtherTree := TSyntaxTreeCache.ParseFile(AOwner.FileName, mOtherText);
   try
     if not TCreateMethod.MethodEdits(mOtherText, mOtherTree, FPlan, mEdits) then
     begin

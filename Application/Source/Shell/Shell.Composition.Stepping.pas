@@ -167,7 +167,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, cTexts[TSteppingText.Unreadable].Text);
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText);
   try
     Result := TLspStepFilter.Execute(mTree, mText, ALine);
   finally
@@ -201,7 +201,7 @@ begin
     begin
       Continue;
     end;
-    mTree := TSyntaxTreeCache.Parse(mText);
+    mTree := TSyntaxTreeCache.ParseFile(mUnit.FileName, mText);
     try
       TLspStepFilter.AddCounts(mTree, mText, mPatterns, mCounts);
     finally

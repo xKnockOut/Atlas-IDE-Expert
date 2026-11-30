@@ -107,7 +107,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(mText, nil);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
   try
     TEventHandlers.Bodies(mTree, Result);
   finally

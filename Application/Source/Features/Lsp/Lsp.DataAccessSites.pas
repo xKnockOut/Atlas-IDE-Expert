@@ -262,7 +262,7 @@ var
   mChain: TArray<string>;
   mClass: TDataAccessClass;
 begin
-  mTree := TSyntaxTreeCache.Parse(AText, nil);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
   try
     AResolver.PinTree(mTree, AFileName);
     try

@@ -179,7 +179,7 @@ begin
       FCollector.FileRoutines(AFileName, mText));
     // Aufbau (#939): Member je Klasse, Zeilen und Units im uses für die Metrik-Linse des Plugins; mit Index auch
     // die Vererbungstiefe (#980).
-    mTree := TSyntaxTreeCache.Parse(mText);
+    mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
     try
       mItems := TMetricsCalculator.Structure(mTree);
       if (FIndex <> nil) and (FInheritanceDepths <> nil) then

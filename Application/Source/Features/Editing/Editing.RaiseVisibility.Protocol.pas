@@ -37,6 +37,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443),
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.CodeActions.Contract,
   Editing.RaiseVisibility,
@@ -63,7 +64,7 @@ var
   mAction: TCodeAction;
 begin
   Result := TJSONArray.Create;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText);
   try
     for mAction in TRaiseVisibility.Actions(AText, mTree, APosition, AName, True) do
     begin

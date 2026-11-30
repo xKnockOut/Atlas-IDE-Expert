@@ -740,7 +740,7 @@ begin
     (AContext.DotPos.Character - AContext.ChainStart.Character);
   mRequest := TCompletionRequest.Create(string.Join(ARequest.LineBreak, mLines), ARequest.FileName, mPosition);
   try
-    mRequest.Tree := TSyntaxTreeCache.Parse(mRequest.Text);
+    mRequest.Tree := TSyntaxTreeCache.ParseFile(ARequest.FileName, mRequest.Text);
     try
       mRequest.Resolver := ARequest.Resolver;
       mRequest.Index := ARequest.Index;

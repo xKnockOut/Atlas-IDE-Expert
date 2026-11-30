@@ -630,7 +630,7 @@ begin
   // Mitglieder wie bei "Sender: <Typ>": den umgeschriebenen Text neu zerlegen; die Position bleibt gleich.
   mRequest := TCompletionRequest.Create(mSite.PatchedText, ARequest.FileName, ARequest.Position);
   try
-    mRequest.Tree := TSyntaxTreeCache.Parse(mSite.PatchedText);
+    mRequest.Tree := TSyntaxTreeCache.ParseFile(ARequest.FileName, mSite.PatchedText);
     try
       mRequest.Resolver := ARequest.Resolver;
       mRequest.Index := ARequest.Index;

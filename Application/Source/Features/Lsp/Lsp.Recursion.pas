@@ -73,7 +73,7 @@ begin
     Result := TJSONObject.Create(TJSONPair.Create('calls', TJSONArray.Create));
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText);
   try
     Result := Json(mTree, mDepth);
   finally

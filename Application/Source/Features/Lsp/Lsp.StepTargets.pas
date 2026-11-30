@@ -223,7 +223,7 @@ begin
   Result := nil;
   if Assigned(FReadText) and FReadText(AFileName, mText) then
   begin
-    Result := TSyntaxTreeCache.Parse(mText, nil);
+    Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
   end;
   FTrees.Add(LowerCase(AFileName), Result);
 end;

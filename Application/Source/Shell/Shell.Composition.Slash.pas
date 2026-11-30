@@ -302,7 +302,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
   // Erklärung in der Sprache der Texte (#1458); der geteilte Katalog gehört dem Prozess.
   mCatalog := TRuleCatalog.Localized;
   try
@@ -343,7 +343,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
   try
     for mFinding in mContext.Findings(AText, mTree) do
     begin
