@@ -44,6 +44,15 @@ type
     Missing: Integer;
   end;
 
+  /// <summary>Form des Vorrats: Plätze direkt, Untermenüs und Plätze je Untermenü; Missing ist die zuletzt
+  /// gemeldete Zahl der Einträge ohne Platz (protokolliert wird nur eine Änderung).</summary>
+  TAtlasSlotPool = record
+    TopCount: Integer;
+    GroupCount: Integer;
+    GroupSize: Integer;
+    Missing: Integer;
+  end;
+
   TAtlasMenuSlots = record
   private
     class function NewList(ACount: Integer): TAtlasSlotList; static;
