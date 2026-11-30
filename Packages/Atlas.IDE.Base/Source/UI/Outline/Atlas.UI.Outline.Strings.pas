@@ -1,6 +1,7 @@
 ﻿unit Atlas.UI.Outline.Strings;
 
-// Oberflächentexte des Features Gliederung auf Deutsch und Englisch. Die Sprache bestimmt
+// Oberflächentexte des Features Gliederung (Brotkrumenleiste und gemeinsame Meldungen) auf Deutsch und Englisch;
+// die des Gliederungsfensters stehen in Atlas.UI.Outline.WindowStrings (#2935). Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
 // `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
 
@@ -10,17 +11,13 @@ interface
 
 type
   TAtlasOutlineTextId = (
-    OutlineCaption, OutlineSearchHint, OutlineVisibilityButton, OutlineKindButton, OutlineSortSource,
-    OutlineSortAlphabetical, OutlineShowAll, OutlineUnimplemented, OutlineEmpty, OutlineNoServer, OutlineNoMatch,
-    OutlineGoToDeclaration, OutlineGoToImplementation, OutlineFollowCursor, BreadcrumbsCurrent, BreadcrumbsEmpty,
-    BreadcrumbsCrumbHint, BreadcrumbsChildrenHint, BreadcrumbsDisabled, BreadcrumbsMarkHint, BreadcrumbsPlaceLine,
-    BreadcrumbsPlaceLineOnly, BreadcrumbsRegionUnnamed, BreadcrumbsSectionCount, BreadcrumbsSectionCountOne,
-    BreadcrumbsSectionAppend, BreadcrumbsSectionCreate, BreadcrumbsOverloadsHint, BreadcrumbsOverloadsPrompt,
-    BreadcrumbsInterfacesHint, BreadcrumbsInterfacesKey, BreadcrumbsInterfacesPrompt, BreadcrumbsInterfacesPath,
-    OutlineVisPrivate, OutlineVisProtected, OutlineVisPublic, OutlineVisPublished, OutlineKindTypes, OutlineKindFields,
-    OutlineKindMethods, OutlineKindProperties, OutlineKindConstants, OutlineKindVariables, OutlineKindRoutines,
-    OutlineKindEnumMembers, CrumbCopyName, CrumbCopyWithUnit, CrumbCopySignature, CrumbCopyPath, CrumbShowComponent,
-    CrumbFindReferences, CrumbRename, CrumbCopyUnitName, CrumbCopyFilePath);
+    OutlineNoServer, BreadcrumbsCurrent, BreadcrumbsEmpty, BreadcrumbsCrumbHint, BreadcrumbsChildrenHint,
+    BreadcrumbsDisabled, BreadcrumbsMarkHint, BreadcrumbsPlaceLine, BreadcrumbsPlaceLineOnly,
+    BreadcrumbsRegionUnnamed, BreadcrumbsSectionCount, BreadcrumbsSectionCountOne, BreadcrumbsSectionAppend,
+    BreadcrumbsSectionCreate, BreadcrumbsOverloadsHint, BreadcrumbsOverloadsPrompt, BreadcrumbsInterfacesHint,
+    BreadcrumbsInterfacesKey, BreadcrumbsInterfacesPrompt, BreadcrumbsInterfacesPath, CrumbCopyName,
+    CrumbCopyWithUnit, CrumbCopySignature, CrumbCopyPath, CrumbShowComponent, CrumbFindReferences, CrumbRename,
+    CrumbCopyUnitName, CrumbCopyFilePath);
 
   TAtlasOutlineStrings = class
   public
@@ -37,20 +34,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasOutlineTextId] of string = (
-    ('Gliederung',
-     'Gliederung durchsuchen',
-     'Sichtbarkeit',
-     'Art',
-     'Quelltextreihenfolge',
-     'Alphabetisch',
-     'Alle zeigen',
-     'nicht implementiert',
-     'Keine Gliederung: Unit im Editor öffnen.',
-     'Keine Gliederung: Der Atlas-Server läuft nicht.',
-     'Kein Eintrag passt zum Filter.',
-     'Zur Deklaration',
-     'Zur Implementierung',
-     'Cursor folgen',
+    ('Keine Gliederung: Der Atlas-Server läuft nicht.',
      'aktuell',
      'Keine Gliederung an dieser Stelle',
      'Klick: Liste der Nachbarn · Strg+Klick: springen · Strg+Umschalt+Klick: zur Deklaration',
@@ -70,18 +54,6 @@ const
      'Klick oder Alt+↓ öffnet die Liste',
      'Erfüllt',
      '%s, Z. %d',
-     'private',
-     'protected',
-     'public',
-     'published',
-     'Typen',
-     'Felder',
-     'Methoden',
-     'Eigenschaften',
-     'Konstanten',
-     'Variablen',
-     'Routinen',
-     'Aufzählungswerte',
      'Namen kopieren',
      'Mit Unit kopieren',
      'Mit Signatur kopieren',
@@ -91,20 +63,7 @@ const
      'Umbenennen …',
      'Unit-Namen kopieren',
      'Dateipfad kopieren'),
-    ('Outline',
-     'Search outline',
-     'Visibility',
-     'Kind',
-     'Source order',
-     'Alphabetical',
-     'Show all',
-     'not implemented',
-     'No outline: open a unit in the editor.',
-     'No outline: the Atlas server is not running.',
-     'No entry matches the filter.',
-     'Go to declaration',
-     'Go to implementation',
-     'Follow cursor',
+    ('No outline: the Atlas server is not running.',
      'current',
      'No outline at this position',
      'Click: list of neighbours · Ctrl+click: jump · Ctrl+Shift+click: to the declaration',
@@ -124,18 +83,6 @@ const
      'Click or Alt+↓ opens the list',
      'Implements',
      '%s, line %d',
-     'private',
-     'protected',
-     'public',
-     'published',
-     'Types',
-     'Fields',
-     'Methods',
-     'Properties',
-     'Constants',
-     'Variables',
-     'Routines',
-     'Enum values',
      'Copy name',
      'Copy with unit',
      'Copy with signature',

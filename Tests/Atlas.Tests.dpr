@@ -1152,6 +1152,8 @@ uses
   Atlas.UI.Notifications.Strings.Tests in 'IDE.Expert\Atlas.UI.Notifications.Strings.Tests.pas',
   Atlas.UI.Outline.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.Strings.pas',
   Atlas.UI.Outline.Strings.Tests in 'IDE.Expert\Atlas.UI.Outline.Strings.Tests.pas',
+  Atlas.UI.Outline.WindowStrings in '..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.WindowStrings.pas',
+  Atlas.UI.Outline.WindowStrings.Tests in 'IDE.Expert\Atlas.UI.Outline.WindowStrings.Tests.pas',
   Atlas.UI.Problems.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Problems\Atlas.UI.Problems.Strings.pas',
   Atlas.UI.Problems.Strings.Tests in 'IDE.Expert\Atlas.UI.Problems.Strings.Tests.pas',
   Atlas.UI.Results.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.Strings.pas',

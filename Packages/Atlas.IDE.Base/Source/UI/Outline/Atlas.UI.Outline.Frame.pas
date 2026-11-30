@@ -171,7 +171,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.UI.Outline.Strings,
+  Atlas.UI.Outline.WindowStrings,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
@@ -198,18 +198,18 @@ const
   cButtonHeight = 24;
   /// <summary>Tag der Menüeinträge „Alle zeigen“.</summary>
   cTagAll = -1;
-  cKindTexts: array[0..7] of TAtlasOutlineTextId = (TAtlasOutlineTextId.OutlineKindTypes,
-    TAtlasOutlineTextId.OutlineKindFields, TAtlasOutlineTextId.OutlineKindMethods,
-    TAtlasOutlineTextId.OutlineKindProperties, TAtlasOutlineTextId.OutlineKindConstants,
-    TAtlasOutlineTextId.OutlineKindVariables, TAtlasOutlineTextId.OutlineKindRoutines,
-    TAtlasOutlineTextId.OutlineKindEnumMembers);
+  cKindTexts: array[0..7] of TAtlasOutlineWindowTextId = (TAtlasOutlineWindowTextId.OutlineKindTypes,
+    TAtlasOutlineWindowTextId.OutlineKindFields, TAtlasOutlineWindowTextId.OutlineKindMethods,
+    TAtlasOutlineWindowTextId.OutlineKindProperties, TAtlasOutlineWindowTextId.OutlineKindConstants,
+    TAtlasOutlineWindowTextId.OutlineKindVariables, TAtlasOutlineWindowTextId.OutlineKindRoutines,
+    TAtlasOutlineWindowTextId.OutlineKindEnumMembers);
   cKindCategories: array[0..7] of TAtlasOutlineCategory = (TAtlasOutlineCategory.TypeDecl,
     TAtlasOutlineCategory.Field, TAtlasOutlineCategory.Method, TAtlasOutlineCategory.PropertyDecl,
     TAtlasOutlineCategory.Constant, TAtlasOutlineCategory.Variable, TAtlasOutlineCategory.Routine,
     TAtlasOutlineCategory.EnumMember);
-  cVisibilityTexts: array[0..3] of TAtlasOutlineTextId = (TAtlasOutlineTextId.OutlineVisPrivate,
-    TAtlasOutlineTextId.OutlineVisProtected, TAtlasOutlineTextId.OutlineVisPublic,
-    TAtlasOutlineTextId.OutlineVisPublished);
+  cVisibilityTexts: array[0..3] of TAtlasOutlineWindowTextId = (TAtlasOutlineWindowTextId.OutlineVisPrivate,
+    TAtlasOutlineWindowTextId.OutlineVisProtected, TAtlasOutlineWindowTextId.OutlineVisPublic,
+    TAtlasOutlineWindowTextId.OutlineVisPublished);
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -241,7 +241,7 @@ begin
   BuildBar;
   BuildMenus;
   BuildList;
-  FMessageText := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineEmpty);
+  FMessageText := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty);
   UpdateButtons;
   UpdateMessage;
 end;
@@ -262,7 +262,7 @@ begin
   FSearch.Align := alTop;
   FSearch.AlignWithMargins := True;
   FSearch.Parent := Self;
-  FSearch.TextHint := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineSearchHint);
+  FSearch.TextHint := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineSearchHint);
   FSearch.OnChange := SearchChange;
   FSearch.OnKeyDown := SearchKeyDown;
   FSearch.OnKeyPress := SearchKeyPress;
@@ -278,10 +278,11 @@ begin
   FTop.AutoSize := True;
 
   FVisibilityButton := NewButton(cButtonWidth);
-  FVisibilityButton.Caption := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineVisibilityButton) + ' ▾';
+  FVisibilityButton.Caption :=
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineVisibilityButton) + ' ▾';
   FVisibilityButton.OnClick := VisibilityClick;
   FKindButton := NewButton(cButtonWidth);
-  FKindButton.Caption := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineKindButton) + ' ▾';
+  FKindButton.Caption := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineKindButton) + ' ▾';
   FKindButton.OnClick := KindClick;
   // Breiter: „Quelltextreihenfolge“ passte in 92 px nicht.
   FSortButton := NewButton(cSortButtonWidth);
@@ -294,32 +295,35 @@ var
   mIndex: Integer;
 begin
   FVisibilityMenu := TPopupMenu.Create(Self);
-  TAtlasMenus.Add(FVisibilityMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineShowAll), cTagAll,
+  TAtlasMenus.Add(FVisibilityMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineShowAll), cTagAll,
     VisibilityItemClick);
   FVisibilityMenu.Items.Add(NewLine);
   for mIndex := 0 to High(cVisibilityTexts) do
   begin
-    TAtlasMenus.Add(FVisibilityMenu, TAtlasOutlineStrings.Text(cVisibilityTexts[mIndex]), mIndex,
+    TAtlasMenus.Add(FVisibilityMenu, TAtlasOutlineWindowStrings.Text(cVisibilityTexts[mIndex]), mIndex,
       VisibilityItemClick).Checked := True;
   end;
 
   FKindMenu := TPopupMenu.Create(Self);
-  TAtlasMenus.Add(FKindMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineShowAll), cTagAll, KindItemClick);
+  TAtlasMenus.Add(FKindMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineShowAll), cTagAll,
+    KindItemClick);
   FKindMenu.Items.Add(NewLine);
   for mIndex := 0 to High(cKindTexts) do
   begin
-    TAtlasMenus.Add(FKindMenu, TAtlasOutlineStrings.Text(cKindTexts[mIndex]), mIndex, KindItemClick).Checked := True;
+    TAtlasMenus.Add(FKindMenu, TAtlasOutlineWindowStrings.Text(cKindTexts[mIndex]), mIndex,
+      KindItemClick).Checked := True;
   end;
 
   FListMenu := TPopupMenu.Create(Self);
   FListMenu.OnPopup := ListMenuPopup;
-  TAtlasMenus.Add(FListMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineGoToDeclaration), 0,
+  TAtlasMenus.Add(FListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToDeclaration), 0,
     DeclarationClick).Default :=
     True;
-  TAtlasMenus.Add(FListMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineGoToImplementation), 1,
+  TAtlasMenus.Add(FListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToImplementation), 1,
     ImplementationClick);
   FListMenu.Items.Add(NewLine);
-  FFollowItem := TAtlasMenus.Add(FListMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineFollowCursor), 2,
+  FFollowItem := TAtlasMenus.Add(FListMenu,
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineFollowCursor), 2,
     FollowClick);
   FFollowItem.Checked := FFollowCursor;
 end;
@@ -490,11 +494,11 @@ var
 begin
   if FAlphabetical then
   begin
-    FSortButton.Caption := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineSortAlphabetical);
+    FSortButton.Caption := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineSortAlphabetical);
   end
   else
   begin
-    FSortButton.Caption := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineSortSource);
+    FSortButton.Caption := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineSortSource);
   end;
   for mItem in FVisibilityMenu.Items do
   begin
@@ -538,7 +542,7 @@ begin
   mSelected := SelectedPath;
   FRows := nil;
   FNodes := ANodes;
-  FMessageText := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineNoMatch);
+  FMessageText := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineNoMatch);
   Refill(mSelected);
 end;
 
@@ -781,7 +785,7 @@ procedure PutMarks(ACanvas: TCanvas; var AX: Integer; const ARect: TRect; const 
 begin
   if ANode.Unimplemented then
   begin
-    PutText(ACanvas, AX, ARect, '  ' + TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineUnimplemented),
+    PutText(ACanvas, AX, ARect, '  ' + TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineUnimplemented),
       AColors.Warn, [fsItalic]);
   end;
   if AShowConditions and (ANode.Condition <> '') then
@@ -879,7 +883,7 @@ begin
   end;
   if mNode.Unimplemented then
   begin
-    Result := Result + ' · ' + TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineUnimplemented);
+    Result := Result + ' · ' + TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineUnimplemented);
   end;
   if FShowConditions and (mNode.Condition <> '') then
   begin

@@ -46,7 +46,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.UI.Outline.Strings,
+  Atlas.UI.Outline.WindowStrings,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 
@@ -82,7 +82,7 @@ end;
 
 function TOutlineDock.GetCaption: string;
 begin
-  Result := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineCaption);
+  Result := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineCaption);
 end;
 
 function TOutlineDock.GetIdentifier: string;

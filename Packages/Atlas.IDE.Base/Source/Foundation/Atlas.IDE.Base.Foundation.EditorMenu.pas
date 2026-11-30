@@ -11,11 +11,12 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Editorbefehle im Hauptmenü: Code-Aktionen (#399), Auswahl, Typdefinition, qualifizierter Name,
   /// Methodenwechsel, Testunit, Erzeugen (#719), Formatieren (#43), Methodenreihenfolge (#660), Regionen (#1814) und
-  /// Blöcke (#2795) falten, Abschnittssprünge, Rücksprung und „Methode suchen“ der Editorleiste (#1101).</summary>
+  /// Blöcke (#2795) falten, Abschnittssprünge, Rücksprung und „Methode suchen“ der Editorleiste (#1101),
+  /// Gliederungsfenster (#537).</summary>
   TAtlasEditorMenuCommand = (CodeActions, ExpandSelection, ShrinkSelection, TypeDefinition, CopyQualified,
     CopyQualifiedParams, MethodToggle, TestUnit, Generate, Format, MethodOrder, CollapseRegions, ExpandRegions,
     FoldBlock, FoldLargeBlocks, UnfoldBlocks, GotoInterface, GotoImplementation, GotoUses, GotoInitialization,
-    ReturnFromSection, FindMethod);
+    ReturnFromSection, FindMethod, Outline);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Führt die Editorbefehle des Hauptmenüs aus. Nur im Hauptthread der IDE.</summary>

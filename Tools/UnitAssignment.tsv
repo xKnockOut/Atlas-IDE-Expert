@@ -716,6 +716,7 @@ Atlas.IDE.Base	Atlas.UI.Outline.Breadcrumbs	UI/Outline/Atlas.UI.Outline.Breadcru
 Atlas.IDE.Base	Atlas.UI.Outline.Frame	UI/Outline/Atlas.UI.Outline.Frame.pas	Ordner `UI/Outline`
 Atlas.IDE.Base	Atlas.UI.Outline.NavigationToolbar	UI/Outline/Atlas.UI.Outline.NavigationToolbar.pas	Ordner `UI/Outline`
 Atlas.IDE.Base	Atlas.UI.Outline.Strings	UI/Outline/Atlas.UI.Outline.Strings.pas	Ordner `UI/Outline`
+Atlas.IDE.Base	Atlas.UI.Outline.WindowStrings	UI/Outline/Atlas.UI.Outline.WindowStrings.pas	Texte des Gliederungsfensters, #2935
 Atlas.IDE.Base	Atlas.UI.Popup.CrumbCard	UI/Popup/Atlas.UI.Popup.CrumbCard.pas	Kennzahlen-Karte der Brotkrumen (#1787)
 Atlas.IDE.Base	Atlas.UI.Popup.Strings	UI/Popup/Atlas.UI.Popup.Strings.pas	Texte der Kennzahlen-Karte
 Atlas.IDE.Base	Atlas.UI.Problems.Explain	UI/Problems/Atlas.UI.Problems.Explain.pas	„Regel erklären“ in „Atlas-Prüfung“ (Base), #1455
