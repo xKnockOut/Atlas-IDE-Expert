@@ -55,7 +55,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Core.Workspace.Packages,
-  Atlas.Common.Projects.Facts;
+  Atlas.Common.Projects.Facts,
+  Atlas.Common.Projects.Paths;
 
 { TCoreRuleProjects }
 
@@ -135,17 +136,8 @@ begin
 end;
 
 class function TCoreRuleProjects.ConsoleTargetOf(const AProject: TProjectInfo): string;
-var
-  mPair: TPair<string, string>;
 begin
-  Result := '';
-  for mPair in AProject.Properties do
-  begin
-    if SameText(mPair.Key, 'DCC_ConsoleTarget') then
-    begin
-      Result := mPair.Value;
-    end;
-  end;
+  Result := TProjectPaths.PropertyOf(AProject, 'DCC_ConsoleTarget');
 end;
 
 class function TCoreRuleProjects.NamingOf(const AContext: TIdeProjectContext): TProjectNaming;

@@ -21,13 +21,18 @@ type
     procedure MissingPropertyGetsLine;
     [Test]
     procedure UnknownGroup;
+    /// <summary>#3127: Einträge einer Liste samt Trenner entfernen, den ersten doppelten behalten.</summary>
+    [Test]
+    procedure RemovesListItems;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Projects.DprojEditor;
+  Atlas.Common.Projects.DprojEditor,
+  Atlas.Common.Documents.Contract,
+  Atlas.Tests.TextEdits;
 
 const
   cDproj =
@@ -108,6 +113,35 @@ begin
   Assert.AreEqual(Ord(TDprojEditResult.NoGroup), Ord(TDprojEditor.AddToList(cDproj, 'Cfg_9', 'DCC_Define', 'X',
     mNewText)));
   Assert.AreEqual(cDproj, mNewText);
+end;
+
+procedure TDprojEditorTests.RemovesListItems;
+const
+  cText = '<P>'#10'  <DCC_UnitSearchPath>..\Common;Alt;..\common\;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
+    '  <DCC_UnitSearchPath>..\Common;Alt</DCC_UnitSearchPath>'#10'</P>';
+var
+  mIsCommon, mIsAlt: TFunc<string, Boolean>;
+  mEdits: TArray<TTextEdit>;
+begin
+  mIsCommon :=
+    function(AItem: string): Boolean
+    begin
+      Result := SameText(AItem.Replace('\', '/').TrimRight(['/']), '../Common');
+    end;
+  mIsAlt :=
+    function(AItem: string): Boolean
+    begin
+      Result := SameText(AItem, 'Alt');
+    end;
+  mEdits := TDprojEditor.ListItemEdits(cText, 'DCC_UnitSearchPath', mIsCommon, True);
+  Assert.AreEqual(2, Integer(Length(mEdits)));
+  Assert.AreEqual('<P>'#10'  <DCC_UnitSearchPath>..\Common;Alt;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
+    '  <DCC_UnitSearchPath>Alt</DCC_UnitSearchPath>'#10'</P>', TTestEdits.Apply(cText, mEdits));
+  // Letzter Eintrag: der Trenner davor geht mit.
+  mEdits := TDprojEditor.ListItemEdits(cText, 'DCC_UnitSearchPath', mIsAlt, False);
+  Assert.AreEqual('<P>'#10'  <DCC_UnitSearchPath>..\Common;..\common\;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
+    '  <DCC_UnitSearchPath>..\Common</DCC_UnitSearchPath>'#10'</P>', TTestEdits.Apply(cText, mEdits));
+  Assert.AreEqual(0, Integer(Length(TDprojEditor.ListItemEdits(cText, 'DCC_IncludePath', mIsAlt, False))));
 end;
 
 initialization

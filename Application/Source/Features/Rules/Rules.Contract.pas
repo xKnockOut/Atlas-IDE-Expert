@@ -87,6 +87,9 @@ type
     /// <summary>Gibt es eine Datei relativ zum Ordner der Unit (#1379)? nil = unbekannt, die Regel schweigt.
     /// </summary>
     FileExists: TRuleFileExists;
+    /// <summary>Gibt es einen Ordner, relativ zum Ordner der Unit oder absolut (#3127)? nil = unbekannt, die Regel
+    /// schweigt.</summary>
+    FolderExists: TRuleFileExists;
     /// <summary>Eigenschaftsregeln für Formulardateien aus atlas.json (#309); setzt TRuleEngine.Run.</summary>
     DfmPropertyRules: TArray<TDfmPropertyRule>;
     /// <summary>Keine Aktionen, die Deklaration und Rumpf angleichen (refactoring.syncSignatures aus, #100);

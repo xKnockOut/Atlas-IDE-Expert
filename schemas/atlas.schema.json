@@ -466,6 +466,15 @@
                 "description": "Nur global-formatsettings-modified: Zuweisungen an die globale FormatSettings in der .dpr erlauben, etwa einmal beim Programmstart (#1089).",
                 "x-description-en": "Only global-formatsettings-modified: allow assignments to the global FormatSettings in the .dpr, for example once at program start (#1089)."
               },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["DCC_UnitSearchPath", "DCC_IncludePath", "DCC_ResourcePath", "DCC_ObjPath"],
+                "description": "Nur search-path-invalid: geprüfte Pfadlisten der .dproj (#3127).",
+                "x-description-en": "Only search-path-invalid: checked path lists of the .dproj (#3127)."
+              },
               "countNames": {
                 "type": "array",
                 "items": {

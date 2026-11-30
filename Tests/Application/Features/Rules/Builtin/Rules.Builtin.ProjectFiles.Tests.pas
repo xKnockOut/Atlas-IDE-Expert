@@ -32,6 +32,15 @@ type
     procedure SilentWithoutProjectFile;
     [Test]
     procedure MatchingFilesAreSilent;
+    /// <summary>#3127: doppelter und nicht vorhandener Suchpfad, auch über Vererbung.</summary>
+    [Test]
+    procedure SearchPathTwiceAndMissing;
+    [Test]
+    procedure SearchPathFixRemovesEntries;
+    [Test]
+    procedure SearchPathListsFromOption;
+    [Test]
+    procedure SearchPathIntoBuildOutputIsSilent;
     [Test]
     procedure RuleIsRegistered;
   end;
@@ -41,6 +50,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Parser,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
@@ -230,17 +240,143 @@ begin
   Assert.AreEqual('', TRuleAssert.PositionMessages(Run(cProgram, 'Kasse.dpr', Project(cHaupt + cDaten))));
 end;
 
+const
+  cSearchProject =
+    '<Project>'#10 +
+    '    <PropertyGroup>'#10 +
+    '        <MainSource>Kasse.dpr</MainSource>'#10 +
+    '        <Config Condition="''$(Config)''==''''">Debug</Config>'#10 +
+    '        <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <PropertyGroup Condition="''$(Config)''==''Base'' or ''$(Base)''!=''''">'#10 +
+    '        <Base>true</Base>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <PropertyGroup Condition="''$(Config)''==''Debug'' or ''$(Cfg_1)''!=''''">'#10 +
+    '        <Cfg_1>true</Cfg_1>'#10 +
+    '        <Base>true</Base>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <PropertyGroup Condition="''$(Base)''!=''''">'#10 +
+    '        <DCC_UnitSearchPath>..\Common;..\Common\;..\Alt\Lib;$(BDS)\lib;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <PropertyGroup Condition="''$(Cfg_1)''!=''''">'#10 +
+    '        <DCC_UnitSearchPath>..\common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
+    '        <DCC_IncludePath>Inc;$(DCC_IncludePath)</DCC_IncludePath>'#10 +
+    '    </PropertyGroup>'#10 +
+    '    <ItemGroup>'#10 +
+    '        <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#10 +
+    '        <BuildConfiguration Include="Base"><Key>Base</Key></BuildConfiguration>'#10 +
+    '        <BuildConfiguration Include="Debug"><Key>Cfg_1</Key></BuildConfiguration>'#10 +
+    '    </ItemGroup>'#10 +
+    '    <ProjectExtensions><BorlandProject><Platforms>'#10 +
+    '        <Platform value="Win32">True</Platform>'#10 +
+    '    </Platforms></BorlandProject></ProjectExtensions>'#10 +
+    '</Project>';
+
+function RunSearch(const AProject, AConfigJson: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := TServerSettings.Default;
+  if AConfigJson <> '' then
+  begin
+    mSettings := TConfigurationParser.Parse(AConfigJson, mIssues);
+  end;
+  mTree := TPascalParser.Parse(cProgram);
+  try
+    mContext := Default(TRuleContext);
+    mContext.RelativePath := 'Kasse.dpr';
+    mContext.UnitName := 'Kasse';
+    mContext.Text := cProgram;
+    mContext.Tree := mTree;
+    mContext.FileName := 'C:\P\Kasse.dpr';
+    mContext.ReadFile :=
+      function(const AName: string; out AData: TBytes): Boolean
+      begin
+        Result := SameText(AName, 'Kasse.dproj');
+        AData := TEncoding.UTF8.GetBytes(AProject);
+      end;
+    mContext.FolderExists :=
+      function(const AName: string): Boolean
+      begin
+        Result := not AName.Contains('Alt');
+      end;
+    Result := TRuleEngine.Run([IRule(TSearchPathInvalidRule.Create)], mSettings, mContext);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TProjectFilesRuleTests.SearchPathTwiceAndMissing;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := RunSearch(cSearchProject, '');
+  mText := TRuleAssert.PositionMessages(mFindings);
+  // ..\Common doppelt in Base (mit Trenner) und über Vererbung in Debug; ..\Alt\Lib fehlt; $(BDS) bleibt still.
+  Assert.AreEqual(2, Integer(Length(mFindings)), mText);
+  Assert.IsTrue(mText.Contains('0:8 Suchpfad "..\Common" steht doppelt in DCC_UnitSearchPath (Debug/Win32).'),
+    mText);
+  Assert.IsTrue(mText.Contains('0:8 Suchpfad "..\Alt\Lib" in DCC_UnitSearchPath gibt es nicht (Debug/Win32).'),
+    mText);
+  Assert.IsFalse(mText.Contains('BDS'), mText);
+  Assert.AreEqual(cSearchPathInvalidRuleId, mFindings[0].RuleId);
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+end;
+
+procedure TProjectFilesRuleTests.SearchPathFixRemovesEntries;
+var
+  mFindings: TArray<TRuleFinding>;
+  mText: string;
+begin
+  mFindings := RunSearch(cSearchProject, '');
+  // Doppelt: der erste Eintrag der Datei bleibt, die späteren gehen.
+  Assert.AreEqual('C:\P\Kasse.dproj', mFindings[0].Fixes[0].FileName);
+  mText := TTestEdits.Apply(cSearchProject, mFindings[0].Fixes[0].Edits);
+  Assert.IsTrue(mText.Contains('<DCC_UnitSearchPath>..\Common;..\Alt\Lib;$(BDS)\lib;$(DCC_UnitSearchPath)<'), mText);
+  Assert.IsTrue(mText.Contains('<DCC_UnitSearchPath>$(DCC_UnitSearchPath)<'), mText);
+  mText := TTestEdits.Apply(cSearchProject, mFindings[1].Fixes[0].Edits);
+  Assert.IsTrue(mText.Contains('<DCC_UnitSearchPath>..\Common;..\Common\;$(BDS)\lib;$(DCC_UnitSearchPath)<'), mText);
+end;
+
+procedure TProjectFilesRuleTests.SearchPathListsFromOption;
+begin
+  // Nur DCC_IncludePath: Inc gibt es, also still.
+  Assert.AreEqual('', TRuleAssert.PositionMessages(RunSearch(cSearchProject,
+    '{"rules": {"search-path-invalid": {"paths": ["DCC_IncludePath"]}}}')));
+end;
+
+procedure TProjectFilesRuleTests.SearchPathIntoBuildOutputIsSilent;
+var
+  mText: string;
+begin
+  // DCUs anderer Packages unter dem eigenen Ausgabebaum entstehen erst beim Bau; daneben zählt es weiter.
+  mText := TRuleAssert.PositionMessages(RunSearch(cSearchProject.Replace('<DCC_UnitSearchPath>..\Common;..\Common\;',
+    '<DCC_DcuOutput>..\Ausgabe\$(Platform)\$(Config)\Dcu</DCC_DcuOutput>' +
+    '<DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>' +
+    '<DCC_UnitSearchPath>..\Common;..\Common\;..\Ausgabe\Win32\Debug\Alt;.\Win32\Alt;'), ''));
+  Assert.IsTrue(mText.Contains('"..\Alt\Lib" in DCC_UnitSearchPath gibt es nicht'), mText);
+  Assert.IsFalse(mText.Contains('Ausgabe'), mText);
+  Assert.IsFalse(mText.Contains('Win32\Alt'), mText);
+end;
+
 procedure TProjectFilesRuleTests.RuleIsRegistered;
 var
   mRule: IRule;
-  mFound: Boolean;
+  mFound: Integer;
 begin
-  mFound := False;
+  mFound := 0;
   for mRule in BuiltinRules do
   begin
-    mFound := mFound or (mRule.Descriptor.Id = cProjectFilesOutOfSyncRuleId);
+    if (mRule.Descriptor.Id = cProjectFilesOutOfSyncRuleId) or (mRule.Descriptor.Id = cSearchPathInvalidRuleId) then
+    begin
+      Inc(mFound);
+    end;
   end;
-  Assert.IsTrue(mFound);
+  Assert.AreEqual(2, mFound);
 end;
 
 initialization

@@ -394,6 +394,9 @@ begin
   Assert.AreEqual('C:\Work\App\Win64\Release', TProjectPaths.DcuOutputOf(mProject));
   mProject.Properties := [TPair<string, string>.Create('dcc_dcuoutput', 'D:\Dcu')];
   Assert.AreEqual('D:\Dcu', TProjectPaths.DcuOutputOf(mProject));
+  mProject.Properties := [TPair<string, string>.Create('DCC_ExeOutput', '..\Bin\$(Platform)')];
+  Assert.AreEqual('C:\Work\Bin\Win64', TProjectPaths.OutputOf(mProject, 'dcc_exeoutput'));
+  Assert.AreEqual('', TProjectPaths.OutputOf(mProject, 'DCC_BplOutput'));
 end;
 
 { TDprojReaderTests }

@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..281] of string = (
+  cCatalogLinesEnPackages: array[0..305] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -34,6 +34,34 @@ const
     '</Form></DCCReference>",',
     '      "good": "// Kasse.dpr\nuses\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden in ''Kunden.pas'';\n\n// Kasse.dproj\n<DCCReference Include=\"Haupt.pas\"><Form>frmHaupt</Form></DCCReference>\n<DCCRefere' +
     'nce Include=\"Kunden.pas\"/>",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "search-path-invalid",',
+    '      "name": "Invalid search path",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "An entry of DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath or DCC_ObjPath in the .dproj appears twice or points to a folder that does not exist. Duplicate paths slow down ' +
+    'the build and hide which unit wins; dead paths stay behind after moves and make units go missing seemingly at random. Evaluated per configuration and platform with inheritance, as the DprojReader read' +
+    's them: the same folder twice (normalized: slashes, case, trailing separator, relative or absolute), also across inheritance (Base and Debug both name it). Entries with an unresolved macro such as $(B' +
+    'DS) without an installation, and the inherited value $(DCC_UnitSearchPath), do not count. Reported at the project name of the .dpr or .dpk with configuration, platform and path. Quick fix: remove the ' +
+    'duplicate entries (the first one in the file stays) or the dead entry from the .dproj.",',
+    '      "bad": "<PropertyGroup Condition=\"''$(Base)''!=''''\">\n  <DCC_UnitSearchPath>..\\Common;..\\Common\\;..\\Alt\\Lib;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>\n</PropertyGroup>",',
+    '      "good": "<PropertyGroup Condition=\"''$(Base)''!=''''\">\n  <DCC_UnitSearchPath>..\\Common;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>\n</PropertyGroup>",',
+    '      "options": [',
+    '        {',
+    '          "name": "paths",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "DCC_UnitSearchPath",',
+    '            "DCC_IncludePath",',
+    '            "DCC_ResourcePath",',
+    '            "DCC_ObjPath"',
+    '          ],',
+    '          "description": "Path lists of the .dproj that are checked."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

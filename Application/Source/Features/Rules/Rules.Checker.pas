@@ -62,6 +62,9 @@ type
     /// <summary>Prüft, ob es eine Datei relativ zu AFolder gibt (fehlende Dateien aus {$I} und {$R}, #1379).
     /// </summary>
     class function Exists(const AFolder: string): TRuleFileExists; static;
+    /// <summary>Prüft, ob es einen Ordner relativ zu AFolder oder absolut gibt (Suchpfade der .dproj, #3127).
+    /// </summary>
+    class function FolderExists(const AFolder: string): TRuleFileExists; static;
   end;
 
   /// <summary>Grundlage der Anbieter, die mit Regeln, Projekt und Symbolen prüfen, die der Host beim Anlegen
@@ -239,6 +242,15 @@ begin
     end;
 end;
 
+class function TRuleFolderFiles.FolderExists(const AFolder: string): TRuleFileExists;
+begin
+  Result :=
+    function(const AName: string): Boolean
+    begin
+      Result := TDirectory.Exists(TProjectPaths.Combine(AFolder, AName));
+    end;
+end;
+
 /// <summary>Formulardatei neben AFileName und Dateizugriff relativ zu ihrem Ordner, wie im Server (#1054).</summary>
 procedure SetFiles(var AContext: TRuleContext; const AFileName: string);
 begin
@@ -246,6 +258,7 @@ begin
   LoadForm(AContext, AFileName);
   AContext.ReadFile := TRuleFolderFiles.Reader(ExtractFilePath(AFileName));
   AContext.FileExists := TRuleFolderFiles.Exists(ExtractFilePath(AFileName));
+  AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(AFileName));
 end;
 
 { TCheckOrigin }

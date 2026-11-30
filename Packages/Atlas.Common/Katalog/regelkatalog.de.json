@@ -881,6 +881,17 @@
       "description": "Die .dpr bzw. .dpk und die .dproj daneben beschreiben dasselbe Projekt doppelt und weichen voneinander ab: ein Eintrag X in 'X.pas' ohne DCCReference, ein DCCReference auf eine .pas, die nicht eingetragen ist (oder deren Datei fehlt), ein anderes Formular ({frmX} gegen <Form>), ein MainSource, das eine andere Datei nennt, oder bei Packages weichen requires und die DCCReference auf .dcp voneinander ab. Dann zeigt die Projektverwaltung etwas anderes, als der Compiler übersetzt, und MSBuild baut anders als die IDE. Pfade werden normalisiert verglichen (Schrägstriche, Groß-/Kleinschreibung, relativ zur Projektdatei); ein DCCReference mit Condition zählt nur, wenn die Bedingung für Vorgabe-Konfiguration und -Plattform gilt. Gemeldet in der .dpr bzw. .dpk am Eintrag, sonst am Projektnamen mit der Zeile der .dproj. Schnellkorrekturen: DCCReference in der .dproj ergänzen oder ihr Formular angleichen, Eintrag in der .dpr ergänzen, .dcp-Verweis für ein Package aus requires ergänzen. Ohne .dproj still."
     },
     {
+      "id": "search-path-invalid",
+      "name": "Ungültiger Suchpfad",
+      "description": "Ein Eintrag in DCC_UnitSearchPath, DCC_IncludePath, DCC_ResourcePath oder DCC_ObjPath der .dproj steht doppelt oder zeigt auf einen Ordner, den es nicht gibt. Doppelte Pfade verlangsamen den Bau und verschleiern, welche Unit gewinnt; tote Pfade bleiben nach Umzügen stehen und lassen Units scheinbar zufällig fehlen. Ausgewertet je Konfiguration und Plattform mit Vererbung, wie der DprojReader sie liest: derselbe Ordner zweimal (normalisiert: Schrägstriche, Groß-/Kleinschreibung, abschließender Trenner, relativ oder absolut), auch über Vererbung (Base und Debug nennen ihn beide). Einträge mit unaufgelöstem Makro wie $(BDS) ohne Installation und der geerbte Wert $(DCC_UnitSearchPath) zählen nicht. Gemeldet am Projektnamen der .dpr bzw. .dpk mit Konfiguration, Plattform und Pfad. Schnellkorrektur: doppelte Einträge (der erste der Datei bleibt) bzw. den toten Eintrag aus der .dproj entfernen.",
+      "options": [
+        {
+          "name": "paths",
+          "description": "Pfadlisten der .dproj, die geprüft werden."
+        }
+      ]
+    },
+    {
       "id": "type-used-before-declaration",
       "name": "Typ vor seiner Deklaration benutzt",
       "description": "Eine Klasse, ein Interface, ein Record oder ein anderer Typ wird in einer Typdeklaration (Feld, Parameter, Ergebnis, Property, generisches Argument, class of) benutzt, ist aber erst weiter unten im selben Gültigkeitsbereich deklariert (wie Compilerfehler E2003). Vorfahren, Aliase und Zeigertypen werden nicht gemeldet, ebenso wenig class of auf eine Klasse weiter unten im selben type-Block (das übersetzt dcc) und ein Name, der weiter unten nur als Alias oder Nachfahr des gleichnamigen Typs einer anderen Unit steht (TX = UnitY.TX oder TX = class(UnitY.TX): davor gilt UnitY.TX aus uses). Schnellkorrekturen: Forward-Deklaration am Anfang des type-Blocks ergänzen, type-Blöcke zusammenlegen (const-, var- und label-Abschnitte dazwischen wandern vor den ersten Block) oder einen Record vor seinen ersten Verwender verschieben; ohne sichere Korrektur nennt die Meldung den Grund."
