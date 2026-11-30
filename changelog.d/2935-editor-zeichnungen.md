@@ -1,0 +1,3 @@
+### Geändert
+
+- Plugin: Ausblenden am Element, Klammerpaare, Atlas-Spalte, gleicher Text und neu zugewiesene Variablen melden sich als eigene Teile der Feature-Tabelle an; Base behält die gezeichneten Elemente (Teil `Elements`), die Rinne, die Austrittspunkte und das Fenster „Atlas-Prüfung“. Rekursionssymbole kommen als Schicht der Rinne über die Registry; Code-Aktionen am Befund (`IAtlasProblemFixes`) und „Ausblenden …“ an einer Einstellung (`IAtlasElementHiding`) laufen über neue Verträge der Foundation; das Kontextmenü des Editors folgt den Einstellungen über `IAtlasAppliesSettings` (#2935).

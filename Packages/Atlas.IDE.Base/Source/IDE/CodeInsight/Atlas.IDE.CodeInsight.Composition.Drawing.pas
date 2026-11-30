@@ -1,24 +1,21 @@
 ﻿unit Atlas.IDE.CodeInsight.Composition.Drawing;
 
-// Was Atlas in den Editor zeichnet: farbige Klammerpaare (#514), gezeichnete Elemente und Ausblenden am Element
-// (#628), Rinne mit Rekursionssymbolen (#623) und den Schichten der Module, Atlas-Spalte (#768), gleicher Text wie
-// die Markierung (#709), Austrittspunkte (#698), neu zugewiesene Variablen (#712) und das Fenster „Atlas-Prüfung“
-// (#909).
+// Was Base in den Editor zeichnet: gezeichnete Elemente (#628), Rinne mit den Schichten der Module und der
+// Editor-Funktionen (#623), Austrittspunkte (#698) und das Fenster „Atlas-Prüfung“ (#909). Klammerpaare, Ausblenden,
+// Atlas-Spalte, gleicher Text und neu zugewiesene Variablen melden die Editor-Funktionen als eigene Teile an
+// (Composition.EditorDrawing, #2935).
 
 interface
 
 uses
   System.Types;
 
-procedure StartPairs;
-procedure StopPairs;
-function PairsStarted: Boolean;
-/// <summary>Gezeichnete Elemente und Ausblenden am Element (#628); „Einstellungen dazu …“ öffnet die
-/// Optionsseite.</summary>
-procedure StartHide;
-procedure StopHide;
-function HideStarted: Boolean;
-/// <summary>Einstellung AKey am Punkt APoint ausblenden (Kontextmenü #628); False, solange Hide nicht läuft.</summary>
+/// <summary>Gezeichnete Elemente (#628): vor den Zeichnern, Abbau nach ihnen.</summary>
+procedure StartElements;
+procedure StopElements;
+function ElementsStarted: Boolean;
+/// <summary>Einstellung AKey am Punkt APoint ausblenden (Kontextmenü #628): über IAtlasElementHiding der
+/// Editor-Funktionen; False, solange das Ausblenden nicht läuft.</summary>
 function HideSetting(const AKey: string; APoint: TPoint): Boolean;
 /// <summary>Fenster „Atlas-Prüfung“ (#909): Code-Aktionen, Optionsseite, Serverbefehle und Meldungen über Haken;
 /// F8/Umschalt+F8 gehen bei sichtbarem Fenster durch dessen Liste.</summary>
@@ -28,16 +25,8 @@ function ProblemsWindowStarted: Boolean;
 procedure StartGutterMarks;
 procedure StopGutterMarks;
 function GutterMarksStarted: Boolean;
-procedure StartGutterColumn;
-procedure StopGutterColumn;
-function GutterColumnStarted: Boolean;
-procedure StartSelectionMatches;
-procedure StopSelectionMatches;
-function SelectionMatchesStarted: Boolean;
 procedure StartExitPoints;
 procedure StopExitPoints;
-procedure StartReassigned;
-procedure StopReassigned;
 
 implementation
 
@@ -48,96 +37,61 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Settings.Options,
-  Atlas.IDE.Editor.Pairs,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.ElementHiding,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Editor.Hide,
-  Atlas.IDE.Editor.RecursionGutter,
-  Atlas.IDE.Editor.GutterColumn,
-  Atlas.IDE.Editor.SelectionMatches,
   Atlas.IDE.Editor.ExitPoints,
-  Atlas.IDE.Editor.Reassigned,
-  Atlas.IDE.Commands.Editor,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.Foundation.Host;
 
 var
-  Pairs: TAtlasEditorPairs;
-  // Markierungen in der Rinne: Rekursionssymbole (#623) und die Schichten der Module (#545, #622).
+  // Markierungen in der Rinne: die Schichten der Module und der Editor-Funktionen (#545, #622, #623).
   GutterMarks: TAtlasIdeGutterMarks;
-  // Atlas-Spalte in der Zeilenleiste (#768).
-  GutterColumn: TAtlasIdeGutterColumn;
-  // Gleichen Text wie die Markierung hervorheben (#709).
-  SelectionMatches: TAtlasIdeSelectionMatches;
   ProblemsWindowRunning: Boolean;
-  HideRunning: Boolean;
+  ElementsRunning: Boolean;
 
-procedure StartPairs;
-begin
-  Pairs := TAtlasEditorPairs.Create;
-end;
-
-procedure StopPairs;
-begin
-  FreeAndNil(Pairs);
-end;
-
-function PairsStarted: Boolean;
-begin
-  Result := Pairs <> nil;
-end;
-
-/// <summary>Einstellung AKey auf der Optionsseite zeigen.</summary>
-procedure ShowSetting(AKey: string);
-var
-  mKey: string;
-begin
-  mKey := AKey;
-  TAtlasGuard.Run(TAtlasFeature.Settings,
-    procedure
-    begin
-      TAtlasOptionsRegistration.ShowSetting(mKey);
-    end);
-end;
-
-procedure StartHide;
+procedure StartElements;
 begin
   TAtlasIdeElements.Start;
-  TAtlasIdeHide.Start;
-  TAtlasIdeHide.OnShowSetting := ShowSetting;
-  HideRunning := True;
+  ElementsRunning := True;
 end;
 
-procedure StopHide;
+procedure StopElements;
 begin
-  TAtlasIdeHide.OnShowSetting := nil;
-  TAtlasIdeHide.Stop;
   TAtlasIdeElements.Stop;
-  HideRunning := False;
+  ElementsRunning := False;
 end;
 
-function HideStarted: Boolean;
+function ElementsStarted: Boolean;
 begin
-  Result := HideRunning;
+  Result := ElementsRunning;
 end;
 
 function HideSetting(const AKey: string; APoint: TPoint): Boolean;
+var
+  mHiding: IAtlasElementHiding;
 begin
-  Result := HideRunning and TAtlasIdeHide.HideSetting(AKey, APoint);
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasElementHiding, mHiding) and
+    mHiding.HideSetting(AKey, APoint);
 end;
 
-/// <summary>Code-Aktion mit Kennung ATag am Befund AProblem.</summary>
+/// <summary>Code-Aktion mit Kennung ATag am Befund AProblem: über IAtlasProblemFixes der Editor-Funktionen.
+/// </summary>
 procedure ApplyTagged(AProblem: TAtlasProblem; ATag: string);
+var
+  mFixes: IAtlasProblemFixes;
 begin
-  TAtlasIdeEditorCommands.ApplyTagged(TLspRange.Create(AProblem.StartLine, AProblem.StartCharacter,
-    AProblem.EndLine, AProblem.EndCharacter), ATag);
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemFixes, mFixes) then
+  begin
+    mFixes.ApplyTagged(AProblem, ATag);
+  end;
 end;
 
 /// <summary>„Für diesen Befund ein Issue anlegen …“ (#1268): über IAtlasIssueCreation des Moduls Tracker.</summary>
@@ -151,11 +105,6 @@ begin
     begin
       CreateIssueFromFindings(mItems);
     end);
-end;
-
-function StepWindow(AForward: Boolean): Boolean;
-begin
-  Result := TAtlasIdeProblems.StepWindow(AForward);
 end;
 
 /// <summary>DocWiki-Link im Dialog „Erklären“ (#54): nur Webadressen im Browser öffnen.</summary>
@@ -186,13 +135,11 @@ begin
   mHooks.CanCreateIssue := CanCreateIssue;
   mHooks.OpenUrl := OpenWebUrl;
   TAtlasIdeProblems.Start(mHooks);
-  TAtlasIdeEditorCommands.OnStepList := StepWindow;
   ProblemsWindowRunning := True;
 end;
 
 procedure StopProblemsWindow;
 begin
-  TAtlasIdeEditorCommands.OnStepList := nil;
   TAtlasIdeProblems.Release;
   ProblemsWindowRunning := False;
 end;
@@ -204,9 +151,8 @@ end;
 
 procedure StartGutterMarks;
 begin
+  // Die Schichten (auch die Rekursionssymbole der Editor-Funktionen, #623) findet sie über die Registry.
   GutterMarks := TAtlasIdeGutterMarks.Create;
-  // Rekursionssymbole (#623); fragt den Server nur, wenn er ohnehin läuft.
-  GutterMarks.Add(TAtlasIdeRecursionGutter.Create(RunningSession, RunServerCommand));
 end;
 
 procedure StopGutterMarks;
@@ -219,46 +165,6 @@ begin
   Result := GutterMarks <> nil;
 end;
 
-procedure OpenCodeActions;
-begin
-  TAtlasIdeEditorCommands.CodeActions;
-end;
-
-procedure StartGutterColumn;
-begin
-  // Fragt den Server nur, wenn er ohnehin läuft.
-  GutterColumn := TAtlasIdeGutterColumn.Create(RunningSession, OpenCodeActions,
-    procedure(const AAction: TLspCodeAction)
-    begin
-      TAtlasIdeEditorCommands.ApplyAction(AAction);
-    end);
-end;
-
-procedure StopGutterColumn;
-begin
-  FreeAndNil(GutterColumn);
-end;
-
-function GutterColumnStarted: Boolean;
-begin
-  Result := GutterColumn <> nil;
-end;
-
-procedure StartSelectionMatches;
-begin
-  SelectionMatches := TAtlasIdeSelectionMatches.Create;
-end;
-
-procedure StopSelectionMatches;
-begin
-  FreeAndNil(SelectionMatches);
-end;
-
-function SelectionMatchesStarted: Boolean;
-begin
-  Result := SelectionMatches <> nil;
-end;
-
 procedure StartExitPoints;
 begin
   // Fragt den Server nur, wenn er ohnehin läuft.
@@ -268,17 +174,6 @@ end;
 procedure StopExitPoints;
 begin
   TAtlasIdeExitPoints.Uninstall;
-end;
-
-procedure StartReassigned;
-begin
-  // Fragt den Server nur, wenn er ohnehin läuft.
-  TAtlasIdeReassigned.Install(RunningSession);
-end;
-
-procedure StopReassigned;
-begin
-  TAtlasIdeReassigned.Uninstall;
 end;
 
 end.
