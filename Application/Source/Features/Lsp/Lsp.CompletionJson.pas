@@ -55,6 +55,28 @@ begin
   AData.AddPair('fits', TJSONBool.Create(AItem.Fits));
 end;
 
+/// <summary>Merkmale für die Reihenfolge in der Gruppe: lose Passung, Zugriff einer Property, geschütztes
+/// Mitglied eines fremden Objekts, deprecated.</summary>
+procedure WriteRankMarks(const AItem: TCompletionItem; AData: TJSONObject);
+begin
+  if AItem.FitsLoosely then
+  begin
+    AData.AddPair('fitsLoosely', TJSONBool.Create(True));
+  end;
+  if AItem.AccessorOf <> '' then
+  begin
+    AData.AddPair('accessorOf', AItem.AccessorOf);
+  end;
+  if AItem.Restricted then
+  begin
+    AData.AddPair('restricted', TJSONBool.Create(True));
+  end;
+  if AItem.Deprecated then
+  begin
+    AData.AddPair('deprecated', TJSONBool.Create(True));
+  end;
+end;
+
 procedure WriteAction(const AItem: TCompletionItem; AData: TJSONObject);
 begin
   if AItem.Action <> '' then
@@ -546,7 +568,7 @@ end;
 const
   /// <summary>Reihenfolge der Felder unter data; das Plugin liest nach Namen, die Golden-Tests nach Text.
   /// </summary>
-  cDataWriters: array[0..39] of TItemDataWriter = (WriteSource, WriteExpected, WriteAction, WriteContainer,
+  cDataWriters: array[0..40] of TItemDataWriter = (WriteSource, WriteExpected, WriteRankMarks, WriteAction, WriteContainer,
     WriteDepth, WriteHelper, WriteParameters, WriteCondition, WriteVariant, WriteUnavailable, WriteScope, WriteOrdinal,
     WriteSetOf, WriteLinked, WritePinned, WriteCount, WriteUnknown, WriteBatch, WriteHint, WriteForm, WriteByType,
       WriteSender, WriteNarrowed, WriteProjectUses,
@@ -564,7 +586,8 @@ begin
     (Length(AItem.Bindings) > 0) or (AItem.Conversion <> '') or (AItem.Lossy <> '') or
     (Length(AItem.Assignments) > 0) or (AItem.UsesGroup <> '') or (AItem.InheritedMatch <> '') or
     (Length(AItem.InheritedAbstract) > 0) or (Length(AItem.SameNameUnits) > 0) or AItem.Attribute or
-    (AItem.MethodRef <> '') or (AItem.ExceptionGroup <> '') or (AItem.Unreachable <> '');
+    (AItem.MethodRef <> '') or (AItem.ExceptionGroup <> '') or (AItem.Unreachable <> '') or
+    (AItem.AccessorOf <> '') or AItem.Restricted or AItem.Deprecated;
 end;
 
 function EditToJson(const AEdit: TTextEdit): TJSONObject;

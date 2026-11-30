@@ -289,6 +289,10 @@ begin
   AResult.HasParameters := AData.GetValue('parameters') is TJSONTrue;
   AResult.ExpectedType := AData.GetValue<string>('expected', '');
   AResult.Fits := AData.GetValue('fits') is TJSONTrue;
+  AResult.FitsLoosely := AData.GetValue('fitsLoosely') is TJSONTrue;
+  AResult.AccessorOf := AData.GetValue<string>('accessorOf', '');
+  AResult.Restricted := AData.GetValue('restricted') is TJSONTrue;
+  AResult.Deprecated := AData.GetValue('deprecated') is TJSONTrue;
 end;
 
 /// <summary>Einträge, die Code erzeugen: Aktionen, Postfix-Vorlagen, Aufzählungen und Mengen, case, Interface,

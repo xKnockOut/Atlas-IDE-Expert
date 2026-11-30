@@ -114,6 +114,17 @@ type
     Expected: string;
     /// <summary>Eintrag passt zu Expected.</summary>
     Fits: Boolean;
+    /// <summary>Passt nur über Familie oder Vererbung (Integer zu Int64, TButton zu TControl), nicht mit genau dem
+    /// erwarteten Typ: steht in der passenden Gruppe hinter den genauen.</summary>
+    FitsLoosely: Boolean;
+    /// <summary>Getter, Setter oder Feld hinter read/write einer Property, die ebenfalls in der Liste steht: deren
+    /// Name; '' sonst. Atlas stellt den Eintrag hinter die Property.</summary>
+    AccessorOf: string;
+    /// <summary>Geschütztes oder privates Mitglied, erreicht über ein fremdes Objekt (CheckBox1.GetEnabled, nicht
+    /// Self.): steht bei gleicher Güte hinter den öffentlichen.</summary>
+    Restricted: Boolean;
+    /// <summary>Als deprecated markiert: steht am Ende seiner Gruppe.</summary>
+    Deprecated: Boolean;
     /// <summary>Bedingung der Deklaration ("WIN64", "platform"); '' = immer (#476).</summary>
     Condition: string;
     /// <summary>Feld im varianten Teil eines Records: Marken seines Zweigs ("0", "1 › 0", #846); '' = keiner.
