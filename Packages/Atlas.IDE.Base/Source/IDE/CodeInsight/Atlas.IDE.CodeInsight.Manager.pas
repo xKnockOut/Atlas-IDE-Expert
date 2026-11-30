@@ -148,7 +148,7 @@ begin
   inherited Create(AAdapters);
   // Gemeinsamer Pufferstand für Probleme und Inlay-Hints.
   TAtlasEditorSnapshots.Install;
-  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks);
+  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideSources);
   TAtlasIdeStickyScroll.SetDefinitionJump(
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     begin
@@ -205,7 +205,6 @@ begin
   Result.NewSignatureSource := FAdapters.NewSignatureSource;
   Result.OpenCodeActions := FAdapters.OpenCodeActions;
   Result.OfferActions := FAdapters.OfferActions;
-  Result.ProvideSources := FAdapters.ProvideSources;
 end;
 
 class function TAtlasCodeInsightManager.OwnTooltip: Boolean;

@@ -653,6 +653,7 @@ contains
   Atlas.IDE.Base.Foundation.CodeInsight in 'Source\Foundation\Atlas.IDE.Base.Foundation.CodeInsight.pas',
   Atlas.IDE.CodeInsight.Sources in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Sources.pas',
   Atlas.IDE.CodeInsight.Adapters.Sources in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Sources.pas',
+  Atlas.IDE.CodeInsight.Adapters.EditorFeatures in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorFeatures.pas',
   Atlas.IDE.CodeInsight.Composition.Sources in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Sources.pas',
   Atlas.IDE.Base.Foundation.ExpressionCompletion in 'Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas',
   Atlas.IDE.CodeInsight.Adapters.Expression in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Expression.pas',
