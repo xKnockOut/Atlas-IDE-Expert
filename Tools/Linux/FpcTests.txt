@@ -108,6 +108,8 @@ Editing.OutToResult.Tests
 Editing.OutToResult.Protocol.Tests
 Editing.ExtractClass.Tests
 Editing.ExtractClass.Protocol.Tests
+Editing.ChangeType.Tests
+Editing.ChangeType.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
 Editing.CompilerFixes.Tests
 Atlas.Common.Compiler.ProcessRuns.Tests
@@ -990,6 +992,7 @@ Atlas.Core.Designer.GridSnap.Tests
 Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
+Shell.Composition.Refactorings.Types.Tests
 Atlas.Core.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests

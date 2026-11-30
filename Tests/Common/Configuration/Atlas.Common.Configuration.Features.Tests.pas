@@ -915,6 +915,9 @@ begin
   // #2151: Klasse herauslösen.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.ExtractClass);
   Assert.IsFalse(Parse('{"refactoring": {"extractClass": false}}', mIssues).Refactoring.ExtractClass);
+  // #2153: Typ ändern über den Datenfluss.
+  Assert.IsTrue(Parse('{}', mIssues).Refactoring.ChangeType);
+  Assert.IsFalse(Parse('{"refactoring": {"changeType": false}}', mIssues).Refactoring.ChangeType);
 
   // #681: Typ-Alias.
   Assert.IsTrue(Parse('{}', mIssues).Refactoring.TypeAlias);

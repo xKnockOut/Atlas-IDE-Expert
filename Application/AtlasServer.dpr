@@ -473,6 +473,8 @@ uses
   Editing.OutToResult.Protocol in 'Source\Features\Editing\Editing.OutToResult.Protocol.pas',
   Editing.ExtractClass in 'Source\Features\Editing\Editing.ExtractClass.pas',
   Editing.ExtractClass.Protocol in 'Source\Features\Editing\Editing.ExtractClass.Protocol.pas',
+  Editing.ChangeType in 'Source\Features\Editing\Editing.ChangeType.pas',
+  Editing.ChangeType.Protocol in 'Source\Features\Editing\Editing.ChangeType.Protocol.pas',
   Editing.TypeAlias in 'Source\Features\Editing\Editing.TypeAlias.pas',
   Editing.SourceFiles in 'Source\Features\Editing\Editing.SourceFiles.pas',
   Editing.TypeAlias.Names in 'Source\Features\Editing\Editing.TypeAlias.Names.pas',
