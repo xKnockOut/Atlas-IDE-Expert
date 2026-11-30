@@ -51,33 +51,8 @@ uses
   Atlas.Common.Pascal.Parser.Cursor,
   Atlas.Common.Pascal.Parser.Expressions,
   Atlas.Common.Pascal.Parser.Declarations,
-  Atlas.Common.Pascal.Parser.Types;
-
-/// <summary>Art und Name von ANode mit allen Kindern, z. B. "Call:F(Identifier:F,Literal:1)".</summary>
-function Shape(ANode: TSyntaxNode): string;
-var
-  mIndex: Integer;
-begin
-  Result := SyntaxKindName(ANode.Kind);
-  if ANode.Name <> '' then
-  begin
-    Result := Result + ':' + ANode.Name;
-  end;
-  if ANode.ChildCount = 0 then
-  begin
-    Exit;
-  end;
-  Result := Result + '(';
-  for mIndex := 0 to ANode.ChildCount - 1 do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + Shape(ANode[mIndex]);
-  end;
-  Result := Result + ')';
-end;
+  Atlas.Common.Pascal.Parser.Types,
+  Atlas.Common.Pascal.TestSupport;
 
 /// <summary>Erster Knoten der Art AKind unter ARoot (Tiefensuche), sonst nil.</summary>
 function First(ARoot: TSyntaxNode; AKind: TSyntaxKind): TSyntaxNode;
@@ -192,7 +167,7 @@ begin
   try
     Assert.AreEqual('', Codes(mTree));
     Assert.AreEqual('AssignStatement:X(Identifier:X,Dereference(IndexAccess:B(Call:B(MemberAccess:B(' +
-      'InheritedExpr:A),Literal:1),Literal:2)))', Shape(First(mTree.Root, TSyntaxKind.AssignStatement)));
+      'InheritedExpr:A),Literal:1),Literal:2)))', TPascalTest.Shape(First(mTree.Root, TSyntaxKind.AssignStatement)));
   finally
     mTree.Free;
   end;
@@ -211,7 +186,7 @@ begin
   mTree := TPascalParser.Parse(ProgramText('B := Y not in [1, 2..3];'));
   try
     Assert.AreEqual('BinaryExpr:not in(Identifier:Y,SetConstructor(Literal:1,RangeExpr:..(Literal:2,Literal:3)))',
-      Shape(First(mTree.Root, TSyntaxKind.BinaryExpr)));
+      TPascalTest.Shape(First(mTree.Root, TSyntaxKind.BinaryExpr)));
   finally
     mTree.Free;
   end;
@@ -225,7 +200,7 @@ begin
     '  TFoo<T: class, constructor; U: IBar<T>> = class end;' + sLineBreak + 'implementation' + sLineBreak + 'end.');
   try
     Assert.AreEqual('', Codes(mTree));
-    Assert.AreEqual('GenericParams(Identifier:T,Identifier:U)', Shape(First(mTree.Root, TSyntaxKind.GenericParams)));
+    Assert.AreEqual('GenericParams(Identifier:T,Identifier:U)', TPascalTest.Shape(First(mTree.Root, TSyntaxKind.GenericParams)));
   finally
     mTree.Free;
   end;
@@ -295,9 +270,9 @@ begin
   try
     Assert.AreEqual('', Codes(mTree));
     Assert.AreEqual('CaseItem(RangeExpr:..(Literal:1,Literal:2),Literal:5,CallStatement:Y(Identifier:Y))',
-      Shape(First(mTree.Root, TSyntaxKind.CaseItem)));
+      TPascalTest.Shape(First(mTree.Root, TSyntaxKind.CaseItem)));
     Assert.AreEqual('ExceptionHandler:E(TypeReference:EFoo,CallStatement:W(Identifier:W))',
-      Shape(First(mTree.Root, TSyntaxKind.ExceptionHandler)));
+      TPascalTest.Shape(First(mTree.Root, TSyntaxKind.ExceptionHandler)));
   finally
     mTree.Free;
   end;

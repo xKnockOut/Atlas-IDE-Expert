@@ -49,7 +49,7 @@ uses
   System.Generics.Collections,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.UI.Outline.Strings,
+  Atlas.UI.Outline.WindowStrings,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Core.Outline.Model,
@@ -150,7 +150,7 @@ begin
   Assert.AreEqual('interface,TForm1,Button1,Button1Click,FCount,Missing,Make', Names(FFrame));
   Assert.AreEqual(Integer(Length(FFrame.Rows)), FFrame.List.Count);
   Assert.AreEqual('◆ Button1', FFrame.RowText(RowOf(FFrame, 'Button1')));
-  Assert.AreEqual('− Missing · ' + TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineUnimplemented),
+  Assert.AreEqual('− Missing · ' + TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineUnimplemented),
     FFrame.RowText(RowOf(FFrame, 'Missing')));
   Assert.AreEqual('+ Make · class', FFrame.RowText(RowOf(FFrame, 'Make')));
   Assert.IsTrue(FFrame.List.Visible);
@@ -169,11 +169,11 @@ begin
   Assert.IsTrue(mItem.Checked);
   Assert.IsFalse(MenuItem(FFrame.VisibilityMenu, 'private').Checked);
   // Art „Felder“ dazu: nur Button1.
-  MenuItem(FFrame.KindMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineKindFields)).Click;
+  MenuItem(FFrame.KindMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineKindFields)).Click;
   Assert.AreEqual('interface,TForm1,Button1', Names(FFrame));
   // „Alle zeigen“ hebt den Filter auf.
-  MenuItem(FFrame.VisibilityMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineShowAll)).Click;
-  MenuItem(FFrame.KindMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineShowAll)).Click;
+  MenuItem(FFrame.VisibilityMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineShowAll)).Click;
+  MenuItem(FFrame.KindMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineShowAll)).Click;
   Assert.IsTrue(FFrame.Filter.AllVisibilities);
   Assert.IsTrue(FFrame.Filter.AllCategories);
   // Suchtext.
@@ -243,7 +243,7 @@ begin
   FFrame.SelectRow(RowOf(FFrame, 'Missing'));
   FFrame.ListMenu.OnPopup(FFrame.ListMenu);
   Assert.IsFalse(MenuItem(FFrame.ListMenu,
-    TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineGoToImplementation)).Enabled);
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToImplementation)).Enabled);
 end;
 
 procedure TAtlasOutlineFrameTests.SortButtonAndMessage;
@@ -265,7 +265,7 @@ begin
     end;
   FFrame.Alphabetical := True;
   Assert.AreEqual('interface,TForm1,Button1,Button1Click,FCount,Make,Missing', Names(FFrame));
-  MenuItem(FFrame.ListMenu, TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineFollowCursor)).Click;
+  MenuItem(FFrame.ListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineFollowCursor)).Click;
   Assert.IsFalse(mFollow);
   Assert.IsFalse(FFrame.FollowCursor);
   Assert.IsFalse(mSorted);

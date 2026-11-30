@@ -34,8 +34,8 @@
 // dort. Was die übrigen Einträge ausführen, steht in TAtlasMenuActions
 // (Atlas.IDE.Commands.MenuActions); die Editorbefehle führt IAtlasEditorMenu
 // aus der Registry aus (Atlas.IDE.Base.Foundation.EditorMenu, #2935).
-// „Gliederung …“ (#537)
-// öffnet TAtlasIdeOutline; sichtbar nur bei outline.enabled.
+// „Gliederung …“ (#537) öffnet das Gliederungsfenster über IAtlasEditorMenu;
+// sichtbar nur bei outline.enabled.
 // Das Atlas-Symbol (#751) steht am Menü und an den Einträgen für Einstellungen
 // und Optionen; UpdateImage wählt nach einem Themenwechsel die passende Variante.
 // Die Einträge der Willkommensseite (#753, „Atlas-Start“ auch unter Ansicht ›
@@ -134,8 +134,8 @@ type
     /// <summary>Untermenü im Atlas-Menü; folgende AddItem landen darin.</summary>
     function AddGroup(AText: TAtlasTextId): TMenuItem; overload;
     function AddGroup(const ACaption: string): TMenuItem; overload;
-    /// <summary>„Alle Regionen zu-/aufklappen“ (#1814), Blöcke falten (#2795) und Methodenreihenfolge (#660) nach
-    /// den Editorbefehlen ein- oder ausblenden.</summary>
+    /// <summary>„Alle Regionen zu-/aufklappen“ (#1814), Blöcke falten (#2795), Methodenreihenfolge (#660) und
+    /// Gliederung (#537) nach den Editorbefehlen ein- oder ausblenden.</summary>
     procedure UpdateRegionItems;
   public
     /// <summary>„Symbol umbenennen…“ (#397).</summary>
@@ -180,7 +180,6 @@ type
     procedure ResultsClick(Sender: TObject);
     procedure EditorClick(Sender: TObject);
     procedure UndoClick(Sender: TObject);
-    procedure OutlineClick(Sender: TObject);
     procedure ProblemsClick(Sender: TObject);
     procedure ViewAtlasClick(Sender: TObject);
     procedure EnableAllClick(Sender: TObject);
@@ -218,7 +217,6 @@ uses
   Atlas.IDE.Settings.QuickToggles,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Results.Impact,
-  Atlas.IDE.Outline.Service,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -321,6 +319,9 @@ begin
     end;
   end;
   ShowItem(FMethodOrderItem, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.MethodOrder));
+  // Gliederung (#537) nach outline.enabled; das Fenster gehört den Editorbefehlen.
+  ShowItem(FOutlineItem, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.Outline));
+  ShowItem(FViewOutline, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.Outline));
 end;
 
 procedure TAtlasMainMenuItems.UpdateKeyMap;
@@ -344,12 +345,9 @@ begin
   begin
     FCodeGroup.Visible := FGenerateItem.Visible or FMethodOrderItem.Visible;
   end;
-  // Gliederung (#537) nach outline.enabled.
-  ShowItem(FOutlineItem, TAtlasIdeSettings.Current.Outline);
   // Atlas-Prüfung (#909) nach problems.window.
   ShowItem(FProblemsItem, TAtlasIdeProblems.Enabled);
   ShowItem(FViewProblems, TAtlasIdeProblems.Enabled);
-  ShowItem(FViewOutline, TAtlasIdeSettings.Current.Outline);
   ShowItem(FViewServer, TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
   // Ansicht › Atlas (commands.viewMenu.windows); die Ergebnisse stehen immer darin.
   ShowItem(FViewAtlas, TAtlasIdeSettings.Current.AtlasViewMenu);
@@ -457,7 +455,7 @@ begin
   AddItem(TAtlasTextId.FindMethodCommand, Ord(TAtlasEditorMenuCommand.FindMethod), EditorClick);
   AddItem(TAtlasTextId.EditorExpand, Ord(TAtlasEditorMenuCommand.ExpandSelection), EditorClick);
   AddItem(TAtlasTextId.EditorShrink, Ord(TAtlasEditorMenuCommand.ShrinkSelection), EditorClick);
-  FOutlineItem := AddItem(TAtlasTextId.OutlineCommand, 0, OutlineClick);
+  FOutlineItem := AddItem(TAtlasTextId.OutlineCommand, Ord(TAtlasEditorMenuCommand.Outline), EditorClick);
   // Regionen zu-/aufklappen (#1814), große Blöcke ein-/aufklappen (#2795); die Texte nennen die Editorbefehle
   // (UpdateRegionItems).
   FRegionItems := nil;
@@ -572,7 +570,8 @@ begin
   FViewProblems := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemsViewMenuWindow), 0,
     ProblemsClick);
   AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuResults), cResultsWindowTag, ResultsClick);
-  FViewOutline := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuOutline), 0, OutlineClick);
+  FViewOutline := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuOutline),
+    Ord(TAtlasEditorMenuCommand.Outline), EditorClick);
   FViewServer := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuServer), 0,
     ServerStatusClick);
   // Fenster der Module (#1455) kommen beim Öffnen dazu, in ihren Untermenüs (etwa Debuggen, Designer).
@@ -613,16 +612,6 @@ end;
 procedure TAtlasMainMenu.UndoClick(Sender: TObject);
 begin
   TAtlasMenuActions.RunUndo(TMenuItem(Sender).Tag);
-end;
-
-procedure TAtlasMainMenu.OutlineClick(Sender: TObject);
-begin
-  TAtlasIdeShortcutTips.Invoked('Atlas.Outline');
-  TAtlasGuard.Run(TAtlasFeature.Outline,
-    procedure
-    begin
-      TAtlasIdeOutline.ShowWindow;
-    end);
 end;
 
 procedure TAtlasMainMenu.ProblemsClick(Sender: TObject);
