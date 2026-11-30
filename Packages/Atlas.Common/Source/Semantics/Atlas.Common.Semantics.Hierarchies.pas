@@ -949,7 +949,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(AItem.FileName, mText);
   mCalls := TCallCollector.Create;
   try
     mBody := FindBody(mTree.Root, AItem);

@@ -104,7 +104,7 @@ begin
   end;
   if mText <> '' then
   begin
-    Result := TSyntaxTreeCache.Parse(mText);
+    Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
     FTrees.Add(AnsiUpperCase(AFileName), Result);
   end;
 end;

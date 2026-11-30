@@ -458,7 +458,7 @@ begin
   mFiles := ProvidedFiles(FFiles);
   mLines := TStringList.Create;
   try
-    mTree := TSyntaxTreeCache.Parse(mText);
+    mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
     try
       mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
       try
@@ -628,7 +628,7 @@ begin
   end;
   mOptions := ImpactOptionsOf(Self, FImpactOptionsFor, mLocation.FileName);
   mOptions.Depth := TImpactAnalysis.ClampDepth(ADepth);
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
   try
     mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
     try
@@ -734,7 +734,7 @@ begin
   begin
     raise EMcpToolError.CreateFmt(cTexts[TCodeToolsText.FileNotReadable].Text, [AFileName]);
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
   try
     mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
     try

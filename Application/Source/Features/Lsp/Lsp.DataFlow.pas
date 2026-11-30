@@ -202,7 +202,7 @@ begin
   end
   else if Assigned(FReadText) and FReadText(TDocumentUris.ToPath(AUri), mText) then
   begin
-    AOwnTree := TSyntaxTreeCache.Parse(mText, ACancellation);
+    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, ACancellation);
     Result := AOwnTree;
   end;
 end;
