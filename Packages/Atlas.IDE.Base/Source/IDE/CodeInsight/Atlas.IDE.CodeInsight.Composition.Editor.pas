@@ -23,10 +23,10 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Completion.Favorites,
-  Atlas.IDE.Commands.Editor,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
   Atlas.IDE.CodeInsight.Composition.EditorAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorAppearance,
   Atlas.IDE.CodeInsight.Composition.EditorDrawing,
   Atlas.IDE.CodeInsight.Composition.EditorPalette,
   Atlas.IDE.CodeInsight.Composition.EditorTools,
@@ -34,19 +34,14 @@ uses
 
 var
   GFeatureSource: IAtlasRegistration;
-  GContributions: IAtlasRegistration;
-  GCommands: IAtlasRegistration;
-
-/// <summary>Nach geänderten Einstellungen: abschaltbare Einträge im Kontextmenü des Editors (#1120).</summary>
-procedure ApplyEditorSettings;
-begin
-  TAtlasIdeEditorCommands.UpdateContextMenus;
-end;
+  /// <summary>Beiträge zu den Abläufen von Base in Anmeldereihenfolge.</summary>
+  GContributions: TArray<IAtlasRegistration>;
 
 function ContributionHooks: TAtlasEditorContributionHooks;
 begin
   Result := Default(TAtlasEditorContributionHooks);
   Result.ApplySettings := ApplyEditorSettings;
+  Result.ThemeChanged := EditorThemeChanged;
   Result.Commands := EditorPaletteCommands;
 end;
 
@@ -63,27 +58,27 @@ begin
   // Teile der Feature-Tabelle in Startreihenfolge: Editorwerkzeuge, dann Zeichnungen.
   ProvideEditorTools;
   ProvideEditorDrawing;
-  // Ein Adapter für beide Beiträge: nach geänderten Einstellungen und Befehle für Palette und Tasten.
+  // Ein Adapter für alle Beiträge: Einstellungen, Thema und Befehle für Palette und Tasten.
   if GContributions = nil then
   begin
     mContributions := TAtlasEditorContributionsAdapter.Create(ContributionHooks);
-    GContributions := AtlasModuleRegistry.Provide(IAtlasAppliesSettings, mContributions as IAtlasAppliesSettings);
-    GCommands := AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource);
+    SetLength(GContributions, 3);
+    GContributions[0] := AtlasModuleRegistry.Provide(IAtlasAppliesSettings,
+      mContributions as IAtlasAppliesSettings);
+    GContributions[1] := AtlasModuleRegistry.Provide(IAtlasFollowsTheme, mContributions as IAtlasFollowsTheme);
+    GContributions[2] := AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource);
   end;
 end;
 
 procedure StopEditorComposition;
+var
+  mIndex: Integer;
 begin
-  if GCommands <> nil then
+  for mIndex := High(GContributions) downto 0 do
   begin
-    GCommands.Revoke;
-    GCommands := nil;
+    GContributions[mIndex].Revoke;
   end;
-  if GContributions <> nil then
-  begin
-    GContributions.Revoke;
-    GContributions := nil;
-  end;
+  GContributions := nil;
   RevokeEditorDrawing;
   RevokeEditorTools;
   if GFeatureSource <> nil then

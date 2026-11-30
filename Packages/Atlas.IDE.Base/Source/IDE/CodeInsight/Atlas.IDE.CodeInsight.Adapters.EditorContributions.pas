@@ -1,9 +1,10 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.EditorContributions;
 
 // Beiträge der Editor-Funktionen zu den Abläufen von Base (#2935): nach geänderten Einstellungen
-// (IAtlasAppliesSettings) und Befehle für Palette und Tasten (IAtlasCommandSource). Mit #2929 übernimmt die
-// Modulklasse des Editor-Moduls diese Rolle. Was zu tun ist, reicht Composition.Editor als Methodenreferenzen
-// herein; ein Adapter bindet keine Composition ein. Nur im Hauptthread.
+// (IAtlasAppliesSettings), nach gewechseltem IDE-Thema (IAtlasFollowsTheme) und Befehle für Palette und Tasten
+// (IAtlasCommandSource). Mit #2929 übernimmt die Modulklasse des Editor-Moduls diese Rolle. Was zu tun ist,
+// reicht Composition.Editor als Methodenreferenzen herein; ein Adapter bindet keine Composition ein. Nur im
+// Hauptthread.
 
 interface
 
@@ -34,16 +35,20 @@ type
   TAtlasEditorContributionHooks = record
     /// <summary>Nach geänderten Einstellungen.</summary>
     ApplySettings: TProc;
+    /// <summary>Nach gewechseltem Thema der IDE.</summary>
+    ThemeChanged: TProc;
     /// <summary>Befehle; bei jedem Aufruf neu gebaut (Texte in der aktuellen Sprache).</summary>
     Commands: TFunc<TArray<TAtlasModuleCommand>>;
   end;
 
-  TAtlasEditorContributionsAdapter = class(TInterfacedObject, IAtlasAppliesSettings, IAtlasCommandSource)
+  TAtlasEditorContributionsAdapter = class(TInterfacedObject, IAtlasAppliesSettings, IAtlasFollowsTheme,
+    IAtlasCommandSource)
   private
     FHooks: TAtlasEditorContributionHooks;
   public
     constructor Create(const AHooks: TAtlasEditorContributionHooks);
     procedure ApplySettings;
+    procedure ThemeChanged;
     function Commands: TArray<TAtlasModuleCommand>;
   end;
 
@@ -94,6 +99,14 @@ begin
   if Assigned(FHooks.ApplySettings) then
   begin
     FHooks.ApplySettings();
+  end;
+end;
+
+procedure TAtlasEditorContributionsAdapter.ThemeChanged;
+begin
+  if Assigned(FHooks.ThemeChanged) then
+  begin
+    FHooks.ThemeChanged();
   end;
 end;
 

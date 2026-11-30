@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.CodeInsight.Composition.Appearance;
 
 // Thema und Einstellungen der Fenster und Leisten: Wechsel des IDE-Themas an Menü, Statusfeld, Fenster, Leisten
-// und Module (#751, #1455) und geänderte Einstellungen an Fenster und Leisten am Editor.
+// und Module (#751, #1455) und geänderte Einstellungen an Fenster und Leisten am Editor. Fenster und Leisten der
+// Editor-Funktionen folgen über IAtlasFollowsTheme und IAtlasAppliesSettings (Composition.EditorAppearance).
 
 interface
 
@@ -12,9 +13,8 @@ procedure ThemeChanged;
 procedure InstallUiTheme;
 /// <summary>Themendienst beim Entladen wieder lösen.</summary>
 procedure UninstallUiTheme;
-/// <summary>Geänderte Einstellungen an Fenster und Leisten: Prüfung (#909), Gliederung (#537), Aufrufdiagramm
-/// (#1122), Server (#1356), Kontextmenü (#1117), Brotkrumen (#590), Editorleiste (#1101), Statusleiste (#1155),
-/// mitlaufender Kopf (#506), Änderungen (#507), Übersichtsleiste (#519) und Minimap (#873).</summary>
+/// <summary>Geänderte Einstellungen an Fenster und Leisten: Prüfung (#909), Aufrufdiagramm (#1122), Server
+/// (#1356), Brotkrumen (#590), Statusleiste (#1155) und Änderungen (#507).</summary>
 procedure ApplyWindowSettings;
 
 implementation
@@ -31,14 +31,8 @@ uses
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Status.ServerWindow,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.Outline.Service,
   Atlas.IDE.Outline.Breadcrumbs,
-  Atlas.IDE.Outline.StickyScroll,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.StatusBar.Service,
-  Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Editor.OverviewRuler,
-  Atlas.IDE.Editor.Minimap,
   Atlas.IDE.CodeInsight.Composition.Status,
   Atlas.IDE.CodeInsight.Composition.Tools;
 
@@ -100,37 +94,23 @@ begin
   TAtlasIdeServerWindow.ApplyTheme;
   PartsThemeChanged;
   TAtlasIdeProblems.ThemeChanged;
-  TAtlasIdeOutline.ThemeChanged;
   TAtlasIdeBreadcrumbs.ThemeChanged;
-  TAtlasIdeStickyScroll.ThemeChanged;
-  TAtlasIdeEditorToolbar.ThemeChanged;
   TAtlasIdeStatusBar.ThemeChanged;
-  TAtlasIdeOverviewRuler.ThemeChanged;
-  TAtlasIdeMinimap.ThemeChanged;
   // Dialoge und Steuerelemente auf TAtlasDialog/TAtlasUiTheme (#2061), auch die der Module.
   TAtlasUiTheme.Changed;
-  // Fenster der Module (#1455).
+  // Fenster der Module (#1455) und der Editor-Funktionen (Composition.EditorAppearance, #2935).
   ModulesThemeChanged;
 end;
 
 procedure ApplyWindowSettings;
 begin
   TAtlasIdeProblems.ApplySettings;
-  TAtlasIdeOutline.ApplySettings;
   TAtlasIdeResultsWindow.ApplySettings;
   TAtlasIdeServerWindow.ApplySettings;
-  // navigation.symbolPath (#1117): Kontextmenü „Weg von hier nach …“.
-  TAtlasIdeEditorCommands.ApplySettings;
   TAtlasIdeBreadcrumbs.ApplySettings;
-  TAtlasIdeEditorToolbar.ApplySettings;
   // editor.statusBar* (#1155); das Atlas-Feld zieht um oder zurück (RequestRefresh am Ende).
   TAtlasIdeStatusBar.ApplySettings;
-  TAtlasIdeStickyScroll.ApplySettings;
   // editor.gitGutter, editor.gitBlame (#507): übernimmt das Modul Versionsverwaltung (#1905).
-  // editor.overviewRuler, editor.overviewRulerKinds (#519).
-  TAtlasIdeOverviewRuler.ApplySettings;
-  // editor.minimap* (#873, experimentell).
-  TAtlasIdeMinimap.ApplySettings;
 end;
 
 end.

@@ -433,6 +433,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Drawing	IDE/CodeInsight/Atlas.I
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editing.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editor	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editor.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorAdapters	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorAdapters.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorAppearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorAppearance.pas	Thema und Einstellungen der Fenster und Leisten der Editor-Funktionen
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorBars	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorBars.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorCommands.pas	Anmeldung der Tasten und Menüeinträge der Editorbefehle
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorDrawing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorDrawing.pas	Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle
