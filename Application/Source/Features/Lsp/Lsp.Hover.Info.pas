@@ -16,6 +16,8 @@ uses
   Lsp.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Index.MemberTable,
+  Atlas.Common.Semantics.RaisedExceptions,
+  Atlas.Common.Semantics.RaiseAnalysis,
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
   Lsp.Hover.EventBindings,
@@ -39,6 +41,12 @@ type
     /// <summary>hints.typeMembers (#3076): Mitglieder von Records, Klassen und Interfaces; Create setzt True.
     /// </summary>
     TypeMembers: Boolean;
+    /// <summary>hints.raises und hints.raisesDepth (#2598): „Kann auslösen“ über Routinen; Create setzt True und
+    /// TRaiseAnalysis.cDefaultDepth.</summary>
+    Raises: Boolean;
+    RaisesDepth: Integer;
+    /// <summary>Zwischenspeicher der Rümpfe über Anfragen hinweg; nil = nur innerhalb des Hovers.</summary>
+    RaiseCache: TRaiseCache;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -108,6 +116,8 @@ type
     Bindings: THoverBindings;
     /// <summary>Verdrahtete Handler einer Ereignis-Eigenschaft (#2592); IsEmpty bei anderen Symbolen.</summary>
     EventBindings: THoverEventBindings;
+    /// <summary>Exceptions, die eine Routine auslösen kann (#2598); leer sonst.</summary>
+    Raises: TRaisedExceptions;
     function Found: Boolean;
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
@@ -280,6 +290,9 @@ begin
   Result.GenericBindings := True;
   Result.EventBindings := True;
   Result.TypeMembers := True;
+  Result.Raises := True;
+  Result.RaisesDepth := TRaiseAnalysis.cDefaultDepth;
+  Result.RaiseCache := nil;
 end;
 
 { THoverInfo }
@@ -349,6 +362,7 @@ begin
   Result := WithPart(Result, cRule, Messages);
   Result := WithPart(Result, cRule, FormValues);
   Result := WithPart(Result, cRule, EventBindings.ToMarkdown);
+  Result := WithPart(Result, cRule, Raises.ToMarkdown);
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';
@@ -411,11 +425,12 @@ begin
   begin
     Result := Result + #10#10 + EventBindings.ToPlainText;
   end;
+  Result := WithPart(Result, #10#10, StripMarkdown(Raises.ToMarkdown));
 end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
 var
-  mMembers, mBindings, mEvents, mTypeMembers: TJSONObject;
+  mMembers, mBindings, mEvents, mTypeMembers, mRaises: TJSONObject;
   mView: string;
 begin
   Result := TJSONObject.Create;
@@ -461,6 +476,11 @@ begin
   if mEvents <> nil then
   begin
     Result.AddPair('eventBindings', mEvents);
+  end;
+  mRaises := Raises.ToJson;
+  if mRaises <> nil then
+  begin
+    Result.AddPair('raises', mRaises);
   end;
 end;
 

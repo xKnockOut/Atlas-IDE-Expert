@@ -34,6 +34,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Files,
   Atlas.Common.Index.Extractor,
@@ -56,6 +57,7 @@ uses
   Lsp.Hover.Bindings,
   Lsp.Hover.EventBindings,
   Atlas.Common.Index.MemberTable,
+  Atlas.Common.Semantics.RaiseAnalysis,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.EventHandlers,
   Atlas.Common.Pascal.TokenCursor,
@@ -266,6 +268,8 @@ type
     FTypeSymbol: Boolean;
     FDocSymbol: TResolvedSymbol;
     FDocContainer: string;
+    /// <summary>Zeilen je Datei (groß) für die XMLDoc von „Kann auslösen“.</summary>
+    FDocLines: TDictionary<string, TArray<string>>;
     function TryNumber: Boolean;
     function TryIntrinsic: Boolean;
     function FindTarget: Boolean;
@@ -275,12 +279,17 @@ type
     function IsTargetSymbol(const ASymbol: TIndexSymbol): Boolean;
     function ValueOf(const ASymbol: TIndexSymbol): string;
     procedure ApplySymbol(const ASymbol: TIndexSymbol);
+    /// <summary>Mitgliedertabelle (#3076) und „Kann auslösen“ (#2598).</summary>
+    procedure ApplyParts(const ASymbol: TIndexSymbol);
     procedure ApplyDocumentation;
     function IsGenericMember: Boolean;
     function EventComponent: string;
     procedure ApplyEvents(const ASymbol: TIndexSymbol);
     function SiteTypeName: string;
     procedure ApplyMembers(const ASymbol: TIndexSymbol);
+    function RaiseDocsOf(const ASymbol: TResolvedSymbol): TArray<string>;
+    function RaiseDocs: TRaiseDocLookup;
+    procedure ApplyRaises;
     procedure ApplyBindings;
     procedure ApplyTypes;
     function IsTargetClass(const ASymbol: TIndexSymbol): Boolean;
@@ -290,6 +299,7 @@ type
   public
     constructor Create(const ASource: THoverSource; ATree: TSyntaxTree; const ATreeText, AFileName: string;
       const APosition: TTextPosition);
+    destructor Destroy; override;
     function Run(const ADelphiVersion: string): THoverInfo;
   end;
 
@@ -304,6 +314,13 @@ begin
   FTreeText := ATreeText;
   FFileName := AFileName;
   FPosition := APosition;
+  FDocLines := TDictionary<string, TArray<string>>.Create;
+end;
+
+destructor THoverLookupRun.Destroy;
+begin
+  FDocLines.Free;
+  inherited Destroy;
 end;
 
 function THoverLookupRun.TryNumber: Boolean;
@@ -541,10 +558,20 @@ begin
   begin
     ApplyEvents(ASymbol);
   end;
+  ApplyParts(ASymbol);
+end;
+
+procedure THoverLookupRun.ApplyParts(const ASymbol: TIndexSymbol);
+begin
   if FSource.TypeMembers and (ASymbol.Container = '') and (ASymbol.Kind in [TIndexSymbolKind.ClassType,
     TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType, TIndexSymbolKind.InterfaceType]) then
   begin
     ApplyMembers(ASymbol);
+  end;
+  if FSource.Raises and (ASymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
+    TIndexSymbolKind.Routine]) then
+  begin
+    ApplyRaises;
   end;
 end;
 
@@ -573,6 +600,55 @@ procedure THoverLookupRun.ApplyMembers(const ASymbol: TIndexSymbol);
 begin
   FInfo.MemberTable := TMemberTable.Collect(FSource.Index, FOwner, ASymbol,
     TMemberSite.Create(FFileName, SiteTypeName));
+end;
+
+function THoverLookupRun.RaiseDocsOf(const ASymbol: TResolvedSymbol): TArray<string>;
+var
+  mKey, mText: string;
+  mLines: TArray<string>;
+  mReader: TDocumentReadText;
+  mDoc: TXmlDoc;
+  mEntry: TXmlDocEntry;
+begin
+  Result := nil;
+  mReader := TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText);
+  mKey := UpperCase(ASymbol.FileName);
+  if not FDocLines.TryGetValue(mKey, mLines) then
+  begin
+    mLines := nil;
+    if (ASymbol.FileName <> '') and mReader(ASymbol.FileName, mText) then
+    begin
+      mLines := TLspDocumentation.SplitLines(mText);
+    end;
+    FDocLines.Add(mKey, mLines);
+  end;
+  if mLines = nil then
+  begin
+    Exit;
+  end;
+  mDoc := TLspDocumentation.Load(FSource.Resolver, ASymbol, mLines, ASymbol.Range.StartPos.Line, mReader,
+    FSource.XmlDocAtBody);
+  for mEntry in mDoc.Exceptions do
+  begin
+    Result := Result + [mEntry.Name];
+  end;
+end;
+
+function THoverLookupRun.RaiseDocs: TRaiseDocLookup;
+begin
+  Result :=
+    function(const ASymbol: TResolvedSymbol): TArray<string>
+    begin
+      Result := RaiseDocsOf(ASymbol);
+    end;
+end;
+
+procedure THoverLookupRun.ApplyRaises;
+begin
+  // „Kann auslösen“ (#2598): raise, XMLDoc und RTL-Tabelle über die aufgerufenen Routinen.
+  FInfo.Raises := TRaiseAnalysis.Collect(TRaiseSource.Create(FSource.Resolver, FSource.Index,
+    TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), RaiseDocs, FSource.RaiseCache,
+    FSource.RaisesDepth), FDocSymbol);
 end;
 
 function THoverLookupRun.EventComponent: string;
