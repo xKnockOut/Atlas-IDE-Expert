@@ -95,7 +95,20 @@ type
     function OfKind(AKind: TAtlasFindingKind): Integer;
   end;
 
+  /// <summary>Dateinamen zum Nachschlagen ohne Groß-/Kleinschreibung (Bereich des Filters).</summary>
+  IAtlasFindingFileSet = interface
+    ['{DF4D5C88-52EF-4473-9666-5B93D9C05F11}']
+    function Contains(const AFileName: string): Boolean;
+  end;
+
   TAtlasFindingFilter = record
+  private
+    FFiles: TArray<string>;
+    // Zu FFiles: Je Befund linear durch alle Dateien des Bereichs zu suchen kostete Befunde × Dateien bei jedem
+    // Neuaufbau im Hauptthread.
+    FFileSet: IAtlasFindingFileSet;
+    procedure SetFiles(const AFiles: TArray<string>);
+  public
     Scope: TAtlasFindingScope;
     Kinds: TAtlasFindingKinds;
     /// <summary>False = alle Kategorien.</summary>
@@ -111,7 +124,7 @@ type
     CurrentFile: string;
     /// <summary>Bereich „Projekt“ bzw. „Projektgruppe“: Dateien des Bereichs; nil = alle Dateien des
     /// Speichers.</summary>
-    Files: TArray<string>;
+    property Files: TArray<string> read FFiles write SetFiles;
     /// <summary>Alle Arten und Kategorien, Bereich Projektgruppe, ohne Compiler.</summary>
     class function Create: TAtlasFindingFilter; static;
     /// <summary>Alles außer den Arten: für die Zähler auf den Umschaltern.</summary>
@@ -293,18 +306,46 @@ begin
   Result.Kinds := [TAtlasFindingKind.Error, TAtlasFindingKind.Warning, TAtlasFindingKind.Info];
 end;
 
-/// <summary>AFileName steht in AFiles (ohne Groß-/Kleinschreibung).</summary>
-function InFiles(const AFiles: TArray<string>; const AFileName: string): Boolean;
+type
+  TAtlasFindingFileSet = class(TInterfacedObject, IAtlasFindingFileSet)
+  private
+    FNames: TDictionary<string, Boolean>;
+  public
+    constructor Create(const AFiles: TArray<string>);
+    destructor Destroy; override;
+    function Contains(const AFileName: string): Boolean;
+  end;
+
+constructor TAtlasFindingFileSet.Create(const AFiles: TArray<string>);
 var
   mName: string;
 begin
-  Result := False;
+  inherited Create;
+  FNames := TDictionary<string, Boolean>.Create(Length(AFiles));
   for mName in AFiles do
   begin
-    if SameText(mName, AFileName) then
-    begin
-      Exit(True);
-    end;
+    FNames.AddOrSetValue(UpperCase(mName), True);
+  end;
+end;
+
+destructor TAtlasFindingFileSet.Destroy;
+begin
+  FNames.Free;
+  inherited Destroy;
+end;
+
+function TAtlasFindingFileSet.Contains(const AFileName: string): Boolean;
+begin
+  Result := FNames.ContainsKey(UpperCase(AFileName));
+end;
+
+procedure TAtlasFindingFilter.SetFiles(const AFiles: TArray<string>);
+begin
+  FFiles := AFiles;
+  FFileSet := nil;
+  if AFiles <> nil then
+  begin
+    FFileSet := TAtlasFindingFileSet.Create(AFiles);
   end;
 end;
 
@@ -325,7 +366,7 @@ begin
   end
   else
   begin
-    Result := Result and ((Files = nil) or InFiles(Files, AFinding.FileName));
+    Result := Result and ((FFileSet = nil) or FFileSet.Contains(AFinding.FileName));
   end;
   Result := Result and ((Text = '') or ContainsNeedle(AFinding, Text.ToLower));
   // Quelle (#1819): „Atlas und IDE“ lässt alle durch.
