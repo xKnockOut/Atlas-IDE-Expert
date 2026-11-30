@@ -411,6 +411,7 @@ uses
   Core.Linter.Baseline in 'Source\Core\Core.Linter.Baseline.pas',
   Core.Linter.Architecture in 'Source\Core\Core.Linter.Architecture.pas',
   Core.Linter.Query in 'Source\Core\Core.Linter.Query.pas',
+  Core.Linter.DocCoverage in 'Source\Core\Core.Linter.DocCoverage.pas',
   Core.Linter.Hotspots in 'Source\Core\Core.Linter.Hotspots.pas',
   Core.Linter.Mutation in 'Source\Core\Core.Linter.Mutation.pas',
   Core.Linter.Formatting in 'Source\Core\Core.Linter.Formatting.pas',

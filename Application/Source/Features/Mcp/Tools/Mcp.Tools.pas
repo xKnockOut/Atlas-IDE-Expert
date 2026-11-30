@@ -44,6 +44,7 @@ begin
   RegisterArchitectureTools(mContext);
   RegisterEditingTools(mContext);
   RegisterDeadCodeTools(mContext);
+  RegisterDocCoverageTools(mContext);
   RegisterAffectedTestsTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);

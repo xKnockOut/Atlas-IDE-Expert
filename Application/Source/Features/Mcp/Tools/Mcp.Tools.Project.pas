@@ -16,6 +16,8 @@ procedure RegisterQueryTools(const AContext: TMcpToolContext);
 /// <summary>Werkzeuge für toten Code und Unit-Abhängigkeiten (#64): Projekte, Index und Uses-Graph der Gruppe wie bei
 /// den Prüfregeln (#1112).</summary>
 procedure RegisterDeadCodeTools(const AContext: TMcpToolContext);
+/// <summary>get_doc_coverage (#2428): Doku-Abdeckung über den Index der Gruppe.</summary>
+procedure RegisterDocCoverageTools(const AContext: TMcpToolContext);
 
 implementation
 
@@ -43,13 +45,19 @@ uses
   Atlas.Common.Query.Catalog,
   Atlas.Common.Query.Output,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.DocCoverage.Analysis,
+  Atlas.Common.DocCoverage.Report,
+  Atlas.Text.Json;
 
 type
 {$SCOPEDENUMS ON}
   TMcpProjectText = (StatusTool, StatusFormat, StatsName, StatsDescription, QueryCodeTool, QueryCodeQuery, QueryCodeFormat, QueryCodeLimit,
     FindUnusedCodeTool, FindUnusedCodeFile, FindUnusedCodeFormat, GetUnitDependenciesTool, GetUnitDependenciesUnit,
-    GetUnitDependenciesDirection, GetUnitDependenciesTransitive, GetUnitDependenciesFormat, NoSavedQuery, QueriesOff);
+    GetUnitDependenciesDirection, GetUnitDependenciesTransitive, GetUnitDependenciesFormat, NoSavedQuery, QueriesOff,
+    DocCoverageTool, DocCoverageScope, DocCoverageVisibility, DocCoverageMinReferences, DocCoverageLimit,
+    DocCoverageFormat, DocCoverageNumber, DocCoverageProject);
 {$SCOPEDENUMS OFF}
 
 const
@@ -112,7 +120,29 @@ const
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
     (De: 'Keine gespeicherte Abfrage "%s" in atlas.json (queries)';
     En: 'No saved query "%s" in atlas.json (queries)'),
-    (De: 'Code-Abfragen sind ausgeschaltet (query.enabled)'; En: 'Code queries are turned off (query.enabled)'));
+    (De: 'Code-Abfragen sind ausgeschaltet (query.enabled)'; En: 'Code queries are turned off (query.enabled)'),
+    (De: 'Doku-Abdeckung (#2428): Anteil der Methoden, Konstruktoren und Properties von Typen im interface-Teil ' +
+    '(gewählte Sichtbarkeit und sichtbarere) und der freien Routinen im interface-Teil mit ///-Doku (nichtleeres ' +
+    '<summary> oder <inheritdoc/>, mit hints.xmlDocAtBody auch am Rumpf); override und Properties ohne Typ zählen ' +
+    'nicht, wie requirePublic von xmldoc-mismatch. Gesamt, je Ordner bzw. Unit und die Lücken nach Verwendungen ' +
+    '(Zählung des Index nach Name), bei Gleichstand nach Name. Mit format=json je Lücke Name, Art, Signatur, Datei, ' +
+    'Zeile und Verwendungen zum direkten Nachtragen (Gerüst wie nach "///").';
+    En: 'Documentation coverage (#2428): share of methods, constructors and properties of types in the interface ' +
+    'section (chosen visibility and more visible) and of free routines in the interface section with /// ' +
+    'documentation (non-empty <summary> or <inheritdoc/>, with hints.xmlDocAtBody also at the body); override and ' +
+    'properties without a type do not count, as with requirePublic of xmldoc-mismatch. Total, per folder or unit ' +
+    'and the gaps by references (index count by name), on a tie by name. With format=json name, kind, signature, ' +
+    'file, line and references per gap, to fill them in directly (skeleton as after "///").'),
+    (De: 'Package (.dproj), Ordner oder Unit (.pas); leer = Projekt';
+     En: 'Package (.dproj), folder or unit (.pas); empty = project'),
+    (De: 'published, public (Vorgabe) oder protected, jeweils mit den sichtbareren';
+     En: 'published, public (default) or protected, each with the more visible ones'),
+    (De: 'Nur Lücken mit mindestens so vielen Verwendungen; Vorgabe 0';
+     En: 'Only gaps with at least this many references; default 0'),
+    (De: 'Zahl der Lücken in der Ausgabe; Vorgabe 20'; En: 'Number of gaps in the output; default 20'),
+    (De: 'text bzw. markdown (Vorgabe) oder json'; En: 'text or markdown (default) or json'),
+    (De: '%s erwartet eine ganze Zahl ab %d'; En: '%s expects a whole number from %d'),
+    (De: 'Projekt %s ist nicht lesbar'; En: 'Project %s is not readable'));
 
 /// <summary>Status dieses MCP-Prozesses für get_server_status, wenn kein Server der IDE läuft (#1356).</summary>
 function OwnStatus(const AIndex: ISymbolIndex; AProcessId: Cardinal; AStarted: TDateTime): TServerStatus;
@@ -387,6 +417,110 @@ procedure RegisterDeadCodeTools(const AContext: TMcpToolContext);
 begin
   AddFindUnusedCode(AContext);
   AddGetUnitDependencies(AContext);
+end;
+
+/// <summary>Units des Projekts AFileName (.dproj/.dpk).</summary>
+function ProjectUnitFiles(const AFileName: string): TArray<string>;
+var
+  mInfo: TProjectInfo;
+  mUnit: TProjectUnit;
+begin
+  if not LoadProject(AFileName, '', '', mInfo) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageProject].Fmt([ExtractFileName(AFileName)]));
+  end;
+  Result := nil;
+  for mUnit in mInfo.Units do
+  begin
+    Result := Result + [mUnit.FileName];
+  end;
+end;
+
+function ReadDocText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := ReadSourceText(AFileName, AText);
+end;
+
+function ToolGetDocCoverage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mScope, mFormat, mFolder, mTitle, mExt: string;
+  mFiles: TArray<string>;
+  mOptions: TDocCoverageOptions;
+  mResult: TDocCoverageResult;
+begin
+  mFormat := TMcpArgs.OptionalString(AArguments, 'format');
+  if (mFormat <> '') and not SameText(mFormat, 'text') and not SameText(mFormat, 'markdown') and
+    not SameText(mFormat, 'json') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'markdown', 'json']));
+  end;
+  mOptions := TDocCoverageOptions.Default;
+  if not TDocCoverageOptions.TryParseVisibility(TMcpArgs.OptionalString(AArguments, 'visibility'),
+    mOptions.Visibility) then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('visibility', ['published', 'public', 'protected']));
+  end;
+  mOptions.MinReferences := TJsonRead.IntOr(AArguments, 'minReferences', 0);
+  mOptions.Limit := TJsonRead.IntOr(AArguments, 'limit', mOptions.Limit);
+  if mOptions.MinReferences < 0 then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['minReferences', 0]));
+  end;
+  if mOptions.Limit < 1 then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['limit', 1]));
+  end;
+  mOptions.BodyDocs := AContext.Workspace.Settings.Hints.XmlDocAtBody;
+  mScope := TMcpArgs.OptionalString(AArguments, 'scope');
+  mFolder := '';
+  mFiles := nil;
+  mTitle := '';
+  if mScope = '' then
+  begin
+    mFiles := AContext.Workspace.ProjectFiles;
+  end
+  else
+  begin
+    mScope := AContext.Guard.Resolve(mScope);
+    mExt := LowerCase(ExtractFileExt(mScope));
+    mTitle := ChangeFileExt(ExtractFileName(ExcludeTrailingPathDelimiter(mScope)), '');
+    if (mExt = '.dproj') or (mExt = '.dpk') then
+    begin
+      mFiles := ProjectUnitFiles(mScope);
+    end
+    else if mExt = '.pas' then
+    begin
+      mFiles := [mScope];
+    end
+    else
+    begin
+      mFolder := mScope;
+    end;
+  end;
+  mResult := TDocCoverage.FromIndex(AContext.Workspace.Index, mFolder, mFiles, AContext.Root, ReadDocText, mOptions);
+  if SameText(mFormat, 'json') then
+  begin
+    Result := TDocCoverageReport.Json(mResult, mOptions.Visibility);
+  end
+  else
+  begin
+    Result := TDocCoverageReport.Markdown(mResult, mTitle, mOptions.Visibility);
+  end;
+end;
+
+procedure RegisterDocCoverageTools(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('get_doc_coverage', cTexts[TMcpProjectText.DocCoverageTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"scope":{"type":"string","description":%s},' +
+      '"visibility":{"type":"string","enum":["published","public","protected"],"description":%s},' +
+      '"minReferences":{"type":"integer","minimum":0,"description":%s},' +
+      '"limit":{"type":"integer","minimum":1,"description":%s},' +
+      '"format":{"type":"string","enum":["text","markdown","json"],"description":%s}}}',
+      [cTexts[TMcpProjectText.DocCoverageScope].Text, cTexts[TMcpProjectText.DocCoverageVisibility].Text,
+      cTexts[TMcpProjectText.DocCoverageMinReferences].Text, cTexts[TMcpProjectText.DocCoverageLimit].Text,
+      cTexts[TMcpProjectText.DocCoverageFormat].Text]),
+    ContextTool(AContext, ToolGetDocCoverage));
 end;
 
 initialization

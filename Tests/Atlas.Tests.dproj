@@ -381,6 +381,8 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.Metrics.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Scanner.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Report.Tests.pas"/>
+        <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Analysis.Tests.pas"/>
+        <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Report.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Generator.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Report.Tests.pas"/>
@@ -3579,6 +3581,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Formatting.pas"/>
@@ -3589,6 +3592,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>

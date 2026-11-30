@@ -379,6 +379,7 @@ Core.SymbolHistory.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
+Core.Linter.DocCoverage.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
@@ -613,6 +614,8 @@ Atlas.Common.Semantics.TypeKinds.Tests
 Atlas.Common.Semantics.InferredTypes.Tests
 Atlas.Common.Semantics.UnresolvedNames.Tests
 Atlas.Common.Todos.Report.Tests
+Atlas.Common.DocCoverage.Analysis.Tests
+Atlas.Common.DocCoverage.Report.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
