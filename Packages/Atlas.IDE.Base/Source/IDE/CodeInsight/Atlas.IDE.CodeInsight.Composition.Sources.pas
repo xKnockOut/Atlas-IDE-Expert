@@ -2,16 +2,15 @@
 
 // Legt die Editor-Features der Sitzung an (Adapters.EditorFeatures) und meldet Vervollständigung, Parameter-Hint und
 // das Ende der Sitzung als Quellen des CodeInsight-Managers an (Atlas.IDE.Base.Foundation.CodeInsight, #2935), dazu
-// das Einsetzen von Vorlagen (Foundation.Snippets). Die Anbindungen rufen es beim Anlegen, nehmen die Anmeldungen
-// vor ihrem Abbau zurück und geben die Features danach frei. Dazu die Vervollständigung
-// für Eingabefelder außerhalb des Editors (Atlas.IDE.Base.Foundation.ExpressionCompletion, Debugger-Dialoge #538);
-// sie lebt mit dem Manager.
+// das Einsetzen von Vorlagen (Foundation.Snippets) und die Vervollständigung für Eingabefelder außerhalb des Editors
+// (Atlas.IDE.Base.Foundation.ExpressionCompletion, Debugger-Dialoge #538). Die Anbindungen des Managers rufen es
+// über IAtlasEditorFeatureSource beim Anlegen, nehmen die Anmeldungen vor ihrem Abbau zurück und geben die Features
+// danach frei; so lebt alles mit dem Manager.
 
 interface
 
 uses
-  Atlas.IDE.CodeInsight.Manager.Editors,
-  Atlas.IDE.CodeInsight.Adapters.Expression;
+  Atlas.IDE.CodeInsight.Manager.Editors;
 
 /// <summary>Editor-Features anlegen und in der Registry anmelden; Ergebnis: die Anmeldungen und das Freigeben.
 /// </summary>
@@ -22,11 +21,6 @@ function ProvideEditorSources(const AHooks: TAtlasCodeInsightEditorHooks): TAtla
 procedure ConnectEditorBars;
 /// <summary>Anmeldungen der Editorleisten zurücknehmen; vor dem Deinstallieren der Leisten.</summary>
 procedure DisconnectEditorBars;
-/// <summary>Vervollständigung für Eingabefelder anmelden (IAtlasExpressionCompletion); ANewProvider legt die
-/// Quelle der Liste an.</summary>
-procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);
-/// <summary>Anmeldung zurücknehmen; schließt eine offene Liste.</summary>
-procedure RevokeExpressionCompletion;
 
 implementation
 
@@ -46,23 +40,24 @@ uses
   Atlas.IDE.CodeInsight.Adapters.EditorFeatures,
   Atlas.IDE.CodeInsight.Adapters.StickyHeader,
   Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer,
+  Atlas.IDE.CodeInsight.Adapters.Expression,
   Atlas.IDE.Base.Foundation.EditorToolbar,
-  Atlas.IDE.CodeInsight.Composition.HostAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
   GStickyHeader: IAtlasRegistration;
   GToolbarCustomizer: IAtlasRegistration;
-  GExpression: IAtlasRegistration;
-  GExpressionCompletion: IAtlasExpressionCompletion;
 
 
-/// <summary>Freigeben der Features nach dem Zurücknehmen der Anmeldungen.</summary>
-function ReleaseOf(AFeatures: TAtlasEditorFeatureSet): TProc;
+/// <summary>Freigeben nach dem Zurücknehmen der Anmeldungen: offene Liste eines Eingabefelds schließen (gibt Popup
+/// und Quelle frei), dann die Features.</summary>
+function ReleaseOf(AFeatures: TAtlasEditorFeatureSet; const AExpression: IAtlasExpressionCompletion): TProc;
 begin
   Result :=
     procedure
     begin
+      AExpression.Close;
       AFeatures.Free;
     end;
 end;
@@ -106,7 +101,7 @@ begin
     end);
 end;
 
-/// <summary>Quellen aus dem Kern (HostAdapters) und die Code-Aktionen der Editor-Befehle.</summary>
+/// <summary>Quellen aus dem Kern (EditorAdapters) und die Code-Aktionen der Editor-Befehle.</summary>
 function FeatureFactories: TAtlasEditorFeatureFactories;
 begin
   Result.NewCompletionSources :=
@@ -140,8 +135,10 @@ var
   mCompletion: TFunc<TAtlasEditorCompletion>;
   mExisting: TFunc<TAtlasEditorCompletion>;
   mSignature: TFunc<TAtlasEditorSignature>;
+  mExpression: IAtlasExpressionCompletion;
 begin
   mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories);
+  mExpression := TAtlasExpressionCompletionAdapter.Create(ExpressionProvider);
   mCompletion := CompletionOf(mFeatures, False);
   mExisting := CompletionOf(mFeatures, True);
   mSignature := SignatureOf(mFeatures);
@@ -152,8 +149,9 @@ begin
       TAtlasSignatureSourceAdapter.Create(mSignature, AHooks.EditView) as IAtlasEditorSignature),
     AtlasModuleRegistry.Provide(IAtlasSnippetEditing,
       TAtlasSnippetEditingAdapter.Create(mCompletion, AHooks.EditView) as IAtlasSnippetEditing),
-    AtlasModuleRegistry.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)));
-  Result.Release := ReleaseOf(mFeatures);
+    AtlasModuleRegistry.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)),
+    AtlasModuleRegistry.Provide(IAtlasExpressionCompletion, mExpression));
+  Result.Release := ReleaseOf(mFeatures, mExpression);
 end;
 
 procedure ConnectEditorBars;
@@ -190,29 +188,6 @@ begin
   GStickyHeader.Revoke;
   GStickyHeader := nil;
   TAtlasIdeStickyScroll.SetDefinitionJump(nil);
-end;
-
-procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);
-begin
-  if GExpression <> nil then
-  begin
-    Exit;
-  end;
-  GExpressionCompletion := TAtlasExpressionCompletionAdapter.Create(ANewProvider);
-  GExpression := AtlasModuleRegistry.Provide(IAtlasExpressionCompletion, GExpressionCompletion);
-end;
-
-procedure RevokeExpressionCompletion;
-begin
-  if GExpression = nil then
-  begin
-    Exit;
-  end;
-  GExpression.Revoke;
-  GExpression := nil;
-  // Schließt die Liste und gibt Popup und Quelle frei.
-  GExpressionCompletion.Close;
-  GExpressionCompletion := nil;
 end;
 
 end.

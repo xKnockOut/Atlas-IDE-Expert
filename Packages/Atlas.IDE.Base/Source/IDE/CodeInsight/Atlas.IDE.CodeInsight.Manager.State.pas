@@ -28,9 +28,6 @@ type
     /// EOSError aus.</summary>
     NewServer: TFunc<string, string, TAtlasLspConnect, IAtlasLspServer>;
     NewFolderWatcher: TFunc<TAtlasWatchedChanges, IAtlasFolderWatcher>;
-    /// <summary>Editor-Features anlegen und als Quellen des Managers anmelden (#2935); nil = keine, die IDE zeigt
-    /// dann ihr eigenes CodeInsight.</summary>
-    ProvideSources: TAtlasEditorSourcesProvider;
     /// <summary>Probleme an einer Stelle als IAtlasProblemsAt anmelden (#2935); nil = nicht.</summary>
     ProvideProblemsAt: TAtlasProblemsAtProvider;
     /// <summary>Sprung zur Definition als IAtlasDefinitionJump anmelden (#2935); nil = nicht.</summary>

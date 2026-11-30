@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..158] of string = (
+  cCatalogLinesDePackages: array[0..169] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -62,6 +62,23 @@ const
     '        {',
     '          "name": "ignore",',
     '          "description": "Globs relativ zum Projektordner, deren Dateien nicht gemeldet werden, z. B. Fremd/**."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "project-source-layout",',
+    '      "name": "Projektquelle nicht so aufgebaut, wie die IDE sie erwartet",',
+    '      "description": "Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldete Fälle (Optio' +
+    'n cases): name: Der Programm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atla' +
+    's.Tests; ungemeldet, wenn der Dateiname kein gültiger Bezeichner ist, z. B. Mein-Tool.dpr). resource: {$R *.res} bzw. eine andere .res fehlt (keine Versionsinfo und kein Symbol). initialize: Applicati' +
+    'on.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht Bibliotheken (DLLs mit Formularen),' +
+    ' Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. single-uses: Ein Projekteintrag X in ''…'' steht in einer zweiten uses-Klausel, die die IDE nicht pflegt. Einträge in inaktiven {$IFDEF}-Zweig' +
+    'en zählen nicht. Packages und Units werden nicht geprüft. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor' +
+    ' das erste CreateForm einfügen bzw. verschieben.",',
+    '      "options": [',
+    '        {',
+    '          "name": "cases",',
+    '          "description": "Geprüfte Fälle: name, resource, initialize, single-uses."',
     '        }',
     '      ]',
     '    },',

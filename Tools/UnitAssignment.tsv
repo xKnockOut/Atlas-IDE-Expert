@@ -427,6 +427,8 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Background	IDE/CodeInsight/Atla
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Build	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Build.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Drawing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Drawing.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editing.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editor	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editor.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorAdapters	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorAdapters.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorBars	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorBars.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorCommands.pas	Anmeldung der Tasten und Menüeinträge der Editorbefehle
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.EditorServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.EditorServices.pas	Haken des Managers für die Editor-Funktionen (Anmeldung der Features, IAtlasProblemsAt, IAtlasDefinitionJump)
@@ -447,7 +449,6 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Sources	IDE/CodeInsight/Atlas.I
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Startup	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Startup.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Status	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Status.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Tools	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Tools.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.UiAdapters	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.UiAdapters.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeMembers	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeMembers.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeTypes	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeTypes.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.pas	Ordner `IDE/CodeInsight`

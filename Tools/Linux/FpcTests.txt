@@ -533,6 +533,7 @@ Rules.Builtin.Ownership.TokenScan.Tests
 Rules.Builtin.PaletteIcons.Tests
 Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.ProjectUnits.Tests
+Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
 Rules.Builtin.Performance.Tests
