@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Debug.HoverTree,
-  Atlas.IDE.Hover.DebugValue,
+  Atlas.IDE.Debug.IdeValues,
   Atlas.IDE.Debug.StopView;
 
 type

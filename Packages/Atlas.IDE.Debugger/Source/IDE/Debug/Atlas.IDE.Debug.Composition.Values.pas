@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Hover.Editor,
-  Atlas.IDE.Hover.DebugValue,
+  Atlas.IDE.Debug.IdeValues,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Debug.InlineValues,
   Atlas.IDE.Debug.Pins,
