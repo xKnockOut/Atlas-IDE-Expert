@@ -45,7 +45,8 @@ uses
   Atlas.IDE.Completion.Editor,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Undo.Changes,
-  Atlas.IDE.Undo.Adapters.Target;
+  Atlas.IDE.Undo.Adapters.Target,
+  Atlas.IDE.CodeInsight.Composition.Sources;
 
 /// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
 function CompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources;
@@ -110,6 +111,8 @@ begin
     begin
       Result := CompletionSources(ASession, ALog);
     end;
+  // Quellen des Managers in der Registry (#2935).
+  Result.ProvideSources := ProvideEditorSources;
   // Klick auf die Marke „braucht kein Self“ (#686): dieselbe Auswahl wie Strg+.
   Result.OpenCodeActions :=
     procedure

@@ -382,6 +382,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Founda
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildRequests	Foundation/Atlas.IDE.Base.Foundation.BuildRequests.pas	Vertrag zwischen Modulen: Builds auf Auftrag samt Compilermeldungen für den Eingang der KI-Assistenten (#1888)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildTools	Foundation/Atlas.IDE.Base.Foundation.BuildTools.pas	Startprofile und Projektaufgaben für andere Module, Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.CodeInsight	Foundation/Atlas.IDE.Base.Foundation.CodeInsight.pas	Vervollständigung und Parameter-Hint für den CodeInsight-Manager, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugControl	Foundation/Atlas.IDE.Base.Foundation.DebugControl.pas	Vertrag zwischen Modulen: Debugger für KI-Assistenten steuern (Start, Haltepunkte der Gruppe Atlas-KI, Schritte, Zustand, Auswerten; #1874)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.Foundation.DebugReport.pas	Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (Debugger → Tracker), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugStop	Foundation/Atlas.IDE.Base.Foundation.DebugStop.pas	Rahmen des Halts und Auswerten ohne Nebenwirkungen für „Test daraus anlegen …“ (Debugger → Tests), Vertrag zwischen Modulen, #1873
@@ -405,6 +406,7 @@ Atlas.IDE.Base	Atlas.IDE.Build.MessageView	IDE/Build/Atlas.IDE.Build.MessageView
 Atlas.IDE.Base	Atlas.IDE.Build.Notifier	IDE/Build/Atlas.IDE.Build.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
 Atlas.IDE.Base	Atlas.IDE.Build.Target	IDE/Build/Atlas.IDE.Build.Target.pas	Build-Auswahl für den Server; Probleme und Projekt-Einstellungen (Base), #1455
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Appearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Appearance.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Background	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Background.pas	Ordner `IDE/CodeInsight`
@@ -425,6 +427,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.ProblemsAdapters	IDE/CodeInsigh
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Services	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Services.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Session	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Session.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Settings	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Settings.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Sources.pas	Vervollständigung und Parameter-Hint als Quellen des Managers anmelden
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Startup	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Startup.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Status	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Status.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Tools	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Tools.pas	Ordner `IDE/CodeInsight`
@@ -440,6 +443,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Paths	IDE/CodeInsight/Atlas.IDE.Cod
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Queries	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Queries.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Session	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Session.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.State	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.State.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Sources.pas	Ordner `IDE/CodeInsight`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Commands.Adapters.PaletteRegistry	IDE/Commands/Atlas.IDE.Commands.Adapters.PaletteRegistry.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.Bindings	IDE/Commands/Atlas.IDE.Commands.Bindings.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.BlockFolds	IDE/Commands/Atlas.IDE.Commands.BlockFolds.pas	Ordner `IDE/Commands`
