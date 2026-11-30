@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..138] of string = (
+  cCatalogLinesDePackages: array[0..143] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -37,6 +37,15 @@ const
     '          "description": "Pfadlisten der .dproj, die geprüft werden."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "project-unit-not-listed",',
+    '      "name": "Projekt-Unit nicht eingetragen",',
+    '      "description": "Eine Unit aus dem Projektordner wird vom Programm über uses erreicht (interface oder implementation, über beliebig viele Stufen), steht aber weder in der .dpr (X in ''X.pas'') noch' +
+    ' als DCCReference in der .dproj. Der Compiler findet sie nur über den Projektordner oder den Suchpfad; die Projektverwaltung zeigt sie nicht, Umbenennen und Refactorings der IDE übergehen sie, und ein' +
+    ' Umzug des Projekts bricht den Bau. Units außerhalb des Projektordners (Suchpfade, Bibliothekspfade, Installation, Packages) zählen nicht. Steht die Unit nur in einer der beiden Dateien, meldet das pr' +
+    'oject-files-out-of-sync. Nur für Programme und Bibliotheken; in Packages meldet implicit-package-import. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht ' +
+    'beim Tippen. Gemeldet am Eintrag der .dpr, von dem die Kette ausgeht; die Meldung nennt die Kette (Haupt → Kunden.Daten). Schnellkorrektur: Unit in .dpr und .dproj eintragen."',
     '    },',
     '{',
     '      "id": "ota-notifier-not-removed",',

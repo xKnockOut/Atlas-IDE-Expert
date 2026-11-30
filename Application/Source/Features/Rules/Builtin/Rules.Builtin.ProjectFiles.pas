@@ -14,6 +14,8 @@
 interface
 
 uses
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.PackageReader,
   Rules.Contract,
   Rules.Registry;
 
@@ -34,6 +36,11 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>.dpr bzw. .dpk (Text des Kontexts) und die .dproj daneben lesen, für alle Regeln der Projektdateien;
+/// False ohne Programm oder Package, ohne .dproj oder bei ungültigem XML.</summary>
+function ReadProjectFiles(const AContext: TRuleContext; out ASource: TPackageSource; out AProjectText,
+  AProjectFile: string; out AProject: TProjectInfo): Boolean;
+
 procedure RegisterProjectFileRules(ARegistry: TRuleRegistry);
 
 implementation
@@ -45,11 +52,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.DprojEditor,
   Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Localization.Texts,
@@ -208,16 +213,8 @@ begin
 end;
 
 function TProjectFilesCompare.RelativeToSource(const AFileName: string): string;
-var
-  mDirectory: string;
 begin
-  mDirectory := TProjectPaths.Normalize(FDirectory);
-  Result := TProjectPaths.Normalize(AFileName);
-  if (Length(Result) > Length(mDirectory) + 1) and SameText(Copy(Result, 1, Length(mDirectory)), mDirectory) and
-    CharInSet(Result[Length(mDirectory) + 1], ['\', '/']) then
-  begin
-    Result := Copy(Result, Length(mDirectory) + 2, MaxInt);
-  end;
+  Result := TProjectPaths.RelativeTo(FDirectory, AFileName);
 end;
 
 function TProjectFilesCompare.FormText(const AForm: string): string;

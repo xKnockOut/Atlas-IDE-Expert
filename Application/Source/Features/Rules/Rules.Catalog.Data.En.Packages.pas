@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..305] of string = (
+  cCatalogLinesEnPackages: array[0..316] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -62,6 +62,21 @@ const
     '          "description": "Path lists of the .dproj that are checked."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-unit-not-listed",',
+    '      "name": "Project unit not listed",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A unit from the project folder is reached from the program via uses (interface or implementation, over any number of steps) but is listed neither in the .dpr (X in ''X.pas'') nor a' +
+    's DCCReference in the .dproj. The compiler finds it only through the project folder or the search path; the Project Manager does not show it, IDE renaming and refactorings skip it, and moving the proj' +
+    'ect breaks the build. Units outside the project folder (search paths, library paths, installation, packages) do not count. A unit listed in only one of the two files is reported by project-files-out-o' +
+    'f-sync. Only for programs and libraries; in packages implicit-package-import reports it. Runs project-wide (--check, background check) once the project group is indexed, not while typing. Reported at ' +
+    'the .dpr entry the chain starts from; the message names the chain (Haupt → Kunden.Daten). Quick fix: add the unit to the .dpr and the .dproj.",',
+    '      "bad": "// Kasse.dpr (Haupt uses Kunden.Daten, Kunden.Daten.pas is in the project folder)\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};",',
+    '      "good": "// Kasse.dpr\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Kunden.Daten in ''Kunden.Daten.pas'';\n\n// Kasse.dproj\n<DCCReference Include=\"Kunden.Daten.pas\"/>",',
     '      "safeFix": false',
     '    },',
     '{',

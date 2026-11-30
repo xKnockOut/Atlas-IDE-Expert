@@ -49,6 +49,9 @@ type
     /// <summary>Wert der Eigenschaft AName von AProject (ohne Beachtung der Groß-/Kleinschreibung, der letzte
     /// gewinnt); '' ohne.</summary>
     class function PropertyOf(const AProject: TProjectInfo; const AName: string): string; static;
+    /// <summary>AFileName normalisiert und relativ zu AFolder, wenn es darunter liegt (beide Trenner, ohne
+    /// Beachtung der Groß-/Kleinschreibung); sonst AFileName normalisiert.</summary>
+    class function RelativeTo(const AFolder, AFileName: string): string; static;
   end;
 
 implementation
@@ -367,6 +370,19 @@ begin
     begin
       Result := mPair.Value;
     end;
+  end;
+end;
+
+class function TProjectPaths.RelativeTo(const AFolder, AFileName: string): string;
+var
+  mFolder: string;
+begin
+  mFolder := Normalize(AFolder);
+  Result := Normalize(AFileName);
+  if (Length(Result) > Length(mFolder) + 1) and SameText(Copy(Result, 1, Length(mFolder)), mFolder) and
+    CharInSet(Result[Length(mFolder) + 1], ['\', '/']) then
+  begin
+    Result := Copy(Result, Length(mFolder) + 2, MaxInt);
   end;
 end;
 
