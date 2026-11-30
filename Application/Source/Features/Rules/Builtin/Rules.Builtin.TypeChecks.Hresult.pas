@@ -75,6 +75,11 @@ type
     FMethods: TList<TIndexSymbol>;
     FResolutions: TStringList;
     FSeen: TStringList;
+    // Methoden je Unit (Name|Datei klein) und Container (klein), einmal je Unit gruppiert: Jede Klasse und jedes
+    // Mitglied lief sonst über alle Symbole der Unit, quadratisch mit ihrer Größe.
+    FUnitMethods: TObjectDictionary<string, TObjectDictionary<string, TList<TIndexSymbol>>>;
+    /// <summary>Methoden des Containers AContainer in AUnit in Reihenfolge der Symbole; nil ohne.</summary>
+    function MethodsOf(const AUnit: TUnitIndex; const AContainer: string): TList<TIndexSymbol>;
     function Key(const AName: string; const AParamTypes: TArray<string>): string;
     function AlignFix(const AMethod: TIndexSymbol; const AType: string; out AFix: TRuleFix): Boolean;
     procedure CollectMethods;
@@ -146,14 +151,49 @@ begin
   FMethods := TList<TIndexSymbol>.Create;
   FResolutions := TStringList.Create;
   FSeen := TStringList.Create;
+  FUnitMethods := TObjectDictionary<string, TObjectDictionary<string, TList<TIndexSymbol>>>.Create([doOwnsValues]);
 end;
 
 destructor THresultScan.Destroy;
 begin
+  FUnitMethods.Free;
   FSeen.Free;
   FResolutions.Free;
   FMethods.Free;
   inherited Destroy;
+end;
+
+function THresultScan.MethodsOf(const AUnit: TUnitIndex; const AContainer: string): TList<TIndexSymbol>;
+var
+  mUnitKey, mContainer: string;
+  mGroups: TObjectDictionary<string, TList<TIndexSymbol>>;
+  mSymbol: TIndexSymbol;
+  mList: TList<TIndexSymbol>;
+begin
+  mUnitKey := LowerCase(AUnit.UnitName) + '|' + LowerCase(AUnit.FileName);
+  if not FUnitMethods.TryGetValue(mUnitKey, mGroups) then
+  begin
+    mGroups := TObjectDictionary<string, TList<TIndexSymbol>>.Create([doOwnsValues]);
+    FUnitMethods.Add(mUnitKey, mGroups);
+    for mSymbol in AUnit.Symbols do
+    begin
+      if mSymbol.Kind <> TIndexSymbolKind.Method then
+      begin
+        Continue;
+      end;
+      mContainer := LowerCase(mSymbol.Container);
+      if not mGroups.TryGetValue(mContainer, mList) then
+      begin
+        mList := TList<TIndexSymbol>.Create;
+        mGroups.Add(mContainer, mList);
+      end;
+      mList.Add(mSymbol);
+    end;
+  end;
+  if not mGroups.TryGetValue(LowerCase(AContainer), Result) then
+  begin
+    Result := nil;
+  end;
 end;
 
 function THresultScan.Key(const AName: string; const AParamTypes: TArray<string>): string;
@@ -217,13 +257,18 @@ end;
 procedure THresultScan.CollectMethods;
 var
   mMember: TIndexSymbol;
+  mMethods: TList<TIndexSymbol>;
 begin
   // Methoden im Rumpf der Klasse.
   FMethods.Clear;
-  for mMember in FLocal.Symbols do
+  mMethods := MethodsOf(FLocal, FClass.Name);
+  if mMethods = nil then
   begin
-    if SameText(mMember.Container, FClass.Name) and (mMember.Kind = TIndexSymbolKind.Method) and
-      Inside(mMember.SelectionRange, FClass.Range) then
+    Exit;
+  end;
+  for mMember in mMethods do
+  begin
+    if Inside(mMember.SelectionRange, FClass.Range) then
     begin
       FMethods.Add(mMember);
     end;
@@ -270,28 +315,36 @@ end;
 procedure THresultScan.CheckInterface(const AInterface: TResolvedSymbol; const AUnit: TUnitIndex);
 var
   mMember: TIndexSymbol;
+  mMethods: TList<TIndexSymbol>;
 begin
-  for mMember in AUnit.Symbols do
+  mMethods := MethodsOf(AUnit, AInterface.QualifiedName);
+  if mMethods = nil then
   begin
-    if SameText(mMember.Container, AInterface.QualifiedName) and (mMember.Kind = TIndexSymbolKind.Method) then
-    begin
-      CheckMember(AInterface, AUnit, mMember);
-    end;
+    Exit;
+  end;
+  for mMember in mMethods.ToArray do
+  begin
+    CheckMember(AInterface, AUnit, mMember);
   end;
 end;
 
 function THresultScan.ExpectedVariants(const AUnit: TUnitIndex; const AMember: TIndexSymbol): TIndexSymbols;
 var
   mMethod: TIndexSymbol;
+  mMethods: TList<TIndexSymbol>;
   mMemberKey: string;
 begin
   // Alle Varianten der Interface-Methode (bedingte Zweige).
   Result := nil;
   mMemberKey := Key(AMember.Name, AMember.ParamTypes);
-  for mMethod in AUnit.Symbols do
+  mMethods := MethodsOf(AUnit, AMember.Container);
+  if mMethods = nil then
   begin
-    if SameText(mMethod.Container, AMember.Container) and (mMethod.Kind = TIndexSymbolKind.Method) and
-      (Key(mMethod.Name, mMethod.ParamTypes) = mMemberKey) then
+    Exit;
+  end;
+  for mMethod in mMethods do
+  begin
+    if SameText(mMethod.Name, AMember.Name) and (Key(mMethod.Name, mMethod.ParamTypes) = mMemberKey) then
     begin
       Result := Result + [mMethod];
     end;

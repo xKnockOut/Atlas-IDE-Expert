@@ -59,6 +59,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Pascal.TokenCursor;
 
@@ -302,20 +303,23 @@ end;
 
 function TypeHasInclude(const ATokens: TArray<TPascalToken>; const AType: TIndexSymbol): Boolean;
 var
-  mToken: TPascalToken;
+  mIndex: Integer;
   mName: string;
 begin
-  for mToken in ATokens do
+  // Ab der ersten Zeile des Typs (binäre Suche) statt über alle Tokens der Unit: je Klasse aufgerufen.
+  mIndex := TokenFromPosition(ATokens, TTextPosition.Create(AType.Range.StartPos.Line, 0));
+  while (mIndex >= 0) and (mIndex <= High(ATokens)) and
+    (ATokens[mIndex].StartPos.Line <= AType.Range.EndPos.Line) do
   begin
-    if (mToken.Kind = TPascalTokenKind.Directive) and (mToken.StartPos.Line >= AType.Range.StartPos.Line) and
-      (mToken.StartPos.Line <= AType.Range.EndPos.Line) then
+    if ATokens[mIndex].Kind = TPascalTokenKind.Directive then
     begin
-      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(mToken.Text));
+      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(ATokens[mIndex].Text));
       if SameText(mName, 'I') or SameText(mName, 'INCLUDE') then
       begin
         Exit(True);
       end;
     end;
+    Inc(mIndex);
   end;
   Result := False;
 end;

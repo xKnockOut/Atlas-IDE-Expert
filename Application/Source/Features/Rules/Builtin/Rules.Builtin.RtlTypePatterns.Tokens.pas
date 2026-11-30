@@ -153,12 +153,22 @@ begin
     Exit(False);
   end;
   mPosition := APosition;
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht). Die Wurzel selbst zählt wie früher nicht.
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht). Die Wurzel selbst zählt wie früher nicht. Nur in Knoten
+  // absteigen, die die Stelle enthalten: Ein Lauf über den ganzen Baum je Vergleich wuchs quadratisch mit der Unit.
   Result := mRoot.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
       Result := TSyntaxSearchStep.Descend;
-      if (ANode.Kind = TSyntaxKind.Block) and (ANode <> mRoot) and Encloses(ANode, mPosition) then
+      if ANode = mRoot then
+      begin
+        Exit;
+      end;
+      // Knoten ohne eigenen Bereich durchsuchen wie früher.
+      if (ANode.EndOffset > ANode.StartOffset) and not Encloses(ANode, mPosition) then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if (ANode.Kind = TSyntaxKind.Block) and Encloses(ANode, mPosition) then
       begin
         Result := TSyntaxSearchStep.Found;
       end;

@@ -72,6 +72,8 @@ type
     First, Last: Integer;
     Result: TArray<string>;
     Sources: TArray<Integer>;
+    // Belegte Einträge von Result und Sources; Run kürzt am Ende darauf.
+    Count: Integer;
     procedure Add(const ALine: string; ASource: Integer);
     /// <summary>Gehört die Lücke zwischen den Zeilen APrior und ANext (beide mit Inhalt) zu einem Rumpf im
     /// Bereich?</summary>
@@ -88,8 +90,15 @@ type
 
 procedure TSpacer.Add(const ALine: string; ASource: Integer);
 begin
-  Result := Result + [ALine];
-  Sources := Sources + [ASource];
+  // Je Zeile anhängen kopierte das Array jedes Mal: quadratisch mit der Länge der Unit.
+  if Count = Length(Result) then
+  begin
+    SetLength(Result, 2 * Count + 64);
+    SetLength(Sources, Length(Result));
+  end;
+  Result[Count] := ALine;
+  Sources[Count] := ASource;
+  Inc(Count);
 end;
 
 function TSpacer.Managed(APrior, ANext: Integer): Boolean;
@@ -136,6 +145,7 @@ var
 begin
   Result := nil;
   Sources := nil;
+  Count := 0;
   mLine := 0;
   while mLine <= High(Lines) do
   begin
@@ -157,6 +167,8 @@ begin
     Gap(mLine, mNext - mLine, mNext);
     mLine := mNext;
   end;
+  SetLength(Result, Count);
+  SetLength(Sources, Count);
 end;
 
 { TBodySpacing }

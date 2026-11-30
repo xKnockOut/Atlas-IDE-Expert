@@ -33,6 +33,10 @@ type
     /// <summary>#1761: Resolver ohne Auswertung des Prüflaufs teilen die am Baum hängende Extraktion.</summary>
     [Test]
     procedure TreeExtractsAreSharedAtTree;
+    /// <summary>Ausgewertete Units haben eine Namenstabelle: Die Namensauflösung schlug sonst je Bezeichner linear
+    /// über alle Symbole nach.</summary>
+    [Test]
+    procedure ExtractedUnitsHaveNameTable;
     /// <summary>Die Engine gibt allen Regeln dieselbe Auswertung des Baums und löst sie nach dem Lauf.</summary>
     [Test]
     procedure EngineSharesTreeUnitsWithRules;
@@ -389,6 +393,32 @@ begin
   end;
   mUnit := Default(TUnitIndex);
   mAgain := Default(TUnitIndex);
+end;
+
+procedure TTreeUnitsTests.ExtractedUnitsHaveNameTable;
+var
+  mTree: TSyntaxTree;
+  mUnits: ITreeUnits;
+  mShared: ITreeExtracts;
+  mUnit: TUnitIndex;
+begin
+  mTree := TPascalParser.Parse(cSource);
+  try
+    mUnits := TTreeUnits.Create(mTree);
+    mUnit := mUnits.Extracted(cFileName);
+    Assert.IsNotNull(mUnit.NameTable, 'Prüflauf');
+    Assert.AreEqual(1, Integer(Length(mUnit.SymbolsNamed('tpunkt'))));
+    mShared := TTreeExtracts.ForTree(mTree);
+    mUnit := mShared.Extracted(cFileName);
+    Assert.IsNotNull(mUnit.NameTable, 'am Baum geteilt');
+    Assert.AreEqual(1, Integer(Length(mUnit.SymbolsNamed('TFigur'))));
+    mUnits.Clear;
+    mUnits := nil;
+    mShared := nil;
+  finally
+    mTree.Free;
+  end;
+  mUnit := Default(TUnitIndex);
 end;
 
 procedure TTreeUnitsTests.EngineSharesTreeUnitsWithRules;
