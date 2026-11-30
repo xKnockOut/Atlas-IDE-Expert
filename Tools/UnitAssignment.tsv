@@ -387,6 +387,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugControl	Foundation/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.Foundation.DebugReport.pas	Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (Debugger → Tracker), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugStop	Foundation/Atlas.IDE.Base.Foundation.DebugStop.pas	Rahmen des Halts und Auswerten ohne Nebenwirkungen für „Test daraus anlegen …“ (Debugger → Tests), Vertrag zwischen Modulen, #1873
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugValues	Foundation/Atlas.IDE.Base.Foundation.DebugValues.pas	Werte im angehaltenen Debugger für Hover und Tooltip (Debugger → Base), Vertrag zwischen Modulen, #2935
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorToolbar	Foundation/Atlas.IDE.Base.Foundation.EditorToolbar.pas	Dialog „Leiste anpassen“ für die Optionsseite, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ExpressionCompletion	Foundation/Atlas.IDE.Base.Foundation.ExpressionCompletion.pas	Vervollständigung in Eingabefeldern außerhalb des Editors (Debugger-Dialoge), Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.GhostSuggestions	Foundation/Atlas.IDE.Base.Foundation.GhostSuggestions.pas	Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (gelernte Vorschläge, später weitere), #1890
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Help	Foundation/Atlas.IDE.Base.Foundation.Help.pas	Hilfe zum Element (Base → Hilfe, #1886), Vertrag zwischen Base und Modul
@@ -414,6 +415,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorFeatures	IDE/CodeInsight/Atl
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Expression	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Expression.pas	Popup und Controller für Eingabefelder (IAtlasExpressionCompletion)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.StickyHeader	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer.pas	Editorleiste als IAtlasToolbarCustomizer
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Appearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Appearance.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Background	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Background.pas	Ordner `IDE/CodeInsight`
@@ -731,6 +733,7 @@ Atlas.IDE.Base	Atlas.UI.Results.Texts	UI/Results/Atlas.UI.Results.Texts.pas	Ordn
 Atlas.IDE.Base	Atlas.UI.Results.View	UI/Results/Atlas.UI.Results.View.pas	Ordner `UI/Results`; Teil des Ergebnisfensters
 Atlas.IDE.Base	Atlas.UI.Settings.Bindings	UI/Settings/Atlas.UI.Settings.Bindings.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Contract	UI/Settings/Atlas.UI.Settings.Contract.pas	Ordner `UI/Settings`; Abschnitte der Module im Optionsdialog (#1455, Entscheidung 3)
+Atlas.IDE.Base	Atlas.UI.Settings.EditorTexts	UI/Settings/Atlas.UI.Settings.EditorTexts.pas	Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935
 Atlas.IDE.Base	Atlas.UI.Settings.Keys	UI/Settings/Atlas.UI.Settings.Keys.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Marks	UI/Settings/Atlas.UI.Settings.Marks.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Overview	UI/Settings/Atlas.UI.Settings.Overview.pas	Ordner `UI/Settings`; Übersicht „Atlas“ in den Optionen (#1903)

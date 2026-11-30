@@ -10,7 +10,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Core.Settings.Plugin,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.UI.EditorToolbar.Customize,
+  Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.UI.Settings.Page.Host;
 
 type
@@ -29,7 +29,7 @@ type
     FEditorToolbarLabels: TCheckBox;
     FEditorToolbarCustomize: TButton;
     FEditorStatusBarItems: TEdit;
-    FOnToolbarCommands: TFunc<TArray<TAtlasToolbarCommandInfo>>;
+    FOnCustomizeToolbar: TAtlasToolbarCustomizeFunc;
     FGitGutter: TCheckBox;
     FSelectionMatchesMinLength: TEdit;
     FSelectionMatchesMaxMatches: TEdit;
@@ -54,9 +54,8 @@ type
     property EditorStatusBarItemsEdit: TEdit read FEditorStatusBarItems;
     property SelectionMatchesMinLength: TEdit read FSelectionMatchesMinLength;
     property SelectionMatchesMaxMatches: TEdit read FSelectionMatchesMaxMatches;
-    /// <summary>Befehle für „Leiste anpassen …“ der Editorleiste (#1101): Atlas-Befehle der Palette.</summary>
-    property OnToolbarCommands: TFunc<TArray<TAtlasToolbarCommandInfo>> read FOnToolbarCommands
-      write FOnToolbarCommands;
+    /// <summary>„Leiste anpassen …“ der Editorleiste (#1101); nil = der Knopf tut nichts.</summary>
+    property OnCustomizeToolbar: TAtlasToolbarCustomizeFunc read FOnCustomizeToolbar write FOnCustomizeToolbar;
     property GitGutter: TCheckBox read FGitGutter;
   end;
 
@@ -143,25 +142,23 @@ end;
 /// </summary>
 procedure TAtlasSettingsEditorViewPart.EditorToolbarCustomizeClick(Sender: TObject);
 var
-  mCommands: TArray<TAtlasToolbarCommandInfo>;
-  mConfig: TAtlasToolbarConfig;
+  mLayout: TAtlasToolbarLayout;
 begin
-  mCommands := nil;
-  if Assigned(FOnToolbarCommands) then
-  begin
-    mCommands := FOnToolbarCommands();
-  end;
-  mConfig.Items := TAtlasToolbarItems.Parse(FEditorToolbarItems.Text);
-  mConfig.Labels := FEditorToolbarLabels.Checked;
-  mConfig.Position := cAtlasToolbarPositions[EnsureRange(FEditorToolbarPosition.Choice, 0,
-    High(cAtlasToolbarPositions))];
-  if not TAtlasToolbarCustomizeDialog.Execute(mCommands, mConfig) then
+  if not Assigned(FOnCustomizeToolbar) then
   begin
     Exit;
   end;
-  FEditorToolbarItems.Text := TAtlasToolbarItems.Format(mConfig.Items);
-  FEditorToolbarLabels.Checked := mConfig.Labels;
-  FEditorToolbarPosition.Choice := Max(0, IndexText(mConfig.Position, cAtlasToolbarPositions));
+  mLayout.Items := FEditorToolbarItems.Text;
+  mLayout.Labels := FEditorToolbarLabels.Checked;
+  mLayout.Position := cAtlasToolbarPositions[EnsureRange(FEditorToolbarPosition.Choice, 0,
+    High(cAtlasToolbarPositions))];
+  if not FOnCustomizeToolbar(mLayout) then
+  begin
+    Exit;
+  end;
+  FEditorToolbarItems.Text := mLayout.Items;
+  FEditorToolbarLabels.Checked := mLayout.Labels;
+  FEditorToolbarPosition.Choice := Max(0, IndexText(mLayout.Position, cAtlasToolbarPositions));
 end;
 
 /// <summary>Brotkrumenleiste (#590): Glieder, Sprungmenüs, Farben und Tastenkürzel.</summary>

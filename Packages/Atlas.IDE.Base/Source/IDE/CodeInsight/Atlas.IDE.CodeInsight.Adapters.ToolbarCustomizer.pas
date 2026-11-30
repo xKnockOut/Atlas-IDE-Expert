@@ -1,0 +1,40 @@
+﻿unit Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer;
+
+// Dialog „Leiste anpassen“ der Atlas-Editorleiste (TAtlasIdeEditorToolbar) als IAtlasToolbarCustomizer für die
+// Optionsseite (#1101, #2935). Composition.Sources meldet ihn mit den Editorleisten an und ab. Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.EditorToolbar;
+
+type
+  TAtlasToolbarCustomizerAdapter = class(TInterfacedObject, IAtlasToolbarCustomizer)
+  public
+    function Customize(var ALayout: TAtlasToolbarLayout): Boolean;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Settings.ToolbarItems,
+  Atlas.UI.EditorToolbar.Customize,
+  Atlas.IDE.EditorToolbar.Service;
+
+function TAtlasToolbarCustomizerAdapter.Customize(var ALayout: TAtlasToolbarLayout): Boolean;
+var
+  mConfig: TAtlasToolbarConfig;
+begin
+  mConfig.Items := TAtlasToolbarItems.Parse(ALayout.Items);
+  mConfig.Labels := ALayout.Labels;
+  mConfig.Position := ALayout.Position;
+  Result := TAtlasToolbarCustomizeDialog.Execute(TAtlasIdeEditorToolbar.CommandInfos, mConfig);
+  if Result then
+  begin
+    ALayout.Items := TAtlasToolbarItems.Format(mConfig.Items);
+    ALayout.Labels := mConfig.Labels;
+    ALayout.Position := mConfig.Position;
+  end;
+end;
+
+end.

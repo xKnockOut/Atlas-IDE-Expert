@@ -19,6 +19,10 @@ interface
 uses
   System.SysUtils;
 
+const
+  /// <summary>Werte von editor.toolbar.position in der Reihenfolge der Auswahl.</summary>
+  cAtlasToolbarPositions: array[0..2] of string = ('belowBreadcrumbs', 'aboveBreadcrumbs', 'inBreadcrumbs');
+
 type
   TAtlasToolbarItems = class
   public const

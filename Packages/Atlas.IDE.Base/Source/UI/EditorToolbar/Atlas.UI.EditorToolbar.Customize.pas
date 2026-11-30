@@ -96,10 +96,6 @@ type
       var AConfig: TAtlasToolbarConfig): Boolean; static;
   end;
 
-const
-  /// <summary>Werte von editor.toolbar.position in der Reihenfolge der Auswahl.</summary>
-  cAtlasToolbarPositions: array[0..2] of string = ('belowBreadcrumbs', 'aboveBreadcrumbs', 'inBreadcrumbs');
-
 implementation
 
 uses

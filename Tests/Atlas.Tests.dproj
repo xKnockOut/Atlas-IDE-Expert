@@ -1300,6 +1300,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Results\Atlas.UI.Results.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Results.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.EditorTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Setup\Atlas.UI.Setup.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Setup.Strings.Tests.pas"/>
@@ -1363,6 +1364,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Transfer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.TeamFile.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.EditorView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.EditorCode.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Colors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Index.pas"/>
@@ -2274,6 +2276,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Editor.Hide.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.RegionFolds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Editor.RegionFolds.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Settings.EditorTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Editor.LearnedSuggestions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\StartProfiles\Atlas.Core.StartProfiles.Store.pas"/>

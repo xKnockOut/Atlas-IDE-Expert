@@ -1,6 +1,6 @@
 ﻿unit Atlas.UI.Editor.LearnedSuggestions;
 
-// Gelernte Vorschläge (#1890): Texte für Befehl, Optionsseite und die Liste
+// Gelernte Vorschläge (#1890): Texte für Befehl und die Liste
 // „Gelernte Vorschläge“, deutsch und englisch (eigene Tabelle, weil
 // Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt), und die Liste selbst,
 // reine VCL: je Muster Auslöser, Folge, Anteil, Stellen, Herkunft (Projekt
@@ -30,8 +30,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TAtlasLearnedText = (Command, Title, Intro, Empty, NoServer, ColumnTrigger, ColumnFollow, ColumnShare, ColumnCount,
-    ColumnOrigin, ColumnUsed, OriginProject, OriginTeam, Used, Forget, GoToExample, Close, SettingLearned, SettingDelay,
-    SettingMinShare, SettingMinCount, SettingLearnFromUsage);
+    ColumnOrigin, ColumnUsed, OriginProject, OriginTeam, Used, Forget, GoToExample, Close);
 {$SCOPEDENUMS OFF}
 
   TAtlasLearnedTexts = class
@@ -115,9 +114,7 @@ const
       'in atlas.json.',
       'Die Liste ist nicht verfügbar: Der Atlas-Server läuft nicht oder antwortet nicht.',
       'Auslöser', 'Folge', 'Anteil', 'Stellen', 'Herkunft', 'Genutzt', 'Projekt', 'atlas.json',
-      '%d× übernommen, %d× verworfen', 'Vergessen', 'Zum Beleg', 'Schließen',
-      'Gelernte Vorschläge nach Enter (Tab übernimmt, Esc verwirft)', 'Pause bis zum Vorschlag (ms):',
-      'Mindestanteil der Folge (%):', 'Mindestzahl der Stellen:', 'Aus der Nutzung lernen (Tab und Esc zählen)'),
+      '%d× übernommen, %d× verworfen', 'Vergessen', 'Zum Beleg', 'Schließen'),
     ('Show learned suggestions …', 'Learned suggestions',
       'What usually follows a trigger in the project. The check box turns a pattern off, "Forget" clears how often ' +
       'it was accepted or discarded.',
@@ -125,9 +122,7 @@ const
       'suggestions.patterns in atlas.json.',
       'The list is not available: the Atlas server is not running or does not answer.',
       'Trigger', 'Follow-up', 'Share', 'Places', 'Origin', 'Used', 'Project', 'atlas.json',
-      '%d× accepted, %d× discarded', 'Forget', 'Go to example', 'Close',
-      'Learned suggestions after Enter (Tab accepts, Esc discards)', 'Pause before the suggestion (ms):',
-      'Minimum share of the follow-up (%):', 'Minimum number of places:', 'Learn from usage (Tab and Esc count)'));
+      '%d× accepted, %d× discarded', 'Forget', 'Go to example', 'Close'));
 
 { TAtlasLearnedTexts }
 
