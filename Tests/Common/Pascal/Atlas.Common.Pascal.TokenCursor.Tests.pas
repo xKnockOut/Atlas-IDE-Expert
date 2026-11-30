@@ -52,6 +52,8 @@ type
     [Test]
     procedure IdentifierAtFindsWordUnderOrBeforeCursor;
     [Test]
+    procedure QualifierAtFindsNameBeforeDot;
+    [Test]
     procedure TokenTouchingPrefersFrontTokenAndKeepsLine;
     [Test]
     procedure IdentifierAtMatchesLinearSearch;
@@ -389,6 +391,19 @@ begin
   Assert.AreEqual(4, IdentifierAt(mTokens, At(0, 9)));
   Assert.AreEqual(-1, IdentifierAt(mTokens, At(1, 0)));
   Assert.AreEqual(-1, IdentifierAt(nil, At(0, 0)));
+end;
+
+procedure TTokenCursorTests.QualifierAtFindsNameBeforeDot;
+var
+  mTokens: TArray<TPascalToken>;
+begin
+  // a.bc := x.y  (a 0–1, . 1–2, bc 2–4, := 5–7, x 8–9, . 9–10, y 10–11)
+  mTokens := TPascalLexer.Tokenize('a.bc := x.y');
+  Assert.AreEqual(0, QualifierAt(mTokens, At(0, 3)));
+  Assert.AreEqual(4, QualifierAt(mTokens, At(0, 10)));
+  Assert.AreEqual(-1, QualifierAt(mTokens, At(0, 0)), 'vor a steht kein Punkt');
+  Assert.AreEqual(-1, QualifierAt(mTokens, At(0, 6)), 'kein Bezeichner');
+  Assert.AreEqual(-1, QualifierAt(TPascalLexer.Tokenize('F(1).Name'), At(0, 6)), 'Aufruf statt Name');
 end;
 
 procedure TTokenCursorTests.TokenTouchingPrefersFrontTokenAndKeepsLine;

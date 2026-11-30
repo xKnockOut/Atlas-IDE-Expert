@@ -16,6 +16,9 @@ type
   public
     [Test]
     procedure ReadsHints;
+    /// <summary>Schalter des Hovers unter hints (#2426, #2566, #2592, #3076).</summary>
+    [Test]
+    procedure ReadsHoverSwitches;
     [Test]
     procedure ReadsMcpDisabledTools;
     [Test]
@@ -174,12 +177,29 @@ begin
   mSettings := Parse('{"hints": {"rationaleMarkers": "WHY"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(0, Integer(Length(mSettings.Hints.RationaleMarkers)));
+end;
+procedure TConfigurationFeatureTests.ReadsHoverSwitches;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
   // XMLDoc über dem Methodenrumpf (#2426): Vorgabe an, abschaltbar.
   mSettings := Parse('{}', mIssues);
   Assert.IsTrue(mSettings.Hints.XmlDocAtBody);
   mSettings := Parse('{"hints": {"xmlDocAtBody": false}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Hints.XmlDocAtBody);
+  // Typargumente im Hover (#2566): Vorgabe an, abschaltbar.
+  mSettings := Parse('{}', mIssues);
+  Assert.IsTrue(mSettings.Hints.GenericBindings);
+  mSettings := Parse('{"hints": {"genericBindings": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.GenericBindings);
+  // Verdrahtete Handler im Hover (#2592): Vorgabe an, abschaltbar.
+  Assert.IsTrue(Parse('{}', mIssues).Hints.EventBindings);
+  mSettings := Parse('{"hints": {"eventBindings": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.EventBindings);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

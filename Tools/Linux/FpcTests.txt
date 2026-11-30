@@ -272,6 +272,8 @@ Atlas.Common.Completion.FuzzyMatch.Tests
 Atlas.Common.Completion.SymbolKinds.Tests
 Lsp.HoverValues.Tests
 Lsp.Hover.Tests
+Lsp.Hover.Bindings.Tests
+Lsp.Hover.EventBindings.Tests
 Atlas.Common.Semantics.RequestCancellation.Tests
 Atlas.Common.Semantics.Feature.Tests
 Lsp.KeywordHighlights.Tests
