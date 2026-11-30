@@ -1179,6 +1179,7 @@ Atlas.IDE.Debugger	Atlas.UI.Debug.ViewerImage	UI/Debug/Atlas.UI.Debug.ViewerImag
 Atlas.IDE.Designer	Atlas.Core.Designer.Anchors	Core/Designer/Atlas.Core.Designer.Anchors.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonBar	Core/Designer/Atlas.Core.Designer.ButtonBar.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonStates	Core/Designer/Atlas.Core.Designer.ButtonStates.pas	Ordner `Core/Designer`
+Atlas.IDE.Designer	Atlas.Core.Designer.ChangePoll	Core/Designer/Atlas.Core.Designer.ChangePoll.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.ClassProps	Core/Designer/Atlas.Core.Designer.ClassProps.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.CodeLink	Core/Designer/Atlas.Core.Designer.CodeLink.pas	Ordner `Core/Designer`
 Atlas.IDE.Designer	Atlas.Core.Designer.Components	Core/Designer/Atlas.Core.Designer.Components.pas	Ordner `Core/Designer`
@@ -1243,6 +1244,7 @@ Atlas.IDE.Designer	Atlas.IDE.Designer.DataBindings	IDE/Designer/Atlas.IDE.Design
 Atlas.IDE.Designer	Atlas.IDE.Designer.DefaultSizes	IDE/Designer/Atlas.IDE.Designer.DefaultSizes.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.DesktopLayout	IDE/Designer/Atlas.IDE.Designer.DesktopLayout.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.DuplicateRow	IDE/Designer/Atlas.IDE.Designer.DuplicateRow.pas	Ordner `IDE/Designer`
+Atlas.IDE.Designer	Atlas.IDE.Designer.EventDock	IDE/Designer/Atlas.IDE.Designer.EventDock.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.EventMap	IDE/Designer/Atlas.IDE.Designer.EventMap.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.ExtractFrame	IDE/Designer/Atlas.IDE.Designer.ExtractFrame.pas	Ordner `IDE/Designer`
 Atlas.IDE.Designer	Atlas.IDE.Designer.FitContainer	IDE/Designer/Atlas.IDE.Designer.FitContainer.pas	Ordner `IDE/Designer`
