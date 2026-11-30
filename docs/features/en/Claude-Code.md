@@ -4,7 +4,7 @@ Back to the [README](../../../README.md)
 
 ## MCP tools
 
-The server offers Claude Code 59 MCP tools:
+The server offers Claude Code 60 MCP tools:
 
 ### Search and understand
 

@@ -1,0 +1,191 @@
+﻿unit Shell.Composition.DocBrowser.Tests;
+
+// atlas/docTree, atlas/docPage und atlas/docSearch der Komposition (#2429): Projektdateien aus den Diensten,
+// Unit und Pfad bzw. Suchtext aus der Anfrage, unbekannte Seite als null, fehlende Angaben als InvalidParams.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Shell.Composition.Workspaces,
+  Shell.Composition.Settings,
+  Shell.Composition.AffectedTests;
+
+type
+  [TestFixture]
+  TShellDocBrowserRequestTests = class
+  private
+    FRegistry: TShellWorkspaceRegistry;
+    FSettings: TShellSettings;
+    FServices: TShellAffectedTestsServices;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Baum über die Projektdateien der Dienste.</summary>
+    [Test]
+    procedure TreeCoversProjectFiles;
+    /// <summary>Seite zu Unit und Pfad; ohne Pfad die Unit; unbekannt null.</summary>
+    [Test]
+    procedure PageByUnitAndPath;
+    /// <summary>Seite ohne Unit bzw. Suche ohne Text: InvalidParams.</summary>
+    [Test]
+    procedure MissingFieldsInvalidParams;
+    /// <summary>Suche mit Grenze aus der Anfrage.</summary>
+    [Test]
+    procedure SearchUsesLimit;
+  end;
+
+implementation
+
+uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Semantics.Impact,
+  Editing.TestUnits.Protocol,
+  Atlas.Common.Logging.Providers.Logger,
+  Shell.Composition.DocBrowser;
+
+const
+  cFile = 'C:\P\Farben.pas';
+  cUnit = 'unit Farben;'#10'interface'#10'type'#10'  /// <summary>Eine Farbe.</summary>'#10 +
+    '  TFarbe = class'#10'  public'#10'    procedure Mische;'#10'  end;'#10'implementation'#10 +
+    'procedure TFarbe.Mische;'#10'begin'#10'end;'#10'end.'#10;
+
+function ReadUnit(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := SameText(AFileName, cFile);
+  AText := '';
+  if Result then
+  begin
+    AText := cUnit;
+  end;
+end;
+
+function NoSelection(const AOrigin: string): string;
+begin
+  Result := '';
+end;
+
+function NoActive: string;
+begin
+  Result := '';
+end;
+
+function NoLanguageLevel(const AUri: string): string;
+begin
+  Result := '';
+end;
+
+function OneFile: TArray<string>;
+begin
+  Result := [cFile];
+end;
+
+function NoContext(const AUri: string; out AContext: TTestUnitContext): Boolean;
+begin
+  AContext := Default(TTestUnitContext);
+  Result := False;
+end;
+
+function DefaultImpact(const AUri: string): TImpactOptions;
+begin
+  Result := TImpactOptions.Default;
+end;
+
+/// <summary>Antwort von AMethod auf AJson als Text; 'error:N' bei EJsonRpcError.</summary>
+function Answer(const AServices: TShellAffectedTestsServices; const AMethod, AJson: string): string;
+var
+  mParams, mResult: TJSONValue;
+begin
+  mParams := TJSONObject.ParseJSONValue(AJson);
+  try
+    try
+      mResult := TShellDocBrowserRequest.Handle(AServices, AMethod, mParams);
+      try
+        Result := mResult.ToJSON([]);
+      finally
+        mResult.Free;
+      end;
+    except
+      on E: EJsonRpcError do
+        Result := 'error:' + IntToStr(E.Code);
+    end;
+  finally
+    mParams.Free;
+  end;
+end;
+
+{ TShellDocBrowserRequestTests }
+
+procedure TShellDocBrowserRequestTests.Setup;
+var
+  mRegistry: TShellWorkspaceRegistryServices;
+begin
+  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry.Logger := TLogger.Create;
+  mRegistry.SelectedProject := NoSelection;
+  mRegistry.ActiveProject := NoActive;
+  mRegistry.ReadText := ReadUnit;
+  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
+  FServices := Default(TShellAffectedTestsServices);
+  FServices.Workspaces := FRegistry;
+  FServices.Settings := FSettings;
+  FServices.Index := TSymbolIndex.Create;
+  FServices.Index.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));
+  FServices.ReadText := ReadUnit;
+  FServices.ProjectFiles := OneFile;
+  FServices.TestUnitContext := NoContext;
+  FServices.ImpactOptions := DefaultImpact;
+end;
+
+procedure TShellDocBrowserRequestTests.TearDown;
+begin
+  FServices := Default(TShellAffectedTestsServices);
+  FreeAndNil(FSettings);
+  FreeAndNil(FRegistry);
+end;
+
+procedure TShellDocBrowserRequestTests.TreeCoversProjectFiles;
+begin
+  Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cTreeMethod, '{}'),
+    '"name":"Farben","file":"C:/P/Farben.pas","total":1,"documented":0');
+end;
+
+procedure TShellDocBrowserRequestTests.PageByUnitAndPath;
+begin
+  Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cPageMethod, '{"unit":"Farben","path":"TFarbe"}'),
+    'Eine Farbe.');
+  Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cPageMethod, '{"unit":"Farben"}'),
+    '"kind":"unit","name":"Farben"');
+  Assert.AreEqual('null', Answer(FServices, TShellDocBrowserRequest.cPageMethod, '{"unit":"Blau"}'));
+end;
+
+procedure TShellDocBrowserRequestTests.MissingFieldsInvalidParams;
+var
+  mInvalid: string;
+begin
+  mInvalid := 'error:' + IntToStr(TJsonRpcErrorCode.cInvalidParams);
+  Assert.AreEqual(mInvalid, Answer(FServices, TShellDocBrowserRequest.cPageMethod, '{}'));
+  Assert.AreEqual(mInvalid, Answer(FServices, TShellDocBrowserRequest.cSearchMethod, '{}'));
+end;
+
+procedure TShellDocBrowserRequestTests.SearchUsesLimit;
+var
+  mText: string;
+begin
+  mText := Answer(FServices, TShellDocBrowserRequest.cSearchMethod, '{"query":"f","limit":1}');
+  Assert.Contains(mText, '"name":"TFarbe"');
+  Assert.Contains(mText, '"more":false');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TShellDocBrowserRequestTests);
+
+end.

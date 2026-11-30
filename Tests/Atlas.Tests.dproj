@@ -384,6 +384,7 @@
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Report.Tests.pas"/>
         <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Analysis.Tests.pas"/>
         <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Report.Tests.pas"/>
+        <DCCReference Include="Common\DocBrowser\Atlas.Common.DocBrowser.Model.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Generator.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Report.Tests.pas"/>
@@ -1088,6 +1089,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.BodyDoc.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.SourceFiles.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DocLoader.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DocJson.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.OverviewKinds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.OverviewKinds.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas"/>
@@ -3472,6 +3474,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CoveredBy.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LeakSetup.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Instructions.pas"/>
@@ -3549,6 +3552,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Stdio.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.CoveredBy.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.DocBrowser.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakSetup.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakCandidates.Tests.pas"/>
