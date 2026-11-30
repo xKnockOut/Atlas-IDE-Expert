@@ -46,7 +46,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Designer.FormModel,

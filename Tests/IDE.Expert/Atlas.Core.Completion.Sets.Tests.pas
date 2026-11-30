@@ -43,11 +43,12 @@ uses
   System.Classes,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.Ranking,
   Atlas.Core.Completion.Sets,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.Core.Completion.Providers.Fixed,
   Atlas.Core.Completion.Providers.Server,
   Atlas.Tests.Wait;

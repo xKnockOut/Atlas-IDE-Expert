@@ -148,8 +148,8 @@ uses
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Style.Wrap,
   Atlas.Plugin.Style.Scaling,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Presentation;
+  Atlas.Plugin.Completion.Contract,
+  Atlas.Plugin.Completion.Presentation;
 
 function Positions(const AValues: TArray<Integer>): string;
 var

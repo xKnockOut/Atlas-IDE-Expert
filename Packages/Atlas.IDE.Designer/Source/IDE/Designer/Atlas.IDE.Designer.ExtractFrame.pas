@@ -58,7 +58,7 @@ uses
   DesignIntf,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Designer.ExtractFrame,
   Atlas.UI.Designer.ExtractDialog,

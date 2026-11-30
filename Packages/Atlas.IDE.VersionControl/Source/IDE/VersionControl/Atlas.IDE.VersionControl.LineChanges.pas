@@ -96,7 +96,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Editor.Elements,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.VersionControl.Strings,
   Atlas.Vcl.Popup.TitledTip,

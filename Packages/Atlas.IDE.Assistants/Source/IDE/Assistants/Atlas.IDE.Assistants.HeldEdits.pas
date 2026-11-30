@@ -90,7 +90,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Assistants.LogEntries,
   Atlas.Vcl.Popup.Window,
-  Atlas.UI.Undo.DiffView,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.Text.AssistantOrigin,
   Atlas.UI.Assistants.Strings;
 

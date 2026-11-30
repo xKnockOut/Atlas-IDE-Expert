@@ -28,9 +28,9 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.UI.Documentation.View,
+  Atlas.Vcl.Documentation.View,
   Atlas.Vcl.Popup.Styled;
 
 type
@@ -100,8 +100,8 @@ uses
   Atlas.Plugin.Style.Color,
   System.Math,
   Atlas.Vcl.Popup.Draw,
-  Atlas.Core.Documentation.Layout,
-  Atlas.Core.Documentation.Typeset,
+  Atlas.Plugin.Documentation.Layout,
+  Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Completion.Strings;
 

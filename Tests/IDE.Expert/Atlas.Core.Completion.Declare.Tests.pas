@@ -31,6 +31,7 @@ uses
   System.Classes,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Completion.Controller,

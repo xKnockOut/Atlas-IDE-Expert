@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LineTail;
+﻿unit Atlas.Plugin.EditorLines.Tail;
 
 // Platz hinter dem Zeilenende (#509), ohne VCL und Open Tools API: Inlay-Hints,
 // Blockende-Beschriftungen (#401, #620) und Fehlertexte (#509) zeichnen alle

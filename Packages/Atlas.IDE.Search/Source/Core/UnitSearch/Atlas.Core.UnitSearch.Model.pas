@@ -192,7 +192,7 @@ uses
   System.Math,
   System.StrUtils,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Text.Fuzzy,
   Atlas.Text.Json,
   Atlas.Text.Arrays;

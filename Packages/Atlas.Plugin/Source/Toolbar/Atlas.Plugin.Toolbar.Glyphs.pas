@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Glyphs;
+﻿unit Atlas.Plugin.Toolbar.Glyphs;
 
 // Atlas-Editorleiste (#1101), Symbole als Vektorgrafik ohne VCL und OTA: Jedes
 // Symbol besteht aus Linienzügen und gefüllten Flächen in einem Feld von
@@ -12,7 +12,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.EditorToolbar.Icons;
+  Atlas.Plugin.Toolbar.Icons;
 
 type
   TAtlasGlyphPoint = record

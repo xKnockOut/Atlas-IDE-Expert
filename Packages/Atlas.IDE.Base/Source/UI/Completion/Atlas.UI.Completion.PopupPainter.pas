@@ -12,8 +12,8 @@ uses
   System.Classes,
   System.Types,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Contract,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.UI.Completion.PopupState,
   Atlas.UI.Completion.PopupLayout;
 
@@ -89,7 +89,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Completion.Strings,
   Atlas.UI.Completion.PopupTexts,
-  Atlas.UI.Completion.Details;
+  Atlas.UI.Completion.Details,
+  Atlas.Core.Completion.Contract;
 
 const
   cTextFlags = DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX;

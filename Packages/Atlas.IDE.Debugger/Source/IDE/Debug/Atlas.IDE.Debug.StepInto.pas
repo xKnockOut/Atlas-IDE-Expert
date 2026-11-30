@@ -36,7 +36,7 @@ uses
   Atlas.Core.Debug.StepIntoJump,
   Atlas.UI.Debug.StepInto,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Editor.CaretPopup;
+  Atlas.ToolsApi.Editor.CaretPopup;
 
 type
   TAtlasStepIntoSessionFunc = reference to function: TLspSession;

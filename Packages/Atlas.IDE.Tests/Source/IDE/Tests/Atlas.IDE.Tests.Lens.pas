@@ -198,7 +198,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.UI.Tests.Strings,
   Atlas.Core.Editor.Elements,
-  Atlas.IDE.Editor.Lens,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,

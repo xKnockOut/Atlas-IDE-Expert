@@ -232,12 +232,12 @@ begin
   mCheck.Kind := TAtlasVcsKind.Git;
   mCheck.Remote := 'origin';
   mCheck.Url := 'https://github.com/x/y.git';
-  Assert.AreEqual('origin · github.com', mCheck.ServerText);
+  Assert.AreEqual('origin · github.com', TAtlasVcsServerChecks.ServerText(mCheck));
   mCheck.Url := 'C:\Repos\Kasse.git';
-  Assert.AreEqual('origin · C:\Repos\Kasse.git', mCheck.ServerText);
+  Assert.AreEqual('origin · C:\Repos\Kasse.git', TAtlasVcsServerChecks.ServerText(mCheck));
   mCheck.Kind := TAtlasVcsKind.Svn;
   mCheck.Url := 'https://svn.firma.local/repos';
-  Assert.AreEqual('https://svn.firma.local/repos', mCheck.ServerText);
+  Assert.AreEqual('https://svn.firma.local/repos', TAtlasVcsServerChecks.ServerText(mCheck));
 end;
 
 procedure TAtlasVcsServerCheckTests.GitCheckRunsLsRemote;
@@ -264,7 +264,7 @@ begin
   Assert.AreEqual<TAtlasVcsServerState>(TAtlasVcsServerState.LoginNeeded, mCheck.State);
   Assert.AreEqual('upstream', mCheck.Remote);
   Assert.AreEqual('https://github.com/x/y.git', mCheck.Url, 'ohne Zugangsdaten');
-  Assert.AreEqual('upstream · github.com', mCheck.ServerText);
+  Assert.AreEqual('upstream · github.com', TAtlasVcsServerChecks.ServerText(mCheck));
   Assert.IsTrue(mCheck.CanLogin);
   Assert.AreEqual<TDateTime>(EncodeDate(2026, 10, 28), mCheck.CheckedAt);
   // Mit Anmeldung: erreichbar.
@@ -316,7 +316,7 @@ begin
   Assert.AreEqual('info --show-item repos-root-url --non-interactive', mRunner.Calls[0]);
   Assert.AreEqual('info --non-interactive ^/', mRunner.Calls[1]);
   Assert.AreEqual<TAtlasVcsServerState>(TAtlasVcsServerState.LoginNeeded, mCheck.State);
-  Assert.AreEqual('https://svn.firma.local/repos/kasse', mCheck.ServerText);
+  Assert.AreEqual('https://svn.firma.local/repos/kasse', TAtlasVcsServerChecks.ServerText(mCheck));
   Assert.IsTrue(mCheck.CanLogin);
   // Keine Arbeitskopie: kein Server.
   mRunner.ExitCodes[0] := 1;

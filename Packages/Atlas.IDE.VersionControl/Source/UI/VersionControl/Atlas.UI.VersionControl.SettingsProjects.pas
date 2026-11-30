@@ -13,11 +13,12 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl,
-  Atlas.VersionControl.Repository.ServerCheck,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.UI.VersionControl.SettingsPart;
+  Atlas.UI.VersionControl.SettingsPart,
+  Atlas.VersionControl.Repository.Contract;
 
 type
   /// <summary>„Hinzufügen …“ der Tabelle Projekte der Versionsverwaltung (#1286): .dproj bzw. .groupproj (AFolder
@@ -193,12 +194,11 @@ uses
   System.StrUtils,
   Vcl.Graphics,
   Vcl.Dialogs,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.ServerAccess,
   Atlas.Plugin.Projects.Matching,
   Atlas.UI.VersionControl.SettingsKind,
   Atlas.UI.VersionControl.SettingsProject,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.VersionControl.Repository.ServerCheck;
 
 const
   /// <summary>Spalten, Felder und Knöpfe der Tabellen Projekte und Server der Versionsverwaltung (#1286, #1287).
@@ -234,7 +234,7 @@ end;
 function VcsProjectSourceText(const AContext: TAtlasVcsProjectContext;
   const AMapping: TAtlasVcsProjectMapping): string;
 begin
-  if AMapping.ReadOnly then
+  if AMapping.Team then
   begin
     Result := TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectTeam);
   end
@@ -433,7 +433,7 @@ end;
 
 procedure TAtlasSettingsVcsProjectsPart.VcsProjectNoteFor(const AMapping: TAtlasVcsProjectMapping);
 begin
-  if AMapping.ReadOnly then
+  if AMapping.Team then
   begin
     FVcsProjectNote.Caption := TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectReadOnly);
   end
@@ -556,7 +556,7 @@ begin
   mIndex := TAtlasVcsProjects.IndexOfMatch(FVcsProjects, AMatch);
   if mIndex < 0 then
   begin
-    FVcsProjects := FVcsProjects + [TAtlasVcsProjectMapping.Create(AMatch, AProvider, '')];
+    FVcsProjects := FVcsProjects + [TAtlasVcsProjects.Mapping(AMatch, AProvider, '')];
     mIndex := High(FVcsProjects);
   end;
   FVcsProjectSelected := mIndex;
@@ -867,7 +867,7 @@ begin
   end;
   for mMapping in mProjects.VcsProjectRows do
   begin
-    if mMapping.Kind = TAtlasProjectMatch.Folder then
+    if TAtlasProjectMatching.KindOf(mMapping.Match) = TAtlasProjectMatch.Folder then
     begin
       AddServerRow(ExtractFileName(ExcludeTrailingPathDelimiter(mMapping.Match)),
         ExcludeTrailingPathDelimiter(mMapping.Match));
@@ -920,7 +920,7 @@ begin
   end;
   mItem := FVcsServerList.Items[AIndex];
   mItem.Caption := FVcsServerRows[AIndex].Name;
-  mServer := FVcsServerRows[AIndex].Check.ServerText;
+  mServer := TAtlasVcsServerChecks.ServerText(FVcsServerRows[AIndex].Check);
   if mServer = '' then
   begin
     mServer := '–';

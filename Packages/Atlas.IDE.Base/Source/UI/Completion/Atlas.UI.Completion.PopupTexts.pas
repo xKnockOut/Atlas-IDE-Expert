@@ -7,8 +7,8 @@
 interface
 
 uses
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Presentation;
+  Atlas.Plugin.Completion.Contract,
+  Atlas.Plugin.Completion.Presentation;
 
 type
   /// <summary>Was die Fußzeile über die gezeigte Liste wissen muss.</summary>

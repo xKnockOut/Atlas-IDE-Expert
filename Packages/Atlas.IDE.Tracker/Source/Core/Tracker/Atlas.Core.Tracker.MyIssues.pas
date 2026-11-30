@@ -54,7 +54,6 @@ uses
   Atlas.Core.Tracker.Projects,
   Atlas.Core.Tracker.Reopened,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.BranchPlan,
   Atlas.Core.Tracker.Contract.MyIssues;
 
 type
@@ -281,7 +280,8 @@ uses
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Core.Tracker.Naming,
   Atlas.Text.Json,
-  Atlas.Plugin.Projects.Summary.Json;
+  Atlas.Plugin.Projects.Summary.Json,
+  Atlas.VersionControl.Repository.BranchPlan;
 
 const
   cStartNames: array[TAtlasIssueStart] of string = ('branch', 'remember');

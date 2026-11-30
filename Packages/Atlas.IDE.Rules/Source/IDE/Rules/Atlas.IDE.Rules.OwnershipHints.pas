@@ -118,7 +118,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.UI.Rules.Strings,
-  Atlas.IDE.Editor.Lens,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,

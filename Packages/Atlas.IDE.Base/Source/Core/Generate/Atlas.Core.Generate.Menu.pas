@@ -155,7 +155,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Text.Lines,
-  Atlas.Core.Completion.Matching;
+  Atlas.Plugin.Completion.Matching;
 
 { TAtlasGenerateEntry }
 

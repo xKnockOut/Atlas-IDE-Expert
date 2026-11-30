@@ -1,7 +1,7 @@
-﻿unit Atlas.Core.Documentation.Typeset;
+﻿unit Atlas.Plugin.Documentation.Typeset;
 
 // Satz der XMLDoc (#654, #770): baut aus der strukturierten Doku die Zeilen, Stücke und Links eines
-// TAtlasDocLayout (Atlas.Core.Documentation.Layout, dort Typen und Abfragen). TLayoutBuilder setzt Läufe mit
+// TAtlasDocLayout (Atlas.Plugin.Documentation.Layout, dort Typen und Abfragen). TLayoutBuilder setzt Läufe mit
 // Umbruch, Codeblöcken, Listen und Spalten; TDocSections ordnet die Abschnitte in fester Reihenfolge (PARAMETER,
 // TYPPARAMETER, RÜCKGABE, WERT, AUSNAHMEN, HINWEISE, BEISPIEL, SIEHE AUCH, BEGRÜNDUNG) und setzt den Schalter
 // „Mehr/Weniger anzeigen“. Der Inhalt einer Unit (#1921) steht zuletzt und immer offen: je Überschrift des
@@ -15,7 +15,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Core.Documentation.Layout;
+  Atlas.Plugin.Documentation.Layout;
 
 {$SCOPEDENUMS ON}
 

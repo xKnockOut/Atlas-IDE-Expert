@@ -110,7 +110,7 @@ uses
   Vcl.Forms,
   Vcl.Dialogs,
   ToolsAPI,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Designer.ToolStrings,
   Atlas.IDE.Designer.Access,

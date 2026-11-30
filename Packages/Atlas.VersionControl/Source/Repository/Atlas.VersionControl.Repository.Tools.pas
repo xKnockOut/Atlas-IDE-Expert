@@ -25,23 +25,6 @@ uses
 type
   TAtlasVcsPathExists = reference to function(const APath: string): Boolean;
 
-{$SCOPEDENUMS ON}
-  /// <summary>Fundort von git bzw. svn (#1285). None: nicht gefunden. Configured: eigener Pfad aus den
-  /// Einstellungen. Path: aus PATH. KnownDir: aus einem üblichen Installationsordner. ConfiguredMissing: eigener
-  /// Pfad gesetzt, die Datei fehlt dort.</summary>
-  TAtlasVcsToolSource = (None, Configured, Path, KnownDir, ConfiguredMissing);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Gefundenes Programm mit Fundort (#1285).</summary>
-  TAtlasVcsToolLocation = record
-    /// <summary>Vollständiger Pfad; '' wenn nicht gefunden.</summary>
-    Executable: string;
-    Source: TAtlasVcsToolSource;
-    /// <summary>Eigener Pfad aus den Einstellungen, wie eingetragen; '' ohne.</summary>
-    Configured: string;
-    class function Empty: TAtlasVcsToolLocation; static;
-  end;
-
   TAtlasVcsTools = class
   private class var
     FLock: TCriticalSection;
@@ -149,15 +132,6 @@ begin
   begin
     Result := ACancelled();
   end;
-end;
-
-{ TAtlasVcsToolLocation }
-
-class function TAtlasVcsToolLocation.Empty: TAtlasVcsToolLocation;
-begin
-  Result.Executable := '';
-  Result.Source := TAtlasVcsToolSource.None;
-  Result.Configured := '';
 end;
 
 { TAtlasVcsTools }

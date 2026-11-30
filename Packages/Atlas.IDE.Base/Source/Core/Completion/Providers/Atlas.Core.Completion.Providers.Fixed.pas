@@ -9,7 +9,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Core.Completion.Contract,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Internals.Async;
 
 type

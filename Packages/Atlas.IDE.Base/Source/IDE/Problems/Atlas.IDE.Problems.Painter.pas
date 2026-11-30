@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.IDE.Foundation.Elements,
   Atlas.Core.Editor.Elements,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.Core.Problems.InlineHints,
   Atlas.Core.Problems.Marks,
   Atlas.Core.Editor.Hide,

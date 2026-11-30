@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Documentation.Layout;
+﻿unit Atlas.Plugin.Documentation.Layout;
 
 // Satz der XMLDoc (#654, #770) für Hover-Tooltip und Detailpanel, ohne VCL: Aus
 // der strukturierten Doku werden Zeilen mit Stücken (Text, Schrift, Farbe,
@@ -644,7 +644,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Core.Documentation.Layout', cDocLabels[TAtlasLanguage.German],
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Documentation.Layout', cDocLabels[TAtlasLanguage.German],
     cDocLabels[TAtlasLanguage.English]);
 
 end.

@@ -20,7 +20,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Completion.Contract;
+  Atlas.Plugin.Completion.Contract;
 
 { TAtlasExpressionProviderTests }
 

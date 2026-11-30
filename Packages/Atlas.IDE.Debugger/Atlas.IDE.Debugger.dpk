@@ -207,6 +207,7 @@ contains
   Atlas.Core.Debug.DialogCompletion in 'Source\Core\Debug\Atlas.Core.Debug.DialogCompletion.pas',
   Atlas.Core.Debug.DialogInput in 'Source\Core\Debug\Atlas.Core.Debug.DialogInput.pas',
   Atlas.IDE.Debug.DialogCompletion in 'Source\IDE\Debug\Atlas.IDE.Debug.DialogCompletion.pas',
+  Atlas.IDE.Debug.DialogHistory in 'Source\IDE\Debug\Atlas.IDE.Debug.DialogHistory.pas',
   Atlas.Core.Debug.Evaluate in 'Source\Core\Debug\Atlas.Core.Debug.Evaluate.pas',
   Atlas.Core.Debug.EvaluateRows in 'Source\Core\Debug\Atlas.Core.Debug.EvaluateRows.pas',
   Atlas.Core.Debug.EvalSlices in 'Source\Core\Debug\Atlas.Core.Debug.EvalSlices.pas',

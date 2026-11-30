@@ -115,7 +115,7 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.UI.Designer.Strings,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.ButtonStates,

@@ -105,7 +105,7 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Core.Editor.SourceFiles;
 
 const

@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Editor.Elements,
   Atlas.UI.Analysis.Strings,
-  Atlas.IDE.Editor.Lens,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.MetricsSource,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,

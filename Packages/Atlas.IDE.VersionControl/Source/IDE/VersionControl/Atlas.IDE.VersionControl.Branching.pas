@@ -39,7 +39,6 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.BranchPlan,
   Atlas.UI.VersionControl.BranchDialog;
 
 type
@@ -136,7 +135,8 @@ uses
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.VersionControl.Service;
+  Atlas.IDE.VersionControl.Service,
+  Atlas.VersionControl.Repository.BranchPlan;
 
 { TAtlasIdeBranching }
 

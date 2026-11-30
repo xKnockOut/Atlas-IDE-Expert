@@ -5,14 +5,16 @@
 // „Sprint“ (#1277) und „Testergebnisse“ (#763). Die Komposition stellt sie
 // über den Scope des Moduls bereit und reicht die Quellen der Ansichten als
 // Adapter herein; die Willkommensseite zeigt sie mit Titelzeile, Griff und
-// Spalte und legt die Ansicht in ihren Rahmen. Kennungen wie früher als Bereiche (atlas.issues,
-// atlas.sprint, atlas.tests), damit gespeicherte Layouts gelten. Hauptthread.
+// Spalte und reicht das Fenster ihrer Inhaltsfläche (Place): Die Ansicht hängt
+// sich über ParentWindow hinein, skaliert sich auf die Seite und gehört dem
+// Interface. Kennungen wie früher als Bereiche (atlas.issues, atlas.sprint,
+// atlas.tests), damit gespeicherte Layouts gelten. Hauptthread.
 
 interface
 
 uses
-  System.Classes,
   System.SysUtils,
+  System.Types,
   Atlas.UI.Tracker.TileView,
   Atlas.UI.Tracker.Contract.MyIssues,
   Atlas.UI.Tracker.Contract.Sprint,
@@ -21,14 +23,15 @@ uses
   Atlas.UI.Tracker.Contract.TestResults;
 
 type
-  /// <summary>Ansicht einer Kachel für die Seite; reicht an das Steuerelement weiter. Gibt die Seite das Steuerelement
-  /// frei, lässt sie auch diese Ansicht los.</summary>
+  /// <summary>Ansicht einer Kachel für die Seite; reicht an das Steuerelement weiter und gibt es mit der letzten
+  /// Referenz frei.</summary>
   TAtlasTrackerTileViewLink = class(TInterfacedObject, IAtlasWelcomeTileView)
   private
     FView: TAtlasTrackerTileView;
   public
     constructor Create(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost);
-    function Control: TComponent;
+    destructor Destroy; override;
+    procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
     function BodyHeight: Integer;
     procedure UpdateContent;
   end;
@@ -42,7 +45,7 @@ type
     constructor Create(AIssues: TAtlasIdeIssues; const ASource: IAtlasIssuesSource);
     function Info: TAtlasWelcomeTileInfo;
     function Enabled: Boolean;
-    function CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
   /// <summary>Kachel „Sprint“; ASource liefert die Quelle zur Sprint-Steuerung von AIssues (nil vor Start bzw.
@@ -56,7 +59,7 @@ type
     constructor Create(AIssues: TAtlasIdeIssues; const ASource: TFunc<IAtlasSprintSource>);
     function Info: TAtlasWelcomeTileInfo;
     function Enabled: Boolean;
-    function CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
   /// <summary>Kachel „Testergebnisse“; die Ansicht zeigt ASource.</summary>
@@ -67,7 +70,7 @@ type
     constructor Create(const ASource: IAtlasTestResultsSource);
     function Info: TAtlasWelcomeTileInfo;
     function Enabled: Boolean;
-    function CreateView(AOwner: TComponent; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
 implementation
@@ -101,9 +104,27 @@ begin
   FView.OnHeightChanged := HeightToHost(AHost);
 end;
 
-function TAtlasTrackerTileViewLink.Control: TComponent;
+destructor TAtlasTrackerTileViewLink.Destroy;
 begin
-  Result := FView;
+  FView.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasTrackerTileViewLink.Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
+begin
+  if AParent = 0 then
+  begin
+    FView.Visible := False;
+    FView.ParentWindow := 0;
+    Exit;
+  end;
+  if (APixelsPerInch > 0) and (APixelsPerInch <> FView.CurrentPPI) then
+  begin
+    FView.ScaleForPPI(APixelsPerInch);
+  end;
+  FView.ParentWindow := AParent;
+  FView.BoundsRect := ABounds;
+  FView.Visible := True;
 end;
 
 function TAtlasTrackerTileViewLink.BodyHeight: Integer;
@@ -143,12 +164,11 @@ begin
   Result := TAtlasIdeIssues.Active;
 end;
 
-function TAtlasTrackerIssuesTile.CreateView(AOwner: TComponent;
-  const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+function TAtlasTrackerIssuesTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
 var
   mView: TAtlasTrackerIssuesView;
 begin
-  mView := TAtlasTrackerIssuesView.Create(AOwner);
+  mView := TAtlasTrackerIssuesView.Create(nil);
   Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
   mView.Source := FSource;
 end;
@@ -178,8 +198,7 @@ begin
   Result := TAtlasIdeSprint.Active and (FIssues.Services.Sprint <> nil);
 end;
 
-function TAtlasTrackerSprintTile.CreateView(AOwner: TComponent;
-  const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+function TAtlasTrackerSprintTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
 var
   mView: TAtlasTrackerSprintView;
   mSource: IAtlasSprintSource;
@@ -194,7 +213,7 @@ begin
   begin
     Exit;
   end;
-  mView := TAtlasTrackerSprintView.Create(AOwner);
+  mView := TAtlasTrackerSprintView.Create(nil);
   Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
   mView.Source := mSource;
 end;
@@ -221,12 +240,11 @@ begin
   Result := TAtlasIdeTestResults.Active;
 end;
 
-function TAtlasTrackerTestsTile.CreateView(AOwner: TComponent;
-  const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+function TAtlasTrackerTestsTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
 var
   mView: TAtlasTrackerTestResultsView;
 begin
-  mView := TAtlasTrackerTestResultsView.Create(AOwner);
+  mView := TAtlasTrackerTestResultsView.Create(nil);
   Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
   mView.Source := FSource;
 end;

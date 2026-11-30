@@ -54,6 +54,7 @@ uses
   System.Classes,
   System.Types,
   Vcl.Controls,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Ranking,
   Atlas.Vcl.Popup.Accessibility,
@@ -135,8 +136,8 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Core.Completion.Width,
-  Atlas.Core.Completion.Presentation,
-  Atlas.Core.Documentation.Layout,
+  Atlas.Plugin.Completion.Presentation,
+  Atlas.Plugin.Documentation.Layout,
   Atlas.UI.Completion.Strings,
   Atlas.UI.Completion.PopupTexts,
   Atlas.Vcl.Popup.Contract;

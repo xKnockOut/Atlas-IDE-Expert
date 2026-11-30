@@ -104,7 +104,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   System.Math,
   System.UITypes,
   System.Generics.Collections,
@@ -112,7 +112,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.EditorToolbar.Strings,
-  Atlas.UI.EditorToolbar.Glyphs;
+  Atlas.Vcl.Images.ToolbarGlyphs;
 
 const
   // Maße bei 96 dpi.

@@ -82,7 +82,7 @@
       Parents ist dessen Fenster da.
     - Wer hinter dem Ende einer Zeile zeichnet (Spalte aus der Länge des
       Zeilentexts ohne Leerraum am Ende, an GetCharacterPosPx), reiht sich
-      über TAtlasLineTail ein: TAtlasLineEndSlot (Atlas.IDE.Editor.Lens),
+      über TAtlasLineTail ein: TAtlasLineEndSlot (Atlas.ToolsApi.EditorLines.Lens),
       TAtlasDebugLineEnd oder TAtlasLineTail direkt (line-end-tail). Die IDE
       ruft die Zeichner einer Zeile nacheinander auf; wer seine Kante selbst
       rechnet, zeichnet über Fehlertext, Inlay-Hints und andere Marken
@@ -289,7 +289,7 @@ foreach ($file in $files) {
         $text -notmatch '(?i)\b(TAtlasLineTail|TAtlasLineEndSlot|TAtlasDebugLineEnd)\s*\.\s*(Start|Take)\b') {
         $mLine = Get-LineNumber $text $mLineEnd.Index
         if (-not $exempt.Contains($mLine)) {
-            $violations += "${relative}:${mLine}: Kante hinter dem Zeilenende selbst gerechnet; TAtlasLineEndSlot.Take/Done (Atlas.IDE.Editor.Lens) verwenden, sonst liegt die Zeichnung über Fehlertext und anderen Marken der Zeile"
+            $violations += "${relative}:${mLine}: Kante hinter dem Zeilenende selbst gerechnet; TAtlasLineEndSlot.Take/Done (Atlas.ToolsApi.EditorLines.Lens) verwenden, sonst liegt die Zeichnung über Fehlertext und anderen Marken der Zeile"
         }
     }
 

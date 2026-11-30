@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LensAsk;
+﻿unit Atlas.Plugin.EditorLines.Ask;
 
 // Ausstehende Frage eines Code-Lens-Abrufs (TAtlasLensPoll): Der Befehl läuft
 // im Hintergrund, die Antwort kommt über die Nachrichtenschleife. Sie gilt nur

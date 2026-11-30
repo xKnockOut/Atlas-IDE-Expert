@@ -119,7 +119,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Matching;
+  Atlas.Plugin.Completion.Matching;
 
 const
   cKindModule = 2;

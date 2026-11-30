@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Matching;
+﻿unit Atlas.Plugin.Completion.Matching;
 
 // Filtern und Sortieren der Vervollständigung im Plugin (#409, #229): Beim
 // Weitertippen fragt das Popup nicht den Server, sondern filtert die vorhandene
@@ -12,7 +12,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Contract;
+  Atlas.Plugin.Completion.Contract;
 
 type
   TAtlasCompletionMatcher = class

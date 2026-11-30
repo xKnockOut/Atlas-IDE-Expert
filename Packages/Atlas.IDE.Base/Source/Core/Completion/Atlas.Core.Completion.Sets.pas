@@ -18,7 +18,7 @@
 interface
 
 uses
-  Atlas.Core.Completion.Contract;
+  Atlas.Plugin.Completion.Contract;
 
 type
   TAtlasCompletionSets = class

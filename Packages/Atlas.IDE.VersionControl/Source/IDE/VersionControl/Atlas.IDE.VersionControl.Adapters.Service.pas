@@ -9,10 +9,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools,
-  Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type

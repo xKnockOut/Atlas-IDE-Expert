@@ -63,7 +63,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Presentation,
+  Atlas.Plugin.Completion.Presentation,
   Atlas.Core.Outline.Model,
   Atlas.Core.Outline.Interfaces,
   Atlas.Core.Outline.Directives,
@@ -221,7 +221,7 @@ uses
   Atlas.Plugin.Style.Palette,
   System.Math,
   System.StrUtils,
-  Atlas.Core.Completion.Matching,
+  Atlas.Plugin.Completion.Matching,
   Atlas.Core.Outline.Conditionals,
   Atlas.Core.Outline.MemberBlocks,
   Atlas.Core.Outline.Overloads,

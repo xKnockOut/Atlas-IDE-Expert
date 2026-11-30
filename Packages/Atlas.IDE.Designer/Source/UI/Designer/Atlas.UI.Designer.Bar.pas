@@ -25,7 +25,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Vcl.Controls.EditorBar;
 
 type
@@ -88,7 +88,7 @@ type
 implementation
 
 uses
-  Atlas.UI.EditorToolbar.Glyphs;
+  Atlas.Vcl.Images.ToolbarGlyphs;
 
 const
   // Maße in logischen Pixeln (96 dpi), skaliert über Scale.

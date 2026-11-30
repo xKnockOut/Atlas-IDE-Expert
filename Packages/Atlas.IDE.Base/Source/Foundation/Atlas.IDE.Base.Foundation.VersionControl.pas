@@ -18,11 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.VersionControl.Repository.Tools,
-  Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck,
-  Atlas.Plugin.Projects.VersionControl;
+  Atlas.Plugin.Projects.Contract.VersionControl;
 
 type
   /// <summary>Versionsverwaltung der IDE. ForFolder und Run in jedem Thread, alles andere im Hauptthread.</summary>

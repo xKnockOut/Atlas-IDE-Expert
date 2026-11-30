@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Generate.Choice.Tests;
+﻿unit Atlas.Plugin.Generate.Choice.Tests;
 
 // Tests der Auswahl mit Suchfeld (#1821): Wörter, Groß- und Kleinschreibung,
 // leere Suche, Stelle der Vorauswahl.
@@ -23,7 +23,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Generate.Choice;
+  Atlas.Plugin.Generate.Choice;
 
 { TAtlasChoiceFilterTests }
 

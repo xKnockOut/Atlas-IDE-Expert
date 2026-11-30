@@ -93,7 +93,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   DesignIntf,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Designer.FormModel,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,

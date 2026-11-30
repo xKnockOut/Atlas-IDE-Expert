@@ -155,7 +155,7 @@ uses
   PaletteAPI,
   DesignIntf,
   DesignEditors,
-  Atlas.Core.EditorToolbar.Icons,
+  Atlas.Plugin.Toolbar.Icons,
   Atlas.Core.Designer.ClassProps,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
