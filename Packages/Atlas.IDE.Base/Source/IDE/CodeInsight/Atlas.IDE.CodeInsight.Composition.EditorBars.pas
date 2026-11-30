@@ -43,6 +43,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.Navigation,
   Atlas.IDE.CodeInsight.Composition.Editing,
   Atlas.IDE.CodeInsight.Composition.Tools,
+  Atlas.IDE.CodeInsight.Composition.Sources,
   Atlas.IDE.Foundation.Host;
 
 var
@@ -205,6 +206,7 @@ begin
   StartStatusBar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
   TAtlasIdeStickyScroll.Install;
+  ConnectStickyHeader;
 end;
 
 /// <summary>Übersichtsleiste (#519), Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache) und Schnell
@@ -229,6 +231,7 @@ procedure StopCommands;
 begin
   TAtlasIdeQuickOpen.Uninstall;
   TAtlasIdePeek.Uninstall;
+  DisconnectStickyHeader;
   TAtlasIdeStickyScroll.Uninstall;
   TAtlasIdeEditorToolbar.Uninstall;
   TAtlasIdeStatusBar.Uninstall;

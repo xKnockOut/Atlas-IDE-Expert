@@ -111,6 +111,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.BugReport,
   Atlas.IDE.CodeInsight.Composition.HostAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorServices,
   Atlas.IDE.CodeInsight.Composition.Sources,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.UnloadSafety;
@@ -138,7 +139,7 @@ var
 begin
   if Supports(BorlandIDEServices, IOTACodeInsightServices, mServices) then
   begin
-    ManagerInstance := TAtlasCodeInsightManager.Create(CodeInsightAdapters);
+    ManagerInstance := TAtlasCodeInsightManager.Create(ManagerAdapters);
     ManagerRef := ManagerInstance;
     // „Protokoll öffnen“ an den Einträgen des Servers in der Benachrichtigungszentrale (#601).
     ManagerInstance.OnOpenLog := OpenLog;

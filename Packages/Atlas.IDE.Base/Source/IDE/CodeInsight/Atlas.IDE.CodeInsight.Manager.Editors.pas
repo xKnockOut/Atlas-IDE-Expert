@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.CodeInsight.Manager.Editors;
 
-// Anbindungen des Code Insight-Managers an den Editor: Probleme (#398) und Code-Metriken (#66) besitzt er selbst;
+// Anbindungen des Code Insight-Managers an den Editor: Probleme (#398, nach außen über IAtlasProblemsAt) und
+// Code-Metriken (#66) besitzt er selbst;
 // Vervollständigung (#410), Parameter-Hint (#436), Hover (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189)
 // legt ProvideSources an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an (#2935). Sie
 // fragen die Sitzung über die Haken des Managers; beim Beenden der Sitzung ruft er die angemeldeten
@@ -12,11 +13,9 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Signature.Contract,
-  Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Hover.EditorContent,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Editor.MetricsSource,
   Atlas.IDE.Problems.Controller;
 
@@ -37,15 +36,17 @@ type
     Handles: TFunc<string, Boolean>;
     /// <summary>Editoransicht, in der Code Insight gerade läuft.</summary>
     EditView: TFunc<IOTAEditView>;
-    NewCompletionSources: TAtlasCompletionSourcesFactory;
-    NewSignatureSource: TFunc<TAtlasSessionFunc, IAtlasSignatureSource>;
-    /// <summary>Code-Aktionen an der Schreibmarke öffnen (Klick auf die Marke „braucht kein Self“, #686).</summary>
-    OpenCodeActions: TProc;
-    /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
-    OfferActions: TAtlasOfferActionsProc;
-    /// <summary>Probleme an einer Stelle (für den Hover); setzen die Anbindungen.</summary>
-    ProblemsAt: TAtlasHoverProblemsFunc;
   end;
+
+  /// <summary>Probleme in AFileName an ALine/ACharacter (0-basiert).</summary>
+  TAtlasProblemsAtFunc = reference to function(const AFileName: string; ALine, ACharacter: Integer):
+    TArray<TAtlasProblem>;
+  /// <summary>Meldet AProblemsAt als IAtlasProblemsAt in der Registry an (#2935).</summary>
+  TAtlasProblemsAtProvider = reference to function(const AProblemsAt: TAtlasProblemsAtFunc): IAtlasRegistration;
+  /// <summary>Zur Definition des Bezeichners in AFileName an ALine/ACharacter (0-basiert) springen.</summary>
+  TAtlasDefinitionJumpProc = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
+  /// <summary>Meldet AJump als IAtlasDefinitionJump in der Registry an (#2935).</summary>
+  TAtlasDefinitionJumpProvider = reference to function(const AJump: TAtlasDefinitionJumpProc): IAtlasRegistration;
 
   /// <summary>Was ProvideSources angelegt hat: die Anmeldungen und das Freigeben der Features danach.</summary>
   TAtlasEditorFeatureParts = record
@@ -65,13 +66,16 @@ type
     FProblems: TAtlasProblemsController;
     FMetricsSource: TAtlasEditorMetricsSource;
     FFeatures: TAtlasEditorFeatureParts;
-    procedure CreateProblems;
+    FProblemsAt: IAtlasRegistration;
+    procedure CreateProblems(const AProvideProblems: TAtlasProblemsAtProvider);
     procedure CreateMetrics;
     procedure ProvideSources(const AProvide: TAtlasEditorSourcesProvider);
     procedure RevokeSources;
   public
-    /// <summary>Probleme und Metriken anlegen, die Editor-Features über AProvide (nil = keine).</summary>
-    constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AProvide: TAtlasEditorSourcesProvider);
+    /// <summary>Probleme und Metriken anlegen, die Probleme über AProvideProblems und die Editor-Features über
+    /// AProvide anmelden (nil = nicht).</summary>
+    constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AProvide: TAtlasEditorSourcesProvider;
+      const AProvideProblems: TAtlasProblemsAtProvider);
     destructor Destroy; override;
     /// <summary>Vor dem Schließen der Verbindung: laufende Anfragen der Editor-Features beenden, Threads der
     /// Probleme anhalten.</summary>
@@ -87,7 +91,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Modules.Registry;
 
@@ -109,11 +112,11 @@ end;
 { TAtlasCodeInsightEditors }
 
 constructor TAtlasCodeInsightEditors.Create(const AHooks: TAtlasCodeInsightEditorHooks;
-  const AProvide: TAtlasEditorSourcesProvider);
+  const AProvide: TAtlasEditorSourcesProvider; const AProvideProblems: TAtlasProblemsAtProvider);
 begin
   inherited Create;
   FHooks := AHooks;
-  CreateProblems;
+  CreateProblems(AProvideProblems);
   CreateMetrics;
   ProvideSources(AProvide);
 end;
@@ -125,7 +128,7 @@ begin
   inherited;
 end;
 
-procedure TAtlasCodeInsightEditors.CreateProblems;
+procedure TAtlasCodeInsightEditors.CreateProblems(const AProvideProblems: TAtlasProblemsAtProvider);
 var
   mEnsure: TFunc<Boolean>;
   mRunning: TFunc<TLspSession>;
@@ -148,6 +151,15 @@ begin
     begin
       mDiagnose(AMessage);
     end);
+  // Der Hover fragt die Probleme an seiner Stelle über die Registry (#2935).
+  if Assigned(AProvideProblems) then
+  begin
+    FProblemsAt := AProvideProblems(
+      function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
+      begin
+        Result := FProblems.ProblemsAt(AFileName, ALine, ACharacter);
+      end);
+  end;
 end;
 
 procedure TAtlasCodeInsightEditors.CreateMetrics;
@@ -165,25 +177,12 @@ begin
 end;
 
 procedure TAtlasCodeInsightEditors.ProvideSources(const AProvide: TAtlasEditorSourcesProvider);
-var
-  mHooks: TAtlasCodeInsightEditorHooks;
 begin
   // Der Manager findet die Editor-Features über die Registry (#2935).
-  if not Assigned(AProvide) then
+  if Assigned(AProvide) then
   begin
-    Exit;
+    FFeatures := AProvide(FHooks);
   end;
-  mHooks := FHooks;
-  mHooks.ProblemsAt :=
-    function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
-    begin
-      Result := nil;
-      if FProblems <> nil then
-      begin
-        Result := FProblems.ProblemsAt(AFileName, ALine, ACharacter);
-      end;
-    end;
-  FFeatures := AProvide(mHooks);
 end;
 
 procedure TAtlasCodeInsightEditors.RevokeSources;
@@ -242,6 +241,12 @@ end;
 
 procedure TAtlasCodeInsightEditors.ReleaseProblems;
 begin
+  // Erst abmelden: Danach erreicht der Hover die Probleme nicht mehr.
+  if FProblemsAt <> nil then
+  begin
+    FProblemsAt.Revoke;
+    FProblemsAt := nil;
+  end;
   FreeAndNil(FProblems);
 end;
 

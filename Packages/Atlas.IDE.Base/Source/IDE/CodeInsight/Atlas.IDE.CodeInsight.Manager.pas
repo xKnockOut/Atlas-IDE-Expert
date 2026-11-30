@@ -8,14 +8,16 @@
 // meldet False.
 // Oberste Stufe der Klassenkette State (Zustand, Protokoll) → Session (Start, Stopp, Projekte) → Commands (Befehle
 // im Hintergrund) → Crashes (Abstürze, #1355) → Manager (Open Tools API). Serverprozess,
-// Ordnerbeobachter und die Quellen von Vervollständigung und Parameter-Hint aus dem Kern setzt die
-// Kompositionswurzel ein (TAtlasCodeInsightAdapters).
+// Ordnerbeobachter und die Anmeldung der Editor-Features setzt die Kompositionswurzel ein
+// (TAtlasCodeInsightAdapters). Den mitlaufenden Kopf erreicht er über IAtlasStickyHeader und bietet ihm den Sprung zur
+// Definition als IAtlasDefinitionJump an (#2935).
 
 interface
 
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.CodeInsight.Manager.State,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Manager.Crashes;
@@ -24,6 +26,7 @@ type
   TAtlasCodeInsightManager = class(TAtlasCodeInsightCrashes, IOTACodeInsightManager, IOTACodeInsightManager90,
     IOTACodeInsightSelection)
   private
+    FDefinitionJump: IAtlasRegistration;
     /// <summary>Haken der Editor-Anbindungen an diesen Manager.</summary>
     function EditorHooks: TAtlasCodeInsightEditorHooks;
     /// <summary>Zeigt Atlas den Tooltip selbst (Hauptschalter und Tooltip an)?</summary>
@@ -97,10 +100,10 @@ uses
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Foundation.LineTracker,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.CodeInsight.Manager.Queries,
   Atlas.IDE.CodeInsight.Sources,
   Atlas.IDE.Base.Foundation.CodeInsight,
+  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -141,6 +144,12 @@ begin
   end;
 end;
 
+/// <summary>Der mitlaufende Kopf, wenn er angemeldet ist.</summary>
+function StickyHeader(out AHeader: IAtlasStickyHeader): Boolean;
+begin
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasStickyHeader, AHeader);
+end;
+
 { TAtlasCodeInsightManager }
 
 constructor TAtlasCodeInsightManager.Create(const AAdapters: TAtlasCodeInsightAdapters);
@@ -148,12 +157,16 @@ begin
   inherited Create(AAdapters);
   // Gemeinsamer Pufferstand für Probleme und Inlay-Hints.
   TAtlasEditorSnapshots.Install;
-  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideSources);
-  TAtlasIdeStickyScroll.SetDefinitionJump(
-    procedure(const AFileName: string; ALine, ACharacter: Integer)
-    begin
-      JumpToDefinition(AFileName, ALine, ACharacter);
-    end);
+  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideSources, FAdapters.ProvideProblemsAt);
+  // Strg+Klick im mitlaufenden Kopf springt über den Manager (#2935).
+  if Assigned(FAdapters.ProvideDefinitionJump) then
+  begin
+    FDefinitionJump := FAdapters.ProvideDefinitionJump(
+      procedure(const AFileName: string; ALine, ACharacter: Integer)
+      begin
+        JumpToDefinition(AFileName, ALine, ACharacter);
+      end);
+  end;
 end;
 
 destructor TAtlasCodeInsightManager.Destroy;
@@ -201,10 +214,6 @@ begin
     begin
       Result := TAtlasCodeInsightQueries.CurrentEditView;
     end;
-  Result.NewCompletionSources := FAdapters.NewCompletionSources;
-  Result.NewSignatureSource := FAdapters.NewSignatureSource;
-  Result.OpenCodeActions := FAdapters.OpenCodeActions;
-  Result.OfferActions := FAdapters.OfferActions;
 end;
 
 class function TAtlasCodeInsightManager.OwnTooltip: Boolean;
@@ -250,7 +259,12 @@ begin
   end;
   FShutDown := True;
   FEnabled := False;
-  TAtlasIdeStickyScroll.SetDefinitionJump(nil);
+  // Erst abmelden: Danach erreicht der Kopf den Manager nicht mehr.
+  if FDefinitionJump <> nil then
+  begin
+    FDefinitionJump.Revoke;
+    FDefinitionJump := nil;
+  end;
   RetireManager(Self);
   // Hält die Beobachter-Threads an; erst danach darf der Sammler weg.
   FFolderWatcher := nil;
@@ -555,6 +569,8 @@ var
   mView: IOTAEditView;
   mActivity: IInterface;
   mLine, mIndex: Integer;
+  mHeader: IAtlasStickyHeader;
+  mHit: TAtlasStickyHit;
 begin
   mActivity := TAtlasActivity.Scope('Symbolhinweis');
   Result := '';
@@ -573,11 +589,18 @@ begin
     mView := TAtlasCodeInsightQueries.CurrentEditView;
     // Mitlaufender Kopf unter der Maus: Der Hinweis gilt dem Bezeichner im Kopf (gleiche Spalte), nie der verdeckten
     // Zeile; wo der Kopf keinen Quelltext zeigt, gibt es keinen.
-    case TAtlasIdeStickyScroll.MouseSourceAt(mView, HintCol, mLine, mIndex) of
-      TAtlasStickyHit.Source:
-        HintLine := mLine;
-      TAtlasStickyHit.Covered:
-        Exit;
+    mHit := TAtlasStickyHit.None;
+    if StickyHeader(mHeader) then
+    begin
+      mHit := mHeader.MouseSourceAt(HintCol, mLine, mIndex);
+    end;
+    if mHit = TAtlasStickyHit.Covered then
+    begin
+      Exit;
+    end;
+    if mHit = TAtlasStickyHit.Source then
+    begin
+      HintLine := mLine;
     end;
     if (mView <> nil) and (mView.Buffer <> nil) and EnsureSession then
     begin
@@ -602,6 +625,7 @@ function TAtlasCodeInsightManager.GotoDefinition(out AFileName: string; out ALin
 var
   mView: IOTAEditView;
   mActivity: IInterface;
+  mHeader: IAtlasStickyHeader;
 begin
   mActivity := TAtlasActivity.Scope(cActivityDefinition);
   // Laut ToolsAPI: AFileName = '' und ALineNum = 0 bricht ohne Meldung ab. Mit False meldet die IDE „Datei ""
@@ -621,7 +645,7 @@ begin
     begin
       Diagnose('Gehe zu Definition: keine Editoransicht');
     end
-    else if TAtlasIdeStickyScroll.TakeCtrlClick(mView.Buffer.FileName) then
+    else if StickyHeader(mHeader) and mHeader.TakeCtrlClick(mView.Buffer.FileName) then
     begin
       // Strg+Klick auf den mitlaufenden Kopf: Der Cursor steht in der verdeckten Zeile, den Sprung macht der Kopf;
       // AFileName = '' bricht still ab.
