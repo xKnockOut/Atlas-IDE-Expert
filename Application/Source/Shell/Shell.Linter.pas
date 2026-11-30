@@ -97,6 +97,9 @@ type
     /// <summary>--doc-coverage (#2428): Doku-Abdeckung des Ziels als Markdown oder JSON; Exit-Code 0, 1 unter der
     /// Untergrenze aus --fail-on, 3 bei Aufruffehlern.</summary>
     class function DocCoverage(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--doc-serve (#2429): Doku des Ziels als Webseiten an 127.0.0.1 bis Strg+C; Exit-Code 3 bei
+    /// Aufruffehlern oder belegtem Port.</summary>
+    class function DocServe(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--hotspots (#1354): Hotspots des Ziels aus --check (sonst des aktuellen Ordners) samt Methoden und
     /// Änderungskopplung als Markdown, HTML oder JSON nach der Endung der Datei. Exit-Code 0; 3 ohne
     /// Versionsverwaltung, mit hotspots.enabled = false und bei Fehlern.</summary>
@@ -133,6 +136,7 @@ uses
   Core.Linter.Architecture,
   Core.Linter.Query,
   Core.Linter.DocCoverage,
+  Core.Linter.DocServe,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
@@ -290,6 +294,11 @@ end;
 class function TLinterShell.DocCoverage(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterDocCoverage.Run(AOptions, Host);
+end;
+
+class function TLinterShell.DocServe(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterDocServe.Run(AOptions, Host);
 end;
 
 class function TLinterShell.Hotspots(const AOptions: TCommandLineOptions): Integer;

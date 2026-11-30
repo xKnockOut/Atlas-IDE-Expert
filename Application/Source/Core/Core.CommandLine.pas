@@ -87,6 +87,10 @@
 //                         gesamt, je Ordner bzw. Unit und die wichtigsten Lücken nach Verwendungen;
 //                         --format text (Markdown, Standard) oder json, --output
 //   --fail-on <Prozent>   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
+// Doku-Server (#2429):
+//   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
+//                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
+//   --doc-port <Port>     mit --doc-serve fester Port (1 bis 65535); 0 oder ohne: ein freier
 // Hotspots (#1354):
 //   --hotspots <Datei>    Hotspots des Ziels aus --check (Standard: aktueller Ordner) aus
 //                         Änderungshäufigkeit und Komplexität samt Methoden und
@@ -187,6 +191,10 @@ type
     QueryText: string;
     /// <summary>--doc-coverage: Ziel der Doku-Abdeckung (#2428); '' = keine.</summary>
     DocCoverageTarget: string;
+    /// <summary>--doc-serve: Ziel des Doku-Servers (#2429); '' = keiner.</summary>
+    DocServeTarget: string;
+    /// <summary>--doc-port: Port des Doku-Servers wie angegeben; '' = frei gewählt.</summary>
+    DocPortText: string;
     /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
     FailOnMatch: Boolean;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
@@ -576,6 +584,7 @@ begin
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget),
+    StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
@@ -799,6 +808,10 @@ begin
   else if DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
+  end
+  else if DocServeTarget <> '' then
+  begin
+    Result := 'doc-serve';
   end
   else if HotspotsFile <> '' then
   begin

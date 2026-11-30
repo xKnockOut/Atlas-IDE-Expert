@@ -383,6 +383,8 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.Linter.ProjectIndex.Tests
+Core.Linter.DocServe.Tests
 Core.DocServe.Pages.Tests
 Core.DocServe.Site.Tests
 Mcp.TestTools.Tests

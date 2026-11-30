@@ -53,6 +53,7 @@ uses
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.Providers.DiskFileSystem,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.IncludeFiles,
   Core.Linter.Output,
@@ -234,13 +235,19 @@ var
   mFileName, mText: string;
   mFormat: TFileFormat;
   mSource: TPascalSource;
+  mUnit: TUnitIndex;
+  mFileSystem: IIndexFileSystem;
 begin
   Result := TSymbolIndex.Create;
+  mFileSystem := TDiskIndexFileSystem.Create;
   for mFileName in AFiles do
     try
       mText := TFileEncoding.LoadFromFile(mFileName, mFormat);
       mSource := ASources(mFileName);
-      Result.AddUnit(TIndexExtractor.ExtractText(mText, mFileName, mSource.Defines, mSource.ResolveInclude));
+      mUnit := TIndexExtractor.ExtractText(mText, mFileName, mSource.Defines, mSource.ResolveInclude);
+      // Stand der Datei, damit TIndexFreshness Änderungen erkennt (--doc-serve, #2429).
+      mFileSystem.FileStamp(mFileName, mUnit.Stamp);
+      Result.AddUnit(mUnit);
     except
       on E: Exception do
         TLinterOutput.Error(Format('%s: %s', [mFileName, E.Message]));
