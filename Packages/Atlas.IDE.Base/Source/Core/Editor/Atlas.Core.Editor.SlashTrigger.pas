@@ -14,7 +14,10 @@
 // des letzten Auslösers.
 // Die Anfrage läuft im Hintergrund (sonst bis zu 3 s Hänger beim Tippen);
 // die Antwort gilt nur, solange Datei und Text unverändert sind (StillValid),
-// denn die Änderungen des Servers zählen auf diesen Stand.
+// denn die Änderungen des Servers zählen auf diesen Stand. Hat sich der Text
+// inzwischen geändert (Einrückung nach Enter, weitergetippt), fragt die
+// IDE-Schicht mit dem neuen Stand erneut (RetryAfterStale, höchstens
+// cMaxRetries-mal hintereinander), statt den Befehl still fallen zu lassen.
 // Das eingesetzte Gerüst füllt der Platzhalter-Modus (#51): je Beschreibung
 // (zwischen ">" und "</") ein leerer Platzhalter, Tab springt weiter, am Ende
 // steht der Cursor hinter dem letzten Tag.
@@ -31,6 +34,10 @@ type
 {$SCOPEDENUMS OFF}
 
   TAtlasSlashTrigger = class
+  public const
+    /// <summary>Höchstens so oft hintereinander neu fragen, wenn die Antwort wegen eines geänderten Texts verfällt.
+    /// </summary>
+    cMaxRetries = 3;
   public
     /// <summary>APrevious: Zeile über dem Cursor; ABefore: Cursorzeile bis zum Cursor.</summary>
     class function Detect(const APrevious, ABefore: string): TAtlasSlashKind; static;
@@ -41,6 +48,9 @@ type
       const APrevious: string): string; static;
     /// <summary>Gilt die Antwort für AAskedFile mit Text AAskedText noch für den Stand ANowFile, ANowText?</summary>
     class function StillValid(const AAskedFile, AAskedText, ANowFile, ANowText: string): Boolean; static;
+    /// <summary>Verfallene Antwort (StillValid False): erneut fragen? Nur in derselben Datei und nach weniger als
+    /// cMaxRetries Wiederholungen ARetries.</summary>
+    class function RetryAfterStale(const AAskedFile, ANowFile: string; ARetries: Integer): Boolean; static;
     /// <summary>Platzhalter für ein eingesetztes ///-Gerüst AText: je leerer Beschreibung zwischen "&gt;" und
     /// "&lt;/" einer, die Endposition hinter dem letzten Tag (ohne abschließenden Zeilenumbruch). Ohne
     /// Beschreibung keine Platzhalter.</summary>
@@ -94,6 +104,11 @@ end;
 class function TAtlasSlashTrigger.StillValid(const AAskedFile, AAskedText, ANowFile, ANowText: string): Boolean;
 begin
   Result := SameText(AAskedFile, ANowFile) and (AAskedText = ANowText);
+end;
+
+class function TAtlasSlashTrigger.RetryAfterStale(const AAskedFile, ANowFile: string; ARetries: Integer): Boolean;
+begin
+  Result := SameText(AAskedFile, ANowFile) and (ARetries < cMaxRetries);
 end;
 
 class function TAtlasSlashTrigger.DocCommentExpansion(const AText: string): TAtlasSnippetExpansion;
