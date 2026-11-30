@@ -531,9 +531,10 @@ begin
   // Geerbte Member mit 62 % Deckkraft (#419); die gewählte Zeile bleibt voll lesbar.
   // Geerbt (#419) bzw. in der aktiven Konfiguration nicht vorhanden (#476): 62 % Deckkraft.
   // Rest ohne Treffer (#497) ebenso.
-  // Nicht sichtbare Mitglieder (#2108) ebenso.
+  // Nicht sichtbare Mitglieder (#2108) ebenso, und Typen, die zum erwarteten Typ nicht passen (#3233).
   FDimRow := ((FOptions.DimInherited and (mItem.Depth > 0)) or mItem.Unavailable or (mItem.Inaccessible <> '') or
-    ((FRestFrom >= 0) and (APosition > FRestFrom))) and (APosition <> FSelected);
+    TAtlasRanking.UnfitType(mItem, FAnyTypeFits) or ((FRestFrom >= 0) and (APosition > FRestFrom))) and
+    (APosition <> FSelected);
   DrawRowMarks(mRow, mItem, APosition);
   DrawBadge(mRow, mItem, mNameLeft);
   Inc(mNameLeft, Scale(cNameGap));

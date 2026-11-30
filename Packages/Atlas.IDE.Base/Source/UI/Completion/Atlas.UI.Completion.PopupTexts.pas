@@ -118,13 +118,13 @@ begin
     // Nicht sichtbare Mitglieder (#2108) am Ende der Liste.
     Result := TAtlasCompletionStrings.Text(TAtlasCompletionTextId.InaccessibleHeader);
   end
-  else if mItem.Narrowed <> '' then
+  else if (mItem.Narrowed <> '') and (mItem.ContainsVia = '') then
   begin
     // Typprüfung (#2107): „mLocation ist hier TJSONObject (is-Prüfung, Zeile 147)“.
     Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.NarrowedHeader, [mItem.NarrowedName,
       mItem.Narrowed, mItem.NarrowedLine]);
   end
-  else if mItem.DescendantOf <> '' then
+  else if (mItem.DescendantOf <> '') and (mItem.ContainsVia = '') then
   begin
     Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.DescendantsHeader, [mItem.DescendantOf]);
   end
@@ -170,7 +170,8 @@ end;
 
 class function TAtlasCompletionTexts.MarkedGroupText(const AItem: TAtlasCompletionItem): string;
 begin
-  if AItem.Form <> '' then
+  // Ein Eintrag „Enthält …“ (#3233) steht unter seiner Gruppe, nicht unter dem Formular.
+  if (AItem.Form <> '') and (AItem.ContainsVia = '') then
   begin
     // Komponenten aus dem Formular (#455): „Formular frmMain“.
     Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FormHeader, [AItem.Form]);
@@ -219,6 +220,11 @@ begin
     if AItem.Fits then
     begin
       Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FitsType, [AItem.ExpectedType]);
+    end
+    else if AItem.ContainsVia <> '' then
+    begin
+      // Enthält den erwarteten Typ über ein Mitglied (#3233): „Enthält TStrings“.
+      Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.ContainsType, [AItem.ExpectedType]);
     end
     else
     begin

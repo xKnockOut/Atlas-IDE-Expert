@@ -179,6 +179,11 @@ type
     ExpectedType: string;
     /// <summary>Eintrag passt zu ExpectedType.</summary>
     Fits: Boolean;
+    /// <summary>Eintrag passt nicht, enthält aber ExpectedType über dieses Mitglied (Memo1.Lines, #3233); '' ohne.
+    /// Steht unter „Enthält …“ zwischen den passenden und den übrigen.</summary>
+    ContainsVia: string;
+    /// <summary>Passender, aber abstrakter Typ (#3233): steht hinter den konkreten.</summary>
+    AbstractType: Boolean;
     /// <summary>Eintrag erzeugt Code („Neue Methode …“, #444): in Akzentfarbe, immer zuletzt.</summary>
     IsAction: Boolean;
     /// <summary>Postfix-Vorlage des Servers (#188): steht hinter allen Mitgliedern, Marke „Postfix“; gefiltert wird

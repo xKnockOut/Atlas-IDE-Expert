@@ -67,6 +67,22 @@ type
     procedure ListModeRestSkipsTyposAndEmptyPattern;
     [Test]
     procedure ListModeNames;
+    /// <summary>#3233: „Passt zu T“, dann „Enthält T“, dann „Weitere“; Enthält gruppiert auch ohne Passendes.
+    /// </summary>
+    [Test]
+    procedure ContainsGroupBetweenFitsAndRest;
+    /// <summary>#3233: Abstrakte passende Typen hinter den konkreten.</summary>
+    [Test]
+    procedure AbstractFitsAfterConcrete;
+    /// <summary>#3233: Typ-Einträge, die weder passen noch T enthalten, werden abgeblendet.</summary>
+    [Test]
+    procedure UnfitTypeIsDimmed;
+    /// <summary>#3233: Ein Enthält-Eintrag mit Formular- oder Prüfmarke bleibt unter „Enthält“.</summary>
+    [Test]
+    procedure ContainsStaysOutOfFormAndGuardGroups;
+    /// <summary>#3233: containsVia und abstractType aus data.</summary>
+    [Test]
+    procedure ReadOriginReadsContainsAndAbstract;
   end;
 
   [TestFixture]
@@ -109,6 +125,8 @@ uses
   Atlas.Core.Completion.Providers.Fixed,
   Atlas.Core.Completion.Providers.Server,
   Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.UI.Completion.PopupTexts,
   Atlas.Tests.Wait,
   Atlas.Core.Completion.TestSupport;
 
@@ -959,6 +977,142 @@ begin
   Assert.AreEqual<TAtlasListMode>(TAtlasListMode.Filter, TAtlasListModes.ModeOf('alles'), 'Unbekanntes wird Filter');
   Assert.AreEqual<TAtlasListScope>(TAtlasListScope.Everywhere, TAtlasListModes.ScopeOf('everywhere'));
   Assert.AreEqual<TAtlasListScope>(TAtlasListScope.Members, TAtlasListModes.ScopeOf(''));
+end;
+
+/// <summary>Eintrag mit erwartetem Typ TStrings (#3233).</summary>
+function Expecting(const AName: string; ARank: Integer; AKind: TAtlasItemKind): TAtlasCompletionItem;
+begin
+  Result := Member(AName, '', 0, ARank, AKind);
+  Result.ExpectedType := 'TStrings';
+end;
+
+procedure TAtlasRankingTests.ContainsGroupBetweenFitsAndRest;
+var
+  mItems: TAtlasCompletionItems;
+  mOrder: TArray<Integer>;
+  mSaved: TAtlasLanguage;
+begin
+  mItems := [Expecting('Memo1', 0, TAtlasItemKind.Field), Expecting('Memo1.Lines', 1, TAtlasItemKind.Property_),
+    Expecting('TStringList', 2, TAtlasItemKind.Class_)];
+  mItems[1].ContainsVia := 'Lines';
+  mItems[2].Fits := True;
+  mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
+  Assert.AreEqual('#,TStringList,#,Memo1.Lines,#,Memo1', OrderNames(mItems, mOrder));
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Passt zu TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 0));
+    Assert.AreEqual('Enthält TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 2));
+    Assert.AreEqual('Weitere', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 4));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  // Nichts passt, aber Memo1.Lines enthält TStrings: Die Gruppen bleiben.
+  mItems := Copy(mItems, 0, 2);
+  Assert.AreEqual('#,Memo1.Lines,#,Memo1', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+end;
+
+procedure TAtlasRankingTests.AbstractFitsAfterConcrete;
+var
+  mItems: TAtlasCompletionItems;
+begin
+  mItems := [Expecting('TStrings', 0, TAtlasItemKind.Class_), Expecting('TStringList', 1, TAtlasItemKind.Class_),
+    Expecting('TStream', 2, TAtlasItemKind.Class_)];
+  mItems[0].Fits := True;
+  mItems[0].AbstractType := True;
+  mItems[1].Fits := True;
+  Assert.AreEqual('#,TStringList,TStrings,#,TStream', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+  // Mit Präfix ebenso; TStream passt unscharf und bleibt unter „Weitere“.
+  Assert.AreEqual('#,TStringList,TStrings,#,TStream', OrderNames(mItems, TAtlasRanking.Order(mItems, 'TStrin',
+    TAtlasRankOptions.Defaults)));
+end;
+
+procedure TAtlasRankingTests.UnfitTypeIsDimmed;
+var
+  mItems: TAtlasCompletionItems;
+  mItem: TAtlasCompletionItem;
+begin
+  // Nichts passt: nichts abblenden.
+  mItems := [Expecting('TStream', 0, TAtlasItemKind.Class_), Expecting('TList', 1, TAtlasItemKind.Class_)];
+  Assert.IsFalse(TAtlasRanking.AnyTypeFits(mItems));
+  Assert.IsFalse(TAtlasRanking.UnfitType(mItems[0], TAtlasRanking.AnyTypeFits(mItems)));
+  // Nur Werte passen (erwarteter Record): Typen nicht abblenden.
+  mItems := mItems + [Expecting('Punkt', 2, TAtlasItemKind.Variable)];
+  mItems[2].Fits := True;
+  Assert.IsFalse(TAtlasRanking.AnyTypeFits(mItems));
+  Assert.IsFalse(TAtlasRanking.UnfitType(mItems[0], TAtlasRanking.AnyTypeFits(mItems)));
+  // Ein Klassentyp passt: der unpassende Typ wird abgeblendet.
+  mItems[1].Fits := True;
+  Assert.IsTrue(TAtlasRanking.AnyTypeFits(mItems));
+  Assert.IsTrue(TAtlasRanking.UnfitType(mItems[0], True));
+  Assert.IsFalse(TAtlasRanking.UnfitType(mItems[1], True));
+  mItem := mItems[0];
+  mItem.ContainsVia := 'Lines';
+  Assert.IsFalse(TAtlasRanking.UnfitType(mItem, True));
+  // Nur Typ-Einträge; ohne erwarteten Typ nie.
+  Assert.IsFalse(TAtlasRanking.UnfitType(Expecting('Memo1', 0, TAtlasItemKind.Field), True));
+  Assert.IsFalse(TAtlasRanking.UnfitType(Member('TStream', '', 0, 0, TAtlasItemKind.Class_), True));
+end;
+
+procedure TAtlasRankingTests.ContainsStaysOutOfFormAndGuardGroups;
+var
+  mItems: TAtlasCompletionItems;
+  mOrder: TArray<Integer>;
+  mSaved: TAtlasLanguage;
+begin
+  mItems := [Expecting('Edit1', 0, TAtlasItemKind.Field), Expecting('Memo1.Lines', 1, TAtlasItemKind.Property_),
+    Expecting('TStringList', 2, TAtlasItemKind.Class_), Expecting('mListe', 3, TAtlasItemKind.Variable)];
+  mItems[0].Form := 'frmMain';
+  mItems[1].Form := 'frmMain';
+  mItems[1].ContainsVia := 'Lines';
+  mItems[2].Fits := True;
+  mItems[3].Narrowed := 'TStringList';
+  mItems[3].NarrowedName := 'mListe';
+  mItems[3].NarrowedLine := 7;
+  mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
+  Assert.AreEqual('#,Edit1,#,mListe,#,TStringList,#,Memo1.Lines', OrderNames(mItems, mOrder));
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Enthält TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 6));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  // Auch selbst geprüft bzw. Nachfahre: Der Enthält-Eintrag bleibt in seiner Gruppe.
+  mItems[1].Form := '';
+  mItems[1].DescendantOf := 'TPersistent';
+  mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
+  Assert.AreEqual('#,Edit1,#,mListe,#,TStringList,#,Memo1.Lines', OrderNames(mItems, mOrder));
+end;
+
+procedure TAtlasRankingTests.ReadOriginReadsContainsAndAbstract;
+const
+  cLines: array[0..1] of string = (
+    '{"label":"Memo1.Lines","kind":10,"data":{"expected":"TStrings","containsVia":"Lines"}}',
+    '{"label":"TStrings","kind":7,"data":{"expected":"TStrings","fits":true,"abstractType":true}}');
+var
+  mJson: TJSONObject;
+  mItems: TAtlasCompletionItems;
+  mIndex: Integer;
+begin
+  mItems := nil;
+  for mIndex := 0 to High(cLines) do
+  begin
+    mJson := TJSONObject.ParseJSONValue(cLines[mIndex]) as TJSONObject;
+    try
+      mItems := mItems + [TAtlasServerCompletionProvider.ItemFromLsp(mJson, mIndex)];
+    finally
+      mJson.Free;
+    end;
+  end;
+  Assert.AreEqual('Lines', mItems[0].ContainsVia);
+  Assert.IsFalse(mItems[0].Fits);
+  Assert.IsFalse(mItems[0].AbstractType);
+  Assert.AreEqual('', mItems[1].ContainsVia);
+  Assert.IsTrue(mItems[1].Fits);
+  Assert.IsTrue(mItems[1].AbstractType);
 end;
 
 { TAtlasUsageTests }

@@ -69,6 +69,9 @@ type
     Generic: Boolean;
     GenericOwnerPos: TTextPosition;
     GenericParam: Integer;
+    /// <summary>Typargument eines generischen Typs erkannt, auch wenn die Einstellung GenericConstraints Generic
+    /// ausschaltet (#3233): dort folgt ein Typ, kein Wert.</summary>
+    TypeArgument: Boolean;
     /// <summary>Name in einer Attributklammer vor einer Deklaration (#465): nur Attributklassen.</summary>
     Attribute: Boolean;
     /// <summary>Name nach "raise " bzw. "on E: " (#483): nur Exception-Klassen; ExceptionToken ist das Token davor
@@ -114,6 +117,12 @@ type
     Expected: string;
     /// <summary>Eintrag passt zu Expected.</summary>
     Fits: Boolean;
+    /// <summary>Passender Klassentyp, der abstrakt ist (class abstract oder offene abstrakte Methoden, #3233);
+    /// steht hinter den konkreten.</summary>
+    AbstractType: Boolean;
+    /// <summary>Enthält den erwarteten Typ (#3233): Name des Mitglieds ("Lines"), über das der Eintrag
+    /// ("Memo1.Lines") passt; '' sonst. Fits ist dann False, Atlas zeigt die Gruppe „Enthält …“.</summary>
+    ContainsVia: string;
     /// <summary>Bedingung der Deklaration ("WIN64", "platform"); '' = immer (#476).</summary>
     Condition: string;
     /// <summary>Feld im varianten Teil eines Records: Marken seines Zweigs ("0", "1 › 0", #846); '' = keiner.

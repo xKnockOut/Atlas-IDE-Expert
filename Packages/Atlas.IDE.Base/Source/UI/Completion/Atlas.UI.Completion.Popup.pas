@@ -688,6 +688,7 @@ begin
   FOrder := AOrder;
   FSelected := ASelected;
   FPattern := APattern;
+  FAnyTypeFits := TAtlasRanking.AnyTypeFits(FItems);
   FRestFrom := -1;
   for mIndex := 0 to High(FOrder) do
   begin
@@ -747,6 +748,7 @@ begin
   FOrder := nil;
   FSelected := -1;
   FRestFrom := -1;
+  FAnyTypeFits := False;
   FTop := 0;
   FEmpty.Prefix := APrefix;
   FEmpty.Total := ATotal;
