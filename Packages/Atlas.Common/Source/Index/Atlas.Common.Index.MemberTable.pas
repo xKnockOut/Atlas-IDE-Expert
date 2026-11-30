@@ -148,6 +148,52 @@ begin
   Result := ContainsText(' ' + StringReplace(AText, ';', ' ', [rfReplaceAll]) + ' ', ' ' + AWord + ' ');
 end;
 
+/// <summary>Art des Mitglieds; der Index führt Destruktoren wie Konstruktoren, die Signatur unterscheidet sie.
+/// </summary>
+function KindOf(AKind: TIndexSymbolKind; const AHead: string): TMemberRowKind;
+begin
+  if StartsText('destructor ', AHead) then
+  begin
+    Exit(TMemberRowKind.Destructor_);
+  end;
+  if StartsText('operator ', AHead) then
+  begin
+    Exit(TMemberRowKind.Operator);
+  end;
+  case AKind of
+    TIndexSymbolKind.Field:
+      Result := TMemberRowKind.Field;
+    TIndexSymbolKind.Property_:
+      Result := TMemberRowKind.Property_;
+    TIndexSymbolKind.Constructor_:
+      Result := TMemberRowKind.Constructor_;
+  else
+    Result := TMemberRowKind.Method;
+  end;
+end;
+
+/// <summary>read, write oder read/write aus der Signatur einer Property; '' ohne Angabe.</summary>
+function AccessOf(const ASignature: string): string;
+var
+  mRead, mWrite: Boolean;
+begin
+  mRead := IsWordIn(ASignature, 'read');
+  mWrite := IsWordIn(ASignature, 'write');
+  Result := '';
+  if mRead and mWrite then
+  begin
+    Result := 'read/write';
+  end
+  else if mWrite then
+  begin
+    Result := 'write';
+  end
+  else if mRead then
+  begin
+    Result := 'read';
+  end;
+end;
+
 function MemberOf(const AOwner: TUnitIndex; const ASymbol, AType: TIndexSymbol; out AMember: TMemberRow): Boolean;
 var
   mHead: string;
@@ -165,42 +211,10 @@ begin
   begin
     mHead := TrimLeft(Copy(mHead, 7, MaxInt));
   end;
-  // Der Index führt Destruktoren wie Konstruktoren; die Signatur unterscheidet sie.
-  if StartsText('destructor ', mHead) then
-  begin
-    AMember.Kind := TMemberRowKind.Destructor_;
-  end
-  else if StartsText('operator ', mHead) then
-  begin
-    AMember.Kind := TMemberRowKind.Operator;
-  end
-  else
-  begin
-    case ASymbol.Kind of
-      TIndexSymbolKind.Field:
-        AMember.Kind := TMemberRowKind.Field;
-      TIndexSymbolKind.Property_:
-        AMember.Kind := TMemberRowKind.Property_;
-      TIndexSymbolKind.Constructor_:
-        AMember.Kind := TMemberRowKind.Constructor_;
-    else
-      AMember.Kind := TMemberRowKind.Method;
-    end;
-  end;
+  AMember.Kind := KindOf(ASymbol.Kind, mHead);
   if AMember.Kind = TMemberRowKind.Property_ then
   begin
-    if IsWordIn(ASymbol.Signature, 'read') and IsWordIn(ASymbol.Signature, 'write') then
-    begin
-      AMember.Access := 'read/write';
-    end
-    else if IsWordIn(ASymbol.Signature, 'write') then
-    begin
-      AMember.Access := 'write';
-    end
-    else if IsWordIn(ASymbol.Signature, 'read') then
-    begin
-      AMember.Access := 'read';
-    end;
+    AMember.Access := AccessOf(ASymbol.Signature);
   end;
   AMember.Name := ASymbol.Name;
   AMember.Visibility := ASymbol.Visibility;
@@ -303,16 +317,60 @@ begin
   end;
 end;
 
+type
+  /// <summary>Lauf von TMemberTable.Collect: Stelle, Vorfahren der Stelle und schon gesehene Namen.</summary>
+  TMemberCollectRun = record
+    Site: TMemberSite;
+    SiteChain: TArray<string>;
+    /// <summary>Namen näherer Stufen; sie verdecken gleichnamige Mitglieder der Vorfahren.</summary>
+    Hidden: TDictionary<string, Boolean>;
+    procedure AddLevel(const AOwner: TUnitIndex; const AType: TIndexSymbol; var ATable: TMemberTable);
+  end;
+
+procedure TMemberCollectRun.AddLevel(const AOwner: TUnitIndex; const AType: TIndexSymbol; var ATable: TMemberTable);
+var
+  mLevel: TArray<string>;
+  mSymbol: TIndexSymbol;
+  mMember: TMemberRow;
+  mKey: string;
+begin
+  mLevel := nil;
+  for mSymbol in AOwner.Symbols do
+  begin
+    if not MemberOf(AOwner, mSymbol, AType, mMember) or
+      not TMemberTable.IsVisible(mMember.Visibility, mMember.DeclaringType, mMember.FileName, Site, SiteChain) then
+    begin
+      Continue;
+    end;
+    // Überladungen derselben Stufe bleiben, ein näher deklarierter Name verdeckt den geerbten.
+    mKey := LowerCase(mMember.Name);
+    if Hidden.ContainsKey(mKey) then
+    begin
+      Continue;
+    end;
+    mLevel := mLevel + [mKey];
+    if Length(ATable.Members) < TMemberTable.cMaxMembers then
+    begin
+      ATable.Members := ATable.Members + [mMember];
+    end
+    else
+    begin
+      Inc(ATable.Omitted);
+    end;
+  end;
+  for mKey in mLevel do
+  begin
+    Hidden.AddOrSetValue(mKey, True);
+  end;
+end;
+
 class function TMemberTable.Collect(const AIndex: ISymbolIndex; const AOwner: TUnitIndex;
   const ASymbol: TIndexSymbol; const ASite: TMemberSite): TMemberTable;
 var
-  mSiteChain: TArray<string>;
-  mHidden, mLevel: TDictionary<string, Boolean>;
+  mRun: TMemberCollectRun;
   mOwner: TUnitIndex;
-  mType, mSymbol: TIndexSymbol;
-  mMember: TMemberRow;
-  mFirst: Boolean;
-  mKey, mAncestor: string;
+  mType: TIndexSymbol;
+  mAncestor: string;
   mIndex: Integer;
 begin
   Result := Default(TMemberTable);
@@ -329,66 +387,32 @@ begin
       Result.Interfaces := Result.Interfaces + [ASymbol.Ancestors[mIndex]];
     end;
   end;
-  mSiteChain := nil;
+  mRun.Site := ASite;
+  mRun.SiteChain := nil;
   if ASite.TypeName <> '' then
   begin
-    mSiteChain := Chain(AIndex, ASite.TypeName);
+    mRun.SiteChain := Chain(AIndex, ASite.TypeName);
   end;
-  mHidden := TDictionary<string, Boolean>.Create;
-  mLevel := TDictionary<string, Boolean>.Create;
+  mRun.Hidden := TDictionary<string, Boolean>.Create;
   try
     mOwner := AOwner;
     mType := ASymbol;
-    mFirst := True;
-    while Length(Result.Ancestors) < cMaxDepth do
+    mRun.AddLevel(mOwner, mType, Result);
+    // Vorfahren der Klassen und Interfaces; Records haben keine.
+    while (Length(mType.Ancestors) > 0) and (mType.Kind <> TIndexSymbolKind.RecordType) and
+      (Length(Result.Ancestors) < cMaxDepth) do
     begin
-      if not mFirst then
-      begin
-        Result.Ancestors := Result.Ancestors + [mType.Name];
-      end;
-      for mSymbol in mOwner.Symbols do
-      begin
-        if not MemberOf(mOwner, mSymbol, mType, mMember) or
-          not IsVisible(mMember.Visibility, mMember.DeclaringType, mMember.FileName, ASite, mSiteChain) then
-        begin
-          Continue;
-        end;
-        // Ein in der Ableitung deklarierter Name verdeckt den geerbten; Überladungen derselben Stufe bleiben.
-        mKey := LowerCase(mMember.Name);
-        if mHidden.ContainsKey(mKey) then
-        begin
-          Continue;
-        end;
-        mLevel.AddOrSetValue(mKey, True);
-        if Length(Result.Members) < cMaxMembers then
-        begin
-          Result.Members := Result.Members + [mMember];
-        end
-        else
-        begin
-          Inc(Result.Omitted);
-        end;
-      end;
-      for mKey in mLevel.Keys do
-      begin
-        mHidden.AddOrSetValue(mKey, True);
-      end;
-      mLevel.Clear;
-      if (Length(mType.Ancestors) = 0) or (mType.Kind = TIndexSymbolKind.RecordType) then
-      begin
-        Break;
-      end;
       // Eigene Kopie: FindType überschreibt mType (out), dessen Vorfahr sonst der Name wäre.
       mAncestor := mType.Ancestors[0];
       if not FindType(AIndex, mAncestor, mOwner, mType) then
       begin
         Break;
       end;
-      mFirst := False;
+      Result.Ancestors := Result.Ancestors + [mType.Name];
+      mRun.AddLevel(mOwner, mType, Result);
     end;
   finally
-    mLevel.Free;
-    mHidden.Free;
+    mRun.Hidden.Free;
   end;
 end;
 

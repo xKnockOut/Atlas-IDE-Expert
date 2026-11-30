@@ -211,6 +211,31 @@ begin
   end;
 end;
 
+/// <summary>ALeft AOperator ARight für Mengen (+ Vereinigung, - Differenz, * Schnitt); False bei anderen.</summary>
+function SetOperation(const AOperator: string; const ALeft, ARight: TArray<string>;
+  out AValue: TConstantTexts.TValue): Boolean;
+begin
+  AValue := Default(TConstantTexts.TValue);
+  AValue.Kind := TConstantTexts.TKind.Set_;
+  Result := True;
+  if AOperator = '+' then
+  begin
+    AValue.Elements := Union(ALeft, ARight);
+  end
+  else if AOperator = '-' then
+  begin
+    AValue.Elements := Filtered(ALeft, ARight, False);
+  end
+  else if AOperator = '*' then
+  begin
+    AValue.Elements := Filtered(ALeft, ARight, True);
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
 { TConstantTexts.TValue }
 
 function TConstantTexts.TValue.AsFloat: Double;
@@ -247,6 +272,8 @@ begin
     Exit;
   end;
   case mValue.Kind of
+    TKind.Text:
+      Result := True;
     TKind.Float:
       Result := not IsNan(mValue.Float) and not IsInfinite(mValue.Float);
     TKind.Set_:
@@ -425,24 +452,7 @@ begin
   end
   else if (mLeft.Kind = TKind.Set_) and (mRight.Kind = TKind.Set_) then
   begin
-    AValue.Kind := TKind.Set_;
-    Result := True;
-    if mOperator = '+' then
-    begin
-      AValue.Elements := Union(mLeft.Elements, mRight.Elements);
-    end
-    else if mOperator = '-' then
-    begin
-      AValue.Elements := Filtered(mLeft.Elements, mRight.Elements, False);
-    end
-    else if mOperator = '*' then
-    begin
-      AValue.Elements := Filtered(mLeft.Elements, mRight.Elements, True);
-    end
-    else
-    begin
-      Result := False;
-    end;
+    Result := SetOperation(mOperator, mLeft.Elements, mRight.Elements, AValue);
   end
   else if (mLeft.Kind in [TKind.Ordinal, TKind.Float]) and (mRight.Kind in [TKind.Ordinal, TKind.Float]) and
     ((mLeft.Kind = TKind.Float) or (mRight.Kind = TKind.Float) or (mOperator = '/')) then

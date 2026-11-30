@@ -170,7 +170,7 @@ begin
   mMembers := MembersOf('TVektor', cMainFile, '');
   Assert.AreEqual('FLaenge,Laenge,Add', Names(mMembers));
   Assert.AreEqual('read', mMembers.Members[1].Access);
-  Assert.IsTrue(mMembers.Members[2].Kind = TMemberRowKind.Operator, 'class operator');
+  Assert.AreEqual<TMemberRowKind>(TMemberRowKind.Operator, mMembers.Members[2].Kind, 'class operator');
   Assert.IsTrue(mMembers.Members[2].IsClass);
 end;
 
@@ -207,7 +207,7 @@ begin
     end
     else if mMember.Name = 'Destroy' then
     begin
-      Assert.IsTrue(mMember.Kind = TMemberRowKind.Destructor_);
+      Assert.AreEqual<TMemberRowKind>(TMemberRowKind.Destructor_, mMember.Kind);
       Assert.AreEqual('TBasis', mMember.DeclaringType);
       Assert.AreEqual(cBaseFile, mMember.FileName);
     end;

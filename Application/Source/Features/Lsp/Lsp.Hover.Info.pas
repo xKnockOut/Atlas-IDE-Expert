@@ -289,7 +289,19 @@ begin
   Result := Declaration <> '';
 end;
 
+/// <summary>AText mit ASeparator und APart dahinter; ohne APart unverändert.</summary>
+function WithPart(const AText, ASeparator, APart: string): string;
+begin
+  Result := AText;
+  if APart <> '' then
+  begin
+    Result := Result + ASeparator + APart;
+  end;
+end;
+
 function THoverInfo.ToMarkdown: string;
+const
+  cRule = #10#10 + '---' + #10#10;
 begin
   Result := '```pascal' + #10 + Declaration + #10 + '```';
   if not Bindings.IsEmpty then
@@ -328,26 +340,15 @@ begin
   begin
     Result := Result + #10#10 + WinApi;
   end;
-  if Members <> '' then
+  // Mitglieder aller Art nur ohne published-Ansicht (#3076).
+  Result := WithPart(Result, cRule, Members);
+  if Members = '' then
   begin
-    Result := Result + #10#10 + '---' + #10#10 + Members;
-  end
-  else if not MemberTable.IsEmpty then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + MemberTable.ToMarkdown;
+    Result := WithPart(Result, cRule, MemberTable.ToMarkdown);
   end;
-  if Messages <> '' then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + Messages;
-  end;
-  if FormValues <> '' then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + FormValues;
-  end;
-  if not EventBindings.IsEmpty then
-  begin
-    Result := Result + #10#10 + '---' + #10#10 + EventBindings.ToMarkdown;
-  end;
+  Result := WithPart(Result, cRule, Messages);
+  Result := WithPart(Result, cRule, FormValues);
+  Result := WithPart(Result, cRule, EventBindings.ToMarkdown);
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';

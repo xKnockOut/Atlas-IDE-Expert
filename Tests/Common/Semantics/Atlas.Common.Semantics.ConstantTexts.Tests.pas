@@ -5,8 +5,7 @@
 interface
 
 uses
-  DUnitX.TestFramework,
-  Atlas.Common.Semantics.ExpressionTypes.Contract;
+  DUnitX.TestFramework;
 
 type
   [TestFixture]
@@ -40,6 +39,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.ExpressionTypes;
 
 const
