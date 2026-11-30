@@ -36,7 +36,6 @@ uses
   Atlas.IDE.Settings.Experimental,
   Atlas.IDE.Completion.History,
   Atlas.IDE.Snippets.Collection,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.CodeInsight.Manager.Paths,
@@ -141,7 +140,6 @@ begin
     begin
       ExecuteServerCommand(ACommand, ADone);
     end;
-  mHooks.ToolbarCommands := TAtlasIdeEditorToolbar.CommandInfos;
   mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mHooks.IdeTemplateFolder := TAtlasIdeSnippets.IdeTemplateFolder;

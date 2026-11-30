@@ -14,25 +14,25 @@ interface
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Commands.KeyList;
+  Atlas.IDE.Base.Foundation.EditorKeys;
 
 type
   /// <summary>Tasten der Editorbefehle zum Bearbeiten, je Gruppe.</summary>
   TAtlasEditingKeys = record
   public
     /// <summary>Code-Aktionen, Auswahl, Implementierung, Typdefinition, Testunit und Abschnittssprünge.</summary>
-    class procedure AddBasics(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddBasics(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>Deklaration ⇄ Implementierung, Ausblenden am Element und die Befunde.</summary>
-    class procedure AddChecks(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddChecks(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>Formatieren, Blockkommentar, neue Zeile ober- oder unterhalb, Umschließung entfernen.</summary>
-    class procedure AddTextEdits(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddTextEdits(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>F3/Umschalt+F3 (Austrittspunkte, Markierung suchen), Typ des Ausdrucks, Sicher löschen. Nach den
     /// Tasten der Module: Belegt die Suche (#878) F3, gilt deren Versuch.</summary>
-    class procedure AddSearch(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddSearch(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>Zeilen verschieben und duplizieren, Anweisung vervollständigen.</summary>
-    class procedure AddLineEdits(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddLineEdits(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>Mehrfachmarken und Atlas-Änderungen zurücknehmen bzw. wiederherstellen.</summary>
-    class procedure AddCursorAndUndo(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddCursorAndUndo(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
   end;
 
 implementation
@@ -131,7 +131,7 @@ end;
 
 { TAtlasEditingKeys }
 
-class procedure TAtlasEditingKeys.AddBasics(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasEditingKeys.AddBasics(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ActionsKey, Text(TAtlasTextId.EditorActions),
     TAtlasIdeEditorCommands.CodeActions);
@@ -145,7 +145,7 @@ begin
     TAtlasIdeEditorCommands.GoToTypeDefinition);
 end;
 
-class procedure TAtlasEditingKeys.AddChecks(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasEditingKeys.AddChecks(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   // Deklaration ⇄ Implementierung (#775): aus = Taste bleibt bei der Klassennavigation der IDE.
   if ASettings.MethodToggle then
@@ -190,7 +190,7 @@ begin
     Text(TAtlasTextId.GotoImplementationCommand), TAtlasIdeEditorToolbar.GotoImplementation);
 end;
 
-class procedure TAtlasEditingKeys.AddTextEdits(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasEditingKeys.AddTextEdits(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   // Formatieren (#43): aus = keine Taste.
   if ASettings.FormatCode then
@@ -219,7 +219,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEditingKeys.AddSearch(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasEditingKeys.AddSearch(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   // Austrittspunkte (#698): F3 bzw. Umschalt+F3 springt reihum, solange die Hervorhebung steht und der Cursor auf
   // einer ihrer Stellen liegt (dann gibt es keine Markierung). Markierung suchen: mit einzeiliger Markierung; sonst
@@ -242,7 +242,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEditingKeys.AddLineEdits(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasEditingKeys.AddLineEdits(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   // Zeilen verschieben und duplizieren (#634): Die Tasten gehören in der IDE dem Code-Browsing und der
   // Spaltenmarkierung; bewusst übernommen, darum mit Vorrang. Aus = die IDE behält sie.
@@ -265,7 +265,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEditingKeys.AddCursorAndUndo(AKeys: TAtlasEditorKeyList;
+class procedure TAtlasEditingKeys.AddCursorAndUndo(const AKeys: IAtlasEditorKeySink;
   const ASettings: TAtlasPluginSettings);
 begin
   // Mehrere Einfügemarken (#589, experimentell): mit Rückfall, ohne Treffer behält die IDE die Taste (Strg+D =

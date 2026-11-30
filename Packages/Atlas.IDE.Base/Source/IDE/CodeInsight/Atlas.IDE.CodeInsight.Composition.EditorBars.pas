@@ -206,7 +206,7 @@ begin
   StartStatusBar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
   TAtlasIdeStickyScroll.Install;
-  ConnectStickyHeader;
+  ConnectEditorBars;
 end;
 
 /// <summary>Übersichtsleiste (#519), Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache) und Schnell
@@ -231,7 +231,7 @@ procedure StopCommands;
 begin
   TAtlasIdeQuickOpen.Uninstall;
   TAtlasIdePeek.Uninstall;
-  DisconnectStickyHeader;
+  DisconnectEditorBars;
   TAtlasIdeStickyScroll.Uninstall;
   TAtlasIdeEditorToolbar.Uninstall;
   TAtlasIdeStatusBar.Uninstall;

@@ -4,7 +4,8 @@
 // Anweisung vervollständigen (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827),
 // gelernte Vorschläge (#1890),
 // mehrere Einfügemarken (#589), Bezeichner mitziehen (#658), Markierung umschließen (#672), Einfügen mit uses
-// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660).
+// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
+// dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
 // Teil „Commands“.
 
 interface
@@ -41,6 +42,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorCommands,
   Atlas.IDE.Foundation.Host;
 
 /// <summary>Vervollständigung oder Platzhalter des Managers offen?</summary>
@@ -137,10 +139,13 @@ begin
   TAtlasIdeRegionFolds.Install;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
+  // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
+  ProvideEditorCommands;
 end;
 
 procedure UninstallEditing;
 begin
+  RevokeEditorCommands;
   TAtlasIdeLineMove.Uninstall;
   TAtlasIdeBlockComment.Uninstall;
   TAtlasIdeUnwrap.Uninstall;
