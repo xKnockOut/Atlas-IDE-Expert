@@ -50,6 +50,10 @@ type
     procedure SwapsAndRollsBack;
     [Test]
     procedure MovesLockedExeAside;
+    /// <summary>#3164: Läuft die beiseitegelegte EXE eines früheren Updates noch, bekommt die alte einen freien
+    /// Namen, statt dass der Tausch scheitert.</summary>
+    [Test]
+    procedure MovesLockedExeAsideWhileOldOneRuns;
   end;
 
 implementation
@@ -361,6 +365,37 @@ begin
   FFake.Files.Unlock('C:\Atlas\AtlasServer.exe' + TUpdateLayout.cOldSuffix);
   TUpdateFileSwap.CleanupOld(FFake.System.Files, 'C:\Atlas', FFake.System.Log);
   Assert.IsFalse(FFake.Files.FileExists('C:\Atlas\AtlasServer.exe' + TUpdateLayout.cOldSuffix));
+end;
+
+procedure TCommonUpdatesTests.MovesLockedExeAsideWhileOldOneRuns;
+const
+  cExe = 'C:\Atlas\AtlasServer.exe';
+var
+  mSwap: TUpdateFileSwap;
+begin
+  FFake.Files.WriteText(cExe + TUpdateLayout.cOldSuffix, 'älter');
+  FFake.Files.Lock(cExe + TUpdateLayout.cOldSuffix);
+  FFake.Files.WriteText(cExe + '.1' + TUpdateLayout.cOldSuffix, 'noch älter');
+  FFake.Files.WriteText(cExe, 'alt');
+  FFake.Files.Lock(cExe);
+  FFake.Files.WriteText('C:\New\AtlasServer.exe', 'neu');
+  mSwap := TUpdateFileSwap.Create(FFake.System.Files, 'C:\Atlas', 'C:\Backup');
+  try
+    mSwap.CopyIn('C:\New\AtlasServer.exe', 'AtlasServer.exe');
+    Assert.AreEqual('neu', FFake.Files.ReadText(cExe));
+    Assert.AreEqual('älter', FFake.Files.ReadText(cExe + TUpdateLayout.cOldSuffix), 'Laufende bleibt unberührt');
+    Assert.AreEqual('noch älter', FFake.Files.ReadText(cExe + '.1' + TUpdateLayout.cOldSuffix));
+    Assert.AreEqual('alt', FFake.Files.ReadText(cExe + '.2' + TUpdateLayout.cOldSuffix), 'Freier Name');
+    // Zurücknehmen stellt die alte wieder her (die beiseitegelegte läuft weiter).
+    mSwap.Rollback(FFake.System.Log);
+    Assert.AreEqual('alt', FFake.Files.ReadText(cExe));
+  finally
+    mSwap.Free;
+  end;
+  // Aufräumen löscht alle nicht mehr gesperrten, auch die nummerierten.
+  TUpdateFileSwap.CleanupOld(FFake.System.Files, 'C:\Atlas', FFake.System.Log);
+  Assert.IsTrue(FFake.Files.FileExists(cExe + TUpdateLayout.cOldSuffix), 'Noch gesperrt');
+  Assert.IsFalse(FFake.Files.FileExists(cExe + '.1' + TUpdateLayout.cOldSuffix));
 end;
 
 end.

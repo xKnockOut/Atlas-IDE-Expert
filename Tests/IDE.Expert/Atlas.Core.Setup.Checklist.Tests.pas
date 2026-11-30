@@ -5,7 +5,9 @@
 // passt nicht, Index unvollständig …), jeder gelbe oder rote Punkt hat einen
 // Knopf, der Fortschritt zählt die grünen Punkte (Zustandskachel #754), der
 // Start öffnet die Prüfliste nur, solange etwas fest nicht grün ist, und
-// „Server-Pfad wählen“ speichert den Pfad und macht die Prüfung grün.
+// „Server-Pfad wählen“ speichert den Pfad und macht die Prüfung grün. Ein
+// alter Server aus einem eingestellten Pfad, während der mitgelieferte
+// anderswo liegt, bekommt „Mitgelieferten Server nehmen“ (#3164).
 
 interface
 
@@ -20,6 +22,11 @@ type
     procedure ServerMissingIsRedWithChoosePath;
     [Test]
     procedure ServerVersionMismatchIsRed;
+    /// <summary>#3164: Server aus dem eingestellten Pfad passt nicht, der mitgelieferte liegt anderswo.</summary>
+    [Test]
+    procedure ServerVersionCustomOffersBundledServer;
+    [Test]
+    procedure ServerSourceComparesPaths;
     [Test]
     procedure ServerReadyWithMatchingVersion;
     [Test]
@@ -70,6 +77,9 @@ type
     procedure ChooseServerPathSavesPathAndTurnsGreen;
     [Test]
     procedure CancelledChoiceChangesNothing;
+    /// <summary>#3164: Der Knopf setzt den Pfad auf die Vorgabe zurück und startet den Server neu.</summary>
+    [Test]
+    procedure UseBundledServerClearsPathAndRestarts;
     [Test]
     procedure FixesCallTheEnvironment;
     [Test]
@@ -155,6 +165,44 @@ begin
   Assert.AreEqual(2, Integer(Length(mCheck.Args)));
   Assert.AreEqual('0.0.9', mCheck.Args[0]);
   Assert.AreEqual('0.1.0', mCheck.Args[1]);
+end;
+
+procedure TAtlasSetupChecklistTests.ServerVersionCustomOffersBundledServer;
+var
+  mInput: TAtlasSetupInput;
+  mCheck: TAtlasSetupResult;
+begin
+  mInput := GoodInput;
+  mInput.Server.Version := '0.0.9';
+  mInput.BundledServerElsewhere := True;
+  mCheck := TAtlasSetupChecklist.CheckServer(mInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.ServerVersionCustom), Ord(mCheck.Finding));
+  Assert.AreEqual(Ord(TAtlasStatusState.Red), Ord(mCheck.State));
+  Assert.AreEqual(Ord(TAtlasSetupFix.UseBundledServer), Ord(mCheck.Fix));
+  Assert.AreEqual(2, Integer(Length(mCheck.Args)));
+  Assert.AreEqual('0.0.9', mCheck.Args[0]);
+  Assert.AreEqual('0.1.0', mCheck.Args[1]);
+  // Passt die Version, ist ein eigener Pfad kein Befund.
+  mInput.Server.Version := '0.1.0';
+  Assert.AreEqual(Ord(TAtlasSetupFinding.ServerReady), Ord(TAtlasSetupChecklist.CheckServer(mInput).Finding));
+end;
+
+procedure TAtlasSetupChecklistTests.ServerSourceComparesPaths;
+begin
+  Assert.IsTrue(TAtlasSetupServerSource.SamePath('C:\Atlas\AtlasServer.exe', 'c:/atlas/ATLASSERVER.EXE'));
+  Assert.IsTrue(TAtlasSetupServerSource.BundledElsewhere('D:\Paket\AtlasServer.exe', 'D:\Paket\AtlasServer.exe',
+    'C:\Atlas\AtlasServer.exe', True), 'Eingestellt, anderer Ort, mitgelieferter vorhanden');
+  Assert.IsFalse(TAtlasSetupServerSource.BundledElsewhere('', 'C:\Atlas\AtlasServer.exe', 'C:\Atlas\AtlasServer.exe',
+    True), 'Nichts eingestellt');
+  Assert.IsFalse(TAtlasSetupServerSource.BundledElsewhere('C:\Atlas\AtlasServer.exe', 'C:\ATLAS\AtlasServer.exe',
+    'C:\Atlas\AtlasServer.exe', True), 'Eingestellt ist der mitgelieferte');
+  Assert.IsFalse(TAtlasSetupServerSource.BundledElsewhere('D:\Paket\AtlasServer.exe', 'D:\Paket\AtlasServer.exe',
+    'C:\Atlas\AtlasServer.exe', False), 'Kein mitgelieferter vorhanden');
+  Assert.AreEqual('', TAtlasSetupServerSource.PathToStore(' C:\atlas\AtlasServer.exe ', 'C:\Atlas\AtlasServer.exe'),
+    'Der mitgelieferte bleibt Vorgabe');
+  Assert.AreEqual('D:\Paket\AtlasServer.exe', TAtlasSetupServerSource.PathToStore('D:\Paket\AtlasServer.exe',
+    'C:\Atlas\AtlasServer.exe'));
+  Assert.AreEqual('D:\Paket\AtlasServer.exe', TAtlasSetupServerSource.PathToStore('D:\Paket\AtlasServer.exe', ''));
 end;
 
 procedure TAtlasSetupChecklistTests.ServerReadyWithMatchingVersion;
@@ -622,6 +670,9 @@ type
   TFakeEnvironment = class(TInterfacedObject, IAtlasSetupEnvironment)
   public
     Path: string;
+    /// <summary>Mitgelieferter Server ('' = keiner): Ohne Pfad läuft er; ein Pfad daneben ist ein alter Server.
+    /// </summary>
+    Bundled: string;
     Chosen: string;
     Choose: Boolean;
     Starts: Integer;
@@ -644,8 +695,13 @@ function TFakeEnvironment.Snapshot: TAtlasSetupInput;
 begin
   Result := GoodInput;
   Result.ErrorInsight := ErrorInsight;
-  // Ohne gespeicherten Pfad kein Server; mit Pfad läuft er erst nach dem (Neu-)Start.
-  Result.ServerFound := Path <> '';
+  // Ohne gespeicherten Pfad kein Server (außer dem mitgelieferten); mit Pfad läuft er erst nach dem (Neu-)Start.
+  Result.ServerFound := (Path <> '') or (Bundled <> '');
+  if (Bundled <> '') and (Path <> '') then
+  begin
+    Result.Server.Version := '0.0.9';
+    Result.BundledServerElsewhere := True;
+  end;
   if not Result.ServerFound then
   begin
     Result.Server.Phase := TAtlasServerPhase.Failed;
@@ -677,7 +733,7 @@ begin
   begin
     Inc(Starts);
   end;
-  Result := Path <> '';
+  Result := (Path <> '') or (Bundled <> '');
 end;
 
 function TFakeEnvironment.RebuildIndex: Boolean;
@@ -742,6 +798,30 @@ begin
     Assert.AreEqual(0, mFake.Restarts);
     Assert.AreEqual(Ord(TAtlasStatusState.Red), Ord(mController.Results[0].State));
     Assert.IsFalse(mController.Apply(TAtlasSetupFix.Explain), 'Erklären tut nichts in der Umgebung');
+  finally
+    mController.Free;
+  end;
+end;
+
+procedure TAtlasSetupControllerTests.UseBundledServerClearsPathAndRestarts;
+var
+  mFake: TFakeEnvironment;
+  mEnvironment: IAtlasSetupEnvironment;
+  mController: TAtlasSetupController;
+begin
+  mFake := TFakeEnvironment.Create;
+  mEnvironment := mFake;
+  mFake.Path := 'D:\Paket\AtlasServer.exe';
+  mFake.Bundled := 'C:\Atlas\AtlasServer.exe';
+  mFake.Starts := 1;
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.Snapshot);
+  try
+    mController.Refresh;
+    Assert.AreEqual(Ord(TAtlasSetupFinding.ServerVersionCustom), Ord(mController.Results[0].Finding));
+    Assert.IsTrue(mController.Apply(mController.Results[0].Fix));
+    Assert.AreEqual('', mFake.Path, 'Pfad auf die Vorgabe zurückgesetzt');
+    Assert.AreEqual(1, mFake.Restarts, 'Mit dem mitgelieferten Server neu gestartet');
+    Assert.AreEqual(Ord(TAtlasSetupFinding.ServerReady), Ord(mController.Results[0].Finding));
   finally
     mController.Free;
   end;
