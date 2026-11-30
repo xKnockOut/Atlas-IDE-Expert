@@ -40,6 +40,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.SourceText,
   System.SysUtils,
   System.Classes,
   Atlas.Common.Documents.Contract,
@@ -163,15 +164,6 @@ begin
   Result := Trim(Result);
 end;
 
-function ReadProbe(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := SameText(AFileName, cProbeFile);
-  if Result then
-  begin
-    AText := cUnitProbe;
-  end;
-end;
-
 /// <summary>APositions als "Zeile:Spalte", aufsteigend sortiert.</summary>
 function SpotsText(const APositions: TArray<TTextPosition>): string;
 var
@@ -229,8 +221,8 @@ begin
   mTree := TSyntaxTreeCache.Parse(cUnitProbe);
   try
     mEdits := TRenames.Edits(mResolver, mIndex, mTree, TReferenceSearch.Create(cProbeFile, SpotOf(ALine, AName),
-      True, [cProbeFile], ReadProbe), TRenameRequest.Create(ANewName, True, TReferenceSettings.Default, nil),
-      mUnchanged);
+      True, [cProbeFile], TTestSource.Reader(cProbeFile, cUnitProbe)),
+      TRenameRequest.Create(ANewName, True, TReferenceSettings.Default, nil), mUnchanged);
     AUnchanged := Length(mUnchanged);
     Result := EditsText(mEdits, ANewName);
   finally
@@ -358,7 +350,8 @@ begin
   try
     mPositions := nil;
     for mLocation in TReferences.Find(mResolver, mIndex, mTree, TReferenceSearch.Create(cProbeFile,
-      SpotOf(11, 'ANummer'), True, [cProbeFile], ReadProbe), TReferenceSettings.Default, nil) do
+      SpotOf(11, 'ANummer'), True, [cProbeFile], TTestSource.Reader(cProbeFile, cUnitProbe)),
+      TReferenceSettings.Default, nil) do
     begin
       Assert.IsTrue(mLocation.Confidence.IsSure, SpotText(mLocation.Range.StartPos));
       mPositions := mPositions + [mLocation.Range.StartPos];

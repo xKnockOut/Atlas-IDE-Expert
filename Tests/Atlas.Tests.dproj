@@ -324,6 +324,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas"/>
@@ -1081,6 +1082,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Style.Signal.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.XmlDoc.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.BodyDoc.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.SourceFiles.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DocLoader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.OverviewKinds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.OverviewKinds.Tests.pas"/>
