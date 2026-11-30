@@ -77,6 +77,36 @@ type
     /// <summary>#1167 (Probe p15): Attribut an einer Inline-Variablen; Typ und Wert bleiben die Kinder.</summary>
     [Test]
     procedure InlineVariableWithAttribute;
+    /// <summary>#3130: end align mit Klammerausdruck und Konstante; kein Scheintyp "align", Ausrichtung als
+    /// Direktive am Record.</summary>
+    [Test]
+    procedure RecordAlignExpression;
+    /// <summary>#3132: "'" im asm-Block ohne Diagnose, die Routine dahinter bleibt.</summary>
+    [Test]
+    procedure AsmDoubleQuotedString;
+    /// <summary>#3134: Declared(AnsiChar) ist ohne Index wahr, nur der erste Zweig gilt.</summary>
+    [Test]
+    procedure DeclaredBuiltinType;
+    /// <summary>#3137: inherited Methode&lt;T&gt; mit und ohne Argumente, auch als Ausdruck.</summary>
+    [Test]
+    procedure InheritedGenericCall;
+    /// <summary>#3138: Typumwandlung, Konstante, Bereich und Liste als Marke im Variantenteil.</summary>
+    [Test]
+    procedure VariantLabelExpressions;
+    /// <summary>#3131: Der Wert einer Aufzählung hängt am Namen; direkte Kinder sind nur die Namen, Index und
+    /// Gliederung nennen jeden Wert einmal.</summary>
+    [Test]
+    procedure EnumValueBelowName;
+    /// <summary>Y: T absolute X kennzeichnet den VarDecl; ein Startwert X: T = Wert nicht.</summary>
+    [Test]
+    procedure AbsoluteFlag;
+    /// <summary>#3139: Code aus {$I} mitten in uses, Vorfahr, Feldliste und Anweisungen steht im Baum, an der
+    /// Stelle der Direktive.</summary>
+    [Test]
+    procedure IncludedCodeInTree;
+    /// <summary>#3139: Fehler hinter einem Code-Include bleiben, Fehler im eingebundenen Code nicht.</summary>
+    [Test]
+    procedure IncludedCodeKeepsLaterErrors;
   end;
 
 implementation
@@ -88,6 +118,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
@@ -137,6 +168,30 @@ const
     'unit p06_codepage_string;'#10'interface'#10'const'#10'  CP_WINANSI = 1252;'#10'type'#10 +
     '  WinAnsiString = type AnsiString(CP_WINANSI);'#10'  RawUnicode = type AnsiString(1200);'#10'var'#10 +
     '  W: WinAnsiString;'#10'implementation'#10'end.';
+  cAlignExpression =
+    'unit p3130;'#10'interface'#10'const'#10'  cAlignSize = 8;'#10'type'#10 +
+    '  TR1 = record A: Integer; end align 16;'#10'  TR2 = record A: Integer; end align (8);'#10 +
+    '  TR3 = record A: Integer; end align cAlignSize;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
+  cAsmQuote =
+    'unit p3132;'#10'interface'#10'implementation'#10'procedure P;'#10'asm'#10'  CMP AL,"''"'#10 +
+    '  JE @@x'#10'@@x:'#10'end;'#10'procedure Danach;'#10'begin'#10'end;'#10'end.';
+  cDeclaredBuiltin =
+    'unit p3134;'#10'interface'#10'type'#10'  TR = record'#10'{$IF Declared(AnsiChar)}'#10 +
+    '    A: AnsiChar;'#10'{$ELSE}'#10'    B: Byte;'#10'{$IFEND}'#10'  end;'#10'implementation'#10'end.';
+  cInheritedGeneric =
+    'unit p3137;'#10'interface'#10'type'#10'  TA = class'#10'    function GetModel<T: class>: T;'#10 +
+    '  end;'#10'  TB = class(TA)'#10'    procedure X;'#10'  end;'#10'implementation'#10 +
+    'function TA.GetModel<T>: T;'#10'begin'#10'  Result := nil;'#10'end;'#10'procedure TB.X;'#10 +
+    'var'#10'  O: TObject;'#10'begin'#10'  inherited GetModel<TObject>;'#10 +
+    '  inherited GetModel<TObject>(1);'#10'  O := inherited GetModel<TObject>;'#10'end;'#10'end.';
+  cVariantLabels =
+    'unit p3138;'#10'interface'#10'const'#10'  cTwo = 2;'#10'type'#10'  TI = Integer;'#10'  TR = record'#10 +
+    '    case Integer of'#10'      0: (a: Integer);'#10'      TI(1): (b: ShortString);'#10 +
+    '      cTwo: (c: Byte);'#10'      3..4: (d: Word);'#10'      5, TI(6): (e: Char);'#10'  end;'#10 +
+    'implementation'#10'end.';
+  cEnumValues =
+    'unit p3131;'#10'interface'#10'type'#10 +
+    '  TE = (A, B = A, C = Ord(A) + 2, D = -1, E = High(Byte));'#10'implementation'#10'end.';
   cRecordAlignSource =
     'unit p07_record_align;'#10'interface'#10'type'#10'  TMyRecord = record'#10'    Value: Integer;'#10 +
     '  end align 16;'#10'  TDanach = Integer;'#10'implementation'#10'end.';
@@ -504,6 +559,235 @@ begin
     Assert.AreEqual(2, mVariable.ChildCount);
     Assert.AreEqual(Ord(TSyntaxKind.TypeReference), Ord(mVariable[0].Kind));
     Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.InlineVar, 'A,B'));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.RecordAlignExpression;
+var
+  mTree: TSyntaxTree;
+  mRecord: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cAlignExpression));
+  mTree := TPascalParser.Parse(cAlignExpression);
+  try
+    Assert.IsNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'align'), 'align ist kein Typ');
+    Assert.IsNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeReference, 'align'), 'align ist kein Typ');
+    Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'TDanach'));
+    mRecord := TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.TypeDecl, 'TR3'), TSyntaxKind.RecordType, '');
+    Assert.AreEqual('A', TPascalTest.ChildNames(mRecord, TSyntaxKind.Field));
+    Assert.AreEqual('align', TPascalTest.ChildNames(mRecord, TSyntaxKind.Directive));
+    Assert.IsNotNull(TPascalTest.Find(mRecord, TSyntaxKind.Identifier, 'cAlignSize'), 'Konstante im Baum');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.AsmDoubleQuotedString;
+var
+  mTree: TSyntaxTree;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cAsmQuote));
+  mTree := TPascalParser.Parse(cAsmQuote);
+  try
+    Assert.IsNotNull(TPascalTest.Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Danach'), 'Routine dahinter');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.DeclaredBuiltinType;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.ParseActive(cDeclaredBuiltin, []);
+  try
+    Assert.AreEqual('A', TPascalTest.ChildNames(TPascalTest.Find(mTree.Root, TSyntaxKind.RecordType, ''),
+      TSyntaxKind.Field));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.InheritedGenericCall;
+var
+  mTree: TSyntaxTree;
+  mInherited: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cInheritedGeneric));
+  mTree := TPascalParser.Parse(cInheritedGeneric);
+  try
+    mInherited := TPascalTest.Find(mTree.Root, TSyntaxKind.InheritedExpr, 'GetModel');
+    Assert.IsNotNull(mInherited);
+    Assert.IsNotNull(TPascalTest.Find(mInherited, TSyntaxKind.GenericArgs, ''), 'Typargument im Baum');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.VariantLabelExpressions;
+var
+  mTree: TSyntaxTree;
+  mVariant: TSyntaxNode;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cVariantLabels));
+  mTree := TPascalParser.Parse(cVariantLabels);
+  try
+    mVariant := TPascalTest.Find(mTree.Root, TSyntaxKind.VariantPart, '');
+    Assert.AreEqual('0,TI(1),cTwo,3..4,5, TI(6)', TPascalTest.ChildNames(mVariant, TSyntaxKind.CaseItem));
+    Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'b'));
+    Assert.IsNotNull(TPascalTest.Find(mVariant, TSyntaxKind.Field, 'e'));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.EnumValueBelowName;
+var
+  mTree: TSyntaxTree;
+  mEnum: TSyntaxNode;
+  U: TUnitIndex;
+  mSymbol: TIndexSymbol;
+  mCount: Integer;
+  mText: string;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cEnumValues));
+  mTree := TPascalParser.Parse(cEnumValues);
+  try
+    mEnum := TPascalTest.Find(mTree.Root, TSyntaxKind.EnumType, '');
+    Assert.AreEqual(5, mEnum.ChildCount);
+    Assert.AreEqual('A,B,C,D,E', TPascalTest.ChildNames(mEnum, TSyntaxKind.Identifier));
+    Assert.AreEqual(0, mEnum[0].ChildCount, 'A ohne Wert');
+    Assert.AreEqual('A', TPascalTest.ChildNames(mEnum[1], TSyntaxKind.Identifier), 'Wert von B');
+    Assert.AreEqual(1, mEnum[2].ChildCount, 'Wert von C');
+    Assert.AreEqual(1, mEnum[3].ChildCount, 'Wert von D');
+  finally
+    mTree.Free;
+  end;
+  U := TIndexExtractor.ExtractText(cEnumValues, cMainFile, nil);
+  mCount := 0;
+  for mSymbol in U.Symbols do
+  begin
+    if SameText(mSymbol.Name, 'A') then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Assert.AreEqual(1, mCount, 'A einmal im Index');
+  Assert.IsTrue(TPascalTest.HasSymbol(U, 'TE', 'E'));
+  mText := OutlineText(cEnumValues);
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"name":"A"']))) - 1, mText);
+end;
+
+/// <summary>Optionen mit Include-Dateien aus festen Texten (Name=Inhalt).</summary>
+function IncludeOptions: TPreprocessorOptions;
+begin
+  Result := TPascalPreprocessor.EditorOptions(nil, cMainFile,
+    function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
+    begin
+      AFileName := 'C:\P\' + AName;
+      Result := True;
+      if SameText(AName, 'c33uses.inc') then
+      begin
+        AText := ', Classes';
+      end
+      else if SameText(AName, 'c33anc.inc') then
+      begin
+        AText := 'TObject';
+      end
+      else if SameText(AName, 'fields.inc') then
+      begin
+        AText := 'A: Integer;'#10'B: string;';
+      end
+      else if SameText(AName, 'body.inc') then
+      begin
+        AText := 'X := 1;';
+      end
+      else if SameText(AName, 'broken.inc') then
+      begin
+        AText := 'X := ;';
+      end
+      else
+      begin
+        Result := False;
+      end;
+    end);
+end;
+
+function ActiveErrors(const AText: string): string;
+var
+  mDiagnostics: TArray<TSyntaxDiagnostic>;
+  mDiagnostic: TSyntaxDiagnostic;
+begin
+  Result := '';
+  if TPascalParser.ActiveDiagnostics(AText, IncludeOptions, mDiagnostics) then
+  begin
+    for mDiagnostic in mDiagnostics do
+    begin
+      Result := Result + IntToStr(mDiagnostic.StartPos.Line + 1) + ' ';
+    end;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TParserGapsTests.IncludedCodeInTree;
+const
+  cSource = 'unit U;'#10'interface'#10'uses'#10'  SysUtils {$I c33uses.inc};'#10'type'#10 +
+    '  TX = class({$I c33anc.inc})'#10'  end;'#10'  TR = record'#10'    {$I fields.inc}'#10'  end;'#10 +
+    'implementation'#10'procedure P;'#10'var'#10'  X: Integer;'#10'begin'#10'  {$I body.inc}'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+  mProcessed: TPreprocessorResult;
+  mClasses, mRecord: TSyntaxNode;
+begin
+  mTree := TPascalParser.ParseActive(cSource, IncludeOptions, nil, mProcessed);
+  try
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
+    mClasses := TPascalTest.Find(mTree.Root, TSyntaxKind.UsedUnit, 'Classes');
+    Assert.IsNotNull(mClasses, 'Classes in uses');
+    Assert.AreEqual(3, mClasses.StartPos.Line, 'an der Stelle des {$I}');
+    Assert.AreEqual(11, mClasses.StartPos.Character);
+    Assert.IsNotNull(TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.ClassType, ''),
+      TSyntaxKind.TypeReference, 'TObject'), 'Vorfahr');
+    mRecord := TPascalTest.Find(mTree.Root, TSyntaxKind.RecordType, '');
+    Assert.AreEqual('A,B', TPascalTest.ChildNames(mRecord, TSyntaxKind.Field));
+    Assert.IsNotNull(TPascalTest.Find(TPascalTest.Find(mTree.Root, TSyntaxKind.ImplementationSection, ''),
+      TSyntaxKind.AssignStatement, ''), 'Anweisung');
+    Assert.AreEqual(4, Integer(Length(mTree.IncludeRanges)));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TParserGapsTests.IncludedCodeKeepsLaterErrors;
+const
+  cHead = 'unit U;'#10'interface'#10'uses'#10'  SysUtils {$I c33uses.inc};'#10'implementation'#10 +
+    'procedure P;'#10'begin'#10;
+begin
+  Assert.AreEqual('', ActiveErrors(cHead + '  {$I body.inc}'#10'end;'#10'end.'));
+  // Früher schnitt das erste Code-Include alle späteren Meldungen ab.
+  Assert.AreEqual('8', ActiveErrors(cHead + '  X := ;'#10'end;'#10'end.'));
+  // Ein Fehler im eingebundenen Code gehört zur eingebundenen Datei.
+  Assert.AreEqual('', ActiveErrors(cHead + '  {$I broken.inc}'#10'end;'#10'end.'));
+end;
+
+procedure TParserGapsTests.AbsoluteFlag;
+const
+  cSource = 'unit U;'#10'interface'#10'var'#10'  G: Integer;'#10'  H: Cardinal absolute G;'#10 +
+    '  K: Integer = 1;'#10'implementation'#10'procedure P;'#10'var'#10'  A: Integer;'#10 +
+    '  B: Byte absolute A;'#10'begin'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  Assert.AreEqual('', TPascalTest.Diagnostics(cSource));
+  mTree := TPascalParser.Parse(cSource);
+  try
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'G').IsAbsolute, 'G');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'H').IsAbsolute, 'H');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'K').IsAbsolute, 'K');
+    Assert.IsFalse(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'A').IsAbsolute, 'A');
+    Assert.IsTrue(TPascalTest.Find(mTree.Root, TSyntaxKind.VarDecl, 'B').IsAbsolute, 'B');
   finally
     mTree.Free;
   end;

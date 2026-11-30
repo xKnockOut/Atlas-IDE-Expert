@@ -427,6 +427,7 @@ begin
   ParseHints;
   if IsIdentText('absolute') then
   begin
+    mNode.IsAbsolute := True;
     Advance;
     if IsIdent then
     begin

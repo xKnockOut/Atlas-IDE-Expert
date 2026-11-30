@@ -84,6 +84,8 @@ type
     FModifier: TParameterModifier;
     // Ebenso in den Auffüllbytes.
     FDescending: Boolean;
+    // Ebenso.
+    FAbsolute: Boolean;
     FName: string;
     FParent: TSyntaxNode;
     FChildren: TObjectList<TSyntaxNode>;
@@ -142,6 +144,9 @@ type
     property Modifier: TParameterModifier read FModifier write FModifier;
     /// <summary>Nur bei ForStatement: downto statt to.</summary>
     property Descending: Boolean read FDescending write FDescending;
+    /// <summary>Nur bei VarDecl: Y: T absolute X; das zweite Kind ist dann das Ziel, kein Startwert (#3135).
+    /// </summary>
+    property IsAbsolute: Boolean read FAbsolute write FAbsolute;
     /// <summary>Name bei Deklarationen, Text bei Bezeichnern, Literalen und Operatoren.</summary>
     property Name: string read FName write FName;
     property Parent: TSyntaxNode read FParent;
@@ -178,6 +183,7 @@ type
     FTokens: TArray<TPascalToken>;
     FDiagnostics: TArray<TSyntaxDiagnostic>;
     FPlatform: string;
+    FIncludeRanges: TArray<TTextRange>;
     // 0 = noch nicht bestimmt.
     FDepth: Integer;
     FDeepest: TSyntaxNode;
@@ -230,6 +236,9 @@ type
     /// ParseActive des Parsers aus den Symbolen. '' = unbekannt (Parse ohne Symbole, Baum aller Zweige):
     /// Regeln, die nur auf einer Plattform gelten, schweigen dann.</summary>
     property Platform: string read FPlatform write FPlatform;
+    /// <summary>Bereiche der aufgelösten {$I} der Datei (#3139): Dort stehen Knoten aus der eingebundenen Datei;
+    /// Befunde an diesen Stellen gehören zu ihr. Setzt ParseActive; nil ohne.</summary>
+    property IncludeRanges: TArray<TTextRange> read FIncludeRanges write FIncludeRanges;
   end;
 
 /// <summary>Name einer Knotenart, z. B. für Tests und Protokolle.</summary>

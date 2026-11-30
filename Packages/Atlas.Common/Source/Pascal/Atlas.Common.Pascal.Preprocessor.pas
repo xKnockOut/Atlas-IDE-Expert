@@ -12,9 +12,13 @@
 //   SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen,
 //   Konstanten aus den Optionen, Vergleiche, and/or/xor/not, Klammern. Der
 //   Auswerter steht in Atlas.Common.Pascal.Preprocessor.Expressions.
+// - Konstanten der Unit vor dem $IF und SizeOf ihrer Aufzählungen (#3133) sammelt
+//   Atlas.Common.Pascal.Preprocessor.FileDeclarations aus den aktiven Token.
 // - Unbekannte Werte (#847): Konstanten aus dem Code, Declared ohne Treffer,
 //   unbekannte Typen ergeben „unbekannt“. Ein solcher Zweig gilt als aktiv,
-//   ein {$ELSE} dazu ebenfalls; einen Befund gibt es dafür nicht.
+//   ein {$ELSE} dazu ebenfalls; einen Befund gibt es dafür nicht. Solche Zweige
+//   sind in Conditionals als Uncertain markiert; der Parser meldet dort keine
+//   Syntaxfehler (MainUncertain, #3133).
 // - $IFOPT (#847): Schalterstände aus Einträgen "$R+" usw. in Defines (aus der
 //   .dproj, ProjectSwitches), dann lokale {$R-}, {$R-,Q+}, {$RANGECHECKS ON}
 //   ab ihrer Position; {$PUSHOPT}/{$POPOPT} sichern und stellen sie wieder her.
@@ -94,6 +98,9 @@ type
     Range: TTextRange;
     Condition: string;
     Active: Boolean;
+    /// <summary>Gilt nur vielleicht (#3133): Die Bedingung oder die eines Vorgängers bzw. Elternzweigs ist
+    /// unbekannt.</summary>
+    Uncertain: Boolean;
   end;
 
   /// <summary>Wirksames $DEFINE bzw. $UNDEF (#102), in Reihenfolge der Verarbeitung. RootPos ist die Stelle in der
@@ -115,6 +122,14 @@ type
     Body: string;
   end;
 
+  /// <summary>Aufgelöstes {$I} der Hauptdatei (#3139): Bereich der Direktive und ihre Token in Tokens (auch aus
+  /// darin eingebundenen Dateien).</summary>
+  TIncludeSite = record
+    Range: TTextRange;
+    FirstToken: Integer;
+    TokenCount: Integer;
+  end;
+
   TPreprocessorResult = record
     /// <summary>Aktive Token ohne die verarbeiteten Direktiven.</summary>
     Tokens: TArray<TPascalToken>;
@@ -134,6 +149,8 @@ type
     Checks: TArray<TConditionCheck>;
     /// <summary>Übrige wirksame Direktiven, auch aus Include-Dateien (#558).</summary>
     DirectiveSites: TArray<TDirectiveSite>;
+    /// <summary>Aufgelöste {$I} der Hauptdatei in Reihenfolge (#3139).</summary>
+    IncludeSites: TArray<TIncludeSite>;
   end;
 
   TPascalPreprocessor = record
@@ -162,6 +179,12 @@ type
     class function MainInactive(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
     /// <summary>Zweige der Hauptdatei (ohne Include-Dateien).</summary>
     class function MainConditionals(const AResult: TPreprocessorResult): TArray<TConditionalRange>; static;
+    /// <summary>Aktive Zweige der Hauptdatei, die nur vielleicht gelten (#3133): Syntaxfehler dort sind keine
+    /// sicheren Befunde.</summary>
+    class function MainUncertain(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
+    /// <summary>Bereiche der aufgelösten {$I} der Hauptdatei (#3139): Dort steht im Baum der eingebundene Code.
+    /// </summary>
+    class function MainIncludes(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
     /// <summary>Kann AText bedingte Zweige enthalten ($IF, $IFDEF, $IFNDEF, $IFOPT)?</summary>
     class function HasConditionals(const AText: string): Boolean; static;
     /// <summary>Kann AText {$I datei} oder {$INCLUDE datei} enthalten (#860)? Schalter wie {$I+} zählen nicht.
@@ -190,6 +213,9 @@ type
     /// <summary>Declared(X) ohne Options.Declared: fragt AProvider (Server: den Symbolindex); nil = keiner.
     /// </summary>
     class procedure SetDeclaredProvider(const AProvider: TDeclaredFunc); static;
+    /// <summary>Declared(X) für eingebaute Namen der Unit System, die in keiner Quelldatei stehen (#3134);
+    /// meldet Atlas.Common.Semantics.SystemIntrinsics an. nil = keiner.</summary>
+    class procedure SetSystemNamesProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
     /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)"; False bei Schaltern wie {$I+}.
@@ -206,6 +232,7 @@ uses
   Atlas.Text.Defines,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor.Expressions,
+  Atlas.Common.Pascal.Preprocessor.FileDeclarations,
   Atlas.Common.Localization.Texts;
 
 type
@@ -251,6 +278,11 @@ type
     Taken: Boolean;
     Active: Boolean;
     InElse: Boolean;
+    /// <summary>Elternzweig gilt nur vielleicht; ein Zweig davor war unbekannt; der laufende gilt nur vielleicht
+    /// (#3133).</summary>
+    ParentUncertain: Boolean;
+    Doubt: Boolean;
+    Uncertain: Boolean;
     /// <summary>Bedingung des übergeordneten Zweigs, des $IF und des laufenden Zweigs (#476).</summary>
     Outer: string;
     IfText: string;
@@ -270,12 +302,18 @@ type
     FIssues: TList<TPreprocessorIssue>;
     FDefineSites: TList<TDefineSite>;
     FDirectiveSites: TList<TDirectiveSite>;
+    FIncludeSites: TList<TIncludeSite>;
     FChecks: TList<TConditionCheck>;
     FSwitches: TSwitchTable;
     FSwitchStack: TObjectStack<TSwitchTable>;
     FIncludeStack: TList<string>;
     // $I-Direktive der Hauptdatei, die gerade verarbeitet wird.
     FRootRange: TTextRange;
+    // Konstanten und Aufzählungen aus den aktiven Token (#3133).
+    FDeclarations: TFileDeclarations;
+    /// <summary>Einstellungen des Auswerters samt den Deklarationen der Datei bis hier.</summary>
+    function Settings: TExpressionSettings;
+    function ConstantValue(const AExpression: string; out AValue: Double): Boolean;
     procedure AddDefineSite(AFileIndex: Integer; const AToken: TPascalToken; const AName: string;
       AUndefine: Boolean);
     procedure AddIssue(AFileIndex: Integer; const AToken: TPascalToken; const AMessage: string;
@@ -309,6 +347,8 @@ type
     /// <summary>Öffnende $IF-Direktiven, für "$ENDIF fehlt".</summary>
     FOpening: TStack<TPascalToken>;
     FActive: Boolean;
+    // Der laufende Zweig gilt nur vielleicht (#3133).
+    FUncertain: Boolean;
     FInactiveStart: TTextPosition;
     procedure AddToken(const AToken: TPascalToken);
     /// <summary>Inaktiver Bereich von FInactiveStart bis AEnd.</summary>
@@ -371,6 +411,7 @@ const
 var
   ProviderLock: TCriticalSection;
   DeclaredProvider: TDeclaredFunc;
+  SystemNamesProvider: TDeclaredFunc;
 
 /// <summary>"R+" bzw. "r-" → Buchstabe und Stand; sonst False.</summary>
 function ParseSwitch(const AText: string; out ALetter: Char; out AOn: Boolean): Boolean;
@@ -420,6 +461,16 @@ begin
   end;
 end;
 
+function CurrentSystemNamesProvider: TDeclaredFunc;
+begin
+  ProviderLock.Enter;
+  try
+    Result := SystemNamesProvider;
+  finally
+    ProviderLock.Leave;
+  end;
+end;
+
 /// <summary>Einstellungen des $IF-Auswerters aus den Optionen und den Symbolen ADefines (Schlüssel in
 /// Großbuchstaben); Declared ohne Options.Declared fragt den Provider (SetDeclaredProvider).</summary>
 function ExpressionSettings(const AOptions: TPreprocessorOptions;
@@ -433,6 +484,7 @@ begin
   begin
     Result.Declared := CurrentDeclaredProvider();
   end;
+  Result.SystemNames := CurrentSystemNamesProvider();
   Result.ProductName := '';
   if AOptions.CompilerVersion > 0 then
   begin
@@ -571,11 +623,19 @@ begin
   FIssues := TList<TPreprocessorIssue>.Create;
   FDefineSites := TList<TDefineSite>.Create;
   FDirectiveSites := TList<TDirectiveSite>.Create;
+  FIncludeSites := TList<TIncludeSite>.Create;
   FIncludeStack := TList<string>.Create;
+  FDeclarations := TFileDeclarations.Create(
+    function(const AExpression: string; out AValue: Double): Boolean
+    begin
+      Result := ConstantValue(AExpression, AValue);
+    end);
 end;
 
 destructor TPreprocessorRun.Destroy;
 begin
+  FDeclarations.Free;
+  FIncludeSites.Free;
   FIncludeStack.Free;
   FChecks.Free;
   FSwitchStack.Free;
@@ -675,6 +735,7 @@ procedure TPreprocessorRun.Include(const AName: string; AFileIndex, ADepth: Inte
 var
   mFileName, mText, mExisting: string;
   mIndex: Integer;
+  mSite: TIncludeSite;
 begin
   if AFileIndex = 0 then
   begin
@@ -709,10 +770,17 @@ begin
   end;
   mIndex := FFiles.Add(mFileName);
   FIncludeStack.Add(mFileName);
+  mSite.Range := TTextRange.Create(AToken.StartPos, AToken.EndPos);
+  mSite.FirstToken := FTokens.Count;
   try
     ProcessText(mText, mIndex, ADepth + 1);
   finally
     FIncludeStack.Delete(FIncludeStack.Count - 1);
+  end;
+  if AFileIndex = 0 then
+  begin
+    mSite.TokenCount := FTokens.Count - mSite.FirstToken;
+    FIncludeSites.Add(mSite);
   end;
 end;
 
@@ -721,7 +789,7 @@ function TPreprocessorRun.EvaluateCondition(const AExpression, ADirective: strin
 var
   mEvaluator: TExpressionEvaluator;
 begin
-  mEvaluator := TExpressionEvaluator.Create(ExpressionSettings(FOptions, FDefines), FDefines);
+  mEvaluator := TExpressionEvaluator.Create(Settings, FDefines);
   try
     try
       Result := mEvaluator.Evaluate(AExpression);
@@ -736,6 +804,48 @@ begin
   finally
     mEvaluator.Free;
   end;
+end;
+
+function TPreprocessorRun.Settings: TExpressionSettings;
+var
+  mDeclarations: TFileDeclarations;
+begin
+  Result := ExpressionSettings(FOptions, FDefines);
+  mDeclarations := FDeclarations;
+  Result.FileConstants :=
+    function(const AName: string; out AValue: Double): Boolean
+    begin
+      Result := mDeclarations.TryConstant(AName, AValue);
+    end;
+  Result.FileTypeSizes :=
+    function(const AName: string; out AValue: Double): Boolean
+    begin
+      Result := mDeclarations.TrySize(AName, AValue);
+    end;
+end;
+
+function TPreprocessorRun.ConstantValue(const AExpression: string; out AValue: Double): Boolean;
+var
+  mEvaluator: TExpressionEvaluator;
+  mValue: TEvalValue;
+begin
+  AValue := 0;
+  mEvaluator := TExpressionEvaluator.Create(Settings, FDefines);
+  try
+    try
+      mValue := mEvaluator.Value(AExpression);
+    except
+      // Kein Zahlenausdruck (String, Typumwandlung): Die Konstante bleibt unbekannt.
+      on EPreprocessorExpression do
+      begin
+        mValue := TEvalValue.Unknown;
+      end;
+    end;
+  finally
+    mEvaluator.Free;
+  end;
+  AValue := mValue.Number;
+  Result := mValue.Known;
 end;
 
 function TPreprocessorRun.EvaluateSwitch(const AArgument: string; AFileIndex: Integer;
@@ -902,6 +1012,7 @@ end;
 
 procedure TPreprocessorFileScan.AddToken(const AToken: TPascalToken);
 begin
+  FRun.FDeclarations.Feed(AToken);
   FRun.FTokens.Add(AToken);
   FRun.FFileIndexes.Add(FFileIndex);
 end;
@@ -934,6 +1045,7 @@ begin
     mConditional.Condition := AState.Outer + cTexts[TPreprocessorText.AndText].Text + AState.Text;
   end;
   mConditional.Active := AState.Active;
+  mConditional.Uncertain := AState.Active and AState.Uncertain;
   FRun.FConditionals.Add(mConditional);
 end;
 
@@ -1021,9 +1133,13 @@ begin
   // Unbekannt gilt als aktiv, ohne den Zweig zu „nehmen“: ein {$ELSE} gilt dann auch (#847).
   mState.Active := FActive and (mCondition <> TConditionValue.No);
   mState.Taken := FActive and (mCondition = TConditionValue.Yes);
+  mState.ParentUncertain := FUncertain;
+  mState.Doubt := mCondition = TConditionValue.Unknown;
+  mState.Uncertain := FUncertain or mState.Doubt;
   FStack.Push(mState);
   FOpening.Push(AToken);
   FActive := mState.Active;
+  FUncertain := mState.Active and mState.Uncertain;
 end;
 
 function TPreprocessorFileScan.ElseText(const AState: TBranchState): string;
@@ -1059,6 +1175,8 @@ begin
   end;
   CloseBranch(mState, AToken);
   mState.Start := AToken.EndPos;
+  // Nach einem unbekannten Zweig gilt jeder weitere nur vielleicht (#3133).
+  mState.Uncertain := mState.ParentUncertain or mState.Doubt;
   if AName = 'ELSE' then
   begin
     mState.Text := ElseText(mState);
@@ -1074,10 +1192,13 @@ begin
       mCondition := FRun.EvaluateCondition(AArgument, AName, FFileIndex, AToken);
       mState.Active := mCondition <> TConditionValue.No;
       mState.Taken := mCondition = TConditionValue.Yes;
+      mState.Uncertain := mState.Uncertain or (mCondition = TConditionValue.Unknown);
+      mState.Doubt := mState.Doubt or (mCondition = TConditionValue.Unknown);
     end;
   end;
   FStack.Push(mState);
   FActive := mState.Active;
+  FUncertain := mState.Active and mState.Uncertain;
 end;
 
 procedure TPreprocessorFileScan.EndIf(const AName: string; const AToken: TPascalToken);
@@ -1092,6 +1213,7 @@ begin
   mState := FStack.Pop;
   CloseBranch(mState, AToken);
   FActive := mState.ParentActive;
+  FUncertain := mState.ParentUncertain;
   FOpening.Pop;
 end;
 
@@ -1185,6 +1307,7 @@ var
   mLastEnd: TTextPosition;
 begin
   FActive := True;
+  FUncertain := False;
   FInactiveStart := TTextPosition.Create(0, 0);
   mLastEnd := FInactiveStart;
   for mToken in TPascalLexer.Tokenize(AText) do
@@ -1225,6 +1348,7 @@ begin
   Result.Issues := FIssues.ToArray;
   Result.DefineSites := FDefineSites.ToArray;
   Result.DirectiveSites := FDirectiveSites.ToArray;
+  Result.IncludeSites := FIncludeSites.ToArray;
   Result.Checks := FChecks.ToArray;
   mDefines := TList<string>.Create;
   try
@@ -1445,6 +1569,31 @@ begin
   end;
 end;
 
+class function TPascalPreprocessor.MainUncertain(const AResult: TPreprocessorResult): TArray<TTextRange>;
+var
+  mConditional: TConditionalRange;
+begin
+  Result := nil;
+  for mConditional in AResult.Conditionals do
+  begin
+    if (mConditional.FileIndex = 0) and mConditional.Uncertain then
+    begin
+      Result := Result + [mConditional.Range];
+    end;
+  end;
+end;
+
+class function TPascalPreprocessor.MainIncludes(const AResult: TPreprocessorResult): TArray<TTextRange>;
+var
+  mSite: TIncludeSite;
+begin
+  Result := nil;
+  for mSite in AResult.IncludeSites do
+  begin
+    Result := Result + [mSite.Range];
+  end;
+end;
+
 class function TPascalPreprocessor.Evaluate(const AExpression: string; const AOptions: TPreprocessorOptions;
   const ADefines: TArray<string>; out AError: string): Boolean;
 var
@@ -1571,6 +1720,16 @@ begin
   end;
 end;
 
+class procedure TPascalPreprocessor.SetSystemNamesProvider(const AProvider: TDeclaredFunc);
+begin
+  ProviderLock.Enter;
+  try
+    SystemNamesProvider := AProvider;
+  finally
+    ProviderLock.Leave;
+  end;
+end;
+
 /// <summary>Die Zeichen ab AStart in AText lauten AUpper (Großbuchstaben, ASCII), ohne Rücksicht auf die
 /// Schreibung.</summary>
 function UpperAt(const AText: string; AStart: Integer; const AUpper: string): Boolean;
@@ -1690,6 +1849,7 @@ initialization
 
 finalization
   DeclaredProvider := nil;
+  SystemNamesProvider := nil;
   FreeAndNil(ProviderLock);
 
 end.

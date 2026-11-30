@@ -7,6 +7,9 @@
 // werden als Token mit Terminated = False geliefert, ebenso eine Zahl mit
 // leerem Exponenten wie 1.5e (E2053, #1382), unbekannte Zeichen als
 // Unknown. So bleibt er im Editor auch bei halb getipptem Code brauchbar.
+//
+// Zwischen asm und end ist "…" eine Zeichenkette wie '…' (#3132); außerhalb
+// bleibt " ein unbekanntes Zeichen.
 
 interface
 
@@ -70,6 +73,8 @@ type
     FText: string;
     FLength: Integer;
     FPos: Integer;
+    /// <summary>Zwischen asm und end (#3132).</summary>
+    FInAsm: Boolean;
     function Peek(ADelta: Integer): Char; overload; inline;
     // Wie oben mit ADelta = 0.
     function Peek: Char; overload; inline;
@@ -77,6 +82,11 @@ type
     procedure SkipToLineEnd;
     function ScanUntil(const ACloser: string): Boolean;
     function ScanString: Boolean;
+    /// <summary>"…" im asm-Block ab dem öffnenden Anführungszeichen; False ohne schließendes in der Zeile.
+    /// </summary>
+    function ScanAsmString: Boolean;
+    /// <summary>Merkt sich Anfang und Ende eines asm-Blocks am Schlüsselwort ab AStart.</summary>
+    procedure TrackAsm(AKind: TPascalTokenKind; AStart: Integer);
     function TryScanMultilineString(out ATerminated: Boolean): Boolean;
     /// <summary>Anzahl Hochkommas ab Peek(ADelta).</summary>
     function QuoteRun(ADelta: Integer): Integer;
@@ -191,6 +201,40 @@ begin
     end;
   end;
   Result := False;
+end;
+
+function TScanner.ScanAsmString: Boolean;
+begin
+  Inc(FPos);
+  while (FPos < FLength) and not AtLineBreak do
+  begin
+    if Peek = '"' then
+    begin
+      Inc(FPos);
+      Exit(True);
+    end;
+    Inc(FPos);
+  end;
+  Result := False;
+end;
+
+procedure TScanner.TrackAsm(AKind: TPascalTokenKind; AStart: Integer);
+var
+  mWord: string;
+begin
+  if AKind <> TPascalTokenKind.Keyword then
+  begin
+    Exit;
+  end;
+  mWord := LowerCase(Copy(FText, AStart + 1, FPos - AStart));
+  if mWord = 'asm' then
+  begin
+    FInAsm := True;
+  end
+  else if mWord = 'end' then
+  begin
+    FInAsm := False;
+  end;
 end;
 
 function TScanner.TryScanMultilineString(out ATerminated: Boolean): Boolean;
@@ -479,6 +523,7 @@ begin
   FText := AText;
   FLength := Length(AText);
   FPos := 0;
+  FInAsm := False;
 end;
 
 function TScanner.Next(out AToken: TPascalToken; out AEndOffset: Integer): Boolean;
@@ -498,9 +543,15 @@ begin
 
   mStart := FPos;
   mTerminated := True;
-  if not (ScanComment(mKind, mTerminated) or ScanLiteral(mKind, mTerminated) or ScanAmpersand(mKind)) then
+  if FInAsm and (Peek = '"') then
+  begin
+    mKind := TPascalTokenKind.StringLiteral;
+    mTerminated := ScanAsmString;
+  end
+  else if not (ScanComment(mKind, mTerminated) or ScanLiteral(mKind, mTerminated) or ScanAmpersand(mKind)) then
   begin
     mKind := ScanOther(mStart);
+    TrackAsm(mKind, mStart);
   end;
 
   AToken := Default(TPascalToken);
