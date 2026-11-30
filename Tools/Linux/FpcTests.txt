@@ -59,6 +59,8 @@ Atlas.Common.Architecture.Overview.Splitting.Tests
 Atlas.Common.Architecture.Overview.Tests
 Atlas.Common.Architecture.Snapshot.Tests
 Atlas.Common.Architecture.UnitRelations.Tests
+Atlas.Common.Architecture.UnitSplit.Tests
+Atlas.Common.Architecture.UnitSplit.Report.Tests
 Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
@@ -93,6 +95,7 @@ Atlas.Common.Pascal.CallSites.Tests
 Atlas.Common.Pascal.CaseCompletion.Tests
 Atlas.Common.Pascal.SignatureChanges.Tests
 Atlas.Common.Pascal.CommandLines.Tests
+Atlas.Common.Pascal.DeclarationParts.Tests
 Atlas.Common.Semantics.ClassBodies.Tests
 Atlas.Common.Pascal.BodySpacing.Tests
 Atlas.Common.Semantics.ClassCompletion.Tests
@@ -354,6 +357,9 @@ Mcp.RefactorTools.Tests
 Mcp.ProtectedFiles.Tests
 Mcp.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
+Atlas.Common.Index.Meaning.Terms.Tests
+Atlas.Common.Index.Meaning.Tests
+Atlas.Common.Index.Meaning.Service.Tests
 Mcp.ImplementationTools.Tests
 Mcp.BatchTool.Tests
 Mcp.Prompts.Tests

@@ -52,7 +52,7 @@ Alle Einstellungen mit Seite und Bedienelement im Einstellungs-Plugin (#227). Ei
 | Vervollständigung | `suggestions`: `patterns` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | JSON in atlas.json (Liste der Muster) | #1890 |
 | Eingabehilfen | `classCompletion`: `typeComment`, `lifecycleFirst`, `bodyStubs`, `blankLines` | – | settings.json (Tools › Optionen › Atlas) | nein | Auswahl, Kontrollkästchen | #1834, #1835, #1836, #1837, #1839 |
 | Befehle | `references`: `inferred`, `textMatches` | – | settings.json (Tools › Optionen › Atlas) | nein | Kontrollkästchen | #1119 |
-| Befehle | `navigation`: `symbolPath`, `impact`, `impactDepth` | – | settings.json (Tools › Optionen › Atlas) | nein | Kontrollkästchen, Zahlenfeld | #1117, #1120 |
+| Befehle | `navigation`: `symbolPath`, `impact`, `impactDepth`, `meaningSynonyms` | – | settings.json (Tools › Optionen › Atlas); `meaningSynonyms` in atlas.json | nein | Kontrollkästchen, Zahlenfeld | #1117, #1120, #2294 |
 | Hints | `hints`: `xmlDocExpand`, `xmlDocFull`, `xmlDocMaxLines`, `publishedMembers`, `unitContents`, `rationale`, `xmlDocAtBody`, `genericBindings`, `eventBindings`, `typeMembers`, `raises`, `raisesDepth`, `rationaleMarkers`, `adrFolder` | – | settings.json (Tools › Optionen › Atlas) | nein | Kontrollkästchen, Zahlenfeld | #654 |
 | Editor | `directives`: `completion`, `hover` | – | settings.json (Tools › Optionen › Atlas) | nein | Kontrollkästchen | #102 |
 | Editor | `stringLiteral`: `style`, `lineBreak`, `maxLineLength` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Auswahl, Zahlenfeld | #312 |

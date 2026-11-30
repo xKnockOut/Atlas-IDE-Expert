@@ -112,9 +112,9 @@ begin
 end;
 
 const
-  cNavigationTools = 11;
+  cNavigationTools = 12;
   cCheckTools = 8;
-  cContextTools = 55;
+  cContextTools = 57;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -198,6 +198,7 @@ procedure TMcpToolsTests.EachGroupRegistersItsTools;
 begin
   Assert.AreEqual(cNavigationTools, Integer(Length(NamesOf(RegisterNavigationTools))));
   Assert.IsTrue(Pos(' qualified_name ', Joined(NamesOf(RegisterNavigationTools))) > 0);
+  Assert.IsTrue(Pos(' search_meaning ', Joined(NamesOf(RegisterNavigationTools))) > 0);
   Assert.AreEqual(' get_last_build get_last_tests build_project run_tests get_profile get_mutants ' +
     'suggest_test_cases explain_compiler_message ',
     Joined(NamesOf(RegisterBuildTestTools)));
@@ -212,7 +213,7 @@ begin
   Assert.AreEqual(' ask_user ', Joined(NamesOf(RegisterQuestionTools)));
   Assert.AreEqual(cCheckTools, Integer(Length(NamesOf(RegisterCheckTools))));
   Assert.IsTrue(Pos(' search_atlas_docs ', Joined(NamesOf(RegisterCheckTools))) > 0);
-  Assert.AreEqual(' get_architecture find_path ', Joined(NamesOf(RegisterArchitectureTools)));
+  Assert.AreEqual(' get_architecture find_path split_unit ', Joined(NamesOf(RegisterArchitectureTools)));
   Assert.AreEqual(' rename_symbol apply_code_action fix_findings format_code extract_method refactor ',
     Joined(NamesOf(RegisterEditingTools)));
   Assert.AreEqual(' query_code ', Joined(NamesOf(RegisterQueryTools)));

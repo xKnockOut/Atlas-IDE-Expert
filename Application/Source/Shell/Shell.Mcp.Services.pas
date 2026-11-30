@@ -1,9 +1,9 @@
 ﻿unit Shell.Mcp.Services;
 
 // Host-Rolle Shell: MCP-Modus (--mcp, #48), die Dienste hinter den Werkzeugen: Symbolindex der Projektgruppe,
-// Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur (#1118), Hotspots (#1354) und der
-// Uses-Graph für find_path (#1117). Jeder Baustein in eigener Routine, damit die anonymen Methoden nur ihre
-// Parameter einfangen.
+// Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur (#1118), Hotspots (#1354), Suche nach
+// Bedeutung (#2294) und der Uses-Graph für find_path (#1117). Jeder Baustein in eigener Routine, damit die
+// anonymen Methoden nur ihre Parameter einfangen.
 
 interface
 
@@ -21,6 +21,7 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Hotspots.Service,
+  Atlas.Common.Index.Meaning.Service,
   Core.Workspace,
   Core.WorkspaceGroup,
   Mcp.Contract.Workspace,
@@ -43,6 +44,7 @@ type
     Edit: TMcpEditTools;
     Architecture: TArchitectureService;
     Hotspots: THotspotService;
+    Meaning: TMeaningSearchService;
     PathGraphs: TUsesGraphService;
     PathLocator: TUsesLocator;
     /// <summary>Legt Index, Gruppe und Dienste für den Ordner ARoot an; noch ohne Laden.</summary>
@@ -424,6 +426,7 @@ begin
   Result.Architecture := TArchitectureService.Create(Result.Index, TCoreBootstrap.SourceReader(),
     DefinesOf(Result.Group));
   Result.Hotspots := THotspotService.Create(Result.Index, TCoreBootstrap.SourceReader());
+  Result.Meaning := TMeaningSearchService.Create(Result.Index, TCoreBootstrap.SourceReader());
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units (Start oder Ziel).
   mPathOptions := TUsesGraphOptions.Default;
   mPathOptions.IncludeLibrary := True;
@@ -438,6 +441,7 @@ begin
   Code.Free;
   Tools.Free;
   Architecture.Free;
+  Meaning.Free;
   Hotspots.Free;
   PathLocator.Free;
   PathGraphs.Free;
@@ -470,6 +474,7 @@ begin
   Result.FindPath := FindPathOf(Index, PathGraphs, PathLocator, McpWorkspace, EnsureUnitOf(Group), Root);
   Result.Index := Index;
   Result.Hotspots := Hotspots;
+  Result.Meaning := Meaning;
   Result.ImpactOptionsFor := Code.ImpactOptionsFor;
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor);
