@@ -12,16 +12,16 @@ interface
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Commands.KeyList;
+  Atlas.IDE.Base.Foundation.EditorKeys;
 
 type
   /// <summary>Tasten der Editorbefehle für Navigation und Fenster, je Gruppe.</summary>
   TAtlasNavigationKeys = record
   public
     /// <summary>Schnell öffnen, Navigationsverlauf, Definition und Referenzen einblenden.</summary>
-    class procedure AddJumps(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddJumps(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
     /// <summary>Erzeugen-Menü, Benachrichtigungen, Sprung zum Gegenstück, Brotkrumenleiste, Änderungen.</summary>
-    class procedure AddWindows(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings); static;
+    class procedure AddWindows(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings); static;
   end;
 
 implementation
@@ -73,7 +73,8 @@ end;
 
 { TAtlasNavigationKeys }
 
-class procedure TAtlasNavigationKeys.AddJumps(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasNavigationKeys.AddJumps(const AKeys: IAtlasEditorKeySink;
+  const ASettings: TAtlasPluginSettings);
 begin
   // Schnell öffnen (#503): aus = Strg+P bleibt der IDE.
   if ASettings.QuickOpen then
@@ -101,7 +102,8 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationKeys.AddWindows(AKeys: TAtlasEditorKeyList; const ASettings: TAtlasPluginSettings);
+class procedure TAtlasNavigationKeys.AddWindows(const AKeys: IAtlasEditorKeySink;
+  const ASettings: TAtlasPluginSettings);
 begin
   // Erzeugen-Menü (#719): aus = Alt+Einfg bleibt frei.
   if ASettings.GenerateMenu then

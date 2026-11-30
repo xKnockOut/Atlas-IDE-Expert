@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Commands.EditorContext;
+  Atlas.IDE.Problems.Controller;
 
 /// <summary>Hat das Modul ein Formular (DFM bzw. FMX im Designer)?</summary>
 function ModuleHasForm(const AModule: IOTAModule): Boolean;
@@ -85,9 +85,9 @@ end;
 function ProblemsOf(const AFileName: string): Integer;
 begin
   Result := 0;
-  if (AFileName <> '') and Assigned(TAtlasEditorCommandContext.OnProblemsOf) then
+  if (AFileName <> '') and (TAtlasProblemsController.Current <> nil) then
   begin
-    Result := Length(TAtlasEditorCommandContext.OnProblemsOf(AFileName));
+    Result := Length(TAtlasProblemsController.Current.ForFile(AFileName));
   end;
 end;
 
