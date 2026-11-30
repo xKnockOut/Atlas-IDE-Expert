@@ -286,7 +286,7 @@ procedure TIndexContentTests.CacheRoundTripsContentAndUsages;
 var
   mUnits: TArray<TUnitIndex>;
   mSymbol: TIndexSymbol;
-  mUsage: TIndexUsage;
+  mUsage, mOriginal: TIndexUsage;
 begin
   mUnits := TIndexCache.Deserialize(TIndexCache.Serialize([ExtractKunde(True)]));
   Assert.AreEqual<NativeInt>(1, Length(mUnits));
@@ -301,6 +301,10 @@ begin
   Assert.IsTrue(FindUsage(mUnits[0].Usages, 'IntToStr', mUsage));
   Assert.AreEqual<NativeInt>(2, Length(mUsage.Positions));
   Assert.IsTrue(mUsage.Positions[0].Character < mUsage.Positions[1].Character);
+  // Spalten kommen genau so zurück, wie der Extraktor sie liefert (bis Format 37 las der Cache sie als ZigZag).
+  Assert.IsTrue(FindUsage(ExtractKunde(True).Usages, 'IntToStr', mOriginal));
+  Assert.AreEqual(mOriginal.Positions[0].Character, mUsage.Positions[0].Character);
+  Assert.AreEqual(mOriginal.Positions[1].Character, mUsage.Positions[1].Character);
 end;
 
 procedure TIndexContentTests.ChecksumRejectsChangedByte;
