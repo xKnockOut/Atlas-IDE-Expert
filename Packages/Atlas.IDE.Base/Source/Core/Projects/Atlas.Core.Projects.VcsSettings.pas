@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Projects.VersionControl;
+  Atlas.Plugin.Projects.Contract.VersionControl;
 
 type
   TAtlasVcsPluginSettings = record
@@ -38,7 +38,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Settings.JsonText;
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.Plugin.Projects.VersionControl;
 
 /// <summary>Inhalt eines JSON-Strings (getrimmt); '' ohne Wert oder bei anderem Typ. TJSONNumber erbt unter
 /// Delphi 12 und FPC von TJSONString und wird deshalb ausdrücklich ausgeschlossen.</summary>

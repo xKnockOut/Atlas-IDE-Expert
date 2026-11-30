@@ -20,14 +20,6 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Zugang zum Server. Unknown: nicht geprüft. Reachable: Antwort mit gültiger Anmeldung.
-  /// LoginNeeded: Server verlangt Zugangsdaten, die fehlen oder abgelehnt werden. Unreachable: DNS, Verbindung
-  /// oder Zeitgrenze. NoServer: kein Remote bzw. keine Repository-Wurzel. ToolMissing: git bzw. svn fehlt.
-  /// Failed: anderer Fehler.</summary>
-  TAtlasVcsServerState = (Unknown, Reachable, LoginNeeded, Unreachable, NoServer, ToolMissing, Failed);
-{$SCOPEDENUMS OFF}
-
   TAtlasVcsServerAccess = class
   public
     /// <summary>Zustand aus dem Ergebnis eines Aufrufs von git (AKind Git) bzw. svn (AKind Svn), der mit dem

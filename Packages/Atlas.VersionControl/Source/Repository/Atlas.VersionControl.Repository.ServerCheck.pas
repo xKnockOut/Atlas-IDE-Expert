@@ -19,29 +19,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.ServerAccess;
+  Atlas.VersionControl.Repository.Contract;
 
 type
-  /// <summary>Ergebnis der Prüfung einer Arbeitskopie.</summary>
-  TAtlasVcsServerCheck = record
-    Kind: TAtlasVcsKind;
-    /// <summary>Wurzel der Arbeitskopie.</summary>
-    Root: string;
-    /// <summary>Git: Remote des verfolgten Branchs (sonst origin bzw. das erste); SVN: ''.</summary>
-    Remote: string;
-    /// <summary>Git: Adresse des Remotes; SVN: Repository-Wurzel. Ohne Benutzer und Kennwort.</summary>
-    Url: string;
-    State: TAtlasVcsServerState;
-    /// <summary>Zeitpunkt der Prüfung (Ortszeit); 0 = nie geprüft.</summary>
-    CheckedAt: TDateTime;
-    class function Empty: TAtlasVcsServerCheck; static;
-    /// <summary>„origin · github.com“ bzw. die Repository-Wurzel; '' ohne Server.</summary>
-    function ServerText: string;
-    /// <summary>„Anmelden …“ ist möglich: Anmeldung nötig und ein Server bekannt.</summary>
-    function CanLogin: Boolean;
-  end;
-
   TAtlasVcsServerChecks = class
   public const
     /// <summary>Zeitgrenze der Prüfung.</summary>
@@ -49,6 +29,8 @@ type
   public
     /// <summary>Rechnername aus einer Adresse (https://, ssh://, git@host:pfad); '' für lokale Pfade.</summary>
     class function HostOf(const AUrl: string): string; static;
+    /// <summary>„origin · github.com“ bzw. die Repository-Wurzel; '' ohne Server.</summary>
+    class function ServerText(const ACheck: TAtlasVcsServerCheck): string; static;
     /// <summary>AUrl ohne Benutzer und Kennwort (https://user:token@host/… → https://host/…).</summary>
     class function WithoutCredentials(const AUrl: string): string; static;
     /// <summary>Remote zu einem verfolgten Branch wie "origin/main": das längste Remote aus ARemotes, mit dem
@@ -72,7 +54,8 @@ type
 implementation
 
 uses
-  Atlas.VersionControl.Repository.Internals.Text;
+  Atlas.VersionControl.Repository.Internals.Text,
+  Atlas.VersionControl.Repository.ServerAccess;
 
 const
   cSchemeSeparator = '://';
@@ -81,49 +64,31 @@ const
   cSvnLoginArguments = ' info "^/"';
   cGitLoginArguments = ' fetch ';
 
-{ TAtlasVcsServerCheck }
+{ TAtlasVcsServerChecks }
 
-class function TAtlasVcsServerCheck.Empty: TAtlasVcsServerCheck;
-begin
-  Result.Kind := TAtlasVcsKind.None;
-  Result.Root := '';
-  Result.Remote := '';
-  Result.Url := '';
-  Result.State := TAtlasVcsServerState.Unknown;
-  Result.CheckedAt := 0;
-end;
-
-function TAtlasVcsServerCheck.ServerText: string;
+class function TAtlasVcsServerChecks.ServerText(const ACheck: TAtlasVcsServerCheck): string;
 var
   mHost: string;
 begin
-  if Kind = TAtlasVcsKind.Svn then
+  if ACheck.Kind = TAtlasVcsKind.Svn then
   begin
-    Exit(Url);
+    Exit(ACheck.Url);
   end;
-  if Remote = '' then
+  if ACheck.Remote = '' then
   begin
     Exit('');
   end;
-  mHost := TAtlasVcsServerChecks.HostOf(Url);
+  mHost := HostOf(ACheck.Url);
   if mHost = '' then
   begin
-    mHost := Url;
+    mHost := ACheck.Url;
   end;
   if mHost = '' then
   begin
-    Exit(Remote);
+    Exit(ACheck.Remote);
   end;
-  Result := Remote + ' · ' + mHost;
+  Result := ACheck.Remote + ' · ' + mHost;
 end;
-
-function TAtlasVcsServerCheck.CanLogin: Boolean;
-begin
-  Result := (State = TAtlasVcsServerState.LoginNeeded) and (Root <> '') and
-    ((Kind = TAtlasVcsKind.Svn) or ((Kind = TAtlasVcsKind.Git) and (Remote <> '')));
-end;
-
-{ TAtlasVcsServerChecks }
 
 class function TAtlasVcsServerChecks.WithoutCredentials(const AUrl: string): string;
 var

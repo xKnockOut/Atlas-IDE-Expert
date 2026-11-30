@@ -20,27 +20,11 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.Matching,
   Atlas.VersionControl.Repository.Contract;
 
 type
-  TAtlasVcsProjectMapping = record
-    /// <summary>Pfad einer .dproj, einer .groupproj oder eines Ordners, wie eingegeben.</summary>
-    Match: string;
-    /// <summary>"auto", "git", "svn" oder "off".</summary>
-    Provider: string;
-    /// <summary>Hauptbranch; '' = raten.</summary>
-    MainBranch: string;
-    /// <summary>Zeile aus dem Abschnitt vcs der .atlas (schreibgeschützt).</summary>
-    Team: Boolean;
-    class function Create(const AMatch, AProvider, AMainBranch: string): TAtlasVcsProjectMapping; static;
-    /// <summary>Zeile aus dem Abschnitt vcs der .atlas des Projekts AProjectFile; AProvider '' = auto.</summary>
-    class function FromTeamFile(const AProjectFile, AProvider, AMainBranch: string): TAtlasVcsProjectMapping;
-      static;
-    function Kind: TAtlasProjectMatch;
-    function ReadOnly: Boolean;
-  end;
-
   /// <summary>Was für ein Projekt bzw. einen Ordner gilt.</summary>
   TAtlasVcsProjectResolution = record
     Provider: TAtlasVcsProvider;
@@ -75,6 +59,11 @@ type
   public
     /// <summary>"auto", "git", "svn" oder "off" aus AText (klein, ohne Leerraum); sonst "auto".</summary>
     class function ProviderText(const AText: string): string; static;
+    /// <summary>Persönliche Zeile: „Gilt für“ und Hauptbranch ohne Leerraum, Art über ProviderText.</summary>
+    class function Mapping(const AMatch, AProvider, AMainBranch: string): TAtlasVcsProjectMapping; static;
+    /// <summary>Zeile aus dem Abschnitt vcs der .atlas des Projekts AProjectFile; AProvider '' = auto.</summary>
+    class function TeamMapping(const AProjectFile, AProvider, AMainBranch: string): TAtlasVcsProjectMapping;
+      static;
     /// <summary>Persönliche Zeilen aus dem JSON-Text der Liste; Zeilen ohne „Gilt für“ entfallen, ebenso eine
     /// zweite Zeile für denselben Pfad (der Server meldet sie in settings.json).</summary>
     class function Read(const AJson: string): TArray<TAtlasVcsProjectMapping>; static;
@@ -107,34 +96,6 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json;
-
-{ TAtlasVcsProjectMapping }
-
-class function TAtlasVcsProjectMapping.Create(const AMatch, AProvider,
-  AMainBranch: string): TAtlasVcsProjectMapping;
-begin
-  Result.Match := Trim(AMatch);
-  Result.Provider := TAtlasVcsProjects.ProviderText(AProvider);
-  Result.MainBranch := Trim(AMainBranch);
-  Result.Team := False;
-end;
-
-class function TAtlasVcsProjectMapping.FromTeamFile(const AProjectFile, AProvider,
-  AMainBranch: string): TAtlasVcsProjectMapping;
-begin
-  Result := Create(AProjectFile, AProvider, AMainBranch);
-  Result.Team := True;
-end;
-
-function TAtlasVcsProjectMapping.Kind: TAtlasProjectMatch;
-begin
-  Result := TAtlasProjectMatching.KindOf(Match);
-end;
-
-function TAtlasVcsProjectMapping.ReadOnly: Boolean;
-begin
-  Result := Team;
-end;
 
 { TAtlasVcsProjectResolution }
 
@@ -181,7 +142,7 @@ begin
   SetLength(Result, Length(AItems));
   for mIndex := 0 to High(AItems) do
   begin
-    Result[mIndex] := not AItems[mIndex].ReadOnly;
+    Result[mIndex] := not AItems[mIndex].Team;
   end;
 end;
 
@@ -233,6 +194,21 @@ begin
   end;
 end;
 
+class function TAtlasVcsProjects.Mapping(const AMatch, AProvider, AMainBranch: string): TAtlasVcsProjectMapping;
+begin
+  Result.Match := Trim(AMatch);
+  Result.Provider := ProviderText(AProvider);
+  Result.MainBranch := Trim(AMainBranch);
+  Result.Team := False;
+end;
+
+class function TAtlasVcsProjects.TeamMapping(const AProjectFile, AProvider,
+  AMainBranch: string): TAtlasVcsProjectMapping;
+begin
+  Result := Mapping(AProjectFile, AProvider, AMainBranch);
+  Result.Team := True;
+end;
+
 class function TAtlasVcsProjects.Read(const AJson: string): TArray<TAtlasVcsProjectMapping>;
 var
   mRoot: TJSONValue;
@@ -256,7 +232,7 @@ begin
       begin
         Continue;
       end;
-      mMapping := TAtlasVcsProjectMapping.Create(TJsonRead.StrictText(TJSONObject(mItem), 'match'),
+      mMapping := Mapping(TJsonRead.StrictText(TJSONObject(mItem), 'match'),
         TJsonRead.StrictText(TJSONObject(mItem), 'provider'), TJsonRead.StrictText(TJSONObject(mItem), 'mainBranch'));
       if (mMapping.Match = '') or (IndexOfMatch(Result, mMapping.Match) >= 0) then
       begin
@@ -281,7 +257,7 @@ begin
   mParts := nil;
   for mItem in AItems do
   begin
-    if mItem.ReadOnly or (mItem.Match = '') then
+    if mItem.Team or (mItem.Match = '') then
     begin
       Continue;
     end;
@@ -314,7 +290,7 @@ end;
 class function TAtlasVcsProjects.Covered(const AMapping: TAtlasVcsProjectMapping; AHasTeam: Boolean;
   const AProjectFile, AGroupFile: string): Boolean;
 begin
-  Result := AHasTeam and not AMapping.ReadOnly and
+  Result := AHasTeam and not AMapping.Team and
     (TAtlasProjectMatching.Matches(AMapping.Match, AProjectFile, AGroupFile) <> TAtlasProjectMatch.None);
 end;
 

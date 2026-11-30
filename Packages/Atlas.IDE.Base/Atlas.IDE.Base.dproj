@@ -814,6 +814,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Json.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Summary.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.Summary.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.VcsSettings.pas"/>

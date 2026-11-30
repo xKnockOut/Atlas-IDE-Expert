@@ -38,9 +38,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools,
-  Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl;
 
 type
@@ -145,7 +143,10 @@ uses
   Atlas.Plugin.Settings.Layers,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Core.Projects.VcsSettings,
-  Atlas.IDE.Foundation.TeamFile;
+  Atlas.IDE.Foundation.TeamFile,
+  Atlas.VersionControl.Repository.Tools,
+  Atlas.VersionControl.Repository.ToolCheck,
+  Atlas.VersionControl.Repository.ServerCheck;
 
 type
   /// <summary>Werte aus settings.json (#571, #1285); Lesen und Vorgaben in Core (#1967).</summary>

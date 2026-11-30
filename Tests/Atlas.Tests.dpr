@@ -1527,6 +1527,7 @@ uses
   Atlas.Plugin.Projects.Summary.Json.Tests in 'IDE.Expert\Atlas.Plugin.Projects.Summary.Json.Tests.pas',
   Atlas.Core.Projects.Summary.Sections in '..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.Summary.Sections.pas',
   Atlas.Core.Projects.Summary.Tests in 'IDE.Expert\Atlas.Core.Projects.Summary.Tests.pas',
+  Atlas.Plugin.Projects.Contract.VersionControl in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.VersionControl.pas',
   Atlas.Plugin.Projects.Matching in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas',
   Atlas.Plugin.Projects.Matching.Tests in 'IDE.Expert\Atlas.Plugin.Projects.Matching.Tests.pas',
   Atlas.Plugin.Projects.VersionControl in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas',

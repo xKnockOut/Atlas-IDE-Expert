@@ -14,8 +14,8 @@ uses
   Atlas.Core.Tracker.CommitHook,
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.MyIssues,
-  Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.Core.Tracker.Contract.MyIssues;
+  Atlas.Core.Tracker.Contract.MyIssues,
+  Atlas.VersionControl.Repository.Contract;
 
 type
   /// <summary>Was ein Lauf von „Beginnen“ über Plan, Arbeitskopie und Wahl im Dialog weiß.</summary>
@@ -118,7 +118,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Tracker.Board,
   Atlas.Core.Tracker.SprintStart,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.BranchPlan;
 
 { TAtlasIssueStartState }
 

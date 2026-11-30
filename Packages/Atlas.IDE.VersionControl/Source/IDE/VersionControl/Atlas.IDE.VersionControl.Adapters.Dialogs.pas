@@ -9,7 +9,6 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.BranchPlan,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type

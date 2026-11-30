@@ -9,8 +9,6 @@ uses
   Vcl.StdCtrls,
   Atlas.Core.Settings.Contract,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools,
-  Atlas.VersionControl.Repository.ToolCheck,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.VersionControl.Strings,
   Atlas.UI.VersionControl.SettingsPart;
@@ -69,7 +67,8 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Dialogs,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.VersionControl.Repository.Tools;
 
 const
   /// <summary>Breite der Zeile mit Pfad, Knopf „…“ und „Prüfen“: die Seite ohne Rand.</summary>
