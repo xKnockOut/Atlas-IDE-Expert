@@ -42,8 +42,7 @@ uses
   Atlas.Core.Debug.Unavailable,
   Atlas.Core.Debug.Phases,
   Atlas.Core.Debug.Contract,
-  Atlas.IDE.Debug.Session,
-  Atlas.IDE.Hover.DebugValue;
+  Atlas.IDE.Debug.Session;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>

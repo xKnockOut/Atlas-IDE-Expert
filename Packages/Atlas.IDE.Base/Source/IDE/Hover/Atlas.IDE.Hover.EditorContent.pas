@@ -33,7 +33,6 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Hover.DebugValue,
   Atlas.UI.Hover.Tip;
 
 type
@@ -157,7 +156,6 @@ type
     FOnDebugRow: TAtlasHoverDebugRowProc;
     FOnDebugSideEffects: TAtlasHoverSideEffectsFunc;
   private
-    FDebug: TAtlasIdeDebugValues;
     /// <summary>Kontextmenü einer Zeile des aufgeklappten Werts (#895), beim ersten Rechtsklick angelegt.</summary>
     FMenu: TPopupMenu;
     /// <summary>Ersatztext der Visualisierer (#835) zu FDebugValue und Deklaration; Schlüssel des letzten Aufrufs.
@@ -276,6 +274,8 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Core.Hover.Plan,
   Atlas.Core.Hover.DebugValue,
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.IDE.Foundation.Navigation,
@@ -440,13 +440,24 @@ begin
   FView := nil;
 end;
 
+/// <summary>Laufende Auswertung der Debugwerte verwerfen (Quelle aus der Registry, sonst nichts).</summary>
+procedure CancelDebug;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := TAtlasHoverDebugSource.Current;
+  if mSource <> nil then
+  begin
+    mSource.Cancel;
+  end;
+end;
+
 { TAtlasEditorHoverDebug }
 
 constructor TAtlasEditorHoverDebug.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
   const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
 begin
   inherited Create(ASession, ALog, AProblemsAt, AHandles);
-  FDebug := TAtlasIdeDebugValues.Create;
   FTip.OnDebugFix := TipDebugFix;
   FTip.OnDebugAction := TipDebugAction;
   FTip.OnDebugRow := TipDebugRow;
@@ -455,7 +466,7 @@ end;
 destructor TAtlasEditorHoverDebug.Destroy;
 begin
   FMenu.Free;
-  FDebug.Free;
+  CancelDebug;
   inherited Destroy;
 end;
 
@@ -484,7 +495,7 @@ end;
 
 procedure TAtlasEditorHoverDebug.Hide;
 begin
-  FDebug.Cancel;
+  CancelDebug;
   FDebugValue := Default(TAtlasDebugValue);
   FVisualizedKey := '';
   FVisualized := '';
@@ -712,8 +723,9 @@ var
   mKey: string;
   mCalls: Boolean;
   mDone: TAtlasDebugValueEvent;
+  mSource: IAtlasDebugValueSource;
 begin
-  FDebug.Cancel;
+  CancelDebug;
   FDebugValue := Default(TAtlasDebugValue);
   FCallsHint := False;
   if (FDebugExpression = '') or FProblemsOnly or not TAtlasIdeSettings.Current.DebugHoverValues then
@@ -736,7 +748,12 @@ begin
     begin
       mOwner.DebugValueDone(mKey, mOwner.Explain(mKey, AValue));
     end;
-  FDebugValue := Explain(mKey, FDebug.Evaluate(FDebugExpression, FView.Buffer.FileName, FLine, mCalls, mDone));
+  mSource := TAtlasHoverDebugSource.Current;
+  if mSource = nil then
+  begin
+    Exit;
+  end;
+  FDebugValue := Explain(mKey, mSource.Evaluate(FDebugExpression, FView.Buffer.FileName, FLine, mCalls, mDone));
 end;
 
 { TAtlasEditorHoverActions }

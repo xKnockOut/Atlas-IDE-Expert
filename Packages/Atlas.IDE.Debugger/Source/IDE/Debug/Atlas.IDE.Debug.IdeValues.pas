@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Hover.DebugValue;
+﻿unit Atlas.IDE.Debug.IdeValues;
 
 // Variablenwert im Hover beim Debuggen (#891) über den Debugger der IDE:
 //   - Nur bei angehaltenem Prozess (psStopped, psFault, psException).
@@ -26,9 +26,6 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue;
 
 type
-  /// <summary>Ergebnis einer verzögerten Auswertung; läuft im Hauptthread.</summary>
-  TAtlasDebugValueEvent = reference to procedure(const AValue: TAtlasDebugValue);
-
   /// <summary>Notifier an einem Thread des Debuggers (IOTAThread.AddNotifier), der weiß, ob die IDE den Thread
   /// schon abgebaut hat. Die Ableitung setzt IOTAThreadNotifier um; nur im Hauptthread verwenden.</summary>
   TAtlasIdeThreadNotifier = class(TNotifierObject)

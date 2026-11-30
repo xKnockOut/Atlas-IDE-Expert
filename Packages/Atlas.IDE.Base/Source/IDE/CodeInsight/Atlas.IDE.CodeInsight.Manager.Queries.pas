@@ -52,7 +52,8 @@ uses
   Atlas.Plugin.Lsp.IdeMembers,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Hover.DebugValue;
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Hover.DebugSource;
 
 { TAtlasCodeInsightQueries }
 
@@ -204,13 +205,19 @@ end;
 function WithDebugValue(const AHover, ALine, AFileName: string; ACharacter, AHintLine: Integer): string;
 var
   mDebugText: string;
+  mSource: IAtlasDebugValueSource;
 begin
   Result := AHover;
-  if not TAtlasIdeSettings.Current.DebugHoverValues or not TAtlasIdeDebugValues.Stopped then
+  if not TAtlasIdeSettings.Current.DebugHoverValues then
   begin
     Exit;
   end;
-  mDebugText := TAtlasIdeDebugValues.EvaluateNow(TAtlasDebugExpression.AtCharacter(ALine, ACharacter), AFileName,
+  mSource := TAtlasHoverDebugSource.Current;
+  if (mSource = nil) or not mSource.Stopped then
+  begin
+    Exit;
+  end;
+  mDebugText := mSource.EvaluateNow(TAtlasDebugExpression.AtCharacter(ALine, ACharacter), AFileName,
     AHintLine).PlainText;
   if (mDebugText <> '') and (Result <> '') then
   begin

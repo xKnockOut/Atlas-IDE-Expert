@@ -28,7 +28,7 @@
 // mit der Maus über dem Tooltip wendet Alt+Enter die Korrektur an, Tab und
 // Umschalt+Tab markieren die Aktionen, Enter löst die markierte aus.
 // Debuggen (#891): Ist der Prozess angehalten, wertet Atlas den Ausdruck unter
-// der Maus über den Debugger der IDE aus (TAtlasIdeDebugValues) und zeigt den
+// der Maus über den Debugger der IDE aus (IAtlasDebugValueSource des Moduls Debugger) und zeigt den
 // Wert ganz oben; ohne Antwort des Servers nur den Wert. Antwortet der Debugger
 // verzögert, steht dort „wird ausgewertet …“, bis der Wert kommt. Schalter
 // debug.hoverValues (DebugHoverValues). Für Listen, Datenmengen, Farben und
@@ -179,7 +179,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Hover.DebugValue,
+  Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Outline.StickyScroll;
 
 { TAtlasEditorHover.TEvents }
@@ -487,7 +487,7 @@ begin
   FMouseCharacter := APos.Index;
   FProblemsOnly := False;
   FDebugExpression := '';
-  if TAtlasIdeSettings.Current.DebugHoverValues and TAtlasIdeDebugValues.Stopped then
+  if TAtlasIdeSettings.Current.DebugHoverValues and TAtlasHoverDebugSource.Stopped then
   begin
     // Mit Aufrufen (#3110): ausgewertet erst mit Erlaubnis, sonst ein Hinweis im Hover.
     FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop, True);
