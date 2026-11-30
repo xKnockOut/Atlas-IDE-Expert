@@ -7,9 +7,9 @@
 
 interface
 
-/// <summary>Editor-Teile anmelden: Fabriken der Fenster-Adapter, die Quelle der Editor-Features, die Zeichnungen
-/// als Teile der Feature-Tabelle und die Beiträge zu den Abläufen von Base. Ab der Unit-Initialisierung der Wurzel,
-/// nach den Adaptern von Base.</summary>
+/// <summary>Editor-Teile anmelden: Fabriken der Fenster-Adapter, die Quelle der Editor-Features, Werkzeuge und
+/// Zeichnungen als Teile der Feature-Tabelle und die Beiträge zu den Abläufen von Base. Ab der
+/// Unit-Initialisierung der Wurzel, nach den Adaptern von Base.</summary>
 procedure StartEditorComposition;
 
 /// <summary>Editor-Teile abbauen: Anmeldungen rückwärts zurücknehmen, gemerkte Favoriten der Vervollständigung
@@ -28,6 +28,7 @@ uses
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
   Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.CodeInsight.Composition.EditorDrawing,
+  Atlas.IDE.CodeInsight.Composition.EditorTools,
   Atlas.IDE.CodeInsight.Composition.Sources;
 
 var
@@ -54,6 +55,8 @@ begin
     GFeatureSource := AtlasModuleRegistry.Provide(IAtlasEditorFeatureSource,
       TAtlasEditorFeatureSource.Create(ProvideEditorSources) as IAtlasEditorFeatureSource);
   end;
+  // Teile der Feature-Tabelle in Startreihenfolge: Editorwerkzeuge, dann Zeichnungen.
+  ProvideEditorTools;
   ProvideEditorDrawing;
   if GContributions = nil then
   begin
@@ -70,6 +73,7 @@ begin
     GContributions := nil;
   end;
   RevokeEditorDrawing;
+  RevokeEditorTools;
   if GFeatureSource <> nil then
   begin
     GFeatureSource.Revoke;

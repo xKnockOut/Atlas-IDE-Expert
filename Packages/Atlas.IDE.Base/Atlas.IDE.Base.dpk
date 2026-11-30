@@ -353,6 +353,7 @@ contains
   Atlas.IDE.CodeInsight.Composition.Editing in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Editing.pas',
   Atlas.IDE.CodeInsight.Composition.EditorDrawing in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorDrawing.pas',
   Atlas.IDE.CodeInsight.Composition.EditorBars in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorBars.pas',
+  Atlas.IDE.CodeInsight.Composition.EditorTools in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorTools.pas',
   Atlas.IDE.CodeInsight.Composition.Features in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Features.pas',
   Atlas.IDE.CodeInsight.Composition.Keys in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Keys.pas',
   Atlas.IDE.CodeInsight.Composition.Leftovers in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Leftovers.pas',
