@@ -99,6 +99,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
   - public and protected methods stay in the old class and call `FAdresse.FormatAdresse`,
   - properties stay with their accessors; a property that reads a field gets `GetOrt`/`SetOrt`,
   - the remaining bodies go through `FAdresse.`, `Self.FPlz` becomes `FAdresse.FPlz`.
+- Option "Rewrite callers" instead of forwards: the old class gets `property Adresse: TKundenAdresse read FAdresse`, the members move completely (public in the new class), and the reference search rewrites every caller in the project (`Kunde.FormatAdresse` → `Kunde.Adresse.FormatAdresse`). A member with an inferred place or a reference outside Pascal source stays a forward, and a warning names the place.
 - The new field is created in every constructor right after `inherited` and freed in the destructor before `inherited` (`refactoring.freeFieldsStyle`); if they are missing, Atlas adds `Create` (or `AfterConstruction` when there is an ancestor) and `Destroy`. Freeing chosen fields moves into a destructor of the new class.
 - Not selectable, with a reason: published members, class members, non-private fields, virtual methods and message handlers, methods with `inherited` or `Self` on its own, index and array properties, generic classes.
 - Refused with a reason: a chosen member needs one that stays, a field is used outside the class, a constructor uses a chosen member before it is created.

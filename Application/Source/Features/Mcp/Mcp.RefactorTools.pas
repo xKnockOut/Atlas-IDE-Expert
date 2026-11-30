@@ -149,8 +149,8 @@ const
     (Key: 'extractInterface'; Shape: TRefactorShape.Prepared; Params: 'name:string;unit:string;members:ids'; Slot: 2),
     (Key: 'extractSuperclass'; Shape: TRefactorShape.Prepared;
       Params: 'name:string;unit:string;members:ids;abstract:ids'; Slot: 2),
-    (Key: 'extractClass'; Shape: TRefactorShape.Prepared; Params: 'name:string;field:string;unit:string;members:ids';
-      Slot: 2),
+    (Key: 'extractClass'; Shape: TRefactorShape.Prepared;
+      Params: 'name:string;field:string;unit:string;members:ids;rewriteCallers:boolean;accessor:string'; Slot: 2),
     (Key: 'changeType'; Shape: TRefactorShape.Prepared; Params: 'newType:string;members:ids'; Slot: 2),
     (Key: 'moveMember'; Shape: TRefactorShape.Prepared; Params: 'members:ids;abstract:ids;targets:names;option:boolean';
       Slot: 3));

@@ -113,6 +113,8 @@ type
     class function WithDoc(ALayout: TClassLayout; AIndex: Integer; const ADeclaration: string): string; static;
     /// <summary>Benutzt Code außerhalb der Klasse und ihrer Rümpfe AName als ".AName"?</summary>
     class function UsedOutside(ALayout: TClassLayout; const AName: string): Boolean; static;
+    /// <summary>Liegt ALine in der Klassendeklaration oder im Rumpf einer ihrer Methoden?</summary>
+    class function InsideClass(ALayout: TClassLayout; ALine: Integer): Boolean; static;
     /// <summary>Mitglied in ALayout, das AOld (aus einem früheren Stand) entspricht: Name, Art und Parametertypen;
     /// -1 ohne.</summary>
     class function Same(ALayout: TClassLayout; const AOld: TClassMember): Integer; static;
@@ -609,7 +611,7 @@ begin
 end;
 
 /// <summary>Liegt ALine in der Klassendeklaration oder im Rumpf einer ihrer Methoden?</summary>
-function InsideClass(ALayout: TClassLayout; ALine: Integer): Boolean;
+function LineInsideClass(ALayout: TClassLayout; ALine: Integer): Boolean;
 var
   mMember: TClassMember;
 begin
@@ -636,12 +638,17 @@ begin
   for mIndex := 1 to High(mTokens) do
   begin
     if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(mTokens[mIndex].Text, AName) and
-      AfterDot(mTokens, mIndex) and not InsideClass(ALayout, mTokens[mIndex].StartPos.Line) then
+      AfterDot(mTokens, mIndex) and not LineInsideClass(ALayout, mTokens[mIndex].StartPos.Line) then
     begin
       Exit(True);
     end;
   end;
   Result := False;
+end;
+
+class function TMemberTransfer.InsideClass(ALayout: TClassLayout; ALine: Integer): Boolean;
+begin
+  Result := LineInsideClass(ALayout, ALine);
 end;
 
 class function TMemberTransfer.Same(ALayout: TClassLayout; const AOld: TClassMember): Integer;
