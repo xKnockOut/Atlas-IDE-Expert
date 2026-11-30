@@ -243,6 +243,7 @@
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Report.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.Common.DocBrowser.Model.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Keywords.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Generator.pas"/>

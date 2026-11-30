@@ -619,6 +619,7 @@ Atlas.Common.Semantics.UnresolvedNames.Tests
 Atlas.Common.Todos.Report.Tests
 Atlas.Common.DocCoverage.Analysis.Tests
 Atlas.Common.DocCoverage.Report.Tests
+Atlas.Common.DocBrowser.Model.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
@@ -1003,6 +1004,7 @@ Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Types.Tests
+Shell.Composition.DocBrowser.Tests
 Atlas.Core.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests
