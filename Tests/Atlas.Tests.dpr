@@ -2624,6 +2624,8 @@ uses
   Atlas.UI.Designer.Overlay.Tests in 'IDE.Expert\Atlas.UI.Designer.Overlay.Tests.pas',
   Atlas.UI.Designer.TabOverlay in '..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.TabOverlay.pas',
   Atlas.UI.Designer.TabOverlay.Tests in 'IDE.Expert\Atlas.UI.Designer.TabOverlay.Tests.pas',
+  Atlas.UI.Designer.CaptionEditor in '..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.CaptionEditor.pas',
+  Atlas.UI.Designer.CaptionEditor.Tests in 'IDE.Expert\Atlas.UI.Designer.CaptionEditor.Tests.pas',
   Mcp.BuildTools.Tests in 'Application\Features\Mcp\Mcp.BuildTools.Tests.pas',
   Mcp.CompilerMessageTools.Tests in 'Application\Features\Mcp\Mcp.CompilerMessageTools.Tests.pas',
   Mcp.DocsIndex.Tests in 'Application\Features\Mcp\Mcp.DocsIndex.Tests.pas',
