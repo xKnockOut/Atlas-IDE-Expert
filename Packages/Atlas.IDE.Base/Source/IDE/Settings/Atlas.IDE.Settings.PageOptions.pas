@@ -11,7 +11,6 @@ uses
   System.SysUtils,
   System.JSON,
   Vcl.Controls,
-  Atlas.UI.EditorToolbar.Customize,
   Atlas.UI.Settings.Page;
 
 type
@@ -26,10 +25,8 @@ type
     /// <summary>Version der gewählten AtlasServer.exe (#227). Wege zu den Regeln und Baseline liefert das Modul
     /// Prüfregeln als Abschnitt (#1755).</summary>
     class procedure ConnectServerVersion(APage: TAtlasSettingsPage); static;
-    /// <summary>Angeheftete Favoriten (#458) und Befehle für „Leiste anpassen …“ (#1101); AToolbarCommands nil =
-    /// keine Befehle.</summary>
-    class procedure ConnectFavorites(APage: TAtlasSettingsPage;
-      const AToolbarCommands: TFunc<TArray<TAtlasToolbarCommandInfo>>); static;
+    /// <summary>Angeheftete Favoriten (#458) und „Leiste anpassen …“ (#1101) über IAtlasToolbarCustomizer.</summary>
+    class procedure ConnectFavorites(APage: TAtlasSettingsPage); static;
     /// <summary>Projektdatei .atlas (#486), Export, Import und „Alles zurücksetzen“ (#723).</summary>
     class procedure ConnectTransfer(APage: TAtlasSettingsPage); static;
     /// <summary>F1 (#1886): Hilfe zur Einstellung unter dem Fokus, sonst zur Optionsseite.</summary>
@@ -61,7 +58,9 @@ uses
   Atlas.UI.Settings.Page.EditorView,
   Atlas.UI.Settings.Page.TeamFile,
   Atlas.UI.Settings.Page.Transfer,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Base.Foundation.EditorToolbar,
+  Atlas.IDE.Base.Core.Modules.Registry;
 
 /// <summary>Text der Antwort auf „Index neu aufbauen“.</summary>
 function RebuildText(AAnswer: TJSONValue): string;
@@ -131,8 +130,7 @@ begin
     end;
 end;
 
-class procedure TAtlasPageOptions.ConnectFavorites(APage: TAtlasSettingsPage;
-  const AToolbarCommands: TFunc<TArray<TAtlasToolbarCommandInfo>>);
+class procedure TAtlasPageOptions.ConnectFavorites(APage: TAtlasSettingsPage);
 begin
   APage.Part<TAtlasSettingsFavoritesPart>.OnRemoveFavorites :=
     procedure(AKeys: TArray<string>)
@@ -148,14 +146,14 @@ begin
     begin
       Result := TAtlasIdeFavorites.Items;
     end;
-  APage.Part<TAtlasSettingsEditorViewPart>.OnToolbarCommands :=
-    function: TArray<TAtlasToolbarCommandInfo>
+  // Den Dialog hat die Editorleiste, solange sie angemeldet ist (#2935).
+  APage.Part<TAtlasSettingsEditorViewPart>.OnCustomizeToolbar :=
+    function(var ALayout: TAtlasToolbarLayout): Boolean
+    var
+      mCustomizer: IAtlasToolbarCustomizer;
     begin
-      Result := nil;
-      if Assigned(AToolbarCommands) then
-      begin
-        Result := AToolbarCommands();
-      end;
+      Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasToolbarCustomizer, mCustomizer) and
+        mCustomizer.Customize(ALayout);
     end;
 end;
 

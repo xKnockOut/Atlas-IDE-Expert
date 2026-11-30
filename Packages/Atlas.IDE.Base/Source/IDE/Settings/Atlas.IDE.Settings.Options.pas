@@ -34,8 +34,7 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.UI.EditorToolbar.Customize;
+  System.JSON;
 
 type
   /// <summary>Befehl an den Server im Hintergrund (#874); ADone im Hauptthread mit der Antwort, nil ohne Server
@@ -50,8 +49,6 @@ type
     ResetHistory: TProc;
     /// <summary>Befehl an den Server (#492).</summary>
     Command: TAtlasServerCommand;
-    /// <summary>Atlas-Befehle der Palette für „Leiste anpassen …“ der Editorleiste (#1101).</summary>
-    ToolbarCommands: TFunc<TArray<TAtlasToolbarCommandInfo>>;
     /// <summary>Pfad der AtlasServer.exe nach den Einstellungen.</summary>
     ServerPath: TFunc<string>;
     /// <summary>Pfad der mitgelieferten AtlasServer.exe.</summary>
@@ -323,7 +320,7 @@ begin
   begin
     FPage.Reveal(PendingReveal);
   end;
-  TAtlasPageOptions.ConnectFavorites(FPage, Hooks.ToolbarCommands);
+  TAtlasPageOptions.ConnectFavorites(FPage);
   // Symbolindex (#492): vor LoadFrom, das die Kennzahlen gleich anzeigt.
   TAtlasPageOptions.ConnectIndex(FPage, Run);
   TAtlasPageOptions.ConnectTransfer(FPage);

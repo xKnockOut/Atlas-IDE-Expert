@@ -16,11 +16,12 @@ uses
 /// <summary>Editor-Features anlegen und in der Registry anmelden; Ergebnis: die Anmeldungen und das Freigeben.
 /// </summary>
 function ProvideEditorSources(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
-/// <summary>Mitlaufenden Kopf beim Manager anmelden (IAtlasStickyHeader); Strg+Klick im Kopf springt über
-/// IAtlasDefinitionJump. Nach TAtlasIdeStickyScroll.Install.</summary>
-procedure ConnectStickyHeader;
-/// <summary>Anmeldung des Kopfs zurücknehmen; vor TAtlasIdeStickyScroll.Uninstall.</summary>
-procedure DisconnectStickyHeader;
+/// <summary>Editorleisten anmelden: den mitlaufenden Kopf beim Manager (IAtlasStickyHeader; Strg+Klick im Kopf
+/// springt über IAtlasDefinitionJump) und „Leiste anpassen“ für die Optionsseite (IAtlasToolbarCustomizer). Nach
+/// dem Installieren der Leisten.</summary>
+procedure ConnectEditorBars;
+/// <summary>Anmeldungen der Editorleisten zurücknehmen; vor dem Deinstallieren der Leisten.</summary>
+procedure DisconnectEditorBars;
 /// <summary>Vervollständigung für Eingabefelder anmelden (IAtlasExpressionCompletion); ANewProvider legt die
 /// Quelle der Liste an.</summary>
 procedure ProvideExpressionCompletion(const ANewProvider: TAtlasExpressionProviderFactory);
@@ -44,11 +45,14 @@ uses
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.CodeInsight.Adapters.EditorFeatures,
   Atlas.IDE.CodeInsight.Adapters.StickyHeader,
+  Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer,
+  Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.CodeInsight.Composition.HostAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
   GStickyHeader: IAtlasRegistration;
+  GToolbarCustomizer: IAtlasRegistration;
   GExpression: IAtlasRegistration;
   GExpressionCompletion: IAtlasExpressionCompletion;
 
@@ -152,7 +156,7 @@ begin
   Result.Release := ReleaseOf(mFeatures);
 end;
 
-procedure ConnectStickyHeader;
+procedure ConnectEditorBars;
 begin
   if GStickyHeader <> nil then
   begin
@@ -171,14 +175,18 @@ begin
     end);
   GStickyHeader := AtlasModuleRegistry.Provide(IAtlasStickyHeader,
     TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
+  GToolbarCustomizer := AtlasModuleRegistry.Provide(IAtlasToolbarCustomizer,
+    TAtlasToolbarCustomizerAdapter.Create as IAtlasToolbarCustomizer);
 end;
 
-procedure DisconnectStickyHeader;
+procedure DisconnectEditorBars;
 begin
   if GStickyHeader = nil then
   begin
     Exit;
   end;
+  GToolbarCustomizer.Revoke;
+  GToolbarCustomizer := nil;
   GStickyHeader.Revoke;
   GStickyHeader := nil;
   TAtlasIdeStickyScroll.SetDefinitionJump(nil);

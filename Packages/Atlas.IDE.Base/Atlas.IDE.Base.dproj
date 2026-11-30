@@ -552,6 +552,7 @@
         <DCCReference Include="Source\UI\Problems\Atlas.UI.Problems.Strings.pas"/>
         <DCCReference Include="Source\UI\Results\Atlas.UI.Results.Strings.pas"/>
         <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Strings.pas"/>
+        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.EditorTexts.pas"/>
         <DCCReference Include="Source\UI\Setup\Atlas.UI.Setup.Strings.pas"/>
         <DCCReference Include="Source\UI\Status\Atlas.UI.Status.Strings.pas"/>
         <DCCReference Include="Source\UI\StatusBar\Atlas.UI.StatusBar.Strings.pas"/>
@@ -721,12 +722,14 @@
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorFeatures.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.EditorServices.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.StickyHeader.pas"/>
+        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.BaseServices.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Sources.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Expression.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Snippets.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
         <DCCReference Include="Source\IDE\Snippets\Atlas.IDE.Snippets.Collection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildPipeline.pas"/>
