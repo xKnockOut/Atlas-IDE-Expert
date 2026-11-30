@@ -77,6 +77,23 @@ type
     /// <summary>#3233: Mehr Typen als Passungsprüfungen: keine Ausnahme, Liste vollständig.</summary>
     [Test]
     procedure ManyTypesStayComplete;
+    /// <summary>#3233: Bei ausgeschalteten Typargument-Filtern gilt "TList&lt;TS" trotzdem nicht als Wertposition.
+    /// </summary>
+    [Test]
+    procedure TypeArgumentWithoutConstraintsHasNoCreate;
+    /// <summary>#3233: Objekt im Gültigkeitsbereich mit passendem Mitglied: Eintrag "Memo1.Lines" (Enthält T).
+    /// </summary>
+    [Test]
+    procedure ContainsMemberOfExpectedType;
+    /// <summary>#3233: Private Mitglieder und Mitglieder von Mitgliedern (zweite Stufe) erscheinen nicht.</summary>
+    [Test]
+    procedure ContainsSkipsPrivateAndDeep;
+    /// <summary>#3233: Ohne erwarteten Typ keine Enthält-Einträge.</summary>
+    [Test]
+    procedure NoContainsWithoutExpected;
+    /// <summary>#3233: JSON schreibt data.containsVia und data.abstractType.</summary>
+    [Test]
+    procedure ContainsAndAbstractInJson;
     /// <summary>Collect mit vom Aufrufer gepinntem Baum liefert dasselbe.</summary>
     [Test]
     procedure CollectWithOuterPinSameItems;
@@ -109,6 +126,9 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Semantics.AssignFields,
+  Atlas.Common.Completion.Request,
+  Lsp.Completion.Postfix,
+  Lsp.CompletionJson,
   Lsp.CompletionCollector,
   Lsp.Completion.Details,
   Atlas.Common.Completion.Contract;
@@ -1115,6 +1135,9 @@ const
     '  TList = class'#13#10'  end;'#13#10 +
     '  TList<T> = class'#13#10'  end;'#13#10 +
     '  TMyList = class(TList)'#13#10'  end;'#13#10 +
+    '  TInnen = class'#13#10'  public'#13#10'    Items: TListe;'#13#10'  end;'#13#10 +
+    '  TMemo = class'#13#10'  private'#13#10'    FGeheim: TListe;'#13#10'  public'#13#10 +
+    '    Inner: TInnen;'#13#10'    property Lines: TListe read FGeheim;'#13#10'  end;'#13#10 +
     'implementation'#13#10'end.';
   cTypeFitWeitere =
     'unit Weitere;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
@@ -1124,11 +1147,14 @@ const
 /// <summary>Vervollständigung in Haupt (uses Basis und AExtraUses) an AMarker der Zeile ALine im Rumpf von
 /// Teste.</summary>
 function TypeFitItems(const AIndex: ISymbolIndex; const ALine, AMarker: string;
-  const AExtraUses: string = ''): TCompletionItems;
+  const AExtraUses: string = ''; AConstraints: Boolean = True): TCompletionItems;
 var
   mText: string;
   mTree: TSyntaxTree;
   mResolver: TNameResolver;
+  mRequest: TCompletionRequest;
+  mSettings: TCompletionSettings;
+  mPostfix: TPostfixOptions;
 begin
   AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
   AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitWeitere, 'C:\P\Weitere.pas', nil));
@@ -1136,13 +1162,24 @@ begin
     'unit Haupt;'#13#10'interface'#13#10'uses Basis' + AExtraUses + ';'#13#10'implementation'#13#10 +
     'procedure Teste;'#13#10'var'#13#10 +
     '  L: TListe;'#13#10'  C: TListeClass;'#13#10'  B: IBar;'#13#10'  O: TObject;'#13#10 +
-    '  G: TList<string>;'#13#10 +
+    '  G: TList<string>;'#13#10'  Memo1: TMemo;'#13#10 +
     'begin'#13#10'  ' + ALine + #13#10'end;'#13#10'end.';
   mTree := TPascalParser.Parse(mText);
   mResolver := TNameResolver.Create(AIndex);
+  mRequest := TCompletionRequest.Create('', cHauptFile, PositionOf(mText, AMarker));
   try
-    Result := TCompletionLists.Collect(mResolver, AIndex, mTree, cHauptFile, PositionOf(mText, AMarker));
+    mRequest.Tree := mTree;
+    mRequest.Resolver := mResolver;
+    mRequest.Index := AIndex;
+    mRequest.Matching := TCompletionMatching.Fuzzy;
+    mSettings := mRequest.Settings;
+    mSettings.GenericConstraints := AConstraints;
+    mRequest.Settings := mSettings;
+    mPostfix := TPostfixOptions.Default;
+    mPostfix.Enabled := False;
+    Result := TCompletionLists.Collect(mRequest, mPostfix, nil);
   finally
+    mRequest.Free;
     mResolver.Free;
     mTree.Free;
   end;
@@ -1261,9 +1298,88 @@ begin
   Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'class of');
   mItems := TypeFitItems(FIndex, 'var Q: TList<TS', 'TList<TS');
   Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'Typargument');
+  // Nach "inherited" stehen nur Methoden der Vorfahren in der Liste, nie ein Typ (also auch kein .Create).
   mItems := TypeFitItems(FIndex, 'L := inherited TS', 'inherited TS');
-  Assert.IsTrue((ItemPos(mItems, 'TStringListe') < 0) or
-    (mItems.Items[ItemPos(mItems, 'TStringListe')].InsertText = ''), 'inherited');
+  Assert.AreEqual(-1, ItemPos(mItems, 'TStringListe'), 'inherited');
+end;
+
+procedure TLspCompletionProposalTests.TypeArgumentWithoutConstraintsHasNoCreate;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'L := TList<TS', 'TList<TS', '', False);
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText);
+end;
+
+procedure TLspCompletionProposalTests.ContainsMemberOfExpectedType;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'L := Me', 'L := Me');
+  mItem := ItemNamed(mItems, 'Memo1.Lines');
+  Assert.AreEqual('Memo1.Lines', mItem.InsertText);
+  Assert.AreEqual('Lines', mItem.ContainsVia);
+  Assert.IsFalse(mItem.Fits);
+  Assert.AreEqual('TListe', mItem.Expected);
+end;
+
+procedure TLspCompletionProposalTests.ContainsSkipsPrivateAndDeep;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'L := Me', 'L := Me');
+  for mItem in mItems.Items do
+  begin
+    Assert.IsFalse(MatchText(mItem.Name, ['Memo1.FGeheim', 'Memo1.Inner', 'Memo1.Inner.Items']), mItem.Name);
+  end;
+end;
+
+procedure TLspCompletionProposalTests.NoContainsWithoutExpected;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'Me', 'Me');
+  Assert.IsTrue(ItemPos(mItems, 'Memo1') >= 0, 'Memo1 selbst');
+  for mItem in mItems.Items do
+  begin
+    Assert.AreEqual('', mItem.ContainsVia, mItem.Name);
+  end;
+end;
+
+procedure TLspCompletionProposalTests.ContainsAndAbstractInJson;
+var
+  mItem: TCompletionItem;
+  mJson: TJSONArray;
+  mData: TJSONObject;
+begin
+  mItem := Default(TCompletionItem);
+  mItem.Name := 'Memo1.Lines';
+  mItem.Expected := 'TListe';
+  mItem.ContainsVia := 'Lines';
+  mItem.AbstractType := True;
+  Assert.IsTrue(NeedsData(mItem));
+  mJson := CompletionItemsToJson([mItem], 0);
+  try
+    mData := (mJson.Items[0] as TJSONObject).GetValue('data') as TJSONObject;
+    Assert.AreEqual('Lines', mData.GetValue('containsVia').Value);
+    Assert.IsTrue(mData.GetValue<Boolean>('abstractType'));
+  finally
+    mJson.Free;
+  end;
+  // Ohne die Merkmale fehlen die Felder.
+  mItem.ContainsVia := '';
+  mItem.AbstractType := False;
+  mJson := CompletionItemsToJson([mItem], 0);
+  try
+    mData := (mJson.Items[0] as TJSONObject).GetValue('data') as TJSONObject;
+    Assert.IsNull(mData.GetValue('containsVia'));
+    Assert.IsNull(mData.GetValue('abstractType'));
+  finally
+    mJson.Free;
+  end;
 end;
 
 procedure TLspCompletionProposalTests.GenericExpectedTypeMarksNoTypes;
@@ -1272,6 +1388,7 @@ var
   mItem: TCompletionItem;
 begin
   mItems := TypeFitItems(FIndex, 'G := TM', 'G := TM');
+  Assert.IsTrue(ItemPos(mItems, 'TMyList') >= 0, 'TMyList in der Liste');
   for mItem in mItems.Items do
   begin
     Assert.IsFalse(mItem.Fits and MatchStr(mItem.Name, ['TMyList', 'TList']), mItem.Name);

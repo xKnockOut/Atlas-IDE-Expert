@@ -120,6 +120,10 @@ type
     procedure MarkLastUnavailable;
     /// <summary>Kandidaten des Resolvers; an Typpositionen (#31) nur Typen.</summary>
     procedure AddCandidates(const ACandidates: TArray<TResolvedSymbol>);
+    /// <summary>Enthält den erwarteten Typ (#3233): je Objekt aus ACandidates, dessen Name zum Getippten passt,
+    /// die nicht privaten Felder und Eigenschaften (eine Stufe), die zum erwarteten Typ passen, als
+    /// "Objekt.Mitglied" mit ContainsVia.</summary>
+    procedure AddContained(const ACandidates: TArray<TResolvedSymbol>);
     /// <summary>Mitglieder aus nicht geltenden Zweigen der Typen, deren Mitglieder AMembers schon zeigt (#476):
     /// abgeschwächt am Ende, wie die übrigen nicht verfügbaren Einträge.</summary>
     procedure AddUnavailableMembers(const AMembers: TArray<TResolvedSymbol>);
@@ -374,6 +378,13 @@ begin
     ATokens[mIndex].IsSymbol(':'));
 end;
 
+/// <summary>Kontext, in dem nur Typen stehen: Typfilter, Typargument, Attribut, Exception-Klasse.</summary>
+function TypeOnlyContext(const AContext: TCompletionContext): Boolean;
+begin
+  Result := (AContext.Filter <> TCompletionFilter.Any) or AContext.Generic or AContext.TypeArgument or
+    AContext.Attribute or AContext.Exceptions;
+end;
+
 function TCompletionCollector.AtValuePosition: Boolean;
 var
   mTokens: TArray<TPascalToken>;
@@ -385,8 +396,7 @@ begin
     Exit(FValueState = 2);
   end;
   FValueState := 1;
-  if (FRequest.Tree = nil) or (FContext.Filter <> TCompletionFilter.Any) or FContext.Generic or
-    FContext.Attribute or FContext.Exceptions then
+  if (FRequest.Tree = nil) or TypeOnlyContext(FContext) then
   begin
     Exit(False);
   end;
@@ -1040,6 +1050,89 @@ begin
   end;
 end;
 
+/// <summary>Wert mit eigenem Typ, dessen Mitglieder den erwarteten Typ enthalten können (#3233).</summary>
+function IsContainer(const ASymbol: TResolvedSymbol): Boolean;
+begin
+  Result := (ASymbol.SymbolKind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_])
+    and (ASymbol.TypeName <> '') and not KnownBaseType(ASymbol.TypeName);
+end;
+
+/// <summary>Nicht privates Feld bzw. nicht private Eigenschaft (#3233).</summary>
+function IsContainedMember(const AMember: TResolvedSymbol): Boolean;
+begin
+  Result := (AMember.SymbolKind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_]) and
+    not (AMember.Visibility in [TIndexVisibility.Private, TIndexVisibility.StrictPrivate]);
+end;
+
+/// <summary>Eintrag "Objekt.Mitglied" (#3233): Quelle aus dem Mitglied, Bereich aus dem Objekt.</summary>
+procedure AddContainedItem(ACollector: TCompletionCollector; const AObject, AMember: TResolvedSymbol);
+var
+  mScored: TScoredItem;
+  mName: string;
+begin
+  mName := AObject.Name + '.' + AMember.Name;
+  mScored := Default(TScoredItem);
+  mScored.Score := MatchScore(mName, ACollector.FContext.Prefix, ACollector.FRequest.Matching);
+  if mScored.Score = TFuzzyMatch.cNoMatch then
+  begin
+    Exit;
+  end;
+  FillFromSymbol(ACollector, AMember, mScored.Item);
+  mScored.Item.Name := mName;
+  mScored.Item.InsertText := TPascalLexer.SourceName(AObject.Name) + '.' + TPascalLexer.SourceName(AMember.Name);
+  mScored.Item.Detail := AMember.TypeName;
+  mScored.Item.Kind := CompletionKindOf(AMember.SymbolKind);
+  mScored.Item.Scope := ScopeOf(ACollector, AObject, mScored.Item.UnitName);
+  mScored.Item.Expected := ACollector.FExpected;
+  mScored.Item.ContainsVia := AMember.Name;
+  if (ACollector.FRequest.Matching = TCompletionMatching.Fuzzy) and
+    not mName.StartsWith(ACollector.FContext.Prefix, True) then
+  begin
+    mScored.Item.FilterText := ACollector.FContext.Prefix;
+  end;
+  // Gruppe „Enthält …“ zählt wie passende Einträge: die Gruppierung bleibt.
+  ACollector.FAnyFits := True;
+  mScored.Order := ACollector.FList.Count;
+  ACollector.FList.Add(mScored);
+end;
+
+procedure TCompletionCollector.AddContained(const ACandidates: TArray<TResolvedSymbol>);
+const
+  // Höchstzahl der Objekte, deren Mitglieder aufgelöst werden.
+  cMaxContainers = 20;
+var
+  mObject, mMember: TResolvedSymbol;
+  mCount: Integer;
+begin
+  if (FExpected = '') or (FContext.Filter <> TCompletionFilter.Any) or (FContext.Kind <> TCompletionContextKind.Scope)
+    or (FRequest.Tree = nil) then
+  begin
+    Exit;
+  end;
+  mCount := 0;
+  for mObject in ACandidates do
+  begin
+    if not IsContainer(mObject) or
+      (MatchScore(mObject.Name, FContext.Prefix, FRequest.Matching) = TFuzzyMatch.cNoMatch) or MemberFits(mObject) then
+    begin
+      Continue;
+    end;
+    Inc(mCount);
+    if mCount > cMaxContainers then
+    begin
+      Exit;
+    end;
+    for mMember in FRequest.Resolver.Candidates.MemberCandidates(FRequest.Tree, FRequest.FileName, [mObject.Name],
+      FContext.Offset) do
+    begin
+      if IsContainedMember(mMember) and MemberFits(mMember) then
+      begin
+        AddContainedItem(Self, mObject, mMember);
+      end;
+    end;
+  end;
+end;
+
 type
   /// <summary>Suche nach Symbolen nicht eingebundener Units (#180) über den Namensindex (#617).</summary>
   TImportScan = record
@@ -1647,9 +1740,15 @@ begin
   for mIndex := 0 to AList.Count - 1 do
   begin
     mScored := AList[mIndex];
-    // Abstrakte passende Klassentypen hinter die konkreten (#3233).
-    mScored.Order := mIndex + IfThen(mScored.Item.Fits, IfThen(mScored.Item.AbstractType, AList.Count, 0),
-      2 * AList.Count);
+    // Abstrakte passende Klassentypen hinter die konkreten, dann „Enthält …“, dann die übrigen (#3233).
+    if mScored.Item.Fits then
+    begin
+      mScored.Order := mIndex + IfThen(mScored.Item.AbstractType, AList.Count, 0);
+    end
+    else
+    begin
+      mScored.Order := mIndex + IfThen(mScored.Item.ContainsVia <> '', 2, 3) * AList.Count;
+    end;
     AList[mIndex] := mScored;
   end;
   AList.Sort(TComparer<TScoredItem>.Construct(
