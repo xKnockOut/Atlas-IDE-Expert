@@ -3,7 +3,7 @@
 // Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
 // Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 // Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-// Lesezeichen eines Moduls (#1455). Die Root-Units des Features führen die Typen als Alias
+// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507). Die Root-Units des Features führen die Typen als Alias
 // weiter.
 
 interface
@@ -105,6 +105,24 @@ type
     /// <summary>Ist die Projektdatei in der IDE geladen?</summary>
     function ProjectLoaded(const AProjectFile: string): Boolean;
   end;
+
+  /// <summary>Art eines Blocks der Änderungsmarken (#507).</summary>
+  TAtlasLineChangeKind = (Added, Modified, Deleted);
+
+  /// <summary>Block der Änderungsmarken zwischen dem Stand im Repository und dem Puffer (#507).</summary>
+  TAtlasLineChange = record
+    Kind: TAtlasLineChangeKind;
+    /// <summary>Erste Zeile im Puffer; bei Deleted die Zeile, vor der gelöscht wurde (am Ende = Zeilenzahl).</summary>
+    Line: Integer;
+    /// <summary>Zeilen im Puffer; bei Deleted 0.</summary>
+    Count: Integer;
+    /// <summary>Erste Zeile im Stand des Repositorys.</summary>
+    OldLine: Integer;
+    /// <summary>Alter Stand des Blocks; bei Added leer.</summary>
+    OldLines: TArray<string>;
+  end;
+
+  TAtlasLineChangeList = TArray<TAtlasLineChange>;
 
 implementation
 

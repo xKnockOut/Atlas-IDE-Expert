@@ -58,6 +58,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Tracker.IssuePreview,
   Atlas.IDE.Tracker.CodeLinks,

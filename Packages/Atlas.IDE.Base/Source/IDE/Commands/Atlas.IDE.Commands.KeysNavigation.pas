@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
-  Atlas.IDE.Base.Foundation.LineChanges;
+  Atlas.IDE.Base.Core.LineChanges;
 
 function Text(AId: TAtlasTextId): string;
 begin

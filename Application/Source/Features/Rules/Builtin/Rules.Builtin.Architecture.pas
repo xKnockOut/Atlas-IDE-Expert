@@ -112,6 +112,9 @@ type
     function SameFeature(const AOther: TArchitectureUnit): Boolean;
     /// <summary>True für einen Contract oder Sub-Contract: der letzte Rollenbezeichner ist Contract.</summary>
     function IsContract: Boolean;
+    /// <summary>True für die Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (Konzept 8.1).
+    /// </summary>
+    function IsFoundation: Boolean;
   end;
 
   {$SCOPEDENUMS ON}
@@ -458,6 +461,11 @@ end;
 function TArchitectureUnit.IsContract: Boolean;
 begin
   Result := (Roles <> nil) and (Roles[High(Roles)] = TArchitectureRole.Contract);
+end;
+
+function TArchitectureUnit.IsFoundation: Boolean;
+begin
+  Result := (Role = TArchitectureRole.Host) and SameText(Feature, 'Foundation');
 end;
 
 { TArchitectureMatrix }
@@ -1234,12 +1242,15 @@ begin
     ((Length(mLast) >= 2) and (mLast[1] = 'E') and CharInSet(mLast[2], ['A'..'Z']));
 end;
 
-/// <summary>True, wenn die Unit von AContext eine Contract-Unit ist, die die Regel prüft.</summary>
+/// <summary>True, wenn die Unit von AContext eine Contract-Unit ist, die die Regel prüft. Die Foundation der
+/// Anwendung und der Fachcode-Packages ist vertragsförmig wie ein Contract (Konzept 8.1); sie wird wie bei den Zielen
+/// eingeordnet, damit Base seine Foundation schon vor der Umstellung aus "layerPackages" bekommt.</summary>
 function IsCheckedContract(const AContext: TRuleContext; const AOptions: TRoleImportOptions;
   const AOwnName: string): Boolean;
 begin
   Result := (AOptions.Prefixes <> nil) and not TPascalUses.IsTestUnit(AContext.Tree.Tokens) and
-    TArchitectureMatrix.ClassifySource(AOwnName, AOptions).IsContract;
+    (TArchitectureMatrix.ClassifySource(AOwnName, AOptions).IsContract or
+    TArchitectureMatrix.Classify(AOwnName, AOptions, TArchitectureScope.Target).IsFoundation);
 end;
 
 /// <summary>True, wenn ATypeDecl eine Klasse ist, die keine Ausnahme ist und kein allow-Eintrag erlaubt.</summary>

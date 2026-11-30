@@ -5,10 +5,11 @@
 // gelesenen Compilermeldungen jedes Builds (#528) und den Auftrag, einen
 // Build des Benutzers zu bewerten (#530); die Folgen meldet das Modul über
 // IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract, Announce). Übernimmt
-// keiner die Bewertung (Modul aus), bewertet Base nur nach dem Ergebnis des
-// Compilers (CompilerVerdict: ohne Basislinie, build.zeroHints und
-// build.warningsAsErrors, die zum Modul gehören) und meldet das ebenso; so
-// laufen Benachrichtigung und Tests nach dem Build (#69) auch ohne Modul.
+// keiner die Bewertung (Modul aus), bewertet die Komposition von Base nur nach
+// dem Ergebnis des Compilers (TAtlasBuildVerdicts.Evaluate ohne Basislinie,
+// build.zeroHints und build.warningsAsErrors, die zum Modul gehören) und meldet
+// das ebenso; so laufen Benachrichtigung und Tests nach dem Build (#69) auch
+// ohne Modul.
 // Builds auf Auftrag für andere Module stehen im Vertrag
 // Atlas.IDE.Base.Foundation.BuildPipeline.
 // TAtlasBuildPipeline fragt die Registry bei jedem Aufruf neu; ohne ARegistry
@@ -40,10 +41,6 @@ type
     class function Evaluate(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject; ASucceeded: Boolean; out AFailures: TArray<string>): Boolean; overload;
       static;
-    /// <summary>Bewertung nur nach dem Compiler: ohne Basislinie und ohne Schranken für Hinweise und Warnungen.
-    /// </summary>
-    class function CompilerVerdict(const AMessages: TArray<TAtlasCompilerMessage>;
-      ASucceeded: Boolean): TAtlasBuildVerdict; static;
     /// <summary>Bewertung an jeden IAtlasBuildVerdictListener (Benachrichtigungszentrale, Tests nach dem Build);
     /// Fehler eines Hörers halten die übrigen nicht an und stehen im Ergebnis.</summary>
     class function Announce(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
@@ -57,8 +54,7 @@ implementation
 uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Text.LogMarks,
-  Atlas.Core.Build.Verdict;
+  Atlas.Text.LogMarks;
 
 { TAtlasBuildPipeline }
 
@@ -115,12 +111,6 @@ begin
           AFailures := AFailures + [E.ClassName + ': ' + TLogMarks.Text(E.Message)];
       end;
   end;
-end;
-
-class function TAtlasBuildPipeline.CompilerVerdict(const AMessages: TArray<TAtlasCompilerMessage>;
-  ASucceeded: Boolean): TAtlasBuildVerdict;
-begin
-  Result := TAtlasBuildVerdicts.Evaluate(AMessages, nil, ASucceeded, Default(TAtlasBuildVerdictSettings));
 end;
 
 class function TAtlasBuildPipeline.Announce(const AMessages: TArray<TAtlasCompilerMessage>;

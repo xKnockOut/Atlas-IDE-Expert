@@ -25,7 +25,8 @@ uses
   System.SysUtils,
   Atlas.Core.Lsp.Session,
   Atlas.Core.AiProviders.Contract,
-  Atlas.IDE.Base.Foundation.GhostSuggestions;
+  Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Base.Core.GhostSuggestions;
 
 type
   TAtlasIdeAiGhost = class

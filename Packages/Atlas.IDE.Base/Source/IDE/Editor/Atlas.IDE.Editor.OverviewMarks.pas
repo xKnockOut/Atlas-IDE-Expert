@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Problems.Controller,
-  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Core.LineChanges,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Editor.Contract;
 

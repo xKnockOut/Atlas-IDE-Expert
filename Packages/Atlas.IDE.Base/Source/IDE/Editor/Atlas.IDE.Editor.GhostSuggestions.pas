@@ -35,6 +35,7 @@ uses
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Core.Editor.LearnedSuggestions,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Completion.Preview;
 

@@ -30,6 +30,10 @@ type
     /// (#722) den Schalter nie.</summary>
     [Test]
     procedure FeaturesNameGuardFeatures;
+    [Test]
+    procedure SafeSessionTurnsEveryToggleOff;
+    [Test]
+    procedure SafeSuggestionsChangedThenFaulty;
   end;
 
 implementation
@@ -414,6 +418,86 @@ begin
       Assert.AreEqual(mToggle.Feature, GetEnumName(TypeInfo(TAtlasFeature), mOrdinal), mToggle.Key);
     end;
   end;
+end;
+
+/// <summary>Fehler der abgestürzten Sitzung: Hover einmal, Problems zweimal.</summary>
+function Failures: TFunc<string, Integer>;
+begin
+  Result :=
+    function(AFeature: string): Integer
+    begin
+      Result := 0;
+      if AFeature = 'Hover' then
+      begin
+        Result := 1;
+      end
+      else if AFeature = 'Problems' then
+      begin
+        Result := 2;
+      end;
+    end;
+end;
+
+function NoFailures: TFunc<string, Integer>;
+begin
+  Result :=
+    function(AFeature: string): Integer
+    begin
+      Result := 0;
+    end;
+end;
+
+procedure TAtlasQuickTogglesTests.SafeSessionTurnsEveryToggleOff;
+var
+  mToggles: TArray<TAtlasQuickToggle>;
+  mSession: TAtlasToggleSession;
+  mEffective, mStored: TAtlasPluginSettings;
+begin
+  mToggles := TAtlasQuickToggles.Build(TAtlasQuickToggles.PluginCatalog, '');
+  mSession := TAtlasQuickToggles.SafeSession(mToggles);
+  Assert.AreEqual(Integer(Length(mToggles)), Integer(Length(mSession.Overrides)));
+  mStored := TAtlasPluginSettings.Defaults;
+  mEffective := mSession.Apply(mStored, mToggles);
+  // Editor-Zeichnungen, Tippen (Vervollständigung, Hover) und Hintergrundprüfung aus.
+  Assert.IsFalse(mEffective.PairColors);
+  Assert.IsFalse(mEffective.PairGuides);
+  Assert.IsFalse(mEffective.InactiveDim);
+  Assert.IsFalse(mEffective.Problems);
+  Assert.IsFalse(mEffective.HoverTooltip);
+  Assert.IsFalse(mEffective.Enabled);
+  Assert.IsFalse(mEffective.CheckOnSave);
+  // Atlas auf der Willkommensseite (#753) ist ebenfalls ein Schnellschalter.
+  Assert.IsFalse(mEffective.WelcomePage);
+  // Grundfunktionen bleiben, gespeicherte Werte unverändert.
+  Assert.IsTrue(mEffective.StatusField);
+  Assert.IsTrue(mStored.PairColors);
+  // Einzeln wieder einschalten (#604).
+  mSession.Put('PairColors', True);
+  mEffective := mSession.Apply(mStored, mToggles);
+  Assert.IsTrue(mEffective.PairColors);
+  Assert.IsFalse(mEffective.PairGuides);
+end;
+
+procedure TAtlasQuickTogglesTests.SafeSuggestionsChangedThenFaulty;
+var
+  mToggles: TArray<TAtlasQuickToggle>;
+  mKeys: TArray<string>;
+begin
+  mToggles := TAtlasQuickToggles.Build(TAtlasQuickToggles.PluginCatalog, '');
+  mKeys := TAtlasQuickToggles.SafeSuggestions(mToggles, ['VisibleRows', 'PairGuides'], Failures());
+  // Zuerst zuletzt geändert (nur Schnellschalter), dann Fehler: Probleme (2) vor Hover (1).
+  // Zum Feature Hover gehören zwei Schalter (DebugHoverValues, #891), zu Problems vier
+  // (Marke „Wer gibt das frei?“ #1877, Fenster „Atlas-Prüfung“ #909, offene Units zuerst #1108);
+  // bei Gleichstand in Katalogfolge.
+  Assert.AreEqual(7, Integer(Length(mKeys)));
+  Assert.AreEqual('PairGuides', mKeys[0]);
+  Assert.AreEqual('OwnershipHints', mKeys[1]);
+  Assert.AreEqual('Problems', mKeys[2]);
+  Assert.AreEqual('ProblemsWindow', mKeys[3]);
+  Assert.AreEqual('ProblemsWindowOpenFirst', mKeys[4]);
+  Assert.AreEqual('HoverTooltip', mKeys[5]);
+  Assert.AreEqual('DebugHoverValues', mKeys[6]);
+  Assert.AreEqual(0, Integer(Length(TAtlasQuickToggles.SafeSuggestions(mToggles, nil, NoFailures()))));
 end;
 
 initialization

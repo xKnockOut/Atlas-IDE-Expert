@@ -7,9 +7,9 @@
 interface
 
 uses
-  Winapi.Windows,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.IDE.Base.Foundation.LineChanges;
+  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Core.LineChanges;
 
 type
   /// <summary>Die Marken für Base und Tracker (IAtlasLineChanges, #1905).</summary>
@@ -18,7 +18,7 @@ type
     function Enabled: Boolean;
     procedure GoToChange(AForward: Boolean);
     function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
-    function BlameAt(AWnd: HWND; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
     procedure RefreshBlameTip;
     procedure HideBlameTip;
     procedure BlameHooksChanged;
@@ -47,7 +47,7 @@ begin
   Result := TAtlasIdeLineChanges.Snapshot(AFileName, AChanges, ALineCount);
 end;
 
-function TAtlasLineChangesAdapter.BlameAt(AWnd: HWND; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+function TAtlasLineChangesAdapter.BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
 begin
   Result := TAtlasIdeLineChanges.BlameAt(AWnd, AX, AY, ACommit);
 end;

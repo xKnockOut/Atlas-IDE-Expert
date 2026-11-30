@@ -128,7 +128,7 @@ uses
   Atlas.UI.Undo.DiffView,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.WorkingCopies;
 
 { TAtlasIdeIssueDevelopment }
