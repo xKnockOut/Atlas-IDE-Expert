@@ -4,8 +4,9 @@
 // aktuellen Datei, die zur selben Deklaration auflösen wie der Bezeichner
 // unter dem Cursor.
 //
-// Art je Stelle: Write bei Zuweisung (Name := ...), Text bei der
-// Deklaration selbst, sonst Read. Geprüft werden nur Bezeichner mit
+// Art je Stelle: Text bei der Deklaration selbst, Write bei schreibendem
+// Zugriff nach TIndexAccesses (Zuweisung, Laufvariable, Inc/Dec, write-Angabe
+// einer Property; dieselbe Erkennung wie im Index, #2994), sonst Read. Geprüft werden nur Bezeichner mit
 // gleichem Namen; jeder wird einzeln aufgelöst, damit gleichnamige
 // Symbole aus anderen Gültigkeitsbereichen nicht mitmarkiert werden.
 
@@ -82,6 +83,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Lsp.KeywordHighlights,
+  Atlas.Common.Pascal.FlowSignatures,
+  Atlas.Common.Index.Accesses,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names;
@@ -104,19 +107,16 @@ begin
   Result := SameText(A.FileName, B.FileName) and (A.SelectionRange.StartPos = B.SelectionRange.StartPos);
 end;
 
-/// <summary>Art des Vorkommens ATokens[AIndex] von AWanted: Deklaration, Zuweisung oder Lesen.</summary>
-function KindAt(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AWanted: TDefinitionTarget;
-  const AFileName: string): THighlightKind;
-var
-  mNext: Integer;
+/// <summary>Art des Vorkommens ATree.Tokens[AIndex] von AWanted: Deklaration, Schreiben oder Lesen.</summary>
+function KindAt(ATree: TSyntaxTree; AIndex: Integer; const AWanted: TDefinitionTarget; const AFileName: string;
+  const ALookup: TFlowSignatureLookup): THighlightKind;
 begin
-  if SameText(AWanted.FileName, AFileName) and (AWanted.SelectionRange.StartPos = ATokens[AIndex].StartPos) then
+  if SameText(AWanted.FileName, AFileName) and (AWanted.SelectionRange.StartPos = ATree.Tokens[AIndex].StartPos) then
   begin
     Exit(THighlightKind.Text);
   end;
   Result := THighlightKind.Read;
-  mNext := NextCodeAfter(ATokens, AIndex);
-  if (mNext <= High(ATokens)) and (ATokens[mNext].Kind = TPascalTokenKind.Symbol) and (ATokens[mNext].Text = ':=') then
+  if TIndexAccesses.At(ATree, AIndex, ALookup) = TIndexAccess.Write then
   begin
     Result := THighlightKind.Write;
   end;
@@ -245,6 +245,7 @@ var
   mWanted, mCandidate: TArray<TDefinitionTarget>;
   mHighlight: TDocumentHighlight;
   mFound: TList<TDocumentHighlight>;
+  mLookup: TFlowSignatureLookup;
 begin
   Result := nil;
   mTokens := ATree.Tokens;
@@ -263,6 +264,7 @@ begin
       Exit;
     end;
     mName := TTextNames.WithoutAmpersand(mTokens[mIndex].Text);
+    mLookup := TFlowSignatures.FromTree(ATree.Root);
     for mIndex := 0 to High(mTokens) do
     begin
       if (mTokens[mIndex].Kind <> TPascalTokenKind.Identifier) or
@@ -280,7 +282,7 @@ begin
         Continue;
       end;
       mHighlight.Range := TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos);
-      mHighlight.Kind := KindAt(mTokens, mIndex, mWanted[0], AFileName);
+      mHighlight.Kind := KindAt(ATree, mIndex, mWanted[0], AFileName, mLookup);
       // Liste statt Result := Result + [...].
       mFound.Add(mHighlight);
     end;

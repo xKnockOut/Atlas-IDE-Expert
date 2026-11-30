@@ -207,6 +207,7 @@ Atlas.Common.Index.Extractor.Tokens.Tests
 Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
+Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
 Atlas.Common.JsonRpc.CustomCancellation.Tests
 Atlas.Common.JsonRpc.Messages.Tests
@@ -315,6 +316,8 @@ Mcp.Confirm.Tests
 Mcp.IdeDebug.Tests
 Mcp.DocsIndex.Tests
 Mcp.DocsTools.Tests
+Mcp.ReferenceReport.Tests
+Mcp.CodeTools.Tests
 Mcp.ExtractTools.Tests
 Editing.Providers.Extract.Tests
 Adapters.Mcp.Extract.Tests

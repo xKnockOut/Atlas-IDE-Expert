@@ -104,7 +104,8 @@ type
     // Felder hinter Ausdrucksmarken im Variantenteil).
     // 39: Wert einer Aufzählung am Namen (#3131): B = A nennt A nicht mehr als zweiten Wert.
     // 40: {$IF} mit Konstanten und Aufzählungsgrößen der Datei entschieden (#3133): nur noch ein Zweig im Index.
-    const cFormatVersion = 40;
+    // 41: Art je Verwendung (#2994) in den unteren drei Bit der Spalte.
+    const cFormatVersion = 41;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;
@@ -155,6 +156,9 @@ const
   cFlagCompact = 2;
   cFlagInitialization = 4;
   cFlagUsages = 8;
+  /// <summary>Bits der Art einer Verwendung (TIndexAccess) unter der Spalte (#2994).</summary>
+  cAccessBits = 3;
+  cAccessMask = (1 shl cAccessBits) - 1;
   cSymbolInInterface = 1;
   cSymbolDefault = 2;
   cSymbolVirtual = 4;
@@ -409,18 +413,19 @@ end;
 
 procedure WriteUsage(AWriter: TCacheWriter; ATable: TStringTable; const AUsage: TIndexUsage);
 var
-  mPosition: TTextPosition;
-  mLine: Integer;
+  mIndex, mLine: Integer;
 begin
   AWriter.WriteVar(ATable.IndexOf(AUsage.Name));
   AWriter.WriteVar(Length(AUsage.Positions));
-  // Zeilen als Abstand zur vorigen Stelle: meist 0 oder klein.
+  // Zeilen als Abstand zur vorigen Stelle: meist 0 oder klein. Die Art (#2994) steht in den unteren drei Bit
+  // der Spalte und kostet so selten ein Byte mehr.
   mLine := 0;
-  for mPosition in AUsage.Positions do
+  for mIndex := 0 to High(AUsage.Positions) do
   begin
-    AWriter.WriteInt(mPosition.Line - mLine);
-    AWriter.WriteVar(Cardinal(mPosition.Character));
-    mLine := mPosition.Line;
+    AWriter.WriteInt(AUsage.Positions[mIndex].Line - mLine);
+    AWriter.WriteVar((Cardinal(AUsage.Positions[mIndex].Character) shl cAccessBits) or
+      Cardinal(Ord(AUsage.AccessAt(mIndex))));
+    mLine := AUsage.Positions[mIndex].Line;
   end;
 end;
 
@@ -728,15 +733,26 @@ end;
 
 function ReadUsage(var AReader: TIndexCacheReader; const AStrings: TArray<string>): TIndexUsage;
 var
-  mIndex, mLine: Integer;
+  mIndex, mLine, mColumn, mAccess: Integer;
 begin
   Result.Name := AReader.ReadString(AStrings);
+  Result.Positions := nil;
+  Result.Accesses := nil;
   SetLength(Result.Positions, AReader.ReadCount);
+  SetLength(Result.Accesses, Length(Result.Positions));
   mLine := 0;
   for mIndex := 0 to High(Result.Positions) do
   begin
     mLine := mLine + AReader.ReadInt32;
-    Result.Positions[mIndex] := TTextPosition.Create(mLine, AReader.ReadInt32);
+    // Ohne Vorzeichen geschrieben (WriteVar); bis Format 40 las ReadInt32 die Spalte falsch als ZigZag.
+    mColumn := AReader.ReadNumber;
+    mAccess := mColumn and cAccessMask;
+    if mAccess > Ord(High(TIndexAccess)) then
+    begin
+      mAccess := Ord(TIndexAccess.Unknown);
+    end;
+    Result.Positions[mIndex] := TTextPosition.Create(mLine, mColumn shr cAccessBits);
+    Result.Accesses[mIndex] := TIndexAccess(mAccess);
   end;
 end;
 
