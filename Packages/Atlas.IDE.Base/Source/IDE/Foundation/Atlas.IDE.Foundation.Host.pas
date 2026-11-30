@@ -31,6 +31,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Core.Commands.Palette,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Files.Contract;
 
 type

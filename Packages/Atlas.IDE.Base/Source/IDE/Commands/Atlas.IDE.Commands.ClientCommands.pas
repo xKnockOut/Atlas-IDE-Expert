@@ -42,7 +42,7 @@ uses
   System.Generics.Collections,
   Vcl.Clipbrd,
   ToolsAPI,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.UI.Commands.Strings,
   Atlas.IDE.Foundation.Settings,

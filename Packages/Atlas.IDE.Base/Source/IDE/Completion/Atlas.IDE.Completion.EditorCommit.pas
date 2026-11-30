@@ -13,6 +13,7 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.CommitPlan,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Completion.EditorOpen;
 

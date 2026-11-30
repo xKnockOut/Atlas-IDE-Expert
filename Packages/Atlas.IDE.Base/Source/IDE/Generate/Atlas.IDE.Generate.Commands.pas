@@ -28,6 +28,7 @@ uses
   ToolsAPI,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu;
 
 type

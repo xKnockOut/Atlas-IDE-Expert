@@ -77,7 +77,8 @@ type
     /// ersten Gebrauch.</summary>
     constructor Create(const AHooks: TAtlasCodeInsightEditorHooks);
     destructor Destroy; override;
-    /// <summary>Vervollständigung der Sitzung (Schnipsel, Neue Datei), beim ersten Aufruf angelegt.</summary>
+    /// <summary>Vervollständigung der Sitzung, beim ersten Aufruf angelegt; nach außen über die Quellen
+    /// (ProvideSources).</summary>
     function Completion: TAtlasEditorCompletion;
     /// <summary>Parameter-Hint, beim ersten Aufruf angelegt.</summary>
     function Signature: TAtlasEditorSignature;

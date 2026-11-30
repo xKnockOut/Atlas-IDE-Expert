@@ -16,7 +16,6 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Completion.Editor,
   Atlas.IDE.CodeInsight.Manager.State,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Manager.Crashes;
@@ -41,8 +40,6 @@ type
     /// RemoveCodeInsightManager noch halten kann (etwa mitten im Gruppen-Build); Destroy liefe dann
     /// erst später.</summary>
     procedure Shutdown;
-    /// <summary>Vervollständigung der Sitzung (Schnipsel, Neue Datei); beim ersten Aufruf angelegt.</summary>
-    function Completion: TAtlasEditorCompletion;
     /// <summary>Ist die Liste der Vervollständigung offen (#671)?</summary>
     function CompletionVisible: Boolean;
     /// <summary>Läuft der Platzhalter-Modus einer Vorlage (#589: dann keine Mehrfachmarken)?</summary>
@@ -281,11 +278,6 @@ begin
   begin
     Diagnose('Manager abgebaut, während ein Hintergrund-Thread noch lief');
   end;
-end;
-
-function TAtlasCodeInsightManager.Completion: TAtlasEditorCompletion;
-begin
-  Result := FEditors.Completion;
 end;
 
 function TAtlasCodeInsightManager.CompletionVisible: Boolean;

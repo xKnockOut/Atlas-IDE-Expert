@@ -9,8 +9,9 @@
 //     Beschriftungen eines erkannten Dialogs stehen einmal im Diagnoselog,
 //     damit sich die Erkennung für neue Delphi-Versionen nachziehen lässt.
 //   - Getippt wird wie im Editor: Ein Buchstabe am Wortanfang oder „.“ öffnet
-//     das Atlas-Popup (#410) über TAtlasCompletionController, Weitertippen
-//     filtert, Strg+Leer öffnet von Hand. Pfeiltasten, Bild auf/ab, Enter, Tab
+//     das Atlas-Popup (#410) über IAtlasExpressionCompletion (Vertrag in
+//     Base, #2935; ohne Anbieter keine Liste), Weitertippen filtert,
+//     Strg+Leer öffnet von Hand. Pfeiltasten, Bild auf/ab, Enter, Tab
 //     und Esc gehören dem Popup, solange es offen ist (TAtlasKeyHook, auch in
 //     modalen Dialogen). Übernehmen ersetzt das Wort an der Schreibmarke über
 //     EM_SETSEL/EM_REPLACESEL (Strg+Z im Feld nimmt es zurück).
@@ -40,21 +41,14 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Controller,
   Atlas.Core.Debug.DialogCompletion,
-  Atlas.UI.Completion.Popup,
+  Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Debug.DialogHistory;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasDialogSessionFunc = TAtlasSessionFunc;
-
-  /// <summary>Datenquelle des Popups; AHistory liefert den Verlauf des aktuellen Projekts (auch im Hintergrund).
-  /// Die Komposition erzeugt sie (Rollenmatrix: Providers nur dort).</summary>
-  TAtlasDialogProviderFactory = reference to function(const AHistory: TFunc<TArray<string>>):
-    IAtlasCompletionProvider;
 
   TAtlasIdeDebugDialogCompletion = class
   public const
@@ -73,10 +67,8 @@ type
   private
     FSession: TAtlasDialogSessionFunc;
     FLog: TProc<string>;
+    FHistoryCaption: string;
     FTimer: TTimer;
-    FProviderRef: IAtlasCompletionProvider;
-    FPopup: TAtlasCompletionPopup;
-    FController: TAtlasCompletionController;
     FKeys: TKeys;
     FHistory: TAtlasIdeDebugDialogHistory;
     // Verfolgtes Feld.
@@ -95,7 +87,7 @@ type
     /// überspringt Tick die Arbeit. 0 = keins.</summary>
     FIdleFocus: HWND;
     constructor Create(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
-      const AProvider: TAtlasDialogProviderFactory);
+      const AHistoryCaption: string);
     procedure Tick(Sender: TObject);
     procedure Step;
     /// <summary>Text oder Schreibmarke des Felds geändert: Popup öffnen, filtern oder schließen.</summary>
@@ -103,6 +95,8 @@ type
     procedure Track(AFocus: HWND);
     procedure Untrack;
     procedure Remember(const AExpression: string);
+    /// <summary>Anfrage an die Liste für das verfolgte Feld ab FWordStart.</summary>
+    function Request: TAtlasExpressionRequest;
     procedure Query(AHistory, AAutomatic: Boolean);
     /// <summary>AInsert an der Schreibmarke einsetzen (Wort ersetzen).</summary>
     procedure Commit(const AInsert: string);
@@ -112,9 +106,9 @@ type
     procedure LogDialog(AForm: TCustomForm);
   public
     destructor Destroy; override;
-    /// <summary>ALog: Zeile fürs Diagnoselog.</summary>
+    /// <summary>ALog: Zeile fürs Diagnoselog; AHistoryCaption beschriftet die Verlaufseinträge.</summary>
     class procedure Start(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
-      const AProvider: TAtlasDialogProviderFactory); static;
+      const AHistoryCaption: string); static;
     class procedure Release; static;
     class function Started: Boolean; static;
     /// <summary>debug.completionInDialogs an (und Atlas an)?</summary>
@@ -139,6 +133,8 @@ uses
   Atlas.IDE.Debug.Sources,
   Atlas.Core.Debug.DialogInput,
   Atlas.Plugin.Completion.Contract,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debug.EvaluateStore;
 
@@ -146,26 +142,16 @@ type
   // FocusControl ist in TCustomLabel geschützt.
   TLabelAccess = class(TCustomLabel);
 
-/// <summary>Einzusetzender Text eines Eintrags: InsertText, sonst Name.</summary>
-function InsertOf(const AItem: TAtlasCompletionItem): string;
-begin
-  Result := AItem.InsertText;
-  if Result = '' then
-  begin
-    Result := AItem.Name;
-  end;
-end;
-
-function NavigationOf(AKey: Word; out ANavigation: TAtlasNavigationKey): Boolean;
+function NavigationOf(AKey: Word; out ANavigation: TAtlasExpressionKey): Boolean;
 begin
   Result := True;
   case AKey of
-    VK_UP: ANavigation := TAtlasNavigationKey.Up;
-    VK_DOWN: ANavigation := TAtlasNavigationKey.Down;
-    VK_PRIOR: ANavigation := TAtlasNavigationKey.PageUp;
-    VK_NEXT: ANavigation := TAtlasNavigationKey.PageDown;
-    VK_RETURN, VK_TAB: ANavigation := TAtlasNavigationKey.Accept;
-    VK_ESCAPE: ANavigation := TAtlasNavigationKey.Cancel;
+    VK_UP: ANavigation := TAtlasExpressionKey.Up;
+    VK_DOWN: ANavigation := TAtlasExpressionKey.Down;
+    VK_PRIOR: ANavigation := TAtlasExpressionKey.PageUp;
+    VK_NEXT: ANavigation := TAtlasExpressionKey.PageDown;
+    VK_RETURN, VK_TAB: ANavigation := TAtlasExpressionKey.Accept;
+    VK_ESCAPE: ANavigation := TAtlasExpressionKey.Cancel;
   else
     Result := False;
   end;
@@ -366,6 +352,24 @@ begin
   end;
 end;
 
+/// <summary>Liste aus der Registry; nil ohne Anbieter. Bei jedem Aufruf neu gefragt (Modulregel 3).</summary>
+function List: IAtlasExpressionCompletion;
+begin
+  TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasExpressionCompletion, Result);
+end;
+
+/// <summary>Offene Liste schließen, falls es eine gibt.</summary>
+procedure CloseList;
+var
+  mList: IAtlasExpressionCompletion;
+begin
+  mList := List;
+  if mList <> nil then
+  begin
+    mList.Close;
+  end;
+end;
+
 /// <summary>Bildschirmstelle für das Popup: linke Kante des Worts ab AWordStart in AEdit (Text AText).</summary>
 function Anchor(AEdit: HWND; AWordStart: Integer; const AText: string): TRect;
 var
@@ -419,40 +423,16 @@ end;
 { TAtlasIdeDebugDialogCompletion }
 
 constructor TAtlasIdeDebugDialogCompletion.Create(const ASession: TAtlasDialogSessionFunc;
-  const ALog: TProc<string>; const AProvider: TAtlasDialogProviderFactory);
+  const ALog: TProc<string>; const AHistoryCaption: string);
 begin
   inherited Create;
   FSession := ASession;
   FLog := ALog;
+  FHistoryCaption := AHistoryCaption;
   FHistory := TAtlasIdeDebugDialogHistory.Create;
   FLogged := TStringList.Create;
   FLogged.Sorted := True;
   FLogged.Duplicates := dupIgnore;
-  FProviderRef := AProvider(
-    function: TArray<string>
-    begin
-      // Im Hintergrund: nur unter der Sperre lesen. Destroy gibt die Quelle vor der Sperre frei; sie wartet dabei
-      // auf ihre Threads.
-      Result := FHistory.Items;
-    end);
-  FPopup := TAtlasCompletionPopup.Create(nil);
-  FController := TAtlasCompletionController.Create(FProviderRef, TAtlasCompletionViews.ViewOf(FPopup));
-  FController.OnCommit :=
-    procedure(const AItem: TAtlasCompletionItem)
-    begin
-      Commit(InsertOf(AItem));
-    end;
-  FPopup.OnSelect :=
-    procedure(APosition: Integer)
-    begin
-      FController.Select(APosition);
-    end;
-  FPopup.OnAccept :=
-    procedure(APosition: Integer)
-    begin
-      FController.Select(APosition);
-      FController.CommitSelected;
-    end;
   FKeys := TKeys.Create(0);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -466,13 +446,8 @@ begin
   // Erst abmelden, dann freigeben: Hook und Zeitgeber riefen sonst in freigegebene Objekte.
   TAtlasKeyHook.Remove(FKeys);
   FTimer.Free;
-  if FController <> nil then
-  begin
-    FController.Close;
-  end;
-  FController.Free;
-  FPopup.Free;
-  FProviderRef := nil;
+  // Danach ruft die Liste nicht mehr in dieses Objekt.
+  CloseList;
   FKeys.Free;
   FLogged.Free;
   FHistory.Free;
@@ -548,24 +523,30 @@ procedure TAtlasIdeDebugDialogCompletion.Follow(const AText: string; ACaret: Int
 var
   mPrefix: string;
   mOpens: Boolean;
+  mList: IAtlasExpressionCompletion;
 begin
   mOpens := TAtlasExpressionEdit.OpensAfter(FText, AText, ACaret);
   FText := AText;
   FCaret := ACaret;
   mPrefix := TAtlasExpressionEdit.PrefixAt(AText, ACaret);
-  if FController.Active then
+  mList := List;
+  if mList = nil then
+  begin
+    Exit;
+  end;
+  if mList.Active then
   begin
     case TAtlasDialogInput.Follow(FHistoryMode, ACaret - Length(mPrefix) = FWordStart,
-      FController.NeedsQuery(mPrefix)) of
+      mList.NeedsQuery(mPrefix)) of
       TAtlasDialogFollow.Close:
-        FController.Close;
+        mList.Close;
       TAtlasDialogFollow.Query:
         Query(False, True);
       TAtlasDialogFollow.UpdatePrefix:
-        FController.UpdatePrefix(mPrefix);
+        mList.UpdatePrefix(mPrefix);
     end;
   end;
-  if not FController.Active and mOpens then
+  if not mList.Active and mOpens then
   begin
     Query(False, True);
   end;
@@ -627,7 +608,7 @@ begin
   begin
     Exit;
   end;
-  FController.Close;
+  CloseList;
   // Mit einem Ausdruck verlassen: in den Verlauf.
   if IsWindow(FEdit) then
   begin
@@ -653,11 +634,31 @@ begin
   end;
 end;
 
+function TAtlasIdeDebugDialogCompletion.Request: TAtlasExpressionRequest;
+begin
+  Result := Default(TAtlasExpressionRequest);
+  Result.Anchor := Anchor(FEdit, FWordStart, FText);
+  Result.History := FHistory.Items;
+  Result.HistoryCaption := FHistoryCaption;
+  Result.OnCommit :=
+    procedure(AInsert: string)
+    begin
+      Commit(AInsert);
+    end;
+end;
+
 procedure TAtlasIdeDebugDialogCompletion.Query(AHistory, AAutomatic: Boolean);
 var
   mContext: TAtlasContext;
   mSession: TLspSession;
+  mList: IAtlasExpressionCompletion;
+  mRequest: TAtlasExpressionRequest;
 begin
+  mList := List;
+  if mList = nil then
+  begin
+    Exit;
+  end;
   mContext := Default(TAtlasContext);
   mContext.Automatic := AAutomatic;
   mContext.Text := FText;
@@ -688,17 +689,17 @@ begin
   end;
   FHistoryMode := AHistory;
   FWordStart := FCaret - Length(mContext.Prefix);
-  FPopup.Anchor := Anchor(FEdit, FWordStart, FText);
+  mRequest := Request;
   // Ohne Ausdruck, Datei und Zeile: Das Diagnoselog soll weitergegeben werden können (#647).
   LogLine(Format('Debug-Dialog: Vervollständigung (Verlauf %s, Präfix %d Zeichen)',
     [BoolToStr(AHistory, True), Length(mContext.Prefix)]));
-  if FController.Active and not AHistory then
+  if mList.Active and not AHistory then
   begin
-    FController.Requery(mContext);
+    mList.Requery(mContext, mRequest);
   end
   else
   begin
-    FController.Start(mContext);
+    mList.Start(mContext, mRequest);
   end;
 end;
 
@@ -722,8 +723,9 @@ end;
 
 function TAtlasIdeDebugDialogCompletion.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
-  mNavigation: TAtlasNavigationKey;
+  mNavigation: TAtlasExpressionKey;
   mInput: TAtlasDialogKeyInput;
+  mList: IAtlasExpressionCompletion;
 begin
   mInput := Default(TAtlasDialogKeyInput);
   mInput.Tracked := (FEdit <> 0) and (GetFocus = FEdit) and Enabled;
@@ -735,8 +737,9 @@ begin
   mInput.Plain := AShift = [];
   mInput.Navigation := NavigationOf(AKey, mNavigation);
   mInput.Down := AKey = VK_DOWN;
-  mInput.ListVisible := FController.Visible;
-  mInput.ListActive := FController.Active;
+  mList := List;
+  mInput.ListVisible := (mList <> nil) and mList.Visible;
+  mInput.ListActive := (mList <> nil) and mList.Active;
   mInput.OwnField := FOwnField;
   mInput.FieldEmpty := WindowText(FEdit) = '';
   Result := TAtlasDialogInput.WantsKey(mInput);
@@ -744,17 +747,19 @@ end;
 
 procedure TAtlasIdeDebugDialogCompletion.HandleKey(AKey: Word);
 var
-  mNavigation: TAtlasNavigationKey;
+  mNavigation: TAtlasExpressionKey;
+  mList: IAtlasExpressionCompletion;
 begin
+  mList := List;
   if AKey = VK_SPACE then
   begin
     FText := WindowText(FEdit);
     Selection(FEdit, FWordStart, FCaret);
     Query(False, False);
   end
-  else if FController.Visible and NavigationOf(AKey, mNavigation) then
+  else if (mList <> nil) and mList.Visible and NavigationOf(AKey, mNavigation) then
   begin
-    FController.HandleKey(mNavigation);
+    mList.HandleKey(mNavigation);
   end
   else if AKey = VK_DOWN then
   begin
@@ -799,11 +804,11 @@ begin
 end;
 
 class procedure TAtlasIdeDebugDialogCompletion.Start(const ASession: TAtlasDialogSessionFunc;
-  const ALog: TProc<string>; const AProvider: TAtlasDialogProviderFactory);
+  const ALog: TProc<string>; const AHistoryCaption: string);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugDialogCompletion.Create(ASession, ALog, AProvider);
+    FInstance := TAtlasIdeDebugDialogCompletion.Create(ASession, ALog, AHistoryCaption);
   end;
 end;
 
@@ -831,13 +836,11 @@ end;
 
 class procedure TAtlasIdeDebugDialogCompletion.ApplySettings;
 begin
+  // Breiten des Popups liest die Liste bei jeder Anfrage selbst.
   if FInstance = nil then
   begin
     Exit;
   end;
-  FInstance.FPopup.ManualListWidth := TAtlasIdeSettings.Current.ListWidth;
-  FInstance.FPopup.PanelWidthSetting := TAtlasIdeSettings.Current.PanelWidth;
-  FInstance.FPopup.PanelCollapsed := TAtlasIdeSettings.Current.PanelCollapsed;
   if not Enabled then
   begin
     FInstance.Untrack;

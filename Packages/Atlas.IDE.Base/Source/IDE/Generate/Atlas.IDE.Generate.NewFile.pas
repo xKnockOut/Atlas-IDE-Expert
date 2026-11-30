@@ -19,6 +19,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.FileTemplates;
 
 type

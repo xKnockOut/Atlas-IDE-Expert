@@ -120,6 +120,7 @@ uses
   Rules.Builtin.Components,
   Atlas.Tests.RuleAssert,
   Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,
   Atlas.Core.Completion.Placeholders,
