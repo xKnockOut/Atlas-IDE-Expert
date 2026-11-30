@@ -47,7 +47,7 @@ uses
   Atlas.IDE.CodeInsight.Adapters.StickyHeader,
   Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer,
   Atlas.IDE.Base.Foundation.EditorToolbar,
-  Atlas.IDE.CodeInsight.Composition.HostAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
@@ -106,7 +106,7 @@ begin
     end);
 end;
 
-/// <summary>Quellen aus dem Kern (HostAdapters) und die Code-Aktionen der Editor-Befehle.</summary>
+/// <summary>Quellen aus dem Kern (EditorAdapters) und die Code-Aktionen der Editor-Befehle.</summary>
 function FeatureFactories: TAtlasEditorFeatureFactories;
 begin
   Result.NewCompletionSources :=

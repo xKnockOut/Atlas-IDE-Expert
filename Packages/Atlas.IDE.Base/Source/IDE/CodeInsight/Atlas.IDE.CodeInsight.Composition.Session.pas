@@ -110,7 +110,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.BugReport,
-  Atlas.IDE.CodeInsight.Composition.HostAdapters,
+  Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.CodeInsight.Composition.EditorServices,
   Atlas.IDE.CodeInsight.Composition.Sources,
   Atlas.IDE.Foundation.Host,
