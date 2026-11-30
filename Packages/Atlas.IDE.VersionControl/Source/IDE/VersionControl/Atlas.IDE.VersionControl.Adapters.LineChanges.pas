@@ -8,8 +8,7 @@ interface
 
 uses
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Base.Core.LineChanges;
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 type
   /// <summary>Die Marken für Base und Tracker (IAtlasLineChanges, #1905).</summary>
@@ -27,6 +26,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.VersionControl.LineChanges;
 
 { TAtlasLineChangesAdapter }

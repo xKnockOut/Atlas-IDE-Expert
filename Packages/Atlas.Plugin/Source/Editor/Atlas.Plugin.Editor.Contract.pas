@@ -3,8 +3,8 @@
 // Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
 // Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 // Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507). Die Root-Units des Features führen die Typen als Alias
-// weiter.
+// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507). Die Root-Units des
+// Features führen die Typen als Alias weiter.
 
 interface
 

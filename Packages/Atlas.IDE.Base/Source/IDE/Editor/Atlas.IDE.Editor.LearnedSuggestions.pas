@@ -23,8 +23,7 @@ uses
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Core.Editor.LearnedSuggestions,
   Atlas.Core.Editor.LearnedUsage,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Base.Core.GhostSuggestions;
+  Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
   TAtlasIdeLearnedSuggestions = class
@@ -72,6 +71,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Foundation.Navigation,
   Atlas.UI.Editor.LearnedSuggestions;
 
