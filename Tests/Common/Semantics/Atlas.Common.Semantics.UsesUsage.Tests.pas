@@ -46,6 +46,10 @@ type
     procedure InterfaceUseIsQuiet;
     [Test]
     procedure UnitInfoSplitsNames;
+    /// <summary>Eine Komponentenklasse der Formulardatei aus dem interface der Unit hält deren Eintrag
+    /// (HoldsFormClass); Mitglieder und andere Units nicht.</summary>
+    [Test]
+    procedure FormClassHoldsUnit;
     [Test]
     procedure WithoutIndexOrWithSyntaxErrorIsInactive;
     [Test]
@@ -265,6 +269,17 @@ begin
   mInfo := mInfoOf('Typen');
   Assert.AreEqual('TFarbe,Rot,Gruen', string.Join(',', mInfo.TopNames));
   Assert.IsFalse(mInfoOf('Fehlt').Known);
+end;
+
+procedure TUsesUsageTests.FormClassHoldsUnit;
+var
+  mInfoOf: TUsesUnitInfoFunc;
+begin
+  mInfoOf := TUsesUsage.UnitInfo(NewIndex, nil, nil, TArray<string>.Create('tliste', 'Count'));
+  Assert.IsTrue(mInfoOf('Liste').HoldsFormClass);
+  Assert.IsFalse(mInfoOf('Liste').UsedByForm);
+  Assert.IsFalse(mInfoOf('Mathe').HoldsFormClass);
+  Assert.IsFalse(TUsesUsage.UnitInfo(NewIndex, nil, nil)('Liste').HoldsFormClass);
 end;
 
 procedure TUsesUsageTests.WithoutIndexOrWithSyntaxErrorIsInactive;

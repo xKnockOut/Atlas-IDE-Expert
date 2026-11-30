@@ -80,7 +80,7 @@ type
     function UsesOrderOf(const AUri: string): TUsesRewrite;
     function GroupOf(const AUri: string): TUsesGroupFunc;
     function IncludePathsOf(const AUri: string): TArray<string>;
-    function FormModulesOf(const AUri: string): TArray<string>;
+    procedure FormNamesOf(const AUri: string; out AModules, AClasses: TArray<string>);
   public
     constructor Create(const AServices: TShellCodeActionServices);
     destructor Destroy; override;
@@ -290,22 +290,24 @@ begin
   Result := FServices.WorkspaceOf(AUri).IncludePaths;
 end;
 
-function TShellCodeActions.FormModulesOf(const AUri: string): TArray<string>;
+procedure TShellCodeActions.FormNamesOf(const AUri: string; out AModules, AClasses: TArray<string>);
 var
   mFileName, mText: string;
 begin
-  Result := nil;
+  AModules := nil;
+  AClasses := nil;
   mFileName := TDocumentUris.ToPath(AUri);
   if not SameText(ExtractFileExt(mFileName), '.pas') then
   begin
     Exit;
   end;
-  // Verweise der Formulardatei auf andere Module halten deren uses-Eintrag (dfm-reference-unit-missing).
+  // Verweise der Formulardatei auf andere Module halten deren uses-Eintrag (dfm-reference-unit-missing),
+  // ebenso die Klassen ihrer Komponenten (Felder im interface-Teil).
   // Offene Dokumente zuerst: Der Designer schickt den ungespeicherten Stand der Formulardatei (#402).
   if TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.dfm'), mText) or
     TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.fmx'), mText) then
   begin
-    Result := TFormModel.ForeignModulesOf(mText);
+    TFormModel.UsesNamesOf(mText, AModules, AClasses);
   end;
 end;
 
@@ -320,12 +322,14 @@ function TShellCodeActions.UsesContextOf(const AUri: string; out AContext: TUses
 var
   mWorkspace: TShellCodeActionWorkspace;
   mSource: TUsesUsageSource;
+  mModules, mClasses: TArray<string>;
 begin
   AContext := Default(TUsesContext);
   mWorkspace := FServices.WorkspaceOf(AUri);
   AContext.Keep := mWorkspace.UsesKeep;
   AContext.Namespaces := mWorkspace.Namespaces;
-  AContext.Info := TUsesUsage.UnitInfo(FServices.Index, FServices.EnsureUnit, FormModulesOf(AUri));
+  FormNamesOf(AUri, mModules, mClasses);
+  AContext.Info := TUsesUsage.UnitInfo(FServices.Index, FServices.EnsureUnit, mModules, mClasses);
   // Namensauflösung für ungenutzte uses (#1925): dieselbe Analyse wie die Regel unused-uses.
   mSource := Default(TUsesUsageSource);
   mSource.Index := FServices.Index;

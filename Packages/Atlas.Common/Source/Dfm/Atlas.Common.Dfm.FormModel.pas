@@ -83,8 +83,12 @@ type
     /// <summary>Andere Module, auf die References verweisen (DM in DataSource = DM.dsKunden), ohne das eigene
     /// Formular und eigene Komponenten, jedes einmal.</summary>
     function ForeignModules: TArray<string>;
-    /// <summary>ForeignModules der Formulardatei AFormText; leer ohne Text.</summary>
-    class function ForeignModulesOf(const AFormText: string): TArray<string>; static;
+    /// <summary>Klassen der Komponenten, die das Formular selbst anlegt (auch eingebettete Rahmen), ohne das
+    /// Formular, geerbte Objekte und Collection-Einträge, jede einmal.</summary>
+    function ComponentClasses: TArray<string>;
+    /// <summary>Was die Formulardatei AFormText vom uses der Unit braucht: AModules wie ForeignModules, AClasses wie
+    /// ComponentClasses; beides leer ohne Text.</summary>
+    class procedure UsesNamesOf(const AFormText: string; out AModules, AClasses: TArray<string>); static;
     /// <summary>Binär gespeichert; gelesen wird die Umwandlung in Text.</summary>
     property Binary: Boolean read FBinary;
     property Document: TDfmDocument read FDocument;
@@ -289,18 +293,35 @@ begin
   end;
 end;
 
-class function TFormModel.ForeignModulesOf(const AFormText: string): TArray<string>;
+function TFormModel.ComponentClasses: TArray<string>;
+var
+  mComponent: TFormComponent;
+begin
+  Result := nil;
+  for mComponent in FComponents do
+  begin
+    if not mComponent.IsInherited and (mComponent.Obj.TypeName <> '') and
+      (IndexText(mComponent.Obj.TypeName, Result) < 0) then
+    begin
+      Result := Result + [mComponent.Obj.TypeName];
+    end;
+  end;
+end;
+
+class procedure TFormModel.UsesNamesOf(const AFormText: string; out AModules, AClasses: TArray<string>);
 var
   mModel: TFormModel;
 begin
-  Result := nil;
+  AModules := nil;
+  AClasses := nil;
   if AFormText = '' then
   begin
     Exit;
   end;
   mModel := TFormModel.Create(AFormText);
   try
-    Result := mModel.ForeignModules;
+    AModules := mModel.ForeignModules;
+    AClasses := mModel.ComponentClasses;
   finally
     mModel.Free;
   end;
