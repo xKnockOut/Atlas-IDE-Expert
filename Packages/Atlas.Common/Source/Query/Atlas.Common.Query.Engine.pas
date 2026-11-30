@@ -62,6 +62,7 @@ uses
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Semantics.ConsideredUsed,
   Atlas.Common.Semantics.Ancestry,
+  Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Query.Catalog,
   Atlas.Common.Query.Language,
   Atlas.Common.Localization.Texts;
@@ -148,6 +149,8 @@ type
     FUnits: TObjectList<TQueryUnit>;
     FGraph: TUsesGraph;
     FInterfaceNames: TDictionary<string, TArray<string>>;
+    /// <summary>Abgleich je Muster von signature matches (#2610), über alle Elemente gemerkt.</summary>
+    FSignatures: TObjectDictionary<string, TSignatureMatcher>;
     procedure LoadCounts(AUnit: TQueryUnit);
     procedure LoadMetrics(AUnit: TQueryUnit);
     procedure LoadLength(AUnit: TQueryUnit);
@@ -169,6 +172,7 @@ type
     function UsesTarget(AElement: TQueryElement; const AName: string): Boolean;
     function CallsTarget(AElement: TQueryElement; const AName: string): Boolean;
     function HasAttribute(AElement: TQueryElement; const AName: string): Boolean;
+    function SignatureMatches(AElement: TQueryElement; const APattern: string): Boolean;
     procedure CheckCancelled;
     procedure AddUnitElements(AUnit: TQueryUnit; AEntity: TQueryEntity; AList: TObjectList<TQueryElement>;
       ASeen: TDictionary<string, Integer>);
@@ -335,6 +339,7 @@ begin
   FCollector := ACollector;
   FUnits := TObjectList<TQueryUnit>.Create(True);
   FInterfaceNames := TDictionary<string, TArray<string>>.Create;
+  FSignatures := TObjectDictionary<string, TSignatureMatcher>.Create([doOwnsValues]);
   if FSource.Index = nil then
   begin
     Exit;
@@ -366,6 +371,7 @@ end;
 destructor TQueryFacts.Destroy;
 begin
   FGraph.Free;
+  FSignatures.Free;
   FInterfaceNames.Free;
   FUnits.Free;
   inherited;
@@ -974,6 +980,27 @@ begin
   Result := False;
 end;
 
+function TQueryFacts.SignatureMatches(AElement: TQueryElement; const APattern: string): Boolean;
+var
+  mMatcher: TSignatureMatcher;
+  mPattern: TSignaturePattern;
+  mError: TSignatureError;
+  mHit: TSignatureHit;
+begin
+  if AElement.IsUnit or (FSource.Index = nil) then
+  begin
+    Exit(False);
+  end;
+  if not FSignatures.TryGetValue(APattern, mMatcher) then
+  begin
+    // Der Parser hat das Muster schon geprüft.
+    TSignaturePattern.TryParse(APattern, mPattern, mError);
+    mMatcher := TSignatureMatcher.Create(FSource.Index, mPattern);
+    FSignatures.Add(APattern, mMatcher);
+  end;
+  Result := mMatcher.Matches(AElement.Owner.Data, AElement.Symbol, mHit);
+end;
+
 function TQueryFacts.HasAttribute(AElement: TQueryElement; const AName: string): Boolean;
 var
   mTarget, mName: string;
@@ -1333,6 +1360,8 @@ begin
       Result := UsesTarget(AElement, ANode.Argument);
     TQueryPredicateKind.Calls:
       Result := CallsTarget(AElement, ANode.Argument);
+    TQueryPredicateKind.Signature:
+      Result := SignatureMatches(AElement, ANode.Argument);
   else
     Result := HasAttribute(AElement, ANode.Argument);
   end;

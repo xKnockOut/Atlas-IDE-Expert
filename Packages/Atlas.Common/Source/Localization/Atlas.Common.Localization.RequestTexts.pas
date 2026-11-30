@@ -17,6 +17,9 @@ type
     class function Missing(const ANames: array of string): string; static;
     /// <summary>Erlaubte Werte des Arguments AName, z. B. "format" ist markdown oder json.</summary>
     class function Choice(const AName: string; const AChoices: array of string): string; static;
+    /// <summary>"Genau eins von "a" und "b" angeben" für Werkzeuge mit zwei sich ausschließenden Argumenten.
+    /// </summary>
+    class function ExactlyOne(const ANames: array of string): string; static;
     /// <summary>Kein Projekt geladen.</summary>
     class function NoProject: string; static;
     /// <summary>Kein Projekt geladen; Datei angeben (MCP-Werkzeuge mit optionaler Datei).</summary>
@@ -30,7 +33,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TRequestText = (AndWord, OrWord, MissingOne, MissingMany, Choice, NoProject, NoProjectGiveFile);
+  TRequestText = (AndWord, OrWord, MissingOne, MissingMany, Choice, NoProject, NoProjectGiveFile, ExactlyOne);
 {$SCOPEDENUMS OFF}
 
 const
@@ -41,7 +44,8 @@ const
     (De: 'Argumente %s fehlen'; En: 'Arguments %s are missing'),
     (De: '"%s" ist %s'; En: '"%s" is %s'),
     (De: 'Kein Projekt geladen'; En: 'No project loaded'),
-    (De: 'Kein Projekt geladen; Datei angeben'; En: 'No project loaded; specify a file'));
+    (De: 'Kein Projekt geladen; Datei angeben'; En: 'No project loaded; specify a file'),
+    (De: 'Genau eins von %s angeben'; En: 'Give exactly one of %s'));
 
 { TRequestTexts }
 
@@ -97,6 +101,19 @@ end;
 class function TRequestTexts.Choice(const AName: string; const AChoices: array of string): string;
 begin
   Result := cTexts[TRequestText.Choice].Fmt([AName, Joined(AChoices, True)]);
+end;
+
+class function TRequestTexts.ExactlyOne(const ANames: array of string): string;
+var
+  mQuoted: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mQuoted, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    mQuoted[mIndex] := '"' + ANames[mIndex] + '"';
+  end;
+  Result := cTexts[TRequestText.ExactlyOne].Fmt([Joined(mQuoted, False)]);
 end;
 
 class function TRequestTexts.NoProject: string;

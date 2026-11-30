@@ -277,6 +277,15 @@ begin
   Assert.AreEqual('`has attribute` gibt es bei `units` nicht', mError);
   mError := ErrorOf('methods where has Test', mColumn, mSuggestion);
   Assert.AreEqual('attribute', mSuggestion);
+  // #2610: signature matches nur bei Routinen, mit Muster in Anführungszeichen; Fehler im Muster mit Spalte.
+  mError := ErrorOf('units where signature matches ''fn()''', mColumn, mSuggestion);
+  Assert.AreEqual('`signature matches` gibt es bei `units` nicht', mError);
+  mError := ErrorOf('methods where signature ''fn()''', mColumn, mSuggestion);
+  Assert.AreEqual('matches', mSuggestion);
+  mError := ErrorOf('methods where signature matches fn', mColumn, mSuggestion);
+  Assert.StartsWith('Erwartet: Muster in Anführungszeichen', mError);
+  mError := ErrorOf('methods where signature matches ''fn(string''', mColumn, mSuggestion);
+  Assert.AreEqual(43, mColumn, mError);
 end;
 
 procedure TQueryLanguageTests.UsedFieldsInOrder;

@@ -63,6 +63,9 @@ type
     function Matches(const AName: string): TArray<TSymbolLocation>;
     /// <summary>Symbole nach Name ("Bar" oder "TFoo.Bar"); ohne exakten Treffer Teilstring-Suche.</summary>
     function FindSymbol(const AQuery: string): string;
+    /// <summary>Routinen und Methoden nach Signatur (#2610): APattern wie fn(string, *, ...): Boolean, in
+    /// Rangfolge (genau vor Alias vor Vorfahr); AAnyOrder: Reihenfolge der Parameter egal.</summary>
+    function FindSignature(const APattern: string; AAnyOrder: Boolean): string;
     /// <summary>Quelltext der Deklaration(en) mit Fundstelle, dazu Begründungen (#1123), wenn hints.rationale an
     /// ist.</summary>
     function Declaration(const AQuery: string): string;
@@ -105,6 +108,7 @@ uses
   Atlas.Common.Semantics.DocLoader,
   Atlas.Text.Lines,
   Atlas.Common.Index.PublishedMembers,
+  Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Localization.Texts;
 
@@ -117,7 +121,8 @@ type
     NoSourcesForInThe, NotInTheIndex, None, NoTypeInTheIndex, NoneInTheIndex, NoteTypesOfThisName, ImplementationOnly,
     MoreMatchesNarrowTheSearch, MoreDeclarationsNarrowTheName, MoreSymbolsNarrowTheName, ClassText, ObjectType,
     Helper, Field, ConstructorText, More, Line, From, None2, Unknown, Events, Signature, Ancestors,
-    RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody, ImplementationNote);
+    RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody, ImplementationNote, SignatureHits,
+    NoSignatureHits, SignatureInvalid, SignatureHit, CloseExact, CloseAlias, CloseAncestor);
 
 const
   cTexts: array[TIndexToolsText] of TAtlasText = (
@@ -162,7 +167,16 @@ const
     (De: 'Nachfahren:'; En: 'Descendants:'),
     (De: '%s%s %s%s – Zeile %d'; En: '%s%s %s%s – line %d'),
     (De: 'Doku am Rumpf · %s:%d'; En: 'Doc at body · %s:%d'),
-    (De: 'Anmerkung zur Umsetzung (Rumpf): %s'; En: 'Implementation note (body): %s'));
+    (De: 'Anmerkung zur Umsetzung (Rumpf): %s'; En: 'Implementation note (body): %s'),
+    (De: '%d Routinen mit passender Signatur zu %s:'; En: '%d routines with a matching signature for %s:'),
+    (De: 'Keine Routine mit passender Signatur zu %s (%d Units).';
+     En: 'No routine with a matching signature for %s (%d units).'),
+    (De: 'Muster ungültig (Spalte %d): %s. Beispiel: fn(string, *, ...): Boolean';
+     En: 'Invalid pattern (column %d): %s. Example: fn(string, *, ...): Boolean'),
+    (De: '%s – %s – Unit %s, %s (%s)'; En: '%s – %s – unit %s, %s (%s)'),
+    (De: 'genau'; En: 'exact'),
+    (De: 'über Alias oder Typparameter'; En: 'via alias or type parameter'),
+    (De: 'über Vorfahr'; En: 'via ancestor'));
 
 {$SCOPEDENUMS OFF}
 
@@ -661,6 +675,48 @@ begin
     begin
       Result := cTexts[TIndexToolsText.NoExactMatchSimilarNames].Text + sLineBreak + JoinLines(mLines);
     end;
+  finally
+    mLines.Free;
+  end;
+end;
+
+const
+  cClosenessTexts: array[TSignatureCloseness] of TIndexToolsText = (TIndexToolsText.CloseExact,
+    TIndexToolsText.CloseAlias, TIndexToolsText.CloseAncestor);
+
+function TMcpIndexTools.FindSignature(const APattern: string; AAnyOrder: Boolean): string;
+var
+  mPattern: TSignaturePattern;
+  mError: TSignatureError;
+  mHits: TArray<TSignatureHit>;
+  mLines: TStringList;
+  mIndex: Integer;
+begin
+  if not TSignaturePattern.TryParse(APattern, mPattern, mError) then
+  begin
+    Exit(cTexts[TIndexToolsText.SignatureInvalid].Fmt([mError.Column, mError.Message]));
+  end;
+  mPattern.AnyOrder := AAnyOrder;
+  mHits := TSignatureSearch.Search(FIndex, mPattern);
+  if Length(mHits) = 0 then
+  begin
+    Exit(cTexts[TIndexToolsText.NoSignatureHits].Fmt([APattern.Trim, FIndex.UnitCount]));
+  end;
+  mLines := TStringList.Create;
+  try
+    mLines.Add(cTexts[TIndexToolsText.SignatureHits].Fmt([Length(mHits), APattern.Trim]));
+    for mIndex := 0 to High(mHits) do
+    begin
+      if mIndex >= cMaxResults then
+      begin
+        mLines.Add(cTexts[TIndexToolsText.More].Fmt([Length(mHits) - mIndex]));
+        Break;
+      end;
+      mLines.Add(cTexts[TIndexToolsText.SignatureHit].Fmt([mHits[mIndex].Location.Symbol.QualifiedName,
+        mHits[mIndex].Location.Symbol.Signature, mHits[mIndex].Location.UnitName,
+        Location(mHits[mIndex].Location), cTexts[cClosenessTexts[mHits[mIndex].Closeness]].Text]));
+    end;
+    Result := JoinLines(mLines);
   finally
     mLines.Free;
   end;
