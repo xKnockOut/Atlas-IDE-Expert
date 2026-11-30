@@ -747,6 +747,7 @@ uses
   Mcp.CheckTools in 'Source\Features\Mcp\Mcp.CheckTools.pas',
   Mcp.CodeTools in 'Source\Features\Mcp\Mcp.CodeTools.pas',
   Mcp.ReferenceReport in 'Source\Features\Mcp\Mcp.ReferenceReport.pas',
+  Mcp.ValueReport in 'Source\Features\Mcp\Mcp.ValueReport.pas',
   Mcp.CompilerMessageTools in 'Source\Features\Mcp\Mcp.CompilerMessageTools.pas',
   Mcp.Confirm in 'Source\Features\Mcp\Mcp.Confirm.pas',
   Mcp.Contract.AffectedTests in 'Source\Features\Mcp\Mcp.Contract.AffectedTests.pas',
