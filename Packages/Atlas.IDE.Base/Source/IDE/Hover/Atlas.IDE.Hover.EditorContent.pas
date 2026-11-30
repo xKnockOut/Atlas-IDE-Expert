@@ -191,8 +191,6 @@ type
     FDebugValue: TAtlasDebugValue;
     /// <summary>Wert des Ausdrucks unter der Maus anfordern (#891); verzögerte Werte ergänzt DebugValueDone.</summary>
     procedure EvaluateDebugValue;
-    /// <summary>Laufende Auswertung der Debugwerte verwerfen (Quelle aus der Registry, sonst nichts).</summary>
-    procedure CancelDebug;
     function CurrentView: TAtlasHoverView; override;
   public
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
@@ -440,6 +438,18 @@ begin
   FShownKey := '';
   FKey := '';
   FView := nil;
+end;
+
+/// <summary>Laufende Auswertung der Debugwerte verwerfen (Quelle aus der Registry, sonst nichts).</summary>
+procedure CancelDebug;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := TAtlasHoverDebugSource.Current;
+  if mSource <> nil then
+  begin
+    mSource.Cancel;
+  end;
 end;
 
 { TAtlasEditorHoverDebug }
@@ -705,17 +715,6 @@ begin
   Result.Note.Reason := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugNeedsCallsReason);
   Result.Note.Fixes := [TAtlasDebugValueFix.Create(0,
     TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugEvaluateCalls))];
-end;
-
-procedure TAtlasEditorHoverDebug.CancelDebug;
-var
-  mSource: IAtlasDebugValueSource;
-begin
-  mSource := TAtlasHoverDebugSource.Current;
-  if mSource <> nil then
-  begin
-    mSource.Cancel;
-  end;
 end;
 
 procedure TAtlasEditorHoverDebug.EvaluateDebugValue;

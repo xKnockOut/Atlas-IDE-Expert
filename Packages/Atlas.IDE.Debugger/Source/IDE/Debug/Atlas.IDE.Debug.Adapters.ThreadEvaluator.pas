@@ -30,8 +30,7 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Debug.IdeValues;
+  System.SysUtils;
 
 /// <summary>ADone als Rückruf von TAtlasIdeDebugValues (eigener Typ des Vertrags).</summary>
 function AsEvent(const ADone: TAtlasDebugValueDone): TAtlasDebugValueEvent;
