@@ -36,7 +36,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Editor.GutterColumn,
+  Atlas.Plugin.Editor.GutterColumn,
   Atlas.Core.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Editor.GutterColumnState;

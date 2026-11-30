@@ -2,7 +2,8 @@
 
 // Verträge des Moduls Debugger für andere Module (Modulregel 6), eigene Unit
 // neben Atlas.IDE.Debug.Composition: der Bericht über die Debug-Sitzung
-// (IAtlasDebugReportSource, #1276), der Halt für „Test daraus anlegen …“
+// (IAtlasDebugReportSource, #1276), Ergänzungen zum Wert im Hover
+// (IAtlasDebugValueDetails, #2929), der Halt für „Test daraus anlegen …“
 // (IAtlasDebugStopSource, #1873), die Steuerung für KI-Assistenten
 // (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
 // (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
@@ -32,6 +33,7 @@ uses
   Atlas.IDE.Debug.Adapters.Report,
   Atlas.IDE.Debug.Adapters.StopSource,
   Atlas.IDE.Debug.Adapters.ValueSource,
+  Atlas.IDE.Debug.Adapters.ValueDetails,
   Atlas.IDE.Debug.Adapters.KnownErrorsView,
   Atlas.IDE.Debug.Adapters.SessionTarget,
   Atlas.IDE.Debug.Adapters.ThreadEvaluator,
@@ -49,6 +51,7 @@ begin
   AScope.Provide(IAtlasDebugReportSource, TAtlasIdeDebugReportSource.Create as IAtlasDebugReportSource);
   AScope.Provide(IAtlasDebugStopSource, TAtlasIdeDebugStopSource.Create as IAtlasDebugStopSource);
   AScope.Provide(IAtlasDebugValueSource, TAtlasIdeDebugValueSource.Create as IAtlasDebugValueSource);
+  AScope.Provide(IAtlasDebugValueDetails, TAtlasIdeDebugValueDetails.Create as IAtlasDebugValueDetails);
   AScope.Provide(IAtlasDebugControl, TAtlasIdeDebugAssistantControl.Create as IAtlasDebugControl);
   AScope.Provide(IAtlasKnownErrorsView, TAtlasIdeDebugKnownErrorsView.Create as IAtlasKnownErrorsView);
 end;

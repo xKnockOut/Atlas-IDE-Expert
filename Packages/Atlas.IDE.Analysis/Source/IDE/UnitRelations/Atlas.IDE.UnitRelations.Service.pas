@@ -92,7 +92,7 @@ uses
   Atlas.Core.UnitRelations.Model,
   Atlas.Core.UnitRelations.InterfaceCost,
   Atlas.Core.UnitRelations.Plan,
-  Atlas.Core.EditorToolbar.Sections,
+  Atlas.Plugin.Editor.Sections,
   Atlas.Core.Results.Model,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Analysis.Strings,

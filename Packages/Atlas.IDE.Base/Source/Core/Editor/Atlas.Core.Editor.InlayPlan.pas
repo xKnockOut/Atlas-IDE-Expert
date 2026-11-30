@@ -156,7 +156,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Columns,
-  Atlas.Core.Editor.SourceFiles;
+  Atlas.Plugin.Editor.SourceFiles;
 
 procedure AddRow(var AHints: TAtlasInlayLine; AKind: TAtlasInlayKind; const ALabels: TArray<string>);
 var

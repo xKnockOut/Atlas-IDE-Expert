@@ -22,7 +22,7 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Atlas.Core.EditorToolbar.Sections;
+  Atlas.Plugin.Editor.Sections;
 
 type
   TAtlasInterfaceCost = record

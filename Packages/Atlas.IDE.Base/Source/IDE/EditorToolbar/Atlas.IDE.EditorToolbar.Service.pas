@@ -40,7 +40,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Commands.Palette,
-  Atlas.Core.EditorToolbar.Sections,
+  Atlas.Plugin.Editor.Sections,
   Atlas.UI.EditorToolbar.Customize,
   Atlas.ToolsApi.EditorBars.Host;
 
@@ -92,7 +92,6 @@ implementation
 
 uses
   Vcl.Forms,
-  Atlas.Core.Outline.Breadcrumbs,
   Winapi.Windows,
   System.Classes,
   System.Generics.Collections,

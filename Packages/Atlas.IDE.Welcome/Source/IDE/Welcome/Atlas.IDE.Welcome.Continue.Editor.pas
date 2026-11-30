@@ -41,7 +41,7 @@ uses
   System.Classes,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,

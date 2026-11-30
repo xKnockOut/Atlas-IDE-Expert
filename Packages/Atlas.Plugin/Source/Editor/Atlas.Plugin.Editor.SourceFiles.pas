@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SourceFiles;
+﻿unit Atlas.Plugin.Editor.SourceFiles;
 
 // Welche Dateien die Editorfunktionen bearbeiten, ohne Open Tools API: an der Endung, ohne Rücksicht auf
 // Groß-/Kleinschreibung. Vorher prüfte jede Editor-Unit das selbst.

@@ -145,7 +145,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   Atlas.Text.Json;
 
 function PositionJson(const APosition: TLspTextPosition): TJSONObject;

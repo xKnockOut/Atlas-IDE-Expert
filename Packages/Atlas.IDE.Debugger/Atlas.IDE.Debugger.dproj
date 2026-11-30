@@ -249,6 +249,7 @@
         <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.OpenedFiles.pas"/>
         <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.NoteValues.pas"/>
         <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.Adapters.StopSource.pas"/>
+        <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.Adapters.ValueDetails.pas"/>
         <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.Adapters.ValueSource.pas"/>
         <DCCReference Include="Source\IDE\Debug\Atlas.IDE.Debug.IdeValues.pas"/>
         <DCCReference Include="Source\Core\Debug\Atlas.Core.Debug.AssistantControl.pas"/>

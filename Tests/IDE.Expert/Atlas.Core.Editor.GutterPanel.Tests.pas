@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Editor.GutterColumn,
+  Atlas.Plugin.Editor.GutterColumn,
   Atlas.Core.Editor.GutterPanel;
 
 function Problem(const ACode, AMessage: string): TAtlasProblem;

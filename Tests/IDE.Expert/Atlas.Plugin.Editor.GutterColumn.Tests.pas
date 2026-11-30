@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.GutterColumn.Tests;
+﻿unit Atlas.Plugin.Editor.GutterColumn.Tests;
 
 // Atlas-Spalte in der Zeilenleiste (#768): Vorrang der Symbole, Unterschalter,
 // Probleme je Zeile, Antwort von atlas.server.overrideMarks, Breite und Texte.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Editor.GutterColumn;
+  Atlas.Plugin.Editor.GutterColumn;
 
 type
   [TestFixture]

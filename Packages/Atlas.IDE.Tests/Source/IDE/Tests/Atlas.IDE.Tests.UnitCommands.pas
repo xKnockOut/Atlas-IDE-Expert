@@ -39,7 +39,9 @@ uses
   Atlas.IDE.Problems.Files,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.Vcl.Forms.Choice,
   Atlas.UI.Tests.Strings;
 
@@ -101,7 +103,13 @@ var
   mUnit: string;
   mIndex: Integer;
   mView: IOTAEditView;
+  mCommands: IAtlasEditorCommands;
 begin
+  // Anlegen und Öffnen übernehmen die Editor-Funktionen; ohne sie gibt es nichts zu wählen.
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) then
+  begin
+    Exit;
+  end;
   mUnits := TAtlasTestUnitMatch.Units(TAtlasIdeProblemFiles.GroupFiles(mKey));
   if Length(mUnits) = 0 then
   begin
@@ -123,7 +131,7 @@ begin
   if TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), mNames, mIndex) then
   begin
-    TAtlasIdeEditorCommands.TestUnitFor(mUnits[mIndex]);
+    mCommands.OpenTestUnitFor(mUnits[mIndex]);
   end;
 end;
 

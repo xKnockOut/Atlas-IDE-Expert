@@ -71,7 +71,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Json;

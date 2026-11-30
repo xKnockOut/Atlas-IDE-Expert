@@ -177,7 +177,6 @@ Atlas.IDE.Base	Atlas.Core.Editor.FormatLog	Core/Editor/Atlas.Core.Editor.FormatL
 Atlas.IDE.Base	Atlas.Core.Editor.GhostKeys	Core/Editor/Atlas.Core.Editor.GhostKeys.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.Guides	Core/Editor/Atlas.Core.Editor.Guides.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.GuideStroke	Core/Editor/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.Editor.GutterColumn	Core/Editor/Atlas.Core.Editor.GutterColumn.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.GutterMarks	Core/Editor/Atlas.Core.Editor.GutterMarks.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.GutterPanel	Core/Editor/Atlas.Core.Editor.GutterPanel.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.Hide	Core/Editor/Atlas.Core.Editor.Hide.pas	Ordner `Core/Editor`
@@ -220,7 +219,6 @@ Atlas.IDE.Base	Atlas.Core.Editor.SlashTrigger	Core/Editor/Atlas.Core.Editor.Slas
 Atlas.IDE.Base	Atlas.Core.Editor.SmartIndent	Core/Editor/Atlas.Core.Editor.SmartIndent.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.SmartPaste	Core/Editor/Atlas.Core.Editor.SmartPaste.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.SnapshotPolicy	Core/Editor/Atlas.Core.Editor.SnapshotPolicy.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.Editor.SourceFiles	Core/Editor/Atlas.Core.Editor.SourceFiles.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.StatementCompletion	Core/Editor/Atlas.Core.Editor.StatementCompletion.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.StickyPlan	Core/Editor/Atlas.Core.Editor.StickyPlan.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.TestUnit	Core/Editor/Atlas.Core.Editor.TestUnit.pas	Ordner `Core/Editor`
@@ -230,7 +228,6 @@ Atlas.IDE.Base	Atlas.Core.Editor.WrapSelection	Core/Editor/Atlas.Core.Editor.Wra
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.Layout	Core/EditorToolbar/Atlas.Core.EditorToolbar.Layout.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.Plan	Core/EditorToolbar/Atlas.Core.EditorToolbar.Plan.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.EditorToolbar.ReturnPoint	Core/EditorToolbar/Atlas.Core.EditorToolbar.ReturnPoint.pas	Ordner `Core/EditorToolbar`
-Atlas.IDE.Base	Atlas.Core.EditorToolbar.Sections	Core/EditorToolbar/Atlas.Core.EditorToolbar.Sections.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Base	Atlas.Core.Forms.Changes	Core/Forms/Atlas.Core.Forms.Changes.pas	Ordner `Core/Forms`
 Atlas.IDE.Base	Atlas.Core.Forms.PropertyValues	Core/Forms/Atlas.Core.Forms.PropertyValues.pas	Ordner `Core/Forms`
 Atlas.IDE.Base	Atlas.Core.Forms.Text	Core/Forms/Atlas.Core.Forms.Text.pas	Ordner `Core/Forms`
@@ -387,6 +384,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugControl	Foundation/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.Foundation.DebugReport.pas	Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (Debugger → Tracker), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugStop	Foundation/Atlas.IDE.Base.Foundation.DebugStop.pas	Rahmen des Halts und Auswerten ohne Nebenwirkungen für „Test daraus anlegen …“ (Debugger → Tests), Vertrag zwischen Modulen, #1873
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugValues	Foundation/Atlas.IDE.Base.Foundation.DebugValues.pas	Werte im angehaltenen Debugger für Hover und Tooltip (Debugger → Base), Vertrag zwischen Modulen, #2935
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorCommands	Foundation/Atlas.IDE.Base.Foundation.EditorCommands.pas	Befehle am Editor für andere Module (#2929)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorKeys	Foundation/Atlas.IDE.Base.Foundation.EditorKeys.pas	Tasten der Editorbefehle für die Tastaturbindung, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorMenu	Foundation/Atlas.IDE.Base.Foundation.EditorMenu.pas	Editorbefehle im Hauptmenü, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorToolbar	Foundation/Atlas.IDE.Base.Foundation.EditorToolbar.pas	Dialog „Leiste anpassen“ für die Optionsseite, Vertrag zwischen Modulen, #2935
@@ -414,6 +412,7 @@ Atlas.IDE.Base	Atlas.IDE.Build.Notifier	IDE/Build/Atlas.IDE.Build.Notifier.pas	C
 Atlas.IDE.Base	Atlas.IDE.Build.Target	IDE/Build/Atlas.IDE.Build.Target.pas	Build-Auswahl für den Server; Probleme und Projekt-Einstellungen (Base), #1455
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorContributions	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorContributions.pas	Beiträge der Editor-Funktionen (IAtlasAppliesSettings)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorFeatures	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorFeatures.pas	Editor-Features der Sitzung (Vervollständigung, Parameter-Hint, Hover, Inlay-Hints, Testunit-Lens) mit Ende der Sitzung (IAtlasCodeInsightSessionClient)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorKeys	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorKeys.pas	Tasten der Editorbefehle als IAtlasEditorKeyGroups
@@ -993,6 +992,7 @@ Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.Report	IDE/Debug/Atlas.IDE.Debug.Ada
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.SessionTarget	IDE/Debug/Atlas.IDE.Debug.Adapters.SessionTarget.pas	Ziel der Debug-Sitzung für die Phasen (IAtlasDebugTarget) über IOTADebuggerServices, #1443
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.StopSource	IDE/Debug/Atlas.IDE.Debug.Adapters.StopSource.pas	Halt der Sitzung für „Test daraus anlegen …“ (IAtlasDebugStopSource), #1873
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.ThreadEvaluator	IDE/Debug/Atlas.IDE.Debug.Adapters.ThreadEvaluator.pas	Auswertung im angehaltenen Thread als IAtlasDebugEvaluator, #1443
+Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.ValueDetails	IDE/Debug/Atlas.IDE.Debug.Adapters.ValueDetails.pas	Ergänzungen zum Wert im Hover (IAtlasDebugValueDetails), #2929
 Atlas.IDE.Debugger	Atlas.IDE.Debug.Adapters.ValueSource	IDE/Debug/Atlas.IDE.Debug.Adapters.ValueSource.pas	Werte im Hover für Base (IAtlasDebugValueSource), #2935
 Atlas.IDE.Debugger	Atlas.IDE.Debug.AsyncOrigin	IDE/Debug/Atlas.IDE.Debug.AsyncOrigin.pas	Ordner `IDE/Debug`
 Atlas.IDE.Debugger	Atlas.IDE.Debug.BreakpointAnchors	IDE/Debug/Atlas.IDE.Debug.BreakpointAnchors.pas	Ordner `IDE/Debug`

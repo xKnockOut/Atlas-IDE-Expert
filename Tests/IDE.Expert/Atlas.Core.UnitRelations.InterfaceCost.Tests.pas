@@ -38,7 +38,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.EditorToolbar.Sections,
+  Atlas.Plugin.Editor.Sections,
   Atlas.Core.UnitRelations.InterfaceCost;
 
 function Sections(const ALines: array of string): TAtlasUnitSections;

@@ -87,7 +87,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Settings.Plugin,

@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Editor.GutterColumn;
+  Atlas.Plugin.Editor.GutterColumn;
 
 type
   /// <summary>Was ein Klick auf das Symbol tut.</summary>

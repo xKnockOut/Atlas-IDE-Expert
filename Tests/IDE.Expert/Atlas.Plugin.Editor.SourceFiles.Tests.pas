@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SourceFiles.Tests;
+﻿unit Atlas.Plugin.Editor.SourceFiles.Tests;
 
 // Welche Dateien die Editorfunktionen bearbeiten: Endungen ohne Rücksicht auf Groß-/Kleinschreibung.
 
@@ -24,7 +24,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles;
+  Atlas.Plugin.Editor.SourceFiles;
 
 { TAtlasSourceFilesTests }
 

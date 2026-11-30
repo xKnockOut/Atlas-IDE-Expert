@@ -3,11 +3,13 @@
 // Vertrag zwischen Modulen (Modulregel 6): Das Modul, das den Debugger der IDE kennt (der Debugger), stellt über
 // seinen Scope eine IAtlasDebugValueSource bereit: Werte von Ausdrücken im angehaltenen Prozess für den Hover und
 // den Tooltip der IDE (#891). Base fragt sie bei jedem Aufruf über die Registry und hält keinen Verweis; ohne Modul
-// zeigt der Hover keinen Debugwert. Nur Interfaces, kein Code.
+// zeigt der Hover keinen Debugwert. Dazu IAtlasDebugValueDetails mit den Ergänzungen des Debuggers im Hover
+// (#2929). Nur Interfaces, kein Code.
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue;
 
 type
@@ -26,6 +28,29 @@ type
     function EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue;
     /// <summary>Laufende Auswertung verwerfen; ihr Ergebnis kommt nicht mehr.</summary>
     procedure Cancel;
+  end;
+
+  /// <summary>Ergänzungen des Debuggers zum Wert im Hover (#526, #840, #868, #895, #839, #3110): Erklärung bei
+  /// „kein Zugriff“, Korrekturen, Aktionen unter dem Wert, Baum und Etiketten, Auswertung mit Aufrufen. Was gerade
+  /// nicht läuft, liefert den Wert unverändert bzw. nichts. Alle Aufrufe im Hauptthread der IDE.</summary>
+  IAtlasDebugValueDetails = interface
+    ['{8C4D2E71-A05B-4F93-B6D8-3E19F7A2C540}']
+    /// <summary>AValue mit vorläufiger Erklärung von „kein Zugriff“; die fertige kommt später an ADone.</summary>
+    function Explain(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    /// <summary>Korrektur AFix (Index in AValue.Note.Fixes) ausführen.</summary>
+    procedure Fix(const AValue: TAtlasDebugValue; AFix: Integer);
+    /// <summary>Aktionen unter dem Wert AValue (Kopieren, Anheften, Ändern); leer ohne.</summary>
+    function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+    /// <summary>Aktion mit Id AAction für AValue an AFileName, ALine (1-basiert) ausführen.</summary>
+    procedure Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer);
+    /// <summary>AValue an AFileName, ALine (1-basiert) mit Zeilen, altem Wert und Etiketten; ARefresh im
+    /// Hauptthread, sobald ausstehende Kinder da sind.</summary>
+    function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
+      const ARefresh: TProc): TAtlasDebugValue;
+    /// <summary>Zeile ARow (Index in AValue.Rows, -1 der Wert selbst) auf- bzw. zuklappen oder nachladen.</summary>
+    procedure Row(const AValue: TAtlasDebugValue; ARow: Integer);
+    /// <summary>Dürfen Ausdrücke mit Aufrufen (Getter, Funktionen) im Hover ausgewertet werden?</summary>
+    function SideEffectsAllowed: Boolean;
   end;
 
 implementation

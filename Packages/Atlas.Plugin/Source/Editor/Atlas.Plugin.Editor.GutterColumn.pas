@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.GutterColumn;
+﻿unit Atlas.Plugin.Editor.GutterColumn;
 
 // Atlas-Spalte in der Zeilenleiste (#768), ohne VCL und Open Tools API:
 // - Je Zeile höchstens ein Symbol, nach Vorrang: Fehler ✕, Warnung ▲,
@@ -114,7 +114,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.Generics.Collections,
   System.Math;
 

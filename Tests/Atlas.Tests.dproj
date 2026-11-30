@@ -2452,7 +2452,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Problems\Atlas.Core.Problems.Colors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Problems\Atlas.Core.Problems.Store.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.Recursion.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GutterColumn.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.GutterColumn.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GutterMarks.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.SelectionMatches.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.ExitPoints.pas"/>
@@ -2493,7 +2493,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Problems.Marks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Problems.BulkFix.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.Recursion.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GutterColumn.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.GutterColumn.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GutterMarks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.SelectionMatches.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.ExitPoints.Tests.pas"/>
@@ -3641,8 +3641,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DataAccessCalls.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Windows.DockPlan.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Sections.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.Sections.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Sections.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorToolbar.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas"/>
@@ -4152,8 +4152,8 @@
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Editor.TabOrder.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GutterPanel.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GutterPanel.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.SourceFiles.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.SourceFiles.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SourceFiles.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.SourceFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.ExitPointAsk.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.ExitPointAsk.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GhostKeys.pas"/>

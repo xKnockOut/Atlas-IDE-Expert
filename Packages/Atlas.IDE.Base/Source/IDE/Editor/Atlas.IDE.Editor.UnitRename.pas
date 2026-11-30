@@ -118,7 +118,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.JSON,
   System.Types,
   Vcl.Forms,
