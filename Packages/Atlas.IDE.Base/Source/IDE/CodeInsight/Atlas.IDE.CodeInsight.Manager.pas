@@ -102,6 +102,8 @@ uses
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.CodeInsight.Manager.Queries,
+  Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -206,6 +208,7 @@ begin
   Result.NewSignatureSource := FAdapters.NewSignatureSource;
   Result.OpenCodeActions := FAdapters.OpenCodeActions;
   Result.OfferActions := FAdapters.OfferActions;
+  Result.ProvideSources := FAdapters.ProvideSources;
 end;
 
 class function TAtlasCodeInsightManager.OwnTooltip: Boolean;
@@ -286,18 +289,27 @@ begin
 end;
 
 function TAtlasCodeInsightManager.CompletionVisible: Boolean;
+var
+  mSource: IAtlasEditorCompletion;
 begin
-  Result := FEditors.CompletionVisible;
+  mSource := TAtlasCodeInsightSources.Completion;
+  Result := (mSource <> nil) and mSource.Visible;
 end;
 
 function TAtlasCodeInsightManager.PlaceholdersActive: Boolean;
+var
+  mSource: IAtlasEditorCompletion;
 begin
-  Result := FEditors.PlaceholdersActive;
+  mSource := TAtlasCodeInsightSources.Completion;
+  Result := (mSource <> nil) and mSource.PlaceholdersActive;
 end;
 
 procedure TAtlasCodeInsightManager.OpenCompletion;
+var
+  mSource: IAtlasEditorCompletion;
 begin
-  if not FEnabled or TAtlasGuard.Disabled(TAtlasFeature.Completion) or not ServerAvailable then
+  mSource := TAtlasCodeInsightSources.Completion;
+  if (mSource = nil) or not FEnabled or TAtlasGuard.Disabled(TAtlasFeature.Completion) or not ServerAvailable then
   begin
     Exit;
   end;
@@ -305,7 +317,7 @@ begin
   try
     // Start nur hier im Hauptthread.
     EnsureSession;
-    Completion.Invoke(TAtlasCodeInsightQueries.CurrentEditView);
+    mSource.Open(False);
   except
     on E: Exception do
     begin
@@ -316,8 +328,11 @@ begin
 end;
 
 procedure TAtlasCodeInsightManager.OpenSignature;
+var
+  mSource: IAtlasEditorSignature;
 begin
-  if not FEnabled or TAtlasGuard.Disabled(TAtlasFeature.Signature) or not ServerAvailable then
+  mSource := TAtlasCodeInsightSources.Signature;
+  if (mSource = nil) or not FEnabled or TAtlasGuard.Disabled(TAtlasFeature.Signature) or not ServerAvailable then
   begin
     Exit;
   end;
@@ -325,7 +340,7 @@ begin
   try
     // Start nur hier im Hauptthread.
     EnsureSession;
-    FEditors.Signature.Invoke(TAtlasCodeInsightQueries.CurrentEditView);
+    mSource.Open;
   except
     on E: Exception do
     begin
@@ -454,6 +469,8 @@ end;
 
 procedure TAtlasCodeInsightManager.GetCodeInsightType(AChar: Char; AElement: Integer;
   out CodeInsightType: TOTACodeInsightType; out InvokeType: TOTAInvokeType);
+var
+  mSource: IAtlasEditorCompletion;
 begin
   CodeInsightType := citNone;
   InvokeType := itManual;
@@ -462,7 +479,8 @@ begin
       function: Boolean
       begin
         // Nach dem ";" hinter einem übernommenen Konstruktor „Mit try…finally absichern“ (#489).
-        Result := Completion.GuardPending(TAtlasCodeInsightQueries.CurrentEditView);
+        mSource := TAtlasCodeInsightSources.Completion;
+        Result := (mSource <> nil) and mSource.GuardPending;
       end, InvokeType);
     Diagnose(Format('GetCodeInsightType(#%d, Element %d) = %d', [Ord(AChar), AElement, Ord(CodeInsightType)]));
   except
@@ -476,16 +494,23 @@ end;
 function TAtlasCodeInsightManager.InvokeCodeCompletion(HowInvoked: TOTAInvokeType; var Str: string): Boolean;
 var
   mActivity: IInterface;
+  mSource: IAtlasEditorCompletion;
 begin
+  // Ohne angemeldete Vervollständigung zeigt die IDE ihre eigene Liste.
+  mSource := TAtlasCodeInsightSources.Completion;
+  Result := mSource = nil;
+  if Result then
+  begin
+    Exit;
+  end;
   mActivity := TAtlasActivity.Scope(cActivityCompletion);
   // False: Die IDE zeigt keine eigene Liste; unser Popup übernimmt (#407, #410).
-  Result := False;
   Diagnose(Format('InvokeCodeCompletion(%d, %d Zeichen)', [Ord(HowInvoked), Length(Str)]));
   try
     // Start nur hier im Hauptthread; die Quellen bekommen danach die laufende Sitzung.
     // Ohne Server liefern die übrigen Quellen trotzdem.
     EnsureSession;
-    Completion.Invoke(TAtlasCodeInsightQueries.CurrentEditView, HowInvoked <> itManual);
+    mSource.Open(HowInvoked <> itManual);
   except
     on E: Exception do
     begin
@@ -499,11 +524,14 @@ function TAtlasCodeInsightManager.InvokeParameterCodeInsight(HowInvoked: TOTAInv
   var SelectedIndex: Integer): Boolean;
 var
   mActivity: IInterface;
+  mSource: IAtlasEditorSignature;
 begin
-  // False: Die IDE zeigt keine eigene Parameterhilfe; unser Hint übernimmt (#436).
-  Result := False;
-  // Durch die Sicherung abgeschaltet (#493).
-  if TAtlasGuard.Disabled(TAtlasFeature.Signature) then
+  // Ohne angemeldeten Parameter-Hint zeigt die IDE ihre eigene Parameterhilfe.
+  mSource := TAtlasCodeInsightSources.Signature;
+  Result := mSource = nil;
+  // Durch die Sicherung abgeschaltet (#493). Sonst False: Die IDE zeigt keine eigene Parameterhilfe; unser Hint
+  // übernimmt (#436).
+  if Result or TAtlasGuard.Disabled(TAtlasFeature.Signature) then
   begin
     Exit;
   end;
@@ -512,7 +540,7 @@ begin
   try
     // Start nur hier im Hauptthread.
     EnsureSession;
-    FEditors.Signature.Invoke(TAtlasCodeInsightQueries.CurrentEditView);
+    mSource.Open;
   except
     on E: Exception do
     begin

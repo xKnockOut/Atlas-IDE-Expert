@@ -17,11 +17,18 @@ uses
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.InlayHints.Editor,
   Atlas.ToolsApi.EditorLines.Lens,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.Editor.MetricsSource,
   Atlas.IDE.Problems.Controller;
 
 type
+  /// <summary>Meldet Vervollständigung und Parameter-Hint beim CodeInsight-Manager an (Registry); ACompletion legt
+  /// die Vervollständigung beim ersten Gebrauch an, AExistingCompletion liefert sie nur, wenn es sie gibt.</summary>
+  TAtlasEditorSourcesProvider = reference to function(
+    const ACompletion, AExistingCompletion: TFunc<TAtlasEditorCompletion>;
+    const ASignature: TFunc<TAtlasEditorSignature>; const AEditView: TFunc<IOTAEditView>): TArray<IAtlasRegistration>;
+
   /// <summary>Was die Anbindungen vom Manager brauchen.</summary>
   TAtlasCodeInsightEditorHooks = record
     /// <summary>Laufende Sitzung oder Start im Hauptthread; außerhalb des Hauptthreads nur, was schon läuft.
@@ -44,6 +51,8 @@ type
     OpenCodeActions: TProc;
     /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
     OfferActions: TAtlasOfferActionsProc;
+    /// <summary>Quellen für den Manager anmelden (#2935); nil = keine.</summary>
+    ProvideSources: TAtlasEditorSourcesProvider;
   end;
 
   /// <summary>Editor-Anbindungen des Managers.</summary>
@@ -57,9 +66,12 @@ type
     FInlayHints: TAtlasEditorInlayHints;
     FTestUnitLens: TAtlasEditorTestUnitLens;
     FMetricsSource: TAtlasEditorMetricsSource;
+    FSources: TArray<IAtlasRegistration>;
     procedure CreateProblems;
     procedure CreateHover;
     procedure CreateLenses;
+    procedure ProvideSources;
+    procedure RevokeSources;
   public
     /// <summary>Probleme, Hover, Inlay-Hints und Code Lens anlegen; Vervollständigung und Parameter-Hint erst beim
     /// ersten Gebrauch.</summary>
@@ -99,6 +111,7 @@ begin
   CreateProblems;
   CreateHover;
   CreateLenses;
+  ProvideSources;
 end;
 
 destructor TAtlasCodeInsightEditors.Destroy;
@@ -169,6 +182,40 @@ begin
     begin
       Result := mHandles(AFileName);
     end);
+end;
+
+procedure TAtlasCodeInsightEditors.ProvideSources;
+begin
+  // Der Manager findet Vervollständigung und Parameter-Hint über die Registry (#2935); angelegt werden sie erst beim
+  // ersten Öffnen.
+  if not Assigned(FHooks.ProvideSources) then
+  begin
+    Exit;
+  end;
+  FSources := FHooks.ProvideSources(
+    function: TAtlasEditorCompletion
+    begin
+      Result := Completion;
+    end,
+    function: TAtlasEditorCompletion
+    begin
+      Result := FCompletion;
+    end,
+    function: TAtlasEditorSignature
+    begin
+      Result := Signature;
+    end, FHooks.EditView);
+end;
+
+procedure TAtlasCodeInsightEditors.RevokeSources;
+var
+  mSource: IAtlasRegistration;
+begin
+  for mSource in FSources do
+  begin
+    mSource.Revoke;
+  end;
+  FSources := nil;
 end;
 
 procedure TAtlasCodeInsightEditors.CreateLenses;
@@ -302,6 +349,8 @@ end;
 
 procedure TAtlasCodeInsightEditors.ReleaseViews;
 begin
+  // Erst abmelden: Danach erreicht der Manager die Objekte nicht mehr.
+  RevokeSources;
   FreeAndNil(FInlayHints);
   FreeAndNil(FTestUnitLens);
   FreeAndNil(FMetricsSource);

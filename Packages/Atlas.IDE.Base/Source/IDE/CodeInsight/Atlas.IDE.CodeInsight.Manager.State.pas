@@ -38,6 +38,9 @@ type
     /// <summary>Code-Aktionen zur Wahl wie Strg+., etwa für ein nicht sichtbares Mitglied der Vervollständigung
     /// (#2108); nil = Enter darauf tut nichts.</summary>
     OfferActions: TAtlasOfferActionsProc;
+    /// <summary>Vervollständigung und Parameter-Hint als Quellen des Managers anmelden (#2935); nil = keine, die
+    /// IDE zeigt dann ihr eigenes CodeInsight.</summary>
+    ProvideSources: TAtlasEditorSourcesProvider;
   end;
 
   /// <summary>Phase des Servers für das Statusfeld (#591) mit Beginn (Ortszeit) und „von Atlas beendet“ (#754).
