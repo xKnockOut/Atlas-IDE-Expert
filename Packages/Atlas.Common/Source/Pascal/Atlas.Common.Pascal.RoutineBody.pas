@@ -63,7 +63,10 @@ type
     /// sind; die erste Zeile bekommt nur AAdd.</summary>
     class function Reindent(const ABlock, ARemove, AAdd, ALineBreak: string): string; static;
     /// <summary>Rumpf (class, record oder object) des Typs AName in der Datei; nil ohne.</summary>
-    class function TypeBody(ARoot: TSyntaxNode; const AName: string): TSyntaxNode; static;
+    class function TypeBody(ARoot: TSyntaxNode; const AName: string): TSyntaxNode; overload; static;
+    /// <summary>Wie oben für den ganzen Baum, über dessen Typtabelle (TSyntaxTree.TypeDeclsNamed) statt eines
+    /// Laufs über alle Knoten.</summary>
+    class function TypeBody(ATree: TSyntaxTree; const AName: string): TSyntaxNode; overload; static;
     /// <summary>Deklaration AMember.Declaration am Ende des Abschnitts AMember.Section ("private", "protected",
     /// "public") der Klasse ABody; bei private zählt auch strict private. Ohne Abschnitt ein neuer vor end, das dann
     /// allein am
@@ -456,6 +459,24 @@ begin
   if mFound <> nil then
   begin
     Result := BodyOfType(mFound);
+  end;
+end;
+
+class function TRoutineBody.TypeBody(ATree: TSyntaxTree; const AName: string): TSyntaxNode;
+var
+  mDecl: TSyntaxNode;
+begin
+  Result := nil;
+  if ATree = nil then
+  begin
+    Exit;
+  end;
+  for mDecl in ATree.TypeDeclsNamed(AName) do
+  begin
+    if (SameText(mDecl.Name, AName) or StartsText(AName + '<', mDecl.Name)) and (BodyOfType(mDecl) <> nil) then
+    begin
+      Exit(BodyOfType(mDecl));
+    end;
   end;
 end;
 

@@ -571,7 +571,6 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas"/>
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.Editor.pas"/>
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.EditorContent.pas"/>
-        <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.DebugValue.pas"/>
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.IdeHelpInsight.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Preview.pas"/>
         <DCCReference Include="Source\IDE\Completion\Atlas.IDE.Completion.Preview.pas"/>
@@ -713,6 +712,8 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugStop.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugValues.pas"/>
+        <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.DebugSource.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildPipeline.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.WelcomeTiles.pas"/>

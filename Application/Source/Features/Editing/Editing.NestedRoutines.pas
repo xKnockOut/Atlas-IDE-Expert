@@ -540,7 +540,7 @@ begin
   Result := '';
   if IsMethod then
   begin
-    TypeBody := TRoutineBody.TypeBody(Request.Tree.Root, TRoutineBody.ShortNameOf(QualifiedClass));
+    TypeBody := TRoutineBody.TypeBody(Request.Tree, TRoutineBody.ShortNameOf(QualifiedClass));
     if TypeBody = nil then
     begin
       Result := cTexts[TNestedRoutinesText.ClassNotInTheFile].Fmt([QualifiedClass]);
@@ -1162,7 +1162,7 @@ end;
 
 function TEmbedding.MethodDeclarationIssue: string;
 begin
-  TypeBody := TRoutineBody.TypeBody(Request.Tree.Root, QualifiedClass);
+  TypeBody := TRoutineBody.TypeBody(Request.Tree, QualifiedClass);
   if TypeBody = nil then
   begin
     Exit(cTexts[TNestedRoutinesText.ClassNotInTheFile].Fmt([QualifiedClass]));
@@ -1407,7 +1407,7 @@ begin
   begin
     Exit;
   end;
-  mTypeBody := TRoutineBody.TypeBody(Request.Tree.Root, mQualifier);
+  mTypeBody := TRoutineBody.TypeBody(Request.Tree, mQualifier);
   if mTypeBody <> nil then
   begin
     Result := TRoutineBody.MemberNames(mTypeBody);

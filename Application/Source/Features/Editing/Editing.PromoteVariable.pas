@@ -945,7 +945,7 @@ end;
 
 function TPromotePlan.LocalTypeIssue: string;
 begin
-  TypeBody := TRoutineBody.TypeBody(Tree.Root, ClassName);
+  TypeBody := TRoutineBody.TypeBody(Tree, ClassName);
   if TypeBody = nil then
   begin
     Exit(cTexts[TEditingPromoteVariableText.ClassNotInTheFile].Fmt([ClassName]));
@@ -1053,7 +1053,7 @@ begin
   begin
     Exit(cTexts[TEditingPromoteVariableText.NoMethod].Text);
   end;
-  TypeBody := TRoutineBody.TypeBody(Tree.Root, ClassName);
+  TypeBody := TRoutineBody.TypeBody(Tree, ClassName);
   Result := '';
   if TypeBody = nil then
   begin
@@ -1178,7 +1178,7 @@ begin
     end;
     Exit;
   end;
-  mOther := TRoutineBody.TypeBody(Tree.Root, mQualifier);
+  mOther := TRoutineBody.TypeBody(Tree, mQualifier);
   if (mOther = nil) or (IndexText(Name, TRoutineBody.MemberNames(mOther)) < 0) then
   begin
     Result := Name + cTexts[TEditingPromoteVariableText.IsAlsoUsedIn].Fmt([ATop.Name]);

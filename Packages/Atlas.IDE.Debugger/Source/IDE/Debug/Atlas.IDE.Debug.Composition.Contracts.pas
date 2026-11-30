@@ -31,6 +31,7 @@ uses
   Atlas.IDE.Debug.Adapters.AssistantControl,
   Atlas.IDE.Debug.Adapters.Report,
   Atlas.IDE.Debug.Adapters.StopSource,
+  Atlas.IDE.Debug.Adapters.ValueSource,
   Atlas.IDE.Debug.Adapters.KnownErrorsView,
   Atlas.IDE.Debug.Adapters.SessionTarget,
   Atlas.IDE.Debug.Adapters.ThreadEvaluator,
@@ -40,12 +41,14 @@ uses
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.DebugReport,
-  Atlas.IDE.Base.Foundation.DebugStop;
+  Atlas.IDE.Base.Foundation.DebugStop,
+  Atlas.IDE.Base.Foundation.DebugValues;
 
 procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
 begin
   AScope.Provide(IAtlasDebugReportSource, TAtlasIdeDebugReportSource.Create as IAtlasDebugReportSource);
   AScope.Provide(IAtlasDebugStopSource, TAtlasIdeDebugStopSource.Create as IAtlasDebugStopSource);
+  AScope.Provide(IAtlasDebugValueSource, TAtlasIdeDebugValueSource.Create as IAtlasDebugValueSource);
   AScope.Provide(IAtlasDebugControl, TAtlasIdeDebugAssistantControl.Create as IAtlasDebugControl);
   AScope.Provide(IAtlasKnownErrorsView, TAtlasIdeDebugKnownErrorsView.Create as IAtlasKnownErrorsView);
 end;

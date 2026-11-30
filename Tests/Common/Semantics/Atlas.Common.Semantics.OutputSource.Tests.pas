@@ -1,0 +1,249 @@
+﻿unit Atlas.Common.Semantics.OutputSource.Tests;
+
+// Tests für „Ausgabe zur Stelle“ (#2613): Muster sammeln (Format, CreateFmt, resourcestring, Texttabelle,
+// Verkettung), Abgleich mit eingesetzten Werten, Rangfolge und Tempo.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.Semantics.OutputSource;
+
+type
+  [TestFixture]
+  TOutputSourceTests = class
+  private
+    FSources: TOutputSources;
+    function Best(const ALine: string; out AMatch: TOutputMatch): Boolean;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure FindsResourceStringWithInteger;
+    [Test]
+    procedure NumbersWithSeparatorsOfBothLanguages;
+    [Test]
+    procedure IndexedPlaceholders;
+    [Test]
+    procedure TextTableLeadsToOtherLanguage;
+    [Test]
+    procedure ConcatenationGetsHoles;
+    [Test]
+    procedure ShortPatternsAreLeftOut;
+    [Test]
+    procedure LongerCoverageRanksFirst;
+    [Test]
+    procedure PrefixBeforeMessageIsAllowed;
+    [Test]
+    procedure IntegerHoleRejectsWords;
+    [Test]
+    procedure NoMatch;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyUnitsStayFast;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Diagnostics;
+
+const
+  cFile = 'C:\P\Meldungen.pas';
+  cUnit =
+    'unit Meldungen;'#10 +                                                       // 0
+    'interface'#10 +                                                             // 1
+    'resourcestring'#10 +                                                        // 2
+    '  sZeit = ''Zeitgrenze von %d s erreicht, Lauf abgebrochen.'';'#10 +       // 3
+    'const'#10 +                                                                 // 4
+    '  cGroesse = ''Datei %s hat %n Bytes (%.2f MB).'';'#10 +                   // 5
+    '  cTexts: array[TT] of TAtlasText = ('#10 +                                // 6
+    '    (De: ''Kunde %s gespeichert.''; En: ''Customer %s saved.''),'#10 +     // 7
+    '    (De: ''Kein Treffer''; En: ''No match''));'#10 +                       // 8
+    'implementation'#10 +                                                        // 9
+    'procedure P;'#10 +                                                          // 10
+    'begin'#10 +                                                                 // 11
+    '  raise Exception.CreateFmt(''Wert %1:s für %0:s ungültig'', [A, B]);'#10 + // 12
+    '  Log(''Lauf '' + mName + '' beendet'');'#10 +                             // 13
+    '  S := ''Fehler: '' + IntToStr(X) + '' in '' + Datei;'#10 +                // 14
+    '  S := Format(''%s: %s'', [A, B]);'#10 +                                  // 15
+    '  T := '' beendet'';'#10 +                                                 // 16
+    '  // ''Zeitgrenze im Kommentar zählt nicht'''#10 +                         // 17
+    'end;'#10 +                                                                  // 18
+    'end.';
+
+procedure TOutputSourceTests.Setup;
+begin
+  FSources := TOutputSources.Create;
+  FSources.AddFile(cUnit, cFile);
+end;
+
+procedure TOutputSourceTests.TearDown;
+begin
+  FreeAndNil(FSources);
+end;
+
+function TOutputSourceTests.Best(const ALine: string; out AMatch: TOutputMatch): Boolean;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.Find(ALine);
+  Result := Length(mFound) > 0;
+  if Result then
+  begin
+    AMatch := mFound[0];
+  end
+  else
+  begin
+    AMatch := Default(TOutputMatch);
+  end;
+end;
+
+procedure TOutputSourceTests.FindsResourceStringWithInteger;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsTrue(Best('Zeitgrenze von 600 s erreicht, Lauf abgebrochen.', mMatch));
+  Assert.AreEqual(3, mMatch.Pattern.Position.Line);
+  Assert.AreEqual(cFile, mMatch.Pattern.FileName);
+  Assert.AreEqual('%d = 600', mMatch.ValuesText);
+  Assert.AreEqual('Zeitgrenze von %d s erreicht, Lauf abgebrochen.', mMatch.Pattern.Text);
+end;
+
+procedure TOutputSourceTests.NumbersWithSeparatorsOfBothLanguages;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsTrue(Best('Datei a.txt hat 1.234.567 Bytes (1,18 MB).', mMatch));
+  Assert.AreEqual(5, mMatch.Pattern.Position.Line);
+  Assert.AreEqual('%s = a.txt, %n = 1.234.567, %.2f = 1,18', mMatch.ValuesText);
+  Assert.IsTrue(Best('Datei b hat 1,234,567 Bytes (1.18 MB).', mMatch));
+  Assert.AreEqual('%s = b, %n = 1,234,567, %.2f = 1.18', mMatch.ValuesText);
+end;
+
+procedure TOutputSourceTests.IndexedPlaceholders;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsTrue(Best('Wert 7 für Menge ungültig', mMatch));
+  Assert.AreEqual(12, mMatch.Pattern.Position.Line);
+  Assert.AreEqual('%1:s = 7, %0:s = Menge', mMatch.ValuesText);
+end;
+
+procedure TOutputSourceTests.TextTableLeadsToOtherLanguage;
+var
+  mMatch: TOutputMatch;
+  mLine: Integer;
+begin
+  Assert.IsTrue(Best('Customer Meier saved.', mMatch));
+  Assert.AreEqual(7, mMatch.Pattern.Position.Line);
+  Assert.AreEqual('Kunde %s gespeichert.', mMatch.Pattern.Partner);
+  mLine := mMatch.Pattern.Position.Line;
+  Assert.IsTrue(Best('Kunde Meier gespeichert.', mMatch));
+  Assert.AreEqual(mLine, mMatch.Pattern.Position.Line, 'deutsch und englisch auf derselben Zeile');
+  Assert.AreEqual('Customer %s saved.', mMatch.Pattern.Partner);
+end;
+
+procedure TOutputSourceTests.ConcatenationGetsHoles;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsTrue(Best('Lauf Nacht beendet', mMatch));
+  Assert.AreEqual(13, mMatch.Pattern.Position.Line);
+  Assert.AreEqual('Lauf {…} beendet', mMatch.Pattern.Text);
+  Assert.AreEqual('{…} = Nacht', mMatch.ValuesText);
+  Assert.IsTrue(Best('Fehler: 42 in a.pas', mMatch));
+  Assert.AreEqual(14, mMatch.Pattern.Position.Line);
+  Assert.AreEqual('{…} = 42, {…} = a.pas', mMatch.ValuesText);
+end;
+
+procedure TOutputSourceTests.ShortPatternsAreLeftOut;
+var
+  mPattern: TOutputPattern;
+begin
+  for mPattern in TOutputPatterns.Collect(cUnit, cFile) do
+  begin
+    Assert.AreNotEqual('%s: %s', mPattern.Text);
+    Assert.AreNotEqual(17, mPattern.Position.Line, 'Kommentar');
+  end;
+end;
+
+procedure TOutputSourceTests.LongerCoverageRanksFirst;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.Find('Lauf Nacht beendet');
+  Assert.AreEqual(2, Integer(Length(mFound)));
+  Assert.AreEqual(13, mFound[0].Pattern.Position.Line);
+  Assert.AreEqual(16, mFound[1].Pattern.Position.Line);
+end;
+
+procedure TOutputSourceTests.PrefixBeforeMessageIsAllowed;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsTrue(Best('C:\a.pas(3): Zeitgrenze von 5 s erreicht, Lauf abgebrochen.', mMatch));
+  Assert.AreEqual(3, mMatch.Pattern.Position.Line);
+  Assert.AreEqual(14, mMatch.First);
+end;
+
+procedure TOutputSourceTests.IntegerHoleRejectsWords;
+var
+  mMatch: TOutputMatch;
+begin
+  Assert.IsFalse(TOutputPatterns.Match(TOutputPatterns.FromValue('Zeitgrenze von %d s erreicht'),
+    'Zeitgrenze von vielen s erreicht', mMatch));
+  Assert.IsTrue(TOutputPatterns.Match(TOutputPatterns.FromValue('Zeitgrenze von %d s erreicht'),
+    'Zeitgrenze von -3 s erreicht', mMatch));
+  Assert.IsTrue(TOutputPatterns.Match(TOutputPatterns.FromValue('Adresse $%x'), 'Adresse $0045A1B2', mMatch));
+  Assert.AreEqual('0045A1B2', mMatch.Values[0].Value);
+end;
+
+procedure TOutputSourceTests.NoMatch;
+begin
+  Assert.AreEqual(0, Integer(Length(FSources.Find('Völlig anderer Text ohne Muster'))));
+end;
+
+procedure TOutputSourceTests.ManyUnitsStayFast;
+const
+  cUnits = 500;
+  cPerUnit = 40;
+  cLines = 50;
+var
+  mSources: TOutputSources;
+  mWatch: TStopwatch;
+  mUnit, mIndex: Integer;
+  mText: string;
+begin
+  mSources := TOutputSources.Create;
+  try
+    mWatch := TStopwatch.StartNew;
+    for mUnit := 1 to cUnits do
+    begin
+      mText := Format('unit U%d;'#10'implementation'#10'procedure P;'#10'begin'#10, [mUnit]);
+      for mIndex := 1 to cPerUnit do
+      begin
+        mText := mText + Format('  S := Format(''Meldung %d aus Unit %d: Wert %%d von %%s ungültig'', [A, B]);'#10,
+          [mIndex, mUnit]);
+      end;
+      mSources.AddFile(mText + 'end;'#10'end.', Format('C:\P\U%d.pas', [mUnit]));
+    end;
+    Assert.AreEqual(cUnits * cPerUnit, mSources.Count);
+    for mIndex := 1 to cLines do
+    begin
+      Assert.AreEqual(1, Integer(Length(mSources.Find(Format('Meldung %d aus Unit %d: Wert 5 von x ungültig',
+        [mIndex mod cPerUnit + 1, mIndex * 7 mod cUnits + 1])))));
+    end;
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  finally
+    mSources.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TOutputSourceTests);
+
+end.

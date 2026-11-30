@@ -300,6 +300,7 @@ Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
+Atlas.Common.Semantics.OutputSource.Tests
 Atlas.Common.Semantics.References.Tests
 Atlas.Common.Semantics.SymbolPath.Request.Tests
 Atlas.Common.Semantics.Implementations.Tests
@@ -337,6 +338,7 @@ Mcp.DocsIndex.Tests
 Mcp.DocsTools.Tests
 Mcp.ReferenceReport.Tests
 Mcp.ValueReport.Tests
+Mcp.OutputReport.Tests
 Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
 Mcp.ExtractTools.Tests
@@ -379,6 +381,7 @@ Core.SymbolHistory.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
+Core.Linter.DocCoverage.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
@@ -613,6 +616,8 @@ Atlas.Common.Semantics.TypeKinds.Tests
 Atlas.Common.Semantics.InferredTypes.Tests
 Atlas.Common.Semantics.UnresolvedNames.Tests
 Atlas.Common.Todos.Report.Tests
+Atlas.Common.DocCoverage.Analysis.Tests
+Atlas.Common.DocCoverage.Report.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests

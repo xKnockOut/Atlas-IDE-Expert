@@ -72,6 +72,11 @@ begin
   begin
     Result := TLinterShell.Query(AOptions);
   end
+  // Doku-Abdeckung (#2428): eigenes Ziel.
+  else if AOptions.DocCoverageTarget <> '' then
+  begin
+    Result := TLinterShell.DocCoverage(AOptions);
+  end
   else if AOptions.HotspotsFile <> '' then
   begin
     Result := TLinterShell.Hotspots(AOptions);

@@ -1,0 +1,3 @@
+### Behoben
+
+- Prüfung großer Units: Mehrere Prüfregeln und Codeaktionen wuchsen quadratisch mit der Größe der Unit (je Klasse, Methode oder Bezeichner einmal über alle Symbole, Tokens oder den ganzen Baum). Eine Unit mit 11 000 Zeilen braucht für den Prüflauf jetzt 6 s statt 14 s, eine mit 43 000 Zeilen 45 s statt fast 3 Minuten; die Befunde bleiben gleich. Betroffen waren unter anderem `field-free-without-nil`, `method-without-self`, `method-order`, `interface-not-implemented`, `hresult-integer-mix`, `property-redeclaration-invalid`, `managed-param-without-const`, `path-concat-without-delimiter` und die Namensauflösung in der eigenen Unit.

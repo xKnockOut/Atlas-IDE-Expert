@@ -44,8 +44,6 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Semantics.ValueSearch,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
@@ -91,36 +89,6 @@ begin
   end;
 end;
 
-/// <summary>Projekt-Units (ohne Bibliotheken), deren Dateiname zu AFilter passt, nach Dateiname.</summary>
-function ProjectFiles(const AIndex: ISymbolIndex; const AFilter: string): TArray<string>;
-var
-  mUnit: TUnitIndex;
-  mFiles: TList<string>;
-begin
-  mFiles := TList<string>.Create;
-  try
-    for mUnit in AIndex.Units do
-    begin
-      if not mUnit.Library_ and TMcpReferenceReport.UnitMatches(mUnit.FileName, AFilter) then
-      begin
-        mFiles.Add(mUnit.FileName);
-      end;
-    end;
-    mFiles.Sort(TComparer<string>.Construct(
-      function(const A, B: string): Integer
-      begin
-        Result := CompareText(A, B);
-        if Result = 0 then
-        begin
-          Result := CompareStr(A, B);
-        end;
-      end));
-    Result := mFiles.ToArray;
-  finally
-    mFiles.Free;
-  end;
-end;
-
 /// <summary>Zeile je Fundstelle in ALines, bis cMaxHits Zeilen; liefert die Zahl der Fundstellen.</summary>
 function AddHits(ALines: TStrings; const AFileName, AText: string; const AHits: TArray<TValueHit>): Integer;
 var
@@ -163,7 +131,7 @@ begin
     end;
     mQuery.SystemColors := ARequest.SystemColors;
     mLines := TStringList.Create;
-    mFiles := ProjectFiles(AIndex, ARequest.UnitFilter);
+    mFiles := TMcpReferenceReport.ProjectFiles(AIndex, ARequest.UnitFilter);
     mCount := 0;
     mUnits := 0;
     for mFile in mFiles do

@@ -9,7 +9,8 @@ interface
 uses
   Mcp.Tools.Context;
 
-/// <summary>Meldet find_symbol bis get_impact, find_implementations, find_value, qualified_name und search_meaning an.</summary>
+/// <summary>Meldet find_symbol bis get_impact, find_implementations, find_value, find_output_source,
+/// qualified_name und search_meaning an.</summary>
 procedure RegisterNavigationTools(const AContext: TMcpToolContext);
 
 implementation
@@ -22,6 +23,7 @@ uses
   Mcp.CodeTools,
   Mcp.ReferenceReport,
   Mcp.ValueReport,
+  Mcp.OutputReport,
   Mcp.ImplementationTools,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
@@ -39,7 +41,8 @@ type
     QualifiedNameWithParameters, FindImplementationsTool, FindImplementationsName, FindImplementationsFile,
     FindImplementationsLine, FindImplementationsColumn, FindImplementationsIncludeBody, FindImplementationsFormat,
     FindValueTool, FindValueValue, FindValueSystemColors, FindValueUnit,
-    SearchMeaningTool, SearchMeaningQuery, SearchMeaningLimit, SearchMeaningFormat, SearchMeaningUnavailable);
+    SearchMeaningTool, SearchMeaningQuery, SearchMeaningLimit, SearchMeaningFormat, SearchMeaningUnavailable,
+    FindOutputTool, FindOutputText, FindOutputUnit, FindOutputLimit);
 {$SCOPEDENUMS OFF}
 
 const
@@ -167,7 +170,20 @@ const
     En: 'At most this many matches (default 20, at most 100)'),
     (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'),
     (De: 'Die Suche nach Bedeutung ist ohne Projekt nicht verfügbar.';
-    En: 'The search by meaning is not available without a project.'));
+    En: 'The search by meaning is not available without a project.'),
+    (De: 'Führt eingefügte Ausgabe (Logzeile, Fehlermeldung, Text aus einem Bericht) auf die Stellen im Quelltext ' +
+    'zurück, die sie erzeugt haben können (#2613): Stringliterale und Verkettungen, Formatmuster mit %d, %s, %n, ' +
+    '%.2f und Index (%1:s), resourcestrings und Texttabellen (De/En). Je Zeile die passenden Muster nach Güte mit ' +
+    'Datei:Zeile:Spalte, eingesetzten Werten (%d = 600) und dem Text der anderen Sprache.';
+    En: 'Traces pasted output (log line, error message, text from a report) back to the source places that can ' +
+    'have produced it (#2613): string literals and concatenations, format patterns with %d, %s, %n, %.2f and ' +
+    'index (%1:s), resourcestrings and text tables (De/En). Per line the matching patterns by quality with ' +
+    'file:line:column, the inserted values (%d = 600) and the text of the other language.'),
+    (De: 'Ausgabe, wie das Programm sie geschrieben hat; mehrere Zeilen je einzeln (höchstens 50)';
+    En: 'Output as the program wrote it; several lines each on their own (at most 50)'),
+    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'),
+    (De: 'Höchstens so viele Muster je Zeile (Vorgabe 5, höchstens 50)';
+    En: 'At most this many patterns per line (default 5, at most 50)'));
 
 function ToolFindSymbol(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -499,6 +515,24 @@ begin
     ContextTool(AContext, ToolSearchMeaning));
 end;
 
+function ToolFindOutputSource(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+begin
+  Result := TMcpOutputReport.Report(AContext.OutputSources, TMcpOutputRequest.FromArguments(AArguments));
+end;
+
+procedure AddFindOutputSource(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('find_output_source', cTexts[TMcpNavigationText.FindOutputTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"text":{"type":"string","description":%s},' +
+      '"unit":{"type":"string","description":%s},' +
+      '"limit":{"type":"integer","minimum":1,"maximum":50,"description":%s}},"required":["text"]}',
+      [cTexts[TMcpNavigationText.FindOutputText].Text,
+      cTexts[TMcpNavigationText.FindOutputUnit].Text,
+      cTexts[TMcpNavigationText.FindOutputLimit].Text]),
+    ContextTool(AContext, ToolFindOutputSource));
+end;
+
 procedure RegisterNavigationTools(const AContext: TMcpToolContext);
 begin
   AddFindSymbol(AContext);
@@ -512,6 +546,7 @@ begin
   AddGetImpact(AContext);
   AddFindImplementations(AContext);
   AddFindValue(AContext);
+  AddFindOutputSource(AContext);
   AddQualifiedName(AContext);
   AddSearchMeaning(AContext);
 end;

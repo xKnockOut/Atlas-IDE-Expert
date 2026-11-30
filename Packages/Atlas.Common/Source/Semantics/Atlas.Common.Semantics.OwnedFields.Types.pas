@@ -11,7 +11,6 @@
 interface
 
 uses
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
@@ -24,9 +23,6 @@ type
     FTree: TSyntaxTree;
     FText: string;
     FIndex: ISymbolIndex;
-    // Typdeklarationen der Datei je Name (klein) in Vorordnung, beim ersten Bedarf in einem Lauf gesammelt: Je
-    // Feld den ganzen Baum zu durchsuchen war quadratisch (große Header-Units).
-    FDecls: TDictionary<string, TArray<TSyntaxNode>>;
     function DeclsNamed(const AName: string): TArray<TSyntaxNode>;
     function FromFile(const AName: string; out AAlias: string): TTypeGuess;
     function IndexGuess(const ABase: string; AGeneric: Boolean; out AAlias: string): TTypeGuess;
@@ -42,7 +38,6 @@ type
     /// <summary>Quelltext eines Knotens mit zusammengefasstem Leerraum.</summary>
     class function CodeOf(const AText: string; ANode: TSyntaxNode): string; static;
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
-    destructor Destroy; override;
     function TypeGuess(const ATypeName: string): TTypeGuess;
     function ComponentChain(const ATypeName: string; out AEndsKnown: Boolean): TArray<string>;
     function IsComponent(const ATypeName: string): Boolean;
@@ -92,44 +87,24 @@ begin
   FIndex := AIndex;
 end;
 
-destructor TFreeFieldTypes.Destroy;
-begin
-  FDecls.Free;
-  inherited;
-end;
-
 function TFreeFieldTypes.DeclsNamed(const AName: string): TArray<TSyntaxNode>;
 var
-  mDecls: TDictionary<string, TArray<TSyntaxNode>>;
+  mDecl: TSyntaxNode;
+  mCount: Integer;
 begin
-  if FDecls = nil then
+  // Über die Typtabelle des Baums: Sie entsteht einmal je Baum, nicht je TFreeFieldTypes (die Regeln legen je
+  // Klasse eine an; je Klasse den ganzen Baum zu durchlaufen war quadratisch).
+  Result := FTree.TypeDeclsNamed(AName);
+  mCount := 0;
+  for mDecl in Result do
   begin
-    mDecls := TDictionary<string, TArray<TSyntaxNode>>.Create;
-    FDecls := mDecls;
-    FTree.Root.Walk(
-      function(ANode: TSyntaxNode): Boolean
-      var
-        mKey: string;
-        mList: TArray<TSyntaxNode>;
-      begin
-        Result := True;
-        if ANode.Kind = TSyntaxKind.TypeDecl then
-        begin
-          mKey := LowerCase(ANode.Name);
-          if not mDecls.TryGetValue(mKey, mList) then
-          begin
-            mList := nil;
-          end;
-          SetLength(mList, Length(mList) + 1);
-          mList[High(mList)] := ANode;
-          mDecls.AddOrSetValue(mKey, mList);
-        end;
-      end);
+    if SameText(mDecl.Name, AName) then
+    begin
+      Result[mCount] := mDecl;
+      Inc(mCount);
+    end;
   end;
-  if not FDecls.TryGetValue(LowerCase(AName), Result) then
-  begin
-    Result := nil;
-  end;
+  SetLength(Result, mCount);
 end;
 
 function TFreeFieldTypes.IndexAncestor(const AName: string; out ANext: string): Boolean;

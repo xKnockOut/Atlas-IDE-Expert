@@ -322,6 +322,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
@@ -381,6 +382,8 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.Metrics.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Scanner.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Report.Tests.pas"/>
+        <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Analysis.Tests.pas"/>
+        <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Report.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Generator.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Report.Tests.pas"/>
@@ -896,6 +899,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.CodeTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ReferenceReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ValueReport.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.OutputReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.PullDiagnostics.Cache.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.WorkspaceCheck.Tests.pas"/>
@@ -3249,6 +3253,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CodeTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ReferenceReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ValueReport.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.OutputReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
@@ -3579,6 +3584,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Formatting.pas"/>
@@ -3589,6 +3595,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>
@@ -4015,6 +4022,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.Overlay.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.TabOverlay.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.TabOverlay.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Designer\Atlas.UI.Designer.CaptionEditor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Designer.CaptionEditor.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.UpdateFakes.pas"/>
         <DCCReference Include="Support\Atlas.Tests.EditorFilesFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DebugTargetFake.pas"/>
