@@ -420,8 +420,11 @@ begin
     AContext.Offset);
   for mIndex := 0 to High(Result) do
   begin
-    if (Result[mIndex].SymbolKind = TIndexSymbolKind.Property_) and (Result[mIndex].TypeName = '') and
-      ARequest.Resolver.Queries.TypedProperty(AType, Result[mIndex].Name, mTyped, mDepth) then
+    // Die Kandidaten tragen schon Typ und Zugriffe der geerbten Property; die Deklaration mit Typ liegt dann in
+    // einem Vorfahren (größere Tiefe).
+    if (Result[mIndex].SymbolKind = TIndexSymbolKind.Property_) and
+      ARequest.Resolver.Queries.TypedProperty(AType, Result[mIndex].Name, mTyped, mDepth) and
+      (mDepth > Result[mIndex].Depth) then
     begin
       mTyped.Visibility := Result[mIndex].Visibility;
       mTyped.Depth := mDepth;

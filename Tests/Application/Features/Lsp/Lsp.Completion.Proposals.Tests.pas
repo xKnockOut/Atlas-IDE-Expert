@@ -42,6 +42,10 @@ type
     procedure OffersGenericInterfaceMethods;
     [Test]
     procedure GroupsByExpectedType;
+    /// <summary>Neu deklarierte Property ohne Typ (published property Enabled;) passt mit dem geerbten Typ zum
+    /// erwarteten Typ und steht vor ihrem Getter.</summary>
+    [Test]
+    procedure RedeclaredPropertyFitsWithInheritedType;
     /// <summary>Collect mit vom Aufrufer gepinntem Baum liefert dasselbe.</summary>
     [Test]
     procedure CollectWithOuterPinSameItems;
@@ -1009,6 +1013,60 @@ begin
   Assert.AreEqual('Integer', Check('Result := L.', 'Integer', 'Count IndexOf'));
   // Ohne erwarteten Typ keine Gruppierung.
   Assert.AreEqual('', Check('L.', '', ''));
+end;
+procedure TLspCompletionProposalTests.RedeclaredPropertyFitsWithInheritedType;
+const
+  cUnitBasis =
+    'unit Basis;'#13#10'interface'#13#10'type'#13#10 +
+    '  TSteuer = class'#13#10 +
+    '  protected'#13#10 +
+    '    function GetEnabled: Boolean; virtual;'#13#10 +
+    '    procedure SetEnabled(AValue: Boolean); virtual;'#13#10 +
+    '  public'#13#10 +
+    '    property Enabled: Boolean read GetEnabled write SetEnabled;'#13#10 +
+    '  end;'#13#10 +
+    '  TBox = class(TSteuer)'#13#10'  published'#13#10'    property Enabled;'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.';
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TForm = class(TSteuer)'#13#10 +
+    '    Box1, Box2: TBox;'#13#10 +
+    '    procedure Teste;'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure TForm.Teste;'#13#10 +
+    'begin'#13#10 +
+    '  Box2.Enabled := Box1.Enab'#13#10 +
+    'end;'#13#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+  mFits: string;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, 'C:\P\Basis.pas', nil));
+  mTree := TPascalParser.Parse(cText);
+  mResolver := TNameResolver.Create(FIndex);
+  try
+    mItems := TCompletionLists.Collect(mResolver, FIndex, mTree, cHauptFile, PositionOf(cText, 'Box1.Enab'));
+    mFits := '';
+    for mItem in mItems.Items do
+    begin
+      Assert.AreEqual('Boolean', mItem.Expected, mItem.Name);
+      if mItem.Fits then
+      begin
+        mFits := mFits + ' ' + mItem.Name;
+      end;
+    end;
+    // Vorher passte nur der Getter: Die Neudeklaration in TBox hatte keinen Typ.
+    Assert.AreEqual('Enabled GetEnabled', Trim(mFits));
+    Assert.AreEqual('Enabled', mItems.Items[0].Name);
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
 end;
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;
 var
