@@ -56,6 +56,10 @@ begin
   begin
     AData.AddPair('abstractType', TJSONBool.Create(True));
   end;
+  if AItem.FitsLate then
+  begin
+    AData.AddPair('fitsLate', TJSONBool.Create(True));
+  end;
   if AItem.Expected = '' then
   begin
     Exit;

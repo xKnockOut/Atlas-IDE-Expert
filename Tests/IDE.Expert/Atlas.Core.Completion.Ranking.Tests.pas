@@ -84,6 +84,10 @@ type
     /// </summary>
     [Test]
     procedure UnfitFormFieldsAfterFits;
+    /// <summary>FitsLate: Typ mit .Create für ein belegtes Ziel hinter den passenden Werten; aus data.fitsLate.
+    /// </summary>
+    [Test]
+    procedure LateTypeAfterFittingValues;
     /// <summary>#3233: containsVia und abstractType aus data.</summary>
     [Test]
     procedure ReadOriginReadsContainsAndAbstract;
@@ -1090,6 +1094,32 @@ begin
   mItems[1].DescendantOf := 'TPersistent';
   mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
   Assert.AreEqual('#,mListe,#,TStringList,#,Memo1.Lines,#,Edit1', OrderNames(mItems, mOrder));
+end;
+
+procedure TAtlasRankingTests.LateTypeAfterFittingValues;
+var
+  mItems: TAtlasCompletionItems;
+  mJson: TJSONObject;
+begin
+  mItems := [Expecting('TStringList', 0, TAtlasItemKind.Class_), Expecting('mList', 1, TAtlasItemKind.Variable),
+    Expecting('TStrings', 2, TAtlasItemKind.Class_)];
+  mItems[0].Fits := True;
+  mItems[1].Fits := True;
+  mItems[2].Fits := True;
+  mItems[2].AbstractType := True;
+  Assert.AreEqual('#,TStringList,mList,TStrings', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+  // Ziel schon belegt: Typen mit .Create hinter die passenden Werte, auch hinter abstrakte.
+  mItems[0].FitsLate := True;
+  Assert.AreEqual('#,mList,TStrings,TStringList', OrderNames(mItems, TAtlasRanking.Order(mItems, '',
+    TAtlasRankOptions.Defaults)));
+  mJson := TJSONObject.ParseJSONValue('{"label":"T","kind":7,"data":{"expected":"T","fits":true,' +
+    '"fitsLate":true}}') as TJSONObject;
+  try
+    Assert.IsTrue(TAtlasServerCompletionProvider.ItemFromLsp(mJson, 0).FitsLate);
+  finally
+    mJson.Free;
+  end;
 end;
 
 procedure TAtlasRankingTests.UnfitFormFieldsAfterFits;

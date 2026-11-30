@@ -95,7 +95,10 @@ type
     // Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index (Handtest 2.3.1): "UNIT|NAME" und
     // "NAME", einmal je Liste ermittelt; nil = noch offen.
     FDescendantKeys: TDictionary<string, Boolean>;
+    // Ziel der Zuweisung schon belegt (0 offen, 1 nein, 2 ja).
+    FAssignedState: Integer;
     function DescendantKeys: TDictionary<string, Boolean>;
+    function TargetAlreadyAssigned: Boolean;
     function MemberFits(const AMember: TResolvedSymbol): Boolean;
     function ExpectedTarget(out ATarget: TResolvedSymbol): Boolean;
     function TypeEntryFits(const AType: TResolvedSymbol): Boolean;
@@ -345,6 +348,149 @@ begin
   Result := FTargetState = 2;
 end;
 
+/// <summary>Wirkung des Namens an AIndex auf die Belegung: 2 belegt ("X := Wert"), 1 frei ("X := nil",
+/// "X.Free", "X.DisposeOf", "FreeAndNil(X)"), 0 keine. Mitglieder anderer Objekte (vor dem Namen ein Punkt) zählen
+/// nicht.</summary>
+function AssignmentEffect(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
+var
+  mPrevious, mNext, mAfter: Integer;
+begin
+  Result := 0;
+  mPrevious := PreviousCode(ATokens, AIndex);
+  if (mPrevious >= 0) and ATokens[mPrevious].IsSymbol('.') then
+  begin
+    Exit;
+  end;
+  if (mPrevious >= 0) and ATokens[mPrevious].IsSymbol('(') then
+  begin
+    mPrevious := PreviousCode(ATokens, mPrevious);
+    if (mPrevious >= 0) and SameText(ATokens[mPrevious].Text, 'FreeAndNil') then
+    begin
+      Exit(1);
+    end;
+  end;
+  mNext := NextCodeAfter(ATokens, AIndex);
+  if mNext >= Length(ATokens) then
+  begin
+    Exit;
+  end;
+  mAfter := NextCodeAfter(ATokens, mNext);
+  if mAfter >= Length(ATokens) then
+  begin
+    Exit;
+  end;
+  if ATokens[mNext].IsSymbol(':=') then
+  begin
+    Result := 2;
+    if ATokens[mAfter].IsKeyword('nil') then
+    begin
+      Result := 1;
+    end;
+  end
+  else if ATokens[mNext].IsSymbol('.') and MatchText(ATokens[mAfter].Text, ['Free', 'DisposeOf']) then
+  begin
+    Result := 1;
+  end;
+end;
+
+/// <summary>"Ziel := Anf|" an APosition: Index des einfachen Namens links vom ":=" (keine Kette); -1 ohne.
+/// </summary>
+function AssignedNameIndex(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Integer;
+var
+  mAssign: Integer;
+begin
+  Result := -1;
+  mAssign := PreviousCode(ATokens, TokenBeforePosition(ATokens, APosition) + 1);
+  if (mAssign >= 0) and (ATokens[mAssign].Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) and
+    (TTextPosition.Compare(APosition, ATokens[mAssign].EndPos) <= 0) then
+  begin
+    mAssign := PreviousCode(ATokens, mAssign);
+  end;
+  if (mAssign < 0) or not ATokens[mAssign].IsSymbol(':=') then
+  begin
+    Exit;
+  end;
+  mAssign := PreviousCode(ATokens, mAssign);
+  if (mAssign >= 0) and (ATokens[mAssign].Kind = TPascalTokenKind.Identifier) and
+    (AssignmentEffect(ATokens, mAssign) = 2) then
+  begin
+    Result := mAssign;
+  end;
+end;
+
+/// <summary>Letzte Wirkung (AssignmentEffect) des Namens AName in [AFrom, ATo); 0 ohne.</summary>
+function LastEffect(const ATokens: TArray<TPascalToken>; AFrom, ATo: Integer; const AName: string): Integer;
+var
+  mIndex, mEffect: Integer;
+begin
+  Result := 0;
+  for mIndex := AFrom to ATo - 1 do
+  begin
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(ATokens[mIndex].Text, AName) then
+    begin
+      mEffect := AssignmentEffect(ATokens, mIndex);
+      if mEffect > 0 then
+      begin
+        Result := mEffect;
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Beginn der Suche für das Ziel an AName: Kopf der Funktion bei Result, Deklaration einer lokalen
+/// Variablen der Datei (keine Parameter, Felder, Eigenschaften); -1 sonst.</summary>
+function AssignedSearchStart(const ARequest: TCompletionRequest; const ATokens: TArray<TPascalToken>;
+  AName: Integer): Integer;
+var
+  mTarget: TResolvedSymbol;
+begin
+  Result := -1;
+  if SameText(ATokens[AName].Text, 'Result') then
+  begin
+    Result := AName;
+    while (Result >= 0) and not ATokens[Result].IsKeyword('function') do
+    begin
+      Dec(Result);
+    end;
+    Exit;
+  end;
+  mTarget := ARequest.Resolver.ResolveChain(ARequest.Tree, ARequest.FileName, [ATokens[AName].Text],
+    ATokens[AName].Offset);
+  if mTarget.Found and (mTarget.Kind = TResolvedKind.Local) and not mTarget.IsParameter and
+    SameText(mTarget.FileName, ARequest.FileName) then
+  begin
+    Result := TokenBeforePosition(ATokens, mTarget.SelectionRange.StartPos) + 1;
+  end;
+end;
+
+function TCompletionCollector.TargetAlreadyAssigned: Boolean;
+var
+  mTokens: TArray<TPascalToken>;
+  mName, mStart: Integer;
+begin
+  if FAssignedState = 0 then
+  begin
+    FAssignedState := 1;
+    if FRequest.Tree = nil then
+    begin
+      Exit(False);
+    end;
+    mTokens := FRequest.Tree.Tokens;
+    mName := AssignedNameIndex(mTokens, FRequest.Position);
+    mStart := -1;
+    if mName >= 0 then
+    begin
+      mStart := AssignedSearchStart(FRequest, mTokens, mName);
+    end;
+    // Nur die aktuelle Routine: ab Deklaration bzw. Funktionskopf bis zur Zuweisung.
+    if (mStart >= 0) and (LastEffect(mTokens, mStart, mName, mTokens[mName].Text) = 2) then
+    begin
+      FAssignedState := 2;
+    end;
+  end;
+  Result := FAssignedState = 2;
+end;
+
 function TCompletionCollector.DescendantKeys: TDictionary<string, Boolean>;
 var
   mTarget: TResolvedSymbol;
@@ -572,6 +718,7 @@ begin
       mName := AItem.Name;
     end;
     AItem.InsertText := mName + '.Create';
+    AItem.FitsLate := TargetAlreadyAssigned;
   end;
 end;
 
@@ -1861,13 +2008,15 @@ begin
   begin
     mScored := AList[mIndex];
     // Abstrakte passende Klassentypen hinter die konkreten, dann „Enthält …“, dann die übrigen (#3233).
+    // Typen für ein schon belegtes Ziel (FitsLate) ans Ende der passenden.
     if mScored.Item.Fits then
     begin
-      mScored.Order := mIndex + IfThen(mScored.Item.AbstractType, AList.Count, 0);
+      mScored.Order := mIndex + (IfThen(mScored.Item.AbstractType, 1, 0) + IfThen(mScored.Item.FitsLate, 2, 0)) *
+        AList.Count;
     end
     else
     begin
-      mScored.Order := mIndex + IfThen(mScored.Item.ContainsVia <> '', 2, 3) * AList.Count;
+      mScored.Order := mIndex + IfThen(mScored.Item.ContainsVia <> '', 4, 5) * AList.Count;
     end;
     AList[mIndex] := mScored;
   end;

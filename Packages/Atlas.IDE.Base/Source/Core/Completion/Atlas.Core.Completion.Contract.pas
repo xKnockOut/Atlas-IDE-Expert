@@ -184,6 +184,9 @@ type
     ContainsVia: string;
     /// <summary>Passender, aber abstrakter Typ (#3233): steht hinter den konkreten.</summary>
     AbstractType: Boolean;
+    /// <summary>Passender Typ mit .Create, dessen Ziel schon belegt ist: am Ende der passenden (data.fitsLate).
+    /// </summary>
+    FitsLate: Boolean;
     /// <summary>Eintrag erzeugt Code („Neue Methode …“, #444): in Akzentfarbe, immer zuletzt.</summary>
     IsAction: Boolean;
     /// <summary>Postfix-Vorlage des Servers (#188): steht hinter allen Mitgliedern, Marke „Postfix“; gefiltert wird

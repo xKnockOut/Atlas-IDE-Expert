@@ -89,6 +89,10 @@ type
     /// Nachfahr passt und bleibt in der Liste (Handtest 2.3.1).</summary>
     [Test]
     procedure EmptyPrefixManyTypesKeepsDescendant;
+    /// <summary>Lokales Ziel schon mit Create belegt: passender Typ mit .Create hinter der Variablen (FitsLate);
+    /// nach Free, FreeAndNil oder := nil und ohne frühere Zuweisung wieder vorn.</summary>
+    [Test]
+    procedure AssignedTargetPutsCreateLast;
     /// <summary>#3233: Bei ausgeschalteten Typargument-Filtern gilt "TList&lt;TS" trotzdem nicht als Wertposition.
     /// </summary>
     [Test]
@@ -1557,6 +1561,39 @@ begin
   mItem := ItemNamed(TypeFitItems(FIndex, 'L := ', 'L := '), 'TSammlung');
   Assert.IsTrue(mItem.Fits);
   Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
+end;
+
+/// <summary>Position von AName in AItems; -1 ohne.</summary>
+function ItemPosition(const AItems: TCompletionItems; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AItems.Items) do
+  begin
+    if AItems.Items[mIndex].Name = AName then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+procedure TLspCompletionProposalTests.AssignedTargetPutsCreateLast;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L := ', 'Create; L := ');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'belegt: passt');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').FitsLate, 'belegt');
+  Assert.IsTrue(ItemPosition(mItems, 'L') < ItemPosition(mItems, 'TStringListe'), 'belegt: L vorn');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L.Free; L := ', 'Free; L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'Free');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; FreeAndNil(L); L := ', '(L); L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'FreeAndNil');
+  mItems := TypeFitItems(FIndex, 'L := TStringListe.Create; L := nil; L := ', 'nil; L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'nil');
+  mItems := TypeFitItems(FIndex, 'L := ', 'L := ');
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').FitsLate, 'ohne');
 end;
 
 procedure TLspCompletionProposalTests.EmptyPrefixManyTypesKeepsDescendant;

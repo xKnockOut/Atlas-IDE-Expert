@@ -808,6 +808,8 @@ begin
   if Result = 0 then
   begin
     Result := Ord(FItems[A].AbstractType) - Ord(FItems[B].AbstractType);
+    // Typen mit .Create für ein schon belegtes Ziel ans Ende der passenden (zweites Create leckte).
+    Result := Result + 2 * (Ord(FItems[A].FitsLate) - Ord(FItems[B].FitsLate));
   end;
   // Vollständige inherited-Aufrufe vor den Namen der Vorfahrmethoden (#482).
   if Result = 0 then

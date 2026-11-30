@@ -290,6 +290,7 @@ begin
   AResult.Fits := AData.GetValue('fits') is TJSONTrue;
   AResult.ContainsVia := AData.GetValue<string>('containsVia', '');
   AResult.AbstractType := AData.GetValue('abstractType') is TJSONTrue;
+  AResult.FitsLate := AData.GetValue('fitsLate') is TJSONTrue;
 end;
 
 /// <summary>Einträge, die Code erzeugen: Aktionen, Postfix-Vorlagen, Aufzählungen und Mengen, case, Interface,
