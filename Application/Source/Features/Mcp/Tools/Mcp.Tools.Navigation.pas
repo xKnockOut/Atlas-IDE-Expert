@@ -9,7 +9,7 @@ interface
 uses
   Mcp.Tools.Context;
 
-/// <summary>Meldet find_symbol bis get_impact, find_implementations, qualified_name und search_meaning an.</summary>
+/// <summary>Meldet find_symbol bis get_impact, find_implementations, find_value, qualified_name und search_meaning an.</summary>
 procedure RegisterNavigationTools(const AContext: TMcpToolContext);
 
 implementation
@@ -21,6 +21,7 @@ uses
   Mcp.Server,
   Mcp.CodeTools,
   Mcp.ReferenceReport,
+  Mcp.ValueReport,
   Mcp.ImplementationTools,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
@@ -37,6 +38,7 @@ type
     GetImpactDepth, GetImpactFormat, QualifiedNameTool, QualifiedNameFile, QualifiedNameLine, QualifiedNameColumn,
     QualifiedNameWithParameters, FindImplementationsTool, FindImplementationsName, FindImplementationsFile,
     FindImplementationsLine, FindImplementationsColumn, FindImplementationsIncludeBody, FindImplementationsFormat,
+    FindValueTool, FindValueValue, FindValueSystemColors, FindValueUnit,
     SearchMeaningTool, SearchMeaningQuery, SearchMeaningLimit, SearchMeaningFormat, SearchMeaningUnavailable);
 {$SCOPEDENUMS OFF}
 
@@ -135,6 +137,22 @@ const
     (De: 'Rumpf je Umsetzung mitliefern, höchstens 20 Zeilen (Vorgabe false)';
     En: 'Include the body of each implementation, at most 20 lines (default false)'),
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
+    (De: 'Findet einen Wert (Zahl oder Farbe) in den Units des Projekts, gleich wie er geschrieben ist (#2607): ' +
+    'dezimal, $hex, %binär, #Zeichen, 1_000, RGB(r, g, b), benannte Farbe (clRed), Konstante mit diesem Wert ' +
+    '(auch aus anderen Units) und konstante Ausdrücke wie 10 * 60 * 1000. Kommentare und Strings zählen nicht. ' +
+    'Liefert je Fundstelle Datei:Zeile:Spalte, Schreibweise und Quelltextzeile, höchstens 200.';
+    En: 'Finds a value (number or color) in the project units, however it is written (#2607): decimal, $hex, ' +
+    '%binary, #char, 1_000, RGB(r, g, b), named color (clRed), a constant with this value (also from other ' +
+    'units) and constant expressions like 10 * 60 * 1000. Comments and strings do not count. Returns ' +
+    'file:line:column, notation and source line per occurrence, at most 200.'),
+    (De: 'Wert: Zahl ($00F0F0F0, 0xFF, %1010, 1_000, -5), Zeichen (#13), RGB(240, 240, 240), Farbe (clRed), ' +
+    'Konstante (cTimeout) oder Ausdruck (10 * 60 * 1000)';
+    En: 'Value: number ($00F0F0F0, 0xFF, %1010, 1_000, -5), char (#13), RGB(240, 240, 240), color (clRed), ' +
+    'constant (cTimeout) or expression (10 * 60 * 1000)'),
+    (De: 'Auch Systemfarben (clBtnFace …) mit diesem Standardwert; ihr Wert hängt vom Rechner ab (Vorgabe false)';
+    En: 'Also system colors (clBtnFace …) with this default value; their value depends on the machine ' +
+    '(default false)'),
+    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'),
     (De: 'Suche nach Bedeutung (#2294) ohne KI: Welche Routinen und Typen passen zu einer Frage in Worten ' +
     '("Wo wird der Rabatt berechnet?")? Bewertet Namen (zerlegt nach CamelCase), XMLDoc, Kommentare, ' +
     'String-Literale und Unit nach BM25, mit Wortstämmen und Synonymen deutsch/englisch (eigene in ' +
@@ -418,6 +436,24 @@ begin
     ContextTool(AContext, ToolFindImplementations));
 end;
 
+function ToolFindValue(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+begin
+  Result := TMcpValueReport.Report(AContext.Index, ReadSourceText, TMcpValueRequest.FromArguments(AArguments));
+end;
+
+procedure AddFindValue(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('find_value', cTexts[TMcpNavigationText.FindValueTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"value":{"type":"string","description":%s},' +
+      '"systemColors":{"type":"boolean","description":%s},' +
+      '"unit":{"type":"string","description":%s}},"required":["value"]}',
+      [cTexts[TMcpNavigationText.FindValueValue].Text,
+      cTexts[TMcpNavigationText.FindValueSystemColors].Text,
+      cTexts[TMcpNavigationText.FindValueUnit].Text]),
+    ContextTool(AContext, ToolFindValue));
+end;
+
 function ToolSearchMeaning(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mQuery, mFormat: string;
@@ -475,6 +511,7 @@ begin
   AddGetCallHierarchy(AContext);
   AddGetImpact(AContext);
   AddFindImplementations(AContext);
+  AddFindValue(AContext);
   AddQualifiedName(AContext);
   AddSearchMeaning(AContext);
 end;

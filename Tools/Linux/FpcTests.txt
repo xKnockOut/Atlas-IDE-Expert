@@ -295,6 +295,7 @@ Editing.RaiseVisibility.Protocol.Tests
 Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
+Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.References.Tests
 Atlas.Common.Semantics.SymbolPath.Request.Tests
 Atlas.Common.Semantics.Implementations.Tests
@@ -330,6 +331,7 @@ Mcp.IdeDebug.Tests
 Mcp.DocsIndex.Tests
 Mcp.DocsTools.Tests
 Mcp.ReferenceReport.Tests
+Mcp.ValueReport.Tests
 Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
 Mcp.ExtractTools.Tests
