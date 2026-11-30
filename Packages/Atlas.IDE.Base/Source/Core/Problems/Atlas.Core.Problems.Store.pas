@@ -304,26 +304,30 @@ begin
 end;
 
 /// <summary>Index der Compilermeldung in AProblems, die AProblem bestätigt (gleiche Zeile, Code aus
-/// CompilerCodes); -1 ohne.</summary>
-function ConfirmingIndex(const AProblems: TArray<TAtlasProblem>; const AProblem: TAtlasProblem): Integer;
+/// CompilerCodes); -1 ohne. ACompilerByLine: Compilermeldungen je Zeile, aufsteigend.</summary>
+function ConfirmingIndex(const AProblems: TArray<TAtlasProblem>; ACompilerByLine: TObjectDictionary<Integer,
+  TList<Integer>>; const AProblem: TAtlasProblem): Integer;
 var
   mIndex: Integer;
   mCode: string;
+  mOnLine: TList<Integer>;
 begin
-  for mIndex := 0 to High(AProblems) do
+  Result := -1;
+  // Nur die Compilermeldungen der Zeile statt aller Meldungen je Befund (Befunde × Meldungen).
+  if not ACompilerByLine.TryGetValue(AProblem.StartLine, mOnLine) then
   begin
-    if AProblems[mIndex].IsCompiler and (AProblems[mIndex].StartLine = AProblem.StartLine) then
+    Exit;
+  end;
+  for mIndex in mOnLine do
+  begin
+    for mCode in AProblem.CompilerCodes do
     begin
-      for mCode in AProblem.CompilerCodes do
+      if SameText(mCode, AProblems[mIndex].Code) then
       begin
-        if SameText(mCode, AProblems[mIndex].Code) then
-        begin
-          Exit(mIndex);
-        end;
+        Exit(mIndex);
       end;
     end;
   end;
-  Result := -1;
 end;
 
 destructor TAtlasProblemEntries.Destroy;
@@ -1134,22 +1138,41 @@ var
   mProblems: TArray<TAtlasProblem>;
   mDrop: TArray<Boolean>;
   mIndex, mFound: Integer;
+  mCompilerByLine: TObjectDictionary<Integer, TList<Integer>>;
+  mOnLine: TList<Integer>;
 begin
   mProblems := Copy(AProblems);
   SetLength(mDrop, Length(mProblems));
-  for mIndex := 0 to High(mProblems) do
-  begin
-    mFound := -1;
-    if not mProblems[mIndex].IsCompiler and (mProblems[mIndex].CompilerCodes <> nil) then
+  mCompilerByLine := TObjectDictionary<Integer, TList<Integer>>.Create([doOwnsValues]);
+  try
+    for mIndex := 0 to High(mProblems) do
     begin
-      mFound := ConfirmingIndex(mProblems, mProblems[mIndex]);
+      if mProblems[mIndex].IsCompiler then
+      begin
+        if not mCompilerByLine.TryGetValue(mProblems[mIndex].StartLine, mOnLine) then
+        begin
+          mOnLine := TList<Integer>.Create;
+          mCompilerByLine.Add(mProblems[mIndex].StartLine, mOnLine);
+        end;
+        mOnLine.Add(mIndex);
+      end;
     end;
-    if mFound >= 0 then
+    for mIndex := 0 to High(mProblems) do
     begin
-      mProblems[mIndex].Confirmed := True;
-      mProblems[mIndex].ConfirmedCode := mProblems[mFound].Code;
-      mDrop[mFound] := AMerge;
+      mFound := -1;
+      if not mProblems[mIndex].IsCompiler and (mProblems[mIndex].CompilerCodes <> nil) then
+      begin
+        mFound := ConfirmingIndex(mProblems, mCompilerByLine, mProblems[mIndex]);
+      end;
+      if mFound >= 0 then
+      begin
+        mProblems[mIndex].Confirmed := True;
+        mProblems[mIndex].ConfirmedCode := mProblems[mFound].Code;
+        mDrop[mFound] := AMerge;
+      end;
     end;
+  finally
+    mCompilerByLine.Free;
   end;
   SetLength(Result, Length(mProblems));
   mFound := 0;
