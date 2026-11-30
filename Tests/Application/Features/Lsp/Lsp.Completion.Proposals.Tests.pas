@@ -88,6 +88,16 @@ type
     /// <summary>#3233: Private Mitglieder und Mitglieder von Mitgliedern (zweite Stufe) erscheinen nicht.</summary>
     [Test]
     procedure ContainsSkipsPrivateAndDeep;
+    /// <summary>#3233: Parameterlose Funktionen ja, mit Pflichtparameter nein; protected fremder Units nein.
+    /// </summary>
+    [Test]
+    procedure ContainsFunctionsAndVisibility;
+    /// <summary>#3233: Feld einer Formularklasse in deren Methode: "Memo1.Lines" ohne Self.</summary>
+    [Test]
+    procedure ContainsFromFormField;
+    /// <summary>#3233: Passen nur Enthält-Einträge, bleibt der erwartete Typ (Gruppierung).</summary>
+    [Test]
+    procedure OnlyContainsKeepsGrouping;
     /// <summary>#3233: Ohne erwarteten Typ keine Enthält-Einträge.</summary>
     [Test]
     procedure NoContainsWithoutExpected;
@@ -1134,10 +1144,14 @@ const
     '  TImpl = class(TInterfacedObject, IFoo)'#13#10'  end;'#13#10 +
     '  TList = class'#13#10'  end;'#13#10 +
     '  TList<T> = class'#13#10'  end;'#13#10 +
+    '  TBox<T> = class'#13#10'  end;'#13#10 +
     '  TMyList = class(TList)'#13#10'  end;'#13#10 +
     '  TInnen = class'#13#10'  public'#13#10'    Items: TListe;'#13#10'  end;'#13#10 +
-    '  TMemo = class'#13#10'  private'#13#10'    FGeheim: TListe;'#13#10'  public'#13#10 +
-    '    Inner: TInnen;'#13#10'    property Lines: TListe read FGeheim;'#13#10'  end;'#13#10 +
+    '  TMemo = class'#13#10'  private'#13#10'    FGeheim: TListe;'#13#10 +
+    '  protected'#13#10'    Schutz: TListe;'#13#10'  public'#13#10 +
+    '    Inner: TInnen;'#13#10'    function Erste: TListe;'#13#10'    function Nte(I: Integer): TListe;'#13#10 +
+    '    property Lines: TListe read FGeheim;'#13#10'  end;'#13#10 +
+    'procedure Nimm(AListe: TListe);'#13#10 +
     'implementation'#13#10'end.';
   cTypeFitWeitere =
     'unit Weitere;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
@@ -1307,8 +1321,72 @@ procedure TLspCompletionProposalTests.TypeArgumentWithoutConstraintsHasNoCreate;
 var
   mItems: TCompletionItems;
 begin
-  mItems := TypeFitItems(FIndex, 'L := TList<TS', 'TList<TS', '', False);
+  // "L := TList<TS" hat keinen erwarteten Typ (vor TS steht kein ":=", der Vergleich mit "<" liefert keinen);
+  // als Argument von Nimm(AListe: TListe) erwartet die Stelle TListe, TStringListe passt. TBox statt TList:
+  // Den Namen TList trägt auch eine nicht generische Klasse.
+  mItems := TypeFitItems(FIndex, 'Nimm(TBox<TS', 'TBox<TS', '', False);
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'passt');
   Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText);
+  // Gegenprobe: ohne Typargument an derselben Stelle mit .Create.
+  mItems := TypeFitItems(FIndex, 'Nimm(TS', 'Nimm(TS', '', False);
+  Assert.AreEqual('TStringListe.Create', ItemNamed(mItems, 'TStringListe').InsertText);
+end;
+
+procedure TLspCompletionProposalTests.ContainsFunctionsAndVisibility;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'L := Me', 'L := Me');
+  mItem := ItemNamed(mItems, 'Memo1.Erste');
+  Assert.AreEqual('Memo1.Erste', mItem.InsertText);
+  Assert.AreEqual('Erste', mItem.ContainsVia);
+  for mItem in mItems.Items do
+  begin
+    // Funktion mit Pflichtparameter und protected-Mitglied einer fremden Unit nicht.
+    Assert.IsFalse(MatchText(mItem.Name, ['Memo1.Nte', 'Memo1.Schutz']), mItem.Name);
+  end;
+end;
+
+procedure TLspCompletionProposalTests.ContainsFromFormField;
+const
+  cForm =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TForm1 = class'#13#10'    Memo1: TMemo;'#13#10'    procedure Teste;'#13#10'  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure TForm1.Teste;'#13#10'var'#13#10'  L: TListe;'#13#10'begin'#13#10'  L := Me'#13#10'end;'#13#10'end.';
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
+  mTree := TPascalParser.Parse(cForm);
+  mResolver := TNameResolver.Create(FIndex);
+  try
+    mItems := TCompletionLists.Collect(mResolver, FIndex, mTree, cHauptFile, PositionOf(cForm, 'L := Me'));
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
+  mItem := ItemNamed(mItems, 'Memo1.Lines');
+  Assert.AreEqual('Memo1.Lines', mItem.InsertText);
+  Assert.AreEqual('Lines', mItem.ContainsVia);
+end;
+
+procedure TLspCompletionProposalTests.OnlyContainsKeepsGrouping;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'L := Memo1', 'L := Memo1');
+  for mItem in mItems.Items do
+  begin
+    Assert.IsFalse(mItem.Fits, mItem.Name);
+  end;
+  mItem := ItemNamed(mItems, 'Memo1.Lines');
+  Assert.AreEqual('TListe', mItem.Expected, 'Gruppierung bleibt');
 end;
 
 procedure TLspCompletionProposalTests.ContainsMemberOfExpectedType;

@@ -1057,11 +1057,17 @@ begin
     and (ASymbol.TypeName <> '') and not KnownBaseType(ASymbol.TypeName);
 end;
 
-/// <summary>Nicht privates Feld bzw. nicht private Eigenschaft (#3233).</summary>
-function IsContainedMember(const AMember: TResolvedSymbol): Boolean;
+/// <summary>Feld, Eigenschaft oder Funktion ohne Pflichtparameter (#3233), public bzw. published; protected nur
+/// aus der Datei AFileName selbst.</summary>
+function IsContainedMember(const AMember: TResolvedSymbol; const AFileName: string): Boolean;
 begin
-  Result := (AMember.SymbolKind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_]) and
-    not (AMember.Visibility in [TIndexVisibility.Private, TIndexVisibility.StrictPrivate]);
+  if (AMember.SymbolKind = TIndexSymbolKind.Method) and ((AMember.TypeName = '') or (AMember.MinArgs > 0)) then
+  begin
+    Exit(False);
+  end;
+  Result := (AMember.SymbolKind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_, TIndexSymbolKind.Method])
+    and ((AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) or
+    ((AMember.Visibility = TIndexVisibility.Protected) and SameText(AMember.FileName, AFileName)));
 end;
 
 /// <summary>Eintrag "Objekt.Mitglied" (#3233): Quelle aus dem Mitglied, Bereich aus dem Objekt.</summary>
@@ -1098,38 +1104,52 @@ end;
 
 procedure TCompletionCollector.AddContained(const ACandidates: TArray<TResolvedSymbol>);
 const
-  // Höchstzahl der Objekte, deren Mitglieder aufgelöst werden.
+  // Höchstzahl der Objekttypen, deren Mitglieder aufgelöst werden.
   cMaxContainers = 20;
 var
   mObject, mMember: TResolvedSymbol;
-  mCount: Integer;
+  mFitting: TArray<TResolvedSymbol>;
+  mByType: TDictionary<string, TArray<TResolvedSymbol>>;
 begin
   if (FExpected = '') or (FContext.Filter <> TCompletionFilter.Any) or (FContext.Kind <> TCompletionContextKind.Scope)
     or (FRequest.Tree = nil) then
   begin
     Exit;
   end;
-  mCount := 0;
-  for mObject in ACandidates do
-  begin
-    if not IsContainer(mObject) or
-      (MatchScore(mObject.Name, FContext.Prefix, FRequest.Matching) = TFuzzyMatch.cNoMatch) or MemberFits(mObject) then
+  // Passende Mitglieder je Typname: Memo1 und Memo2 lösen TMemo nur einmal auf.
+  mByType := TDictionary<string, TArray<TResolvedSymbol>>.Create;
+  try
+    for mObject in ACandidates do
     begin
-      Continue;
-    end;
-    Inc(mCount);
-    if mCount > cMaxContainers then
-    begin
-      Exit;
-    end;
-    for mMember in FRequest.Resolver.Candidates.MemberCandidates(FRequest.Tree, FRequest.FileName, [mObject.Name],
-      FContext.Offset) do
-    begin
-      if IsContainedMember(mMember) and MemberFits(mMember) then
+      if not IsContainer(mObject) or
+        (MatchScore(mObject.Name, FContext.Prefix, FRequest.Matching) = TFuzzyMatch.cNoMatch) or MemberFits(mObject) then
+      begin
+        Continue;
+      end;
+      if not mByType.TryGetValue(LowerCase(mObject.TypeName), mFitting) then
+      begin
+        if mByType.Count >= cMaxContainers then
+        begin
+          Continue;
+        end;
+        mFitting := nil;
+        for mMember in FRequest.Resolver.Candidates.MemberCandidates(FRequest.Tree, FRequest.FileName,
+          [mObject.Name], FContext.Offset) do
+        begin
+          if IsContainedMember(mMember, FRequest.FileName) and MemberFits(mMember) then
+          begin
+            mFitting := mFitting + [mMember];
+          end;
+        end;
+        mByType.Add(LowerCase(mObject.TypeName), mFitting);
+      end;
+      for mMember in mFitting do
       begin
         AddContainedItem(Self, mObject, mMember);
       end;
     end;
+  finally
+    mByType.Free;
   end;
 end;
 
