@@ -3591,6 +3591,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Formatting.pas"/>
@@ -3603,6 +3604,7 @@
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.DocServe.Pages.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.DocServe.Site.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>

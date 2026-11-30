@@ -1,0 +1,160 @@
+﻿unit Core.DocServe.Site;
+
+// Host-Rolle Core: Adressen des Doku-Servers (--doc-serve, #2429). Vor jeder Anfrage gleicht Refresh den Index mit den
+// Dateien ab; hat sich etwas geändert, baut die Seite das Doku-Modell neu. Alle Anfragen kommen aus dem einen Thread
+// des HTTP-Servers.
+//   /                     Übersicht mit Abdeckung
+//   /doc/<Unit>           Unit
+//   /doc/<Unit>/<Typ>[/<Mitglied>]  Typ, Mitglied oder freie Routine
+//   /search?q=<Text>      Suche über Namen und Kurzdoku
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.Http.Messages,
+  Atlas.Common.DocBrowser.Model;
+
+type
+  TDocServeSource = record
+    /// <summary>Name des Projekts für Titel und Übersicht.</summary>
+    Title: string;
+    /// <summary>Neues Doku-Modell zum aktuellen Index; die Seite gibt es frei.</summary>
+    NewBrowser: TFunc<TDocBrowser>;
+    /// <summary>Übernimmt Dateiänderungen in den Index; True, wenn sich etwas geändert hat.</summary>
+    Refresh: TFunc<Boolean>;
+  end;
+
+  TDocServeSite = class
+  public const
+    cSearchLimit = 100;
+  private
+    FSource: TDocServeSource;
+    FBrowser: TDocBrowser;
+    FTree: TJSONObject;
+    procedure EnsureModel;
+    function Respond(AStatus: Integer; const ATitle, ABody, AQuery: string): THttpResponse;
+    function DocPage(const APath: string): THttpResponse;
+    function SearchPage(const AQuery: string): THttpResponse;
+  public
+    constructor Create(const ASource: TDocServeSource);
+    destructor Destroy; override;
+    /// <summary>Antwort auf ARequest (HTML).</summary>
+    function Handle(const ARequest: THttpRequest): THttpResponse;
+  end;
+
+implementation
+
+uses
+  Core.DocServe.Pages;
+
+const
+  cDocPrefix = '/doc/';
+
+constructor TDocServeSite.Create(const ASource: TDocServeSource);
+begin
+  inherited Create;
+  FSource := ASource;
+end;
+
+destructor TDocServeSite.Destroy;
+begin
+  FTree.Free;
+  FBrowser.Free;
+  inherited;
+end;
+
+procedure TDocServeSite.EnsureModel;
+begin
+  if Assigned(FSource.Refresh) and FSource.Refresh() then
+  begin
+    FreeAndNil(FTree);
+    FreeAndNil(FBrowser);
+  end;
+  if FBrowser = nil then
+  begin
+    FBrowser := FSource.NewBrowser();
+    FTree := FBrowser.Tree;
+  end;
+end;
+
+function TDocServeSite.Respond(AStatus: Integer; const ATitle, ABody, AQuery: string): THttpResponse;
+begin
+  Result := THttpResponse.Text(AStatus, 'text/html', TDocServePages.Page(ATitle, FSource.Title, FTree, ABody,
+    AQuery));
+end;
+
+function TDocServeSite.DocPage(const APath: string): THttpResponse;
+var
+  mParts: TArray<string>;
+  mUnit, mSymbol: string;
+  mPage: TJSONObject;
+begin
+  mParts := Copy(APath, Length(cDocPrefix) + 1, MaxInt).Split(['/']);
+  mUnit := '';
+  if Length(mParts) > 0 then
+  begin
+    mUnit := mParts[0];
+  end;
+  mSymbol := string.Join('.', Copy(mParts, 1, MaxInt));
+  if mSymbol = '' then
+  begin
+    mPage := FBrowser.UnitPage(mUnit);
+  end
+  else
+  begin
+    mPage := FBrowser.SymbolPage(mUnit, mSymbol);
+  end;
+  if mPage = nil then
+  begin
+    Exit(Respond(404, '404', TDocServePages.NotFoundBody(APath), ''));
+  end;
+  try
+    if mSymbol = '' then
+    begin
+      Result := Respond(200, mUnit, TDocServePages.UnitBody(mPage), '');
+    end
+    else
+    begin
+      Result := Respond(200, mSymbol, TDocServePages.SymbolBody(mPage), '');
+    end;
+  finally
+    mPage.Free;
+  end;
+end;
+
+function TDocServeSite.SearchPage(const AQuery: string): THttpResponse;
+var
+  mResults: TJSONObject;
+begin
+  mResults := FBrowser.Search(AQuery, cSearchLimit);
+  try
+    Result := Respond(200, AQuery, TDocServePages.SearchBody(AQuery, mResults), AQuery);
+  finally
+    mResults.Free;
+  end;
+end;
+
+function TDocServeSite.Handle(const ARequest: THttpRequest): THttpResponse;
+begin
+  EnsureModel;
+  if ARequest.Path = '/' then
+  begin
+    Result := Respond(200, FSource.Title, TDocServePages.IndexBody(FSource.Title, FTree), '');
+  end
+  else if ARequest.Path = '/search' then
+  begin
+    Result := SearchPage(Trim(ARequest.QueryValue('q')));
+  end
+  else if ARequest.Path.StartsWith(cDocPrefix) then
+  begin
+    Result := DocPage(ARequest.Path);
+  end
+  else
+  begin
+    Result := Respond(404, '404', TDocServePages.NotFoundBody(ARequest.Path), '');
+  end;
+end;
+
+end.

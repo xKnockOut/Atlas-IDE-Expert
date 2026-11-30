@@ -414,6 +414,7 @@ uses
   Core.Linter.Query in 'Source\Core\Core.Linter.Query.pas',
   Core.Linter.DocCoverage in 'Source\Core\Core.Linter.DocCoverage.pas',
   Core.DocServe.Pages in 'Source\Core\Core.DocServe.Pages.pas',
+  Core.DocServe.Site in 'Source\Core\Core.DocServe.Site.pas',
   Core.Linter.Hotspots in 'Source\Core\Core.Linter.Hotspots.pas',
   Core.Linter.Mutation in 'Source\Core\Core.Linter.Mutation.pas',
   Core.Linter.Formatting in 'Source\Core\Core.Linter.Formatting.pas',

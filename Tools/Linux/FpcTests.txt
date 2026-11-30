@@ -384,6 +384,7 @@ Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
 Core.DocServe.Pages.Tests
+Core.DocServe.Site.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
