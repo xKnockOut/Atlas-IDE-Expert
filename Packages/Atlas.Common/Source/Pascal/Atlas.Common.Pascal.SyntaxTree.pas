@@ -49,7 +49,11 @@ type
     /// <summary>Bedingter Ausdruck if A then B else C (ab Delphi 13).</summary>
     IfExpr,
     // Fehlerbehandlung
-    Error);
+    Error,
+    /// <summary>Weitere Fassung einer Routine in einem ausschließenden Zweig der bedingten Übersetzung (#3136):
+    /// Kopf und/oder lokale Deklarationen und Rumpf; Name = Zweigpfad (TConditionalBranches). Die erste Fassung
+    /// steht wie ohne Bedingung direkt an der Routine.</summary>
+    BranchVariant);
 
   /// <summary>Menge von Knotenarten, etwa für TSyntaxNodes.Enclosing.</summary>
   TSyntaxKinds = set of TSyntaxKind;

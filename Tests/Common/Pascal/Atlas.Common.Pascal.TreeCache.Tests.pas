@@ -27,6 +27,9 @@ type
     /// </summary>
     [Test]
     procedure StatsCountHitsAndLiveBytes;
+    /// <summary>#3136: Vorher und nachher zählen gleich (alle Zweige); nur zusätzliche Fehler zählen.</summary>
+    [Test]
+    procedure MoreErrorsComparesBothSidesAlike;
   end;
 
 implementation
@@ -267,6 +270,22 @@ begin
   Assert.AreEqual(75, mHeld.HitPercent);
   Assert.AreEqual(-1, Default(TSyntaxTreeCacheStats).HitPercent);
   Assert.AreEqual<Int64>(0, TSyntaxTreeCache.EstimatedBytes(nil));
+end;
+
+procedure TSyntaxTreeCacheTests.MoreErrorsComparesBothSidesAlike;
+const
+  // Zwei Parameterlisten je Zweig: im Baum aus allen Zweigen ein Fehler, im aktiven Baum keiner.
+  cBefore = 'unit A;'#10'interface'#10'implementation'#10'procedure P({$IFDEF X}A: Integer{$ELSE}A: Int64' +
+    '{$ENDIF});'#10'begin'#10'end;'#10'end.';
+var
+  mDiagnostic: TSyntaxDiagnostic;
+  mAfter: string;
+begin
+  mAfter := StringReplace(cBefore, 'begin', 'begin'#10'  Q;', []);
+  Assert.IsFalse(TSyntaxTreeCache.MoreErrors(cBefore, mAfter, mDiagnostic));
+  mAfter := StringReplace(cBefore, 'begin', 'begin'#10'  Q(;', []);
+  Assert.IsTrue(TSyntaxTreeCache.MoreErrors(cBefore, mAfter, mDiagnostic));
+  Assert.AreNotEqual('', mDiagnostic.Message);
 end;
 
 initialization

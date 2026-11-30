@@ -1560,15 +1560,18 @@ begin
   Plan.OriginEdits := mEdits + QualifierEdits;
 end;
 
-/// <summary>Vorher fehlerfrei, nachher auch.</summary>
+/// <summary>Vorher fehlerfrei, nachher auch; die Unit der Klasse gemessen an ihrem Text vorher (beide aus allen
+/// Zweigen, #3136).</summary>
 function TMovePlanning.ParseIssue: string;
+var
+  mDiagnostic: TSyntaxDiagnostic;
 begin
   Result := '';
   if Length(Source.Tree.Diagnostics) > 0 then
   begin
     Exit;
   end;
-  if not ParsesCleanly(TTextChanges.Apply(Source.Text, Plan.OriginEdits)) then
+  if TSyntaxTreeCache.MoreErrors(Source.Text, TTextChanges.Apply(Source.Text, Plan.OriginEdits), mDiagnostic) then
   begin
     Result := cTexts[TEditingMoveClassText.TheOriginalUnitNoLonger].Text;
   end

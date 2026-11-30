@@ -25,6 +25,7 @@ uses
   System.Classes,
   System.SyncObjs,
   Atlas.Text.Locked,
+  Atlas.Common.Diagnostics.ShutdownRest,
   System.Generics.Collections;
 
 function FreeInOtherThread(ALock: TCriticalSection): Boolean;
@@ -52,29 +53,6 @@ begin
   Result := mFree;
 end;
 
-/// <summary>Belegter Speicher des Prozesses in Byte.</summary>
-function HeapInUse: Int64;
-{$IFDEF FPC}
-begin
-  Result := GetFPCHeapStatus.CurrHeapUsed;
-end;
-{$ELSE}
-var
-  mState: TMemoryManagerState;
-  mIndex: Integer;
-begin
-  {$WARN SYMBOL_PLATFORM OFF}
-  GetMemoryManagerState(mState);
-  {$WARN SYMBOL_PLATFORM DEFAULT}
-  Result := Int64(mState.TotalAllocatedMediumBlockSize) + Int64(mState.TotalAllocatedLargeBlockSize);
-  for mIndex := Low(mState.SmallBlockTypeStates) to High(mState.SmallBlockTypeStates) do
-  begin
-    Inc(Result, Int64(mState.SmallBlockTypeStates[mIndex].AllocatedBlockCount) *
-      mState.SmallBlockTypeStates[mIndex].UseableBlockSize);
-  end;
-end;
-{$ENDIF}
-
 /// <summary>Speicher, den die erste Sperrung eines frischen Objekts belegt (AShared: aus TAtlasSharedLock.New);
 /// das Kleinste aus drei Messungen, damit Belegungen anderer Threads nicht mitzählen.</summary>
 function FirstEnterBytes(AShared: Boolean): Int64;
@@ -96,10 +74,10 @@ begin
       mLock := TObject.Create;
     end;
     try
-      mBefore := HeapInUse;
+      mBefore := TShutdownRest.AllocatedBytes;
       TMonitor.Enter(mLock);
       TMonitor.Exit(mLock);
-      mBytes := HeapInUse - mBefore;
+      mBytes := TShutdownRest.AllocatedBytes - mBefore;
       if mBytes < Result then
       begin
         Result := mBytes;

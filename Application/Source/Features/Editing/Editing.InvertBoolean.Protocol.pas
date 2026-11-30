@@ -1611,20 +1611,15 @@ begin
   end;
 end;
 
-/// <summary>Fail, wenn AText mehr Syntaxfehler hat als AUnit vorher.</summary>
+/// <summary>Fail, wenn AText mehr Syntaxfehler hat als AUnit vorher (beide aus allen Zweigen, #3136).</summary>
 procedure CheckParses(AUnit: TSourceFile; const AText: string);
 var
-  mTree: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    if Length(mTree.Diagnostics) > Length(AUnit.Tree.Diagnostics) then
-    begin
-      raise Fail(cTexts[TInvertBooleanProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
-        mTree.Diagnostics[0].StartPos.Line + 1, mTree.Diagnostics[0].Message]));
-    end;
-  finally
-    mTree.Free;
+  if TSyntaxTreeCache.MoreErrors(AUnit.Text, AText, mDiagnostic) then
+  begin
+    raise Fail(cTexts[TInvertBooleanProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AUnit.FileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 

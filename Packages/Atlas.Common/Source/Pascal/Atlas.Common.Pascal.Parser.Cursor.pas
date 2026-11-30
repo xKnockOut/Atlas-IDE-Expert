@@ -41,6 +41,8 @@ type
     FAllTokens: TArray<TPascalToken>;
     /// <summary>Nur bedeutungstragende Token, ohne Kommentare und Direktiven.</summary>
     FTokens: TArray<TPascalToken>;
+    /// <summary>Zweigpfad je Token in FTokens (TConditionalBranches); nil ohne {$IF…} im Text (#3136).</summary>
+    FPaths: TArray<string>;
     FIndex: Integer;
     /// <summary>Aktuelle Verschachtelungstiefe von Anweisungen, Typen und Ausdrücken.</summary>
     FDepth: Integer;
@@ -63,6 +65,8 @@ type
     function IsIdentText(const AText: string): Boolean;
     function PeekIsSym(ADelta: Integer; const ASymbol: string): Boolean;
     function PeekIsKw(ADelta: Integer; const AWord: string): Boolean;
+    /// <summary>Zweigpfad des Tokens AIndex in FTokens; '' außerhalb jeder Bedingung (#3136).</summary>
+    function PathAt(AIndex: Integer): string;
     procedure Advance;
     function AcceptKw(const AWord: string): Boolean;
     function AcceptSym(const ASymbol: string): Boolean;
@@ -142,6 +146,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Defaults,
+  Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.SyntaxChecks,
@@ -273,18 +278,23 @@ constructor TParserCursor.Create(const AText: string; const ACancellation: IPasc
 var
   mToken: TPascalToken;
   mSignificant: TList<TPascalToken>;
-  mNext: Integer;
+  mPaths: TArray<string>;
+  mSignificantPaths: TList<string>;
+  mNext, mIndex: Integer;
 begin
   inherited Create;
   FCancellation := ACancellation;
   FSkip := ASkip;
   FDiagnostics := TList<TSyntaxDiagnostic>.Create;
   FAllTokens := TPascalLexer.Tokenize(AText);
+  mPaths := TConditionalBranches.Paths(FAllTokens);
   mSignificant := TList<TPascalToken>.Create;
+  mSignificantPaths := TList<string>.Create;
   try
     mNext := 0;
-    for mToken in FAllTokens do
+    for mIndex := 0 to High(FAllTokens) do
     begin
+      mToken := FAllTokens[mIndex];
       // Aufgelöstes {$I} (#3139): seine Token statt der Direktive.
       if (mToken.Kind = TPascalTokenKind.Directive) and (mNext < Length(AIncludes)) and
         (mToken.StartPos.Line = AIncludes[mNext].Range.StartPos.Line) and
@@ -297,9 +307,18 @@ begin
       begin
         mSignificant.Add(mToken);
       end;
+      while (mPaths <> nil) and (mSignificantPaths.Count < mSignificant.Count) do
+      begin
+        mSignificantPaths.Add(mPaths[mIndex]);
+      end;
     end;
     FTokens := mSignificant.ToArray;
+    if mPaths <> nil then
+    begin
+      FPaths := mSignificantPaths.ToArray;
+    end;
   finally
+    mSignificantPaths.Free;
     mSignificant.Free;
   end;
   if Length(FAllTokens) > 0 then
@@ -468,6 +487,15 @@ begin
   Inc(mEqual.Offset);
   mEqual.StartPos := FTokens[FIndex].EndPos;
   Insert(mEqual, FTokens, FIndex + 1);
+  if FPaths <> nil then
+  begin
+    Insert(FPaths[FIndex], FPaths, FIndex + 1);
+  end;
+end;
+
+function TParserCursor.PathAt(AIndex: Integer): string;
+begin
+  Result := TConditionalBranches.PathAt(FPaths, AIndex);
 end;
 
 function TParserCursor.IsControlChar: Boolean;

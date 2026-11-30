@@ -37,6 +37,9 @@ type
     procedure LocalRefusals;
     [Test]
     procedure TargetFromUsage;
+    /// <summary>#3136: Syntaxfehler, die nur der Baum aus allen Zweigen hat, sperren die Umwandlung nicht.</summary>
+    [Test]
+    procedure BranchErrorsElsewhereDoNotBlock;
   end;
 
 implementation
@@ -189,6 +192,40 @@ begin
 end;
 
 { TPromoteVariableTests }
+
+procedure TPromoteVariableTests.BranchErrorsElsewhereDoNotBlock;
+var
+  mText, mReason: string;
+  mTree: TSyntaxTree;
+  mTarget: TPromoteTarget;
+  mPromote: TPromoteResult;
+begin
+  // Show hat je Zweig eine eigene Parameterliste: Im aktiven Baum (wie im Editor) fehlerfrei, im Baum aus allen
+  // Zweigen nicht. Die Prüfung des Ergebnisses misst am Text vorher.
+  mText := ClassUnit(TTestSource.Lines(['  private', '    FCount: Integer;', '    procedure Show(A: Integer);',
+    '  public', '    procedure Run;']), TTestSource.Lines([
+    'procedure TFoo.Show({$IFDEF X}A: Integer{$ELSE}A: Int64{$ENDIF});',
+    'begin',
+    'end;',
+    '',
+    'procedure TFoo.Run;',
+    'var',
+    '  LLineNo: Integer;',
+    'begin',
+    '  LLineNo := 0;',
+    '  FCount := LLineNo;',
+    'end;']));
+  mTree := TPascalParser.ParseActive(mText, nil);
+  try
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
+    Assert.IsTrue(TPromoteVariable.Target(mText, mTree, PositionOf(mText, 'LLineNo:'), TestLookup(mTree), mTarget,
+      mReason), mReason);
+    Assert.IsTrue(TPromoteVariable.Execute(mText, mTree, TPromoteRequest.Create(PositionOf(mText, 'LLineNo:'),
+      TestLookup(mTree), TFormatStyle.Default, 'FLineNo'), mPromote, mReason), mReason);
+  finally
+    mTree.Free;
+  end;
+end;
 
 procedure TPromoteVariableTests.Names;
 begin
