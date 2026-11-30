@@ -41,7 +41,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Editor.Selection,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Editor.SlashTrigger;
 

@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Completion.Controller,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Sets,
   Atlas.Plugin.Completion.Presentation,
   Atlas.Core.Completion.Providers.Fixed,

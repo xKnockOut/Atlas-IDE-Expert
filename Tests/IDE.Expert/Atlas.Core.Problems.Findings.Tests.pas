@@ -144,7 +144,7 @@ uses
   Atlas.Core.Problems.FindingsView,
   Atlas.Core.Problems.FindingsCache,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Problems.Colors;
+  Atlas.Plugin.Problems.Colors;
 
 function Problem(ALine: Integer; const ACode, AMessage: string; ASeverity: TAtlasProblemSeverity): TAtlasProblem;
 begin

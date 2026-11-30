@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Target.Tests;
+﻿unit Atlas.Plugin.Build.Target.Tests;
 
 // Tests für den Abgleich von Konfiguration, Zielplattform und Defines der IDE
 // mit dem Server (#615).
@@ -35,7 +35,7 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Core.Build.Target;
+  Atlas.Plugin.Build.Target;
 
 const
   cProject = 'C:\P\App.dproj';

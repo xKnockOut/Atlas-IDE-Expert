@@ -33,9 +33,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Core.Completion.Controller,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Providers.Fixed,
   Atlas.Core.Completion.Providers.Server,
   Atlas.Tests.Wait;

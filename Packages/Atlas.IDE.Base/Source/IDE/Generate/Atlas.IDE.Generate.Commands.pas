@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu;
 

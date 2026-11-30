@@ -14,7 +14,7 @@ uses
   Atlas.Core.Hover.Contract,
   Atlas.Core.Hover.History,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue;
 

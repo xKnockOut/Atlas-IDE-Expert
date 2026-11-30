@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Completion.Snippets;
 
 // Daten der Code-Vorlagen (#51): Vorlage, Liste und eingesetzter Text mit Platzhaltern. Lesen, Schreiben und
-// Einsetzen bleiben in Atlas.Core.Completion.Snippets; die Records gehen über Package-Grenzen (#2935).
+// Einsetzen bleiben in Atlas.Plugin.Completion.SnippetFormat; die Records gehen über Package-Grenzen (#2935).
 
 interface
 

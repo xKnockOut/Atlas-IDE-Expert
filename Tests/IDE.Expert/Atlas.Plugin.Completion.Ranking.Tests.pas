@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Ranking.Tests;
+﻿unit Atlas.Plugin.Completion.Ranking.Tests;
 
 // Tests für Rangfolge (#419), Filter-Chips (#422), lernende Gewichtung (#418) und Formular-Komponenten (#455).
 
@@ -106,9 +106,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Core.Completion.Usage,
+  Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Completion.Controller,
   Atlas.Core.Completion.Providers.Fixed,

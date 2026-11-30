@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
   Atlas.Core.Commands.Palette,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Files.Contract;
 

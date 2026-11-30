@@ -31,7 +31,7 @@ uses
   Atlas.Core.Hover.History,
   Atlas.Core.Hover.View,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.UI.Hover.Tip;
 
@@ -233,7 +233,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Core.Hover.Plan,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Foundation.Settings,

@@ -44,7 +44,7 @@ implementation
 
 uses
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.Placeholders,
   Atlas.Core.Completion.CommitPlan;

@@ -695,7 +695,7 @@ Atlas.Core.Settings.Plugin.Assistants.Tests
 Atlas.Core.Problems.Findings.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Core.Projects.VcsSettings.Tests
-Atlas.Core.Problems.Explanation.Tests
+Atlas.Plugin.Problems.Explanation.Tests
 Atlas.Core.Problems.Prompt.Tests
 Atlas.Core.Hover.View.Tests
 Atlas.Core.Hover.Plan.Tests
@@ -1019,6 +1019,6 @@ Shell.Composition.DocBrowser.Tests
 Atlas.Core.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests
-Atlas.Core.Hover.DebugValue.Tests
+Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.Core.Debug.Visualizers.Tests
 Atlas.Core.Debug.InlineValues.Tests

@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Colors,
+  Atlas.Plugin.Problems.Colors,
   Atlas.Core.Problems.Store,
   Atlas.Plugin.Lsp.Session.Json,
   System.Generics.Collections;

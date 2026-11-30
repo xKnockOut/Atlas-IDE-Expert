@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Snippets.Tests;
+﻿unit Atlas.Plugin.Completion.SnippetFormat.Tests;
 
 // Tests für Code-Vorlagen und den Platzhalter-Modus (#51).
 
@@ -119,7 +119,7 @@ uses
   Atlas.Plugin.Completion.Presentation,
   Rules.Builtin.Components,
   Atlas.Tests.RuleAssert,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,

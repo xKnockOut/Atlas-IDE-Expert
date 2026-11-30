@@ -114,7 +114,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Problems.Colors,
+  Atlas.Plugin.Problems.Colors,
   Atlas.Text.Columns,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Snippets;
+﻿unit Atlas.Plugin.Completion.SnippetFormat;
 
 // Code-Vorlagen (#51): Format der Dateien *.atlas-snippet, mitgelieferte
 // Vorlagen und das Einsetzen mit Platzhaltern, ohne Editor.
@@ -1163,6 +1163,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Core.Completion.Snippets', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Completion.SnippetFormat', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

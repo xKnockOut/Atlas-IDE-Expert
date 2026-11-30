@@ -37,7 +37,7 @@ uses
   System.JSON,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu,
   Atlas.Core.Generate.Protocol;

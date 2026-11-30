@@ -38,7 +38,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Popup.Styled,
   Atlas.Core.Hover.Contract,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Core.Completion.Providers.Server,
   Atlas.Core.Completion.Providers.Snippets,
   Atlas.Core.Completion.Providers.XmlDoc,

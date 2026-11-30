@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.Colors;
+﻿unit Atlas.Plugin.Problems.Colors;
 
 // Farbe eines Problems: eine Stelle für Wellenlinie im Editor und
 // Problemzeile im Hover-Tooltip. Fehler, Warnung, Info nach Schweregrad,

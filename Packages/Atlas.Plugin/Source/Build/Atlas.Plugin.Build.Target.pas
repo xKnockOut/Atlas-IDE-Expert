@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Target;
+﻿unit Atlas.Plugin.Build.Target;
 
 // Gewählte Build-Konfiguration, Zielplattform und bedingte Symbole des aktiven
 // Projekts (#615), ohne Open Tools API. Der Server blendet {$IFDEF}-Zweige nach

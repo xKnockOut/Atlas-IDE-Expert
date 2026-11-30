@@ -19,7 +19,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Build.Target;
+  Atlas.Plugin.Build.Target;
 
 type
   TAtlasIdeBuildTargetLog = reference to procedure(const AMessage: string);

@@ -39,7 +39,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Defaults,
-  Atlas.Core.Completion.Ranking;
+  Atlas.Plugin.Completion.Ranking;
 
 { TCollectingSink }
 

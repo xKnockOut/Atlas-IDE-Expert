@@ -115,7 +115,7 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Core.Completion.Parentheses,
   Atlas.Core.Completion.Preview,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Foundation.Settings,

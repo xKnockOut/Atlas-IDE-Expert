@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.Explanation.Tests;
+﻿unit Atlas.Plugin.Problems.Explanation.Tests;
 
 // „Regel erklären“ (#909, #1755): Katalogtext einer Regel aus der Antwort von atlas.server.settingsCatalog;
 // Compilermeldungen nach ihrer Nummer (#54).
@@ -32,7 +32,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Problems.Explanation;
+  Atlas.Plugin.Problems.Explanation;
 
 const
   cCatalog = '{"rules": [{"id": "no-with", "name": "Kein with"},' +

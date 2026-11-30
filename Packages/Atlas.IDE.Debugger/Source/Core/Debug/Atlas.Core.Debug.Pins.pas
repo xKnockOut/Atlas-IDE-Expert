@@ -77,7 +77,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Core.Hover.DebugValue;
+  Atlas.Plugin.Hover.DebugValue;
 
 { TAtlasDebugPin }
 

@@ -112,7 +112,6 @@ Atlas.IDE.Base	Atlas.Core.Build.Messages	Core/Build/Atlas.Core.Build.Messages.pa
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
 Atlas.IDE.Base	Atlas.Core.Build.OpenBuildSettings	Core/Build/Atlas.Core.Build.OpenBuildSettings.pas	Werte der Einstellungen „Bauen beim Öffnen“ für Einstellungen und Optionsdialog, #1455
 Atlas.IDE.Base	Atlas.Core.Build.PipelineSettings	Core/Build/Atlas.Core.Build.PipelineSettings.pas	Werte der Einstellungen von Prüfung vor dem Kompilieren und Release-Wächter für Einstellungen und Optionsdialog, #1455
-Atlas.IDE.Base	Atlas.Core.Build.Target	Core/Build/Atlas.Core.Build.Target.pas	Konfiguration und Symbole für den Server ({$IFDEF}-Zweige, #615)
 Atlas.IDE.Base	Atlas.Core.Build.Verdict	Core/Build/Atlas.Core.Build.Verdict.pas	Bewertung als Typen und `IAtlasBuildVerdictListener`; Benachrichtigungszentrale (Base) und Module lesen sie, #1455
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.Contract	Core/Commands/Atlas.Core.Commands.Contract.pas	Contract des Features Commands, Verträge zu Modulen, #1443
@@ -138,7 +137,6 @@ Atlas.IDE.Base	Atlas.Core.Completion.Composite	Core/Completion/Atlas.Core.Comple
 Atlas.IDE.Base	Atlas.Core.Completion.Contract	Core/Completion/Atlas.Core.Completion.Contract.pas	Ordner `Core/Completion`; Quellen, Senken und Ansichten der Vervollständigung
 Atlas.IDE.Base	Atlas.Core.Completion.Controller	Core/Completion/Atlas.Core.Completion.Controller.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.EditorPlan	Core/Completion/Atlas.Core.Completion.EditorPlan.pas	Ordner `Core/Completion`; Entscheidungen der Vervollständigung im Editor (Tasten, Kürzel, Commit-Zeichen), #1967
-Atlas.IDE.Base	Atlas.Core.Completion.Favorites	Core/Completion/Atlas.Core.Completion.Favorites.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.Internals.Async	Core/Completion/Internals/Atlas.Core.Completion.Internals.Async.pas	Ordner `Core/Completion/Internals`
 Atlas.IDE.Base	Atlas.Core.Completion.LiveTemplates	Core/Completion/Atlas.Core.Completion.LiveTemplates.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.Parentheses	Core/Completion/Atlas.Core.Completion.Parentheses.pas	Ordner `Core/Completion`
@@ -149,12 +147,9 @@ Atlas.IDE.Base	Atlas.Core.Completion.Providers.Fixed	Core/Completion/Providers/A
 Atlas.IDE.Base	Atlas.Core.Completion.Providers.Server	Core/Completion/Providers/Atlas.Core.Completion.Providers.Server.pas	Ordner `Core/Completion/Providers`
 Atlas.IDE.Base	Atlas.Core.Completion.Providers.Snippets	Core/Completion/Providers/Atlas.Core.Completion.Providers.Snippets.pas	Ordner `Core/Completion/Providers`
 Atlas.IDE.Base	Atlas.Core.Completion.Providers.XmlDoc	Core/Completion/Providers/Atlas.Core.Completion.Providers.XmlDoc.pas	Ordner `Core/Completion/Providers`
-Atlas.IDE.Base	Atlas.Core.Completion.Ranking	Core/Completion/Atlas.Core.Completion.Ranking.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.ServerPlaceholders	Core/Completion/Atlas.Core.Completion.ServerPlaceholders.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.Sets	Core/Completion/Atlas.Core.Completion.Sets.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.SnippetCatalog	Core/Completion/Atlas.Core.Completion.SnippetCatalog.pas	Ordner `Core/Completion`
-Atlas.IDE.Base	Atlas.Core.Completion.Snippets	Core/Completion/Atlas.Core.Completion.Snippets.pas	Ordner `Core/Completion`
-Atlas.IDE.Base	Atlas.Core.Completion.Usage	Core/Completion/Atlas.Core.Completion.Usage.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Completion.Width	Core/Completion/Atlas.Core.Completion.Width.pas	Ordner `Core/Completion`
 Atlas.IDE.Base	Atlas.Core.Credentials.Contract	Core/Credentials/Atlas.Core.Credentials.Contract.pas	Anmeldespeicher für Schlüssel und Token als Schnittstelle; Module Tracker und KI-Assistenten, #1922
 Atlas.IDE.Base	Atlas.Core.Credentials.Providers.Windows	Core/Credentials/Atlas.Core.Credentials.Providers.Windows.pas	Anmeldespeicher von Windows, einmal für alle Module (Build-Server, Issue-Tracker, KI-Anbieter), #1922
@@ -224,7 +219,6 @@ Atlas.IDE.Base	Atlas.Core.Generate.Gallery	Core/Generate/Atlas.Core.Generate.Gal
 Atlas.IDE.Base	Atlas.Core.Generate.Menu	Core/Generate/Atlas.Core.Generate.Menu.pas	Ordner `Core/Generate`
 Atlas.IDE.Base	Atlas.Core.Generate.Protocol	Core/Generate/Atlas.Core.Generate.Protocol.pas	Ordner `Core/Generate`
 Atlas.IDE.Base	Atlas.Core.Hover.Contract	Core/Hover/Atlas.Core.Hover.Contract.pas	Ordner `Core/Hover`
-Atlas.IDE.Base	Atlas.Core.Hover.DebugValue	Core/Hover/Atlas.Core.Hover.DebugValue.pas	Ordner `Core/Hover`
 Atlas.IDE.Base	Atlas.Core.Hover.Declaration	Core/Hover/Atlas.Core.Hover.Declaration.pas	Ordner `Core/Hover`; Typ aus der Hover-Deklaration, bis #1455 im Debugger-Kern
 Atlas.IDE.Base	Atlas.Core.Hover.History	Core/Hover/Atlas.Core.Hover.History.pas	Ordner `Core/Hover`
 Atlas.IDE.Base	Atlas.Core.Hover.IdeHelpInsight	Core/Hover/Atlas.Core.Hover.IdeHelpInsight.pas	Ordner `Core/Hover`
@@ -259,9 +253,7 @@ Atlas.IDE.Base	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.S
 Atlas.IDE.Base	Atlas.Core.Outline.TypeText	Core/Outline/Atlas.Core.Outline.TypeText.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.VisibilitySections	Core/Outline/Atlas.Core.Outline.VisibilitySections.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Problems.AtCaret	Core/Problems/Atlas.Core.Problems.AtCaret.pas	Ordner `Core/Problems`: Befund unter der Schreibmarke, ohne IDE testbar (#1967)
-Atlas.IDE.Base	Atlas.Core.Problems.Colors	Core/Problems/Atlas.Core.Problems.Colors.pas	Ordner `Core/Problems`
 Atlas.IDE.Base	Atlas.Core.Problems.Contract.Sync	Core/Problems/Atlas.Core.Problems.Contract.Sync.pas	Ordner `Core/Problems`: Verträge des Abgleichs mit Server und IDE (`IAtlasProblemsServer`, `IAtlasProblemsEditors`)
-Atlas.IDE.Base	Atlas.Core.Problems.Explanation	Core/Problems/Atlas.Core.Problems.Explanation.pas	Ordner `Core/Problems`: Katalogtext für „Regel erklären“ (#1755)
 Atlas.IDE.Base	Atlas.Core.Problems.Findings	Core/Problems/Atlas.Core.Problems.Findings.pas	Ordner `Core/Problems`
 Atlas.IDE.Base	Atlas.Core.Problems.FindingsCache	Core/Problems/Atlas.Core.Problems.FindingsCache.pas	Ordner `Core/Problems`
 Atlas.IDE.Base	Atlas.Core.Problems.FindingsView	Core/Problems/Atlas.Core.Problems.FindingsView.pas	Ordner `Core/Problems`

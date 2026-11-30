@@ -10,7 +10,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets;
 
 type

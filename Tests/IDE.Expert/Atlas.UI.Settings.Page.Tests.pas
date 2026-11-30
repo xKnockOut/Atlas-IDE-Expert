@@ -72,7 +72,7 @@ uses
   System.UITypes,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Settings.Page,
   Atlas.Plugin.Settings.TeamFile,

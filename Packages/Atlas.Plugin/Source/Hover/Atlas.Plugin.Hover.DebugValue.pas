@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Hover.DebugValue;
+﻿unit Atlas.Plugin.Hover.DebugValue;
 
 // Variablenwert im Hover beim Debuggen (#891), ohne VCL und Open Tools API:
 //   - Ausdruck unter der Maus wie in der IDE: der Bezeichner samt

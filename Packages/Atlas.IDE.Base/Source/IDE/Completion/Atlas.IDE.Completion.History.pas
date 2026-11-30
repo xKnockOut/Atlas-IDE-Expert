@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.Core.Completion.Usage;
+  Atlas.Plugin.Completion.Usage;
 
 type
   TAtlasIdeHistory = class

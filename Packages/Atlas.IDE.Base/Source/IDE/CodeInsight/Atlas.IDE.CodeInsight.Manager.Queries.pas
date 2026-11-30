@@ -47,7 +47,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.DebugDisplay,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Lsp.IdeMembers,
   Atlas.IDE.Foundation.Settings,

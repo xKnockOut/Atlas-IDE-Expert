@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Usage;
+﻿unit Atlas.Plugin.Completion.Usage;
 
 // Lernende Gewichtung (#418): Wie oft und wann zuletzt ein Eintrag übernommen
 // wurde, je Paar (Typ, Member). Daraus ein Zuschlag unter 100 Punkten für die

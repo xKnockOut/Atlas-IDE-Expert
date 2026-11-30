@@ -22,7 +22,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Snippets.Collection;
 
