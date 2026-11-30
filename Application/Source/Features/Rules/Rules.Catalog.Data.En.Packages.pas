@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..344] of string = (
+  cCatalogLinesEnPackages: array[0..372] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -106,6 +106,41 @@ const
     '          "type": "string-list",',
     '          "default": [],',
     '          "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "project-source-layout",',
+    '      "name": "Project source not laid out as the IDE expects",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "profiles": [',
+    '        "standard",',
+    '        "strict"',
+    '      ],',
+    '      "description": "The .dpr compiles, but its layout is not what the IDE expects when it maintains the project source itself (adding units or forms, saving). Reported cases (option cases): name: th' +
+    'e program or library name differs from the file name (the IDE renames it when saving; compared ignoring case, dots included as in Atlas.Tests; not reported if the file name is not a valid identifier, ' +
+    'e.g. My-Tool.dpr). resource: {$R *.res} or another .res is missing (no version info and no icon). initialize: Application.Initialize is missing or comes after the first Application.CreateForm; only VC' +
+    'L and FMX applications (Application.CreateForm or Vcl.Forms/FMX.Forms in uses), not libraries (DLLs with forms), console programs, services (Vcl.SvcMgr) or DUnitX runners. single-uses: a project entry' +
+    ' X in ''…'' stands in a second uses clause, which the IDE does not maintain. Entries in inactive {$IFDEF} branches do not count. Packages and units are not checked. Checked only project-wide, not while ' +
+    'typing. Quick fixes: rename the project, add {$R *.res} before begin (safe), insert or move Application.Initialize before the first CreateForm.",',
+    '      "bad": "program Kasse;  // file: Kassensystem.dpr\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};\nbegin\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.Initialize;\n  App' +
+    'lication.Run;\nend.",',
+    '      "good": "program Kassensystem;\nuses\n  Vcl.Forms,\n  Haupt in ''Haupt.pas'' {frmHaupt};\n{$R *.res}\nbegin\n  Application.Initialize;\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Applicatio' +
+    'n.Run;\nend.",',
+    '      "options": [',
+    '        {',
+    '          "name": "cases",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "name",',
+    '            "resource",',
+    '            "initialize",',
+    '            "single-uses"',
+    '          ],',
+    '          "description": "Checked cases: name, resource, initialize, single-uses."',
     '        }',
     '      ],',
     '      "safeFix": false',
