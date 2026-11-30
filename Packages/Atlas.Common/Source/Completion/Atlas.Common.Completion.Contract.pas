@@ -114,6 +114,9 @@ type
     Expected: string;
     /// <summary>Eintrag passt zu Expected.</summary>
     Fits: Boolean;
+    /// <summary>Passender Klassentyp, der abstrakt ist (class abstract oder offene abstrakte Methoden, #3233);
+    /// steht hinter den konkreten.</summary>
+    AbstractType: Boolean;
     /// <summary>Bedingung der Deklaration ("WIN64", "platform"); '' = immer (#476).</summary>
     Condition: string;
     /// <summary>Feld im varianten Teil eines Records: Marken seines Zweigs ("0", "1 › 0", #846); '' = keiner.

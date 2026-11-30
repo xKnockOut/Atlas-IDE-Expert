@@ -46,6 +46,27 @@ type
     /// erwarteten Typ und steht vor ihrem Getter.</summary>
     [Test]
     procedure RedeclaredPropertyFitsWithInheritedType;
+    /// <summary>#3233: Nachfahr des erwarteten Klassentyps passt und wird als TTyp.Create übernommen.</summary>
+    [Test]
+    procedure ClassTypeFitsExpectedAncestor;
+    /// <summary>#3233: Konkrete passende Klassen vor abstrakten.</summary>
+    [Test]
+    procedure ConcreteBeforeAbstract;
+    /// <summary>#3233: Typ aus nicht eingebundener Unit passt, mit .Create und uses-Eintrag.</summary>
+    [Test]
+    procedure ImportedTypeFits;
+    /// <summary>#3233: Interface, das erst ein Vorfahr implementiert.</summary>
+    [Test]
+    procedure InterfaceImplementedByAncestor;
+    /// <summary>#3233: Erwartete Metaklasse: passender Typ nur mit Namen.</summary>
+    [Test]
+    procedure MetaclassExpectsTypeName;
+    /// <summary>#3233: Bei erwartetem TObject passt kein Typ-Eintrag.</summary>
+    [Test]
+    procedure ObjectExpectedMarksNoTypes;
+    /// <summary>#3233: In Typpositionen und vor "." bzw. "(" kein .Create.</summary>
+    [Test]
+    procedure ClassTypeInTypePositionWithoutCreate;
     /// <summary>Collect mit vom Aufrufer gepinntem Baum liefert dasselbe.</summary>
     [Test]
     procedure CollectWithOuterPinSameItems;
@@ -68,6 +89,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion.Lists,
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   System.Generics.Collections,
   System.JSON,
@@ -1068,6 +1090,155 @@ begin
     mTree.Free;
   end;
 end;
+const
+  cTypeFitBasis =
+    'unit Basis;'#13#10'interface'#13#10'type'#13#10 +
+    '  TListe = class abstract'#13#10'  end;'#13#10 +
+    '  TStringListe = class(TListe)'#13#10'  end;'#13#10 +
+    '  TRahmen = class(TObject)'#13#10'  end;'#13#10 +
+    '  TListeClass = class of TListe;'#13#10 +
+    '  IBar = interface'#13#10'  end;'#13#10 +
+    '  TBase = class(TInterfacedObject, IBar)'#13#10'  end;'#13#10 +
+    '  TFoo = class(TBase)'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.';
+  cTypeFitWeitere =
+    'unit Weitere;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TSammlung = class(TListe)'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.';
+
+/// <summary>Vervollständigung in Haupt (uses Basis) an AMarker der Zeile ALine im Rumpf von Teste.</summary>
+function TypeFitItems(const AIndex: ISymbolIndex; const ALine, AMarker: string): TCompletionItems;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+begin
+  AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
+  AIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitWeitere, 'C:\P\Weitere.pas', nil));
+  mText :=
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'implementation'#13#10 +
+    'procedure Teste;'#13#10'var'#13#10 +
+    '  L: TListe;'#13#10'  C: TListeClass;'#13#10'  B: IBar;'#13#10'  O: TObject;'#13#10 +
+    'begin'#13#10'  ' + ALine + #13#10'end;'#13#10'end.';
+  mTree := TPascalParser.Parse(mText);
+  mResolver := TNameResolver.Create(AIndex);
+  try
+    Result := TCompletionLists.Collect(mResolver, AIndex, mTree, cHauptFile, PositionOf(mText, AMarker));
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
+end;
+
+/// <summary>Eintrag AName aus AItems; ohne ihn schlägt der Test fehl.</summary>
+function ItemNamed(const AItems: TCompletionItems; const AName: string): TCompletionItem;
+var
+  mItem: TCompletionItem;
+begin
+  for mItem in AItems.Items do
+  begin
+    if mItem.Name = AName then
+    begin
+      Exit(mItem);
+    end;
+  end;
+  Assert.Fail('Eintrag fehlt: ' + AName);
+  Result := Default(TCompletionItem);
+end;
+
+/// <summary>Position von AName in AItems; -1 ohne.</summary>
+function ItemPos(const AItems: TCompletionItems; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AItems.Items) do
+  begin
+    if AItems.Items[mIndex].Name = AName then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+procedure TLspCompletionProposalTests.ClassTypeFitsExpectedAncestor;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'L := TS', 'L := TS');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits);
+  Assert.AreEqual('TStringListe.Create', ItemNamed(mItems, 'TStringListe').InsertText);
+  mItems := TypeFitItems(FIndex, 'L := TR', 'L := TR');
+  Assert.IsFalse(ItemNamed(mItems, 'TRahmen').Fits);
+end;
+
+procedure TLspCompletionProposalTests.ConcreteBeforeAbstract;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'L := T', 'L := T');
+  Assert.IsTrue(ItemNamed(mItems, 'TListe').Fits);
+  Assert.IsTrue(ItemNamed(mItems, 'TListe').AbstractType);
+  Assert.IsFalse(ItemNamed(mItems, 'TStringListe').AbstractType);
+  Assert.IsTrue(ItemPos(mItems, 'TStringListe') < ItemPos(mItems, 'TListe'));
+end;
+
+procedure TLspCompletionProposalTests.ImportedTypeFits;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'L := TSa', 'L := TSa');
+  mItem := ItemNamed(mItems, 'TSammlung');
+  Assert.IsTrue(mItem.Fits);
+  Assert.AreEqual('TSammlung.Create', mItem.InsertText);
+  Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
+end;
+
+procedure TLspCompletionProposalTests.InterfaceImplementedByAncestor;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'B := TF', 'B := TF');
+  Assert.IsTrue(ItemNamed(mItems, 'TFoo').Fits);
+end;
+
+procedure TLspCompletionProposalTests.MetaclassExpectsTypeName;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'C := TS', 'C := TS');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits);
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText);
+end;
+
+procedure TLspCompletionProposalTests.ObjectExpectedMarksNoTypes;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mItems := TypeFitItems(FIndex, 'O := T', 'O := T');
+  for mItem in mItems.Items do
+  begin
+    Assert.IsFalse(mItem.Fits and MatchStr(mItem.Name, ['TListe', 'TStringListe', 'TRahmen', 'TBase', 'TFoo']),
+      mItem.Name);
+  end;
+end;
+
+procedure TLspCompletionProposalTests.ClassTypeInTypePositionWithoutCreate;
+var
+  mItems: TCompletionItems;
+begin
+  mItems := TypeFitItems(FIndex, 'if L is TS then', 'L is TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'is');
+  mItems := TypeFitItems(FIndex, 'var X: TS', 'X: TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'var');
+  mItems := TypeFitItems(FIndex, 'L := TS.Create;', 'L := TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, '.Create dahinter');
+  mItems := TypeFitItems(FIndex, 'L := TS(O);', 'L := TS');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'Typumwandlung');
+end;
+
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;
 var
   mText, mPlain: string;
