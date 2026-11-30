@@ -90,6 +90,20 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - Calls in loop conditions, after `and`/`or` or in a conditional expression are refused with file and line instead of changing the evaluation.
 - Setting `refactoring.outToResult` (on by default)
 
+### Extract class
+
+- Ctrl+. on the header or a member of a class: "Extract class from TKunde …" turns chosen fields together with the methods and properties that only work with them into a class of its own that the old class owns as a field (composition instead of inheritance).
+- Preselection from the member at the cursor: on `FStrasse` the whole field group `FStrasse, FPlz, FOrt` and everything that only uses it is ticked; a member that also reads something else stays with the note "also uses FName".
+- Names of the class and the field are suggested (`TKundeStrasse`, `FStrasse` or `FKundeStrasse`), the target is the same unit or a new one through "Move class to its own unit".
+- Forwards instead of rewriting callers:
+  - public and protected methods stay in the old class and call `FAdresse.FormatAdresse`,
+  - properties stay with their accessors; a property that reads a field gets `GetOrt`/`SetOrt`,
+  - the remaining bodies go through `FAdresse.`, `Self.FPlz` becomes `FAdresse.FPlz`.
+- The new field is created in every constructor right after `inherited` and freed in the destructor before `inherited` (`refactoring.freeFieldsStyle`); if they are missing, Atlas adds `Create` (or `AfterConstruction` when there is an ancestor) and `Destroy`. Freeing chosen fields moves into a destructor of the new class.
+- Not selectable, with a reason: published members, class members, non-private fields, virtual methods and message handlers, methods with `inherited` or `Self` on its own, index and array properties, generic classes.
+- Refused with a reason: a chosen member needs one that stays, a field is used outside the class, a constructor uses a chosen member before it is created.
+- Preview of all files and one undo step; setting `refactoring.extractClass` (on by default)
+
 ### Create overload
 
 - As a copy right behind the original:
@@ -139,6 +153,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - Property from existing accessors
 - Extract interface from a class
 - Extract superclass
+- Extract class (fields and methods into a class of their own, with forwards)
 - Pull members up or push them down
 - Replace trivial accessors with their field (one at a time or for a unit or project)
 - Raise the visibility of a member to protected or public (the declaration moves with its doc comment, the section is created if needed)

@@ -624,6 +624,8 @@ type
     ExtractSuperclassMethodMode: string;
     /// <summary>Sichtbarkeit gehobener private-Mitglieder: protected oder strictProtected (#713).</summary>
     ExtractSuperclassRaiseVisibility: string;
+    /// <summary>Code-Aktion „Klasse herauslösen“ (#2151).</summary>
+    ExtractClass: Boolean;
     /// <summary>Code-Aktionen „In Vorfahr/Nachfahren verschieben“ (#675).</summary>
     MoveMember: Boolean;
     /// <summary>Code-Aktion „Zugriffsmethode durch Feld ersetzen“ (#717).</summary>
@@ -1476,6 +1478,7 @@ begin
   ASettings.ExtractSuperclassNameSuffix := 'Base';
   ASettings.ExtractSuperclassMethodMode := 'move';
   ASettings.ExtractSuperclassRaiseVisibility := 'protected';
+  ASettings.ExtractClass := True;
   ASettings.MoveMember := True;
   ASettings.InlineAccessor := True;
   ASettings.InlineAccessorEqualityCheck := True;
