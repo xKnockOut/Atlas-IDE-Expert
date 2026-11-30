@@ -2,7 +2,8 @@
 
 // Was die Editorbefehle im Hauptmenü „Atlas“ ausführen (#399, #2935): Code-Aktionen, Auswahl, Typdefinition,
 // qualifizierter Name, Methodenwechsel, Testunit, Erzeugen (#719), Formatieren (#43), Methodenreihenfolge (#660),
-// Regionen (#1814) und Blöcke (#2795) falten sowie die Abschnittssprünge der Editorleiste (#1101). Jeder Befehl meldet
+// Regionen (#1814) und Blöcke (#2795) falten, die Abschnittssprünge der Editorleiste (#1101) und das
+// Gliederungsfenster (#537). Jeder Befehl meldet
 // sich vorher bei den Tastenkürzel-Tipps (#600) als Aufruf per Menü. Das Menü baut Base; es erreicht die Befehle über
 // IAtlasEditorMenu (Atlas.IDE.CodeInsight.Adapters.EditorMenu).
 
@@ -19,7 +20,7 @@ type
     class procedure Run(ACommand: TAtlasEditorMenuCommand); static;
     /// <summary>Eigener Text der Einträge zum Falten; '' für die übrigen.</summary>
     class function Caption(ACommand: TAtlasEditorMenuCommand): string; static;
-    /// <summary>Methodenreihenfolge und Falten nach ihren Einstellungen; die übrigen immer.</summary>
+    /// <summary>Methodenreihenfolge, Falten und Gliederung nach ihren Einstellungen; die übrigen immer.</summary>
     class function Shown(ACommand: TAtlasEditorMenuCommand): Boolean; static;
   end;
 
@@ -34,7 +35,9 @@ uses
   Atlas.IDE.Commands.BlockFolds,
   Atlas.UI.Editor.RegionFolds,
   Atlas.IDE.Generate.Commands,
-  Atlas.IDE.Commands.ShortcutTips;
+  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Outline.Service;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Befehl.
@@ -43,7 +46,7 @@ const
     'Atlas.ToggleMethod', 'Atlas.SwitchTestUnit', 'Atlas.GenerateMenu', 'Atlas.FormatCode', 'Atlas.MethodOrder',
     'Atlas.CollapseRegions', 'Atlas.ExpandRegions', 'Atlas.FoldBlock', 'Atlas.FoldLargeBlocks', 'Atlas.UnfoldBlocks',
     'Atlas.GotoInterface', 'Atlas.GotoImplementation', 'Atlas.GotoUses', 'Atlas.GotoInitialization',
-    'Atlas.ReturnFromSection', 'Atlas.FindMethod');
+    'Atlas.ReturnFromSection', 'Atlas.FindMethod', 'Atlas.Outline');
 
 /// <summary>Regionen und Blöcke ein- und aufklappen (#1814, #2795).</summary>
 procedure FoldCommand(ACommand: TAtlasEditorMenuCommand);
@@ -103,7 +106,11 @@ end;
 class procedure TAtlasEditorMenuActions.Run(ACommand: TAtlasEditorMenuCommand);
 begin
   TAtlasIdeShortcutTips.Invoked(cCommandIds[ACommand]);
-  if ACommand >= TAtlasEditorMenuCommand.GotoInterface then
+  if ACommand = TAtlasEditorMenuCommand.Outline then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Outline, TAtlasIdeOutline.ShowWindow);
+  end
+  else if ACommand >= TAtlasEditorMenuCommand.GotoInterface then
   begin
     TAtlasGuard.Run(TAtlasFeature.EditorToolbar,
       procedure
@@ -144,6 +151,7 @@ begin
     TAtlasEditorMenuCommand.CollapseRegions, TAtlasEditorMenuCommand.ExpandRegions:
       Result := TAtlasIdeRegionFolds.Enabled;
     TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks: Result := TAtlasIdeBlockFolds.Enabled;
+    TAtlasEditorMenuCommand.Outline: Result := TAtlasIdeSettings.Current.Outline;
   else
     Result := True;
   end;
