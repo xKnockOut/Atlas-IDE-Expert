@@ -62,11 +62,10 @@ begin
   if GContributions = nil then
   begin
     mContributions := TAtlasEditorContributionsAdapter.Create(ContributionHooks);
-    SetLength(GContributions, 3);
-    GContributions[0] := AtlasModuleRegistry.Provide(IAtlasAppliesSettings,
-      mContributions as IAtlasAppliesSettings);
-    GContributions[1] := AtlasModuleRegistry.Provide(IAtlasFollowsTheme, mContributions as IAtlasFollowsTheme);
-    GContributions[2] := AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource);
+    GContributions := [
+      AtlasModuleRegistry.Provide(IAtlasAppliesSettings, mContributions as IAtlasAppliesSettings),
+      AtlasModuleRegistry.Provide(IAtlasFollowsTheme, mContributions as IAtlasFollowsTheme),
+      AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource)];
   end;
 end;
 
