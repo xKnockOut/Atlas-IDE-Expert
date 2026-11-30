@@ -112,9 +112,9 @@ begin
 end;
 
 const
-  cNavigationTools = 11;
+  cNavigationTools = 12;
   cCheckTools = 8;
-  cContextTools = 55;
+  cContextTools = 56;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
