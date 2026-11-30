@@ -128,7 +128,7 @@ type
   end;
 
 const
-  cKinds: array[0..16] of TRefactorKindSpec = (
+  cKinds: array[0..17] of TRefactorKindSpec = (
     (Key: 'promoteVariable'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'invertBoolean'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'anonymousMethod'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
@@ -140,6 +140,7 @@ const
     (Key: 'inlineTypeAlias'; Shape: TRefactorShape.Slots; Params: ''; Slot: 0),
     (Key: 'enumTable'; Shape: TRefactorShape.Slots; Params: 'name:string@2;placement:string@3'; Slot: 0),
     (Key: 'enumTablesSync'; Shape: TRefactorShape.Slots; Params: ''; Slot: 0),
+    (Key: 'outToResult'; Shape: TRefactorShape.Slots; Params: ''; Slot: 0),
     (Key: 'createOverload'; Shape: TRefactorShape.Slots; Params: 'kind:string@2'; Slot: 0),
     (Key: 'changeSignature'; Shape: TRefactorShape.Prepared;
       Params: 'parameters:parameters;newParameter:string;virtualOverload:boolean'; Slot: 2),

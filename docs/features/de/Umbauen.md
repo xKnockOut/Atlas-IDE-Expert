@@ -75,6 +75,21 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - über alle Units mit Vorschau jedes geänderten Aufrufs
 - wahlweise Hinweisregel `method-without-self`
 
+### **out-Parameter zum Rückgabewert machen und zurück**
+
+- Strg+. auf dem Kopf einer Prozedur mit genau einem `out`-Parameter macht ihn zum Rückgabewert:
+  - aus `procedure Lies(AId: Integer; out AText: string)` wird `function Lies(AId: Integer): string`,
+  - im Rumpf wird `AText` zu `Result`, ein bloßes `inherited;` zu `Result := inherited Lies(AId)`,
+  - jeder Aufruf `Lies(1, S);` wird `S := Lies(1);`, eine eigens dafür deklarierte Variable wird auf Wunsch Inline-Variable.
+- Auf einer Funktion geht es zurück: der Rückgabewert wird `out AResult: T` am Ende der Parameterliste.
+  - `Result`, Zuweisungen an den Funktionsnamen und `Exit(X)` werden umgeschrieben,
+  - `X := F(A)` wird `F(A, X)`, wenn `X` eine Variable desselben Typs ist, sonst kommt eine Hilfsvariable davor (Inline-Variable oder im `var`-Abschnitt),
+  - ein Aufruf mitten in einem Ausdruck bekommt dieselbe Hilfsvariable.
+- über alle Units, Vorfahren und Überschreibungen mit Vorschau jedes geänderten Aufrufs
+- Die Aktion ist gesperrt mit Begründung, wenn die Methode an ein Ereignis gebunden oder als Methodenzeiger genutzt wird, der `out`-Parameter keinen Typ hat oder der letzte Parameter einen Standardwert hat.
+- Aufrufe in Schleifenbedingungen, hinter `and`/`or` oder in einem Bedingungsausdruck lehnt der Umbau mit Datei und Zeile ab, statt die Auswertung zu ändern.
+- Einstellung `refactoring.outToResult` (Vorgabe an)
+
 ### **Typ-Alias einführen und auflösen**
 
 - `TList<TKunde>`, Arrays, Mengen und Methodenreferenzen bekommen einen benannten Alias vor der ersten Verwendung.
