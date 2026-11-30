@@ -589,6 +589,8 @@ type
     MethodKindMarker: Boolean;
     /// <summary>class-Methoden mit static erzeugen (#686).</summary>
     MethodKindStatic: Boolean;
+    /// <summary>Code-Aktionen „out-Parameter zum Rückgabewert machen“ und zurück (#2152).</summary>
+    OutToResult: Boolean;
     /// <summary>Code-Aktionen „Typ-Alias einführen“ und „Alias auflösen“ (#681).</summary>
     TypeAlias: Boolean;
     /// <summary>Reichweite der ersten Aktion „Typ-Alias einführen“: here, unit oder project (#681).</summary>
@@ -1453,6 +1455,7 @@ begin
   ASettings.MethodKind := True;
   ASettings.MethodKindMarker := True;
   ASettings.MethodKindStatic := True;
+  ASettings.OutToResult := True;
   ASettings.TypeAlias := True;
   ASettings.TypeAliasScope := 'unit';
   ASettings.EnumTables := True;

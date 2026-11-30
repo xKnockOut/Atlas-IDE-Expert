@@ -44,6 +44,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -64,7 +65,7 @@ const
   /// <summary>Aufruf der zweiten Ausführung: Vorbereitung und Ausführung des ersten Laufs, dann Vorbereitung.</summary>
   cSecondExecute = 3;
   /// <summary>Umbauten mit Befehl, die refactor kennt.</summary>
-  cCommandKinds = 17;
+  cCommandKinds = 18;
 
 type
   /// <summary>Ersatz des Servers: feste Code-Aktionen, Antworten je Befehl, Mitschnitt der Aufrufe.</summary>
@@ -594,6 +595,8 @@ begin
   Assert.AreEqual('promoteVariable', mKinds[0]);
   Assert.AreEqual('name: string, scope: string', TMcpRefactorTools.ExpectedArguments('typeAlias'));
   Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('inlineTypeAlias'));
+  Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('outToResult'));
+  Assert.AreNotEqual(-1, IndexStr('outToResult', mKinds));
   Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('disableWarning'));
   Assert.Contains(TMcpRefactorTools.ExpectedArguments('changeSignature'),
     'parameters: [{origin?, name, type, modifier?, value?}, …]');
