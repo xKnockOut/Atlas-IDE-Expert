@@ -786,7 +786,7 @@ begin
       Assigned(AReadText) and AReadText(mLocation.FileName, mText) do
     begin
       Inc(mDepth);
-      mTree := TSyntaxTreeCache.Parse(mText);
+      mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
       try
         mDecl := FindTypeDecl(mTree.Root, mLocation.Symbol.Name);
         if mDecl = nil then

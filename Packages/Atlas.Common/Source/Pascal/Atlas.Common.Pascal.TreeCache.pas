@@ -103,6 +103,14 @@ type
       overload; static;
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
     class function Parse(const AText: string): TSyntaxTree; overload; static;
+    /// <summary>Wie Get für eine Datei ohne Dokument, aber ohne Cache: aktive Zweige unter den Symbolen und mit
+    /// den Include-Pfaden ihres Projekts (DefinesProvider, IncludeProvider); AFileName = '' liest unter den
+    /// Vordefinitionen (#3136). Für Leser, die sehen sollen, was der Editor sieht. Der Aufrufer gibt den Baum frei.
+    /// </summary>
+    class function ParseFile(const AFileName, AText: string; const ACancellation: IPascalCancellation): TSyntaxTree;
+      overload; static;
+    /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
+    class function ParseFile(const AFileName, AText: string): TSyntaxTree; overload; static;
     /// <summary>Hat AAfter mehr Syntaxfehler als ABefore? Prüfung nach einer Umgestaltung: Beide Texte werden aus
     /// allen Zweigen geparst, damit Fehler aus Zweigen auf beiden Seiten gleich zählen (#3136; der Baum eines
     /// geöffneten Dokuments ist der aktive). ADiagnostic erhält die erste Meldung von AAfter.</summary>
@@ -503,6 +511,30 @@ end;
 class function TSyntaxTreeCache.Parse(const AText: string): TSyntaxTree;
 begin
   Result := Parse(AText, nil);
+end;
+
+class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string): TSyntaxTree;
+begin
+  Result := ParseFile(AFileName, AText, nil);
+end;
+
+class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string;
+  const ACancellation: IPascalCancellation): TSyntaxTree;
+var
+  mUri: string;
+  mOptions: TPreprocessorOptions;
+  mProcessed: TPreprocessorResult;
+begin
+  if AFileName = '' then
+  begin
+    mOptions := TPascalPreprocessor.EditorOptions(nil);
+  end
+  else
+  begin
+    mUri := TDocumentUris.FromPath(AFileName);
+    mOptions := TPascalPreprocessor.EditorOptions(DefinesOf(mUri), AFileName, IncludeResolverOf(mUri));
+  end;
+  Result := ParseActive(AText, mOptions, ACancellation, mProcessed);
 end;
 
 class function TSyntaxTreeCache.MoreErrors(const ABefore, AAfter: string;

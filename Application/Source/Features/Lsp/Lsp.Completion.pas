@@ -480,7 +480,7 @@ begin
     mSettings := FHooks.SettingsFor(AUri);
   end;
   // Über den Cache: TSyntaxTreeCacheTests.NoParserCallsOutsideCache.
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
   mResolver := nil;
   mRequest := nil;
   try

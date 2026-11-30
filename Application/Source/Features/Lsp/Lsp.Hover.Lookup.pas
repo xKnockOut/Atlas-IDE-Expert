@@ -611,7 +611,7 @@ begin
   begin
     mText := FText;
   end;
-  mClassTree := TSyntaxTreeCache.Parse(mText);
+  mClassTree := TSyntaxTreeCache.ParseFile(FTarget.FileName, mText);
   try
     Result := TMessageHandlers.Overview(FSource.Resolver, mClassTree, FTarget.FileName, AClassName,
       AsMessageReader(AReader)).ToMarkdown;
