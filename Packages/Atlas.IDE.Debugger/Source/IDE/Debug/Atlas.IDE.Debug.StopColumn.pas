@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Editor.GutterColumn,
+  Atlas.Plugin.Editor.GutterColumn,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Gutter.Columns;

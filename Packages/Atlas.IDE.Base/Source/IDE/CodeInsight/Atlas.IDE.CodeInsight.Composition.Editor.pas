@@ -21,10 +21,12 @@ implementation
 uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Completion.Favorites,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
+  Atlas.IDE.CodeInsight.Adapters.EditorCommands,
   Atlas.IDE.CodeInsight.Composition.EditorAdapters,
   Atlas.IDE.CodeInsight.Composition.EditorAppearance,
   Atlas.IDE.CodeInsight.Composition.EditorDrawing,
@@ -65,7 +67,9 @@ begin
     GContributions := [
       AtlasModuleRegistry.Provide(IAtlasAppliesSettings, mContributions as IAtlasAppliesSettings),
       AtlasModuleRegistry.Provide(IAtlasFollowsTheme, mContributions as IAtlasFollowsTheme),
-      AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource)];
+      AtlasModuleRegistry.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource),
+      // Befehle am Editor für andere Module (Symbolpfad, Suche, Testunit).
+      AtlasModuleRegistry.Provide(IAtlasEditorCommands, TAtlasEditorCommandsAdapter.Create as IAtlasEditorCommands)];
   end;
 end;
 

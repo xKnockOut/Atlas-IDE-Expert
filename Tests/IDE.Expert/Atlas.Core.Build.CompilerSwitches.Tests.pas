@@ -39,7 +39,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.SysUtils,
   System.JSON,
   Atlas.Core.Build.CompilerSwitches;

@@ -44,7 +44,8 @@ uses
   Atlas.Core.Commands.KeyConflicts,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.ExitPoints,
-  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Search.Commands,
   Atlas.IDE.UnitSearch.Commands,
   Atlas.IDE.Query.Service,
@@ -112,6 +113,15 @@ begin
   Result.Key := AKey;
   Result.Priority := APriority;
 end;
+/// <summary>Nächste (ABackward: vorige) Fundstelle der Auswahl über die Editor-Funktionen; False ohne sie.</summary>
+function TryFindSelection(ABackward: Boolean): Boolean;
+var
+  mCommands: IAtlasEditorCommands;
+begin
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) and
+    mCommands.TryFindSelection(ABackward);
+end;
+
 /// <summary>F3 bzw. Umschalt+F3: Austrittspunkte (#698), dann die letzte Atlas-Suche, dann Markierung suchen; ohne
 /// Treffer an die IDE („Erneut suchen“).</summary>
 function SearchStep(ABackward: Boolean): TFunc<Boolean>;
@@ -120,7 +130,7 @@ begin
     function: Boolean
     begin
       Result := TAtlasIdeExitPoints.TryJump(ABackward) or TAtlasIdeSearch.TryNext(ABackward) or
-        TAtlasIdeEditorCommands.TryFindSelection(ABackward);
+        TryFindSelection(ABackward);
     end;
 end;
 procedure ShowSearch;

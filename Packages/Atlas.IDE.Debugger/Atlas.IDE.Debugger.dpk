@@ -310,6 +310,7 @@ contains
   Atlas.IDE.Debug.OpenedFiles in 'Source\IDE\Debug\Atlas.IDE.Debug.OpenedFiles.pas',
   Atlas.IDE.Debug.NoteValues in 'Source\IDE\Debug\Atlas.IDE.Debug.NoteValues.pas',
   Atlas.IDE.Debug.Adapters.StopSource in 'Source\IDE\Debug\Atlas.IDE.Debug.Adapters.StopSource.pas',
+  Atlas.IDE.Debug.Adapters.ValueDetails in 'Source\IDE\Debug\Atlas.IDE.Debug.Adapters.ValueDetails.pas',
   Atlas.IDE.Debug.Adapters.ValueSource in 'Source\IDE\Debug\Atlas.IDE.Debug.Adapters.ValueSource.pas',
   Atlas.IDE.Debug.IdeValues in 'Source\IDE\Debug\Atlas.IDE.Debug.IdeValues.pas',
   Atlas.Core.Debug.AssistantControl in 'Source\Core\Debug\Atlas.Core.Debug.AssistantControl.pas',

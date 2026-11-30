@@ -16,8 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.EditorToolbar.Sections;
+  Atlas.Plugin.Editor.Sections;
 
 type
   TAtlasToolbarTick = (Clear, Wait, Run);

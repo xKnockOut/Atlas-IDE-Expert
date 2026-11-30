@@ -106,7 +106,7 @@ uses
   System.Math,
   System.Generics.Defaults,
   Atlas.Plugin.Completion.Matching,
-  Atlas.Core.Editor.SourceFiles;
+  Atlas.Plugin.Editor.SourceFiles;
 
 const
   /// <summary>Länge der Wurzel eines Laufwerkspfads („C:\“).</summary>

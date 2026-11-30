@@ -719,7 +719,7 @@ Atlas.Core.Designer.DataBindings.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests
 Atlas.Core.Editor.ExitPointAsk.Tests
-Atlas.Core.Editor.SourceFiles.Tests
+Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.Core.Editor.GutterPanel.Tests
 Atlas.Core.Editor.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
@@ -740,7 +740,7 @@ Atlas.Core.Editor.SmartPaste.Tests
 Atlas.Core.Editor.LineItems.Tests
 Atlas.Core.Build.Events.Tests
 Atlas.Core.Build.CheckOnSave.Tests
-Atlas.Core.Editor.GutterColumn.Tests
+Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.Core.Editor.ExpressionType.Tests
 Atlas.Core.Editor.Overview.Tests
 Atlas.Core.Editor.SelectionMatches.Tests

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Sections;
+﻿unit Atlas.Plugin.Editor.Sections;
 
 // Atlas-Editorleiste (#1101), Abschnittssprünge ohne VCL und OTA: Scan liest
 // den Editortext direkt (ohne Server, auch bei Syntaxfehlern) und findet die
@@ -25,14 +25,15 @@
 interface
 
 uses
-  System.SysUtils,
-  Atlas.Core.Outline.Breadcrumbs;
+  System.SysUtils;
 
 type
 {$SCOPEDENUMS ON}
   TAtlasSourceKind = (Unit_, Program_, Library_, Package, Include);
   /// <summary>Sprungziele der Editorleiste.</summary>
   TAtlasSectionTarget = (InterfacePart, ImplementationPart, UsesClause, Initialization_);
+  /// <summary>Abschnitt der Unit an einer Stelle (Editorleiste, Brotkrumen).</summary>
+  TAtlasCodeSection = (None, InterfacePart, ImplementationPart, UsesClause, Initialization_, Finalization_);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Stelle eines Schlüsselworts, 0-basiert; Found = False, wenn es fehlt.</summary>

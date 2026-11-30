@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debug.HoverTree;
 
 // Debug-Hover aufklappen und geänderte Werte zeigen (#895) in der IDE:
-//   - Decorate (an TAtlasEditorHover.OnDebugTree gehängt): Baum zum Wert unter der Maus (TAtlasHoverTree) und
+//   - Decorate (über IAtlasDebugValueDetails im Hover): Baum zum Wert unter der Maus (TAtlasHoverTree) und
 //     alter Wert aus TAtlasValueChanges. Ausstehende Auswertungen holt Pump der Reihe nach: Werte über
 //     TAtlasIdeDebugValues (verzögerte Antworten des Win64-Debuggers füllen die Zeile nach, die IDE wartet nie),
 //     Eigenschaften über atlas/expressionCompletion im Hintergrund. Danach zeichnet der Tooltip neu.

@@ -84,7 +84,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,

@@ -141,7 +141,7 @@ uses
   Atlas.Core.Projects.Trends,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.VersionControl;
 

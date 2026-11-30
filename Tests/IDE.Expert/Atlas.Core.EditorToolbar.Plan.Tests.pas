@@ -43,7 +43,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.EditorToolbar.Sections,
+  Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Core.EditorToolbar.Plan;
 

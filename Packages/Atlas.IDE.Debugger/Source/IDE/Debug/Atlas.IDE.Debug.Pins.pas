@@ -2,7 +2,7 @@
 
 // Angeheftete Debug-Werte (#526) in der IDE:
 //   - Anheften über „Anheften“ unter dem Wert im Debug-Hover (Actions/Act,
-//     an TAtlasEditorHover gehängt von der Komposition). Die Einträge gelten je
+//     über IAtlasDebugValueDetails im Hover). Die Einträge gelten je
 //     Projekt (beim Debuggen das gestartete) und stehen in
 //     %LOCALAPPDATA%\Atlas\debug-pinned-values.json. Ist die Datei gesperrt,
 //     beginnt Atlas leer und überschreibt sie nicht (TAtlasDataFile).

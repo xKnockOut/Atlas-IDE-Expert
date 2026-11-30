@@ -42,7 +42,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Core.Commands.ProjectSelection,
-  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Architecture.Service,
   Atlas.IDE.Architecture.RoleUnit,
   Atlas.IDE.UnitRelations.Service,
@@ -56,12 +58,15 @@ uses
 procedure SymbolPathFromHere;
 var
   mName: string;
+  mCommands: IAtlasEditorCommands;
 begin
   if not TAtlasIdeSymbolPath.Enabled then
   begin
     Exit;
   end;
-  if not TAtlasIdeEditorCommands.QualifiedNameHere(mName) then
+  // Ohne Editor-Funktionen kein Symbol am Cursor; der Dialog kommt trotzdem.
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) or
+    not mCommands.QualifiedNameHere(mName) then
   begin
     mName := '';
   end;

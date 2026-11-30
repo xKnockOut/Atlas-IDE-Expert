@@ -3,7 +3,7 @@
 // Werte ändern beim Debuggen (#868) in der IDE:
 //   - Im Debug-Hover: „Ändern …“, bei True/False zusätzlich „Auf False setzen“
 //     und nach einer Änderung „Rückgängig (vorher 125)“ (Actions/Act, von der
-//     Komposition zusammen mit „Anheften“ #526 an TAtlasEditorHover gehängt).
+//     zusammen mit „Anheften“ #526 über IAtlasDebugValueDetails im Hover).
 //   - Im Editor: F2 bzw. „Atlas: Wert ändern“ für den Bezeichner an der
 //     Schreibmarke, nur im angehaltenen Zustand; sonst geht F2 an die IDE.
 //     „Atlas: Geänderten Wert zurücksetzen“ setzt den alten Wert.

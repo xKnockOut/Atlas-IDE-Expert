@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Hover.DebugSource;
 
-// Quelle der Debugwerte (IAtlasDebugValueSource, Atlas.IDE.Base.Foundation.DebugValues) aus der Registry: Hover und
+// Quelle der Debugwerte (IAtlasDebugValueSource, Atlas.IDE.Base.Foundation.DebugValues) und Ergänzungen des
+// Debuggers zum Wert (IAtlasDebugValueDetails, #2929) aus der Registry: Hover und
 // Tooltip fragen sie bei jedem Aufruf und halten keinen Verweis, damit nach dem Abmelden des Moduls nichts mehr
 // in ihm landet (Modulregel 3). Nur im Hauptthread.
 
@@ -16,6 +17,8 @@ type
     class function Current: IAtlasDebugValueSource; static;
     /// <summary>Ist mit einer Quelle ein Prozess angehalten?</summary>
     class function Stopped: Boolean; static;
+    /// <summary>Ergänzungen des Debuggers zum Wert im Hover; False ohne Modul.</summary>
+    class function Details(out ADetails: IAtlasDebugValueDetails): Boolean; static;
   end;
 
 implementation
@@ -47,6 +50,11 @@ var
 begin
   mSource := Current;
   Result := (mSource <> nil) and mSource.Stopped;
+end;
+
+class function TAtlasHoverDebugSource.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+begin
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasDebugValueDetails, ADetails);
 end;
 
 end.

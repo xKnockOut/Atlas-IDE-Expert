@@ -116,7 +116,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,

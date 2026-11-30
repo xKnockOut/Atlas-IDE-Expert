@@ -100,7 +100,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Editor.SourceFiles,
+  Atlas.Plugin.Editor.SourceFiles,
   Atlas.Core.Settings.Plugin,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Navigation,

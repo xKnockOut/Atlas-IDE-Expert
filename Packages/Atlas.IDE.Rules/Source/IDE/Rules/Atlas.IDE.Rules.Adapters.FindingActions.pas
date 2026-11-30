@@ -32,13 +32,15 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Core.Rules.Table,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Commands.Editor,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Settings.Project,
   Atlas.UI.Rules.Strings;
 
@@ -124,14 +126,26 @@ begin
 end;
 
 procedure TAtlasIdeRuleActions.Suppress(const APlace: TAtlasRuleFindingPlace);
+var
+  mFixes: IAtlasProblemFixes;
+  mProblem: TAtlasProblem;
 begin
+  // Die Code-Aktion wenden die Editor-Funktionen an; ohne sie gibt es nichts zu tun.
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemFixes, mFixes) then
+  begin
+    Exit;
+  end;
   // Die Code-Aktion gilt für den oberen Editor: erst hin, dann anwenden.
   if APlace.FileName <> '' then
   begin
     TAtlasIdeNavigation.GoToLocation(APlace.FileName, APlace.StartLine, APlace.StartCharacter);
   end;
-  TAtlasIdeEditorCommands.ApplyTagged(TLspRange.Create(APlace.StartLine, APlace.StartCharacter, APlace.EndLine,
-    APlace.EndCharacter), cSuppressLineTag);
+  mProblem := Default(TAtlasProblem);
+  mProblem.StartLine := APlace.StartLine;
+  mProblem.StartCharacter := APlace.StartCharacter;
+  mProblem.EndLine := APlace.EndLine;
+  mProblem.EndCharacter := APlace.EndCharacter;
+  mFixes.ApplyTagged(mProblem, cSuppressLineTag);
 end;
 
 procedure TAtlasIdeRuleActions.Disable(const ARule: string);

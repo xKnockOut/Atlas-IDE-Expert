@@ -47,10 +47,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Hover.Editor,
   Atlas.IDE.Debug.IdeValues,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Debug.InlineValues,
@@ -120,8 +118,8 @@ begin
   TAtlasIdeDebugInlineValues.Release;
 end;
 
-/// <summary>„kein Zugriff auf Wert“ erklären (#840): Erklärung und Korrekturen im Hover; der Tooltip kennt die
-/// Debug-Schicht nicht.</summary>
+/// <summary>„kein Zugriff auf Wert“ erklären (#840): Erklärung und Korrekturen im Hover fragen die
+/// Editor-Funktionen über IAtlasDebugValueDetails (Composition.Contracts).</summary>
 procedure StartDebugUnavailable;
 begin
   TAtlasIdeDebugUnavailable.Start(
@@ -129,22 +127,10 @@ begin
     begin
       Result := Session;
     end, TAtlasIdeHost.Messages());
-  TAtlasEditorHover.OnExplain :=
-    function(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue
-    begin
-      Result := TAtlasIdeDebugUnavailable.Explain(AValue, ADone);
-    end;
-  TAtlasEditorHover.OnDebugFix :=
-    procedure(const AValue: TAtlasDebugValue; AFix: Integer)
-    begin
-      TAtlasIdeDebugUnavailable.Fix(AValue, AFix);
-    end;
 end;
 
 procedure ReleaseDebugUnavailable;
 begin
-  TAtlasEditorHover.OnExplain := nil;
-  TAtlasEditorHover.OnDebugFix := nil;
   TAtlasIdeDebugUnavailable.Release;
 end;
 
@@ -165,12 +151,6 @@ begin
     begin
       Result := Session;
     end);
-  // „Nebenwirkungen erlauben“ gilt auch für Ausdrücke mit Aufrufen im Debug-Hover (#3110).
-  TAtlasEditorHover.OnDebugSideEffects :=
-    function: Boolean
-    begin
-      Result := TAtlasIdeEvaluateDecoration.SideEffectsAllowed;
-    end;
   // Objekte hinter dem Wert zusammenfassen (#3110).
   TAtlasIdeEvaluateDecoration.OnValueSummary :=
     function(const AExpression, AValue: string; ACalls: Boolean): string
@@ -181,7 +161,6 @@ end;
 
 procedure ReleaseDebugEvaluate;
 begin
-  TAtlasEditorHover.OnDebugSideEffects := nil;
   TAtlasIdeEvaluateDecoration.OnValueSummary := nil;
   TAtlasIdeDebugEvaluate.Release;
   TAtlasIdeDebugObjectSummary.Release;
@@ -256,45 +235,15 @@ begin
     end;
 end;
 
-/// <summary>Aktionen im Debug-Hover: „Ändern …“ (#868), „Anheften“ (#526), Kopieren und Beobachten (#895) teilen sich
-/// die Haken des Tooltips, der die Debug-Schicht nicht kennt. Angehängt, solange einer der Teile läuft.</summary>
-procedure HookHoverActions;
-begin
-  if not TAtlasIdeDebugPins.Started and not TAtlasIdeDebugEditValue.Started and
-    not TAtlasIdeDebugHoverTree.Started then
-  begin
-    TAtlasEditorHover.OnDebugActions := nil;
-    TAtlasEditorHover.OnDebugAction := nil;
-    Exit;
-  end;
-  TAtlasEditorHover.OnDebugActions :=
-    function(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>
-    begin
-      Result := TAtlasIdeDebugHoverTree.Actions(AValue) + TAtlasIdeDebugPins.Actions(AValue) +
-        TAtlasIdeDebugEditValue.Actions(AValue);
-    end;
-  TAtlasEditorHover.OnDebugAction :=
-    procedure(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer)
-    begin
-      if not TAtlasIdeDebugEditValue.Act(AValue, AFileName, ALine, AAction) and
-        not TAtlasIdeDebugHoverTree.Act(AValue, AAction) then
-      begin
-        TAtlasIdeDebugPins.Act(AValue, AFileName, ALine, AAction);
-      end;
-    end;
-end;
-
 /// <summary>Angeheftete Werte (#526): „Anheften“ im Debug-Hover.</summary>
 procedure StartDebugPins;
 begin
   TAtlasIdeDebugPins.Start(TAtlasIdeHost.Messages());
-  HookHoverActions;
 end;
 
 procedure ReleaseDebugPins;
 begin
   TAtlasIdeDebugPins.Release;
-  HookHoverActions;
 end;
 
 /// <summary>Nach dem Ändern eines Werts (#868): Werte im Editor, angeheftete Werte und das Fenster „Variablen“ im
@@ -319,39 +268,15 @@ begin
           Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger, ACommand, AArgumentsJson,
             ATimeoutMs, ADone);
         end, TAtlasIdeHost.Messages(), ValuesChanged);
-      HookHoverActions;
-    end;
+        end;
 end;
 
 procedure ReleaseDebugEditValue;
 begin
   TAtlasIdeDebugEditValue.Release;
-  HookHoverActions;
 end;
 
-/// <summary>Baum im Debug-Hover (#895) und Etiketten markierter Objekte (#839) teilen sich den Haken OnDebugTree
-/// des Tooltips; angehängt, solange einer der Teile läuft.</summary>
-procedure HookHoverTree;
-begin
-  if not TAtlasIdeDebugHoverTree.Started and not TAtlasIdeDebugObjectMarks.Started then
-  begin
-    TAtlasEditorHover.OnDebugTree := nil;
-    Exit;
-  end;
-  TAtlasEditorHover.OnDebugTree :=
-    function(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
-      const ARefresh: TProc): TAtlasDebugValue
-    begin
-      Result := AValue;
-      if TAtlasIdeDebugHoverTree.Started then
-      begin
-        Result := TAtlasIdeDebugHoverTree.Decorate(Result, AFileName, ALine, ARefresh);
-      end;
-      Result := TAtlasIdeDebugObjectMarks.DecorateHover(Result, AFileName, ALine);
-    end;
-end;
-
-/// <summary>Start von „Debug-Hover aufklappen“ (#895): Zeilen und alter Wert über die Haken des Tooltips,
+/// <summary>Start von „Debug-Hover aufklappen“ (#895): Zeilen und alter Wert über IAtlasDebugValueDetails,
 /// Eigenschaften über Base und den Scope AScope.</summary>
 function HoverTreeStarter(const AScope: IAtlasModuleScope): TProc;
 begin
@@ -369,29 +294,18 @@ begin
               Result := not TAtlasIdeDebugHoverTree.Started;
             end), ADone);
         end);
-      HookHoverTree;
-      TAtlasEditorHover.OnDebugRow :=
-        procedure(const AValue: TAtlasDebugValue; ARow: Integer)
-        begin
-          TAtlasIdeDebugHoverTree.Row(ARow);
-        end;
-      HookHoverActions;
-    end;
+            end;
 end;
 
 procedure ReleaseDebugHoverTree;
 begin
-  TAtlasEditorHover.OnDebugRow := nil;
   TAtlasIdeDebugHoverTree.Release;
-  HookHoverTree;
-  HookHoverActions;
 end;
 
-/// <summary>Objekte markieren (#839): Etiketten im Hover über den Haken des Baums.</summary>
+/// <summary>Objekte markieren (#839): Etiketten im Hover über IAtlasDebugValueDetails.</summary>
 procedure StartDebugObjectMarks;
 begin
   TAtlasIdeDebugObjectMarks.Start(TAtlasIdeHost.Messages());
-  HookHoverTree;
   TAtlasIdeDebugInlineValues.OnMarked :=
     function(const AName, AText, AFileName: string; ALine: Integer): string
     begin
@@ -409,7 +323,6 @@ begin
   TAtlasIdeDebugInlineValues.OnMarked := nil;
   TAtlasIdeEvaluateDecoration.OnValueSuffix := nil;
   TAtlasIdeDebugObjectMarks.Release;
-  HookHoverTree;
 end;
 
 { Teile }

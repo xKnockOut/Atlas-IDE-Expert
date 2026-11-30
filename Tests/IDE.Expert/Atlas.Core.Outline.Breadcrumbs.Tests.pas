@@ -56,6 +56,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Editor.Sections,
   Atlas.Core.Outline.Model,
   Atlas.Core.Outline.Breadcrumbs,
   Atlas.Core.Outline.CrumbMenu,

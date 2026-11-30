@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debug.Unavailable;
 
 // „kein Zugriff auf Wert“ beim Debuggen erklären (#840) in der IDE:
-//   - Explain (Hover, über TAtlasEditorHover.OnExplain der Komposition):
+//   - Explain (Hover, über IAtlasDebugValueDetails):
 //     Erkennt TAtlasDebugUnavailable den Fehlertext des Debuggers (bekannte
 //     Texte und Ergänzungen aus %LOCALAPPDATA%\Atlas\debug-unavailable.txt),
 //     steht sofort „‹kein Zugriff›“ mit „Ursache wird ermittelt …“ im Tooltip.

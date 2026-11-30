@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Sections.Tests;
+﻿unit Atlas.Plugin.Editor.Sections.Tests;
 
 // Atlas-Editorleiste (#1101): Zielsuche der Abschnittssprünge in Unit,
 // Programm, Package, Bibliothek und Include-Datei; Kommentare, Strings,
@@ -51,7 +51,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Outline.Breadcrumbs,
-  Atlas.Core.EditorToolbar.Sections;
+  Atlas.Plugin.Editor.Sections;
 
 const
   cUnitCode =

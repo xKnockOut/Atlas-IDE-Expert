@@ -64,6 +64,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Completion.Presentation,
+  Atlas.Plugin.Editor.Sections,
   Atlas.Core.Outline.Model,
   Atlas.Core.Outline.Interfaces,
   Atlas.Core.Outline.Directives,
@@ -87,7 +88,6 @@ type
   end;
 
 {$SCOPEDENUMS ON}
-  TAtlasCodeSection = (None, InterfacePart, ImplementationPart, UsesClause, Initialization_, Finalization_);
   /// <summary>Zusätzliche Glieder: Sichtbarkeitsabschnitt (#1759), Unterblock in Typen (#1767),
   /// Sichtbarkeitsmarke am Methodenglied im implementation-Teil (#1765), Deklarationsblock der Unit (#1766),
   /// Bedingungszweig (#1763), Region (#1764), try/except/finally und case-Zweig (#1769), Zähler der

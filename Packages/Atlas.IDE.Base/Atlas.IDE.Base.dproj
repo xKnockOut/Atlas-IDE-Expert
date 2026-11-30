@@ -300,7 +300,7 @@
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.GutterPanel.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.LinkedKeys.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MultiCursorKeys.pas"/>
-        <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.SourceFiles.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SourceFiles.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.WorkspacePlan.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.DisableWarning.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MissingUnit.pas"/>
@@ -654,7 +654,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.Recursion.pas"/>
-        <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.GutterColumn.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.GutterColumn.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.GutterMarks.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.SelectionMatches.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.ExitPoints.pas"/>
@@ -742,10 +742,12 @@
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.ElementHiding.pas"/>
+        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorContributions.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.KeySink.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorMenu.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ElementHiding.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorCommands.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\Snippets\Atlas.IDE.Snippets.Collection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>
@@ -1067,7 +1069,7 @@
         <DCCReference Include="Source\UI\Editor\Atlas.UI.Editor.ExpressionType.pas"/>
         <DCCReference Include="Source\IDE\Notifications\Atlas.IDE.Notifications.Service.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas"/>
-        <DCCReference Include="Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Sections.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas"/>
         <DCCReference Include="Source\Core\EditorToolbar\Atlas.Core.EditorToolbar.Plan.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Icons.pas"/>
