@@ -383,6 +383,7 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.DocServe.Pages.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
@@ -620,6 +621,9 @@ Atlas.Common.Todos.Report.Tests
 Atlas.Common.DocCoverage.Analysis.Tests
 Atlas.Common.DocCoverage.Report.Tests
 Atlas.Common.DocBrowser.Model.Tests
+Atlas.Common.Http.Messages.Tests
+Atlas.Common.Http.Server.Tests
+Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests

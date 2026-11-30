@@ -19,7 +19,8 @@ uses
   Atlas.Windows.Documents.FileWatcher,
   Atlas.Windows.Diagnostics.DebugOutput,
   Atlas.Windows.Diagnostics.StackTrace,
-  Atlas.Windows.Diagnostics.ProcessInfo;
+  Atlas.Windows.Diagnostics.ProcessInfo,
+  Atlas.Windows.Http.Listener;
 {$ELSE}
   Atlas.Linux.Console.StdStreams,
   Atlas.Linux.Process.ParentWatcher,
@@ -27,7 +28,8 @@ uses
   Atlas.Linux.Documents.FileWatcher,
   Atlas.Linux.Diagnostics.DebugOutput,
   Atlas.Linux.Diagnostics.StackTrace,
-  Atlas.Linux.Diagnostics.ProcessInfo;
+  Atlas.Linux.Diagnostics.ProcessInfo,
+  Atlas.Linux.Http.Listener;
 {$ENDIF}
 
 type
@@ -40,6 +42,7 @@ type
   TDebugOutput = Atlas.Windows.Diagnostics.DebugOutput.TDebugOutput;
   TStackTrace = Atlas.Windows.Diagnostics.StackTrace.TStackTrace;
   TProcessInfo = Atlas.Windows.Diagnostics.ProcessInfo.TProcessInfo;
+  THttpLoopback = Atlas.Windows.Http.Listener.THttpLoopback;
 {$ELSE}
   TStdStreams = Atlas.Linux.Console.StdStreams.TStdStreams;
   TParentWatcher = Atlas.Linux.Process.ParentWatcher.TParentWatcher;
@@ -49,6 +52,7 @@ type
   TDebugOutput = Atlas.Linux.Diagnostics.DebugOutput.TDebugOutput;
   TStackTrace = Atlas.Linux.Diagnostics.StackTrace.TStackTrace;
   TProcessInfo = Atlas.Linux.Diagnostics.ProcessInfo.TProcessInfo;
+  THttpLoopback = Atlas.Linux.Http.Listener.THttpLoopback;
 {$ENDIF}
 
   TServerPlatform = record

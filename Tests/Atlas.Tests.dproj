@@ -176,6 +176,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Service.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Content.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Builder.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Freshness.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.FlowSignatures.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Recursion.Tests.pas"/>
@@ -385,6 +386,8 @@
         <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Analysis.Tests.pas"/>
         <DCCReference Include="Common\DocCoverage\Atlas.Common.DocCoverage.Report.Tests.pas"/>
         <DCCReference Include="Common\DocBrowser\Atlas.Common.DocBrowser.Model.Tests.pas"/>
+        <DCCReference Include="Common\Http\Atlas.Common.Http.Messages.Tests.pas"/>
+        <DCCReference Include="Common\Http\Atlas.Common.Http.Server.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Generator.Tests.pas"/>
         <DCCReference Include="Common\Mutation\Atlas.Common.Mutation.Report.Tests.pas"/>
@@ -3279,7 +3282,6 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.EditFindings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.EditTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ExtractTools.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Freshness.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.HistoryTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.IdeBuilds.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.IdeContext.pas"/>
@@ -3336,7 +3338,6 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Diagnostics.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Bootstrap.pas"/>
-        <DCCReference Include="Application\Features\Mcp\Mcp.Freshness.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.EditTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.RefactorTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ProtectedFiles.Tests.pas"/>
@@ -3589,6 +3590,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Formatting.pas"/>
@@ -3600,6 +3602,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.DocServe.Pages.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>

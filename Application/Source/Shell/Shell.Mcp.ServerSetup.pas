@@ -31,7 +31,7 @@ uses
   Atlas.Common.Index.Providers.DiskFileSystem,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
-  Mcp.Freshness,
+  Atlas.Common.Index.Freshness,
   Mcp.Paths,
   Mcp.BatchTool,
   Atlas.Common.Localization.Texts,
@@ -128,7 +128,7 @@ begin
       begin
         mEnsureLoaded();
       end;
-      mChanges :=TMcpFreshness.Changes(mServices.Index, TDiskIndexFileSystem.Create, mAllFiles());
+      mChanges :=TIndexFreshness.Changes(mServices.Index, TDiskIndexFileSystem.Create, mAllFiles());
       if Length(mChanges) > 0 then
       begin
         mLogger.Info(cTexts[TMcpServerSetupText.Reloaded].Fmt([Length(mChanges),

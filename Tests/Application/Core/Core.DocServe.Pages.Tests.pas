@@ -1,0 +1,143 @@
+﻿unit Core.DocServe.Pages.Tests;
+
+// Tests der HTML-Seiten des Doku-Servers (#2429) aus dem JSON des Doku-Modells: Maskieren, Adressen, Doku-Abschnitte,
+// Rahmen mit Baum und Suche, Typ- und Suchseite.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TDocServePagesTests = class
+  public
+    /// <summary>&lt; &gt; &amp; und Anführungszeichen werden maskiert.</summary>
+    [Test]
+    procedure EscapesHtml;
+    /// <summary>Adresse eines Symbols: Punkte als Schrägstriche, Sonderzeichen %-kodiert (UTF-8).</summary>
+    [Test]
+    procedure BuildsSymbolUrls;
+    /// <summary>Kurztext mit fett, Code und Verweis; Parameter als Liste.</summary>
+    [Test]
+    procedure RendersDocSections;
+    /// <summary>Rahmen: Titel, Suchfeld, Units mit Prozent, helles und dunkles Farbschema.</summary>
+    [Test]
+    procedure LayoutHasTreeSearchAndThemes;
+    /// <summary>Typseite: Signatur, Vorfahren und Mitglieder als Verweise.</summary>
+    [Test]
+    procedure TypePageLinksHierarchyAndMembers;
+    /// <summary>Suche: Treffer als Verweise, Hinweis auf weitere.</summary>
+    [Test]
+    procedure SearchPageListsResults;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Core.DocServe.Pages;
+
+function Parse(const AJson: string): TJSONObject;
+begin
+  Result := TJSONObject.ParseJSONValue(AJson) as TJSONObject;
+end;
+
+procedure TDocServePagesTests.EscapesHtml;
+begin
+  Assert.AreEqual('&lt;a href=&quot;x&quot;&gt;A &amp; B&lt;/a&gt;', TDocServePages.Escape('<a href="x">A & B</a>'));
+end;
+
+procedure TDocServePagesTests.BuildsSymbolUrls;
+begin
+  Assert.AreEqual('/doc/Kunden', TDocServePages.SymbolUrl('Kunden', ''));
+  Assert.AreEqual('/doc/Kunden/TKunden/Lade', TDocServePages.SymbolUrl('Kunden', 'TKunden.Lade'));
+  Assert.AreEqual('/doc/%C3%84nderung/T%20a', TDocServePages.SymbolUrl('Änderung', 'T a'));
+end;
+
+procedure TDocServePagesTests.RendersDocSections;
+var
+  mDoc: TJSONObject;
+  mHtml: string;
+begin
+  mDoc := Parse('{"sections":[{"kind":"summary","runs":[{"kind":"text","text":"Lädt "},' +
+    '{"kind":"text","text":"schnell","bold":true},{"kind":"code","text":"nil"},' +
+    '{"kind":"ref","target":"TBasis","name":"TBasis","unit":"Basis","file":"Basis.pas","line":4}]},' +
+    '{"kind":"param","name":"ANummer","runs":[{"kind":"text","text":"Kundennummer"}]}]}');
+  try
+    mHtml := TDocServePages.DocHtml(mDoc);
+  finally
+    mDoc.Free;
+  end;
+  Assert.IsTrue(mHtml.Contains('<p class="summary">Lädt <b>schnell</b><code>nil</code>' +
+    '<a href="/doc/Basis/TBasis">TBasis</a></p>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<dt><code>ANummer</code></dt><dd>Kundennummer</dd>'), mHtml);
+end;
+
+procedure TDocServePagesTests.LayoutHasTreeSearchAndThemes;
+var
+  mTree: TJSONObject;
+  mHtml: string;
+begin
+  mTree := Parse('{"total":4,"documented":3,"percent":75,"units":[{"name":"Basis","file":"Basis.pas","total":2,' +
+    '"documented":2,"percent":100},{"name":"Kunden","file":"Kunden.pas","total":2,"documented":1,"percent":50}]}');
+  try
+    mHtml := TDocServePages.Page('Kunden & Co', 'Projekt', mTree, '<p>Inhalt</p>', 'Kun');
+  finally
+    mTree.Free;
+  end;
+  Assert.IsTrue(mHtml.StartsWith('<!DOCTYPE html>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<title>Kunden &amp; Co – Projekt</title>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<form action="/search"'), mHtml);
+  Assert.IsTrue(mHtml.Contains('value="Kun"'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden">Kunden</a> <span class="pct">50 %</span>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('prefers-color-scheme: dark'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<p>Inhalt</p>'), mHtml);
+end;
+
+procedure TDocServePagesTests.TypePageLinksHierarchyAndMembers;
+var
+  mPage: TJSONObject;
+  mHtml: string;
+begin
+  mPage := Parse('{"kind":"class","name":"TKunden","unit":"Kunden","file":"Kunden.pas","line":6,' +
+    '"signature":"TKunden = class(TBasis)","doc":{"sections":[]},' +
+    '"ancestors":[{"name":"TBasis","unit":"Basis","file":"Basis.pas","line":5}],"interfaces":[],"descendants":[],' +
+    '"members":[{"name":"Lade","kind":"function","line":9,"signature":"function Lade(ANummer: Integer): string",' +
+    '"summary":"Lädt."}]}');
+  try
+    mHtml := TDocServePages.SymbolBody(mPage);
+  finally
+    mPage.Free;
+  end;
+  Assert.IsTrue(mHtml.Contains('<h1>class TKunden</h1>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<pre class="sig">TKunden = class(TBasis)</pre>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Basis/TBasis">TBasis</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden/TKunden/Lade">Lade</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('Lädt.'), mHtml);
+  Assert.IsTrue(mHtml.Contains('Kunden.pas:6'), mHtml);
+end;
+
+procedure TDocServePagesTests.SearchPageListsResults;
+var
+  mResults: TJSONObject;
+  mHtml: string;
+begin
+  mResults := Parse('{"results":[{"name":"Lade","container":"TKunden","unit":"Kunden","kind":"function",' +
+    '"match":"name","line":9,"summary":"Lädt."},{"name":"Zaehle","container":"","unit":"Kunden",' +
+    '"kind":"function","match":"doc","line":12}],"more":true}');
+  try
+    mHtml := TDocServePages.SearchBody('La', mResults);
+  finally
+    mResults.Free;
+  end;
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden/TKunden/Lade">TKunden.Lade</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden/Zaehle">Zaehle</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<p class="more'), mHtml);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TDocServePagesTests);
+
+end.

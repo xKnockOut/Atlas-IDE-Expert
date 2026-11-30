@@ -65,6 +65,7 @@ $Exempt = @{
     'Atlas.Windows.Pascal.SystemColors'                = 'GetSysColor des laufenden Systems'
     'Atlas.Windows.Diagnostics.Adapters.DebugOutputSink' = 'schreibt nur über OutputDebugString'
     'Atlas.Windows.Diagnostics.ProcessInfo'             = 'liest Angaben des eigenen Prozesses vom System'
+    'Atlas.Windows.Http.Listener'                       = 'Hülle um Winsock; den Rundlauf über 127.0.0.1 testet Platform.Server.Tests'
     'Atlas.Windows.Diagnostics.DebugOutput'             = 'Hülle um OutputDebugString'
     'Atlas.Windows.Process.ParentWatcher'               = 'wartet auf das Ende des Elternprozesses'
     'Atlas.Windows.Console.StdStreams'                  = 'Handles der Konsole (stdin/stdout)'

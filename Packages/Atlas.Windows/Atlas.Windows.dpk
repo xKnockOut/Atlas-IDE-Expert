@@ -44,6 +44,7 @@ contains
   Atlas.Windows.Diagnostics.StackTrace in 'Source\Diagnostics\Atlas.Windows.Diagnostics.StackTrace.pas',
   Atlas.Windows.Diagnostics.StackGuard in 'Source\Diagnostics\Atlas.Windows.Diagnostics.StackGuard.pas',
   Atlas.Windows.Diagnostics.ProcessInfo in 'Source\Diagnostics\Atlas.Windows.Diagnostics.ProcessInfo.pas',
+  Atlas.Windows.Http.Listener in 'Source\Http\Atlas.Windows.Http.Listener.pas',
   Atlas.Windows.Process.ParentWatcher in 'Source\Process\Atlas.Windows.Process.ParentWatcher.pas',
   Atlas.Windows.Process.Instances in 'Source\Process\Atlas.Windows.Process.Instances.pas',
   Atlas.Windows.Profiling.Adapters.Sampler in 'Source\Profiling\Atlas.Windows.Profiling.Adapters.Sampler.pas',

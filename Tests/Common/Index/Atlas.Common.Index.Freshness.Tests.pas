@@ -1,6 +1,6 @@
-﻿unit Mcp.Freshness.Tests;
+﻿unit Atlas.Common.Index.Freshness.Tests;
 
-// Tests für den aktuellen Index im MCP-Modus (#48).
+// Tests für den aktuellen Index ohne Editor (MCP #48, Doku-Server #2429).
 
 interface
 
@@ -9,7 +9,7 @@ uses
 
 type
   [TestFixture]
-  TMcpFreshnessTests = class
+  TIndexFreshnessTests = class
   public
     [Test]
     procedure ReportsChangedCreatedAndDeleted;
@@ -22,7 +22,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Mcp.Freshness;
+  Atlas.Common.Index.Freshness;
 
 type
   TStampFileSystem = class(TInterfacedObject, IIndexFileSystem)
@@ -85,9 +85,9 @@ begin
   Result := nil;
 end;
 
-{ TMcpFreshnessTests }
+{ TIndexFreshnessTests }
 
-procedure TMcpFreshnessTests.ReportsChangedCreatedAndDeleted;
+procedure TIndexFreshnessTests.ReportsChangedCreatedAndDeleted;
 var
   mIndex: ISymbolIndex;
   mFileSystem: TStampFileSystem;
@@ -111,7 +111,7 @@ begin
   mFileSystem.Stamps.Add('C:\P\A.pas', 10);
   mFileSystem.Stamps.Add('C:\P\B.pas', 11);
   mFileSystem.Stamps.Add('C:\P\D.pas', 5);
-  mChanges := TMcpFreshness.Changes(mIndex, mFileSystemRef, ['C:\P\A.pas', 'C:\P\B.pas', 'C:\P\C.pas', 'C:\P\D.pas']);
+  mChanges := TIndexFreshness.Changes(mIndex, mFileSystemRef, ['C:\P\A.pas', 'C:\P\B.pas', 'C:\P\C.pas', 'C:\P\D.pas']);
   mText := '';
   for mChange in mChanges do
   begin
@@ -123,6 +123,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TMcpFreshnessTests);
+  TDUnitX.RegisterTestFixture(TIndexFreshnessTests);
 
 end.
