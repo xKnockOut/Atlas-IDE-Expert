@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.InlineHints,
   Atlas.Core.Problems.Store,
-  Atlas.Core.Editor.LineTail;
+  Atlas.Plugin.EditorLines.Tail;
 
 function Problem(ALine, ACharacter: Integer; ASeverity: TAtlasProblemSeverity; const AMessage: string): TAtlasProblem;
 begin

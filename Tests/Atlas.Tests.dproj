@@ -1835,8 +1835,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.ClassExtraction.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.ClassExtraction.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.TestUnit.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.LensAsk.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.LensAsk.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.EditorLines.Ask.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.Metrics.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TextOffsets.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.TextOffsets.Tests.pas"/>
@@ -2438,7 +2438,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Problems\Atlas.Core.Problems.FindingsView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Problems\Atlas.Core.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Core\Problems\Atlas.Core.Problems.BulkFix.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.LineTail.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.EditorBars.Order.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Styled.pas"/>

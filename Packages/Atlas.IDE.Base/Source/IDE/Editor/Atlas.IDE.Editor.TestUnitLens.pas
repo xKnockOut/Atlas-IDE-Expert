@@ -29,7 +29,7 @@ uses
   ToolsAPI.Editor,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Editor.TestUnit,
-  Atlas.IDE.Editor.Lens;
+  Atlas.ToolsApi.EditorLines.Lens;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -101,7 +101,9 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Theme.Style;
+  Atlas.ToolsApi.Theme.Style,
+  Atlas.IDE.Editor.LensSession,
+  Atlas.IDE.Foundation.EditorSnapshot;
 
 const
   cTestUnitCommand = 'atlas.server.testUnit';
@@ -175,7 +177,7 @@ begin
     FPoll.Fetched;
     Exit;
   end;
-  FPoll.AskAsync(FSession(), FRun, TAtlasFeature.CodeLens,
+  FPoll.AskAsync(TAtlasLensSessions.SyncOf(FSession()), FRun, TAtlasFeature.CodeLens,
     TAtlasLensRequest.Create(cTestUnitCommand, FPoll.UriLineArguments(mLine), cTimeoutMs), cRetryMs, Answer(mLine));
 end;
 
@@ -198,7 +200,7 @@ begin
     mView := TAtlasEditorBuffer.TopView;
     // Gleicher Stand schon gefragt: nur ab und zu neu (Testunit inzwischen angelegt).
     if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') and
-      FPoll.Due(mView, cQuietMs, cRefreshMs) then
+      FPoll.Due(mView.Buffer.FileName, TAtlasEditorSnapshots.Get(mView).Text, cQuietMs, cRefreshMs) then
     begin
       Fetch;
     end;

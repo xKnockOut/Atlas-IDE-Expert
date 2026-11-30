@@ -184,11 +184,9 @@ Atlas.IDE.Base	Atlas.Core.Editor.Hide	Core/Editor/Atlas.Core.Editor.Hide.pas	Ord
 Atlas.IDE.Base	Atlas.Core.Editor.InlayPlan	Core/Editor/Atlas.Core.Editor.InlayPlan.pas	Ordner `Core/Editor`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Base	Atlas.Core.Editor.LearnedSuggestions	Core/Editor/Atlas.Core.Editor.LearnedSuggestions.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LearnedUsage	Core/Editor/Atlas.Core.Editor.LearnedUsage.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.Editor.LensAsk	Core/Editor/Atlas.Core.Editor.LensAsk.pas	Ordner `Core/Editor`; ausstehende Frage einer Code Lens im Hintergrund, Antwort nur für die jüngste Frage
 Atlas.IDE.Base	Atlas.Core.Editor.LineAnchor	Core/Editor/Atlas.Core.Editor.LineAnchor.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LineItems	Core/Editor/Atlas.Core.Editor.LineItems.pas	Ordner `Core/Editor`; Eintrag einer Editorzeile finden (Metrik-Lens, Marke „getestet von“)
 Atlas.IDE.Base	Atlas.Core.Editor.LineMove	Core/Editor/Atlas.Core.Editor.LineMove.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.Editor.LineTail	Core/Editor/Atlas.Core.Editor.LineTail.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LineTracking	Core/Editor/Atlas.Core.Editor.LineTracking.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LinkedEditing	Core/Editor/Atlas.Core.Editor.LinkedEditing.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LinkedKeys	Core/Editor/Atlas.Core.Editor.LinkedKeys.pas	Ordner `Core/Editor`
@@ -511,7 +509,7 @@ Atlas.IDE.Base	Atlas.IDE.Editor.HideTeamFile	IDE/Editor/Atlas.IDE.Editor.HideTea
 Atlas.IDE.Base	Atlas.IDE.Editor.InlineAccessor	IDE/Editor/Atlas.IDE.Editor.InlineAccessor.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.InvertBoolean	IDE/Editor/Atlas.IDE.Editor.InvertBoolean.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LearnedSuggestions	IDE/Editor/Atlas.IDE.Editor.LearnedSuggestions.pas	Ordner `IDE/Editor`
-Atlas.IDE.Base	Atlas.IDE.Editor.Lens	IDE/Editor/Atlas.IDE.Editor.Lens.pas	Ordner `IDE/Editor`
+Atlas.IDE.Base	Atlas.IDE.Editor.LensSession	IDE/Editor/Atlas.IDE.Editor.LensSession.pas	Ordner `IDE/Editor`; Abgleich der Code Lenses mit der Sitzung
 Atlas.IDE.Base	Atlas.IDE.Editor.LineMove	IDE/Editor/Atlas.IDE.Editor.LineMove.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LinkedEditing	IDE/Editor/Atlas.IDE.Editor.LinkedEditing.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LinkedEditingQuery	IDE/Editor/Atlas.IDE.Editor.LinkedEditingQuery.pas	Ordner `IDE/Editor`

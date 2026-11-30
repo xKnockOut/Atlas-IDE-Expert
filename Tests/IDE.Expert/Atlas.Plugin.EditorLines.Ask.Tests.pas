@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.LensAsk.Tests;
+﻿unit Atlas.Plugin.EditorLines.Ask.Tests;
 
 // Tests der ausstehenden Frage einer Code Lens im Hintergrund: Die Antwort
 // erreicht den Besitzer nur für die jüngste Frage, nicht nach Drop oder Close;
@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.LensAsk;
+  Atlas.Plugin.EditorLines.Ask;
 
 type
   TAnswerLog = class

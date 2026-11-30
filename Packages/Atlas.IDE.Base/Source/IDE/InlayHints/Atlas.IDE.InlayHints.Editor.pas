@@ -168,7 +168,7 @@ uses
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.Core.Editor.Elements,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Refresh,

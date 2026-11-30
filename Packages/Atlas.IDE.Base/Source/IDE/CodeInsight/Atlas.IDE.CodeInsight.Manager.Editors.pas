@@ -16,7 +16,7 @@ uses
   Atlas.IDE.Signature.Editor,
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.InlayHints.Editor,
-  Atlas.IDE.Editor.Lens,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.Editor.MetricsSource,
   Atlas.IDE.Problems.Controller;

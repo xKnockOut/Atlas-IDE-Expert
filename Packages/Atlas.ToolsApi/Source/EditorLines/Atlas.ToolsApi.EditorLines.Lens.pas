@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Lens;
+﻿unit Atlas.ToolsApi.EditorLines.Lens;
 
 // Gemeinsames der Code Lenses im Editor (Metriken #66, Testunit #189):
 // - TAtlasLensPoll: Abruf je Datei und Textstand. Ein Zeitgeber fragt nach
@@ -29,12 +29,21 @@ uses
   ToolsAPI.Editor,
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.LensAsk,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.EditorLines.Ask,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Diagnostics.Deadline;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Ergebnis des Abgleichs vor einer Frage: abgeglichen, kein Server (nicht fragen) oder beschäftigt
+  /// (indexiert oder Fehler beim Abgleich; später noch einmal).</summary>
+  TAtlasLensSyncResult = (Synced, NoServer, Busy);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Gleicht AText von AFileName mit dem laufenden Server ab (im Hauptthread). Die Basis baut ihn aus
+  /// ihrer Sitzung; der Abruf kennt keine Sitzung.</summary>
+  TAtlasLensSync = reference to function(const AFileName, AText: string): TAtlasLensSyncResult;
+
   /// <summary>Befehl mit Argumenten (JSON-Array) im Hintergrund an den laufenden Server (RunServerCommandAsync des
   /// Managers); ADone im Hauptthread mit der Antwort oder nil (kein Server, Fehler, Zeitlimit). Den Wert gibt der
   /// Manager nach ADone frei.</summary>
@@ -62,14 +71,15 @@ type
     RetryAt: TAtlasDeadline;
     /// <summary>Ausstehende Frage im Hintergrund.</summary>
     Asked: TAtlasLensAsk;
-    /// <summary>Merkt den Text von AView; True, wenn er seit AQuietMs still steht, keine Antwort aussteht, keine
-    /// Wartezeit offen ist und der Stand noch nicht oder vor mindestens ARefreshMs gefragt wurde.</summary>
-    function Due(const AView: IOTAEditView; AQuietMs, ARefreshMs: Cardinal): Boolean;
-    /// <summary>Gibt ASession (nil: nicht fragen) den gemerkten Text und schickt ARequest über ARun in den
+    /// <summary>Merkt AText von AFileName (oberer Editor); True, wenn er seit AQuietMs still steht, keine Antwort
+    /// aussteht, keine Wartezeit offen ist und der Stand noch nicht oder vor mindestens ARefreshMs gefragt wurde.
+    /// </summary>
+    function Due(const AFileName, AText: string; AQuietMs, ARefreshMs: Cardinal): Boolean;
+    /// <summary>Gleicht den gemerkten Text über ASync ab (nil: nicht fragen) und schickt ARequest über ARun in den
     /// Hintergrund. AOnAnswer läuft im Hauptthread, gesichert über AFeature, mit der Antwort oder nil, nur solange
     /// der Abruf weder vergessen (Forget) noch geschlossen (Close) ist; dort Answered aufrufen. False: nicht
     /// gefragt (kein Server; Server indexiert oder Fehler beim Abgleich, dann mit Wartezeit ARetryMs).</summary>
-    function AskAsync(ASession: TLspSession; const ARun: TAtlasLensCommandProc; AFeature: TAtlasFeature;
+    function AskAsync(const ASync: TAtlasLensSync; const ARun: TAtlasLensCommandProc; AFeature: TAtlasFeature;
       const ARequest: TAtlasLensRequest; ARetryMs: Cardinal; const AOnAnswer: TProc<TJSONValue>): Boolean;
     /// <summary>Antwort von AskAsync eintragen: mit Antwort den gefragten Stand als geholt, ohne (Fehler,
     /// Zeitlimit, kein Server) Wartezeit ARetryMs. True mit Antwort.</summary>
@@ -132,27 +142,24 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
   Winapi.Windows,
-  Atlas.Plugin.Lsp.Client,
+  Atlas.Plugin.Lsp.Session.Json,
   Atlas.Text.Columns,
-  Atlas.Core.Editor.LineTail,
+  Atlas.Plugin.EditorLines.Tail,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.ToolsApi.Editor.CodeView;
 
 { TAtlasLensPoll }
 
-function TAtlasLensPoll.Due(const AView: IOTAEditView; AQuietMs, ARefreshMs: Cardinal): Boolean;
+function TAtlasLensPoll.Due(const AFileName, AText: string; AQuietMs, ARefreshMs: Cardinal): Boolean;
 var
-  mText: string;
   mMoment: UInt64;
 begin
-  mText := TAtlasEditorSnapshots.Get(AView).Text;
   mMoment := TAtlasTicks.Now;
-  Result := SameText(FileName, AView.Buffer.FileName) and (Text = mText);
+  Result := SameText(FileName, AFileName) and (Text = AText);
   if not Result then
   begin
-    FileName := AView.Buffer.FileName;
-    Text := mText;
+    FileName := AFileName;
+    Text := AText;
     ChangedAt := mMoment;
     Exit;
   end;
@@ -177,32 +184,24 @@ end;
 
 { TAtlasLensPoll }
 
-function TAtlasLensPoll.AskAsync(ASession: TLspSession; const ARun: TAtlasLensCommandProc; AFeature: TAtlasFeature;
-  const ARequest: TAtlasLensRequest; ARetryMs: Cardinal; const AOnAnswer: TProc<TJSONValue>): Boolean;
-var
-  mPercent: Integer;
+function TAtlasLensPoll.AskAsync(const ASync: TAtlasLensSync; const ARun: TAtlasLensCommandProc;
+  AFeature: TAtlasFeature; const ARequest: TAtlasLensRequest; ARetryMs: Cardinal;
+  const AOnAnswer: TProc<TJSONValue>): Boolean;
 begin
   Result := False;
-  if (ASession = nil) or not Assigned(ARun) then
+  if not Assigned(ASync) or not Assigned(ARun) then
   begin
     Exit;
   end;
-  // Server indexiert: Er antwortet erst danach (#874). Später noch einmal.
-  if ASession.Indexing(mPercent) then
-  begin
-    RetryAt := TAtlasDeadline.After(ARetryMs);
-    Exit;
-  end;
-  try
-    // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-    ASession.Sync(FileName, Text);
-  except
-    on ELspClientError do
-    begin
-      // Server weg oder beschäftigt: später noch einmal, ohne den Editor zu bremsen.
-      RetryAt := TAtlasDeadline.After(ARetryMs);
+  case ASync(FileName, Text) of
+    TAtlasLensSyncResult.NoServer:
       Exit;
-    end;
+    TAtlasLensSyncResult.Busy:
+      begin
+        // Server indexiert (#874), weg oder beschäftigt: später noch einmal, ohne den Editor zu bremsen.
+        RetryAt := TAtlasDeadline.After(ARetryMs);
+        Exit;
+      end;
   end;
   Result := True;
   // Ohne Server ruft ARun den Rückruf sofort; Asked.Waiting ist dann schon wieder aus.
@@ -229,7 +228,7 @@ var
 begin
   mValues := TJSONArray.Create;
   try
-    mValues.Add(TLspSession.PathToUri(FileName));
+    mValues.Add(TLspSessionJson.PathToUri(FileName));
     Result := mValues.ToJSON;
   finally
     mValues.Free;
@@ -242,7 +241,7 @@ var
 begin
   mValues := TJSONArray.Create;
   try
-    mValues.Add(TLspSession.PathToUri(FileName));
+    mValues.Add(TLspSessionJson.PathToUri(FileName));
     mValues.Add(ALine);
     Result := mValues.ToJSON;
   finally
