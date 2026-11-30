@@ -244,6 +244,9 @@
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas"/>
         <DCCReference Include="Source\DocBrowser\Atlas.Common.DocBrowser.Model.pas"/>
+        <DCCReference Include="Source\Http\Atlas.Common.Http.Contract.pas"/>
+        <DCCReference Include="Source\Http\Atlas.Common.Http.Messages.pas"/>
+        <DCCReference Include="Source\Http\Atlas.Common.Http.Server.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Keywords.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Generator.pas"/>
@@ -452,6 +455,7 @@
         <DCCReference Include="Source\Index\Providers\Atlas.Common.Index.Providers.DiskFileSystem.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheDirectory.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Processes.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Freshness.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProcessFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.WorkDoneProgress.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Contract.pas"/>

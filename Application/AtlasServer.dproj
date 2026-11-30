@@ -459,6 +459,10 @@
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Query.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.DocCoverage.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.ProjectIndex.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.DocServe.pas"/>
+        <DCCReference Include="Source\Core\Core.DocServe.Pages.pas"/>
+        <DCCReference Include="Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Formatting.pas"/>
@@ -822,7 +826,6 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.EditFindings.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.EditTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.ExtractTools.pas"/>
-        <DCCReference Include="Source\Features\Mcp\Mcp.Freshness.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.HistoryTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeBuilds.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeContext.pas"/>

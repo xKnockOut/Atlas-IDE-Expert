@@ -77,6 +77,11 @@ begin
   begin
     Result := TLinterShell.DocCoverage(AOptions);
   end
+  // Doku-Server (#2429): läuft bis Strg+C.
+  else if AOptions.DocServeTarget <> '' then
+  begin
+    Result := TLinterShell.DocServe(AOptions);
+  end
   else if AOptions.HotspotsFile <> '' then
   begin
     Result := TLinterShell.Hotspots(AOptions);

@@ -1,4 +1,4 @@
-﻿unit Mcp.Freshness;
+﻿unit Atlas.Common.Index.Freshness;
 
 // Aktueller Index im MCP-Modus (#48): Der MCP-Prozess hat keinen Editor, der
 // Änderungen meldet, und KI-Assistenten ändern laufend Dateien. Vor jedem
@@ -13,7 +13,7 @@ uses
   Atlas.Common.Index.Contract;
 
 type
-  TMcpFreshness = class
+  TIndexFreshness = class
   public
     /// <summary>Änderungen an AFiles gegenüber dem Index; leer, wenn alles aktuell ist.</summary>
     class function Changes(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem;
@@ -22,9 +22,9 @@ type
 
 implementation
 
-{ TMcpFreshness }
+{ TIndexFreshness }
 
-class function TMcpFreshness.Changes(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem;
+class function TIndexFreshness.Changes(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem;
   const AFiles: TArray<string>): TArray<TFileChange>;
 var
   mFileName: string;

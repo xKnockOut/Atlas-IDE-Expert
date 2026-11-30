@@ -27,18 +27,14 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Diagnostics.CheckProfile,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.DocCoverage.Report,
   Atlas.Common.Localization.Texts,
-  Core.WorkspaceGroup,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
-  Core.Linter.Index;
+  Core.Linter.ProjectIndex;
 
 {$SCOPEDENUMS ON}
 
@@ -85,39 +81,20 @@ begin
   Result := TLinterFiles.ReadText(AFileName, AText);
 end;
 
-/// <summary>Index der Gruppe, sonst (ohne Projekt) ein eigener aus AFiles wie bei --check.</summary>
+/// <summary>Abdeckung der Dateien des Ziels mit dem Index des Projekts.</summary>
 function Coverage(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget; const ASettings: TServerSettings;
   const AHost: TCoreLinterHost): TDocCoverageResult;
 var
-  mOptions: TCommandLineOptions;
-  mGroup: TCoreWorkspaceGroup;
-  mTimings: TCheckTimings;
-  mFiles: TArray<string>;
-  mRoot: string;
-  mSources: TPascalSourceFunc;
-  mIndex: ISymbolIndex;
+  mProject: TLinterProjectIndex;
   mCoverage: TDocCoverageOptions;
 begin
   mCoverage := TDocCoverageOptions.Default;
   mCoverage.BodyDocs := ASettings.Hints.XmlDocAtBody;
-  mFiles := TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, mRoot, mSources);
-  // Der Index des Projekts wie bei --check: Ziel .dproj wählt das Projekt der Gruppe.
-  mOptions := AOptions;
-  mOptions.CheckTarget := ATarget.Target;
-  mTimings := Default(TCheckTimings);
-  mGroup := TLinterIndex.Load(mOptions, ATarget.ConfigRoot, mTimings, nil, AHost);
+  mProject := TLinterProjectIndex.Create(AOptions, ATarget, ASettings, AHost);
   try
-    if Length(mGroup.AllFiles) > 0 then
-    begin
-      mIndex := mGroup.Index;
-    end
-    else
-    begin
-      mIndex := TLinterFiles.IndexOf(mFiles, mSources);
-    end;
-    Result := TDocCoverage.FromIndex(mIndex, '', mFiles, mRoot, ReadDocText, mCoverage);
+    Result := TDocCoverage.FromIndex(mProject.Index, '', mProject.Files, mProject.Root, ReadDocText, mCoverage);
   finally
-    TLinterIndex.Release(mGroup);
+    mProject.Free;
   end;
 end;
 
