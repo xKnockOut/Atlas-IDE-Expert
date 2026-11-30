@@ -333,12 +333,21 @@ begin
     end);
 end;
 
+/// <summary>Ist der Editorpuffer von AFileName geändert? Eigene Routine: Die Referenz auf den Puffer endet mit ihr.
+/// </summary>
+function BufferModified(const AFileName: string): Boolean;
+var
+  mBuffer: IOTAEditBuffer;
+begin
+  mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
+  Result := (mBuffer <> nil) and mBuffer.Modified;
+end;
+
 /// <summary>AFileName schließen, wenn sie offen und unverändert ist; True, wenn sie zu ist.</summary>
 function CloseModuleOf(const AFileName: string): Boolean;
 var
   mServices: IOTAModuleServices;
   mModule: IOTAModule;
-  mBuffer: IOTAEditBuffer;
 begin
   Result := False;
   if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
@@ -346,12 +355,12 @@ begin
     Exit;
   end;
   mModule := mServices.FindModule(AFileName);
-  mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
-  if (mModule = nil) or ((mBuffer <> nil) and mBuffer.Modified) then
+  if (mModule = nil) or BufferModified(AFileName) then
   begin
     Exit;
   end;
-  // Ohne Zwang: Wäre die Datei inzwischen geändert, fragt die IDE wie sonst.
+  // Keine Referenz auf Puffer oder Editor halten: Die IDE gibt sie beim Schließen frei und wirft sonst
+  // (TOTAClass.BeforeDestruction). Ohne Zwang: Wäre die Datei inzwischen geändert, fragt die IDE wie sonst.
   Result := mModule.CloseModule(False);
 end;
 
