@@ -26,6 +26,10 @@ type
     procedure WrapsWithTypeComment;
     [Test]
     procedure FindsExistingTypeComment;
+    /// <summary>TTypeShapes liest alle Typen in einem Durchlauf und liefert dasselbe wie TTypeShape.Read je Typ.
+    /// </summary>
+    [Test]
+    procedure TypeShapesMatchRead;
   end;
 
 implementation
@@ -70,6 +74,67 @@ begin
 end;
 
 { TClassBodiesTests }
+
+procedure TClassBodiesTests.TypeShapesMatchRead;
+const
+  cZwei =
+    'unit U;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  /// <summary>Erster.</summary>'#10 +
+    '  TEins = class(TBasis)'#10 +
+    '  private'#10 +
+    '    FA: Integer;'#10 +
+    '    function GetA: Integer;'#10 +
+    '  public'#10 +
+    '    property A: Integer read GetA;'#10 +
+    '  type'#10 +
+    '    TInnen = record'#10 +
+    '      FB: string;'#10 +
+    '    end;'#10 +
+    '  end;'#10 +
+    '  TZwei = record'#10 +
+    '    FC: Double;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+var
+  mUnit: TUnitIndex;
+  mLines: TArray<string>;
+  mShapes: TTypeShapes;
+  mName: string;
+  mRead, mOne: TTypeShape;
+  mIndex: Integer;
+begin
+  mUnit := TIndexExtractor.ExtractText(cZwei, 'U.pas', nil);
+  mLines := cZwei.Split([#10]);
+  mShapes := TTypeShapes.Create(mUnit, mLines);
+  try
+    for mName in TArray<string>.Create('TEins', 'teins', 'TEins.TInnen', 'TZwei', 'TFehlt') do
+    begin
+      mRead := TTypeShape.Read(mUnit, mLines, mName);
+      mOne := mShapes.ShapeOf(mName);
+      Assert.AreEqual(mRead.TypeName, mOne.TypeName, mName);
+      Assert.AreEqual(mRead.IsClass, mOne.IsClass, mName + ' IsClass');
+      Assert.AreEqual(mRead.Ancestor, mOne.Ancestor, mName + ' Ancestor');
+      Assert.AreEqual(mRead.Summary, mOne.Summary, mName + ' Summary');
+      Assert.AreEqual(Integer(Length(mRead.Fields)), Integer(Length(mOne.Fields)), mName + ' Felder');
+      for mIndex := 0 to High(mRead.Fields) do
+      begin
+        Assert.AreEqual(mRead.Fields[mIndex].Name, mOne.Fields[mIndex].Name, mName + ' Feld');
+      end;
+      Assert.AreEqual(Integer(Length(mRead.Properties)), Integer(Length(mOne.Properties)), mName + ' Properties');
+      for mIndex := 0 to High(mRead.Properties) do
+      begin
+        Assert.AreEqual(mRead.Properties[mIndex].ReadName, mOne.Properties[mIndex].ReadName, mName + ' read');
+      end;
+    end;
+    Assert.AreEqual('TBasis', mShapes.ShapeOf('TEins').Ancestor);
+    Assert.AreEqual(1, Integer(Length(mShapes.ShapeOf('TZwei').Fields)));
+  finally
+    mShapes.Free;
+  end;
+end;
 
 procedure TClassBodiesTests.ReadsShape;
 var

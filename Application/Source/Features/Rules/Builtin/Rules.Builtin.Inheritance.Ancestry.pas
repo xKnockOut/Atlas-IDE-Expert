@@ -57,6 +57,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
   Rules.Trees;
 
@@ -76,36 +77,35 @@ const
 
 function TokenAt(const AContext: TRuleContext; AOffset: Integer; out AToken: TPascalToken): Boolean;
 var
-  mToken: TPascalToken;
+  mIndex: Integer;
 begin
-  for mToken in AContext.Tree.Tokens do
+  // Binär statt linear: Die Regeln fragen je Methodenkopf, linear wuchs das quadratisch mit der Unit.
+  mIndex := TokenExactly(AContext.Tree.Tokens, AOffset);
+  Result := mIndex >= 0;
+  if Result then
   begin
-    if mToken.Offset = AOffset then
-    begin
-      AToken := mToken;
-      Exit(True);
-    end;
+    AToken := AContext.Tree.Tokens[mIndex];
   end;
-  Result := False;
 end;
 
 /// <summary>Position hinter dem letzten Token vor AEndOffset.</summary>
 function EndPosition(const AContext: TRuleContext; AEndOffset: Integer; out APosition: TTextPosition): Boolean;
 var
-  mToken: TPascalToken;
+  mTokens: TArray<TPascalToken>;
+  mIndex: Integer;
 begin
   Result := False;
-  for mToken in AContext.Tree.Tokens do
+  mTokens := AContext.Tree.Tokens;
+  // Rückwärts ab dem letzten Token vor AEndOffset (binär gesucht): Das letzte, das genau dort endet, zählt.
+  mIndex := TokenFrom(mTokens, AEndOffset) - 1;
+  while (mIndex >= 0) and (mTokens[mIndex].Offset + Length(mTokens[mIndex].Text) >= AEndOffset) do
   begin
-    if mToken.Offset >= AEndOffset then
+    if mTokens[mIndex].Offset + Length(mTokens[mIndex].Text) = AEndOffset then
     begin
-      Break;
+      APosition := mTokens[mIndex].EndPos;
+      Exit(True);
     end;
-    if mToken.Offset + Length(mToken.Text) = AEndOffset then
-    begin
-      APosition := mToken.EndPos;
-      Result := True;
-    end;
+    Dec(mIndex);
   end;
 end;
 

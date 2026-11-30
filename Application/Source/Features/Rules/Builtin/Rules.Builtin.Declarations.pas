@@ -168,6 +168,7 @@ uses
   Atlas.Common.Checks.Contract.Refactorings,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.MethodText,
+  Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   Rules.Builtin.Declarations.Shared,
   Rules.Builtin.Declarations.Includes,
@@ -493,8 +494,10 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  mIndex := 0;
-  while mIndex <= High(ATokens) do
+  // Nur die Token in den Zeilen von ARange (binär gesucht): Je Klasse über alle Token der Datei zu laufen wuchs
+  // quadratisch mit der Unit.
+  mIndex := TokenFromPosition(ATokens, TTextPosition.Create(ARange.StartPos.Line, 0));
+  while (mIndex <= High(ATokens)) and (ATokens[mIndex].StartPos.Line <= ARange.EndPos.Line) do
   begin
     if ImplementsAt(ATokens, mIndex, ARange) then
     begin

@@ -989,7 +989,7 @@ var
 begin
   Result := TCreatedKind.Unknown;
   // Records (TPoint.Create(1, 2)) belegen keinen Heap.
-  mBody := TRoutineBody.TypeBody(FContext.Tree.Root, AClassName);
+  mBody := TRoutineBody.TypeBody(FContext.Tree, AClassName);
   if (mBody <> nil) and (mBody.Kind = TSyntaxKind.RecordType) then
   begin
     Exit;

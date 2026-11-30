@@ -525,10 +525,12 @@ var
   mLocation: TSymbolLocation;
   mVisible, mFound, mFoundVisible, mAmbiguous: Boolean;
 begin
-  // Über den Index: for-in kopierte jedes Symbol der Datei, auch die vielen, die nicht passen.
+  // Über die Namenstabelle der Datei (aufsteigend, also derselbe erste Treffer wie ein Lauf über alle Symbole);
+  // ohne Tabelle sucht SymbolsNamed linear. Je Methode einen Lauf über die ganze Datei kostete bei großen Units
+  // quadratisch viel.
   if (AFromFile = '') or SameText(AFromFile, FLocal.FileName) then
   begin
-    for mIndex := 0 to High(FLocal.Symbols) do
+    for mIndex in FLocal.SymbolsNamed(AName) do
     begin
       if IsClassNamed(FLocal.Symbols[mIndex], AName, AArity) then
       begin

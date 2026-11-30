@@ -134,7 +134,7 @@ begin
     begin
       if TRoutineBody.QualifierOf(mNode.Name) <> '' then
       begin
-        Result := TRoutineBody.TypeBody(ATree.Root, TRoutineBody.QualifierOf(mNode.Name));
+        Result := TRoutineBody.TypeBody(ATree, TRoutineBody.QualifierOf(mNode.Name));
       end;
       Exit;
     end;
@@ -316,22 +316,24 @@ begin
     end;
 end;
 
-/// <summary>Rumpf des Interfaces AName in der Datei; nil ohne.</summary>
+/// <summary>Rumpf des Interfaces AName in der Datei; nil ohne. Über die Typtabelle des Baums statt eines Laufs
+/// über den ganzen Baum je Methode.</summary>
 function InterfaceBody(ATree: TSyntaxTree; const AName: string): TSyntaxNode;
 var
-  mName: string;
+  mDecl: TSyntaxNode;
 begin
-  mName := AName;
-  Result := ATree.Root.Search(
-    function(ANode: TSyntaxNode): TSyntaxSearchStep
+  for mDecl in ATree.TypeDeclsNamed(AName) do
+  begin
+    if SameText(mDecl.Name, AName) then
     begin
-      Result := TSyntaxSearchStep.Descend;
-      if (ANode.Kind = TSyntaxKind.InterfaceType) and (ANode.Parent <> nil) and SameText(ANode.Parent.Name, mName)
-      then
+      Result := mDecl.FindChild(TSyntaxKind.InterfaceType);
+      if Result <> nil then
       begin
-        Result := TSyntaxSearchStep.Found;
+        Exit;
       end;
-    end);
+    end;
+  end;
+  Result := nil;
 end;
 
 /// <summary>Typname ohne Typargumente: IComparer aus IComparer&lt;T&gt;, Namensraum bleibt.</summary>
@@ -384,18 +386,16 @@ end;
 /// <summary>Deklariert die Datei einen Typ AName (gleich welcher Art)?</summary>
 function DeclaredInFile(ATree: TSyntaxTree; const AName: string): Boolean;
 var
-  mName: string;
+  mDecl: TSyntaxNode;
 begin
-  mName := AName;
-  Result := ATree.Root.Search(
-    function(ANode: TSyntaxNode): TSyntaxSearchStep
+  for mDecl in ATree.TypeDeclsNamed(AName) do
+  begin
+    if SameText(mDecl.Name, AName) then
     begin
-      Result := TSyntaxSearchStep.Descend;
-      if (ANode.Kind = TSyntaxKind.TypeDecl) and SameText(ANode.Name, mName) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end) <> nil;
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 /// <summary>Gehört AName zum Interface ATypeName der Datei oder einem seiner Vorfahren? Unbekannt, wenn die

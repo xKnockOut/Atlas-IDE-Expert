@@ -513,7 +513,7 @@ begin
     AHead.Text := mIndent + mHeader + mSignature + TTextLines.LineBreakOf(AText);
     Exit(True);
   end;
-  mTypeBody := TRoutineBody.TypeBody(ATree.Root, ClassNameOf(mQualifier));
+  mTypeBody := TRoutineBody.TypeBody(ATree, ClassNameOf(mQualifier));
   if mTypeBody = nil then
   begin
     Exit(Fail(cTexts[TSharedText.ClassNotInTheFile].Fmt([ClassNameOf(mQualifier)]), AHead.Reason));

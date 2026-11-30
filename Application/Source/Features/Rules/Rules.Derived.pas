@@ -252,6 +252,9 @@ begin
   if AContext.Tree <> nil then
   begin
     mIndex := TIndexExtractor.Extract(AContext.Tree, '');
+    // Namenstabelle (wird erst beim ersten SymbolsNamed gebaut): Ohne sie sucht jede Regel je Name linear über
+    // alle Symbole der Datei, je Methode also quadratisch.
+    mIndex.PrepareNames;
   end;
   ACache.Put(cKeyUnitIndex, TRuleDerivedValue<TUnitIndex>.Create(mIndex));
   Result := mIndex;

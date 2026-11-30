@@ -327,34 +327,22 @@ begin
   end;
 end;
 
-/// <summary>Ist der Bezeichner ANode eine Konstante dieser Unit, deren Text nicht mit einem Namenszeichen beginnt
-/// (cIni = '\Programm.ini')? Dann bringt sie das Trennzeichen selbst mit; bei mehreren Fassungen ({$IFDEF})
-/// genügt eine.</summary>
-function IsConstantWithDelimiter(ANode: TSyntaxNode): Boolean;
+/// <summary>Namen (groß) der Konstanten der Unit unter ARoot, deren Text nicht mit einem Namenszeichen beginnt
+/// (cIni = '\Programm.ini'): Sie bringen das Trennzeichen selbst mit; bei mehreren Fassungen ({$IFDEF}) genügt
+/// eine. Einmal je Prüfung gesammelt, statt je Verkettung den ganzen Baum zu durchlaufen. Gehört dem Aufrufer.
+/// </summary>
+function DelimitedConstants(ARoot: TSyntaxNode): TDictionary<string, Boolean>;
 var
-  mRoot: TSyntaxNode;
-  mName: string;
-  mFound: Boolean;
+  mFound: TDictionary<string, Boolean>;
 begin
-  Result := False;
-  if ANode.Kind <> TSyntaxKind.Identifier then
-  begin
-    Exit;
-  end;
-  mRoot := ANode;
-  while mRoot.Parent <> nil do
-  begin
-    mRoot := mRoot.Parent;
-  end;
-  mName := ANode.Name;
-  mFound := False;
-  mRoot.Walk(
+  mFound := TDictionary<string, Boolean>.Create;
+  ARoot.Walk(
     function(ADecl: TSyntaxNode): Boolean
     var
       mIndex: Integer;
       mText: string;
     begin
-      if (ADecl.Kind = TSyntaxKind.ConstDecl) and SameText(ADecl.Name, mName) then
+      if ADecl.Kind = TSyntaxKind.ConstDecl then
       begin
         for mIndex := 0 to ADecl.ChildCount - 1 do
         begin
@@ -362,18 +350,25 @@ begin
             TStringLiterals.PlainText(ADecl[mIndex].Name, mText) and (mText <> '') and
             not TTextChars.IsIdentChar(mText[1]) then
           begin
-            mFound := True;
+            mFound.AddOrSetValue(UpperCase(ADecl.Name), True);
           end;
         end;
       end;
-      Result := not mFound;
+      Result := True;
     end);
   Result := mFound;
 end;
 
+/// <summary>Ist der Bezeichner ANode eine Konstante aus ADelimited (DelimitedConstants)?</summary>
+function IsConstantWithDelimiter(ANode: TSyntaxNode; ADelimited: TDictionary<string, Boolean>): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.Identifier) and ADelimited.ContainsKey(UpperCase(ANode.Name));
+end;
+
 /// <summary>Ist ANode ein Datei- oder Ordnername (Literal, das mit einem Buchstaben, einer Ziffer oder _ beginnt,
 /// oder ein Bezeichner, der kein Trennzeichen und keine Endung ist)? AText: Klartext des Literals.</summary>
-function IsNamePart(ANode: TSyntaxNode; out AIsLiteral: Boolean; out AText: string): Boolean;
+function IsNamePart(ANode: TSyntaxNode; ADelimited: TDictionary<string, Boolean>; out AIsLiteral: Boolean;
+  out AText: string): Boolean;
 var
   mName, mQualifier, mPart: string;
 begin
@@ -390,7 +385,7 @@ begin
     Result := TTextChars.IsIdentChar(AText[1]);
     Exit;
   end;
-  if not CalleeName(ANode, mName, mQualifier) or MatchText(mName, cNotNames) or IsConstantWithDelimiter(ANode) then
+  if not CalleeName(ANode, mName, mQualifier) or MatchText(mName, cNotNames) or IsConstantWithDelimiter(ANode, ADelimited) then
   begin
     Exit;
   end;
@@ -428,6 +423,7 @@ var
   mUsed: TArray<string>;
   mPluses: TArray<TSyntaxNode>;
   mPlus: TSyntaxNode;
+  mDelimited: TDictionary<string, Boolean>;
 
   function Fixes(APlus, ALeft, ARight: TSyntaxNode): TArray<TRuleFix>;
   var
@@ -460,7 +456,7 @@ var
   begin
     mLeft := TSyntaxNodes.LastOperand(APlus[0], '+');
     mRight := TSyntaxNodes.FirstOperand(APlus[1], '+');
-    if not IsNamePart(mRight, mIsLiteral, mPlain) then
+    if not IsNamePart(mRight, mDelimited, mIsLiteral, mPlain) then
     begin
       Exit;
     end;
@@ -518,9 +514,18 @@ begin
       end;
       Result := True;
     end);
-  for mPlus in mPluses do
+  if mPluses = nil then
   begin
-    CheckPlus(mPlus);
+    Exit;
+  end;
+  mDelimited := DelimitedConstants(AContext.Tree.Root);
+  try
+    for mPlus in mPluses do
+    begin
+      CheckPlus(mPlus);
+    end;
+  finally
+    mDelimited.Free;
   end;
 end;
 
