@@ -114,6 +114,7 @@ contains
   Atlas.Common.Diagnostics.Providers.LogFolder in 'Source\Diagnostics\Providers\Atlas.Common.Diagnostics.Providers.LogFolder.pas',
   Atlas.Common.Index.Contract in 'Source\Index\Atlas.Common.Index.Contract.pas',
   Atlas.Common.Index.Usages in 'Source\Index\Atlas.Common.Index.Usages.pas',
+  Atlas.Common.Index.Accesses in 'Source\Index\Atlas.Common.Index.Accesses.pas',
   Atlas.Common.Index.Files in 'Source\Index\Atlas.Common.Index.Files.pas',
   Atlas.Common.Index.Extractor in 'Source\Index\Atlas.Common.Index.Extractor.pas',
   Atlas.Common.Index.Extractor.Conditions in 'Source\Index\Atlas.Common.Index.Extractor.Conditions.pas',

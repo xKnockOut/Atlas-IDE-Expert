@@ -152,7 +152,9 @@ uses
   Atlas.Common.Index.Extractor.Patterns,
   Atlas.Common.Index.Extractor.LocalRoutines,
   Atlas.Text.Names,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.SyntaxNodes,
+  Atlas.Common.Pascal.FlowSignatures,
+  Atlas.Common.Index.Accesses;
 
 const
   // Direktiven nach Routinenköpfen und Hinweise (wie im Parser); zählen nicht als Verwendung.
@@ -848,6 +850,7 @@ type
   TUsageBucket = class
     FName: string;
     FPositions: TList<TTextPosition>;
+    FAccesses: TList<TIndexAccess>;
     constructor Create(const AName: string);
     destructor Destroy; override;
   end;
@@ -859,10 +862,12 @@ begin
   inherited Create;
   FName := AName;
   FPositions := TList<TTextPosition>.Create;
+  FAccesses := TList<TIndexAccess>.Create;
 end;
 
 destructor TUsageBucket.Destroy;
 begin
+  FAccesses.Free;
   FPositions.Free;
   inherited;
 end;
@@ -907,21 +912,27 @@ begin
     mBucket := ABuckets[mNames[mIndex]];
     Result[mIndex].Name := mBucket.FName;
     Result[mIndex].Positions := mBucket.FPositions.ToArray;
+    Result[mIndex].Accesses := mBucket.FAccesses.ToArray;
   end;
 end;
 
-/// <summary>Verwendungen aller Bezeichner in ATokens außer an den Deklarationsstellen von ASymbols
-/// (#492), nach Name sortiert; Schlüsselwörter, Direktiven, Self und Result zählen nicht.</summary>
-function CollectUsages(const ATokens: TArray<TPascalToken>; const ASymbols: TArray<TIndexSymbol>):
-  TArray<TIndexUsage>;
+/// <summary>Verwendungen aller Bezeichner in ATree außer an den Deklarationsstellen von ASymbols
+/// (#492), nach Name sortiert, je Stelle mit ihrer Art (#2994); Schlüsselwörter, Direktiven, Self und Result
+/// zählen nicht. Übergaben an var/out kennt die Art nur bei Routinen derselben Datei und Standardroutinen.
+/// </summary>
+function CollectUsages(ATree: TSyntaxTree; const ASymbols: TArray<TIndexSymbol>): TArray<TIndexUsage>;
 var
   mDeclared: TDictionary<Int64, Boolean>;
   mBuckets: TObjectDictionary<string, TUsageBucket>;
   mBucket: TUsageBucket;
   mSymbol: TIndexSymbol;
-  mToken: TPascalToken;
+  mTokens: TArray<TPascalToken>;
+  mLookup: TFlowSignatureLookup;
+  mIndex: Integer;
   mName: string;
 begin
+  mTokens := ATree.Tokens;
+  mLookup := TFlowSignatures.FromTree(ATree.Root);
   mDeclared := TDictionary<Int64, Boolean>.Create;
   mBuckets := TObjectDictionary<string, TUsageBucket>.Create([doOwnsValues]);
   try
@@ -933,9 +944,9 @@ begin
         mDeclared.AddOrSetValue(PositionKey(mSymbol.SelectionRange.StartPos), True);
       end;
     end;
-    for mToken in ATokens do
+    for mIndex := 0 to High(mTokens) do
     begin
-      mName := UsageName(mToken, mDeclared);
+      mName := UsageName(mTokens[mIndex], mDeclared);
       if mName = '' then
       begin
         Continue;
@@ -945,7 +956,8 @@ begin
         mBucket := TUsageBucket.Create(mName);
         mBuckets.Add(UpperCase(mName), mBucket);
       end;
-      mBucket.FPositions.Add(mToken.StartPos);
+      mBucket.FPositions.Add(mTokens[mIndex].StartPos);
+      mBucket.FAccesses.Add(TIndexAccesses.At(ATree, mIndex, mLookup));
     end;
     Result := UsagesOf(mBuckets);
   finally
@@ -1362,7 +1374,7 @@ begin
     TIndexConditions.AnnotateConditions(Result, AText, mConditionals);
     if TExtractExtra.Usages in AExtras then
     begin
-      Result.Usages := CollectUsages(mTree.Tokens, Result.Symbols);
+      Result.Usages := CollectUsages(mTree, Result.Symbols);
       Result.UsagesIndexed := True;
     end;
     if TExtractExtra.Patterns in AExtras then

@@ -120,11 +120,21 @@ type
     cInlineMemberMark = '#';
   end;
 
+  /// <summary>Art einer Verwendung (#2994): lesen, schreiben (linke Seite einer Zuweisung, Laufvariable,
+  /// Inc/Dec/Include/Exclude), aufrufen, Adresse (@X, Übergabe an var/out), Typverweis (Deklaration,
+  /// Umwandlung, is/as); Unknown, wenn der Baum es nicht sicher sagt (asm, Übergabe an eine unbekannte
+  /// Signatur).</summary>
+  TIndexAccess = (Unknown, Read, Write, Call, Address, TypeRef);
+
   /// <summary>Verwendungen eines Bezeichners in einer Unit (#492, für #470): alle Stellen außer der
   /// Deklaration selbst, nach Position sortiert.</summary>
   TIndexUsage = record
     Name: string;
     Positions: TArray<TTextPosition>;
+    /// <summary>Art je Stelle in der Reihenfolge von Positions (#2994); kürzer oder leer heißt Unknown.</summary>
+    Accesses: TArray<TIndexAccess>;
+    /// <summary>Art der Stelle Positions[AIndex]; Unknown ohne Eintrag.</summary>
+    function AccessAt(AIndex: Integer): TIndexAccess;
   end;
 
   /// <summary>Art einer Deklaration für die Präfix-Konvention des Projekts (#452).</summary>
@@ -491,6 +501,20 @@ begin
     APositions[mCount] := mCurrent;
     Inc(mCount);
     mCurrent := FNext[mCurrent];
+  end;
+end;
+
+{ TIndexUsage }
+
+function TIndexUsage.AccessAt(AIndex: Integer): TIndexAccess;
+begin
+  if (AIndex >= 0) and (AIndex < Length(Accesses)) then
+  begin
+    Result := Accesses[AIndex];
+  end
+  else
+  begin
+    Result := TIndexAccess.Unknown;
   end;
 end;
 

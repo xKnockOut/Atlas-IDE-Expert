@@ -77,6 +77,8 @@ type
   TReferenceHit = record
     Range: TTextRange;
     Confidence: TReferenceConfidence;
+    /// <summary>Art der Stelle aus dem Baum (#2994); Unknown bei Text in Strings.</summary>
+    Access: TIndexAccess;
   end;
 
   TReferenceClassifier = class
