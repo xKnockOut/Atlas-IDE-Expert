@@ -46,12 +46,23 @@ type
     procedure UsesTabsAndIndentSize;
     [Test]
     procedure GivesColumnForPaste;
+    [Test]
+    procedure WindowStartsAtRoutineHeader;
+    [Test]
+    procedure WindowMatchesWholeFile;
+    [Test]
+    procedure BeginStyleFromOtherRoutines;
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeUnitStaysFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.Diagnostics,
   Atlas.Common.Documents.Contract;
 
 const
@@ -252,6 +263,185 @@ begin
   Assert.IsTrue(TSmartIndent.ColumnAt(string.Join(cLF, ['begin', '  case A of', '    1:', 'X := 1;']), 3, 2, mColumn));
   Assert.AreEqual(6, mColumn);
   Assert.IsFalse(TSmartIndent.ColumnAt(string.Join(cLF, TArray<string>.Create('{', 'X := 1;', '}')), 1, 2, mColumn));
+end;
+
+procedure TSmartIndentTests.LargeUnitStaysFast;
+const
+  cRoutines = 2500;
+var
+  mLines: TStringList;
+  mIndex, mLine, mColumn: Integer;
+  mText: string;
+  mResult: TSmartIndentResult;
+  mWatch: TStopwatch;
+begin
+  // Große Units: Enter und die Spalte beim Einfügen (der Hauptthread wartet darauf höchstens 500 ms) dürfen nicht
+  // mit der Länge der Datei wachsen.
+  mLines := TStringList.Create;
+  try
+    mLines.Add('unit Gross;');
+    mLines.Add('interface');
+    mLines.Add('implementation');
+    mLine := -1;
+    for mIndex := 0 to cRoutines - 1 do
+    begin
+      mLines.Add(Format('procedure P%d(A: Integer);', [mIndex]));
+      mLines.Add('var');
+      mLines.Add('  B: Integer;');
+      mLines.Add('begin');
+      mLines.Add('  if A > 0 then');
+      mLines.Add('  begin');
+      mLines.Add('    B := Max(A,');
+      mLines.Add('      A + 1);');
+      if mIndex = cRoutines div 2 then
+      begin
+        mLine := mLines.Count;
+        mLines.Add('');
+      end;
+      mLines.Add('  end;');
+      mLines.Add('end;');
+      mLines.Add('');
+    end;
+    mLines.Add('end.');
+    mLines.LineBreak := cLF;
+    mText := mLines.Text;
+  finally
+    mLines.Free;
+  end;
+  mWatch := TStopwatch.StartNew;
+  Assert.IsTrue(TSmartIndent.AfterEnter(mText, mLine, TSmartIndentOptions.Default, mResult));
+  Assert.IsTrue(TSmartIndent.ColumnAt(mText, mLine, 2, mColumn));
+  mWatch.Stop;
+  Assert.AreEqual(mLine, mResult.Cursor.Line);
+  Assert.AreEqual(4, mResult.Cursor.Character);
+  Assert.AreEqual(4, mColumn);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 30, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
+const
+  cWindowSample: array[0..40] of string = (
+    'unit Probe;',
+    'interface',
+    'type',
+    '  TFoo = class',
+    '    procedure Bar(A: Integer);',
+    '  end;',
+    'implementation',
+    '{ procedure Auskommentiert;',
+    'procedure AuchAuskommentiert; }',
+    'procedure TFoo.Bar(A: Integer);',
+    'var',
+    '  B: Integer;',
+    'begin',
+    '  if A > 0 then',
+    '  begin',
+    '    B := Max(A,',
+    '      A + 1);',
+    '  end',
+    '  else',
+    '    B := 0;',
+    'end;',
+    '',
+    'class procedure TFoo.Baz;',
+    'const',
+    '  cText = ''''''',
+    'procedure ImString;',
+    '  '''''';',
+    'begin',
+    '  (* procedure',
+    'procedure ImKommentar; *)',
+    '  case A of',
+    '    1:',
+    '      B := 1;',
+    '  end;',
+    '  S := ''abc',
+    'end;',
+    '',
+    'function F: Integer;',
+    'begin',
+    '  Result := 1;',
+    'end;');
+
+function SampleText: string;
+var
+  mIndex: Integer;
+begin
+  Result := cWindowSample[0];
+  for mIndex := 1 to High(cWindowSample) do
+  begin
+    Result := Result + cLF + cWindowSample[mIndex];
+  end;
+end;
+
+function ResultText(AFound: Boolean; const AResult: TSmartIndentResult): string;
+var
+  mEdit: TTextEdit;
+begin
+  if not AFound then
+  begin
+    Exit('-');
+  end;
+  Result := Format('%d:%d', [AResult.Cursor.Line, AResult.Cursor.Character]);
+  for mEdit in AResult.Edits do
+  begin
+    Result := Result + Format(' %d:%d-%d:%d=%s', [mEdit.Range.StartPos.Line, mEdit.Range.StartPos.Character,
+      mEdit.Range.EndPos.Line, mEdit.Range.EndPos.Character, mEdit.NewText]);
+  end;
+end;
+
+procedure TSmartIndentTests.WindowStartsAtRoutineHeader;
+var
+  mText: string;
+begin
+  mText := SampleText;
+  // Kommentierte Köpfe (Zeilen 8, 29) und der Kopf im mehrzeiligen String (25) zählen nicht, var (10) auch nicht;
+  // eingerückte Köpfe (4) ebenso.
+  Assert.AreEqual(0, TSmartIndent.WindowStart(mText, 1));
+  Assert.AreEqual(1, TSmartIndent.WindowStart(mText, 5));
+  Assert.AreEqual(6, TSmartIndent.WindowStart(mText, 8));
+  Assert.AreEqual(9, TSmartIndent.WindowStart(mText, 15));
+  Assert.AreEqual(22, TSmartIndent.WindowStart(mText, 26));
+  Assert.AreEqual(22, TSmartIndent.WindowStart(mText, 32));
+  Assert.AreEqual(37, TSmartIndent.WindowStart(mText, 39));
+  // Nach dem schließenden ''' ist wieder Code: Der Apostroph danach öffnet keinen String.
+  Assert.AreEqual(4, TSmartIndent.WindowStart('unit U;' + cLF + 'const C = ''''''' + cLF + '  x' + cLF + ''''''';' +
+    cLF + 'procedure P;' + cLF + 'begin', 5));
+  Assert.AreEqual(4, TSmartIndent.WindowStart('unit U;' + cLF + 'const C = ''''''' + cLF + '  x' + cLF +
+    ''''''' + '''';' + cLF + 'procedure P;' + cLF + 'begin', 5));
+end;
+
+procedure TSmartIndentTests.WindowMatchesWholeFile;
+var
+  mText: string;
+  mLines: TArray<string>;
+  mLine, mWindowColumn, mWholeColumn: Integer;
+  mWindow, mWhole: TSmartIndentResult;
+  mWindowFound, mWholeFound: Boolean;
+begin
+  mText := SampleText;
+  for mLine := 1 to High(cWindowSample) do
+  begin
+    // Enter am Zeilenende davor: die neue, leere Zeile einfügen.
+    mLines := mText.Split([cLF]);
+    Insert('', mLines, mLine);
+    mWindowFound := TSmartIndent.AfterEnter(string.Join(cLF, mLines), mLine, TSmartIndentOptions.Default, mWindow,
+      False);
+    mWholeFound := TSmartIndent.AfterEnter(string.Join(cLF, mLines), mLine, TSmartIndentOptions.Default, mWhole,
+      True);
+    Assert.AreEqual(ResultText(mWholeFound, mWhole), ResultText(mWindowFound, mWindow), Format('Enter %d', [mLine]));
+    mWindowFound := TSmartIndent.ColumnAt(mText, mLine, 2, mWindowColumn, False);
+    mWholeFound := TSmartIndent.ColumnAt(mText, mLine, 2, mWholeColumn, True);
+    Assert.AreEqual(mWholeFound, mWindowFound, Format('Spalte %d', [mLine]));
+    Assert.AreEqual(mWholeColumn, mWindowColumn, Format('Spalte %d', [mLine]));
+  end;
+end;
+
+procedure TSmartIndentTests.BeginStyleFromOtherRoutines;
+begin
+  // Die Routine am Cursor hat kein weiteres begin hinter then; der Stil kommt aus der Routine davor.
+  Assert.AreEqual('procedure A;/begin/  if B then/    begin/      C;/    end;/end;/procedure D;/begin/  if A then/' +
+    '    begin/      |', Entered(['procedure A;', 'begin', '  if B then', '    begin', '      C;', '    end;', 'end;',
+    'procedure D;', 'begin', '  if A then', '    begin', ''], 11));
 end;
 
 initialization
