@@ -104,7 +104,8 @@ type
     // Felder hinter Ausdrucksmarken im Variantenteil).
     // 39: Wert einer Aufzählung am Namen (#3131): B = A nennt A nicht mehr als zweiten Wert.
     // 40: {$IF} mit Konstanten und Aufzählungsgrößen der Datei entschieden (#3133): nur noch ein Zweig im Index.
-    const cFormatVersion = 40;
+    // 41: Spalte einer Verwendung so gelesen, wie sie geschrieben wird (ohne Vorzeichen).
+    const cFormatVersion = 41;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;
@@ -736,7 +737,8 @@ begin
   for mIndex := 0 to High(Result.Positions) do
   begin
     mLine := mLine + AReader.ReadInt32;
-    Result.Positions[mIndex] := TTextPosition.Create(mLine, AReader.ReadInt32);
+    // Ohne Vorzeichen geschrieben (WriteVar); bis Format 37 las ReadInt32 die Spalte falsch als ZigZag.
+    Result.Positions[mIndex] := TTextPosition.Create(mLine, AReader.ReadNumber);
   end;
 end;
 
