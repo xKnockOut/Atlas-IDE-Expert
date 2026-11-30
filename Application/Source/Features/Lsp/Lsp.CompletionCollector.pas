@@ -80,7 +80,14 @@ type
     FUsed: TArray<string>;
     FUsedReady: Boolean;
     FAdmit: TCompletionAdmitFunc;
-    function MemberFits(const AMember: TResolvedSymbol): Boolean;
+    // Getter, Setter und Felder hinter read/write der Properties unter den Kandidaten: Name (Großbuchstaben) →
+    // Property.
+    FAccessors: TDictionary<string, string>;
+    // Mitglieder eines fremden Objekts (CheckBox1., nicht Self.): geschützte stehen hinter öffentlichen.
+    FForeign: Boolean;
+    function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean;
+    procedure NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
+    procedure MarkRank(const ASymbol: TResolvedSymbol; var AItem: TCompletionItem);
     function TakeStage(AStaged: Boolean): TArray<TCompletionItem>;
   public
     /// <summary>ARequest liefert Baum, Resolver, Index, Datei und Matching; AExpected ist der erwartete Typ
@@ -165,6 +172,7 @@ uses
   Atlas.Common.Pascal.TypeConversions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TypeTexts,
+  Atlas.Common.Pascal.PropertyAccessors,
   Atlas.Common.Completion.SymbolKinds;
 
 type
@@ -221,6 +229,9 @@ begin
     FOwnUnit := TPascalUses.OwnName(ARequest.Tree.Tokens);
   end;
   FDescends := TDictionary<string, Boolean>.Create;
+  FAccessors := TDictionary<string, string>.Create;
+  FForeign := (AContext.Kind = TCompletionContextKind.Member) and
+    not ((Length(AContext.Names) = 1) and SameText(AContext.Names[0], 'Self'));
   FBaseTypes := TDictionary<string, string>.Create;
   FSentNames := TDictionary<string, Boolean>.Create;
   FList := TList<TScoredItem>.Create(TScoredItemComparer.Create);
@@ -231,15 +242,17 @@ begin
   FList.Free;
   FSentNames.Free;
   FBaseTypes.Free;
+  FAccessors.Free;
   FDescends.Free;
   inherited;
 end;
 
-function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol): Boolean;
+function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean;
 var
   mTypeText: string;
   mCheckDescent: Boolean;
 begin
+  AExact := False;
   // Typ des Werts: Variablen, Felder, Eigenschaften, Funktionsergebnis; Aufzählungswerte über ihren Typ.
   if AMember.SymbolKind = TIndexSymbolKind.EnumMember then
   begin
@@ -254,6 +267,8 @@ begin
     mTypeText := AMember.TypeName;
   end;
   Result := TypeFits(mTypeText, FExpected, mCheckDescent);
+  // Genau der erwartete Typ; Familie (Integer zu Int64) und Nachfahren passen nur lose.
+  AExact := Result and (PlainType(mTypeText) = PlainType(FExpected));
   if Result or not mCheckDescent then
   begin
     Exit;
@@ -554,6 +569,7 @@ function TCompletionCollector.Add(const AName, ADetail: string; AKind, APenalty:
   const ASymbol: TResolvedSymbol; const AEdits: TArray<TTextEdit>): Boolean;
 var
   mScored, mConverted: TScoredItem;
+  mExact: Boolean;
 begin
   // Jeder Eintrag frisch: Nichts bleibt vom vorigen stehen, z. B. HasTextEdit und TextEdit
   // (im Plugin löschte das alles bis zum Wort).
@@ -582,11 +598,14 @@ begin
   end;
   // Erwarteter Typ (#417): Atlas gruppiert nach Fits.
   mScored.Item.Expected := FExpected;
-  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(ASymbol);
+  mExact := False;
+  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(ASymbol, mExact);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;
+    mScored.Item.FitsLoosely := not mExact;
   end;
+  MarkRank(ASymbol, mScored.Item);
   // Typkonvertierung (#490): Umwandlung direkt vor dem Original, das mit seinem Typ wählbar bleibt.
   if not mScored.Item.Fits and ConversionOf(Self, AName, ASymbol, mScored, mConverted) then
   begin
@@ -772,10 +791,48 @@ begin
   end;
 end;
 
+procedure TCompletionCollector.NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
+var
+  mCandidate: TResolvedSymbol;
+  mName: string;
+begin
+  for mCandidate in ACandidates do
+  begin
+    if mCandidate.SymbolKind = TIndexSymbolKind.Property_ then
+    begin
+      for mName in TPropertyAccessors.Names(mCandidate.Signature) do
+      begin
+        // Ein Getter für zwei Properties (Items/Default): die erste genügt für die Reihenfolge.
+        FAccessors.TryAdd(UpperCase(mName), mCandidate.Name);
+      end;
+    end;
+  end;
+end;
+
+procedure TCompletionCollector.MarkRank(const ASymbol: TResolvedSymbol; var AItem: TCompletionItem);
+var
+  mProperty: string;
+begin
+  if ASymbol.Name = '' then
+  begin
+    Exit;
+  end;
+  if (ASymbol.SymbolKind <> TIndexSymbolKind.Property_) and FAccessors.TryGetValue(UpperCase(ASymbol.Name),
+    mProperty) and not SameText(mProperty, ASymbol.Name) then
+  begin
+    AItem.AccessorOf := mProperty;
+  end;
+  AItem.Restricted := FForeign and (ASymbol.Visibility in [TIndexVisibility.Protected,
+    TIndexVisibility.StrictProtected, TIndexVisibility.Private, TIndexVisibility.StrictPrivate]);
+  AItem.Deprecated := MatchText('deprecated', ASymbol.Directives);
+end;
+
 procedure TCompletionCollector.AddCandidates(const ACandidates: TArray<TResolvedSymbol>);
 var
   mCandidate: TResolvedSymbol;
 begin
+  // Vor dem ersten Eintrag: Ein Getter kann vor seiner Property stehen.
+  NoteAccessors(ACandidates);
   for mCandidate in ACandidates do
   begin
     // Typposition (#31): nur Typen.

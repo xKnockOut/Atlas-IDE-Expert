@@ -173,6 +173,17 @@ type
     ExpectedType: string;
     /// <summary>Eintrag passt zu ExpectedType.</summary>
     Fits: Boolean;
+    /// <summary>Passt nur über Familie oder Vererbung, nicht mit genau ExpectedType: in der passenden Gruppe hinter
+    /// den genauen.</summary>
+    FitsLoosely: Boolean;
+    /// <summary>Getter, Setter oder Feld einer Property, die ebenfalls in der Liste steht: deren Name; '' sonst.
+    /// Steht bei gleicher Güte hinter den übrigen Einträgen.</summary>
+    AccessorOf: string;
+    /// <summary>Geschütztes oder privates Mitglied eines fremden Objekts: bei gleicher Güte hinter den öffentlichen.
+    /// </summary>
+    Restricted: Boolean;
+    /// <summary>Als deprecated markiert: am Ende seiner Gruppe.</summary>
+    Deprecated: Boolean;
     /// <summary>Eintrag erzeugt Code („Neue Methode …“, #444): in Akzentfarbe, immer zuletzt.</summary>
     IsAction: Boolean;
     /// <summary>Postfix-Vorlage des Servers (#188): steht hinter allen Mitgliedern, Marke „Postfix“; gefiltert wird

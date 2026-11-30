@@ -36,6 +36,10 @@
 //     Gruppen danach beginnen wie am Anfang der Liste.
 //   - Typkonvertierung (#490): Ein Umwandlungseintrag (Conversion) steht direkt über seinem Original
 //     (ConvertFrom) und nur, wenn das Original sichtbar ist; er zählt weder zu Gruppen noch zum Rest.
+//   - Nachrangig bei gleicher Güte (ohne Präfix innerhalb der Gruppe einer Vererbungstiefe): Getter, Setter und
+//     Felder einer Property, die ebenfalls in der Liste steht (AccessorOf), dann geschützte Mitglieder eines
+//     fremden Objekts (Restricted), dann Einträge, die nur über Familie oder Vererbung zum erwarteten Typ passen
+//     (FitsLoosely). Als deprecated markierte stehen am Ende ihrer Gruppe.
 //   - Rest der Liste (#497, TAtlasListMode): Filter zeigt nur Treffer. All hängt mit Präfix die übrigen Einträge
 //     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
 //     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
@@ -624,6 +628,7 @@ type
     procedure Collect(const APattern: string; AFound: TList<Integer>);
     function CompareKind(A, B: Integer): Integer;
     function CompareGroup(A, B: Integer): Integer;
+    function CompareSecondary(A, B: Integer): Integer;
     function CompareGrouped(A, B: Integer): Integer;
     function CompareScored(A, B: Integer): Integer;
     function Compare(A, B: Integer): Integer;
@@ -780,10 +785,31 @@ begin
   begin
     Result := FItems[A].Ordinal - FItems[B].Ordinal;
   end;
+  // deprecated ans Ende der Gruppe; ohne Präfix innerhalb der Gruppe einer Vererbungstiefe (CompareGrouped), sonst
+  // stünde ein Eintrag hinter der Überschrift eines anderen Vorfahren.
+  if (Result = 0) and not FGrouped then
+  begin
+    Result := Ord(FItems[A].Deprecated) - Ord(FItems[B].Deprecated);
+  end;
+end;
+
+/// <summary>Bei gleicher Güte nachrangig: Zugriffe einer Property, geschützte Mitglieder eines fremden Objekts,
+/// lose Passung zum erwarteten Typ.</summary>
+function TRanker.CompareSecondary(A, B: Integer): Integer;
+begin
+  Result := Ord(FItems[A].AccessorOf <> '') - Ord(FItems[B].AccessorOf <> '');
+  if Result = 0 then
+  begin
+    Result := Ord(FItems[A].Restricted) - Ord(FItems[B].Restricted);
+  end;
+  if Result = 0 then
+  begin
+    Result := Ord(FItems[A].Fits and FItems[A].FitsLoosely) - Ord(FItems[B].Fits and FItems[B].FitsLoosely);
+  end;
 end;
 
 /// <summary>Ohne Präfix: nach Bereich (lokal vor Parameter vor Feld …, #488), dann Gruppen nach Tiefe, darin
-/// Gelerntes zuerst.</summary>
+/// Gelerntes zuerst; Nachrangiges (CompareSecondary) und deprecated stehen hinten.</summary>
 function TRanker.CompareGrouped(A, B: Integer): Integer;
 begin
   Result := ScopeRank(FItems[A]) - ScopeRank(FItems[B]);
@@ -797,14 +823,26 @@ begin
   end;
   if Result = 0 then
   begin
+    Result := Ord(FItems[A].Deprecated) - Ord(FItems[B].Deprecated);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareSecondary(A, B);
+  end;
+  if Result = 0 then
+  begin
     Result := FBoosts[B] - FBoosts[A];
   end;
 end;
 
-/// <summary>Güte, dann Bereich (#488), dann Gelerntes (#418).</summary>
+/// <summary>Güte, dann Nachrangiges, dann Bereich (#488), dann Gelerntes (#418).</summary>
 function TRanker.CompareScored(A, B: Integer): Integer;
 begin
   Result := FScores[B] - FScores[A];
+  if Result = 0 then
+  begin
+    Result := CompareSecondary(A, B);
+  end;
   if Result = 0 then
   begin
     Result := ScopeRank(FItems[A]) - ScopeRank(FItems[B]);

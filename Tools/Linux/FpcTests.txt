@@ -431,6 +431,7 @@ Atlas.Common.Pascal.Preprocessor.Expressions.Tests
 Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests
 Atlas.Common.Pascal.Preprocessor.Tests
 Atlas.Common.Pascal.PureRoutines.Tests
+Atlas.Common.Pascal.PropertyAccessors.Tests
 Atlas.Common.Pascal.RoutineSignatures.Tests
 Atlas.Common.Pascal.Signatures.Tests
 Atlas.Common.Pascal.SyntaxChecks.Tests

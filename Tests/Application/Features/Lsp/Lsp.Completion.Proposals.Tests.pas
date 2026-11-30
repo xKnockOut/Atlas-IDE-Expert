@@ -46,6 +46,10 @@ type
     /// erwarteten Typ und steht vor ihrem Getter.</summary>
     [Test]
     procedure RedeclaredPropertyFitsWithInheritedType;
+    /// <summary>Merkmale für die Reihenfolge: Getter/Setter einer Property, geschützte Mitglieder eines fremden
+    /// Objekts, lose Passung und deprecated.</summary>
+    [Test]
+    procedure MarksAccessorsRestrictedLooseAndDeprecated;
     /// <summary>Collect mit vom Aufrufer gepinntem Baum liefert dasselbe.</summary>
     [Test]
     procedure CollectWithOuterPinSameItems;
@@ -1063,6 +1067,79 @@ begin
     // Vorher passte nur der Getter: Die Neudeklaration in TBox hatte keinen Typ.
     Assert.AreEqual('Enabled GetEnabled', Trim(mFits));
     Assert.AreEqual('Enabled', mItems.Items[0].Name);
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
+end;
+procedure TLspCompletionProposalTests.MarksAccessorsRestrictedLooseAndDeprecated;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'type'#13#10 +
+    '  TSteuer = class'#13#10 +
+    '  private'#13#10 +
+    '    FWert: Integer;'#13#10 +
+    '  protected'#13#10 +
+    '    function GetWert: Integer;'#13#10 +
+    '  public'#13#10 +
+    '    WertKlein: Byte;'#13#10 +
+    '    function WertAlt: Integer; deprecated;'#13#10 +
+    '    property Wert: Integer read GetWert write FWert;'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'function TSteuer.GetWert: Integer;'#13#10 +
+    'begin'#13#10 +
+    '  Result := Self.;'#13#10 +
+    'end;'#13#10 +
+    'procedure Teste(S: TSteuer);'#13#10 +
+    'var'#13#10 +
+    '  I: Integer;'#13#10 +
+    'begin'#13#10 +
+    '  I := S.'#13#10 +
+    'end;'#13#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+
+  function ItemOf(const AItems: TCompletionItems; const AName: string): TCompletionItem;
+  var
+    mItem: TCompletionItem;
+  begin
+    for mItem in AItems.Items do
+    begin
+      if SameText(mItem.Name, AName) then
+      begin
+        Exit(mItem);
+      end;
+    end;
+    Assert.Fail(AName + ' fehlt');
+    Result := Default(TCompletionItem);
+  end;
+
+var
+  mItems: TCompletionItems;
+begin
+  mTree := TPascalParser.Parse(cText);
+  mResolver := TNameResolver.Create(FIndex);
+  try
+    mItems := TCompletionLists.Collect(mResolver, FIndex, mTree, cHauptFile, PositionOf(cText, '  I := S.'));
+    Assert.AreEqual('Wert', ItemOf(mItems, 'GetWert').AccessorOf);
+    Assert.AreEqual('Wert', ItemOf(mItems, 'FWert').AccessorOf);
+    Assert.AreEqual('', ItemOf(mItems, 'Wert').AccessorOf);
+    // Über S, nicht Self: geschützt und privat sind nachrangig.
+    Assert.IsTrue(ItemOf(mItems, 'GetWert').Restricted);
+    Assert.IsTrue(ItemOf(mItems, 'FWert').Restricted);
+    Assert.IsFalse(ItemOf(mItems, 'Wert').Restricted);
+    // Byte passt zu Integer nur über die Familie.
+    Assert.IsTrue(ItemOf(mItems, 'WertKlein').Fits);
+    Assert.IsTrue(ItemOf(mItems, 'WertKlein').FitsLoosely);
+    Assert.IsFalse(ItemOf(mItems, 'Wert').FitsLoosely);
+    Assert.IsTrue(ItemOf(mItems, 'WertAlt').Deprecated);
+    Assert.IsFalse(ItemOf(mItems, 'Wert').Deprecated);
+    // Über Self nicht nachrangig.
+    mItems := TCompletionLists.Collect(mResolver, FIndex, mTree, cHauptFile, PositionOf(cText, 'Result := Self.'));
+    Assert.IsFalse(ItemOf(mItems, 'GetWert').Restricted);
   finally
     mResolver.Free;
     mTree.Free;
