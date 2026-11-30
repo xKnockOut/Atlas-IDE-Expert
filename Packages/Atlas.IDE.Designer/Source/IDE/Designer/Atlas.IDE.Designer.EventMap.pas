@@ -4,9 +4,13 @@
 // bzw. schließt ein andockbares Fenster mit TAtlasEventFrame für das Formular
 // im aktiven Designer.
 // - Daten: Formulartext (TAtlasDesignerAccess.FormText) und aktueller Text der
-//   Unit (Puffer), gerechnet von TAtlasEventMap. Jede Sekunde neu gelesen;
-//   die Liste wird nur bei geändertem Text neu gefüllt, damit Auswahl und
-//   Bildlauf bleiben. Ohne aktiven Designer bleibt das letzte Formular stehen.
+//   Unit (Puffer), gerechnet von TAtlasEventMap. Der Takt (1 s) liest den
+//   Text der Unit; den Formulartext schreibt er nur, wenn der Designer eine
+//   Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision), das Formular
+//   gewechselt hat oder seit dem letzten Mal 5 s vergangen sind: Bei großen
+//   Formularen kostete das Schreiben in jedem Takt spürbar Zeit. Die Liste
+//   wird nur bei geändertem Text neu gefüllt, damit Auswahl und Bildlauf
+//   bleiben. Ohne aktiven Designer bleibt das letzte Formular stehen.
 //   Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
 //   Leiste, Desktop-Wechsel, X), ruht der Takt; er wacht auf, sobald die
 //   Liste wieder gezeichnet wird (OnPainted).
@@ -30,6 +34,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Designer.EventMap,
   Atlas.UI.Designer.Bar,
+  Atlas.IDE.Designer.OpenWatch,
   Atlas.UI.Designer.EventFrame;
 
 type
@@ -44,7 +49,11 @@ type
     FFormFile: string;
     FFormClass: string;
     FRootName: string;
-    FText: string;
+    /// <summary>Formulartext und Unit-Text beim letzten Füllen.</summary>
+    FDfm: string;
+    FUnit: string;
+    /// <summary>Meldungen des Designers: Formulartext nur bei neuem Stand schreiben.</summary>
+    FChanges: TAtlasDesignerChanges;
     FRows: TArray<TAtlasEventRow>;
     procedure Tick(Sender: TObject);
     /// <summary>Die Liste wird gezeichnet: ruhenden Takt wecken.</summary>
@@ -76,15 +85,11 @@ type
 implementation
 
 uses
-  System.IniFiles,
   System.TypInfo,
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.Menus,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.ComCtrls,
   Vcl.Dialogs,
   ToolsAPI,
   DesignIntf,
@@ -95,6 +100,7 @@ uses
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
+  Atlas.IDE.Designer.EventDock,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Theme.Style,
@@ -102,25 +108,8 @@ uses
 
 const
   cTick = 1000;
-
-type
-  TEventDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  /// <summary>Formulartext spätestens nach dieser Zeit neu schreiben, auch ohne Meldung des Designers.</summary>
+  cFullMs = 5000;
 
 var
   // Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der Knopf
@@ -129,80 +118,17 @@ var
   // Meldet der Karte jeden neuen Frame; nil ohne Karte.
   OnHostFrame: TProc;
 
-{ TEventDock }
-
-function TEventDock.GetCaption: string;
-begin
-  Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmCaption);
-end;
-
-function TEventDock.GetIdentifier: string;
-begin
-  Result := 'AtlasEventMap';
-end;
-
-function TEventDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasEventFrame;
-end;
-
-procedure TEventDock.FrameCreated(AFrame: TCustomFrame);
+/// <summary>Neuer Frame im Fenster der Karte (auch vom Desktop beim Start angelegt).</summary>
+procedure HostFrameCreated(AFrame: TCustomFrame);
 begin
   if Host <> nil then
   begin
     Host.FrameCreated(AFrame);
   end;
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
   if Assigned(OnHostFrame) then
   begin
     OnHostFrame();
   end;
-end;
-
-function TEventDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEventDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEventDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TEventDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEventDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEventDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TEventDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TEventDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TEventDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TEventDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
 end;
 
 { Hilfen }
@@ -254,6 +180,7 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := cTick;
   FTimer.OnTimer := Tick;
+  FChanges := TAtlasDesignerChanges.Create;
   OnHostFrame :=
     procedure
     begin
@@ -262,7 +189,7 @@ begin
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   if Host = nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TEventDock.Create, True);
+    Host := TAtlasEventDock.NewHost(HostFrameCreated);
   end;
 end;
 
@@ -280,6 +207,7 @@ begin
   end;
   FreeAndNil(Host);
   FTimer.Free;
+  FChanges.Free;
   inherited Destroy;
 end;
 
@@ -311,7 +239,9 @@ begin
   Wire(HostFrame);
   ApplyTheme;
   FShown := True;
-  FText := '';
+  FDfm := '';
+  FUnit := '';
+  FChanges.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
   FTimer.Enabled := True;
 end;
@@ -321,15 +251,29 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mDfm, mUnit, mFile: string;
+  mSameForm: Boolean;
 begin
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
   mFile := ChangeFileExt(mEditor.FileName, '.pas');
-  mDfm := TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor));
   mUnit := TAtlasIdeWorkspaceEdit.CurrentText(mFile);
-  if not AForce and SameText(mFile, FFormFile) and (mDfm + #0 + mUnit = FText) then
+  mSameForm := SameText(mFile, FFormFile);
+  // Formulartext schreiben (TWriter über alle Komponenten) nur bei Bedarf.
+  if FChanges.Due(mFile.ToLower, cFullMs) or AForce then
+  begin
+    mDfm := TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor));
+  end
+  else if mSameForm and (mUnit = FUnit) then
+  begin
+    Exit;
+  end
+  else
+  begin
+    mDfm := FDfm;
+  end;
+  if not AForce and mSameForm and (mDfm = FDfm) and (mUnit = FUnit) then
   begin
     Exit;
   end;
@@ -337,7 +281,8 @@ begin
   // Im Designer trägt das Formular den Namen seiner Klasse (TfrmKunden).
   FFormClass := mRoot.ClassName;
   FRootName := mRoot.Name;
-  FText := mDfm + #0 + mUnit;
+  FDfm := mDfm;
+  FUnit := mUnit;
   FRows := TAtlasEventMap.Rows(TAtlasFormModel.Parse(mDfm), TAtlasEventMap.Handlers(mUnit, FFormClass));
   FillList;
 end;
@@ -553,7 +498,7 @@ begin
   end;
   if Host = nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TEventDock.Create, True);
+    Host := TAtlasEventDock.NewHost(HostFrameCreated);
   end;
   FShown := Host.Show(mCreated) and (HostFrame <> nil);
   if FShown then
