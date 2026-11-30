@@ -117,7 +117,7 @@ uses
   System.Math,
   System.StrUtils,
   System.Generics.Defaults,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.Core.Debug.Unavailable;
 
 const

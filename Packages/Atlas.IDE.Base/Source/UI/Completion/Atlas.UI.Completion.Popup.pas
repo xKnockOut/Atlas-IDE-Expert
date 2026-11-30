@@ -56,7 +56,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Vcl.Popup.Accessibility,
   Atlas.UI.Completion.PopupState,
   Atlas.UI.Completion.PopupPainter;

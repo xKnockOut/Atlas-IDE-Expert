@@ -93,8 +93,8 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Explanation,
-  Atlas.Core.Problems.Colors,
+  Atlas.Plugin.Problems.Explanation,
+  Atlas.Plugin.Problems.Colors,
   Atlas.Core.Hover.Layout.Painter,
   Atlas.Core.Hover.Layout.DebugTree;
 

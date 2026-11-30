@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Favorites;
+﻿unit Atlas.Plugin.Completion.Favorites;
 
 // Angeheftete Favoriten der Vervollständigung (#458), ohne Fenster und ohne IDE.
 //   - Schlüssel wie bei der lernenden Gewichtung (#418): Paar (Typ, Member), Typ = deklarierende Klasse, auf
@@ -111,7 +111,7 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Core.Completion.Usage,
+  Atlas.Plugin.Completion.Usage,
   Atlas.Text.Timestamps;
 
 const

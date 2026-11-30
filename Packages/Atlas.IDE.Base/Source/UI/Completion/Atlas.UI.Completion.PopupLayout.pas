@@ -82,9 +82,9 @@ uses
   Winapi.Windows,
   System.Math,
   Atlas.Core.Completion.Width,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Sets,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Popup.Draw,
   Atlas.UI.Completion.Strings,
   Atlas.UI.Completion.Details;

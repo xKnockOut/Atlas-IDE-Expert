@@ -87,7 +87,7 @@ uses
   Atlas.Core.Completion.Contract,
   Atlas.Plugin.Completion.Matching,
   Atlas.Core.Completion.Controller,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Composite,
   Atlas.Core.Completion.Providers.Fixed,
   Atlas.Plugin.Diagnostics.Timing,

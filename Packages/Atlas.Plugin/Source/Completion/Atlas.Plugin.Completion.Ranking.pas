@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Ranking;
+﻿unit Atlas.Plugin.Completion.Ranking;
 
 // Reihenfolge der Liste (#229, #418, #419, #422), ohne Fenster:
 //   - Treffer nach Güte (TAtlasCompletionMatcher), dazu ein Lernzuschlag unter
@@ -49,15 +49,14 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract;
+  Atlas.Plugin.Completion.Contract;
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasChip = Atlas.Core.Completion.Contract.TAtlasChip;
+  TAtlasChip = Atlas.Plugin.Completion.Contract.TAtlasChip;
 
-  TAtlasChipCounts = Atlas.Core.Completion.Contract.TAtlasChipCounts;
+  TAtlasChipCounts = Atlas.Plugin.Completion.Contract.TAtlasChipCounts;
 
   /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
   TAtlasListMode = (Filter, All, Rest);

@@ -92,7 +92,7 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Evaluate,

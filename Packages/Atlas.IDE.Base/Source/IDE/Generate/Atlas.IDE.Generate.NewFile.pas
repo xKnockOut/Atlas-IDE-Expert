@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.FileTemplates;
 

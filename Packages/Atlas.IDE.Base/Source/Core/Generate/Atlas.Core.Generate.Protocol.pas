@@ -19,7 +19,7 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu;
 

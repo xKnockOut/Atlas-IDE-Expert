@@ -310,6 +310,11 @@ type
 
   TAtlasCompletionItems = TArray<TAtlasCompletionItem>;
 
+  /// <summary>Filter-Chips über der Liste (#422): alle Einträge oder nur eine Art.</summary>
+  TAtlasChip = (All, Methods, Properties, Events, Types, Snippets);
+
+  TAtlasChipCounts = array[TAtlasChip] of Integer;
+
   TAtlasDocEntry = record
     /// <summary>Parametername bzw. Exception-Klasse.</summary>
     Name: string;

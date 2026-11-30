@@ -33,12 +33,12 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Vcl.Forms.Dialog;
 
 type
-  /// <summary>Katalogtext einer Regel (Atlas.Core.Problems.Explanation).</summary>
-  TAtlasRuleExplanation = Atlas.Core.Problems.Explanation.TAtlasRuleExplanation;
+  /// <summary>Katalogtext einer Regel (Atlas.Plugin.Problems.Explanation).</summary>
+  TAtlasRuleExplanation = Atlas.Plugin.Problems.Explanation.TAtlasRuleExplanation;
 
   TAtlasRuleExplainDialog = class(TAtlasDialog)
   private

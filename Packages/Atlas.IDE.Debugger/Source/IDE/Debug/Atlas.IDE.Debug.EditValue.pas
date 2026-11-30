@@ -114,7 +114,7 @@ uses
   Atlas.Core.Lsp.Session,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Debug.InlineValues,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debug.IdeValues,

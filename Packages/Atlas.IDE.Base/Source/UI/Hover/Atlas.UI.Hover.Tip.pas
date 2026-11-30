@@ -50,7 +50,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Color,
   Atlas.Core.Hover.Contract,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Core.Hover.Items,
   Atlas.Core.Hover.Layout,
   Atlas.Core.Hover.View,

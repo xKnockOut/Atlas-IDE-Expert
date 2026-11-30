@@ -23,7 +23,7 @@ uses
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Core.Hover.View,
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Base.Foundation.Snippets,

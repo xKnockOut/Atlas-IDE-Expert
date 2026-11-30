@@ -19,7 +19,7 @@ uses
   Atlas.Core.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Hover.View,
-  Atlas.Core.Problems.Explanation;
+  Atlas.Plugin.Problems.Explanation;
 
 type
   /// <summary>Woher Strg+C im Tooltip den Text nimmt.</summary>

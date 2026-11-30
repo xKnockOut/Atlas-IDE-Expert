@@ -104,7 +104,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Hover.Layout.TestSupport;
 

@@ -95,7 +95,7 @@ uses
   ToolsAPI,
   Atlas.Core.Debug.InstanceBreakpoint,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debug.Session,

@@ -60,9 +60,9 @@ uses
   System.Classes,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Ranking,
-  Atlas.Core.Completion.Usage,
-  Atlas.Core.Completion.Favorites;
+  Atlas.Plugin.Completion.Ranking,
+  Atlas.Plugin.Completion.Usage,
+  Atlas.Plugin.Completion.Favorites;
 
 {$SCOPEDENUMS ON}
 

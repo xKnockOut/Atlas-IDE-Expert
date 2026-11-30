@@ -93,7 +93,7 @@ uses
   System.SyncObjs,
   System.Diagnostics,
   System.Generics.Collections,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

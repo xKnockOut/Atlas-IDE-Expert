@@ -174,7 +174,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Winapi.Windows,
   Vcl.Forms,
-  Atlas.Core.Hover.DebugValue,
+  Atlas.Plugin.Hover.DebugValue,
   Atlas.Core.Hover.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

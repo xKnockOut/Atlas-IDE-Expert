@@ -3,7 +3,7 @@
 // Live Templates der IDE als Code-Vorlagen (#51): liest die *.xml unter
 // %APPDATA%\Embarcadero\BDS\<Version>\code_templates (Format seit Delphi 2005,
 // gleich in Delphi 12 und 13) und setzt sie in das Format von
-// Atlas.Core.Completion.Snippets um.
+// Atlas.Plugin.Completion.SnippetFormat um.
 //
 //   <template name="forb">          Kürzel
 //     <description>…</description>
@@ -27,7 +27,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets;
 
 type

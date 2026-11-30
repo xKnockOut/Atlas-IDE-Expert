@@ -211,7 +211,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Signal,
-  Atlas.Core.Problems.Colors,
+  Atlas.Plugin.Problems.Colors,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Problems.Strings,
   Atlas.UI.Problems.KindIcon,

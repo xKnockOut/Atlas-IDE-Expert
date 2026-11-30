@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Hover.Plan,
   Atlas.Core.Hover.View,
-  Atlas.Core.Problems.Explanation;
+  Atlas.Plugin.Problems.Explanation;
 
 function ShownState(APinned: Boolean): TAtlasHoverKeyState;
 begin

@@ -30,7 +30,7 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Welcome.IndexFiles,
   Atlas.IDE.Completion.Favorites,

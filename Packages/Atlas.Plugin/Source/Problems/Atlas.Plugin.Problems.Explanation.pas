@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.Explanation;
+﻿unit Atlas.Plugin.Problems.Explanation;
 
 // „Regel erklären“ (#909) im Fenster „Atlas-Prüfung“: Katalogtext einer Regel
 // aus der Antwort von atlas.server.settingsCatalog ({"rules": [{"id": …,

@@ -10,7 +10,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.UI.Settings.Page.Host;
 
@@ -91,7 +91,7 @@ uses
   Atlas.UI.Settings.Page.Sheets,
   Atlas.UI.Settings.EditorTexts,
   Atlas.UI.Settings.Strings,
-  Atlas.Core.Completion.Ranking;
+  Atlas.Plugin.Completion.Ranking;
 
 const
   /// <summary>Gezogene Breite der Liste, wenn „automatisch“ abgeschaltet wird und noch keine gezogen wurde: so viel

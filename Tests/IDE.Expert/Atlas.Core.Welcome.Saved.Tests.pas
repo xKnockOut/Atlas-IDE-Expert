@@ -34,7 +34,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.SavedPlaces.Contract,
   Atlas.Core.Welcome.IndexFiles,
   Atlas.Core.Welcome.Saved;

@@ -35,7 +35,7 @@ uses
   System.Types,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.Placeholders,
   Atlas.ToolsApi.Keys.Hook;

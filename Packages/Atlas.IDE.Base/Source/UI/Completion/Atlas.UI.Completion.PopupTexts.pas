@@ -89,7 +89,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Sets,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Completion.Strings;

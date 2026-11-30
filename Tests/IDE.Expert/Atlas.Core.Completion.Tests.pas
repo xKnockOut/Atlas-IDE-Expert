@@ -124,7 +124,7 @@ uses
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Completion.Providers.XmlDoc,
   System.Diagnostics,
   Atlas.Plugin.Lsp.Client,

@@ -48,7 +48,7 @@ uses
   Atlas.IDE.ElementHelp.Keys,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.IDE.Completion.Favorites,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Settings.ServerTool,

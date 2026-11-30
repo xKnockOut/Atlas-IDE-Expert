@@ -11,7 +11,7 @@
 interface
 
 uses
-  Atlas.Core.Completion.Favorites;
+  Atlas.Plugin.Completion.Favorites;
 
 type
   TAtlasIdeFavorites = class

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Completion.Favorites.Tests;
+﻿unit Atlas.Plugin.Completion.Favorites.Tests;
 
 // Tests für angeheftete Favoriten der Vervollständigung (#458): Anheften und Lösen, höchstens fünf je Typ,
 // Ablage als JSON, Rangfolge (vor allen Gruppen, nur passend zum Präfix) und Ablauf im Controller.
@@ -60,8 +60,8 @@ uses
   System.IOUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Ranking,
-  Atlas.Core.Completion.Favorites,
+  Atlas.Plugin.Completion.Ranking,
+  Atlas.Plugin.Completion.Favorites,
   Atlas.Core.Completion.Controller,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Completion.Providers.Fixed,

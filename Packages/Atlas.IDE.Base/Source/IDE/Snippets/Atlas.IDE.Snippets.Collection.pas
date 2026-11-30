@@ -47,7 +47,7 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.Core.Completion.Snippets,
+  Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Foundation.Settings,

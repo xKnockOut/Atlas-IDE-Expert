@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Hover.DebugValue.Tests;
+﻿unit Atlas.Plugin.Hover.DebugValue.Tests;
 
 // Tests für den Variablenwert im Hover beim Debuggen (#891): Ausdruck unter der
 // Maus, Zustände des Werts und Kürzen.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.Core.Hover.DebugValue;
+  Atlas.Plugin.Hover.DebugValue;
 
 type
   [TestFixture]

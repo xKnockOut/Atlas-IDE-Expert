@@ -126,7 +126,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Notifications.Center,
-  Atlas.Core.Completion.Ranking,
+  Atlas.Plugin.Completion.Ranking,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,

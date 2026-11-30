@@ -178,7 +178,7 @@ uses
   System.JSON,
   Vcl.Clipbrd,
   Vcl.Themes,
-  Atlas.Core.Problems.Explanation,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Core.Problems.Prompt,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Problems.Strings,

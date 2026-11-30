@@ -58,9 +58,9 @@ type
     function ProviderName: string;
   end;
 
-  TAtlasChip = (All, Methods, Properties, Events, Types, Snippets);
+  TAtlasChip = Atlas.Plugin.Completion.Contract.TAtlasChip;
 
-  TAtlasChipCounts = array[TAtlasChip] of Integer;
+  TAtlasChipCounts = Atlas.Plugin.Completion.Contract.TAtlasChipCounts;
 
   /// <summary>Anzeige der Liste; umgesetzt vom Popup (Atlas.UI) bzw. von Tests.</summary>
   IAtlasCompletionView = interface
