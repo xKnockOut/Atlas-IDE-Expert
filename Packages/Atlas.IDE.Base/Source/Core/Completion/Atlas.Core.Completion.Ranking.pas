@@ -40,6 +40,9 @@
 //     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
 //     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
 //     vor der Gruppe des unbekannten Namens.
+//   - Erwarteter Typ T (#417, #3233): „Passt zu T“ (konkrete vor abstrakten Typen), dann „Enthält T“ (Einträge
+//     mit ContainsVia wie Memo1.Lines), dann „Weitere“. Ein Enthält-Eintrag hält die Gruppen auch ohne
+//     Passendes; Typ-Einträge der übrigen blendet das Popup ab (UnfitType).
 
 interface
 
@@ -133,6 +136,9 @@ type
     /// <summary>Zuschlag für ACount Stellen im Projekt (#2109): 0 ohne, sonst 1 bis cMaxProjectBoost, logarithmisch
     /// (1 → 1, 8 → 5, 200 → 12).</summary>
     class function ProjectBoost(ACount: Integer): Integer; static;
+    /// <summary>Typ-Eintrag, der weder zum erwarteten Typ passt noch ihn enthält (#3233): wird abgeblendet.
+    /// </summary>
+    class function UnfitType(const AItem: TAtlasCompletionItem): Boolean; static;
   end;
 
 implementation
@@ -381,22 +387,31 @@ begin
   Result := (AItem.Narrowed <> '') or (AItem.DescendantOf <> '');
 end;
 
-/// <summary>0 = passt zum erwarteten Typ, 1 = übrige, 2 = ohne erwarteten Typ.</summary>
+/// <summary>0 = passt zum erwarteten Typ, 1 = enthält ihn (#3233), 2 = übrige, 3 = ohne erwarteten Typ.</summary>
 function GroupOf(const AItem: TAtlasCompletionItem; AAnyFits: Boolean): Integer;
+const
+  cFitting = 0;
+  cContaining = 1;
+  cOther = 2;
+  cUntyped = 3;
 begin
-  // Gruppen nur, wenn etwas passt: Teilergebnisse (#616) behalten den erwarteten Typ, auch wenn erst ein
-  // späteres Teil einen passenden Eintrag bringt.
+  // Gruppen nur, wenn etwas passt oder den Typ enthält: Teilergebnisse (#616) behalten den erwarteten Typ, auch
+  // wenn erst ein späteres Teil einen passenden Eintrag bringt.
   if not AAnyFits or (AItem.ExpectedType = '') then
   begin
-    Result := 2;
+    Result := cUntyped;
   end
   else if AItem.Fits then
   begin
-    Result := 0;
+    Result := cFitting;
+  end
+  else if AItem.ContainsVia <> '' then
+  begin
+    Result := cContaining;
   end
   else
   begin
-    Result := 1;
+    Result := cOther;
   end;
 end;
 
@@ -656,7 +671,8 @@ begin
   FAnyFits := False;
   for mIndex := 0 to High(FItems) do
   begin
-    if FItems[mIndex].Fits then
+    // Ein Eintrag „Enthält …“ (#3233) hält die Gruppen auch ohne Passendes.
+    if FItems[mIndex].Fits or (FItems[mIndex].ContainsVia <> '') then
     begin
       FAnyFits := True;
       Break;
@@ -760,6 +776,11 @@ end;
 function TRanker.CompareGroup(A, B: Integer): Integer;
 begin
   Result := GroupOf(FItems[A], FAnyFits) - GroupOf(FItems[B], FAnyFits);
+  // Abstrakte passende Typen hinter den konkreten (#3233).
+  if Result = 0 then
+  begin
+    Result := Ord(FItems[A].AbstractType) - Ord(FItems[B].AbstractType);
+  end;
   // Vollständige inherited-Aufrufe vor den Namen der Vorfahrmethoden (#482).
   if Result = 0 then
   begin
@@ -1086,6 +1107,13 @@ begin
       Inc(Result);
     end;
   end;
+end;
+
+class function TAtlasRanking.UnfitType(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := (AItem.Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_, TAtlasItemKind.Interface_,
+    TAtlasItemKind.Record_, TAtlasItemKind.Enum]) and (AItem.ExpectedType <> '') and not AItem.Fits and
+    (AItem.ContainsVia = '');
 end;
 
 class function TAtlasRanking.IsHeader(AValue: Integer): Boolean;

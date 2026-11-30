@@ -288,6 +288,8 @@ begin
   AResult.HasParameters := AData.GetValue('parameters') is TJSONTrue;
   AResult.ExpectedType := AData.GetValue<string>('expected', '');
   AResult.Fits := AData.GetValue('fits') is TJSONTrue;
+  AResult.ContainsVia := AData.GetValue<string>('containsVia', '');
+  AResult.AbstractType := AData.GetValue('abstractType') is TJSONTrue;
 end;
 
 /// <summary>Einträge, die Code erzeugen: Aktionen, Postfix-Vorlagen, Aufzählungen und Mengen, case, Interface,

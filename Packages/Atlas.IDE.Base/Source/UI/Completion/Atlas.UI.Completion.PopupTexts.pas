@@ -220,6 +220,11 @@ begin
     begin
       Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FitsType, [AItem.ExpectedType]);
     end
+    else if AItem.ContainsVia <> '' then
+    begin
+      // Enthält den erwarteten Typ über ein Mitglied (#3233): „Enthält TStrings“.
+      Result := TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.ContainsType, [AItem.ExpectedType]);
+    end
     else
     begin
       Result := TAtlasCompletionStrings.Text(TAtlasCompletionTextId.OtherGroup);

@@ -1090,6 +1090,7 @@ uses
   Atlas.UI.Commands.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Commands\Atlas.UI.Commands.Strings.pas',
   Atlas.UI.Commands.Strings.Tests in 'IDE.Expert\Atlas.UI.Commands.Strings.Tests.pas',
   Atlas.UI.Completion.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Completion\Atlas.UI.Completion.Strings.pas',
+  Atlas.UI.Completion.PopupTexts in '..\Packages\Atlas.IDE.Base\Source\UI\Completion\Atlas.UI.Completion.PopupTexts.pas',
   Atlas.UI.Completion.Strings.Tests in 'IDE.Expert\Atlas.UI.Completion.Strings.Tests.pas',
   Atlas.UI.Editor.Strings in '..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.Strings.pas',
   Atlas.UI.Editor.Strings.Tests in 'IDE.Expert\Atlas.UI.Editor.Strings.Tests.pas',
