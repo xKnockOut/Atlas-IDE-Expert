@@ -18,6 +18,7 @@ uses
   System.JSON,
   Mcp.Server,
   Mcp.CodeTools,
+  Mcp.ReferenceReport,
   Mcp.ImplementationTools,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts;
@@ -27,6 +28,7 @@ type
   TMcpNavigationText = (FindSymbolTool, FindSymbolName, GetDeclarationTool, GetDeclarationName, GetRationaleTool,
     GetRationaleUnit, GetRationaleName, GetTypeHierarchyTool, GetTypeHierarchyName, GetComponentInfoTool,
     GetComponentInfoName, GetUnitOutlineTool, GetUnitOutlineUnit, FindReferencesTool, FindReferencesName,
+    FindReferencesAccess, FindReferencesUnit, FindReferencesFormat,
     GetCallHierarchyTool, GetCallHierarchyName, GetCallHierarchyDirection, GetImpactTool, GetImpactName,
     GetImpactDepth, GetImpactFormat, QualifiedNameTool, QualifiedNameFile, QualifiedNameLine, QualifiedNameColumn,
     QualifiedNameWithParameters, FindImplementationsTool, FindImplementationsName, FindImplementationsFile,
@@ -68,9 +70,18 @@ const
     (De: 'Gliederung einer Unit ohne Quelltext: uses-Listen, Typen, Methoden, Felder mit Zeilennummern.';
     En: 'Outline of a unit without source: uses lists, types, methods, fields with line numbers.'),
     (De: 'Unit-Name (Vcl.Forms) oder Pfad der .pas-Datei'; En: 'Unit name (Vcl.Forms) or path of the .pas file'),
-    (De: 'Alle Verwendungen eines Symbols im Projekt mit Datei:Zeile und der Quelltextzeile.';
-    En: 'All usages of a symbol in the project with file:line and the source line.'),
+    (De: 'Alle Verwendungen eines Symbols im Projekt mit Datei:Zeile und der Quelltextzeile, gruppiert nach ' +
+      'Art: schreibend, Adresse/var-Übergabe, Aufrufe, lesend, Typverweise. Beantwortet „Wer setzt das Feld?“ ' +
+      'mit access "write".';
+    En: 'All usages of a symbol in the project with file:line and the source line, grouped by access: writes, ' +
+      'address/var passing, calls, reads, type references. Answers "who sets this field?" with access "write".'),
     (De: 'Symbolname, am besten qualifiziert (TFoo.Bar)'; En: 'Symbol name, preferably qualified (TFoo.Bar)'),
+    (De: 'Nur diese Art: read, write, call, address, type, unknown oder all (Standard, gruppiert); mehrere mit ' +
+      'Komma';
+    En: 'Only this access: read, write, call, address, type, unknown or all (default, grouped); several separated ' +
+      'by commas'),
+    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'),
+    (De: 'text (Standard) oder json (Art je Treffer)'; En: 'text (default) or json (access per hit)'),
     (De: 'Aufrufer (incoming) und aufgerufene Routinen (outgoing) einer Methode oder Routine.';
     En: 'Callers (incoming) and called routines (outgoing) of a method or routine.'),
     (De: 'Methode oder Routine, z. B. TFoo.Bar'; En: 'Method or routine, e.g. TFoo.Bar'),
@@ -193,14 +204,15 @@ end;
 function ToolFindReferences(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 begin
   AContext.Code.Namespaces := AContext.Workspace.Namespaces;
-  Result := AContext.Code.References(TMcpArgs.RequiredString(AArguments, 'name'));
+  Result := AContext.Code.References(TMcpReferenceRequest.FromArguments(AArguments));
 end;
 
 procedure AddFindReferences(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('find_references', cTexts[TMcpNavigationText.FindReferencesTool].Text,
-    TMcpArgs.StringSchema(['name'],
-      [cTexts[TMcpNavigationText.FindReferencesName].Text]),
+    TMcpArgs.StringSchema(['name', 'access', 'unit', 'format'],
+      [cTexts[TMcpNavigationText.FindReferencesName].Text, cTexts[TMcpNavigationText.FindReferencesAccess].Text,
+      cTexts[TMcpNavigationText.FindReferencesUnit].Text, cTexts[TMcpNavigationText.FindReferencesFormat].Text], 1),
     ContextTool(AContext, ToolFindReferences));
 end;
 

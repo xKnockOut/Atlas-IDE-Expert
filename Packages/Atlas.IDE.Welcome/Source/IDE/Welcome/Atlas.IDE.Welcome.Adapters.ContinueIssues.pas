@@ -121,7 +121,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.UI.Welcome.Strings,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Welcome.Neighbors,
   Atlas.IDE.Welcome.Search,

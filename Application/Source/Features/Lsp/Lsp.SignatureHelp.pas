@@ -1044,16 +1044,9 @@ begin
 end;
 
 function THelpRun.BoundTypes: TArray<string>;
-var
-  mBinding: string;
 begin
-  // Typargumente ohne Unit davor ("T=TKunde" statt "T=Listen.TKunde").
-  Result := nil;
-  for mBinding in FResolved.Bindings do
-  begin
-    Result := Result + [Copy(mBinding, 1, Pos('=', mBinding)) +
-      FRequest.Resolver.Queries.UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt))];
-  end;
+  // Typargumente ohne Unit davor ("T=TKunde" statt "T=Listen.TKunde"), wie im Hover (#2566).
+  Result := FRequest.Resolver.Queries.UnqualifyBindings(FResolved.Bindings);
 end;
 
 function THelpRun.HeaderLines(const AStart: TTextPosition; const ABindings: TArray<string>): TArray<string>;

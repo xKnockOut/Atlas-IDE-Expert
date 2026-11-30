@@ -16,6 +16,8 @@ uses
   Lsp.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
   Lsp.Hover.UnitContents,
+  Lsp.Hover.Bindings,
+  Lsp.Hover.EventBindings,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Documents.Contract;
 
@@ -27,6 +29,12 @@ type
     ReadText: TDocumentReadText;
     /// <summary>hints.xmlDocAtBody (#2426): Doku über dem Methodenrumpf zeigen; Create setzt True.</summary>
     XmlDocAtBody: Boolean;
+    /// <summary>hints.genericBindings (#2566): Typargumente bei Mitgliedern generischer Typen einsetzen; Create
+    /// setzt True.</summary>
+    GenericBindings: Boolean;
+    /// <summary>hints.eventBindings (#2592): verdrahtete Handler einer Ereignis-Eigenschaft; Create setzt True.
+    /// </summary>
+    EventBindings: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -88,6 +96,11 @@ type
     /// <summary>Inhalt der Unit beim Hover über einen Unit-Namen (#1921); InfoAt liefert alles
     /// (THoverUnitMode.All), HandleHover wählt nach hints.unitContents aus.</summary>
     UnitContents: THoverUnitContents;
+    /// <summary>Eingesetzte Typargumente (#2566); Declaration enthält sie schon, Bindings.Generic ist das
+    /// Original.</summary>
+    Bindings: THoverBindings;
+    /// <summary>Verdrahtete Handler einer Ereignis-Eigenschaft (#2592); IsEmpty bei anderen Symbolen.</summary>
+    EventBindings: THoverEventBindings;
     function Found: Boolean;
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
@@ -257,6 +270,8 @@ begin
   Result.Index := AIndex;
   Result.ReadText := AReadText;
   Result.XmlDocAtBody := True;
+  Result.GenericBindings := True;
+  Result.EventBindings := True;
 end;
 
 { THoverInfo }
@@ -269,6 +284,10 @@ end;
 function THoverInfo.ToMarkdown: string;
 begin
   Result := '```pascal' + #10 + Declaration + #10 + '```';
+  if not Bindings.IsEmpty then
+  begin
+    Result := Result + #10#10 + '*' + Bindings.LineText + '*';
+  end;
   if Deprecation <> '' then
   begin
     Result := Result + #10#10 + Deprecation;
@@ -313,6 +332,10 @@ begin
   begin
     Result := Result + #10#10 + '---' + #10#10 + FormValues;
   end;
+  if not EventBindings.IsEmpty then
+  begin
+    Result := Result + #10#10 + '---' + #10#10 + EventBindings.ToMarkdown;
+  end;
   if Constructors <> '' then
   begin
     Result := Result + #10#10 + '```pascal' + #10 + Constructors + #10 + '```';
@@ -322,6 +345,11 @@ end;
 function THoverInfo.ToPlainText: string;
 begin
   Result := Declaration;
+  // Original und Bindung als zweite und dritte Zeile (#2566).
+  if not Bindings.IsEmpty then
+  begin
+    Result := Result + #10 + Bindings.Generic + #10 + Bindings.LineText;
+  end;
   if Deprecation <> '' then
   begin
     Result := Result + #10#10 + StripMarkdown(Deprecation);
@@ -362,14 +390,23 @@ begin
   begin
     Result := Result + #10#10 + StripMarkdown(Messages);
   end;
+  if not EventBindings.IsEmpty then
+  begin
+    Result := Result + #10#10 + EventBindings.ToPlainText;
+  end;
 end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
 var
-  mMembers: TJSONObject;
+  mMembers, mBindings, mEvents: TJSONObject;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('declaration', Declaration);
+  mBindings := Bindings.ToJson;
+  if mBindings <> nil then
+  begin
+    Result.AddPair('bindings', mBindings);
+  end;
   TJsonBuild.AddText(Result, 'unit', UnitName);
   // Strukturiert für die volle Anzeige, Klartext für die Kurzform (#654).
   AddDocumentation(Result, Self);
@@ -391,6 +428,11 @@ begin
   end;
   AddAncestors(Result, Self);
   AddReassigned(Result, Self);
+  mEvents := EventBindings.ToJson;
+  if mEvents <> nil then
+  begin
+    Result.AddPair('eventBindings', mEvents);
+  end;
 end;
 
 end.

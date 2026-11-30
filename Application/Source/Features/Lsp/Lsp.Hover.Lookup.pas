@@ -53,6 +53,11 @@ uses
   Lsp.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
   Lsp.Hover.UnitContents,
+  Lsp.Hover.Bindings,
+  Lsp.Hover.EventBindings,
+  Atlas.Common.Dfm.Contract,
+  Atlas.Common.Dfm.EventHandlers,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
@@ -269,6 +274,10 @@ type
     function ValueOf(const ASymbol: TIndexSymbol): string;
     procedure ApplySymbol(const ASymbol: TIndexSymbol);
     procedure ApplyDocumentation;
+    function IsGenericMember: Boolean;
+    function EventComponent: string;
+    procedure ApplyEvents(const ASymbol: TIndexSymbol);
+    procedure ApplyBindings;
     procedure ApplyTypes;
     function IsTargetClass(const ASymbol: TIndexSymbol): Boolean;
     function MessagesOf(const AClassName: string): string;
@@ -522,6 +531,43 @@ begin
     FInfo.FormValues := TFormInfo.FieldMarkdown(FormText(FTarget.FileName, FFileName, FTreeText, FSource.ReadText,
       mFormFile), mFormFile, ASymbol.Container, ASymbol.Name);
   end;
+  if (ASymbol.Kind = TIndexSymbolKind.Property_) and FSource.EventBindings and TDfmProperty.IsEventName(ASymbol.Name)
+    and TPublishedMembers.IsEventType(FSource.Index, MemberReader(FFileName, FTreeText, FSource.ReadText),
+    ASymbol.TypeName) then
+  begin
+    ApplyEvents(ASymbol);
+  end;
+end;
+
+function THoverLookupRun.EventComponent: string;
+var
+  mTokens: TArray<TPascalToken>;
+  mName: Integer;
+begin
+  // FButton.OnClick: nur die Belegungen von FButton; Self.OnClick und OnClick ohne Objekt: alle.
+  mTokens := FTree.Tokens;
+  mName := QualifierAt(mTokens, FPosition);
+  Result := '';
+  if (mName >= 0) and not SameText(mTokens[mName].Text, 'Self') then
+  begin
+    Result := mTokens[mName].Text;
+  end;
+end;
+
+procedure THoverLookupRun.ApplyEvents(const ASymbol: TIndexSymbol);
+var
+  mForms: TArray<TEventHandlerForm>;
+  mForm: TEventHandlerForm;
+begin
+  // Verdrahtete Handler (#2592) aus der Unit mit dem Hover und ihrer Formulardatei.
+  mForms := nil;
+  mForm.Text := FormText(FFileName, FFileName, FTreeText, FSource.ReadText, mForm.FileName);
+  if mForm.Text <> '' then
+  begin
+    mForms := [mForm];
+  end;
+  FInfo.EventBindings := THoverEventBindings.Select(TEventHandlers.Collect(FFileName, FTreeText, mForms, True),
+    ASymbol.Name, EventComponent);
 end;
 
 procedure THoverLookupRun.ApplyDocumentation;
@@ -531,6 +577,48 @@ begin
     TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), FSource.XmlDocAtBody);
   FInfo.Documentation := FInfo.Doc.ToMarkdown;
   FInfo.DocTargets := TLspDocumentation.Targets(FSource.Resolver, FOwner, FDocContainer, FInfo.Doc);
+end;
+
+function THoverLookupRun.IsGenericMember: Boolean;
+var
+  mSymbol: TIndexSymbol;
+begin
+  // Nur Mitglieder eines generischen Typs: Die zweite Namensauflösung kostet sonst bei jedem Hover.
+  Result := False;
+  if FDocContainer = FSelfName then
+  begin
+    Exit;
+  end;
+  for mSymbol in FOwner.Symbols do
+  begin
+    if (mSymbol.TypeParams <> '') and (mSymbol.Container = '') and SameText(mSymbol.Name, FDocContainer) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure THoverLookupRun.ApplyBindings;
+var
+  mSite: THoverBindingSite;
+begin
+  // Typargumente der Instanz in die Deklaration einsetzen (#2566); Typen werden aus der eigenen Datei aufgelöst.
+  if not FSource.GenericBindings or not IsGenericMember then
+  begin
+    Exit;
+  end;
+  mSite := Default(THoverBindingSite);
+  mSite.Resolver := FSource.Resolver;
+  if not TIndexFiles.UnitOf(FSource.Index, FFileName, mSite.FromUnit) then
+  begin
+    mSite.FromUnit := TIndexExtractor.Extract(FTree, FFileName);
+  end;
+  mSite.Tree := FTree;
+  mSite.FileName := FFileName;
+  mSite.Position := FPosition;
+  mSite.TargetFile := FTarget.FileName;
+  mSite.TargetStart := FTarget.SelectionRange.StartPos;
+  FInfo.Bindings := THoverBindings.Apply(mSite, FInfo.Declaration);
 end;
 
 procedure THoverLookupRun.ApplyTypes;
@@ -650,6 +738,7 @@ begin
       end;
     end;
     ApplyDocumentation;
+    ApplyBindings;
     ApplyTypes;
     for mSymbol in FOwner.Symbols do
     begin

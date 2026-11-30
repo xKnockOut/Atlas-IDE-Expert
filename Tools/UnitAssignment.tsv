@@ -373,6 +373,8 @@ Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.U
 Atlas.IDE.Base	Atlas.Core.Versions.Project	Core/Versions/Atlas.Core.Versions.Project.pas	Versionsnummer eines Projekts; Release-Wächter und Modul Tracker lesen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
+Atlas.IDE.Base	Atlas.IDE.Base.Core.LineChanges	Core/Modules/Atlas.IDE.Base.Core.LineChanges.pas	Zugang zu den Änderungsmarken und der Zeilenhistorie, Null-Objekt (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHost	Core/Modules/Atlas.IDE.Base.Core.ModuleHost.pas	gemeinsame Beschreibung, Zulassung und Abmeldung der Module, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHosting	Core/Modules/Atlas.IDE.Base.Core.ModuleHosting.pas	Module und ihre Teile in der Feature-Tabelle, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Answer	Core/Modules/Atlas.IDE.Base.Core.Modules.Answer.pas	späte Antwort an ein Modul nur bei offenem Scope (Regel 3), #1455
@@ -382,7 +384,9 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Handshake	Core/Modules/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.KnownPackages	Core/Modules/Atlas.IDE.Base.Core.Modules.KnownPackages.pas	Module unter „Known Packages“ prüfen (Meldung 05.11.2026)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Registry	Core/Modules/Atlas.IDE.Base.Core.Modules.Registry.pas	Registry der Module (Regel 1), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Watch	Core/Modules/Atlas.IDE.Base.Core.Modules.Watch.pas	Liste bereitgestellter Objekte, folgt der Registry, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseHistory	Core/Modules/Atlas.IDE.Base.Core.MouseHistory.pas	Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor anmelden (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SafeMode	Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas	Ordner `Core/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildRequests	Foundation/Atlas.IDE.Base.Foundation.BuildRequests.pas	Vertrag zwischen Modulen: Builds auf Auftrag samt Compilermeldungen für den Eingang der KI-Assistenten (#1888)
@@ -396,7 +400,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Fou
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.Foundation.KnownErrors.pas	Vertrag bekannte Fehler beim Exception-Halt zwischen Debugger und Tracker (#2460)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Foundation.Modules.pas	Allgemeine Verträge (Modul, Registry, Scope, Beiträge), #1455
-Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Rules	Foundation/Atlas.IDE.Base.Foundation.Rules.pas	Baseline aktualisieren (Prüfregeln → Willkommensseite) und Regel-Aktionen am Befund (Base → Prüfregeln, #1755), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundation.Tests.pas	Testprojekte ausführen, Tests debuggen und finden, Ende eines Laufs; für andere Module, Vertrag zwischen Modulen, #1455

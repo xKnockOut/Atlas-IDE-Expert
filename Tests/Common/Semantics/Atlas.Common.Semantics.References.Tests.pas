@@ -40,6 +40,10 @@ type
     /// ist der Baum des Aufrufers weiter gepinnt, ohne Aufrufer-Pin ist nichts mehr gepinnt.</summary>
     [Test]
     procedure FindResolverStaysPinnedAfterForeignTree;
+    /// <summary>Jede Stelle trägt ihre Art (#2994): Aufrufe einer Methode, Typverweise, und beim Feld
+    /// Schreiben, Lesen und die Übergabe an einen var-Parameter über die aufgelöste Signatur.</summary>
+    [Test]
+    procedure EachLocationCarriesAccess;
   end;
 
 implementation
@@ -52,6 +56,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Dfm.FormModel,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Index.Accesses,
   Atlas.Tests.SourceText;
 
 const
@@ -284,6 +290,78 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+/// <summary>Stellen in AFound als "Zeile:Spalte=Art", nur aus AFileName.</summary>
+function DescribeAccess(const AFound: TArray<TReferenceLocation>; const AFileName: string): string;
+var
+  mLocation: TReferenceLocation;
+begin
+  Result := '';
+  for mLocation in AFound do
+  begin
+    if SameText(mLocation.FileName, AFileName) then
+    begin
+      Result := Result + Format('%d:%d=%s ', [mLocation.Range.StartPos.Line, mLocation.Range.StartPos.Character,
+        TIndexAccesses.Name(mLocation.Access)]);
+    end;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TReferencesTests.EachLocationCarriesAccess;
+const
+  cZaehlerFile = 'C:\P\Zaehler.pas';
+  cUnitZaehler =
+    'unit Zaehler;'#10 +                               // 0
+    'interface'#10 +                                   // 1
+    'type'#10 +                                        // 2
+    '  TZaehler = class'#10 +                          // 3
+    '    FWert: Integer;'#10 +                         // 4
+    '    procedure Erhoehe(var AWert: Integer);'#10 +  // 5
+    '    procedure Lauf;'#10 +                         // 6
+    '  end;'#10 +                                      // 7
+    'implementation'#10 +                              // 8
+    'procedure TZaehler.Erhoehe(var AWert: Integer);'#10 + // 9
+    'begin'#10 +                                       // 10
+    '  Inc(AWert);'#10 +                               // 11
+    'end;'#10 +                                        // 12
+    'procedure TZaehler.Lauf;'#10 +                    // 13
+    'begin'#10 +                                       // 14
+    '  FWert := 1;'#10 +                               // 15
+    '  Self.Erhoehe(FWert);'#10 +                      // 16
+    '  if FWert > 0 then'#10 +                         // 17
+    '    Inc(FWert);'#10 +                             // 18
+    'end;'#10 +                                        // 19
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mFound: TArray<TReferenceLocation>;
+  mReadText: TReferenceReadText;
+begin
+  mReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := SameText(AFileName, cWerkzeugFile);
+      if Result then
+      begin
+        AText := cUnitWerkzeug;
+      end;
+    end;
+  // Aufrufe der Methode; die Köpfe sind keine Zugriffe.
+  Assert.AreEqual('8:4=call 9:4=call 9:12=call', DescribeAccess(FindAt('Summe(1', False), cHauptFile));
+  // Der Typ als Typangabe der Variablen.
+  Assert.AreEqual('6:5=type', DescribeAccess(FindAt('TRechner;', False), cHauptFile));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitZaehler, cZaehlerFile, nil));
+  mTree := TSyntaxTreeCache.Parse(cUnitZaehler);
+  try
+    mFound := TReferences.Find(FResolver, FIndex, mTree,
+      TReferenceSearch.Create(cZaehlerFile, TTextPosition.Create(15, 2), False, [cZaehlerFile], mReadText));
+  finally
+    mTree.Free;
+  end;
+  // Self.Erhoehe kennt nur die Namensauflösung: var-Parameter, also Adresse.
+  Assert.AreEqual('15:2=write 16:15=address 17:5=read 18:8=write', DescribeAccess(mFound, cZaehlerFile));
 end;
 
 initialization

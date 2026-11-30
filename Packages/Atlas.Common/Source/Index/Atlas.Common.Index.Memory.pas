@@ -225,8 +225,13 @@ begin
   end;
   for mUsage in AUnit.Usages do
   begin
+    // Je Array 16 Byte Kopf (Positionen und Arten, #2994).
     Inc(Result, SizeOf(TIndexUsage) + TTextChars.StringBytes(mUsage.Name) + 16 +
       Length(mUsage.Positions) * SizeOf(TTextPosition));
+    if Length(mUsage.Accesses) > 0 then
+    begin
+      Inc(Result, 16 + Length(mUsage.Accesses) * SizeOf(TIndexAccess));
+    end;
   end;
 end;
 

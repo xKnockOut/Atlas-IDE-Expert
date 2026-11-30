@@ -2,7 +2,8 @@
 
 // Referenzsuche (textDocument/references, #29): beantwortet die Anfrage über
 // TReferences (Atlas.Common.Semantics.References) und nennt die Einstufung je
-// Stelle im Feld atlasConfidence.
+// Stelle im Feld atlasConfidence, die Art (read, write, call, address, type,
+// unknown; #2994) im Feld atlasAccess.
 
 interface
 
@@ -57,7 +58,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Semantics.RequestCancellation,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Index.Accesses;
 
 {$SCOPEDENUMS ON}
 
@@ -115,6 +117,8 @@ begin
     mItem.AddPair('range', TLspPositions.RangeToJson(mLocation.Range));
     // Erweiterung (#1119): sicher oder erschlossen mit Grund; Editoren ohne Kenntnis übergehen das Feld.
     mItem.AddPair('atlasConfidence', mLocation.Confidence.ToJson);
+    // Erweiterung (#2994): Art des Zugriffs.
+    mItem.AddPair('atlasAccess', TIndexAccesses.Name(mLocation.Access));
     Result.AddElement(mItem);
   end;
 end;

@@ -140,7 +140,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Core.VersionControl;
 
 const
   /// <summary>So oft prüft Atlas Commit (ChangeMarker) und Speichern (Zeitstempel der Datei).</summary>

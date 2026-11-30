@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Foundation.LineChanges.Tests;
+﻿unit Atlas.IDE.Base.Core.LineChanges.Tests;
 
 // Vertrag der Änderungsmarken (#1905): Null-Objekt ohne Modul, angemeldete Marken, Haken des Trackers.
 
@@ -24,10 +24,10 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   System.SysUtils,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.IDE.Base.Foundation.LineChanges;
+  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Core.LineChanges;
 
 type
   TFakeMarks = class(TInterfacedObject, IAtlasLineChanges)
@@ -37,7 +37,7 @@ type
     function Enabled: Boolean;
     procedure GoToChange(AForward: Boolean);
     function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
-    function BlameAt(AWnd: HWND; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
     procedure RefreshBlameTip;
     procedure HideBlameTip;
     procedure BlameHooksChanged;
@@ -63,7 +63,7 @@ begin
   Result := True;
 end;
 
-function TFakeMarks.BlameAt(AWnd: HWND; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+function TFakeMarks.BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
 begin
   ACommit := Default(TAtlasBlameCommit);
   ACommit.Revision := 'abc';

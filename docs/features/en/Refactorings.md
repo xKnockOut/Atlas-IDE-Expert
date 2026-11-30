@@ -75,6 +75,21 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - Across all units with a preview of every changed call
 - Optional hint rule `method-without-self`
 
+### Turn an out parameter into the result and back
+
+- Ctrl+. on the header of a procedure with exactly one `out` parameter turns it into the result:
+  - `procedure Lies(AId: Integer; out AText: string)` becomes `function Lies(AId: Integer): string`,
+  - in the body `AText` becomes `Result`, a bare `inherited;` becomes `Result := inherited Lies(AId)`,
+  - every call `Lies(1, S);` becomes `S := Lies(1);`, a variable declared only for it becomes an inline variable if configured.
+- On a function it goes back: the result becomes `out AResult: T` at the end of the parameter list.
+  - `Result`, assignments to the function name and `Exit(X)` are rewritten,
+  - `X := F(A)` becomes `F(A, X)` when `X` is a variable of the same type, otherwise a temporary is placed before it (inline variable or in the `var` section),
+  - a call inside an expression gets the same temporary.
+- Across all units, ancestors and overrides with a preview of every changed call
+- The action is disabled with a reason when the method is bound to an event or used as a method pointer, the `out` parameter has no type or the last parameter has a default value.
+- Calls in loop conditions, after `and`/`or` or in a conditional expression are refused with file and line instead of changing the evaluation.
+- Setting `refactoring.outToResult` (on by default)
+
 ### Create overload
 
 - As a copy right behind the original:

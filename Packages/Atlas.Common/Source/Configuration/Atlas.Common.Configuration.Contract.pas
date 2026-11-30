@@ -196,6 +196,10 @@ type
     Rationale: Boolean;
     /// <summary>XMLDoc einer Methode im Hover über dem Rumpf (#2426) zeigen, wenn die Deklaration keine hat.</summary>
     XmlDocAtBody: Boolean;
+    /// <summary>Hover über Mitgliedern generischer Typen (#2566): Typargumente der Instanz einsetzen.</summary>
+    GenericBindings: Boolean;
+    /// <summary>Hover über Ereignis-Eigenschaften (#2592): verdrahtete Handler aus Formular und Code.</summary>
+    EventBindings: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -589,6 +593,8 @@ type
     MethodKindMarker: Boolean;
     /// <summary>class-Methoden mit static erzeugen (#686).</summary>
     MethodKindStatic: Boolean;
+    /// <summary>Code-Aktionen „out-Parameter zum Rückgabewert machen“ und zurück (#2152).</summary>
+    OutToResult: Boolean;
     /// <summary>Code-Aktionen „Typ-Alias einführen“ und „Alias auflösen“ (#681).</summary>
     TypeAlias: Boolean;
     /// <summary>Reichweite der ersten Aktion „Typ-Alias einführen“: here, unit oder project (#681).</summary>
@@ -1336,6 +1342,8 @@ begin
   Result.UnitContents := cUnitContentsUsedFirst;
   Result.Rationale := True;
   Result.XmlDocAtBody := True;
+  Result.GenericBindings := True;
+  Result.EventBindings := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;
@@ -1453,6 +1461,7 @@ begin
   ASettings.MethodKind := True;
   ASettings.MethodKindMarker := True;
   ASettings.MethodKindStatic := True;
+  ASettings.OutToResult := True;
   ASettings.TypeAlias := True;
   ASettings.TypeAliasScope := 'unit';
   ASettings.EnumTables := True;

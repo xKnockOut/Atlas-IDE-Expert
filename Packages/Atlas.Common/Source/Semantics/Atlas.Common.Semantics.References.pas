@@ -10,7 +10,9 @@
 // der .dfm daneben: Ereignis-Handler (OnClick = Button1Click) und
 // Komponentennamen (object Button1: TButton).
 // Jede Stelle trägt eine Einstufung (#1119, TReferenceClassifier): sicher oder
-// erschlossen mit Grund. Die Überladung von Find ohne Einstellungen liefert
+// erschlossen mit Grund, und eine Art (#2994, TIndexAccesses): lesen, schreiben,
+// aufrufen, Adresse oder Typverweis, verfeinert nach der Art des Ziels; Übergaben
+// an var/out über die aufgelöste Signatur (TResolvedSignatures). Die Überladung von Find ohne Einstellungen liefert
 // nur sichere Stellen wie bisher; Umbauten wie Methode verschieben nutzen sie.
 
 interface
@@ -41,6 +43,9 @@ type
     Range: TTextRange;
     /// <summary>Sicher oder erschlossen mit Grund (#1119).</summary>
     Confidence: TReferenceConfidence;
+    /// <summary>Lesen, Schreiben, Aufruf, Adresse oder Typverweis (#2994); Unknown in Formularen, Strings und
+    /// wo der Baum es nicht sicher sagt.</summary>
+    Access: TIndexAccess;
   end;
 
   /// <summary>Text einer Datei, geöffnete Dokumente zuerst; False, wenn sie nicht lesbar ist.</summary>
@@ -99,6 +104,9 @@ uses
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Semantics.ParameterHeaders,
   Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Pascal.FlowSignatures,
+  Atlas.Common.Semantics.ResolvedSignatures,
+  Atlas.Common.Index.Accesses,
   Atlas.Text.Names;
 
 /// <summary>Andere Schreibweise eines Attributnamens: Foo zu FooAttribute und umgekehrt.</summary>
@@ -138,9 +146,12 @@ var
   mAlternative: string;
   mHit: TReferenceHit;
   mHits: TList<TReferenceHit>;
+  mLookup: TFlowSignatureLookup;
 begin
   Result := nil;
   mAlternative := AlternativeName(AName);
+  // Übergabeart über die Namensauflösung; gefragt wird erst bei Argumenten.
+  mLookup := TResolvedSignatures.Lookup(AClassifier.Resolver, ATree, AFileName);
   mHits := TList<TReferenceHit>.Create;
   // Den Baum einmal auswerten statt je Treffer; verschachtelt zulässig, wenn der
   // Aufrufer ihn schon gepinnt hat.
@@ -157,6 +168,7 @@ begin
           mHit.Range := TTextRange.Create(
             TTextPosition.Create(ATree.Tokens[mIndex].StartPos.Line, ATree.Tokens[mIndex].StartPos.Character + 1),
             TTextPosition.Create(ATree.Tokens[mIndex].EndPos.Line, ATree.Tokens[mIndex].EndPos.Character - 1));
+          mHit.Access := TIndexAccess.Unknown;
           mHits.Add(mHit);
         end;
         Continue;
@@ -175,6 +187,7 @@ begin
       if AClassifier.Classify(ATree, AFileName, mIndex, AInactive, mHit.Confidence) then
       begin
         mHit.Range := TTextRange.Create(ATree.Tokens[mIndex].StartPos, ATree.Tokens[mIndex].EndPos);
+        mHit.Access := TIndexAccesses.At(ATree, mIndex, mLookup);
         mHits.Add(mHit);
       end;
     end;
@@ -203,6 +216,10 @@ type
     FCancellation: IJsonRpcCancellationToken;
     FClassifier: TReferenceClassifier;
     FName: string;
+    /// <summary>Art des gesuchten Symbols, wenn der Index es kennt (FHasKind); verfeinert die Art je Stelle.
+    /// </summary>
+    FKind: TIndexSymbolKind;
+    FHasKind: Boolean;
     // Listen statt Result := Result + [...]; bei vielen Treffern quadratisch.
     FLocations: TList<TReferenceLocation>;
     FSearched: TDictionary<string, Boolean>;
@@ -256,6 +273,7 @@ begin
     mLocation.FileName := AFile;
     mLocation.Range := mRange;
     mLocation.Confidence := TReferenceConfidence.Sure;
+    mLocation.Access := TIndexAccess.Unknown;
     FLocations.Add(mLocation);
   end;
 end;
@@ -270,6 +288,11 @@ begin
     mLocation.FileName := AFile;
     mLocation.Range := mHit.Range;
     mLocation.Confidence := mHit.Confidence;
+    mLocation.Access := mHit.Access;
+    if FHasKind then
+    begin
+      mLocation.Access := TIndexAccesses.Refined(mHit.Access, FKind);
+    end;
     FLocations.Add(mLocation);
   end;
 end;
@@ -305,9 +328,11 @@ var
   mSymbol: TIndexSymbol;
 begin
   FName := AName;
-  // Interface und virtual brauchen die Deklaration; ohne erschlossene Treffer genügt das Ziel.
-  if FSettings.Inferred and TReferenceClassifier.SymbolOf(FResolver, FIndex, ATree, FSearch.FileName, AWanted,
-    mSymbol) then
+  // Die Art des Symbols verfeinert die Art je Stelle (Typ, Routine); Interface und virtual brauchen die
+  // Deklaration, ohne erschlossene Treffer genügt das Ziel.
+  FHasKind := TReferenceClassifier.SymbolOf(FResolver, FIndex, ATree, FSearch.FileName, AWanted, mSymbol);
+  FKind := mSymbol.Kind;
+  if FSettings.Inferred and FHasKind then
   begin
     FClassifier := TReferenceClassifier.Create(FResolver, FIndex, AWanted, mSymbol, AName, FSettings);
   end
@@ -429,6 +454,7 @@ begin
     mLocation.FileName := AFileName;
     mLocation.Range := mRange;
     mLocation.Confidence := TReferenceConfidence.Sure;
+    mLocation.Access := TIndexAccess.Unknown;
     Result := Result + [mLocation];
   end;
 end;

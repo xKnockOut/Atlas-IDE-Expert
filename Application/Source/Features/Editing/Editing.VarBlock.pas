@@ -75,6 +75,11 @@ type
     /// </summary>
     class function Actions(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
       const AOptions: TVarBlockOptions): TArray<TCodeAction>; static;
+    /// <summary>„In Inline-Variable umwandeln“ für die Variable AName im var-Abschnitt der Routine ARoutine (Nummer
+    /// in TSyntaxNode.PreOrder), nur wenn daraus var X: T := E wird (erste Verwendung X := E, E liest X nicht);
+    /// für „out-Parameter zum Rückgabewert machen“ (#2152).</summary>
+    class function InlineAssignment(const AText: string; ATree: TSyntaxTree; ARoutine: Integer; const AName: string;
+      out AEdits: TArray<TTextEdit>): Boolean; static;
   end;
 
 implementation
@@ -773,20 +778,30 @@ begin
   end;
 end;
 
+/// <summary>Arbeitsstand für ASymbol; False, wenn es nicht als Inline-Variable geht.</summary>
+function InlineMoveOf(const AText: string; ATree: TSyntaxTree; const AInfo: TLineInfo;
+  const ASymbol: TReassignedSymbol; out AMove: TInlineMove): Boolean;
+begin
+  AMove := Default(TInlineMove);
+  AMove.Text := AText;
+  AMove.Tree := ATree;
+  AMove.Tokens := ATree.Tokens;
+  AMove.Symbol := ASymbol;
+  Result := AMove.IsCandidate and not AMove.IsUnsupported and AMove.FindAnchor;
+  if Result then
+  begin
+    AMove.CollectComments(AInfo);
+  end;
+end;
+
 function InlineAction(const AText: string; ATree: TSyntaxTree; const AInfo: TLineInfo;
   const ASymbol: TReassignedSymbol; out AAction: TCodeAction): Boolean;
 var
   mMove: TInlineMove;
 begin
-  mMove := Default(TInlineMove);
-  mMove.Text := AText;
-  mMove.Tree := ATree;
-  mMove.Tokens := ATree.Tokens;
-  mMove.Symbol := ASymbol;
-  Result := mMove.IsCandidate and not mMove.IsUnsupported and mMove.FindAnchor;
+  Result := InlineMoveOf(AText, ATree, AInfo, ASymbol, mMove);
   if Result then
   begin
-    mMove.CollectComments(AInfo);
     AAction := Default(TCodeAction);
     AAction.Title := cTexts[TVarBlockText.ConvertToInlineVariableVar].Fmt([ASymbol.Name]);
     AAction.Kind := cRewriteKind;
@@ -1578,6 +1593,74 @@ begin
   if mCleanup.Action(AOptions, mAction) then
   begin
     Result := Result + [mAction];
+  end;
+end;
+
+
+/// <summary>Stelle des Namens AName im var-Abschnitt direkt unter ARoutine; Line -1 ohne.</summary>
+function SectionNamePosition(ATree: TSyntaxTree; ARoutine: TSyntaxNode; const AName: string): TTextPosition;
+var
+  mIndex, mToken: Integer;
+  mSection: TSyntaxNode;
+  mTokens: TArray<TPascalToken>;
+begin
+  Result := TTextPosition.Create(-1, 0);
+  mTokens := ATree.Tokens;
+  for mIndex := 0 to ARoutine.ChildCount - 1 do
+  begin
+    mSection := ARoutine[mIndex];
+    if mSection.Kind <> TSyntaxKind.VarSection then
+    begin
+      Continue;
+    end;
+    for mToken := TRoutineBody.TokenAt(mTokens, mSection.StartOffset) to High(mTokens) do
+    begin
+      if mTokens[mToken].Offset >= mSection.EndOffset then
+      begin
+        Break;
+      end;
+      if (mTokens[mToken].Kind = TPascalTokenKind.Identifier) and SameText(mTokens[mToken].Text, AName) then
+      begin
+        Exit(mTokens[mToken].StartPos);
+      end;
+    end;
+  end;
+end;
+
+class function TVarBlock.InlineAssignment(const AText: string; ATree: TSyntaxTree; ARoutine: Integer;
+  const AName: string; out AEdits: TArray<TTextEdit>): Boolean;
+var
+  mNodes: TArray<TSyntaxNode>;
+  mPosition: TTextPosition;
+  mScope: TReassignedScope;
+  mSymbol: TReassignedSymbol;
+  mMove: TInlineMove;
+begin
+  Result := False;
+  AEdits := nil;
+  if (ATree = nil) or (ATree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mNodes := TSyntaxNode.PreOrder(ATree.Root);
+  if (ARoutine < 0) or (ARoutine > High(mNodes)) or (mNodes[ARoutine].Kind <> TSyntaxKind.RoutineDecl) then
+  begin
+    Exit;
+  end;
+  mPosition := SectionNamePosition(ATree, mNodes[ARoutine], AName);
+  if mPosition.Line < 0 then
+  begin
+    Exit;
+  end;
+  mScope := TReassignedScope.Whole;
+  mScope.Targets := mScope.Targets - [TReassignedTarget.Fields];
+  mScope.FirstLine := mPosition.Line;
+  mScope.LastLine := mPosition.Line;
+  if TReassigned.SymbolAt(TReassigned.Analyze(AText, ATree, nil, mScope), mPosition, mSymbol) and
+    InlineMoveOf(AText, ATree, LineInfoOf(AText, ATree.Tokens), mSymbol, mMove) and mMove.Initialized then
+  begin
+    AEdits := mMove.Edits;
+    Result := True;
   end;
 end;
 

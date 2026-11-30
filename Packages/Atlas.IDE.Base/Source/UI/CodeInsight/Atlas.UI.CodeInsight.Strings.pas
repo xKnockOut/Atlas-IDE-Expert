@@ -16,7 +16,7 @@ type
     ProblemCounterHint, FuseTrippedTitle, FuseTrippedEnable, FuseTrippedOpenLog, ServerCrashedCause,
     ServerHeldTitle, ServerHeldText, ServerHeldPhase, LogBrokenTitle, LogBrokenText, CrashRestartedTitle,
     CrashCaseTitle, CrashCaseText, CrashOpenCase, CrashCreateIssue, CrashHide, CrashSkipTitle, CrashSkipText,
-    CrashSkipEnded, CrashRetry, CrashSkipProblem);
+    CrashSkipEnded, CrashRetry, CrashSkipProblem, MessagesWindow);
 
   TAtlasCodeInsightStrings = class
   public
@@ -70,7 +70,8 @@ const
      '%s an %s wird bis zur nächsten Änderung übersprungen (%d Abstürze, %s).',
      '%s an %s wird wieder beantwortet.',
      'Erneut versuchen',
-     'Übersprungen nach Absturz: %s (%d Abstürze, %s); Fall %s'),
+     'Übersprungen nach Absturz: %s (%d Abstürze, %s); Fall %s',
+     'Meldungsfenster: %s (z. B. %s, Zeile %d)'),
     ('Atlas: the IDE did not respond for %d ms%s',
      'Atlas: the IDE start took %d ms (time limit %d ms); Atlas itself took %d ms of it%s.',
      'Change by the server',
@@ -107,7 +108,8 @@ const
      '%s on %s is skipped until the next change (%d crashes, %s).',
      '%s on %s is answered again.',
      'Retry',
-     'Skipped after crash: %s (%d crashes, %s); case %s'));
+     'Skipped after crash: %s (%d crashes, %s); case %s',
+     'Messages window: %s (e.g. %s, line %d)'));
 
 { TAtlasCodeInsightStrings }
 

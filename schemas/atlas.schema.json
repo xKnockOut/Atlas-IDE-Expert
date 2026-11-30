@@ -1950,6 +1950,13 @@
           "x-description-en": "\"Convert to class method\" sets static (without the hidden Self of the class); always for records.",
           "x-issue": "#686"
         },
+        "outToResult": {
+          "type": "boolean",
+          "default": true,
+          "description": "Code-Aktionen „out-Parameter X zum Rückgabewert machen“ (Prozedur mit genau einem out-Parameter wird Funktion, im Rumpf X → Result, Aufrufe F(A, V); → V := F(A); und eine nur dafür deklarierte Variable nach inlineVar → var V := F(A)) und „Rückgabewert zum out-Parameter machen“ (Funktion wird Prozedur mit out AResult, Aufrufe V := F(A); → F(A, V);, in Ausdrücken über eine Hilfsvariable davor). Überschreibungen, Interfaces und inherited folgen; Vorschau, ein Rückgängig-Schritt je Datei. Gesperrt mit Grund: mehrere out-Parameter, var statt out, schon eine Funktion, Methodenzeiger, gebundene Ereignisse.",
+          "x-description-en": "Code actions \"Make out parameter X the result\" (a procedure with exactly one out parameter becomes a function, X → Result in the body, calls F(A, V); → V := F(A); and a variable declared only for it becomes var V := F(A) according to inlineVar) and \"Make the result an out parameter\" (a function becomes a procedure with out AResult, calls V := F(A); → F(A, V);, in expressions via a helper variable before them). Overrides, interfaces and inherited follow; preview, one undo step per file. Blocked with a reason: several out parameters, var instead of out, already a function, method pointers, bound events.",
+          "x-issue": "#2152"
+        },
         "typeAlias": {
           "type": "boolean",
           "default": true,
@@ -3399,6 +3406,22 @@
           "x-description-en": "XMLDoc above the method body (#2426): If the method has no /// comment at its declaration (interface, class header) but one above the body in the implementation, the IDE hover, parameter hint and detail panel and get_declaration (MCP) show it, and the rule xmldoc-mismatch counts the method as documented. Switched off, only the XMLDoc comment of the declaration counts.",
           "x-control": "Kontrollkästchen",
           "x-issue": "#2426"
+        },
+        "genericBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Typargumente im Hover (#2566): Über einem Mitglied eines generischen Typs (FFindings.Add bei FFindings: TObjectList<TFinding>) zeigt der Hover die Deklaration mit den Typargumenten der Instanz (Add(const Value: TFinding)) und darunter die Bindung mit Herkunft (T = TFinding · aus FFindings: TObjectList<TFinding>), auch für geerbte Mitglieder und verschachtelte Generics. Ist die Bindung nicht sicher, bleibt der Hover unverändert. Aus: Deklaration wie im Quelltext.",
+          "x-description-en": "Type arguments in hover (#2566): Over a member of a generic type (FFindings.Add with FFindings: TObjectList<TFinding>) the hover shows the declaration with the type arguments of the instance (Add(const Value: TFinding)) and below it the binding with its origin (T = TFinding · from FFindings: TObjectList<TFinding>), also for inherited members and nested generics. If the binding is not certain, the hover stays unchanged. Off: declaration as in the source.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2566"
+        },
+        "eventBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Verdrahtete Handler im Hover (#2592): Über einer Ereignis-Eigenschaft (FButton.OnClick, FListView.OnSelectItem, eigene Ereignisse) listet der Hover die bekannten Belegungen aus der Formulardatei (Komponente → Handler mit Datei und Zeile) und aus dem Code der Unit (X.OnClick := Handler, := nil als „wird gelöst in …“), mit einem Objekt vor dem Punkt nur dessen Belegungen. Ohne Belegung steht „Kein Handler gefunden“. Aus: nur die Deklaration der Eigenschaft.",
+          "x-description-en": "Wired handlers in hover (#2592): Over an event property (FButton.OnClick, FListView.OnSelectItem, custom events) the hover lists the known assignments from the form file (component → handler with file and line) and from the code of the unit (X.OnClick := Handler, := nil as \"is cleared in …\"), with an object before the dot only its assignments. Without assignment it shows \"No handler found\". Off: only the declaration of the property.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#2592"
         },
         "rationaleMarkers": {
           "type": "array",

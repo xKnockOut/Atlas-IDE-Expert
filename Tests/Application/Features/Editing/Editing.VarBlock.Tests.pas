@@ -56,6 +56,10 @@ type
     /// Neu-Zuweisung bei jeder Cursorbewegung über alle Routinen der Datei (große Units: Sekunden).</summary>
     [Test]
     procedure LooksUpOnlyCallsOfRoutineAtPosition;
+    /// <summary>Für „out-Parameter zum Rückgabewert machen“ (#2152): nur var X: T := E, nie var X: T; davor.
+    /// </summary>
+    [Test]
+    procedure InlineAssignmentOnlyWithStartValue;
   end;
 
 implementation
@@ -180,6 +184,56 @@ begin
     mTree.Free;
     mLines.Free;
     mOptions := Default(TVarBlockOptions);
+  end;
+end;
+
+/// <summary>Nummer der ersten Routine in TSyntaxNode.PreOrder.</summary>
+function FirstRoutine(ATree: TSyntaxTree): Integer;
+var
+  mNodes: TArray<TSyntaxNode>;
+begin
+  mNodes := TSyntaxNode.PreOrder(ATree.Root);
+  Result := 0;
+  while (Result <= High(mNodes)) and (mNodes[Result].Kind <> TSyntaxKind.RoutineDecl) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+procedure TVarBlockTests.InlineAssignmentOnlyWithStartValue;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mEdits: TArray<TTextEdit>;
+begin
+  mText := Wrap(
+    'procedure P;' + cLF +
+    'var' + cLF +
+    '  Name: string;' + cLF +
+    '  Count: Integer;' + cLF +
+    'begin' + cLF +
+    '  Name := Lies(1);' + cLF +
+    '  Writeln(Count);' + cLF +
+    '  Count := 2;' + cLF +
+    'end;');
+  mTree := TPascalParser.Parse(mText);
+  try
+    Assert.IsTrue(TVarBlock.InlineAssignment(mText, mTree, FirstRoutine(mTree), 'Name', mEdits));
+    Assert.AreEqual(Wrap(
+      'procedure P;' + cLF +
+      'var' + cLF +
+      '  Count: Integer;' + cLF +
+      'begin' + cLF +
+      '  var Name: string := Lies(1);' + cLF +
+      '  Writeln(Count);' + cLF +
+      '  Count := 2;' + cLF +
+      'end;'), TTextChanges.Apply(mText, mEdits));
+    // Count wird vor der Zuweisung gelesen; Unbekannter Name und falsche Nummer: nichts.
+    Assert.IsFalse(TVarBlock.InlineAssignment(mText, mTree, FirstRoutine(mTree), 'Count', mEdits));
+    Assert.IsFalse(TVarBlock.InlineAssignment(mText, mTree, FirstRoutine(mTree), 'Fehlt', mEdits));
+    Assert.IsFalse(TVarBlock.InlineAssignment(mText, mTree, 0, 'Name', mEdits));
+  finally
+    mTree.Free;
   end;
 end;
 

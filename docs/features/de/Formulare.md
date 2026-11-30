@@ -4,6 +4,7 @@ Zurück zum [README](../../../README_DE.md)
 
 - Offene Formulare gehen im Stand des Designers an den Server: Referenzen, Umbenennen und Prüfungen sehen auch ungespeicherte Komponenten
 - Umbenennen eines Ereignis-Handlers ändert auch seine Zuordnung im Designer
+- Hover über einer Ereignis-Eigenschaft (`FButton.OnClick`) nennt die verdrahteten Handler aus Formulardatei und Code mit Fundstelle, auch `:= nil` (#2592, `hints.eventBindings`)
 - Komponenten des Formulars in der Vervollständigung, `Sender` mit passender Typumwandlung
 - Prüfungen zwischen Formular und Code sowie **Eigenschaftsregeln** für Formulardateien mit Schnellkorrektur
 - Binäre Formulare in Textformulare umwandeln

@@ -13,7 +13,6 @@ interface
 uses
   System.Classes,
   System.SysUtils,
-  Vcl.Controls,
   Atlas.UI.Tracker.TileView,
   Atlas.UI.Tracker.Contract.MyIssues,
   Atlas.UI.Tracker.Contract.Sprint,
@@ -29,7 +28,7 @@ type
     FView: TAtlasTrackerTileView;
   public
     constructor Create(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost);
-    function Control: TWinControl;
+    function Control: TComponent;
     function BodyHeight: Integer;
     procedure UpdateContent;
   end;
@@ -102,7 +101,7 @@ begin
   FView.OnHeightChanged := HeightToHost(AHost);
 end;
 
-function TAtlasTrackerTileViewLink.Control: TWinControl;
+function TAtlasTrackerTileViewLink.Control: TComponent;
 begin
   Result := FView;
 end;
