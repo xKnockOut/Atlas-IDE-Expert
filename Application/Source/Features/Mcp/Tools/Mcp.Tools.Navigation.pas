@@ -152,7 +152,7 @@ const
     (De: 'Auch Systemfarben (clBtnFace …) mit diesem Standardwert; ihr Wert hängt vom Rechner ab (Vorgabe false)';
     En: 'Also system colors (clBtnFace …) with this default value; their value depends on the machine ' +
     '(default false)'),
-    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text')),
+    (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'),
     (De: 'Suche nach Bedeutung (#2294) ohne KI: Welche Routinen und Typen passen zu einer Frage in Worten ' +
     '("Wo wird der Rabatt berechnet?")? Bewertet Namen (zerlegt nach CamelCase), XMLDoc, Kommentare, ' +
     'String-Literale und Unit nach BM25, mit Wortstämmen und Synonymen deutsch/englisch (eigene in ' +
