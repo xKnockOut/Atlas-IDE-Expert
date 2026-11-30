@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Completion;
+﻿unit Atlas.Plugin.Settings.Values.Completion;
 
 // Einstellungen des IDE-Plugins, Bereich Vervollständigung (completion.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   cMinVisibleRows = 5;

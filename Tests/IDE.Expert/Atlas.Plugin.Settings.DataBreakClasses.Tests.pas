@@ -24,7 +24,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.DataBreakClasses,
-  Atlas.Core.Settings.Plugin.Debug;
+  Atlas.Plugin.Settings.Values.Debug;
 
 { TAtlasDataBreakSettingsTests }
 

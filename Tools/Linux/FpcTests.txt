@@ -691,7 +691,7 @@ Atlas.Plugin.Status.Signal.Tests
 Atlas.Core.EditorToolbar.Plan.Tests
 Atlas.Core.Editor.PeekPlan.Tests
 Atlas.Core.Settings.NodeScope.Tests
-Atlas.Core.Settings.Plugin.Assistants.Tests
+Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Core.Problems.Findings.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Core.Projects.VcsSettings.Tests
@@ -738,7 +738,7 @@ Atlas.Core.Editor.ExitPoints.Tests
 Atlas.Core.Editor.Unwrap.Tests
 Atlas.Core.Editor.SmartPaste.Tests
 Atlas.Core.Editor.LineItems.Tests
-Atlas.Core.Build.Events.Tests
+Atlas.Plugin.Build.Events.Tests
 Atlas.Core.Build.CheckOnSave.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.Core.Editor.ExpressionType.Tests

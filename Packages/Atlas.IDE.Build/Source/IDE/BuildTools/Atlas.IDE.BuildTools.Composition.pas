@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.RunningProgram,
   Atlas.Core.Tasks.Providers.Process,
   Atlas.Core.Tasks.Runs,

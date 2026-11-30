@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Events;
+﻿unit Atlas.Plugin.Build.Events;
 
 // Compile-Ereignisse der IDE (#527), ohne Open Tools API: Die IDE-Schicht
 // meldet Beginn und Ende von Gruppenlauf und Projekten, der Dienst misst die

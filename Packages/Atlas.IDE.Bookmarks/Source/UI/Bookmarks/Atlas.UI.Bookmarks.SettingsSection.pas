@@ -34,7 +34,7 @@ const
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Bookmarks.Strings;
 

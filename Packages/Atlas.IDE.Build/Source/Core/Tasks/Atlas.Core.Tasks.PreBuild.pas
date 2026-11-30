@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
 {$SCOPEDENUMS ON}

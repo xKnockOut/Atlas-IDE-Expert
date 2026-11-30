@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Assistants.Tests;
+﻿unit Atlas.Plugin.Settings.Values.Assistants.Tests;
 
 // Einstellungen des KI-Anbieters (#1922): Vorgaben (aus, kein Anbieter, kleines Modell), Grenzen, unbekannter
 // Anbieter, leeres Modell und Lesen/Schreiben unter den Namen des Schemas. Anbieter der IDE (#2744, #2745):
@@ -33,7 +33,7 @@ implementation
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.Plugin.Assistants;
+  Atlas.Plugin.Settings.Values.Assistants;
 
 { TAtlasPluginAssistantsSettingsTests }
 

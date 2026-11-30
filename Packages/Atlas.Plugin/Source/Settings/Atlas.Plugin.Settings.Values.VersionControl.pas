@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.VersionControl;
+﻿unit Atlas.Plugin.Settings.Values.VersionControl;
 
 // Einstellungen des IDE-Plugins, Bereich Versionsverwaltung (vcs.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen und Vorgabe von vcs.timeoutSeconds (#1285).</summary>

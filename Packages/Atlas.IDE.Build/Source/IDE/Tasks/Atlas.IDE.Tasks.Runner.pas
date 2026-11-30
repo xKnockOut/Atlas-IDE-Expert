@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.ExtCtrls,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Tasks.Contract,
   Atlas.Core.Tasks.Runs,
   Atlas.Core.Tasks.RunFlow,

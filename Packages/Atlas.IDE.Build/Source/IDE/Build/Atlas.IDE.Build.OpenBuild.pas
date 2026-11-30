@@ -42,7 +42,7 @@ uses
   Vcl.ExtCtrls,
   PlatformAPI,
   ToolsAPI,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.OpenBuild;
 
 type
@@ -120,7 +120,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Build.OpenBuildSettings,
+  Atlas.Plugin.Build.OpenBuildSettings,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,

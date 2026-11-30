@@ -107,7 +107,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Dialogs,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Commands.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Contributions,

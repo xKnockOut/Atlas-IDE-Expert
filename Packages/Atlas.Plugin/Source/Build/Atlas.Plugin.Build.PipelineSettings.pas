@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.PipelineSettings;
+﻿unit Atlas.Plugin.Build.PipelineSettings;
 
 // Werte der Einstellungen der Build-Pipeline (#529, #533, #1455), ohne VCL und
 // Open Tools API: build.gate, build.gateTimeoutMs, build.releaseConfigs und

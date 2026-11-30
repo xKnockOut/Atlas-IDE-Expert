@@ -32,7 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.BuildPipeline.Plan;
 
 function IsFinal(AName: string): Boolean;

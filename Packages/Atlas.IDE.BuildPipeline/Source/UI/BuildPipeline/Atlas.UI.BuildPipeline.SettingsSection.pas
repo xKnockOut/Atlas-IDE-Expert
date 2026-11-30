@@ -13,7 +13,7 @@ interface
 uses
   Vcl.StdCtrls,
   Atlas.Core.Settings.Contract,
-  Atlas.Core.Build.PipelineSettings,
+  Atlas.Plugin.Build.PipelineSettings,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.UI.Settings.Section;
 
@@ -60,7 +60,7 @@ const
 implementation
 
 uses
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.UI.BuildPipeline.Strings;
 
 const

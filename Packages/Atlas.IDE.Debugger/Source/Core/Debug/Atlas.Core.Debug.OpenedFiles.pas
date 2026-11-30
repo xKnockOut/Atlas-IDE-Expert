@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin.Debug;
+  Atlas.Plugin.Settings.Values.Debug;
 
 type
   {$SCOPEDENUMS ON}

@@ -24,7 +24,7 @@
 //   #763, mit den langsamsten Tests #1772) und der Stand je Test für die
 //   Code Lens.
 // - Nach einem Build des Benutzers ruft die Composition BuildFinished mit der
-//   Bewertung aus #530 (Atlas.Core.Build.Verdict); mit „Tests nach dem Build“
+//   Bewertung aus #530 (Atlas.Plugin.Build.Verdict); mit „Tests nach dem Build“
 //   laufen dann die Tests des gebauten Testprojekts (ohne erneut zu bauen).
 // - Für „Test debuggen“ (#585, Atlas.IDE.Tests.Debug): Projektwahl, Ziel,
 //   Build vorab, Sperre während der Sitzung (Debugging) und das Ergebnis aus
@@ -58,7 +58,7 @@ uses
   ToolsAPI,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Projects.Summary,
   Atlas.Core.Tests.Run,
   Atlas.Text.TestResults,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Welcome;
+﻿unit Atlas.Plugin.Settings.Values.Welcome;
 
 // Einstellungen des IDE-Plugins, Bereich Willkommensseite (welcomePage.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen für welcomePage.maxProjects (#592); wie TAtlasWelcomeProjects.cMinMax/cMaxMax.</summary>

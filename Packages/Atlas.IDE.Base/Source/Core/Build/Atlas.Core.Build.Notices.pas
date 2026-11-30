@@ -8,7 +8,7 @@
 // - Build des Benutzers: immer ein Eintrag (Fehler rot, Warnungen gelb, sonst
 //   Info); ohne lesbare Meldungen „fehlgeschlagen“ bzw. „erfolgreich“.
 // - Build des Benutzers mit lesbaren Meldungen nach der Bewertung von #530
-//   (FromVerdict, Atlas.Core.Build.Verdict): Meldungen in der Basislinie
+//   (FromVerdict, Atlas.Plugin.Build.Verdict): Meldungen in der Basislinie
 //   zählen nicht; lassen build.zeroHints oder build.warningsAsErrors den
 //   Build scheitern, ist der Eintrag rot (Rejected) mit „Zur Meldung“.
 // - Hintergrundprüfung: nur bei Fehlern, und einmal „wieder fehlerfrei“, wenn
@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract;
 
 type

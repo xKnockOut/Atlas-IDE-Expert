@@ -98,7 +98,7 @@ implementation
 
 uses
   Atlas.Plugin.Notifications.Listeners,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Core.Build.Notices;

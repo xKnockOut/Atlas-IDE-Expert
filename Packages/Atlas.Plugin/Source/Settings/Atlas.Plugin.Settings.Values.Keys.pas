@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Keys;
+﻿unit Atlas.Plugin.Settings.Values.Keys;
 
 // Einstellungen des IDE-Plugins, Bereich Tastenkürzel (keys.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 type
   /// <summary>Plugin-Einstellungen: Tastenkürzel der Editorbefehle.</summary>

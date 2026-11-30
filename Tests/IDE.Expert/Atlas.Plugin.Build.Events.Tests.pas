@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Events.Tests;
+﻿unit Atlas.Plugin.Build.Events.Tests;
 
 // Tests für die Compile-Ereignisse (#527) mit gefälschten Ereignissen, ohne IDE.
 
@@ -48,7 +48,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
   TRecorder = class(TAtlasCompileParticipant)

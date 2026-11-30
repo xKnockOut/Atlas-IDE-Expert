@@ -28,7 +28,7 @@ type
     [Test]
     procedure CountsRunResult;
     /// <summary>Schlüssel und Projektdateien; Namen und Werte der Einstellungen testet
-    /// Atlas.Core.Build.OpenBuildSettings.Tests.</summary>
+    /// Atlas.Plugin.Build.OpenBuildSettings.Tests.</summary>
     [Test]
     procedure KeysAndProjectFiles;
     /// <summary>Zusammenfassung nur bei mehr als einem Projekt, nicht gebauten oder unbekannten Vorgaben; Schwere
@@ -57,7 +57,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Core.Build.OpenBuildSettings,
+  Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Core.Build.OpenBuild;
 
 /// <summary>Geladene Gruppe C:\P\All.groupproj mit App (aktiv) und Lib; jede andere Gruppe ist nicht geladen.

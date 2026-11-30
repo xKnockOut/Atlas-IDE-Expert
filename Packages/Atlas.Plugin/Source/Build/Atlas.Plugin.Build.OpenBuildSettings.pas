@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.OpenBuildSettings;
+﻿unit Atlas.Plugin.Build.OpenBuildSettings;
 
 // Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
 // Konfiguration und Plattform. Im Kern, weil Einstellungen und Optionsdialog sie ohne das Modul Build lesen und
@@ -9,7 +9,7 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  Atlas.Core.Build.Events;
+  Atlas.Plugin.Build.Events;
 
 type
   /// <summary>Welche Projekte einer Projektgruppe gebaut werden (build.onOpenScope).</summary>

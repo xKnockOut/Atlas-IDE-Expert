@@ -35,7 +35,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.BuildPipeline.Plan,
   System.Hash,
   ToolsAPI,

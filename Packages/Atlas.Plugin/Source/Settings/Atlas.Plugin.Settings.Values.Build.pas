@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Build;
+﻿unit Atlas.Plugin.Settings.Values.Build;
 
 // Einstellungen des IDE-Plugins, Bereich Build (build.*, tests.*, taskRunner.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -8,7 +8,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.KeyCodes,
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   cMinCheckDelay = 500;
@@ -279,7 +279,7 @@ type
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
     /// <summary>Ein Build gilt nur ohne Warnungen und Hinweise als erfolgreich (build.zeroHints, #530); Meldungen
-    /// in der Basislinie zählen nicht. Bewertung in Atlas.Core.Build.Verdict.</summary>
+    /// in der Basislinie zählen nicht. Bewertung in Atlas.Plugin.Build.Verdict.</summary>
     BuildZeroHints: Boolean;
     /// <summary>Kosten einer Änderung im interface-Teil in der Statusleiste (#554, build.showInterfaceCost):
     /// „interface-Änderung: N Units werden neu kompiliert“, solange die Einfügemarke im interface steht. Aus = kein
@@ -364,10 +364,10 @@ implementation
 uses
   System.Math,
   System.SysUtils,
-  Atlas.Core.Build.Events,
-  Atlas.Core.Build.OpenBuildSettings,
-  Atlas.Core.Build.PipelineSettings,
-  Atlas.Core.Build.Verdict;
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.Verdict;
 
 /// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram), sonst der erste.</summary>
 function NormalizedName(const AText: string; const ANames: array of string): string;

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Verdict.Tests;
+﻿unit Atlas.Plugin.Build.Verdict.Tests;
 
 // Tests für die Schranke für Hinweise und Warnungen (#530): Zählung,
 // Bewertung mit build.zeroHints und build.warningsAsErrors, Basislinie, die
@@ -49,7 +49,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict;
+  Atlas.Plugin.Build.Verdict;
 
 function Msg(const AKind, AText: string; ALine: Integer): TAtlasCompilerMessage;
 begin

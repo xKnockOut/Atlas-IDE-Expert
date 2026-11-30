@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Editor;
+﻿unit Atlas.Plugin.Settings.Values.Editor;
 
 // Einstellungen des IDE-Plugins, Bereich Editor (editor.*, Navigation, Suche, Hinweise) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -8,7 +8,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.KeyCodes,
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   cMaxXmlDocLines = 50;
@@ -943,8 +943,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Settings.StatusBarItems,
-  Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.Settings.Contract;
+  Atlas.Plugin.Settings.ToolbarItems;
 
 const
   /// <summary>Knöpfe der Schnellleiste im Designer ab Werk, in dieser Reihenfolge (Kennungen, kein Text).</summary>
@@ -995,7 +994,7 @@ const
   cDefaultNameSources = 'caption, label, handler, dataField';
 
 /// <summary>XmlDocExpand lesen; fehlt der Wert, gilt XmlDocFull von vor #770, sonst ADefault.</summary>
-function ReadXmlDocExpand(const AStore: IAtlasSettingsStore; const ADefault: string): string;
+function ReadXmlDocExpand(const AStore: TAtlasSettingsIo; const ADefault: string): string;
 begin
   Result := AStore.ReadString('XmlDocExpand', '');
   // Vor #770: XmlDocFull übernehmen.

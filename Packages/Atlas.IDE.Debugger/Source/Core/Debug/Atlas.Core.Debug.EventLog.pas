@@ -62,7 +62,7 @@ type
     Color: TAtlasColor;
   end;
 
-  /// <summary>Farben nach Muster; Vorgabe cDefaultEventLogColors (Atlas.Core.Settings.Plugin.Debug).</summary>
+  /// <summary>Farben nach Muster; Vorgabe cDefaultEventLogColors (Atlas.Plugin.Settings.Values.Debug).</summary>
   TAtlasEventColors = record
     Rules: TArray<TAtlasEventColorRule>;
     /// <summary>Liest "Muster=Farbe; …"; Farbe "#RRGGBB" oder red/rot, yellow/gelb, green/grün, blue/blau, orange,

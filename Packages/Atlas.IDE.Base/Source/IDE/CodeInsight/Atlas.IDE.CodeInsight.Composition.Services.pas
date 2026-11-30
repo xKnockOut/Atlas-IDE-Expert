@@ -18,7 +18,7 @@ uses
   Winapi.ShellAPI,
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.IDE.Snippets.Collection,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,

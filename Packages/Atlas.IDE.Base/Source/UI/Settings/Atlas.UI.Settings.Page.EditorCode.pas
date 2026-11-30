@@ -66,7 +66,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.EditorTexts,
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.Core.Problems.InlineHints;
 
 const

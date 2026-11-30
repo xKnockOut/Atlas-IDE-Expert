@@ -27,7 +27,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Text.AssistantOrigin,
   Atlas.Plugin.Build.Contract.Requests;
 

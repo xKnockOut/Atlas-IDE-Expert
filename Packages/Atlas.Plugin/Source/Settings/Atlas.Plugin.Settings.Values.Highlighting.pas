@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Highlighting;
+﻿unit Atlas.Plugin.Settings.Values.Highlighting;
 
 // Einstellungen des IDE-Plugins, Bereich Hervorhebung (highlight.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen für highlight.selectionMatches.minLength und .maxMatches (#709).</summary>

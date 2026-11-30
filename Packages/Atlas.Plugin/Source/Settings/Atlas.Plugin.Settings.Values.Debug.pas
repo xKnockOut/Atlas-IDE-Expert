@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Settings.Plugin.Debug;
+﻿unit Atlas.Plugin.Settings.Values.Debug;
 
 // Einstellungen des IDE-Plugins, Bereich Debuggen (debug.*) (#227):
 // Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
@@ -8,7 +8,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.KeyCodes,
-  Atlas.Core.Settings.Plugin.Store;
+  Atlas.Plugin.Settings.Exchange;
 
 const
   /// <summary>Grenzen und Vorgabe für debug.inlineValuesPerLine (#508).</summary>

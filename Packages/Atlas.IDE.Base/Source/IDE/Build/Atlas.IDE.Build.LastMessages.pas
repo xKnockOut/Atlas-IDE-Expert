@@ -33,7 +33,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Build.Verdict;
+  Atlas.Plugin.Build.Verdict;
 
 { TAtlasIdeLastBuildMessages }
 

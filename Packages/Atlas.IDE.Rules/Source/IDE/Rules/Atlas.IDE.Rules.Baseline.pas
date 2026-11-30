@@ -53,7 +53,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Lsp.Session,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict,
+  Atlas.Plugin.Build.Verdict,
   Atlas.Core.Projects.Baseline,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

@@ -32,8 +32,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Build.Events,
-  Atlas.Core.Build.PipelineSettings,
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.PipelineSettings,
   Atlas.Core.BuildPipeline.ReleaseGuard;
 
 type

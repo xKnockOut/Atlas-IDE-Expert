@@ -9,9 +9,9 @@ interface
 
 uses
   Atlas.Text.IdeContext,
-  Atlas.Core.Build.Events,
+  Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Build.Verdict;
+  Atlas.Plugin.Build.Verdict;
 
 type
   TAtlasContextPace = record

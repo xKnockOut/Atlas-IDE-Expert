@@ -78,7 +78,7 @@ uses
   Atlas.Core.Tasks.Contract,
   Atlas.Core.Tasks.Definitions,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.Plugin.Debug,
+  Atlas.Plugin.Settings.Values.Debug,
   Atlas.Core.Settings.TestSupport,
   Atlas.Core.Settings.Contract;
 

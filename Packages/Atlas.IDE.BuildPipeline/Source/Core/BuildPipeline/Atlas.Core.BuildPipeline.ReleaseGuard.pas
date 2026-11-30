@@ -49,8 +49,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Build.Events,
-  Atlas.Core.Build.PipelineSettings;
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.PipelineSettings;
 
 type
 {$SCOPEDENUMS ON}

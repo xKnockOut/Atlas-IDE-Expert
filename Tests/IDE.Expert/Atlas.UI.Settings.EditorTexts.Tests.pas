@@ -24,7 +24,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Language,
-  Atlas.Core.Settings.Plugin.Store,
+  Atlas.Plugin.Settings.Exchange,
   Atlas.UI.Settings.EditorTexts;
 
 { TAtlasSettingsEditorTextsTests }
