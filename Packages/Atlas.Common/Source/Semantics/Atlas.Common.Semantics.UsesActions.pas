@@ -353,6 +353,11 @@ begin
   begin
     Result := cInImplementationPart;
   end;
+  // Komponente dieser Klasse in der Formulardatei: Die IDE führt die Unit im interface.
+  if AInfo.HoldsFormClass then
+  begin
+    Result := Result or cInInterfacePart;
+  end;
   // Qualifizierter Zugriff wie SysUtils.Format oder System.SysUtils.Format. Nur mit Punkt dahinter: Eine
   // Methode, die wie die Unit heißt (UsesActions in Lsp.CodeActions), benutzt sie nicht.
   if AIdentifiers.TryGetValue(cQualifierKey + LowerCase(Copy(AUnitName, LastDelimiter('.', AUnitName) + 1, MaxInt)),

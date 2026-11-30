@@ -1213,9 +1213,12 @@ function UsesEntries(const AContext: TRuleContext; const AKeep: TArray<string>):
 var
   mInfo: TUsesUnitInfoFunc;
   mSource: TUsesUsageSource;
+  mModules, mClasses: TArray<string>;
 begin
-  // Module, auf die die Formulardatei verweist: Ihr uses-Eintrag ist gebraucht (dfm-reference-unit-missing).
-  mInfo := TUsesUsage.UnitInfo(AContext.Index, AContext.EnsureUnit, TFormModel.ForeignModulesOf(AContext.FormText));
+  // Module, auf die die Formulardatei verweist, und Klassen ihrer Komponenten: Ihr uses-Eintrag ist gebraucht
+  // (dfm-reference-unit-missing).
+  TFormModel.UsesNamesOf(AContext.FormText, mModules, mClasses);
+  mInfo := TUsesUsage.UnitInfo(AContext.Index, AContext.EnsureUnit, mModules, mClasses);
   mSource := Default(TUsesUsageSource);
   mSource.Index := AContext.Index;
   mSource.EnsureUnit := AContext.EnsureUnit;

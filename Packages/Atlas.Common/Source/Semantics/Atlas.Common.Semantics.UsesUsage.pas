@@ -55,7 +55,11 @@ type
     /// vorher über AEnsureUnit, wenn gesetzt. AModules: Module, auf die die Formulardatei der geprüften Unit
     /// verweist (UsedByForm).</summary>
     class function UnitInfo(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
-      const AModules: TArray<string>): TUsesUnitInfoFunc; static;
+      const AModules: TArray<string>): TUsesUnitInfoFunc; overload; static;
+    /// <summary>Wie oben; AClasses: Klassen der Komponenten in der Formulardatei der geprüften Unit
+    /// (HoldsFormClass).</summary>
+    class function UnitInfo(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
+      const AModules, AClasses: TArray<string>): TUsesUnitInfoFunc; overload; static;
     /// <summary>Nutzung der uses-Einträge von ATree (Datei AFileName); Token in AInactive zählen nicht. Nicht
     /// Active ohne Index, ohne AInfo oder ohne Baum.</summary>
     class function Resolve(const ASource: TUsesUsageSource; ATree: TSyntaxTree; const AFileName: string;
@@ -589,8 +593,9 @@ begin
   end;
 end;
 
-/// <summary>Namen im interface von AUnit; UsedByForm, wenn eine Variable eines der Module AModules ist.</summary>
-function InfoOfUnit(const AUnit: TUnitIndex; const AModules: TArray<string>): TUsesUnitInfo;
+/// <summary>Namen im interface von AUnit; UsedByForm, wenn eine Variable eines der Module AModules ist,
+/// HoldsFormClass, wenn eine Klasse auf Unit-Ebene eine der Komponentenklassen AClasses ist.</summary>
+function InfoOfUnit(const AUnit: TUnitIndex; const AModules, AClasses: TArray<string>): TUsesUnitInfo;
 var
   mSymbol: TIndexSymbol;
   mHelpers: TArray<string>;
@@ -616,6 +621,8 @@ begin
     end;
     Result.UsedByForm := Result.UsedByForm or (MatchText(mSymbol.Name, AModules) and
       (mSymbol.Kind = TIndexSymbolKind.Variable));
+    Result.HoldsFormClass := Result.HoldsFormClass or ((mSymbol.Container = '') and
+      (mSymbol.Kind = TIndexSymbolKind.ClassType) and MatchText(mSymbol.Name, AClasses));
   end;
 end;
 
@@ -623,6 +630,12 @@ end;
 
 class function TUsesUsage.UnitInfo(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
   const AModules: TArray<string>): TUsesUnitInfoFunc;
+begin
+  Result := UnitInfo(AIndex, AEnsureUnit, AModules, nil);
+end;
+
+class function TUsesUsage.UnitInfo(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
+  const AModules, AClasses: TArray<string>): TUsesUnitInfoFunc;
 begin
   Result :=
     function(const AUnitName: string): TUsesUnitInfo
@@ -636,7 +649,7 @@ begin
       end;
       if AIndex.FindUnit(AUnitName, mUnit) then
       begin
-        Result := InfoOfUnit(mUnit, AModules);
+        Result := InfoOfUnit(mUnit, AModules, AClasses);
       end;
     end;
 end;
