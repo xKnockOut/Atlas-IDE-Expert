@@ -602,6 +602,7 @@ uses
   Atlas.Common.Pascal.Preprocessor.Expressions.Tests in 'Common\Pascal\Atlas.Common.Pascal.Preprocessor.Expressions.Tests.pas',
   Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests in 'Common\Pascal\Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests.pas',
   Atlas.Common.Pascal.Parser.Cursor.Tests in 'Common\Pascal\Atlas.Common.Pascal.Parser.Cursor.Tests.pas',
+  Atlas.Common.Pascal.Parser.BranchVariants.Tests in 'Common\Pascal\Atlas.Common.Pascal.Parser.BranchVariants.Tests.pas',
   Lsp.ProtocolReplay in 'Application\Features\Lsp\Lsp.ProtocolReplay.pas',
   Lsp.Protocol.Tests in 'Application\Features\Lsp\Lsp.Protocol.Tests.pas',
   Core.CommandLine in '..\Application\Source\Core\Core.CommandLine.pas',

@@ -562,17 +562,13 @@ end;
 
 procedure TClassExtraction.CheckResult;
 var
-  mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mCheck := TSyntaxTreeCache.Parse(FFinalText);
-  try
-    if Length(mCheck.Diagnostics) > Length(FTree.Diagnostics) then
-    begin
-      raise Failed(cTexts[TExtractClassProtocolText.NoLongerParses].Fmt([ExtractFileName(FFileName),
-        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
-    end;
-  finally
-    mCheck.Free;
+  // Vorher und nachher aus allen Zweigen (#3136): FTree ist bei geöffneten Dateien der aktive Baum.
+  if TSyntaxTreeCache.MoreErrors(FText, FFinalText, mDiagnostic) then
+  begin
+    raise Failed(cTexts[TExtractClassProtocolText.NoLongerParses].Fmt([ExtractFileName(FFileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 

@@ -107,6 +107,7 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser.Cursor,
   Atlas.Common.Pascal.Parser.Expressions,
@@ -150,6 +151,22 @@ type
     procedure ParseImplementationSection(AParent: TSyntaxNode);
     procedure ParseStatementSection(AParent: TSyntaxNode; AKind: TSyntaxKind);
     procedure ParseRoutineBody(AParent: TSyntaxNode; AWithBody: Boolean); override;
+    /// <summary>Kopf mit forward oder external: ohne Rumpf.</summary>
+    class function HasNoBody(AHeader: TSyntaxNode): Boolean; static;
+    /// <summary>Beginnt hier eine lokale Deklaration einer Routine (Abschnitt, Routine, Attribut)?</summary>
+    function IsLocalStart: Boolean;
+    /// <summary>Lokale Deklarationen der Routine ANode, deren Kopf im Zweig AHeaderPath steht, samt weiterer
+    /// Fassungen des Kopfs (#3136).</summary>
+    procedure ParseLocals(ANode: TSyntaxNode; const AHeaderPath: string);
+    /// <summary>Beginnt hier ein Kopf derselben Routine AName in einem Zweig, der AHeaderPath ausschließt?</summary>
+    function IsHeaderVariant(const AName, AHeaderPath: string): Boolean;
+    procedure ParseHeaderVariant(ANode: TSyntaxNode; const AHeaderPath: string);
+    /// <summary>asm- oder begin-Block mit abschließendem ';'.</summary>
+    procedure ParseBody(AParent: TSyntaxNode);
+    /// <summary>Beginnt hier ein weiterer Rumpf in einem Zweig, in dem der Kopf gilt und der alle Zweige
+    /// AVersions der bisherigen Rümpfe ausschließt (#3136)?</summary>
+    function IsBodyVariant(const AHeaderPath: string; const AVersions: TArray<string>): Boolean;
+    procedure ParseBodyVariant(ANode: TSyntaxNode);
     procedure ParseBlock(AParent: TSyntaxNode);
     procedure ParseAsm(AParent: TSyntaxNode);
     procedure ParseStatementList(AParent: TSyntaxNode; const ATerminators: array of string);
@@ -225,47 +242,157 @@ var
   mStart: Integer;
   mNode: TSyntaxNode;
   mHeader: TSyntaxNode;
-  mIndex: Integer;
-  mNoBody: Boolean;
+  mHeaderPath: string;
+  mVersions: TArray<string>;
 begin
   mStart := NodeStart;
   mNode := StartNode(TSyntaxKind.RoutineDecl);
   AParent.Add(mNode);
+  mHeaderPath := PathAt(FIndex);
   mHeader := ParseRoutineHeader(mNode, TSyntaxKind.RoutineHeader);
   mNode.Name := mHeader.Name;
-  mNoBody := False;
-  for mIndex := 0 to mHeader.ChildCount - 1 do
+  if AWithBody and not HasNoBody(mHeader) then
   begin
-    if (mHeader.Children[mIndex].Kind = TSyntaxKind.Directive) and
-      ((mHeader.Children[mIndex].Name = 'forward') or (mHeader.Children[mIndex].Name = 'external')) then
+    ParseLocals(mNode, mHeaderPath);
+    mVersions := [PathAt(FIndex)];
+    ParseBody(mNode);
+    // Weitere Fassungen des Rumpfs in ausschließenden Zweigen (#3136): {$IFDEF CPUX64} asm … end; {$ELSE} …
+    while IsBodyVariant(mHeaderPath, mVersions) do
     begin
-      mNoBody := True;
+      mVersions := mVersions + [PathAt(FIndex)];
+      ParseBodyVariant(mNode);
     end;
   end;
-  if AWithBody and not mNoBody then
+  FinishNode(mNode, mStart);
+end;
+
+class function TParser.HasNoBody(AHeader: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AHeader.ChildCount - 1 do
   begin
-    // Lokale Deklarationen, dann der Rumpf. exports ist hier ein Fehler des Compilers (E2191), aber kein
-    // Syntaxfehler: Der Baum behält die Klausel, damit exports-invalid sie melden kann.
-    while not AtEnd and (IsKw(['type', 'const', 'resourcestring', 'var', 'threadvar', 'label', 'exports']) or
-      IsRoutineStart or IsSym('[')) do
+    if (AHeader.Children[mIndex].Kind = TSyntaxKind.Directive) and
+      ((AHeader.Children[mIndex].Name = 'forward') or (AHeader.Children[mIndex].Name = 'external')) then
     begin
-      ParseDeclaration(mNode);
+      Result := True;
     end;
-    if IsKw('asm') then
+  end;
+end;
+
+function TParser.IsLocalStart: Boolean;
+begin
+  // exports ist hier ein Fehler des Compilers (E2191), aber kein Syntaxfehler: Der Baum behält die Klausel,
+  // damit exports-invalid sie melden kann.
+  Result := not AtEnd and (IsKw(['type', 'const', 'resourcestring', 'var', 'threadvar', 'label', 'exports']) or
+    IsRoutineStart or IsSym('['));
+end;
+
+procedure TParser.ParseLocals(ANode: TSyntaxNode; const AHeaderPath: string);
+begin
+  while IsLocalStart do
+  begin
+    if IsHeaderVariant(ANode.Name, AHeaderPath) then
     begin
-      ParseAsm(mNode);
-    end
-    else if IsKw('begin') then
-    begin
-      ParseBlock(mNode);
+      ParseHeaderVariant(ANode, AHeaderPath);
     end
     else
     begin
-      DiagnoseUnexpected('"begin"');
+      ParseDeclaration(ANode);
     end;
-    ExpectSym(';');
   end;
-  FinishNode(mNode, mStart);
+end;
+
+function TParser.IsHeaderVariant(const AName, AHeaderPath: string): Boolean;
+var
+  mName: TPascalToken;
+begin
+  Result := (FPaths <> nil) and IsRoutineStart and
+    TConditionalBranches.Exclusive(PathAt(FIndex), AHeaderPath);
+  if Result then
+  begin
+    mName := PeekToken(1);
+    if IsKw('class') then
+    begin
+      mName := PeekToken(2);
+    end;
+    Result := SameWord(mName.Text, Copy(AName, 1, Pos('.', AName + '.') - 1));
+  end;
+end;
+
+procedure TParser.ParseHeaderVariant(ANode: TSyntaxNode; const AHeaderPath: string);
+var
+  mStart: Integer;
+  mVariant: TSyntaxNode;
+begin
+  // {$IFDEF X} procedure P(A: Integer); {$ELSE} procedure P(A: Int64); {$ENDIF} begin … end; (#3136): Der
+  // zweite Kopf ist keine lokale Routine, sondern eine Fassung des ersten, samt seiner lokalen Deklarationen.
+  mStart := NodeStart;
+  mVariant := StartNode(TSyntaxKind.BranchVariant);
+  mVariant.Name := PathAt(FIndex);
+  ANode.Add(mVariant);
+  ParseRoutineHeader(mVariant, TSyntaxKind.RoutineHeader);
+  while IsLocalStart and not IsHeaderVariant(ANode.Name, AHeaderPath) and
+    TConditionalBranches.Exclusive(PathAt(FIndex), AHeaderPath) do
+  begin
+    ParseDeclaration(mVariant);
+  end;
+  FinishNode(mVariant, mStart);
+end;
+
+procedure TParser.ParseBody(AParent: TSyntaxNode);
+begin
+  if IsKw('asm') then
+  begin
+    ParseAsm(AParent);
+  end
+  else if IsKw('begin') then
+  begin
+    ParseBlock(AParent);
+  end
+  else
+  begin
+    DiagnoseUnexpected('"begin"');
+  end;
+  ExpectSym(';');
+end;
+
+function TParser.IsBodyVariant(const AHeaderPath: string; const AVersions: TArray<string>): Boolean;
+var
+  mPath, mVersion: string;
+begin
+  // Nur wenn der Kopf auch in diesem Zweig gilt und der Zweig jede bisherige Fassung ausschließt; sonst ist es
+  // eine eigene Deklaration oder ein echter doppelter Rumpf (Fehler wie bisher).
+  Result := (FPaths <> nil) and not AtEnd and
+    IsKw(['asm', 'begin', 'type', 'const', 'resourcestring', 'var', 'threadvar', 'label']);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mPath := PathAt(FIndex);
+  Result := TConditionalBranches.Implies(mPath, AHeaderPath);
+  for mVersion in AVersions do
+  begin
+    Result := Result and TConditionalBranches.Exclusive(mPath, mVersion);
+  end;
+end;
+
+procedure TParser.ParseBodyVariant(ANode: TSyntaxNode);
+var
+  mStart: Integer;
+  mVariant: TSyntaxNode;
+begin
+  mStart := NodeStart;
+  mVariant := StartNode(TSyntaxKind.BranchVariant);
+  mVariant.Name := PathAt(FIndex);
+  ANode.Add(mVariant);
+  while IsLocalStart do
+  begin
+    ParseDeclaration(mVariant);
+  end;
+  ParseBody(mVariant);
+  FinishNode(mVariant, mStart);
 end;
 
 function TParser.ParseAnonymousMethod: TSyntaxNode;
