@@ -217,7 +217,7 @@ const
     'thread-unsafe-increment,thread-use-after-free-on-terminate,thread-vcl-access,threadvar-managed,transaction-without-rollback,trivial-accessor,trygetvalue-out-default,type-kind-required,type-mismatch,type-restriction-violated,type-too-large,type-used-before-declaration,typed-constant-modified,typeinfo-invalid,' +
     'ui-call-in-console-or-service,unchecked-conversion,unchecked-enum-cast,unconditional-recursion,unit-name-conflict,unit-name-mismatch,unneeded-forward-declaration,unreachable-code,unrelated-class-cast,unresolved-attribute,unresolved-identifier,unresolved-type,unsafe-code,unsatisfied-forward,untyped-pointer-refcount,unused-assignment,unused-declaration,unused-local,unused-parameter,unused-private-member,unused-public-member,unused-unit,unused-uses,use-after-free,uses-cycle,uses-only-in-implementation,uses-order-hides-type,uses-unit-not-found,variant-record-managed-field,virtual-call-in-constructor,virtual-instead-of-override,winapi-declaration-missing,winapi-uses-missing,' +
     'window-long-ptr,with-statement,' +
-    'write-only-property,writeln-in-gui-app,xmldoc-mismatch';
+    'write-only-property,writeln-in-gui-app,xmldoc-inheritdoc,xmldoc-mismatch';
 begin
   Assert.AreEqual(cAll, ActiveRules('standard'));
   // strict schaltet experimentelle Regeln ein (#146): security-path-traversal (#149), file-header und
@@ -258,7 +258,7 @@ begin
     'component-hardcoded-color,component-palette-icon,component-setter-without-invalidate,control-fixed-bounds,deprecated-symbol,dfm-property,dunitx-duplicate-attribute,dunitx-ignore-without-reason,dunitx-istrue-equality,dunitx-leak-monitor,dunitx-swapped-expected,dunitx-test-without-assert,empty-except,empty-finally,empty-routine,forbidden-uses,foreign-form-control-access,format-without-settings,generic-exception-raised,getter-side-effect,hardcoded-path,implicit-package-import,inherited-without-ancestor,inline-not-expanded,' +
     'metric-boolean-operands,metric-class-size,metric-cognitive-complexity,metric-cyclomatic-complexity,metric-exit-points,metric-inheritance-depth,metric-local-count,metric-method-length,metric-nesting-depth,metric-parameter-count,metric-unit-length,metric-uses-count,missing-begin-end,now-for-elapsed-time,null-compare,override-only-inherited,processmessages-in-loop,project-files-out-of-sync,project-unit-not-listed,redundant-assigned-free,redundant-cast,redundant-jump,' +
     'register-does-work,reraise-exception-object,search-path-invalid,setlength-in-loop,shadowed-name,slash-command,sleep-polling-loop,task-exception-unobserved,text-after-final-end,thread-resume-suspend,trivial-accessor,unneeded-forward-declaration,unsafe-code,unused-assignment,unused-declaration,unused-local,' +
-    'unused-parameter,unused-private-member,unused-public-member,unused-unit,unused-uses,uses-cycle,uses-only-in-implementation,with-statement,write-only-property,xmldoc-mismatch',
+    'unused-parameter,unused-private-member,unused-public-member,unused-unit,unused-uses,uses-cycle,uses-only-in-implementation,with-statement,write-only-property,xmldoc-inheritdoc,xmldoc-mismatch',
     ActiveRules('style'));
 end;
 

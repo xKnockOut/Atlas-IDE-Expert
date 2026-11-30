@@ -1018,6 +1018,12 @@
                 "description": "Nur xmldoc-mismatch: öffentliche Methoden und Properties von Typen im interface ohne XMLDoc melden (#979).",
                 "x-description-en": "Only xmldoc-mismatch: report public methods and properties of types in the interface without XMLDoc (#979)."
               },
+              "partial": {
+                "type": "boolean",
+                "default": false,
+                "description": "Nur xmldoc-inheritdoc: auch Blöcke melden, in denen nur einige Abschnitte die Doku des Vorfahren wiederholen; die Korrektur ersetzt dann nur diese durch <inheritdoc/> (#2427).",
+                "x-description-en": "Only xmldoc-inheritdoc: also report blocks where only some sections repeat the documentation of the ancestor; the quick fix then replaces only those with <inheritdoc/> (#2427)."
+              },
               "checkReturns": {
                 "type": "boolean",
                 "default": true,
