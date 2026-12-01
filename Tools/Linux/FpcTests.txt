@@ -703,6 +703,7 @@ Atlas.Core.Problems.Prompt.Tests
 Atlas.Core.Hover.View.Tests
 Atlas.Core.Hover.Plan.Tests
 Atlas.Core.Hover.IdeHelpInsight.Tests
+Atlas.Core.Hover.Tests
 Atlas.IDE.Debugger.Debug.WhyHere.Tests
 Atlas.IDE.Debugger.Debug.Variables.Tests
 Atlas.IDE.Debugger.Debug.Forecast.Tests

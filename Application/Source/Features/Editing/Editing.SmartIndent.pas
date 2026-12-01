@@ -21,6 +21,8 @@
 //   mehrheitlich begin auf dieser Spalte schreibt statt eingerückter
 //   Anweisungen. Ist die Bedingung unfertig ("if () then", "while do"), rückt
 //   Atlas nie ein (#3328).
+// - begin getippt (#3322): TypedBegin rückt eine Zeile, die nur begin enthält,
+//   schon beim Tippen nach derselben Regel zurück wie nach dem nächsten Enter.
 // - String getrennt (#1831): Endet die Zeile darüber in einem offenen String,
 //   wird er dort mit "' +" geschlossen und die neue Zeile beginnt mit "'",
 //   eine Ebene tiefer als die Anweisung (Indent) bzw. ausgerichtet wie in
@@ -91,6 +93,11 @@ type
     /// 0 ohne. Die Blockstruktur beginnt dort von vorn, große Units rechnen so nicht mehr über die ganze Datei.
     /// </summary>
     class function WindowStart(const AText: string; ALine: Integer): Integer; static;
+    /// <summary>Zeile ALine enthält nur begin (eben getippt) hinter then, else oder do: auf die Spalte des Kopfs,
+    /// außer die Datei rückt solche begin sonst ein (#3322). AResult setzt die Schreibmarke hinter begin; False,
+    /// wenn nichts zu tun ist oder OutdentClosers aus ist.</summary>
+    class function TypedBegin(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
+      out AResult: TSmartIndentResult): Boolean; static;
   end;
 
 implementation
@@ -916,6 +923,38 @@ begin
   if Result then
   begin
     ShiftResult(AResult, mWindow.FirstLine);
+  end;
+end;
+
+class function TSmartIndent.TypedBegin(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
+  out AResult: TSmartIndentResult): Boolean;
+var
+  mScan: TIndentScan;
+  mColumn, mLength: Integer;
+  mIndent: string;
+begin
+  AResult := Default(TSmartIndentResult);
+  Result := AOptions.OutdentClosers and (ALine >= 1);
+  if not Result then
+  begin
+    Exit;
+  end;
+  // Der Stil zählt über die ganze Datei (wie nach Enter).
+  mScan := TIndentScan.Create(AText, -1, AOptions.IndentSize);
+  try
+    Result := (ALine <= High(mScan.Lines)) and not mScan.InsideToken(ALine) and (mScan.FirstToken[ALine] >= 0) and
+      (mScan.FirstToken[ALine] = mScan.LastToken[ALine]) and mScan.OutdentsBegin(ALine) and
+      mScan.TargetColumn(ALine, mColumn) and (mColumn <> mScan.Columns[ALine]);
+    if not Result then
+    begin
+      Exit;
+    end;
+    TBlockIndenter.LeadingColumns(mScan.Lines[ALine], mScan.Step, mLength);
+    mIndent := TBlockIndenter.IndentText(mColumn, mScan.Step, AOptions.UseTabs);
+    AResult.Edits := [TTextEdit.Create(TTextRange.Create(ALine, 0, ALine, mLength), mIndent)];
+    AResult.Cursor := TTextPosition.Create(ALine, Length(mIndent) + Length(Trim(mScan.Lines[ALine])));
+  finally
+    mScan.Free;
   end;
 end;
 
