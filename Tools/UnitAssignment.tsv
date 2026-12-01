@@ -327,6 +327,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.F
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugStop	Foundation/Atlas.IDE.Base.Foundation.DebugStop.pas	Rahmen des Halts und Auswerten ohne Nebenwirkungen für „Test daraus anlegen …“ (Debugger → Tests), Vertrag zwischen Modulen, #1873
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugValues	Foundation/Atlas.IDE.Base.Foundation.DebugValues.pas	Werte im angehaltenen Debugger für Hover und Tooltip (Debugger → Base), Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorCommands	Foundation/Atlas.IDE.Base.Foundation.EditorCommands.pas	Befehle am Editor für andere Module (#2929)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorElements	Foundation/Atlas.IDE.Base.Foundation.EditorElements.pas	Vertrag gezeichnete Elemente des Editors (IAtlasEditorElements)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorKeys	Foundation/Atlas.IDE.Base.Foundation.EditorKeys.pas	Tasten der Editorbefehle für die Tastaturbindung, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorMenu	Foundation/Atlas.IDE.Base.Foundation.EditorMenu.pas	Editorbefehle im Hauptmenü, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.EditorToolbar	Foundation/Atlas.IDE.Base.Foundation.EditorToolbar.pas	Dialog „Leiste anpassen“ für die Optionsseite, Vertrag zwischen Modulen, #2935
@@ -356,12 +357,14 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorContributions	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorContributions.pas	Beiträge der Editor-Funktionen (IAtlasAppliesSettings)
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorFeatures	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorFeatures.pas	Editor-Features der Sitzung (Vervollständigung, Parameter-Hint, Hover, Inlay-Hints, Testunit-Lens) mit Ende der Sitzung (IAtlasCodeInsightSessionClient)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorKeys	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorKeys.pas	Tasten der Editorbefehle als IAtlasEditorKeyGroups
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorMenu	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorMenu.pas	Editorbefehle des Hauptmenüs als IAtlasEditorMenu
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ElementHiding	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ElementHiding.pas	Ausblenden an einer Einstellung als IAtlasElementHiding
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Expression	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Expression.pas	Popup und Controller für Eingabefelder (IAtlasExpressionCompletion)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.PluginSettings	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.PluginSettings.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ProblemFixes	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ProblemFixes.pas	Code-Aktionen am Befund als IAtlasProblemFixes
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.StickyHeader	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
@@ -369,6 +372,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer	IDE/CodeInsight/
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Appearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Appearance.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Background	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Background.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.BaseContracts	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.BaseContracts.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Build	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Build.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Drawing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Drawing.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Editing	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Editing.pas	Ordner `IDE/CodeInsight`
@@ -520,6 +524,7 @@ Atlas.IDE.Base	Atlas.IDE.Editor.UnitRename	IDE/Editor/Atlas.IDE.Editor.UnitRenam
 Atlas.IDE.Base	Atlas.IDE.Editor.Unwrap	IDE/Editor/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.WorkspaceEdit	IDE/Editor/Atlas.IDE.Editor.WorkspaceEdit.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.WrapSelection	IDE/Editor/Atlas.IDE.Editor.WrapSelection.pas	Ordner `IDE/Editor`
+Atlas.IDE.Base	Atlas.IDE.EditorElements.Access	IDE/EditorElements/Atlas.IDE.EditorElements.Access.pas	Ordner `IDE/EditorElements`
 Atlas.IDE.Base	Atlas.IDE.EditorSettings.Reader	IDE/EditorSettings/Atlas.IDE.EditorSettings.Reader.pas	Ordner `IDE/EditorSettings`
 Atlas.IDE.Base	Atlas.IDE.EditorToolbar.FindMethod	IDE/EditorToolbar/Atlas.IDE.EditorToolbar.FindMethod.pas	Ordner `IDE/EditorToolbar`
 Atlas.IDE.Base	Atlas.IDE.EditorToolbar.Service	IDE/EditorToolbar/Atlas.IDE.EditorToolbar.Service.pas	Ordner `IDE/EditorToolbar`
@@ -529,7 +534,6 @@ Atlas.IDE.Base	Atlas.IDE.Files.Reloader	IDE/Files/Atlas.IDE.Files.Reloader.pas	O
 Atlas.IDE.Base	Atlas.IDE.Forms.Designer	IDE/Forms/Atlas.IDE.Forms.Designer.pas	Ordner `IDE/Forms`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.ActiveEditor	IDE/Foundation/Atlas.IDE.Foundation.Adapters.ActiveEditor.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.EditorFiles	IDE/Foundation/Atlas.IDE.Foundation.Adapters.EditorFiles.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.PluginSettings	IDE/Foundation/Atlas.IDE.Foundation.Adapters.PluginSettings.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.RegistryStore	IDE/Foundation/Atlas.IDE.Foundation.Adapters.RegistryStore.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.EditorSettings	IDE/Foundation/Atlas.IDE.Foundation.EditorSettings.pas	Ordner `IDE/Foundation`; Schalter des Editors aus den wirksamen Einstellungen
 Atlas.IDE.Base	Atlas.IDE.Foundation.Elements	IDE/Foundation/Atlas.IDE.Foundation.Elements.pas	Ordner `IDE/Foundation`

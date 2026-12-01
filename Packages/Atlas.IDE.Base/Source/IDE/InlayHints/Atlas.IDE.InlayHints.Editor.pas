@@ -31,7 +31,7 @@
 //   auf die Beschriftung springt zum Blockanfang.
 // - Ausblenden am Element (#628): Inlay-Hints je Codezeile, Beschriftungen je
 //   Text der Beschriftung (oder je Datei) über .atlas; jede gezeichnete Marke
-//   meldet sich bei TAtlasIdeElements.
+//   meldet sich bei TAtlasEditorElements.
 // - Typmarken (#453, Einstellung InlayTypeHints): der abgeleitete Typ von
 //   var X := …, const X = … und for var X in … als „: TStringList“ in derselben
 //   Pille wie die Parameternamen, hinter ihnen; ausblendbar je Codezeile.
@@ -166,7 +166,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
@@ -525,7 +525,7 @@ begin
   Result :=
     function(AKind: TAtlasInlayKind; const AText: string): Boolean
     begin
-      Result := TAtlasIdeElements.Hidden(cDrawnElement[AKind], mFileName, AText);
+      Result := TAtlasEditorElements.Hidden(cDrawnElement[AKind], mFileName, AText);
     end;
 end;
 
@@ -645,7 +645,7 @@ begin
     for mRow in AHints.Rows do
     begin
       mPill := DrawPills(mDC, mRow.Labels, mTop, mHeight, mX);
-      TAtlasIdeElements.Painted(TAtlasIdeElements.Target(cDrawnElement[mRow.Kind], AContext.FileName, AHints.Line,
+      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(cDrawnElement[mRow.Kind], AContext.FileName, AHints.Line,
         AHints.Stored), mPill, AContext.EditView.TopRow, ARect.Height);
       // Marke „braucht kein Self“ (#686): Ein Klick öffnet die Umwandlungen am Ende des Kopfs.
       if mRow.Kind = TAtlasInlayKind.Method then
@@ -656,7 +656,7 @@ begin
     if AHints.ShowEnd then
     begin
       mPill := DrawEndLabel(mDC, AHints.EndLabel, mX, mTop, mHeight);
-      TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.BlockEndLabels, AContext.FileName,
+      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.BlockEndLabels, AContext.FileName,
         AHints.Line, AHints.EndText), mPill, AContext.EditView.TopRow, ARect.Height);
       if AHints.EndHint.HasBlock then
       begin

@@ -3,7 +3,7 @@
 // „Ausblenden“ direkt am Element (#628) in der IDE.
 // - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
 //   Blockende-Beschriftung) öffnet statt des Kontextmenüs der IDE das Menü
-//   zum Element (TAtlasIdeElements.OnOverlayMenu). Für Elemente im Text und in
+//   zum Element (TAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in
 //   der Rinne (Befund, Klammerfarben, Notiz …) bleibt das Kontextmenü der IDE;
 //   dort steht im Atlas-Untermenü „Element ausblenden …“ für die Stelle des
 //   Rechtsklicks. Strg+. (Einstellung HideElementKey) öffnet das Menü für die
@@ -113,7 +113,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
@@ -383,7 +383,7 @@ class procedure TAtlasIdeHide.Applied;
 begin
   // Wie die Schnellschalter: Strukturhervorhebung der IDE abgleichen, Treffer vergessen, neu zeichnen.
   TAtlasIdeStructureSwitch.Sync;
-  TAtlasIdeElements.Reset;
+  TAtlasEditorElements.Reset;
 end;
 
 class procedure TAtlasIdeHide.Start;
@@ -393,7 +393,7 @@ begin
     Exit;
   end;
   FInstance := TAtlasIdeHide.Create;
-  TAtlasIdeElements.OnOverlayMenu :=
+  TAtlasEditorElements.SetOverlayMenu(
     procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
     begin
       TAtlasGuard.Run(TAtlasFeature.Hide,
@@ -401,12 +401,12 @@ begin
         begin
           ShowMenu(ATargets, AScreen);
         end);
-    end;
+    end);
 end;
 
 class procedure TAtlasIdeHide.Stop;
 begin
-  TAtlasIdeElements.OnOverlayMenu := nil;
+  TAtlasEditorElements.SetOverlayMenu(nil);
   FreeAndNil(FInstance);
 end;
 
@@ -517,7 +517,7 @@ begin
   begin
     Exit;
   end;
-  mTargets := TAtlasIdeElements.OnLine(mView.Buffer.FileName, mView.CursorPos.Line - 1);
+  mTargets := TAtlasEditorElements.OnLine(mView.Buffer.FileName, mView.CursorPos.Line - 1);
   if Length(mTargets) = 0 then
   begin
     Exit;
@@ -536,7 +536,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasIdeElements.TakeClick(mView.Buffer.FileName, mTargets) then
+  if TAtlasEditorElements.TakeClick(mView.Buffer.FileName, mTargets) then
   begin
     ShowMenu(mTargets, Mouse.CursorPos);
     Exit;

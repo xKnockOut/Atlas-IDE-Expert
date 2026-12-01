@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.Adapters.PluginSettings;
+﻿unit Atlas.IDE.CodeInsight.Adapters.PluginSettings;
 
 // IAtlasPluginSettings (#2929) über TAtlasIdeSettings: So lesen die Editor-Funktionen die Einstellungen, ohne
 // Atlas.IDE.Foundation.Settings einzubinden. Erzeugt nur die Kompositionswurzel

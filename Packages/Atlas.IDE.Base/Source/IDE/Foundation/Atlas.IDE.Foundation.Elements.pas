@@ -38,7 +38,8 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
-  Atlas.Plugin.Settings.HiddenPlaces;
+  Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.IDE.Base.Foundation.EditorElements;
 
 type
   /// <summary>Ein gezeichnetes Element.</summary>
@@ -50,8 +51,6 @@ type
     LineHeight: Integer;
     Round: Cardinal;
   end;
-
-  TAtlasOverlayMenuProc = reference to procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint);
 
   TAtlasIdeElements = class
   public const

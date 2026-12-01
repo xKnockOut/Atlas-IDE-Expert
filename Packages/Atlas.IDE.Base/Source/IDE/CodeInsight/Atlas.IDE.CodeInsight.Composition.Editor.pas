@@ -27,6 +27,8 @@ uses
   Atlas.IDE.Base.Foundation.PluginSettings,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.EditorSettings.Reader,
+  Atlas.IDE.EditorElements.Access,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
   Atlas.IDE.CodeInsight.Adapters.EditorCommands,
@@ -55,10 +57,14 @@ var
   mContributions: TAtlasEditorContributionsAdapter;
   mItem: IInterface;
 begin
-  // Einstellungen zuerst: Adapter und Teile lesen sie schon beim Anmelden.
+  // Einstellungen und Elemente zuerst: Adapter und Teile nutzen sie schon beim Anmelden.
   for mItem in AtlasModuleRegistry.FindAll(IAtlasPluginSettings) do
   begin
     TAtlasEditorSettings.Use(mItem as IAtlasPluginSettings);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorElements) do
+  begin
+    TAtlasEditorElements.Use(mItem as IAtlasEditorElements);
   end;
   InstallEditorAdapters;
   if GFeatureSource = nil then
@@ -99,6 +105,7 @@ begin
     GFeatureSource := nil;
   end;
   TAtlasIdeFavorites.Release;
+  TAtlasEditorElements.Use(nil);
   TAtlasEditorSettings.Use(nil);
 end;
 
