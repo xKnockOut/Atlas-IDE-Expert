@@ -39,7 +39,7 @@ uses
   Atlas.Core.Editor.ChangeSignature,
   Atlas.UI.Editor.ChangeSignature,
   Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.Text.Json;
 

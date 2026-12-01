@@ -321,6 +321,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Founda
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildRequests	Foundation/Atlas.IDE.Base.Foundation.BuildRequests.pas	Vertrag zwischen Modulen: Builds auf Auftrag samt Compilermeldungen für den Eingang der KI-Assistenten (#1888)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildTools	Foundation/Atlas.IDE.Base.Foundation.BuildTools.pas	Startprofile und Projektaufgaben für andere Module, Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.CodeEdits	Foundation/Atlas.IDE.Base.Foundation.CodeEdits.pas	Vertrag Änderungen am Code übernehmen (IAtlasCodeEdits)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.CodeInsight	Foundation/Atlas.IDE.Base.Foundation.CodeInsight.pas	Vervollständigung und Parameter-Hint für den CodeInsight-Manager, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugControl	Foundation/Atlas.IDE.Base.Foundation.DebugControl.pas	Vertrag zwischen Modulen: Debugger für KI-Assistenten steuern (Start, Haltepunkte der Gruppe Atlas-KI, Schritte, Zustand, Auswerten; #1874)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.DebugReport	Foundation/Atlas.IDE.Base.Foundation.DebugReport.pas	Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (Debugger → Tracker), Vertrag zwischen Modulen, #1455
@@ -353,8 +354,10 @@ Atlas.IDE.Base	Atlas.IDE.Build.IdleGate	IDE/Build/Atlas.IDE.Build.IdleGate.pas	W
 Atlas.IDE.Base	Atlas.IDE.Build.LastMessages	IDE/Build/Atlas.IDE.Build.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
 Atlas.IDE.Base	Atlas.IDE.Build.MessageView	IDE/Build/Atlas.IDE.Build.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Build.Notifier	IDE/Build/Atlas.IDE.Build.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
+Atlas.IDE.Base	Atlas.IDE.CodeEdits.Access	IDE/CodeEdits/Atlas.IDE.CodeEdits.Access.pas	Ordner `IDE/CodeEdits`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorContributions	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorContributions.pas	Beiträge der Editor-Funktionen (IAtlasAppliesSettings)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`

@@ -98,6 +98,7 @@ uses
   Atlas.UI.Analysis.Strings,
   Atlas.UI.UnitRelations.Frame,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation,

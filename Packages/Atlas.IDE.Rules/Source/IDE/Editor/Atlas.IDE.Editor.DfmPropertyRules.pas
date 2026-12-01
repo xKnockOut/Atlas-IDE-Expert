@@ -47,6 +47,7 @@ uses
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.Navigation;
 
 const

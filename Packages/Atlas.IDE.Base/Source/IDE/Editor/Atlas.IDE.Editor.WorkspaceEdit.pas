@@ -47,18 +47,10 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Undo.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Editor.Contract;
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 type
-  TAtlasWorkspaceEditResult = record
-    Files: Integer;
-    Edits: Integer;
-    /// <summary>Davon direkt auf die Platte geschrieben.</summary>
-    Written: Integer;
-    /// <summary>Leer bei Erfolg, sonst warum nichts geändert wurde.</summary>
-    Error: string;
-  end;
-
   /// <summary>Sicht des Planers auf Dateien und Projekte der IDE; ATarget liest wie das Änderungsprotokoll.
   /// </summary>
   TAtlasEditEnvironmentFactory = reference to function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment;
@@ -67,10 +59,6 @@ type
   private class var
     FEnvironmentFactory: TAtlasEditEnvironmentFactory;
   public
-    /// <summary>Schreibt ARanges (Zeichenbereiche in AText, aufsteigend, ohne Überlappung) als einen
-    /// Rückgängig-Schritt in ABuffer mit Text AText.</summary>
-    class procedure WriteBuffer(const ABuffer: IOTAEditBuffer; const AText: string;
-      const ARanges: TArray<TLspTextRange>); static;
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
     class function CurrentText(const AFileName: string): string; static;
@@ -93,7 +81,6 @@ uses
   Atlas.Core.Forms.Changes,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Forms.Designer,
   Atlas.IDE.Undo.Changes,
   Atlas.Plugin.Localization.Language;
@@ -468,22 +455,6 @@ begin
 end;
 
 { TAtlasIdeWorkspaceEdit }
-
-class procedure TAtlasIdeWorkspaceEdit.WriteBuffer(const ABuffer: IOTAEditBuffer; const AText: string;
-  const ARanges: TArray<TLspTextRange>);
-var
-  mEdits: TAtlasTextEdits;
-  mIndex: Integer;
-begin
-  mEdits := nil;
-  SetLength(mEdits, Length(ARanges));
-  for mIndex := 0 to High(ARanges) do
-  begin
-    mEdits[mIndex] := TAtlasTextEdit.Create(ARanges[mIndex].StartOffset,
-      ARanges[mIndex].EndOffset - ARanges[mIndex].StartOffset, ARanges[mIndex].NewText);
-  end;
-  TAtlasEditorSnapshots.WriteEdits(ABuffer, AText, mEdits);
-end;
 
 class function TAtlasIdeWorkspaceEdit.CurrentText(const AFileName: string): string;
 var

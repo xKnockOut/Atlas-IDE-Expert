@@ -42,6 +42,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Search.FileSearch,
   Atlas.IDE.Search.ReplaceWindow,
   Atlas.IDE.Search.Editor,

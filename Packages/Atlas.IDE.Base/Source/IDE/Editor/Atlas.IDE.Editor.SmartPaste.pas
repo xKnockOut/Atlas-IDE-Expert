@@ -123,7 +123,8 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Editor.SmartIndent;
 
 { TAtlasIdeSmartPaste }
@@ -507,7 +508,7 @@ begin
       AEdits[mIndex].Remove);
     mRanges[mIndex].NewText := AEdits[mIndex].Indent;
   end;
-  TAtlasIdeWorkspaceEdit.WriteBuffer(ABuffer, mText, mRanges);
+  TAtlasEditorSnapshots.WriteRanges(ABuffer, mText, mRanges);
 end;
 
 /// <summary>Cursor in Zeile ALine (ab 0) an Zeichen ACharacter (höchstens ans Zeilenende).</summary>
@@ -608,7 +609,7 @@ var
   mSession: TLspSession;
   mUnits, mAdded, mMoved: TArray<string>;
   mEdit: TLspWorkspaceEdit;
-  mOutcome: TAtlasWorkspaceEditResult;
+  mError: string;
 begin
   mUnits := TAtlasSmartPaste.Selected(FWindow.Analysis);
   mSession := nil;
@@ -624,8 +625,8 @@ begin
   end;
   FWriting := True;
   try
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
-      TAtlasStrings.Text(TAtlasTextId.SmartPasteUsesTitle));
+    mError := TAtlasCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+      TAtlasStrings.Text(TAtlasTextId.SmartPasteUsesTitle)).Error;
   finally
     FWriting := False;
   end;
@@ -633,9 +634,9 @@ begin
   begin
     Exit;
   end;
-  if mOutcome.Error <> '' then
+  if mError <> '' then
   begin
-    FMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
+    FMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mError]));
     Exit;
   end;
   FMessage(TAtlasStrings.Fmt(TAtlasTextId.SmartPasteDone, [string.Join(', ', mAdded)]));

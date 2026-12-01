@@ -64,6 +64,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Projects.Context,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Debug.Explain.Strings;

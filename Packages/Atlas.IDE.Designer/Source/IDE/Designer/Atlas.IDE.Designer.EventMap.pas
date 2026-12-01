@@ -102,6 +102,7 @@ uses
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.EventDock,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation;

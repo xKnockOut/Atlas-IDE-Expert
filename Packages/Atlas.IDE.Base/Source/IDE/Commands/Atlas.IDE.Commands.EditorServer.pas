@@ -105,7 +105,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.WorkspaceEdit;
+  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 const
   // Beim Tippen: lieber nichts tun als die IDE aufhalten.
@@ -122,7 +123,7 @@ begin
   mEdit.Files := [Default(TLspFileEdits)];
   mEdit.Files[0].FileName := AFileName;
   mEdit.Files[0].Edits := AEdits;
-  Result := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk, AUndo).Error;
+  Result := TAtlasCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk, AUndo).Error;
 end;
 
 /// <summary>Argumente von atlas.server.testUnit: URI der Datei und Zeile.</summary>
@@ -372,7 +373,7 @@ begin
   else
   begin
     // Anlegen und ins Testprojekt eintragen (#274), dann öffnen.
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit,
+    mOutcome := TAtlasCodeEdits.Apply(AEdit,
       TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
       TAtlasStrings.Fmt(TAtlasTextId.TestUnitLensCreate, [AInfo.Counterpart]));
     if mOutcome.Error <> '' then

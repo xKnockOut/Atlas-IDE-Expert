@@ -46,7 +46,8 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Editor.DisableWarning,
   Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Files.Service;
 
 const
@@ -177,7 +178,7 @@ begin
   if FetchEdit(ASession, mRequest, mReason, AMessage, mEdit, mAllWarnings) then
   begin
     // Ein Rückgängig-Schritt: beide Schalter in einer Änderung der Datei.
-    ReportOutcome(mRequest, TAtlasIdeWorkspaceEdit.Apply(mEdit, APolicy,
+    ReportOutcome(mRequest, TAtlasCodeEdits.Apply(mEdit, APolicy,
       TAtlasEditorStrings.Text(TAtlasEditorTextId.DisableWarningTitle)), mAllWarnings, AMessage);
   end;
 end;
