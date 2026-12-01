@@ -99,8 +99,8 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
-        <DCCReference Include="Source\Core\Build\Atlas.Core.Build.CompilerSwitches.pas"/>
-        <DCCReference Include="Source\Core\Build\Atlas.Core.Build.OpenBuild.pas"/>
+        <DCCReference Include="Source\Core\Atlas.Core.Build.CompilerSwitches.pas"/>
+        <DCCReference Include="Source\Core\Atlas.Core.Build.OpenBuild.pas"/>
         <DCCReference Include="Source\Core\Tasks\Atlas.Core.Tasks.Providers.Process.pas"/>
         <DCCReference Include="Source\Core\Tasks\Atlas.Core.Tasks.Commands.pas"/>
         <DCCReference Include="Source\Core\Tasks\Atlas.Core.Tasks.Contract.pas"/>
@@ -114,11 +114,11 @@
         <DCCReference Include="Source\Core\Tasks\Atlas.Core.Tasks.RunFlow.pas"/>
         <DCCReference Include="Source\Core\StartProfiles\Atlas.Core.StartProfiles.Flow.pas"/>
         <DCCReference Include="Source\Core\StartProfiles\Atlas.Core.StartProfiles.Picker.pas"/>
-        <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.CompilerSwitches.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Build.CompilerSwitches.pas"/>
         <DCCReference Include="Source\IDE\BuildTools\Atlas.IDE.BuildTools.Adapters.Module.pas"/>
         <DCCReference Include="Source\IDE\BuildTools\Atlas.IDE.BuildTools.Composition.pas"/>
-        <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.OpenBuild.pas"/>
-        <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.SwitchesWindow.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Build.OpenBuild.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Build.SwitchesWindow.pas"/>
         <DCCReference Include="Source\IDE\StartProfiles\Atlas.IDE.StartProfiles.Service.pas"/>
         <DCCReference Include="Source\IDE\Tasks\Atlas.IDE.Tasks.Output.pas"/>
         <DCCReference Include="Source\IDE\Tasks\Atlas.IDE.Tasks.Projects.pas"/>
@@ -127,18 +127,18 @@
         <DCCReference Include="Source\IDE\BuildTools\Atlas.IDE.BuildTools.Adapters.TaskLauncher.pas"/>
         <DCCReference Include="Source\IDE\Tasks\Atlas.IDE.Tasks.Launcher.pas"/>
         <DCCReference Include="Source\IDE\Tasks\Atlas.IDE.Tasks.Runner.pas"/>
-        <DCCReference Include="Source\UI\Build\Atlas.UI.Build.Strings.pas"/>
-        <DCCReference Include="Source\UI\Build\Atlas.UI.Build.SwitchesFrame.pas">
+        <DCCReference Include="Source\UI\Atlas.UI.Build.Strings.pas"/>
+        <DCCReference Include="Source\UI\Atlas.UI.Build.SwitchesFrame.pas">
             <Form>AtlasBuildSwitchesFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\UI\Tasks\Atlas.UI.Tasks.Texts.pas"/>
-        <DCCReference Include="Source\UI\Build\Atlas.UI.Build.SettingsSection.pas"/>
-        <DCCReference Include="Source\Core\Build\Atlas.Core.Build.RunningProgram.pas"/>
-        <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.RunningProcesses.pas"/>
-        <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.RunningProgram.pas"/>
-        <DCCReference Include="Source\UI\Build\Atlas.UI.Build.RunningPrompt.pas"/>
+        <DCCReference Include="Source\UI\Atlas.UI.Build.SettingsSection.pas"/>
+        <DCCReference Include="Source\Core\Atlas.Core.Build.RunningProgram.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Build.RunningProcesses.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Build.RunningProgram.pas"/>
+        <DCCReference Include="Source\UI\Atlas.UI.Build.RunningPrompt.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

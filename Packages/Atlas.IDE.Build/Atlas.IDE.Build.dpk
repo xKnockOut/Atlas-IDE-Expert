@@ -45,7 +45,7 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.UI.Build.Strings in 'Source\UI\Build\Atlas.UI.Build.Strings.pas',
+  Atlas.UI.Build.Strings in 'Source\UI\Atlas.UI.Build.Strings.pas',
   Atlas.Core.Tasks.Contract in 'Source\Core\Tasks\Atlas.Core.Tasks.Contract.pas',
   Atlas.Core.Tasks.Definitions in 'Source\Core\Tasks\Atlas.Core.Tasks.Definitions.pas',
   Atlas.Core.Tasks.Matchers in 'Source\Core\Tasks\Atlas.Core.Tasks.Matchers.pas',
@@ -67,19 +67,19 @@ contains
   Atlas.IDE.BuildTools.Adapters.TaskLauncher in 'Source\IDE\BuildTools\Atlas.IDE.BuildTools.Adapters.TaskLauncher.pas',
   Atlas.IDE.Tasks.Launcher in 'Source\IDE\Tasks\Atlas.IDE.Tasks.Launcher.pas',
   Atlas.IDE.Tasks.Runner in 'Source\IDE\Tasks\Atlas.IDE.Tasks.Runner.pas',
-  Atlas.Core.Build.OpenBuild in 'Source\Core\Build\Atlas.Core.Build.OpenBuild.pas',
-  Atlas.IDE.Build.OpenBuild in 'Source\IDE\Build\Atlas.IDE.Build.OpenBuild.pas',
+  Atlas.Core.Build.OpenBuild in 'Source\Core\Atlas.Core.Build.OpenBuild.pas',
+  Atlas.IDE.Build.OpenBuild in 'Source\IDE\Atlas.IDE.Build.OpenBuild.pas',
   Atlas.IDE.BuildTools.Adapters.Module in 'Source\IDE\BuildTools\Atlas.IDE.BuildTools.Adapters.Module.pas',
   Atlas.IDE.BuildTools.Composition in 'Source\IDE\BuildTools\Atlas.IDE.BuildTools.Composition.pas',
   Atlas.IDE.StartProfiles.Service in 'Source\IDE\StartProfiles\Atlas.IDE.StartProfiles.Service.pas',
-  Atlas.Core.Build.CompilerSwitches in 'Source\Core\Build\Atlas.Core.Build.CompilerSwitches.pas',
-  Atlas.UI.Build.SwitchesFrame in 'Source\UI\Build\Atlas.UI.Build.SwitchesFrame.pas' {AtlasBuildSwitchesFrame: TFrame},
-  Atlas.IDE.Build.SwitchesWindow in 'Source\IDE\Build\Atlas.IDE.Build.SwitchesWindow.pas',
-  Atlas.IDE.Build.CompilerSwitches in 'Source\IDE\Build\Atlas.IDE.Build.CompilerSwitches.pas',
-  Atlas.UI.Build.SettingsSection in 'Source\UI\Build\Atlas.UI.Build.SettingsSection.pas',
-  Atlas.Core.Build.RunningProgram in 'Source\Core\Build\Atlas.Core.Build.RunningProgram.pas',
-  Atlas.IDE.Build.RunningProcesses in 'Source\IDE\Build\Atlas.IDE.Build.RunningProcesses.pas',
-  Atlas.IDE.Build.RunningProgram in 'Source\IDE\Build\Atlas.IDE.Build.RunningProgram.pas',
-  Atlas.UI.Build.RunningPrompt in 'Source\UI\Build\Atlas.UI.Build.RunningPrompt.pas';
+  Atlas.Core.Build.CompilerSwitches in 'Source\Core\Atlas.Core.Build.CompilerSwitches.pas',
+  Atlas.UI.Build.SwitchesFrame in 'Source\UI\Atlas.UI.Build.SwitchesFrame.pas' {AtlasBuildSwitchesFrame: TFrame},
+  Atlas.IDE.Build.SwitchesWindow in 'Source\IDE\Atlas.IDE.Build.SwitchesWindow.pas',
+  Atlas.IDE.Build.CompilerSwitches in 'Source\IDE\Atlas.IDE.Build.CompilerSwitches.pas',
+  Atlas.UI.Build.SettingsSection in 'Source\UI\Atlas.UI.Build.SettingsSection.pas',
+  Atlas.Core.Build.RunningProgram in 'Source\Core\Atlas.Core.Build.RunningProgram.pas',
+  Atlas.IDE.Build.RunningProcesses in 'Source\IDE\Atlas.IDE.Build.RunningProcesses.pas',
+  Atlas.IDE.Build.RunningProgram in 'Source\IDE\Atlas.IDE.Build.RunningProgram.pas',
+  Atlas.UI.Build.RunningPrompt in 'Source\UI\Atlas.UI.Build.RunningPrompt.pas';
 
 end.
