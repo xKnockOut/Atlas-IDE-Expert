@@ -2,13 +2,15 @@
 
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
 // IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
-// So rufen Editormenü, Tasten und Hover diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die Kompositionswurzel
+// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current. So rufen Editormenü, Tasten,
+// Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die Kompositionswurzel
 // (Atlas.IDE.CodeInsight.Composition.BaseContracts).
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems;
@@ -39,12 +41,28 @@ type
     procedure CheckFileNow;
   end;
 
+  TAtlasIdeProblemStore = class(TInterfacedObject, IAtlasProblemStore)
+  public
+    function Available: Boolean;
+    function Version: Integer;
+    function ForFile(const AFileName: string): TArray<TAtlasProblem>;
+    function Stamp(const AFileName: string): Integer;
+    function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+    function Inactive(const AFileName: string): TArray<TAtlasProblem>;
+    function UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+    function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+  end;
+
 implementation
 
 uses
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
+  Atlas.Plugin.Problems.Store,
+  Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service;
 
 { TAtlasIdeUndoCommands }
@@ -112,6 +130,121 @@ end;
 procedure TAtlasIdeProblemsCommands.CheckFileNow;
 begin
   TAtlasIdeProblems.CheckFileNow;
+end;
+
+{ TAtlasIdeProblemStore }
+
+function TAtlasIdeProblemStore.Available: Boolean;
+begin
+  Result := TAtlasProblemsController.Current <> nil;
+end;
+
+function TAtlasIdeProblemStore.Version: Integer;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := -1;
+  if mStore <> nil then
+  begin
+    Result := mStore.Version;
+  end;
+end;
+
+function TAtlasIdeProblemStore.ForFile(const AFileName: string): TArray<TAtlasProblem>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.ForFile(AFileName);
+  end;
+end;
+
+function TAtlasIdeProblemStore.Stamp(const AFileName: string): Integer;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := 0;
+  if mStore <> nil then
+  begin
+    Result := mStore.Stamp(AFileName);
+  end;
+end;
+
+function TAtlasIdeProblemStore.LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+var
+  mStore: TAtlasProblemStore;
+begin
+  AText := '';
+  mStore := TAtlasProblemsController.Current;
+  Result := (mStore <> nil) and mStore.LineText(AFileName, ALine, AText);
+end;
+
+function TAtlasIdeProblemStore.Inactive(const AFileName: string): TArray<TAtlasProblem>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.Inactive(AFileName);
+  end;
+end;
+
+function TAtlasIdeProblemStore.UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.UnusedUses(AFileName);
+  end;
+end;
+
+function TAtlasIdeProblemStore.InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer):
+  TArray<TAtlasColumnSpan>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.InactiveSpans(AFileName, ALine, ATabWidth);
+  end;
+end;
+
+function TAtlasIdeProblemStore.UsesSpans(const AFileName: string; ALine, ATabWidth: Integer):
+  TArray<TAtlasColumnSpan>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.UsesSpans(AFileName, ALine, ATabWidth);
+  end;
+end;
+
+function TAtlasIdeProblemStore.MovableSpans(const AFileName: string; ALine, ATabWidth: Integer):
+  TArray<TAtlasColumnSpan>;
+var
+  mStore: TAtlasProblemStore;
+begin
+  mStore := TAtlasProblemsController.Current;
+  Result := nil;
+  if mStore <> nil then
+  begin
+    Result := mStore.MovableSpans(AFileName, ALine, ATabWidth);
+  end;
 end;
 
 end.

@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Editor.OverviewRuler,
   Atlas.IDE.Editor.Minimap,
   Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.CodeInsight.Composition.Palette,
   Atlas.IDE.CodeInsight.Composition.Navigation,
   Atlas.IDE.CodeInsight.Composition.Editing,
@@ -41,11 +41,7 @@ var
 
 function FindingsOf(AFileName: string): Integer;
 begin
-  Result := 0;
-  if TAtlasProblemsController.Current <> nil then
-  begin
-    Result := Length(TAtlasProblemsController.Current.ForFile(AFileName));
-  end;
+  Result := Length(TAtlasEditorProblems.ForFile(AFileName));
 end;
 
 function CanGoBack: Boolean;

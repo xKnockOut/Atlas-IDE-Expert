@@ -50,7 +50,7 @@ var
   /// <summary>Beiträge zu den Abläufen von Base in Anmeldereihenfolge.</summary>
   GContributions: TArray<IAtlasRegistration>;
 
-/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“.</summary>
+/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien.</summary>
 procedure UseWorkbench;
 var
   mItem: IInterface;
@@ -66,6 +66,10 @@ begin
   for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemsCommands) do
   begin
     TAtlasProblemsCommands.Use(mItem as IAtlasProblemsCommands);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemStore) do
+  begin
+    TAtlasEditorProblems.Use(mItem as IAtlasProblemStore);
   end;
 end;
 
@@ -135,6 +139,7 @@ begin
     GFeatureSource := nil;
   end;
   TAtlasIdeFavorites.Release;
+  TAtlasEditorProblems.Use(nil);
   TAtlasProblemsCommands.Use(nil);
   TAtlasResultsCommands.Use(nil);
   TAtlasUndoCommands.Use(nil);

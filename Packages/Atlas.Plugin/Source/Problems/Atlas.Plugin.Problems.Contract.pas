@@ -65,6 +65,18 @@ type
     class function Shorten(const AText: string; AMax: Integer): string; static;
   end;
 
+  /// <summary>Spalten einer Editorzeile (1-basiert, Tabs aufgelöst), Last einschließlich;
+  /// Last = MaxInt bis zum Zeilenende.</summary>
+  TAtlasColumnSpan = record
+    First: Integer;
+    Last: Integer;
+    class function Create(AFirst, ALast: Integer): TAtlasColumnSpan; static;
+    /// <summary>Liegt die Spalte in einem der Bereiche?</summary>
+    class function Contains(const ASpans: TArray<TAtlasColumnSpan>; AColumn: Integer): Boolean; static;
+    /// <summary>Liegen alle Spalten AColumn .. AColumn + ACount - 1 in den Bereichen?</summary>
+    class function Covers(const ASpans: TArray<TAtlasColumnSpan>; AColumn, ACount: Integer): Boolean; static;
+  end;
+
   /// <summary>Sammelkorrektur (#1352) im Kontextmenü von „Atlas-Prüfung“; ein Modul stellt sie bereit (#1455, Modul
   /// Prüfregeln), das Fenster fragt laufende Module. Ohne Modul fehlt der Eintrag.</summary>
   IAtlasBulkFixer = interface
@@ -123,6 +135,42 @@ begin
   begin
     Result := Copy(Result, 1, AMax - 1).TrimRight + '…';
   end;
+end;
+
+{ TAtlasColumnSpan }
+
+class function TAtlasColumnSpan.Create(AFirst, ALast: Integer): TAtlasColumnSpan;
+begin
+  Result.First := AFirst;
+  Result.Last := ALast;
+end;
+
+class function TAtlasColumnSpan.Contains(const ASpans: TArray<TAtlasColumnSpan>; AColumn: Integer): Boolean;
+var
+  mSpan: TAtlasColumnSpan;
+begin
+  for mSpan in ASpans do
+  begin
+    if (AColumn >= mSpan.First) and (AColumn <= mSpan.Last) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasColumnSpan.Covers(const ASpans: TArray<TAtlasColumnSpan>; AColumn, ACount: Integer): Boolean;
+var
+  mColumn: Integer;
+begin
+  for mColumn := AColumn to AColumn + ACount - 1 do
+  begin
+    if not Contains(ASpans, mColumn) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := ACount > 0;
 end;
 
 end.

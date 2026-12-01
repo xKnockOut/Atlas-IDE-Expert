@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.OverviewMarks;
 
 // Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
-// TAtlasProblemsController (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
+// IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
 // TAtlasLineChangeMarks (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
 // #1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit, damit Atlas.IDE.Editor.OverviewRuler nur
 // Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
@@ -28,10 +28,9 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Editor.Contract;
@@ -64,14 +63,11 @@ end;
 
 /// <summary>Befunde der Datei ohne inaktive Zweige und uses-Einträge (die sind keine Befunde).</summary>
 function DiagnosticMarks(const AFileName: string): TAtlasOverviewMarks;
-var
-  mStore: TAtlasProblemStore;
 begin
   Result := nil;
-  mStore := TAtlasProblemsController.Current;
-  if mStore <> nil then
+  if TAtlasEditorProblems.Available then
   begin
-    Result := TAtlasOverview.ProblemMarks(mStore.ForFile(AFileName));
+    Result := TAtlasOverview.ProblemMarks(TAtlasEditorProblems.ForFile(AFileName));
   end;
 end;
 
