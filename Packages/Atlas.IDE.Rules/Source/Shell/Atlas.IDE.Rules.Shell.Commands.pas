@@ -1,0 +1,131 @@
+﻿unit Atlas.IDE.Rules.Shell.Commands;
+
+// Befehle des Moduls Prüfregeln (#1455) für die Palette, die die Modulklasse (Atlas.IDE.Rules.Adapters.Module)
+// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
+// Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
+// Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
+// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules;
+
+type
+  TAtlasRulesCommands = class
+  public
+    /// <summary>Befehle in der Sprache der IDE.</summary>
+    class function All: TArray<TAtlasModuleCommand>; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Rules.DfmRules.Hosting.Apply,
+  Atlas.IDE.Rules.CustomRule.Command,
+  Atlas.IDE.Rules.Adapters.Module,
+  Atlas.IDE.Rules.Shell.BaselineUpdate,
+  Atlas.IDE.Rules.Shell.Services,
+  Atlas.IDE.Rules.Shell.Texts;
+
+{ Eigenschaftsregeln (#309) }
+
+procedure Warn(AText: string);
+begin
+  TAtlasIdeHost.Warning(AText);
+end;
+
+/// <summary>„Eigenschaftsregeln anwenden“ für Formular, Projekt oder Projektgruppe.</summary>
+procedure ApplyDfmPropertyRules(AScope: TAtlasDfmRulesScope);
+begin
+  if not TAtlasIdeSettings.Current.DfmPropertyRules then
+  begin
+    Exit;
+  end;
+  TAtlasIdeDfmPropertyRules.Execute(TAtlasIdeHost.ActiveSession, TAtlasRulesServices.CodeEdits, AScope,
+    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), Warn);
+end;
+
+procedure ApplyDfmRulesForm;
+begin
+  ApplyDfmPropertyRules(TAtlasDfmRulesScope.Form);
+end;
+
+procedure ApplyDfmRulesProject;
+begin
+  ApplyDfmPropertyRules(TAtlasDfmRulesScope.Project);
+end;
+
+procedure ApplyDfmRulesGroup;
+begin
+  ApplyDfmPropertyRules(TAtlasDfmRulesScope.Group);
+end;
+
+function DfmPropertyRulesVisible: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.DfmPropertyRules;
+end;
+
+{ Baseline (#97, #530) }
+
+function BaselineVisible: Boolean;
+begin
+  Result := TAtlasIdeRulesBaseline.Enabled;
+end;
+
+procedure UpdateBaseline;
+begin
+  TAtlasIdeRulesBaseline.UpdateActiveProject;
+end;
+
+procedure AddCompilerMessages;
+begin
+  TAtlasIdeRulesBaseline.AddCompilerMessages;
+end;
+
+{ Eigene Prüfregel (#1821) }
+
+procedure NewCustomRule;
+begin
+  TAtlasCustomRuleCommand.Run(TAtlasRulesServices.CustomRule);
+end;
+
+{ Befehle }
+
+function Command(const AId: string; ACaption: TAtlasRulesShellTextId; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+begin
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := AId;
+  Result.Caption := TAtlasRulesShellStrings.Text(ACaption);
+  Result.Run := ARun;
+  Result.Visible := AVisible;
+end;
+
+{ TAtlasRulesCommands }
+
+class function TAtlasRulesCommands.All: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    // Baseline des Projekts aktualisieren (#97); nur sichtbar, solange baseline.update an ist.
+    Command('Atlas.UpdateBaseline', TAtlasRulesShellTextId.BaselineUpdateCommand, UpdateBaseline, BaselineVisible),
+    // Compilermeldungen des letzten Builds in die Baseline (#530); mit derselben Einstellung abschaltbar.
+    Command('Atlas.CompilerBaseline', TAtlasRulesShellTextId.CompilerBaselineCommand, AddCompilerMessages,
+      BaselineVisible),
+    // Eigenschaftsregeln anwenden (#309); nur sichtbar, solange dfmRules.apply an ist.
+    Command('Atlas.ApplyDfmRulesForm', TAtlasRulesShellTextId.DfmRulesFormCommand, ApplyDfmRulesForm,
+      DfmPropertyRulesVisible),
+    Command('Atlas.ApplyDfmRulesProject', TAtlasRulesShellTextId.DfmRulesProjectCommand, ApplyDfmRulesProject,
+      DfmPropertyRulesVisible),
+    Command('Atlas.ApplyDfmRulesGroup', TAtlasRulesShellTextId.DfmRulesGroupCommand, ApplyDfmRulesGroup,
+      DfmPropertyRulesVisible),
+    // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
+    Command(TAtlasRulesModule.cNewCustomRuleId, TAtlasRulesShellTextId.RulesGalleryCustomRule, NewCustomRule, nil)];
+  Result[High(Result)].Description := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesGalleryCustomRuleHint);
+end;
+
+end.

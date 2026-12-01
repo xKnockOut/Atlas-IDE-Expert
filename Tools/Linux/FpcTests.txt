@@ -836,7 +836,7 @@ Atlas.UI.Outline.Strings.Tests
 Atlas.UI.Popup.Strings.Tests
 Atlas.UI.Problems.Strings.Tests
 Atlas.UI.Results.Strings.Tests
-Atlas.UI.Rules.Strings.Tests
+Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.UI.Search.Strings.Tests
 Atlas.UI.Settings.Strings.Tests
 Atlas.UI.Setup.Strings.Tests
@@ -948,7 +948,7 @@ Atlas.Core.Debug.StepFilterEdit.Tests
 Atlas.Core.Debug.AccessViolation.Stop.Tests
 Atlas.Core.Search.BarPlan.Tests
 Atlas.Core.UnitSearch.Plan.Tests
-Atlas.Core.Rules.OwnershipPlan.Tests
+Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.Core.BuildPipeline.Plan.Tests
 Atlas.Core.Debug.ExceptionCapture.Tests
 Atlas.Core.Debug.InlineValuesFlow.Tests
