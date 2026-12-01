@@ -1,155 +1,93 @@
 ﻿unit Atlas.IDE.EditorSettings.Reader.Tests;
 
-// Fassade der Plugin-Einstellungen für die Editor-Funktionen: Ohne Quelle gelten Vorgaben und Schreiben tut
-// nichts; mit Quelle gehen Sitzungswerte, Beschriftungen und der Abgleich mit der IDE an die Quelle.
+// Fassade der Plugin-Einstellungen für die Editor-Funktionen: liest über TAtlasSettings; ohne Quelle gelten die
+// Vorgaben, die Schalter gelten nur mit eingeschaltetem Plugin.
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Settings.Access;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
   TAtlasEditorSettingsReaderTests = class
+  private
+    FPrevious: TAtlasSettingsSource;
   public
+    [Setup]
+    procedure Setup;
     [TearDown]
     procedure TearDown;
     [Test]
-    procedure WithoutSourceSessionIsEmpty;
+    procedure WithoutSourceDefaultsApply;
     [Test]
-    procedure SessionValuesGoToSource;
-    [Test]
-    procedure CaptionAndSyncComeFromSource;
+    procedure SwitchesNeedPluginEnabled;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Base.Foundation.PluginSettings,
   Atlas.IDE.EditorSettings.Reader;
-
-type
-  TFakeSettings = class(TInterfacedObject, IAtlasPluginSettings)
-  public
-    Key: string;
-    Value: Boolean;
-    HasValue: Boolean;
-    Syncs: Integer;
-    function Current: TAtlasPluginSettings;
-    function Stored: TAtlasPluginSettings;
-    procedure Update(const ASettings: TAtlasPluginSettings);
-    function Revision: Cardinal;
-    function SessionValue(const AKey: string; out AValue: Boolean): Boolean;
-    procedure PutSessionValue(const AKey: string; AValue: Boolean);
-    procedure DropSessionValue(const AKey: string);
-    function ToggleCaption(const AKey: string): string;
-    procedure SyncIde;
-  end;
-
-{ TFakeSettings }
-
-function TFakeSettings.Current: TAtlasPluginSettings;
-begin
-  Result := TAtlasPluginSettings.Defaults;
-end;
-
-function TFakeSettings.Stored: TAtlasPluginSettings;
-begin
-  Result := TAtlasPluginSettings.Defaults;
-end;
-
-procedure TFakeSettings.Update(const ASettings: TAtlasPluginSettings);
-begin
-end;
-
-function TFakeSettings.Revision: Cardinal;
-begin
-  Result := 1;
-end;
-
-function TFakeSettings.SessionValue(const AKey: string; out AValue: Boolean): Boolean;
-begin
-  AValue := Value;
-  Result := HasValue and (AKey = Key);
-end;
-
-procedure TFakeSettings.PutSessionValue(const AKey: string; AValue: Boolean);
-begin
-  Key := AKey;
-  Value := AValue;
-  HasValue := True;
-end;
-
-procedure TFakeSettings.DropSessionValue(const AKey: string);
-begin
-  if AKey = Key then
-  begin
-    HasValue := False;
-  end;
-end;
-
-function TFakeSettings.ToggleCaption(const AKey: string): string;
-begin
-  Result := 'Caption of ' + AKey;
-end;
-
-procedure TFakeSettings.SyncIde;
-begin
-  Inc(Syncs);
-end;
 
 { TAtlasEditorSettingsReaderTests }
 
+procedure TAtlasEditorSettingsReaderTests.Setup;
+begin
+  FPrevious := TAtlasSettings.Source;
+end;
+
 procedure TAtlasEditorSettingsReaderTests.TearDown;
 begin
-  TAtlasEditorSettings.Use(nil);
+  TAtlasSettings.Use(FPrevious);
+  FPrevious := Default(TAtlasSettingsSource);
 end;
 
-procedure TAtlasEditorSettingsReaderTests.WithoutSourceSessionIsEmpty;
+procedure TAtlasEditorSettingsReaderTests.WithoutSourceDefaultsApply;
 var
-  mValue: Boolean;
+  mDefaults: TAtlasPluginSettings;
 begin
-  TAtlasEditorSettings.Use(nil);
-  TAtlasEditorSettings.PutSessionValue('editor.hints', True);
-  TAtlasEditorSettings.DropSessionValue('editor.hints');
-  TAtlasEditorSettings.SyncIde;
-  mValue := True;
-  Assert.IsFalse(TAtlasEditorSettings.SessionValue('editor.hints', mValue));
-  Assert.IsFalse(mValue);
-  Assert.AreEqual('', TAtlasEditorSettings.ToggleCaption('editor.hints'));
+  TAtlasSettings.Use(Default(TAtlasSettingsSource));
+  mDefaults := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual(mDefaults.Enabled and mDefaults.InlayHints, TAtlasEditorSettings.InlayHintsOn);
+  Assert.AreEqual(mDefaults.InlayHints, TAtlasEditorSettings.Current.InlayHints);
 end;
 
-procedure TAtlasEditorSettingsReaderTests.SessionValuesGoToSource;
+procedure TAtlasEditorSettingsReaderTests.SwitchesNeedPluginEnabled;
 var
-  mSource: IAtlasPluginSettings;
-  mFake: TFakeSettings;
-  mValue: Boolean;
+  mSource: TAtlasSettingsSource;
+  mValues: TAtlasPluginSettings;
+  mRevision: Cardinal;
 begin
-  mFake := TFakeSettings.Create;
-  mSource := mFake;
-  TAtlasEditorSettings.Use(mSource);
-  TAtlasEditorSettings.PutSessionValue('editor.hints', True);
-  Assert.IsTrue(TAtlasEditorSettings.SessionValue('editor.hints', mValue));
-  Assert.IsTrue(mValue);
-  TAtlasEditorSettings.DropSessionValue('editor.hints');
-  Assert.IsFalse(TAtlasEditorSettings.SessionValue('editor.hints', mValue));
-  Assert.IsFalse(mFake.HasValue);
-end;
-
-procedure TAtlasEditorSettingsReaderTests.CaptionAndSyncComeFromSource;
-var
-  mSource: IAtlasPluginSettings;
-  mFake: TFakeSettings;
-begin
-  mFake := TFakeSettings.Create;
-  mSource := mFake;
-  TAtlasEditorSettings.Use(mSource);
-  Assert.AreEqual('Caption of editor.hints', TAtlasEditorSettings.ToggleCaption('editor.hints'));
-  TAtlasEditorSettings.SyncIde;
-  Assert.AreEqual(1, mFake.Syncs);
+  mValues := TAtlasPluginSettings.Defaults;
+  mValues.Enabled := True;
+  mValues.InlayHints := True;
+  mRevision := 1;
+  mSource := Default(TAtlasSettingsSource);
+  mSource.Current :=
+    function: TAtlasPluginSettings
+    begin
+      Result := mValues;
+    end;
+  mSource.Revision :=
+    function: Cardinal
+    begin
+      Result := mRevision;
+    end;
+  mSource.Update :=
+    procedure(ASettings: TAtlasPluginSettings)
+    begin
+      mValues := ASettings;
+      Inc(mRevision);
+    end;
+  TAtlasSettings.Use(mSource);
+  Assert.IsTrue(TAtlasEditorSettings.InlayHintsOn);
+  mValues.Enabled := False;
+  TAtlasEditorSettings.Update(mValues);
+  Assert.IsFalse(TAtlasEditorSettings.InlayHintsOn);
+  TAtlasSettings.Use(FPrevious);
 end;
 
 initialization

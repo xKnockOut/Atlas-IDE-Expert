@@ -1,11 +1,12 @@
 ﻿unit Atlas.IDE.CodeInsight.Composition.BaseContracts;
 
-// Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als IAtlasPluginSettings, die
-// gezeichneten Elemente als IAtlasEditorElements, die Änderungen am Code als IAtlasCodeEdits und die Befehle für
-// Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ (IAtlasUndoCommands, IAtlasResultsCommands,
-// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge
-// (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü (IAtlasEditorMenuState), die
-// Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte (IAtlasDebugValueLookup).
+// Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
+// (Atlas.Plugin.Settings.Access, #3093), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
+// Code als IAtlasCodeEdits und die Befehle für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“
+// (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasProblemsCommands) samt den Befunden der Dateien
+// (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
+// (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
+// (IAtlasDebugValueLookup).
 // Atlas.IDE.CodeInsight.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
@@ -19,9 +20,11 @@ procedure RevokeBaseContracts;
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Foundation.PluginSettings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Undo,
@@ -31,14 +34,14 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
-  Atlas.IDE.CodeInsight.Adapters.PluginSettings,
+  Atlas.Core.Settings.QuickToggles,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.CodeInsight.Adapters.EditorElements,
   Atlas.IDE.CodeInsight.Adapters.CodeEdits,
   Atlas.IDE.CodeInsight.Adapters.Workbench;
 
 var
-  /// <summary>Anmeldung von IAtlasPluginSettings bis RevokeBaseContracts.</summary>
-  GPluginSettings: IAtlasRegistration;
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>
   GEditorElements: IAtlasRegistration;
   /// <summary>Anmeldung von IAtlasCodeEdits bis RevokeBaseContracts.</summary>
@@ -46,12 +49,85 @@ var
   /// <summary>Anmeldungen der Befehle (Rückgängig, Ergebnisfenster, Prüfung) bis RevokeBaseContracts.</summary>
   GCommands: TArray<IAtlasRegistration>;
 
+/// <summary>Schnellschalter für die Quelle von TAtlasSettings: Sitzungswerte, Beschriftung, Abgleich mit der IDE.
+/// </summary>
+procedure AddSessionAccess(var ASource: TAtlasSettingsSource);
+begin
+  ASource.SessionValue :=
+    function(const AKey: string; out AValue: Boolean): Boolean
+    begin
+      AValue := False;
+      Result := TAtlasIdeSettings.Session.TryGet(AKey, AValue);
+    end;
+  ASource.PutSessionValue :=
+    procedure(AKey: string; AValue: Boolean)
+    var
+      mSession: TAtlasToggleSession;
+    begin
+      mSession := TAtlasIdeSettings.Session;
+      mSession.Put(AKey, AValue);
+      TAtlasIdeSettings.SetSession(mSession);
+    end;
+  ASource.DropSessionValue :=
+    procedure(AKey: string)
+    var
+      mSession: TAtlasToggleSession;
+    begin
+      mSession := TAtlasIdeSettings.Session;
+      mSession.Drop(AKey);
+      TAtlasIdeSettings.SetSession(mSession);
+    end;
+  ASource.ToggleCaption :=
+    function(AKey: string): string
+    var
+      mToggle: TAtlasQuickToggle;
+    begin
+      Result := '';
+      if TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) then
+      begin
+        Result := mToggle.Caption;
+      end;
+    end;
+  ASource.SyncIde :=
+    procedure
+    begin
+      TAtlasIdeStructureSwitch.Sync;
+    end;
+end;
+
+/// <summary>Quelle von TAtlasSettings über TAtlasIdeSettings: So lesen die Module die Einstellungen, ohne
+/// Atlas.IDE.Foundation.Settings einzubinden.</summary>
+function IdeSettingsSource: TAtlasSettingsSource;
+begin
+  Result := Default(TAtlasSettingsSource);
+  Result.Current :=
+    function: TAtlasPluginSettings
+    begin
+      Result := TAtlasIdeSettings.Current;
+    end;
+  Result.Stored :=
+    function: TAtlasPluginSettings
+    begin
+      Result := TAtlasIdeSettings.Stored;
+    end;
+  Result.Update :=
+    procedure(ASettings: TAtlasPluginSettings)
+    begin
+      TAtlasIdeSettings.Update(ASettings);
+    end;
+  Result.Revision :=
+    function: Cardinal
+    begin
+      Result := TAtlasIdeSettings.Revision;
+    end;
+  AddSessionAccess(Result);
+end;
+
 procedure ProvideBaseContracts;
 begin
-  if GPluginSettings = nil then
+  if not Assigned(TAtlasSettings.Source.Current) then
   begin
-    GPluginSettings := AtlasModuleRegistry.Provide(IAtlasPluginSettings,
-      TAtlasIdePluginSettings.Create as IAtlasPluginSettings);
+    TAtlasSettings.Use(IdeSettingsSource);
   end;
   if GEditorElements = nil then
   begin
@@ -100,11 +176,7 @@ begin
     GEditorElements.Revoke;
     GEditorElements := nil;
   end;
-  if GPluginSettings <> nil then
-  begin
-    GPluginSettings.Revoke;
-    GPluginSettings := nil;
-  end;
+  TAtlasSettings.Use(Default(TAtlasSettingsSource));
 end;
 
 end.

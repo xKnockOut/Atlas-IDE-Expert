@@ -330,6 +330,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas"/>
         <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Plugin.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Exchange.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Memory.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Bookmarks.pas"/>
@@ -385,7 +386,6 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Settings.pas"/>
-        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.PluginSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.RegistryStore.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
@@ -612,7 +612,6 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
-        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.PluginSettings.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.VersionControl.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Rules.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Help.pas"/>
