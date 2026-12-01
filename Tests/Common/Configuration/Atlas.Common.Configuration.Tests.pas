@@ -574,14 +574,16 @@ begin
   Assert.IsTrue(mSettings.SmartIndent.OutdentClosers);
   Assert.IsTrue(mSettings.SmartIndent.SplitStrings);
   Assert.AreEqual('indent', mSettings.SmartIndent.SplitStringsIndent);
+  Assert.AreEqual('auto', mSettings.SmartIndent.AfterThenDo, 'Stil der Datei hinter then/else/do (#3320)');
   mSettings := Parse('{"smartIndent": {"enabled": false, "afterEnter": false, "outdentClosers": false, ' +
-    '"splitStrings": false, "splitStringsIndent": "align"}}', mIssues);
+    '"splitStrings": false, "splitStringsIndent": "align", "afterThenDo": "keep"}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.SmartIndent.Enabled);
   Assert.IsFalse(mSettings.SmartIndent.AfterEnter);
   Assert.IsFalse(mSettings.SmartIndent.OutdentClosers);
   Assert.IsFalse(mSettings.SmartIndent.SplitStrings);
   Assert.AreEqual('align', mSettings.SmartIndent.SplitStringsIndent);
+  Assert.AreEqual('keep', mSettings.SmartIndent.AfterThenDo);
   mSettings := Parse('{"smartIndent": {"splitStringsIndent": "rechts", "x": true}}', mIssues);
   Assert.AreEqual('indent', mSettings.SmartIndent.SplitStringsIndent);
   Assert.AreEqual(2, Integer(Length(mIssues)));

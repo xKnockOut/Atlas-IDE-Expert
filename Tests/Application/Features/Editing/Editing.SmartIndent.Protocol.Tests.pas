@@ -125,6 +125,13 @@ begin
   Assert.AreEqual(4, mOptions.IndentSize);
   Assert.IsTrue(mOptions.UseTabs);
   Assert.AreEqual<TStringContinuation>(TStringContinuation.Indent, mOptions.StringContinuation);
+  Assert.AreEqual<TThenDoIndent>(TThenDoIndent.Auto, mOptions.AfterThenDo);
+  mSettings.AfterThenDo := 'keep';
+  TSmartIndentProtocol.OptionsFrom(mSettings, mStyle, mOptions);
+  Assert.AreEqual<TThenDoIndent>(TThenDoIndent.Keep, mOptions.AfterThenDo);
+  mSettings.AfterThenDo := 'indent';
+  TSmartIndentProtocol.OptionsFrom(mSettings, mStyle, mOptions);
+  Assert.AreEqual<TThenDoIndent>(TThenDoIndent.Indent, mOptions.AfterThenDo);
   mSettings.SplitStringsIndent := 'align';
   mSettings.OutdentClosers := False;
   mSettings.Enabled := False;

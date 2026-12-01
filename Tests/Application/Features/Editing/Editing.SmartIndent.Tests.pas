@@ -52,6 +52,15 @@ type
     procedure WindowMatchesWholeFile;
     [Test]
     procedure BeginStyleFromOtherRoutines;
+    /// <summary>smartIndent.afterThenDo (#3320): keep, indent.</summary>
+    [Test]
+    procedure KeepsColumnAfterThenDo;
+    /// <summary>auto (#3317): Stil der Datei hinter then/else/do.</summary>
+    [Test]
+    procedure FollowsFileStyleAfterThenDo;
+    /// <summary>Unfertige Bedingung (#3328): nicht einrücken.</summary>
+    [Test]
+    procedure NoIndentAfterEmptyCondition;
     [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
@@ -442,6 +451,64 @@ begin
   Assert.AreEqual('procedure A;/begin/  if B then/    begin/      C;/    end;/end;/procedure D;/begin/  if A then/' +
     '    begin/      |', Entered(['procedure A;', 'begin', '  if B then', '    begin', '      C;', '    end;', 'end;',
     'procedure D;', 'begin', '  if A then', '    begin', ''], 11));
+end;
+
+procedure TSmartIndentTests.KeepsColumnAfterThenDo;
+var
+  mOptions: TSmartIndentOptions;
+begin
+  mOptions := TSmartIndentOptions.Default;
+  mOptions.AfterThenDo := TThenDoIndent.Keep;
+  Assert.AreEqual('begin/  if A then/  |', Entered(['begin', '  if A then', ''], 2, mOptions));
+  Assert.AreEqual('begin/  for I := 0 to 9 do/  |', Entered(['begin', '  for I := 0 to 9 do', ''], 2, mOptions));
+  Assert.AreEqual('begin/  if A and/    B then/  |', Entered(['begin', '  if A and', '    B then', ''], 3, mOptions));
+  Assert.AreEqual('begin/  if A then/  begin/    B;/  end else/  |',
+    Entered(['begin', '  if A then', '  begin', '    B;', '  end else', ''], 5, mOptions));
+  // Schlusswort davor rückt zurück, die neue Zeile folgt ihm.
+  Assert.AreEqual('begin/  if A then/    B/  else/  |', Entered(['begin', '  if A then', '    B', '    else', ''], 4,
+    mOptions));
+  // begin, das nach Enter in der neuen Zeile steht, kommt mit.
+  Assert.AreEqual('begin/  if A then/  |begin', Entered(['begin', '  if A then', 'begin'], 2, mOptions));
+  // Übrige Einrückung bleibt: begin in derselben Zeile, Anweisung nach Enter mitten in der Zeile.
+  Assert.AreEqual('begin/  if A then begin/    |', Entered(['begin', '  if A then begin', ''], 2, mOptions));
+  Assert.AreEqual('begin/  if A then/    |B;', Entered(['begin', '  if A then', 'B;'], 2, mOptions));
+  mOptions.AfterThenDo := TThenDoIndent.Indent;
+  Assert.AreEqual('begin/  if B then/  begin/    C;/  end;/  if A then/    |',
+    Entered(['begin', '  if B then', '  begin', '    C;', '  end;', '  if A then', ''], 6, mOptions));
+end;
+
+procedure TSmartIndentTests.FollowsFileStyleAfterThenDo;
+begin
+  // begin auf der Spalte von if überwiegt: die Schreibmarke bleibt dort.
+  Assert.AreEqual('begin/  if B then/  begin/    C;/  end;/  if A then/  |',
+    Entered(['begin', '  if B then', '  begin', '    C;', '  end;', '  if A then', ''], 6));
+  Assert.AreEqual('begin/  while B do/  begin/    C;/  end;/  for I := 0 to 9 do/  |',
+    Entered(['begin', '  while B do', '  begin', '    C;', '  end;', '  for I := 0 to 9 do', ''], 6));
+  // Eingerückte Einzelanweisungen überwiegen bzw. Gleichstand: wie bisher eine Ebene tiefer.
+  Assert.AreEqual('begin/  if B then/    C;/  if A then/    |', Entered(['begin', '  if B then', '    C;', '  if A then', ''],
+    4));
+  Assert.AreEqual('begin/  if B then/    C;/  if D then/  begin/    E;/  end;/  if A then/    |',
+    Entered(['begin', '  if B then', '    C;', '  if D then', '  begin', '    E;', '  end;', '  if A then', ''], 8));
+  // Eingerücktes begin zählt als eingerückt.
+  Assert.AreEqual('begin/  if B then/    begin/      C;/    end;/  if A then/    |',
+    Entered(['begin', '  if B then', '    begin', '      C;', '    end;', '  if A then', ''], 6));
+  // Der Stil kommt auch aus anderen Routinen (über den Ausschnitt hinaus).
+  Assert.AreEqual('procedure A;/begin/  if B then/  begin/    C;/  end;/end;/procedure D;/begin/  if A then/  |',
+    Entered(['procedure A;', 'begin', '  if B then', '  begin', '    C;', '  end;', 'end;', 'procedure D;', 'begin',
+    '  if A then', ''], 10));
+end;
+
+procedure TSmartIndentTests.NoIndentAfterEmptyCondition;
+begin
+  Assert.AreEqual('begin/  if () then/  |', Entered(['begin', '  if () then', ''], 2));
+  Assert.AreEqual('begin/  if ( ) then/  |', Entered(['begin', '  if ( ) then', ''], 2));
+  Assert.AreEqual('begin/  if then/  |', Entered(['begin', '  if then', ''], 2));
+  Assert.AreEqual('begin/  while  do/  |', Entered(['begin', '  while  do', ''], 2));
+  Assert.AreEqual('begin/  if A then/    B/  else if () then/  |',
+    Entered(['begin', '  if A then', '    B', '  else if () then', ''], 4));
+  // Mit Bedingung wie bisher.
+  Assert.AreEqual('begin/  if (A) then/    |', Entered(['begin', '  if (A) then', ''], 2));
+  Assert.AreEqual('begin/  while Foo() do/    |', Entered(['begin', '  while Foo() do', ''], 2));
 end;
 
 initialization

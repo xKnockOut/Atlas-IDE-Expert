@@ -74,6 +74,14 @@ begin
   begin
     AOptions.StringContinuation := TStringContinuation.Align;
   end;
+  if SameText(ASettings.AfterThenDo, 'indent') then
+  begin
+    AOptions.AfterThenDo := TThenDoIndent.Indent;
+  end
+  else if SameText(ASettings.AfterThenDo, 'keep') then
+  begin
+    AOptions.AfterThenDo := TThenDoIndent.Keep;
+  end;
   AOptions.IndentSize := AStyle.IndentSize;
   AOptions.UseTabs := AStyle.UseTabs;
   Result := ASettings.Enabled;
