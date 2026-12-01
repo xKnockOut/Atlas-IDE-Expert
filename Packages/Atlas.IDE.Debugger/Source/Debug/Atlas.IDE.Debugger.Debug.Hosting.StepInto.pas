@@ -110,13 +110,13 @@ uses
   System.JSON,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Projects.Context,
@@ -496,7 +496,7 @@ class function TAtlasIdeStepInto.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugStepIntoTarget;
 end;
 

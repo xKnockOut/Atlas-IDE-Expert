@@ -97,7 +97,7 @@ uses
   System.IOUtils,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.Editor.Refresh,
@@ -375,7 +375,7 @@ end;
 
 class function TAtlasIdeBreakpointRules.Enabled: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugBreakpointRules;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugBreakpointRules;
 end;
 
 /// <summary>Andere Quelltext-Haltepunkte als mögliche Auslöser.</summary>

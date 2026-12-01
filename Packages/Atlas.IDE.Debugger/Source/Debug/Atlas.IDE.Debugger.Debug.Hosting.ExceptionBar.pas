@@ -162,7 +162,7 @@ uses
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -179,7 +179,7 @@ end;
 /// <summary>Knopf „Meldung …“ (#2549): Einstellung an und eine Meldung da.</summary>
 function MessageRuleOffered(const AInfo: TAtlasDebugBannerInfo): Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionMessageRules and (Trim(AInfo.Message) <> '');
+  Result := TAtlasSettings.Current.DebugExceptionMessageRules and (Trim(AInfo.Message) <> '');
 end;
 
 /// <summary>Knopf an seinen Empfänger weitergeben (Erklärung oder bekannte Fehler); ohne Empfänger nichts.</summary>
@@ -275,7 +275,7 @@ var
 begin
   Hide;
   FHasPending := False;
-  if AStop.Continued or not TAtlasIdeSettings.Current.DebugExceptionBanner then
+  if AStop.Continued or not TAtlasSettings.Current.DebugExceptionBanner then
   begin
     Exit;
   end;
@@ -330,9 +330,9 @@ begin
   begin
     FShown.Count := mFound.Count;
   end;
-  FShownInfo := TAtlasDebugBannerRules.Info(FShown, TAtlasIdeSettings.Current.DebugJustMyCode,
+  FShownInfo := TAtlasDebugBannerRules.Info(FShown, TAtlasSettings.Current.DebugJustMyCode,
     TAtlasIdeDebugSession.LaunchProject, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread),
-    TAtlasIdeSettings.Current.DebugExceptionBannerIgnoreAtLocation);
+    TAtlasSettings.Current.DebugExceptionBannerIgnoreAtLocation);
   FShownInfo.CanCreateTest := CreateTestOffered;
   FShownInfo.CanMessageRule := MessageRuleOffered(FShownInfo);
   // Zur gezeigten Zeile und markieren; öffnet die Unit im obersten Editorfenster.
@@ -474,7 +474,7 @@ begin
   begin
     Exit;
   end;
-  if KnownVersion or not TAtlasIdeSettings.Current.DebugExceptionBanner then
+  if KnownVersion or not TAtlasSettings.Current.DebugExceptionBanner then
   begin
     if FStatusRef <> nil then
     begin
@@ -523,7 +523,7 @@ begin
   TAtlasIdeDebugExceptions.SetDialogMayHide(
     function(const AScan: TAtlasDebugDialogScan): Boolean
     begin
-      Result := TAtlasIdeSettings.Current.DebugExceptionBanner and
+      Result := TAtlasSettings.Current.DebugExceptionBanner and
         (TAtlasDebugBannerRules.Mode(True, KnownVersion, FIdeDialog, AScan) = TAtlasDebugBannerMode.Replace);
     end);
   if FListener = nil then
@@ -584,7 +584,7 @@ end;
 
 class procedure TAtlasIdeDebugExceptionBar.ApplySettings;
 begin
-  if not TAtlasIdeSettings.Current.DebugExceptionBanner then
+  if not TAtlasSettings.Current.DebugExceptionBanner then
   begin
     Hide;
   end
@@ -592,7 +592,7 @@ begin
   begin
     // debug.exceptionBanner.ignoreAtLocation: Knopf an oder aus.
     FShownInfo.CanIgnoreLocation := TAtlasExceptionBarFlow.CanIgnoreLocation(
-      TAtlasIdeSettings.Current.DebugExceptionBannerIgnoreAtLocation, TAtlasIdeDebugSession.LaunchProject,
+      TAtlasSettings.Current.DebugExceptionBannerIgnoreAtLocation, TAtlasIdeDebugSession.LaunchProject,
       FShownInfo.HasLocation);
     FShownInfo.CanCreateTest := CreateTestOffered;
     FShownInfo.CanMessageRule := MessageRuleOffered(FShownInfo);
@@ -659,7 +659,7 @@ end;
 
 class function TAtlasIdeDebugExceptionBar.Covers(AStop: Integer): Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.DebugExceptionBanner and
+  Result := Started and TAtlasSettings.Current.DebugExceptionBanner and
     TAtlasExceptionBarFlow.Covers(Visible, FShownStop, FHasPending, FPending.Stop, AStop);
 end;
 

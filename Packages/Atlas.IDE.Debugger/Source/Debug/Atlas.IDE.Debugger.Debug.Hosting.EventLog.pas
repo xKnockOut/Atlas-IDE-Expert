@@ -109,7 +109,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.EventLogFlow,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
@@ -288,11 +288,11 @@ var
   mPrefix, mOutput: string;
 begin
   Result := False;
-  if not TAtlasIdeSettings.Current.DebugLogpoints then
+  if not TAtlasSettings.Current.DebugLogpoints then
   begin
     Exit;
   end;
-  mPrefix := TAtlasIdeSettings.Current.DebugLogpointPrefix;
+  mPrefix := TAtlasSettings.Current.DebugLogpointPrefix;
   if TAtlasEventLogFlow.NeedsMerger(FMerger, mPrefix) then
   begin
     FreeAndNil(FMerger);
@@ -327,7 +327,7 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if (mFrame <> nil) and TAtlasIdeDebugEventLogWindow.Visible then
   begin
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasIdeSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
   end;
 end;
 
@@ -432,7 +432,7 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasIdeSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
   end;
 end;
 
@@ -506,7 +506,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasIdeSettings.Current.DebugEventLog then
+  if not TAtlasSettings.Current.DebugEventLog then
   begin
     TAtlasIdeDebugEventLogWindow.Hide;
     Exit;
@@ -533,7 +533,7 @@ begin
   if mFrame <> nil then
   begin
     WireFrame(mFrame);
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasIdeSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
   end;
 end;
 

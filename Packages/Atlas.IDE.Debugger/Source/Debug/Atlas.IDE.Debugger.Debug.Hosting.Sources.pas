@@ -40,7 +40,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   ToolsAPI,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeDebugSources }
 
@@ -53,7 +53,7 @@ begin
   if not FOwnCodeReady then
   begin
     FOwnCode := TAtlasDebugOwnCode.Create(
-      TAtlasDebugOwnCode.ParseFolders(TAtlasIdeSettings.Current.DebugOwnCodeFolders));
+      TAtlasDebugOwnCode.ParseFolders(TAtlasSettings.Current.DebugOwnCodeFolders));
     if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
     begin
       mGroup := mModules.MainProjectGroup;

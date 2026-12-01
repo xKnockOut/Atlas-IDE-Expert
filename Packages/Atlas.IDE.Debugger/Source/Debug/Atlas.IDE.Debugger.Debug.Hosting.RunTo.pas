@@ -85,7 +85,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.GutterMarks,
@@ -291,7 +291,7 @@ end;
 
 class function TAtlasIdeRunTo.Enabled: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugRunToClick;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugRunToClick;
 end;
 
 class function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer): Boolean;

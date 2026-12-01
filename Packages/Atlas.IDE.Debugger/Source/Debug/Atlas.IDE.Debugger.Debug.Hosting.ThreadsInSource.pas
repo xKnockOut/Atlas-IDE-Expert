@@ -111,7 +111,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
@@ -505,7 +505,7 @@ end;
 
 class procedure TAtlasIdeDebugThreadsInSource.FreezeAtLine;
 begin
-  if not TAtlasIdeSettings.Current.DebugThreadFreeze then
+  if not TAtlasSettings.Current.DebugThreadFreeze then
   begin
     Exit;
   end;
@@ -534,7 +534,7 @@ end;
 
 class function TAtlasIdeDebugThreadsInSource.FreezeAvailable: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.DebugThreadFreeze;
+  Result := Started and TAtlasSettings.Current.DebugThreadFreeze;
 end;
 
 class function TAtlasIdeDebugThreadsInSource.AnyFrozen: Boolean;

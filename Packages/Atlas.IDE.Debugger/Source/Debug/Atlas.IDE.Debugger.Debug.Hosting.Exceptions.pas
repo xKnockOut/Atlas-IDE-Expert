@@ -169,7 +169,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
@@ -231,7 +231,7 @@ end;
 
 procedure TAtlasIdeDebugExceptions.TListener.DebugStarted;
 begin
-  if not TAtlasIdeSettings.Current.DebugExceptionHistory then
+  if not TAtlasSettings.Current.DebugExceptionHistory then
   begin
     Exit;
   end;
@@ -257,7 +257,7 @@ begin
   begin
     FDialog.Cancel;
   end;
-  if (AStop = TAtlasDebugStop.Paused) or not TAtlasIdeSettings.Current.DebugExceptionHistory then
+  if (AStop = TAtlasDebugStop.Paused) or not TAtlasSettings.Current.DebugExceptionHistory then
   begin
     Exit;
   end;
@@ -342,7 +342,7 @@ end;
 
 class procedure TAtlasIdeDebugExceptions.ArmDialog;
 begin
-  if (FDialog <> nil) and TAtlasIdeSettings.Current.DebugExceptionHistory then
+  if (FDialog <> nil) and TAtlasSettings.Current.DebugExceptionHistory then
   begin
     FDialog.Arm(EarlyFound);
   end;
@@ -375,7 +375,7 @@ begin
         TAtlasIdeDebugSources.MarkFrames(mFrames);
         FCapture.Pending.Frames := mFrames;
         TAtlasDebugCapture.ApplyFrames(FCapture.Pending.Exception, mFrames,
-          TAtlasIdeSettings.Current.DebugJustMyCode);
+          TAtlasSettings.Current.DebugJustMyCode);
       end;
   end;
   FCapture.State.StackDone := True;
@@ -513,7 +513,7 @@ begin
     begin
       TAtlasIdeExceptionRules.ShowWindow;
     end;
-  AFrame.Hooks.MessageRulesOn := TAtlasIdeSettings.Current.DebugExceptionMessageRules;
+  AFrame.Hooks.MessageRulesOn := TAtlasSettings.Current.DebugExceptionMessageRules;
 end;
 
 class procedure TAtlasIdeDebugExceptions.WireFrame(AFrame: TAtlasDebugExceptionsFrame);
@@ -563,7 +563,7 @@ begin
       RefreshWindow;
     end;
   WireRuleHooks(AFrame);
-  AFrame.Stack.JustMyCode := TAtlasIdeSettings.Current.DebugJustMyCode;
+  AFrame.Stack.JustMyCode := TAtlasSettings.Current.DebugJustMyCode;
   AFrame.SetHistory(FHistory, FIgnore);
 end;
 
@@ -574,8 +574,8 @@ begin
   mFrame := TAtlasIdeDebugExceptionsWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.Stack.JustMyCode := TAtlasIdeSettings.Current.DebugJustMyCode;
-    mFrame.Hooks.MessageRulesOn := TAtlasIdeSettings.Current.DebugExceptionMessageRules;
+    mFrame.Stack.JustMyCode := TAtlasSettings.Current.DebugJustMyCode;
+    mFrame.Hooks.MessageRulesOn := TAtlasSettings.Current.DebugExceptionMessageRules;
     mFrame.SetHistory(FHistory, FIgnore);
   end;
 end;
@@ -679,7 +679,7 @@ class procedure TAtlasIdeDebugExceptions.ApplySettings;
 begin
   // debug.ownCodeFolders bzw. debug.justMyCode geändert (#578): Ordner neu, Anzeige des Stapels neu.
   TAtlasIdeDebugSources.Clear;
-  if not TAtlasIdeSettings.Current.DebugExceptionHistory then
+  if not TAtlasSettings.Current.DebugExceptionHistory then
   begin
     TAtlasIdeDebugExceptionsWindow.Hide;
     Exit;
@@ -696,7 +696,7 @@ class procedure TAtlasIdeDebugExceptions.ShowWindow;
 var
   mFrame: TAtlasDebugExceptionsFrame;
 begin
-  if not TAtlasIdeSettings.Current.DebugExceptionHistory then
+  if not TAtlasSettings.Current.DebugExceptionHistory then
   begin
     Exit;
   end;
@@ -815,8 +815,8 @@ end;
 
 class function TAtlasIdeDebugExceptions.LocationsActive: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionBanner and
-    TAtlasIdeSettings.Current.DebugExceptionBannerIgnoreAtLocation;
+  Result := TAtlasSettings.Current.DebugExceptionBanner and
+    TAtlasSettings.Current.DebugExceptionBannerIgnoreAtLocation;
 end;
 
 end.

@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Visualizers;
 

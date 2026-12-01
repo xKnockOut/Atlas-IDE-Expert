@@ -112,7 +112,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.EventBreakNames,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Settings.VisualizerKinds,
@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventBreakStrings,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -240,7 +240,7 @@ begin
   end;
   mChoice := FChoice;
   if not TAtlasEventBreakDialog.Execute(mChoice, TAtlasEventBreak.Forms(FAnswer.Handlers),
-    TAtlasIdeSettings.Current.DebugBreakOnNextEventExcluded,
+    TAtlasSettings.Current.DebugBreakOnNextEventExcluded,
     function(const AChoice: TAtlasEventChoice): string
     begin
       Result := CountText(AChoice);
@@ -434,7 +434,7 @@ begin
   // Welche Formulare sichtbar sind, steht erst beim Start fest: bis dahin zählen alle.
   mChoice := TAtlasEventBreakWatch.CountChoice(AChoice);
   mSelected := TAtlasEventBreak.Select(FAnswer.Handlers, mChoice,
-    TAtlasEventBreakSettings.ExcludedList(TAtlasIdeSettings.Current.DebugBreakOnNextEventExcluded), nil);
+    TAtlasEventBreakSettings.ExcludedList(TAtlasSettings.Current.DebugBreakOnNextEventExcluded), nil);
   Result := TAtlasEventBreakStrings.Fmt(TAtlasEventBreakTextId.EventBreakCount,
     [Length(mSelected), Length(TAtlasEventBreak.Locations(FAnswer.Handlers, mSelected))]);
 end;
@@ -475,7 +475,7 @@ var
 begin
   FWatch.Phase := TAtlasEventWatchPhase.Idle;
   mSelected := TAtlasEventBreak.Select(FAnswer.Handlers, AChoice,
-    TAtlasEventBreakSettings.ExcludedList(TAtlasIdeSettings.Current.DebugBreakOnNextEventExcluded), AVisibleForms);
+    TAtlasEventBreakSettings.ExcludedList(TAtlasSettings.Current.DebugBreakOnNextEventExcluded), AVisibleForms);
   FArmed.Locations := TAtlasEventBreak.Locations(FAnswer.Handlers, mSelected);
   case TAtlasEventBreakWatch.ArmCount(Length(FArmed.Locations)) of
     TAtlasEventArmCount.Empty:
@@ -624,7 +624,7 @@ class function TAtlasIdeEventBreak.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugBreakOnNextEvent;
 end;
 

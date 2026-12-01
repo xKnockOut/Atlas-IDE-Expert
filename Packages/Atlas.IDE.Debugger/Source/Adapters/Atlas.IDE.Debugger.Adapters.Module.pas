@@ -61,7 +61,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
@@ -73,11 +73,11 @@ uses
 
 function DebugExceptionBarVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionHistory and TAtlasIdeSettings.Current.DebugExceptionBanner;
+  Result := TAtlasSettings.Current.DebugExceptionHistory and TAtlasSettings.Current.DebugExceptionBanner;
 end;
 function DebugExceptionsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionHistory;
+  Result := TAtlasSettings.Current.DebugExceptionHistory;
 end;
 function StepIntoTargetVisible: Boolean;
 begin
@@ -91,9 +91,9 @@ end;
 function StepIntoTargetKey: Integer;
 begin
   Result := 0;
-  if TAtlasIdeSettings.Current.DebugStepIntoTarget then
+  if TAtlasSettings.Current.DebugStepIntoTarget then
   begin
-    Result := TAtlasIdeSettings.Current.DebugStepIntoTargetKey;
+    Result := TAtlasSettings.Current.DebugStepIntoTargetKey;
   end;
 end;
 /// <summary>Taste von „Gezielt hineinspringen“ unter der Sicherung des Debuggers (#493): nur im angehaltenen

@@ -107,9 +107,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
@@ -514,7 +514,7 @@ class function TAtlasIdeDebugPins.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugPinnedValues;
 end;
 

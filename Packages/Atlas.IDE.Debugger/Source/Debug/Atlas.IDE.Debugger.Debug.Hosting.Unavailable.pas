@@ -126,12 +126,12 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.UnavailableNote,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings,
@@ -513,7 +513,7 @@ class function TAtlasIdeDebugUnavailable.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugExplainUnavailable;
 end;
 

@@ -87,7 +87,7 @@ uses
   Atlas.VersionControl.Repository.Switches,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
   Atlas.ToolsApi.Debugger.Services;
@@ -430,7 +430,7 @@ var
   mKeep: IInterface;
   mResult: TArray<TAtlasVcsSwitch>;
 begin
-  if FBusy or not FStarted or not TAtlasIdeSettings.Current.DebugBreakpointSetPerBranch or
+  if FBusy or not FStarted or not TAtlasSettings.Current.DebugBreakpointSetPerBranch or
     not ProjectFolder(mFolder) then
   begin
     Exit;
@@ -477,7 +477,7 @@ var
   mIndex: Integer;
 begin
   FBranch := ABranch;
-  if not ASwitched or not TAtlasIdeSettings.Current.DebugBreakpointSetPerBranch or not ProjectFolder(mFolder) then
+  if not ASwitched or not TAtlasSettings.Current.DebugBreakpointSetPerBranch or not ProjectFolder(mFolder) then
   begin
     Exit;
   end;

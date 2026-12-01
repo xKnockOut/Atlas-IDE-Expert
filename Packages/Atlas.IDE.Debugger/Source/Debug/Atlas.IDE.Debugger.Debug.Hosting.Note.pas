@@ -51,7 +51,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Hosting.NoteStrings;
 
@@ -141,7 +141,7 @@ begin
     begin
       mMarkdown := TAtlasDebugNote.Markdown(mData, TAtlasIdeDebugReport.NoteTexts);
       Clipboard.AsText := mMarkdown;
-      if not TAtlasIdeSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
+      if not TAtlasSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
       begin
         Say(TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteCopied));
         Exit;

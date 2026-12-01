@@ -110,7 +110,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Lsp.Client,
   Atlas.Text.DebugDisplay,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
@@ -328,7 +328,7 @@ end;
 
 class procedure TAtlasIdeDisplayRules.ApplySettings;
 begin
-  if not TAtlasIdeSettings.Current.DebugDisplayRules then
+  if not TAtlasSettings.Current.DebugDisplayRules then
   begin
     Stop;
   end
@@ -420,7 +420,7 @@ var
   mKey: string;
 begin
   try
-    if not Started or not TAtlasIdeSettings.Current.DebugDisplayRules or not Debugging then
+    if not Started or not TAtlasSettings.Current.DebugDisplayRules or not Debugging then
     begin
       Exit;
     end;
@@ -440,13 +440,13 @@ end;
 class function TAtlasIdeDisplayRules.Options: TAtlasDisplayRuleOptions;
 begin
   Result := Default(TAtlasDisplayRuleOptions);
-  Result.AllowCalls := TAtlasIdeSettings.Current.DebugDisplayRulesAllowCalls;
-  Result.MaxLength := TAtlasIdeSettings.Current.DebugVisualizerMaxLength;
+  Result.AllowCalls := TAtlasSettings.Current.DebugDisplayRulesAllowCalls;
+  Result.MaxLength := TAtlasSettings.Current.DebugVisualizerMaxLength;
 end;
 
 class function TAtlasIdeDisplayRules.FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
 begin
-  Result := (FRules <> nil) and TAtlasIdeSettings.Current.DebugDisplayRules and FRules.Find(ATypeName, ARule);
+  Result := (FRules <> nil) and TAtlasSettings.Current.DebugDisplayRules and FRules.Find(ATypeName, ARule);
 end;
 
 class function TAtlasIdeDisplayRules.HoverText(const AExpression: string; const ATypeChain: array of string): string;
@@ -454,13 +454,13 @@ var
   mRule: TAtlasDisplayRule;
 begin
   Result := '';
-  if (FRules = nil) or not TAtlasIdeSettings.Current.DebugDisplayRules or not FRules.FindChain(ATypeChain, mRule) then
+  if (FRules = nil) or not TAtlasSettings.Current.DebugDisplayRules or not FRules.FindChain(ATypeChain, mRule) then
   begin
     Exit;
   end;
   try
     Result := TAtlasDisplayRender.Render(mRule, AExpression, Options,
-      TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs).Eval);
+      TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs).Eval);
   except
     on E: Exception do
     begin
@@ -480,7 +480,7 @@ begin
     Exit;
   end;
   Result := TAtlasDisplayRender.Render(mRule, AExpression, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs).Eval);
+    TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs).Eval);
 end;
 
 class function TAtlasIdeDisplayRules.ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView;
@@ -496,7 +496,7 @@ begin
     Exit;
   end;
   Result := TAtlasDisplayRender.View(mRule, AExpression, AEvalResult, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs *
+    TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs *
     TAtlasIdeVisualizers.cViewBudgetFactor).Eval);
 end;
 

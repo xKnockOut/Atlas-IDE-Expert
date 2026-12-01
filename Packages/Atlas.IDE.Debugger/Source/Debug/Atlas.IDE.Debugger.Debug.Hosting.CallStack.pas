@@ -112,7 +112,7 @@ uses
   Atlas.IDE.Debugger.Debug.CallStackParams,
   Atlas.IDE.Debugger.Debug.CallStackFlow,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
@@ -320,7 +320,7 @@ var
   mFrame, mParam: Integer;
   mValue: string;
 begin
-  if not TAtlasIdeSettings.Current.DebugCallStackWindowEvaluateParams or
+  if not TAtlasSettings.Current.DebugCallStackWindowEvaluateParams or
     not TAtlasCallStackFlow.NextParam(FStack, ShownFrame.Rows, mFrame, mParam) then
   begin
     Schedule(TPhase.Idle);

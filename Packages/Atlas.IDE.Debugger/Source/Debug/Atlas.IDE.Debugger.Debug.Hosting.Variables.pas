@@ -138,9 +138,9 @@ uses
   Atlas.IDE.Debugger.Debug.EvaluateRows,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.VariablesFlow,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.EditValue,
@@ -730,7 +730,7 @@ procedure TAtlasIdeDebugVariables.Search(const AText: string; AMode: TAtlasVaria
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   FLists.Search.Start(AText, AMode, ADeep, mSettings.DebugVariablesSearchDepth,
     mSettings.DebugVariablesSearchLimit);
   FSearch.Key := '';
@@ -820,7 +820,7 @@ class function TAtlasIdeDebugVariables.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugVariablesWindow;
 end;
 

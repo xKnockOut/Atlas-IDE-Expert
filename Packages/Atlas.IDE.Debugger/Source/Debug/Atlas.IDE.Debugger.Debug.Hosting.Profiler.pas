@@ -107,7 +107,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.StartProfiles.Store,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -173,7 +173,7 @@ begin
   end;
   FRun.ProcessId := AProcessId;
   Say(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileStarted, [AProcessId,
-    TAtlasIdeSettings.Current.DebugProfilerIntervalMs]));
+    TAtlasSettings.Current.DebugProfilerIntervalMs]));
   if mAnswer.Routines = 0 then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileNoMap));
@@ -257,7 +257,7 @@ begin
     Reload('');
     Exit;
   end;
-  if TAtlasIdeSettings.Current.DebugProfiler then
+  if TAtlasSettings.Current.DebugProfiler then
   begin
     TAtlasIdeDebugProfileWindow.Show;
   end;
@@ -287,7 +287,7 @@ var
   mProject: IOTAProject;
 begin
   ATarget := Default(TAtlasProfilerTarget);
-  ATarget.IntervalMs := TAtlasIdeSettings.Current.DebugProfilerIntervalMs;
+  ATarget.IntervalMs := TAtlasSettings.Current.DebugProfilerIntervalMs;
   mProject := TAtlasIdeStartOptions.ActiveProject;
   Result := (mProject <> nil) and (mProject.ProjectOptions <> nil);
   if Result then
@@ -450,7 +450,7 @@ end;
 
 class procedure TAtlasIdeDebugProfiler.ApplySettings;
 begin
-  if not TAtlasIdeSettings.Current.DebugProfiler then
+  if not TAtlasSettings.Current.DebugProfiler then
   begin
     TAtlasIdeDebugProfileWindow.Hide;
   end;
@@ -463,7 +463,7 @@ end;
 
 class procedure TAtlasIdeDebugProfiler.ShowWindow;
 begin
-  if not (Started and TAtlasIdeSettings.Current.DebugProfiler) then
+  if not (Started and TAtlasSettings.Current.DebugProfiler) then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileOff));
     Exit;

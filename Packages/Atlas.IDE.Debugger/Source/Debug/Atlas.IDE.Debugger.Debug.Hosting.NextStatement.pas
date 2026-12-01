@@ -70,8 +70,8 @@ uses
   Winapi.Windows,
   Vcl.Dialogs,
   System.UITypes,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.GutterMarks,
@@ -127,7 +127,7 @@ class function TAtlasIdeNextStatement.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := FStarted and mSettings.Enabled and mSettings.DebugDragNextStatement;
 end;
 
@@ -284,7 +284,7 @@ class function TAtlasIdeNextStatement.Confirmed: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  if TAtlasIdeSettings.Current.DebugNextStatementNoticeShown then
+  if TAtlasSettings.Current.DebugNextStatementNoticeShown then
   begin
     Exit(True);
   end;
@@ -292,9 +292,9 @@ begin
     [mbYes, mbNo], 0) = mrYes;
   if Result then
   begin
-    mSettings := TAtlasIdeSettings.Stored;
+    mSettings := TAtlasSettings.Stored;
     mSettings.DebugNextStatementNoticeShown := True;
-    TAtlasIdeSettings.Update(mSettings);
+    TAtlasSettings.Update(mSettings);
   end;
 end;
 

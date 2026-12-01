@@ -99,7 +99,7 @@ uses
   Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
@@ -544,7 +544,7 @@ end;
 
 class function TAtlasIdeDebugParallelWatch.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugParallelWatch;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugParallelWatch;
 end;
 
 class procedure TAtlasIdeDebugParallelWatch.ShowWindow;

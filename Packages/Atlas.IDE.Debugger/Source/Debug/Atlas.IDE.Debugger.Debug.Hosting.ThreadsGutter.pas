@@ -46,7 +46,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Debugger.Debug.ThreadMarks,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
@@ -82,7 +82,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 procedure TAtlasIdeDebugThreadsGutter.Track(const AFileName, AText: string; AOpened: Boolean);

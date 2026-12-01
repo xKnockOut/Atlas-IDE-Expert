@@ -95,7 +95,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
@@ -191,7 +191,7 @@ var
   mContent: TAtlasTextFileContent;
 begin
   mFileName := TAtlasIdeTeamFile.TargetFile;
-  if not (TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.TeamFile) or (mFileName = '') then
+  if not (TAtlasSettings.Current.Enabled and TAtlasSettings.Current.TeamFile) or (mFileName = '') then
   begin
     SavePersonal(Personal, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesProjectOff));
     Exit;
@@ -279,12 +279,12 @@ var
 begin
   AAction := TAtlasExceptionAction.Stop;
   mAll := TAtlasExceptionRules.Combined(APersonal, nil);
-  if TAtlasIdeSettings.Current.DebugExceptionRules then
+  if TAtlasSettings.Current.DebugExceptionRules then
   begin
     mAll := TAtlasExceptionRules.Combined(APersonal, ProjectRules);
   end;
-  mKinds := TAtlasExceptionRules.Kinds(TAtlasIdeSettings.Current.DebugExceptionMessageRules,
-    TAtlasIdeSettings.Current.DebugExceptionRules);
+  mKinds := TAtlasExceptionRules.Kinds(TAtlasSettings.Current.DebugExceptionMessageRules,
+    TAtlasSettings.Current.DebugExceptionRules);
   mFacts := AFacts;
   if TAtlasExceptionRules.NeedsAncestors(mAll, AFacts.ExceptionClass, mKinds) then
   begin
@@ -348,7 +348,7 @@ var
   mMethod: string;
 begin
   mMethod := TAtlasExceptionRules.OwnRoutine(AFrames);
-  Result := TAtlasIdeSettings.Current.DebugExceptionRules and (mMethod <> '') and (Trim(AClass) <> '');
+  Result := TAtlasSettings.Current.DebugExceptionRules and (mMethod <> '') and (Trim(AClass) <> '');
   if not Result then
   begin
     Exit;

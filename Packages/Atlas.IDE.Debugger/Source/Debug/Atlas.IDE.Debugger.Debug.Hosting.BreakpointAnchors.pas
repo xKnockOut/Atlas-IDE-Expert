@@ -100,7 +100,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
@@ -506,7 +506,7 @@ end;
 
 class function TAtlasIdeBreakpointAnchors.Enabled: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugBreakpointAnchors;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugBreakpointAnchors;
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.Undo;

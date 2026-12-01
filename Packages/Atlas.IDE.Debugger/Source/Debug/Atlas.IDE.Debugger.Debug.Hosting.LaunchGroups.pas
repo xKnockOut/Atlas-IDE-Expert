@@ -111,7 +111,7 @@ uses
   Atlas.Core.StartProfiles.Store,
   Atlas.IDE.Debugger.Debug.Reattach,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.LaunchActive,
@@ -729,7 +729,7 @@ end;
 
 class function TAtlasIdeLaunchGroups.TryRun: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.DebugLaunchGroups and not TAtlasIdeDebugSession.Active and
+  Result := Started and TAtlasSettings.Current.DebugLaunchGroups and not TAtlasIdeDebugSession.Active and
     (TAtlasIdeLaunchActive.Name <> '');
   if Result then
   begin
@@ -739,7 +739,7 @@ end;
 
 class function TAtlasIdeLaunchGroups.TryStop: Boolean;
 begin
-  Result := Started and TAtlasIdeSettings.Current.DebugLaunchGroups and AnyRunning;
+  Result := Started and TAtlasSettings.Current.DebugLaunchGroups and AnyRunning;
   if Result then
   begin
     TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeLaunchGroups.StopAll);

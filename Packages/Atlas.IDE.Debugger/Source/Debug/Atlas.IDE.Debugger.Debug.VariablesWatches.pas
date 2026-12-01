@@ -71,9 +71,9 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.VariablesFlow,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeVariablesWatches }
 
@@ -100,7 +100,7 @@ class function TAtlasIdeVariablesWatches.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.DebugVariablesScopedWatches;
 end;
 

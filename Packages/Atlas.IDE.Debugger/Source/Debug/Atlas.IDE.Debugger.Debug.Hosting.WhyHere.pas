@@ -110,13 +110,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Forecast,
   Atlas.IDE.Debugger.Debug.WhyHereFlow,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings;
@@ -308,7 +308,7 @@ begin
   end
   else
   begin
-    mStarted := TAtlasIdeSettings.Current.DebugWhyHere and TAtlasWhyHere.ReadAnswerText(AAnswer, mBlocks) and
+    mStarted := TAtlasSettings.Current.DebugWhyHere and TAtlasWhyHere.ReadAnswerText(AAnswer, mBlocks) and
       (Length(mBlocks) > 0);
     if mStarted then
     begin
@@ -404,10 +404,10 @@ begin
   mUri := TLspSession.PathToUri(FFileName);
   mRequest := FProgress.NextRequest;
   mAsked := False;
-  if TAtlasIdeSettings.Current.DebugWhyHere then
+  if TAtlasSettings.Current.DebugWhyHere then
   begin
     mAsked := FRun(TAtlasWhyHere.cCommand, TAtlasWhyHere.Arguments(mUri, FLine,
-      TAtlasIdeSettings.Current.DebugWhyHereDepth), cRequestTimeoutMs, AnswerTo(mRequest, False));
+      TAtlasSettings.Current.DebugWhyHereDepth), cRequestTimeoutMs, AnswerTo(mRequest, False));
   end;
   // Vorhersage (#2169): eigene Anfrage im selben Halt.
   if FForecast.Wanted and FRun(TAtlasForecast.cCommand, TAtlasIdeDebugForecast.Arguments(mUri, FLine),
@@ -610,7 +610,7 @@ class function TAtlasIdeDebugWhyHere.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := (mSettings.Enabled and mSettings.DebugWhyHere) or TAtlasIdeDebugForecast.Enabled;
 end;
 

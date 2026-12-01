@@ -177,7 +177,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationStrings,
@@ -389,7 +389,7 @@ begin
     TAtlasAvFailure.None: ;
   end;
   FAnalysis := TAtlasAvAnalysis.Create(AChains, FFacts.Access, FFacts.PointerSize,
-    TAtlasIdeSettings.Current.DebugExplainAccessViolationAllowCalls);
+    TAtlasSettings.Current.DebugExplainAccessViolationAllowCalls);
   FProgress.Phase := TPhase.Evaluate;
   FTimer.Interval := cTickMs;
   FTimer.Enabled := True;
@@ -521,7 +521,7 @@ end;
 /// <summary>debug.moduleOfAddress (#1820) zusätzlich zu debug.explainAccessViolation?</summary>
 function ModuleOfAddressEnabled: Boolean;
 begin
-  Result := TAtlasIdeDebugAccessViolation.Enabled and TAtlasIdeSettings.Current.DebugModuleOfAddress;
+  Result := TAtlasIdeDebugAccessViolation.Enabled and TAtlasSettings.Current.DebugModuleOfAddress;
 end;
 
 procedure TAtlasIdeDebugAccessViolation.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
@@ -597,7 +597,7 @@ begin
       FFacts.Lines[mRange.Line]);
   end;
   Publish(TAtlasAvTexts.FromAnalysis(FAnalysis, Assigned(FHooks.WhereAssigned) and
-    TAtlasIdeSettings.Current.DataFlow, Assigned(FHooks.Evaluate) and TAtlasIdeSettings.Current.DebugEvaluateWindow,
+    TAtlasSettings.Current.DataFlow, Assigned(FHooks.Evaluate) and TAtlasSettings.Current.DebugEvaluateWindow,
     FFacts.Header));
 end;
 
@@ -745,7 +745,7 @@ end;
 
 class function TAtlasIdeDebugAccessViolation.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugExplainAccessViolation;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugExplainAccessViolation;
 end;
 
 class procedure TAtlasIdeDebugAccessViolation.SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc);

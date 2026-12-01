@@ -89,7 +89,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings,
   Atlas.Plugin.Calls.Optional,
@@ -194,7 +194,7 @@ begin
     Exit;
   end;
   Result.Text := TemplateOf(ABreakpoint.LogMessage, ABreakpoint.EvalExpression,
-    TAtlasIdeSettings.Current.DebugLogpointPrefix);
+    TAtlasSettings.Current.DebugLogpointPrefix);
   Result.Condition := ABreakpoint.Expression;
   Result.PassCount := ABreakpoint.PassCount;
 end;
@@ -215,7 +215,7 @@ begin
     Exit(False);
   end;
   mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse(AInput.Text),
-    TAtlasIdeSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
+    TAtlasSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
   mBreakpoint.GroupName := cGroup;
   mBreakpoint.DoBreak := False;
   mBreakpoint.LogMessage := mPlan.LogMessage;
@@ -331,7 +331,7 @@ begin
   mExisting := Find(mFileName, mLine);
   mInput := InputOf(mExisting, mLine);
   mPlace := PlaceOf(mFileName, mLine);
-  case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting), TAtlasIdeSettings.Current.DebugLogpointsRecordValues,
+  case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting), TAtlasSettings.Current.DebugLogpointsRecordValues,
     mInput) of
     TAtlasLogpointChoice.SetLogpoint:
       if Apply(mFileName, mLine, mExisting, mInput) then

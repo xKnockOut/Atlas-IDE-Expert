@@ -93,8 +93,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings,
   Atlas.Plugin.Diagnostics.Guard;
@@ -137,7 +137,7 @@ procedure TAtlasIdeDebugHoverTree.ApplySettings;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   FTree.MaxChildren := mSettings.DebugHoverMaxChildren;
   FTree.ShowChanges := mSettings.DebugHoverChanges;
 end;
@@ -347,7 +347,7 @@ class function TAtlasIdeDebugHoverTree.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and (mSettings.DebugHoverExpand or mSettings.DebugHoverChanges);
 end;
 
@@ -361,7 +361,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   FInstance.ApplySettings;
   FInstance.FRefresh := ARefresh;
   FInstance.FFileName := AFileName;
@@ -393,7 +393,7 @@ class function TAtlasIdeDebugHoverTree.Actions(const AValue: TAtlasDebugValue): 
 begin
   Result := nil;
   if (FInstance = nil) or (AValue.State <> TAtlasDebugValueState.Value) or
-    not TAtlasIdeSettings.Current.DebugHoverExpand then
+    not TAtlasSettings.Current.DebugHoverExpand then
   begin
     Exit;
   end;

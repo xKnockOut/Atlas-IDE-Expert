@@ -148,12 +148,12 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.ToolsApi.Editor.Refresh,
@@ -391,7 +391,7 @@ begin
     FProgress.Phase := TAtlasStopPhase.Idle;
     Exit;
   end;
-  FValues.Start(FFileName, FContext, FLine, ARefs, TAtlasIdeSettings.Current.DebugInlineValuesPerLine);
+  FValues.Start(FFileName, FContext, FLine, ARefs, TAtlasSettings.Current.DebugInlineValuesPerLine);
   BeginEvaluate(cTickMs);
   EvaluateSlice;
 end;
@@ -577,7 +577,7 @@ class function TAtlasIdeDebugInlineValues.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugInlineValues;
 end;
 

@@ -96,7 +96,7 @@ uses
   System.UITypes,
   Vcl.Forms,
   Vcl.Dialogs,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableStrings;
@@ -122,12 +122,12 @@ end;
 
 function PageSize: Integer;
 begin
-  Result := TAtlasIdeSettings.Current.DebugEvaluateDataSetTablePageSize;
+  Result := TAtlasSettings.Current.DebugEvaluateDataSetTablePageSize;
 end;
 
 function MoveCursor: TAtlasDataSetMoveCursor;
 begin
-  Result := TAtlasDataSetTable.MoveCursorOf(TAtlasIdeSettings.Current.DebugEvaluateDataSetTableMoveCursor);
+  Result := TAtlasDataSetTable.MoveCursorOf(TAtlasSettings.Current.DebugEvaluateDataSetTableMoveCursor);
 end;
 
 { TAtlasIdeDebugDataSetTable }

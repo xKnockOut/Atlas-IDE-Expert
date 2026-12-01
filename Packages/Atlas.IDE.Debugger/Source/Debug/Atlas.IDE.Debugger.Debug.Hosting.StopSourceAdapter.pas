@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
@@ -113,7 +113,7 @@ begin
     mEvaluation := TAtlasVisualizerEvaluation.Properties;
   end;
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, mEvaluation,
-    TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs, AText);
+    TAtlasSettings.Current.DebugVisualizerTimeoutMs, AText);
 end;
 
 end.

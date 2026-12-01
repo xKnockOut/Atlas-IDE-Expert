@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
@@ -549,7 +549,7 @@ end;
 
 class procedure TAtlasIdeDebugBreakpointList.ApplySettings;
 begin
-  if not TAtlasIdeSettings.Current.DebugBreakpointsWindow then
+  if not TAtlasSettings.Current.DebugBreakpointsWindow then
   begin
     TAtlasIdeDebugBreakpointsWindow.Hide;
   end;

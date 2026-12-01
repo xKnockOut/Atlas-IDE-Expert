@@ -75,7 +75,7 @@ uses
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Logpoint,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
@@ -106,7 +106,7 @@ var
   mPoint: TAtlasValuePoint;
   mName: string;
 begin
-  if (FSet = nil) or not TAtlasLogpointValue.Split(AEntry.Text, TAtlasIdeSettings.Current.DebugLogpointPrefix,
+  if (FSet = nil) or not TAtlasLogpointValue.Split(AEntry.Text, TAtlasSettings.Current.DebugLogpointPrefix,
     mMessage, mPlace) then
   begin
     Exit;
@@ -125,7 +125,7 @@ begin
   begin
     mName := mInput.Text;
   end;
-  FSet.Ensure(mPlace, mName, TAtlasIdeSettings.Current.DebugLogpointsRecordLimit).Add(mPoint);
+  FSet.Ensure(mPlace, mName, TAtlasSettings.Current.DebugLogpointsRecordLimit).Add(mPoint);
   // Neu zeichnen gebündelt: Der Zeitgeber läuft nur, solange etwas aussteht.
   if (FTimer <> nil) and not FTimer.Enabled then
   begin
@@ -267,7 +267,7 @@ class procedure TAtlasIdeLogpointValues.ApplySettings;
 var
   mIndex: Integer;
 begin
-  if not TAtlasIdeSettings.Current.DebugLogpointsRecordValues then
+  if not TAtlasSettings.Current.DebugLogpointsRecordValues then
   begin
     TAtlasIdeLogpointValuesWindow.Hide;
   end;
@@ -277,7 +277,7 @@ begin
   end;
   for mIndex := 0 to FSet.Count - 1 do
   begin
-    FSet[mIndex].SetLimit(TAtlasIdeSettings.Current.DebugLogpointsRecordLimit);
+    FSet[mIndex].SetLimit(TAtlasSettings.Current.DebugLogpointsRecordLimit);
   end;
   RefreshWindow;
 end;

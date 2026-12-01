@@ -173,7 +173,7 @@ uses
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debugger.Debug.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
@@ -859,7 +859,7 @@ end;
 
 class function TAtlasIdeConsoleCapture.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugCaptureConsole;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugCaptureConsole;
 end;
 
 class procedure TAtlasIdeConsoleCapture.ShowWindow;

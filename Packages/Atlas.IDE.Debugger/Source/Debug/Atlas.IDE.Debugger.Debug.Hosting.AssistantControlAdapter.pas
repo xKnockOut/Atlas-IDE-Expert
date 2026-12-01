@@ -80,7 +80,7 @@ uses
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.AssistantControl,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debugger.Debug.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -310,7 +310,7 @@ begin
   begin
     AState.Locals[mIndex].Name := mNames[mIndex];
     TAtlasIdeDebugEvaluator.Evaluate(mNames[mIndex], TAtlasVisualizerEvaluation.Fields,
-      TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs, mText);
+      TAtlasSettings.Current.DebugVisualizerTimeoutMs, mText);
     AState.Locals[mIndex].Value := mText;
   end;
 end;
@@ -405,7 +405,7 @@ begin
     mEvaluation := TAtlasVisualizerEvaluation.Calls;
   end;
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, mEvaluation,
-    TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs, AValue);
+    TAtlasSettings.Current.DebugVisualizerTimeoutMs, AValue);
   if not Result then
   begin
     AReason := TAtlasSessionStrings.Fmt(TAtlasSessionTextId.AssistantNoValue, [AValue]);

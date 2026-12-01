@@ -97,7 +97,7 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings;
@@ -207,7 +207,7 @@ begin
   AFrame.OnClear := ClearTimeline;
   AFrame.SetTimeline(FTimeline);
   TAtlasIdeDebugObjectCount.Wire(AFrame.ObjectCount);
-  AFrame.ShowObjectCount(TAtlasIdeSettings.Current.DebugMemoryTimelineObjectCount);
+  AFrame.ShowObjectCount(TAtlasSettings.Current.DebugMemoryTimelineObjectCount);
 end;
 
 class procedure TAtlasIdeDebugMemoryTimeline.CopyCsv;
@@ -241,7 +241,7 @@ begin
   FSession := Default(TSessionState);
   FSession.StartTicks := GetTickCount64;
   TAtlasIdeDebugObjectCount.Reset;
-  FTimer.Interval := TAtlasIdeSettings.Current.DebugMemoryTimelineIntervalMs;
+  FTimer.Interval := TAtlasSettings.Current.DebugMemoryTimelineIntervalMs;
   FTimer.Enabled := True;
   Sample;
   RefreshWindow;
@@ -284,7 +284,7 @@ begin
     FTimer.Enabled := False;
     FTimer.OnTimer := FTicker.Tick;
   end;
-  FTimer.Interval := TAtlasIdeSettings.Current.DebugMemoryTimelineIntervalMs;
+  FTimer.Interval := TAtlasSettings.Current.DebugMemoryTimelineIntervalMs;
   TAtlasIdeDebugMemoryWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugMemoryFrame)
     begin
@@ -346,16 +346,16 @@ class procedure TAtlasIdeDebugMemoryTimeline.ApplySettings;
 begin
   if FTimer <> nil then
   begin
-    FTimer.Interval := TAtlasIdeSettings.Current.DebugMemoryTimelineIntervalMs;
+    FTimer.Interval := TAtlasSettings.Current.DebugMemoryTimelineIntervalMs;
   end;
-  if not TAtlasIdeSettings.Current.DebugMemoryTimeline then
+  if not TAtlasSettings.Current.DebugMemoryTimeline then
   begin
     TAtlasIdeDebugMemoryWindow.Hide;
   end;
   if TAtlasIdeDebugMemoryWindow.ExistingFrame <> nil then
   begin
     TAtlasIdeDebugMemoryWindow.ExistingFrame.ShowObjectCount(
-      TAtlasIdeSettings.Current.DebugMemoryTimelineObjectCount);
+      TAtlasSettings.Current.DebugMemoryTimelineObjectCount);
   end;
 end;
 

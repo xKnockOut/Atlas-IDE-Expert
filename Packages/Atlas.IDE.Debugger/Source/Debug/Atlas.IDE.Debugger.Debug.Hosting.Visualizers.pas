@@ -144,7 +144,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.VisualizerFlow,
   Atlas.IDE.Debugger.Debug.Visualizers.Format,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
@@ -222,12 +222,12 @@ begin
   Result := EvalResult;
   try
     mOptions := TAtlasIdeVisualizers.Options;
-    if not TAtlasVisualizerFlow.Wants(TAtlasIdeSettings.Current.DebugVisualizers, FKind, mOptions.Kinds) then
+    if not TAtlasVisualizerFlow.Wants(TAtlasSettings.Current.DebugVisualizers, FKind, mOptions.Kinds) then
     begin
       Exit;
     end;
     Result := TAtlasVisualizerFlow.Shown(TAtlasVisualizers.Replacement(FKind, Expression, TypeName, EvalResult,
-      mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs)), EvalResult);
+      mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs)), EvalResult);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Debugger, E);
@@ -367,7 +367,7 @@ end;
 
 class function TAtlasIdeVisualizers.SettingsSignature: string;
 begin
-  Result := TAtlasVisualizerFlow.Signature(TAtlasIdeSettings.Current);
+  Result := TAtlasVisualizerFlow.Signature(TAtlasSettings.Current);
 end;
 
 class procedure TAtlasIdeVisualizers.Unregister;
@@ -394,7 +394,7 @@ end;
 
 class function TAtlasIdeVisualizers.Options: TAtlasVisualizerOptions;
 begin
-  Result := TAtlasVisualizerFlow.OptionsOf(TAtlasIdeSettings.Current);
+  Result := TAtlasVisualizerFlow.OptionsOf(TAtlasSettings.Current);
 end;
 
 class function TAtlasIdeVisualizers.Started: Boolean;
@@ -415,7 +415,7 @@ begin
   end;
   FRegistered := TList<IOTADebuggerVisualizer>.Create;
   FSignature := SettingsSignature;
-  mKinds := TAtlasVisualizerSettings.ParseKinds(TAtlasIdeSettings.Current.DebugVisualizerTypes);
+  mKinds := TAtlasVisualizerSettings.ParseKinds(TAtlasSettings.Current.DebugVisualizerTypes);
   for mKind := Low(TAtlasVisualizerKind) to High(TAtlasVisualizerKind) do
   begin
     if not (mKind in mKinds) then
@@ -449,7 +449,7 @@ end;
 
 class procedure TAtlasIdeVisualizers.ApplySettings;
 begin
-  if not TAtlasIdeSettings.Current.DebugVisualizers then
+  if not TAtlasSettings.Current.DebugVisualizers then
   begin
     Stop;
     Exit;
@@ -478,7 +478,7 @@ var
   mChain: TArray<string>;
 begin
   Result := '';
-  if not TAtlasIdeSettings.Current.DebugVisualizers then
+  if not TAtlasSettings.Current.DebugVisualizers then
   begin
     Exit;
   end;
@@ -493,7 +493,7 @@ begin
     mChain := mChain + [mTypeName];
   end;
   try
-    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs);
+    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs);
     // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
     if (Length(mChain) = 0) and ACalls and TAtlasVisualizerFormat.IsStructured(AEvalResult) and
       mContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
@@ -528,7 +528,7 @@ class function TAtlasIdeVisualizers.ViewOf(AKind: TAtlasVisualizerKind; const AE
   AEvalResult: string): TAtlasVisualizerView;
 begin
   Result := TAtlasVisualizers.View(AKind, AExpression, ATypeName, AEvalResult, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasIdeSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
+    TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
 end;
 
 class function TAtlasIdeVisualizers.KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource;

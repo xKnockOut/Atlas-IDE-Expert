@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
@@ -443,7 +443,7 @@ var
   mPrevious: TAtlasLeakHistory;
 begin
   mPrevious := ReadHistory(HistoryFile);
-  FHistory := TAtlasLeakFlow.Compared(mPrevious, TAtlasIdeSettings.Current.DebugLeakReportCompare);
+  FHistory := TAtlasLeakFlow.Compared(mPrevious, TAtlasSettings.Current.DebugLeakReportCompare);
   FEntries := TAtlasLeakCaptures.Compare(FCapture.Report, FHistory);
   FHistory := TAtlasLeakCaptures.NextHistory(FCapture.Report, mPrevious);
   WriteHistory(HistoryFile, FHistory);
@@ -453,7 +453,7 @@ begin
   begin
     FMessage(TAtlasLeaksStrings.Fmt(TAtlasLeaksTextId.LeaksFound, [TAtlasLeakTexts.LeakCount(FCapture)]));
   end;
-  if TAtlasIdeSettings.Current.DebugLeakReportWindow then
+  if TAtlasSettings.Current.DebugLeakReportWindow then
   begin
     TAtlasIdeDebugLeaksWindow.Show;
   end;

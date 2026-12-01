@@ -55,8 +55,8 @@ uses
   Winapi.Windows,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.WhyHere,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings;
@@ -98,13 +98,13 @@ class function TAtlasIdeDebugForecast.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugPredictConditions;
 end;
 
 class function TAtlasIdeDebugForecast.Arguments(const AUri: string; ALine: Integer): string;
 begin
-  Result := TAtlasForecast.Arguments(AUri, ALine, TAtlasIdeSettings.Current.DebugPredictLines);
+  Result := TAtlasForecast.Arguments(AUri, ALine, TAtlasSettings.Current.DebugPredictLines);
 end;
 
 function TAtlasIdeDebugForecast.Wanted: Boolean;
@@ -146,7 +146,7 @@ var
 begin
   // Erst die Zeile (billig ohne Vorhersage), dann die Einstellung.
   if not FForecast.Dimmed(AContext.FileName, AContext.LogicalLineNum - 1) or
-    not TAtlasIdeSettings.Current.DebugPredictDimSkipped then
+    not TAtlasSettings.Current.DebugPredictDimSkipped then
   begin
     Exit;
   end;

@@ -94,10 +94,10 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesStrings;
 
@@ -154,7 +154,7 @@ end;
 
 function CloseMode: TAtlasCloseOpenedFiles;
 begin
-  Result := TAtlasOpenedFiles.ModeOf(TAtlasIdeSettings.Current.DebugCloseOpenedFiles);
+  Result := TAtlasOpenedFiles.ModeOf(TAtlasSettings.Current.DebugCloseOpenedFiles);
 end;
 
 class function TAtlasIdeOpenedFiles.OpenModuleFiles: TArray<string>;
@@ -251,7 +251,7 @@ end;
 
 class function TAtlasIdeOpenedFiles.Visible: Boolean;
 begin
-  Result := (CloseMode <> TAtlasCloseOpenedFiles.Off) or TAtlasIdeSettings.Current.DebugPreviewTab;
+  Result := (CloseMode <> TAtlasCloseOpenedFiles.Off) or TAtlasSettings.Current.DebugPreviewTab;
 end;
 
 class function TAtlasIdeOpenedFiles.Touched(const AFileName: string): Boolean;
@@ -282,7 +282,7 @@ var
 begin
   mFile := CurrentStopFile;
   FFiles.Stopped(mFile, GetTickCount64);
-  if not TAtlasIdeSettings.Current.DebugPreviewTab or not FFiles.IsOpenedByDebugger(mFile) then
+  if not TAtlasSettings.Current.DebugPreviewTab or not FFiles.IsOpenedByDebugger(mFile) then
   begin
     Exit;
   end;
@@ -438,9 +438,9 @@ class procedure TAtlasIdeOpenedFiles.AlwaysAuto;
 var
   mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.DebugCloseOpenedFiles := TAtlasOpenedFiles.NameOf(TAtlasCloseOpenedFiles.Auto);
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
 end;
 
 class procedure TAtlasIdeOpenedFiles.Ask(const AFiles: TArray<string>);

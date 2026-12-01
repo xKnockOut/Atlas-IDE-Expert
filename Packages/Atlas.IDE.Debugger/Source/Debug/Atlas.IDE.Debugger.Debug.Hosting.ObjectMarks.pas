@@ -96,7 +96,7 @@ uses
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
@@ -467,7 +467,7 @@ end;
 
 class function TAtlasIdeDebugObjectMarks.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.DebugObjectMarks;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugObjectMarks;
 end;
 
 class procedure TAtlasIdeDebugObjectMarks.ShowWindow;

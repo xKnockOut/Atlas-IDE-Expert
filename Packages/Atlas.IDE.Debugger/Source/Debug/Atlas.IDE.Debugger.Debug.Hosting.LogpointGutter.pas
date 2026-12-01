@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings;
 
@@ -58,7 +58,7 @@ end;
 
 function TAtlasIdeLogpointGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugLogpoints and TAtlasIdeLogpoints.Started;
+  Result := TAtlasSettings.Current.DebugLogpoints and TAtlasIdeLogpoints.Started;
 end;
 
 procedure TAtlasIdeLogpointGutter.Track(const AFileName, AText: string; AOpened: Boolean);

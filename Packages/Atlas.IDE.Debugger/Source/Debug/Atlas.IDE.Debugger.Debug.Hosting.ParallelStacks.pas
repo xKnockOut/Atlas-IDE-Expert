@@ -81,7 +81,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow,
   Atlas.IDE.Debugger.Debug.ThreadMarks,
@@ -197,7 +197,7 @@ begin
   begin
     Exit;
   end;
-  mCount := TAtlasIdeSettings.Current.DebugParallelStacksMaxThreads;
+  mCount := TAtlasSettings.Current.DebugParallelStacksMaxThreads;
   mChunk := nil;
   if TAtlasIdeDebugThreads.ReadRange(mProcess, FNext, mCount, mChunk) and (FRetries < cRetries) then
   begin
@@ -236,7 +236,7 @@ begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
   FTree := TAtlasDebugStackTree.Build(FStacks, mCurrent,
-    TAtlasDebugStackTree.ParseRoutines(TAtlasIdeSettings.Current.DebugParallelStacksWaitRoutines), mFrame.Filter);
+    TAtlasDebugStackTree.ParseRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines), mFrame.Filter);
   mFrame.SetTree(FStacks, FTree, AStatus);
 end;
 

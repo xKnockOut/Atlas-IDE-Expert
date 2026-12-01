@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Projects.Context,
@@ -204,7 +204,7 @@ begin
     Exit;
   end;
   mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), FixText(AFix));
+    TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), FixText(AFix));
   if mOutcome.Error <> '' then
   begin
     Say(ASay, TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));

@@ -98,10 +98,10 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
 
 { TAtlasIdeDebugOwnCode.TTicker }
@@ -158,7 +158,7 @@ end;
 
 class procedure TAtlasIdeDebugOwnCode.Stepped;
 begin
-  if not TAtlasIdeSettings.Current.DebugJustMyCode or (TAtlasIdeDebugSession.StoppedThread = nil) then
+  if not TAtlasSettings.Current.DebugJustMyCode or (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
     Exit;
   end;
@@ -196,7 +196,7 @@ begin
         Exit;
       end;
   end;
-  if not TAtlasDebugOwnCode.ShouldReturn(TAtlasIdeSettings.Current.DebugJustMyCode, FStepping, mFrames,
+  if not TAtlasDebugOwnCode.ShouldReturn(TAtlasSettings.Current.DebugJustMyCode, FStepping, mFrames,
     FReturns) then
   begin
     FStepping := False;
@@ -212,7 +212,7 @@ end;
 
 class procedure TAtlasIdeDebugOwnCode.ScheduleJump;
 begin
-  if not TAtlasIdeSettings.Current.DebugJustMyCode then
+  if not TAtlasSettings.Current.DebugJustMyCode then
   begin
     Exit;
   end;
@@ -275,7 +275,7 @@ class procedure TAtlasIdeDebugOwnCode.JumpTo(const AFrames: TAtlasDebugFrames);
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasDebugOwnCode.JumpIndex(AFrames, TAtlasIdeSettings.Current.DebugJustMyCode);
+  mIndex := TAtlasDebugOwnCode.JumpIndex(AFrames, TAtlasSettings.Current.DebugJustMyCode);
   if mIndex < 0 then
   begin
     Exit;
@@ -367,9 +367,9 @@ class procedure TAtlasIdeDebugOwnCode.ToggleSetting(const AMessage: TProc<string
 var
   mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.DebugJustMyCode := not mNext.DebugJustMyCode;
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
   if Assigned(AMessage) then
   begin
     if mNext.DebugJustMyCode then

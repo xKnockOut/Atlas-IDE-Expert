@@ -102,7 +102,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.DataBreakClasses,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Lsp.Client,
@@ -110,7 +110,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakStrings,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Caret,
@@ -204,7 +204,7 @@ var
 begin
   Result := False;
   FClasses := TAtlasDataBreak.Classes(
-    TAtlasDataBreakSettings.Entries(TAtlasIdeSettings.Current.DebugDataBreaksClasses), mSkipped);
+    TAtlasDataBreakSettings.Entries(TAtlasSettings.Current.DebugDataBreaksClasses), mSkipped);
   if Length(mSkipped) > 0 then
   begin
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakSkipped, [string.Join(', ', mSkipped)]));
@@ -497,7 +497,7 @@ class function TAtlasIdeDataBreak.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.DebugDataBreaks;
 end;
 

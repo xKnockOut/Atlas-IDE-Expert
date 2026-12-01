@@ -83,13 +83,13 @@ uses
   Vcl.FileCtrl,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.Unavailable,
   Atlas.IDE.Debugger.Debug.NoSourceFlow,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts,
@@ -106,8 +106,8 @@ const
 procedure TAtlasIdeDebugNoSource.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   // Mit „Nur eigener Code“ übernimmt #578 die Schritte; dann nur Exceptions.
-  if not TAtlasNoSourceFlow.Watches(TAtlasIdeSettings.Current.DebugNoSourcePage, FReturning,
-    AStop = TAtlasDebugStop.Paused, TAtlasIdeSettings.Current.DebugJustMyCode) then
+  if not TAtlasNoSourceFlow.Watches(TAtlasSettings.Current.DebugNoSourcePage, FReturning,
+    AStop = TAtlasDebugStop.Paused, TAtlasSettings.Current.DebugJustMyCode) then
   begin
     Exit;
   end;
@@ -241,7 +241,7 @@ begin
     Exit;
   end;
   mFacts := TAtlasIdeNoSourceFacts.Collect(AFrames[0].Header);
-  if TAtlasNoSourceFlow.Ignored(mFacts, TAtlasIdeSettings.Current.DebugNoSourceIgnoredUnits) then
+  if TAtlasNoSourceFlow.Ignored(mFacts, TAtlasSettings.Current.DebugNoSourceIgnoredUnits) then
   begin
     Exit;
   end;
@@ -344,9 +344,9 @@ begin
   begin
     Exit;
   end;
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.DebugNoSourceIgnoredUnits := TAtlasNoSource.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
   Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceIgnored, [mUnit]));
 end;
 

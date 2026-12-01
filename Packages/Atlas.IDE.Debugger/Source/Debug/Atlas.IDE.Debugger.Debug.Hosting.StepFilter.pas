@@ -144,12 +144,12 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Debugger.Debug.StepFilterEdit,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
@@ -531,11 +531,11 @@ class procedure TAtlasIdeDebugStepFilter.SaveOptions(AEnabled: Boolean; AKinds: 
 var
   mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.DebugStepFilters := AEnabled;
   mNext.DebugStepFilterKinds := TStepFilterNames.KindsText(AKinds);
   mNext.DebugStepFilterPatterns := TStepFilterNames.PatternsText(APatterns);
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
 end;
 
 class function TAtlasIdeDebugStepFilter.Frame: TAtlasDebugStepFilterFrame;
@@ -567,7 +567,7 @@ class procedure TAtlasIdeDebugStepFilter.FillFrame(AFrame: TAtlasDebugStepFilter
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   AFrame.SetOptions(mSettings.DebugStepFilters, TStepFilterNames.ParseKinds(mSettings.DebugStepFilterKinds),
     TStepFilterNames.ParsePatterns(mSettings.DebugStepFilterPatterns));
   AFrame.SetSession(Started, FSkips.Count, FSkips.LastName, FSkips.LastReason);
@@ -607,7 +607,7 @@ begin
   begin
     mSession := FSession();
   end;
-  FCounts.Patterns := TAtlasIdeSettings.Current.DebugStepFilterPatterns;
+  FCounts.Patterns := TAtlasSettings.Current.DebugStepFilterPatterns;
   if mSession = nil then
   begin
     mFrame.SetNoCounts;
@@ -749,7 +749,7 @@ class function TAtlasIdeDebugStepFilter.Options: TAtlasStepFilterOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := TAtlasStepFilterOptions.Create(mSettings.Enabled and mSettings.DebugStepFilters,
     mSettings.DebugStepFilterKinds, mSettings.DebugStepFilterPatterns);
 end;
@@ -780,7 +780,7 @@ begin
   begin
     Exit;
   end;
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   mOptions := TAtlasStepFilterOptions.Create(True, mStored.DebugStepFilterKinds, mStored.DebugStepFilterPatterns);
   mEdit := TAtlasStepFilterEdit.Skip(mOptions, mRoutine);
   case mEdit.Outcome of
@@ -810,7 +810,7 @@ begin
   begin
     Exit;
   end;
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   mOptions := TAtlasStepFilterOptions.Create(True, mStored.DebugStepFilterKinds, mStored.DebugStepFilterPatterns);
   mEdit := TAtlasStepFilterEdit.Unskip(mOptions, mRoutine);
   if mEdit.Changed then
@@ -853,7 +853,7 @@ begin
   end;
   FillFrame(mFrame);
   // Neue Muster: Treffer neu zählen; die Arten zählt der Server ohnehin alle.
-  if TAtlasIdeSettings.Current.DebugStepFilterPatterns <> FCounts.Patterns then
+  if TAtlasSettings.Current.DebugStepFilterPatterns <> FCounts.Patterns then
   begin
     Recount;
   end;
