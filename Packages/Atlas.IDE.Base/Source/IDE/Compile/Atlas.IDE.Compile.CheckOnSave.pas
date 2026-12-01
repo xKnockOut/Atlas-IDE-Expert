@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.CheckOnSave;
+﻿unit Atlas.IDE.Compile.CheckOnSave;
 
 // Compilerprüfung im Hintergrund nach dem Speichern (#548). Speichern einer
 // Unit des aktiven Projekts (erkannt über den Reloader, #536) merkt eine
@@ -469,6 +469,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Build.CheckOnSave', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Compile.CheckOnSave', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.
