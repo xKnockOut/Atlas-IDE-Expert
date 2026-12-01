@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Notifier;
+﻿unit Atlas.IDE.Compile.Notifier;
 
 // Anbindung der Compile-Ereignisse (#527) an die Open Tools API.
 // - IOTAIDENotifier80: BeforeCompile mit Abbruch und IsCodeInsight,

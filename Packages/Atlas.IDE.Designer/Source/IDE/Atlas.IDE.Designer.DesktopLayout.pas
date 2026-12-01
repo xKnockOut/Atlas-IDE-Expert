@@ -61,7 +61,7 @@ uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Build.IdleGate,
+  Atlas.IDE.Compile.IdleGate,
   Atlas.Core.Designer.DesktopSwitch,
   Atlas.UI.Designer.ViewStrings,
   Atlas.ToolsApi.Designer.View,

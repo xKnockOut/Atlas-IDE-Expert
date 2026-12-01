@@ -61,6 +61,9 @@ type
     /// <summary>Unfertige Bedingung (#3328): nicht einrücken.</summary>
     [Test]
     procedure NoIndentAfterEmptyCondition;
+    /// <summary>begin beim Tippen sofort zurück (#3322): Spalte des Kopfs nach dem Stil der Datei.</summary>
+    [Test]
+    procedure OutdentsTypedBegin;
     [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
@@ -509,6 +512,47 @@ begin
   // Mit Bedingung wie bisher.
   Assert.AreEqual('begin/  if (A) then/    |', Entered(['begin', '  if (A) then', ''], 2));
   Assert.AreEqual('begin/  while Foo() do/    |', Entered(['begin', '  while Foo() do', ''], 2));
+end;
+
+/// <summary>ALines nach TypedBegin für die Zeile ALine wie Entered; '-' ohne Antwort.</summary>
+function Typed(const ALines: TArray<string>; ALine: Integer; const AOptions: TSmartIndentOptions): string;
+var
+  mResult: TSmartIndentResult;
+  mText: string;
+  mStart, mEnd: Integer;
+begin
+  if not TSmartIndent.TypedBegin(string.Join(cLF, ALines), ALine, AOptions, mResult) then
+  begin
+    Exit('-');
+  end;
+  Assert.AreEqual(1, Integer(Length(mResult.Edits)));
+  mText := string.Join(cLF, ALines);
+  mStart := OffsetOf(ALines, mResult.Edits[0].Range.StartPos);
+  mEnd := OffsetOf(ALines, mResult.Edits[0].Range.EndPos);
+  mText := Copy(mText, 1, mStart) + mResult.Edits[0].NewText + Copy(mText, mEnd + 1, MaxInt);
+  Insert('|', mText, OffsetOf(ALines, TTextPosition.Create(mResult.Cursor.Line, 0)) + mResult.Cursor.Character + 1);
+  Result := mText.Replace(cLF, '/');
+end;
+
+procedure TSmartIndentTests.OutdentsTypedBegin;
+var
+  mOptions: TSmartIndentOptions;
+begin
+  mOptions := TSmartIndentOptions.Default;
+  Assert.AreEqual('begin/  if A then/  begin|', Typed(['begin', '  if A then', '    begin'], 2, mOptions));
+  Assert.AreEqual('begin/  for I := 0 to 9 do/  begin|', Typed(['begin', '  for I := 0 to 9 do', '    begin'], 2,
+    mOptions));
+  Assert.AreEqual('begin/  if A then/    B/  else/  begin|', Typed(['begin', '  if A then', '    B', '  else', '    begin'],
+    4, mOptions));
+  // Steht schon richtig, Datei rückt begin sonst ein, kein then davor, mehr als begin in der Zeile: nichts.
+  Assert.AreEqual('-', Typed(['begin', '  if A then', '  begin'], 2, mOptions));
+  Assert.AreEqual('-', Typed(['begin', '  if B then', '    begin', '      C;', '    end;', '  if A then', '    begin'], 6,
+    mOptions));
+  Assert.AreEqual('-', Typed(['begin', '  X := 1;', '    begin'], 2, mOptions));
+  Assert.AreEqual('-', Typed(['begin', '  if A then', '    begin X'], 2, mOptions));
+  Assert.AreEqual('-', Typed(['begin', '  { if A then', '    begin'], 2, mOptions));
+  mOptions.OutdentClosers := False;
+  Assert.AreEqual('-', Typed(['begin', '  if A then', '    begin'], 2, mOptions));
 end;
 
 initialization

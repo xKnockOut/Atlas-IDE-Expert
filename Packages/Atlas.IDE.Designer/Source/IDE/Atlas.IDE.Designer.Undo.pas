@@ -39,7 +39,7 @@ uses
   Atlas.Core.Designer.UndoApply,
   Atlas.Core.Designer.UndoFlow,
   Atlas.Core.Designer.Contract,
-  Atlas.IDE.Build.IdleGate,
+  Atlas.IDE.Compile.IdleGate,
   Atlas.UI.Designer.Bar,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Tool;
