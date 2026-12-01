@@ -6,7 +6,6 @@
 interface
 
 uses
-  Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.IDE.Editor.Hide.Contract;
 
 type
@@ -21,6 +20,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.IDE.Editor.Hide.TeamFile;
 
 { TAtlasHideTeamFileProvider }
