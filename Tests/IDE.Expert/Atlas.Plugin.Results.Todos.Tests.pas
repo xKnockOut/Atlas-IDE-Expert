@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Projects.Todos.Tests;
+﻿unit Atlas.Plugin.Results.Todos.Tests;
 
 // Tests der TODO-Liste des Plugins (#68): Antwort von atlas.server.todos
 // (Modus json) als Einträge des Ergebnisfensters, Filter als Argument für
@@ -40,7 +40,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Results.Model,
-  Atlas.Plugin.Projects.Todos;
+  Atlas.Plugin.Results.Todos;
 
 const
   cAnswer = '{"format": 1, "root": "C:\\Projekte\\Kasse", "summary": {"files": 2, "open": 3, "done": 0, ' +

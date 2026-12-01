@@ -274,7 +274,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
         <DCCReference Include="Source\Core\EditorServices\Atlas.Core.EditorServices.Metrics.pas"/>
         <DCCReference Include="Source\Core\EditorServices\Atlas.Core.EditorServices.LineItems.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Todos.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Todos.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.UnitRename.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Baseline.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Trends.pas"/>

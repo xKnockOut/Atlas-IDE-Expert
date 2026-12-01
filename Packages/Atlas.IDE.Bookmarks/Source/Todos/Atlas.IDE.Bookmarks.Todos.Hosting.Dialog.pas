@@ -15,7 +15,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Plugin.Projects.Todos,
+  Atlas.Plugin.Results.Todos,
   Atlas.Vcl.Forms.Dialog;
 
 type

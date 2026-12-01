@@ -228,7 +228,7 @@ contains
   Atlas.Plugin.EditorLines.Ask in '..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas',
   Atlas.Core.EditorServices.Metrics in 'Source\Core\EditorServices\Atlas.Core.EditorServices.Metrics.pas',
   Atlas.Core.EditorServices.LineItems in 'Source\Core\EditorServices\Atlas.Core.EditorServices.LineItems.pas',
-  Atlas.Plugin.Projects.Todos in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Todos.pas',
+  Atlas.Plugin.Results.Todos in '..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Todos.pas',
   Atlas.Core.Projects.UnitRename in 'Source\Core\Projects\Atlas.Core.Projects.UnitRename.pas',
   Atlas.Core.Projects.Baseline in 'Source\Core\Projects\Atlas.Core.Projects.Baseline.pas',
   Atlas.Core.Projects.Trends in 'Source\Core\Projects\Atlas.Core.Projects.Trends.pas',

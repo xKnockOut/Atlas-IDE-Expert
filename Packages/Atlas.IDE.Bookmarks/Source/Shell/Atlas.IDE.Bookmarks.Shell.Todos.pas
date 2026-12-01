@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Results.Model,
-  Atlas.Plugin.Projects.Todos,
+  Atlas.Plugin.Results.Todos,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
