@@ -704,7 +704,6 @@ Atlas.Core.Hover.View.Tests
 Atlas.Core.Hover.Plan.Tests
 Atlas.Core.Hover.IdeHelpInsight.Tests
 Atlas.Core.Hover.Tests
-Atlas.Core.Hover.Layout.Tests
 Atlas.Core.Debug.WhyHere.Tests
 Atlas.Core.Debug.Variables.Tests
 Atlas.Core.Debug.Forecast.Tests
