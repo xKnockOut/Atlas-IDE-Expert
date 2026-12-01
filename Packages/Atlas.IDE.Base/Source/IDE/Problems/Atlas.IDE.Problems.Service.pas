@@ -9,8 +9,10 @@
 // der Gruppe (TAtlasIdeProblemFiles; workspace/diagnostic liefert die
 // ungeöffneten Units im Hintergrund), „aktuelle Datei“ = oberer Editor. Der
 // Takt gibt dem Frame die Projekte der Gruppe für die Bereichsliste.
-// Zeilentext ungeöffneter Dateien kommt von der Platte und bleibt je Datei
-// und Änderungszeit im Speicher.
+// Zeilentext ungeöffneter Dateien liest TAtlasFindingLines in einem eigenen
+// Thread von der Platte und hält ihn je Datei und Änderungszeit; bis er da
+// ist, bleibt die Spalte „Zeile“ leer, und der nächste Takt baut die Datei mit
+// ihm neu. Vorher las jeder Neuaufbau im Hauptthread (Hänger von Sekunden).
 // Statuszeile: Anzahl Befunde und Dateien, letzte Prüfung (Datei, Dauer,
 // Uhrzeit, TAtlasProblemsController.LastCheck) und „a von b Units geprüft“
 // für das Projekt. Rechts „Live“ bzw. „Angehalten“ nach problems.live.
@@ -174,6 +176,7 @@ type
     FCursor: string;
     FStatus: string;
     FFindings: TAtlasFindingsCache;
+    FLines: TAtlasFindingLines;
     FCatalog: TJSONValue;
     FCatalogLanguage: TAtlasLanguage;
     FCatalogLoading: Boolean;
@@ -191,6 +194,8 @@ type
     /// <summary>Befunde je Datei: Neu gebaut (und von der Platte gelesen) werden nur Dateien mit neuem Stand.
     /// </summary>
     property Findings: TAtlasFindingsCache read FFindings;
+    /// <summary>Zeilen ungeöffneter Dateien, gelesen im eigenen Thread.</summary>
+    property Lines: TAtlasFindingLines read FLines;
     property Catalog: TJSONValue read FCatalog write FCatalog;
     property CatalogLanguage: TAtlasLanguage read FCatalogLanguage write FCatalogLanguage;
     /// <summary>Eine Anfrage nach dem Katalog läuft (Hover fragt nur einmal, #54).</summary>
@@ -360,10 +365,11 @@ begin
   begin
     State.Findings.Clear;
   end;
+  // Nie die Platte im Hauptthread: Fehlt der Text noch, liest ihn der Lader, und LinesArrived baut die Datei neu.
   mReadLines :=
     function(AFileName: string): TArray<string>
     begin
-      Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
+      Result := State.Lines.Lines(AFileName);
     end;
   // Neue Version des Speichers heißt oft nur: eine andere Datei hat neue Befunde. Liste und Ansicht
   // nur neu aufbauen, wenn sich an den gezeigten Dateien etwas geändert hat.
@@ -764,12 +770,31 @@ begin
     end;
 end;
 
+/// <summary>Im Hauptthread: Zeilen sind angekommen; ihre Dateien baut der nächste Takt neu.</summary>
+procedure LinesArrived;
+var
+  mFiles: TArray<string>;
+begin
+  if State = nil then
+  begin
+    Exit;
+  end;
+  mFiles := State.Lines.TakeLoaded;
+  if mFiles <> nil then
+  begin
+    State.Findings.Forget(mFiles);
+    // Anderer Stand als der des Speichers: UpdateFindings baut neu, auch ohne neue Befunde.
+    State.Version := -1;
+  end;
+end;
+
 { TState }
 
 constructor TState.Create;
 begin
   inherited Create;
   FFindings := TAtlasFindingsCache.Create;
+  FLines := TAtlasIdeProblemFiles.NewLines(LinesArrived);
   Version := -1;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -780,6 +805,8 @@ end;
 destructor TState.Destroy;
 begin
   FTimer.Free;
+  // Zuerst den Lader anhalten: Danach reiht er nichts mehr ein.
+  FLines.Free;
   FFindings.Free;
   FCatalog.Free;
   inherited Destroy;
@@ -791,15 +818,20 @@ begin
   begin
     Exit;
   end;
-  try
-    Refresh(False);
-  except
-    on E: Exception do
+  // Über Run: Ohne zählte der Takt im Diagnose-Fenster nirgends, und ein Hänger hier stand dort als „–“.
+  TAtlasGuard.Run(TAtlasFeature.Problems,
+    procedure
     begin
-      Say(UiText(TProblemsServiceText.AtlasCheck) + E.Message);
-      TAtlasGuard.Report(TAtlasFeature.Problems, E);
-    end;
-  end;
+      try
+        Refresh(False);
+      except
+        on E: Exception do
+        begin
+          Say(UiText(TProblemsServiceText.AtlasCheck) + E.Message);
+          raise;
+        end;
+      end;
+    end);
 end;
 
 { TAtlasIdeProblems }
