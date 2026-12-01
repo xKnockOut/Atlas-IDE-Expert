@@ -88,7 +88,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Null,
   Atlas.Core.Welcome.Projects,

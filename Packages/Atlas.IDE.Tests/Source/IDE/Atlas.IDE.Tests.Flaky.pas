@@ -81,7 +81,7 @@ uses
   System.DateUtils,
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tests.Stale,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,

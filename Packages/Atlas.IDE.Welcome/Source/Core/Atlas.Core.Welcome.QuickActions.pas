@@ -38,7 +38,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Text.Lines,
   Atlas.Core.Welcome.Contract;

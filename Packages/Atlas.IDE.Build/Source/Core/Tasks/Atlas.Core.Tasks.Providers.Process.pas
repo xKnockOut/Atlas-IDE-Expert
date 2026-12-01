@@ -38,7 +38,7 @@ uses
   System.Classes,
   Atlas.WinBase.Process,
   Atlas.Core.Tasks.Matchers,
-  Atlas.Core.Processes.OutputLines,
+  Atlas.Plugin.Processes.OutputLines,
   Atlas.Core.Tasks.Commands;
 
 type

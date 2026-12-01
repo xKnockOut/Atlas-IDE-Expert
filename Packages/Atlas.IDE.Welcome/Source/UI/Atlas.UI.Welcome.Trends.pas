@@ -26,7 +26,7 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Vcl.Graphics,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Welcome.Trends,
   Atlas.UI.Welcome.Frame,
   Atlas.UI.Welcome.Contract;

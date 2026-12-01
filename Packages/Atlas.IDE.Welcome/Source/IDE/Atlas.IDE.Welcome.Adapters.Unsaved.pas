@@ -102,7 +102,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Diagnostics.MainThread,
   System.Math,
   Winapi.Windows,

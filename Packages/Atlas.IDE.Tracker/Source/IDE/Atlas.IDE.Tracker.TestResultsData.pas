@@ -10,7 +10,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tracker.TestResults,
   Atlas.IDE.Tracker.WelcomeLink;
 

@@ -61,7 +61,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Tracker.Connections,
   Atlas.Core.Tracker.Contract,

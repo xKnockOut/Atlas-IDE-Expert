@@ -6,7 +6,7 @@
 // Statusfelds. Die Startoptionen des Projekts liest und schreibt der Aufrufer
 // über TAtlasStartProfileAccess (in der IDE Atlas.IDE.StartProfiles.Service
 // über Atlas.IDE.Foundation.StartOptions); die lokale Datei liegt unter
-// Folder (Atlas.Core.StartProfiles.Store). Texte bildet der Aufrufer aus dem
+// Folder (Atlas.Plugin.StartProfiles.Store). Texte bildet der Aufrufer aus dem
 // Ergebnis.
 
 {$SCOPEDENUMS ON}
@@ -15,7 +15,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.Core.StartProfiles.Picker;
 
 type

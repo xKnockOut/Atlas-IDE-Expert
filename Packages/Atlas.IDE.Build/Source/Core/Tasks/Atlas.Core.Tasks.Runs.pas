@@ -2,7 +2,7 @@
 
 // Läufe von Projektaufgaben (#900), ohne VCL und Open Tools API:
 // - Die Zerlegung der Ausgabe in Zeilen (UTF-8, sonst Codepage der Konsole)
-//   steht in Base (TAtlasOutputLines, Atlas.Core.Processes.OutputLines), weil
+//   steht in Base (TAtlasOutputLines, Atlas.Plugin.Processes.OutputLines), weil
 //   auch die angedockte Konsolenausgabe des Debuggers (#581) sie braucht.
 // - TAtlasTaskRun: Ergebnis eines Laufs mit Ausgabe, Befunden, Exit-Code,
 //   Dauer und Ausgang (fertig, Programm fehlt, Start fehlgeschlagen,

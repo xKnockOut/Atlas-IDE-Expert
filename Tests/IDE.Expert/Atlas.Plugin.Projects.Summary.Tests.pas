@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Projects.Summary.Tests;
+﻿unit Atlas.Plugin.Projects.Summary.Tests;
 
 // Tests der Projekt-Zusammenfassung (#592): Schlüssel und Dateiname, Zeiten,
 // Lesen und Schreiben aller Felder, unbekannte Felder bleiben erhalten (auch
@@ -96,9 +96,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.Core.Projects.Summary.Sections,
+  Atlas.Plugin.Projects.Summary.Sections,
   Atlas.Text.Json,
   Atlas.Tests.TempFolder;
 

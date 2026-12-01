@@ -2,7 +2,7 @@
 
 // Startprofile in der IDE (#575): Auswahl, Setzen der Startoptionen des
 // Projekts, Statusfeld und Start für die Willkommensseite (#764). Lesen,
-// Zusammenführen und die lokale Datei in Atlas.Core.StartProfiles.Store, der
+// Zusammenführen und die lokale Datei in Atlas.Plugin.StartProfiles.Store, der
 // Ablauf (Profil setzen, zurücksetzen, speichern, Statusfeld) in
 // Atlas.Core.StartProfiles.Flow; diese Unit gibt ihm Zugriff auf die
 // Startoptionen der IDE und macht aus seinen Ergebnissen Meldungen.
@@ -41,7 +41,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.Core.StartProfiles.Flow,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Build.Strings;

@@ -59,7 +59,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tests.Run,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Projects,

@@ -29,7 +29,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.Core.Tests.Stale,

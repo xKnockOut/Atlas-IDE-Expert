@@ -65,7 +65,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.StartOptions,

@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Welcome.Strings,
   System.Types,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Trends,
   Atlas.Core.Welcome.Trends,
   Atlas.UI.Welcome.Trends,

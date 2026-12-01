@@ -249,7 +249,7 @@ uses
   System.IOUtils,
   Atlas.Core.Tracker.Files,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Core.Tracker.Connections,

@@ -10,7 +10,7 @@
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.Modules.Registry.pas": 7,
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas": 1,
-  "Packages/Atlas.IDE.Base/Source/Core/Projects/Atlas.Core.Projects.Summary.pas": 2,
+  "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Summary.pas": 2,
   "Packages/Atlas.IDE.Base/Source/Core/Results/Atlas.Core.Results.CallDiagramTemplate.pas": 5,
   "Packages/Atlas.IDE.Base/Source/Core/Undo/Atlas.Core.Undo.Journal.pas": 5,
   "Packages/Atlas.IDE.Base/Source/Core/Updates/Atlas.Core.Updates.Check.pas": 1,

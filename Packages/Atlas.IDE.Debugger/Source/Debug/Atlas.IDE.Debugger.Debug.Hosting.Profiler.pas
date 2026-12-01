@@ -105,7 +105,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.ProfilerFlow,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,

@@ -54,7 +54,7 @@ uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Build.CompilerSwitches,
   Atlas.IDE.StartProfiles.Service,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.StartProfiles.Store;
+﻿unit Atlas.Plugin.StartProfiles.Store;
 
 // Startprofile (#575), Teil ohne VCL und Open Tools API: benannte Sätze aus
 // Parametern, Arbeitsordner, Umgebungsvariablen und Host-Anwendung, die Atlas
@@ -187,7 +187,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Jsonc,
   Atlas.Text.Checkin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Files.DataFile;
 
 function FolderOf(const AFileName: string): string;

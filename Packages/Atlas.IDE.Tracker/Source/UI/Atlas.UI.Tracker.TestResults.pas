@@ -37,7 +37,7 @@ uses
   Vcl.Menus,
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Vcl.Theme.Canvas,
   Atlas.UI.Tracker.TileView,
   Atlas.Core.Tracker.Contract.TestResults,

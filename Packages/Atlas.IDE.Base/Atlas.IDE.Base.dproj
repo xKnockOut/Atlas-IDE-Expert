@@ -477,7 +477,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas"/>
         <DCCReference Include="Source\IDE\Build\Atlas.IDE.Build.Notifier.pas"/>
-        <DCCReference Include="Source\Core\Processes\Atlas.Core.Processes.OutputLines.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.OutputLines.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.TimeLimit.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.AsyncWait.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BoundedStream.pas"/>
@@ -698,9 +698,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Summary.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Json.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Summary.Sections.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.Summary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
@@ -809,7 +809,7 @@
         <DCCReference Include="Source\IDE\EditorServices\Atlas.IDE.EditorServices.Adapters.EditSurface.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
-        <DCCReference Include="Source\Core\EditorServices\Atlas.Core.EditorServices.MethodAnchor.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="Source\UI\Popup\Atlas.UI.Popup.CrumbCard.pas"/>
         <DCCReference Include="Source\UI\Popup\Atlas.UI.Popup.Strings.pas"/>
@@ -859,7 +859,7 @@
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Breadcrumbs.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.CrumbProbe.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.CrumbCard.pas"/>
-        <DCCReference Include="Source\Core\StartProfiles\Atlas.Core.StartProfiles.Store.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>

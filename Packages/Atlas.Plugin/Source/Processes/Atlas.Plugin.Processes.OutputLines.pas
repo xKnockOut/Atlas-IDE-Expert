@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Processes.OutputLines;
+﻿unit Atlas.Plugin.Processes.OutputLines;
 
 // Ausgabe eines Prozesses in Zeilen, ohne VCL und Open Tools API; gemeinsam für
 // die Projektaufgaben (#900, Modul Build) und die angedockte Konsolenausgabe

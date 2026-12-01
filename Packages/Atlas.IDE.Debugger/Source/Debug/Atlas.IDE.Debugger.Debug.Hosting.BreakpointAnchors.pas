@@ -26,7 +26,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.EditorServices.MethodAnchor,
+  Atlas.Plugin.Editor.MethodAnchor,
   Atlas.IDE.Debugger.Debug.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow,
   Atlas.Plugin.Notifications.MessageSink;

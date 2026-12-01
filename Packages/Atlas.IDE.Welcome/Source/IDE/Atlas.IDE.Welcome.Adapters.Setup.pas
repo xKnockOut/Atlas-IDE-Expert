@@ -136,7 +136,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Core.Projects.Baseline,
   Atlas.Plugin.Settings.SchemaData,

@@ -49,7 +49,7 @@ uses
   Winapi.Windows,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Welcome.Continue,
   Atlas.Core.Welcome.Sections,
   Atlas.UI.Welcome.Strings,

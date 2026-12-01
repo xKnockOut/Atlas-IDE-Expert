@@ -62,7 +62,7 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Trends,
   Atlas.Core.Welcome.Trends,
   Atlas.Core.Settings.Contract,

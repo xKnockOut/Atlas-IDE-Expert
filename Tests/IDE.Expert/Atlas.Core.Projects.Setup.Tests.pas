@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Settings.SchemaData,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Setup;
 
 /// <summary>Setup\Vorlagen des Repositorys über dem Testprogramm bzw. dem Arbeitsordner; '' ohne.</summary>

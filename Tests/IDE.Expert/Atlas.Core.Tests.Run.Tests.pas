@@ -72,7 +72,7 @@ uses
   Atlas.Core.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tests.Run,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Text.DUnitX,

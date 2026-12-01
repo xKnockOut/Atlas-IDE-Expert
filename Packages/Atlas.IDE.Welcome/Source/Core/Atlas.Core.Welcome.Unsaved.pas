@@ -48,7 +48,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.WorkingCopies,
   Atlas.Core.Welcome.Contract;

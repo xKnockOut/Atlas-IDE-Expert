@@ -28,7 +28,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Summary;
 
 type
   TAtlasSetupTemplate = Atlas.Plugin.Projects.Contract.Summary.TAtlasSetupTemplate;

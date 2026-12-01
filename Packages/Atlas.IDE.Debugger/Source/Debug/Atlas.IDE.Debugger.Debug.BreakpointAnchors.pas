@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.EditorServices.MethodAnchor;
+  Atlas.Plugin.Editor.MethodAnchor;
 
 type
   /// <summary>Haltepunkt mit seinem Anker.</summary>

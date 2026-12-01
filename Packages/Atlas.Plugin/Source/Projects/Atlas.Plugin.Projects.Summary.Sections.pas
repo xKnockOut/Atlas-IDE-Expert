@@ -1,10 +1,10 @@
-﻿unit Atlas.Core.Projects.Summary.Sections;
+﻿unit Atlas.Plugin.Projects.Summary.Sections;
 
 // Abschnitte "setup" (#759), "tests" (#69, mit den langsamsten Tests #1772),
 // "release" (#533) und "ci" (#763)
 // der Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: Typen,
 // Lesen aus und Schreiben nach JSON. Unbekannte Felder bleiben beim Schreiben
-// erhalten. Atlas.Core.Projects.Summary gibt die Typen unter gleichem Namen
+// erhalten. Atlas.Plugin.Projects.Summary gibt die Typen unter gleichem Namen
 // weiter; das Format steht dort.
 
 interface

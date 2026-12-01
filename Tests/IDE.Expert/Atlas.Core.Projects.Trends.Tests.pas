@@ -56,7 +56,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Trends,
   Atlas.Core.Welcome.Trends;
 

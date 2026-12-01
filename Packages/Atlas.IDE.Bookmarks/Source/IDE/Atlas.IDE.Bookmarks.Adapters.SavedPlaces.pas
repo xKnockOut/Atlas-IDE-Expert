@@ -26,7 +26,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Notes.Store,
   Atlas.Core.Bookmarks.Store,
   Atlas.Core.Bookmarks.SavedPlaces,

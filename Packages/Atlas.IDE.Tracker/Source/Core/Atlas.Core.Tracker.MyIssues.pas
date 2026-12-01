@@ -49,7 +49,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.Projects,
   Atlas.Core.Tracker.Reopened,

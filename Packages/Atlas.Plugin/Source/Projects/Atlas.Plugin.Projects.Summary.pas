@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Projects.Summary;
+﻿unit Atlas.Plugin.Projects.Summary;
 
 // Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: je Projekt
 // eine kleine JSON-Datei mit dem, was Atlas zuletzt über das Projekt wusste.
@@ -151,7 +151,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Core.Projects.Summary.Sections;
+  Atlas.Plugin.Projects.Summary.Sections;
 
 type
   TAtlasProjectLocation = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectLocation;
@@ -169,13 +169,13 @@ type
   TAtlasTrendPoint = Atlas.Plugin.Projects.Contract.Summary.TAtlasTrendPoint;
   TAtlasProjectTrends = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectTrends;
 
-  TAtlasSetupFinding = Atlas.Core.Projects.Summary.Sections.TAtlasSetupFinding;
-  TAtlasProjectSetup = Atlas.Core.Projects.Summary.Sections.TAtlasProjectSetup;
-  TAtlasProjectTestFailure = Atlas.Core.Projects.Summary.Sections.TAtlasProjectTestFailure;
-  TAtlasProjectSlowTest = Atlas.Core.Projects.Summary.Sections.TAtlasProjectSlowTest;
-  TAtlasProjectTests = Atlas.Core.Projects.Summary.Sections.TAtlasProjectTests;
-  TAtlasProjectRelease = Atlas.Core.Projects.Summary.Sections.TAtlasProjectRelease;
-  TAtlasProjectCi = Atlas.Core.Projects.Summary.Sections.TAtlasProjectCi;
+  TAtlasSetupFinding = Atlas.Plugin.Projects.Summary.Sections.TAtlasSetupFinding;
+  TAtlasProjectSetup = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectSetup;
+  TAtlasProjectTestFailure = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectTestFailure;
+  TAtlasProjectSlowTest = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectSlowTest;
+  TAtlasProjectTests = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectTests;
+  TAtlasProjectRelease = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectRelease;
+  TAtlasProjectCi = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectCi;
 
   TAtlasProjectSummary = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectSummary;
 

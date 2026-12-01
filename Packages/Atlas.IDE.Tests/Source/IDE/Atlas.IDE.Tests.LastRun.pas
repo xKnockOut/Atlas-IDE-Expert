@@ -51,7 +51,7 @@ uses
   System.DateUtils,
   Atlas.Text.TestRunFile,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tests.Log,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,

@@ -146,7 +146,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Marks.Ids,

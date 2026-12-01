@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Processes.OutputLines.Tests;
+﻿unit Atlas.Plugin.Processes.OutputLines.Tests;
 
 // Tests der Zeilen aus der Ausgabe eines Prozesses (#900, #581): Stücke ohne
 // Zeilenende, UTF-8 über Stückgrenzen, Ersatz-Codepage, CR, Farbfolgen, Rest
@@ -25,7 +25,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Processes.OutputLines;
+  Atlas.Plugin.Processes.OutputLines;
 
 function Bytes(const AText: string): TBytes;
 begin

@@ -90,7 +90,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Null,

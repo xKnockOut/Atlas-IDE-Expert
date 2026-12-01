@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Debug.Strings.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.Strings.Tests;
 
 // Texte des Moduls Debugger (#1455), je Feature eine Tabelle: jede Id in beiden Sprachen, gleiche Platzhalter,
 // und jede Tabelle folgt der Sprache von Base.

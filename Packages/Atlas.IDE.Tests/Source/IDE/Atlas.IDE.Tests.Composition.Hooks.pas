@@ -21,7 +21,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tests.Run,
   Atlas.IDE.Tests.Runner,
   Atlas.IDE.Tests.Affected;

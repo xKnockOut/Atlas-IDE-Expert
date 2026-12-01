@@ -58,7 +58,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Welcome.QuickActions,
   Atlas.Core.Welcome.Layouts,
   Atlas.UI.Settings.Page,

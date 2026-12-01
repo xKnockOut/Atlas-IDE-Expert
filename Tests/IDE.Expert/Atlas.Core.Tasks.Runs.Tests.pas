@@ -3,7 +3,7 @@
 // Tests für Läufe von Projektaufgaben (#900): Zählung der Befunde,
 // Entscheidung warn/block vor dem Build, letzter Lauf und ausgeblendete
 // Aufgaben als JSON. Die Zeilen aus Bytes prüft
-// Atlas.Core.Processes.OutputLines.Tests.
+// Atlas.Plugin.Processes.OutputLines.Tests.
 
 interface
 

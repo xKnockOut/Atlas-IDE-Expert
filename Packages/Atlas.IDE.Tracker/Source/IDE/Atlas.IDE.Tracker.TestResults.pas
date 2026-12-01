@@ -147,7 +147,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Projects.Summaries,
   Atlas.UI.Tracker.TestResults,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tracker.TestResults;
 
 const

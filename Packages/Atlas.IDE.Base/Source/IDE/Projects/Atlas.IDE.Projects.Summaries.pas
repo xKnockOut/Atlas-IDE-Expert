@@ -27,7 +27,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Baseline,
   Atlas.Core.Projects.VcsQueries,
   Atlas.Plugin.Build.Events,

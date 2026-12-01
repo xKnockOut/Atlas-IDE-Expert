@@ -135,7 +135,7 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.UI.Welcome.Strings,
   Atlas.Vcl.Theme.Service;
 

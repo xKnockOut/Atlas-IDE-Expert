@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Summary;
 
 const
   cMsPerDay = 86400000;

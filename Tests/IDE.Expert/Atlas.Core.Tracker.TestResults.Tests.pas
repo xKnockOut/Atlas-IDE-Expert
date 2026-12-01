@@ -77,7 +77,7 @@ uses
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Tracker.TestResults,
   Atlas.Core.Settings.Contract,
   Atlas.Core.Tracker.Contract.TestResults,

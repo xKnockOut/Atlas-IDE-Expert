@@ -23,7 +23,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Welcome.Sections,
   Atlas.Core.Welcome.Projects,
   Atlas.IDE.Projects.Summaries,

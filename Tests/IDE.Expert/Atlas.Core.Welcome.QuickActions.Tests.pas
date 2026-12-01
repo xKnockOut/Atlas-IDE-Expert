@@ -94,7 +94,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Pull,
   Atlas.Core.Welcome.QuickActions;

@@ -27,7 +27,7 @@ uses
   Atlas.Core.Settings.Contract,
   Atlas.UI.Settings.Contract,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Welcome.QuickActions,
   Atlas.UI.Welcome.SettingsLayouts;
 

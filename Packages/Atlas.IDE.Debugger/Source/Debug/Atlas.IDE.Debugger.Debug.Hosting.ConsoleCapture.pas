@@ -169,7 +169,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Calls.Optional,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
