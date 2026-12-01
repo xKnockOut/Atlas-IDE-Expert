@@ -53,7 +53,7 @@ uses
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Build.CheckOnSave,
+  Atlas.IDE.Compile.CheckOnSave,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,

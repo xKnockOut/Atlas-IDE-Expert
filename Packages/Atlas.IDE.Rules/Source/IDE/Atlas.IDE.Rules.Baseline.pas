@@ -58,7 +58,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Build.LastMessages,
+  Atlas.IDE.Compile.LastMessages,
   Atlas.UI.Rules.Strings,
   Atlas.ToolsApi.Files.Service;
 
