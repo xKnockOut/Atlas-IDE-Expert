@@ -42,8 +42,10 @@ uses
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Editor.Commands.BlockFolds,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Editor.Composition.EditorCommands,
@@ -51,20 +53,14 @@ uses
 
 /// <summary>Vervollständigung offen?</summary>
 function CompletionVisible: Boolean;
-var
-  mSource: IAtlasEditorCompletion;
 begin
-  mSource := TAtlasCodeInsightSources.Completion;
-  Result := (mSource <> nil) and mSource.Visible;
+  Result := TAtlasCodeInsightSources.CompletionVisible;
 end;
 
 /// <summary>Vervollständigung oder Platzhalter offen?</summary>
 function CompletionBusy: Boolean;
-var
-  mSource: IAtlasEditorCompletion;
 begin
-  mSource := TAtlasCodeInsightSources.Completion;
-  Result := (mSource <> nil) and (mSource.Visible or mSource.PlaceholdersActive);
+  Result := TAtlasCodeInsightSources.CompletionVisible or TAtlasCodeInsightSources.PlaceholdersActive;
 end;
 
 /// <summary>Mehrere Einfügemarken (#589, experimentell): nie bei offener Vervollständigung, im Platzhalter-Modus
@@ -132,8 +128,30 @@ begin
   TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus);
 end;
 
+/// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
+/// ohne Quelle oder Server nichts.</summary>
+procedure OpenSignature;
+var
+  mSource: IAtlasEditorSignature;
+begin
+  mSource := TAtlasCodeInsightSources.Signature;
+  if (mSource = nil) or TAtlasGuard.Disabled(TAtlasFeature.Signature) then
+  begin
+    Exit;
+  end;
+  TAtlasGuard.Run(TAtlasFeature.Signature,
+    procedure
+    begin
+      if TAtlasIdeHost.ActiveSession <> nil then
+      begin
+        mSource.Open;
+      end;
+    end);
+end;
+
 procedure InstallEditing(const AScope: IAtlasModuleScope);
 begin
+  TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
   InstallLineHelpers;
   TAtlasIdeMultiCursor.Install(MultiCursorBusy, MultiCursorStatus);
   TAtlasIdeLinkedEditing.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus);

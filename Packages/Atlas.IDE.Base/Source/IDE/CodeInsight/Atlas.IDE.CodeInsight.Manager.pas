@@ -294,19 +294,13 @@ begin
 end;
 
 function TAtlasCodeInsightManager.CompletionVisible: Boolean;
-var
-  mSource: IAtlasEditorCompletion;
 begin
-  mSource := TAtlasCodeInsightSources.Completion;
-  Result := (mSource <> nil) and mSource.Visible;
+  Result := TAtlasCodeInsightSources.CompletionVisible;
 end;
 
 function TAtlasCodeInsightManager.PlaceholdersActive: Boolean;
-var
-  mSource: IAtlasEditorCompletion;
 begin
-  mSource := TAtlasCodeInsightSources.Completion;
-  Result := (mSource <> nil) and mSource.PlaceholdersActive;
+  Result := TAtlasCodeInsightSources.PlaceholdersActive;
 end;
 
 procedure TAtlasCodeInsightManager.OpenCompletion;

@@ -21,7 +21,6 @@ uses
   System.JSON,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
@@ -29,7 +28,6 @@ uses
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.CodeInsight.Sources,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -219,34 +217,12 @@ begin
   end;
 end;
 
-/// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
-/// ohne Quelle oder Server nichts.</summary>
-procedure OpenSignature;
-var
-  mSource: IAtlasEditorSignature;
-begin
-  mSource := TAtlasCodeInsightSources.Signature;
-  if (mSource = nil) or TAtlasGuard.Disabled(TAtlasFeature.Signature) then
-  begin
-    Exit;
-  end;
-  TAtlasGuard.Run(TAtlasFeature.Signature,
-    procedure
-    begin
-      if TAtlasIdeHost.ActiveSession <> nil then
-      begin
-        mSource.Open;
-      end;
-    end);
-end;
-
 /// <summary>Haken der Editorbefehle zu Problemspeicher, Modulen und Vervollständigung.</summary>
 procedure InstallEditorCommandHooks;
 begin
   TAtlasIdeEditorCommands.OnProblemsOf := ProblemsOf;
   // „Graph zeigen“ als Code-Aktion an einem Unit-Zyklus (#896, atlas.showUnitRelations).
   TAtlasIdeEditorCommands.OnUnitRelations := UnitRelations;
-  TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
   TAtlasIdeEditorCommands.OnPlaceholders := Placeholders;
 end;
 

@@ -20,6 +20,10 @@ type
     class function Signature: IAtlasEditorSignature; static;
     /// <summary>Angemeldetes Einsetzen von Vorlagen; nil ohne.</summary>
     class function SnippetEditing: IAtlasSnippetEditing; static;
+    /// <summary>Ist die Vervollständigung offen? False ohne Quelle.</summary>
+    class function CompletionVisible: Boolean; static;
+    /// <summary>Läuft der Platzhalter-Modus der Vervollständigung? False ohne Quelle.</summary>
+    class function PlaceholdersActive: Boolean; static;
   end;
 
 implementation
@@ -43,6 +47,22 @@ end;
 class function TAtlasCodeInsightSources.SnippetEditing: IAtlasSnippetEditing;
 begin
   TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasSnippetEditing, Result);
+end;
+
+class function TAtlasCodeInsightSources.CompletionVisible: Boolean;
+var
+  mSource: IAtlasEditorCompletion;
+begin
+  mSource := Completion;
+  Result := (mSource <> nil) and mSource.Visible;
+end;
+
+class function TAtlasCodeInsightSources.PlaceholdersActive: Boolean;
+var
+  mSource: IAtlasEditorCompletion;
+begin
+  mSource := Completion;
+  Result := (mSource <> nil) and mSource.PlaceholdersActive;
 end;
 
 end.
