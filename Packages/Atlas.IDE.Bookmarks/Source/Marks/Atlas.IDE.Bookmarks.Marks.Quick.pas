@@ -19,18 +19,14 @@
 // - Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen (Import): Ist die
 //   Nummer bei Atlas schon vergeben, kommt das IDE-Lesezeichen unnummeriert
 //   dazu, damit nichts verloren geht.
-// - Faltungsakkorde (Chord): Strg+Umschalt+K ist in der IDE der erste Teil
-//   der Faltungsakkorde (Strg+Umschalt+K, dann U, E, A, T, O …). Atlas wartet
-//   chordWait ms; ein Faltungsbuchstabe geht mit dem ersten Teil an die IDE,
-//   Zeitüberschreitung oder eine andere Taste setzt bzw. entfernt das
-//   Lesezeichen.
-// - Tasten für 1–9 (KeyFor, NumberOfKey): eine Grundtaste für die 1 (etwa
-//   Strg+Umschalt+1), 2–9 mit denselben Umschalttasten.
+// Tasten, Akkorde, Breite der Spalte und Zeileneingabe stehen bei der
+// Oberfläche (Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput).
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store;
 
 type
@@ -42,24 +38,11 @@ type
   /// <summary>Found: Ziel bekannt (kann „nicht gefunden“ sein, dann letzte bekannte Zeile); NotAssigned: Nummer
   /// frei; OtherFile: Nummer steht in einer anderen Datei, der Bereich ist aber die aktuelle Datei.</summary>
   TAtlasQuickJump = (Found, NotAssigned, OtherFile);
-  /// <summary>Wait: weiter auf den zweiten Akkordteil warten; Toggle: Lesezeichen setzen bzw. entfernen;
-  /// PassOn: Strg+Umschalt+K und die Taste an die Faltung der IDE weiterreichen.</summary>
-  TAtlasChordAction = (Wait, Toggle, PassOn);
   {$SCOPEDENUMS OFF}
-
-  /// <summary>Lesezeichen der IDE: Nummer 0–9, Zeile 0-basiert.</summary>
-  TAtlasIdeBookmarkPos = record
-    Number: Integer;
-    Line: Integer;
-    class function Create(ANumber, ALine: Integer): TAtlasIdeBookmarkPos; static;
-  end;
 
   TAtlasQuickBookmarks = class
   public const
     cMaxNumber = cMaxBookmarkNumber;
-    /// <summary>Zweite Teile der Faltungsakkorde nach Strg+Umschalt+K in der Standard-Tastaturbelegung.</summary>
-    cFoldLetters = 'ACEGMNOPRTU';
-    cMinColumnWidth = 10;
   public
     /// <summary>Steht in der Spalte: schnelles oder nummeriertes Lesezeichen.</summary>
     class function InColumn(const ABookmark: TAtlasBookmark): Boolean; static;
@@ -95,10 +78,6 @@ type
     /// <summary>Alle Marker der Datei entfernen (auch nicht gefundene); benannte Lesezeichen bleiben. Anzahl.
     /// </summary>
     class function RemoveFile(var AList: TAtlasBookmarkList; const AFileName: string): Integer; static;
-    /// <summary>„Gehe zu Zeile …“ im Menü der Spalte: AText (Zeile ab 1, Leerraum am Rand erlaubt) als
-    /// 0-basierte Zeile in ALine. False ohne Zahl oder außerhalb 1..ALineCount (ALineCount 0 oder kleiner: ohne
-    /// Obergrenze).</summary>
-    class function TryLineInput(const AText: string; ALineCount: Integer; out ALine: Integer): Boolean; static;
     /// <summary>Sprungziel für Strg+ANumber; AIndex ist der Index in AList (-1 ohne).</summary>
     class function Jump(const AList: TAtlasBookmarkList; ANumber: Integer; const ACurrentFile: string;
       AScope: TAtlasQuickScope; out AIndex: Integer): TAtlasQuickJump; static;
@@ -110,19 +89,6 @@ type
     /// Nummern der IDE, die dort zu entfernen sind.</summary>
     class function Import(var AList: TAtlasBookmarkList; const AFileName, AText: string;
       const AMarks: TArray<TAtlasIdeBookmarkPos>; ANowUtc: TDateTime): TArray<Integer>; static;
-    /// <summary>Entscheidung nach Strg+Umschalt+K: AWaitMs Wartezeit (0 = Atlas belegt die Taste nicht),
-    /// AElapsedMs seit dem ersten Teil, AKey die nächste Taste (virtueller Tastencode, 0 = noch keine).</summary>
-    class function Chord(AWaitMs, AElapsedMs: Integer; AKey: Word): TAtlasChordAction; static;
-    /// <summary>Breite der Spalte in Pixeln zur Zeilenhöhe: Platz für Band und Ziffer, mindestens cMinColumnWidth.
-    /// </summary>
-    class function ColumnWidth(ALineHeight: Integer): Integer; static;
-    /// <summary>Editorzeile unter der Höhe AY, geschätzt aus einer gezeichneten Zeile (AKnownLine, Oberkante
-    /// AKnownTop, Höhe ALineHeight); auch über und unter ihr. Ohne Höhe AKnownLine.</summary>
-    class function RowGuess(AKnownLine, AKnownTop, ALineHeight, AY: Integer): Integer; static;
-    /// <summary>Taste für Nummer ANumber aus der Grundtaste ABase (Taste für 1); 0 ohne Grundtaste.</summary>
-    class function KeyFor(ABase: Word; ANumber: Integer): Word; static;
-    /// <summary>Nummer 1–9, wenn AShortCut die Grundtaste ABase mit einer anderen Ziffer ist; sonst 0.</summary>
-    class function NumberOfKey(AShortCut, ABase: Word): Integer; static;
   end;
 
 implementation
@@ -131,25 +97,6 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.IDE.Bookmarks.Marks.Ids;
-
-const
-  cKeyMask = $00FF;
-  cModifierMask = $FF00;
-  // Tasten darunter sind ASCII-Zeichen (Buchstaben der Faltungsakkorde).
-  cFirstNonAscii = $80;
-  // Breite der Spalte: vier Fünftel der Zeilenhöhe.
-  cColumnShare = 4;
-  cColumnShareOf = 5;
-  // Umschalttasten selbst (VK_SHIFT, VK_CONTROL, VK_MENU, linke/rechte Varianten): Der Nutzer hält sie noch.
-  cModifierKeys: array[0..8] of Word = ($10, $11, $12, $A0, $A1, $A2, $A3, $A4, $A5);
-
-{ TAtlasIdeBookmarkPos }
-
-class function TAtlasIdeBookmarkPos.Create(ANumber, ALine: Integer): TAtlasIdeBookmarkPos;
-begin
-  Result.Number := ANumber;
-  Result.Line := ALine;
-end;
 
 { TAtlasQuickBookmarks }
 
@@ -388,39 +335,6 @@ begin
   end;
 end;
 
-class function TAtlasQuickBookmarks.TryLineInput(const AText: string; ALineCount: Integer; out ALine: Integer):
-  Boolean;
-const
-  // Mehr Ziffern passen nicht sicher in Integer.
-  cMaxLineDigits = 9;
-var
-  mText: string;
-  mIndex, mValue: Integer;
-begin
-  ALine := -1;
-  mText := Trim(AText);
-  Result := False;
-  // Nur Ziffern: StrToIntDef nähme auch Vorzeichen und $-Hexzahlen.
-  if (mText = '') or (Length(mText) > cMaxLineDigits) then
-  begin
-    Exit;
-  end;
-  for mIndex := 1 to Length(mText) do
-  begin
-    if not CharInSet(mText[mIndex], ['0'..'9']) then
-    begin
-      Exit;
-    end;
-  end;
-  mValue := StrToInt(mText);
-  if (mValue < 1) or ((ALineCount > 0) and (mValue > ALineCount)) then
-  begin
-    Exit;
-  end;
-  ALine := mValue - 1;
-  Result := True;
-end;
-
 class function TAtlasQuickBookmarks.Jump(const AList: TAtlasBookmarkList; ANumber: Integer;
   const ACurrentFile: string; AScope: TAtlasQuickScope; out AIndex: Integer): TAtlasQuickJump;
 begin
@@ -478,20 +392,6 @@ begin
   end;
 end;
 
-function IsModifierKey(AKey: Word): Boolean;
-var
-  mModifier: Word;
-begin
-  Result := False;
-  for mModifier in cModifierKeys do
-  begin
-    if AKey = mModifier then
-    begin
-      Result := True;
-    end;
-  end;
-end;
-
 class function TAtlasQuickBookmarks.Step(const AList: TAtlasBookmarkList; const AFileName: string; ALine: Integer;
   AForward: Boolean; out ATarget: Integer): Boolean;
 var
@@ -540,93 +440,6 @@ begin
       AddQuick(AList, AFileName, AText, mMark.Line, mNumber, ANowUtc);
     end;
     Result := Result + [mMark.Number];
-  end;
-end;
-
-class function TAtlasQuickBookmarks.Chord(AWaitMs, AElapsedMs: Integer; AKey: Word): TAtlasChordAction;
-var
-  mLate: Boolean;
-begin
-  if AWaitMs <= 0 then
-  begin
-    Exit(TAtlasChordAction.Toggle);
-  end;
-  mLate := AElapsedMs >= AWaitMs;
-  if (AKey = 0) or IsModifierKey(AKey) then
-  begin
-    if mLate then
-    begin
-      Result := TAtlasChordAction.Toggle;
-    end
-    else
-    begin
-      Result := TAtlasChordAction.Wait;
-    end;
-  end
-  else if not mLate and (AKey < cFirstNonAscii) and (Pos(Char(AKey), cFoldLetters) > 0) then
-  begin
-    Result := TAtlasChordAction.PassOn;
-  end
-  else
-  begin
-    // Andere Taste oder zu spät: Lesezeichen, die Taste läuft danach normal weiter.
-    Result := TAtlasChordAction.Toggle;
-  end;
-end;
-
-class function TAtlasQuickBookmarks.ColumnWidth(ALineHeight: Integer): Integer;
-begin
-  Result := (ALineHeight * cColumnShare) div cColumnShareOf;
-  if Result < cMinColumnWidth then
-  begin
-    Result := cMinColumnWidth;
-  end;
-end;
-
-class function TAtlasQuickBookmarks.RowGuess(AKnownLine, AKnownTop, ALineHeight, AY: Integer): Integer;
-var
-  mOffset: Integer;
-begin
-  Result := AKnownLine;
-  if ALineHeight <= 0 then
-  begin
-    Exit;
-  end;
-  // Abrunden auch oberhalb der bekannten Zeile (div rundet zur Null).
-  mOffset := AY - AKnownTop;
-  if mOffset >= 0 then
-  begin
-    Result := AKnownLine + mOffset div ALineHeight;
-  end
-  else
-  begin
-    Result := AKnownLine - (ALineHeight - 1 - mOffset) div ALineHeight;
-  end;
-end;
-
-class function TAtlasQuickBookmarks.KeyFor(ABase: Word; ANumber: Integer): Word;
-begin
-  Result := 0;
-  if (ABase = 0) or (ANumber < 1) or (ANumber > cMaxNumber) then
-  begin
-    Exit;
-  end;
-  Result := Word((ABase and cModifierMask) or (Ord('0') + ANumber));
-end;
-
-class function TAtlasQuickBookmarks.NumberOfKey(AShortCut, ABase: Word): Integer;
-var
-  mDigit: Integer;
-begin
-  Result := 0;
-  if (ABase = 0) or ((AShortCut and cModifierMask) <> (ABase and cModifierMask)) then
-  begin
-    Exit;
-  end;
-  mDigit := Integer(AShortCut and cKeyMask) - Ord('0');
-  if (mDigit >= 1) and (mDigit <= cMaxNumber) then
-  begin
-    Result := mDigit;
   end;
 end;
 

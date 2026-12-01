@@ -2,7 +2,7 @@
 
 // Inhalt des Seitenfensters „Lesezeichen“ (#622), reine VCL: oben ein
 // Filterfeld (jedes Wort muss in Name, Datei, Methode oder Zeilenvorschau
-// vorkommen, TAtlasBookmarkList.Filter) und der Schalter „nur diese Datei“
+// vorkommen, OnFilter) und der Schalter „nur diese Datei“
 // (#1104), darunter die Liste mit den Spalten Nr., Name, Datei (mit Zeile),
 // Methode und Zeilenvorschau in der Reihenfolge der Lesezeichen. „Nr.“ zeigt
 // den Marker der schnellen Lesezeichen (#1104): die Ziffer, bei
@@ -15,8 +15,8 @@
 // Ende), Strg+Umschalt+1…9 vergibt die Nummer (OnNumber; dieselbe Nummer
 // nochmals nimmt sie weg). Im Filterfeld führt ↓ in die Liste, Enter springt zum ersten
 // Treffer. Kontextmenü: Springen, Umbenennen, Löschen. Die IDE-Schicht
-// bettet den Frame in ein andockbares Fenster ein, hält die Lesezeichen und
-// ruft nach jeder Änderung SetBookmarks. Die DFM ist leer, weil
+// bettet den Frame in ein andockbares Fenster ein; die Logik hält die
+// Lesezeichen und schickt nach jeder Änderung ihre Ansichten (SetBookmarks). Die DFM ist leer, weil
 // TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
 // aufgebaut wird im Code.
 
@@ -31,13 +31,17 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Bookmarks.Marks.Store;
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 const
   /// <summary>Marker unnummerierter schneller Lesezeichen in der Spalte „Nr.“.</summary>
   cAtlasQuickBookmarkDot = '•';
 
 type
+  /// <summary>Indizes der Lesezeichen in AMarks, die zum Filtertext APattern passen.</summary>
+  TAtlasBookmarkFilter = reference to function(const AMarks: TArray<TAtlasBookmarkView>;
+    const APattern: string): TArray<Integer>;
+
   TAtlasBookmarksFrame = class(TFrame)
   private type
     /// <summary>Steuerelemente des Frames.</summary>
@@ -60,6 +64,7 @@ type
       OnDelete: TProc<string>;
       OnMove: TProc<string, string>;
       OnNumber: TProc<string, Integer>;
+      OnFilter: TAtlasBookmarkFilter;
     end;
 
     /// <summary>Zustand von Maus und Namensbearbeitung.</summary>
@@ -102,9 +107,10 @@ type
     FHandlers: THandlers;
     FMouse: TMouse;
     FCurrentFile: string;
-    FBookmarks: TAtlasBookmarkList;
+    FBookmarks: TArray<TAtlasBookmarkView>;
     /// <summary>Gezeigte Lesezeichen in der Reihenfolge der Listenzeilen.</summary>
-    FShown: TArray<TAtlasBookmark>;
+    FShown: TArray<TAtlasBookmarkView>;
+    function Matches: TArray<Integer>;
     function IdAt(AIndex: Integer): string;
     procedure Refill(const ASelectId: string);
     /// <summary>Spalte „Nr.“ vorn zeigen, sobald die Liste ein Fenster hat.</summary>
@@ -122,7 +128,7 @@ type
     procedure NumberSelected(ANumber: Integer);
     /// <summary>Lesezeichen zeigen (Filter bleibt); APlace ist der Speicherort für die Fußzeile. ASelectId
     /// wählt ein Lesezeichen, sonst bleibt die bisherige Auswahl.</summary>
-    procedure SetBookmarks(const AList: TAtlasBookmarkList; const APlace, ASelectId: string);
+    procedure SetBookmarks(const AMarks: TArray<TAtlasBookmarkView>; const APlace, ASelectId: string);
     /// <summary>Kennung des gewählten Lesezeichens; '' ohne Auswahl.</summary>
     function SelectedId: string;
     procedure OpenSelected;
@@ -135,14 +141,14 @@ type
     procedure Drop(const AId, ABeforeId: string);
     /// <summary>Text der Spalten einer Zeile: Name (ohne Namen die Methode), Datei mit Zeile, Methode, Vorschau,
     /// Nr. (Ziffer, • bei unnummerierten schnellen, sonst leer).</summary>
-    class function Cells(const ABookmark: TAtlasBookmark): TArray<string>; static;
+    class function Cells(const ABookmark: TAtlasBookmarkView): TArray<string>; static;
     property Filter: TEdit read FParts.Filter;
     property OnlyFileCheck: TCheckBox read FParts.OnlyFile;
     property List: TListView read FParts.List;
     property EmptyLabel: TLabel read FParts.Empty;
     property PlaceLabel: TLabel read FParts.Place;
     property Menu: TPopupMenu read FParts.Menu;
-    property Shown: TArray<TAtlasBookmark> read FShown;
+    property Shown: TArray<TAtlasBookmarkView> read FShown;
     property OnOpen: TProc<string> read FHandlers.OnOpen write FHandlers.OnOpen;
     /// <summary>Kennung und neuer Name (ohne Leerraum am Rand, nie leer).</summary>
     property OnRename: TProc<string, string> read FHandlers.OnRename write FHandlers.OnRename;
@@ -151,6 +157,8 @@ type
     property OnMove: TProc<string, string> read FHandlers.OnMove write FHandlers.OnMove;
     /// <summary>Kennung und Nummer 1–9 (#1104).</summary>
     property OnNumber: TProc<string, Integer> read FHandlers.OnNumber write FHandlers.OnNumber;
+    /// <summary>Filter über Name, Datei, Methode und Vorschau; ohne Filter zeigt die Liste alles.</summary>
+    property OnFilter: TAtlasBookmarkFilter read FHandlers.OnFilter write FHandlers.OnFilter;
   end;
 
 implementation
@@ -159,8 +167,8 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Themes,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
-  Atlas.IDE.Bookmarks.Marks.Ids,
+  Atlas.Plugin.Projects.Summary.Json,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
@@ -188,7 +196,7 @@ begin
   Result.Parent := AFrame;
   Result.Align := alTop;
   Result.AlignWithMargins := True;
-  Result.TextHint := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksFilterHint);
+  Result.TextHint := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksFilterHint);
   Result.OnChange := AEvents.FilterChange;
   Result.OnKeyDown := AEvents.FilterKeyDown;
   Result.OnKeyPress := AEvents.FilterKeyPress;
@@ -202,7 +210,7 @@ begin
   Result.Align := alTop;
   Result.AlignWithMargins := True;
   Result.Top := AFilter.Top + AFilter.Height;
-  Result.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksOnlyFile);
+  Result.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksOnlyFile);
   Result.OnClick := AEvents.OnlyFileClick;
 end;
 
@@ -223,23 +231,23 @@ procedure BuildMenu(AFrame: TAtlasBookmarksFrame; AEvents: TAtlasBookmarksFrame.
 begin
   AParts.Menu := TPopupMenu.Create(AFrame);
   AParts.Menu.OnPopup := AEvents.MenuPopup;
-  AParts.OpenItem := TAtlasMenus.Add(AParts.Menu, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksMenuGoTo),
+  AParts.OpenItem := TAtlasMenus.Add(AParts.Menu, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksMenuGoTo),
     AEvents.OpenClick);
   AParts.OpenItem.Default := True;
-  AParts.RenameItem := TAtlasMenus.Add(AParts.Menu, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksRename),
+  AParts.RenameItem := TAtlasMenus.Add(AParts.Menu, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksRename),
     AEvents.RenameClick);
-  AParts.DeleteItem := TAtlasMenus.Add(AParts.Menu, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDelete),
+  AParts.DeleteItem := TAtlasMenus.Add(AParts.Menu, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksDelete),
     AEvents.DeleteClick);
 end;
 
 procedure AddColumns(AList: TListView; APPI: Integer);
 begin
-  AddColumn(AList, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksColumnName), cNameWidth, APPI);
-  AddColumn(AList, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksColumnFile), cFileWidth, APPI);
-  AddColumn(AList, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksColumnMethod), cMethodWidth, APPI);
-  AddColumn(AList, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksColumnLine), cLineWidth, APPI);
+  AddColumn(AList, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksColumnName), cNameWidth, APPI);
+  AddColumn(AList, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksColumnFile), cFileWidth, APPI);
+  AddColumn(AList, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksColumnMethod), cMethodWidth, APPI);
+  AddColumn(AList, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksColumnLine), cLineWidth, APPI);
   // „Nr.“ hinten angelegt, damit der Name die bearbeitbare erste Spalte bleibt; CreateWnd zeigt sie vorn.
-  AddColumn(AList, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksColumnNumber), cNumberWidth,
+  AddColumn(AList, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksColumnNumber), cNumberWidth,
     APPI).Alignment := taCenter;
 end;
 
@@ -280,7 +288,7 @@ begin
   Result.AlignWithMargins := True;
   Result.ShowAccelChar := False;
   TAtlasUiTheme.UseFontColor(Result, clGrayText);
-  Result.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksEmpty);
+  Result.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksEmpty);
   Result.Visible := False;
 end;
 
@@ -470,19 +478,20 @@ end;
 procedure TAtlasBookmarksFrame.TEvents.ListCustomDrawItem(Sender: TCustomListView; Item: TListItem;
   State: TCustomDrawState; var DefaultDraw: Boolean);
 var
-  mShown: TArray<TAtlasBookmark>;
+  mShown: TArray<TAtlasBookmarkView>;
 begin
   DefaultDraw := True;
   mShown := FFrame.FShown;
   // Nicht gefunden: ganze Zeile grau; ohne Namen ist der abgeleitete Name grau (#1104).
   TAtlasUiTheme.RowColors(Sender.Canvas, FFrame.FParts.List, (Item <> nil) and Item.Selected,
-    (Item <> nil) and (Item.Index <= High(mShown)) and (mShown[Item.Index].Lost or mShown[Item.Index].Unnamed));
+    (Item <> nil) and (Item.Index <= High(mShown)) and (mShown[Item.Index].Lost or
+    (Trim(mShown[Item.Index].Name) = '')));
 end;
 
 procedure TAtlasBookmarksFrame.TEvents.ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem;
   SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
 var
-  mShown: TArray<TAtlasBookmark>;
+  mShown: TArray<TAtlasBookmarkView>;
 begin
   DefaultDraw := True;
   mShown := FFrame.FShown;
@@ -524,7 +533,7 @@ begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
-  FBookmarks := TAtlasBookmarkList.Create('');
+  FBookmarks := nil;
   mEvents := TEvents.Create(Self);
   FParts.Filter := BuildFilter(Self, mEvents);
   FParts.OnlyFile := BuildOnlyFile(Self, mEvents, FParts.Filter);
@@ -550,6 +559,23 @@ begin
   end;
 end;
 
+function TAtlasBookmarksFrame.Matches: TArray<Integer>;
+var
+  mIndex: Integer;
+begin
+  if Assigned(FHandlers.OnFilter) then
+  begin
+    Result := FHandlers.OnFilter(FBookmarks, FParts.Filter.Text);
+    Exit;
+  end;
+  Result := nil;
+  SetLength(Result, Length(FBookmarks));
+  for mIndex := 0 to High(FBookmarks) do
+  begin
+    Result[mIndex] := mIndex;
+  end;
+end;
+
 procedure TAtlasBookmarksFrame.Refill(const ASelectId: string);
 var
   mIndex: Integer;
@@ -560,13 +586,13 @@ var
 begin
   mList := FParts.List;
   FShown := nil;
-  for mIndex in FBookmarks.Filter(FParts.Filter.Text) do
+  for mIndex in Matches do
   begin
     // „nur diese Datei“ (#1104): ohne bekannte Datei alle.
     if not FParts.OnlyFile.Checked or (FCurrentFile = '') or
-      TAtlasMarkIds.SameFile(FBookmarks.Bookmarks[mIndex].FileName, FCurrentFile) then
+      (SummaryNormalizedPath(FBookmarks[mIndex].FileName) = SummaryNormalizedPath(FCurrentFile)) then
     begin
-      FShown := FShown + [FBookmarks.Bookmarks[mIndex]];
+      FShown := FShown + [FBookmarks[mIndex]];
     end;
   end;
   mList.Items.BeginUpdate;
@@ -601,7 +627,7 @@ begin
   end;
   ApplyColumnOrder;
   // Hinweis nur ohne jedes Lesezeichen; ein Filter ohne Treffer zeigt die leere Liste.
-  FParts.Empty.Visible := FBookmarks.Count = 0;
+  FParts.Empty.Visible := Length(FBookmarks) = 0;
   mList.Visible := not FParts.Empty.Visible;
 end;
 
@@ -647,7 +673,8 @@ begin
   end;
 end;
 
-procedure TAtlasBookmarksFrame.SetBookmarks(const AList: TAtlasBookmarkList; const APlace, ASelectId: string);
+procedure TAtlasBookmarksFrame.SetBookmarks(const AMarks: TArray<TAtlasBookmarkView>; const APlace,
+  ASelectId: string);
 var
   mSelect: string;
 begin
@@ -656,7 +683,7 @@ begin
   begin
     mSelect := SelectedId;
   end;
-  FBookmarks := AList;
+  FBookmarks := Copy(AMarks);
   FParts.Place.Caption := APlace;
   Refill(mSelect);
 end;
@@ -745,14 +772,14 @@ begin
   FHandlers.OnMove(AId, ABeforeId);
 end;
 
-class function TAtlasBookmarksFrame.Cells(const ABookmark: TAtlasBookmark): TArray<string>;
+class function TAtlasBookmarksFrame.Cells(const ABookmark: TAtlasBookmarkView): TArray<string>;
 var
   mPreview, mNumber: string;
 begin
   mPreview := ABookmark.Preview;
   if ABookmark.Lost then
   begin
-    mPreview := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksLost) + ' · ' + mPreview;
+    mPreview := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksLost) + ' · ' + mPreview;
   end;
   mNumber := '';
   if ABookmark.Number > 0 then

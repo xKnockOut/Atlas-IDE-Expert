@@ -15,13 +15,10 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasNoteChoice = (Cancel, Save, Delete);
-{$SCOPEDENUMS OFF}
-
   TAtlasNoteDialog = class(TAtlasDialog)
   private
     FHint: TLabel;
@@ -59,7 +56,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling;
 
@@ -91,7 +88,7 @@ begin
   FHint.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(FHint, cGap, cGap, cGap, cGap div 2);
   FHint.ShowAccelChar := False;
-  FHint.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDialogHint);
+  FHint.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesDialogHint);
 
   mBottom := TPanel.Create(Self);
   mBottom.Parent := Self;
@@ -99,13 +96,13 @@ begin
   mBottom.Height := ScaleValue(cBottomHeight);
   mBottom.BevelOuter := bvNone;
   // Rechts „Abbrechen“, links davon „Speichern“; „Löschen“ links außen.
-  FCancel := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDialogCancel),
+  FCancel := NewFooterButton(mBottom, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesDialogCancel),
     CancelClick);
   FCancel.Cancel := True;
   FCancel.Left := mBottom.ClientWidth - FCancel.Width - ScaleValue(cGap);
-  FSave := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDialogSave), SaveClick);
+  FSave := NewFooterButton(mBottom, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesDialogSave), SaveClick);
   FSave.Left := FCancel.Left - FSave.Width - ScaleValue(cGap);
-  FDelete := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDialogDelete),
+  FDelete := NewFooterButton(mBottom, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesDialogDelete),
     DeleteClick);
   FDelete.Left := ScaleValue(cGap);
   FDelete.Anchors := [akLeft, akTop];

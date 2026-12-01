@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.ColumnPlan.Tests;
+﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests;
 
 // Tests für die Entscheidungen der Spalte der schnellen Lesezeichen (#1104):
 // Tipp-Pause im oberen Editor, Gültigkeit der Marker, gleiche Zeile, Stufe
@@ -42,7 +42,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Bookmarks.Marks.ColumnPlan;
+  Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan;
 
 { TAtlasQuickColumnPlanTests }
 

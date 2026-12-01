@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings;
+  Atlas.IDE.Bookmarks.Shell.Texts;
 
 const
   cTodosCommand = 'atlas.server.todos';
@@ -66,7 +66,7 @@ var
 begin
   if not TAtlasTodoList.Entries(AAnswer, mEntries) then
   begin
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoListFailed));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListFailed));
     Exit;
   end;
   // Vorschläge nur aus der ungefilterten Liste: sonst schrumpfen sie mit jedem Filter.
@@ -76,20 +76,21 @@ begin
   end;
   if (Length(mEntries) = 0) and (ADescribed = '') then
   begin
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.TodoListEmpty, [AName]));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Fmt(TAtlasBookmarksShellTextId.TodoListEmpty, [AName]));
   end
   else if Length(mEntries) = 0 then
   begin
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.TodoListNoMatch, [AName, ADescribed]));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Fmt(TAtlasBookmarksShellTextId.TodoListNoMatch,
+      [AName, ADescribed]));
   end
   else if ADescribed = '' then
   begin
-    TAtlasIdeResultsWindow.ShowEntries(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.TodoListTitle,
+    TAtlasIdeResultsWindow.ShowEntries(TAtlasBookmarksShellTexts.Fmt(TAtlasBookmarksShellTextId.TodoListTitle,
       [AName, Length(mEntries)]), mEntries);
   end
   else
   begin
-    TAtlasIdeResultsWindow.ShowEntries(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.TodoListFilteredTitle,
+    TAtlasIdeResultsWindow.ShowEntries(TAtlasBookmarksShellTexts.Fmt(TAtlasBookmarksShellTextId.TodoListFilteredTitle,
       [AName, ADescribed, Length(mEntries)]), mEntries);
   end;
 end;
@@ -121,7 +122,7 @@ begin
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.FileName = '') then
   begin
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoListNoProject));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListNoProject));
     Exit;
   end;
   mName := ChangeFileExt(ExtractFileName(mProject.FileName), '');
@@ -129,14 +130,14 @@ begin
   mDescribed := mFilter.Describe;
   if TAtlasIdeHost.ActiveSession = nil then
   begin
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoListFailed));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListFailed));
     Exit;
   end;
   if not TAtlasIdeHost.RunCommandAsync(AScope, TAtlasFeature.Palette, cTodosCommand,
     TodoArguments(mProject.FileName, mFilter), cTodosTimeoutMs, TodosDone(mName, mDescribed, mFilter)) then
   begin
     // Ein Befehl im Hintergrund läuft schon (etwa die Werte nach einem Build): später noch einmal.
-    TAtlasIdeHost.Warning(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoListBusy));
+    TAtlasIdeHost.Warning(TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListBusy));
   end;
 end;
 

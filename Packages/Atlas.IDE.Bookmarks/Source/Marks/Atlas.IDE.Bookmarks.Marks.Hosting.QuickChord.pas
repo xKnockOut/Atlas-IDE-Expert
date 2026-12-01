@@ -14,17 +14,21 @@
 //   entfernen (QuickToggle); die andere Taste läuft danach normal weiter.
 // - Lässt sich die Folge nicht weitergeben, meldet Atlas das in der
 //   Meldungsansicht.
+// Lesezeichen und Meldungen laufen über den Vertrag (Use), nie über die Wurzel.
 // Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
   TAtlasIdeQuickChord = class
   public
+    /// <summary>Anbindung an die Lesezeichen (Composition, vor dem ersten Pressed).</summary>
+    class procedure Use(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess); static;
     /// <summary>Aus der Tastaturbindung beim ersten Teil: True = Atlas übernimmt (krHandled), False = an die
     /// nächste Bindung (die eigene Weitergabe des Akkords).</summary>
     class function Pressed: Boolean; static;
@@ -39,12 +43,10 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Bookmarks.Marks.Quick,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Plugin.Settings.Access;
 
 const
   /// <summary>Nach dem Wartezeitende des Tastatur-Hooks: vor den Fenstern von Atlas gefragt.</summary>
@@ -77,6 +79,8 @@ type
 
 var
   State: TChordState = nil;
+  Base: TAtlasMarksBase;
+  Access: IAtlasMarksAccess = nil;
 
 { TChordState }
 
@@ -109,7 +113,7 @@ begin
   begin
     Exit;
   end;
-  case TAtlasQuickBookmarks.Chord(TAtlasSettings.Current.QuickBookmarkChordWait,
+  case TAtlasQuickInput.Chord(TAtlasSettings.Current.QuickBookmarkChordWait,
     Integer(TThread.GetTickCount64 - FStarted), AKey) of
     TAtlasChordAction.PassOn:
       begin
@@ -152,7 +156,7 @@ begin
       Exit;
     end;
     mElapsed := Integer(TThread.GetTickCount64 - FStarted);
-    if TAtlasQuickBookmarks.Chord(TAtlasSettings.Current.QuickBookmarkChordWait, mElapsed, 0) =
+    if TAtlasQuickInput.Chord(TAtlasSettings.Current.QuickBookmarkChordWait, mElapsed, 0) =
       TAtlasChordAction.Toggle then
     begin
       Finish;
@@ -179,7 +183,14 @@ begin
   TAtlasMainThread.ForceQueue(TAtlasFeature.QuickBookmarks,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.QuickBookmarks, TAtlasIdeQuickBookmarks.QuickToggle);
+      TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
+        procedure
+        begin
+          if Access <> nil then
+          begin
+            Access.QuickToggle;
+          end;
+        end);
     end);
 end;
 
@@ -238,7 +249,10 @@ begin
   if SendInput(Length(mInputs), mInputs[0], SizeOf(TInput)) <> Cardinal(Length(mInputs)) then
   begin
     FPassAt := 0;
-    TAtlasIdeHost.Message(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.QuickBookmarkChordFailed, [Char(AKey)]));
+    if Assigned(Base.Message) then
+    begin
+      Base.Message(TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkChordFailed, [Char(AKey)]));
+    end;
   end;
 end;
 
@@ -255,6 +269,12 @@ begin
 end;
 
 { TAtlasIdeQuickChord }
+
+class procedure TAtlasIdeQuickChord.Use(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
+begin
+  Base := ABase;
+  Access := AAccess;
+end;
 
 class function TAtlasIdeQuickChord.Pressed: Boolean;
 var
@@ -289,6 +309,8 @@ end;
 class procedure TAtlasIdeQuickChord.Release;
 begin
   FreeAndNil(State);
+  Base := Default(TAtlasMarksBase);
+  Access := nil;
 end;
 
 end.

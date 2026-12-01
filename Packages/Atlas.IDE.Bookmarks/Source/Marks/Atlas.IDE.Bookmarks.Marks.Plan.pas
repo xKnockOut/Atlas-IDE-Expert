@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Bookmarks.Marks.Plan;
 
 // Entscheidungen des Lesezeichen-Dienstes und der Anmeldung des Moduls
-// (#622, #1104), ohne VCL und Open Tools API. Atlas.IDE.Bookmarks.Marks.Hosting.Service und
+// (#622, #1104), ohne VCL und Open Tools API. Atlas.IDE.Bookmarks.Marks.Service und
 // Atlas.IDE.Bookmarks.Shell.Composition fragen hier:
 // - Schlüssel einer Datei bzw. eines Projekts in den Listen im Speicher.
 // - Ob Lesezeichen überhaupt laufen (benannte oder schnelle an), ob die

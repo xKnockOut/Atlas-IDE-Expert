@@ -7,10 +7,8 @@
 //   (sonst wartet das Symbol auf das nächste Wiederfinden).
 // - Tooltip: „Lesezeichen“ und der Name, bei mehreren Lesezeichen an der
 //   Zeile alle Namen untereinander.
-// - Wiederfinden: neue Datei vorn bzw. nach einer Tipp-Pause über
-//   TAtlasIdeBookmarks.Track.
-// Abschaltbar über bookmarks.named; Sicherung über TAtlasFeature.Bookmarks
-// (#493).
+// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
+// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.
 
 interface
 
@@ -18,38 +16,25 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Graphics,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Foundation.GutterMarks;
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
-  TAtlasIdeBookmarksGutter = class(TAtlasGutterLayer)
+  TAtlasBookmarksGutterPainter = class
   public
-    function Feature: TAtlasFeature; override;
-    function Element: TAtlasDrawnElement; override;
-    function Wanted: Boolean; override;
-    procedure Track(const AFileName, AText: string; AOpened: Boolean); override;
-    function HasMarks(const AFileName: string): Boolean; override;
-    function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
-      AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
-    function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
-    /// <summary>Überschrift und Text des Tooltips für die Lesezeichen einer Zeile.</summary>
-    class procedure BookmarksTipText(const ABookmarks: TArray<TAtlasBookmark>; out ATitle, AText: string); static;
+    /// <summary>Symbol im Feld AIcon.</summary>
+    class procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); static;
+    /// <summary>Überschrift und Text des Tooltips für die Einträge einer Zeile.</summary>
+    class procedure BookmarksTipText(const ABookmarks: TArray<TAtlasBookmarkView>; out ATitle, AText: string); static;
   end;
 
 implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Service,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
 
 const
   // Band: drei Viertel der Symbolbreite, mindestens 4 Pixel; Kerbe ein Viertel der Höhe.
@@ -60,46 +45,10 @@ const
   // Anteil der Warnfarbe in der Füllung (Rest Hintergrund).
   cBandFillMix = 0.85;
 
-{ TAtlasIdeBookmarksGutter }
+{ TAtlasBookmarksGutterPainter }
 
-function TAtlasIdeBookmarksGutter.Feature: TAtlasFeature;
-begin
-  Result := TAtlasFeature.Bookmarks;
-end;
-
-function TAtlasIdeBookmarksGutter.Element: TAtlasDrawnElement;
-begin
-  Result := TAtlasDrawnElement.Bookmarks;
-end;
-
-function TAtlasIdeBookmarksGutter.Wanted: Boolean;
-begin
-  Result := TAtlasSettings.Current.BookmarksNamed;
-end;
-
-procedure TAtlasIdeBookmarksGutter.Track(const AFileName, AText: string; AOpened: Boolean);
-begin
-  TAtlasIdeBookmarks.Track(AFileName, AText);
-end;
-
-function TAtlasIdeBookmarksGutter.HasMarks(const AFileName: string): Boolean;
-begin
-  Result := TAtlasIdeBookmarks.HasBookmarks(AFileName);
-end;
-
-function TAtlasIdeBookmarksGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
-  AHasText: Boolean): Boolean;
-var
-  mMarks: TArray<TAtlasBookmark>;
-begin
-  mMarks := TAtlasIdeBookmarks.BookmarksAt(AFileName, ALine);
-  // Nur, wenn die Zeile im Editor noch zum Anker passt; nach dem Tippen folgt das Wiederfinden.
-  Result := (Length(mMarks) > 0) and
-    (not AHasText or (TAtlasLineAnchors.Normalize(ALineText) = mMarks[0].Anchor.Text));
-end;
-
-procedure TAtlasIdeBookmarksGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+class procedure TAtlasBookmarksGutterPainter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mNotch, mLeft, mRight, mWidth: Integer;
 begin
@@ -116,17 +65,7 @@ begin
     Point((mLeft + mRight) div 2, AIcon.Bottom - mNotch), Point(mLeft, AIcon.Bottom)]);
 end;
 
-function TAtlasIdeBookmarksGutter.TipText(const AFileName: string; ALine: Integer;
-  out ATitle, AText: string): Boolean;
-var
-  mMarks: TArray<TAtlasBookmark>;
-begin
-  mMarks := TAtlasIdeBookmarks.BookmarksAt(AFileName, ALine);
-  BookmarksTipText(mMarks, ATitle, AText);
-  Result := Length(mMarks) > 0;
-end;
-
-class procedure TAtlasIdeBookmarksGutter.BookmarksTipText(const ABookmarks: TArray<TAtlasBookmark>;
+class procedure TAtlasBookmarksGutterPainter.BookmarksTipText(const ABookmarks: TArray<TAtlasBookmarkView>;
   out ATitle, AText: string);
 var
   mNames: TArray<string>;
@@ -140,11 +79,11 @@ begin
   end;
   if Length(ABookmarks) = 1 then
   begin
-    ATitle := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksTipTitle);
+    ATitle := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksTipTitle);
   end
   else
   begin
-    ATitle := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.BookmarksTipMore, [Length(ABookmarks)]);
+    ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.BookmarksTipMore, [Length(ABookmarks)]);
   end;
   SetLength(mNames, Length(ABookmarks));
   for mIndex := 0 to High(ABookmarks) do

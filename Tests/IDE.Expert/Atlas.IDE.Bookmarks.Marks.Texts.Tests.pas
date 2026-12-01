@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Bookmarks.Marks.Texts.Tests;
 
-// Texte des Moduls Lesezeichen und Notizen (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
+// Texte der Logik der Notizen und Lesezeichen (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
 interface
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Bookmarks')]
-  TAtlasBookmarksStringsTests = class
+  TAtlasMarksTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -23,33 +23,33 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings;
+  Atlas.IDE.Bookmarks.Marks.Texts;
 
-{ TAtlasBookmarksStringsTests }
+{ TAtlasMarksTextsTests }
 
-procedure TAtlasBookmarksStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasMarksTextsTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasBookmarksTextId;
+  mId: TAtlasMarksTextId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasBookmarksTextId) to High(TAtlasBookmarksTextId) do
+    for mId := Low(TAtlasMarksTextId) to High(TAtlasMarksTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasBookmarksStrings.Text(mId);
+      mGerman := TAtlasMarksTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasBookmarksStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasMarksTexts.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasBookmarksStringsTests.FollowsLanguageOfBase;
+procedure TAtlasMarksTextsTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasBookmarksTextId;
+  mId: TAtlasMarksTextId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -58,12 +58,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasBookmarksTextId) to High(TAtlasBookmarksTextId) do
+    for mId := Low(TAtlasMarksTextId) to High(TAtlasMarksTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasBookmarksStrings.Text(mId);
+      mGerman := TAtlasMarksTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasBookmarksStrings.Text(mId) then
+      if mGerman <> TAtlasMarksTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +75,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasBookmarksStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasMarksTextsTests);
 
 end.

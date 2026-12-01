@@ -68,19 +68,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor;
-
-const
-  /// <summary>Höchste Nummer eines nummerierten Lesezeichens (Strg+1…9).</summary>
-  cMaxBookmarkNumber = 9;
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Named: benanntes Lesezeichen (#622); Quick: schnelles Lesezeichen aus dem Zeilenrand oder per Taste
-  /// (#1104), nummeriert oder unnummeriert, meist ohne Namen.</summary>
-  TAtlasBookmarkKind = (Named, Quick);
-  {$SCOPEDENUMS OFF}
-
   TAtlasBookmark = record
     /// <summary>Eindeutig in der Liste (GUID ohne Klammern, klein).</summary>
     Id: string;
@@ -112,6 +103,8 @@ type
     function DisplayName: string;
     /// <summary>Ohne eigenen Namen (DisplayName ist dann abgeleitet und wird grau gezeigt).</summary>
     function Unnamed: Boolean;
+    /// <summary>Ansicht für Fenster, Rinne und Spalte (Vertrag).</summary>
+    function View: TAtlasBookmarkView;
   end;
 
   /// <summary>Lesezeichen eines Projekts in der Reihenfolge der Liste.</summary>
@@ -155,6 +148,8 @@ type
     /// <summary>Indizes der Lesezeichen, deren Name, Datei, Methode oder Zeilenvorschau jedes Wort von APattern
     /// enthält (Groß/klein egal), in der Reihenfolge der Liste; leeres Muster: alle.</summary>
     function Filter(const APattern: string): TArray<Integer>;
+    /// <summary>Ansichten aller Lesezeichen in der Reihenfolge der Liste.</summary>
+    function Views: TArray<TAtlasBookmarkView>;
   end;
 
   TAtlasBookmarks = class
@@ -182,6 +177,10 @@ type
     /// <summary>Ort für Listen und die Befehlspalette: „Kunde.pas:42 › TKunde.Runde“, ohne Methode
     /// „Kunde.pas:42“.</summary>
     class function Location(const ABookmark: TAtlasBookmark): string; static;
+    /// <summary>Indizes der Ansichten, in deren Name, Datei, Methode oder Vorschau jedes Wort von APattern
+    /// vorkommt (ohne Groß- und Kleinschreibung); leeres Muster = alle.</summary>
+    class function FilterViews(const AViews: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>;
+      static;
     /// <summary>Liest AJson; relative Dateipfade gelten zu AFolder. False bei ungültigem Inhalt oder höherem
     /// Format; AList ist dann leer.</summary>
     class function Parse(const AJson, AFolder: string; out AList: TAtlasBookmarkList): Boolean; static;
@@ -267,6 +266,22 @@ begin
   begin
     Result := TTextUris.FileNameOf(FileName) + ':' + IntToStr(Line + 1);
   end;
+end;
+
+function TAtlasBookmark.View: TAtlasBookmarkView;
+begin
+  Result := Default(TAtlasBookmarkView);
+  Result.Id := Id;
+  Result.Name := Name;
+  Result.DisplayName := DisplayName;
+  Result.Kind := Kind;
+  Result.Number := Number;
+  Result.FileName := FileName;
+  Result.Method := Method;
+  Result.Line := Line;
+  Result.Preview := Preview;
+  Result.Location := TAtlasBookmarks.Location(Self);
+  Result.Lost := Lost;
 end;
 
 { TAtlasBookmarkList }
@@ -552,31 +567,19 @@ begin
 end;
 
 function TAtlasBookmarkList.Filter(const APattern: string): TArray<Integer>;
+begin
+  Result := TAtlasBookmarks.FilterViews(Views, APattern);
+end;
+
+function TAtlasBookmarkList.Views: TArray<TAtlasBookmarkView>;
 var
-  mWords: TArray<string>;
-  mPart, mHaystack: string;
   mIndex: Integer;
-  mMatches: Boolean;
 begin
   Result := nil;
-  mWords := LowerCase(Trim(APattern)).Split([' ', #9], TStringSplitOptions.ExcludeEmpty);
+  SetLength(Result, Length(Bookmarks));
   for mIndex := 0 to High(Bookmarks) do
   begin
-    mHaystack := LowerCase(Bookmarks[mIndex].DisplayName + #10 + TTextUris.FileNameOf(Bookmarks[mIndex].FileName) +
-      #10 + Bookmarks[mIndex].Method + #10 + Bookmarks[mIndex].Preview);
-    mMatches := True;
-    for mPart in mWords do
-    begin
-      if Pos(mPart, mHaystack) = 0 then
-      begin
-        mMatches := False;
-        Break;
-      end;
-    end;
-    if mMatches then
-    begin
-      Result := Result + [mIndex];
-    end;
+    Result[mIndex] := Bookmarks[mIndex].View;
   end;
 end;
 
@@ -819,6 +822,36 @@ begin
   if ABookmark.Method <> '' then
   begin
     Result := Result + ' › ' + ABookmark.Method;
+  end;
+end;
+
+class function TAtlasBookmarks.FilterViews(const AViews: TArray<TAtlasBookmarkView>;
+  const APattern: string): TArray<Integer>;
+var
+  mWords: TArray<string>;
+  mPart, mHaystack: string;
+  mIndex: Integer;
+  mMatches: Boolean;
+begin
+  Result := nil;
+  mWords := LowerCase(Trim(APattern)).Split([' ', #9], TStringSplitOptions.ExcludeEmpty);
+  for mIndex := 0 to High(AViews) do
+  begin
+    mHaystack := LowerCase(AViews[mIndex].DisplayName + #10 + TTextUris.FileNameOf(AViews[mIndex].FileName) + #10 +
+      AViews[mIndex].Method + #10 + AViews[mIndex].Preview);
+    mMatches := True;
+    for mPart in mWords do
+    begin
+      if Pos(mPart, mHaystack) = 0 then
+      begin
+        mMatches := False;
+        Break;
+      end;
+    end;
+    if mMatches then
+    begin
+      Result := Result + [mIndex];
+    end;
   end;
 end;
 

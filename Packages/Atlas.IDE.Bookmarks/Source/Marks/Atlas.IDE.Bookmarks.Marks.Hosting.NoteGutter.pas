@@ -7,11 +7,8 @@
 //   nächste Verankerung).
 // - Tooltip: „Notiz vom 15.10.2026“ und der Text, bei mehreren Notizen an der
 //   Zeile alle untereinander.
-// - Verankerung: neue Datei vorn bzw. nach einer Tipp-Pause über
-//   TAtlasIdeNotes.Track, damit die Notizen eingefügten und gelöschten Zeilen
-//   folgen.
-// Abschaltbar über die Einstellung „Notizen“; Sicherung über
-// TAtlasFeature.Notes (#493).
+// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
+// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.
 
 interface
 
@@ -19,28 +16,18 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Graphics,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Bookmarks.Marks.NoteStore,
-  Atlas.IDE.Foundation.GutterMarks;
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
-  TAtlasIdeNotesGutter = class(TAtlasGutterLayer)
+  TAtlasNotesGutterPainter = class
   public
-    function Feature: TAtlasFeature; override;
-    function Element: TAtlasDrawnElement; override;
-    function Wanted: Boolean; override;
-    procedure Track(const AFileName, AText: string; AOpened: Boolean); override;
-    function HasMarks(const AFileName: string): Boolean; override;
-    function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
-      AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
-    function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
-    /// <summary>Überschrift und Text des Tooltips für die Notizen einer Zeile.</summary>
-    class procedure NotesTipText(const ANotes: TArray<TAtlasNote>; out ATitle, AText: string); static;
+    /// <summary>Symbol im Feld AIcon.</summary>
+    class procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); static;
+    /// <summary>Überschrift und Text des Tooltips für die Einträge einer Zeile.</summary>
+    class procedure NotesTipText(const ANotes: TArray<TAtlasNoteView>; out ATitle, AText: string); static;
   end;
 
 implementation
@@ -48,10 +35,7 @@ implementation
 uses
   System.Math,
   System.DateUtils,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
-  Atlas.IDE.Bookmarks.Marks.Hosting.NoteService,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
 
 const
   // Umgeknickte Ecke ein Drittel der Breite, Textzeilen im Abstand eines Viertels der Höhe.
@@ -61,45 +45,9 @@ const
   cSheetFillMix = 0.25;
   cSheetLineMix = 0.9;
 
-{ TAtlasIdeNotesGutter }
+{ TAtlasNotesGutterPainter }
 
-function TAtlasIdeNotesGutter.Feature: TAtlasFeature;
-begin
-  Result := TAtlasFeature.Notes;
-end;
-
-function TAtlasIdeNotesGutter.Element: TAtlasDrawnElement;
-begin
-  Result := TAtlasDrawnElement.Notes;
-end;
-
-function TAtlasIdeNotesGutter.Wanted: Boolean;
-begin
-  Result := TAtlasSettings.Current.Notes;
-end;
-
-procedure TAtlasIdeNotesGutter.Track(const AFileName, AText: string; AOpened: Boolean);
-begin
-  TAtlasIdeNotes.Track(AFileName, AText);
-end;
-
-function TAtlasIdeNotesGutter.HasMarks(const AFileName: string): Boolean;
-begin
-  Result := TAtlasIdeNotes.HasNotes(AFileName);
-end;
-
-function TAtlasIdeNotesGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
-  AHasText: Boolean): Boolean;
-var
-  mNotes: TArray<TAtlasNote>;
-begin
-  mNotes := TAtlasIdeNotes.NotesAt(AFileName, ALine);
-  // Nur, wenn die Zeile im Editor noch zum Anker passt; nach dem Tippen folgt die Verankerung.
-  Result := (Length(mNotes) > 0) and
-    (not AHasText or (TAtlasLineAnchors.Normalize(ALineText) = mNotes[0].Anchor.Text));
-end;
-
-procedure TAtlasIdeNotesGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+class procedure TAtlasNotesGutterPainter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
   ABack: TAtlasColor);
 var
   mFold, mStep, Y: Integer;
@@ -125,16 +73,8 @@ begin
   end;
 end;
 
-function TAtlasIdeNotesGutter.TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
-var
-  mNotes: TArray<TAtlasNote>;
-begin
-  mNotes := TAtlasIdeNotes.NotesAt(AFileName, ALine);
-  NotesTipText(mNotes, ATitle, AText);
-  Result := Length(mNotes) > 0;
-end;
-
-class procedure TAtlasIdeNotesGutter.NotesTipText(const ANotes: TArray<TAtlasNote>; out ATitle, AText: string);
+class procedure TAtlasNotesGutterPainter.NotesTipText(const ANotes: TArray<TAtlasNoteView>;
+  out ATitle, AText: string);
 var
   mTexts: TArray<string>;
   mIndex: Integer;
@@ -153,12 +93,12 @@ begin
     begin
       mStamp := ANotes[0].Created;
     end;
-    ATitle := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.NotesTipTitle,
+    ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipTitle,
       [DateToStr(TTimeZone.Local.ToLocalTime(mStamp), FormatSettings)]);
     AText := ANotes[0].Text;
     Exit;
   end;
-  ATitle := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.NotesTipMore, [Length(ANotes)]);
+  ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipMore, [Length(ANotes)]);
   SetLength(mTexts, Length(ANotes));
   for mIndex := 0 to High(ANotes) do
   begin

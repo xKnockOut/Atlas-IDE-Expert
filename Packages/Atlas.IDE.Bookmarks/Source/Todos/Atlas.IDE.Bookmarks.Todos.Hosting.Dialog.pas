@@ -54,7 +54,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Todos.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel;
 
 const
@@ -78,22 +78,22 @@ constructor TAtlasTodoFilterDialog.CreateDialog(AOwner: TComponent; const AChoic
 var
   mBottom: TPanel;
 begin
-  inherited CreateDialog(AOwner, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterTitle), cDialogWidth);
+  inherited CreateDialog(AOwner, TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterTitle), cDialogWidth);
   BorderIcons := [biSystemMenu];
   FNextTop := ScaleValue(cGap);
 
-  FCategory := AddCombo(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterCategory), AChoices.Categories,
+  FCategory := AddCombo(TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterCategory), AChoices.Categories,
     AFilter.Category);
-  FOwner := AddCombo(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterOwner), AChoices.Owners,
+  FOwner := AddCombo(TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterOwner), AChoices.Owners,
     AFilter.Owner);
-  FUnit := AddCombo(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterUnit), AChoices.Units,
+  FUnit := AddCombo(TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterUnit), AChoices.Units,
     AFilter.UnitName);
-  FKeyword := AddCombo(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterKeyword), AChoices.Keywords,
+  FKeyword := AddCombo(TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterKeyword), AChoices.Keywords,
     AFilter.Keyword);
 
   FIncludeDone := TCheckBox.Create(Self);
   FIncludeDone.Parent := Self;
-  FIncludeDone.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterDone);
+  FIncludeDone.Caption := TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterDone);
   FIncludeDone.Checked := AFilter.IncludeDone;
   FIncludeDone.SetBounds(ScaleValue(cGap + cLabelWidth), FNextTop, ClientWidth - ScaleValue(2 * cGap + cLabelWidth),
     ScaleValue(cCheckHeight));
@@ -103,7 +103,7 @@ begin
   FHint.Parent := Self;
   FHint.ShowAccelChar := False;
   FHint.AutoSize := False;
-  FHint.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterHint);
+  FHint.Caption := TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterHint);
   FHint.SetBounds(ScaleValue(cGap), FNextTop, ClientWidth - ScaleValue(2 * cGap), ScaleValue(cHintHeight));
   FNextTop := FHint.Top + FHint.Height;
 
@@ -113,13 +113,13 @@ begin
   mBottom.Height := ScaleValue(cBottomHeight);
   mBottom.BevelOuter := bvNone;
   // Rechts „Abbrechen“, links davon „Anzeigen“; ganz links „Zurücksetzen“.
-  FCancel := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterCancel), CancelClick);
+  FCancel := NewFooterButton(mBottom, TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterCancel), CancelClick);
   FCancel.Cancel := True;
   FCancel.Left := mBottom.ClientWidth - FCancel.Width - ScaleValue(cGap);
-  FOk := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterOk), OkClick);
+  FOk := NewFooterButton(mBottom, TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterOk), OkClick);
   FOk.Default := True;
   FOk.Left := FCancel.Left - FOk.Width - ScaleValue(cGap);
-  FReset := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.TodoFilterReset), ResetClick);
+  FReset := NewFooterButton(mBottom, TAtlasTodosViewTexts.Text(TAtlasTodosViewTextId.TodoFilterReset), ResetClick);
   FReset.Anchors := [akTop, akLeft];
   FReset.Left := ScaleValue(cGap);
 

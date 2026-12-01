@@ -3,14 +3,13 @@
 // Tests der schnellen Lesezeichen (#1104): Nummer setzen, umziehen,
 // entfernen; mehrere an einer Zeile (Reihenfolge); Klick in die Spalte;
 // unnummerierte umschalten; Sprungziel projektweit und je Datei; reihum
-// springen; Format 1 → 2; Übernahme der IDE-Lesezeichen; Entscheidung nach
-// Strg+Umschalt+K (Faltungsbuchstabe, Zeitüberschreitung, andere Taste,
-// Wartezeit 0); Tasten 1–9 aus einer Grundtaste.
+// springen; Format 1 → 2; Übernahme der IDE-Lesezeichen.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store;
 
 type
@@ -57,17 +56,6 @@ type
     procedure KindAndNumberRoundTrip;
     [Test]
     procedure ImportTakesIdeBookmarks;
-    [Test]
-    procedure ChordDecision;
-    [Test]
-    procedure KeysForNumbers;
-    [Test]
-    procedure ColumnWidthFollowsLineHeight;
-    [Test]
-    procedure RowGuessAboveAndBelow;
-    /// <summary>„Gehe zu Zeile …“ (#3331): Eingabe ab 1, Ergebnis 0-basiert, nur Ziffern im Bereich.</summary>
-    [Test]
-    procedure LineInputInRange;
   end;
 
 implementation
@@ -397,80 +385,6 @@ begin
     'Nummer bei Atlas schon vergeben: unnummeriert');
   Assert.IsTrue(TAtlasMarkIds.SameFile(cLagerFile, FList.Bookmarks[FList.IndexOfNumber(2)].FileName));
   Assert.AreEqual(0, Integer(Length(TAtlasQuickBookmarks.ColumnMarks(FList, cKundeFile, 3))));
-end;
-
-procedure TAtlasQuickBookmarkTests.ChordDecision;
-begin
-  // Faltungsbuchstabe innerhalb der Wartezeit: an die IDE.
-  Assert.AreEqual(Ord(TAtlasChordAction.PassOn), Ord(TAtlasQuickBookmarks.Chord(800, 300, Ord('U'))));
-  Assert.AreEqual(Ord(TAtlasChordAction.PassOn), Ord(TAtlasQuickBookmarks.Chord(800, 300, Ord('A'))));
-  // Noch keine Taste bzw. nur Umschalttasten: weiter warten.
-  Assert.AreEqual(Ord(TAtlasChordAction.Wait), Ord(TAtlasQuickBookmarks.Chord(800, 300, 0)));
-  Assert.AreEqual(Ord(TAtlasChordAction.Wait), Ord(TAtlasQuickBookmarks.Chord(800, 300, $11)));
-  // Zeitüberschreitung: Lesezeichen, auch wenn danach ein Faltungsbuchstabe kommt.
-  Assert.AreEqual(Ord(TAtlasChordAction.Toggle), Ord(TAtlasQuickBookmarks.Chord(800, 800, 0)));
-  Assert.AreEqual(Ord(TAtlasChordAction.Toggle), Ord(TAtlasQuickBookmarks.Chord(800, 900, Ord('U'))));
-  // Andere Taste: Lesezeichen.
-  Assert.AreEqual(Ord(TAtlasChordAction.Toggle), Ord(TAtlasQuickBookmarks.Chord(800, 100, Ord('X'))));
-  Assert.AreEqual(Ord(TAtlasChordAction.Toggle), Ord(TAtlasQuickBookmarks.Chord(800, 100, $28)));
-  // Wartezeit 0: sofort.
-  Assert.AreEqual(Ord(TAtlasChordAction.Toggle), Ord(TAtlasQuickBookmarks.Chord(0, 0, Ord('U'))));
-end;
-
-procedure TAtlasQuickBookmarkTests.KeysForNumbers;
-const
-  cCtrlShift1 = $6000 or Ord('1');
-  cCtrl1 = $4000 or Ord('1');
-begin
-  Assert.AreEqual(Integer($6000 or Ord('7')), Integer(TAtlasQuickBookmarks.KeyFor(cCtrlShift1, 7)));
-  Assert.AreEqual(Integer($4000 or Ord('9')), Integer(TAtlasQuickBookmarks.KeyFor(cCtrl1, 9)));
-  Assert.AreEqual(0, Integer(TAtlasQuickBookmarks.KeyFor(0, 3)), 'ohne Grundtaste keine Tasten');
-  Assert.AreEqual(0, Integer(TAtlasQuickBookmarks.KeyFor(cCtrl1, 0)));
-  Assert.AreEqual(4, TAtlasQuickBookmarks.NumberOfKey($6000 or Ord('4'), cCtrlShift1));
-  Assert.AreEqual(0, TAtlasQuickBookmarks.NumberOfKey($4000 or Ord('4'), cCtrlShift1), 'andere Umschalttasten');
-  Assert.AreEqual(0, TAtlasQuickBookmarks.NumberOfKey($6000 or Ord('0'), cCtrlShift1), '0 bleibt bei der IDE');
-end;
-
-procedure TAtlasQuickBookmarkTests.ColumnWidthFollowsLineHeight;
-begin
-  Assert.AreEqual(16, TAtlasQuickBookmarks.ColumnWidth(20));
-  Assert.AreEqual(TAtlasQuickBookmarks.cMinColumnWidth, TAtlasQuickBookmarks.ColumnWidth(0), 'Mindestbreite');
-  Assert.AreEqual(TAtlasQuickBookmarks.cMinColumnWidth, TAtlasQuickBookmarks.ColumnWidth(8));
-end;
-
-procedure TAtlasQuickBookmarkTests.RowGuessAboveAndBelow;
-begin
-  // Bekannt: Editorzeile 10 mit Oberkante 180, Höhe 18.
-  Assert.AreEqual(10, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 180), 'Oberkante');
-  Assert.AreEqual(10, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 197), 'Unterkante');
-  Assert.AreEqual(11, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 198), 'nächste Zeile');
-  Assert.AreEqual(9, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 179), 'knapp darüber');
-  Assert.AreEqual(9, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 162), 'Oberkante darüber');
-  Assert.AreEqual(8, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 161), 'zwei darüber');
-  Assert.AreEqual(1, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 18), 'oben im Editor');
-  Assert.AreEqual(10, TAtlasQuickBookmarks.RowGuess(10, 180, 0, 500), 'ohne Höhe');
-end;
-
-procedure TAtlasQuickBookmarkTests.LineInputInRange;
-var
-  mLine: Integer;
-begin
-  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput(' 12 ', 40, mLine), 'Leerraum am Rand');
-  Assert.AreEqual(11, mLine);
-  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('1', 40, mLine), 'erste Zeile');
-  Assert.AreEqual(0, mLine);
-  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('40', 40, mLine), 'letzte Zeile');
-  Assert.AreEqual(39, mLine);
-  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('5000', 0, mLine), 'ohne Obergrenze');
-  Assert.AreEqual(4999, mLine);
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('41', 40, mLine), 'hinter dem Ende');
-  Assert.AreEqual(-1, mLine);
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('0', 40, mLine), 'Zeile 0');
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('', 40, mLine), 'leer');
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('-3', 40, mLine), 'Vorzeichen');
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('$A', 40, mLine), 'Hexzahl');
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('1 2', 40, mLine), 'Leerraum innen');
-  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('9999999999', 0, mLine), 'zu lang');
 end;
 
 initialization

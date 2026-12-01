@@ -1,0 +1,103 @@
+﻿unit Atlas.IDE.Bookmarks.Marks.Texts;
+
+// Texte, die die Logik der Notizen und Lesezeichen selbst bildet (Meldungen, Rückfragen, Liste im
+// Ergebnisfenster), auf Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+// keine eigene Meldung.
+
+interface
+
+type
+  TAtlasMarksTextId = (
+    NotesListTitle, NotesOrphanGroup, NotesOrphanEntry, NotesEdit, NotesDelete, NotesDeleteConfirm, NotesDisabled,
+    NotesNoEditor, NotesNoProject, NotesNone, NotesSaveFailed, BookmarksDeleteConfirm, BookmarksDisabled,
+    BookmarksNoEditor, BookmarksNoProject, BookmarksNone, BookmarksSaveFailed, BookmarksLostJump, BookmarksListTitle,
+    BookmarksStoredLocal, BookmarksStoredShared, BookmarksNoProjectList, QuickBookmarkNotAssigned,
+    QuickBookmarkNotFound, QuickBookmarkOtherFile, QuickBookmarkNoneInFile, QuickBookmarkImported,
+    QuickBookmarkDisabled);
+
+  TAtlasMarksTexts = class
+  public
+    class function Text(AId: TAtlasMarksTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasMarksTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasMarksTextId] of string = (
+    ('Notizen in %s: %d, davon %d verwaist',
+     'Verwaist (%d)',
+     '%s, Zeile %d: %s',
+     'Notiz bearbeiten…',
+     'Notiz löschen',
+     'Notiz „%s“ löschen?',
+     'Persönliche Notizen sind ausgeschaltet (Tools › Optionen › Atlas, Reiter Editor).',
+     'Für eine Notiz zuerst eine Datei im Editor öffnen.',
+     'Notizen gehören zu einem Projekt; bitte zuerst ein Projekt öffnen.',
+     'An dieser Zeile steht keine Notiz.',
+     'Notizen konnten nicht gespeichert werden.',
+     'Lesezeichen „%s“ löschen?',
+     'Benannte Lesezeichen sind ausgeschaltet (Tools › Optionen › Atlas, Reiter Editor).',
+     'Für ein Lesezeichen zuerst eine Datei im Editor öffnen.',
+     'Lesezeichen gehören zu einem Projekt; bitte zuerst ein Projekt öffnen.',
+     'Das Projekt hat noch keine Lesezeichen.',
+     'Lesezeichen konnten nicht gespeichert werden.',
+     'Lesezeichen „%s“ nicht gefunden; der Editor zeigt die letzte bekannte Stelle.',
+     'Lesezeichen in %s: %d, davon %d nicht gefunden',
+     'Lokal in .atlas-bookmarks.json neben der Projektdatei (nicht eingecheckt)',
+     'Für das Team in atlas-bookmarks.json neben der Projektdatei (zum Einchecken)',
+     'Kein Projekt geöffnet.',
+     'Lesezeichen %d ist nicht vergeben.',
+     'Lesezeichen %d nicht gefunden; Sprung zur letzten bekannten Zeile.',
+     'Lesezeichen %d steht in einer anderen Datei (Strg+1…9 springt nur in der aktuellen Datei).',
+     'Keine Lesezeichen in dieser Datei.',
+     'Atlas hat %d IDE-Lesezeichen aus %s übernommen.',
+     'Schnelle Lesezeichen sind ausgeschaltet (bookmarks.quick).'),
+    ('Notes in %s: %d, %d of them orphaned',
+     'Orphaned (%d)',
+     '%s, line %d: %s',
+     'Edit note…',
+     'Delete note',
+     'Delete note “%s”?',
+     'Personal notes are switched off (Tools › Options › Atlas, Editor tab).',
+     'Open a file in the editor first to add a note.',
+     'Notes belong to a project; please open a project first.',
+     'There is no note on this line.',
+     'Notes could not be saved.',
+     'Delete bookmark “%s”?',
+     'Named bookmarks are switched off (Tools › Options › Atlas, Editor tab).',
+     'Open a file in the editor first to set a bookmark.',
+     'Bookmarks belong to a project; please open a project first.',
+     'The project has no bookmarks yet.',
+     'Bookmarks could not be saved.',
+     'Bookmark “%s” not found; the editor shows its last known location.',
+     'Bookmarks in %s: %d, %d of them not found',
+     'Local in .atlas-bookmarks.json next to the project file (not committed)',
+     'For the team in atlas-bookmarks.json next to the project file (to commit)',
+     'No project open.',
+     'Bookmark %d is not set.',
+     'Bookmark %d not found; jumped to the last known line.',
+     'Bookmark %d is in another file (Ctrl+1…9 only jumps within the current file).',
+     'No bookmarks in this file.',
+     'Atlas took over %d IDE bookmarks from %s.',
+     'Quick bookmarks are switched off (bookmarks.quick).'));
+
+{ TAtlasMarksTexts }
+
+class function TAtlasMarksTexts.Text(AId: TAtlasMarksTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasMarksTexts.Fmt(AId: TAtlasMarksTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.

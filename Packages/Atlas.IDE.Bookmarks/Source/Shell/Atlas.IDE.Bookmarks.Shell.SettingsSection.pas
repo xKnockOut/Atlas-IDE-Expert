@@ -36,7 +36,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings;
+  Atlas.IDE.Bookmarks.Shell.Texts;
 
 { TAtlasBookmarksEditorSection }
 
@@ -46,29 +46,33 @@ var
   mScope: string;
 begin
   ModuleSwitch('bookmarks.enabled');
-  Switch('notes.enabled', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsNotes));
+  Switch('notes.enabled', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNotes));
   // Benannte Lesezeichen: Funktion und Ablage für das Team; die Taste steht bei den Befehlen.
-  Switch('bookmarks.named', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsBookmarksNamed));
-  Switch('bookmarks.shared', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsBookmarksShared));
+  Switch('bookmarks.named', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksNamed));
+  Switch('bookmarks.shared', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksShared));
   // Schnelle Lesezeichen: Spalte, Tasten, Akkord-Wartezeit, Sprungbereich, Übernahme der IDE-Lesezeichen.
-  Switch('bookmarks.quick', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarks));
-  Switch('bookmarks.quick.gutter', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksGutter));
+  Switch('bookmarks.quick', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarks));
+  Switch('bookmarks.quick.gutter',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksGutter));
   Switch('bookmarks.quick.gutterClick',
-    TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksGutterClick));
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksGutterClick));
   Switch('bookmarks.quick.numberedKeys',
-    TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksNumberedKeys));
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksNumberedKeys));
   Key('bookmarks.quick.key', TAtlasStrings.Text(TAtlasTextId.QuickBookmarkToggleCommand));
-  Number('bookmarks.quick.chordWait', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarkChordWait));
+  Number('bookmarks.quick.chordWait',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarkChordWait));
   // Reihenfolge wie AtlasQuickBookmarkScopes.
   mScopes := nil;
   for mScope in cAtlasQuickBookmarkScopes do
   begin
     mScopes := mScopes + [mScope];
   end;
-  Choice('bookmarks.quick.scope', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksScope),
-    [TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksScopeProject),
-    TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksScopeFile)], mScopes);
-  Switch('bookmarks.quick.importIde', TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.SettingsQuickBookmarksImportIde));
+  Choice('bookmarks.quick.scope',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksScope),
+    [TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksScopeProject),
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksScopeFile)], mScopes);
+  Switch('bookmarks.quick.importIde',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarksImportIde));
 end;
 
 function TAtlasBookmarksEditorSection.OwnerId: string;

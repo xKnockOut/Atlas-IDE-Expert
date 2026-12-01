@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.SavedPlaces,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Service;
+  Atlas.IDE.Bookmarks.Marks.Service;
 
 function LoadNotes: TArray<TAtlasNoteBook>;
 begin

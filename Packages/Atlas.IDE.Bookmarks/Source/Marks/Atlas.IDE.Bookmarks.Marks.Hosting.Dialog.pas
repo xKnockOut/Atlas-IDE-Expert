@@ -53,8 +53,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Bookmarks.Marks.Quick,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -78,7 +78,7 @@ begin
   FPrompt.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(FPrompt, cGap, cGap, cGap, cGap div 2);
   FPrompt.ShowAccelChar := False;
-  FPrompt.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDialogPrompt);
+  FPrompt.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksDialogPrompt);
 
   FEdit := TEdit.Create(Self);
   FEdit.Parent := Self;
@@ -96,11 +96,11 @@ begin
   mBottom.Height := ScaleValue(cBottomHeight);
   mBottom.BevelOuter := bvNone;
   // Rechts „Abbrechen“, links davon „Setzen“.
-  FCancel := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDialogCancel),
+  FCancel := NewFooterButton(mBottom, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksDialogCancel),
     CancelClick);
   FCancel.Cancel := True;
   FCancel.Left := mBottom.ClientWidth - FCancel.Width - ScaleValue(cGap);
-  FOk := NewFooterButton(mBottom, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDialogOk), OkClick);
+  FOk := NewFooterButton(mBottom, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksDialogOk), OkClick);
   FOk.Default := True;
   FOk.Left := FCancel.Left - FOk.Width - ScaleValue(cGap);
 
@@ -114,8 +114,8 @@ end;
 procedure TAtlasBookmarkDialog.UseForLine(ALineCount: Integer);
 begin
   FLineCount := ALineCount;
-  FPrompt.Caption := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.GoToLinePrompt, [ALineCount]);
-  FOk.Caption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.GoToLineOk);
+  FPrompt.Caption := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.GoToLinePrompt, [ALineCount]);
+  FOk.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.GoToLineOk);
   FEdit.NumbersOnly := True;
   EditChange(FEdit);
 end;
@@ -126,7 +126,7 @@ var
 begin
   if FLineCount > 0 then
   begin
-    Result := TAtlasQuickBookmarks.TryLineInput(FEdit.Text, FLineCount, mLine);
+    Result := TAtlasQuickInput.TryLineInput(FEdit.Text, FLineCount, mLine);
   end
   else
   begin
@@ -179,12 +179,12 @@ var
   mDialog: TAtlasBookmarkDialog;
 begin
   ALine := -1;
-  mDialog := TAtlasBookmarkDialog.CreateDialog(nil, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.GoToLineTitle),
+  mDialog := TAtlasBookmarkDialog.CreateDialog(nil, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.GoToLineTitle),
     IntToStr(ACurrentLine + 1));
   try
     mDialog.UseForLine(ALineCount);
     Result := (mDialog.ShowModal = mrOk) and
-      TAtlasQuickBookmarks.TryLineInput(mDialog.Edit.Text, ALineCount, ALine);
+      TAtlasQuickInput.TryLineInput(mDialog.Edit.Text, ALineCount, ALine);
   finally
     mDialog.Free;
   end;

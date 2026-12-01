@@ -1,17 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Service;
+﻿unit Atlas.IDE.Bookmarks.Marks.Service;
 
-// Benannte Lesezeichen (#622), IDE-Seite: hält je Projekt die Liste
+// Benannte Lesezeichen (#622), Ablauf ohne VCL und Open Tools API: hält je Projekt die Liste
 // (TAtlasBookmarkList) im Speicher, liest und schreibt sie neben der .dproj
 // (TAtlasBookmarks: lokal .atlas-bookmarks.json, mit bookmarks.shared
 // atlas-bookmarks.json für das Team) und führt die Befehle aus:
 // - „Lesezeichen setzen…“ (Strg+Alt+K, Menü Atlas, Kontextmenü, Palette):
 //   kleiner Dialog mit Namensvorschlag (Methode und Zeilenbeginn) für die
 //   Zeile, die zuletzt per Rechtsklick in der Rinne gewählt wurde
-//   (TAtlasIdeGutterMarks.TakeLine), sonst für die Cursorzeile.
+//   (TAtlasMarksBase.TakeLine), sonst für die Cursorzeile.
 // - „Gehe zu Lesezeichen…“: alle Lesezeichen des Projekts in einem Fenster
 //   wie die Befehlspalette mit unscharfer Suche über Name sowie Datei und
-//   Methode (TAtlasCommandPalette), in der Reihenfolge der Liste.
-// - „Lesezeichen-Fenster“: andockbares Seitenfenster (TAtlasIdeBookmarksWindow)
+//   Methode (IAtlasMarksIde.ShowPalette), in der Reihenfolge der Liste.
+// - „Lesezeichen-Fenster“: andockbares Seitenfenster (IAtlasMarksIde.ShowWindow)
 //   mit Filter, Sprung, Umbenennen (F2), Löschen (Entf) und Umsortieren.
 // Vor dem Zeigen und vor jedem Sprung werden die Lesezeichen gegen den
 // aktuellen Text wiedergefunden (offener Puffer, sonst Platte; fehlende
@@ -30,15 +30,17 @@
 // einer Datei (ImportIde). Die Schicht der benannten Lesezeichen in der Rinne
 // zeigt nur benannte ohne Nummer, solange die Spalte sichtbar ist (NamedAt).
 // Fenster und Wiederfinden laufen, solange eine der beiden Arten an ist. Die
-// Befehle der schnellen Lesezeichen stehen in Atlas.IDE.Bookmarks.Marks.Hosting.QuickService;
+// Befehle der schnellen Lesezeichen stehen in Atlas.IDE.Bookmarks.Marks.QuickService;
 // sie nutzen die öffentlichen Bausteine dieses Dienstes (Liste, Commit, Status).
-// Nur im Hauptthread verwenden.
+// Dienste von Base (TAtlasMarksBase) und der IDE (IAtlasMarksIde) setzt Start,
+// Release nimmt sie zurück. Nur im Hauptthread verwenden.
 
 interface
 
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store;
 
 type
@@ -48,9 +50,9 @@ type
       Lists: TDictionary<string, TAtlasBookmarkList>;
       /// <summary>Datei (klein) → Projekt; gefüllt von Track und den Befehlen.</summary>
       ProjectOf: TDictionary<string, string>;
-      Message: TProc<string>;
-      /// <summary>Statusfeld (#1104); '' entfernt den Hinweis.</summary>
-      Status: TProc<string>;
+      /// <summary>Dienste von Base: Meldungen, Statusfeld (#1104), Text, Rinne, Sprung.</summary>
+      Base: TAtlasMarksBase;
+      Ide: IAtlasMarksIde;
       StatusAt: UInt64;
       /// <summary>Dateien (klein), deren IDE-Lesezeichen in dieser Sitzung geprüft wurden.</summary>
       Imported: TDictionary<string, Boolean>;
@@ -65,9 +67,8 @@ type
   private class var
     FState: TState;
   public
-    /// <summary>AMessage: Zeile für die Meldungsansicht; AStatus: Hinweis im Statusfeld ('' entfernt ihn).
-    /// </summary>
-    class procedure Start(const AMessage, AStatus: TProc<string>); static;
+    /// <summary>ABase: Dienste von Base (Meldungen, Statusfeld …); AIde: Dialoge, Palette, Seitenfenster.</summary>
+    class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde); static;
     class procedure Release; static;
     /// <summary>Gestartet (Start ohne Release)?</summary>
     class function Running: Boolean; static;
@@ -80,7 +81,11 @@ type
     /// <summary>Hat AFileName Lesezeichen (aus dem Speicher, ohne IDE-Aufrufe; erst nach Track bekannt)?</summary>
     class function HasBookmarks(const AFileName: string): Boolean; static;
     /// <summary>Gefundene Lesezeichen an ALine (0-basiert); ohne IDE-Aufrufe, zum Zeichnen.</summary>
-    class function BookmarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmark>; static;
+    class function BookmarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmarkView>; static;
+    /// <summary>Zeichnet die Rinne ein Lesezeichen an ALine? Nur, wenn die Zeile im Editor (ALineText, falls
+    /// AHasText) noch zum Anker passt; nach dem Tippen folgt das Wiederfinden.</summary>
+    class function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
+      AHasText: Boolean): Boolean; static;
     /// <summary>„Lesezeichen setzen…“.</summary>
     class procedure AddBookmark; static;
     /// <summary>„Gehe zu Lesezeichen…“.</summary>
@@ -94,12 +99,20 @@ type
     class procedure MoveBookmark(const AProject, AId, ABeforeId: string); static;
     /// <summary>Nummer aus dem Fenster (Strg+Umschalt+Zahl in der Liste).</summary>
     class procedure AssignNumber(const AProject, AId: string; ANumber: Integer); static;
+    /// <summary>Projekt, dessen Lesezeichen das Seitenfenster zeigt.</summary>
+    class function WindowProject: string; static;
     /// <summary>Hinweis im Statusfeld nach einigen Sekunden entfernen; vom Zeitgeber der Spalte.</summary>
     class procedure ExpireStatus; static;
     /// <summary>Spalte der schnellen Lesezeichen gezeichnet bzw. entfernt (#1281): Erst dann zeigt die Rinne
     /// nummerierte benannte Lesezeichen nicht mehr selbst, und erst dann übernimmt ImportIde.</summary>
     class procedure ColumnPainted(APainted: Boolean); static;
-    // Bausteine für die schnellen Lesezeichen (Atlas.IDE.Bookmarks.Marks.Hosting.QuickService).
+    // Bausteine für die schnellen Lesezeichen (Atlas.IDE.Bookmarks.Marks.QuickService).
+    /// <summary>Dienste der IDE (nil ohne Start).</summary>
+    class function Ide: IAtlasMarksIde; static;
+    /// <summary>Datei der aktiven Editoransicht und Zeile der Schreibmarke (0-basiert); False ohne Datei.</summary>
+    class function ActiveFile(out AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Zur Zeile ALine (0-basiert) von AFileName springen.</summary>
+    class procedure OpenAt(const AFileName: string; ALine: Integer); static;
     /// <summary>Zeile in der Meldungsansicht.</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Hinweis im Statusfeld; ohne Statusfeld in die Meldungsansicht.</summary>
@@ -137,34 +150,29 @@ type
 implementation
 
 uses
-  Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
-  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Bookmarks.Marks.Texts,
   System.Classes,
-  System.Types,
   System.DateUtils,
-  System.UITypes,
-  Vcl.Forms,
-  Vcl.Dialogs,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Commands.Palette,
+  Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Plan,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
-  Atlas.Vcl.Commands.Palette,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Window,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host;
+  Atlas.ToolsApi.Files.Service;
 
 const
   /// <summary>So lange steht ein Hinweis der schnellen Lesezeichen im Statusfeld.</summary>
   cStatusMs = 4000;
+
+/// <summary>Text der Datei: offener Puffer, sonst Platte; '' ohne Datei.</summary>
+function CurrentText(const AFileName: string): string;
+begin
+  Result := '';
+  if Assigned(TAtlasIdeBookmarks.FState.Base.CurrentText) then
+  begin
+    Result := TAtlasIdeBookmarks.FState.Base.CurrentText(AFileName);
+  end;
+end;
 
 function Key(const APath: string): string;
 begin
@@ -181,7 +189,7 @@ begin
   Result := (TAtlasIdeBookmarks.FState.Lists <> nil) and TAtlasSettings.Current.BookmarksNamed;
   if not Result and AReport and (TAtlasIdeBookmarks.FState.Lists <> nil) then
   begin
-    TAtlasIdeBookmarks.Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDisabled));
+    TAtlasIdeBookmarks.Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksDisabled));
   end;
 end;
 
@@ -191,7 +199,7 @@ begin
     TAtlasBookmarksPlan.Available(TAtlasSettings.Current.BookmarksNamed, TAtlasSettings.Current.QuickBookmarks);
   if not Result and AReport and (TAtlasIdeBookmarks.FState.Lists <> nil) then
   begin
-    TAtlasIdeBookmarks.Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDisabled));
+    TAtlasIdeBookmarks.Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksDisabled));
   end;
 end;
 
@@ -219,7 +227,7 @@ end;
 
 function Target(out AFileName: string; out ALine: Integer): Boolean;
 var
-  mView: IOTAEditView;
+  mCursor: Integer;
 begin
   AFileName := '';
   ALine := -1;
@@ -229,17 +237,16 @@ begin
     Exit;
   end;
   // Auch aus Palette und Menü, wenn der Fokus nicht im Editor liegt.
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or (mView.Buffer = nil) or (mView.Buffer.FileName = '') then
+  if not TAtlasIdeBookmarks.ActiveFile(AFileName, mCursor) then
   begin
-    TAtlasIdeBookmarks.Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNoEditor));
+    TAtlasIdeBookmarks.Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNoEditor));
     Exit;
   end;
-  AFileName := mView.Buffer.FileName;
   // Rechtsklick in die Rinne gilt vor dem Cursor, solange er frisch ist und zur Datei passt.
-  if not TAtlasIdeGutterMarks.TakeLine(AFileName, ALine) then
+  if not Assigned(TAtlasIdeBookmarks.FState.Base.TakeLine) or
+    not TAtlasIdeBookmarks.FState.Base.TakeLine(AFileName, ALine) then
   begin
-    ALine := mView.CursorPos.Line - 1;
+    ALine := mCursor;
   end;
   Result := ALine >= 0;
 end;
@@ -250,83 +257,30 @@ var
 begin
   if AProject = '' then
   begin
-    Exit(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNoProjectList));
+    Exit(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNoProjectList));
   end;
   // Fußzeile: „Lesezeichen in Projekt.dproj: 5, davon 1 nicht gefunden · Lokal in …“.
   mCurrent := TAtlasIdeBookmarks.List(AProject);
-  Result := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.BookmarksListTitle,
+  Result := TAtlasMarksTexts.Fmt(TAtlasMarksTextId.BookmarksListTitle,
     [ExtractFileName(AProject), mCurrent.Count, mCurrent.LostCount]) + ' · ';
   if TAtlasIdeBookmarks.FState.Shared then
   begin
-    Result := Result + TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksStoredShared);
+    Result := Result + TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksStoredShared);
   end
   else
   begin
-    Result := Result + TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksStoredLocal);
+    Result := Result + TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksStoredLocal);
   end;
-end;
-
-procedure WireFrame(AFrame: TAtlasBookmarksFrame);
-begin
-  if AFrame = nil then
-  begin
-    Exit;
-  end;
-  AFrame.OnOpen :=
-    procedure(AId: string)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Bookmarks,
-        procedure
-        begin
-          TAtlasIdeBookmarks.OpenBookmark(TAtlasIdeBookmarks.FState.WindowProject, AId);
-        end);
-    end;
-  AFrame.OnRename :=
-    procedure(AId, AName: string)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Bookmarks,
-        procedure
-        begin
-          TAtlasIdeBookmarks.RenameBookmark(TAtlasIdeBookmarks.FState.WindowProject, AId, AName);
-        end);
-    end;
-  AFrame.OnDelete :=
-    procedure(AId: string)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Bookmarks,
-        procedure
-        begin
-          TAtlasIdeBookmarks.DeleteBookmark(TAtlasIdeBookmarks.FState.WindowProject, AId);
-        end);
-    end;
-  AFrame.OnNumber :=
-    procedure(AId: string; ANumber: Integer)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
-        procedure
-        begin
-          TAtlasIdeBookmarks.AssignNumber(TAtlasIdeBookmarks.FState.WindowProject, AId, ANumber);
-        end);
-    end;
-  AFrame.OnMove :=
-    procedure(AId, ABeforeId: string)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Bookmarks,
-        procedure
-        begin
-          TAtlasIdeBookmarks.MoveBookmark(TAtlasIdeBookmarks.FState.WindowProject, AId, ABeforeId);
-        end);
-    end;
 end;
 
 { TAtlasIdeBookmarks }
 
-class procedure TAtlasIdeBookmarks.Start(const AMessage, AStatus: TProc<string>);
+class procedure TAtlasIdeBookmarks.Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde);
 begin
   // Mehrfach aufgerufen (nach jeder Einstellungsänderung): vorhandene Listen bleiben, ApplySettings wechselt
   // bei Bedarf die Ablage.
-  FState.Message := AMessage;
-  FState.Status := AStatus;
+  FState.Base := ABase;
+  FState.Ide := AIde;
   if FState.Imported = nil then
   begin
     FState.Imported := TDictionary<string, Boolean>.Create;
@@ -340,25 +294,27 @@ begin
   begin
     FState.ProjectOf := TDictionary<string, string>.Create;
   end;
-  TAtlasIdeBookmarksWindow.OnFrame :=
-    procedure(AFrame: TAtlasBookmarksFrame)
-    begin
-      WireFrame(AFrame);
-      RefreshWindow('');
-    end;
-  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeBookmarksWindow.Prepare;
+  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879); ein neuer
+  // Inhalt meldet sich über IAtlasMarksAccess.WindowReady und wird dann gefüllt.
+  if FState.Ide <> nil then
+  begin
+    FState.Ide.PrepareWindow;
+  end;
 end;
 
 class procedure TAtlasIdeBookmarks.Release;
 begin
-  TAtlasIdeBookmarksWindow.Release;
-  if Assigned(FState.Status) and (FState.StatusAt <> 0) then
+  if FState.Ide <> nil then
   begin
-    FState.Status('');
+    FState.Ide.ReleaseWindow;
   end;
-  FState.Message := nil;
-  FState.Status := nil;
+  if Assigned(FState.Base.Status) and (FState.StatusAt <> 0) then
+  begin
+    FState.Base.Status('');
+  end;
+  // Danach erreicht nichts mehr Base oder die IDE (Regel 3).
+  FState.Base := Default(TAtlasMarksBase);
+  FState.Ide := nil;
   FState.StatusAt := 0;
   FreeAndNil(FState.Lists);
   FreeAndNil(FState.ProjectOf);
@@ -381,7 +337,10 @@ begin
   if not Available(False) then
   begin
     // Beide Arten aus: Fenster zu, die Rinne zeichnet nichts mehr (Wanted der Schicht).
-    TAtlasIdeBookmarksWindow.Hide;
+    if FState.Ide <> nil then
+    begin
+      FState.Ide.HideWindow;
+    end;
     Invalidate;
     Exit;
   end;
@@ -390,9 +349,9 @@ begin
   if not QuickOn(False) and (FState.StatusAt <> 0) then
   begin
     FState.StatusAt := 0;
-    if Assigned(FState.Status) then
+    if Assigned(FState.Base.Status) then
     begin
-      FState.Status('');
+      FState.Base.Status('');
     end;
   end;
   if FState.Shared <> TAtlasSettings.Current.BookmarksShared then
@@ -406,7 +365,10 @@ end;
 
 class procedure TAtlasIdeBookmarks.ThemeChanged;
 begin
-  TAtlasIdeBookmarksWindow.ApplyTheme;
+  if FState.Ide <> nil then
+  begin
+    FState.Ide.ThemeWindow;
+  end;
 end;
 
 class function TAtlasIdeBookmarks.Track(const AFileName, AText: string): Boolean;
@@ -425,7 +387,7 @@ begin
     Exit;
   end;
   // Das Seitenfenster folgt dem Projekt der Datei vorn.
-  if TAtlasIdeBookmarksWindow.Visible and (Key(mProject) <> Key(FState.WindowProject)) then
+  if (FState.Ide <> nil) and FState.Ide.WindowVisible and (Key(mProject) <> Key(FState.WindowProject)) then
   begin
     FState.WindowProject := mProject;
     RefreshWindow('');
@@ -451,7 +413,7 @@ begin
   Result := LoadedList(AFileName, mCurrent) and (Length(mCurrent.ForFile(AFileName)) > 0);
 end;
 
-class function TAtlasIdeBookmarks.BookmarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmark>;
+class function TAtlasIdeBookmarks.BookmarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmarkView>;
 var
   mCurrent: TAtlasBookmarkList;
   mMark: TAtlasBookmark;
@@ -466,9 +428,19 @@ begin
   begin
     if TAtlasBookmarksPlan.InNamedGutter(mMark.Kind = TAtlasBookmarkKind.Named, mMark.Number, ColumnShown) then
     begin
-      Result := Result + [mMark];
+      Result := Result + [mMark.View];
     end;
   end;
+end;
+
+class function TAtlasIdeBookmarks.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
+  AHasText: Boolean): Boolean;
+var
+  mMarks: TArray<TAtlasBookmarkView>;
+begin
+  mMarks := BookmarksAt(AFileName, ALine);
+  Result := (Length(mMarks) > 0) and
+    (not AHasText or (TAtlasLineAnchors.Normalize(ALineText) = mMarks[0].Preview));
 end;
 
 class procedure TAtlasIdeBookmarks.AddBookmark;
@@ -484,16 +456,15 @@ begin
   mProject := ResolveProject(mFileName);
   if mProject = '' then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNoProject));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNoProject));
     Exit;
   end;
-  mText := TAtlasIdeWorkspaceEdit.CurrentText(mFileName);
+  mText := CurrentText(mFileName);
   mCurrent := List(mProject);
   // Erst wiederfinden, damit die übrigen Lesezeichen der Datei zum Text passen.
   mCurrent.Relocate(mFileName, mText);
   mName := TAtlasBookmarks.SuggestName(mFileName, mText, mLine);
-  if not TAtlasBookmarkDialog.Execute(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.BookmarksDialogTitle,
-    [ExtractFileName(mFileName), mLine + 1]), mName) then
+  if (FState.Ide = nil) or not FState.Ide.AskName(mFileName, mLine, mName) then
   begin
     // Abbrechen: nur das Wiederfinden behalten.
     Put(mCurrent);
@@ -502,7 +473,7 @@ begin
   mId := mCurrent.Add(mFileName, mText, mLine, mName, NowUtc);
   Store(mCurrent);
   Invalidate;
-  if TAtlasIdeBookmarksWindow.Visible then
+  if (FState.Ide <> nil) and FState.Ide.WindowVisible then
   begin
     FState.WindowProject := mProject;
   end;
@@ -512,9 +483,8 @@ end;
 class procedure TAtlasIdeBookmarks.ShowWindow;
 var
   mCurrent: TAtlasBookmarkList;
-  mFrame: TAtlasBookmarksFrame;
 begin
-  if not Available(True) then
+  if not Available(True) or (FState.Ide = nil) then
   begin
     Exit;
   end;
@@ -531,16 +501,12 @@ begin
       Put(mCurrent);
     end;
   end;
-  mFrame := TAtlasIdeBookmarksWindow.Show;
-  if mFrame = nil then
+  if not FState.Ide.ShowWindow then
   begin
     Exit;
   end;
   RefreshWindow('');
-  if mFrame.Filter.CanFocus then
-  begin
-    mFrame.Filter.SetFocus;
-  end;
+  FState.Ide.FocusWindow;
 end;
 
 class procedure TAtlasIdeBookmarks.OpenBookmark(const AProject, AId: string);
@@ -572,9 +538,9 @@ begin
   mMark := mCurrent.Bookmarks[mIndex];
   if mMark.Lost then
   begin
-    Say(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.BookmarksLostJump, [mMark.DisplayName]));
+    Say(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.BookmarksLostJump, [mMark.DisplayName]));
   end;
-  TAtlasIdeResults.Open(mMark.FileName, mMark.Line, 0);
+  OpenAt(mMark.FileName, mMark.Line);
   Invalidate;
 end;
 
@@ -610,9 +576,8 @@ begin
   begin
     Exit;
   end;
-  if MessageDlg(TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.BookmarksDeleteConfirm,
-    [mCurrent.Bookmarks[mIndex].DisplayName]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if (FState.Ide = nil) or not FState.Ide.Confirm(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.BookmarksDeleteConfirm,
+    [mCurrent.Bookmarks[mIndex].DisplayName])) then
   begin
     Exit;
   end;
@@ -658,9 +623,9 @@ begin
     Exit;
   end;
   FState.StatusAt := 0;
-  if Assigned(FState.Status) then
+  if Assigned(FState.Base.Status) then
   begin
-    FState.Status('');
+    FState.Base.Status('');
   end;
 end;
 
@@ -675,23 +640,48 @@ begin
   Invalidate;
 end;
 
+class function TAtlasIdeBookmarks.WindowProject: string;
+begin
+  Result := FState.WindowProject;
+end;
+
+class function TAtlasIdeBookmarks.Ide: IAtlasMarksIde;
+begin
+  Result := FState.Ide;
+end;
+
+class function TAtlasIdeBookmarks.ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+begin
+  AFileName := '';
+  ALine := -1;
+  Result := (FState.Ide <> nil) and FState.Ide.ActiveFile(AFileName, ALine) and (AFileName <> '');
+end;
+
+class procedure TAtlasIdeBookmarks.OpenAt(const AFileName: string; ALine: Integer);
+begin
+  if Assigned(FState.Base.Open) then
+  begin
+    FState.Base.Open(AFileName, ALine);
+  end;
+end;
+
 class procedure TAtlasIdeBookmarks.Say(const AText: string);
 begin
-  if Assigned(FState.Message) then
+  if Assigned(FState.Base.Message) then
   begin
-    FState.Message(AText);
+    FState.Base.Message(AText);
   end;
 end;
 
 class procedure TAtlasIdeBookmarks.Status(const AText: string);
 begin
   // Ohne Statusfeld (Statusleiste aus) in die Meldungsansicht.
-  if not Assigned(FState.Status) then
+  if not Assigned(FState.Base.Status) then
   begin
     Say(AText);
     Exit;
   end;
-  FState.Status(AText);
+  FState.Base.Status(AText);
   FState.StatusAt := TThread.GetTickCount64;
 end;
 
@@ -700,7 +690,7 @@ begin
   Result := (FState.Lists <> nil) and TAtlasSettings.Current.QuickBookmarks;
   if not Result and AReport and (FState.Lists <> nil) then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkDisabled));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.QuickBookmarkDisabled));
   end;
 end;
 
@@ -719,10 +709,10 @@ begin
   AProject := ResolveProject(AFileName);
   if AProject = '' then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNoProject));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNoProject));
     Exit(False);
   end;
-  AText := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+  AText := CurrentText(AFileName);
   AList := List(AProject);
   // Erst wiederfinden, damit die Marker der Datei zum Text passen.
   AList.Relocate(AFileName, AText);
@@ -731,24 +721,21 @@ end;
 
 /// <summary>Je Lesezeichen ein Eintrag der Palette: Name als Beschriftung, Ort (Datei, Zeile, Methode) als Pfad;
 /// die Suche findet beides.</summary>
-function BookmarkCommands(const AList: TAtlasBookmarkList): TArray<TAtlasCommand>;
+function BookmarkPicks(const AList: TAtlasBookmarkList): TArray<TAtlasBookmarkPick>;
 var
-  mCommand: TAtlasCommand;
+  mPick: TAtlasBookmarkPick;
   mMark: TAtlasBookmark;
 begin
   Result := nil;
   for mMark in AList.Bookmarks do
   begin
-    mCommand := Default(TAtlasCommand);
-    mCommand.Id := mMark.Id;
-    mCommand.Caption := TAtlasBookmarksPlan.PaletteCaption(mMark.Number, mMark.DisplayName);
-    mCommand.Path := TAtlasBookmarks.Location(mMark);
-    if mMark.Lost then
-    begin
-      mCommand.ShortCut := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksLost);
-    end;
-    mCommand.Description := mMark.Preview;
-    Result := Result + [mCommand];
+    mPick := Default(TAtlasBookmarkPick);
+    mPick.Id := mMark.Id;
+    mPick.Caption := TAtlasBookmarksPlan.PaletteCaption(mMark.Number, mMark.DisplayName);
+    mPick.Path := TAtlasBookmarks.Location(mMark);
+    mPick.Lost := mMark.Lost;
+    mPick.Description := mMark.Preview;
+    Result := Result + [mPick];
   end;
 end;
 
@@ -756,24 +743,20 @@ end;
 procedure ShowPalette(const AProject: string; const AList: TAtlasBookmarkList);
 var
   mProject: string;
-  mWindow: TAtlasPaletteWindow;
 begin
   mProject := AProject;
-  mWindow := TAtlasPaletteWindow.CreatePalette(Application, BookmarkCommands(AList), nil, TAtlasIdeStyle.Colors);
-  mWindow.KeepOrder := True;
-  mWindow.OnExecute :=
-    procedure(ACommand: TAtlasCommand)
+  TAtlasIdeBookmarks.Ide.ShowPalette(BookmarkPicks(AList),
+    procedure(AId: string)
     var
       mId: string;
     begin
-      mId := ACommand.Id;
+      mId := AId;
       TAtlasGuard.Run(TAtlasFeature.Bookmarks,
         procedure
         begin
           TAtlasIdeBookmarks.OpenBookmark(mProject, mId);
         end);
-    end;
-  mWindow.ShowOver(TAtlasIdeHost.PopupArea);
+    end);
 end;
 
 class procedure TAtlasIdeBookmarks.GoToBookmark;
@@ -788,7 +771,7 @@ begin
   mProject := CurrentProject;
   if mProject = '' then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNoProject));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNoProject));
     Exit;
   end;
   mCurrent := List(mProject);
@@ -802,10 +785,13 @@ begin
   end;
   if mCurrent.Count = 0 then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksNone));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksNone));
     Exit;
   end;
-  ShowPalette(mProject, mCurrent);
+  if FState.Ide <> nil then
+  begin
+    ShowPalette(mProject, mCurrent);
+  end;
 end;
 
 class procedure TAtlasIdeBookmarks.Commit(const AList: TAtlasBookmarkList; AChanged: Boolean;
@@ -850,7 +836,7 @@ begin
   Result := TAtlasBookmarks.Save(AList, FState.Shared);
   if not Result then
   begin
-    Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksSaveFailed));
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.BookmarksSaveFailed));
   end;
 end;
 
@@ -858,7 +844,7 @@ class function TAtlasIdeBookmarks.RelocateFile(var AList: TAtlasBookmarkList; co
 var
   mText: string;
 begin
-  mText := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+  mText := CurrentText(AFileName);
   // Leer heißt: Datei fehlt (oder ist leer); ihre Lesezeichen sind dann nicht zu finden.
   if mText = '' then
   begin
@@ -876,21 +862,16 @@ end;
 
 class procedure TAtlasIdeBookmarks.RefreshWindow(const ASelectId: string);
 var
-  mFrame: TAtlasBookmarksFrame;
   mCurrent: TAtlasBookmarkList;
-  mView: IOTAEditView;
+  mFileName: string;
+  mLine: Integer;
 begin
-  mFrame := TAtlasIdeBookmarksWindow.ExistingFrame;
-  if (mFrame = nil) or (FState.Lists = nil) then
+  if (FState.Ide = nil) or not FState.Ide.WindowOpen or (FState.Lists = nil) then
   begin
     Exit;
   end;
   // „nur diese Datei“ bezieht sich auf die Datei im oberen Editor.
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) then
-  begin
-    mFrame.SetCurrentFile(mView.Buffer.FileName);
-  end;
+  ActiveFile(mFileName, mLine);
   if FState.WindowProject = '' then
   begin
     mCurrent := TAtlasBookmarkList.Create('');
@@ -899,12 +880,15 @@ begin
   begin
     mCurrent := List(FState.WindowProject);
   end;
-  mFrame.SetBookmarks(mCurrent, PlaceText(FState.WindowProject), ASelectId);
+  FState.Ide.FillWindow(mFileName, mCurrent.Views, PlaceText(FState.WindowProject), ASelectId);
 end;
 
 class procedure TAtlasIdeBookmarks.Invalidate;
 begin
-  TAtlasIdeGutterMarks.Invalidate;
+  if Assigned(FState.Base.InvalidateGutter) then
+  begin
+    FState.Base.InvalidateGutter();
+  end;
 end;
 
 class function TAtlasIdeBookmarks.ResolveProject(const AFileName: string): string;
@@ -922,14 +906,14 @@ end;
 
 class function TAtlasIdeBookmarks.CurrentProject: string;
 var
-  mView: IOTAEditView;
+  mFileName: string;
+  mLine: Integer;
 begin
   Result := '';
   // Auch aus Palette und Menü, wenn der Fokus nicht im Editor liegt.
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) and (mView.Buffer.FileName <> '') then
+  if ActiveFile(mFileName, mLine) then
   begin
-    Result := ResolveProject(mView.Buffer.FileName);
+    Result := ResolveProject(mFileName);
   end;
   if Result = '' then
   begin

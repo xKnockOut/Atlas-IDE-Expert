@@ -41,7 +41,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
   TAtlasNote = record
@@ -64,6 +65,8 @@ type
     function Line: Integer;
     /// <summary>Erste nicht leere Zeile des Textes, mit „…“, wenn mehr folgt.</summary>
     function Title: string;
+    /// <summary>Ansicht für Rinne und Tooltip (Vertrag).</summary>
+    function View: TAtlasNoteView;
   end;
 
   /// <summary>Gruppe der Liste: eine Datei oder (Orphaned) alle verwaisten Notizen.</summary>
@@ -163,6 +166,18 @@ const
 function TAtlasNote.Line: Integer;
 begin
   Result := Anchor.Line;
+end;
+
+function TAtlasNote.View: TAtlasNoteView;
+begin
+  Result := Default(TAtlasNoteView);
+  Result.Id := Id;
+  Result.FileName := FileName;
+  Result.Text := Text;
+  Result.AnchorText := Anchor.Text;
+  Result.Line := Line;
+  Result.Created := Created;
+  Result.Changed := Changed;
 end;
 
 function TAtlasNote.Title: string;

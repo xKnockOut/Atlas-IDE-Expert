@@ -17,7 +17,7 @@ uses
   System.Types,
   System.Classes,
   Vcl.Menus,
-  Atlas.IDE.Bookmarks.Marks.Store,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.Vcl.Popup.TitledTip;
 
 type
@@ -33,10 +33,11 @@ type
     procedure Hide;
     /// <summary>Tooltip zu den Markern AMarks bei AAt (Bildschirm); ohne Marker der Hinweis auf den Klick, ohne
     /// bookmarks.quick.gutterClick dann nichts.</summary>
-    procedure Show(const AMarks: TArray<TAtlasBookmark>; const AAt: TPoint);
+    procedure Show(const AMarks: TArray<TAtlasBookmarkView>; const AAt: TPoint);
     /// <summary>Text des Tooltips zu den Markern einer Zeile; AJumpKey: Grundtaste für Strg+1 (0 = keine).
     /// </summary>
-    class procedure TipText(const AMarks: TArray<TAtlasBookmark>; AJumpKey: Word; out ATitle, AText: string); static;
+    class procedure TipText(const AMarks: TArray<TAtlasBookmarkView>; AJumpKey: Word;
+      out ATitle, AText: string); static;
   end;
 
   TAtlasIdeQuickMenu = class
@@ -47,17 +48,20 @@ type
     cMenuWindow = 23;
     cMenuGoToLine = 24;
   private
+    FBase: TAtlasMarksBase;
+    FAccess: IAtlasMarksAccess;
     FMenu: TPopupMenu;
     FFileName: string;
     FLine: Integer;
     function AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer): TMenuItem;
     procedure MenuClick(Sender: TObject);
   public
-    constructor Create;
+    /// <summary>ABase: Sprung für „Gehe zu Zeile …“; AAccess: Logik der Lesezeichen.</summary>
+    constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
     destructor Destroy; override;
     /// <summary>Menü zur Zeile ALine (0-basiert) von AFileName mit den Markern AMarks bei APoint (Bildschirm).
     /// </summary>
-    procedure Show(const AFileName: string; ALine: Integer; const AMarks: TArray<TAtlasBookmark>;
+    procedure Show(const AFileName: string; ALine: Integer; const AMarks: TArray<TAtlasBookmarkView>;
       const APoint: TPoint);
   end;
 
@@ -65,13 +69,14 @@ implementation
 
 uses
   System.SysUtils,
+  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Bookmarks.Marks.Quick,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Service,
-  Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
   Atlas.Vcl.Controls.Menus;
 
 { TAtlasIdeQuickTip }
@@ -107,7 +112,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeQuickTip.Show(const AMarks: TArray<TAtlasBookmark>; const AAt: TPoint);
+procedure TAtlasIdeQuickTip.Show(const AMarks: TArray<TAtlasBookmarkView>; const AAt: TPoint);
 var
   mTitle, mText: string;
   mJumpKey: Word;
@@ -124,7 +129,7 @@ begin
     begin
       Exit;
     end;
-    mText := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkTipFree);
+    mText := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkTipFree);
   end;
   // Farben und Schrift des IDE-Themas, sonst hell im dunklen Editor.
   TAtlasIdeStyle.Apply(FTip, TRect.Create(AAt, AAt));
@@ -132,7 +137,7 @@ begin
 end;
 
 /// <summary>Zeile des Tooltips zu einem Marker: Nummer, Name und Sprungtaste.</summary>
-function TipLine(const AMark: TAtlasBookmark; AJumpKey: Word): string;
+function TipLine(const AMark: TAtlasBookmarkView; AJumpKey: Word): string;
 var
   mKey: Word;
 begin
@@ -142,15 +147,15 @@ begin
     Exit;
   end;
   Result := IntToStr(AMark.Number) + ' · ' + Result;
-  mKey := TAtlasQuickBookmarks.KeyFor(AJumpKey, AMark.Number);
+  mKey := TAtlasQuickInput.KeyFor(AJumpKey, AMark.Number);
   if mKey <> 0 then
   begin
-    Result := Result + ' — ' + TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.QuickBookmarkTipJump,
+    Result := Result + ' — ' + TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkTipJump,
       [ShortCutToText(TShortCut(mKey))]);
   end;
 end;
 
-class procedure TAtlasIdeQuickTip.TipText(const AMarks: TArray<TAtlasBookmark>; AJumpKey: Word;
+class procedure TAtlasIdeQuickTip.TipText(const AMarks: TArray<TAtlasBookmarkView>; AJumpKey: Word;
   out ATitle, AText: string);
 var
   mLines: TArray<string>;
@@ -164,15 +169,15 @@ begin
   end;
   if Length(AMarks) > 1 then
   begin
-    ATitle := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.QuickBookmarkTipMore, [Length(AMarks)]);
+    ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkTipMore, [Length(AMarks)]);
   end
   else if AMarks[0].Number > 0 then
   begin
-    ATitle := TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.QuickBookmarkTipTitle, [AMarks[0].Number]);
+    ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkTipTitle, [AMarks[0].Number]);
   end
   else
   begin
-    ATitle := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkTipUnnumbered);
+    ATitle := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkTipUnnumbered);
   end;
   SetLength(mLines, Length(AMarks));
   for mIndex := 0 to High(AMarks) do
@@ -184,16 +189,39 @@ end;
 
 { TAtlasIdeQuickMenu }
 
-constructor TAtlasIdeQuickMenu.Create;
+constructor TAtlasIdeQuickMenu.Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
 begin
   inherited Create;
+  FBase := ABase;
+  FAccess := AAccess;
   FMenu := TPopupMenu.Create(nil);
 end;
 
 destructor TAtlasIdeQuickMenu.Destroy;
 begin
   FMenu.Free;
+  FBase := Default(TAtlasMarksBase);
+  FAccess := nil;
   inherited Destroy;
+end;
+
+/// <summary>„Gehe zu Zeile …“: fragt eine Zeile von AFileName (Vorschlag ALine, 0-basiert) und springt hin.</summary>
+procedure GoToLine(const AOpen: TAtlasMarksOpen; const AFileName: string; ALine: Integer);
+var
+  mView: IOTAEditView;
+  mLineCount, mTarget: Integer;
+begin
+  mView := TAtlasEditorBuffer.TopView;
+  if (mView = nil) or (mView.Buffer = nil) or not SameFileName(mView.Buffer.FileName, AFileName) then
+  begin
+    Exit;
+  end;
+  mLineCount := mView.Buffer.GetLinesInBuffer;
+  if (mLineCount > 0) and Assigned(AOpen) and TAtlasBookmarkDialog.ExecuteLine(ALine, mLineCount, mTarget) then
+  begin
+    // Wie die Sprünge zu Lesezeichen: der Navigationsverlauf (#504) nimmt ihn auf.
+    AOpen(AFileName, mTarget);
+  end;
 end;
 
 function TAtlasIdeQuickMenu.AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer): TMenuItem;
@@ -205,31 +233,35 @@ procedure TAtlasIdeQuickMenu.MenuClick(Sender: TObject);
 var
   mCommand, mLine: Integer;
   mFileName: string;
+  mAccess: IAtlasMarksAccess;
+  mOpen: TAtlasMarksOpen;
 begin
   mCommand := TMenuItem(Sender).Tag;
   mFileName := FFileName;
   mLine := FLine;
+  mAccess := FAccess;
+  mOpen := FBase.Open;
   TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
     procedure
     begin
       case mCommand of
-        1..TAtlasQuickBookmarks.cMaxNumber:
-          TAtlasIdeQuickBookmarks.ColumnAssign(mFileName, mLine, mCommand);
+        1..cMaxBookmarkNumber:
+          mAccess.ColumnAssign(mFileName, mLine, mCommand);
         cMenuName:
-          TAtlasIdeQuickBookmarks.ColumnName(mFileName, mLine);
+          mAccess.ColumnName(mFileName, mLine);
         cMenuRemove:
-          TAtlasIdeQuickBookmarks.ColumnRemove(mFileName, mLine);
+          mAccess.ColumnRemove(mFileName, mLine);
         cMenuRemoveFile:
-          TAtlasIdeQuickBookmarks.ColumnRemoveFile(mFileName);
+          mAccess.ColumnRemoveFile(mFileName);
         cMenuGoToLine:
-          TAtlasIdeQuickBookmarks.ColumnGoToLine(mFileName, mLine);
+          GoToLine(mOpen, mFileName, mLine);
         cMenuWindow:
-          TAtlasIdeBookmarks.ShowWindow;
+          mAccess.ShowWindow;
       end;
     end);
 end;
 
-procedure TAtlasIdeQuickMenu.Show(const AFileName: string; ALine: Integer; const AMarks: TArray<TAtlasBookmark>;
+procedure TAtlasIdeQuickMenu.Show(const AFileName: string; ALine: Integer; const AMarks: TArray<TAtlasBookmarkView>;
   const APoint: TPoint);
 var
   mNumbers, mItem: TMenuItem;
@@ -244,15 +276,15 @@ begin
   begin
     mCurrent := AMarks[0].Number;
   end;
-  mTargets := TAtlasIdeQuickBookmarks.NumberTargets(AFileName);
-  mNumbers := AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuNumber), 0);
+  mTargets := FAccess.NumberTargets(AFileName);
+  mNumbers := AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuNumber), 0);
   mNumbers.OnClick := nil;
-  for mNumber := 1 to TAtlasQuickBookmarks.cMaxNumber do
+  for mNumber := 1 to cMaxBookmarkNumber do
   begin
     // Belegte Nummern zeigen ihr Ziel; die eigene ist abgehakt (Klick nimmt sie weg).
     if (mNumber < Length(mTargets)) and (mTargets[mNumber] <> '') and (mNumber <> mCurrent) then
     begin
-      mItem := AddItem(mNumbers, TAtlasBookmarksStrings.Fmt(TAtlasBookmarksTextId.QuickBookmarkMenuNumberUsed,
+      mItem := AddItem(mNumbers, TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkMenuNumberUsed,
         [mNumber, mTargets[mNumber]]), mNumber);
     end
     else
@@ -261,16 +293,16 @@ begin
     end;
     mItem.Checked := mNumber = mCurrent;
   end;
-  AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuName), cMenuName);
-  mItem := AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuRemove),
+  AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuName), cMenuName);
+  mItem := AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuRemove),
     cMenuRemove);
   mItem.Enabled := Length(AMarks) > 0;
-  mItem := AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuRemoveFile),
+  mItem := AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuRemoveFile),
     cMenuRemoveFile);
-  mItem.Enabled := TAtlasIdeQuickBookmarks.HasColumnMarks(AFileName);
+  mItem.Enabled := FAccess.HasColumnMarks(AFileName);
   AddItem(FMenu.Items, '-', -1).OnClick := nil;
-  AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuGoToLine), cMenuGoToLine);
-  AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuWindow), cMenuWindow);
+  AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuGoToLine), cMenuGoToLine);
+  AddItem(FMenu.Items, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.QuickBookmarkMenuWindow), cMenuWindow);
   FMenu.Popup(APoint.X, APoint.Y);
 end;
 

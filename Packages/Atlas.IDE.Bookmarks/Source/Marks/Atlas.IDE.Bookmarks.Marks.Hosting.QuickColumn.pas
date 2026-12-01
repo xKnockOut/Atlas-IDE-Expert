@@ -58,8 +58,8 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.IDE.Bookmarks.Marks.Store,
-  Atlas.IDE.Bookmarks.Marks.ColumnPlan,
+  Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups;
 
 type
@@ -78,7 +78,7 @@ type
       Line: Integer;
       Rect: TRect;
       TopRow: Integer;
-      Marks: TArray<TAtlasBookmark>;
+      Marks: TArray<TAtlasBookmarkView>;
     end;
     /// <summary>Zuletzt gezeichnete Zeile eines Editorfensters: Lage der Spalte und Zeilenhöhe, Ausgang für
     /// die Trefferprüfung.</summary>
@@ -141,6 +141,8 @@ type
     /// <summary>Abstand des Tipps rechts neben der Spalte.</summary>
     cTipGap = 4;
   private
+    FBase: TAtlasMarksBase;
+    FAccess: IAtlasMarksAccess;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -184,7 +186,8 @@ type
     procedure HideTip;
     procedure SetHover(const ARow: TRow; AOn: Boolean);
   public
-    constructor Create;
+    /// <summary>ABase: Dienste von Base (ausgeblendete Elemente); AAccess: Logik der Lesezeichen.</summary>
+    constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
     destructor Destroy; override;
   end;
 
@@ -198,13 +201,11 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Bookmarks.Marks.Quick,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.ToolsApi.Gutter.Columns,
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Service,
-  Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
   Atlas.ToolsApi.Editor.Refresh;
 
 type
@@ -389,7 +390,7 @@ end;
 
 /// <summary>Marker der Zeile bzw. (ohne Marker) der blasse Vorschlag; Pinsel und Stift bleiben wie vorher.
 /// </summary>
-procedure PaintRowMarks(ACanvas: TCanvas; const ARow: TAtlasIdeQuickColumn.TRow);
+procedure PaintRowMarks(ACanvas: TCanvas; const ARow: TAtlasIdeQuickColumn.TRow; const AAccess: IAtlasMarksAccess);
 var
   mBack: TAtlasColor;
   mColors: TAtlasColors;
@@ -410,7 +411,7 @@ begin
       end
       else
       begin
-        PaintFree(ACanvas, ARow.Rect, mColors, mBack, TAtlasIdeQuickBookmarks.NextNumber(ARow.FileName));
+        PaintFree(ACanvas, ARow.Rect, mColors, mBack, AAccess.NextNumber(ARow.FileName));
       end;
     finally
       ACanvas.Pen.Assign(mOldPen);
@@ -439,17 +440,17 @@ end;
 
 /// <summary>Marker der Zeile, wie die Spalte sie zeigt: nur, solange die Zeile zum Anker passt und das
 /// Element dort nicht ausgeblendet ist.</summary>
-function VisibleMarks(const AFileName: string; ALine: Integer; const ALineText: string;
-  AHasText: Boolean): TArray<TAtlasBookmark>;
+function VisibleMarks(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess; const AFileName: string;
+  ALine: Integer; const ALineText: string; AHasText: Boolean): TArray<TAtlasBookmarkView>;
 begin
-  Result := TAtlasIdeQuickBookmarks.ColumnMarksAt(AFileName, ALine);
+  Result := AAccess.ColumnMarksAt(AFileName, ALine);
   // Nur, wenn die Zeile im Editor noch zum Anker passt; nach dem Tippen folgt das Wiederfinden.
-  if (Length(Result) > 0) and not TAtlasQuickColumnPlan.KeepsMarks(AHasText, ALineText, Result[0].Anchor.Text) then
+  if (Length(Result) > 0) and not TAtlasQuickColumnPlan.KeepsMarks(AHasText, ALineText, Result[0].Preview) then
   begin
     Result := nil;
   end;
   // In .atlas ausgeblendet (#628): ganze Datei oder diese Codezeile.
-  if (Length(Result) > 0) and TAtlasIdeElements.Hidden(TAtlasDrawnElement.QuickBookmarks, AFileName, ALineText) then
+  if (Length(Result) > 0) and Assigned(ABase.ElementHidden) and ABase.ElementHidden(AFileName, ALineText) then
   begin
     Result := nil;
   end;
@@ -474,16 +475,17 @@ begin
   Result := Result and (APlace.View <> nil) and (APlace.View.Buffer <> nil) and (APlace.View.Buffer.FileName <> '');
 end;
 
-/// <summary>Editorzeile ALine prüfen: Liegt APoint in ihrer Spalte AColumn, steht in ARow die Zeile (ohne Wnd).
-/// </summary>
+/// <summary>Editorzeile ALine prüfen: Liegt APoint in ihrer Spalte AColumn, steht in ARow die Zeile (ohne Wnd und
+/// Marker) und in ALineText ihr Text.</summary>
 function LineRow(const APlace: TEditorPlace; AColumn, ALine: Integer; const APoint: TPoint;
-  out ARow: TAtlasIdeQuickColumn.TRow): TLineHit;
+  out ARow: TAtlasIdeQuickColumn.TRow; out ALineText: string): TLineHit;
 var
   mColumnRect: TRect;
   mLineState: INTACodeEditorLineState;
   mLogical: Integer;
 begin
   ARow := Default(TAtlasIdeQuickColumn.TRow);
+  ALineText := '';
   mColumnRect := APlace.State.GetGutterColumnRect(APlace.Control, ALine, AColumn);
   if mColumnRect.IsEmpty or not PtInRect(mColumnRect, APoint) then
   begin
@@ -503,7 +505,7 @@ begin
   ARow.Line := mLogical - 1;
   ARow.Rect := mColumnRect;
   ARow.TopRow := APlace.View.TopRow;
-  ARow.Marks := VisibleMarks(ARow.FileName, ARow.Line, mLineState.Text, True);
+  ALineText := mLineState.Text;
   Result := TLineHit.Found;
 end;
 
@@ -555,18 +557,20 @@ end;
 
 { TAtlasIdeQuickColumn }
 
-constructor TAtlasIdeQuickColumn.Create;
+constructor TAtlasIdeQuickColumn.Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
 var
   mEditors: INTACodeEditorServices;
 begin
   inherited Create;
+  FBase := ABase;
+  FAccess := AAccess;
   FIndex := -1;
   FSlot.Column := -1;
   FArea.Rows := TDictionary<HWND, TPainted>.Create;
   FArea.FirstLine := MaxInt;
   FArea.LastLine := -1;
   FTip := TAtlasIdeQuickTip.Create;
-  FMenu := TAtlasIdeQuickMenu.Create;
+  FMenu := TAtlasIdeQuickMenu.Create(ABase, AAccess);
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorPaintGutter := PaintGutter;
@@ -622,6 +626,8 @@ begin
   FArea.Rows.Free;
   FPress := Default(TPress);
   FHover := Default(THover);
+  FBase := Default(TAtlasMarksBase);
+  FAccess := nil;
   inherited Destroy;
 end;
 
@@ -642,7 +648,7 @@ var
 begin
   if FSlot.WantedWidth <= 0 then
   begin
-    FSlot.WantedWidth := TAtlasQuickBookmarks.ColumnWidth(MulDiv(cDefaultLineHeight, Screen.PixelsPerInch, 96));
+    FSlot.WantedWidth := TAtlasQuickInput.ColumnWidth(MulDiv(cDefaultLineHeight, Screen.PixelsPerInch, 96));
   end;
   if (FSlot.Column >= 0) and (FSlot.Width = FSlot.WantedWidth) then
   begin
@@ -688,14 +694,14 @@ begin
   if FLog.Painted then
   begin
     FLog.Painted := False;
-    TAtlasIdeBookmarks.ColumnPainted(False);
+    FAccess.ColumnPainted(False);
   end;
 end;
 
 procedure TAtlasIdeQuickColumn.Tick(Sender: TObject);
 begin
   try
-    TAtlasIdeBookmarks.ExpireStatus;
+    FAccess.ExpireStatus;
     if not Active then
     begin
       SetHover(Default(TRow), False);
@@ -724,18 +730,27 @@ end;
 procedure TAtlasIdeQuickColumn.Track;
 var
   mFileName, mText: string;
+  mView: IOTAEditView;
 begin
-  TAtlasIdeQuickBookmarks.TopFileText(mFileName, mText);
+  // Datei und Text (Schnappschuss) der obersten Editoransicht; '' ohne Datei.
+  mFileName := '';
+  mText := '';
+  mView := TAtlasEditorBuffer.TopView;
+  if (mView <> nil) and (mView.Buffer <> nil) and (mView.Buffer.FileName <> '') then
+  begin
+    mFileName := mView.Buffer.FileName;
+    mText := TAtlasEditorSnapshots.Get(mView).Text;
+  end;
   case FTrack.Step(mFileName, mText, TThread.GetTickCount64, cQuietMs) of
     TAtlasQuickTrackStep.NewFile:
       begin
         // Neue Datei vorn: gleich wiederfinden. Die IDE-Lesezeichen übernimmt CheckPainted, sobald die Spalte
         // zeichnet (#1281).
-        TAtlasIdeBookmarks.Track(FTrack.FileName, FTrack.Text);
+        FAccess.Track(FTrack.FileName, FTrack.Text);
         TAtlasIdeEditorRefresh.RepaintTop;
       end;
     TAtlasQuickTrackStep.Settled:
-      if TAtlasIdeBookmarks.Track(FTrack.FileName, FTrack.Text) then
+      if FAccess.Track(FTrack.FileName, FTrack.Text) then
       begin
         TAtlasIdeEditorRefresh.RepaintTop;
       end;
@@ -746,10 +761,10 @@ end;
 procedure TAtlasIdeQuickColumn.CheckPainted;
 begin
   // Dem Dienst melden, ob die Spalte zeichnet; erst dann übernimmt er die IDE-Lesezeichen (#1281).
-  TAtlasIdeBookmarks.ColumnPainted(FLog.Painted);
+  FAccess.ColumnPainted(FLog.Painted);
   if FLog.Painted then
   begin
-    TAtlasIdeQuickBookmarks.ImportIde(FTrack.FileName);
+    FAccess.ImportIde(FTrack.FileName);
     Exit;
   end;
   if not TAtlasQuickColumnPlan.ReportNotPainted(FSlot.Column, FLog.NotPainted, FTrack.FileName, FLog.RequestedAt,
@@ -770,6 +785,7 @@ var
   mPainted: TPainted;
   mPlace: TEditorPlace;
   mGuess, mStep, mCandidate: Integer;
+  mLineText: string;
 begin
   ARow := Default(TRow);
   Result := False;
@@ -780,7 +796,7 @@ begin
   end;
   // Die Zeile schätzt die Zeilenhöhe der zuletzt gezeichneten; ob der Punkt wirklich in der Spalte dieser
   // Zeile liegt, sagt die IDE (auch nach dem Scrollen oder bei geänderter Breite der Rinne).
-  mGuess := TAtlasQuickBookmarks.RowGuess(mPainted.EditorLine, mPainted.Rect.Top, mPainted.Rect.Height, AY);
+  mGuess := TAtlasQuickInput.RowGuess(mPainted.EditorLine, mPainted.Rect.Top, mPainted.Rect.Height, AY);
   for mStep in cSteps do
   begin
     mCandidate := mGuess + mStep;
@@ -788,12 +804,13 @@ begin
     begin
       Continue;
     end;
-    case LineRow(mPlace, FSlot.Column, mCandidate, Point(AX, AY), ARow) of
+    case LineRow(mPlace, FSlot.Column, mCandidate, Point(AX, AY), ARow, mLineText) of
       TLineHit.Miss:
         ;
       TLineHit.Found:
         begin
           ARow.Wnd := AWnd;
+          ARow.Marks := VisibleMarks(FBase, FAccess, ARow.FileName, ARow.Line, mLineText, True);
           Exit(True);
         end;
       TLineHit.Stop:
@@ -834,17 +851,19 @@ procedure TAtlasIdeQuickColumn.ClickRow(const ARow: TRow);
 var
   mFileName: string;
   mLine: Integer;
+  mAccess: IAtlasMarksAccess;
 begin
   HideTip;
   mFileName := ARow.FileName;
   mLine := ARow.Line;
+  mAccess := FAccess;
   TAtlasMainThread.ForceQueue(TAtlasFeature.QuickBookmarks,
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
         procedure
         begin
-          TAtlasIdeQuickBookmarks.ColumnClick(mFileName, mLine);
+          mAccess.ColumnClick(mFileName, mLine);
         end);
     end);
 end;
@@ -957,7 +976,7 @@ begin
   mRow.Line := AContext.LogicalLineNum - 1;
   mRow.TopRow := AContext.EditView.TopRow;
   mRow.Rect := mColumnRect;
-  mRow.Marks := VisibleMarks(AContext.FileName, mRow.Line, mLineText, mLineState <> nil);
+  mRow.Marks := VisibleMarks(FBase, FAccess, AContext.FileName, mRow.Line, mLineText, mLineState <> nil);
   // Zeilennummern: die Stufe, deren Rechteck rechts an die Spalte grenzt. Nicht aussteigen: Delphi 13 übermalt
   // die Spalte in späteren Stufen; nur die zuletzt gezeichnete bleibt stehen (#1281: sichtbar und anklickbar war
   // sie nur in einzeln neu gezeichneten Zeilen).
@@ -976,11 +995,13 @@ begin
   begin
     Exit;
   end;
-  PaintRowMarks(AContext.Canvas, mRow);
+  PaintRowMarks(AContext.Canvas, mRow, FAccess);
   if Length(mRow.Marks) > 0 then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.QuickBookmarks, AContext.FileName,
-      mRow.Line, mLineText), mRow.Rect, mRow.TopRow, mRow.Rect.Height);
+    if Assigned(FBase.ElementPainted) then
+    begin
+      FBase.ElementPainted(AContext.FileName, mRow.Line, mLineText, mRow.Rect, mRow.TopRow, mRow.Rect.Height);
+    end;
   end;
 end;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.ColumnPlan;
+﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan;
 
 // Entscheidungen der Spalte der schnellen Lesezeichen (#1104), ohne VCL und
 // Open Tools API. Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn zeichnet, nimmt Klicks und

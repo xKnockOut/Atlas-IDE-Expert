@@ -1,16 +1,16 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.NoteList;
+﻿unit Atlas.IDE.Bookmarks.Marks.NoteList;
 
 // Liste der Notizen (#545) im Ergebnisfenster: macht aus den Gruppen eines
-// Notizbuchs eine allgemeine Liste mit Kennungen (TAtlasResultsItemList,
-// #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
+// Notizbuchs eine allgemeine Liste mit Kennungen (TAtlasResultsItemList aus dem
+// Vertrag von Base, #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
 // Gruppe „Kunde.pas (2)“ mit Einträgen „42: Titel“, verwaiste am Ende als
 // „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“.
 
 interface
 
 uses
-  Atlas.IDE.Bookmarks.Marks.NoteStore,
-  Atlas.UI.Results.Items;
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Bookmarks.Marks.NoteStore;
 
 type
   TAtlasNotesList = class
@@ -31,7 +31,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings;
+  Atlas.IDE.Bookmarks.Marks.Texts;
 
 { TAtlasNotesList }
 
@@ -39,7 +39,7 @@ class function TAtlasNotesList.GroupText(const AGroup: TAtlasNoteGroup): string;
 begin
   if AGroup.Orphaned then
   begin
-    Result := Format(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesOrphanGroup), [Length(AGroup.Notes)]);
+    Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesOrphanGroup), [Length(AGroup.Notes)]);
   end
   else
   begin
@@ -51,7 +51,7 @@ class function TAtlasNotesList.NoteText(const ANote: TAtlasNote; AOrphaned: Bool
 begin
   if AOrphaned then
   begin
-    Result := Format(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesOrphanEntry),
+    Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesOrphanEntry),
       [ExtractFileName(ANote.FileName),
       ANote.Line + 1, ANote.Title]);
   end
@@ -73,8 +73,8 @@ begin
   Result.Owner := cOwner;
   Result.Title := ATitle;
   Result.SelectId := ASelectId;
-  Result.EditCaption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesEdit);
-  Result.DeleteCaption := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDelete);
+  Result.EditCaption := TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesEdit);
+  Result.DeleteCaption := TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesDelete);
   Result.OnEdit := AOnEdit;
   Result.OnDelete := AOnDelete;
   for mGroup in AGroups do

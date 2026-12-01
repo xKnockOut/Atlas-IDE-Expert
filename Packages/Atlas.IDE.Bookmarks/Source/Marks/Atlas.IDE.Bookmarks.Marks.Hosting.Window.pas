@@ -3,7 +3,7 @@
 // Andockbares Seitenfenster „Lesezeichen“ (#622): verankerbar wie das
 // Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
 // TAtlasBookmarksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeBookmarks ihn verdrahtet
+// OnFrame meldet einen neuen Frame, damit TAtlasMarksIde ihn verdrahtet
 // und füllt.
 
 interface
@@ -17,7 +17,7 @@ uses
 type
   TAtlasIdeBookmarksWindow = class
   public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeBookmarks.</summary>
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasMarksIde.</summary>
     OnFrame: TProc<TAtlasBookmarksFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
@@ -44,7 +44,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 
@@ -80,7 +80,7 @@ end;
 
 function TBookmarksDock.GetCaption: string;
 begin
-  Result := TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksCaption);
+  Result := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksCaption);
 end;
 
 function TBookmarksDock.GetIdentifier: string;

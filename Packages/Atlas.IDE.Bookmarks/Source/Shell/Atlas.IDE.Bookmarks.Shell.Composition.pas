@@ -13,12 +13,16 @@
 // - die Schichten der Rinne (IAtlasGutterLayer) und die eigenen Lesezeichen
 //   der Übersichtsleiste (IAtlasOverviewBookmarks),
 // - Hörer für Einstellungen und Thema.
+// Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
+// den Features als TAtlasMarksBase, die Fenster und Dialoge als
+// IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
 // Die TODO-Liste (Atlas.IDE.Bookmarks.Shell.Todos) fragt den Server
 // über TAtlasIdeHost; seine Antwort erreicht das Modul nur, solange es
 // angemeldet ist (Regel 3).
 // Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 // Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Modulklasse, Befehle, Menü und Tasten stehen in Atlas.IDE.Bookmarks.Adapters.Module.
+// Modulklasse in Atlas.IDE.Bookmarks.Adapters.Module, Befehle, Menü und Tasten in
+// Atlas.IDE.Bookmarks.Shell.Commands, Schichten der Rinne in Atlas.IDE.Bookmarks.Shell.GutterLayers.
 
 interface
 
@@ -32,43 +36,57 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Bookmarks.Marks.Plan,
-  Atlas.IDE.Foundation.Host,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Bookmarks.Marks.Hosting.NoteService,
-  Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Service,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Gutter,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Plan,
+  Atlas.IDE.Bookmarks.Marks.NoteService,
+  Atlas.IDE.Bookmarks.Marks.Service,
+  Atlas.IDE.Bookmarks.Marks.Providers.Access,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Ide,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces,
+  Atlas.IDE.Bookmarks.Shell.GutterLayers,
+  Atlas.IDE.Bookmarks.Shell.Commands,
+  Atlas.IDE.Bookmarks.Shell.BaseServices,
   Atlas.IDE.Bookmarks.Shell.Todos,
   Atlas.Plugin.SavedPlaces.Contract,
   Atlas.IDE.Bookmarks.Adapters.Module;
-
-const
-  /// <summary>Feld der schnellen Lesezeichen im Atlas-Statusfeld (#1104).</summary>
-  cQuickBookmarksExtra = 'quickBookmarks';
 
 var
   GScope: IAtlasModuleScope;
   GNotesStarted: Boolean;
   GBookmarksStarted: Boolean;
   GQuickColumn: TAtlasIdeQuickColumn;
+  GAccess: IAtlasMarksAccess;
+  GIde: IAtlasMarksIde;
 
-{ Dienste von Base }
-
-procedure QuickStatus(AText: string);
+/// <summary>Zugang der Fenster zu den Lesezeichen und die Fenster selbst, einmal je Anmeldung.</summary>
+procedure NeedMarks;
 begin
-  TAtlasIdeHost.SetStatusExtra(cQuickBookmarksExtra, AText);
+  if GAccess = nil then
+  begin
+    GAccess := TAtlasMarksAccess.Create;
+  end;
+  if GIde = nil then
+  begin
+    GIde := TAtlasMarksIde.Create(BookmarksBaseServices, GAccess);
+  end;
+end;
+
+procedure ReleaseMarks;
+begin
+  GIde := nil;
+  GAccess := nil;
 end;
 
 { Start der Teile (aus der Kompositionswurzel hierher gezogen, #1455) }
 
 procedure StartNotes;
 begin
-  TAtlasIdeNotes.Start(TAtlasIdeHost.Messages());
+  NeedMarks;
+  TAtlasIdeNotes.Start(BookmarksBaseServices, GIde, BaseResultsItems);
   GNotesStarted := True;
 end;
 
@@ -85,8 +103,8 @@ end;
 
 procedure StartBookmarks;
 begin
-  // Hinweise der schnellen Lesezeichen (#1104) im Statusfeld.
-  TAtlasIdeBookmarks.Start(TAtlasIdeHost.Messages(), QuickStatus);
+  NeedMarks;
+  TAtlasIdeBookmarks.Start(BookmarksBaseServices, GIde);
   GBookmarksStarted := True;
 end;
 
@@ -94,7 +112,7 @@ procedure StopBookmarks;
 begin
   GBookmarksStarted := False;
   TAtlasIdeBookmarks.Release;
-  QuickStatus('');
+  ClearQuickStatus;
 end;
 
 function BookmarksStarted: Boolean;
@@ -104,7 +122,9 @@ end;
 
 procedure StartQuickColumn;
 begin
-  GQuickColumn := TAtlasIdeQuickColumn.Create;
+  NeedMarks;
+  TAtlasIdeQuickChord.Use(BookmarksBaseServices, GAccess);
+  GQuickColumn := TAtlasIdeQuickColumn.Create(BookmarksBaseServices, GAccess);
 end;
 
 procedure StopQuickColumn;
@@ -158,10 +178,7 @@ end;
 /// <summary>Was die Modulklasse von der Composition braucht.</summary>
 function ModuleHooks: TAtlasBookmarksModuleHooks;
 begin
-  Result := Default(TAtlasBookmarksModuleHooks);
-  Result.AllTodos := AllTodos;
-  Result.FilterTodos := FilterTodos;
-  Result.BookmarksStarted := BookmarksStarted;
+  Result := BookmarksModuleHooks(AllTodos, FilterTodos, BookmarksStarted);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -196,8 +213,8 @@ begin
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
   GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create as IAtlasSavedPlacesSource);
   // Schichten der Rinne (#545, #622): vor den Rekursionssymbolen von Base.
-  GScope.Provide(IAtlasGutterLayer, TAtlasIdeNotesGutter.Create as IAtlasGutterLayer);
-  GScope.Provide(IAtlasGutterLayer, TAtlasIdeBookmarksGutter.Create as IAtlasGutterLayer);
+  GScope.Provide(IAtlasGutterLayer, TAtlasNotesGutterLayer.Create as IAtlasGutterLayer);
+  GScope.Provide(IAtlasGutterLayer, TAtlasBookmarksGutterLayer.Create as IAtlasGutterLayer);
   ProvideSettingsSections;
   Result := True;
 end;
@@ -205,6 +222,9 @@ end;
 procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasBookmarksModule.cModuleId, HInstance, nil);
+  // Nach dem Stoppen der Teile: nichts erreicht das Modul mehr (Regel 3).
+  ReleaseModuleHooks;
+  ReleaseMarks;
 end;
 
 initialization
