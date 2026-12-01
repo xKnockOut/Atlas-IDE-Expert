@@ -45,7 +45,7 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.UI.Analysis.Strings in 'Source\UI\Analysis\Atlas.UI.Analysis.Strings.pas',
+  Atlas.UI.Analysis.Strings in 'Source\UI\Atlas.UI.Analysis.Strings.pas',
   Atlas.Core.Architecture.Model in 'Source\Core\Architecture\Atlas.Core.Architecture.Model.pas',
   Atlas.Core.Architecture.Palette in 'Source\Core\Architecture\Atlas.Core.Architecture.Palette.pas',
   Atlas.Core.Architecture.Resolution in 'Source\Core\Architecture\Atlas.Core.Architecture.Resolution.pas',
@@ -77,11 +77,11 @@ contains
   Atlas.UI.SymbolPath.Dialog in 'Source\UI\SymbolPath\Atlas.UI.SymbolPath.Dialog.pas',
   Atlas.UI.SymbolPath.Suggestions in 'Source\UI\SymbolPath\Atlas.UI.SymbolPath.Suggestions.pas',
   Atlas.IDE.SymbolPath.Service in 'Source\IDE\SymbolPath\Atlas.IDE.SymbolPath.Service.pas',
-  Atlas.IDE.Analysis.Adapters.Module in 'Source\IDE\Analysis\Atlas.IDE.Analysis.Adapters.Module.pas',
-  Atlas.IDE.Analysis.Composition in 'Source\IDE\Analysis\Atlas.IDE.Analysis.Composition.pas',
-  Atlas.UI.Analysis.SettingsSection in 'Source\UI\Analysis\Atlas.UI.Analysis.SettingsSection.pas',
-  Atlas.UI.Analysis.FormLayout in 'Source\UI\Analysis\Atlas.UI.Analysis.FormLayout.pas',
-  Atlas.Core.Analysis.MetricsLens in 'Source\Core\Analysis\Atlas.Core.Analysis.MetricsLens.pas',
-  Atlas.IDE.Analysis.MetricsLens in 'Source\IDE\Analysis\Atlas.IDE.Analysis.MetricsLens.pas';
+  Atlas.IDE.Analysis.Adapters.Module in 'Source\IDE\Atlas.IDE.Analysis.Adapters.Module.pas',
+  Atlas.IDE.Analysis.Composition in 'Source\IDE\Atlas.IDE.Analysis.Composition.pas',
+  Atlas.UI.Analysis.SettingsSection in 'Source\UI\Atlas.UI.Analysis.SettingsSection.pas',
+  Atlas.UI.Analysis.FormLayout in 'Source\UI\Atlas.UI.Analysis.FormLayout.pas',
+  Atlas.Core.Analysis.MetricsLens in 'Source\Core\Atlas.Core.Analysis.MetricsLens.pas',
+  Atlas.IDE.Analysis.MetricsLens in 'Source\IDE\Atlas.IDE.Analysis.MetricsLens.pas';
 
 end.
