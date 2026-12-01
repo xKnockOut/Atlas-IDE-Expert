@@ -21,7 +21,7 @@ type
 implementation
 
 uses
-  Atlas.UI.Assistants.LinkDiffView,
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasAssistantsDialogSmokeTests }

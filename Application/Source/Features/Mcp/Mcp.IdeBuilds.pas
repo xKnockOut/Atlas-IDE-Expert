@@ -17,7 +17,7 @@
 // gerade für einen anderen Auftrag (<id>.taken ohne Antwort), nennt die Ablehnung dessen Assistenten (#2616).
 // Welche IDE welche Projekte offen hat, steht unter "projects" und
 // "activeProject" in editor-dirty-<pid>.json (TAtlasDirtyExport im Plugin).
-// Gegenstück im Plugin: Atlas.Core.Assistants.BuildInbox und Atlas.IDE.Assistants.BuildInbox.
+// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.BuildInbox und Atlas.IDE.Assistants.Access.Hosting.BuildInbox.
 // Projekt, das in keiner IDE offen ist (#2895, auch für debug_start): PickOrOpen sucht die Projektdatei unter dem
 // Arbeitsordner und lässt nach mcp.openProjects (MayOpen: fragen, immer, nie) die IDE mit dem aktiven Projekt
 // unter dem Arbeitsordner (sonst die erste) sie öffnen; das Plugin öffnet sie dann zur Projektgruppe hinzu.

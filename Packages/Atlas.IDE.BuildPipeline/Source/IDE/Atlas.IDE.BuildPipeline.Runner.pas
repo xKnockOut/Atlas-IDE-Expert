@@ -31,7 +31,7 @@ uses
   ToolsAPI,
   PlatformAPI,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Contract.Requests;
 
 type

@@ -65,7 +65,7 @@ uses
   Atlas.UI.Bookmarks.SettingsSection,
   Atlas.UI.Debug.SettingsSection,
   Atlas.UI.Rules.SettingsSection,
-  Atlas.UI.Assistants.SettingsSection,
+  Atlas.IDE.Assistants.Shell.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type

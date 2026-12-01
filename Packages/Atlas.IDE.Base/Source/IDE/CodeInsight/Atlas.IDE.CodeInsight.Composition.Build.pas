@@ -41,7 +41,7 @@ uses
   ToolsAPI,
   Atlas.UI.CodeInsight.Strings,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.Plugin.Lsp.Session,
