@@ -48,12 +48,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Results.Impact,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Editor.Hide,
-  Atlas.IDE.Problems.Service,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Commands.BlockFolds,
@@ -168,7 +165,7 @@ begin
     procedure
     begin
       // Über das Ergebnisfenster (#400): eine einzige Implementierung springt direkt.
-      TAtlasIdeResults.FindImplementations;
+      TAtlasResultsCommands.FindImplementations;
     end);
   AMenu.Add('Atlas.TypeDefinition', TAtlasStrings.Text(TAtlasTextId.EditorTypeDefinition),
     function: Integer
@@ -340,7 +337,7 @@ begin
     end,
     procedure
     begin
-      TAtlasIdeUndo.UndoLast;
+      TAtlasUndoCommands.UndoLast;
     end);
   AMenu.Add('Atlas.RedoChange', TAtlasStrings.Text(TAtlasTextId.RedoMenu),
     function: Integer
@@ -349,7 +346,7 @@ begin
     end,
     procedure
     begin
-      TAtlasIdeUndo.RedoLast;
+      TAtlasUndoCommands.RedoLast;
     end);
 end;
 
@@ -359,28 +356,28 @@ begin
   AMenu.Add('Atlas.References', TAtlasStrings.Text(TAtlasTextId.MenuReferences), nil,
     procedure
     begin
-      TAtlasIdeResults.FindReferences;
+      TAtlasResultsCommands.FindReferences;
     end);
   // Aufrufdiagramm (#1122): Das Kontextmenü entsteht einmal, deshalb gilt callHierarchy.diagram hier ab dem
   // nächsten Start; Palette und Menü Atlas folgen sofort.
-  if TAtlasIdeResults.CallDiagramAllowed then
+  if TAtlasResultsCommands.CallDiagramAllowed then
   begin
     AMenu.AddGuarded(TAtlasFeature.Results, 'Atlas.CallDiagram',
       TAtlasStrings.Text(TAtlasTextId.CallDiagramCommand), nil,
       procedure
       begin
-        TAtlasIdeResults.ShowCallDiagram;
+        TAtlasResultsCommands.ShowCallDiagram;
       end);
   end;
   // Auswirkungen anzeigen (#1120), nur mit navigation.impact.
   AMenu.AddWhen(TAtlasFeature.Results, 'Atlas.Impact', TAtlasStrings.Text(TAtlasTextId.ImpactCommand), nil,
     procedure
     begin
-      TAtlasIdeImpact.ShowAtCursor;
+      TAtlasResultsCommands.ShowImpact;
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeImpact.Enabled;
+      Result := TAtlasResultsCommands.ImpactAllowed;
     end);
   AMenu.EndGroup;
 end;
@@ -421,7 +418,7 @@ begin
     end,
     procedure
     begin
-      TAtlasIdeProblems.CheckFileNow;
+      TAtlasProblemsCommands.CheckFileNow;
     end,
     function: Boolean
     begin

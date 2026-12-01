@@ -45,9 +45,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Problems.Service,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Hide,
   Atlas.IDE.Editor.ExitPoints,
   Atlas.IDE.EditorToolbar.Service,
@@ -140,7 +138,7 @@ begin
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ShrinkKey, Text(TAtlasTextId.EditorShrink),
     TAtlasIdeEditorCommands.ShrinkSelection);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ImplementationKey, Text(TAtlasTextId.MenuImplementations),
-    TAtlasIdeResults.FindImplementations);
+    TAtlasResultsCommands.FindImplementations);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TypeDefinitionKey, Text(TAtlasTextId.EditorTypeDefinition),
     TAtlasIdeEditorCommands.GoToTypeDefinition);
 end;
@@ -173,13 +171,13 @@ begin
   if ASettings.Problems and ASettings.ProblemsWindow then
   begin
     AKeys.AddKey(TAtlasFeature.Problems, ASettings.ProblemsWindowKey, Text(TAtlasTextId.ProblemsWindowCommand),
-      TAtlasIdeProblems.ShowWindow);
+      TAtlasProblemsCommands.ShowWindow);
   end;
   // Datei jetzt prüfen (#1744): in jedem Modus von problems.update, im Live-Modus ohne die Wartezeit.
   if ASettings.Problems then
   begin
     AKeys.AddKey(TAtlasFeature.Problems, ASettings.CheckFileKey, Text(TAtlasTextId.ProblemsCheckFileCommand),
-      TAtlasIdeProblems.CheckFileNow);
+      TAtlasProblemsCommands.CheckFileNow);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TestUnitKey, Text(TAtlasTextId.EditorTestUnit),
     TAtlasIdeEditorCommands.SwitchTestUnit);
@@ -281,8 +279,10 @@ begin
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,
       Text(TAtlasTextId.MultiCursorBelowCommand), Vertical(False), False);
   end;
-  AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu), TAtlasIdeUndo.UndoLast);
-  AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.RedoKey, Text(TAtlasTextId.RedoMenu), TAtlasIdeUndo.RedoLast);
+  AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu),
+    TAtlasUndoCommands.UndoLast);
+  AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.RedoKey, Text(TAtlasTextId.RedoMenu),
+    TAtlasUndoCommands.RedoLast);
 end;
 
 end.

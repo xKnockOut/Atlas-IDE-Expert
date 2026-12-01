@@ -336,9 +336,11 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.PluginSettings	Foundation/Atlas.IDE.Base.Foundation.PluginSettings.pas	Vertrag Einstellungen des Plugins lesen und speichern (IAtlasPluginSettings, #2929)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Problems	Foundation/Atlas.IDE.Base.Foundation.Problems.pas	Probleme an einer Stelle für die Editor-Funktionen, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Results	Foundation/Atlas.IDE.Base.Foundation.Results.pas	Vertrag Suchen im Ergebnisfenster (IAtlasResultsCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Rules	Foundation/Atlas.IDE.Base.Foundation.Rules.pas	Baseline aktualisieren (Prüfregeln → Willkommensseite) und Regel-Aktionen am Befund (Base → Prüfregeln, #1755), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Snippets	Foundation/Atlas.IDE.Base.Foundation.Snippets.pas	Einsetzen von Code-Vorlagen und Platzhalter-Modus im Editor, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundation.Tests.pas	Testprojekte ausführen, Tests debuggen und finden, Ende eines Laufs; für andere Module, Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Build.CheckOnSave	IDE/Build/Atlas.IDE.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
@@ -365,6 +367,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/At
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.StickyHeader	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ToolbarCustomizer.pas	Editorleiste als IAtlasToolbarCustomizer
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Appearance	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Appearance.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition.Background	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Background.pas	Ordner `IDE/CodeInsight`
@@ -604,6 +607,7 @@ Atlas.IDE.Base	Atlas.IDE.Undo.Adapters.Target	IDE/Undo/Atlas.IDE.Undo.Adapters.T
 Atlas.IDE.Base	Atlas.IDE.Undo.Changes	IDE/Undo/Atlas.IDE.Undo.Changes.pas	Ordner `IDE/Undo`
 Atlas.IDE.Base	Atlas.IDE.Updates.Check	IDE/Updates/Atlas.IDE.Updates.Check.pas	Ordner `IDE/Updates`
 Atlas.IDE.Base	Atlas.IDE.Updates.Install	IDE/Updates/Atlas.IDE.Updates.Install.pas	Ordner `IDE/Updates`
+Atlas.IDE.Base	Atlas.IDE.Workbench.Access	IDE/Workbench/Atlas.IDE.Workbench.Access.pas	Ordner `IDE/Workbench`
 Atlas.IDE.Base	Atlas.UI.CodeInsight.Strings	UI/CodeInsight/Atlas.UI.CodeInsight.Strings.pas	Ordner `UI/CodeInsight`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyAssign	UI/Commands/Atlas.UI.Commands.KeyAssign.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyMap	UI/Commands/Atlas.UI.Commands.KeyMap.pas	Ordner `UI/Commands`

@@ -56,16 +56,12 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
   Atlas.Vcl.Commands.Palette,
-  Atlas.UI.Results.View,
-  Atlas.UI.Results.RenamePreview,
   Atlas.UI.Editor.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Commands.ClientCommands,
@@ -201,21 +197,8 @@ begin
 end;
 
 class function TAtlasEditorActionCommands.ConfirmPreview(const AAction: TLspCodeAction): Boolean;
-var
-  mPreview: TArray<TAtlasResultEntry>;
-  mOpen: TAtlasResultsOpen;
 begin
-  mPreview := TAtlasResults.RenamePreview(AAction.Edit,
-    function(const AFileName: string): string
-    begin
-      Result := TAtlasCodeEdits.CurrentText(AFileName);
-    end);
-  mOpen :=
-    procedure(const AFileName: string; ALine, ACharacter: Integer)
-    begin
-      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
-    end;
-  Result := TAtlasRenamePreview.Execute(AAction.Title, AAction.Preview, TAtlasResults.Group(mPreview), mOpen);
+  Result := TAtlasCodeEdits.Confirm(AAction.Title, AAction.Preview, '', AAction.Edit);
 end;
 
 class function TAtlasEditorActionCommands.ChooseParts(var AAction: TLspCodeAction): Boolean;
