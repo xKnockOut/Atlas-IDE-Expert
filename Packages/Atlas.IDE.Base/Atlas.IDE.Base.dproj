@@ -283,6 +283,7 @@
         <DCCReference Include="Source\UI\Completion\Atlas.UI.Completion.Details.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Presentation.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas"/>
+        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorFiles.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.ActiveEditor.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Navigation.pas"/>
@@ -315,6 +316,7 @@
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.GutterColumnState.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.SelectionMatches.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.ServerEdit.pas"/>
+        <DCCReference Include="Source\IDE\EditorElements\Atlas.IDE.EditorElements.Access.pas"/>
         <DCCReference Include="Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.ExitPoints.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.Reassigned.pas"/>
@@ -396,6 +398,7 @@
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.ProblemsAdapters.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Appearance.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Background.pas"/>
+        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.BaseContracts.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Build.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Drawing.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Composition.Editing.pas"/>
@@ -475,7 +478,7 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Settings.pas"/>
-        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.PluginSettings.pas"/>
+        <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.PluginSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.RegistryStore.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
@@ -752,6 +755,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorMenu.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ElementHiding.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorCommands.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorElements.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\Snippets\Atlas.IDE.Snippets.Collection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BuildTools.pas"/>

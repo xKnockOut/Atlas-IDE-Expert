@@ -142,7 +142,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Gutter.Columns,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
@@ -570,7 +570,7 @@ begin
   end;
   // In .atlas ausgeblendet (#628): ganze Datei oder diese Codezeile.
   if (Result.Symbol <> TAtlasGutterSymbol.None) and
-    TAtlasIdeElements.Hidden(TAtlasDrawnElement.GutterColumn, AContext.FileName, ALineText) then
+    TAtlasEditorElements.Hidden(TAtlasDrawnElement.GutterColumn, AContext.FileName, ALineText) then
   begin
     Result.Symbol := TAtlasGutterSymbol.None;
   end;
@@ -628,7 +628,7 @@ begin
     if mRow.Symbol <> TAtlasGutterSymbol.None then
     begin
       PaintCell(Context.Canvas, mRow.Rect, mRow.Symbol);
-      TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.GutterColumn, Context.FileName,
+      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.GutterColumn, Context.FileName,
         mRow.Line, mLineText), mRow.Rect, mRow.TopRow, mRow.Rect.Height);
     end;
   except

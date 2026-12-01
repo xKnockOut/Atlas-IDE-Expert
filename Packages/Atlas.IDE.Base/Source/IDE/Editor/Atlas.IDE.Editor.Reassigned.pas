@@ -124,7 +124,7 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine;
 
@@ -383,7 +383,7 @@ begin
         mCanvas.LineTo(mPart.X2, mPart.Y2);
       end;
       mMark := TRect.Create(mFirst.Left, mBaseline - 2 * mStep, Max(mLast.Left, mFirst.Left + 1), ARect.Bottom);
-      TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.Reassigned, AContext.FileName,
+      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.Reassigned, AContext.FileName,
         AContext.LogicalLineNum - 1, AText), mMark, AContext.EditView.TopRow, ARect.Height);
     end;
   finally
@@ -410,7 +410,7 @@ begin
     // Nur, wenn die Zeile im Editor dem gefragten Stand entspricht (sonst kommt nach der Tipp-Pause eine neue
     // Antwort).
     if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FShownFile, FLines, mLine) or
-      TAtlasIdeElements.FileHidden(TAtlasDrawnElement.Reassigned, Context.FileName) then
+      TAtlasEditorElements.FileHidden(TAtlasDrawnElement.Reassigned, Context.FileName) then
     begin
       Exit;
     end;

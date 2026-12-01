@@ -135,7 +135,7 @@ uses
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
@@ -635,12 +635,12 @@ begin
   Result := nil;
   mSettings := TAtlasEditorSettings.Current;
   if (ARow.Line < 0) or (ARow.Line > High(FPairs)) or (ARow.Line > High(FLines)) or not mSettings.PairColors or
-    TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairColors, FFileName) then
+    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, FFileName) then
   begin
     Exit;
   end;
   Result := TAtlasPairs.Spans(ARow.Text, FLines[ARow.Line], FPairs[ARow.Line],
-    mSettings.PairOwners and not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
+    mSettings.PairOwners and not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
 end;
 
 procedure TStickyData.ReadSyntax;
@@ -705,12 +705,12 @@ begin
   mSettings := TAtlasEditorSettings.Current;
   if not (mSettings.PairColors and mSettings.PairGuides) or (Length(FBlocks) = 0) or
     TAtlasStickyPaint.NoEditor(AContext) or
-    TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairGuides, FFileName) then
+    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairGuides, FFileName) then
   begin
     Exit;
   end;
   EnsureGuides(TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer),
-    mSettings.PairOwners and not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
+    mSettings.PairOwners and not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
   mPaint := TAtlasStickyPaint.GuidePaintOf(AContext, ARect, ABack, mSettings);
   // Erste Zeile unter dem Kopf: Nur Linien, die dort weiterlaufen, reichen in den Kopf.
   mBelow := FRowsTop + Length(FRows);

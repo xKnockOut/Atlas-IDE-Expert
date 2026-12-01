@@ -98,7 +98,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -293,7 +293,7 @@ begin
       Exit;
     end;
     // In dieser Datei ausgeblendet (#628): keine Marke, kein Klickziel.
-    if TAtlasIdeElements.FileHidden(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName) then
+    if TAtlasEditorElements.FileHidden(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName) then
     begin
       FLensRect := TRect.Empty;
       Exit;
@@ -312,7 +312,7 @@ begin
       [fsUnderline]));
     mSlot.Done(FLensRect.Right);
     FLensTopRow := Context.EditView.TopRow;
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName,
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName,
       FLine, ''), FLensRect, FLensTopRow, Rect.Height);
   except
     // Zeichnen darf die IDE nie stören.

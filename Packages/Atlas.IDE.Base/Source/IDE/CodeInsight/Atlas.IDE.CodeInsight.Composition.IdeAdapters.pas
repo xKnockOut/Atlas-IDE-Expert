@@ -21,12 +21,11 @@ uses
   Atlas.Core.Status.FieldFlow;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
-/// der Editoransicht, die Einstellungen als IAtlasPluginSettings (#2929), dazu die Adapter der Probleme
-/// (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem
+/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), dazu die
+/// Adapter der Probleme (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem
 /// ersten Lesen der Einstellungen.</summary>
 procedure InstallIdeAdapters;
-/// <summary>Die Einstellungen als IAtlasPluginSettings zurücknehmen (#2929); nach dem Abbau der Editor-Funktionen.
-/// </summary>
+/// <summary>Die Verträge von Base für die Editor-Funktionen zurücknehmen (#2929); nach deren Abbau.</summary>
 procedure RevokeIdeAdapters;
 /// <summary>Aktiver Editor für TAtlasIdeHost.</summary>
 function ActiveEditorAdapter: IAtlasActiveEditor;
@@ -52,10 +51,6 @@ uses
   Atlas.IDE.Foundation.Adapters.ActiveEditor,
   Atlas.IDE.Foundation.Adapters.EditorFiles,
   Atlas.IDE.Foundation.Adapters.RegistryStore,
-  Atlas.IDE.Foundation.Adapters.PluginSettings,
-  Atlas.IDE.Base.Foundation.PluginSettings,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.Adapters.EditEnvironment,
@@ -64,11 +59,8 @@ uses
   Atlas.IDE.Setup.Adapters.Environment,
   Atlas.IDE.Status.Adapters.FieldSurface,
   Atlas.IDE.CodeInsight.Composition.ProblemsAdapters,
+  Atlas.IDE.CodeInsight.Composition.BaseContracts,
   Atlas.Plugin.Editor.Contract;
-
-var
-  /// <summary>Anmeldung von IAtlasPluginSettings bis RevokeIdeAdapters.</summary>
-  GPluginSettings: IAtlasRegistration;
 
 procedure InstallIdeAdapters;
 begin
@@ -87,21 +79,13 @@ begin
     begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
-  if GPluginSettings = nil then
-  begin
-    GPluginSettings := AtlasModuleRegistry.Provide(IAtlasPluginSettings,
-      TAtlasIdePluginSettings.Create as IAtlasPluginSettings);
-  end;
+  ProvideBaseContracts;
   InstallProblemsAdapters;
 end;
 
 procedure RevokeIdeAdapters;
 begin
-  if GPluginSettings <> nil then
-  begin
-    GPluginSettings.Revoke;
-    GPluginSettings := nil;
-  end;
+  RevokeBaseContracts;
 end;
 
 function ActiveEditorAdapter: IAtlasActiveEditor;

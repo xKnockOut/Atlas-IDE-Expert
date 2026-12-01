@@ -111,7 +111,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine;
 
@@ -416,7 +416,7 @@ begin
     RestoreDC(mDC, mSaved);
   end;
   TAtlasLineTail.Finish(Self, mKey, mMark.Right);
-  TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.SelectionMatches, AContext.FileName,
+  TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.SelectionMatches, AContext.FileName,
     FState.SelectionLine, AText), mMark, AContext.EditView.TopRow, ARect.Height);
 end;
 
@@ -438,7 +438,7 @@ begin
   end;
   try
     if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FState.FileName, FLines, mLine) or
-      TAtlasIdeElements.FileHidden(TAtlasDrawnElement.SelectionMatches, Context.FileName) then
+      TAtlasEditorElements.FileHidden(TAtlasDrawnElement.SelectionMatches, Context.FileName) then
     begin
       Exit;
     end;

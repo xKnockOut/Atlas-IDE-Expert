@@ -24,7 +24,7 @@
 // Ausblenden am Element (#628): Klammerfarben, Blocklinien, mitgefärbte
 // Anweisungen und ausgegraute Zweige lassen sich je Datei über .atlas
 // abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich
-// je Zeile bei TAtlasIdeElements.
+// je Zeile bei TAtlasEditorElements.
 // Ungenutzte uses-Einträge (#621, DimUnusedUses) dimmen wie inaktive Zweige,
 // mit eigenem Schalter und eigenem Element.
 // uses-Einträge im interface, die nur die implementation braucht (#2465,
@@ -218,7 +218,7 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.EditorElements.Access,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Problems.Controller,
@@ -783,7 +783,7 @@ begin
   end;
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mOwners := FPaint.Settings.PairOwners and
-    not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
+    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
   mNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
   if (mText = FText) and SameText(AContext.FileName, FFileName) and (FOwners = mOwners) and
     (FNesting.Style = mNesting.Style) and (FNesting.Band = mNesting.Band) then
@@ -892,9 +892,9 @@ begin
   end;
   // Inaktive Zweige (#615) und ungenutzte uses-Einträge (#621) dimmen gleich, mit eigenem Schalter.
   mBranches := FPaint.Settings.InactiveDim and (Length(mStore.Inactive(AContext.FileName)) > 0) and
-    not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
+    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
   mUnusedUses := FPaint.Settings.DimUnusedUses and (Length(mStore.UnusedUses(AContext.FileName)) > 0) and
-    not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
+    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
   if not (mBranches or mUnusedUses) then
   begin
     Exit;
@@ -939,7 +939,7 @@ begin
   Result := nil;
   mStore := TAtlasProblemsController.Current;
   if not FPaint.Settings.Enabled or not FPaint.Settings.HighlightMovableUses or
-    (mStore = nil) or TAtlasIdeElements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
+    (mStore = nil) or TAtlasEditorElements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
   begin
     Exit;
   end;
@@ -952,13 +952,13 @@ procedure TAtlasEditorPairs.ReportDimmed(const AContext: INTACodeEditorPaintCont
 begin
   if FBranchesDimmed then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.InactiveDim, AContext.FileName, ALine, ''),
-      ARect, TopRowOf(AContext), ARect.Height);
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.InactiveDim, AContext.FileName, ALine,
+      ''), ARect, TopRowOf(AContext), ARect.Height);
   end;
   if FUsesDimmed then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.UnusedUses, AContext.FileName, ALine, ''),
-      ARect, TopRowOf(AContext), ARect.Height);
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.UnusedUses, AContext.FileName, ALine,
+      ''), ARect, TopRowOf(AContext), ARect.Height);
   end;
 end;
 
@@ -973,7 +973,7 @@ begin
   mSpans := InactiveSpans(ARun.Context);
   mMovable := MovableSpans(ARun.Context);
   mColorsOn := FPaint.Settings.PairColors and
-    not TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairColors, ARun.Context.FileName);
+    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, ARun.Context.FileName);
   if (Length(mSpans) = 0) and (Length(mMovable) = 0) and not mColorsOn then
   begin
     Exit;
@@ -1070,12 +1070,12 @@ procedure TAtlasEditorPairs.ReportRun(const ARun: TPairRun; const ASpans: TArray
 begin
   if ARun.Colored then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.PairColors, ARun.Context.FileName,
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairColors, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
   if ARun.OwnerColored then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.PairOwners, ARun.Context.FileName,
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairOwners, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
   if (Length(ASpans) > 0) and ARun.AnyDimmed then
@@ -1084,7 +1084,7 @@ begin
   end;
   if ARun.Tinted then
   begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.MovableUses, ARun.Context.FileName,
+    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.MovableUses, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
 end;
@@ -1096,7 +1096,7 @@ begin
   ALine := AContext.LogicalLineNum - 1;
   ACode := TRect.Empty;
   if not (FPaint.Settings.PairColors and FPaint.Settings.PairGuides) or
-    TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairGuides, AContext.FileName) then
+    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairGuides, AContext.FileName) then
   begin
     Exit;
   end;
@@ -1157,7 +1157,7 @@ begin
   finally
     RestoreDC(mPaint.DC, mSaved);
   end;
-  TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.PairGuides, AContext.FileName, ALine, ''),
+  TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairGuides, AContext.FileName, ALine, ''),
     ACode, TopRowOf(AContext), ARect.Height);
 end;
 
@@ -1168,7 +1168,7 @@ var
   mBand: TAtlasRoutineBand;
 begin
   if not (FPaint.Settings.PairColors and FPaint.Settings.NestedRoutineBand) or
-    TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairColors, AContext.FileName) then
+    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, AContext.FileName) then
   begin
     Exit;
   end;
