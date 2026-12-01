@@ -166,7 +166,6 @@ Atlas.IDE.Base	Atlas.Core.Editor.GhostKeys	Core/Editor/Atlas.Core.Editor.GhostKe
 Atlas.IDE.Base	Atlas.Core.Editor.GuideStroke	Core/Editor/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.GutterMarks	Core/Editor/Atlas.Core.Editor.GutterMarks.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.GutterPanel	Core/Editor/Atlas.Core.Editor.GutterPanel.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.Editor.Hide	Core/Editor/Atlas.Core.Editor.Hide.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.InlayPlan	Core/Editor/Atlas.Core.Editor.InlayPlan.pas	Ordner `Core/Editor`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Base	Atlas.Core.Editor.LearnedSuggestions	Core/Editor/Atlas.Core.Editor.LearnedSuggestions.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.LearnedUsage	Core/Editor/Atlas.Core.Editor.LearnedUsage.pas	Ordner `Core/Editor`

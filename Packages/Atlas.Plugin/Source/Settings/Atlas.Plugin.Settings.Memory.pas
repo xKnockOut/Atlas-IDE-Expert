@@ -1,0 +1,230 @@
+﻿unit Atlas.Plugin.Settings.Memory;
+
+// Einstellungen im Arbeitsspeicher (#722, #2929): Werte unter den Namen, die TAtlasPluginSettings.SaveTo schreibt,
+// ohne Groß-/Kleinschreibung wie in der Registry, Namen in der Reihenfolge des ersten Schreibens. Grundlage von
+// TAtlasMemorySettingsStore (Atlas.Core.Settings.History) und von Teilen ohne Base, die eine Einstellung über ihren
+// Namen lesen oder umschalten (Atlas.Plugin.Editor.Hide).
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  System.Generics.Collections,
+  Atlas.Plugin.Settings.Exchange,
+  Atlas.Plugin.Settings.Values;
+
+type
+  TAtlasSettingsMemory = class
+  private
+    FIntegers: TDictionary<string, Integer>;
+    FStrings: TDictionary<string, string>;
+    FNames: TList<string>;
+    procedure Remember(const AName: string);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Speicher mit den Werten von ASettings; der Aufrufer gibt ihn frei.</summary>
+    class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasSettingsMemory; static;
+    function ReadInteger(const AName: string; ADefault: Integer): Integer;
+    procedure WriteInteger(const AName: string; AValue: Integer);
+    function ReadString(const AName, ADefault: string): string;
+    procedure WriteString(const AName, AValue: string);
+    function HasInteger(const AName: string): Boolean;
+    /// <summary>Alle Namen in der Reihenfolge des ersten Schreibens.</summary>
+    function Names: TArray<string>;
+    /// <summary>Wert als Text (Zahl bzw. String) für Vergleiche; '' ohne.</summary>
+    function Text(const AName: string): string;
+    /// <summary>{"Name": Zahl | "Text", …}; der Aufrufer gibt es frei.</summary>
+    function ToJson: TJSONObject;
+    /// <summary>Werte aus ToJson; Unbekanntes wird übersprungen.</summary>
+    procedure FromJson(AValues: TJSONObject);
+    function Contains(const AName: string): Boolean;
+    procedure Remove(const AName: string);
+    /// <summary>Lesen und Schreiben für TAtlasPluginSettings.LoadFrom/SaveTo; gilt, solange der Speicher lebt.
+    /// </summary>
+    function Io: TAtlasSettingsIo;
+  end;
+
+implementation
+
+{ TAtlasSettingsMemory }
+
+constructor TAtlasSettingsMemory.Create;
+begin
+  inherited Create;
+  FIntegers := TDictionary<string, Integer>.Create;
+  FStrings := TDictionary<string, string>.Create;
+  FNames := TList<string>.Create;
+end;
+
+destructor TAtlasSettingsMemory.Destroy;
+begin
+  FNames.Free;
+  FStrings.Free;
+  FIntegers.Free;
+  inherited;
+end;
+
+class function TAtlasSettingsMemory.FromSettings(const ASettings: TAtlasPluginSettings): TAtlasSettingsMemory;
+var
+  mCopy: TAtlasPluginSettings;
+begin
+  Result := TAtlasSettingsMemory.Create;
+  try
+    mCopy := ASettings;
+    mCopy.SaveTo(Result.Io);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+procedure TAtlasSettingsMemory.Remember(const AName: string);
+begin
+  if FNames.IndexOf(AName) < 0 then
+  begin
+    FNames.Add(AName);
+  end;
+end;
+
+function TAtlasSettingsMemory.ReadInteger(const AName: string; ADefault: Integer): Integer;
+begin
+  if not FIntegers.TryGetValue(LowerCase(AName), Result) then
+  begin
+    Result := ADefault;
+  end;
+end;
+
+procedure TAtlasSettingsMemory.WriteInteger(const AName: string; AValue: Integer);
+begin
+  FIntegers.AddOrSetValue(LowerCase(AName), AValue);
+  Remember(AName);
+end;
+
+function TAtlasSettingsMemory.ReadString(const AName, ADefault: string): string;
+begin
+  if not FStrings.TryGetValue(LowerCase(AName), Result) then
+  begin
+    Result := ADefault;
+  end;
+end;
+
+procedure TAtlasSettingsMemory.WriteString(const AName, AValue: string);
+begin
+  FStrings.AddOrSetValue(LowerCase(AName), AValue);
+  Remember(AName);
+end;
+
+function TAtlasSettingsMemory.HasInteger(const AName: string): Boolean;
+begin
+  Result := FIntegers.ContainsKey(LowerCase(AName));
+end;
+
+function TAtlasSettingsMemory.Names: TArray<string>;
+begin
+  Result := FNames.ToArray;
+end;
+
+function TAtlasSettingsMemory.Text(const AName: string): string;
+var
+  mValue: Integer;
+begin
+  if FIntegers.TryGetValue(LowerCase(AName), mValue) then
+  begin
+    Result := IntToStr(mValue);
+  end
+  else if not FStrings.TryGetValue(LowerCase(AName), Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+function TAtlasSettingsMemory.ToJson: TJSONObject;
+var
+  mName: string;
+  mValue: Integer;
+begin
+  Result := TJSONObject.Create;
+  for mName in FNames do
+  begin
+    if FIntegers.TryGetValue(LowerCase(mName), mValue) then
+    begin
+      Result.AddPair(mName, TJSONNumber.Create(mValue));
+    end
+    else
+    begin
+      Result.AddPair(mName, TJSONString.Create(ReadString(mName, '')));
+    end;
+  end;
+end;
+
+procedure TAtlasSettingsMemory.FromJson(AValues: TJSONObject);
+var
+  mPair: TJSONPair;
+begin
+  if AValues = nil then
+  begin
+    Exit;
+  end;
+  for mPair in AValues do
+  begin
+    if mPair.JsonValue is TJSONNumber then
+    begin
+      WriteInteger(mPair.JsonString.Value, TJSONNumber(mPair.JsonValue).AsInt);
+    end
+    else if mPair.JsonValue is TJSONString then
+    begin
+      WriteString(mPair.JsonString.Value, TJSONString(mPair.JsonValue).Value);
+    end;
+  end;
+end;
+
+function TAtlasSettingsMemory.Contains(const AName: string): Boolean;
+begin
+  Result := FIntegers.ContainsKey(LowerCase(AName)) or FStrings.ContainsKey(LowerCase(AName));
+end;
+
+procedure TAtlasSettingsMemory.Remove(const AName: string);
+var
+  mIndex: Integer;
+begin
+  FIntegers.Remove(LowerCase(AName));
+  FStrings.Remove(LowerCase(AName));
+  for mIndex := FNames.Count - 1 downto 0 do
+  begin
+    if SameText(FNames[mIndex], AName) then
+    begin
+      FNames.Delete(mIndex);
+    end;
+  end;
+end;
+
+function TAtlasSettingsMemory.Io: TAtlasSettingsIo;
+var
+  mSelf: TAtlasSettingsMemory;
+begin
+  mSelf := Self;
+  Result.ReadInteger :=
+    function(const AName: string; ADefault: Integer): Integer
+    begin
+      Result := mSelf.ReadInteger(AName, ADefault);
+    end;
+  Result.WriteInteger :=
+    procedure(const AName: string; AValue: Integer)
+    begin
+      mSelf.WriteInteger(AName, AValue);
+    end;
+  Result.ReadString :=
+    function(const AName, ADefault: string): string
+    begin
+      Result := mSelf.ReadString(AName, ADefault);
+    end;
+  Result.WriteString :=
+    procedure(const AName, AValue: string)
+    begin
+      mSelf.WriteString(AName, AValue);
+    end;
+end;
+
+end.

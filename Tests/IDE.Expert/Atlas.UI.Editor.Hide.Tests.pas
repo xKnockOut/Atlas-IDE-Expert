@@ -53,7 +53,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.UI.Editor.Hide,

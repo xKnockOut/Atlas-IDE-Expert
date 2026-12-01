@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Hide;
+﻿unit Atlas.Plugin.Editor.Hide;
 
 // „Ausblenden“ direkt am Element (#628), Kernlogik ohne VCL und Open Tools
 // API. Plan bestimmt, was ein Bereich an einem Element bewirkt:
@@ -21,7 +21,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.HiddenPlaces;
 
 type
@@ -123,7 +123,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.Core.Settings.History;
+  Atlas.Plugin.Settings.Memory;
 
 /// <summary>Kennungen eines lsp-ignore-Kommentars ab AStart (1-basiert) bis vor "--"; AEnd ist die Stelle
 /// (1-basiert) hinter der letzten Kennung.</summary>
@@ -437,59 +437,71 @@ end;
 class function TAtlasHide.SwitchOff(var ASettings: TAtlasPluginSettings; const AKey: string;
   out AOldValue: string): Boolean;
 var
-  mStore: IAtlasMemorySettingsStore;
+  mMemory: TAtlasSettingsMemory;
 begin
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  AOldValue := mStore.Text(AKey);
-  Result := (AOldValue <> '') and IsOn(ASettings, AKey);
-  if not Result then
-  begin
-    Exit;
+  mMemory := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    AOldValue := mMemory.Text(AKey);
+    Result := (AOldValue <> '') and IsOn(ASettings, AKey);
+    if not Result then
+    begin
+      Exit;
+    end;
+    if mMemory.HasInteger(AKey) then
+    begin
+      mMemory.WriteInteger(AKey, 0);
+    end
+    else
+    begin
+      mMemory.WriteString(AKey, 'off');
+    end;
+    ASettings.LoadFrom(mMemory.Io);
+  finally
+    mMemory.Free;
   end;
-  if mStore.HasInteger(AKey) then
-  begin
-    mStore.WriteInteger(AKey, 0);
-  end
-  else
-  begin
-    mStore.WriteString(AKey, 'off');
-  end;
-  ASettings.Load(mStore);
 end;
 
 class function TAtlasHide.Restore(var ASettings: TAtlasPluginSettings; const AKey, AOldValue: string): Boolean;
 var
-  mStore: IAtlasMemorySettingsStore;
+  mMemory: TAtlasSettingsMemory;
 begin
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  Result := mStore.Text(AKey) <> '';
-  if not Result then
-  begin
-    Exit;
+  mMemory := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    Result := mMemory.Text(AKey) <> '';
+    if not Result then
+    begin
+      Exit;
+    end;
+    if mMemory.HasInteger(AKey) then
+    begin
+      mMemory.WriteInteger(AKey, StrToIntDef(AOldValue, 1));
+    end
+    else
+    begin
+      mMemory.WriteString(AKey, AOldValue);
+    end;
+    ASettings.LoadFrom(mMemory.Io);
+  finally
+    mMemory.Free;
   end;
-  if mStore.HasInteger(AKey) then
-  begin
-    mStore.WriteInteger(AKey, StrToIntDef(AOldValue, 1));
-  end
-  else
-  begin
-    mStore.WriteString(AKey, AOldValue);
-  end;
-  ASettings.Load(mStore);
 end;
 
 class function TAtlasHide.IsOn(const ASettings: TAtlasPluginSettings; const AKey: string): Boolean;
 var
-  mStore: IAtlasMemorySettingsStore;
+  mMemory: TAtlasSettingsMemory;
 begin
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  if mStore.HasInteger(AKey) then
-  begin
-    Result := mStore.ReadInteger(AKey, 0) <> 0;
-  end
-  else
-  begin
-    Result := (mStore.Text(AKey) <> '') and not SameText(mStore.Text(AKey), 'off');
+  mMemory := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    if mMemory.HasInteger(AKey) then
+    begin
+      Result := mMemory.ReadInteger(AKey, 0) <> 0;
+    end
+    else
+    begin
+      Result := (mMemory.Text(AKey) <> '') and not SameText(mMemory.Text(AKey), 'off');
+    end;
+  finally
+    mMemory.Free;
   end;
 end;
 

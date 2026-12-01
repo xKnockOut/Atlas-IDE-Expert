@@ -8,7 +8,8 @@
 // Wiedereinschalten anfängt). Ohne VCL und ohne Registry; die IDE-Schicht
 // legt die Liste als JSON unter %APPDATA%\Atlas ab.
 // TAtlasMemorySettingsStore hält Einstellungen im Arbeitsspeicher, mit den
-// Namen, die TAtlasPluginSettings.Save schreibt.
+// Namen, die TAtlasPluginSettings.Save schreibt (TAtlasSettingsMemory als
+// IAtlasSettingsStore).
 // Zustände (x-state, z. B. gemerkte Knöpfe und Breiten, #2546) zählen nicht
 // als Änderung (Ignored): Ein Klick soll keinen echten Stand verdrängen und
 // nicht als zuletzt geänderte Einstellung erscheinen.
@@ -21,6 +22,7 @@ uses
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.Catalog,
+  Atlas.Plugin.Settings.Memory,
   Atlas.Core.Settings.Contract;
 
 type
@@ -41,10 +43,7 @@ type
   TAtlasMemorySettingsStore = class(TInterfacedObject, IAtlasSettingsStore, IAtlasMemorySettingsStore,
     IAtlasSettingsNames)
   private
-    FIntegers: TDictionary<string, Integer>;
-    FStrings: TDictionary<string, string>;
-    FNames: TList<string>;
-    procedure Remember(const AName: string);
+    FMemory: TAtlasSettingsMemory;
   public
     constructor Create;
     destructor Destroy; override;
@@ -119,137 +118,68 @@ uses
 constructor TAtlasMemorySettingsStore.Create;
 begin
   inherited Create;
-  FIntegers := TDictionary<string, Integer>.Create;
-  FStrings := TDictionary<string, string>.Create;
-  FNames := TList<string>.Create;
+  FMemory := TAtlasSettingsMemory.Create;
 end;
 
 destructor TAtlasMemorySettingsStore.Destroy;
 begin
-  FNames.Free;
-  FStrings.Free;
-  FIntegers.Free;
+  FMemory.Free;
   inherited;
-end;
-
-procedure TAtlasMemorySettingsStore.Remember(const AName: string);
-begin
-  if FNames.IndexOf(AName) < 0 then
-  begin
-    FNames.Add(AName);
-  end;
 end;
 
 function TAtlasMemorySettingsStore.ReadInteger(const AName: string; ADefault: Integer): Integer;
 begin
-  if not FIntegers.TryGetValue(LowerCase(AName), Result) then
-  begin
-    Result := ADefault;
-  end;
+  Result := FMemory.ReadInteger(AName, ADefault);
 end;
 
 procedure TAtlasMemorySettingsStore.WriteInteger(const AName: string; AValue: Integer);
 begin
-  FIntegers.AddOrSetValue(LowerCase(AName), AValue);
-  Remember(AName);
+  FMemory.WriteInteger(AName, AValue);
 end;
 
 function TAtlasMemorySettingsStore.ReadString(const AName, ADefault: string): string;
 begin
-  if not FStrings.TryGetValue(LowerCase(AName), Result) then
-  begin
-    Result := ADefault;
-  end;
+  Result := FMemory.ReadString(AName, ADefault);
 end;
 
 procedure TAtlasMemorySettingsStore.WriteString(const AName, AValue: string);
 begin
-  FStrings.AddOrSetValue(LowerCase(AName), AValue);
-  Remember(AName);
+  FMemory.WriteString(AName, AValue);
 end;
 
 function TAtlasMemorySettingsStore.HasInteger(const AName: string): Boolean;
 begin
-  Result := FIntegers.ContainsKey(LowerCase(AName));
+  Result := FMemory.HasInteger(AName);
 end;
 
 function TAtlasMemorySettingsStore.Names: TArray<string>;
 begin
-  Result := FNames.ToArray;
+  Result := FMemory.Names;
 end;
 
 function TAtlasMemorySettingsStore.Text(const AName: string): string;
-var
-  mValue: Integer;
 begin
-  if FIntegers.TryGetValue(LowerCase(AName), mValue) then
-  begin
-    Result := IntToStr(mValue);
-  end
-  else if not FStrings.TryGetValue(LowerCase(AName), Result) then
-  begin
-    Result := '';
-  end;
+  Result := FMemory.Text(AName);
 end;
 
 function TAtlasMemorySettingsStore.ToJson: TJSONObject;
-var
-  mName: string;
-  mValue: Integer;
 begin
-  Result := TJSONObject.Create;
-  for mName in FNames do
-  begin
-    if FIntegers.TryGetValue(LowerCase(mName), mValue) then
-    begin
-      Result.AddPair(mName, TJSONNumber.Create(mValue));
-    end
-    else
-    begin
-      Result.AddPair(mName, TJSONString.Create(ReadString(mName, '')));
-    end;
-  end;
+  Result := FMemory.ToJson;
 end;
 
 procedure TAtlasMemorySettingsStore.FromJson(AValues: TJSONObject);
-var
-  mPair: TJSONPair;
 begin
-  if AValues = nil then
-  begin
-    Exit;
-  end;
-  for mPair in AValues do
-  begin
-    if mPair.JsonValue is TJSONNumber then
-    begin
-      WriteInteger(mPair.JsonString.Value, TJSONNumber(mPair.JsonValue).AsInt);
-    end
-    else if mPair.JsonValue is TJSONString then
-    begin
-      WriteString(mPair.JsonString.Value, TJSONString(mPair.JsonValue).Value);
-    end;
-  end;
+  FMemory.FromJson(AValues);
 end;
 
 function TAtlasMemorySettingsStore.Contains(const AName: string): Boolean;
 begin
-  Result := FIntegers.ContainsKey(LowerCase(AName)) or FStrings.ContainsKey(LowerCase(AName));
+  Result := FMemory.Contains(AName);
 end;
 
 procedure TAtlasMemorySettingsStore.Remove(const AName: string);
-var
-  mIndex: Integer;
 begin
-  FIntegers.Remove(LowerCase(AName));
-  FStrings.Remove(LowerCase(AName));
-  for mIndex := FNames.Count - 1 downto 0 do
-  begin
-    if SameText(FNames[mIndex], AName) then
-    begin
-      FNames.Delete(mIndex);
-    end;
-  end;
+  FMemory.Remove(AName);
 end;
 
 class function TAtlasMemorySettingsStore.FromSettings(

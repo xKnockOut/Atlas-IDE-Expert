@@ -33,7 +33,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,
   Atlas.Core.Settings.QuickToggles,

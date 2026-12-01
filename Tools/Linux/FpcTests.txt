@@ -1022,3 +1022,5 @@ Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.Core.Debug.Visualizers.Tests
 Atlas.Core.Debug.InlineValues.Tests
+Atlas.Plugin.Settings.Memory.Tests
+Atlas.Plugin.Editor.Hide.Tests
