@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Welcome.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Tests;
 
 // Tests der Atlas-Willkommensseite ohne VCL (#753): Bereichsregister,
 // Atlas-Layout und Verteilung auf Spalten, Grußzeile, Sicherung des

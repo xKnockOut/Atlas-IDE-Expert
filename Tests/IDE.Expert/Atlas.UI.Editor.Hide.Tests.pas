@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.UI.Welcome.TestSupport,
+  Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   System.SysUtils,
   System.Types,
   System.UITypes,

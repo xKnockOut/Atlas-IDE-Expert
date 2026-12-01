@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.Arrange,
   System.Types,
-  Atlas.UI.Welcome.TestSupport,
+  Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 { TAtlasWelcomeArrangeBoardTests }

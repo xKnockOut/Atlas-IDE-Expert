@@ -96,7 +96,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
@@ -133,7 +133,7 @@ end;
 
 class function TAtlasIdeProjects.TrendsOn: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePageTrends;
+  Result := TAtlasSettings.Current.WelcomePageTrends;
 end;
 
 class function TAtlasIdeProjects.ProjectOpen(const AFileName: string): Boolean;
@@ -193,7 +193,7 @@ begin
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeProjectsTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.WelcomePageProjectStatus;
+      Result := TAtlasSettings.Current.WelcomePageProjectStatus;
     end);
 end;
 
@@ -246,7 +246,7 @@ begin
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
     end,
-    TAtlasIdeSettings.Current.WelcomePageMaxProjects);
+    TAtlasSettings.Current.WelcomePageMaxProjects);
   mSummaries := Summaries;
   if mSummaries = nil then
   begin
@@ -398,7 +398,7 @@ end;
 
 function TAtlasIdeProjects.WorkingCopies: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.VcsExternalsShow;
+  Result := TAtlasSettings.Current.VcsExternalsShow;
 end;
 
 procedure TAtlasIdeProjects.Remove(const AProject: string);
@@ -418,7 +418,7 @@ procedure TAtlasIdeProjects.Shown;
 var
   mEntry: TAtlasProjectEntry;
 begin
-  if FStopped or (Summaries = nil) or not TAtlasIdeSettings.Current.WelcomePageRefreshVcs then
+  if FStopped or (Summaries = nil) or not TAtlasSettings.Current.WelcomePageRefreshVcs then
   begin
     Exit;
   end;
@@ -431,7 +431,7 @@ end;
 function TAtlasIdeProjects.Selectable: Boolean;
 begin
   // Ohne Projektverlauf und „Meine Issues“ (#765) hat eine Auswahl keinen Zweck: Klick öffnet wie bisher (#592).
-  Result := not FStopped and (TrendsOn or TAtlasIdeSettings.Current.WelcomePageIssues);
+  Result := not FStopped and (TrendsOn or TAtlasSettings.Current.WelcomePageIssues);
 end;
 
 procedure TAtlasIdeProjects.Select(const AProject: string);

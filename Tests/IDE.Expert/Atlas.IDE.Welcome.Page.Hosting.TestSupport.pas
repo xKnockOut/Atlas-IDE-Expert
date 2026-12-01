@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Welcome.TestSupport;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.TestSupport;
 
 // Gemeinsame Hilfen der Willkommens-Tests; setzt die Regeln der Ansichten wie die Shell (TAtlasWelcomeRules).
 

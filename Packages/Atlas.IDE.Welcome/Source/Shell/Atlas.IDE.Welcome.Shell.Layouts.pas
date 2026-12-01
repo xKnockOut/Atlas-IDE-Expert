@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Adapters.Module;
@@ -81,10 +81,9 @@ uses
   Atlas.IDE.Welcome.Page.Layouts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeWelcomeLayouts }
 
@@ -109,24 +108,21 @@ end;
 procedure TAtlasIdeWelcomeLayouts.Save(const ASettings: TAtlasPluginSettings);
 begin
   // Update meldet die Änderung; die Komposition füllt daraufhin die Tafeln neu (Sync).
-  TAtlasIdeSettings.Update(ASettings);
+  TAtlasSettings.Update(ASettings);
 end;
 
 procedure TAtlasIdeWelcomeLayouts.DropSession(const AId: string);
 var
-  mSession: TAtlasToggleSession;
   mKey: string;
   mValue: Boolean;
 begin
   // Ein Schnellschalter für diese Sitzung überdeckt die gespeicherte Einstellung; Auge und Leiste meinen sie.
   mKey := TAtlasWelcomeCustomizing.SettingOf(AId);
-  mSession := TAtlasIdeSettings.Session;
-  if (mKey = '') or not mSession.TryGet(mKey, mValue) then
+  if (mKey = '') or not TAtlasSettings.SessionValue(mKey, mValue) then
   begin
     Exit;
   end;
-  mSession.Drop(mKey);
-  TAtlasIdeSettings.SetSession(mSession);
+  TAtlasSettings.DropSessionValue(mKey);
 end;
 
 function TAtlasIdeWelcomeLayouts.Registered: TArray<string>;
@@ -150,14 +146,14 @@ var
   // Nur Lebensdauer: Die Klasse erfüllt den Vertrag seit #1443 über einen Adapter, nicht selbst (E2010).
   mKeep: IInterface;
 begin
-  mCurrent := TAtlasIdeSettings.Current;
+  mCurrent := TAtlasSettings.Current;
   if not mCurrent.WelcomePageCustomLayout then
   begin
     Exit(TAtlasWelcomeLayout.Atlas);
   end;
   mIds := Registered;
   Result := TAtlasWelcomeCustomizing.Load(mCurrent).Current.Adopted(mIds, AWeight, mAdded);
-  if (Length(mAdded) = 0) or FAdopting or (Trim(TAtlasIdeSettings.Stored.WelcomePageLayouts) = '') then
+  if (Length(mAdded) = 0) or FAdopting or (Trim(TAtlasSettings.Stored.WelcomePageLayouts) = '') then
   begin
     Exit;
   end;
@@ -178,7 +174,7 @@ begin
       begin
         Exit;
       end;
-      Stored := TAtlasIdeSettings.Stored;
+      Stored := TAtlasSettings.Stored;
       Save(TAtlasWelcomeCustomizing.Stored(Stored, TAtlasWelcomeCustomizing.Load(Stored).WithCurrent(mAdopted)));
       if Assigned(FOnAnnounce) then
       begin
@@ -247,7 +243,7 @@ function TAtlasIdeWelcomeLayouts.CanCustomize: Boolean;
 var
   mCurrent: TAtlasPluginSettings;
 begin
-  mCurrent := TAtlasIdeSettings.Current;
+  mCurrent := TAtlasSettings.Current;
   Result := mCurrent.WelcomePage and mCurrent.WelcomePageCustomLayout;
 end;
 
@@ -271,12 +267,12 @@ end;
 
 function TAtlasIdeWelcomeLayouts.LayoutNames: TArray<string>;
 begin
-  Result := TAtlasWelcomeCustomizing.Load(TAtlasIdeSettings.Stored).Names;
+  Result := TAtlasWelcomeCustomizing.Load(TAtlasSettings.Stored).Names;
 end;
 
 function TAtlasIdeWelcomeLayouts.ActiveLayout: string;
 begin
-  Result := TAtlasWelcomeCustomizing.Load(TAtlasIdeSettings.Stored).ActiveName;
+  Result := TAtlasWelcomeCustomizing.Load(TAtlasSettings.Stored).ActiveName;
 end;
 
 function TAtlasIdeWelcomeLayouts.Catalog: TArray<TAtlasWelcomeCatalogEntry>;
@@ -286,7 +282,7 @@ var
   mCurrent: TAtlasPluginSettings;
 begin
   Result := nil;
-  mCurrent := TAtlasIdeSettings.Current;
+  mCurrent := TAtlasSettings.Current;
   for mItem in TAtlasWelcomeCustomizing.Catalog do
   begin
     // Nur angemeldete Bereiche; dazu gehören auch die, die noch nie gezeigt wurden (Schalter aus).
@@ -303,7 +299,7 @@ var
   mStored, mNext: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   mLayouts := TAtlasWelcomeCustomizing.Load(mStored);
   mNext := TAtlasWelcomeCustomizing.Stored(mStored, mLayouts.WithCurrent(ALayout));
   if (mNext.WelcomePageLayouts <> mStored.WelcomePageLayouts) or
@@ -323,7 +319,7 @@ begin
   begin
     Exit;
   end;
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   mLayouts := TAtlasWelcomeCustomizing.Load(mStored);
   // Erst an die Einfügelinie, dann sichtbar: Stored nimmt die Sichtbarkeit aus den Einstellungen.
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(AId, AColumn, ABefore));
@@ -340,7 +336,7 @@ begin
   begin
     Exit;
   end;
-  mStored := TAtlasWelcomeCustomizing.WithSection(TAtlasIdeSettings.Stored, AId, False);
+  mStored := TAtlasWelcomeCustomizing.WithSection(TAtlasSettings.Stored, AId, False);
   DropSession(AId);
   // Das aktive Layout merkt sich die Sichtbarkeit mit (mehrere Layouts).
   Save(TAtlasWelcomeCustomizing.Stored(mStored, TAtlasWelcomeCustomizing.Load(mStored)));
@@ -377,7 +373,7 @@ procedure TAtlasIdeWelcomeLayouts.SwitchLayout(const AName: string);
 var
   mStored, mNext: TAtlasPluginSettings;
 begin
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   mNext := TAtlasWelcomeCustomizing.Switched(mStored, AName);
   if mNext.WelcomePageActiveLayout <> mStored.WelcomePageActiveLayout then
   begin
@@ -390,7 +386,7 @@ var
   mStored: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   Result := TAtlasWelcomeCustomizing.Load(mStored).Added(AName, mLayouts);
   if Result then
   begin
@@ -403,7 +399,7 @@ var
   mStored: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   Result := TAtlasWelcomeCustomizing.Load(mStored).Renamed(AName, mLayouts);
   if Result then
   begin
@@ -416,7 +412,7 @@ var
   mStored: TAtlasPluginSettings;
   mLayouts: TAtlasWelcomeLayouts;
 begin
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   Result := TAtlasWelcomeCustomizing.Load(mStored).Deleted(mLayouts);
   // Das Layout danach bringt seine Sichtbarkeit mit.
   if Result then
@@ -427,7 +423,7 @@ end;
 
 procedure TAtlasIdeWelcomeLayouts.ResetLayout;
 begin
-  Save(TAtlasWelcomeCustomizing.Reset(TAtlasIdeSettings.Stored));
+  Save(TAtlasWelcomeCustomizing.Reset(TAtlasSettings.Stored));
 end;
 
 end.

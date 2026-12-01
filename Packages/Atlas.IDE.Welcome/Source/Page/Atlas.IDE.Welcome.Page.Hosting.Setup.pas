@@ -28,7 +28,6 @@ uses
   Vcl.ExtCtrls,
   Vcl.Graphics,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Plugin.Generate.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
@@ -138,6 +137,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Theme.Service,
+  Atlas.Plugin.Generate.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const

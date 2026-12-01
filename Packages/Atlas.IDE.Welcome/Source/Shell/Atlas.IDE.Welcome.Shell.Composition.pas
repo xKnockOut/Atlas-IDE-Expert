@@ -32,7 +32,6 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Welcome.Shell.Commands,
   Atlas.IDE.Welcome.Shell.SettingsSection.Provider,
   Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
   Atlas.IDE.Welcome.Shell.Discover,
@@ -141,46 +140,45 @@ begin
   end;
 end;
 
-const
-  cCommandIds: array[0..7] of string = (TAtlasWelcomeModule.cStartId, TAtlasWelcomeModule.cApplyId,
-    TAtlasWelcomeModule.cResetId, TAtlasWelcomeModule.cCustomizeId, TAtlasWelcomeModule.cNewsId,
-    TAtlasWelcomeModule.cAllNewsId, TAtlasWelcomeModule.cSetupId, TAtlasWelcomeModule.cContinueId);
-
-/// <summary>Text des Befehls AIndex aus cCommandIds.</summary>
-function CommandText(AIndex: Integer): string;
-begin
-  case AIndex of
-    0:
-      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeStart);
-    1:
-      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeApply);
-    2:
-      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeReset);
-    3:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.CommandWelcomeCustomize);
-    4:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeNewsShowCurrent);
-    5:
-      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeNewsShowAllCommand);
-    6:
-      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSetupCommand);
-  else
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueCommand);
-  end;
-end;
-
+/// <summary>Text des Befehls AId (Kennungen aus TAtlasWelcomeModule); sonst der Name der Gruppe im Menü.</summary>
 function Caption(AId: string): string;
-var
-  mIndex: Integer;
 begin
-  for mIndex := Low(cCommandIds) to High(cCommandIds) do
+  if AId = TAtlasWelcomeModule.cStartId then
   begin
-    if cCommandIds[mIndex] = AId then
-    begin
-      Exit(CommandText(mIndex));
-    end;
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeStart);
+  end
+  else if AId = TAtlasWelcomeModule.cApplyId then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeApply);
+  end
+  else if AId = TAtlasWelcomeModule.cResetId then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeReset);
+  end
+  else if AId = TAtlasWelcomeModule.cCustomizeId then
+  begin
+    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.CommandWelcomeCustomize);
+  end
+  else if AId = TAtlasWelcomeModule.cNewsId then
+  begin
+    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeNewsShowCurrent);
+  end
+  else if AId = TAtlasWelcomeModule.cAllNewsId then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeNewsShowAllCommand);
+  end
+  else if AId = TAtlasWelcomeModule.cSetupId then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSetupCommand);
+  end
+  else if AId = TAtlasWelcomeModule.cContinueId then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueCommand);
+  end
+  else
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuGroupWelcome);
   end;
-  Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuGroupWelcome);
 end;
 
 function ModuleHooks: TAtlasWelcomeModuleHooks;

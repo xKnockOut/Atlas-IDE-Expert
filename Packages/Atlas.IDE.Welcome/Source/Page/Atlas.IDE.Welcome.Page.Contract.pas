@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Welcome.Page.Contract;
 
-// Datentypen der Willkommensseite als Vertrag (#1443): Was die Quellen der Bereiche (Atlas.IDE.Welcome.Page.Contract.Sources) in
-// ihren Signaturen tragen, und der Zugriff auf die Registry für die Sicherung des Layouts. Die bisherigen Units
-// unter Core führen die Namen als Alias weiter und behalten die Logik (Berechnung, JSON).
+// Datentypen der Willkommensseite als Vertrag (#1443): Was die Quellen der Bereiche
+// (Atlas.IDE.Welcome.Page.Contract.Sources) in ihren Signaturen tragen, und der Zugriff auf die Registry für die
+// Sicherung des Layouts. Die Units des Features führen die Namen als Alias weiter und behalten die Logik
+// (Berechnung, JSON).
 
 interface
 

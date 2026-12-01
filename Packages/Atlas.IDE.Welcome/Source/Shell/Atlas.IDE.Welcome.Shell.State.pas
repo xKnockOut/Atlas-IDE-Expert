@@ -73,12 +73,12 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.State;
 
 var
@@ -114,7 +114,7 @@ begin
     Exit;
   end;
   // Ausgeschaltet: nichts zu tun; die Willkommensseite fragt den Schalter beim nächsten Sync selbst.
-  if not TAtlasIdeSettings.Current.WelcomePageStatusTile then
+  if not TAtlasSettings.Current.WelcomePageStatusTile then
   begin
     Exit;
   end;
@@ -142,7 +142,7 @@ function TAtlasIdeWelcomeState.ShouldShow(const ARows: TAtlasStateRows): Boolean
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := TAtlasWelcomeState.Visible(mSettings.WelcomePageStatusTile, mSettings.WelcomePageStatusTileOnlyProblems,
     ARows);
 end;

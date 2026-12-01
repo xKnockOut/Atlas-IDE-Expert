@@ -110,7 +110,7 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Page.Search,
@@ -118,7 +118,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Push,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
@@ -186,7 +186,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   // Mit hideWhenClean kann der Bereich erscheinen oder verschwinden: dann neu einrichten.
   if TAtlasUnsavedSession.Reorder(mSettings.WelcomePageUnsaved, mSettings.WelcomePageUnsavedHideWhenClean,
     FVisible, CurrentView.Clean) then
@@ -228,7 +228,7 @@ begin
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
     end,
-    TAtlasIdeSettings.Current.WelcomePageMaxProjects);
+    TAtlasSettings.Current.WelcomePageMaxProjects);
   for mEntry in mEntries do
   begin
     mItem := Default(TAtlasUnsavedProject);
@@ -258,7 +258,7 @@ var
   mSettings: TAtlasPluginSettings;
   mKeep: IAtlasUnsavedSource;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.WelcomePageUnsaved and not FStopped;
   if Result and mSettings.WelcomePageUnsavedHideWhenClean then
   begin
@@ -287,7 +287,7 @@ var
   mLast, mNow_: UInt64;
   mKnown: Boolean;
 begin
-  if FStopped or not TAtlasIdeSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;
@@ -319,7 +319,7 @@ end;
 procedure TAtlasIdeUnsaved.Closing(const AProject: string);
 begin
   // Beim Schließen bleibt oft etwas liegen: frisch abfragen, auch wenn die Willkommensseite zu ist.
-  if FStopped or not TAtlasIdeSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;
@@ -355,7 +355,7 @@ class function TAtlasIdeUnsaved.Options: TAtlasUnsavedOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := TAtlasUnsavedOptions.Create(mSettings.WelcomePageUnsavedMinAgeHours, mSettings.WelcomePageUnsavedWarnHours,
     mSettings.WelcomePageUnsavedAlertHours);
 end;
@@ -510,7 +510,7 @@ begin
   mOk := False;
   mState := TAtlasUnsavedState.Empty;
   // Anteile je External bzw. Submodul (#1292); im Hauptthread gelesen.
-  mQuery := QueryFor(mDir, mStamp, mStarted, TAtlasIdeSettings.Current.VcsExternalsShow, FileTimeUtc);
+  mQuery := QueryFor(mDir, mStamp, mStarted, TAtlasSettings.Current.VcsExternalsShow, FileTimeUtc);
   // Arbeit und Ergebnis teilen sich Ok und State; das Ergebnis kommt erst nach der Arbeit.
   if not TAtlasIdeVcs.Run(
     procedure
@@ -549,7 +549,7 @@ end;
 function TAtlasIdeUnsaved.View: TAtlasUnsavedView;
 begin
   Result := Default(TAtlasUnsavedView);
-  if FStopped or not TAtlasIdeSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;
@@ -615,7 +615,8 @@ begin
           end
           else if Length(mPlans) = 0 then
           begin
-            FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushNothing, [mRow.Name]));
+            FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushNothing,
+              [mRow.Name]));
           end
           else if TAtlasPushDialog.Confirm(mRow.Name, mPlans, nil) then
           begin
@@ -652,7 +653,8 @@ begin
     for mChange in mChanges do
     begin
       mEntry := TAtlasResultEntry.Create(mChange.Path, 0, 0);
-      mEntry.Text := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedInStash, [mStashes[mIndex].Message,
+      mEntry.Text := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedInStash,
+        [mStashes[mIndex].Message,
         TAtlasIdeUnsaved.KindText(Ord(mChange.Kind))]);
       AEntries := AEntries + [mEntry];
     end;
@@ -741,7 +743,8 @@ begin
       begin
         mTitle := TAtlasWelcomeShellTextId.WelcomeUnsavedStashTitle;
       end;
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(mTitle, [mRow.Name, Length(mEntries)]), mEntries);
+      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(mTitle, [mRow.Name, Length(mEntries)]),
+        mEntries);
     end);
 end;
 
@@ -794,12 +797,14 @@ begin
   mOutcome := TAtlasUnsavedSession.OutcomeAt(AOutcomes, AIndex);
   if mOutcome = TAtlasVcsOutcome.Ok then
   begin
-    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushDone, [AName, APlans[AIndex].Branch,
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushDone, [AName,
+      APlans[AIndex].Branch,
       APlans[AIndex].Target]);
   end
   else
   begin
-    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushFailed, [AName, APlans[AIndex].Branch,
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushFailed, [AName,
+      APlans[AIndex].Branch,
       APlans[AIndex].Target, AtlasVcsOutcomeName(mOutcome)]);
   end;
 end;

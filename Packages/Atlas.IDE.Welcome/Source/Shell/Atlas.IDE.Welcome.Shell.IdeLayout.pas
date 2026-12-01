@@ -18,7 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Contract;
 
 type
@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Page.Backup,
   ToolsAPI;
@@ -187,7 +187,7 @@ begin
         Exit;
       end;
       mWanted := Trim(ReadText(PendingFile));
-      mCurrent := TAtlasIdeSettings.Current;
+      mCurrent := TAtlasSettings.Current;
       if mWanted = 'atlas' then
       begin
         mDone := not Wanted(mCurrent) or not SameText(mCurrent.WelcomePageLayout, 'atlas') or BoardPlaced;

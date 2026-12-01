@@ -68,12 +68,12 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Greeting,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Page.Hosting.Window;
 
@@ -104,7 +104,7 @@ end;
 
 function Settings: TAtlasPluginSettings;
 begin
-  Result := TAtlasIdeSettings.Current;
+  Result := TAtlasSettings.Current;
 end;
 
 /// <summary>Nachschlagen des Anzeigenamens für TAtlasWelcomeAccountName (läuft im Hintergrund).</summary>

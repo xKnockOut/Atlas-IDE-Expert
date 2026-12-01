@@ -471,7 +471,8 @@ begin
   for mAction := Low(TAtlasQuickAction) to High(TAtlasQuickAction) do
   begin
     FMore.QuickActionsItems[mAction] := OwnCheck(cItemsKey,
-      TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.SettingsWelcomeQuickActionsItem, [QuickActionTitle(mAction)]));
+      TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.SettingsWelcomeQuickActionsItem,
+        [QuickActionTitle(mAction)]));
   end;
   FMore.QuickActionsConsole := Line(cConsoleKey, TAtlasWelcomeShellTextId.SettingsWelcomeQuickActionsConsole);
   FMore.QuickActionsBuildKey := KeyEdit(cBuildKey,
@@ -484,7 +485,8 @@ procedure TAtlasWelcomeSettingsSection.BuildMore;
 begin
   // Bereich „Nicht gesichert“ (#762).
   FMore.Unsaved := Check('welcomePage.unsaved', TAtlasWelcomeShellTextId.SettingsWelcomeUnsaved);
-  FMore.UnsavedMinAge := Number('welcomePage.unsaved.minAgeHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedMinAge);
+  FMore.UnsavedMinAge := Number('welcomePage.unsaved.minAgeHours',
+    TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedMinAge);
   FMore.UnsavedWarn := Number('welcomePage.unsaved.warnHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedWarn);
   FMore.UnsavedAlert := Number('welcomePage.unsaved.alertHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedAlert);
   FMore.UnsavedHideClean := Check('welcomePage.unsaved.hideWhenClean',
@@ -497,7 +499,8 @@ begin
   BuildHelp;
   // Karte „Projekt für Atlas einrichten“ und Knöpfe „Neu mit Atlas“ (#759).
   FMore.ProjectSetup := Check('welcomePage.projectSetup', TAtlasWelcomeShellTextId.SettingsWelcomeProjectSetup);
-  FMore.NewFromTemplate := Check('welcomePage.newFromTemplate', TAtlasWelcomeShellTextId.SettingsWelcomeNewFromTemplate);
+  FMore.NewFromTemplate := Check('welcomePage.newFromTemplate',
+    TAtlasWelcomeShellTextId.SettingsWelcomeNewFromTemplate);
 end;
 
 procedure TAtlasWelcomeSettingsSection.BuildDiscover;
@@ -522,7 +525,8 @@ begin
   FMore.HelpReportUrl := Line('welcomePage.help.reportUrl', TAtlasWelcomeShellTextId.SettingsWelcomeHelpReportUrl);
   FMore.HelpReportFolder := Line('welcomePage.help.reportFolder',
     TAtlasWelcomeShellTextId.SettingsWelcomeHelpReportFolder);
-  FMore.HelpReportFolder.TextHint := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeHelpDesktop);
+  FMore.HelpReportFolder.TextHint :=
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeHelpDesktop);
   FMore.HelpReportFolder.Width := FMore.HelpReportFolder.Width -
     FMore.HelpReportFolder.ScaleValue(cBrowseWidth + cBrowseGap);
   FMore.HelpFolderBrowse := AddButton(FMore.HelpReportFolder.Parent, 0, cBrowseWidth, '…',

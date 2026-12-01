@@ -149,14 +149,13 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Pull,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
@@ -165,11 +164,6 @@ uses
 const
   /// <summary>ShellExecute meldet Erfolg mit einem Wert über 32, kleinere Werte sind Fehlercodes.</summary>
   cShellExecuteErrorLimit = 32;
-
-function Settings: TAtlasPluginSettings;
-begin
-  Result := TAtlasIdeSettings.Current;
-end;
 
 function ReadLines(const AFileName: string; out ALines: TArray<string>): Boolean;
 begin
@@ -298,7 +292,8 @@ var
   function Launch(const AProgram: string): Boolean;
   begin
     Result := TAtlasWelcomeQuickActions.ConsoleCommand(AProgram, mDir, mFileName, mParameters) and
-      (ShellExecute(0, 'open', PChar(mFileName), PChar(mParameters), PChar(mDir), SW_SHOWNORMAL) > cShellExecuteErrorLimit);
+      (ShellExecute(0, 'open', PChar(mFileName), PChar(mParameters), PChar(mDir),
+        SW_SHOWNORMAL) > cShellExecuteErrorLimit);
   end;
 
 begin
@@ -487,7 +482,7 @@ end;
 procedure TAtlasIdeQuickActions.Pull(const AProject: string);
 begin
   // Ohne Auswahl (Taste, Kontextmenü ohne Untermenü): „ask“ holt wie „with“ samt Externals.
-  Pull(AProject, AtlasVcsExternalsUpdateOf(Settings.VcsExternalsUpdate) =
+  Pull(AProject, AtlasVcsExternalsUpdateOf(TAtlasSettings.Current.VcsExternalsUpdate) =
     TAtlasVcsExternalsUpdate.WithoutExternals);
 end;
 
@@ -595,7 +590,7 @@ end;
 
 function TAtlasIdeQuickActions.Enabled: Boolean;
 begin
-  Result := not FStopped and Settings.WelcomePage and Settings.WelcomePageQuickActions;
+  Result := not FStopped and TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageQuickActions;
 end;
 
 function TAtlasIdeQuickActions.Buttons(const AProject: string): TAtlasQuickActionButtons;
@@ -609,15 +604,16 @@ begin
   begin
     Exit;
   end;
-  mItems := TAtlasWelcomeQuickActions.ParseItems(Settings.WelcomePageQuickActionsItems);
+  mItems := TAtlasWelcomeQuickActions.ParseItems(TAtlasSettings.Current.WelcomePageQuickActionsItems);
   // Aufgaben des Projekts nur nachschlagen, wenn der Knopf eingestellt ist.
-  mHasTasks := (TAtlasQuickAction.Tasks in mItems) and Settings.TasksEnabled and (Length(TaskNames(AProject)) > 0);
-  mItems := TAtlasQuickActionSteps.ShownItems(mItems, Settings.TestRun, mHasTasks);
+  mHasTasks := (TAtlasQuickAction.Tasks in mItems) and TAtlasSettings.Current.TasksEnabled
+    and (Length(TaskNames(AProject)) > 0);
+  mItems := TAtlasQuickActionSteps.ShownItems(mItems, TAtlasSettings.Current.TestRun, mHasTasks);
   mVcs := FProjects.VcsOf(AProject);
   Result := TAtlasWelcomeQuickActions.Buttons(mItems, mVcs, State(AProject).Running, IdeBusy(FRuns, Hooks,
     AProject));
   // vcs.externals.update = ask (#1292): „Aktualisieren ▾“ mit Auswahl.
-  if AtlasVcsExternalsUpdateOf(Settings.VcsExternalsUpdate) = TAtlasVcsExternalsUpdate.Ask then
+  if AtlasVcsExternalsUpdateOf(TAtlasSettings.Current.VcsExternalsUpdate) = TAtlasVcsExternalsUpdate.Ask then
   begin
     TAtlasWelcomeQuickActions.AskExternals(Result);
   end;
@@ -657,7 +653,8 @@ begin
           FRuns.SetState(AProject, TAtlasQuickActionState.Started(TAtlasQuickAction.Tests, NowMs));
           Finish(AProject, TAtlasQuickAction.Tests, TAtlasQuickActionPhase.Refused,
             TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNoTestProject));
-          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgNoTestProject, [NameOf(AProject)]));
+          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgNoTestProject,
+            [NameOf(AProject)]));
         end
         else
         begin
@@ -679,7 +676,8 @@ begin
       begin
         FRuns.SetState(AProject, TAtlasQuickActionState.Started(TAtlasQuickAction.Console, NowMs));
         Finish(AProject, TAtlasQuickAction.Console, TAtlasQuickActionPhase.Failed, '');
-        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgConsoleFailed, [ConsoleProgram]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgConsoleFailed,
+          [ConsoleProgram]));
       end;
     TAtlasQuickAction.Tasks:
       begin
@@ -869,7 +867,8 @@ begin
   if mReason <> '' then
   begin
     Finish(AProject, TAtlasQuickAction.Run, TAtlasQuickActionPhase.Refused, mReason);
-    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgRunRefused, [NameOf(AProject), mReason]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgRunRefused, [NameOf(AProject),
+      mReason]));
     Exit;
   end;
   Finish(AProject, TAtlasQuickAction.Run, TAtlasQuickActionPhase.Succeeded, '');
@@ -878,7 +877,7 @@ end;
 function TAtlasIdeQuickActions.TaskNames(const AProject: string): TArray<string>;
 begin
   Result := nil;
-  if not FStopped and Settings.TasksEnabled and Assigned(Hooks.OnTaskNames) then
+  if not FStopped and TAtlasSettings.Current.TasksEnabled and Assigned(Hooks.OnTaskNames) then
   begin
     Result := Hooks.OnTaskNames(AProject);
   end;
@@ -972,17 +971,17 @@ end;
 
 function TAtlasIdeQuickActions.BuildKey: Integer;
 begin
-  Result := Settings.WelcomePageQuickActionsBuildKey;
+  Result := TAtlasSettings.Current.WelcomePageQuickActionsBuildKey;
 end;
 
 function TAtlasIdeQuickActions.TestKey: Integer;
 begin
-  Result := Settings.WelcomePageQuickActionsTestKey;
+  Result := TAtlasSettings.Current.WelcomePageQuickActionsTestKey;
 end;
 
 function TAtlasIdeQuickActions.ConsoleProgram: string;
 begin
-  Result := TAtlasWelcomeQuickActions.NormalizedConsole(Settings.WelcomePageQuickActionsConsole);
+  Result := TAtlasWelcomeQuickActions.NormalizedConsole(TAtlasSettings.Current.WelcomePageQuickActionsConsole);
 end;
 
 end.

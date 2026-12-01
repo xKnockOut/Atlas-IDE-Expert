@@ -59,7 +59,8 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueCommitTitle,
+      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(
+        TAtlasWelcomeShellTextId.WelcomeContinueCommitTitle,
         [mCommit.Commit.ShortHash, mCommit.Commit.Summary, mCommit.Commit.Author, Length(mEntries)]), mEntries);
     end);
 end;

@@ -88,12 +88,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Settings.History,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Foundation.Host;
 
@@ -121,7 +121,7 @@ end;
 
 function TAtlasIdeWhatsNew.Mode: TAtlasWhatsNewMode;
 begin
-  Result := TAtlasWhatsNew.ModeOf(TAtlasIdeSettings.Current.WelcomePageWhatsNew);
+  Result := TAtlasWhatsNew.ModeOf(TAtlasSettings.Current.WelcomePageWhatsNew);
 end;
 
 procedure TAtlasIdeWhatsNew.Start;
@@ -135,7 +135,7 @@ begin
   begin
     FVersions := TAtlasWhatsNew.Parse(mJson);
   end;
-  mStored := TAtlasIdeSettings.Stored;
+  mStored := TAtlasSettings.Stored;
   FSeen := mStored.WhatsNewSeen;
   if TAtlasWhatsNew.SeenAfterStart(FSeen, FCurrent) <> FSeen then
   begin
@@ -147,13 +147,13 @@ begin
       var
         Next: TAtlasPluginSettings;
       begin
-        Next := TAtlasIdeSettings.Stored;
+        Next := TAtlasSettings.Stored;
         if Next.WhatsNewSeen <> '' then
         begin
           Exit;
         end;
         Next.WhatsNewSeen := mCurrent;
-        TAtlasIdeSettings.Update(Next);
+        TAtlasSettings.Update(Next);
       end);
   end;
   TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cNews,
@@ -250,7 +250,7 @@ var
 begin
   // Gespeicherte Werte wie die Optionsseite: Der Schalter ändert genau diese.
   Result := TAtlasWhatsNewSwitch.None;
-  if not TAtlasQuickToggles.GetFlag(TAtlasIdeSettings.Stored, ASetting, mValue) then
+  if not TAtlasQuickToggles.GetFlag(TAtlasSettings.Stored, ASetting, mValue) then
   begin
     Exit;
   end;
@@ -269,7 +269,7 @@ var
   mStore: IAtlasMemorySettingsStore;
 begin
   Result := '';
-  mStore := TAtlasMemorySettingsStore.FromSettings(TAtlasIdeSettings.Current);
+  mStore := TAtlasMemorySettingsStore.FromSettings(TAtlasSettings.Current);
   if mStore.HasInteger(AKey) and (mStore.ReadInteger(AKey, 0) > 0) then
   begin
     Result := ShortCutToText(TShortCut(mStore.ReadInteger(AKey, 0)));
@@ -292,13 +292,13 @@ begin
     var
       Next: TAtlasPluginSettings;
     begin
-      Next := TAtlasIdeSettings.Stored;
+      Next := TAtlasSettings.Stored;
       if not TAtlasQuickToggles.SetFlag(Next, ASetting, AOn) then
       begin
         Exit;
       end;
       // Update meldet OnChanged: Die Funktion wirkt sofort, die Optionsseite zeigt denselben Wert.
-      TAtlasIdeSettings.Update(Next);
+      TAtlasSettings.Update(Next);
       TAtlasWelcomeSections.Default.Changed(TAtlasWelcomeIds.cNews);
     end);
 end;
@@ -351,9 +351,9 @@ begin
         // „Gelesen“: Die aktuelle Version gilt als gesehen, auch nach einem Neustart.
         FSeen := FCurrent;
         FManual := False;
-        Next := TAtlasIdeSettings.Stored;
+        Next := TAtlasSettings.Stored;
         Next.WhatsNewSeen := FCurrent;
-        TAtlasIdeSettings.Update(Next);
+        TAtlasSettings.Update(Next);
       end
       else
       begin
@@ -376,7 +376,8 @@ begin
       end;
       if Length(TAtlasWhatsNew.VersionsFor(AView, FVersions, FSeen, FCurrent)) = 0 then
       begin
-        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsMissing, [TAtlasWhatsNew.cFileName]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsMissing,
+          [TAtlasWhatsNew.cFileName]));
         Exit;
       end;
       FManual := True;

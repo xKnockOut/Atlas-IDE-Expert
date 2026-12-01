@@ -36,10 +36,10 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Window;
 
 type
@@ -176,7 +176,7 @@ var
   mCurrent: TAtlasPluginSettings;
 begin
   FQueued := False;
-  mCurrent := TAtlasIdeSettings.Current;
+  mCurrent := TAtlasSettings.Current;
   if TAtlasWelcomeAutoOpen.AfterProjectClosed(mCurrent.WelcomePage, mCurrent.WelcomePageOpenWhenNoProject,
     OpenProjectCount, IdeRunning, TAtlasIdeWelcomeWindow.Visible) and Assigned(FOnOpenStart) then
   begin

@@ -144,7 +144,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
   Atlas.UI.Diagnostics.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Projects.Summaries,
@@ -331,7 +331,8 @@ begin
   Result := mExisting = '';
   if not Result then
   begin
-    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigExists, [mExisting]));
+    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigExists,
+      [mExisting]));
     ASelf.Refresh;
   end;
 end;
@@ -346,7 +347,8 @@ begin
     on E: Exception do
     begin
       TAtlasGuard.Log('Einrichtung: atlas.json nicht geschrieben (' + E.ClassName + ')');
-      ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigFailed, [AConfigFile,
+      ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigFailed,
+        [AConfigFile,
         E.Message]));
       Result := False;
     end;
@@ -704,7 +706,7 @@ end;
 
 class function TAtlasIdeSetup.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePage and TAtlasIdeSettings.Current.WelcomePageProjectSetup;
+  Result := TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageProjectSetup;
 end;
 
 function TAtlasIdeSetup.Card: TAtlasSetupCard;
@@ -718,7 +720,7 @@ begin
   begin
     Exit;
   end;
-  Result.ShowNew := TAtlasWelcomeSetup.ShowNew(True, TAtlasIdeSettings.Current.WelcomePageNewFromTemplate,
+  Result.ShowNew := TAtlasWelcomeSetup.ShowNew(True, TAtlasSettings.Current.WelcomePageNewFromTemplate,
     GetActiveProject <> nil);
   Result.Project := Target(mOpen);
   if Result.Project = '' then
@@ -775,7 +777,8 @@ begin
         Exit;
       end;
       TAtlasGuard.Log('Einrichtung: atlas.json angelegt (Vorlage ' + TAtlasProjectSetups.TemplateId(mTemplate) + ')');
-      FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigWritten, [mConfigFile]));
+      FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigWritten,
+        [mConfigFile]));
       // Abnahme: Schritt 2 ist danach abgehakt.
       Refresh;
     end);
@@ -952,7 +955,7 @@ begin
     procedure
     begin
       // Abnahme: newFromTemplate aus schaltet nur die Knöpfe ab, projectSetup aus alles.
-      if not Active or not TAtlasIdeSettings.Current.WelcomePageNewFromTemplate or not Assigned(FHooks.NewFile) then
+      if not Active or not TAtlasSettings.Current.WelcomePageNewFromTemplate or not Assigned(FHooks.NewFile) then
       begin
         Exit;
       end;

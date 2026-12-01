@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
-  Atlas.UI.Welcome.TestSupport,
+  Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 

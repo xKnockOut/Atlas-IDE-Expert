@@ -161,7 +161,7 @@ uses
   Atlas.IDE.Welcome.Page.Search,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Continue.Editor,
@@ -341,7 +341,8 @@ var
 begin
   if not TAtlasIdeContinueSaved.FindFavorite(AItem, mFileName, mLine) then
   begin
-    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSavedUnitMissing, [AItem.Text, AItem.UnitName]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSavedUnitMissing, [AItem.Text,
+      AItem.UnitName]));
     Exit;
   end;
   TAtlasIdeResults.Open(mFileName, mLine, 0);
@@ -435,7 +436,7 @@ begin
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.WelcomePageContinue;
+      Result := TAtlasSettings.Current.WelcomePageContinue;
     end);
 end;
 
@@ -470,7 +471,7 @@ end;
 
 function TAtlasIdeContinue.SavedEnabled: Boolean;
 begin
-  Result := Enabled and TAtlasIdeSettings.Current.WelcomePageSaved;
+  Result := Enabled and TAtlasSettings.Current.WelcomePageSaved;
 end;
 
 function TAtlasIdeContinue.Saved: TAtlasSavedItems;

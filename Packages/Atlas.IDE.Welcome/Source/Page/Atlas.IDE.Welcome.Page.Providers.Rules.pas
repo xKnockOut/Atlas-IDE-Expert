@@ -261,7 +261,8 @@ begin
   Result := TAtlasWelcomeSearch.Flatten(AResults);
 end;
 
-function TAtlasWelcomeSearchRules.Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
+function TAtlasWelcomeSearchRules.Rows(const AResults: TArray<TAtlasWelcomeSearchResult>):
+  TArray<TAtlasWelcomeSearchRow>;
 begin
   Result := TAtlasWelcomeSearch.Rows(AResults);
 end;

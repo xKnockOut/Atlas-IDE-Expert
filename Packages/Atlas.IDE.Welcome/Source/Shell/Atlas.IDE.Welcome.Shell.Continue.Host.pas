@@ -53,7 +53,8 @@ uses
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
@@ -91,7 +92,7 @@ function TAtlasIdeContinueHost.Settings: TAtlasContinueSettings;
 var
   mSettings: PAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.CurrentRef;
+  mSettings := TAtlasSettings.CurrentRef;
   Result := Default(TAtlasContinueSettings);
   Result.WelcomePage := mSettings^.WelcomePage;
   Result.Continue := mSettings^.WelcomePageContinue;

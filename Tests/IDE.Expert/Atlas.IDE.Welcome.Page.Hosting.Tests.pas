@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Welcome.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.Tests;
 
 // Oberfläche der Atlas-Willkommensseite (#753): Texte im Kopf (Grußzeile,
 // Kurzstatus, Tausendertrennzeichen je Sprache), Fabriken der Bereiche und
@@ -95,7 +95,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Welcome.Page.Hosting.Board,
-  Atlas.UI.Welcome.TestSupport;
+  Atlas.IDE.Welcome.Page.Hosting.TestSupport;
 
 { TAtlasWelcomeHeaderTests }
 

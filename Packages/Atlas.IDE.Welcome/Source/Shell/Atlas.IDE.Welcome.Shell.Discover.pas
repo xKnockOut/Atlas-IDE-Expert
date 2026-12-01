@@ -112,12 +112,12 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Commands.Usage,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Commands.ShortcutTips,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Commands.Usage,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.IDE.Results.Commands,
@@ -180,7 +180,8 @@ begin
           TAtlasDiscoverSteps.EditorIndex(ATip.Column));
         if (ATip.Command <> '') and FindCommand(ATip.Command, mCommand) and (mCommand.ShortCut <> '') then
         begin
-          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeDiscoverPressKey, [mCommand.ShortCut]));
+          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeDiscoverPressKey,
+            [mCommand.ShortCut]));
         end;
       end;
     TAtlasDiscoverTry.NoSample:
@@ -211,7 +212,7 @@ end;
 
 function TAtlasIdeDiscover.Tracking: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TipsUsageTracking and (TAtlasIdeCommandUsage.Instance <> nil);
+  Result := TAtlasSettings.Current.TipsUsageTracking and (TAtlasIdeCommandUsage.Instance <> nil);
 end;
 
 function TAtlasIdeDiscover.FindCommand(const AId: string; out ACommand: TAtlasCommand): Boolean;
@@ -250,7 +251,7 @@ function TAtlasIdeDiscover.IsEnabled(const ATip: TAtlasTip): Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := TAtlasDiscover.IsEnabled(ATip,
     function(AName: string): Boolean
     begin
@@ -354,7 +355,7 @@ end;
 function TAtlasIdeDiscover.Current: string;
 begin
   Result := '';
-  if not TAtlasIdeSettings.Current.WelcomePageDiscover then
+  if not TAtlasSettings.Current.WelcomePageDiscover then
   begin
     Exit;
   end;
@@ -441,7 +442,7 @@ end;
 
 function TAtlasIdeDiscover.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePage and TAtlasIdeSettings.Current.WelcomePageDiscover and
+  Result := TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageDiscover and
     (Current <> '');
 end;
 

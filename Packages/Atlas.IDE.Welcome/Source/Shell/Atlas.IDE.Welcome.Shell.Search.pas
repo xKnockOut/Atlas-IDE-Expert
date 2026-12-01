@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Results.Commands,
@@ -146,8 +146,8 @@ begin
   begin
     Exit;
   end;
-  mKey := TShortCut(TAtlasIdeSettings.Current.WelcomePageSearchKey);
-  if (mKey = 0) or not TAtlasIdeSettings.Current.WelcomePageSearch then
+  mKey := TShortCut(TAtlasSettings.Current.WelcomePageSearchKey);
+  if (mKey = 0) or not TAtlasSettings.Current.WelcomePageSearch then
   begin
     Exit;
   end;
@@ -464,7 +464,7 @@ begin
   finally
     mSeen.Free;
   end;
-  if TAtlasIdeSettings.Current.WelcomePageSearchSymbols then
+  if TAtlasSettings.Current.WelcomePageSearchSymbols then
   begin
     Result := Result + SymbolHits(APattern, cSymbolTimeoutMs, ASymbolHint);
   end;

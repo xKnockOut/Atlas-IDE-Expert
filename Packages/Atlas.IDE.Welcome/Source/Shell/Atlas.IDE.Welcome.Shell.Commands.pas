@@ -188,7 +188,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Layout,
@@ -197,7 +197,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Window;
 
 type
@@ -212,7 +212,7 @@ var
 
 function Settings: TAtlasPluginSettings;
 begin
-  Result := TAtlasIdeSettings.Current;
+  Result := TAtlasSettings.Current;
 end;
 
 { Hilfen }
@@ -682,7 +682,7 @@ procedure TAtlasIdeWelcome.SetLayout(const AValue: string);
 var
   mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   if SameText(mNext.WelcomePageLayout, AValue) then
   begin
     Sync;
@@ -690,7 +690,7 @@ begin
   end;
   mNext.WelcomePageLayout := AValue;
   // Update meldet OnChanged; die Komposition ruft daraufhin Sync.
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
 end;
 
 procedure TAtlasIdeWelcome.BeginStop;

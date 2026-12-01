@@ -2000,7 +2000,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Backup.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.HostLayout.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Welcome.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Contract.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Layouts.Tests.pas"/>
@@ -2101,8 +2101,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.Layouts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Welcome.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Welcome.TestSupport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.TestSupport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Setup.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Arrange.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Continue.Tests.pas"/>
@@ -2143,6 +2143,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Shell.Tiles.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Shell.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Providers.Rules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Status\Atlas.UI.Status.Window.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Commands.Palette.Tests.pas"/>

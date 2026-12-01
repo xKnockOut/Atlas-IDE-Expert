@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Welcome.Page.Help,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.UI.Diagnostics.ReportDialog,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Diagnostics.BugReport,
   Atlas.IDE.Diagnostics.Timing,
   Atlas.IDE.Foundation.Host,
@@ -173,7 +173,7 @@ end;
 
 class function TAtlasIdeHelp.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePage and TAtlasIdeSettings.Current.WelcomePageHelp;
+  Result := TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageHelp;
 end;
 
 class function TAtlasIdeHelp.DocsTarget: string;
@@ -187,7 +187,7 @@ end;
 
 class function TAtlasIdeHelp.ReportFolder: string;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePageHelpReportFolder;
+  Result := TAtlasSettings.Current.WelcomePageHelpReportFolder;
   if Result = '' then
   begin
     Result := DesktopFolder;
@@ -212,13 +212,13 @@ begin
   Result.LastDataFile := TAtlasIdeDiagnosticMode.LastDataFile;
   Result.Roots := TAtlasIdeBugReport.ProjectRoots;
   Result.Identity := TAtlasIdeBugReport.Identity;
-  Result.PluginLogNames := TAtlasIdeSettings.Current.LogNames;
+  Result.PluginLogNames := TAtlasSettings.Current.LogNames;
   Result.Created := Now;
 end;
 
 function TAtlasIdeHelp.KeysAvailable: Boolean;
 begin
-  Result := Assigned(FShowKeys) and TAtlasIdeSettings.Current.KeyOverview;
+  Result := Assigned(FShowKeys) and TAtlasSettings.Current.KeyOverview;
 end;
 
 procedure TAtlasIdeHelp.OpenDocs;
@@ -279,7 +279,7 @@ begin
           end;
         end;
       TAtlasGuard.Log('Problem melden (#766): Dialog geöffnet');
-      TAtlasReportDialog.Execute(PackageInput, ReportFolder, TAtlasIdeSettings.Current.WelcomePageHelpReportUrl,
+      TAtlasReportDialog.Execute(PackageInput, ReportFolder, TAtlasSettings.Current.WelcomePageHelpReportUrl,
         Actions);
     end);
 end;

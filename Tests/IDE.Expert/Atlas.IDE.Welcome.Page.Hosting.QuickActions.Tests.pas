@@ -20,7 +20,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type
-  /// <summary>Quelle der Knopfleiste für die Tests (auch für die Bereiche in Atlas.UI.Welcome.Tests); merkt sich
+  /// <summary>Quelle der Knopfleiste für die Tests (auch für die Bereiche in Atlas.IDE.Welcome.Page.Hosting.Tests); merkt sich
   /// die Aufrufe.</summary>
   TAtlasFakeQuickActions = class(TInterfacedObject, IAtlasQuickActionsSource)
   public

@@ -117,10 +117,10 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Neighbors,
@@ -290,7 +290,7 @@ begin
   // Behobene Issues fallen beim Speichern heraus.
   mResolved := TAtlasWelcomeContinueIssues.ResolvedKeys(TAtlasWelcomeContinueIssues.Keys(mEntries),
     StatesOf(ATarget, TAtlasWelcomeContinueIssues.Keys(mEntries)));
-  mCount := TAtlasIdeSettings.Current.WelcomePageContinueIssuesCount;
+  mCount := TAtlasSettings.Current.WelcomePageContinueIssuesCount;
   mEntries := TAtlasWelcomeContinueIssues.Store(TAtlasWelcomeContinueIssues.Without(mEntries, mResolved), mEntry,
     mCount);
   TAtlasProjectSummaries.Update(mRoot, ATarget,
@@ -417,7 +417,7 @@ function TAtlasIdeContinueIssues.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := not FStopped and mSettings.WelcomePage and mSettings.WelcomePageContinue and
     mSettings.WelcomePageContinueIssues;
 end;
@@ -569,7 +569,7 @@ begin
     begin
       Result := mOwner.StatesOf(AProject, AKeys);
     end,
-    TAtlasIdeSettings.Current.WelcomePageContinueIssuesCount);
+    TAtlasSettings.Current.WelcomePageContinueIssuesCount);
 end;
 
 function TAtlasIdeContinueIssues.IssuesNotice: string;

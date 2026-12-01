@@ -359,7 +359,8 @@ begin
   FChoice.Top := 1;
   FChoice.Width := FChoice.ScaleValue(cChoiceWidth);
   FChoice.OnChange := ChoiceChange;
-  FNew := AddButton(mRow, AOwner, FChoice, TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutNew),
+  FNew := AddButton(mRow, AOwner, FChoice,
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutNew),
     NewClick);
   FRename := AddButton(mRow, AOwner, FNew,
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutRename), RenameClick);
