@@ -144,10 +144,6 @@ begin
   end;
 end;
 
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasSettingsPageDialogTests);
-
-
 procedure TAtlasSettingsPageDialogTests.SelectFieldShowsPageOfSetting;
 var
   mModel: TAtlasSettingsModel;
@@ -172,5 +168,8 @@ begin
     mModel.Free;
   end;
 end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasSettingsPageDialogTests);
 
 end.
