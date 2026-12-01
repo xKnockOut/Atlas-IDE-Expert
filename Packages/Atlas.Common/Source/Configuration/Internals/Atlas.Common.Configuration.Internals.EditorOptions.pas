@@ -115,7 +115,8 @@ begin
     TFlagOption.Create('afterEnter', ASettings.SmartIndent.AfterEnter),
     TFlagOption.Create('outdentClosers', ASettings.SmartIndent.OutdentClosers),
     TFlagOption.Create('splitStrings', ASettings.SmartIndent.SplitStrings)],
-    [TChoiceOption.Create('splitStringsIndent', ['indent', 'align'], ASettings.SmartIndent.SplitStringsIndent)], [],
+    [TChoiceOption.Create('splitStringsIndent', ['indent', 'align'], ASettings.SmartIndent.SplitStringsIndent),
+    TChoiceOption.Create('afterThenDo', ['indent', 'keep', 'auto'], ASettings.SmartIndent.AfterThenDo)], [],
     ASettings);
 end;
 
