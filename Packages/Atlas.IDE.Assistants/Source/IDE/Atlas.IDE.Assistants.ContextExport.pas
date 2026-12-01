@@ -50,7 +50,7 @@ uses
   System.DateUtils,
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Core.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,

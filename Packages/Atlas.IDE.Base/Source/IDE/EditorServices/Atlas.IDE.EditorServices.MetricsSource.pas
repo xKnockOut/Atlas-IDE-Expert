@@ -26,7 +26,7 @@ uses
   System.JSON,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type

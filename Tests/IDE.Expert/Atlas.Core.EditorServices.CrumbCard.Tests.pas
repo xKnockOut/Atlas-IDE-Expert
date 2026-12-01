@@ -31,7 +31,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Outline.Model,
   Atlas.Core.EditorServices.CrumbCard,
   Atlas.Core.Outline.TestSupport;

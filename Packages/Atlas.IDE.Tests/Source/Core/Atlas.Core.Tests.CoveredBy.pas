@@ -135,7 +135,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   System.StrUtils,
-  Atlas.Core.EditorServices.LineItems,
+  Atlas.Plugin.Editor.LineItems,
   Atlas.Core.Tests.Lens,
   Atlas.Text.DUnitX,
   Atlas.Text.Json,

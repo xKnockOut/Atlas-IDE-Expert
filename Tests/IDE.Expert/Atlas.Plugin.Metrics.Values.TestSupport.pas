@@ -1,11 +1,11 @@
-﻿unit Atlas.Core.EditorServices.Metrics.TestSupport;
+﻿unit Atlas.Plugin.Metrics.Values.TestSupport;
 
 // Gemeinsame Hilfen der Tests der Metriken im Editor (Kennzahlen, Linse).
 
 interface
 
 uses
-  Atlas.Core.EditorServices.Metrics;
+  Atlas.Plugin.Metrics.Values;
 
 /// <summary>Metriken einer Datei aus der Antwort AJson.</summary>
 function Parse(const AJson: string): TAtlasFileMetrics;

@@ -19,7 +19,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.IDE.EditorServices.NavHistory,
   Atlas.IDE.EditorServices.MouseButtons,
   Atlas.IDE.Results.Peek,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorServices.LineItems.Tests;
+﻿unit Atlas.Plugin.Editor.LineItems.Tests;
 
 // Tests der Suche nach dem Eintrag einer Editorzeile (Linsen über Methodenköpfen).
 
@@ -20,7 +20,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.EditorServices.LineItems;
+  Atlas.Plugin.Editor.LineItems;
 
 function LineOf(AValue: Integer): Integer;
 begin

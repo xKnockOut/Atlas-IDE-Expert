@@ -2,7 +2,7 @@
 
 // Tests der Beschriftung der Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756): Beschriftung mit
 // Grenzwert, Kennzahlen des Aufbaus (#939) mit Vererbungstiefe neben den Membern (#980), Überschreitung und Zeile
-// wiedererkennen. Die Antwort liest Base (Atlas.Core.EditorServices.Metrics).
+// wiedererkennen. Die Antwort liest Base (Atlas.Plugin.Metrics.Values).
 
 interface
 
@@ -30,9 +30,9 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Analysis.MetricsLens.Caption,
-  Atlas.Core.EditorServices.Metrics.TestSupport;
+  Atlas.Plugin.Metrics.Values.TestSupport;
 
 const
   cAnswer = '{"limits": {"length": 60, "nesting": 4, "cyclomatic": 15, "cognitive": 15, "parameters": 6, ' +

@@ -1,14 +1,14 @@
 ﻿unit Atlas.IDE.Analysis.MetricsLens.Caption;
 
 // Beschriftung der Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756), ohne VCL und OTA. Die Werte liest Base
-// (Atlas.Core.EditorServices.Metrics); hier entsteht der Text je Methode bzw. Aufbau, die Prüfung auf Grenzwerte und
+// (Atlas.Plugin.Metrics.Values); hier entsteht der Text je Methode bzw. Aufbau, die Prüfung auf Grenzwerte und
 // die Prüfung, ob die Zeile noch zur Methode passt. Stehen mehrere Kennzahlen des Aufbaus in einer Zeile (Member und
 // Vererbungstiefe, #980), zeigt die Lens beide.
 
 interface
 
 uses
-  Atlas.Core.EditorServices.Metrics;
+  Atlas.Plugin.Metrics.Values;
 
 type
   /// <summary>Formate der Beschriftung je Kennzahl mit %d, z. B. „%d Zeilen“, „Tiefe %d“.</summary>

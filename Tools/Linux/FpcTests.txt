@@ -740,7 +740,7 @@ Atlas.Core.Editor.MultiCursorKeys.Tests
 Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.Core.Editor.Unwrap.Tests
 Atlas.Core.Editor.SmartPaste.Tests
-Atlas.Core.EditorServices.LineItems.Tests
+Atlas.Plugin.Editor.LineItems.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Core.Build.CheckOnSave.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests

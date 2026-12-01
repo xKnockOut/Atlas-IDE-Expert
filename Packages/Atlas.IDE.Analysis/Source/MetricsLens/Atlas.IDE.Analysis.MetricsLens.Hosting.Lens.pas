@@ -28,7 +28,7 @@ interface
 uses
   System.Types,
   ToolsAPI.Editor,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Analysis.MetricsLens.Caption;
 
 type
