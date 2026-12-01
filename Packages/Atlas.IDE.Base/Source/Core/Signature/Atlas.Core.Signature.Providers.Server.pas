@@ -26,7 +26,7 @@ uses
   System.SyncObjs,
   System.JSON,
   Atlas.Core.Signature.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.ThreadList;
 
 type

@@ -27,7 +27,7 @@ uses
   System.Types,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.ExpressionType,
   Atlas.UI.Editor.ExpressionType,
   Atlas.Plugin.Notifications.MessageSink,

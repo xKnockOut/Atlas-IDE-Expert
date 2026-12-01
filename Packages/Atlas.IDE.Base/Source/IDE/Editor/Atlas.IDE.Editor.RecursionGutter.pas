@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.Recursion,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.EditorLines.Lens;
 

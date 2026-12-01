@@ -64,7 +64,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Commands.ContextMenu,
   Atlas.IDE.Commands.EditorActions;
 

@@ -90,7 +90,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,

@@ -38,7 +38,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Settings.Values,
   Atlas.UI.Outline.Strings,

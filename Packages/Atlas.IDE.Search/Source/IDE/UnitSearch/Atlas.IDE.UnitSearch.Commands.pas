@@ -29,7 +29,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.UnitSearch.UseUnit,
   Atlas.IDE.UnitSearch.Actions;
 

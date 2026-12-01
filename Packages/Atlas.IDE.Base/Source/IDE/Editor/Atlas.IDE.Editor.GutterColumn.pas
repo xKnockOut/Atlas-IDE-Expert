@@ -37,7 +37,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Editor.GutterColumn,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Editor.GutterColumnState;
 

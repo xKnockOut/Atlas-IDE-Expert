@@ -33,7 +33,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   DesignIntf,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Forms.Changes;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Lsp.Session;
+﻿unit Atlas.Plugin.Lsp.Session;
 
 // LSP-Sitzung des IDE-Plugins: initialize, Dokumentabgleich und die
 // Anfragen, die die IDE über den Code Insight-Manager stellt.
@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.Session.Base,
-  Atlas.Core.Lsp.Session.Requests;
+  Atlas.Plugin.Lsp.Session.Requests;
 
 type
   // Fehler einer Anfrage (Zeitlimit, Abbruch, Verbindung weg, Fehlerantwort); steht in Atlas.Plugin.Lsp.Framing.

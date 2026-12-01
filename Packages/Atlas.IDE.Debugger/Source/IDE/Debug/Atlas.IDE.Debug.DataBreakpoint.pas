@@ -99,7 +99,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Dialogs,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Core.Debug.InstanceBreakpoint,
   Atlas.ToolsApi.Editor.Buffer,

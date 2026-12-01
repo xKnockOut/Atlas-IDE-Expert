@@ -34,7 +34,7 @@ uses
   Winapi.Windows,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.Core.Debug.AccessViolation,

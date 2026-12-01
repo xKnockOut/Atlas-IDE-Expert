@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.UnitSearch.Model,
   Atlas.Core.UnitSearch.UseUnit,
   Atlas.UI.UnitSearch.Data;

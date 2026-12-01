@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Generate.Menu;

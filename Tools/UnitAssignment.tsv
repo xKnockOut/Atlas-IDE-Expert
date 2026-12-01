@@ -228,8 +228,6 @@ Atlas.IDE.Base	Atlas.Core.Hover.Plan	Core/Hover/Atlas.Core.Hover.Plan.pas	Ordner
 Atlas.IDE.Base	Atlas.Core.Hover.Texts	Core/Hover/Atlas.Core.Hover.Texts.pas	Ordner `Core/Hover`
 Atlas.IDE.Base	Atlas.Core.Hover.View	Core/Hover/Atlas.Core.Hover.View.pas	Ordner `Core/Hover`
 Atlas.IDE.Base	Atlas.Core.InlayHints.Store	Core/InlayHints/Atlas.Core.InlayHints.Store.pas	Ordner `Core/InlayHints`
-Atlas.IDE.Base	Atlas.Core.Lsp.Session	Core/Lsp/Atlas.Core.Lsp.Session.pas	Ordner `Core/Lsp`
-Atlas.IDE.Base	Atlas.Core.Lsp.Session.Requests	Core/Lsp/Atlas.Core.Lsp.Session.Requests.pas	Ordner `Core/Lsp`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbMenu	Core/Outline/Atlas.Core.Outline.CrumbMenu.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbPlan	Core/Outline/Atlas.Core.Outline.CrumbPlan.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.LoadGuard	Core/Outline/Atlas.Core.Outline.LoadGuard.pas	Ordner `Core/Outline`

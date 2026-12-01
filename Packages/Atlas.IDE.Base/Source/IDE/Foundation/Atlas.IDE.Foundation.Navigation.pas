@@ -60,7 +60,7 @@ uses
   Winapi.Windows,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.IdeMembers,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Lsp.Session;
 
 type
   /// <summary>Ein wartender Klick; der Takt prüft, ob die Maustaste oben ist.</summary>

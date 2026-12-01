@@ -40,7 +40,7 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Vcl.ExtCtrls,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.DialogCompletion,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.ToolsApi.Keys.Hook,

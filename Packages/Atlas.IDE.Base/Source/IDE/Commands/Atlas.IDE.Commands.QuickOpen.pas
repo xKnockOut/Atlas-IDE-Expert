@@ -20,7 +20,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Lsp.Session;
 
 type
   TAtlasIdeQuickOpen = class

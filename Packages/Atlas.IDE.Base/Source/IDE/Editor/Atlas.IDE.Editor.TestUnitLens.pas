@@ -27,7 +27,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.ToolsApi.EditorLines.Lens;
 

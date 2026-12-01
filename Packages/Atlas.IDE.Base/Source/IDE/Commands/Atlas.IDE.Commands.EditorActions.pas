@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Commands.EditorServer;
 
 type

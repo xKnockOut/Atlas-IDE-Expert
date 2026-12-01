@@ -33,7 +33,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Projects.UnitRename,
   Atlas.UI.Notifications.Notice;
 

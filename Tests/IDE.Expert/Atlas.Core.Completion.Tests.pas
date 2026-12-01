@@ -128,7 +128,7 @@ uses
   Atlas.Core.Completion.Providers.XmlDoc,
   System.Diagnostics,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Providers.ServerProcess,
   Atlas.Plugin.Lsp.Providers.ServerProcess.Tests,
   Atlas.Core.Completion.TestSupport;

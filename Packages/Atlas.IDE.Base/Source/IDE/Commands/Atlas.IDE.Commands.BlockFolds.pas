@@ -100,7 +100,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.RegionFolds,

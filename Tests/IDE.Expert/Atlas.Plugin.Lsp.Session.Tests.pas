@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Lsp.Session.Tests;
+﻿unit Atlas.Plugin.Lsp.Session.Tests;
 
 // Parameter von initialize und Antwort auf workspace/applyEdit (S-03a): Klassenfunktionen von TLspSession
 // ohne Server und ohne Windows. Die Tests mit Client und Server stehen in Atlas.Core.Lsp.Tests.
@@ -67,7 +67,7 @@ uses
   System.JSON,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Session.Json;
 
 function Context(const AProject: string): TAtlasProjectContext;

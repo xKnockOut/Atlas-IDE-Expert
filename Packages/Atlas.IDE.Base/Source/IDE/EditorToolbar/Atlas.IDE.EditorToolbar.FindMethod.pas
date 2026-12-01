@@ -28,7 +28,7 @@ uses
   System.Types,
   Vcl.Forms,
   Atlas.Core.Commands.Palette,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.UI.EditorToolbar.Strings,

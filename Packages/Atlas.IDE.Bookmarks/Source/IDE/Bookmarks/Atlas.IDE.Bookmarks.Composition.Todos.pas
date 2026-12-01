@@ -23,7 +23,7 @@ uses
   System.JSON,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Results.Model,
   Atlas.Core.Projects.Todos,
   Atlas.IDE.Foundation.Host,

@@ -92,7 +92,7 @@ uses
   Winapi.Windows,
   System.JSON,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Diagnostics.Shutdown,

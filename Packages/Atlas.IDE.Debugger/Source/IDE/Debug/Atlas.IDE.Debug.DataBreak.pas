@@ -30,7 +30,7 @@ uses
   Vcl.Menus,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.DataBreak,
   Atlas.Core.Debug.DataBreakWatch,
   Atlas.UI.Debug.DataBreak,

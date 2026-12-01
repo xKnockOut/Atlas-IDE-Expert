@@ -51,7 +51,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Projects.Baseline,

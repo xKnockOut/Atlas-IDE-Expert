@@ -25,7 +25,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.PatternContinuation,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Completion.Preview;

@@ -48,7 +48,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Core.Debug.Evaluate,
   Atlas.Core.Debug.Contract,

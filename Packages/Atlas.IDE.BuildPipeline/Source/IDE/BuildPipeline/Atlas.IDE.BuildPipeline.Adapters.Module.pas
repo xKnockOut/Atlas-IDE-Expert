@@ -71,7 +71,7 @@ uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.Foundation.Host,

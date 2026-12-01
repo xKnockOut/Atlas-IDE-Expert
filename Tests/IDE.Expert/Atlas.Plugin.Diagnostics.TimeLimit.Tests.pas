@@ -93,7 +93,7 @@ uses
   Atlas.Core.Completion.Providers.Server,
   Atlas.Core.Signature.Contract,
   Atlas.Core.Signature.Providers.Server,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Completion.TestSupport;
 
 const

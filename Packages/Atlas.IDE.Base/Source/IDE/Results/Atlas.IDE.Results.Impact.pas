@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Results.Strings,

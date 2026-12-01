@@ -26,7 +26,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Vcl.ExtCtrls,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Build.CompilerSwitches,
   Atlas.UI.Build.SwitchesFrame;
 

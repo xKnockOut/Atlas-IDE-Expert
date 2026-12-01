@@ -84,7 +84,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Core.Tests.AffectedHook,
   Atlas.Plugin.Localization.Strings,

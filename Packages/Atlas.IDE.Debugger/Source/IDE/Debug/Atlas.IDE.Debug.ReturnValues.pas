@@ -20,7 +20,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.ReturnValues,
   Atlas.Core.Debug.ReturnFlow,
   Atlas.IDE.Foundation.Host,

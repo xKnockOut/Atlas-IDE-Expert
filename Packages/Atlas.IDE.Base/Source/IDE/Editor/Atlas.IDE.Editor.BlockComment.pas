@@ -39,7 +39,7 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.EditorSettings.Reader,

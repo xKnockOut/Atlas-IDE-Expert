@@ -23,7 +23,7 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.EventLog,
   Atlas.Core.Debug.Logpoint,
   Atlas.Core.Debug.DialogCompletion,

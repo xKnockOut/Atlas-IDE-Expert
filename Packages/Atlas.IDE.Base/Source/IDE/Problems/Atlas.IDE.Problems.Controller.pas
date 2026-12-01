@@ -32,7 +32,7 @@ interface
 
 uses
   Vcl.ExtCtrls,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.Contract.Sync,
   Atlas.Core.Problems.Store,

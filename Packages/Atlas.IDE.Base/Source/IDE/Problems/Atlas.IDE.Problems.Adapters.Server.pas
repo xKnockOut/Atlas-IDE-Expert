@@ -22,7 +22,7 @@ uses
   System.Classes,
   System.SyncObjs,
   System.Generics.Collections,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Problems.Contract.Sync,
   Atlas.IDE.Build.Target,
   Atlas.IDE.Problems.Controller;

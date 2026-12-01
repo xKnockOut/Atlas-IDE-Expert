@@ -18,7 +18,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Target;
 
 type

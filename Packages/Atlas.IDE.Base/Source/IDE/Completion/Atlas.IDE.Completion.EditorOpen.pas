@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Ranking,
   Atlas.ToolsApi.Editor.CloseRules,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Completion.History,
   Atlas.IDE.Completion.Favorites,
   Atlas.IDE.EditorSettings.Reader,

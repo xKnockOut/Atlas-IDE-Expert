@@ -17,7 +17,7 @@ uses
   System.JSON,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.Internals.Async,
-  Atlas.Core.Lsp.Session;
+  Atlas.Plugin.Lsp.Session;
 
 {$SCOPEDENUMS ON}
 

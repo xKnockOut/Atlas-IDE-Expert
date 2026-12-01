@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Diagnostics.ThreadList,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Lsp.CrashCases,
   Atlas.Plugin.Files.Contract,

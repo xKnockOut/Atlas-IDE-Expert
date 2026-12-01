@@ -13,7 +13,7 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.LinkedEditing,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 

@@ -10,7 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,

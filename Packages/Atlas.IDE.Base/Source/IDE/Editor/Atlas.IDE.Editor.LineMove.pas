@@ -48,7 +48,7 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,

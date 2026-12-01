@@ -44,7 +44,7 @@ uses
   Atlas.Core.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.Base.Core.BuildPipeline,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

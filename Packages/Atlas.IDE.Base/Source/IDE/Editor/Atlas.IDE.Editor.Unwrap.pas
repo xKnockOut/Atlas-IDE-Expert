@@ -24,7 +24,7 @@ uses
   System.Types,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.Unwrap,
   Atlas.UI.Editor.Unwrap,
   Atlas.Plugin.Notifications.MessageSink,

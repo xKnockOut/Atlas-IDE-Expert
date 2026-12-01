@@ -33,7 +33,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Debug.Session,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Debug.EventBreak,
   Atlas.Core.Debug.EventBreakWatch,
   Atlas.UI.Debug.EventBreak,

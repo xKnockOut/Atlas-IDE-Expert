@@ -20,7 +20,7 @@ uses
   System.StrUtils,
   System.JSON,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,

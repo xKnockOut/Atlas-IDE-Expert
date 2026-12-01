@@ -50,7 +50,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.Selection,
   Atlas.Plugin.Editor.MethodToggle,
   Atlas.Core.Editor.Match,

@@ -91,7 +91,7 @@ uses
   Winapi.Windows,
   Vcl.Clipbrd,
   ToolsAPI,
-  Atlas.Core.Lsp.Session,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
