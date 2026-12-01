@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
@@ -54,7 +55,7 @@ var
   GContributions: TArray<IAtlasRegistration>;
 
 /// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien,
-/// Sprünge, Navigationsfenster, Änderungsmarken und Debugwerte.</summary>
+/// Sprünge, Navigationsfenster, Kontextmenü, Änderungsmarken und Debugwerte.</summary>
 procedure UseWorkbench;
 var
   mItem: IInterface;
@@ -82,6 +83,10 @@ begin
   for mItem in AtlasModuleRegistry.FindAll(IAtlasNavigationWindows) do
   begin
     TAtlasNavigationWindows.Use(mItem as IAtlasNavigationWindows);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorMenuState) do
+  begin
+    TAtlasEditorMenuState.Use(mItem as IAtlasEditorMenuState);
   end;
   for mItem in AtlasModuleRegistry.FindAll(IAtlasLineChangesLookup) do
   begin
@@ -161,6 +166,7 @@ begin
   TAtlasIdeFavorites.Release;
   TAtlasDebugValues.Use(nil);
   TAtlasEditorLineChanges.Use(nil);
+  TAtlasEditorMenuState.Use(nil);
   TAtlasNavigationWindows.Use(nil);
   TAtlasNavigationCommands.Use(nil);
   TAtlasEditorProblems.Use(nil);
