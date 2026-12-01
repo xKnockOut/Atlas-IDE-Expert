@@ -63,7 +63,6 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Host,
@@ -72,10 +71,8 @@ uses
 
 /// <summary>Läuft eine Debug-Sitzung?</summary>
 function Debugging: Boolean;
-var
-  mDebugger: IOTADebuggerServices;
 begin
-  Result := Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and (mDebugger.ProcessCount > 0);
+  Result := TAtlasTestsHost.Ide.Debugging;
 end;
 
 /// <summary>Läuft ein Build des Benutzers oder auf Auftrag?</summary>

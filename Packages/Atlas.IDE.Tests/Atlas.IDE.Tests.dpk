@@ -114,7 +114,7 @@ contains
   Atlas.IDE.Tests.Testing.CompareCommand in 'Source\Testing\Atlas.IDE.Tests.Testing.CompareCommand.pas',
   Atlas.IDE.Tests.Testing.Hosting.CoverageMarks in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.CoverageMarks.pas',
   Atlas.IDE.Tests.Testing.MutationRun in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationRun.pas',
-  Atlas.IDE.Tests.Testing.Hosting.ShadowProject in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ShadowProject.pas',
+  Atlas.IDE.Tests.Testing.ShadowProject in 'Source\Testing\Atlas.IDE.Tests.Testing.ShadowProject.pas',
   Atlas.IDE.Tests.Testing.ShadowProjectState in 'Source\Testing\Atlas.IDE.Tests.Testing.ShadowProjectState.pas',
   Atlas.IDE.Tests.Testing.Hosting.MutationMarks in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.MutationMarks.pas',
   Atlas.IDE.Tests.Testing.ApprovalFiles in 'Source\Testing\Atlas.IDE.Tests.Testing.ApprovalFiles.pas',
@@ -138,6 +138,8 @@ contains
   Atlas.IDE.Tests.Testing.LeakSetupCommand in 'Source\Testing\Atlas.IDE.Tests.Testing.LeakSetupCommand.pas',
   Atlas.IDE.Tests.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas',
   Atlas.IDE.Tests.Testing.Host in 'Source\Testing\Atlas.IDE.Tests.Testing.Host.pas',
-  Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas';
+  Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas',
+  Atlas.IDE.Tests.Testing.Contract.Ide in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Ide.pas',
+  Atlas.IDE.Tests.Testing.Hosting.Ide in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Ide.pas';
 
 end.

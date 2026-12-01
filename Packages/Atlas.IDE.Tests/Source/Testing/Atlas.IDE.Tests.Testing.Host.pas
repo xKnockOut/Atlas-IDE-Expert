@@ -18,7 +18,8 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.CodeEdits;
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Tests.Testing.Contract.Ide;
 
 type
   /// <summary>Befehl im Hintergrund an den laufenden Server; ADone im Hauptthread, solange AScope offen ist.</summary>
@@ -36,6 +37,17 @@ type
   /// <summary>Vorschau von AEdit; True, wenn der Benutzer übernimmt.</summary>
   TAtlasTestsConfirmEditFunc = reference to function(const ATitle, AHint, AApply: string;
     const AEdit: TLspWorkspaceEdit): Boolean;
+
+  /// <summary>Startparameter von AProject vorübergehend über AParameters setzen und „Start“ (mit ADebugger im
+  /// Debugger) auslösen; False mit Grund.</summary>
+  TAtlasTestsRunTemporaryFunc = reference to function(const AProject: string; const AParameters: TFunc<string, string>;
+    ADebugger: Boolean; out AReason: string): Boolean;
+  /// <summary>Vorübergehende Startparameter zurückstellen; AChanged: während des Laufs geändert, sie bleiben.
+  /// </summary>
+  TAtlasTestsEndTemporaryFunc = reference to function(const AProject: string; out AChanged: Boolean): Boolean;
+
+  /// <summary>Zuletzt rechts geklickte Zeile (ab 0) der Rinne in AFileName; einmal lesbar, False ohne.</summary>
+  TAtlasTestsTakeLineFunc = reference to function(const AFileName: string; out ALine: Integer): Boolean;
 
   /// <summary>Dienste von Base; die Shell setzt sie.</summary>
   TAtlasTestsHostServices = record
@@ -69,6 +81,13 @@ type
     GroupFiles: TFunc<TArray<string>>;
     /// <summary>Zeilen einer Datei von der Platte; nil, wenn sie fehlt oder sich nicht lesen lässt.</summary>
     DiskLines: TFunc<string, TArray<string>>;
+    /// <summary>Die IDE (Projekte, Editor, Rückfragen, Meldungsansicht, Debugger).</summary>
+    Ide: IAtlasTestsIde;
+    RunTemporary: TAtlasTestsRunTemporaryFunc;
+    EndTemporary: TAtlasTestsEndTemporaryFunc;
+    TakeGutterLine: TAtlasTestsTakeLineFunc;
+    /// <summary>Rinne des Editors neu zeichnen.</summary>
+    InvalidateGutter: TProc;
   end;
 
   TAtlasTestsHost = class
@@ -127,9 +146,184 @@ type
     class function GroupFiles: TArray<string>; static;
     /// <summary>Zeilen von AFileName von der Platte; nil ohne Datei oder Dienste.</summary>
     class function DiskLines(const AFileName: string): TArray<string>; static;
+    /// <summary>Die IDE; ohne Dienste eine, die nichts kennt, nichts tut und Rückfragen verneint.</summary>
+    class function Ide: IAtlasTestsIde; static;
+    /// <summary>Startparameter vorübergehend setzen und starten; ohne Dienste False mit Grund.</summary>
+    class function RunTemporary(const AProject: string; const AParameters: TFunc<string, string>;
+      ADebugger: Boolean; out AReason: string): Boolean; static;
+    /// <summary>Vorübergehende Startparameter zurückstellen; False ohne Dienste.</summary>
+    class function EndTemporary(const AProject: string; out AChanged: Boolean): Boolean; static;
+    /// <summary>Zuletzt rechts geklickte Zeile (ab 0) der Rinne in AFileName; False ohne oder ohne Dienste.
+    /// </summary>
+    class function TakeGutterLine(const AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Rinne des Editors neu zeichnen.</summary>
+    class procedure InvalidateGutter; static;
   end;
 
 implementation
+
+{ TAtlasTestsNoIde }
+
+type
+  /// <summary>IDE ohne Base (Modul abgemeldet): kennt nichts, tut nichts, verneint Rückfragen.</summary>
+  TAtlasTestsNoIde = class(TInterfacedObject, IAtlasTestsIde)
+  public
+    function GroupProjects: TArray<string>;
+    function ProjectContains(const AProject, AFileName: string): Boolean;
+    function ModuleFiles(const AProject: string): TArray<string>;
+    function ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;
+    function ReadOption(const AProject, AConfiguration, AOption: string; out AValue: string): Boolean;
+    procedure WriteOption(const AProject, AConfiguration, AOption, AValue: string);
+    procedure ChooseFile(const AFiles: TArray<string>; const APrompt: string; const AArea: TRect;
+      const AChosen: TProc<Integer>);
+    function TopEditor(out AFileName: string; out ALine: Integer): Boolean;
+    function ActiveEditorFile: string;
+    function Confirm(const AText: string): Boolean;
+    function HasMessageView: Boolean;
+    procedure MessageTitle(const AGroup, AText: string);
+    procedure MessageJump(const AGroup, AFileName, AText, ATool: string; ALine, AColumn: Integer);
+    procedure ShowMessageView(const AGroup: string);
+    function Debugging: Boolean;
+    function ProcessStopped: Boolean;
+    function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
+    procedure RemoveBreakpoint(const ABreakpoint: IInterface);
+    procedure ActivateProject(const AProject: string);
+    procedure OpenProject(const AFileName: string);
+    procedure CloseProject(const AFileName: string);
+    function NewTicker(AIntervalMs: Cardinal; const ATick: TProc): IAtlasTestsTicker;
+  end;
+
+  /// <summary>Zeitgeber ohne IDE: läuft nie.</summary>
+  TAtlasTestsNoTicker = class(TInterfacedObject, IAtlasTestsTicker)
+  public
+    procedure Start;
+    procedure Stop;
+  end;
+
+procedure TAtlasTestsNoTicker.Start;
+begin
+  // Ohne IDE kein Takt.
+end;
+
+procedure TAtlasTestsNoTicker.Stop;
+begin
+  // Ohne IDE kein Takt.
+end;
+
+function TAtlasTestsNoIde.GroupProjects: TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoIde.ProjectContains(const AProject, AFileName: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.ModuleFiles(const AProject: string): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoIde.ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;
+begin
+  AInfo := Default(TAtlasTestProjectInfo);
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.ReadOption(const AProject, AConfiguration, AOption: string; out AValue: string): Boolean;
+begin
+  AValue := '';
+  Result := False;
+end;
+
+procedure TAtlasTestsNoIde.WriteOption(const AProject, AConfiguration, AOption, AValue: string);
+begin
+  raise EArgumentException.CreateFmt('%s: %s', [ExtractFileName(AProject), AConfiguration]);
+end;
+
+procedure TAtlasTestsNoIde.ChooseFile(const AFiles: TArray<string>; const APrompt: string; const AArea: TRect;
+  const AChosen: TProc<Integer>);
+begin
+  // Ohne IDE gibt es keine Wahl.
+end;
+
+function TAtlasTestsNoIde.TopEditor(out AFileName: string; out ALine: Integer): Boolean;
+begin
+  AFileName := '';
+  ALine := -1;
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.ActiveEditorFile: string;
+begin
+  Result := '';
+end;
+
+function TAtlasTestsNoIde.Confirm(const AText: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.HasMessageView: Boolean;
+begin
+  Result := False;
+end;
+
+procedure TAtlasTestsNoIde.MessageTitle(const AGroup, AText: string);
+begin
+  // Ohne IDE keine Meldungsansicht.
+end;
+
+procedure TAtlasTestsNoIde.MessageJump(const AGroup, AFileName, AText, ATool: string; ALine, AColumn: Integer);
+begin
+  // Ohne IDE keine Meldungsansicht.
+end;
+
+procedure TAtlasTestsNoIde.ShowMessageView(const AGroup: string);
+begin
+  // Ohne IDE keine Meldungsansicht.
+end;
+
+function TAtlasTestsNoIde.Debugging: Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.ProcessStopped: Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoIde.AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
+begin
+  Result := nil;
+end;
+
+procedure TAtlasTestsNoIde.RemoveBreakpoint(const ABreakpoint: IInterface);
+begin
+  // Ohne IDE keine Haltepunkte.
+end;
+
+procedure TAtlasTestsNoIde.ActivateProject(const AProject: string);
+begin
+  // Ohne IDE keine Projekte.
+end;
+
+procedure TAtlasTestsNoIde.OpenProject(const AFileName: string);
+begin
+  // Ohne IDE keine Projekte.
+end;
+
+procedure TAtlasTestsNoIde.CloseProject(const AFileName: string);
+begin
+  // Ohne IDE keine Projekte.
+end;
+
+function TAtlasTestsNoIde.NewTicker(AIntervalMs: Cardinal; const ATick: TProc): IAtlasTestsTicker;
+begin
+  Result := TAtlasTestsNoTicker.Create;
+end;
 
 { TAtlasTestsHost }
 
@@ -325,6 +519,47 @@ begin
   if Assigned(FServices.DiskLines) then
   begin
     Result := FServices.DiskLines(AFileName);
+  end;
+end;
+
+class function TAtlasTestsHost.Ide: IAtlasTestsIde;
+begin
+  Result := FServices.Ide;
+  if Result = nil then
+  begin
+    Result := TAtlasTestsNoIde.Create;
+  end;
+end;
+
+class function TAtlasTestsHost.RunTemporary(const AProject: string; const AParameters: TFunc<string, string>;
+  ADebugger: Boolean; out AReason: string): Boolean;
+begin
+  if Assigned(FServices.RunTemporary) then
+  begin
+    Result := FServices.RunTemporary(AProject, AParameters, ADebugger, AReason);
+    Exit;
+  end;
+  AReason := cNoBase;
+  Result := False;
+end;
+
+class function TAtlasTestsHost.EndTemporary(const AProject: string; out AChanged: Boolean): Boolean;
+begin
+  AChanged := False;
+  Result := Assigned(FServices.EndTemporary) and FServices.EndTemporary(AProject, AChanged);
+end;
+
+class function TAtlasTestsHost.TakeGutterLine(const AFileName: string; out ALine: Integer): Boolean;
+begin
+  ALine := -1;
+  Result := Assigned(FServices.TakeGutterLine) and FServices.TakeGutterLine(AFileName, ALine);
+end;
+
+class procedure TAtlasTestsHost.InvalidateGutter;
+begin
+  if Assigned(FServices.InvalidateGutter) then
+  begin
+    FServices.InvalidateGutter();
   end;
 end;
 

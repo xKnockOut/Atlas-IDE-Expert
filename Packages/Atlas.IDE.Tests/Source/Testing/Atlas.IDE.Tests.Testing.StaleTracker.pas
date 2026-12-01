@@ -43,7 +43,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  ToolsAPI,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -112,7 +111,7 @@ end;
 procedure TAtlasIdeStaleTests.Run;
 var
   mRuns: TArray<TAtlasStaleRun>;
-  mActive: IOTAProject;
+  mActive: string;
   mIndex, mChosen: Integer;
 begin
   if not TAtlasSettings.Current.TestRun or not TAtlasSettings.Current.TestsStale then
@@ -127,10 +126,10 @@ begin
   end;
   // Ein Lauf auf einmal: das aktive Testprojekt, sonst das erste mit veralteten Tests.
   mChosen := 0;
-  mActive := GetActiveProject;
+  mActive := TAtlasIdeFiles.ActiveProjectFile;
   for mIndex := 0 to High(mRuns) do
   begin
-    if (mActive <> nil) and SameText(mRuns[mIndex].Project, mActive.FileName) then
+    if (mActive <> '') and SameText(mRuns[mIndex].Project, mActive) then
     begin
       mChosen := mIndex;
       Break;

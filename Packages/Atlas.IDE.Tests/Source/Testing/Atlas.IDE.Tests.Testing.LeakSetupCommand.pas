@@ -29,14 +29,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  System.UITypes,
   System.JSON,
-  Vcl.Dialogs,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Tests.Testing.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -64,49 +62,26 @@ end;
 
 { Symbole }
 
-/// <summary>Konfiguration Debug des Projekts; nil ohne.</summary>
-function DebugConfiguration(const AProject: IOTAProject): IOTABuildConfiguration;
-var
-  mConfigurations: IOTAProjectOptionsConfigurations;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AProject = nil) or not Supports(AProject.ProjectOptions, IOTAProjectOptionsConfigurations,
-    mConfigurations) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mConfigurations.ConfigurationCount - 1 do
-  begin
-    if SameText(mConfigurations.Configurations[mIndex].Name, TAtlasLeakSetup.cDebugConfiguration) then
-    begin
-      Exit(mConfigurations.Configurations[mIndex]);
-    end;
-  end;
-end;
-
 procedure WriteDefines(const AProjectFile: string; const ADefines: TArray<string>);
 var
-  mProject: IOTAProject;
-  mConfiguration: IOTABuildConfiguration;
-  mNames: string;
+  mIde: IAtlasTestsIde;
+  mNames, mValue: string;
 begin
   if Length(ADefines) = 0 then
   begin
     Exit;
   end;
   mNames := string.Join(', ', ADefines);
-  mProject := TAtlasIdeFiles.GroupProject(AProjectFile);
-  mConfiguration := DebugConfiguration(mProject);
-  if mConfiguration = nil then
+  mIde := TAtlasTestsHost.Ide;
+  if not mIde.ReadOption(AProjectFile, TAtlasLeakSetup.cDebugConfiguration, TAtlasLeakSetup.cDefineOption,
+    mValue) then
   begin
     Report(TAtlasTestsTextId.LeakNoDebugConfig, [ExtractFileName(AProjectFile), mNames]);
     Exit;
   end;
   try
-    mConfiguration.SetValue(TAtlasLeakSetup.cDefineOption,
-      TAtlasLeakSetup.WithDefines(mConfiguration.GetValue(TAtlasLeakSetup.cDefineOption, False), ADefines));
-    mProject.MarkModified;
+    mIde.WriteOption(AProjectFile, TAtlasLeakSetup.cDebugConfiguration, TAtlasLeakSetup.cDefineOption,
+      TAtlasLeakSetup.WithDefines(mValue, ADefines));
     Report(TAtlasTestsTextId.LeakDefinesDone, [mNames, ExtractFileName(AProjectFile)]);
   except
     on E: Exception do
@@ -122,8 +97,8 @@ procedure CopyDll(const AInfo: TAtlasLeakSetupInfo);
 var
   mTarget: string;
 begin
-  if MessageDlg(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.LeakCopyDllAsk, [AInfo.DllName, AInfo.DllTarget,
-    ExtractFileDir(AInfo.DllSource)]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if not TAtlasTestsHost.Ide.Confirm(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.LeakCopyDllAsk, [AInfo.DllName,
+    AInfo.DllTarget, ExtractFileDir(AInfo.DllSource)])) then
   begin
     Exit;
   end;

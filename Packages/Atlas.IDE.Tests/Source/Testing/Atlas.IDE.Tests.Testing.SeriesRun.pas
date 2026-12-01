@@ -99,10 +99,9 @@ implementation
 
 uses
   System.Math,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
-  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
@@ -208,7 +207,7 @@ begin
   mAlive := FAlive;
   mKeep := FAliveRef;
   FTests.ResolveProject(AFileName,
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     begin
       // Keep hält den Merker am Leben, auch wenn die Serie schon frei ist (Wahl in der Palette).
       if (mKeep = nil) or not mAlive.Alive then
@@ -221,7 +220,7 @@ begin
         Exit;
       end;
       FSeries := mSeries;
-      FSeries.Project := AProject.FileName;
+      FSeries.Project := AProject;
       FRunning := True;
       FShown := False;
       FStop.Requested := False;
@@ -332,24 +331,19 @@ end;
 function TAtlasIdeTestSeries.AtCursor(out AFileName: string; out ASelection: TAtlasTestSelection;
   out AUnit: TDUnitXUnit): Boolean;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mLine: Integer;
 begin
-  AFileName := '';
   ASelection := Default(TAtlasTestSelection);
   AUnit := Default(TDUnitXUnit);
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-  begin
-    mView := mEditors.TopView;
-  end;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas');
+  Result := TAtlasTestsHost.Ide.TopEditor(AFileName, mLine) and SameText(ExtractFileExt(AFileName), '.pas');
   if Result then
   begin
-    AFileName := mView.Buffer.FileName;
-    AUnit := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasEditorBuffer.Text(mView.Buffer)));
-    Result := TAtlasTestDebug.SelectAt(AUnit, mView.CursorPos.Line - 1, ASelection) and
-      (Length(ASelection.Names) > 0);
+    AUnit := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasTestsHost.CurrentText(AFileName)));
+    Result := TAtlasTestDebug.SelectAt(AUnit, mLine, ASelection) and (Length(ASelection.Names) > 0);
+  end
+  else
+  begin
+    AFileName := '';
   end;
   if not Result then
   begin

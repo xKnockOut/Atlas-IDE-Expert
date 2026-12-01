@@ -72,7 +72,6 @@ implementation
 uses
   System.UITypes,
   System.JSON,
-  ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
   Atlas.Text.DUnitX.CommandLine,
@@ -258,20 +257,15 @@ end;
 
 procedure TAtlasIdeBoundaryCases.OpenAtCursor;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mFileName: string;
+  mLine: Integer;
 begin
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-  begin
-    mView := mEditors.TopView;
-  end;
-  if (mView = nil) or (mView.Buffer = nil) then
+  if not TAtlasTestsHost.Ide.TopEditor(mFileName, mLine) then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNone));
     Exit;
   end;
-  OpenAt(mView.Buffer.FileName, mView.CursorPos.Line - 1);
+  OpenAt(mFileName, mLine);
 end;
 
 /// <summary>Fixture und Test der Methode AMethod in der Testunit AFileName (Text im Editor).</summary>

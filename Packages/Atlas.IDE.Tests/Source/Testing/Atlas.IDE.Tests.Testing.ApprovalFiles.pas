@@ -27,11 +27,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.UITypes,
   System.IOUtils,
-  Vcl.Dialogs,
-  ToolsAPI,
   Atlas.IDE.Tests.Testing.Approval,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service;
 
@@ -47,9 +45,8 @@ begin
     Exit;
   end;
   mText := TFile.ReadAllText(mIgnore, TEncoding.UTF8);
-  if TAtlasTestApproval.HasIgnoreEntry(mText) or (MessageDlg(TAtlasTestsStrings.Fmt(
-    TAtlasTestsTextId.TestsApprovalIgnoreAsk, [TAtlasTestApproval.cIgnorePattern, mIgnore]),
-    TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], 0) <> mrYes) then
+  if TAtlasTestApproval.HasIgnoreEntry(mText) or not TAtlasTestsHost.Ide.Confirm(TAtlasTestsStrings.Fmt(
+    TAtlasTestsTextId.TestsApprovalIgnoreAsk, [TAtlasTestApproval.cIgnorePattern, mIgnore])) then
   begin
     Exit;
   end;
@@ -85,8 +82,8 @@ begin
     SuggestIgnore(ExtractFileDir(mProject));
     Exit;
   end;
-  if MessageDlg(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsApprovalCleanAsk, [Length(mFiles), mFolder]),
-    TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], 0) <> mrYes then
+  if not TAtlasTestsHost.Ide.Confirm(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsApprovalCleanAsk,
+    [Length(mFiles), mFolder])) then
   begin
     Exit;
   end;

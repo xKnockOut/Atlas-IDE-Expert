@@ -37,7 +37,10 @@ uses
   Atlas.Core.Commands.ProjectSelection,
   Atlas.IDE.Problems.Files,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Tests.Testing.Host;
+  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Hosting.Ide;
 
 function ServerCommand: TAtlasTestsServerCommandFunc;
 begin
@@ -162,6 +165,28 @@ begin
     function(AFileName: string): TArray<string>
     begin
       Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
+    end;
+  Result.Ide := TAtlasTestsIdeAccess.Create;
+  Result.TakeGutterLine :=
+    function(const AFileName: string; out ALine: Integer): Boolean
+    begin
+      Result := TAtlasIdeGutterMarks.TakeLine(AFileName, ALine);
+    end;
+  Result.InvalidateGutter :=
+    procedure
+    begin
+      TAtlasIdeGutterMarks.Invalidate;
+    end;
+  Result.RunTemporary :=
+    function(const AProject: string; const AParameters: TFunc<string, string>; ADebugger: Boolean;
+      out AReason: string): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.RunTemporary(AProject, AParameters, ADebugger, AReason);
+    end;
+  Result.EndTemporary :=
+    function(const AProject: string; out AChanged: Boolean): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.EndTemporary(AProject, AChanged);
     end;
 end;
 

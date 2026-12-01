@@ -144,7 +144,6 @@ uses
   System.Math,
   System.DateUtils,
   System.StrUtils,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
@@ -154,6 +153,7 @@ uses
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
@@ -372,26 +372,14 @@ end;
 
 procedure TAtlasIdeTestExplorer.ReadProjects;
 var
-  mProject: IOTAProject;
-  mActive: string;
 begin
-  FProjects := nil;
-  for mProject in TAtlasIdeTestProjects.TestProjects('') do
-  begin
-    FProjects := FProjects + [mProject.FileName];
-  end;
-  mActive := '';
-  if GetActiveProject <> nil then
-  begin
-    mActive := GetActiveProject.FileName;
-  end;
-  FProject := TAtlasTestExplorerChoice.Project(FProject, FProjects, mActive);
+  FProjects := TAtlasIdeTestProjects.TestProjects('');
+  FProject := TAtlasTestExplorerChoice.Project(FProject, FProjects, TAtlasIdeFiles.ActiveProjectFile);
 end;
 
 procedure TAtlasIdeTestExplorer.ReadUnits;
 var
-  mProject: IOTAProject;
-  mIndex: Integer;
+  mProject: string;
   mFileName: string;
   mScanned: TAtlasTestUnitScan;
   mInput: TAtlasTestUnitInput;
@@ -401,13 +389,12 @@ begin
   FUnits := nil;
   FRefs := nil;
   mProject := TAtlasIdeTestProjects.ProjectByFile(FProject);
-  if mProject = nil then
+  if mProject = '' then
   begin
     Exit;
   end;
-  for mIndex := 0 to mProject.GetModuleCount - 1 do
+  for mFileName in TAtlasTestsHost.Ide.ModuleFiles(mProject) do
   begin
-    mFileName := mProject.GetModule(mIndex).FileName;
     if not SameText(ExtractFileExt(mFileName), '.pas') then
     begin
       Continue;

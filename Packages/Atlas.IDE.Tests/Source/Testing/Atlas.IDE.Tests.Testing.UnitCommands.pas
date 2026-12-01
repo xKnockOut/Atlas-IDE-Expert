@@ -32,10 +32,8 @@ implementation
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.IDE.Tests.Testing.UnitMatch,
   Atlas.Text.DUnitX,
-  Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.Vcl.Forms.Choice,
@@ -97,7 +95,6 @@ var
   mUnits, mNames: TArray<string>;
   mUnit: string;
   mIndex: Integer;
-  mView: IOTAEditView;
   mCommands: IAtlasEditorCommands;
 begin
   // Anlegen und Öffnen übernehmen die Editor-Funktionen; ohne sie gibt es nichts zu wählen.
@@ -116,12 +113,7 @@ begin
   begin
     mNames := mNames + [TAtlasTestUnitMatch.UnitNameOf(mUnit)];
   end;
-  mActive := '';
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) then
-  begin
-    mActive := mView.Buffer.FileName;
-  end;
+  mActive := TAtlasTestsHost.Ide.ActiveEditorFile;
   mIndex := TAtlasTestUnitMatch.IndexOf(mUnits, mActive);
   if TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), mNames, mIndex) then

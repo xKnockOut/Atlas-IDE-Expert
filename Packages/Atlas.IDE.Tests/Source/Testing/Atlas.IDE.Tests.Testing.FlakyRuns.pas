@@ -79,7 +79,6 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.DateUtils,
-  ToolsAPI,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Stale,
@@ -225,7 +224,7 @@ end;
 
 function TAtlasIdeFlakyTests.FlakyIn(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TArray<TAtlasFlakyTest>;
 var
-  mProject: IOTAProject;
+  mProject: string;
   mHistory: TAtlasTestHistory;
   mFlaky: TAtlasFlakyTest;
   mKeys: TArray<string>;
@@ -241,7 +240,7 @@ begin
   begin
     for mProject in TAtlasIdeTestProjects.TestProjects('') do
     begin
-      HistoryOf(mProject.FileName);
+      HistoryOf(mProject);
     end;
     FProjectsReadAt := TThread.GetTickCount64;
   end;

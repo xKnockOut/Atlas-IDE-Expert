@@ -11,12 +11,11 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.IDE.Tests.Testing.Run;
 
 type
-  /// <summary>Das gefundene bzw. gewählte Testprojekt.</summary>
-  TAtlasTestsProjectProc = reference to procedure(const AProject: IOTAProject);
+  /// <summary>Das gefundene bzw. gewählte Testprojekt (.dproj).</summary>
+  TAtlasTestsProjectProc = reference to procedure(const AProject: string);
   /// <summary>Zeile in der Meldungsansicht.</summary>
   TAtlasTestsSayProc = reference to procedure(const AText: string);
 
@@ -28,18 +27,19 @@ type
     class procedure Apply(const AFiles: TArray<string>; AChosen: Integer; const ASay: TAtlasTestsSayProc;
       const AThen: TAtlasTestsProjectProc); static;
   public
-    class function IsTestProject(const AProject: IOTAProject): Boolean; static;
-    /// <summary>Offenes Testprojekt, das AFileName ist oder enthält; nil ohne.</summary>
-    class function ProjectByFile(const AFileName: string): IOTAProject; static;
+    /// <summary>Ist AProject (.dproj) ein Testprojekt (Hauptdatei mit DUnitX.TestFramework)?</summary>
+    class function IsTestProject(const AProject: string): Boolean; static;
+    /// <summary>Offenes Testprojekt, das AFileName ist oder enthält; '' ohne.</summary>
+    class function ProjectByFile(const AFileName: string): string; static;
     /// <summary>Testprojekte der Projektgruppe, die AFileName enthalten (AFileName '' = alle).</summary>
-    class function TestProjects(const AFileName: string): TArray<IOTAProject>; static;
+    class function TestProjects(const AFileName: string): TArray<string>; static;
     /// <summary>Ein Kandidat bzw. gemerkte Wahl: gleich AThen; sonst fragen und merken. Nach dem Fragen nur,
     /// solange AAlive True liefert.</summary>
-    class procedure Choose(const ACandidates: TArray<IOTAProject>; const AAlive: TFunc<Boolean>;
+    class procedure Choose(const ACandidates: TArray<string>; const AAlive: TFunc<Boolean>;
       const ASay: TAtlasTestsSayProc; const AThen: TAtlasTestsProjectProc); static;
     /// <summary>Testprojekt zu AFileName ohne Frage (Lauf im Hintergrund, #1775): das einzige bzw. die gemerkte
-    /// Wahl; nil ohne oder wenn noch nie gewählt wurde.</summary>
-    class function Known(const AFileName: string): IOTAProject; static;
+    /// Wahl; '' ohne oder wenn noch nie gewählt wurde.</summary>
+    class function Known(const AFileName: string): string; static;
     /// <summary>Datei der Unit AUnitName im Testprojekt AProjectFile; '' ohne.</summary>
     class function UnitFileOf(const AProjectFile, AUnitName: string): string; static;
     /// <summary>UnitFileOf für das Testprojekt AProjectFile als Rückruf (TAtlasTestRun.Failures, Stempel).</summary>
@@ -50,36 +50,12 @@ implementation
 
 uses
   System.IOUtils,
-  System.Types,
-  Vcl.Forms,
-  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.ProjectChoice,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.Vcl.Commands.Palette,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Host;
-
-/// <summary>Je Datei ein Eintrag der Palette; Id ist der Index.</summary>
-function ProjectCommands(const AFiles: TArray<string>): TArray<TAtlasCommand>;
-var
-  mIndex: Integer;
-  mCommand: TAtlasCommand;
-begin
-  Result := nil;
-  for mIndex := 0 to High(AFiles) do
-  begin
-    mCommand := Default(TAtlasCommand);
-    mCommand.Id := IntToStr(mIndex);
-    mCommand.Caption := ChangeFileExt(ExtractFileName(AFiles[mIndex]), '');
-    mCommand.Path := ExtractFileDir(AFiles[mIndex]);
-    mCommand.Description := AFiles[mIndex];
-    Result := Result + [mCommand];
-  end;
-end;
 
 { TAtlasIdeTestProjects }
 
@@ -92,12 +68,12 @@ end;
 class procedure TAtlasIdeTestProjects.Apply(const AFiles: TArray<string>; AChosen: Integer;
   const ASay: TAtlasTestsSayProc; const AThen: TAtlasTestsProjectProc);
 var
-  mProject: IOTAProject;
+  mProject: string;
   mStored: TArray<TAtlasTestProjectChoice>;
 begin
   // Das Projekt kann inzwischen geschlossen sein.
   mProject := ProjectByFile(AFiles[AChosen]);
-  if mProject = nil then
+  if mProject = '' then
   begin
     ASay(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoProject));
     Exit;
@@ -105,7 +81,7 @@ begin
   // Gesperrt gelesene Datei nicht mit dieser einen Wahl überschreiben.
   if TAtlasDataFile.Writable(TAtlasTestProjectChoices.Load(ChoiceFile, mStored)) then
   begin
-    TAtlasTestProjectChoices.Remember(mStored, AFiles, mProject.FileName);
+    TAtlasTestProjectChoices.Remember(mStored, AFiles, mProject);
     if not TAtlasTestProjectChoices.Save(ChoiceFile, mStored) then
     begin
       ASay(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsChoiceSaveFailed));
@@ -118,133 +94,85 @@ begin
   AThen(mProject);
 end;
 
-class function TAtlasIdeTestProjects.IsTestProject(const AProject: IOTAProject): Boolean;
+class function TAtlasIdeTestProjects.IsTestProject(const AProject: string): Boolean;
 var
   mLines: TArray<string>;
 begin
-  Result := (AProject <> nil) and (AProject.FileName <> '') and
-    TAtlasIdeFiles.ReadLines(ChangeFileExt(AProject.FileName, '.dpr'), mLines) and TAtlasTestRun.IsTestProgram(mLines);
+  Result := (AProject <> '') and TAtlasIdeFiles.ReadLines(ChangeFileExt(AProject, '.dpr'), mLines) and
+    TAtlasTestRun.IsTestProgram(mLines);
 end;
 
-class function TAtlasIdeTestProjects.ProjectByFile(const AFileName: string): IOTAProject;
+class function TAtlasIdeTestProjects.ProjectByFile(const AFileName: string): string;
 var
-  mServices: IOTAModuleServices;
-  mGroup: IOTAProjectGroup;
-  mIndex: Integer;
+  mIde: IAtlasTestsIde;
+  mProject: string;
 begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  mIde := TAtlasTestsHost.Ide;
+  for mProject in mIde.GroupProjects do
   begin
-    Exit;
-  end;
-  mGroup := mServices.MainProjectGroup;
-  if mGroup = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mGroup.ProjectCount - 1 do
-  begin
-    if (mGroup.Projects[mIndex] <> nil) and (SameText(mGroup.Projects[mIndex].FileName, AFileName) or
-      (mGroup.Projects[mIndex].FindModuleInfo(AFileName) <> nil)) and IsTestProject(mGroup.Projects[mIndex]) then
+    if mIde.ProjectContains(mProject, AFileName) and IsTestProject(mProject) then
     begin
-      Exit(mGroup.Projects[mIndex]);
+      Exit(mProject);
     end;
   end;
+  Result := '';
 end;
 
-class function TAtlasIdeTestProjects.TestProjects(const AFileName: string): TArray<IOTAProject>;
+class function TAtlasIdeTestProjects.TestProjects(const AFileName: string): TArray<string>;
 var
-  mServices: IOTAModuleServices;
-  mGroup: IOTAProjectGroup;
-  mIndex: Integer;
-  mProject: IOTAProject;
+  mIde: IAtlasTestsIde;
+  mProject: string;
 begin
   Result := nil;
-  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  mIde := TAtlasTestsHost.Ide;
+  for mProject in mIde.GroupProjects do
   begin
-    Exit;
-  end;
-  mGroup := mServices.MainProjectGroup;
-  if mGroup = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mGroup.ProjectCount - 1 do
-  begin
-    mProject := mGroup.Projects[mIndex];
-    if (mProject = nil) or ((AFileName <> '') and not SameText(mProject.FileName, AFileName) and
-      (mProject.FindModuleInfo(AFileName) = nil)) then
-    begin
-      Continue;
-    end;
-    if IsTestProject(mProject) then
+    if ((AFileName = '') or mIde.ProjectContains(mProject, AFileName)) and IsTestProject(mProject) then
     begin
       Result := Result + [mProject];
     end;
   end;
 end;
 
-class procedure TAtlasIdeTestProjects.Choose(const ACandidates: TArray<IOTAProject>; const AAlive: TFunc<Boolean>;
+class procedure TAtlasIdeTestProjects.Choose(const ACandidates: TArray<string>; const AAlive: TFunc<Boolean>;
   const ASay: TAtlasTestsSayProc; const AThen: TAtlasTestsProjectProc);
 var
-  mFiles: TArray<string>;
   mIndex: Integer;
-  mWindow: TAtlasPaletteWindow;
+  mFiles: TArray<string>;
   mAlive: TFunc<Boolean>;
   mSay: TAtlasTestsSayProc;
   mThen: TAtlasTestsProjectProc;
 begin
-  mFiles := nil;
-  for mIndex := 0 to High(ACandidates) do
-  begin
-    mFiles := mFiles + [ACandidates[mIndex].FileName];
-  end;
-  mIndex := TAtlasTestProjectChoices.Pick(TAtlasTestProjectChoices.Load(ChoiceFile), mFiles);
+  mIndex := TAtlasTestProjectChoices.Pick(TAtlasTestProjectChoices.Load(ChoiceFile), ACandidates);
   if mIndex >= 0 then
   begin
     AThen(ACandidates[mIndex]);
     Exit;
   end;
   // Einmal fragen; die Wahl gilt danach für genau diese Kandidaten.
+  mFiles := ACandidates;
   mAlive := AAlive;
   mSay := ASay;
   mThen := AThen;
-  mWindow := TAtlasPaletteWindow.CreatePalette(Application, ProjectCommands(mFiles), nil, TAtlasIdeStyle.Colors);
-  mWindow.KeepOrder := True;
-  mWindow.Prompt := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsChooseProject);
-  mWindow.OnExecute :=
-    procedure(ACommand: TAtlasCommand)
-    var
-      mChosen: Integer;
+  TAtlasTestsHost.Ide.ChooseFile(mFiles, TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsChooseProject),
+    TAtlasTestsHost.PopupArea,
+    procedure(AChosen: Integer)
     begin
-      mChosen := StrToIntDef(ACommand.Id, -1);
-      if not mAlive() or (mChosen < 0) or (mChosen > High(mFiles)) then
+      if mAlive() then
       begin
-        Exit;
+        Apply(mFiles, AChosen, mSay, mThen);
       end;
-      TAtlasGuard.Run(TAtlasFeature.Build,
-        procedure
-        begin
-          Apply(mFiles, mChosen, mSay, mThen);
-        end);
-    end;
-  mWindow.ShowOver(TAtlasTestsHost.PopupArea);
+    end);
 end;
 
-class function TAtlasIdeTestProjects.Known(const AFileName: string): IOTAProject;
+class function TAtlasIdeTestProjects.Known(const AFileName: string): string;
 var
-  mFound: TArray<IOTAProject>;
-  mFiles: TArray<string>;
+  mFound: TArray<string>;
   mIndex: Integer;
 begin
-  Result := nil;
+  Result := '';
   mFound := TestProjects(AFileName);
-  mFiles := nil;
-  for mIndex := 0 to High(mFound) do
-  begin
-    mFiles := mFiles + [mFound[mIndex].FileName];
-  end;
-  mIndex := TAtlasTestProjectChoices.Pick(TAtlasTestProjectChoices.Load(ChoiceFile), mFiles);
+  mIndex := TAtlasTestProjectChoices.Pick(TAtlasTestProjectChoices.Load(ChoiceFile), mFound);
   if mIndex >= 0 then
   begin
     Result := mFound[mIndex];
@@ -265,24 +193,17 @@ end;
 
 class function TAtlasIdeTestProjects.UnitFileOf(const AProjectFile, AUnitName: string): string;
 var
-  mProject: IOTAProject;
-  mIndex: Integer;
   mFileName: string;
 begin
-  Result := '';
-  mProject := ProjectByFile(AProjectFile);
-  if mProject <> nil then
+  for mFileName in TAtlasTestsHost.Ide.ModuleFiles(ProjectByFile(AProjectFile)) do
   begin
-    for mIndex := 0 to mProject.GetModuleCount - 1 do
+    if TAtlasTestRun.IsUnitFile(mFileName, AUnitName) then
     begin
-      mFileName := mProject.GetModule(mIndex).FileName;
-      if TAtlasTestRun.IsUnitFile(mFileName, AUnitName) then
-      begin
-        Exit(mFileName);
-      end;
+      Exit(mFileName);
     end;
   end;
   // Nicht im Projekt eingetragen: neben der .dproj.
+  Result := '';
   mFileName := TPath.Combine(ExtractFileDir(AProjectFile), AUnitName + '.pas');
   if FileExists(mFileName) then
   begin

@@ -43,7 +43,6 @@ implementation
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Settings.Values,
@@ -63,18 +62,11 @@ end;
 /// <summary>Unit im oberen Editor; '' ohne.</summary>
 function TopUnit: string;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mLine: Integer;
 begin
-  Result := '';
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
+  if not TAtlasTestsHost.Ide.TopEditor(Result, mLine) or not SameText(ExtractFileExt(Result), '.pas') then
   begin
-    mView := mEditors.TopView;
-  end;
-  if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
-  begin
-    Result := mView.Buffer.FileName;
+    Result := '';
   end;
 end;
 

@@ -81,17 +81,12 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Tests.Testing.Contract.Ide,
+  Atlas.IDE.Tests.Testing.Host;
 
 const
   cMessageGroup = 'Atlas';
-
-function Group(const AMessages: IOTAMessageServices): IOTAMessageGroup;
-begin
-  Result := TAtlasIdeHost.MessageGroup(AMessages, cMessageGroup);
-end;
 
 function ProblemText(const ACase: TTestCaseResult): string;
 begin
@@ -102,13 +97,8 @@ end;
 { TAtlasIdeTestsOutput }
 
 procedure TAtlasIdeTestsOutput.Say(const AText: string);
-var
-  mMessages: IOTAMessageServices;
 begin
-  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
-  begin
-    mMessages.AddTitleMessage(AText, Group(mMessages));
-  end;
+  TAtlasTestsHost.Ide.MessageTitle(cMessageGroup, AText);
 end;
 
 procedure TAtlasIdeTestsOutput.Tell(const AText: string);
@@ -125,16 +115,16 @@ end;
 
 procedure TAtlasIdeTestsOutput.Failures(const AFailures: TArray<TAtlasTestFailure>);
 var
-  mMessages: IOTAMessageServices;
+  mIde: IAtlasTestsIde;
   mFailure: TAtlasTestFailure;
-  mLineRef: Pointer;
 begin
   if FQuiet then
   begin
     FFailures := AFailures;
     Exit;
   end;
-  if (Length(AFailures) = 0) or not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  mIde := TAtlasTestsHost.Ide;
+  if (Length(AFailures) = 0) or not mIde.HasMessageView then
   begin
     Exit;
   end;
@@ -142,36 +132,24 @@ begin
   begin
     if mFailure.FileName <> '' then
     begin
-      mMessages.AddToolMessage(mFailure.FileName, ProblemText(mFailure.Test), 'DUnitX', mFailure.Line + 1,
-        mFailure.StartCharacter + 1, nil, mLineRef, Group(mMessages));
+      mIde.MessageJump(cMessageGroup, mFailure.FileName, ProblemText(mFailure.Test), 'DUnitX', mFailure.Line + 1,
+        mFailure.StartCharacter + 1);
     end
     else
     begin
-      mMessages.AddTitleMessage('  ' + ProblemText(mFailure.Test), Group(mMessages));
+      mIde.MessageTitle(cMessageGroup, '  ' + ProblemText(mFailure.Test));
     end;
   end;
 end;
 
 procedure TAtlasIdeTestsOutput.Jump(const AFileName, AText: string; ALine, AColumn: Integer);
-var
-  mMessages: IOTAMessageServices;
-  mLineRef: Pointer;
 begin
-  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
-  begin
-    mMessages.AddToolMessage(AFileName, AText, cMessageGroup, ALine + 1, AColumn + 1, nil, mLineRef,
-      Group(mMessages));
-  end;
+  TAtlasTestsHost.Ide.MessageJump(cMessageGroup, AFileName, AText, cMessageGroup, ALine + 1, AColumn + 1);
 end;
 
 procedure TAtlasIdeTestsOutput.ShowView;
-var
-  mMessages: IOTAMessageServices;
 begin
-  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
-  begin
-    mMessages.ShowMessageView(Group(mMessages));
-  end;
+  TAtlasTestsHost.Ide.ShowMessageView(cMessageGroup);
 end;
 
 procedure TAtlasIdeTestsOutput.BeginQuiet;
@@ -224,10 +202,9 @@ end;
 
 function TAtlasIdeTestsOutput.ShowLast: Boolean;
 var
-  mMessages: IOTAMessageServices;
   mLine: string;
 begin
-  Result := (Length(FLines) > 0) and not FQuiet and Supports(BorlandIDEServices, IOTAMessageServices, mMessages);
+  Result := (Length(FLines) > 0) and not FQuiet and TAtlasTestsHost.Ide.HasMessageView;
   if not Result then
   begin
     Exit;
@@ -238,7 +215,7 @@ begin
   end;
   // FQuiet ist aus: Failures schreibt die Zeilen, statt sie zu merken.
   Failures(FFailures);
-  mMessages.ShowMessageView(Group(mMessages));
+  ShowView;
 end;
 
 procedure TAtlasIdeTestsOutput.Ended(const AProject: string; AFinish: TAtlasTestFinish; const ARun: TTestRunResult);

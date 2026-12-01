@@ -27,8 +27,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.ExtCtrls,
-  ToolsAPI,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Runner;
@@ -50,21 +49,21 @@ type
     FTests: TAtlasIdeTests;
     FAlive: TAlive;
     FAliveRef: IInterface;
-    FTimer: TTimer;
+    FTimer: IAtlasTestsTicker;
     FPhase: TPhase;
     FTarget: TAtlasTestTarget;
     FSelection: TAtlasTestSelection;
     FUnitFile: string;
     FPreviousProject: string;
     FXmlFile: string;
-    FBreakpoint: IOTABreakpoint;
+    FBreakpoint: IInterface;
     FStartedAt: UInt64;
-    procedure Tick(Sender: TObject);
-    procedure TickStarting(const AServices: IOTADebuggerServices);
-    procedure TickRunning(const AServices: IOTADebuggerServices);
+    procedure Tick;
+    procedure TickStarting;
+    procedure TickRunning;
     /// <summary>Bauen bzw. starten; False mit Grund, wenn es nicht geht (beschäftigt, Plattform, Build abgelehnt).
     /// </summary>
-    function Prepare(const AProject: IOTAProject; out AReason: string): Boolean;
+    function Prepare(const AProject: string; out AReason: string): Boolean;
     /// <summary>Build anstossen; False mit Grund, wenn der Build-Dienst ablehnt.</summary>
     function StartBuild(out AReason: string): Boolean;
     procedure BuildDone(ASucceeded: Boolean; const AOutputFile, AError: string);
@@ -111,15 +110,13 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Tests.Testing.Projects,
-  Atlas.ToolsApi.Debugger.Services,
   Atlas.Text.Files;
 
 function ProjectName(const AFileName: string): string;
@@ -136,10 +133,7 @@ begin
   FAlive := TAlive.Create;
   FAlive.Alive := True;
   FAliveRef := FAlive;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
+  FTimer := TAtlasTestsHost.Ide.NewTicker(cTickMs, Tick);
 end;
 
 destructor TAtlasIdeTestDebugger.Destroy;
@@ -147,7 +141,7 @@ var
   mChanged: Boolean;
 begin
   FAlive.Alive := False;
-  FTimer.Free;
+  FTimer := nil;
   // Beim Entladen mitten in einer Sitzung: Haltepunkt weg, Startparameter zurück (sonst beim nächsten Mal über
   // den Eintrag in der lokalen Datei der Startprofile).
   if FPhase in [TPhase.Starting, TPhase.Running] then
@@ -155,7 +149,7 @@ begin
     RemoveBreakpoint;
     if not Debugging then
     begin
-      TAtlasIdeStartOptions.EndTemporary(FTarget.Project, mChanged);
+      TAtlasTestsHost.EndTemporary(FTarget.Project, mChanged);
     end;
   end;
   if FPhase <> TPhase.Idle then
@@ -166,33 +160,26 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeTestDebugger.Tick(Sender: TObject);
+procedure TAtlasIdeTestDebugger.Tick;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Build,
-    procedure
-    var
-      mServices: IOTADebuggerServices;
-    begin
-      mServices := TAtlasIdeDebugger.Services;
-      case FPhase of
-        TPhase.Starting:
-          TickStarting(mServices);
-        TPhase.Running:
-          TickRunning(mServices);
-      else
-        // Ruhend bzw. beim Bauen wartet der Takt.
-      end;
-    end);
+  case FPhase of
+    TPhase.Starting:
+      TickStarting;
+    TPhase.Running:
+      TickRunning;
+  else
+    // Ruhend bzw. beim Bauen wartet der Takt.
+  end;
 end;
 
-procedure TAtlasIdeTestDebugger.TickStarting(const AServices: IOTADebuggerServices);
+procedure TAtlasIdeTestDebugger.TickStarting;
 var
   mProcesses: Integer;
 begin
   mProcesses := 0;
-  if AServices <> nil then
+  if Debugging then
   begin
-    mProcesses := AServices.ProcessCount;
+    mProcesses := 1;
   end;
   case TAtlasTestDebug.WaitStep(mProcesses, (FXmlFile <> '') and FileExists(FXmlFile),
     TAtlasTicks.Since(FStartedAt)) of
@@ -205,24 +192,21 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTestDebugger.TickRunning(const AServices: IOTADebuggerServices);
-var
-  mProcess: IOTAProcess;
+procedure TAtlasIdeTestDebugger.TickRunning;
 begin
-  if (AServices = nil) or (AServices.ProcessCount = 0) then
+  if not Debugging then
   begin
     Finish(True);
     Exit;
   end;
   // Einmaliger Haltepunkt: nach dem ersten Halt entfernen.
-  mProcess := AServices.CurrentProcess;
-  if (FBreakpoint <> nil) and (mProcess <> nil) and (mProcess.ProcessState in [psStopped, psFault, psException]) then
+  if (FBreakpoint <> nil) and TAtlasTestsHost.Ide.ProcessStopped then
   begin
     RemoveBreakpoint;
   end;
 end;
 
-function TAtlasIdeTestDebugger.Prepare(const AProject: IOTAProject; out AReason: string): Boolean;
+function TAtlasIdeTestDebugger.Prepare(const AProject: string; out AReason: string): Boolean;
 begin
   AReason := '';
   Result := False;
@@ -239,11 +223,7 @@ begin
     Exit;
   end;
   Result := True;
-  FPreviousProject := '';
-  if GetActiveProject <> nil then
-  begin
-    FPreviousProject := GetActiveProject.FileName;
-  end;
+  FPreviousProject := TAtlasIdeFiles.ActiveProjectFile;
   FPhase := TPhase.Building;
   FTests.Debugging := True;
   // Ohne Build-Dienst baut „Start“ der IDE selbst.
@@ -334,7 +314,7 @@ begin
     FTarget.Configuration, FTarget.Platform]));
   FPhase := TPhase.Starting;
   FStartedAt := TAtlasTicks.Now;
-  if not TAtlasIdeStartOptions.RunTemporary(FTarget.Project,
+  if not TAtlasTestsHost.RunTemporary(FTarget.Project,
     function(AExisting: string): string
     begin
       Result := TAtlasTestDebug.Parameters(AExisting, mNames, mXmlFile);
@@ -347,7 +327,7 @@ begin
     Finish(False);
     Exit;
   end;
-  FTimer.Enabled := True;
+  FTimer.Start;
 end;
 
 /// <summary>Inhalt der Ergebnisdatei AFileName, die danach gelöscht wird; '' ohne Datei oder wenn sie nicht lesbar
@@ -383,13 +363,13 @@ var
   mChanged: Boolean;
   mXml, mProject: string;
 begin
-  FTimer.Enabled := False;
+  FTimer.Stop;
   RemoveBreakpoint;
   mProject := FTarget.Project;
   // Nur nach „Start“ gibt es vorübergehende Parameter (Building: nichts gesetzt).
   if FPhase in [TPhase.Starting, TPhase.Running] then
   begin
-    if TAtlasIdeStartOptions.EndTemporary(mProject, mChanged) and mChanged then
+    if TAtlasTestsHost.EndTemporary(mProject, mChanged) and mChanged then
     begin
       Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsDebugKeptParameters, [ProjectName(mProject)]));
     end;
@@ -415,75 +395,37 @@ end;
 
 procedure TAtlasIdeTestDebugger.SetBreakpoint;
 var
-  mServices: IOTADebuggerServices;
-  mIndex, mLine: Integer;
-  mExisting: IOTASourceBreakpoint;
+  mLine: Integer;
 begin
   FBreakpoint := nil;
-  mServices := TAtlasIdeDebugger.Services;
-  if (mServices = nil) or (FUnitFile = '') or (FSelection.BreakLine < 0) then
+  if (FUnitFile = '') or (FSelection.BreakLine < 0) then
   begin
     Exit;
   end;
   mLine := FSelection.BreakLine + 1;
-  // Ein Haltepunkt des Benutzers an derselben Stelle bleibt, wie er ist.
-  for mIndex := 0 to mServices.SourceBkptCount - 1 do
+  FBreakpoint := TAtlasTestsHost.Ide.AddBreakpoint(FUnitFile, mLine);
+  if FBreakpoint <> nil then
   begin
-    mExisting := mServices.SourceBkpts[mIndex];
-    if (mExisting <> nil) and SameText(mExisting.FileName, FUnitFile) and (mExisting.LineNumber = mLine) then
-    begin
-      Exit;
-    end;
-  end;
-  try
-    FBreakpoint := mServices.NewSourceBreakpoint(FUnitFile, mLine, nil);
-    if FBreakpoint <> nil then
-    begin
-      Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsDebugBreak, [mLine]));
-    end;
-  except
-    on E: Exception do
-    begin
-      TAtlasGuard.Log('Tests: Haltepunkt nicht gesetzt: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
-      FBreakpoint := nil;
-    end;
+    Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsDebugBreak, [mLine]));
   end;
 end;
 
 procedure TAtlasIdeTestDebugger.RemoveBreakpoint;
-var
-  mServices: IOTADebuggerServices;
 begin
   if FBreakpoint = nil then
   begin
     Exit;
   end;
-  mServices := TAtlasIdeDebugger.Services;
   try
-    if mServices <> nil then
-    begin
-      mServices.RemoveBreakpoint(FBreakpoint);
-    end;
+    TAtlasTestsHost.Ide.RemoveBreakpoint(FBreakpoint);
   finally
     FBreakpoint := nil;
   end;
 end;
 
 procedure TAtlasIdeTestDebugger.RestoreActiveProject;
-var
-  mServices: IOTAModuleServices;
-  mPrevious: IOTAProject;
 begin
-  if FPreviousProject = '' then
-  begin
-    Exit;
-  end;
-  mPrevious := TAtlasIdeStartOptions.FindProject(FPreviousProject);
-  if (mPrevious <> nil) and Supports(BorlandIDEServices, IOTAModuleServices, mServices) and
-    (mServices.MainProjectGroup <> nil) and (mServices.MainProjectGroup.ActiveProject <> mPrevious) then
-  begin
-    mServices.MainProjectGroup.ActiveProject := mPrevious;
-  end;
+  TAtlasTestsHost.Ide.ActivateProject(FPreviousProject);
 end;
 
 function TAtlasIdeTestDebugger.Say(const AText: string): Boolean;
@@ -493,32 +435,22 @@ begin
 end;
 
 class function TAtlasIdeTestDebugger.Debugging: Boolean;
-var
-  mServices: IOTADebuggerServices;
 begin
-  mServices := TAtlasIdeDebugger.Services;
-  Result := (mServices <> nil) and (mServices.ProcessCount > 0);
+  Result := TAtlasTestsHost.Ide.Debugging;
 end;
 
 function TAtlasIdeTestDebugger.AtCursor(out AFileName: string; out ASelection: TAtlasTestSelection): Boolean;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mLine: Integer;
 begin
-  AFileName := '';
   ASelection := Default(TAtlasTestSelection);
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
+  if not TAtlasTestsHost.Ide.TopEditor(AFileName, mLine) or not SameText(ExtractFileExt(AFileName), '.pas') then
   begin
-    mView := mEditors.TopView;
-  end;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
-  begin
+    AFileName := '';
     Exit(Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor)));
   end;
-  AFileName := mView.Buffer.FileName;
-  Result := TAtlasTestDebug.SelectAt(TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasEditorBuffer.Text(mView.Buffer))),
-    mView.CursorPos.Line - 1, ASelection) and (Length(ASelection.Names) > 0);
+  Result := TAtlasTestDebug.SelectAt(TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasTestsHost.CurrentText(AFileName))),
+    mLine, ASelection) and (Length(ASelection.Names) > 0);
   if not Result then
   begin
     Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor));
@@ -554,7 +486,7 @@ begin
   mAlive := FAlive;
   mKeep := FAliveRef;
   FTests.ResolveProject(AFileName,
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     var
       Reason: string;
     begin
@@ -612,8 +544,8 @@ end;
 
 function TAtlasIdeTestDebugger.DebugByName(const AProject, AFullName: string; out AReason: string): Boolean;
 var
-  mProject: IOTAProject;
   mName, mUnitName, mFileName: string;
+  mInfo: TAtlasTestProjectInfo;
   mLines: TArray<string>;
   mSelection: TAtlasTestSelection;
 begin
@@ -624,8 +556,7 @@ begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsDebugOff);
     Exit;
   end;
-  mProject := TAtlasIdeStartOptions.FindProject(AProject);
-  if mProject = nil then
+  if not TAtlasTestsHost.Ide.ProjectInfo(AProject, mInfo) then
   begin
     AReason := TAtlasStrings.Fmt(TAtlasTextId.StartProfilesNotOpen, [ExtractFileName(AProject)]);
     Exit;
@@ -634,7 +565,7 @@ begin
   mName := Trim(AFullName);
   for mUnitName in TAtlasTestDebug.UnitNamesOf(mName) do
   begin
-    mFileName := TAtlasIdeTestProjects.UnitFileOf(mProject.FileName, mUnitName);
+    mFileName := TAtlasIdeTestProjects.UnitFileOf(AProject, mUnitName);
     if (mFileName = '') or not TAtlasIdeFiles.ReadLines(mFileName, mLines) then
     begin
       Continue;
@@ -649,7 +580,7 @@ begin
       end;
       FSelection := mSelection;
       FUnitFile := mFileName;
-      Exit(Prepare(mProject, AReason));
+      Exit(Prepare(AProject, AReason));
     end;
   end;
   AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor);

@@ -109,18 +109,16 @@ uses
   Winapi.Windows,
   System.IOUtils,
   System.JSON,
-  System.UITypes,
-  Vcl.Dialogs,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Files.TextFile,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Tests.Testing.ListFile,
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Settings.Project,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
@@ -141,6 +139,16 @@ begin
   if AProject <> '' then
   begin
     Result := TPath.Combine(ExtractFileDir(AProject), TAtlasSettingsFiles.cProjectName);
+  end;
+end;
+
+/// <summary>Inhalt der Einstellungsdatei AFileName als Text; '' ohne Datei.</summary>
+function SettingsText(const AFileName: string): string;
+begin
+  Result := '';
+  if (AFileName <> '') and TFile.Exists(AFileName) then
+  begin
+    Result := TAtlasTextFile.Load(AFileName).Text;
   end;
 end;
 
@@ -176,11 +184,10 @@ end;
 /// <summary>Listen aus atlas.json neben AProject.</summary>
 function ProjectLists(const AProject: string): TAtlasTestLists;
 var
-  mHasBom: Boolean;
   mRoot: TJSONObject;
 begin
   Result := nil;
-  mRoot := TAtlasJsonText.Parse(TAtlasProjectSettings.ReadText(SettingsFile(AProject), mHasBom));
+  mRoot := TAtlasJsonText.Parse(SettingsText(SettingsFile(AProject)));
   try
     if mRoot <> nil then
     begin
@@ -475,8 +482,8 @@ procedure TAtlasIdeTestLists.DeleteList(AIndex: Integer);
 var
   mStore: TAtlasTestListStore;
 begin
-  if not TAtlasTestListSet.Has(FLists, AIndex) or (MessageDlg(TAtlasTestsStrings.Fmt(
-    TAtlasTestsTextId.ListsDeleteConfirm, [FLists[AIndex].Name]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+  if not TAtlasTestListSet.Has(FLists, AIndex) or not TAtlasTestsHost.Ide.Confirm(TAtlasTestsStrings.Fmt(
+    TAtlasTestsTextId.ListsDeleteConfirm, [FLists[AIndex].Name])) then
   begin
     Exit;
   end;

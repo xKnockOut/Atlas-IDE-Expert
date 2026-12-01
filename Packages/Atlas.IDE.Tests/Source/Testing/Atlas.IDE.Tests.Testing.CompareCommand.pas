@@ -95,15 +95,14 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
-  Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.ApprovalFiles,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasIdeTestCompare }
@@ -127,18 +126,13 @@ end;
 
 function TAtlasIdeTestCompare.AtLine(ALine: Integer; out ACase: TTestCaseResult): Boolean;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mFileName: string;
+  mCursor: Integer;
   mSelection: TAtlasTestSelection;
 begin
   ACase := Default(TTestCaseResult);
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-  begin
-    mView := mEditors.TopView;
-  end;
-  Result := (FFailures.Count > 0) and (mView <> nil) and (mView.Buffer <> nil) and TAtlasTestDebug.SelectAt(
-    TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasEditorBuffer.Text(mView.Buffer))), ALine, mSelection) and
+  Result := (FFailures.Count > 0) and TAtlasTestsHost.Ide.TopEditor(mFileName, mCursor) and TAtlasTestDebug.SelectAt(
+    TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasTestsHost.CurrentText(mFileName))), ALine, mSelection) and
     Find(mSelection, ACase);
 end;
 
@@ -287,7 +281,7 @@ end;
 
 procedure TAtlasIdeTestCompare.Run;
 var
-  mEditors: IOTAEditorServices;
+  mFileName: string;
   mLine: Integer;
   mCase: TTestCaseResult;
 begin
@@ -295,11 +289,7 @@ begin
   begin
     Exit;
   end;
-  mLine := -1;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) and (mEditors.TopView <> nil) then
-  begin
-    mLine := mEditors.TopView.CursorPos.Line - 1;
-  end;
+  TAtlasTestsHost.Ide.TopEditor(mFileName, mLine);
   if (not AtLine(mLine, mCase) and not FFailures.TryGetValue(FLast, mCase)) or not Comparable(mCase) then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareNone));

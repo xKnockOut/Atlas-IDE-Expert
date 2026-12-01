@@ -55,7 +55,6 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  ToolsAPI,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Build.Events,
@@ -117,7 +116,7 @@ type
     FDebugging: Boolean;
     FOutput: TAtlasIdeTestsOutput;
     procedure SetDebugging(AValue: Boolean);
-    procedure Start(const AProject: IOTAProject; const ATests: TArray<string>; ABuildFirst: Boolean);
+    procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
     procedure Execute(const ATarget: TAtlasTestTarget);
     procedure Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
       const AExe: TAtlasTestsExeOutput);
@@ -161,7 +160,7 @@ type
     /// ohne Testprojekt eine Meldung statt dessen.</summary>
     procedure ResolveProject(const AFileName: string; const AThen: TAtlasTestsProjectProc);
     /// <summary>Konfiguration, Plattform und Test-EXE des Testprojekts; ATests als Filter.</summary>
-    class function TargetOf(const AProject: IOTAProject; const ATests: TArray<string>): TAtlasTestTarget; static;
+    class function TargetOf(const AProject: string; const ATests: TArray<string>): TAtlasTestTarget; static;
     /// <summary>Testprojekt vorab bauen (make, Haken OnBuild). False ohne Haken (dann baut „Start“ der IDE selbst)
     /// oder wenn der Build abgelehnt wird (AReason); sonst kommt ADone nach dem Build.</summary>
     function BuildProject(const AProject: string; const ADone: TAtlasTestsBuildDone; out AReason: string): Boolean;
@@ -203,18 +202,15 @@ uses
   Atlas.IDE.Tests.Testing.Leaks,
   Atlas.IDE.Tests.Testing.Log,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
+  Atlas.IDE.Tests.Testing.Host;
 
 const
   /// <summary>So viele letzte Zeilen der Ausgabe zeigt die Meldung „kein Bericht“.</summary>
   cOutputLines = 5;
   /// <summary>Höchstens so viele Namen in der Zeile der Lecks am Programmende (#1774).</summary>
   cShutdownLeakNames = 5;
-
-function ProjectByFile(const AFileName: string): IOTAProject;
-begin
-  Result := TAtlasIdeTestProjects.ProjectByFile(AFileName);
-end;
 
 function ProjectName(const AFileName: string): string;
 begin
@@ -313,7 +309,7 @@ begin
   Inc(FVersion);
 end;
 
-procedure TAtlasIdeTests.Start(const AProject: IOTAProject; const ATests: TArray<string>; ABuildFirst: Boolean);
+procedure TAtlasIdeTests.Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
 var
   mTarget: TAtlasTestTarget;
   mReason: string;
@@ -418,7 +414,7 @@ begin
     Exit;
   end;
   ResolveProject('',
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     begin
       Start(AProject, nil, TAtlasSettings.Current.TestsBuildFirst);
     end);
@@ -431,17 +427,17 @@ begin
     Exit;
   end;
   ResolveProject('',
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     var
       Tests: TArray<string>;
     begin
-      if not FLastFailed.TryGetValue(AnsiLowerCase(AProject.FileName), Tests) and Assigned(FHooks.OnLastFailed) then
+      if not FLastFailed.TryGetValue(AnsiLowerCase(AProject), Tests) and Assigned(FHooks.OnLastFailed) then
       begin
-        Tests := FHooks.OnLastFailed(AProject.FileName);
+        Tests := FHooks.OnLastFailed(AProject);
       end;
       if Length(Tests) = 0 then
       begin
-        Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoFailed, [ProjectName(AProject.FileName)]));
+        Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoFailed, [ProjectName(AProject)]));
         Exit;
       end;
       Start(AProject, Tests, TAtlasSettings.Current.TestsBuildFirst);
@@ -460,7 +456,7 @@ begin
   mTests := ATests;
   mBuildFirst := AAlwaysBuild or TAtlasSettings.Current.TestsBuildFirst;
   ResolveProject(AFileName,
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     begin
       Start(AProject, mTests, mBuildFirst);
     end);
@@ -468,7 +464,7 @@ end;
 
 function TAtlasIdeTests.RunProject(const AProject: string; out AReason: string): Boolean;
 var
-  mProject: IOTAProject;
+  mProject: string;
 begin
   Result := False;
   AReason := '';
@@ -482,8 +478,8 @@ begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy);
     Exit;
   end;
-  mProject := ProjectByFile(AProject);
-  if mProject = nil then
+  mProject := TAtlasIdeTestProjects.ProjectByFile(AProject);
+  if mProject = '' then
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonNotOpened);
     Exit;
@@ -505,7 +501,7 @@ end;
 function TAtlasIdeTests.RunQuiet(const AFileName: string; const ATests: TArray<string>; out AReason: string;
   ABuildFirst: Boolean): Boolean;
 var
-  mProject: IOTAProject;
+  mProject: string;
 begin
   Result := False;
   AReason := '';
@@ -514,7 +510,7 @@ begin
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy);
   end
-  else if mProject = nil then
+  else if mProject = '' then
   begin
     AReason := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveNoProject, [ExtractFileName(AFileName)]);
   end
@@ -529,15 +525,15 @@ end;
 
 procedure TAtlasIdeTests.BuildFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean);
 var
-  mProject: IOTAProject;
+  mProject: string;
 begin
   if Busy or (AProject.FileName = '') or AProject.Background or (AProject.RequestedBy <> '') then
   begin
     Exit;
   end;
-  mProject := ProjectByFile(AProject.FileName);
+  mProject := TAtlasIdeTestProjects.ProjectByFile(AProject.FileName);
   if not TAtlasTestRun.ShouldRunAfterBuild(TAtlasSettings.Current, ASucceeded, AProject.Background,
-    AProject.RequestedBy, mProject <> nil) then
+    AProject.RequestedBy, mProject <> '') then
   begin
     Exit;
   end;
@@ -553,7 +549,8 @@ end;
 
 procedure TAtlasIdeTests.ResolveProject(const AFileName: string; const AThen: TAtlasTestsProjectProc);
 var
-  mFound: TArray<IOTAProject>;
+  mFound: TArray<string>;
+  mActive: string;
 begin
   mFound := nil;
   // Testunit der Code Lens bzw. am Cursor: ihre Testprojekte.
@@ -563,9 +560,10 @@ begin
   end;
   if Length(mFound) = 0 then
   begin
-    if TAtlasIdeTestProjects.IsTestProject(GetActiveProject) then
+    mActive := TAtlasIdeFiles.ActiveProjectFile;
+    if TAtlasIdeTestProjects.IsTestProject(mActive) then
     begin
-      AThen(GetActiveProject);
+      AThen(mActive);
       Exit;
     end;
     mFound := TAtlasIdeTestProjects.TestProjects('');
@@ -578,20 +576,18 @@ begin
   TAtlasIdeTestProjects.Choose(mFound, AliveCheck(FAlive, FAliveRef), SayProc(Self), AThen);
 end;
 
-class function TAtlasIdeTests.TargetOf(const AProject: IOTAProject;
-  const ATests: TArray<string>): TAtlasTestTarget;
+class function TAtlasIdeTests.TargetOf(const AProject: string; const ATests: TArray<string>): TAtlasTestTarget;
 var
-  mOptions: IOTAProjectOptions;
+  mInfo: TAtlasTestProjectInfo;
 begin
   Result := Default(TAtlasTestTarget);
-  Result.Project := AProject.FileName;
-  Result.Configuration := AProject.CurrentConfiguration;
-  Result.Platform := AProject.CurrentPlatform;
+  Result.Project := AProject;
   Result.Tests := ATests;
-  mOptions := AProject.ProjectOptions;
-  if mOptions <> nil then
+  if TAtlasTestsHost.Ide.ProjectInfo(AProject, mInfo) then
   begin
-    Result.Executable := mOptions.TargetName;
+    Result.Configuration := mInfo.Configuration;
+    Result.Platform := mInfo.Platform;
+    Result.Executable := mInfo.Executable;
   end;
 end;
 

@@ -9,7 +9,7 @@
 //   aus tests.mutation.operators), auswählen (Atlas.IDE.Tests.Testing.MutationPlan),
 //   Schattenprojekt neben dem Testprojekt anlegen (Atlas.Core.Tests.
 //   MutationShadow) und in der Projektgruppe öffnen
-//   (Atlas.IDE.Tests.Testing.Hosting.ShadowProject). Den Ablauf (erst unverändert,
+//   (Atlas.IDE.Tests.Testing.ShadowProject). Den Ablauf (erst unverändert,
 //   dann je Mutant schreiben, bauen, Test-EXE mit Zeitlimit
 //   tests.mutation.timeoutSec ausführen, Ausgang festhalten) führt
 //   TAtlasMutationFlow (Atlas.IDE.Tests.Testing.MutationFlow).
@@ -28,7 +28,6 @@
 interface
 
 uses
-  ToolsAPI,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tests.Testing.Run,
@@ -50,7 +49,7 @@ type
       FileName: string;
       Line: Integer;
       Lines: TArray<string>;
-      Original: IOTAProject;
+      Original: string;
       Target: TAtlasTestTarget;
     end;
   private const
@@ -73,7 +72,7 @@ type
     FResultsProject: string;
     FVersion: Integer;
     FState: TState;
-    procedure ProjectChosen(const AProject: IOTAProject);
+    procedure ProjectChosen(const AProject: string);
     procedure Answered(const AJson: string);
     /// <summary>Schattenprojekt für den Lauf in FState.</summary>
     function NewShadowProject: IAtlasMutationShadowProject;
@@ -86,7 +85,7 @@ type
     procedure SaveResults;
   public
     /// <summary>ATests und AOutput gehören dem Aufrufer und leben länger; ANewShadow legt das Schattenprojekt an
-    /// (Komposition: Atlas.IDE.Tests.Testing.Hosting.ShadowProject).</summary>
+    /// (Komposition: Atlas.IDE.Tests.Testing.ShadowProject).</summary>
     constructor Create(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput;
       const ANewRunner: TAtlasTestsRunnerFactory; const ABuild: TAtlasMutationBuildFunc;
       const ANewShadow: TAtlasIdeMutationShadowFactory);
@@ -123,7 +122,6 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Tests.Testing.Projects;
 
 function ProjectName(const AFileName: string): string;
@@ -135,24 +133,17 @@ end;
 /// False ohne Unit.</summary>
 function TopUnit(out AFileName: string; out ALine: Integer): Boolean;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mCursor: Integer;
 begin
-  AFileName := '';
-  ALine := -1;
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
+  if not TAtlasTestsHost.Ide.TopEditor(AFileName, mCursor) or not SameText(ExtractFileExt(AFileName), '.pas') then
   begin
-    mView := mEditors.TopView;
-  end;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
-  begin
+    AFileName := '';
+    ALine := -1;
     Exit(False);
   end;
-  AFileName := mView.Buffer.FileName;
-  if not TAtlasIdeGutterMarks.TakeLine(AFileName, ALine) then
+  if not TAtlasTestsHost.TakeGutterLine(AFileName, ALine) then
   begin
-    ALine := mView.CursorPos.Line - 1;
+    ALine := mCursor;
   end;
   Result := True;
 end;
@@ -169,7 +160,7 @@ begin
   mAlive := AAlive;
   mKeep := AKeep;
   Result :=
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     begin
       if (mKeep <> nil) and mAlive.Alive then
       begin
@@ -246,11 +237,11 @@ begin
   end;
   FResults.Free;
   FAliveRef := nil;
-  TAtlasIdeGutterMarks.Invalidate;
+  TAtlasTestsHost.InvalidateGutter;
   inherited Destroy;
 end;
 
-procedure TAtlasIdeMutationRun.ProjectChosen(const AProject: IOTAProject);
+procedure TAtlasIdeMutationRun.ProjectChosen(const AProject: string);
 var
   mOperators: TArray<string>;
 begin
@@ -425,7 +416,7 @@ begin
   FOutput.ShowView;
   FState := Default(TState);
   Inc(FVersion);
-  TAtlasIdeGutterMarks.Invalidate;
+  TAtlasTestsHost.InvalidateGutter;
 end;
 
 procedure TAtlasIdeMutationRun.StopWith(const AText: string);
@@ -558,16 +549,15 @@ end;
 function TAtlasIdeMutationRun.MarksOf(const AFileName: string;
   const ALines: TArray<string>): TArray<TAtlasMutationLineMark>;
 var
-  mModules: IOTAModuleServices;
-  mProject: IOTAProject;
+  mProject: string;
 begin
   // Ohne Lauf seit dem Start: die Ergebnisse des aktiven Testprojekts.
-  if (FResultsProject = '') and Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  if FResultsProject = '' then
   begin
-    mProject := mModules.GetActiveProject;
+    mProject := TAtlasIdeFiles.ActiveProjectFile;
     if TAtlasIdeTestProjects.IsTestProject(mProject) then
     begin
-      LoadResults(mProject.FileName);
+      LoadResults(mProject);
     end;
   end;
   Result := FResults.MarksOf(AFileName, ALines);

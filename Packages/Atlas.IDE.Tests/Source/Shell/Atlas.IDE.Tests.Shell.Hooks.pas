@@ -53,7 +53,6 @@ function LastFailed(AProject: string): TArray<string>;
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -149,7 +148,7 @@ var
 begin
   mThen := AThen;
   ATests.ResolveProject('',
-    procedure(const AProject: IOTAProject)
+    procedure(const AProject: string)
     begin
       mThen(TAtlasIdeTests.TargetOf(AProject, nil));
     end);

@@ -3,13 +3,12 @@
 // Was das Schattenprojekt des Mutationslaufs (#1460) vom Lauf braucht
 // (TAtlasIdeMutationShadowSetup), und die Fabrik, über die der Lauf
 // (Atlas.IDE.Tests.Testing.MutationRun) es bekommt. Das Schattenprojekt selbst steht in
-// Atlas.IDE.Tests.Testing.Hosting.ShadowProject; die Komposition des Moduls
+// Atlas.IDE.Tests.Testing.ShadowProject; die Komposition des Moduls
 // gibt die Fabrik an den Lauf. Nur im Hauptthread verwenden.
 
 interface
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Contract,
@@ -34,7 +33,7 @@ type
   /// <summary>Was das Schattenprojekt vom Lauf braucht.</summary>
   TAtlasIdeMutationShadowSetup = record
     /// <summary>Testprojekt des Benutzers und sein Ziel.</summary>
-    Original: IOTAProject;
+    Original: string;
     Target: TAtlasTestTarget;
     /// <summary>Die mutierte Unit.</summary>
     UnitFile: string;

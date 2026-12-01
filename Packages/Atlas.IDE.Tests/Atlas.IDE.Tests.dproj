@@ -152,7 +152,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CompareCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.CoverageMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationRun.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ShadowProject.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ShadowProject.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ShadowProjectState.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.MutationMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ApprovalFiles.pas"/>
@@ -198,6 +198,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Host.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Services.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Ide.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Ide.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

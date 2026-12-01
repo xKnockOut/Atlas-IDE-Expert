@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.Hosting.MutationMarks,
   Atlas.IDE.Tests.Testing.ShadowProjectState,
-  Atlas.IDE.Tests.Testing.Hosting.ShadowProject;
+  Atlas.IDE.Tests.Testing.ShadowProject;
 
 var
   GMutation: TAtlasIdeMutationRun;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ShadowProject;
+﻿unit Atlas.IDE.Tests.Testing.ShadowProject;
 
 // Das Schattenprojekt des Mutationslaufs (#1460) in der IDE, als
 // IAtlasMutationShadowProject (Atlas.IDE.Tests.Testing.Contract) für den Ablauf
@@ -22,7 +22,6 @@
 interface
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tests.Testing.Run,
@@ -67,6 +66,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Projects,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.Text.Files;
 
 const
@@ -160,7 +160,7 @@ begin
     procedure(ASucceeded: Boolean; const AOutputFile, AError: string)
     var
       mExecutable: string;
-      mShadow: IOTAProject;
+      mShadow: string;
     begin
       if (mKeep = nil) or not mAlive.Alive then
       begin
@@ -170,7 +170,7 @@ begin
       if ASucceeded and (AError = '') and (mExecutable = '') then
       begin
         mShadow := TAtlasIdeTestProjects.ProjectByFile(mDprojFile);
-        if mShadow <> nil then
+        if mShadow <> '' then
         begin
           mExecutable := TAtlasIdeTests.TargetOf(mShadow, nil).Executable;
         end;
@@ -312,24 +312,14 @@ end;
 
 function TAtlasIdeMutationShadowProject.OpenInGroup(out AProblem: string): Boolean;
 var
-  mActions: IOTAActionServices;
-  mModules: IOTAModuleServices;
-  mShadow: IOTAProject;
+  mShadow: string;
 begin
   AProblem := '';
-  mShadow := nil;
-  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    // Fügt das Projekt der offenen Gruppe hinzu (Probe in der IDE); das aktive Projekt danach zurück.
-    mActions.OpenProject(FShadow.DprojFile, False);
-    mShadow := TAtlasIdeTestProjects.ProjectByFile(FShadow.DprojFile);
-  end;
-  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) and (mModules.MainProjectGroup <> nil) and
-    (FSetup.Original <> nil) then
-  begin
-    mModules.MainProjectGroup.ActiveProject := FSetup.Original;
-  end;
-  Result := mShadow <> nil;
+  // Fügt das Projekt der offenen Gruppe hinzu (Probe in der IDE); das aktive Projekt danach zurück.
+  TAtlasTestsHost.Ide.OpenProject(FShadow.DprojFile);
+  mShadow := TAtlasIdeTestProjects.ProjectByFile(FShadow.DprojFile);
+  TAtlasTestsHost.Ide.ActivateProject(FSetup.Original);
+  Result := mShadow <> '';
   if not Result then
   begin
     AProblem := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationShadowNotOpened, [FShadow.DprojFile]);
@@ -373,23 +363,13 @@ begin
 end;
 
 procedure TAtlasIdeMutationShadowProject.Close;
-var
-  mModules: IOTAModuleServices;
-  mModule: IOTAModule;
 begin
-  if (FShadow.DprojFile = '') or not Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  if FShadow.DprojFile = '' then
   begin
     Exit;
   end;
-  mModule := mModules.FindModule(FShadow.DprojFile);
-  if mModule <> nil then
-  begin
-    mModule.CloseModule(True);
-  end;
-  if (mModules.MainProjectGroup <> nil) and (FSetup.Original <> nil) then
-  begin
-    mModules.MainProjectGroup.ActiveProject := FSetup.Original;
-  end;
+  TAtlasTestsHost.Ide.CloseProject(FShadow.DprojFile);
+  TAtlasTestsHost.Ide.ActivateProject(FSetup.Original);
 end;
 
 end.
