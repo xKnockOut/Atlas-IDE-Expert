@@ -154,7 +154,8 @@ uses
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang (GET) bzw. Adressanfang und Textstück im Inhalt

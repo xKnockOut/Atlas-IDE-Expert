@@ -61,7 +61,8 @@ uses
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 const
   cExtensions: array[0..3] of string = ('.pas', '.dpr', '.dpk', '.inc');

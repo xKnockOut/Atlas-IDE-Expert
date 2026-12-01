@@ -46,7 +46,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Checklist;
+  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 function Lines(const AParts: TArray<string>; const ABreak: string): string;
 begin

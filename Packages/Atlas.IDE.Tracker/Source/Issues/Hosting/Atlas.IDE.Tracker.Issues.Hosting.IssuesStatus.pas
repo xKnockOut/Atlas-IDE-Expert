@@ -124,7 +124,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 const
   // Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt.

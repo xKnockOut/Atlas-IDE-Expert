@@ -1423,6 +1423,7 @@ uses
   Atlas.IDE.Tracker.Issues.PaletteSearch.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.PaletteSearch.Tests.pas',
   Atlas.IDE.Tracker.Issues.CommentEditor in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentEditor.pas',
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.CommentAssist.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Checklist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Checklist.pas',
   Atlas.IDE.Tracker.Issues.CommentKeyPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentKeyPlan.pas',
   Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.CommentEditor.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommentEditor.Tests.pas',

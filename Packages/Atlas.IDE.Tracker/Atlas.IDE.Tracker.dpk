@@ -144,6 +144,7 @@ contains
   Atlas.IDE.Tracker.Issues.PaletteSearch in 'Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearch.pas',
   Atlas.IDE.Tracker.Issues.CommentEditor in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentEditor.pas',
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.CommentAssist.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Checklist in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Checklist.pas',
   Atlas.IDE.Tracker.Issues.CommentKeyPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentKeyPlan.pas',
   Atlas.IDE.Tracker.Issues.Development in 'Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas',
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView.pas',

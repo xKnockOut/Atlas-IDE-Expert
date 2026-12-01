@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 type
   /// <summary>Baut den Inhalt eines Issues in den Bildlauf; Links aus Beschreibung und Kommentaren gehen an
