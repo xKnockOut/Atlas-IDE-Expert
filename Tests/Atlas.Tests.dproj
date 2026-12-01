@@ -934,6 +934,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ServerEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Uris.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Localization.Language.Tests.pas"/>
@@ -956,6 +957,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Memory.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.ServerEdits.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Assistants.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Teardown.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ExitWatch.Tests.pas"/>

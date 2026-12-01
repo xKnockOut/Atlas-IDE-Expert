@@ -48,7 +48,8 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Editor.ServerEdit;
+  Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits;
 
 const
   cApplyCommand = 'atlas.server.createOverload';

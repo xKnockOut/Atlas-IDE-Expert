@@ -5,20 +5,20 @@
 // Puffer schicken, Server-Befehl ausführen und {"edit", "warnings", …} lesen,
 // Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein
 // Rückgängig-Schritt) und das Ergebnis melden, einmal für alle Aktionen; die Aktionen
-// behalten nur ihre Texte und die Werte, die nur sie lesen.
+// behalten nur ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau und Übernehmen über
+// IAtlasCodeEdits (TAtlasCodeEdits, #2929), Befehl und Antwort über TAtlasServerEdits (Atlas.Plugin).
 // Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
 type
@@ -33,15 +33,6 @@ type
       TAtlasServerEditCommand; static;
   end;
 
-  /// <summary>Was alle Antworten tragen: die Änderung und die Warnungen.</summary>
-  TAtlasServerEditReply = record
-    Edit: TLspWorkspaceEdit;
-    Warnings: TArray<string>;
-  end;
-
-  /// <summary>Liest weitere Werte aus der Antwort des Servers, solange sie lebt.</summary>
-  TAtlasServerEditRead = reference to procedure(const AReply: TJSONObject);
-
   TAtlasIdeServerEdit = class
   public
     /// <summary>Fragt nach einem Namen (Vorschlag: drittes Element von AArgumentsJson, einem JSON-Array) und liefert
@@ -49,9 +40,6 @@ type
     /// drei Argumenten.</summary>
     class function AskName(const AArgumentsJson: string; ATitle, APrompt: TAtlasEditorTextId; out AName,
       AArguments: string): Boolean; static;
-    /// <summary>AArgumentsJson (ein JSON-Array) mit AValue als letztem Element; AValue gehört danach dieser Routine.
-    /// False, wenn AArgumentsJson kein Array ist.</summary>
-    class function Appended(const AArgumentsJson: string; AValue: TJSONValue; out AResult: string): Boolean; static;
     /// <summary>Schickt die offenen Puffer und führt ACommand aus; ARead (darf nil sein) liest weitere Werte. False,
     /// wenn der Server scheitert: Dann steht ACommand.Failed mit dessen Fehler in AMessage.</summary>
     class function Fetch(ASession: TLspSession; const ACommand: TAtlasServerEditCommand;
@@ -74,41 +62,9 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
+  System.JSON,
   Vcl.Dialogs,
-  Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Results.Model,
-  Atlas.UI.Results.View,
-  Atlas.UI.Results.RenamePreview,
-  Atlas.IDE.Editor.Rename,
-  Atlas.ToolsApi.Editor.Navigation;
-
-/// <summary>Liest Änderung und Warnungen aus AAnswer (darf nil oder kein Objekt sein), dann ARead.</summary>
-function ReadReply(const AAnswer: TJSONValue; const ARead: TAtlasServerEditRead): TAtlasServerEditReply;
-var
-  mReply: TJSONObject;
-  mItem: TJSONValue;
-begin
-  Result.Edit := TLspWorkspaceEdit.FromJson(nil);
-  Result.Warnings := nil;
-  if not (AAnswer is TJSONObject) then
-  begin
-    Exit;
-  end;
-  mReply := TJSONObject(AAnswer);
-  Result.Edit := TLspWorkspaceEdit.FromJson(mReply.GetValue('edit'));
-  if mReply.GetValue('warnings') is TJSONArray then
-  begin
-    for mItem in TJSONArray(mReply.GetValue('warnings')) do
-    begin
-      Result.Warnings := Result.Warnings + [mItem.Value];
-    end;
-  end;
-  if Assigned(ARead) then
-  begin
-    ARead(mReply);
-  end;
-end;
+  Atlas.IDE.CodeEdits.Access;
 
 { TAtlasServerEditCommand }
 
@@ -119,30 +75,6 @@ begin
   Result.Arguments := AArguments;
   Result.TimeoutMs := ATimeoutMs;
   Result.Failed := AFailed;
-end;
-
-/// <summary>AValues mit AName an dritter Stelle.</summary>
-function ReplaceName(const AValues: TJSONArray; const AName: string): string;
-const
-  // Ab hier folgen die übrigen Argumente
-  cFirstRest = 3;
-var
-  mList: TJSONArray;
-  mIndex: Integer;
-begin
-  mList := TJSONArray.Create;
-  try
-    mList.AddElement(AValues.Items[0].Clone as TJSONValue);
-    mList.AddElement(AValues.Items[1].Clone as TJSONValue);
-    mList.Add(AName);
-    for mIndex := cFirstRest to AValues.Count - 1 do
-    begin
-      mList.AddElement(AValues.Items[mIndex].Clone as TJSONValue);
-    end;
-    Result := mList.ToJSON;
-  finally
-    mList.Free;
-  end;
 end;
 
 { TAtlasIdeServerEdit }
@@ -169,31 +101,9 @@ begin
     Result := Result and (AName <> '');
     if Result then
     begin
-      AArguments := ReplaceName(TJSONArray(mArguments), AName);
+      AArguments := TAtlasServerEdits.WithName(TJSONArray(mArguments), AName);
     end;
   finally
-    mArguments.Free;
-  end;
-end;
-
-class function TAtlasIdeServerEdit.Appended(const AArgumentsJson: string; AValue: TJSONValue; out AResult: string):
-  Boolean;
-var
-  mArguments: TJSONValue;
-begin
-  AResult := '';
-  mArguments := nil;
-  try
-    mArguments := TJSONObject.ParseJSONValue(AArgumentsJson);
-    Result := mArguments is TJSONArray;
-    if Result then
-    begin
-      TJSONArray(mArguments).AddElement(AValue);
-      AValue := nil;
-      AResult := mArguments.ToJSON;
-    end;
-  finally
-    AValue.Free;
     mArguments.Free;
   end;
 end;
@@ -201,24 +111,14 @@ end;
 class function TAtlasIdeServerEdit.Fetch(ASession: TLspSession; const ACommand: TAtlasServerEditCommand;
   const ARead: TAtlasServerEditRead; const AMessage: TProc<string>; out AReply: TAtlasServerEditReply): Boolean;
 var
-  mAnswer: TJSONValue;
+  mError: string;
 begin
-  Result := False;
-  AReply := Default(TAtlasServerEditReply);
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
-  try
-    mAnswer := ASession.RunCommand(ACommand.Command, ACommand.Arguments, ACommand.TimeoutMs);
-    try
-      AReply := ReadReply(mAnswer, ARead);
-    finally
-      mAnswer.Free;
-    end;
-    Result := True;
-  except
-    on E: ELspClientError do
-    begin
-      AMessage(TAtlasEditorStrings.Fmt(ACommand.Failed, [E.Message]));
-    end;
+  TAtlasCodeEdits.SyncOpenBuffers(ASession);
+  Result := TAtlasServerEdits.Fetch(ASession, TAtlasServerCommand.Create(ACommand.Command, ACommand.Arguments,
+    ACommand.TimeoutMs), ARead, AReply, mError);
+  if not Result then
+  begin
+    AMessage(TAtlasEditorStrings.Fmt(ACommand.Failed, [mError]));
   end;
 end;
 
@@ -236,27 +136,14 @@ end;
 
 class function TAtlasIdeServerEdit.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit):
   Boolean;
-var
-  mPreview: TArray<TAtlasResultEntry>;
-  mOpen: TAtlasResultsOpen;
 begin
-  mPreview := TAtlasResults.RenamePreview(AEdit,
-    function(const AFileName: string): string
-    begin
-      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
-    end);
-  mOpen :=
-    procedure(const AFileName: string; ALine, ACharacter: Integer)
-    begin
-      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
-    end;
-  Result := TAtlasRenamePreview.Execute(ATitle, AHint, AApply, TAtlasResults.Group(mPreview), mOpen);
+  Result := TAtlasCodeEdits.Confirm(ATitle, AHint, AApply, AEdit);
 end;
 
 class function TAtlasIdeServerEdit.Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
   const AAction: string; const AMessage: TProc<string>; out AOutcome: TAtlasWorkspaceEditResult): Boolean;
 begin
-  AOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
+  AOutcome := TAtlasCodeEdits.Apply(AEdit, APolicy, AAction);
   Result := AOutcome.Error = '';
   if not Result then
   begin

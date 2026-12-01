@@ -41,6 +41,7 @@ uses
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.Text.Json;
 
 const
@@ -95,7 +96,7 @@ begin
       Result := False;
     end;
     // Argumente der Aktion um die neue Liste ergänzen.
-    Result := Result and TAtlasIdeServerEdit.Appended(AArgumentsJson, mModel.RequestJson, AApplyArguments);
+    Result := Result and TAtlasServerEdits.Appended(AArgumentsJson, mModel.RequestJson, AApplyArguments);
   finally
     mModel.Free;
   end;

@@ -188,6 +188,7 @@ contains
   Atlas.Plugin.Lsp.IdeMembers in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas',
   Atlas.Plugin.Lsp.Session.Requests in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas',
   Atlas.Plugin.Lsp.Session in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.pas',
+  Atlas.Plugin.Lsp.ServerEdits in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ServerEdits.pas',
   Atlas.Plugin.Lsp.TextChanges in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas',
   Atlas.Plugin.Lsp.WorkspaceEdits in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.WorkspaceEdits.pas',
   Atlas.Plugin.Lsp.Providers.ServerProcess in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas',

@@ -42,7 +42,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Editor.ServerEdit,
+  Atlas.IDE.Editor.Rename,
   Atlas.UI.Tests.LeakSetup,
   Atlas.UI.Tests.Strings;
 
@@ -164,10 +164,10 @@ begin
   begin
     Exit(True);
   end;
-  Result := TAtlasIdeServerEdit.Confirm(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewTitle),
+  Result := TAtlasIdeRename.Confirm(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewTitle),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewHint),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewApply), mEdit) and
-    TAtlasIdeServerEdit.Apply(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+    TAtlasIdeRename.ApplyEdit(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakEditAction),
     procedure(AText: string)
     begin
