@@ -135,7 +135,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.ToolsApi.Editor.Windows;
 
 const

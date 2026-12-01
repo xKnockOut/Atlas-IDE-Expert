@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.LoadGuard.Tests;
+﻿unit Atlas.Plugin.Outline.LoadGuard.Tests;
 
 // Wächter des Gliederungsstands: Ohne Abfrage wirkt Entfernen und Leeren
 // sofort; während einer Abfrage wird es vorgemerkt und nach der äußersten
@@ -31,7 +31,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Outline.LoadGuard;
+  Atlas.Plugin.Outline.LoadGuard;
 
 { TAtlasOutlineLoadGuardTests }
 

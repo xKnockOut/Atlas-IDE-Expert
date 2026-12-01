@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Editor.NavHistory,
   Atlas.IDE.Editor.MouseButtons,
   Atlas.IDE.Results.Peek,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.CrumbMenu,
   Atlas.IDE.Results.Commands,

@@ -227,7 +227,6 @@ Atlas.IDE.Base	Atlas.Core.Hover.View	Core/Hover/Atlas.Core.Hover.View.pas	Ordner
 Atlas.IDE.Base	Atlas.Core.InlayHints.Store	Core/InlayHints/Atlas.Core.InlayHints.Store.pas	Ordner `Core/InlayHints`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbMenu	Core/Outline/Atlas.Core.Outline.CrumbMenu.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.CrumbPlan	Core/Outline/Atlas.Core.Outline.CrumbPlan.pas	Ordner `Core/Outline`
-Atlas.IDE.Base	Atlas.Core.Outline.LoadGuard	Core/Outline/Atlas.Core.Outline.LoadGuard.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.NavigationOption	Core/Outline/Atlas.Core.Outline.NavigationOption.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.SectionEdit	Core/Outline/Atlas.Core.Outline.SectionEdit.pas	Ordner `Core/Outline`
 Atlas.IDE.Base	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.StickyScroll.pas	Ordner `Core/Outline`
@@ -558,7 +557,6 @@ Atlas.IDE.Base	Atlas.IDE.Hover.IdeHelpInsight	IDE/Hover/Atlas.IDE.Hover.IdeHelpI
 Atlas.IDE.Base	Atlas.IDE.InlayHints.Editor	IDE/InlayHints/Atlas.IDE.InlayHints.Editor.pas	Ordner `IDE/InlayHints`
 Atlas.IDE.Base	Atlas.IDE.Notifications.Service	IDE/Notifications/Atlas.IDE.Notifications.Service.pas	Ordner `IDE/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Outline.Breadcrumbs	IDE/Outline/Atlas.IDE.Outline.Breadcrumbs.pas	Ordner `IDE/Outline`
-Atlas.IDE.Base	Atlas.IDE.Outline.Cache	IDE/Outline/Atlas.IDE.Outline.Cache.pas	Ordner `IDE/Outline`
 Atlas.IDE.Base	Atlas.IDE.Outline.CrumbCard	IDE/Outline/Atlas.IDE.Outline.CrumbCard.pas	Ordner `IDE/Outline`
 Atlas.IDE.Base	Atlas.IDE.Outline.CrumbLists	IDE/Outline/Atlas.IDE.Outline.CrumbLists.pas	Ordner `IDE/Outline`
 Atlas.IDE.Base	Atlas.IDE.Outline.CrumbMenu	IDE/Outline/Atlas.IDE.Outline.CrumbMenu.pas	Ordner `IDE/Outline`

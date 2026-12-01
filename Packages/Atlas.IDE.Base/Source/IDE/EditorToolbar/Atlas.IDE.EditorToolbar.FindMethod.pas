@@ -36,7 +36,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.Vcl.Popup.Area;
 
 /// <summary>Ein Eintrag je Routine: Kennung ist der Knoten, Text der qualifizierte Name (lokale Routinen mit ihrer
