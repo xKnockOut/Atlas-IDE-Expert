@@ -21,12 +21,17 @@ type
     procedure DialogWithoutRulesModuleShowsJson;
     [Test]
     procedure DialogValidatesBeforeSaving;
+    /// <summary>Treffer der Suche über die Optionen: Der Dialog der globalen Datei zeigt die Seite der Einstellung;
+    /// ein Glied eines als Ganzes bearbeiteten Objekts zeigt das Objekt.</summary>
+    [Test]
+    procedure SelectFieldShowsPageOfSetting;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Settings.Scopes,
   Atlas.UI.Settings.ProjectDialog,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,
@@ -131,6 +136,31 @@ begin
       mDialog.HandleNeeded;
       mDialog.Width := mDialog.Width + 10;
       Assert.IsTrue(mDialog.HintLabel.Height < 60, 'Hinweis ohne leeren Streifen');
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mModel.Free;
+  end;
+end;
+
+procedure TAtlasSettingsPageDialogTests.SelectFieldShowsPageOfSetting;
+var
+  mModel: TAtlasSettingsModel;
+  mDialog: TAtlasProjectSettingsDialog;
+begin
+  mModel := TAtlasSettingsModel.Create(TAtlasSettingsSchema.ForScope(TAtlasSettingsSchema.Fields(AtlasSchemaJson),
+    True, TAtlasSettingsScopes.IdeManagedPaths), '{}', '', True);
+  try
+    mDialog := TAtlasProjectSettingsDialog.CreateDialog(nil, mModel, 'C:\Users\X\settings.json');
+    try
+      Assert.IsTrue(Length(mDialog.Pages) > 1);
+      Assert.AreNotEqual('Eingabehilfen', mDialog.Pages[0]);
+      Assert.IsTrue(mDialog.SelectPage(mDialog.Pages[0]));
+      Assert.AreEqual('', mDialog.StateText('smartIndent.afterEnter'), 'andere Seite');
+      Assert.IsTrue(mDialog.SelectField('smartIndent.afterEnter'));
+      Assert.AreNotEqual('', mDialog.StateText('smartIndent.afterEnter'), 'Seite Eingabehilfen gezeigt');
+      Assert.IsFalse(mDialog.SelectField('gibtEsNicht.wert'));
     finally
       mDialog.Free;
     end;

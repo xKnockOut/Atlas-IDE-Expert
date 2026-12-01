@@ -91,6 +91,7 @@ uses
   Atlas.Core.Settings.ModuleSwitches,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Settings.ServerActions,
+  Atlas.IDE.Settings.Project,
   Atlas.IDE.Settings.SubPages,
   Atlas.IDE.Settings.OptionsDialog,
   Atlas.IDE.Settings.ModuleNodes,
@@ -171,6 +172,17 @@ var
 /// <summary>Im offenen Dialog zum Knoten der Einstellung springen (Übersicht und Suchfeld der Knoten, #1903, #1884).
 /// </summary>
 procedure OpenFromOverview(ASetting, ASwitch: string); forward;
+
+/// <summary>Treffer der Suche unter den globalen Server-Einstellungen: Dialog „Weitere globale Einstellungen“ an
+/// der Einstellung APath öffnen (smartIndent.afterEnter u. a. stehen nur dort).</summary>
+procedure OpenGlobalSetting(APath: string);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Settings,
+    procedure
+    begin
+      TAtlasProjectSettings.ShowGlobalSetting(APath);
+    end);
+end;
 
 /// <summary>Ist das Package mit dem Modulschalter ASwitch installiert (hat es einen Knoten)? '' = Base.</summary>
 function ModuleInstalled(const ASwitch: string): Boolean;
@@ -329,6 +341,7 @@ begin
   FPage.Search.OnInstalled := ModuleInstalled;
   FPage.Search.OnModuleName := ModuleNameOf;
   FPage.OnOpenSetting := OpenFromOverview;
+  FPage.OnOpenGlobalSetting := OpenGlobalSetting;
   // Knoten je Package (#1903): nur, was diesem Knoten gehört.
   FPage.SetTitle(FTitle);
   FPage.ApplyScope(FScope);
@@ -476,6 +489,7 @@ begin
     // Klick auf einen Treffer bzw. die Zeile der Packages (#1903): im offenen Dialog zum Knoten springen; die Seite
     // dort zeigt die Einstellung beim Anlegen (PendingReveal).
     FPage.OnOpen := OpenFromOverview;
+    FPage.OnOpenGlobal := OpenGlobalSetting;
     // Suche (#1884): nur installierte Packages, Zustand nach den gespeicherten Werten, abschaltbar.
     FPage.OnInstalled := ModuleInstalled;
     FPage.OnSettings :=
