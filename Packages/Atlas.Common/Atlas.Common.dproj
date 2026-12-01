@@ -396,6 +396,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ConstantTexts.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ConditionalBranches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.PropertyAccessors.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineFlow.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineSignatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Signatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.FormatStrings.pas"/>

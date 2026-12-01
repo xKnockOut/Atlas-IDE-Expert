@@ -21,6 +21,9 @@ type
     /// ersetzt.</summary>
     class function GuardItems(ARequest: TCompletionRequest; ANewLine: Boolean;
       out AItems: TCompletionItems): Boolean; static;
+    /// <summary>Angefangenes "try" allein in der Zeile nach "Liste := TStringList.Create;" (#3254): dieselbe
+    /// Absicherung; die Zeile mit "try" wird ersetzt. Nicht bei Result und Feldern (TGuardFree.Check).</summary>
+    class function TypedTryItems(ARequest: TCompletionRequest; out AItems: TCompletionItems): Boolean; static;
   end;
 
 implementation
@@ -92,8 +95,9 @@ begin
     end;
 end;
 
-/// <summary>Eintrag für die Absicherung AKind.</summary>
-function GuardItem(ARequest: TCompletionRequest; const AOffer: TGuardOffer; AKind: TGuardText): TCompletionItem;
+/// <summary>Eintrag für die Absicherung AKind; AText ist der Text, auf den sich AOffer bezieht.</summary>
+function GuardItem(ARequest: TCompletionRequest; const AText: string; const AOffer: TGuardOffer;
+  AKind: TGuardText): TCompletionItem;
 begin
   Result := Default(TCompletionItem);
   Result.Kind := cKindSnippet;
@@ -108,7 +112,7 @@ begin
   end;
   Result.Name := cTexts[AKind].Text;
   Result.Guard := cGuardKeys[AKind];
-  Result.TextEdit := TGuardFree.Edit(ARequest.Text, AOffer, cGuardScopes[AKind], ARequest.Settings.FreeStyle);
+  Result.TextEdit := TGuardFree.Edit(AText, AOffer, cGuardScopes[AKind], ARequest.Settings.FreeStyle);
 end;
 
 { TCompletionGuard }
@@ -130,10 +134,78 @@ begin
   begin
     mOffer.BlankLine := ARequest.Position.Line;
   end;
-  AItems.Items := [GuardItem(ARequest, mOffer, TGuardText.NewLine)];
+  AItems.Items := [GuardItem(ARequest, ARequest.Text, mOffer, TGuardText.NewLine)];
   if mOffer.CanEnclose then
   begin
-    AItems.Items := AItems.Items + [GuardItem(ARequest, mOffer, TGuardText.RoutineEnd)];
+    AItems.Items := AItems.Items + [GuardItem(ARequest, ARequest.Text, mOffer, TGuardText.RoutineEnd)];
+  end;
+end;
+
+/// <summary>Zeile des Cursors enthält nur ein angefangenes "try" (mindestens "tr") und der Cursor steht dahinter.
+/// </summary>
+function TypedTry(ARequest: TCompletionRequest): Boolean;
+var
+  mLines: TArray<string>;
+  mLine, mWord: string;
+begin
+  mLines := ARequest.Lines;
+  Result := False;
+  if (ARequest.Position.Line < 1) or (ARequest.Position.Line > High(mLines)) then
+  begin
+    Exit;
+  end;
+  mLine := mLines[ARequest.Position.Line];
+  mWord := Trim(Copy(mLine, 1, ARequest.Position.Character));
+  Result := (Length(mWord) >= 2) and SameText(mWord, Copy('try', 1, Length(mWord))) and (Trim(Copy(mLine, ARequest.Position.Character + 1,
+    MaxInt)) = '');
+end;
+
+/// <summary>AText mit Leerzeichen statt der Zeile ALine (gleiche Länge): Die Absicherung sieht dort die leere Zeile
+/// nach Enter.</summary>
+function BlankedLine(const AText: string; const ALines: TArray<string>; ALine: Integer): string;
+var
+  mIndex, mStart: Integer;
+begin
+  mStart := 1;
+  for mIndex := 0 to ALine - 1 do
+  begin
+    mStart := Pos(#10, AText, mStart) + 1;
+  end;
+  Result := AText;
+  for mIndex := mStart to mStart + Length(ALines[ALine]) - 1 do
+  begin
+    Result[mIndex] := ' ';
+  end;
+end;
+
+class function TCompletionGuard.TypedTryItems(ARequest: TCompletionRequest; out AItems: TCompletionItems): Boolean;
+var
+  mOffer: TGuardOffer;
+  mText: string;
+  mIndex: Integer;
+begin
+  AItems := Default(TCompletionItems);
+  Result := TypedTry(ARequest);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mText := BlankedLine(ARequest.Text, ARequest.Lines, ARequest.Position.Line);
+  Result := TGuardFree.Check(ARequest.Tree, mText, ARequest.Position.Line - 1, TypeKindFunc(ARequest), mOffer);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mOffer.BlankLine := ARequest.Position.Line;
+  AItems.Items := [GuardItem(ARequest, mText, mOffer, TGuardText.NewLine)];
+  if mOffer.CanEnclose then
+  begin
+    AItems.Items := AItems.Items + [GuardItem(ARequest, mText, mOffer, TGuardText.RoutineEnd)];
+  end;
+  // Der Editor filtert nach dem getippten Wort.
+  for mIndex := 0 to High(AItems.Items) do
+  begin
+    AItems.Items[mIndex].FilterText := 'try';
   end;
 end;
 

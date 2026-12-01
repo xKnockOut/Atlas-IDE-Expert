@@ -110,7 +110,7 @@ type
     function Add(const AName, ADetail: string; AKind, APenalty: Integer; const ASymbol: TResolvedSymbol;
       const AEdits: TArray<TTextEdit>): Boolean; overload;
     /// <summary>Fertiger Eintrag mit eigener Punktzahl (uses-Abschnitt, #469); kein Abgleich mit dem Getippten.
-    /// Ein Eintrag mit ContainsVia (#3233) zählt für die Gruppierung wie ein passender.</summary>
+    /// Ein passender Eintrag oder einer mit ContainsVia (#3233) hält die Gruppierung.</summary>
     procedure AddItem(const AItem: TCompletionItem; AScore: Integer);
     /// <summary>Letzten Eintrag als nicht verfügbar markieren (#476).</summary>
     procedure MarkLastUnavailable;
@@ -649,6 +649,8 @@ begin
       FTypeFit.MarkTypeEntry(mType, mScored.Item);
     end;
   end;
+  // Verlauf der Routine (#3248): freigegeben, zuletzt verwendet, angelegt, Owner.
+  FTypeFit.Flow.MarkValue(ASymbol, mScored.Item);
   MarkRank(ASymbol, mScored.Item);
   // Typkonvertierung (#490): Umwandlung direkt vor dem Original, das mit seinem Typ wählbar bleibt.
   if not mScored.Item.Fits and ConversionOf(Self, AName, ASymbol, mScored, mConverted) then
@@ -670,8 +672,8 @@ begin
   mScored.Score := AScore;
   mScored.Order := FList.Count;
   FList.Add(mScored);
-  // Gruppe „Enthält …“ (#3233) zählt wie passende Einträge: die Gruppierung bleibt.
-  if AItem.ContainsVia <> '' then
+  // Passende und die Gruppe „Enthält …“ (#3233) halten die Gruppierung.
+  if AItem.Fits or (AItem.ContainsVia <> '') then
   begin
     FAnyFits := True;
   end;
@@ -1649,7 +1651,31 @@ begin
   end;
 end;
 
-/// <summary>Passende zuerst (#417): nach Fits gruppiert, sonst in der sortierten Reihenfolge.</summary>
+/// <summary>Stufe eines Eintrags beim Ordnen nach dem erwarteten Typ: passende (angelegte lokale Variable bei
+/// "Result := " und Self als Owner zuerst, abstrakte Klassentypen hinter den konkreten, Typen für ein schon belegtes Ziel und
+/// freigegebene Werte ans Ende der passenden), dann „Enthält …“, dann die übrigen (#3233, #3248).</summary>
+function FitBand(const AItem: TCompletionItem): Integer;
+begin
+  if not AItem.Fits then
+  begin
+    Exit(IfThen(AItem.ContainsVia <> '', 5, 6));
+  end;
+  Result := 1 - Ord(AItem.CreatedHere or AItem.PreferredOwner) + Ord(AItem.AbstractType) + 2 * Ord(AItem.FitsLate or AItem.Released);
+end;
+
+/// <summary>Rang der letzten Verwendung zum Vergleichen (#3253): zuletzt verwendet zuerst, nicht verwendete danach.
+/// </summary>
+function RecentKey(const AItem: TCompletionItem): Integer;
+begin
+  Result := MaxInt;
+  if AItem.Fits and (AItem.RecentUse > 0) then
+  begin
+    Result := AItem.RecentUse;
+  end;
+end;
+
+/// <summary>Passende zuerst (#417): nach FitBand, darin nach RecentKey, sonst in der sortierten Reihenfolge.
+/// </summary>
 procedure OrderFitting(AList: TList<TScoredItem>);
 var
   mIndex: Integer;
@@ -1658,24 +1684,28 @@ begin
   for mIndex := 0 to AList.Count - 1 do
   begin
     mScored := AList[mIndex];
-    // Abstrakte passende Klassentypen hinter die konkreten, dann „Enthält …“, dann die übrigen (#3233).
-    // Typen für ein schon belegtes Ziel (FitsLate) ans Ende der passenden.
-    if mScored.Item.Fits then
-    begin
-      mScored.Order := mIndex + (IfThen(mScored.Item.AbstractType, 1, 0) + IfThen(mScored.Item.FitsLate, 2, 0)) *
-        AList.Count;
-    end
-    else
-    begin
-      mScored.Order := mIndex + IfThen(mScored.Item.ContainsVia <> '', 4, 5) * AList.Count;
-    end;
+    mScored.Order := mIndex;
     AList[mIndex] := mScored;
   end;
   AList.Sort(TComparer<TScoredItem>.Construct(
     function(const ALeft, ARight: TScoredItem): Integer
     begin
-      Result := ALeft.Order - ARight.Order;
+      Result := FitBand(ALeft.Item) - FitBand(ARight.Item);
+      if Result = 0 then
+      begin
+        Result := CompareValue(RecentKey(ALeft.Item), RecentKey(ARight.Item));
+      end;
+      if Result = 0 then
+      begin
+        Result := ALeft.Order - ARight.Order;
+      end;
     end));
+  for mIndex := 0 to AList.Count - 1 do
+  begin
+    mScored := AList[mIndex];
+    mScored.Order := mIndex;
+    AList[mIndex] := mScored;
+  end;
 end;
 
 /// <summary>Passt nichts, entfällt die Gruppierung nach dem erwarteten Typ.</summary>

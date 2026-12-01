@@ -135,6 +135,19 @@ type
     /// (ohne Free, FreeAndNil oder := nil dazwischen): ein zweites Create leckte, steht am Ende der passenden.
     /// </summary>
     FitsLate: Boolean;
+    /// <summary>Wert, den die Routine vor dem Cursor sicher freigegeben hat (Free, FreeAndNil, := nil; #3249) und
+    /// danach nicht neu belegt: steht hinter den übrigen passenden und trägt die Markierung „freigegeben“.
+    /// </summary>
+    Released: Boolean;
+    /// <summary>Rang der letzten Verwendung in der aktuellen Routine vor dem Cursor (#3253): 1 = zuletzt
+    /// zugewiesen bzw. verwendet, 2 = davor usw.; 0 = in der Routine nicht verwendet.</summary>
+    RecentUse: Integer;
+    /// <summary>Lokale Variable, die die Routine mit .Create angelegt hat, bei "Result := " (#3250): steht vorn
+    /// unter den passenden (anlegen, füllen, zurückgeben).</summary>
+    CreatedHere: Boolean;
+    /// <summary>Self als Owner beim Anlegen einer Komponente ("TButton.Create(|", #3252): steht vorn unter den
+    /// passenden.</summary>
+    PreferredOwner: Boolean;
     /// <summary>Enthält den erwarteten Typ (#3233): Name des Mitglieds ("Lines"), über das der Eintrag
     /// ("Memo1.Lines") passt; '' sonst. Fits ist dann False, Atlas zeigt die Gruppe „Enthält …“.</summary>
     ContainsVia: string;
