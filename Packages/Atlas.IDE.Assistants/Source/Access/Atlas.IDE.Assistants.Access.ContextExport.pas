@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.ContextExport;
+﻿unit Atlas.IDE.Assistants.Access.ContextExport;
 
 // Zustand der IDE für KI-Assistenten (#2050, MCP-Werkzeug get_ide_context): Alle cTickMs sammelt das Modul, wo
 // der Entwickler gerade ist (Datei, Cursor, Methode aus dem vorhandenen Gliederungsstand, Auswahl, aktives

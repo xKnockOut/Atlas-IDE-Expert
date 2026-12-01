@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.Banner;
+﻿unit Atlas.IDE.Assistants.Access.Banner;
 
 // Anzeige „KI-Assistent aktiv“ im Atlas-Statusfeld (#1906, assistants.banner):
 // Zusatzfeld mit dem, was TAtlasAssistantsActivity.View gerade sagt (Build

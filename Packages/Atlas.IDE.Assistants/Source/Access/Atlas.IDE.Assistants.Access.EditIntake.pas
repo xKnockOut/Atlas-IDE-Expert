@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.EditInbox;
+﻿unit Atlas.IDE.Assistants.Access.EditIntake;
 
 // Eingang für schreibende MCP-Werkzeuge (#397, Protokoll in
 // Atlas.IDE.Assistants.Access.EditInbox): Das Plugin übernimmt wartende Aufträge,
@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.EditMarks,
   Atlas.IDE.Assistants.Access.FolderSignal,
-  Atlas.IDE.Assistants.Access.Hosting.HeldEdits;
+  Atlas.IDE.Assistants.Access.HeldOffers;
 
 type
   // Alias statt eigenem Typ: Delphi hält gleich aufgebaute Methodenreferenzen für verschieden (E2010 mit
@@ -79,7 +79,7 @@ uses
   Atlas.IDE.Assistants.Access.EditPlan,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Access.Hosting.LogEntries,
+  Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan;
 
 { TAtlasIdeEditInbox }

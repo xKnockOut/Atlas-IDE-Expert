@@ -85,7 +85,7 @@ uses
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Assistants.Access.Hosting.LogEntries,
+  Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Assistants.Access.Texts;
 

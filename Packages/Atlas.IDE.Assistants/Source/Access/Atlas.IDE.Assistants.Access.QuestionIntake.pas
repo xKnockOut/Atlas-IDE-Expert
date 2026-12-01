@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.QuestionInbox;
+﻿unit Atlas.IDE.Assistants.Access.QuestionIntake;
 
 // Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
 // Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal alle 100 ms abgefragt, aufgelistet nur nach
@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Assistants.Access.Hosting.HeldEdits,
+  Atlas.IDE.Assistants.Access.HeldOffers,
   Atlas.IDE.Assistants.Access.Texts;
 
 var

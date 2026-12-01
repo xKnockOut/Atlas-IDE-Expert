@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.Link;
+﻿unit Atlas.IDE.Assistants.Access.Link;
 
 // Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten.
 // Adapter, weil die Kopplung den Vertrag Atlas.IDE.Assistants.Access.Contract.Link für die IDE erfüllt; nur die

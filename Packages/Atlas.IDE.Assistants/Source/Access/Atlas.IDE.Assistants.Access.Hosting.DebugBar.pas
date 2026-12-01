@@ -12,7 +12,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Assistants.Access.Hosting.DebugBarView,
   Atlas.ToolsApi.EditorBars.Host,
-  Atlas.IDE.Assistants.Access.Hosting.DebugInbox;
+  Atlas.IDE.Assistants.Access.DebugIntake;
 
 type
   TAtlasIdeAssistantDebugBar = class

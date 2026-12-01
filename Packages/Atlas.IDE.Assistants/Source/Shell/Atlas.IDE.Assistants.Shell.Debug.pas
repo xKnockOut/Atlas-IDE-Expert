@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Access.Hosting.DebugInbox;
+  Atlas.IDE.Assistants.Access.DebugIntake;
 
 var
   GDebugInbox: TAtlasIdeDebugInbox;

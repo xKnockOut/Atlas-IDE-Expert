@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.DebugInbox;
+﻿unit Atlas.IDE.Assistants.Access.DebugIntake;
 
 // Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald der
 // Ordner sich ändert (Signal alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen

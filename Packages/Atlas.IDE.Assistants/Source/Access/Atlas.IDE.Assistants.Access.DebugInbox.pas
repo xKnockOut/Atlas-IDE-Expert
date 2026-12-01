@@ -4,7 +4,7 @@
 // Der MCP-Server legt je Aufruf einen Auftrag in den Eingang des Plugins:
 //   %LOCALAPPDATA%\Atlas\ide-debug\<pid>\<id>.json
 //   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
-// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (TAtlasFileInbox, im Eingang Atlas.IDE.Assistants.Access.Hosting.DebugInbox)
+// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (TAtlasFileInbox, im Eingang Atlas.IDE.Assistants.Access.DebugIntake)
 // und antwortet mit <id>.result.json:
 //   {"ok": true, "result": {…}}  bzw.  {"ok": false, "reason": "…"}
 // "result" je Befehl: Zustand der Sitzung (debug_start, debug_stop, debug_continue, debug_step, debug_state), der

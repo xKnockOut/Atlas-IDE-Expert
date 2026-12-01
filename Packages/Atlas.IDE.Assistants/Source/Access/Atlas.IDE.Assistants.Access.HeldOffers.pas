@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.HeldEdits;
+﻿unit Atlas.IDE.Assistants.Access.HeldOffers;
 
 // Zurückgehaltene Änderungen von KI-Assistenten in der IDE (#2605, Liste und Plan in
 // Atlas.IDE.Assistants.Access.HeldEdits): Der Bearbeitungseingang legt eine Änderung an einer ungespeichert geänderten
@@ -88,7 +88,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Assistants.Access.Hosting.LogEntries,
+  Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Forms.DiffView,
   Atlas.Text.AssistantOrigin,

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.BuildInbox;
+﻿unit Atlas.IDE.Assistants.Access.BuildIntake;
 
 // Eingang für Builds von KI-Assistenten (#261, Protokoll in Atlas.IDE.Assistants.Access.BuildInbox): Sobald der Ordner sich
 // ändert (Signal alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen Aufträgen oder alle

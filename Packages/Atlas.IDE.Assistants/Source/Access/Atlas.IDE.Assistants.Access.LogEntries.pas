@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LogEntries;
+﻿unit Atlas.IDE.Assistants.Access.LogEntries;
 
 // Einträge für das KI-Protokoll (#2049) aus Sicht der IDE: Zu einer Änderung kommt die Methode an der ersten
 // geänderten Zeile aus der Gliederung, sofern die Datei im oberen Editor steht (wie „Weiterarbeiten“ und

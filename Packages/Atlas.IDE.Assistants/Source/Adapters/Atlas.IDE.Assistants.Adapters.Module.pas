@@ -14,7 +14,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Assistants.Access.Hosting.DebugBar,
-  Atlas.IDE.Assistants.Access.Hosting.ContextExport;
+  Atlas.IDE.Assistants.Access.ContextExport;
 
 type
   /// <summary>Was die Modulklasse von den Teilen der Composition braucht.</summary>
