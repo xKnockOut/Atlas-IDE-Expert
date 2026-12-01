@@ -32,7 +32,8 @@ type
     /// oder auf die Platte schreiben; AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Execute(ASession: TLspSession; APolicy: TAtlasUnopenedPolicy;
       const AMessage: TProc<string>); static;
-    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt.</summary>
+    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
+    /// übliche Beschriftung „Übernehmen“).</summary>
     class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
     /// <summary>Übernimmt AEdit als Aktion AAction; False mit Meldung in AMessage, wenn nichts geändert wurde.
     /// </summary>
@@ -261,7 +262,14 @@ begin
     begin
       TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
     end;
-  Result := TAtlasRenamePreview.Execute(ATitle, AHint, AApply, TAtlasResults.Group(mPreview), mOpen);
+  if AApply = '' then
+  begin
+    Result := TAtlasRenamePreview.Execute(ATitle, AHint, TAtlasResults.Group(mPreview), mOpen);
+  end
+  else
+  begin
+    Result := TAtlasRenamePreview.Execute(ATitle, AHint, AApply, TAtlasResults.Group(mPreview), mOpen);
+  end;
 end;
 
 class function TAtlasIdeRename.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;

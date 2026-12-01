@@ -2419,6 +2419,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.PluginSettings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.EditorSettings.Reader.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Workbench.Access.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.GhostSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>

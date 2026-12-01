@@ -32,7 +32,8 @@ type
     class function CurrentText(const AFileName: string): string; static;
     /// <summary>Schickt ASession den aktuellen Text aller offenen Dateien und Formulare (#402).</summary>
     class procedure SyncOpenBuffers(ASession: TLspSession); static;
-    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt.</summary>
+    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
+    /// übliche Beschriftung).</summary>
     class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
   end;
 
