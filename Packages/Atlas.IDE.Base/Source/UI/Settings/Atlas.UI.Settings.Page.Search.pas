@@ -8,6 +8,8 @@
 // Fokus ins Feld (Aktion am Besitzer, damit die Taste im ganzen Rahmen greift).
 // Die Suche selbst steht in Atlas.Core.Settings.Search; Beschriftungen der Elemente (OnLabel), aktuelle Werte
 // (OnSettings), installierte Module (OnInstalled) und das Öffnen (OnOpen) liefert der Besitzer.
+// Gefunden werden auch die globalen Server-Einstellungen aus „Weitere globale Einstellungen“ (z. B.
+// smartIndent.afterEnter); ihr Weg nennt Server und Seite des Dialogs, OnOpen öffnet diesen Dialog.
 
 interface
 
@@ -186,7 +188,7 @@ var
   mState: string;
 begin
   Result := AHit.Caption + '  –  ' + AHit.Path;
-  if not SameText(AHit.Module, FOwnModule) then
+  if not AHit.Global and not SameText(AHit.Module, FOwnModule) then
   begin
     Result := Result + '  (' + TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsSearchOtherNode,
       [ModuleName(AHit.Module)]) +
@@ -208,6 +210,7 @@ procedure TAtlasSettingsSearchBox.SearchFor(const AText: string);
 var
   mHit: TAtlasSettingHit;
   mGroups: TAtlasSettingsGroups;
+  mHooks: TAtlasSettingsSearchHooks;
   mEnglish: Boolean;
 begin
   if FEdit.Text <> AText then
@@ -232,8 +235,9 @@ begin
     mEnglish := TAtlasStrings.Language = TAtlasLanguage.English;
     if (mGroups <> nil) and (Trim(AText) <> '') then
     begin
-      FHits := TAtlasSettingsSearch.Find(FCatalog, mGroups, AText, mEnglish, cMaxHits,
-        TAtlasSettingsSearchHooks.Create(FOnInstalled, FOnLabel));
+      mHooks := TAtlasSettingsSearchHooks.Create(FOnInstalled, FOnLabel);
+      mHooks.WithGlobal := True;
+      FHits := TAtlasSettingsSearch.Find(FCatalog, mGroups, AText, mEnglish, cMaxHits, mHooks);
       if Assigned(FOnSettings) then
       begin
         TAtlasSettingsSearch.Annotate(FCatalog, mGroups, FOnSettings(), FHits, mEnglish);

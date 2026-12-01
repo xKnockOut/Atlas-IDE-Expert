@@ -33,7 +33,8 @@ type
   private class var
     FCommand: TAtlasSettingsCommand;
   private
-    class procedure ExecuteFile(const AFileName: string; AGlobal: Boolean; const ARuleId: string); static;
+    class procedure ExecuteFile(const AFileName: string; AGlobal: Boolean; const ARuleId, AFieldPath: string);
+      static;
   public const
     cCheckCommand = 'atlas.server.checkSettings';
     cCatalogCommand = 'atlas.server.settingsCatalog';
@@ -46,6 +47,9 @@ type
     class procedure Execute; static;
     /// <summary>Dialog für die globale Datei zeigen und Änderungen schreiben.</summary>
     class procedure ExecuteGlobal; static;
+    /// <summary>Dialog für die globale Datei an der Einstellung APath zeigen (Seite gewählt, Feld im Bild), z. B.
+    /// aus der Suche über den Optionen.</summary>
+    class procedure ShowGlobalSetting(const APath: string); static;
     /// <summary>„Regel einstellen…“ (#909): Dialog des aktiven Projekts, ohne Projekt der globale, im Knoten der
     /// Gruppe der Regel mit markierter Regel.</summary>
     class procedure ShowRule(const ARuleId: string); static;
@@ -166,7 +170,7 @@ begin
       PChar(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsTitle)), MB_ICONINFORMATION or MB_OK);
     Exit;
   end;
-  ExecuteFile(mFileName, False, '');
+  ExecuteFile(mFileName, False, '', '');
 end;
 
 class procedure TAtlasProjectSettings.ExecuteGlobal;
@@ -176,7 +180,18 @@ begin
   mFileName := GlobalFile;
   if mFileName <> '' then
   begin
-    ExecuteFile(mFileName, True, '');
+    ExecuteFile(mFileName, True, '', '');
+  end;
+end;
+
+class procedure TAtlasProjectSettings.ShowGlobalSetting(const APath: string);
+var
+  mFileName: string;
+begin
+  mFileName := GlobalFile;
+  if mFileName <> '' then
+  begin
+    ExecuteFile(mFileName, True, '', APath);
   end;
 end;
 
@@ -188,14 +203,14 @@ begin
   mFileName := SettingsFile;
   if mFileName <> '' then
   begin
-    ExecuteFile(mFileName, False, ARuleId);
+    ExecuteFile(mFileName, False, ARuleId, '');
   end
   else
   begin
     mFileName := GlobalFile;
     if mFileName <> '' then
     begin
-      ExecuteFile(mFileName, True, ARuleId);
+      ExecuteFile(mFileName, True, ARuleId, '');
     end;
   end;
 end;
@@ -289,6 +304,7 @@ type
     FFileName: string;
     FGlobal: Boolean;
     FRuleId: string;
+    FFieldPath: string;
     FTitle: string;
     FContent: TAtlasTextFileContent;
     FProject: string;
@@ -316,6 +332,8 @@ type
   public
     constructor Create(const AFileName: string; AGlobal: Boolean; const ARuleId: string);
     destructor Destroy; override;
+    /// <summary>Einstellung, die der Dialog beim Öffnen zeigt; '' = erste Seite.</summary>
+    property FieldPath: string read FFieldPath write FFieldPath;
     procedure Run;
   end;
 
@@ -470,6 +488,10 @@ begin
   begin
     ADialog.SelectRule(FRuleId);
   end;
+  if FFieldPath <> '' then
+  begin
+    ADialog.SelectField(FFieldPath);
+  end;
   if FGlobal then
   begin
     Exit;
@@ -556,12 +578,13 @@ begin
 end;
 
 class procedure TAtlasProjectSettings.ExecuteFile(const AFileName: string; AGlobal: Boolean;
-  const ARuleId: string);
+  const ARuleId, AFieldPath: string);
 var
   mEdit: TAtlasSettingsFileEdit;
 begin
   mEdit := TAtlasSettingsFileEdit.Create(AFileName, AGlobal, ARuleId);
   try
+    mEdit.FieldPath := AFieldPath;
     mEdit.Run;
   finally
     mEdit.Free;

@@ -36,6 +36,8 @@
 // IAtlasSettingsSectionHost). Geht ein Modul, schließt die Seite seinen Abschnitt; seine Werte bleiben erhalten.
 // Suchfeld über dem Baum (#1884, settings.search): Treffer dieses Knotens zeigt die Seite selbst (Reveal), Treffer
 // anderer Knoten öffnet OnOpenSetting (die IDE-Schicht springt im offenen Dialog zum Knoten).
+// Treffer unter den globalen Server-Einstellungen öffnet OnOpenGlobalSetting (Dialog „Weitere globale
+// Einstellungen“ an dieser Stelle).
 
 interface
 
@@ -65,6 +67,7 @@ type
     FFilterRow: TWinControl;
     FFilter: TAtlasChoiceBox;
     FOnOpenSetting: TProc<string, string>;
+    FOnOpenGlobalSetting: TProc<string>;
     procedure ApplyReveal(const AKey: string);
     /// <summary>AControl oder, wenn ein Hauptschalter es sperrt, dieser Schalter.</summary>
     function RevealTarget(AControl: TControl): TControl;
@@ -107,6 +110,9 @@ type
     /// <summary>Treffer der Suche in einem anderen Knoten: Einstellung (Name) und Modulschalter ('' = Base).
     /// </summary>
     property OnOpenSetting: TProc<string, string> read FOnOpenSetting write FOnOpenSetting;
+    /// <summary>Treffer der Suche unter den globalen Server-Einstellungen: Pfad in settings.json (Dialog „Weitere
+    /// globale Einstellungen“).</summary>
+    property OnOpenGlobalSetting: TProc<string> read FOnOpenGlobalSetting write FOnOpenGlobalSetting;
     /// <summary>Suchfeld über dem Baum (#1884).</summary>
     property Search: TAtlasSettingsSearchBox read FSearch;
     property Symbol: TAtlasSymbolImage read FSymbol;
@@ -430,6 +436,14 @@ end;
 
 procedure TAtlasSettingsPage.SearchOpen(AHit: TAtlasSettingHit);
 begin
+  if AHit.Global then
+  begin
+    if Assigned(FOnOpenGlobalSetting) then
+    begin
+      FOnOpenGlobalSetting(AHit.Key);
+    end;
+    Exit;
+  end;
   if SameText(AHit.Module, Scope.Switch) and Reveal(AHit.Name) then
   begin
     Exit;
