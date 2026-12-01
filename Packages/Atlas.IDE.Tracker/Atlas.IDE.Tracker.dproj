@@ -123,6 +123,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Checklist.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Board.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Flow.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Prompts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommitHook.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas"/>
@@ -283,6 +284,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardPainter.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardCards.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Prompts.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachSources.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.pas">
             <Form>AtlasBoardFrame</Form>

@@ -78,7 +78,8 @@ uses
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.Prompts;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -563,6 +564,7 @@ begin
   Result := Default(TAtlasTrackerWindows);
   Result.Board := TAtlasBoardWindowView.Create;
   Result.Flow := TAtlasFlowWindowView.Create;
+  Result.Prompts := TAtlasTrackerPrompts.Create;
 end;
 
 { TAtlasTrackerParts }
