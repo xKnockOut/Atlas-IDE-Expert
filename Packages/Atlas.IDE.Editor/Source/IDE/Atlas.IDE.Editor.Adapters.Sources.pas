@@ -14,7 +14,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Signature.Editor;
+  Atlas.IDE.Editor.Signature.Hosting.Editor;
 
 type
   /// <summary>Vervollständigung: AGet legt sie beim ersten Öffnen an, AExisting liefert sie nur, wenn es sie schon

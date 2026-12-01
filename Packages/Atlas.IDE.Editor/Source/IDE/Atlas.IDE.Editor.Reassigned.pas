@@ -17,7 +17,7 @@
 //   (highlight.reassigned.color); nur, solange die Zeile noch den Text vom
 //   Abruf hat. Die Linie sitzt eine Einheit über der Wellenlinie der Probleme.
 // - Den Hover („Neu zugewiesen: 3 Zuweisungen“) liefert der Server mit der
-//   Hover-Antwort; Atlas.IDE.Hover.Editor blendet ihn mit der Einstellung aus.
+//   Hover-Antwort; Atlas.IDE.Editor.Hover.Hosting.Editor blendet ihn mit der Einstellung aus.
 // - highlight.reassigned aus oder Atlas aus: nichts. Je Datei oder überall
 //   ausblenden über das Element Reassigned (#628) an der Linie.
 // Gesichert über TAtlasFeature.Reassigned (#493). Nur im Hauptthread.

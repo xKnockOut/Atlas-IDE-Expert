@@ -123,7 +123,7 @@ uses
   Atlas.ToolsApi.Editor.Windows,
   Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.IDE.Signature.Editor,
+  Atlas.IDE.Editor.Signature.Hosting.Editor,
   Atlas.UI.Completion.Strings,
   Atlas.Core.Completion.Contract;
 

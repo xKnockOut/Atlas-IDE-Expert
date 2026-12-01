@@ -11,12 +11,12 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Signature.Contract,
+  Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Signature.Editor,
-  Atlas.IDE.Hover.Editor,
-  Atlas.IDE.InlayHints.Editor,
+  Atlas.IDE.Editor.Signature.Hosting.Editor,
+  Atlas.IDE.Editor.Hover.Hosting.Editor,
+  Atlas.IDE.Editor.InlayHints.Hosting.Editor,
   Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.CodeInsight.Manager.Editors;
 

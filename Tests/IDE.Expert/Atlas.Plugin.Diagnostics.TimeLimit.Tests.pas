@@ -91,8 +91,8 @@ uses
   Atlas.Core.Completion.Internals.Async,
   Atlas.Core.Completion.Providers.Fixed,
   Atlas.Core.Completion.Providers.Server,
-  Atlas.Core.Signature.Contract,
-  Atlas.Core.Signature.Providers.Server,
+  Atlas.IDE.Editor.Signature.Contract,
+  Atlas.IDE.Editor.Signature.Providers.Server,
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Completion.TestSupport;
 
