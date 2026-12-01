@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Core.Editor.SafeDelete,
   Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.Text.Json;

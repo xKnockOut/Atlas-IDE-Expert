@@ -61,7 +61,7 @@ implementation
 
 uses
   System.JSON,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.Text.Json;
 

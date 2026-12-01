@@ -136,6 +136,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit;
 
 { TAtlasIdeUnitRename.TProjectNotifier }

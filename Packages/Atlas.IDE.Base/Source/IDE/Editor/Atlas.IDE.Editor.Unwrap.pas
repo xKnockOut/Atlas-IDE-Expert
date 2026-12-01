@@ -106,7 +106,8 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Caret;
 
@@ -344,7 +345,7 @@ begin
   end;
   FWriting := True;
   try
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(TAtlasUnwrap.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
+    mOutcome := TAtlasCodeEdits.Apply(TAtlasUnwrap.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
       TAtlasStrings.Text(TAtlasTextId.UnwrapCommand));
   finally
     FWriting := False;

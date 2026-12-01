@@ -47,6 +47,7 @@ uses
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Forms.Designer,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation;

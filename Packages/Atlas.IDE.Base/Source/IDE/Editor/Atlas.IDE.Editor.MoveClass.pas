@@ -34,7 +34,7 @@ uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;

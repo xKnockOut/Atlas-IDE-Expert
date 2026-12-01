@@ -14,6 +14,7 @@ interface
 
 uses
   ToolsAPI,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.EditSurface;
 
 type
@@ -41,6 +42,9 @@ type
     /// Änderungen am Puffer: Byte-Versatz im UTF-8-Puffer, Zeilenenden und Rückgängig-Gruppe nur hier.</summary>
     class procedure WriteEdits(const ABuffer: IOTAEditBuffer; const AText: string; const AEdits: TAtlasTextEdits);
       static;
+    /// <summary>Wie WriteEdits mit ARanges (Zeichenbereiche in AText, aufsteigend, ohne Überlappung).</summary>
+    class procedure WriteRanges(const ABuffer: IOTAEditBuffer; const AText: string;
+      const ARanges: TArray<TLspTextRange>); static;
     /// <summary>Schreibt den Unterschied von AOld (Stand des Puffers) zu ANew zeilenweise (TAtlasLineMover.Difference)
     /// als einen Rückgängig-Schritt; False, wenn beide gleich sind.</summary>
     class function WriteDifference(const ABuffer: IOTAEditBuffer; const AOld, ANew: string): Boolean; static;
@@ -248,6 +252,22 @@ begin
   mEdits := nil;
   SetLength(mEdits, 1);
   mEdits[0] := TAtlasTextEdit.Create(AStart, AOldLength, AInsert);
+  WriteEdits(ABuffer, AText, mEdits);
+end;
+
+class procedure TAtlasEditorSnapshots.WriteRanges(const ABuffer: IOTAEditBuffer; const AText: string;
+  const ARanges: TArray<TLspTextRange>);
+var
+  mEdits: TAtlasTextEdits;
+  mIndex: Integer;
+begin
+  mEdits := nil;
+  SetLength(mEdits, Length(ARanges));
+  for mIndex := 0 to High(ARanges) do
+  begin
+    mEdits[mIndex] := TAtlasTextEdit.Create(ARanges[mIndex].StartOffset,
+      ARanges[mIndex].EndOffset - ARanges[mIndex].StartOffset, ARanges[mIndex].NewText);
+  end;
   WriteEdits(ABuffer, AText, mEdits);
 end;
 

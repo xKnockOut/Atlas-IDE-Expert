@@ -102,7 +102,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.WorkspaceEdit;
+  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 /// <summary>Aktive Ansicht einer Pascal-Datei; nil ohne.</summary>
 function PascalView: IOTAEditView;
@@ -236,7 +237,7 @@ begin
   mEdit.Files := [mFiles];
   FWriting := True;
   try
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit, FPolicy(),
+    mOutcome := TAtlasCodeEdits.Apply(mEdit, FPolicy(),
       TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderTitle));
   finally
     FWriting := False;

@@ -83,6 +83,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Projects,
   Atlas.UI.Tests.BoundaryCases,
   Atlas.UI.Tests.Strings;

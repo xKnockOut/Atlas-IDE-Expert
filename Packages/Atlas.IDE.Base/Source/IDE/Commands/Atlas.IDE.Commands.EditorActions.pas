@@ -66,7 +66,8 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Commands.ClientCommands,
   Atlas.IDE.Foundation.Host;
 
@@ -176,7 +177,7 @@ begin
     begin
       Exit;
     end;
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(mAction.Edit,
+    mOutcome := TAtlasCodeEdits.Apply(mAction.Edit,
       TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
       mAction.Title);
     if mOutcome.Error <> '' then
@@ -207,7 +208,7 @@ begin
   mPreview := TAtlasResults.RenamePreview(AAction.Edit,
     function(const AFileName: string): string
     begin
-      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+      Result := TAtlasCodeEdits.CurrentText(AFileName);
     end);
   mOpen :=
     procedure(const AFileName: string; ALine, ACharacter: Integer)

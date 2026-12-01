@@ -234,7 +234,7 @@ var
   mAnswer: TJSONValue;
   mEdits: TArray<TLspTextEdit>;
   mEdit: TLspWorkspaceEdit;
-  mOutcome: TAtlasWorkspaceEditResult;
+  mError: string;
   mDone: Boolean;
 begin
   mFileName := AView.Buffer.FileName;
@@ -263,11 +263,11 @@ begin
   mEdit.Files := [Default(TLspFileEdits)];
   mEdit.Files[0].FileName := mFileName;
   mEdit.Files[0].Edits := mEdits;
-  mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk,
-    TAtlasGenerateTexts.EntryCaption(AEntry));
-  if mOutcome.Error <> '' then
+  mError := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk,
+    TAtlasGenerateTexts.EntryCaption(AEntry)).Error;
+  if mError <> '' then
   begin
-    ASay(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
+    ASay(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mError]));
   end;
 end;
 
