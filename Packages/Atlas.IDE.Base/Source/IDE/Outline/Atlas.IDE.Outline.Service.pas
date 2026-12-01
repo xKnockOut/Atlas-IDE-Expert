@@ -41,7 +41,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Settings.Values,
-  Atlas.UI.Outline.Strings,
   Atlas.UI.Outline.WindowStrings,
   Atlas.UI.Outline.Frame,
   Atlas.ToolsApi.Editor.Buffer,
@@ -248,7 +247,7 @@ begin
       TAtlasOutlineStatus.NoFile:
         mFrame.SetMessage(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty));
       TAtlasOutlineStatus.NoServer:
-        mFrame.SetMessage(TAtlasOutlineStrings.Text(TAtlasOutlineTextId.OutlineNoServer));
+        mFrame.SetMessage(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineNoServer));
       TAtlasOutlineStatus.Ready:
         mFrame.SetNodes(mSnapshot.Nodes);
     else

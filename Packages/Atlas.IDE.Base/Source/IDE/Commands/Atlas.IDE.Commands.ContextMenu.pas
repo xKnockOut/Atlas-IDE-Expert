@@ -14,7 +14,7 @@
 // (RootExecute) hängt Atlas.IDE.Commands.ContextSubmenus sie an den Eintrag der
 // Gruppe. Eine Gruppe ohne sichtbaren Eintrag bleibt aus, ebenso eine, die
 // commands.editorContextMenu.groups abwählt.
-// Beim Öffnen liest TAtlasIdeMenuContext die Lage (Datei, Testunit, Formular,
+// Beim Öffnen liest IAtlasEditorMenuState die Lage (Datei, Testunit, Formular,
 // Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
 // TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen
 // nur zwischen sichtbaren Einträgen.
@@ -157,14 +157,13 @@ uses
   System.Math,
   Winapi.Windows,
   ToolsAPI,
-  Atlas.UI.Commands.Strings,
   Atlas.Core.Commands.MenuContext,
-  Atlas.IDE.Commands.MenuContext,
   Atlas.IDE.Commands.ContextSubmenus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Commands.KeyStroke,
-  Atlas.IDE.Commands.ShortcutTips;
+  Atlas.IDE.Workbench.Access,
+  Atlas.Plugin.Localization.Strings;
 
 { TAtlasIdeContextMenu }
 
@@ -254,7 +253,7 @@ begin
     if (FEntries[mIndex].Kind = TEntryKind.ekCommand) and (mParent >= 0) and (ActionOf(mParent) <> nil) and
       (ActionOf(mIndex) <> nil) and ActionOf(mIndex).Visible then
     begin
-      ActionOf(mParent).Visible := TAtlasIdeMenuContext.GroupShown(FEntries[mParent].GroupKey);
+      ActionOf(mParent).Visible := TAtlasEditorMenuState.GroupShown(FEntries[mParent].GroupKey);
     end;
   end;
   // Zahl hinter dem Namen, etwa „Befunde (3)“.
@@ -344,7 +343,7 @@ begin
     TAtlasGuard.Log(Format('Kontextmenü: Platz %d ohne Befehl eines Moduls', [AIndex]));
     Exit;
   end;
-  TAtlasIdeShortcutTips.Invoked(mCommand.Id);
+  TAtlasEditorMenuState.CommandInvoked(mCommand.Id);
   TAtlasCommandScope.Run(TAtlasFeature.EditorCommands, mCommand.Caption, mCommand.Run);
 end;
 
@@ -374,7 +373,7 @@ begin
   mRoot := TAction.Create(FActions);
   mRoot.ActionList := FActions;
   mRoot.Category := cCategory;
-  mRoot.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuAtlas);
+  mRoot.Caption := TAtlasStrings.Text(TAtlasTextId.MenuAtlas);
   mRoot.OnExecute := RootExecute;
   FRoot := mRoot;
   for mIndex := 0 to High(FEntries) do
@@ -428,7 +427,7 @@ begin
     mItem.Section := mEntry.Section;
     // Abgewählte Untermenüs (commands.editorContextMenu.groups) und Einträge, die nicht zur Lage passen, fehlen.
     mItem.Visible := ((mCommand.Id = '-') or TAtlasModuleContributions.IsVisible(mCommand)) and
-      TAtlasIdeMenuContext.GroupShown(mEntry.Group) and TAtlasIdeMenuContext.Applies(mEntry.When);
+      TAtlasEditorMenuState.GroupShown(mEntry.Group) and TAtlasEditorMenuState.Applies(mEntry.When);
     Result := Result + [mCommand];
     AItems := AItems + [mItem];
   end;
@@ -693,7 +692,7 @@ begin
       end;
       if FEntries[mIndex].Id <> '' then
       begin
-        TAtlasIdeShortcutTips.Invoked(FEntries[mIndex].Id);
+        TAtlasEditorMenuState.CommandInvoked(FEntries[mIndex].Id);
       end;
       TAtlasCommandScope.Run(FEntries[mIndex].Feature, FEntries[mIndex].Caption, FEntries[mIndex].Proc);
     end);
@@ -713,7 +712,7 @@ begin
       begin
         Exit;
       end;
-      TAtlasIdeMenuContext.Refresh;
+      TAtlasEditorMenuState.Refresh;
       UpdateVisibility;
       mRootItem := MenuItemOf(Sender);
       if mRootItem <> nil then
@@ -743,7 +742,7 @@ begin
       begin
         Exit;
       end;
-      TAtlasIdeMenuContext.Refresh;
+      TAtlasEditorMenuState.Refresh;
       UpdateVisibility;
       TAtlasIdeContextSubmenus.Popup(FGroupPopup, ChildActions(mIndex));
     end);

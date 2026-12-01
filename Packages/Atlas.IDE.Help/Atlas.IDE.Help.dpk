@@ -42,11 +42,11 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.Core.Help.Links in 'Source\Core\Help\Atlas.Core.Help.Links.pas',
-  Atlas.UI.Help.Strings in 'Source\UI\Help\Atlas.UI.Help.Strings.pas',
-  Atlas.UI.Help.SettingsSection in 'Source\UI\Help\Atlas.UI.Help.SettingsSection.pas',
-  Atlas.IDE.Help.Pages in 'Source\IDE\Help\Atlas.IDE.Help.Pages.pas',
-  Atlas.IDE.Help.Adapters.Module in 'Source\IDE\Help\Atlas.IDE.Help.Adapters.Module.pas',
-  Atlas.IDE.Help.Composition in 'Source\IDE\Help\Atlas.IDE.Help.Composition.pas';
+  Atlas.Core.Help.Links in 'Source\Core\Atlas.Core.Help.Links.pas',
+  Atlas.UI.Help.Strings in 'Source\UI\Atlas.UI.Help.Strings.pas',
+  Atlas.UI.Help.SettingsSection in 'Source\UI\Atlas.UI.Help.SettingsSection.pas',
+  Atlas.IDE.Help.Pages in 'Source\IDE\Atlas.IDE.Help.Pages.pas',
+  Atlas.IDE.Help.Adapters.Module in 'Source\IDE\Atlas.IDE.Help.Adapters.Module.pas',
+  Atlas.IDE.Help.Composition in 'Source\IDE\Atlas.IDE.Help.Composition.pas';
 
 end.

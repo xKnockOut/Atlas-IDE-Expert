@@ -77,7 +77,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.UI.Editor.ServiceStrings,
   Atlas.Vcl.Popup.Styled,
   Atlas.Vcl.Popup.Accessibility;
 
@@ -229,7 +229,7 @@ begin
   Canvas.LineTo(ClientWidth, mArea.Bottom);
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Assign(UIFont);
-  mKeysHint := TAtlasEditorStrings.Text(TAtlasEditorTextId.PeekKeysHint);
+  mKeysHint := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.PeekKeysHint);
   Canvas.Font.Color := ToColor(Colors.Muted);
   mHintWidth := Canvas.TextWidth(mKeysHint);
   mArea.Inflate(-Scale(cPad), 0);
@@ -360,9 +360,8 @@ begin
   Canvas.LineTo(ARect.Right - Scale(cPad), ARect.CenterPoint.Y);
   Canvas.Font.Assign(UIFont);
   Canvas.Font.Color := ToColor(Colors.Muted);
-  mValue := ' ' + TAtlasEditorStrings.Fmt(TAtlasEditorTextId.PeekImplementation, [ExtractFileName(ARow.FileName),
-    ARow.Line + 1]) +
-    ' ';
+  mValue := ' ' + TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.PeekImplementation,
+    [ExtractFileName(ARow.FileName), ARow.Line + 1]) + ' ';
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := ToColor(Colors.Surface);
   mNumber := Rect(ARect.Left + AGutter, ARect.Top, ARect.Left + AGutter + Canvas.TextWidth(mValue), ARect.Bottom);

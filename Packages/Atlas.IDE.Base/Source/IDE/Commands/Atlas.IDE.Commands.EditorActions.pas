@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Commands.Strings,
+  Atlas.UI.Editor.Strings,
   Atlas.Vcl.Commands.Palette,
   Atlas.UI.Editor.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
@@ -71,15 +71,15 @@ function KindCaption(const AKind: string): string;
 begin
   if AKind.StartsWith('quickfix') then
   begin
-    Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorKindFix);
+    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorKindFix);
   end
   else if AKind.StartsWith('refactor') then
   begin
-    Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorKindRefactor);
+    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorKindRefactor);
   end
   else if AKind.StartsWith('source') then
   begin
-    Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorKindSource);
+    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorKindSource);
   end
   else
   begin
@@ -138,7 +138,7 @@ begin
     mCommand.Path := KindCaption(AUsable[mIndex].Kind);
     if AUsable[mIndex].Disabled <> '' then
     begin
-      mCommand.Path := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorActionNote);
+      mCommand.Path := TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorActionNote);
     end;
     if AUsable[mIndex].Preferred then
     begin
@@ -158,7 +158,7 @@ begin
   mAction := AAction;
   if mAction.Disabled <> '' then
   begin
-    Say(TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.EditorActionDisabled, [mAction.Title, mAction.Disabled]));
+    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.EditorActionDisabled, [mAction.Title, mAction.Disabled]));
     Exit;
   end;
   // Abwählbare Teile (#2054): erst wählen, dann die gewohnte Vorschau der übrigen Änderungen.
@@ -339,7 +339,7 @@ begin
   mUsable := OrderedActions(AFound);
   if Length(mUsable) = 0 then
   begin
-    Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorNoActions));
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorNoActions));
     Exit;
   end;
   ShowActions(mUsable);
@@ -381,7 +381,7 @@ begin
       Exit;
     end;
   end;
-  Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.UsesActionMissing));
+  Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UsesActionMissing));
 end;
 
 end.

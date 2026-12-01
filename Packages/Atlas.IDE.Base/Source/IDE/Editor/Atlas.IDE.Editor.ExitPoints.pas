@@ -124,13 +124,13 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
-  Atlas.UI.Editor.Strings,
   Atlas.IDE.Foundation.EditorSettings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.ToolsApi.Editor.PaintedLine;
+  Atlas.ToolsApi.Editor.PaintedLine,
+  Atlas.UI.Editor.ServiceStrings;
 
 { TAtlasIdeExitPoints.TEvents }
 
@@ -436,9 +436,9 @@ var
   mSize: TSize;
   mBrush: HBRUSH;
 begin
-  mCaption := TAtlasExitPoints.BadgeText(FSet, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExitPointsOne),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.ExitPointsCount),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.ExitPointsResultMissing));
+  mCaption := TAtlasExitPoints.BadgeText(FSet, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.ExitPointsOne),
+    TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.ExitPointsCount),
+    TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.ExitPointsResultMissing));
   mCell := AContext.EditorState.GetCharacterPosPx(
     TLspSession.IndexToColumn(AText, Length(TrimRight(AText)), FTabWidth) + 2, AContext.EditorLineNum);
   mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);

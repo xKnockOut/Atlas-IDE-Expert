@@ -44,7 +44,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.UI.Commands.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.ChangeSignature,
@@ -64,7 +63,8 @@ uses
   Atlas.IDE.Editor.TypeAlias,
   Atlas.IDE.Editor.EnumTables,
   Atlas.IDE.Editor.Overloads,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.Plugin.Calls.Optional,
+  Atlas.UI.Editor.Strings;
 
 const
   cCopyTextCommand = 'atlas.copyText';
@@ -158,7 +158,7 @@ begin
     if (mList <> nil) and (mList.Items[0] is TJSONString) then
     begin
       Clipboard.AsText := mList.Items[0].Value;
-      AHost.Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorTextCopied));
+      AHost.Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorTextCopied));
     end;
   finally
     mValue.Free;

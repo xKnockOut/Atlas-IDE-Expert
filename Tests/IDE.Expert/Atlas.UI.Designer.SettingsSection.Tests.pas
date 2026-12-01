@@ -265,13 +265,13 @@ begin
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsFalse(CheckOf(mPage, 'DesignerStructure').Checked, 'Vorgabe aus');
-    Assert.IsTrue(CheckOf(mPage, 'DesignerStructureHideOnForm').Checked);
+    Assert.IsFalse(CheckOf(mPage, 'DesignerStructureHideOnForm').Checked, 'Ausblenden: Vorgabe aus');
     CheckOf(mPage, 'DesignerStructure').Checked := True;
-    CheckOf(mPage, 'DesignerStructureHideOnForm').Checked := False;
+    CheckOf(mPage, 'DesignerStructureHideOnForm').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.DesignerStructure);
-    Assert.IsFalse(mSaved.DesignerStructureHideOnForm);
+    Assert.IsTrue(mSaved.DesignerStructureHideOnForm);
   finally
     mPage.Free;
   end;

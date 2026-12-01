@@ -7,7 +7,7 @@
 // und analysieren, Befunde (mit der Zahl der Befunde der Datei), dann die
 // Einträge der Module (eigene Untermenüs nach Section) und „Element
 // ausblenden“. Alles in einer Ebene war höher als der Bildschirm. Regionen
-// zu-/aufklappen nur in Units mit Regionen (TAtlasIdeMenuContext).
+// zu-/aufklappen nur in Units mit Regionen (IAtlasEditorMenuState).
 
 interface
 
@@ -49,7 +49,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Generate.Commands,
   Atlas.IDE.Editor.Hide,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.RegionFolds,
@@ -59,7 +58,6 @@ uses
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Commands.EditorActions,
-  Atlas.IDE.Commands.MenuContext,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
   Atlas.Plugin.Localization.Language;
@@ -92,7 +90,7 @@ end;
 /// Regionen hat.</summary>
 function RegionFoldsVisible: Boolean;
 begin
-  Result := TAtlasIdeRegionFolds.Enabled and TAtlasIdeMenuContext.Applies(UnitHasRegions);
+  Result := TAtlasIdeRegionFolds.Enabled and TAtlasEditorMenuState.Applies(UnitHasRegions);
 end;
 
 /// <summary>Große Blöcke ein-/aufklappen (#2795) sichtbar, solange editor.blockFolds an ist.</summary>
@@ -148,7 +146,7 @@ begin
     end,
     procedure
     begin
-      TAtlasIdeGenerate.Show;
+      TAtlasEditorMenuState.ShowGenerate;
     end);
   AMenu.Add('-', nil, nil);
 end;
@@ -389,7 +387,7 @@ begin
   AMenu.BeginGroup(UiText(TEditorMenuText.Findings), GroupKey(TAtlasContextMenuGroup.Findings),
     function: Integer
     begin
-      Result := TAtlasIdeMenuContext.ProblemCount;
+      Result := TAtlasEditorMenuState.ProblemCount;
     end);
   AMenu.Add('Atlas.NextProblem', TAtlasStrings.Text(TAtlasTextId.ProblemNextCommand),
     function: Integer

@@ -14,7 +14,8 @@ type
     OutlineSortAlphabetical, OutlineShowAll, OutlineUnimplemented, OutlineEmpty, OutlineNoMatch,
     OutlineGoToDeclaration, OutlineGoToImplementation, OutlineFollowCursor, OutlineVisPrivate, OutlineVisProtected,
     OutlineVisPublic, OutlineVisPublished, OutlineKindTypes, OutlineKindFields, OutlineKindMethods,
-    OutlineKindProperties, OutlineKindConstants, OutlineKindVariables, OutlineKindRoutines, OutlineKindEnumMembers);
+    OutlineKindProperties, OutlineKindConstants, OutlineKindVariables, OutlineKindRoutines, OutlineKindEnumMembers,
+    OutlineNoServer);
 
   TAtlasOutlineWindowStrings = class
   public
@@ -55,7 +56,8 @@ const
      'Konstanten',
      'Variablen',
      'Routinen',
-     'Aufzählungswerte'),
+     'Aufzählungswerte',
+     'Keine Gliederung: Der Atlas-Server läuft nicht.'),
     ('Outline',
      'Search outline',
      'Visibility',
@@ -80,7 +82,8 @@ const
      'Constants',
      'Variables',
      'Routines',
-     'Enum values'));
+     'Enum values',
+     'No outline: the Atlas server is not running.'));
 
 { TAtlasOutlineWindowStrings }
 

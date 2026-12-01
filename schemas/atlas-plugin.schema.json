@@ -7564,9 +7564,9 @@
       "x-issue": "#609"
     },
     "DesignerStructureHideOnForm": {
-      "description": "Symbole der nichtvisuellen Komponenten auf der Formularfläche ausblenden, solange das Fenster „Atlas-Struktur“ offen ist (über den Befehl „Nichtvisuelle Komponenten ausblenden“ der IDE; beim Schließen gilt wieder der vorherige Zustand).",
+      "description": "Symbole der nichtvisuellen Komponenten auf der Formularfläche ausblenden, solange das Fenster „Atlas-Struktur“ offen ist (über den Befehl „Nichtvisuelle Komponenten ausblenden“ der IDE; beim Schließen gilt wieder der vorherige Zustand). Vorgabe aus: Ausblenden mit Strg+H oder dem Knopf der Designer-Leiste entscheidet der Benutzer selbst.",
       "type": "boolean",
-      "default": true,
+      "default": false,
       "x-key": "designer.structureHideOnForm",
       "x-area": "editor",
       "x-page": "Editor",

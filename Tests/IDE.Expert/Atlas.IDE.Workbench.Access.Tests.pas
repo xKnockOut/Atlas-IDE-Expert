@@ -38,6 +38,10 @@ type
     procedure WithoutWindowsNothingHappens;
     [Test]
     procedure WindowsAndChangesGoToSource;
+    [Test]
+    procedure WithoutMenuStateAllShown;
+    [Test]
+    procedure MenuStateGoesToSource;
   end;
 
 implementation
@@ -53,6 +57,8 @@ uses
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Workbench.Access;
 
 type
@@ -132,6 +138,18 @@ type
     procedure RefreshBlameTip;
     procedure HideBlameTip;
     procedure BlameHooksChanged;
+  end;
+
+  /// <summary>Lage des Kontextmenüs: schreibt jeden Aufruf als Zeile mit.</summary>
+  TFakeMenuState = class(TInterfacedObject, IAtlasEditorMenuState)
+  public
+    Calls: string;
+    procedure Refresh;
+    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
+    function GroupShown(const AKey: string): Boolean;
+    function ProblemCount: Integer;
+    procedure CommandInvoked(const AId: string);
+    procedure ShowGenerate;
   end;
 
 /// <summary>Ein Befund mit der Meldung „AFileName AMessage“.</summary>
@@ -454,6 +472,39 @@ begin
   Calls := Calls + 'hooks;';
 end;
 
+{ TFakeMenuState }
+
+procedure TFakeMenuState.Refresh;
+begin
+  Calls := Calls + 'refresh;';
+end;
+
+function TFakeMenuState.Applies(const AWhen: TAtlasMenuWhen): Boolean;
+begin
+  Calls := Calls + 'applies;';
+  Result := False;
+end;
+
+function TFakeMenuState.GroupShown(const AKey: string): Boolean;
+begin
+  Result := AKey = 'debug';
+end;
+
+function TFakeMenuState.ProblemCount: Integer;
+begin
+  Result := 4;
+end;
+
+procedure TFakeMenuState.CommandInvoked(const AId: string);
+begin
+  Calls := Calls + 'invoked ' + AId + ';';
+end;
+
+procedure TFakeMenuState.ShowGenerate;
+begin
+  Calls := Calls + 'generate;';
+end;
+
 { TAtlasWorkbenchAccessTests }
 
 procedure TAtlasWorkbenchAccessTests.TearDown;
@@ -466,6 +517,7 @@ begin
   TAtlasDebugValues.Use(nil);
   TAtlasNavigationWindows.Use(nil);
   TAtlasEditorLineChanges.Use(nil);
+  TAtlasEditorMenuState.Use(nil);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutSourcesNothingHappens;
@@ -680,6 +732,34 @@ begin
   Assert.AreEqual(5, mLines);
   Assert.AreEqual('quick;definition;references;notifications;breadcrumbs;section;change False;snapshot a.pas;',
     mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.WithoutMenuStateAllShown;
+begin
+  TAtlasEditorMenuState.Refresh;
+  TAtlasEditorMenuState.CommandInvoked('Atlas.X');
+  TAtlasEditorMenuState.ShowGenerate;
+  Assert.IsTrue(TAtlasEditorMenuState.Applies(nil));
+  Assert.IsTrue(TAtlasEditorMenuState.GroupShown('debug'));
+  Assert.AreEqual(0, TAtlasEditorMenuState.ProblemCount);
+end;
+
+procedure TAtlasWorkbenchAccessTests.MenuStateGoesToSource;
+var
+  mFake: TFakeMenuState;
+  mSource: IAtlasEditorMenuState;
+begin
+  mFake := TFakeMenuState.Create;
+  mSource := mFake;
+  TAtlasEditorMenuState.Use(mSource);
+  TAtlasEditorMenuState.Refresh;
+  TAtlasEditorMenuState.CommandInvoked('Atlas.X');
+  TAtlasEditorMenuState.ShowGenerate;
+  Assert.IsFalse(TAtlasEditorMenuState.Applies(nil));
+  Assert.IsTrue(TAtlasEditorMenuState.GroupShown('debug'));
+  Assert.IsFalse(TAtlasEditorMenuState.GroupShown('tools'));
+  Assert.AreEqual(4, TAtlasEditorMenuState.ProblemCount);
+  Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
 end;
 
 initialization

@@ -10,9 +10,8 @@ interface
 
 type
   TAtlasCommandsTextId = (
-    ProjectSettingsMenu, MenuAtlas, MenuOptions, MenuEnableAll, EditorNoActions, EditorCopied, EditorTextCopied,
-    EditorKindFix, EditorKindRefactor, EditorKindSource, EditorActionDisabled, EditorActionNote, UndoActionSlash,
-    EditorMethodToggleNone, TestUnitNone, KeyMapTitle, KeyMapSearchHint, KeyMapOnlyConflicts, KeyMapSummary,
+    ProjectSettingsMenu, MenuOptions, MenuEnableAll,
+    KeyMapTitle, KeyMapSearchHint, KeyMapOnlyConflicts, KeyMapSummary,
     KeyMapSummaryFiltered, KeyMapColumnKey, KeyMapColumnCommand, KeyMapColumnOrigin, KeyMapColumnContext,
     KeyMapColumnHint, KeyMapOriginIde, KeyMapOriginAtlas, KeyMapOriginPlugin, KeyMapContextGlobal,
     KeyMapContextEditor, KeyMapContextDesigner, KeyMapContextWelcome, KeyMapWins, KeyMapLoses, KeyMapNoneActive,
@@ -21,9 +20,9 @@ type
     KeyMapPrint, KeyMapCreated, KeyMapFilter, KeyMapEditorBinding, KeyMapStartConflict, KeyMapNobody,
     KeyMapExportFailed, ShortcutTipLabel, ShortcutTipCommand, ShortcutTipNever, ShortcutTipAllKeys,
     ShortcutTipSpoken, AccessShortcutTip, KeyMapColumnRarely, KeyMapRarely, NotificationsTipTitle,
-    NotificationsTipText, UsesActionMissing, ProblemNoneInFile, QuickOpenPrompt, QuickOpenOriginProject,
+    NotificationsTipText, QuickOpenPrompt, QuickOpenOriginProject,
     QuickOpenOriginSearchPath, QuickOpenOriginLibrary, QuickOpenLine, QuickOpenLineHint, QuickOpenBuilding,
-    QuickOpenNoEditor, FormatCodeNothing, FormatCodeOff, UndoActionFormat, ProblemsViewMenuAtlas,
+    QuickOpenNoEditor, ProblemsViewMenuAtlas,
     ProblemsViewMenuWindow, ProjectMenuCheck,
     // Untermenü „Code“ im Hauptmenü Atlas (Erzeugen, Methodenreihenfolge).
     MenuGroupCode,
@@ -31,9 +30,7 @@ type
     ViewMenuResults, ViewMenuOutline, ViewMenuServer,
     // Tasten der Palettenbefehle zuweisen (#2938).
     KeyMapWithoutKey, KeyMapAssign, KeyMapNotAssignable, KeyAssignTitle, KeyAssignPrompt, KeyAssignFree,
-    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey,
-    // Schnellbefehl ohne Antwort des Servers (Zeitlimit, Fehler).
-    SlashNoAnswer);
+    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey);
 
   TAtlasCommandsStrings = class
   public
@@ -51,20 +48,8 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasCommandsTextId] of string = (
     ('Projekt-Einstellungen (atlas.json)…',
-     'Atlas',
      'Optionen…',
      'Abgeschaltete Funktionen einschalten (%s)',
-     'Atlas: An dieser Stelle gibt es keine Code-Aktionen.',
-     'Atlas: In die Zwischenablage kopiert: %s',
-     'Atlas: Text in die Zwischenablage kopiert.',
-     'Korrektur',
-     'Umbau',
-     'Quelltext',
-     'Atlas: %s geht hier nicht: %s',
-     'Hinweis',
-     'Schnellbefehl',
-     'Atlas: Am Cursor steht keine Methode mit Deklaration und Implementierung.',
-     'Keine Testunit: %s',
      'Atlas – Tastenkürzel',
      'Taste oder Befehl suchen, z. B. Strg+Umschalt+P',
      'Nur Konflikte',
@@ -114,8 +99,6 @@ const
      '%d× Maus, %d× Tastatur',
      'Tastenkürzel: %s',
      '„%s“ geht auch mit %s.',
-     'Atlas: Das geht hier nicht sicher (Direktive oder Kommentar in der uses-Liste).',
-     'Atlas: Keine Befunde in dieser Datei.',
      'Datei suchen · @ Symbol der Datei · # Symbol im Projekt · : Zeile',
      'Projekt',
      'Suchpfad',
@@ -124,9 +107,6 @@ const
      'Zeilennummer eingeben',
      'Dateiliste wird aufgebaut …',
      'Keine Datei im Editor',
-     'Atlas: Nichts zu formatieren.',
-     'Atlas: „Formatieren“ ist ausgeschaltet (Tools › Optionen › Atlas › Editor).',
-     'Formatieren',
      'Atlas',
      'Prüfung',
      'Mit Atlas prüfen',
@@ -144,23 +124,10 @@ const
      'Entfernen',
      'OK',
      'Abbrechen',
-     '(keine)',
-     'Atlas: Schnellbefehl ohne Antwort des Servers (%s). Enter hinter dem Befehl versucht es erneut.'),
+     '(keine)'),
     ('Project settings (atlas.json)…',
-     'Atlas',
      'Options…',
      'Re-enable switched-off features (%s)',
-     'Atlas: No code actions here.',
-     'Atlas: Copied to the clipboard: %s',
-     'Atlas: Text copied to the clipboard.',
-     'Quick fix',
-     'Refactoring',
-     'Source',
-     'Atlas: %s is not possible here: %s',
-     'Note',
-     'Quick command',
-     'Atlas: There is no method with declaration and implementation at the cursor.',
-     'No test unit: %s',
      'Atlas – Keyboard shortcuts',
      'Search key or command, e.g. Ctrl+Shift+P',
      'Conflicts only',
@@ -209,8 +176,6 @@ const
      '%d× mouse, %d× keyboard',
      'Shortcut: %s',
      '“%s” also works with %s.',
-     'Atlas: This cannot be done safely here (directive or comment in the uses list).',
-     'Atlas: No findings in this file.',
      'Search files · @ symbol in file · # symbol in project · : line',
      'Project',
      'Search path',
@@ -219,9 +184,6 @@ const
      'Enter a line number',
      'Building the file list …',
      'No file in the editor',
-     'Atlas: Nothing to format.',
-     'Atlas: “Format” is switched off (Tools › Options › Atlas › Editor).',
-     'Format',
      'Atlas',
      'Findings',
      'Check with Atlas',
@@ -239,8 +201,7 @@ const
      'Remove',
      'OK',
      'Cancel',
-     '(none)',
-     'Atlas: Quick command got no answer from the server (%s). Press Enter after the command to try again.'));
+     '(none)'));
 
 { TAtlasCommandsStrings }
 

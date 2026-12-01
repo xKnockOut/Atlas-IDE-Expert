@@ -48,9 +48,9 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Results.Model,
+  Atlas.UI.Editor.ServiceStrings,
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,
@@ -108,7 +108,7 @@ begin
   mCursor := AView.CursorPos;
   if (mCursor.Line < 1) or (mCursor.Line > Length(mLines)) then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.RenameNothing));
+    AMessage(TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing));
     Exit;
   end;
   ATarget.Line := mCursor.Line - 1;
@@ -118,12 +118,12 @@ begin
     Result := ASession.PrepareRename(ATarget.FileName, mText, ATarget.Line, ATarget.Character, ATarget.OldName);
     if not Result then
     begin
-      AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.RenameNothing));
+      AMessage(TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing));
     end;
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenameFailed, [E.Message]));
+      AMessage(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]));
     end;
   end;
 end;
@@ -132,8 +132,8 @@ end;
 function AskNewName(const AOldName: string; out ANewName: string): Boolean;
 begin
   ANewName := AOldName;
-  Result := InputQuery(TAtlasEditorStrings.Text(TAtlasEditorTextId.RenameTitle),
-    TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenamePrompt,
+  Result := InputQuery(TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameTitle),
+    TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenamePrompt,
     [AOldName]), ANewName);
   ANewName := Trim(ANewName);
   Result := Result and (ANewName <> '') and (ANewName <> AOldName);
@@ -158,7 +158,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenameFailed, [E.Message]));
+      AMessage(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]));
     end;
   end;
 end;
@@ -180,9 +180,9 @@ begin
     begin
       TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
     end;
-  Result := TAtlasRenamePreview.Execute(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenamePreviewTitle, [AOldName,
-    ANewName]),
-    TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenamePreviewHint, [AEdit.EditCount, Length(AEdit.Files)]),
+  Result := TAtlasRenamePreview.Execute(
+    TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenamePreviewTitle, [AOldName, ANewName]),
+    TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenamePreviewHint, [AEdit.EditCount, Length(AEdit.Files)]),
     TAtlasResults.Group(mPreview), mOpen);
 end;
 
@@ -193,14 +193,14 @@ var
   mOutcome: TAtlasWorkspaceEditResult;
 begin
   mOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy,
-    TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UndoActionRename, [AOldName, ANewName]));
+    TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UndoActionRename, [AOldName, ANewName]));
   if mOutcome.Error <> '' then
   begin
     AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
   end
   else
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.RenameDone, [AOldName, ANewName, mOutcome.Edits,
+    AMessage(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameDone, [AOldName, ANewName, mOutcome.Edits,
       mOutcome.Files]));
   end;
   if mOutcome.Written > 0 then
@@ -229,7 +229,7 @@ begin
   mView := TAtlasEditorBuffer.TopView;
   if (mView = nil) or (mView.Buffer = nil) then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.RenameNothing));
+    AMessage(TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing));
     Exit;
   end;
   if not PrepareTarget(ASession, mView, AMessage, mTarget) or not AskNewName(mTarget.OldName, mNewName) or
@@ -239,7 +239,7 @@ begin
   end;
   if mEdit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.RenameNothing));
+    AMessage(TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing));
   end
   else if ConfirmRename(mTarget.OldName, mNewName, mEdit) then
   begin

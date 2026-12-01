@@ -194,7 +194,7 @@ try {
     Test-Passes 'Unveränderter Stand' {}
 
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
-        Add-Assigned 'Atlas.IDE.Debugger' 'IDE/Debug' 'Atlas.IDE.Debug.Probe' @('Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
+        Add-Assigned 'Atlas.IDE.Debugger' 'IDE' 'Atlas.IDE.Debug.Probe' @('Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
@@ -206,7 +206,7 @@ try {
     }
 
     Test-Fails 'Modul verwendet ein anderes Modul' 'Modul Atlas.IDE.Debugger verwendet kein anderes Modul (Atlas.IDE.Tracker)' {
-        Add-Assigned 'Atlas.IDE.Debugger' 'Core/Debug' 'Atlas.Core.Debug.Probe' @('Atlas.Core.Tracker.Contract')
+        Add-Assigned 'Atlas.IDE.Debugger' 'Core' 'Atlas.Core.Debug.Probe' @('Atlas.Core.Tracker.Contract')
     }
 
     Test-Fails 'Ausnahme der Kompositionswurzel gilt nur für sie' 'Base verwendet kein Modul (Atlas.IDE.Welcome)' {

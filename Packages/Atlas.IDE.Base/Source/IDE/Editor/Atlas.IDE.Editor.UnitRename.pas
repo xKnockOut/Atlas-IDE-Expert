@@ -130,7 +130,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.UI.Editor.ServiceStrings,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Style,
@@ -440,7 +440,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameFailed, [E.Message]));
+      Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [E.Message]));
     end;
   end;
 end;
@@ -474,7 +474,7 @@ begin
       mAnswer := TAtlasUnitRename.ReadAnswer(AReply);
     end, mReply, mError) then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameFailed, [mError]));
+    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [mError]));
     Exit;
   end;
   if not mAnswer.Enabled then
@@ -483,20 +483,20 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameNothing, [mAnswer.OldName]));
+    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameNothing, [mAnswer.OldName]));
     Exit;
   end;
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenamePreviewHint, [mAnswer.OldName, mAnswer.NewName,
-    mReply.Edit.EditCount, Length(mReply.Edit.Files)]);
+  mHint := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenamePreviewHint, [mAnswer.OldName,
+    mAnswer.NewName, mReply.Edit.EditCount, Length(mReply.Edit.Files)]);
   // Ablehnen ändert nichts.
   if TAtlasIdeRename.Confirm(TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), mHint,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.UnitRenameApply),
+    TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.UnitRenameApply),
     mReply.Edit) and TAtlasIdeRename.ApplyEdit(mReply.Edit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
     TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), Reporter(), mOutcome) then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName, mOutcome.Edits,
-      mOutcome.Files]));
+    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName,
+      mOutcome.Edits, mOutcome.Files]));
     if mOutcome.Written > 0 then
     begin
       Say(TAtlasStrings.Fmt(TAtlasTextId.EditWritten, [mOutcome.Written]));
@@ -526,11 +526,11 @@ function ScopeCaption(AScope: TAtlasUnitRenameScope): string;
 begin
   if AScope = TAtlasUnitRenameScope.Group then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnitRenameGroup);
+    Result := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.UnitRenameGroup);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnitRenameProject);
+    Result := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.UnitRenameProject);
   end;
 end;
 
@@ -542,11 +542,11 @@ begin
   mShown := TAtlasUnitRename.ShownCount(AInProject, AInGroup);
   if mShown = 1 then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameNoticeOne, [AAnswer.OldName]);
+    Result := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameNoticeOne, [AAnswer.OldName]);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameNotice, [mShown, AAnswer.OldName]);
+    Result := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameNotice, [mShown, AAnswer.OldName]);
   end;
 end;
 
@@ -580,7 +580,7 @@ begin
   mText := '';
   if mInGroup > mInProject then
   begin
-    mText := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameGroupCount, [mInGroup]);
+    mText := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameGroupCount, [mInGroup]);
   end;
   mScopes := TAtlasUnitRename.Scopes(mInProject, mInGroup);
   mActions := nil;
@@ -593,8 +593,8 @@ begin
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cUnitRename, TAtlasNotificationSeverity.Info,
     mTitle, mText, mActions) = TAtlasNotificationMode.Show then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameReport, [mAnswer.OldName, mAnswer.NewName, mInProject,
-      mInGroup]));
+    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameReport, [mAnswer.OldName, mAnswer.NewName,
+      mInProject, mInGroup]));
     ShowNotice(AEvent, mTitle, mText, mScopes);
   end;
 end;

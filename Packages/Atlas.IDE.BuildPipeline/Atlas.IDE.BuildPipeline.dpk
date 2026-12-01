@@ -44,16 +44,16 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.UI.BuildPipeline.Strings in 'Source\UI\BuildPipeline\Atlas.UI.BuildPipeline.Strings.pas',
-  Atlas.IDE.BuildPipeline.Runner in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.Runner.pas',
-  Atlas.Core.BuildPipeline.ReleaseGuard in 'Source\Core\BuildPipeline\Atlas.Core.BuildPipeline.ReleaseGuard.pas',
-  Atlas.Core.BuildPipeline.Plan in 'Source\Core\BuildPipeline\Atlas.Core.BuildPipeline.Plan.pas',
-  Atlas.IDE.BuildPipeline.ReleaseGuard in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.ReleaseGuard.pas',
-  Atlas.Core.BuildPipeline.Gate in 'Source\Core\BuildPipeline\Atlas.Core.BuildPipeline.Gate.pas',
-  Atlas.IDE.BuildPipeline.Gate in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.Gate.pas',
-  Atlas.IDE.BuildPipeline.Summary in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.Summary.pas',
-  Atlas.IDE.BuildPipeline.Adapters.Module in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.Adapters.Module.pas',
-  Atlas.IDE.BuildPipeline.Composition in 'Source\IDE\BuildPipeline\Atlas.IDE.BuildPipeline.Composition.pas',
-  Atlas.UI.BuildPipeline.SettingsSection in 'Source\UI\BuildPipeline\Atlas.UI.BuildPipeline.SettingsSection.pas';
+  Atlas.UI.BuildPipeline.Strings in 'Source\UI\Atlas.UI.BuildPipeline.Strings.pas',
+  Atlas.IDE.BuildPipeline.Runner in 'Source\IDE\Atlas.IDE.BuildPipeline.Runner.pas',
+  Atlas.Core.BuildPipeline.ReleaseGuard in 'Source\Core\Atlas.Core.BuildPipeline.ReleaseGuard.pas',
+  Atlas.Core.BuildPipeline.Plan in 'Source\Core\Atlas.Core.BuildPipeline.Plan.pas',
+  Atlas.IDE.BuildPipeline.ReleaseGuard in 'Source\IDE\Atlas.IDE.BuildPipeline.ReleaseGuard.pas',
+  Atlas.Core.BuildPipeline.Gate in 'Source\Core\Atlas.Core.BuildPipeline.Gate.pas',
+  Atlas.IDE.BuildPipeline.Gate in 'Source\IDE\Atlas.IDE.BuildPipeline.Gate.pas',
+  Atlas.IDE.BuildPipeline.Summary in 'Source\IDE\Atlas.IDE.BuildPipeline.Summary.pas',
+  Atlas.IDE.BuildPipeline.Adapters.Module in 'Source\IDE\Atlas.IDE.BuildPipeline.Adapters.Module.pas',
+  Atlas.IDE.BuildPipeline.Composition in 'Source\IDE\Atlas.IDE.BuildPipeline.Composition.pas',
+  Atlas.UI.BuildPipeline.SettingsSection in 'Source\UI\Atlas.UI.BuildPipeline.SettingsSection.pas';
 
 end.
