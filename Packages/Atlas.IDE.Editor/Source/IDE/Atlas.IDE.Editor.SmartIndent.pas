@@ -287,9 +287,12 @@ var
   mCursor: TOTAEditPos;
 begin
   mSession := Session;
-  if (FTypedRequest = nil) or FTypedRequest.Busy or (mSession = nil) or not Idle or
-    (AView <> TAtlasEditorBuffer.ActiveView) or
-    (AView.Buffer = nil) or AView.Buffer.IsReadOnly or not TAtlasSmartIndent.IsSource(AView.Buffer.FileName) then
+  if (FTypedRequest = nil) or FTypedRequest.Busy or (mSession = nil) or not Idle then
+  begin
+    Exit;
+  end;
+  if (AView <> TAtlasEditorBuffer.ActiveView) or (AView.Buffer = nil) or AView.Buffer.IsReadOnly or
+    not TAtlasSmartIndent.IsSource(AView.Buffer.FileName) then
   begin
     Exit;
   end;
