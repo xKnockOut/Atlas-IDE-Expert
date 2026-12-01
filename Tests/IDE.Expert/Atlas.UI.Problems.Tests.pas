@@ -61,6 +61,11 @@ type
     /// ein fehlendes Projekt fällt auf das aktive zurück, Schalter aus = nur feste Einträge.</summary>
     [Test]
     procedure ScopeListOffersGroupProjects;
+    /// <summary>Der Prüf-Timer füllt die Bereichsliste bei jedem Tick: Bei unveränderten Projekten bleibt die
+    /// Markierung der aufgeklappten Liste (Eintrag unter der Maus) stehen, statt auf die Wahl zurückzuspringen.
+    /// </summary>
+    [Test]
+    procedure ScopeRefreshKeepsHighlightOfOpenList;
   end;
 
 implementation
@@ -70,6 +75,7 @@ uses
   System.Classes,
   System.UITypes, // TScrollStyle (der aus Vcl.StdCtrls ist veraltet, W1000)
   Winapi.Windows,
+  Winapi.Messages,
   Vcl.Graphics, // Inline-Funktion TFont.GetHeight (H2443)
   Vcl.Forms,
   Vcl.StdCtrls,
@@ -733,6 +739,33 @@ begin
     mHost.Free;
   end;
   CheckScopeTextsEnglish;
+end;
+
+procedure TAtlasProblemsFrameTests.ScopeRefreshKeepsHighlightOfOpenList;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mProjects: TArray<TAtlasScopeProject>;
+begin
+  mProjects := TArray<TAtlasScopeProject>.Create(TAtlasScopeProject.Create('C:\G\Atlas.Common.dproj', False),
+    TAtlasScopeProject.Create('C:\G\Atlas.IDE.Base.dproj', True));
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ScopeBox.HandleNeeded;
+    mFrame.SetScopeProjects(mProjects);
+    Assert.AreEqual(2, mFrame.ScopeBox.ItemIndex, 'Projektgruppe gewählt');
+    // Maus über „Aktuelle Datei“ in der offenen Liste: Windows setzt die Markierung ohne OnChange.
+    SendMessage(mFrame.ScopeBox.Handle, CB_SETCURSEL, 0, 0);
+    mFrame.SetScopeProjects(mProjects);
+    Assert.AreEqual(0, mFrame.ScopeBox.ItemIndex, 'Tick ohne Änderung lässt die Markierung stehen');
+    Assert.AreEqual<TAtlasFindingScope>(TAtlasFindingScope.Group, mFrame.Scope, 'Wahl erst mit OnChange');
+    // Neue Projekte: Einträge neu, Markierung wieder auf der Wahl.
+    mFrame.SetScopeProjects(TArray<TAtlasScopeProject>.Create(mProjects[1]));
+    Assert.AreEqual(2, mFrame.ScopeBox.ItemIndex, 'neue Einträge zeigen die Wahl');
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization
