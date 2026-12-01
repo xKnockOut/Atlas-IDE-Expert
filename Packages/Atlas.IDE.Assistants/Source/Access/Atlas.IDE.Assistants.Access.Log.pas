@@ -8,7 +8,7 @@
 // - Question: Rückfrage (#2620) mit Antwort bzw. Ausgang,
 // - Reverted: im Fenster zurückgenommen (der Eintrag der Änderung ist danach als zurückgenommen markiert).
 // Jeder Eintrag nennt den Assistenten (Client und Sitzung, #2616); mit Sessions bekommt er dessen Nummer für die
-// Farbe, Assistants liefert die Assistenten der Einträge für den Filter.
+// Farbe (den Filter je Assistent bildet das Fenster, TAtlasLogFilter).
 // Neueste Einträge kommen ans Ende; über Max hinaus fallen die ältesten weg. Ausgeschaltet (Enabled = False) nimmt
 // das Protokoll nichts an und hält nichts. Nichts davon geht auf die Platte. Version zählt jede Änderung, damit das
 // Fenster nur bei Bedarf neu füllt.
@@ -22,53 +22,12 @@ uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Sessions,
+  Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.EditChange;
 
 type
   /// <summary>Qualifizierter Name der Methode an ALine (ab 1) in AFileName; '' unbekannt.</summary>
   TAtlasLogMethodAt = reference to function(const AFileName: string; ALine: Integer): string;
-
-  TAtlasAssistantsLogKind = (Edited, Refused, Held, Discarded, Build, Question, Reverted);
-
-  /// <summary>Warum sich ein Eintrag nicht zurücknehmen lässt.</summary>
-  TAtlasLogRevertBlock = (None, NoChange, AlreadyReverted, TooLarge, ChangedSince);
-
-  TAtlasAssistantsLogEntry = record
-    Id: Integer;
-    /// <summary>Ortszeit.</summary>
-    Time: TDateTime;
-    Kind: TAtlasAssistantsLogKind;
-    /// <summary>clientInfo.name des MCP-Clients; '' unbekannt.</summary>
-    Client: string;
-    /// <summary>Kennung des MCP-Prozesses (#2616); '' unbekannt.</summary>
-    Session: string;
-    /// <summary>Nummer des Assistenten in TAtlasAssistantSessions (Farbe); -1 unbekannt oder ohne Sessions.
-    /// </summary>
-    Assistant: Integer;
-    /// <summary>Datei (Änderungen) bzw. Projekt (Build); '' bei Fragen.</summary>
-    FileName: string;
-    /// <summary>Methode an der Stelle aus der Gliederung; '' unbekannt.</summary>
-    Method: string;
-    /// <summary>Geänderter Zeilenblock (Edited, Held, Discarded, Reverted).</summary>
-    Change: TAtlasEditChange;
-    HasChange: Boolean;
-    /// <summary>Ergebnis in Worten: Grund, Build-Ergebnis, Frage und Antwort.</summary>
-    Detail: string;
-    /// <summary>Edited: im Fenster zurückgenommen.</summary>
-    Reverted: Boolean;
-    function Origin: TAtlasAssistantOrigin;
-  end;
-
-  /// <summary>Zahlen für die Kopfzeile.</summary>
-  TAtlasAssistantsLogCounts = record
-    Edits: Integer;
-    Builds: Integer;
-    Refused: Integer;
-    Held: Integer;
-    Questions: Integer;
-    Discarded: Integer;
-    Reverted: Integer;
-  end;
 
   TAtlasAssistantsLog = class
   public const
@@ -102,14 +61,6 @@ type
     /// <summary>Eintrag ohne Änderung (Ablehnung, Build, Frage).</summary>
     class function PlainEntry(AKind: TAtlasAssistantsLogKind; const AFileName: string;
       const AOrigin: TAtlasAssistantOrigin; const ADetail: string): TAtlasAssistantsLogEntry; static;
-    /// <summary>Assistenten der Einträge in der Reihenfolge ihres ersten Eintrags (Filter, #2616).</summary>
-    function Assistants: TArray<TAtlasAssistantOrigin>;
-    /// <summary>Assistenten von AEntries in der Reihenfolge ihres ersten Eintrags.</summary>
-    class function AssistantsIn(const AEntries: TArray<TAtlasAssistantsLogEntry>): TArray<TAtlasAssistantOrigin>;
-      static;
-    /// <summary>Einträge von AEntries, die von AOrigin stammen (unbekannte Herkunft: die ohne Angaben).</summary>
-    class function OfAssistant(const AEntries: TArray<TAtlasAssistantsLogEntry>;
-      const AOrigin: TAtlasAssistantOrigin): TArray<TAtlasAssistantsLogEntry>; static;
     function Count: Integer;
     function Entries: TArray<TAtlasAssistantsLogEntry>;
     function TryGet(AId: Integer; out AEntry: TAtlasAssistantsLogEntry): Boolean;
@@ -140,13 +91,6 @@ implementation
 
 uses
   System.Math;
-
-{ TAtlasAssistantsLogEntry }
-
-function TAtlasAssistantsLogEntry.Origin: TAtlasAssistantOrigin;
-begin
-  Result := TAtlasAssistantOrigin.Make(Client, Session);
-end;
 
 { TAtlasAssistantsLog }
 
@@ -226,7 +170,7 @@ begin
   mEntry.Assistant := -1;
   if FSessions <> nil then
   begin
-    mEntry.Assistant := FSessions.IndexOf(mEntry.Origin);
+    mEntry.Assistant := FSessions.IndexOf(TAtlasAssistantOrigin.Make(mEntry.Client, mEntry.Session));
   end;
   if FEntries.Count = 0 then
   begin
@@ -247,7 +191,7 @@ begin
   Result.Client := AOrigin.Client;
   Result.Session := AOrigin.Session;
   Result.Assistant := -1;
-  Result.Change := TAtlasEditChange.Between(ABefore, AAfter);
+  Result.Change := TAtlasEditChanges.Between(ABefore, AAfter);
   Result.HasChange := True;
 end;
 
@@ -261,58 +205,6 @@ begin
   Result.Session := AOrigin.Session;
   Result.Assistant := -1;
   Result.Detail := ADetail;
-end;
-
-function TAtlasAssistantsLog.Assistants: TArray<TAtlasAssistantOrigin>;
-begin
-  Result := AssistantsIn(FEntries.ToArray);
-end;
-
-class function TAtlasAssistantsLog.OfAssistant(const AEntries: TArray<TAtlasAssistantsLogEntry>;
-  const AOrigin: TAtlasAssistantOrigin): TArray<TAtlasAssistantsLogEntry>;
-var
-  mEntry: TAtlasAssistantsLogEntry;
-  mCount: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(AEntries));
-  mCount := 0;
-  for mEntry in AEntries do
-  begin
-    if mEntry.Origin.SameAs(AOrigin) then
-    begin
-      Result[mCount] := mEntry;
-      Inc(mCount);
-    end;
-  end;
-  SetLength(Result, mCount);
-end;
-
-class function TAtlasAssistantsLog.AssistantsIn(
-  const AEntries: TArray<TAtlasAssistantsLogEntry>): TArray<TAtlasAssistantOrigin>;
-var
-  mEntry: TAtlasAssistantsLogEntry;
-  mOrigin, mSeen: TAtlasAssistantOrigin;
-  mFound: Boolean;
-begin
-  Result := nil;
-  for mEntry in AEntries do
-  begin
-    mOrigin := mEntry.Origin;
-    mFound := False;
-    for mSeen in Result do
-    begin
-      if mSeen.SameAs(mOrigin) then
-      begin
-        mFound := True;
-        Break;
-      end;
-    end;
-    if not mFound then
-    begin
-      Result := Result + [mOrigin];
-    end;
-  end;
 end;
 
 function TAtlasAssistantsLog.Count: Integer;
@@ -383,7 +275,7 @@ begin
   begin
     Exit(TAtlasLogRevertBlock.TooLarge);
   end;
-  if not mEntry.Change.RevertIn(ACurrent, ANewText) then
+  if not TAtlasEditChanges.RevertIn(mEntry.Change, ACurrent, ANewText) then
   begin
     Exit(TAtlasLogRevertBlock.ChangedSince);
   end;
@@ -420,7 +312,7 @@ begin
         Result := Result + [''];
       end;
       Result := Result + [Format(cDiffHeader, [mEntry.FileName, mEntry.Change.FirstLine,
-        mEntry.Change.LastLine])] + mEntry.Change.DiffLines;
+        mEntry.Change.LastLine])] + TAtlasEditChanges.DiffLines(mEntry.Change);
     end;
   end;
 end;

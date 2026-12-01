@@ -11,25 +11,10 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
-  Atlas.Vcl.Controls.EditorBar;
+  Atlas.Vcl.Controls.EditorBar,
+  Atlas.IDE.Assistants.Access.Contract.DebugBar;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Knöpfe der Leiste; der Wert ist der Teil (PartAt).</summary>
-  TAtlasAssistantDebugButton = (Pause, TakeOver);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Inhalt der Leiste.</summary>
-  TAtlasAssistantDebugView = record
-    Text: string;
-    PauseCaption: string;
-    PauseHint: string;
-    TakeOverCaption: string;
-    TakeOverHint: string;
-    /// <summary>Ohne eigene Sitzung des Assistenten gibt es nichts zu übernehmen.</summary>
-    CanTakeOver: Boolean;
-  end;
-
   TAtlasAssistantDebugBar = class(TAtlasEditorBar)
   private
     FView: TAtlasAssistantDebugView;

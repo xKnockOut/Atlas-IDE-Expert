@@ -4,7 +4,7 @@
 // 1 Build · 1 abgelehnt“) und die Knöpfe „Unterschied“, „Zurücknehmen“, „Alle dieser Sitzung“, „Leeren“, darunter die
 // virtuelle Liste mit Zeit, Art, Assistent, Datei · Stelle und Ergebnis, neueste unten. Rechts über der Liste wählt
 // eine Auswahl „Alle Assistenten“ oder einen davon (#2616); die Spalte Assistent trägt die Farbe seiner Sitzung
-// (TAtlasAssistantSessions.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
+// (TAtlasAssistantColors.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
 // Eintrag nicht zurücknehmen lässt („Stelle wurde seither geändert“). Doppelklick oder Enter springt zur Stelle.
 // Ob Zurücknehmen geht, fragt der Frame bei jeder Auswahl über OnSelect; die IDE-Schicht antwortet mit
 // SetRevertState. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
@@ -21,7 +21,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 type
   TAtlasLogEntryProc = reference to procedure(const AEntry: TAtlasAssistantsLogEntry);
@@ -30,18 +30,6 @@ type
   /// <summary>Knöpfe über der Liste, in ihrer Reihenfolge.</summary>
   TAtlasLogButton = (Diff, Revert, Session, Clear);
 {$SCOPEDENUMS OFF}
-
-  /// <summary>Texte des Fensters ohne Frame: Zellen, Art, Kopfzeile, Grund gegen Zurücknehmen.</summary>
-  TAtlasAssistantsLogTexts = class
-  public
-    /// <summary>Text der Spalten: Zeit, Art, Assistent, Datei · Stelle, Ergebnis.</summary>
-    class function Cells(const AEntry: TAtlasAssistantsLogEntry): TArray<string>; static;
-    class function KindCaption(AKind: TAtlasAssistantsLogKind): string; static;
-    /// <summary>Kopfzeile; leer ohne Einträge.</summary>
-    class function HeaderText(const ACounts: TAtlasAssistantsLogCounts; ASince: TDateTime): string; static;
-    /// <summary>Warum sich ein Eintrag nicht zurücknehmen lässt; '' wenn doch.</summary>
-    class function BlockText(ABlock: TAtlasLogRevertBlock): string; static;
-  end;
 
   /// <summary>Auswahl „Alle Assistenten“ oder einer davon über dem KI-Protokoll (#2616): hält alle Einträge und
   /// liefert die gezeigten. Fill braucht ein Fenster; Filtern geht auch ohne.</summary>
@@ -140,7 +128,7 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Assistants.Access.Texts,
-  Atlas.IDE.Assistants.Access.Sessions,
+  Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
@@ -157,85 +145,16 @@ const
   cAssistantColumn = 2;
   cPlaceWidth = 360;
   cResultWidth = 260;
-  cKindTexts: array[TAtlasAssistantsLogKind] of TAtlasAssistantsTextId = (TAtlasAssistantsTextId.LogKindEdited,
-    TAtlasAssistantsTextId.LogKindRefused, TAtlasAssistantsTextId.LogKindHeld, TAtlasAssistantsTextId.LogKindDiscarded,
-    TAtlasAssistantsTextId.LogKindBuild, TAtlasAssistantsTextId.LogKindQuestion,
-    TAtlasAssistantsTextId.LogKindReverted);
   cButtonTexts: array[TAtlasLogButton] of TAtlasAssistantsTextId = (TAtlasAssistantsTextId.LogDiff,
     TAtlasAssistantsTextId.LogRevert, TAtlasAssistantsTextId.LogSession, TAtlasAssistantsTextId.LogClear);
-
-{ TAtlasAssistantsLogTexts }
-
-class function TAtlasAssistantsLogTexts.KindCaption(AKind: TAtlasAssistantsLogKind): string;
-begin
-  Result := TAtlasAssistantsStrings.Text(cKindTexts[AKind]);
-end;
-
-class function TAtlasAssistantsLogTexts.Cells(const AEntry: TAtlasAssistantsLogEntry): TArray<string>;
-var
-  mPlace, mResult: string;
-begin
-  mPlace := ExtractFileName(AEntry.FileName);
-  mResult := AEntry.Detail;
-  if AEntry.HasChange then
-  begin
-    if AEntry.Change.LastLine > AEntry.Change.FirstLine then
-    begin
-      mPlace := mPlace + ' · ' + TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogLines,
-        [AEntry.Change.FirstLine, AEntry.Change.LastLine]);
-    end
-    else
-    begin
-      mPlace := mPlace + ' · ' + TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogLine,
-        [AEntry.Change.FirstLine]);
-    end;
-    if AEntry.Method <> '' then
-    begin
-      mPlace := mPlace + ' · ' + AEntry.Method;
-    end;
-    mResult := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogPlusMinus, [AEntry.Change.Added,
-      AEntry.Change.Removed]);
-  end;
-  if AEntry.Reverted then
-  begin
-    mResult := mResult + ' · ' + KindCaption(TAtlasAssistantsLogKind.Reverted);
-  end;
-  Result := TArray<string>.Create(FormatDateTime('hh:nn:ss', AEntry.Time, FormatSettings), KindCaption(AEntry.Kind),
-    TAtlasAssistantsStrings.Display(AEntry.Origin), mPlace, mResult);
-end;
-
-class function TAtlasAssistantsLogTexts.HeaderText(const ACounts: TAtlasAssistantsLogCounts;
-  ASince: TDateTime): string;
-begin
-  Result := '';
-  if ASince <> 0 then
-  begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogHeader,
-      [FormatDateTime('hh:nn', ASince, FormatSettings), ACounts.Edits, ACounts.Builds, ACounts.Refused]);
-  end;
-end;
-
-class function TAtlasAssistantsLogTexts.BlockText(ABlock: TAtlasLogRevertBlock): string;
-begin
-  case ABlock of
-    TAtlasLogRevertBlock.ChangedSince:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertChanged);
-    TAtlasLogRevertBlock.TooLarge:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertTooLarge);
-    TAtlasLogRevertBlock.AlreadyReverted:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertAlready);
-  else
-    Result := '';
-  end;
-end;
 
 { TAtlasLogAssistantBox }
 
 procedure TAtlasLogAssistantBox.SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>);
 begin
   FAll := AEntries;
-  FAssistants := TAtlasAssistantsLog.AssistantsIn(FAll);
-  if FFiltering and (Length(TAtlasAssistantsLog.OfAssistant(FAll, FFilter)) = 0) then
+  FAssistants := TAtlasLogFilter.AssistantsIn(FAll);
+  if FFiltering and (Length(TAtlasLogFilter.OfAssistant(FAll, FFilter)) = 0) then
   begin
     // Der gewählte Assistent hat keine Einträge mehr (Leeren): wieder alle.
     FFiltering := False;
@@ -257,7 +176,7 @@ begin
   Result := FAll;
   if FFiltering then
   begin
-    Result := TAtlasAssistantsLog.OfAssistant(FAll, FFilter);
+    Result := TAtlasLogFilter.OfAssistant(FAll, FFilter);
   end;
 end;
 
@@ -453,7 +372,7 @@ begin
   end;
   if SubItem = cAssistantColumn then
   begin
-    Sender.Canvas.Font.Color := TColor(TAtlasAssistantSessions.ColorOf(FEntries[Item.Index].Assistant,
+    Sender.Canvas.Font.Color := TColor(TAtlasAssistantColors.ColorOf(FEntries[Item.Index].Assistant,
       TAtlasUiTheme.WindowColors(FList)));
   end
   else

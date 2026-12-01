@@ -2,6 +2,7 @@
 
 // Eine Änderung eines KI-Assistenten an einer Datei als geänderter Zeilenblock, ohne Windows und VCL: für das
 // Fenster „Atlas-KI-Protokoll“ (#2049) und den Hinweis auf zurückgehaltene Änderungen (#2605).
+// Der Datensatz TAtlasEditChange steht im Vertrag (Atlas.IDE.Assistants.Access.Contract.Log).
 // Between vergleicht den Text vorher und nachher zeilenweise: gleiche Zeilen am Anfang und am Ende fallen weg, der
 // Rest ist der Block (alte und neue Zeilen samt Zeilenende). Dazu je bis zu cContextLines unveränderte Zeilen davor
 // und danach. Damit lässt sich die Änderung später zurücknehmen, auch wenn an anderer Stelle der Datei
@@ -12,42 +13,20 @@
 
 interface
 
+uses
+  Atlas.IDE.Assistants.Access.Contract.Log;
+
 type
-  TAtlasEditChange = record
-  public const
-    /// <summary>So viele unveränderte Zeilen davor und danach gehören zur Umgebung.</summary>
-    cContextLines = 2;
-    /// <summary>Über so viele Zeichen (alter und neuer Block zusammen) werden die Texte nicht behalten.</summary>
-    cMaxKeptChars = 200000;
+  TAtlasEditChanges = class
   public
-    /// <summary>Erste geänderte Zeile im Text nachher, ab 1.</summary>
-    FirstLine: Integer;
-    /// <summary>Zeilen des Blocks vorher (−) und nachher (+).</summary>
-    Removed: Integer;
-    Added: Integer;
-    /// <summary>Alter und neuer Block samt Zeilenenden; leer, wenn Kept = False.</summary>
-    OldText: string;
-    NewText: string;
-    /// <summary>Unveränderte Zeilen vor und nach dem Block (im Text vorher und nachher gleich).</summary>
-    Before: string;
-    After: string;
-    /// <summary>Die Umgebung reicht bis zum Anfang bzw. Ende der Datei.</summary>
-    AtStart: Boolean;
-    AtEnd: Boolean;
-    /// <summary>Die Texte des Blocks sind behalten (nicht zu groß).</summary>
-    Kept: Boolean;
     /// <summary>Kleinster geänderter Zeilenblock von ABefore nach AAfter.</summary>
     class function Between(const ABefore, AAfter: string): TAtlasEditChange; static;
-    /// <summary>Nichts geändert.</summary>
-    function IsEmpty: Boolean;
-    /// <summary>Letzte geänderte Zeile im Text nachher (bei einer reinen Löschung die Zeile davor, mindestens
-    /// FirstLine).</summary>
-    function LastLine: Integer;
-    /// <summary>Text nach dem Zurücknehmen in ACurrent; False, wenn der Block dort nicht genau einmal unverändert
-    /// steht oder die Texte nicht behalten sind.</summary>
-    function RevertIn(const ACurrent: string; out ANewText: string): Boolean;
+    /// <summary>Text nach dem Zurücknehmen von AChange in ACurrent; False, wenn der Block dort nicht genau einmal
+    /// unverändert steht oder die Texte nicht behalten sind.</summary>
+    class function RevertIn(const AChange: TAtlasEditChange; const ACurrent: string; out ANewText: string): Boolean;
+      static;
     /// <summary>Zeilen für die Anzeige des Unterschieds: „- “ alte, „+ “ neue Zeilen ohne Zeilenende.</summary>
-    function DiffLines: TArray<string>;
+    class function DiffLines(const AChange: TAtlasEditChange): TArray<string>; static;
   end;
 
 implementation
@@ -108,9 +87,9 @@ begin
   SetLength(Result, mCount);
 end;
 
-{ TAtlasEditChange }
+{ TAtlasEditChanges }
 
-class function TAtlasEditChange.Between(const ABefore, AAfter: string): TAtlasEditChange;
+class function TAtlasEditChanges.Between(const ABefore, AAfter: string): TAtlasEditChange;
 var
   mOld, mNew: TArray<string>;
   mPrefix, mSuffix, mLimit, mContextStart, mContextCount: Integer;
@@ -134,53 +113,44 @@ begin
   Result.Added := Length(mNew) - mPrefix - mSuffix;
   Result.OldText := JoinLines(mOld, mPrefix, Result.Removed);
   Result.NewText := JoinLines(mNew, mPrefix, Result.Added);
-  Result.Kept := Length(Result.OldText) + Length(Result.NewText) <= cMaxKeptChars;
+  Result.Kept := Length(Result.OldText) + Length(Result.NewText) <= TAtlasEditChange.cMaxKeptChars;
   if not Result.Kept then
   begin
     Result.OldText := '';
     Result.NewText := '';
   end;
-  mContextStart := Max(0, mPrefix - cContextLines);
+  mContextStart := Max(0, mPrefix - TAtlasEditChange.cContextLines);
   Result.Before := JoinLines(mNew, mContextStart, mPrefix - mContextStart);
   Result.AtStart := mContextStart = 0;
-  mContextCount := Min(cContextLines, mSuffix);
+  mContextCount := Min(TAtlasEditChange.cContextLines, mSuffix);
   Result.After := JoinLines(mNew, mPrefix + Result.Added, mContextCount);
   Result.AtEnd := mContextCount = mSuffix;
 end;
 
-function TAtlasEditChange.IsEmpty: Boolean;
-begin
-  Result := (Removed = 0) and (Added = 0);
-end;
-
-function TAtlasEditChange.LastLine: Integer;
-begin
-  Result := Max(FirstLine, FirstLine + Added - 1);
-end;
-
-function TAtlasEditChange.RevertIn(const ACurrent: string; out ANewText: string): Boolean;
+class function TAtlasEditChanges.RevertIn(const AChange: TAtlasEditChange; const ACurrent: string;
+  out ANewText: string): Boolean;
 var
   mBlock: string;
   mFound: TArray<Integer>;
   mAt: Integer;
 begin
   ANewText := '';
-  if not Kept or IsEmpty then
+  if not AChange.Kept or AChange.IsEmpty then
   begin
     Exit(False);
   end;
-  mBlock := Before + NewText + After;
+  mBlock := AChange.Before + AChange.NewText + AChange.After;
   if mBlock = '' then
   begin
     // Die ganze Datei war der Block und ist jetzt leer: nur dann zurück, wenn sie noch leer ist.
     Result := ACurrent = '';
     if Result then
     begin
-      ANewText := OldText;
+      ANewText := AChange.OldText;
     end;
     Exit;
   end;
-  if AtStart then
+  if AChange.AtStart then
   begin
     mFound := nil;
     if ACurrent.StartsWith(mBlock) then
@@ -197,24 +167,25 @@ begin
     Exit(False);
   end;
   mAt := mFound[0];
-  if AtEnd and (mAt + Length(mBlock) <> Length(ACurrent)) then
+  if AChange.AtEnd and (mAt + Length(mBlock) <> Length(ACurrent)) then
   begin
     Exit(False);
   end;
-  ANewText := Copy(ACurrent, 1, mAt) + Before + OldText + After + Copy(ACurrent, mAt + Length(mBlock) + 1, MaxInt);
+  ANewText := Copy(ACurrent, 1, mAt) + AChange.Before + AChange.OldText + AChange.After +
+    Copy(ACurrent, mAt + Length(mBlock) + 1, MaxInt);
   Result := True;
 end;
 
-function TAtlasEditChange.DiffLines: TArray<string>;
+class function TAtlasEditChanges.DiffLines(const AChange: TAtlasEditChange): TArray<string>;
 var
   mLine: string;
 begin
   Result := nil;
-  for mLine in TTextLines.SplitKeepingBreaks(OldText) do
+  for mLine in TTextLines.SplitKeepingBreaks(AChange.OldText) do
   begin
     Result := Result + ['- ' + WithoutBreak(mLine)];
   end;
-  for mLine in TTextLines.SplitKeepingBreaks(NewText) do
+  for mLine in TTextLines.SplitKeepingBreaks(AChange.NewText) do
   begin
     Result := Result + ['+ ' + WithoutBreak(mLine)];
   end;

@@ -2,7 +2,7 @@
 
 // Assistenten dieser IDE-Sitzung (#2616), ohne Windows und VCL: Jeder Assistent (Client und Sitzung des
 // MCP-Prozesses, TAtlasAssistantOrigin) bekommt beim ersten Auftrag eine Nummer in der Reihenfolge seines
-// Auftretens. Aus der Nummer wählen KI-Protokoll und Randmarken die Farbe (Nummer modulo Zahl der Farben); so haben
+// Auftretens. Aus der Nummer wählen KI-Protokoll und Randmarken die Farbe (TAtlasAssistantColors) (Nummer modulo Zahl der Farben); so haben
 // die ersten Assistenten verschiedene Farben, und ein Assistent behält seine, solange das Modul läuft. Unbekannte
 // Herkunft (älterer Server) hat keine Nummer (-1) und wird grau gezeichnet.
 
@@ -10,8 +10,6 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
   Atlas.Text.AssistantOrigin;
 
 type
@@ -28,11 +26,6 @@ type
     /// <summary>Wie IndexOf, ohne neue Assistenten aufzunehmen: -1, wenn AOrigin noch keinen Auftrag hatte.
     /// </summary>
     function Known(const AOrigin: TAtlasAssistantOrigin): Integer;
-    /// <summary>Farbe ab 0 für AIndex bei ACount Farben; -1 (unbekannt) bleibt -1.</summary>
-    class function ColorIndex(AIndex, ACount: Integer): Integer; static;
-    /// <summary>Farbe des Assistenten AIndex: die Töne der Platzhalter von AColors (deutlich verschieden, gegen
-    /// den Grund lesbar), unbekannt gedämpft.</summary>
-    class function ColorOf(AIndex: Integer; const AColors: TAtlasColors): TAtlasColor; static;
     function Count: Integer;
     /// <summary>Alle Assistenten in der Reihenfolge ihres Auftretens.</summary>
     function Origins: TArray<TAtlasAssistantOrigin>;
@@ -98,27 +91,6 @@ begin
   begin
     Result := Find(AOrigin);
   end;
-end;
-
-class function TAtlasAssistantSessions.ColorIndex(AIndex, ACount: Integer): Integer;
-begin
-  Result := -1;
-  if (AIndex >= 0) and (ACount > 0) then
-  begin
-    Result := AIndex mod ACount;
-  end;
-end;
-
-class function TAtlasAssistantSessions.ColorOf(AIndex: Integer; const AColors: TAtlasColors): TAtlasColor;
-var
-  mColor: Integer;
-begin
-  mColor := ColorIndex(AIndex, Length(AColors.Placeholders));
-  if mColor < 0 then
-  begin
-    Exit(AColors.Muted);
-  end;
-  Result := AColors.Placeholders[Low(AColors.Placeholders) + mColor];
 end;
 
 function TAtlasAssistantSessions.Count: Integer;
