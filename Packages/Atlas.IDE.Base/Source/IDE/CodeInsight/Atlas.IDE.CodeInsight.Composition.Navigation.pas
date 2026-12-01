@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.Generate.Commands,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Problems.RuleActions,
   Atlas.IDE.CodeInsight.Composition.Session;
@@ -177,11 +177,7 @@ end;
 /// <summary>Nächster/vorheriger Befund (#509): alle Befunde der Datei aus dem Problemspeicher.</summary>
 function ProblemsOf(const AFileName: string): TArray<TAtlasProblem>;
 begin
-  Result := nil;
-  if TAtlasProblemsController.Current <> nil then
-  begin
-    Result := TAtlasProblemsController.Current.ForFile(AFileName);
-  end;
+  Result := TAtlasEditorProblems.ForFile(AFileName);
 end;
 
 procedure UnitRelations;
