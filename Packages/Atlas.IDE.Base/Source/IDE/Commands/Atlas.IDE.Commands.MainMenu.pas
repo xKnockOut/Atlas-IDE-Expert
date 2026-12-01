@@ -389,7 +389,7 @@ begin
   end;
   FRoot := TMenuItem.Create(nil);
   FRoot.Name := 'AtlasMainMenu';
-  FRoot.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuAtlas);
+  FRoot.Caption := TAtlasStrings.Text(TAtlasTextId.MenuAtlas);
   FRoot.OnClick := RootClick;
   // Häufige Befehle direkt, der Rest in Untermenüs (sonst scrollt das Menü).
   FParent := FRoot;
@@ -676,11 +676,11 @@ begin
       // Nur bei Änderung: Der Titel im Hauptmenü zeichnet die ganze Leiste neu.
       if mText = '' then
       begin
-        FRoot.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuAtlas);
+        FRoot.Caption := TAtlasStrings.Text(TAtlasTextId.MenuAtlas);
       end
       else
       begin
-        FRoot.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuAtlas) + ' – ' + mText;
+        FRoot.Caption := TAtlasStrings.Text(TAtlasTextId.MenuAtlas) + ' – ' + mText;
       end;
     end);
 end;

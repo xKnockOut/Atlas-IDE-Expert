@@ -101,12 +101,12 @@ uses
   Atlas.Core.Editor.FormatLog,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Commands.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.CodeEdits.Access,
-  Atlas.IDE.Base.Foundation.CodeEdits;
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.UI.Editor.Strings;
 
 const
   // Beim Tippen: lieber nichts tun als die IDE aufhalten.
@@ -304,7 +304,7 @@ begin
     FLastSlash := '';
     if not mStale then
     begin
-      Say(TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
+      Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
     end;
   end
   else if not mStale then
@@ -329,7 +329,7 @@ begin
   begin
     Exit;
   end;
-  mError := ApplyFileEdits(AFileName, AEdits, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.UndoActionSlash));
+  mError := ApplyFileEdits(AFileName, AEdits, TAtlasEditorStrings.Text(TAtlasEditorTextId.UndoActionSlash));
   if mError <> '' then
   begin
     Say(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mError]));
@@ -368,7 +368,7 @@ begin
   end
   else if not AInfo.CanCreate or AEdit.IsEmpty then
   begin
-    Say(TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.TestUnitNone, [AInfo.Reason]));
+    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.TestUnitNone, [AInfo.Reason]));
   end
   else
   begin
@@ -479,7 +479,7 @@ begin
     Exit;
   end;
   Clipboard.AsText := mName;
-  Say(TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.EditorCopied, [mName]));
+  Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.EditorCopied, [mName]));
 end;
 
 class function TAtlasEditorServerCommands.QualifiedNameHere(out AName: string): Boolean;
@@ -517,7 +517,7 @@ var
 begin
   if not TAtlasEditorSettings.Current.FormatCode then
   begin
-    Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.FormatCodeOff));
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.FormatCodeOff));
     Exit;
   end;
   if not Current(mView, mFileName, mLines, mSelection) then
@@ -546,10 +546,10 @@ begin
   TAtlasGuard.Log(TAtlasFormatLog.Answer(mEdits, mSelection));
   if Length(mEdits) = 0 then
   begin
-    Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.FormatCodeNothing));
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.FormatCodeNothing));
     Exit;
   end;
-  mError := ApplyFileEdits(mFileName, mEdits, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.UndoActionFormat));
+  mError := ApplyFileEdits(mFileName, mEdits, TAtlasEditorStrings.Text(TAtlasEditorTextId.UndoActionFormat));
   if mError <> '' then
   begin
     Say(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mError]));
