@@ -311,7 +311,6 @@
         <DCCReference Include="Source\IDE\Completion\Atlas.IDE.Completion.Placeholders.pas"/>
         <DCCReference Include="Source\IDE\Completion\Atlas.IDE.Completion.Preview.pas"/>
         <DCCReference Include="Source\IDE\EditorElements\Atlas.IDE.EditorElements.Access.pas"/>
-        <DCCReference Include="Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
         <DCCReference Include="Source\IDE\EditorToolbar\Atlas.IDE.EditorToolbar.FindMethod.pas"/>
         <DCCReference Include="Source\IDE\EditorToolbar\Atlas.IDE.EditorToolbar.Service.pas"/>
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.Editor.pas"/>

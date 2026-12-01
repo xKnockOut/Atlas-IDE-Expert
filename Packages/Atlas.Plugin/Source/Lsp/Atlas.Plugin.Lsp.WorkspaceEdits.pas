@@ -27,12 +27,8 @@ uses
   Atlas.Plugin.Lsp.TextChanges;
 
 type
-  TLspTextEdit = record
-    StartPos: TLspTextPosition;
-    EndPos: TLspTextPosition;
-    NewText: string;
-    class function FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean; static;
-  end;
+  /// <summary>Textänderung des Servers; liegt in Atlas.Plugin.Lsp.Contract.</summary>
+  TLspTextEdit = Atlas.Plugin.Lsp.Contract.TLspTextEdit;
 
   /// <summary>Änderung als Zeichenbereich (0-basiert, Ende ausschließlich) in einem bestimmten Text.</summary>
   TLspTextRange = record
@@ -135,27 +131,6 @@ const
 function UiText(AId: TWorkspaceEditsText): string;
 begin
   Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
-
-function ReadPosition(const ARange: TJSONObject; const AName: string; out APosition: TLspTextPosition): Boolean;
-var
-  mPosition: TJSONObject;
-begin
-  Result := ARange.TryGetValue<TJSONObject>(AName, mPosition) and
-    mPosition.TryGetValue<Integer>('line', APosition.Line) and
-    mPosition.TryGetValue<Integer>('character', APosition.Character);
-end;
-
-{ TLspTextEdit }
-
-class function TLspTextEdit.FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean;
-var
-  mRange: TJSONObject;
-begin
-  AResult := Default(TLspTextEdit);
-  Result := (AEdit is TJSONObject) and TJSONObject(AEdit).TryGetValue<TJSONObject>('range', mRange) and
-    ReadPosition(mRange, 'start', AResult.StartPos) and ReadPosition(mRange, 'end', AResult.EndPos) and
-    TJSONObject(AEdit).TryGetValue<string>('newText', AResult.NewText);
 end;
 
 { TLspWorkspaceEdit }

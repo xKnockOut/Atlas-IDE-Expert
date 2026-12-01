@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.Workbench;
 
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
-// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
+// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasResultsItems über
+// TAtlasIdeResultsWindow, IAtlasProblemsCommands über TAtlasIdeProblems.
 // IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
 // TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
 // Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,
@@ -29,6 +30,13 @@ type
   public
     procedure UndoLast;
     procedure RedoLast;
+  end;
+
+  TAtlasIdeResultsItems = class(TInterfacedObject, IAtlasResultsItems)
+  public
+    procedure ShowItems(const AList: TAtlasResultsItemList);
+    function RefreshItems(const AList: TAtlasResultsItemList): Boolean;
+    procedure ReleaseItems(const AOwner: string);
   end;
 
   TAtlasIdeResultsCommands = class(TInterfacedObject, IAtlasResultsCommands)
@@ -119,6 +127,9 @@ uses
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Results.Peek,
+  Atlas.UI.Results.Items,
+  Atlas.UI.Results.Frame,
+  Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
@@ -137,6 +148,30 @@ end;
 procedure TAtlasIdeUndoCommands.RedoLast;
 begin
   TAtlasIdeUndo.RedoLast;
+end;
+
+{ TAtlasIdeResultsItems }
+
+procedure TAtlasIdeResultsItems.ShowItems(const AList: TAtlasResultsItemList);
+begin
+  TAtlasIdeResultsWindow.ShowItems(AList);
+end;
+
+function TAtlasIdeResultsItems.RefreshItems(const AList: TAtlasResultsItemList): Boolean;
+var
+  mFrame: TAtlasResultsFrame;
+begin
+  mFrame := TAtlasIdeResultsWindow.ExistingFrame;
+  Result := (mFrame <> nil) and mFrame.Items.ShowsItemsOf(AList.Owner);
+  if Result then
+  begin
+    mFrame.Items.Show(AList);
+  end;
+end;
+
+procedure TAtlasIdeResultsItems.ReleaseItems(const AOwner: string);
+begin
+  TAtlasIdeResultsWindow.ReleaseItems(AOwner);
 end;
 
 { TAtlasIdeResultsCommands }

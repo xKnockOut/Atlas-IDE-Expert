@@ -98,7 +98,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation,

@@ -145,7 +145,7 @@ uses
   Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Gutter.Columns,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Refresh;
 
 type

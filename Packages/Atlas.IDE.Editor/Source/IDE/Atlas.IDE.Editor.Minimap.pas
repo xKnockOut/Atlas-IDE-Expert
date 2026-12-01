@@ -63,7 +63,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.OverviewRuler,
   Atlas.IDE.Editor.MinimapFolds,

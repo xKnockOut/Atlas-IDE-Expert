@@ -61,7 +61,7 @@ uses
   Atlas.Vcl.Commands.Palette,
   Atlas.UI.Editor.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Commands.ClientCommands,

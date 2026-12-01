@@ -44,7 +44,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.ChangeSignature,
   Atlas.IDE.Editor.MoveClass,

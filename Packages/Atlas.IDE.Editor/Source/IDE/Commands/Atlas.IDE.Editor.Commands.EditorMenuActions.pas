@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.UI.Editor.RegionFolds,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Outline.Service;
 
 const

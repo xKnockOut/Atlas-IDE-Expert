@@ -53,7 +53,7 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.UI.Editor.Minimap,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 const
   /// <summary>So tief sucht der Hinweis die Minimap der IDE im Editorfenster.</summary>

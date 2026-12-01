@@ -54,6 +54,7 @@ requires
 contains
   Atlas.Text.Product.Version in '..\Atlas.Text\Source\Product\Atlas.Text.Product.Version.pas',
   Atlas.Text.Lines in '..\Atlas.Text\Source\Lines\Atlas.Text.Lines.pas',
+  Atlas.Text.Lines.Contract in '..\Atlas.Text\Source\Lines\Atlas.Text.Lines.Contract.pas',
   Atlas.Text.Chars in '..\Atlas.Text\Source\Chars\Atlas.Text.Chars.pas',
   Atlas.Text.Arrays in '..\Atlas.Text\Source\Arrays\Atlas.Text.Arrays.pas',
   Atlas.Text.Timestamps in '..\Atlas.Text\Source\Timestamps\Atlas.Text.Timestamps.pas',
@@ -284,6 +285,7 @@ contains
   Atlas.Plugin.Settings.ContextMenuGroups in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas',
   Atlas.Core.Settings.Plugin in 'Source\Core\Settings\Atlas.Core.Settings.Plugin.pas',
   Atlas.Plugin.Settings.Values in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.pas',
+  Atlas.Plugin.Editor.Settings in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Settings.pas',
   Atlas.Plugin.Settings.Access in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas',
   Atlas.Plugin.Settings.Exchange in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Exchange.pas',
   Atlas.Plugin.Settings.Memory in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Memory.pas',
@@ -463,6 +465,7 @@ contains
   Atlas.Core.EditorServices.GutterMarks in 'Source\Core\EditorServices\Atlas.Core.EditorServices.GutterMarks.pas',
   Atlas.Plugin.Editor.SelectionMatches in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SelectionMatches.pas',
   Atlas.Core.EditorServices.ExitPoints in 'Source\Core\EditorServices\Atlas.Core.EditorServices.ExitPoints.pas',
+  Atlas.Plugin.Settings.Contract in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.pas',
   Atlas.Plugin.Settings.Reassigned in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas',
   Atlas.Plugin.Problems.Store in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Store.pas',
   Atlas.Core.Problems.AtCaret in 'Source\Core\Problems\Atlas.Core.Problems.AtCaret.pas',
@@ -818,6 +821,8 @@ contains
   Atlas.IDE.Base.Foundation.Undo in 'Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas',
   Atlas.IDE.Base.Foundation.Results in 'Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas',
   Atlas.IDE.CodeInsight.Adapters.Workbench in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Workbench.pas',
+  Atlas.IDE.Base.Foundation.HostServices in 'Source\Foundation\Atlas.IDE.Base.Foundation.HostServices.pas',
+  Atlas.IDE.CodeInsight.Adapters.HostServices in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.HostServices.pas',
   Atlas.IDE.Base.Foundation.Navigation in 'Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas',
   Atlas.UI.Settings.Section in 'Source\UI\Settings\Atlas.UI.Settings.Section.pas';
 

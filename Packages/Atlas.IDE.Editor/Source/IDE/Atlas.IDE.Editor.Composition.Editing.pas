@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.BlockComment,
   Atlas.IDE.Editor.StatementCompletion,

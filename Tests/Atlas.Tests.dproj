@@ -55,6 +55,7 @@
         </DelphiCompile>
         <DCCReference Include="Common\Atlas.Common.Product.Version.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Lines.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Columns.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Chars.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Arrays.Tests.pas"/>
@@ -2426,8 +2427,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Access.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.EditorSettings.Reader.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Settings.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
@@ -2487,6 +2488,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.GutterMarks.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SelectionMatches.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.ExitPoints.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Contract.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.Core.Editor.Reassigned.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.Core.Editor.BlockComment.pas"/>

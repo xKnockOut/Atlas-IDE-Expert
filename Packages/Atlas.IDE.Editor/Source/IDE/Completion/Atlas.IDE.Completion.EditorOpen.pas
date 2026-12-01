@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Windows,
