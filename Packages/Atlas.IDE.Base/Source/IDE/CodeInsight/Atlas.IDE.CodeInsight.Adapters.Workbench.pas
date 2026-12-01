@@ -4,7 +4,8 @@
 // IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
 // IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
 // TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
-// Brotkrumenleiste, IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
+// Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,
+// IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
 // TAtlasHoverDebugSource. So rufen
 // Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
 // Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
@@ -19,7 +20,9 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Base.Foundation.LineChanges;
+  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.EditorMenu;
 
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
@@ -81,6 +84,16 @@ type
     procedure AppendSectionLine;
   end;
 
+  TAtlasIdeEditorMenuState = class(TInterfacedObject, IAtlasEditorMenuState)
+  public
+    procedure Refresh;
+    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
+    function GroupShown(const AKey: string): Boolean;
+    function ProblemCount: Integer;
+    procedure CommandInvoked(const AId: string);
+    procedure ShowGenerate;
+  end;
+
   TAtlasIdeLineChangesLookup = class(TInterfacedObject, IAtlasLineChangesLookup)
   public
     function Current: IAtlasLineChanges;
@@ -109,7 +122,10 @@ uses
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
-  Atlas.IDE.Base.Core.LineChanges;
+  Atlas.IDE.Base.Core.LineChanges,
+  Atlas.IDE.Commands.MenuContext,
+  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Generate.Commands;
 
 { TAtlasIdeUndoCommands }
 
@@ -374,6 +390,38 @@ end;
 function TAtlasIdeLineChangesLookup.Current: IAtlasLineChanges;
 begin
   Result := TAtlasLineChangeMarks.Current;
+end;
+
+{ TAtlasIdeEditorMenuState }
+
+procedure TAtlasIdeEditorMenuState.Refresh;
+begin
+  TAtlasIdeMenuContext.Refresh;
+end;
+
+function TAtlasIdeEditorMenuState.Applies(const AWhen: TAtlasMenuWhen): Boolean;
+begin
+  Result := TAtlasIdeMenuContext.Applies(AWhen);
+end;
+
+function TAtlasIdeEditorMenuState.GroupShown(const AKey: string): Boolean;
+begin
+  Result := TAtlasIdeMenuContext.GroupShown(AKey);
+end;
+
+function TAtlasIdeEditorMenuState.ProblemCount: Integer;
+begin
+  Result := TAtlasIdeMenuContext.ProblemCount;
+end;
+
+procedure TAtlasIdeEditorMenuState.CommandInvoked(const AId: string);
+begin
+  TAtlasIdeShortcutTips.Invoked(AId);
+end;
+
+procedure TAtlasIdeEditorMenuState.ShowGenerate;
+begin
+  TAtlasIdeGenerate.Show;
 end;
 
 end.

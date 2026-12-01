@@ -4,7 +4,8 @@
 // Ergebnisfenster (IAtlasResultsCommands), das Fenster „Atlas-Prüfung“ (IAtlasProblemsCommands) und die Befunde
 // der Dateien (IAtlasProblemStore), Sprünge im Verlauf und zwischen Austrittspunkten (IAtlasNavigationCommands) und
 // die Debugwerte im Hover (IAtlasDebugValueLookup), Fenster zum Navigieren (IAtlasNavigationWindows) und die
-// Änderungsmarken (IAtlasLineChangesLookup).
+// Änderungsmarken (IAtlasLineChangesLookup) und die Lage des Kontextmenüs samt Tipps und Erzeugen-Menü
+// (IAtlasEditorMenuState).
 // Atlas.IDE.CodeInsight.Composition.Editor setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
 // Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.
 
@@ -19,7 +20,9 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Base.Foundation.LineChanges;
+  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.EditorMenu;
 
 type
   TAtlasUndoCommands = class
@@ -168,6 +171,26 @@ type
     /// <summary>Letzter Vergleich für AFileName; False ohne Quelle oder Vergleich.</summary>
     class function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
       out ALineCount: Integer): Boolean; static;
+  end;
+
+  TAtlasEditorMenuState = class
+  private class var
+    FSource: IAtlasEditorMenuState;
+  public
+    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
+    class procedure Use(const ASource: IAtlasEditorMenuState); static;
+    /// <summary>Lage aus der IDE neu lesen.</summary>
+    class procedure Refresh; static;
+    /// <summary>Passt AWhen zur Lage? Ohne Quelle True (alle Einträge sichtbar).</summary>
+    class function Applies(const AWhen: TAtlasMenuWhen): Boolean; static;
+    /// <summary>Wird das Untermenü AKey gezeigt? Ohne Quelle True.</summary>
+    class function GroupShown(const AKey: string): Boolean; static;
+    /// <summary>Zahl der Befunde der Datei; ohne Quelle 0.</summary>
+    class function ProblemCount: Integer; static;
+    /// <summary>Befehl AId lief per Menü oder Palette.</summary>
+    class procedure CommandInvoked(const AId: string); static;
+    /// <summary>Erzeugen-Menü öffnen.</summary>
+    class procedure ShowGenerate; static;
   end;
 
 implementation
@@ -531,6 +554,56 @@ begin
   AChanges := nil;
   ALineCount := 0;
   Result := (FSource <> nil) and FSource.Current.Snapshot(AFileName, AChanges, ALineCount);
+end;
+
+{ TAtlasEditorMenuState }
+
+class procedure TAtlasEditorMenuState.Use(const ASource: IAtlasEditorMenuState);
+begin
+  FSource := ASource;
+end;
+
+class procedure TAtlasEditorMenuState.Refresh;
+begin
+  if FSource <> nil then
+  begin
+    FSource.Refresh;
+  end;
+end;
+
+class function TAtlasEditorMenuState.Applies(const AWhen: TAtlasMenuWhen): Boolean;
+begin
+  Result := (FSource = nil) or FSource.Applies(AWhen);
+end;
+
+class function TAtlasEditorMenuState.GroupShown(const AKey: string): Boolean;
+begin
+  Result := (FSource = nil) or FSource.GroupShown(AKey);
+end;
+
+class function TAtlasEditorMenuState.ProblemCount: Integer;
+begin
+  Result := 0;
+  if FSource <> nil then
+  begin
+    Result := FSource.ProblemCount;
+  end;
+end;
+
+class procedure TAtlasEditorMenuState.CommandInvoked(const AId: string);
+begin
+  if FSource <> nil then
+  begin
+    FSource.CommandInvoked(AId);
+  end;
+end;
+
+class procedure TAtlasEditorMenuState.ShowGenerate;
+begin
+  if FSource <> nil then
+  begin
+    FSource.ShowGenerate;
+  end;
 end;
 
 end.

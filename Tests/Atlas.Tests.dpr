@@ -2280,6 +2280,7 @@ uses
   Atlas.IDE.Base.Foundation.Results in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas',
   Atlas.IDE.Base.Foundation.Problems in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas',
   Atlas.IDE.Base.Foundation.Navigation in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas',
+  Atlas.IDE.Base.Foundation.EditorMenu in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.EditorMenu.pas',
   Atlas.IDE.Base.Foundation.DebugValues in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.DebugValues.pas',
   Atlas.IDE.Workbench.Access in '..\Packages\Atlas.IDE.Base\Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas',
   Atlas.IDE.Workbench.Access.Tests in 'IDE.Expert\Atlas.IDE.Workbench.Access.Tests.pas',

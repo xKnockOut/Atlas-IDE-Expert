@@ -36,7 +36,8 @@
 // - Hänger: die Meldungen des Einfrier-Wächters (#501) dieser Sitzung.
 // Aus (Vorgabe) ist TAtlasGuard.Timing nil, und die übrigen Messpunkte prüfen
 // nur Enabled: kein Zeitstempel, keine Sperre. Anonym: gespeichert werden nur
-// Namen von Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen.
+// Namen von Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen,
+// bei Hängern dazu die Rahmen aus Atlas-Modulen (#3291), nie die anderer.
 // Threads: Enter, Leave und ActivityDone kommen aus dem Hauptthread (der
 // Stapel der laufenden Aufrufe gehört ihm); alles Übrige ist threadsicher.
 
@@ -98,11 +99,24 @@ type
     Slow: Integer;
   end;
 
+  /// <summary>Atlas-Teil des Stapels eines Hängers (#3291): nur Rahmen aus Atlas-Modulen, damit der Bericht
+  /// nichts aus dem Projekt oder fremden Packages nennt.</summary>
+  TAtlasHangFrames = record
+    /// <summary>Rahmen aus Atlas-Modulen, oberster zuerst ("Modul+$Offset Routine (Unit:Zeile)").</summary>
+    Frames: TArray<string>;
+    /// <summary>Rahmen anderer Module über dem obersten Atlas-Rahmen.</summary>
+    ForeignAbove: Integer;
+    /// <summary>Der oberste Atlas-Rahmen lag unter den gezeigten Rahmen: ForeignAbove ist eine Untergrenze.
+    /// </summary>
+    Deeper: Boolean;
+  end;
+
   TAtlasHangEntry = record
     At: TDateTime;
     DurationMs: Int64;
     Activity: string;
     WithAtlas: Boolean;
+    Atlas: TAtlasHangFrames;
   end;
 
   TAtlasPluginSnapshot = record
@@ -305,7 +319,7 @@ type
     class procedure NoteRequest(const AMethod: string; AMs: Double; AOutcome: TAtlasRequestOutcome); static;
     /// <summary>Messpunkt des Einfrier-Wächters: ein gemeldeter Hänger.</summary>
     class procedure NoteHang(AAt: TDateTime; ADurationMs: Int64; const AActivity: string;
-      AWithAtlas: Boolean); static;
+      AWithAtlas: Boolean; const AAtlas: TAtlasHangFrames); static;
   end;
 
 implementation
@@ -995,7 +1009,7 @@ begin
 end;
 
 class procedure TAtlasPluginTimings.NoteHang(AAt: TDateTime; ADurationMs: Int64; const AActivity: string;
-  AWithAtlas: Boolean);
+  AWithAtlas: Boolean; const AAtlas: TAtlasHangFrames);
 var
   mHang: TAtlasHangEntry;
 begin
@@ -1007,6 +1021,8 @@ begin
   mHang.DurationMs := ADurationMs;
   mHang.Activity := AActivity;
   mHang.WithAtlas := AWithAtlas;
+  mHang.Atlas := AAtlas;
+  mHang.Atlas.Frames := Copy(AAtlas.Frames);
   Shared.HangDone(mHang);
 end;
 
