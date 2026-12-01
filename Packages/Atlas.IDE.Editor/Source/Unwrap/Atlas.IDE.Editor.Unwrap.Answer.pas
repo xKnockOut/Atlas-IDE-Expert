@@ -18,7 +18,6 @@ uses
   Atlas.IDE.Editor.Unwrap.Contract;
 
 type
-
   TAtlasUnwrap = class
   public const
     cCommand = cAtlasUnwrapCommand;

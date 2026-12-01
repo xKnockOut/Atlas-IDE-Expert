@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Typing.Hosting.BlockComment;
 
 // Blockkommentar umschalten (#703) im Editor, Umschalt+Alt+A. Was sich
-// ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment; hier bleiben Puffer,
+// ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment (über IAtlasBlockCommentRules); hier bleiben Puffer,
 // Cursor und Markierung.
 // - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 //   Rückgängig-Schritt; geschrieben wird nur der geänderte Ausschnitt.
@@ -16,19 +16,20 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Editor.Typing.BlockComment;
+  Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 type
   TAtlasIdeBlockComment = class
   private class var
     FMessage: TProc<string>;
+    FRules: IAtlasBlockCommentRules;
   public
-    /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht.</summary>
-    class procedure Install(const AMessage: TProc<string>); static;
+    /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht; ARules rechnet das Umschalten.</summary>
+    class procedure Install(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules); static;
     class procedure Uninstall; static;
     /// <summary>keys.toggleBlockComment an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
-    /// <summary>Optionen aus den Einstellungen.</summary>
+    /// <summary>Optionen aus den Einstellungen; Vorgaben ohne Anmeldung.</summary>
     class function Options: TAtlasBlockCommentOptions; static;
     /// <summary>Schaltet im oberen Editor um.</summary>
     class procedure Run; static;
@@ -130,14 +131,16 @@ end;
 
 { TAtlasIdeBlockComment }
 
-class procedure TAtlasIdeBlockComment.Install(const AMessage: TProc<string>);
+class procedure TAtlasIdeBlockComment.Install(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules);
 begin
   FMessage := AMessage;
+  FRules := ARules;
 end;
 
 class procedure TAtlasIdeBlockComment.Uninstall;
 begin
   FMessage := nil;
+  FRules := nil;
 end;
 
 class function TAtlasIdeBlockComment.Enabled: Boolean;
@@ -149,11 +152,16 @@ class function TAtlasIdeBlockComment.Options: TAtlasBlockCommentOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
+  Result := TAtlasBlockCommentOptions.Defaults;
+  if FRules = nil then
+  begin
+    Exit;
+  end;
   mSettings := TAtlasEditorSettings.Current;
-  Result.Style := TAtlasBlockComment.StyleOf(mSettings.ToggleBlockCommentStyle);
-  Result.Fallback := TAtlasBlockComment.FallbackOf(mSettings.ToggleBlockCommentFallback);
+  Result.Style := FRules.StyleOf(mSettings.ToggleBlockCommentStyle);
+  Result.Fallback := FRules.FallbackOf(mSettings.ToggleBlockCommentFallback);
   Result.OwnLines := mSettings.ToggleBlockCommentOwnLines;
-  Result.Scope := TAtlasBlockComment.ScopeOf(mSettings.ToggleBlockCommentWithoutSelection);
+  Result.Scope := FRules.ScopeOf(mSettings.ToggleBlockCommentWithoutSelection);
 end;
 
 class procedure TAtlasIdeBlockComment.Run;
@@ -162,7 +170,7 @@ var
   mSource: TBlockCommentSource;
   mToggled: TAtlasBlockCommentResult;
 begin
-  if not Enabled then
+  if not Enabled or (FRules = nil) then
   begin
     Exit;
   end;
@@ -172,7 +180,7 @@ begin
     Exit;
   end;
   mSource := ReadSource(mView);
-  mToggled := TAtlasBlockComment.Toggle(mSource.Lines, mSource.SelectionStart, mSource.SelectionEnd, Options);
+  mToggled := FRules.Toggle(mSource.Lines, mSource.SelectionStart, mSource.SelectionEnd, Options);
   if mToggled.Kind = TAtlasBlockCommentKind.Refused then
   begin
     if Assigned(FMessage) then

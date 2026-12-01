@@ -16,7 +16,6 @@ uses
   Atlas.IDE.Editor.LinkedEditing.Contract;
 
 type
-
   TAtlasLinkedKeys = record
   public const
     cKeyBack = $08;

@@ -1,8 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Typing.BlockComment;
 
 // Blockkommentar umschalten (#703), ohne VCL und Open Tools API.
-// - Lex zerlegt den Text in Kommentare ({ … }, (* … *), //), Direktiven
-//   ({$…}, (*$…*), nie ein Kommentar), Strings und Wörter bzw. Zeichen.
+// - Kommentare, Direktiven und Strings liefert TAtlasCommentLexer (Atlas.Plugin.Editor.CommentLexer).
 // - Toggle mit Markierung: Liegt sie in einem Blockkommentar, verschwindet er
 //   samt dem Leerzeichen hinter dem Anfang und vor dem Ende. Sonst kommt der
 //   markierte Text ohne Leerraum am Rand in einen Kommentar: { … }, wenn er
@@ -21,63 +20,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.Plugin.Editor.CommentLexer,
+  Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Bevorzugte Form (keys.toggleBlockComment.style).</summary>
-  TAtlasBlockCommentStyle = (Braces, Parens);
-  /// <summary>Wenn } und *) vorkommen (keys.toggleBlockComment.fallback).</summary>
-  TAtlasBlockCommentFallback = (LineComments, Refuse);
-  /// <summary>Was ohne Markierung kommentiert wird (keys.toggleBlockComment.withoutSelection).</summary>
-  TAtlasBlockCommentScope = (Statement, Line);
-  TAtlasBlockCommentKind = (None, Added, Removed, LineComments, Refused);
-  TAtlasCommentSpanKind = (BraceComment, ParenComment, LineComment, Directive, StringLiteral);
-{$SCOPEDENUMS OFF}
-
-  TAtlasBlockCommentOptions = record
-    Style: TAtlasBlockCommentStyle;
-    Fallback: TAtlasBlockCommentFallback;
-    /// <summary>Mehrzeilig: Kommentarzeichen in eigene Zeilen.</summary>
-    OwnLines: Boolean;
-    Scope: TAtlasBlockCommentScope;
-    /// <summary>Vorgaben: { }, // als Rückfall, Zeichen an Anfang und Ende, Anweisung.</summary>
-    class function Defaults: TAtlasBlockCommentOptions; static;
-  end;
-
-  TAtlasCommentSpan = record
-    Kind: TAtlasCommentSpanKind;
-    StartPos: TLspTextPosition;
-    /// <summary>Ausschließlich.</summary>
-    EndPos: TLspTextPosition;
-  end;
-
-  TAtlasCodeToken = record
-    /// <summary>Wörter klein geschrieben, sonst der Text.</summary>
-    Text: string;
-    IsWord: Boolean;
-    StartPos: TLspTextPosition;
-    EndPos: TLspTextPosition;
-  end;
-
-  TAtlasBlockCommentResult = record
-    Kind: TAtlasBlockCommentKind;
-    /// <summary>Neuer Text; bei None und Refused der alte.</summary>
-    Lines: TArray<string>;
-    /// <summary>Markierung danach; ohne Markierung beide gleich (Cursor).</summary>
-    SelectionStart: TLspTextPosition;
-    SelectionEnd: TLspTextPosition;
-  end;
-
   TAtlasBlockComment = class
   public
-    /// <summary>Kommentare, Direktiven und Strings in ALines, nach Lage sortiert.</summary>
-    class function Spans(const ALines: TArray<string>): TArray<TAtlasCommentSpan>; static;
-    /// <summary>Wörter und Zeichen außerhalb von Kommentaren und Direktiven; Strings als ein Token.</summary>
-    class function Tokens(const ALines: TArray<string>): TArray<TAtlasCodeToken>; static;
-    /// <summary>Blockkommentar (keine Direktive), in dem APos liegt, Grenzen eingeschlossen.</summary>
-    class function CommentAt(const ALines: TArray<string>; const APos: TLspTextPosition;
-      out ASpan: TAtlasCommentSpan): Boolean; static;
     /// <summary>Anweisung am Cursor ACursor, von ihrem ersten Token bis zum Semikolon (bzw. vor end, else,
     /// until, except, finally); False ohne Token in der Cursorzeile.</summary>
     class function StatementRange(const ALines: TArray<string>; const ACursor: TLspTextPosition;
@@ -137,264 +86,6 @@ end;
 function IsWord(const AToken: TAtlasCodeToken; const AWord: string): Boolean;
 begin
   Result := AToken.IsWord and (AToken.Text = AWord);
-end;
-
-{ Lexer }
-
-type
-  /// <summary>Kommentare, Direktiven und Strings als Bereiche, der Rest als Token; Zeile für Zeile.</summary>
-  TCommentLexer = class
-  private
-    FSpans: TArray<TAtlasCommentSpan>;
-    FTokens: TArray<TAtlasCodeToken>;
-    FText: string;
-    FCount: Integer;
-    FLine: Integer;
-    /// <summary>1-basiert.</summary>
-    FIndex: Integer;
-    FInside: Boolean;
-    FClose: string;
-    FOpen: TAtlasCommentSpan;
-    function CharAt(AIndex: Integer): Char;
-    procedure AddSpan(AKind: TAtlasCommentSpanKind; AStartLine, AStartChar, AEndLine, AEndChar: Integer);
-    procedure AddToken(const AText: string; AIsWord: Boolean; AStart, AStop: Integer);
-    procedure ScanInside;
-    procedure OpenComment(AKind: TAtlasCommentSpanKind; const AClose: string; ALength: Integer);
-    procedure LexBrace;
-    procedure LexSlash;
-    procedure LexParen;
-    procedure LexString;
-    procedure LexOther;
-    procedure Step;
-  public
-    procedure Run(const ALines: TArray<string>; out ASpans: TArray<TAtlasCommentSpan>;
-      out ATokens: TArray<TAtlasCodeToken>);
-  end;
-
-{ TCommentLexer }
-
-function TCommentLexer.CharAt(AIndex: Integer): Char;
-begin
-  Result := #0;
-  if (AIndex >= 1) and (AIndex <= FCount) then
-  begin
-    Result := FText[AIndex];
-  end;
-end;
-
-procedure TCommentLexer.AddSpan(AKind: TAtlasCommentSpanKind; AStartLine, AStartChar, AEndLine, AEndChar: Integer);
-var
-  mSpan: TAtlasCommentSpan;
-begin
-  mSpan.Kind := AKind;
-  mSpan.StartPos := Pos2(AStartLine, AStartChar);
-  mSpan.EndPos := Pos2(AEndLine, AEndChar);
-  FSpans := FSpans + [mSpan];
-end;
-
-procedure TCommentLexer.AddToken(const AText: string; AIsWord: Boolean; AStart, AStop: Integer);
-var
-  mToken: TAtlasCodeToken;
-begin
-  mToken.Text := AText;
-  mToken.IsWord := AIsWord;
-  mToken.StartPos := Pos2(FLine, AStart);
-  mToken.EndPos := Pos2(FLine, AStop);
-  FTokens := FTokens + [mToken];
-end;
-
-procedure TCommentLexer.ScanInside;
-var
-  mStart: Integer;
-begin
-  mStart := Pos(FClose, FText, FIndex);
-  if mStart = 0 then
-  begin
-    FIndex := FCount + 1;
-    Exit;
-  end;
-  FIndex := mStart + Length(FClose);
-  AddSpan(FOpen.Kind, FOpen.StartPos.Line, FOpen.StartPos.Character, FLine, FIndex - 1);
-  FInside := False;
-end;
-
-procedure TCommentLexer.OpenComment(AKind: TAtlasCommentSpanKind; const AClose: string; ALength: Integer);
-begin
-  FOpen.Kind := AKind;
-  FOpen.StartPos := Pos2(FLine, FIndex - 1);
-  FClose := AClose;
-  FInside := True;
-  Inc(FIndex, ALength);
-end;
-
-procedure TCommentLexer.LexBrace;
-begin
-  if CharAt(FIndex + 1) = '$' then
-  begin
-    OpenComment(TAtlasCommentSpanKind.Directive, '}', 1);
-  end
-  else
-  begin
-    OpenComment(TAtlasCommentSpanKind.BraceComment, '}', 1);
-  end;
-end;
-
-procedure TCommentLexer.LexSlash;
-begin
-  if CharAt(FIndex + 1) = '/' then
-  begin
-    AddSpan(TAtlasCommentSpanKind.LineComment, FLine, FIndex - 1, FLine, FCount);
-    FIndex := FCount + 1;
-  end
-  else
-  begin
-    AddToken('/', False, FIndex - 1, FIndex);
-    Inc(FIndex);
-  end;
-end;
-
-procedure TCommentLexer.LexParen;
-begin
-  if CharAt(FIndex + 1) <> '*' then
-  begin
-    AddToken('(', False, FIndex - 1, FIndex);
-    Inc(FIndex);
-  end
-  else if CharAt(FIndex + 2) = '$' then
-  begin
-    OpenComment(TAtlasCommentSpanKind.Directive, '*)', 2);
-  end
-  else
-  begin
-    OpenComment(TAtlasCommentSpanKind.ParenComment, '*)', 2);
-  end;
-end;
-
-procedure TCommentLexer.LexString;
-var
-  mStart: Integer;
-  mDone: Boolean;
-begin
-  mStart := FIndex;
-  Inc(FIndex);
-  mDone := False;
-  while not mDone and (FIndex <= FCount) do
-  begin
-    if (FText[FIndex] = '''') and (CharAt(FIndex + 1) = '''') then
-    begin
-      Inc(FIndex, 2);
-    end
-    else if FText[FIndex] = '''' then
-    begin
-      mDone := True;
-    end
-    else
-    begin
-      Inc(FIndex);
-    end;
-  end;
-  FIndex := Min(FIndex + 1, FCount + 1);
-  AddSpan(TAtlasCommentSpanKind.StringLiteral, FLine, mStart - 1, FLine, FIndex - 1);
-  AddToken(Copy(FText, mStart, FIndex - mStart), False, mStart - 1, FIndex - 1);
-end;
-
-procedure TCommentLexer.LexOther;
-var
-  mStart: Integer;
-begin
-  if not (TTextChars.IsIdentStart(FText[FIndex]) or (FText[FIndex] = '&')) then
-  begin
-    AddToken(FText[FIndex], False, FIndex - 1, FIndex);
-    Inc(FIndex);
-    Exit;
-  end;
-  mStart := FIndex;
-  Inc(FIndex);
-  while (FIndex <= FCount) and TTextChars.IsIdentChar(FText[FIndex]) do
-  begin
-    Inc(FIndex);
-  end;
-  AddToken(LowerCase(Copy(FText, mStart, FIndex - mStart)), True, mStart - 1, FIndex - 1);
-end;
-
-procedure TCommentLexer.Step;
-begin
-  case FText[FIndex] of
-    ' ', #9:
-      begin
-        Inc(FIndex);
-      end;
-    '{':
-      begin
-        LexBrace;
-      end;
-    '/':
-      begin
-        LexSlash;
-      end;
-    '(':
-      begin
-        LexParen;
-      end;
-    '''':
-      begin
-        LexString;
-      end;
-  else
-    begin
-      LexOther;
-    end;
-  end;
-end;
-
-procedure TCommentLexer.Run(const ALines: TArray<string>; out ASpans: TArray<TAtlasCommentSpan>;
-  out ATokens: TArray<TAtlasCodeToken>);
-var
-  mLine: Integer;
-begin
-  FSpans := nil;
-  FTokens := nil;
-  FInside := False;
-  FClose := '';
-  FOpen := Default(TAtlasCommentSpan);
-  for mLine := 0 to High(ALines) do
-  begin
-    FLine := mLine;
-    FText := ALines[mLine];
-    FCount := Length(FText);
-    FIndex := 1;
-    while FIndex <= FCount do
-    begin
-      if FInside then
-      begin
-        ScanInside;
-      end
-      else
-      begin
-        Step;
-      end;
-    end;
-  end;
-  // Nicht geschlossen: bis zum Textende.
-  if FInside and (Length(ALines) > 0) then
-  begin
-    AddSpan(FOpen.Kind, FOpen.StartPos.Line, FOpen.StartPos.Character, High(ALines), Length(ALines[High(ALines)]));
-  end;
-  ASpans := FSpans;
-  ATokens := FTokens;
-end;
-
-procedure Lex(const ALines: TArray<string>; out ASpans: TArray<TAtlasCommentSpan>;
-  out ATokens: TArray<TAtlasCodeToken>);
-var
-  mLexer: TCommentLexer;
-begin
-  mLexer := TCommentLexer.Create;
-  try
-    mLexer.Run(ALines, ASpans, ATokens);
-  finally
-    mLexer.Free;
-  end;
 end;
 
 { Text }
@@ -491,50 +182,6 @@ begin
     Exit;
   end;
   Result.Character := Max(AAt, APos.Character - ALength);
-end;
-
-{ TAtlasBlockCommentOptions }
-
-class function TAtlasBlockCommentOptions.Defaults: TAtlasBlockCommentOptions;
-begin
-  Result.Style := TAtlasBlockCommentStyle.Braces;
-  Result.Fallback := TAtlasBlockCommentFallback.LineComments;
-  Result.OwnLines := False;
-  Result.Scope := TAtlasBlockCommentScope.Statement;
-end;
-
-{ TAtlasBlockComment }
-
-class function TAtlasBlockComment.Spans(const ALines: TArray<string>): TArray<TAtlasCommentSpan>;
-var
-  mFound: TArray<TAtlasCodeToken>;
-begin
-  Lex(ALines, Result, mFound);
-end;
-
-class function TAtlasBlockComment.Tokens(const ALines: TArray<string>): TArray<TAtlasCodeToken>;
-var
-  mFound: TArray<TAtlasCommentSpan>;
-begin
-  Lex(ALines, mFound, Result);
-end;
-
-class function TAtlasBlockComment.CommentAt(const ALines: TArray<string>; const APos: TLspTextPosition;
-  out ASpan: TAtlasCommentSpan): Boolean;
-var
-  mSpan: TAtlasCommentSpan;
-begin
-  ASpan := Default(TAtlasCommentSpan);
-  for mSpan in Spans(ALines) do
-  begin
-    if (mSpan.Kind in [TAtlasCommentSpanKind.BraceComment, TAtlasCommentSpanKind.ParenComment]) and
-      (Cmp(mSpan.StartPos, APos) <= 0) and (Cmp(APos, mSpan.EndPos) <= 0) then
-    begin
-      ASpan := mSpan;
-      Exit(True);
-    end;
-  end;
-  Result := False;
 end;
 
 type
@@ -696,7 +343,7 @@ var
 begin
   AStart := ACursor;
   AEnd := ACursor;
-  mList := Tokens(ALines);
+  mList := TAtlasCommentLexer.Tokens(ALines);
   mCurrent := TokenAtCursor(mList, ACursor);
   if mCurrent < 0 then
   begin
@@ -842,7 +489,7 @@ function IsOnlyDirective(const ALines: TArray<string>; const AStart, AEnd: TLspT
 var
   mSpan: TAtlasCommentSpan;
 begin
-  for mSpan in TAtlasBlockComment.Spans(ALines) do
+  for mSpan in TAtlasCommentLexer.Spans(ALines) do
   begin
     if (mSpan.Kind = TAtlasCommentSpanKind.Directive) and (Cmp(mSpan.StartPos, AStart) = 0) and
       (Cmp(mSpan.EndPos, AEnd) = 0) then
@@ -1004,11 +651,11 @@ begin
   begin
     mFound := TrimRange(ALines, mFrom, mTill);
     // In einem Blockkommentar: ihn entfernen.
-    mInComment := mFound and CommentAt(ALines, mFrom, mSpan) and (Cmp(mTill, mSpan.EndPos) <= 0);
+    mInComment := mFound and TAtlasCommentLexer.CommentAt(ALines, mFrom, mSpan) and (Cmp(mTill, mSpan.EndPos) <= 0);
   end
   else
   begin
-    mInComment := CommentAt(ALines, mStart, mSpan);
+    mInComment := TAtlasCommentLexer.CommentAt(ALines, mStart, mSpan);
     mFound := mInComment or CursorRange(ALines, mStart, AOptions, mFrom, mTill);
   end;
   if mInComment then

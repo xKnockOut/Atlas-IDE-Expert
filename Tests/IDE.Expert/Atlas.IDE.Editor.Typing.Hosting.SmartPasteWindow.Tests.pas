@@ -28,7 +28,8 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Typing.SmartPaste,
+  Atlas.IDE.Editor.Typing.Contract.SmartPaste,
+  Atlas.IDE.Editor.Typing.Providers.SmartPaste,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow;
 
@@ -51,6 +52,7 @@ end;
 function NewWindow: TAtlasSmartPasteWindow;
 begin
   Result := TAtlasSmartPasteWindow.Create(nil);
+  Result.Rules := TAtlasSmartPasteRules.New;
   Result.Colors := TAtlasColors.Light;
   Result.SetScaling(96, 1, 'Segoe UI', 9);
 end;

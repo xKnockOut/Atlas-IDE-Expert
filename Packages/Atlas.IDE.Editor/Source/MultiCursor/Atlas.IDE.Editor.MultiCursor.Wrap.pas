@@ -57,7 +57,7 @@ implementation
 uses
   System.Math,
   Atlas.Text.Chars,
-  Atlas.IDE.Editor.Typing.BlockComment,
+  Atlas.Plugin.Editor.CommentLexer,
   Atlas.Text.Lines;
 
 type
@@ -255,7 +255,7 @@ function TWrapJob.InStringAt(const APos: TLspTextPosition): Boolean;
 begin
   if not FSpansRead then
   begin
-    FSpans := TAtlasBlockComment.Spans(FLines);
+    FSpans := TAtlasCommentLexer.Spans(FLines);
     FSpansRead := True;
   end;
   Result := InString(FSpans, APos);

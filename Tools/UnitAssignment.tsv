@@ -1228,6 +1228,13 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens	IDE/Atlas.IDE.Editor.TestUnitLens
 Atlas.IDE.Editor	Atlas.IDE.Editor.TypeAlias	IDE/Atlas.IDE.Editor.TypeAlias.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.BlockComment	Typing/Atlas.IDE.Editor.Typing.BlockComment.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.CommentContinuation	Typing/Atlas.IDE.Editor.Typing.CommentContinuation.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.BlockComment	Typing/Atlas.IDE.Editor.Typing.Contract.BlockComment.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.CommentContinuation	Typing/Atlas.IDE.Editor.Typing.Contract.CommentContinuation.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.NewLine	Typing/Atlas.IDE.Editor.Typing.Contract.NewLine.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.PatternContinuation	Typing/Atlas.IDE.Editor.Typing.Contract.PatternContinuation.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.SmartIndent	Typing/Atlas.IDE.Editor.Typing.Contract.SmartIndent.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.SmartPaste	Typing/Atlas.IDE.Editor.Typing.Contract.SmartPaste.pas	Vertrag des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Contract.StatementCompletion	Typing/Atlas.IDE.Editor.Typing.Contract.StatementCompletion.pas	Vertrag des Editorteils
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.GhostKeys	Typing/Atlas.IDE.Editor.Typing.GhostKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Hosting.BlockComment	Typing/Atlas.IDE.Editor.Typing.Hosting.BlockComment.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Hosting.CommentContinuation	Typing/Atlas.IDE.Editor.Typing.Hosting.CommentContinuation.pas	Ordner `IDE`
@@ -1245,6 +1252,13 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.LearnedSuggestions	Typing/Atlas.IDE.Edi
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.LearnedUsage	Typing/Atlas.IDE.Editor.Typing.LearnedUsage.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.NewLine	Typing/Atlas.IDE.Editor.Typing.NewLine.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.PatternContinuation	Typing/Atlas.IDE.Editor.Typing.PatternContinuation.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.BlockComment	Typing/Atlas.IDE.Editor.Typing.Providers.BlockComment.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.CommentContinuation	Typing/Atlas.IDE.Editor.Typing.Providers.CommentContinuation.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.NewLine	Typing/Atlas.IDE.Editor.Typing.Providers.NewLine.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.PatternContinuation	Typing/Atlas.IDE.Editor.Typing.Providers.PatternContinuation.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.SmartIndent	Typing/Atlas.IDE.Editor.Typing.Providers.SmartIndent.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.SmartPaste	Typing/Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas	Stellt die Rechnungen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.Providers.StatementCompletion	Typing/Atlas.IDE.Editor.Typing.Providers.StatementCompletion.pas	Stellt die Rechnungen als Vertrag bereit
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.SlashTrigger	Typing/Atlas.IDE.Editor.Typing.SlashTrigger.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.SmartIndent	Typing/Atlas.IDE.Editor.Typing.SmartIndent.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Typing.SmartPaste	Typing/Atlas.IDE.Editor.Typing.SmartPaste.pas	Ordner `Core`

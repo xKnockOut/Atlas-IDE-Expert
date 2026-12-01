@@ -34,7 +34,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Editor.Typing.SmartIndent;
+  Atlas.IDE.Editor.Typing.SmartIndent,
+  Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 
 /// <summary>AText gelesen; nil bei ungültigem JSON.</summary>
 function Parsed(const AText: string): TJSONValue;

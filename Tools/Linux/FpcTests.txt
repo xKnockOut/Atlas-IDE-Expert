@@ -732,6 +732,7 @@ Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Carets.Tests
 Atlas.Plugin.Editor.LineMove.Tests
+Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests

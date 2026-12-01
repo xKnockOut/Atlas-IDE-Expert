@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Editor.Typing.StatementCompletion;
+  Atlas.IDE.Editor.Typing.StatementCompletion,
+  Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 type
   [TestFixture]

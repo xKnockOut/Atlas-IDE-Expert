@@ -40,7 +40,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Editor.Typing.SmartPaste;
+  Atlas.IDE.Editor.Typing.SmartPaste,
+  Atlas.IDE.Editor.Typing.Contract.SmartPaste;
 
 /// <summary>Maße mit Schritt 2 und Tabulatorweite ATabWidth; die Spalte bestimmt die Heuristik.</summary>
 function Heuristic(ATabWidth: Integer): TAtlasPasteIndent;

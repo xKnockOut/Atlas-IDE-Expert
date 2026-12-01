@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Editor.Typing.Contract.BlockComment,
   Atlas.IDE.Editor.Typing.BlockComment;
 
 type
@@ -47,8 +48,6 @@ type
     procedure WithoutSelectionLine;
     [Test]
     procedure StatementRangeSpansBlocks;
-    [Test]
-    procedure IgnoresStringsWhenLexing;
     [Test]
     procedure SettingValues;
   end;
@@ -302,24 +301,6 @@ begin
   Assert.IsTrue(TAtlasBlockComment.StatementRange(FLines, TLspTextPosition.Create(1, 2), mStartPos, mEndPos));
   Assert.AreEqual(1, mEndPos.Line);
   Assert.AreEqual(8, mEndPos.Character);
-end;
-
-procedure TAtlasBlockCommentTests.IgnoresStringsWhenLexing;
-var
-  mSpans: TArray<TAtlasCommentSpan>;
-begin
-  FLines := ['S := ''{ kein Kommentar }'' + ''it''''s''; // Rest', '{ a', 'b } (* c *) {$X}'];
-  mSpans := TAtlasBlockComment.Spans(FLines);
-  Assert.AreEqual(6, Integer(Length(mSpans)));
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.StringLiteral), Ord(mSpans[0].Kind));
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.StringLiteral), Ord(mSpans[1].Kind));
-  Assert.AreEqual(35, mSpans[1].EndPos.Character, 'doppeltes Hochkomma im String');
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.LineComment), Ord(mSpans[2].Kind));
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.BraceComment), Ord(mSpans[3].Kind));
-  Assert.AreEqual(2, mSpans[3].EndPos.Line);
-  Assert.AreEqual(3, mSpans[3].EndPos.Character);
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.ParenComment), Ord(mSpans[4].Kind));
-  Assert.AreEqual(Ord(TAtlasCommentSpanKind.Directive), Ord(mSpans[5].Kind));
 end;
 
 procedure TAtlasBlockCommentTests.SettingValues;

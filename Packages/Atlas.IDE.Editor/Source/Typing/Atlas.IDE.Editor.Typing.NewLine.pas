@@ -21,43 +21,17 @@
 //   "//" bzw. "///" samt Abstand der Cursorzeile.
 // Anweisungsgrenzen: Semikolon und die Schlüsselwörter oben auf Klammerebene
 // 0; Kommentare, Direktiven und Strings zählen nicht (Lexer aus
-// Atlas.IDE.Editor.Typing.BlockComment).
+// Atlas.Plugin.Editor.CommentLexer).
 
 interface
 
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Typing.CommentContinuation;
+  Atlas.IDE.Editor.Typing.CommentContinuation,
+  Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasNewLineDirection = (Below, Above);
-{$SCOPEDENUMS OFF}
-
-  TAtlasNewLineOptions = record
-    /// <summary>Eine Einzugsebene in Zeichen (Blockeinzug der IDE).</summary>
-    IndentWidth: Integer;
-    /// <summary>Mehrzeilige Anweisungen als Ganzes (keys.newLineAround.statementAware).</summary>
-    StatementAware: Boolean;
-    /// <summary>Kommentare fortsetzen (#696 an).</summary>
-    ContinueComments: Boolean;
-    Comments: TAtlasCommentOptions;
-    /// <summary>Vorgaben: Einzug 2, StatementAware, Kommentare fortsetzen.</summary>
-    class function Defaults: TAtlasNewLineOptions; static;
-  end;
-
-  TAtlasNewLineResult = record
-    /// <summary>Text mit der neuen Zeile.</summary>
-    Lines: TArray<string>;
-    /// <summary>Index der neuen Zeile in Lines (0-basiert).</summary>
-    Line: Integer;
-    /// <summary>Inhalt der neuen Zeile (Einzug, gegebenenfalls Kommentarpräfix).</summary>
-    Text: string;
-    /// <summary>Cursor danach.</summary>
-    Cursor: TLspTextPosition;
-  end;
-
   TAtlasNewLine = class
   public
     /// <summary>Fügt neben der Cursorzeile ALine (0-basiert) eine Zeile ein.</summary>
@@ -73,7 +47,8 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Editor.Typing.BlockComment,
+  Atlas.Plugin.Editor.CommentLexer,
+  Atlas.IDE.Editor.Typing.Contract.CommentContinuation,
   Atlas.Text.Lines;
 
 const
@@ -309,7 +284,7 @@ var
   mSpan: TAtlasCommentSpan;
 begin
   Result := False;
-  for mSpan in TAtlasBlockComment.Spans(ALines) do
+  for mSpan in TAtlasCommentLexer.Spans(ALines) do
   begin
     if (mSpan.Kind in [TAtlasCommentSpanKind.BraceComment, TAtlasCommentSpanKind.ParenComment]) and
       (mSpan.StartPos.Line < ALine) and (mSpan.EndPos.Line >= ALine) then
@@ -415,16 +390,6 @@ begin
   end;
 end;
 
-{ TAtlasNewLineOptions }
-
-class function TAtlasNewLineOptions.Defaults: TAtlasNewLineOptions;
-begin
-  Result.IndentWidth := 2;
-  Result.StatementAware := True;
-  Result.ContinueComments := True;
-  Result.Comments := TAtlasCommentOptions.Defaults;
-end;
-
 { TAtlasNewLine }
 
 class function TAtlasNewLine.Insert(const ALines: TArray<string>; ALine: Integer;
@@ -442,7 +407,7 @@ begin
     mLines := [''];
   end;
   mLine := EnsureRange(ALine, 0, High(mLines));
-  mTokens := TAtlasBlockComment.Tokens(mLines);
+  mTokens := TAtlasCommentLexer.Tokens(mLines);
   mRefLine := mLine;
   mBaseLine := mLine;
   mHasCode := LineTokens(mTokens, mLine, mFirst, mLast);
@@ -479,7 +444,7 @@ var
 begin
   AFirstLine := ALine;
   ALastLine := ALine;
-  mTokens := TAtlasBlockComment.Tokens(ALines);
+  mTokens := TAtlasCommentLexer.Tokens(ALines);
   Result := LineTokens(mTokens, ALine, mFirst, mLast);
   if not Result then
   begin

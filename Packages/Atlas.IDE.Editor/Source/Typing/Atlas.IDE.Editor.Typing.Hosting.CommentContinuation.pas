@@ -12,15 +12,18 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.IDE.Editor.Typing.CommentContinuation;
+  Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 type
   TAtlasIdeCommentContinuation = class
+  private class var
+    FRules: IAtlasCommentContinuationRules;
   private
     /// <summary>True, wenn Atlas die neue Zeile fortgesetzt hat.</summary>
     class function Run(const AView: IOTAEditView): Boolean; static;
   public
-    class procedure Install; static;
+    /// <summary>ARules rechnet die Fortsetzung.</summary>
+    class procedure Install(const ARules: IAtlasCommentContinuationRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.continueComments an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -90,7 +93,7 @@ begin
     Exit;
   end;
   mCharacter := TLspSession.ColumnToIndex(mLines[mLine], mCursor.Col, mTabWidth);
-  if not TAtlasCommentContinuation.OnEnter(mText, mLine, mCharacter, Options, mEdit) then
+  if (FRules = nil) or not FRules.OnEnter(mText, mLine, mCharacter, Options, mEdit) then
   begin
     Exit;
   end;
@@ -106,8 +109,9 @@ end;
 
 { TAtlasIdeCommentContinuation }
 
-class procedure TAtlasIdeCommentContinuation.Install;
+class procedure TAtlasIdeCommentContinuation.Install(const ARules: IAtlasCommentContinuationRules);
 begin
+  FRules := ARules;
   TAtlasEnterWatch.Add(cHandlerName,
     function: Boolean
     begin
@@ -122,6 +126,7 @@ end;
 class procedure TAtlasIdeCommentContinuation.Uninstall;
 begin
   TAtlasEnterWatch.Remove(cHandlerName);
+  FRules := nil;
 end;
 
 class function TAtlasIdeCommentContinuation.Enabled: Boolean;

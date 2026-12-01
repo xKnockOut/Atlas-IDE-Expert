@@ -26,7 +26,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Typing.PatternContinuation,
+  Atlas.IDE.Editor.Typing.Contract.PatternContinuation,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Completion.Preview;
 
@@ -48,6 +48,7 @@ type
   private class var
     FSessionOf: TFunc<TLspSession>;
     FCompletionVisible: TFunc<Boolean>;
+    FRules: IAtlasPatternContinuationRules;
     FPreview: TAtlasEditorPreview;
     FKeys: TKeys;
     FEnums: TDictionary<string, TArray<string>>;
@@ -70,9 +71,9 @@ type
     class procedure Accept; static;
   public
     /// <summary>ASessionOf liefert die Sitzung oder nil; ACompletionVisible: ist die Vervollständigung offen?
-    /// </summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const ACompletionVisible: TFunc<Boolean>);
-      static;
+    /// ARules erkennt die Muster.</summary>
+    class procedure Install(const ASessionOf: TFunc<TLspSession>; const ACompletionVisible: TFunc<Boolean>;
+      const ARules: IAtlasPatternContinuationRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.continuePattern an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -125,7 +126,7 @@ var
   mAnswer: TJSONValue;
   mKey: string;
 begin
-  Result := TAtlasPatternContinuation.LocalEnumValues(AText, AMember);
+  Result := FRules.LocalEnumValues(AText, AMember);
   if Result <> nil then
   begin
     Exit;
@@ -175,7 +176,7 @@ end;
 
 class function TAtlasIdePatternContinuation.CanSuggest(const AView: IOTAEditView): Boolean;
 begin
-  Result := Enabled and (AView <> nil) and (AView.Buffer <> nil) and (FPreview <> nil);
+  Result := Enabled and (FRules <> nil) and (AView <> nil) and (AView.Buffer <> nil) and (FPreview <> nil);
   if Result and Assigned(FCompletionVisible) then
   begin
     Result := not FCompletionVisible();
@@ -203,10 +204,11 @@ begin
 end;
 
 class procedure TAtlasIdePatternContinuation.Install(const ASessionOf: TFunc<TLspSession>;
-  const ACompletionVisible: TFunc<Boolean>);
+  const ACompletionVisible: TFunc<Boolean>; const ARules: IAtlasPatternContinuationRules);
 begin
   FSessionOf := ASessionOf;
   FCompletionVisible := ACompletionVisible;
+  FRules := ARules;
   if FPreview = nil then
   begin
     FPreview := TAtlasEditorPreview.Create;
@@ -246,6 +248,7 @@ begin
   FreeAndNil(FEnums);
   FSessionOf := nil;
   FCompletionVisible := nil;
+  FRules := nil;
 end;
 
 class function TAtlasIdePatternContinuation.Enabled: Boolean;
@@ -312,14 +315,14 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasPatternContinuation.Suggest(mLines, mLine, TAtlasEditorSettings.Current.ContinuePatternMinLines,
+  if not FRules.Suggest(mLines, mLine, TAtlasEditorSettings.Current.ContinuePatternMinLines,
     function(const AMember: string; ALine, ACharacter: Integer): TArray<string>
     begin
       Result := EnumValues(mFileName, mText, AMember, ALine, ACharacter);
     end,
     function(const AName: string): Boolean
     begin
-      Result := TAtlasPatternContinuation.ContainsWord(mText, AName);
+      Result := FRules.ContainsWord(mText, AName);
     end, mSuggestion) then
   begin
     Exit;

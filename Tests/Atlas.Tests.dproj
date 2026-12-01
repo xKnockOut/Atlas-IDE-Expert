@@ -2559,6 +2559,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineChanges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineMove.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CommentLexer.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.CommentLexer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.CommentContinuation.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.CommentContinuation.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.PatternContinuation.pas"/>
@@ -4196,6 +4198,14 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.ExitPointAsk.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.ExitPointAsk.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.GhostKeys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.BlockComment.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.CommentContinuation.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.NewLine.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.StatementCompletion.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.PatternContinuation.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartIndent.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartPaste.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.GhostKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.ViewerImage.pas"/>

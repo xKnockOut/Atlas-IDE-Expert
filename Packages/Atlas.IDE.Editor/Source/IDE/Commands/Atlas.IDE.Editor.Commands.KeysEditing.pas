@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.Typing.Hosting.BlockComment,
-  Atlas.IDE.Editor.Typing.NewLine,
+  Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.IDE.Editor.Typing.Hosting.NewLine,
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command;

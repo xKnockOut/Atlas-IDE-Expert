@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
-  Atlas.IDE.Editor.Typing.NewLine,
+  Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,

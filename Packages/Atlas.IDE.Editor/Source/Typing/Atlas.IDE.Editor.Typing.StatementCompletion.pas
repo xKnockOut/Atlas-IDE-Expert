@@ -27,38 +27,12 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 type
   {$SCOPEDENUMS ON}
-  TAtlasBeginEndMode = (Always, MultiLine, Never);
-  TAtlasTryKind = (TryFinally, TryExcept);
-  TAtlasStatementFollowUp = (None, CaseBranches, MethodBody);
   {$SCOPEDENUMS OFF}
-
-  TAtlasStatementOptions = record
-    BeginEnd: TAtlasBeginEndMode;
-    TryKind: TAtlasTryKind;
-    /// <summary>Einrückungsweite (Blockeinzug der IDE).</summary>
-    IndentWidth: Integer;
-    /// <summary>Bei Methodendeklarationen im Typ den Rumpf anlegen lassen (FollowUp).</summary>
-    MethodBody: Boolean;
-    class function Defaults: TAtlasStatementOptions; static;
-  end;
-
-  /// <summary>Ersetzt OldCount Zeilen ab StartLine durch Lines; danach steht der Cursor in CursorLine,
-  /// CursorCharacter. FollowUp: zusätzliche Code-Aktion des Servers an FollowLine, FollowCharacter (im neuen
-  /// Text).</summary>
-  TAtlasStatementEdit = record
-    StartLine: Integer;
-    OldCount: Integer;
-    Lines: TArray<string>;
-    CursorLine: Integer;
-    CursorCharacter: Integer;
-    FollowUp: TAtlasStatementFollowUp;
-    FollowLine: Integer;
-    FollowCharacter: Integer;
-  end;
 
   TAtlasStatementCompleter = class
   public
@@ -1177,15 +1151,6 @@ begin
     SmallestEdit(FLines, FOutput, FEdit);
     AEdit := FEdit;
   end;
-end;
-{ TAtlasStatementOptions }
-
-class function TAtlasStatementOptions.Defaults: TAtlasStatementOptions;
-begin
-  Result.BeginEnd := TAtlasBeginEndMode.MultiLine;
-  Result.TryKind := TAtlasTryKind.TryFinally;
-  Result.IndentWidth := 2;
-  Result.MethodBody := True;
 end;
 
 { TAtlasStatementCompleter }

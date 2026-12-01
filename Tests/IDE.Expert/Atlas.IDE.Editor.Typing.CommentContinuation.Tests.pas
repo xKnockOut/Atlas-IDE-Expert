@@ -51,7 +51,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Editor.Typing.CommentContinuation;
+  Atlas.IDE.Editor.Typing.CommentContinuation,
+  Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 /// <summary>Enter in AText ("|" = Cursor in der neuen Zeile); Ergebnis mit "|" am neuen Cursor, '-' ohne
 /// Änderung.</summary>

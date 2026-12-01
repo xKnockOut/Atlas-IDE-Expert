@@ -36,7 +36,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Editor.Typing.SmartPaste,
+  Atlas.IDE.Editor.Typing.Contract.SmartPaste,
   Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
@@ -54,6 +54,7 @@ type
     FBusy: TFunc<Boolean>;
     FSession: TAtlasSmartPasteSessionFunc;
     FMessage: TProc<string>;
+    FRules: IAtlasSmartPasteRules;
     FTimer: TTimer;
     FMessages: TApplicationEvents;
     FWindow: TAtlasSmartPasteWindow;
@@ -89,12 +90,13 @@ type
       out AAdded, AMoved: TArray<string>): Boolean;
   public
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>);
+      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
     destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung, Platzhalter, Mehrfachmarken oder Mitziehen aktiv? ASession liefert die
-    /// laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
+    /// laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht, ARules rechnet Einrückung
+    /// und Antworten.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>); static;
+      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.smartPaste nicht off (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -130,12 +132,13 @@ uses
 { TAtlasIdeSmartPaste }
 
 constructor TAtlasIdeSmartPaste.Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>);
+  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
 begin
   inherited Create;
   FBusy := ABusy;
   FSession := ASession;
   FMessage := AMessage;
+  FRules := ARules;
   FArmed := True;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FMessages := TApplicationEvents.Create(nil);
@@ -203,15 +206,15 @@ begin
   end;
 end;
 
-function WantedMode: TAtlasPasteMode;
+function WantedMode(const ARules: IAtlasSmartPasteRules): TAtlasPasteMode;
 var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
   Result := TAtlasPasteMode.Off;
-  if mSettings.Enabled then
+  if mSettings.Enabled and (ARules <> nil) then
   begin
-    Result := TAtlasSmartPaste.ModeOf(mSettings.SmartPaste);
+    Result := ARules.ModeOf(mSettings.SmartPaste);
   end;
 end;
 
@@ -249,7 +252,7 @@ begin
     end;
     FClipLines := TTextLines.SplitLines(FClipText);
   end;
-  Result := (FClipText <> '') and TAtlasSmartPaste.Qualifies(FClipText);
+  Result := (FClipText <> '') and FRules.Qualifies(FClipText);
 end;
 
 procedure TAtlasIdeSmartPaste.Ask(const AView: IOTAEditView);
@@ -258,6 +261,7 @@ var
   mArguments: string;
   mRequest: Integer;
   mWorker: TThread;
+  mRules: IAtlasSmartPasteRules;
 begin
   if not Assigned(FSession) then
   begin
@@ -271,11 +275,12 @@ begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   FText := TAtlasEditorBuffer.Text(AView.Buffer);
   mSession.Sync(FFileName, FText);
-  mArguments := TAtlasSmartPaste.Arguments(TLspSession.PathToUri(FFileName), FStartLine, FStartCharacter, FEndLine,
+  mArguments := FRules.Arguments(TLspSession.PathToUri(FFileName), FStartLine, FStartCharacter, FEndLine,
     FEndCharacter);
   FWorkers.Prune;
   Inc(FRequest);
   mRequest := FRequest;
+  mRules := FRules;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -284,9 +289,9 @@ begin
     begin
       Analysis := Default(TAtlasPasteAnalysis);
       try
-        Answer := mSession.RunCommand(TAtlasSmartPaste.cCommand, mArguments, cTimeoutMs);
+        Answer := mSession.RunCommand(cAtlasSmartPasteCommand, mArguments, cTimeoutMs);
         try
-          Analysis := TAtlasSmartPaste.ReadAnalysis(Answer);
+          Analysis := mRules.ReadAnalysis(Answer);
         finally
           Answer.Free;
         end;
@@ -334,6 +339,7 @@ begin
   if FWindow = nil then
   begin
     FWindow := TAtlasSmartPasteWindow.Create(nil);
+    FWindow.Rules := FRules;
     FWindow.OnAccept :=
       procedure
       begin
@@ -366,14 +372,14 @@ begin
   AMoved := nil;
   try
     ASession.Sync(FFileName, FText);
-    mAnswer := ASession.RunCommand(TAtlasSmartPaste.cCommand, TAtlasSmartPaste.Arguments(
+    mAnswer := ASession.RunCommand(cAtlasSmartPasteCommand, FRules.Arguments(
       TLspSession.PathToUri(FFileName), FStartLine, FStartCharacter, FEndLine, FEndCharacter, AUnits), cTimeoutMs);
     try
       if mAnswer is TJSONObject then
       begin
         AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(mAnswer).GetValue('edit'));
-        AAdded := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('added'));
-        AMoved := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('toImplementation'));
+        AAdded := FRules.ReadNames(TJSONObject(mAnswer).GetValue('added'));
+        AMoved := FRules.ReadNames(TJSONObject(mAnswer).GetValue('toImplementation'));
       end;
     finally
       mAnswer.Free;
@@ -391,11 +397,11 @@ begin
 end;
 
 class procedure TAtlasIdeSmartPaste.Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>);
+  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeSmartPaste.Create(ABusy, ASession, AMessage);
+    FInstance := TAtlasIdeSmartPaste.Create(ABusy, ASession, AMessage, ARules);
   end;
 end;
 
@@ -405,16 +411,16 @@ begin
 end;
 
 /// <summary>Beschreibbare Pascal-Datei vorn?</summary>
-function Pastable(const AView: IOTAEditView): Boolean;
+function Pastable(const ARules: IAtlasSmartPasteRules; const AView: IOTAEditView): Boolean;
 begin
   Result := (AView <> nil) and (AView.Buffer <> nil) and not AView.Buffer.IsReadOnly and
-    TAtlasSmartPaste.Handles(AView.Buffer.FileName);
+    ARules.Handles(AView.Buffer.FileName);
 end;
 
 /// <summary>Steht AClipLines direkt vor dem Cursor von AView? ALine: Zeile des Cursors (ab 0), ACharacter: Zeichen
 /// des Cursors, AStart: Zeichen, an dem der Block in der ersten Zeile beginnt.</summary>
-function PastedAt(const AView: IOTAEditView; const AClipLines: TArray<string>; out ALine, ACharacter,
-  AStart: Integer): Boolean;
+function PastedAt(const ARules: IAtlasSmartPasteRules; const AView: IOTAEditView; const AClipLines: TArray<string>;
+  out ALine, ACharacter, AStart: Integer): Boolean;
 var
   mCursor: TOTAEditPos;
   mIndex: Integer;
@@ -438,7 +444,7 @@ begin
   begin
     mLines[mIndex] := TAtlasEditorBuffer.LineText(AView, ALine - High(mLines) + mIndex + 1);
   end;
-  Result := TAtlasSmartPaste.Match(mLines, ACharacter, AClipLines, AStart);
+  Result := ARules.Match(mLines, ACharacter, AClipLines, AStart);
 end;
 
 procedure TAtlasIdeSmartPaste.Check;
@@ -447,13 +453,14 @@ var
   mView: IOTAEditView;
   mLine, mCharacter, mStart: Integer;
 begin
-  mMode := WantedMode;
+  mMode := WantedMode(FRules);
   if (mMode = TAtlasPasteMode.Off) or not FArmed or IsBusy then
   begin
     Exit;
   end;
   mView := TAtlasEditorBuffer.ActiveView;
-  if not Pastable(mView) or not ReadClipboard or not PastedAt(mView, FClipLines, mLine, mCharacter, mStart) then
+  if not Pastable(FRules, mView) or not ReadClipboard or
+    not PastedAt(FRules, mView, FClipLines, mLine, mCharacter, mStart) then
   begin
     Exit;
   end;
@@ -464,11 +471,11 @@ begin
   FStartCharacter := mStart;
   FEndLine := mLine;
   FEndCharacter := mCharacter;
-  if TAtlasSmartPaste.WantsIndent(mMode) then
+  if FRules.WantsIndent(mMode) then
   begin
     Indent(mView, FStartLine, FStartCharacter, FEndCharacter);
   end;
-  if TAtlasSmartPaste.WantsUses(mMode) and TAtlasSmartPaste.OffersUses(FFileName) then
+  if FRules.WantsUses(mMode) and FRules.OffersUses(FFileName) then
   begin
     Ask(mView);
   end;
@@ -534,7 +541,7 @@ begin
   if (Trim(APrefix) <> '') or not TAtlasIdeSmartIndent.ColumnAt(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer),
     AStartLine, Result) then
   begin
-    Result := TAtlasSmartPaste.cNoColumn;
+    Result := cAtlasSmartPasteNoColumn;
   end;
 end;
 
@@ -546,7 +553,7 @@ var
   mPrefix: string;
 begin
   mPrefix := Copy(TAtlasEditorBuffer.LineText(AView, AStartLine + 1), 1, AStartCharacter);
-  if not TAtlasSmartPaste.Reindent(mPrefix, LineAbove(AView, AStartLine), FClipLines,
+  if not FRules.Reindent(mPrefix, LineAbove(AView, AStartLine), FClipLines,
     TAtlasPasteIndent.Create(TAtlasEditorBuffer.TabWidth(AView.Buffer), TAtlasEditorBuffer.BlockIndent(AView.Buffer),
     ServerColumn(AView, AStartLine, mPrefix)), mEdits) then
   begin
@@ -575,7 +582,7 @@ end;
 
 class function TAtlasIdeSmartPaste.Enabled: Boolean;
 begin
-  Result := WantedMode <> TAtlasPasteMode.Off;
+  Result := (FInstance <> nil) and (WantedMode(FInstance.FRules) <> TAtlasPasteMode.Off);
 end;
 
 class function TAtlasIdeSmartPaste.Active: Boolean;
@@ -611,7 +618,7 @@ var
   mEdit: TLspWorkspaceEdit;
   mError: string;
 begin
-  mUnits := TAtlasSmartPaste.Selected(FWindow.Analysis);
+  mUnits := FRules.Selected(FWindow.Analysis);
   mSession := nil;
   if Assigned(FSession) then
   begin

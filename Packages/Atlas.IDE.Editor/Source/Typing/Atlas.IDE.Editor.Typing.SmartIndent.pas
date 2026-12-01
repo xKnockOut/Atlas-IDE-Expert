@@ -21,34 +21,18 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 
 type
-  /// <summary>Stand, für den gefragt wurde.</summary>
-  TAtlasSmartIndentAsked = record
-    FileName: string;
-    /// <summary>Neue Zeile, 0-basiert.</summary>
-    Line: Integer;
-    /// <summary>Text der neuen Zeile und der Zeile darüber.</summary>
-    LineText: string;
-    PreviousText: string;
-    class function Create(const AFileName: string; ALine: Integer; const ALineText, APreviousText: string):
-      TAtlasSmartIndentAsked; static;
-  end;
-
-  TAtlasSmartIndentAnswer = record
-    Edits: TArray<TLspTextEdit>;
-    Cursor: TLspTextPosition;
-  end;
-
   TAtlasSmartIndent = class
   public const
-    cCommand = 'atlas.server.smartIndent';
+    cCommand = cAtlasSmartIndentCommand;
     /// <summary>Viertes Argument: nur die Spalte (Einfügen) bzw. begin getippt.</summary>
     cColumnMode = 'column';
-    cBeginMode = 'begin';
+    cBeginMode = cAtlasSmartIndentBeginMode;
     /// <summary>Beim Tippen: lieber nichts tun als spät noch einrücken.</summary>
-    cTimeoutMs = 1500;
+    cTimeoutMs = cAtlasSmartIndentTimeoutMs;
   public
     /// <summary>Soll Atlas nach Enter fragen? Nicht unter einer Zeile "/befehl" (Schnellbefehl, #293).</summary>
     class function Applies(const APreviousText: string): Boolean; static;
@@ -83,17 +67,6 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.StrUtils,
   Atlas.IDE.Editor.Typing.SlashTrigger;
-
-{ TAtlasSmartIndentAsked }
-
-class function TAtlasSmartIndentAsked.Create(const AFileName: string; ALine: Integer;
-  const ALineText, APreviousText: string): TAtlasSmartIndentAsked;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.LineText := ALineText;
-  Result.PreviousText := APreviousText;
-end;
 
 { TAtlasSmartIndent }
 

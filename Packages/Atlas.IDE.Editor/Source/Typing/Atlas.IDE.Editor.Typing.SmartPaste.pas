@@ -24,49 +24,15 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Editor.Typing.Contract.SmartPaste;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasPasteMode = (Off, UsesOnly, IndentOnly, Both);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Eine Zeile der Einrückung: in Zeile Line (relativ zur ersten Zeile des Blocks) die ersten Remove
-  /// Zeichen durch Indent ersetzen.</summary>
-  TAtlasIndentEdit = record
-    Line: Integer;
-    Remove: Integer;
-    Indent: string;
-  end;
-
-  /// <summary>Maße der Einrückung beim Einfügen: Tabulatorweite, Schritt eines Blocks und Spalte vom Server nach der
-  /// Blockstruktur (#1832; TAtlasSmartPaste.cNoColumn für die Heuristik).</summary>
-  TAtlasPasteIndent = record
-    TabWidth: Integer;
-    Step: Integer;
-    Column: Integer;
-    class function Create(ATabWidth, AStep, AColumn: Integer): TAtlasPasteIndent; static;
-  end;
-
-  /// <summary>Mehrdeutiger Bezeichner: Units zur Wahl, Chosen = Index oder -1 (keine).</summary>
-  TAtlasPasteChoice = record
-    Name: string;
-    Units: TArray<string>;
-    Chosen: Integer;
-  end;
-
-  TAtlasPasteAnalysis = record
-    Valid: Boolean;
-    Units: TArray<string>;
-    Choices: TArray<TAtlasPasteChoice>;
-    InInterface: Boolean;
-  end;
-
   TAtlasSmartPaste = class
   public const
-    cCommand = 'atlas.server.pasteUses';
+    cCommand = cAtlasSmartPasteCommand;
     /// <summary>Reindent ohne Spalte vom Server: die Heuristik bestimmt sie.</summary>
-    cNoColumn = -1;
+    cNoColumn = cAtlasSmartPasteNoColumn;
     cModeUses = 'uses';
     cModeIndent = 'indent';
     cModeBoth = 'both';
@@ -287,15 +253,6 @@ begin
 end;
 
 { TAtlasSmartPaste }
-
-{ TAtlasPasteIndent }
-
-class function TAtlasPasteIndent.Create(ATabWidth, AStep, AColumn: Integer): TAtlasPasteIndent;
-begin
-  Result.TabWidth := ATabWidth;
-  Result.Step := AStep;
-  Result.Column := AColumn;
-end;
 
 { TAtlasSmartPaste }
 

@@ -17,20 +17,23 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Typing.StatementCompletion;
+  Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 type
   TAtlasIdeStatementCompletion = class
   private class var
     FSessionOf: TFunc<TLspSession>;
     FMessage: TProc<string>;
+    FRules: IAtlasStatementCompletionRules;
   private
     class procedure RunWith(ATryKind: TAtlasTryKind); static;
     class function Followed(const AFileName, ANewText, ALineBreak: string; const AEdit: TAtlasStatementEdit;
       var ACursorLine, ACursorCharacter: Integer): string; static;
   public
-    /// <summary>ASessionOf: laufende Sitzung oder nil; AMessage zeigt eine Zeile in der Meldungsansicht.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>); static;
+    /// <summary>ASessionOf: laufende Sitzung oder nil; AMessage zeigt eine Zeile in der Meldungsansicht; ARules
+    /// rechnet die Ergänzung.</summary>
+    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
+      const ARules: IAtlasStatementCompletionRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.completeStatement an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
@@ -233,7 +236,7 @@ begin
   begin
     mLineBreak := #13#10;
   end;
-  if not TAtlasStatementCompleter.Complete(mText, mView.CursorPos.Line - 1,
+  if not FRules.Complete(mText, mView.CursorPos.Line - 1,
     Options(TAtlasEditorBuffer.BlockIndent(mView.Buffer), ATryKind), mEdit) then
   begin
     Exit;
@@ -241,7 +244,7 @@ begin
   mCursorLine := mEdit.CursorLine;
   mCursorCharacter := mEdit.CursorCharacter;
   mFinal := Followed(mView.Buffer.FileName, string.Join(mLineBreak,
-    TAtlasStatementCompleter.Apply(mText.Split([#13#10, #10]), mEdit)), mLineBreak, mEdit, mCursorLine,
+    FRules.Apply(mText.Split([#13#10, #10]), mEdit)), mLineBreak, mEdit, mCursorLine,
     mCursorCharacter);
   TAtlasEditorSnapshots.WriteDifference(mView.Buffer, mText, mFinal);
   PlaceCursor(mView, mFinal.Split([#13#10, #10]), mCursorLine, mCursorCharacter,
@@ -277,7 +280,7 @@ begin
       (AEdit.FollowUp = TAtlasStatementFollowUp.CaseBranches) then
     begin
       mLines := Result.Split([#13#10, #10]);
-      if TAtlasStatementCompleter.AfterCaseBranches(mLines, ACursorLine, ACursorCharacter) then
+      if FRules.AfterCaseBranches(mLines, ACursorLine, ACursorCharacter) then
       begin
         Result := string.Join(ALineBreak, mLines);
       end;
@@ -297,21 +300,23 @@ begin
 end;
 
 class procedure TAtlasIdeStatementCompletion.Install(const ASessionOf: TFunc<TLspSession>;
-  const AMessage: TProc<string>);
+  const AMessage: TProc<string>; const ARules: IAtlasStatementCompletionRules);
 begin
   FSessionOf := ASessionOf;
   FMessage := AMessage;
+  FRules := ARules;
 end;
 
 class procedure TAtlasIdeStatementCompletion.Uninstall;
 begin
   FSessionOf := nil;
   FMessage := nil;
+  FRules := nil;
 end;
 
 class function TAtlasIdeStatementCompletion.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.CompleteStatement;
+  Result := (FRules <> nil) and TAtlasEditorSettings.Current.CompleteStatement;
 end;
 
 class procedure TAtlasIdeStatementCompletion.Run;
@@ -328,7 +333,7 @@ begin
     RunWith(TAtlasTryKind.TryExcept);
   end
   else if (TAtlasEditorSettings.Current.CompleteStatementTryKind <> TAtlasPluginSettings.cTryKindAsk) or
-    not TAtlasStatementCompleter.NeedsTryKind(TAtlasEditorBuffer.Text(mView.Buffer), mView.CursorPos.Line - 1) then
+    not FRules.NeedsTryKind(TAtlasEditorBuffer.Text(mView.Buffer), mView.CursorPos.Line - 1) then
   begin
     RunWith(TAtlasTryKind.TryFinally);
   end

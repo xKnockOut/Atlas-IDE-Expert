@@ -24,7 +24,6 @@ uses
   Atlas.IDE.Editor.LinkedEditing.Contract;
 
 type
-
   TAtlasLinkedEditing = class
   public
     /// <summary>Antwort des Servers lesen; False ohne Bereiche oder bei Bereichen über mehrere Zeilen.</summary>

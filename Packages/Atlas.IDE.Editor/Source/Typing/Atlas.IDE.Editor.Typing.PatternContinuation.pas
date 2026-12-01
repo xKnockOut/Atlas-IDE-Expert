@@ -23,24 +23,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Typing.Contract.PatternContinuation;
 
 type
-  /// <summary>Werte des Aufzählungstyps, zu dem AMember gehört (in Deklarationsreihenfolge); nil, wenn unbekannt.
-  /// ALine, ACharacter: Stelle des Werts im Text (0-basiert).</summary>
-  TAtlasEnumLookup = reference to function(const AMember: string; ALine, ACharacter: Integer): TArray<string>;
-  /// <summary>Gibt es den Bezeichner AName im Text bzw. Projekt?</summary>
-  TAtlasNameExists = reference to function(const AName: string): Boolean;
-
-  TAtlasPatternSuggestion = record
-    /// <summary>Die neue Zeile ohne Einzug.</summary>
-    Text: string;
-    /// <summary>Einzug der Musterzeilen.</summary>
-    Indent: string;
-    /// <summary>Freie Felder: Zeichen in Text vor der Stelle zwischen den Hochkommas eines leeren Strings.</summary>
-    Fields: TArray<Integer>;
-  end;
-
   TAtlasPatternContinuation = class
   public const
     cMinLines = 2;

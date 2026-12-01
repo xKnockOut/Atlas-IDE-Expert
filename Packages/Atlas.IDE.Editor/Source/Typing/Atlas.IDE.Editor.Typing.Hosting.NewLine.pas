@@ -2,7 +2,7 @@
 
 // Neue Zeile ober- oder unterhalb (#700) im Editor: Umschalt+Enter darunter,
 // Strg+Alt+Enter darüber, ohne die Cursorzeile zu teilen. Zeile und Einzug
-// berechnet Atlas.IDE.Editor.Typing.NewLine; hier bleiben Puffer und Cursor.
+// berechnet Atlas.IDE.Editor.Typing.NewLine (über IAtlasNewLineRules); hier bleiben Puffer und Cursor.
 // - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 //   Rückgängig-Schritt; die Cursorzeile bleibt Byte für Byte gleich.
 // - Einzugsebene: Blockeinzug der IDE. Kommentare setzt Atlas fort, solange
@@ -14,11 +14,16 @@
 interface
 
 uses
-  Atlas.IDE.Editor.Typing.NewLine;
+  Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 type
   TAtlasIdeNewLine = class
+  private class var
+    FRules: IAtlasNewLineRules;
   public
+    /// <summary>ARules rechnet Zeile und Einzug.</summary>
+    class procedure Install(const ARules: IAtlasNewLineRules); static;
+    class procedure Uninstall; static;
     /// <summary>keys.newLineAround an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Optionen aus den Einstellungen; AIndentWidth ist der Blockeinzug der IDE.</summary>
@@ -39,6 +44,16 @@ uses
   Atlas.ToolsApi.Editor.Navigation;
 
 { TAtlasIdeNewLine }
+
+class procedure TAtlasIdeNewLine.Install(const ARules: IAtlasNewLineRules);
+begin
+  FRules := ARules;
+end;
+
+class procedure TAtlasIdeNewLine.Uninstall;
+begin
+  FRules := nil;
+end;
 
 class function TAtlasIdeNewLine.Enabled: Boolean;
 begin
@@ -63,7 +78,7 @@ var
   mTabWidth: Integer;
   mDone: TAtlasNewLineResult;
 begin
-  if not Enabled then
+  if not Enabled or (FRules = nil) then
   begin
     Exit;
   end;
@@ -85,7 +100,7 @@ begin
   end;
   mLines := mText.Split([#13#10, #10]);
   mTabWidth := TAtlasEditorBuffer.TabWidth(mBuffer);
-  mDone := TAtlasNewLine.Insert(mLines, mView.CursorPos.Line - 1, ADirection,
+  mDone := FRules.Insert(mLines, mView.CursorPos.Line - 1, ADirection,
     Options(TAtlasEditorBuffer.BlockIndent(mBuffer)));
   mNewText := string.Join(mLineBreak, mDone.Lines);
   TAtlasEditorSnapshots.WriteDifference(mBuffer, mText, mNewText);

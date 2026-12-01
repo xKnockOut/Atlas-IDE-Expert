@@ -23,29 +23,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 type
-  TAtlasCommentOptions = record
-    /// <summary>"//"-Zeilen fortsetzen ("///" immer).</summary>
-    LineComments: Boolean;
-    /// <summary>Aufzählungszeichen übernehmen und hochzählen.</summary>
-    Lists: Boolean;
-    /// <summary>Präfix in Blockkommentaren, etwa ' * '; leer = nur Einrückung.</summary>
-    BlockPrefix: string;
-    class function Defaults: TAtlasCommentOptions; static;
-  end;
-
-  /// <summary>Ersetzt OldCount Zeilen ab StartLine durch Lines; danach steht der Cursor in CursorLine,
-  /// CursorCharacter (0-basiert).</summary>
-  TAtlasCommentEdit = record
-    StartLine: Integer;
-    OldCount: Integer;
-    Lines: TArray<string>;
-    CursorLine: Integer;
-    CursorCharacter: Integer;
-  end;
-
   TAtlasCommentContinuation = class
   public
     /// <summary>Nach Enter: ALine, ACharacter ist der Cursor in der neuen Zeile. False, wenn nichts zu tun ist.
@@ -314,15 +295,6 @@ begin
       SetCurrent(ALine, mPrefix + ARest, Length(mPrefix), AEdit);
     end;
   end;
-end;
-
-{ TAtlasCommentOptions }
-
-class function TAtlasCommentOptions.Defaults: TAtlasCommentOptions;
-begin
-  Result.LineComments := True;
-  Result.Lists := True;
-  Result.BlockPrefix := '';
 end;
 
 { TAtlasCommentContinuation }

@@ -29,7 +29,6 @@ uses
   Atlas.IDE.Editor.ExpressionType.Contract;
 
 type
-
   TAtlasExpressionType = class
   public const
     cCommand = cAtlasExpressionTypeCommand;

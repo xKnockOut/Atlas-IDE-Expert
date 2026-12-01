@@ -27,10 +27,17 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.LineMove.Hosting.Editor,
   Atlas.IDE.Editor.Typing.Hosting.BlockComment,
+  Atlas.IDE.Editor.Typing.Providers.BlockComment,
+  Atlas.IDE.Editor.Typing.Hosting.NewLine,
+  Atlas.IDE.Editor.Typing.Providers.NewLine,
   Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
+  Atlas.IDE.Editor.Typing.Providers.StatementCompletion,
   Atlas.IDE.Editor.Typing.Hosting.CommentContinuation,
+  Atlas.IDE.Editor.Typing.Providers.CommentContinuation,
   Atlas.IDE.Editor.Typing.Hosting.SmartIndent,
+  Atlas.IDE.Editor.Typing.Providers.SmartIndent,
   Atlas.IDE.Editor.Typing.Hosting.PatternContinuation,
+  Atlas.IDE.Editor.Typing.Providers.PatternContinuation,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
@@ -39,6 +46,7 @@ uses
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules,
   Atlas.IDE.Editor.Typing.Hosting.SmartPaste,
+  Atlas.IDE.Editor.Typing.Providers.SmartPaste,
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
   Atlas.IDE.Editor.Unwrap.Providers.Answer,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
@@ -116,16 +124,19 @@ begin
   // Zeilen verschieben und duplizieren (#634): Meldung ohne Nachbarmethode.
   TAtlasIdeLineMove.Install(Warnings());
   // Blockkommentar umschalten (#703): Meldung beim Ablehnen.
-  TAtlasIdeBlockComment.Install(Warnings());
+  TAtlasIdeBlockComment.Install(Warnings(), TAtlasBlockCommentRules.New);
+  // Neue Zeile ober- oder unterhalb (#700).
+  TAtlasIdeNewLine.Install(TAtlasNewLineRules.New);
   // Anweisung vervollständigen (#697): Rumpf und case-Zweige vom Server.
-  TAtlasIdeStatementCompletion.Install(TAtlasIdeHost.ActiveSession, Warnings());
+  TAtlasIdeStatementCompletion.Install(TAtlasIdeHost.ActiveSession, Warnings(), TAtlasStatementCompletionRules.New);
   // Kommentar beim Enter fortsetzen (#696): beobachtet Enter, ohne die Taste zu binden.
-  TAtlasIdeCommentContinuation.Install;
+  TAtlasIdeCommentContinuation.Install(TAtlasCommentContinuationRules.New);
   // Einrückung beim Tippen (#1827): nach dem Kommentar, übernimmt die Zeile nie; nie neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
-  TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, TypingBusy);
+  TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, TypingBusy, TAtlasSmartIndentRules.New);
   // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
-  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible);
+  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible,
+    TAtlasPatternContinuationRules.New);
   // Gelernte Vorschläge (#1890): nach dem Muster, nur wenn es nichts vorschlägt; nie neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider);
@@ -162,7 +173,8 @@ begin
     TAtlasLinkedEditingRules.New);
   TAtlasIdeWrapSelection.Install(TypingBusy, TAtlasMultiCursorRules.New);
   // Einfügen mit uses-Ergänzung (#515, experimentell): Ergebnis nur in der Meldungsansicht.
-  TAtlasIdeSmartPaste.Install(TypingBusy, TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
+  TAtlasIdeSmartPaste.Install(TypingBusy, TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(),
+    TAtlasSmartPasteRules.New);
   // Umschließung entfernen (#657): Liste und Vorschau; Ergebnis in der Meldungsansicht.
   TAtlasIdeUnwrap.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasUnwrapAnswers.New);
   // Typ des markierten Ausdrucks (#689): Tooltip und Hervorhebung; Fehler in der Meldungsansicht.
@@ -183,6 +195,7 @@ begin
   RevokeEditorCommands;
   TAtlasIdeLineMove.Uninstall;
   TAtlasIdeBlockComment.Uninstall;
+  TAtlasIdeNewLine.Uninstall;
   TAtlasIdeUnwrap.Uninstall;
   TAtlasIdeExpressionType.Uninstall;
   TAtlasIdeMethodPlacement.Uninstall;

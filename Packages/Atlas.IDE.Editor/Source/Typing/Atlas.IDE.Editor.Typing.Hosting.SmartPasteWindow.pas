@@ -20,7 +20,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.IDE.Editor.Typing.SmartPaste,
+  Atlas.IDE.Editor.Typing.Contract.SmartPaste,
   Atlas.Vcl.Popup.Window;
 
 type
@@ -30,6 +30,7 @@ type
     cGap = 4;
   private
     FAnalysis: TAtlasPasteAnalysis;
+    FRules: IAtlasSmartPasteRules;
     FRow: Integer;
     FOptionRects: TArray<TArray<TRect>>;
     FAcceptRect: TRect;
@@ -63,6 +64,8 @@ type
     property Row: Integer read FRow;
     property Caption: string read Title;
     property OnAccept: TProc read FOnAccept write FOnAccept;
+    /// <summary>Wählt die Units und bildet die Namen der Überschrift; ohne bleibt die Überschrift leer.</summary>
+    property Rules: IAtlasSmartPasteRules read FRules write FRules;
   end;
 
 implementation
@@ -92,7 +95,11 @@ function TAtlasSmartPasteWindow.Title: string;
 var
   mUnits: TArray<string>;
 begin
-  mUnits := TAtlasSmartPaste.Selected(FAnalysis);
+  mUnits := nil;
+  if FRules <> nil then
+  begin
+    mUnits := FRules.Selected(FAnalysis);
+  end;
   if Length(mUnits) = 0 then
   begin
     Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteNone);
@@ -104,7 +111,7 @@ begin
   else
   begin
     Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SmartPasteTitle, [Length(mUnits),
-      TAtlasSmartPaste.Named(mUnits)]);
+      FRules.Named(mUnits)]);
   end;
 end;
 

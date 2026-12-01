@@ -69,7 +69,8 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.IDE.Editor.Typing.PatternContinuation;
+  Atlas.IDE.Editor.Typing.PatternContinuation,
+  Atlas.IDE.Editor.Typing.Contract.PatternContinuation;
 
 /// <summary>Vorschlag für die letzte (leere) Zeile von AText; '-' ohne Vorschlag.</summary>
 function Suggested(const AText: string; AMinLines: Integer; const AEnums: TAtlasEnumLookup;

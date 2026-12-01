@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Wrap;
 
 type
@@ -49,7 +50,6 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.MultiCursor.Contract,
   System.SysUtils;
 
 { TAtlasWrapSelectionTests }
