@@ -42,6 +42,11 @@ type
     /// <summary>Methoden verschachtelter Typen in strict-Abschnitten ohne Endlosrekursion.</summary>
     [Test]
     procedure ResolvesStrictMembersInNestedTypeMethods;
+    /// <summary>Methoden eines verschachtelten Typs sehen strict private der umgebenden Klasse wie dcc: Der dort
+    /// deklarierte TReader verdeckt den gleichnamigen Typ aus uses, auch wenn er hinter dem Typ der Methode steht.
+    /// </summary>
+    [Test]
+    procedure NestedTypeSeesStrictPrivateOfOuterClass;
     [Test]
     procedure ResolvesInheritedMembersAcrossUnits;
     [Test]
@@ -556,6 +561,47 @@ begin
   R := ResolveAt(cSource, 'FZahl := 2');
   Assert.IsTrue(R.Found, 'strict protected Feld im eigenen Rumpf');
   Assert.AreEqual(15, R.SelectionRange.StartPos.Line);
+end;
+
+procedure TNameResolverTests.NestedTypeSeesStrictPrivateOfOuterClass;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'uses Klassen;'#10 +
+    'type'#10 +
+    '  TArchiv = class'#10 +
+    '  strict private'#10 +
+    '    FAnzahl: Integer;'#10 +
+    '  strict private type'#10 +
+    '    TZugang = class'#10 +
+    '    public'#10 +
+    '      function Leser(AArchiv: TArchiv): TObject;'#10 +
+    '    end;'#10 +
+    '    TReader = class'#10 +
+    '    public'#10 +
+    '      constructor Create(const A, B, C: string);'#10 +
+    '    end;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'constructor TArchiv.TReader.Create(const A, B, C: string); begin end;'#10 +
+    'function TArchiv.TZugang.Leser(AArchiv: TArchiv): TObject;'#10 +
+    'begin'#10 +
+    '  AArchiv.FAnzahl := 1;'#10 +
+    '  Result := TReader.Create(''1'', ''2'', ''3'');'#10 +
+    'end;'#10 +
+    'end.';
+var
+  R: TResolvedSymbol;
+begin
+  AddUnit('C:\P\Klassen.pas', 'unit Klassen;'#10'interface'#10'type'#10'  TReader = class'#10 +
+    '    constructor Create(A: TObject; B: Integer);'#10'  end;'#10'implementation'#10'end.');
+  R := ResolveAt(cSource, 'TReader.Create(''1''');
+  Assert.IsTrue(R.Found, 'TReader');
+  Assert.AreEqual('TArchiv', R.Container, 'verschachtelter TReader statt Klassen.TReader');
+  R := ResolveAt(cSource, 'FAnzahl := 1');
+  Assert.IsTrue(R.Found, 'strict private Feld der umgebenden Klasse');
+  Assert.AreEqual(6, R.SelectionRange.StartPos.Line);
 end;
 
 procedure TNameResolverTests.ResolvesInheritedMembersAcrossUnits;

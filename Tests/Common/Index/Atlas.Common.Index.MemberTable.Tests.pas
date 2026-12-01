@@ -186,6 +186,12 @@ begin
     Names(MembersOf('TBasis', cBaseFile, '')));
   Assert.AreEqual('FGeheim,FStreng,FGeschuetzt,Intern,Create,Destroy,Start,Neu,Geschuetzt',
     Names(MembersOf('TBasis', cBaseFile, 'TBasis')));
+  // Verschachtelte Typen gehören zum Bereich der umgebenden: strict private von TBasis in TBasis.TInnen, protected
+  // in einem Typ, der in einem Nachfahren verschachtelt ist.
+  Assert.AreEqual('FGeheim,FStreng,FGeschuetzt,Intern,Create,Destroy,Start,Neu,Geschuetzt',
+    Names(MembersOf('TBasis', cBaseFile, 'TBasis.TInnen')));
+  Assert.AreEqual('FGeschuetzt,Intern,Create,Destroy,Start,Neu,Geschuetzt',
+    Names(MembersOf('TBasis', cMainFile, 'TKind.TInnen')));
 end;
 
 procedure TMemberTableTests.InheritedMembersWithDeclaringType;
