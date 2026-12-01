@@ -682,7 +682,7 @@ Atlas.Core.Outline.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
 Atlas.Core.Editor.StickyPlan.Tests
-Atlas.Core.Editor.BlockFolds.Tests
+Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Core.Problems.Plan.Tests
 Atlas.Core.Problems.Flow.Tests
 Atlas.Core.Problems.Marks.Tests
@@ -724,7 +724,7 @@ Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests
 Atlas.Core.EditorServices.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
-Atlas.Core.Editor.GutterPanel.Tests
+Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.Core.Editor.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.Core.Editor.LinkedKeys.Tests
@@ -827,6 +827,12 @@ Atlas.UI.Designer.Strings.Tests
 Atlas.UI.Diagnostics.Strings.Tests
 Atlas.UI.EditorServices.Strings.Tests
 Atlas.UI.Editor.Strings.Tests
+Atlas.IDE.Editor.Hide.Hosting.Texts.Tests
+Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests
+Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
+Atlas.IDE.Editor.Folds.Texts.Tests
+Atlas.IDE.Editor.Folds.Regions.Tests
+Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
