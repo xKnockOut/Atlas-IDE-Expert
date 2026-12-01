@@ -313,8 +313,8 @@ try {
             '"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*", "Atlas.IDE.Tracker.Composition -> Atlas.Core.Probe.Providers.*"'))
     }
 
-    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' 'trägt einen Schichtnamen; Atlas.IDE.Help steht nicht mehr in "layerPackages"' {
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Help' })
+    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' 'trägt einen Schichtnamen; Atlas.IDE.Welcome steht nicht mehr in "layerPackages"' {
+        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Welcome' })
     }
 
     Test-Passes 'Umgestelltes Package nach Host-Rollen und Hosted-Features, ohne Zeilen der Zuordnung' {

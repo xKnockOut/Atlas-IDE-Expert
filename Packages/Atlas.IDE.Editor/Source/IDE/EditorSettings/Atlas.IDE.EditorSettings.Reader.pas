@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.EditorSettings.Reader;
 
-// Einstellungen des Plugins für die Editor-Funktionen (#2929): liest über IAtlasPluginSettings, das Base
-// bereitstellt; Atlas.IDE.Editor.Composition.Start setzt die Quelle beim Start (Use) und nimmt sie beim Abbau
-// zurück. Ohne Quelle gelten die Vorgaben, Update tut dann nichts.
+// Einstellungen des Plugins für die Editor-Funktionen (#2929): liest über TAtlasSettings
+// (Atlas.Plugin.Settings.Access), dessen Quelle Base setzt (#3093). Ohne Quelle gelten die Vorgaben, Update tut
+// dann nichts.
 // Die Schalter für häufige Abfragen beim Zeichnen und bei jedem Tastendruck (Inlay-Hints, Blockende, Rekursion,
 // Atlas-Spalte, gleicher Text, Austrittspunkte, neu zugewiesene Variablen, Problem-Markierungen) lesen eine Kopie
 // der wirksamen Werte, die erst bei neuer Revision der Quelle neu geholt wird. Jeder Schalter gilt nur mit
@@ -12,19 +12,11 @@ interface
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.IDE.Base.Foundation.PluginSettings;
+  Atlas.Plugin.Editor.SelectionMatches;
 
 type
   TAtlasEditorSettings = class
-  private class var
-    FSource: IAtlasPluginSettings;
-    FCopy: TAtlasPluginSettings;
-    FRevision: Cardinal;
-    FCopied: Boolean;
   public
-    /// <summary>Quelle der Einstellungen setzen (nil: zurücknehmen, dann gelten die Vorgaben).</summary>
-    class procedure Use(const ASource: IAtlasPluginSettings); static;
     /// <summary>Wirksame Werte: gespeichert, darüber die Sitzungswerte der Schnellschalter (#604).</summary>
     class function Current: TAtlasPluginSettings; static;
     /// <summary>Gespeicherte Werte ohne Sitzungswerte; Grundlage für Update.</summary>
@@ -83,104 +75,54 @@ type
 
 implementation
 
-{ TAtlasEditorSettings }
+uses
+  Atlas.Plugin.Settings.Access;
 
-class procedure TAtlasEditorSettings.Use(const ASource: IAtlasPluginSettings);
-begin
-  FSource := ASource;
-  FCopy := Default(TAtlasPluginSettings);
-  FCopied := False;
-end;
+{ TAtlasEditorSettings }
 
 class function TAtlasEditorSettings.Current: TAtlasPluginSettings;
 begin
-  if FSource = nil then
-  begin
-    Result := TAtlasPluginSettings.Defaults;
-    Exit;
-  end;
-  Result := FSource.Current;
+  Result := TAtlasSettings.Current;
 end;
 
 class function TAtlasEditorSettings.Stored: TAtlasPluginSettings;
 begin
-  if FSource = nil then
-  begin
-    Result := TAtlasPluginSettings.Defaults;
-    Exit;
-  end;
-  Result := FSource.Stored;
+  Result := TAtlasSettings.Stored;
 end;
 
 class procedure TAtlasEditorSettings.Update(const ASettings: TAtlasPluginSettings);
 begin
-  if FSource <> nil then
-  begin
-    FSource.Update(ASettings);
-  end;
+  TAtlasSettings.Update(ASettings);
 end;
 
 class function TAtlasEditorSettings.SessionValue(const AKey: string; out AValue: Boolean): Boolean;
 begin
-  AValue := False;
-  Result := (FSource <> nil) and FSource.SessionValue(AKey, AValue);
+  Result := TAtlasSettings.SessionValue(AKey, AValue);
 end;
 
 class procedure TAtlasEditorSettings.PutSessionValue(const AKey: string; AValue: Boolean);
 begin
-  if FSource <> nil then
-  begin
-    FSource.PutSessionValue(AKey, AValue);
-  end;
+  TAtlasSettings.PutSessionValue(AKey, AValue);
 end;
 
 class procedure TAtlasEditorSettings.DropSessionValue(const AKey: string);
 begin
-  if FSource <> nil then
-  begin
-    FSource.DropSessionValue(AKey);
-  end;
+  TAtlasSettings.DropSessionValue(AKey);
 end;
 
 class function TAtlasEditorSettings.ToggleCaption(const AKey: string): string;
 begin
-  Result := '';
-  if FSource <> nil then
-  begin
-    Result := FSource.ToggleCaption(AKey);
-  end;
+  Result := TAtlasSettings.ToggleCaption(AKey);
 end;
 
 class procedure TAtlasEditorSettings.SyncIde;
 begin
-  if FSource <> nil then
-  begin
-    FSource.SyncIde;
-  end;
+  TAtlasSettings.SyncIde;
 end;
 
 class function TAtlasEditorSettings.CurrentRef: PAtlasPluginSettings;
-var
-  mRevision: Cardinal;
 begin
-  if FSource = nil then
-  begin
-    if not FCopied then
-    begin
-      FCopy := TAtlasPluginSettings.Defaults;
-      FCopied := True;
-    end;
-    Result := @FCopy;
-    Exit;
-  end;
-  mRevision := FSource.Revision;
-  if not FCopied or (mRevision <> FRevision) then
-  begin
-    FCopy := FSource.Current;
-    FRevision := mRevision;
-    FCopied := True;
-  end;
-  Result := @FCopy;
+  Result := TAtlasSettings.CurrentRef;
 end;
 
 class function TAtlasEditorSettings.InlayHintsOn: Boolean;

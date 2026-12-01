@@ -256,7 +256,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.F
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Foundation.Modules.pas	Allgemeine Verträge (Modul, Registry, Scope, Beiträge), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Navigation	Foundation/Atlas.IDE.Base.Foundation.Navigation.pas	Vertrag zwischen Base und den Editor-Funktionen (#2929)
-Atlas.IDE.Base	Atlas.IDE.Base.Foundation.PluginSettings	Foundation/Atlas.IDE.Base.Foundation.PluginSettings.pas	Vertrag Einstellungen des Plugins lesen und speichern (IAtlasPluginSettings, #2929)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Problems	Foundation/Atlas.IDE.Base.Foundation.Problems.pas	Probleme an einer Stelle für die Editor-Funktionen, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Results	Foundation/Atlas.IDE.Base.Foundation.Results.pas	Vertrag Suchen im Ergebnisfenster (IAtlasResultsCommands)
@@ -276,7 +275,6 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.PluginSettings	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.PluginSettings.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
@@ -1289,12 +1287,6 @@ Atlas.IDE.Editor	Atlas.UI.Outline.WindowStrings	UI/Outline/Atlas.UI.Outline.Wind
 Atlas.IDE.Editor	Atlas.UI.Signature.Adapters.HintView	UI/Signature/Atlas.UI.Signature.Adapters.HintView.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.FormatText	UI/Signature/Atlas.UI.Signature.FormatText.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.Hint	UI/Signature/Atlas.UI.Signature.Hint.pas	Ordner `UI/Signature`
-Atlas.IDE.Help	Atlas.Core.Help.Links	Core/Atlas.Core.Help.Links.pas	Ziele der F1-Hilfe (Regel, Einstellung, Fenster), online und lokal, #1886
-Atlas.IDE.Help	Atlas.IDE.Help.Adapters.Module	IDE/Atlas.IDE.Help.Adapters.Module.pas	Modulklasse: `IAtlasModule`, F1-Hilfe (`IAtlasHelpProvider`) und Taste F1 am Befund
-Atlas.IDE.Help	Atlas.IDE.Help.Composition	IDE/Atlas.IDE.Help.Composition.pas	Anmeldung des Moduls `atlas.help`, #1886
-Atlas.IDE.Help	Atlas.IDE.Help.Pages	IDE/Atlas.IDE.Help.Pages.pas	Ordner `IDE`: öffnet die Seite im Browser
-Atlas.IDE.Help	Atlas.UI.Help.SettingsSection	UI/Atlas.UI.Help.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Help	Atlas.UI.Help.Strings	UI/Atlas.UI.Help.Strings.pas	Texte des Moduls (Hilfe), Sprache von Base, #1455
 Atlas.IDE.Rules	Atlas.Core.Problems.BulkFix	Core/Problems/Atlas.Core.Problems.BulkFix.pas	Sammelkorrektur (#1352) über `IAtlasBulkFixer`, #1455
 Atlas.IDE.Rules	Atlas.Core.Rules.CustomLayer	Core/Atlas.Core.Rules.CustomLayer.pas	Ordner `Core`: Eigene Prüfregel als Schicht von forbidden-uses, #1821
 Atlas.IDE.Rules	Atlas.Core.Rules.Ownership	Core/Atlas.Core.Rules.Ownership.pas	Ordner `Core`: Marke „Wer gibt das frei?“ lesen, Ton und Texte (Antwort von atlas.server.ownership), #1877

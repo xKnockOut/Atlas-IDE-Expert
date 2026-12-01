@@ -829,7 +829,7 @@ Atlas.UI.Editor.Strings.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
-Atlas.UI.Help.Strings.Tests
+Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.UI.Hover.Strings.Tests
 Atlas.UI.Notifications.Strings.Tests
 Atlas.UI.Outline.Strings.Tests
@@ -1034,5 +1034,6 @@ Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
 Atlas.Plugin.Editor.RoutineNesting.Tests
 Atlas.IDE.EditorSettings.Reader.Tests
+Atlas.Plugin.Settings.Access.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests

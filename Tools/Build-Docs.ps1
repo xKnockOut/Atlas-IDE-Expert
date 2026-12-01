@@ -44,7 +44,7 @@ $Pages = @(
     @{ Source = 'CHANGELOG.md'; Target = 'Aenderungen.html'; Title = 'Änderungen'; Text = 'Was sich in welcher Version geändert hat.' }
 )
 
-# Seiten für die F1-Hilfe (#1886, Atlas.Core.Help.Links): englische Regeln und Einstellungen sowie die
+# Seiten für die F1-Hilfe (#1886, Atlas.IDE.Help.Topics.Links): englische Regeln und Einstellungen sowie die
 # Funktionsseiten (docs/features/de als Funktion-<Name>.html, docs/features/en als Feature-<Name>.html). Sie stehen
 # weder in der Kopfleiste noch im Inhaltsverzeichnis.
 $Pages += @{ Source = 'docs/en/Rules.md'; Target = 'en-Rules.html'; Title = 'Rules'; Text = ''; Hidden = $true }

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Help.SettingsSection.Tests;
+﻿unit Atlas.IDE.Help.Shell.SettingsSection.Tests;
 
 // Abschnitt des Moduls Hilfe (#1886): Modulschalter help.enabled und Quelle help.source; Laden und Speichern über die
 // Seite.
@@ -30,7 +30,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
-  Atlas.UI.Help.SettingsSection;
+  Atlas.IDE.Help.Shell.SettingsSection;
 
 { THelpSettingsSectionTests }
 

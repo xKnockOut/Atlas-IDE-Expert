@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Help.Links;
+﻿unit Atlas.IDE.Help.Topics.Links;
 
 // Ziele der F1-Hilfe (#1886, Modul Hilfe), ohne VCL und Open Tools API:
 // - Regel: docs/Regeln.md bzw. docs/en/Rules.md mit dem Anker der Regel-ID (<a id="regel">).
