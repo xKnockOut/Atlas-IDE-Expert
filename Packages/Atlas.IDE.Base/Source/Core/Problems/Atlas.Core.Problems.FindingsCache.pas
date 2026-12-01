@@ -112,7 +112,7 @@ type
     procedure Fail(AE: Exception);
   public
     constructor Create(const AStamp: TAtlasFindingLinesStamp; const ALoad: TAtlasFindingLinesLoad;
-      const AOnLoaded: TProc; AMaxChars: Int64 = cDefaultMaxChars);
+      const AOnLoaded: TProc; AMaxChars: Int64);
     /// <summary>Hält den Thread an; wartet höchstens auf die Datei, die er gerade liest.</summary>
     destructor Destroy; override;
     /// <summary>Zeilen von AFileName, soweit schon gelesen, sonst nil; stellt die Datei zum Lesen ein (der Thread
