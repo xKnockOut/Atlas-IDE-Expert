@@ -111,6 +111,9 @@ type
     SplitStrings: Boolean;
     /// <summary>Einrückung der Fortsetzung: "indent" (eine Ebene) oder "align" (ausgerichtet).</summary>
     SplitStringsIndent: string;
+    /// <summary>Neue Zeile hinter then, else und do: "indent" (eine Ebene tiefer), "keep" (Spalte der Anweisung)
+    /// oder "auto" (Stil der Datei, #3320).</summary>
+    AfterThenDo: string;
     class function Default: TSmartIndentSettings; static;
   end;
 
@@ -1292,6 +1295,7 @@ begin
   Result.OutdentClosers := True;
   Result.SplitStrings := True;
   Result.SplitStringsIndent := 'indent';
+  Result.AfterThenDo := 'auto';
 end;
 
 { TClassCompletionSettings }
