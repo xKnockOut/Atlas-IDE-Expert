@@ -3,7 +3,9 @@
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
 // IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
 // IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
-// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasDebugValueLookup über TAtlasHoverDebugSource. So rufen
+// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
+// Brotkrumenleiste, IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
+// TAtlasHoverDebugSource. So rufen
 // Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
 // Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
 
@@ -16,7 +18,8 @@ uses
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
-  Atlas.IDE.Base.Foundation.DebugValues;
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
@@ -68,6 +71,21 @@ type
     function TryExitPointJump(ABackward: Boolean): Boolean;
   end;
 
+  TAtlasIdeNavigationWindows = class(TInterfacedObject, IAtlasNavigationWindows)
+  public
+    procedure ShowQuickOpen;
+    procedure PeekDefinition;
+    procedure PeekReferences;
+    procedure ShowNotifications;
+    procedure FocusBreadcrumbs;
+    procedure AppendSectionLine;
+  end;
+
+  TAtlasIdeLineChangesLookup = class(TInterfacedObject, IAtlasLineChangesLookup)
+  public
+    function Current: IAtlasLineChanges;
+  end;
+
   TAtlasIdeDebugValueLookup = class(TInterfacedObject, IAtlasDebugValueLookup)
   public
     function Source: IAtlasDebugValueSource;
@@ -85,7 +103,13 @@ uses
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Editor.NavHistory,
   Atlas.IDE.Editor.ExitPoints,
-  Atlas.IDE.Hover.DebugSource;
+  Atlas.IDE.Hover.DebugSource,
+  Atlas.IDE.Commands.QuickOpen,
+  Atlas.IDE.Results.Peek,
+  Atlas.IDE.Notifications.Service,
+  Atlas.IDE.Outline.Breadcrumbs,
+  Atlas.IDE.Outline.SectionEdit,
+  Atlas.IDE.Base.Core.LineChanges;
 
 { TAtlasIdeUndoCommands }
 
@@ -311,6 +335,45 @@ end;
 function TAtlasIdeDebugValueLookup.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
 begin
   Result := TAtlasHoverDebugSource.Details(ADetails);
+end;
+
+{ TAtlasIdeNavigationWindows }
+
+procedure TAtlasIdeNavigationWindows.ShowQuickOpen;
+begin
+  TAtlasIdeQuickOpen.Show;
+end;
+
+procedure TAtlasIdeNavigationWindows.PeekDefinition;
+begin
+  TAtlasIdePeek.PeekDefinition;
+end;
+
+procedure TAtlasIdeNavigationWindows.PeekReferences;
+begin
+  TAtlasIdePeek.PeekReferences;
+end;
+
+procedure TAtlasIdeNavigationWindows.ShowNotifications;
+begin
+  TAtlasIdeNotifications.ShowList;
+end;
+
+procedure TAtlasIdeNavigationWindows.FocusBreadcrumbs;
+begin
+  TAtlasIdeBreadcrumbs.Focus;
+end;
+
+procedure TAtlasIdeNavigationWindows.AppendSectionLine;
+begin
+  TAtlasIdeSectionEdit.AppendAtCursor;
+end;
+
+{ TAtlasIdeLineChangesLookup }
+
+function TAtlasIdeLineChangesLookup.Current: IAtlasLineChanges;
+begin
+  Result := TAtlasLineChangeMarks.Current;
 end;
 
 end.

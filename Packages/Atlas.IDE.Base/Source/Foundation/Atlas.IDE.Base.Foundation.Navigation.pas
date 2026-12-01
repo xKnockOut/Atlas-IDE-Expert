@@ -3,8 +3,8 @@
 // Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): im Code springen über den Verlauf der
 // Sprünge (#1102, Zurück, Vor, letzte Änderung) und zwischen den Austrittspunkten einer Routine (#1011). Base
 // stellt IAtlasNavigationCommands ab der Unit-Initialisierung bereit (TAtlasIdeNavHistory, TAtlasIdeExitPoints);
-// Tasten und Editorleiste der Editor-Funktionen rufen darüber, ohne die Units von Base einzubinden. Nur
-// Interfaces, kein Code.
+// dazu IAtlasNavigationWindows für Schnellöffnen, Vorschau, Meldungen und Brotkrumenleiste. Tasten und
+// Editorleiste der Editor-Funktionen rufen darüber, ohne die Units von Base einzubinden. Nur Interfaces, kein Code.
 
 interface
 
@@ -25,6 +25,23 @@ type
     /// <summary>Zum nächsten (ABackward: vorherigen) Austrittspunkt der Routine am Cursor; False ohne Sprung.
     /// </summary>
     function TryExitPointJump(ABackward: Boolean): Boolean;
+  end;
+
+  /// <summary>Stellt Base bereit: Fenster und Leisten zum Navigieren. Nur im Hauptthread.</summary>
+  IAtlasNavigationWindows = interface
+    ['{15461C94-2D1D-449D-BD4A-926BC0D96E7C}']
+    /// <summary>Schnellöffnen (#1097).</summary>
+    procedure ShowQuickOpen;
+    /// <summary>Vorschau der Deklaration am Cursor (#593).</summary>
+    procedure PeekDefinition;
+    /// <summary>Vorschau der Verwendungen am Cursor.</summary>
+    procedure PeekReferences;
+    /// <summary>Liste der Meldungen von Atlas.</summary>
+    procedure ShowNotifications;
+    /// <summary>Brotkrumenleiste fokussieren (#590).</summary>
+    procedure FocusBreadcrumbs;
+    /// <summary>Neue Zeile am Ende des Abschnitts am Cursor (#1768).</summary>
+    procedure AppendSectionLine;
   end;
 
 implementation
