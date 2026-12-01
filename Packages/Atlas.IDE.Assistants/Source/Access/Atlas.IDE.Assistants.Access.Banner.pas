@@ -15,8 +15,8 @@ interface
 uses
   System.Types,
   System.SysUtils,
-  Vcl.ExtCtrls,
-  Atlas.IDE.Assistants.Access.Activity;
+  Atlas.IDE.Assistants.Access.Activity,
+  Atlas.IDE.Assistants.Access.Services;
 
 type
   TAtlasIdeAssistantsBanner = class
@@ -25,18 +25,21 @@ type
     cTickMs = 1000;
   private
     FActivity: TAtlasAssistantsActivity;
-    FTimer: TTimer;
     FShown: string;
     FOnToggle: TProc;
     FOnLog: TProc;
-    procedure Tick(Sender: TObject);
+    FStatusItem: TAtlasAccessStatusItem;
     procedure Clicked(APoint: TPoint);
     procedure ContextClicked(APoint: TPoint);
   public
     /// <summary>AActivity gehört der Composition und lebt länger als die Anzeige; AOnToggle schaltet die Pause um
-    /// (Klick auf das Feld), AOnLog öffnet das KI-Protokoll (Rechtsklick).</summary>
-    constructor Create(AActivity: TAtlasAssistantsActivity; const AOnToggle, AOnLog: TProc);
+    /// (Klick auf das Feld), AOnLog öffnet das KI-Protokoll (Rechtsklick); AStatusItem setzt das Statusfeld.
+    /// </summary>
+    constructor Create(AActivity: TAtlasAssistantsActivity; const AOnToggle, AOnLog: TProc;
+      const AStatusItem: TAtlasAccessStatusItem);
     destructor Destroy; override;
+    /// <summary>Takt der Shell alle cTickMs.</summary>
+    procedure Tick;
     /// <summary>Feld sofort nachführen (nach einem Auftrag).</summary>
     procedure Refresh;
     /// <summary>Text des Felds für AView; '' = kein Feld.</summary>
@@ -49,7 +52,6 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Assistants.Access.Texts;
 
 /// <summary>„ · Name“ des KI-Assistenten, '' wenn unbekannt.</summary>
@@ -64,23 +66,20 @@ end;
 
 { TAtlasIdeAssistantsBanner }
 
-constructor TAtlasIdeAssistantsBanner.Create(AActivity: TAtlasAssistantsActivity; const AOnToggle, AOnLog: TProc);
+constructor TAtlasIdeAssistantsBanner.Create(AActivity: TAtlasAssistantsActivity; const AOnToggle, AOnLog: TProc;
+  const AStatusItem: TAtlasAccessStatusItem);
 begin
   inherited Create;
   FActivity := AActivity;
   FOnToggle := AOnToggle;
   FOnLog := AOnLog;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
+  FStatusItem := AStatusItem;
   Refresh;
 end;
 
 destructor TAtlasIdeAssistantsBanner.Destroy;
 begin
-  FTimer.Free;
-  TAtlasIdeHost.SetStatusField(cFieldId, '', '', nil);
+  FStatusItem(TAtlasStatusExtra.Make(cFieldId, '', '', nil));
   inherited Destroy;
 end;
 
@@ -129,10 +128,10 @@ begin
     mExtra.OnClick := Clicked;
     mExtra.OnContext := ContextClicked;
   end;
-  TAtlasIdeHost.SetStatusItem(mExtra);
+  FStatusItem(mExtra);
 end;
 
-procedure TAtlasIdeAssistantsBanner.Tick(Sender: TObject);
+procedure TAtlasIdeAssistantsBanner.Tick;
 begin
   try
     Refresh;

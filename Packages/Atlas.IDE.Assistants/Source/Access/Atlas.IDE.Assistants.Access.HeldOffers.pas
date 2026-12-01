@@ -24,6 +24,7 @@ uses
   Atlas.IDE.Assistants.Access.HeldEdits,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.EditMarks,
+  Atlas.IDE.Assistants.Access.Services,
   Atlas.Vcl.Notifications.Notice;
 
 type
@@ -38,10 +39,10 @@ type
   private
     FEdits: TAtlasHeldEdits;
     FFiles: IAtlasEditorFiles;
+    FServices: TAtlasAccessServices;
     FLog: TAtlasAssistantsLog;
     FToast: TAtlasNoticeWindow;
     FToastId: Integer;
-    FOnMessage: TProc<string>;
     FOnEdited: TAtlasEditedProc;
     procedure Offer(const AEdit: TAtlasHeldEdit; ANotify: Boolean);
     procedure ShowToast(const AEdit: TAtlasHeldEdit);
@@ -51,9 +52,9 @@ type
     /// </summary>
     procedure Next(const AEdit: TAtlasHeldEdit);
   public
-    /// <summary>AFiles: offene Dateien der IDE; ALog: KI-Protokoll der Composition (lebt länger), darf nil sein;
-    /// AOnMessage: Zeile für die Meldungsansicht, nie nil.</summary>
-    constructor Create(const AFiles: IAtlasEditorFiles; ALog: TAtlasAssistantsLog; const AOnMessage: TProc<string>);
+    /// <summary>AServices: Dienste der IDE (offene Dateien, Anwenden, Meldungsansicht, Statusfeld, Fläche für den
+    /// Hinweis); ALog: KI-Protokoll der Composition (lebt länger), darf nil sein.</summary>
+    constructor Create(const AServices: TAtlasAccessServices; ALog: TAtlasAssistantsLog);
     destructor Destroy; override;
     /// <summary>Auftrag ARequest zurückhalten und den Menschen fragen; liefert die Kennung.</summary>
     function Hold(const ARequest: TAtlasEditRequest): Integer;
@@ -77,7 +78,6 @@ type
 implementation
 
 uses
-  Vcl.Forms,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
@@ -85,9 +85,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Assistants.Access.EditPlan,
   Atlas.IDE.Assistants.Access.EditChange,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Forms.DiffView,
@@ -126,13 +124,12 @@ end;
 
 { TAtlasIdeHeldEdits }
 
-constructor TAtlasIdeHeldEdits.Create(const AFiles: IAtlasEditorFiles; ALog: TAtlasAssistantsLog;
-  const AOnMessage: TProc<string>);
+constructor TAtlasIdeHeldEdits.Create(const AServices: TAtlasAccessServices; ALog: TAtlasAssistantsLog);
 begin
   inherited Create;
-  FFiles := AFiles;
+  FServices := AServices;
+  FFiles := AServices.Files;
   FLog := ALog;
-  FOnMessage := AOnMessage;
   FEdits := TAtlasHeldEdits.Create;
 end;
 
@@ -140,7 +137,7 @@ destructor TAtlasIdeHeldEdits.Destroy;
 begin
   // Regel 3: Hinweis und Statusfeld halten Rückrufe in dieses Objekt; beide gehen mit ihm.
   FreeAndNil(FToast);
-  TAtlasIdeHost.SetStatusItem(TAtlasStatusExtra.Make(cFieldId, '', '', nil));
+  FServices.ClearStatus(cFieldId);
   FEdits.Free;
   inherited Destroy;
 end;
@@ -189,11 +186,7 @@ begin
     FToast.OnAction := ToastAction;
   end;
   FToastId := AEdit.Id;
-  mArea := Screen.WorkAreaRect;
-  if Application.MainForm <> nil then
-  begin
-    mArea := Application.MainForm.BoundsRect;
-  end;
+  mArea := FServices.NoticeArea();
   FToast.Colors := TAtlasIdeStyle.Colors;
   FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
   FToast.ShowNotice(TitleOf(AEdit), TextOf(AEdit), TArray<string>.Create(
@@ -255,22 +248,22 @@ begin
   begin
     FEdits.Remove(AId);
     TAtlasIdeLogEntries.AddPlain(FLog, TAtlasAssistantsLogKind.Discarded, mEdit.FileName, OriginOf(mEdit), '');
-    FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldNotOpen, [ExtractFileName(mEdit.FileName)]));
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldNotOpen, [ExtractFileName(mEdit.FileName)]));
     Next(mEdit);
     Exit;
   end;
   if not TAtlasHeldEdits.Plan(mEdit, mBuffer.Text, mNewText) then
   begin
     // Überschneidet sich mit den Änderungen des Menschen: nur der Vergleich.
-    FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldOverlaps, [ExtractFileName(mEdit.FileName)]));
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldOverlaps, [ExtractFileName(mEdit.FileName)]));
     Compare(AId);
     Exit;
   end;
-  mError := TAtlasIdeWorkspaceEdit.Apply(TAtlasEditInboxPlan.EditOf(mEdit.FileName, mBuffer.Text, mNewText),
-    TAtlasUnopenedPolicy.OpenInEditor, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionMcp)).Error;
+  mError := FServices.ApplyEdit(TAtlasEditInboxPlan.EditOf(mEdit.FileName, mBuffer.Text, mNewText),
+    TAtlasUnopenedPolicy.OpenInEditor, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionMcp));
   if mError <> '' then
   begin
-    FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldFailed,
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldFailed,
       [ExtractFileName(mEdit.FileName), mError]));
     Exit;
   end;
@@ -282,7 +275,7 @@ begin
   begin
     FOnEdited(mEdit.FileName, OriginOf(mEdit), mBuffer.Text, mNewText, True);
   end;
-  FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldApplied, [ExtractFileName(mEdit.FileName)]));
+  FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldApplied, [ExtractFileName(mEdit.FileName)]));
   Next(mEdit);
   Result := True;
 end;
@@ -318,7 +311,7 @@ begin
   FEdits.Remove(AId);
   TAtlasIdeLogEntries.AddEdit(FLog, TAtlasAssistantsLogKind.Discarded, mEdit.FileName, OriginOf(mEdit),
     mEdit.Expected, mEdit.Text);
-  FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldDiscarded, [ExtractFileName(mEdit.FileName)]));
+  FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.HeldDiscarded, [ExtractFileName(mEdit.FileName)]));
   Next(mEdit);
 end;
 
@@ -351,7 +344,7 @@ begin
     mExtra.State := TAtlasStatusState.Yellow;
     mExtra.OnClick := StatusClicked;
   end;
-  TAtlasIdeHost.SetStatusItem(mExtra);
+  FServices.StatusItem(mExtra);
 end;
 
 end.

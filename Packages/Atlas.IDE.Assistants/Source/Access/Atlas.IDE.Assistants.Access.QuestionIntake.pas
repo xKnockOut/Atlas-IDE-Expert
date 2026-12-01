@@ -1,26 +1,26 @@
 ﻿unit Atlas.IDE.Assistants.Access.QuestionIntake;
 
 // Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
-// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal alle 100 ms abgefragt, aufgelistet nur nach
+// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur nach
 // einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das Plugin eine Frage, meldet sie in der
 // Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster „KI-Assistent fragt“. Weitere Fragen
 // warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das Statusfeld zeigt „KI: n Fragen offen“,
 // ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab, antwortet der Eingang „timeout“; bei
 // „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet er alle offenen mit „declined“;
-// Fenster, Zeitgeber und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im KI-Protokoll (#2049).
+// Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im KI-Protokoll (#2049).
 
 interface
 
 uses
   System.SysUtils,
   System.Types,
-  Vcl.ExtCtrls,
   Atlas.IDE.Assistants.Access.Activity,
   Atlas.IDE.Assistants.Access.InboxPace,
+  Atlas.IDE.Assistants.Access.Contract.Questions,
   Atlas.IDE.Assistants.Access.Questions,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.FolderSignal,
-  Atlas.IDE.Assistants.Access.Hosting.QuestionDialog;
+  Atlas.IDE.Assistants.Access.Services;
 
 type
   TAtlasIdeQuestionInbox = class
@@ -29,14 +29,14 @@ type
     cTickMs = 100;
   private
     FFolder: string;
-    FTimer: TTimer;
     FSignal: TAtlasFolderSignal;
     FPace: TAtlasInboxPace;
     FQueue: TAtlasQuestionQueue;
-    FDialog: TAtlasQuestionDialog;
+    FView: IAtlasQuestionView;
+    FNewView: TAtlasQuestionViewFactory;
+    FStatusItem: TAtlasAccessStatusItem;
     FActivity: TAtlasAssistantsActivity;
     FLog: TAtlasAssistantsLog;
-    procedure Tick(Sender: TObject);
     procedure Process(const ARequestFile: string);
     procedure Expire;
     procedure Reply(const AQuestion: TAtlasQuestion; AStatus: TAtlasQuestionStatus; const AAnswer: string);
@@ -44,21 +44,27 @@ type
     procedure Later(const AId: string);
     procedure Cancelled(const AId: string);
     procedure StatusClicked(APoint: TPoint);
-    procedure EnsureDialog;
+    procedure EnsureView;
   public
     /// <summary>AActivity: Pause für KI-Assistenten; ALog: KI-Protokoll, darf nil sein; beide gehören der
-    /// Composition und leben länger als der Eingang.</summary>
-    constructor Create(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog);
+    /// Composition und leben länger als der Eingang. ANewView legt das Fenster an, AStatusItem setzt das
+    /// Statusfeld.</summary>
+    constructor Create(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog;
+      const ANewView: TAtlasQuestionViewFactory; const AStatusItem: TAtlasAccessStatusItem);
     destructor Destroy; override;
+    /// <summary>Takt der Shell alle cTickMs.</summary>
+    procedure Tick;
     /// <summary>Fenster und Statusfeld nach der Warteschlange richten.</summary>
     procedure Present;
     /// <summary>Text für das Statusfeld; '' ohne offene Frage.</summary>
     class function StatusText(ACount: Integer): string; static;
     /// <summary>Texte für unlesbare Aufträge in der Sprache der Oberfläche.</summary>
     class function Texts: TAtlasQuestionTexts; static;
+    /// <summary>Titel für eine Frage von AClient ('' unbekannt).</summary>
+    class function CaptionFor(const AClient: string): string; static;
     property Folder: string read FFolder;
     property Queue: TAtlasQuestionQueue read FQueue;
-    property Dialog: TAtlasQuestionDialog read FDialog;
+    property View: IAtlasQuestionView read FView;
   end;
 
 implementation
@@ -73,7 +79,6 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Assistants.Access.Inbox,
-  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Assistants.Access.HeldOffers,
   Atlas.IDE.Assistants.Access.Texts;
 
@@ -83,11 +88,14 @@ var
 
 { TAtlasIdeQuestionInbox }
 
-constructor TAtlasIdeQuestionInbox.Create(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog);
+constructor TAtlasIdeQuestionInbox.Create(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog;
+  const ANewView: TAtlasQuestionViewFactory; const AStatusItem: TAtlasAccessStatusItem);
 begin
   inherited Create;
   FActivity := AActivity;
   FLog := ALog;
+  FNewView := ANewView;
+  FStatusItem := AStatusItem;
   FQueue := TAtlasQuestionQueue.Create;
   FFolder := TAtlasQuestionInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
     GetCurrentProcessId);
@@ -101,25 +109,20 @@ begin
   end;
   FSignal := TAtlasFolderSignal.Create(FFolder);
   FPace := Default(TAtlasInboxPace);
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
 end;
 
 destructor TAtlasIdeQuestionInbox.Destroy;
 var
   mQuestion: TAtlasQuestion;
 begin
-  FTimer.Free;
   FSignal.Free;
   // Regel 3: Offene Fragen bekommen „abgelehnt“, danach erreicht nichts mehr dieses Objekt.
   for mQuestion in FQueue.TakeAll do
   begin
     Reply(mQuestion, TAtlasQuestionStatus.Declined, '');
   end;
-  FreeAndNil(FDialog);
-  TAtlasIdeHost.SetStatusItem(TAtlasStatusExtra.Make(cFieldId, '', '', nil));
+  FView := nil;
+  FStatusItem(TAtlasStatusExtra.Make(cFieldId, '', '', nil));
   FQueue.Free;
   inherited Destroy;
 end;
@@ -128,6 +131,18 @@ class function TAtlasIdeQuestionInbox.Texts: TAtlasQuestionTexts;
 begin
   Result.Unreadable := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionUnreadable);
   Result.NoQuestion := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionNoText);
+end;
+
+class function TAtlasIdeQuestionInbox.CaptionFor(const AClient: string): string;
+begin
+  if AClient = '' then
+  begin
+    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionCaption);
+  end
+  else
+  begin
+    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.QuestionCaptionClient, [AClient]);
+  end;
 end;
 
 class function TAtlasIdeQuestionInbox.StatusText(ACount: Integer): string;
@@ -146,7 +161,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeQuestionInbox.Tick(Sender: TObject);
+procedure TAtlasIdeQuestionInbox.Tick;
 var
   mRequestFile: string;
 begin
@@ -211,7 +226,7 @@ begin
   end;
   FQueue.Add(mQuestion);
   TAtlasNotificationCenter.Default.Notify(TAtlasIdeHeldEdits.cSource, TAtlasNotificationSeverity.Info,
-    TAtlasQuestionDialog.CaptionFor(TAtlasAssistantsStrings.Display(
+    CaptionFor(TAtlasAssistantsStrings.Display(
       TAtlasAssistantOrigin.Make(mQuestion.Client, mQuestion.Session))), mQuestion.Question);
   Present;
 end;
@@ -238,16 +253,12 @@ begin
     TAtlasAssistantOrigin.Make(AQuestion.Client, AQuestion.Session), mDetail));
 end;
 
-procedure TAtlasIdeQuestionInbox.EnsureDialog;
+procedure TAtlasIdeQuestionInbox.EnsureView;
 begin
-  if FDialog <> nil then
+  if FView = nil then
   begin
-    Exit;
+    FView := FNewView(Answered, Later, Cancelled);
   end;
-  FDialog := TAtlasQuestionDialog.CreateQuestion(nil);
-  FDialog.OnAnswer := Answered;
-  FDialog.OnLater := Later;
-  FDialog.OnCancel := Cancelled;
 end;
 
 procedure TAtlasIdeQuestionInbox.Present;
@@ -265,30 +276,27 @@ begin
     mExtra.State := TAtlasStatusState.Yellow;
     mExtra.OnClick := StatusClicked;
   end;
-  TAtlasIdeHost.SetStatusItem(mExtra);
+  FStatusItem(mExtra);
   // Das Fenster zeigt die älteste nicht zurückgestellte Frage; sind alle zurückgestellt, bleibt nur das Statusfeld.
   mShown := FQueue.TryCurrent(mQuestion) and not mQuestion.Postponed;
   if not mShown then
   begin
-    if FDialog <> nil then
+    if FView <> nil then
     begin
-      FDialog.Hide;
+      FView.Hide;
     end;
     Exit;
   end;
-  EnsureDialog;
-  if not FDialog.Visible or (FDialog.Question.Id <> mQuestion.Id) then
+  EnsureView;
+  if not FView.Visible or (FView.ShownId <> mQuestion.Id) then
   begin
-    FDialog.ShowQuestion(mQuestion, FQueue.Count - 1);
+    // Zwei Sitzungen desselben Clients unterscheidet die Sitzung (#2616).
+    FView.ShowQuestion(mQuestion, CaptionFor(TAtlasAssistantsStrings.Display(
+      TAtlasAssistantOrigin.Make(mQuestion.Client, mQuestion.Session))), FQueue.Count - 1);
   end
   else
   begin
-    FDialog.SetWaiting(FQueue.Count - 1);
-  end;
-  if not FDialog.Visible then
-  begin
-    // Nicht modal: Die IDE arbeitet weiter, während die Frage offen ist.
-    FDialog.Show;
+    FView.SetWaiting(FQueue.Count - 1);
   end;
 end;
 

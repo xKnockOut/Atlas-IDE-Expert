@@ -25,6 +25,9 @@ uses
   Atlas.IDE.Assistants.Access.EditChange;
 
 type
+  /// <summary>Qualifizierter Name der Methode an ALine (ab 1) in AFileName; '' unbekannt.</summary>
+  TAtlasLogMethodAt = reference to function(const AFileName: string; ALine: Integer): string;
+
   TAtlasAssistantsLogKind = (Edited, Refused, Held, Discarded, Build, Question, Reverted);
 
   /// <summary>Warum sich ein Eintrag nicht zurücknehmen lässt.</summary>
@@ -82,6 +85,7 @@ type
     FVersion: Integer;
     FSince: TDateTime;
     FSessions: TAtlasAssistantSessions;
+    FMethodAt: TAtlasLogMethodAt;
     procedure SetEnabled(AValue: Boolean);
     procedure SetMax(AValue: Integer);
     procedure DropOldest;
@@ -128,6 +132,8 @@ type
     property Since: TDateTime read FSince;
     /// <summary>Nummern der Assistenten für die Farbe (gehört dem Modul); nil = ohne.</summary>
     property Sessions: TAtlasAssistantSessions read FSessions write FSessions;
+    /// <summary>Methode an einer Zeile für neue Einträge (setzt die Shell); nil = ohne.</summary>
+    property MethodAt: TAtlasLogMethodAt read FMethodAt write FMethodAt;
   end;
 
 implementation

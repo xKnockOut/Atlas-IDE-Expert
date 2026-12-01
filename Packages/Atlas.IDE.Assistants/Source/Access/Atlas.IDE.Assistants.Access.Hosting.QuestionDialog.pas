@@ -5,7 +5,8 @@
 // darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“, „Abbrechen“. Das Fenster zeigt immer eine
 // Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe bleiben. Schließen über das Kreuz zählt wie
 // „Später“. Was mit der Antwort geschieht, entscheidet der Eingang (OnAnswer, OnLater, OnCancel); welche Antwort
-// gewählt ist, sagt TAtlasQuestionInbox.Chosen.
+// gewählt ist, sagt TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
+// dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten Referenz frei.
 
 interface
 
@@ -16,13 +17,10 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Assistants.Access.Questions,
+  Atlas.IDE.Assistants.Access.Contract.Questions,
   Atlas.Vcl.Forms.Dialog;
 
 type
-  TAtlasQuestionAnswerProc = reference to procedure(const AId, AAnswer: string);
-  TAtlasQuestionIdProc = reference to procedure(const AId: string);
-
   TAtlasQuestionDialog = class(TAtlasDialog)
   public const
     /// <summary>SelectedOption: nichts gewählt.</summary>
@@ -52,16 +50,15 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   public
     constructor CreateQuestion(AOwner: TComponent);
-    /// <summary>AQuestion zeigen (Inhalt neu); AWaiting: so viele Fragen warten danach noch.</summary>
-    procedure ShowQuestion(const AQuestion: TAtlasQuestion; AWaiting: Integer);
+    /// <summary>AQuestion mit dem Titel ACaption zeigen (Inhalt neu); AWaiting: so viele Fragen warten danach noch.
+    /// </summary>
+    procedure ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string; AWaiting: Integer);
     /// <summary>„Danach warten noch n Fragen“ nachführen, ohne die Auswahl anzutasten.</summary>
     procedure SetWaiting(AWaiting: Integer);
     /// <summary>Gewählte Option (ab 0), -1 die eigene Antwort, -2 nichts.</summary>
     function SelectedOption: Integer;
     /// <summary>Gewählte Antwort; False, wenn nichts gewählt ist.</summary>
     function TryAnswer(out AAnswer: string): Boolean;
-    /// <summary>Titel für eine Frage von AClient ('' unbekannt).</summary>
-    class function CaptionFor(const AClient: string): string; static;
     property Question: TAtlasQuestion read FQuestion;
     property TextLabel: TLabel read FText;
     property Options: TArray<TRadioButton> read FOptions;
@@ -76,11 +73,26 @@ type
     property OnCancel: TAtlasQuestionIdProc read FOnCancel write FOnCancel;
   end;
 
+  /// <summary>Das Fenster für den Eingang; gibt es mit der letzten Referenz frei.</summary>
+  TAtlasQuestionWindow = class(TInterfacedObject, IAtlasQuestionView)
+  private
+    FDialog: TAtlasQuestionDialog;
+  public
+    constructor Create(const AOnAnswer: TAtlasQuestionAnswerProc; const AOnLater, AOnCancel: TAtlasQuestionIdProc);
+    destructor Destroy; override;
+    procedure ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string; AWaiting: Integer);
+    procedure SetWaiting(AWaiting: Integer);
+    procedure Hide;
+    function Visible: Boolean;
+    function ShownId: string;
+    /// <summary>Fabrik für die Shell.</summary>
+    class function Factory: TAtlasQuestionViewFactory; static;
+  end;
+
 implementation
 
 uses
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Texts;
 
 const
@@ -95,7 +107,7 @@ const
 
 constructor TAtlasQuestionDialog.CreateQuestion(AOwner: TComponent);
 begin
-  inherited CreateDialog(AOwner, CaptionFor(''), cDialogWidth);
+  inherited CreateDialog(AOwner, '', cDialogWidth);
   BorderIcons := [biSystemMenu];
   OnClose := FormClose;
   FBody := nil;
@@ -113,18 +125,6 @@ begin
   // Nicht modal: Abbrechen schließt nicht über ModalResult, sondern lehnt ab.
   FCancel.ModalResult := mrNone;
   FCancel.OnClick := CancelClick;
-end;
-
-class function TAtlasQuestionDialog.CaptionFor(const AClient: string): string;
-begin
-  if AClient = '' then
-  begin
-    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionCaption);
-  end
-  else
-  begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.QuestionCaptionClient, [AClient]);
-  end;
 end;
 
 function TAtlasQuestionDialog.AddRadio(const ACaption: string; var ATop: Integer): TRadioButton;
@@ -191,12 +191,11 @@ begin
   ClientHeight := FBody.Height + FButtons.Height + FButtons.Margins.Top + FButtons.Margins.Bottom;
 end;
 
-procedure TAtlasQuestionDialog.ShowQuestion(const AQuestion: TAtlasQuestion; AWaiting: Integer);
+procedure TAtlasQuestionDialog.ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string;
+  AWaiting: Integer);
 begin
   FQuestion := AQuestion;
-  // Zwei Sitzungen desselben Clients unterscheidet die Sitzung (#2616).
-  Caption := CaptionFor(TAtlasAssistantsStrings.Display(TAtlasAssistantOrigin.Make(AQuestion.Client,
-    AQuestion.Session)));
+  Caption := ACaption;
   BuildBody(AWaiting);
   ChoiceChanged(nil);
 end;
@@ -228,7 +227,7 @@ begin
   // Ohne Optionen ist das Eingabefeld die Antwort.
   if ((FOwn <> nil) and FOwn.Checked) or ((FOwn = nil) and (FEdit <> nil)) then
   begin
-    Exit(TAtlasQuestionInbox.cOwnAnswer);
+    Exit(TAtlasQuestion.cOwnAnswer);
   end;
   Result := cNoAnswer;
 end;
@@ -242,7 +241,7 @@ begin
   begin
     mText := FEdit.Text;
   end;
-  Result := TAtlasQuestionInbox.Chosen(FQuestion, SelectedOption, mText, AAnswer);
+  Result := FQuestion.Chosen(SelectedOption, mText, AAnswer);
 end;
 
 procedure TAtlasQuestionDialog.ChoiceChanged(Sender: TObject);
@@ -291,6 +290,67 @@ begin
     FOnCancel(FQuestion.Id);
   end;
 end;
+
+{ TAtlasQuestionWindow }
+
+constructor TAtlasQuestionWindow.Create(const AOnAnswer: TAtlasQuestionAnswerProc;
+  const AOnLater, AOnCancel: TAtlasQuestionIdProc);
+begin
+  inherited Create;
+  FDialog := TAtlasQuestionDialog.CreateQuestion(nil);
+  FDialog.OnAnswer := AOnAnswer;
+  FDialog.OnLater := AOnLater;
+  FDialog.OnCancel := AOnCancel;
+end;
+
+destructor TAtlasQuestionWindow.Destroy;
+begin
+  FreeAndNil(FDialog);
+  inherited Destroy;
+end;
+
+procedure TAtlasQuestionWindow.ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string;
+  AWaiting: Integer);
+begin
+  FDialog.ShowQuestion(AQuestion, ACaption, AWaiting);
+  if not FDialog.Visible then
+  begin
+    // Nicht modal: Die IDE arbeitet weiter, während die Frage offen ist.
+    FDialog.Show;
+  end;
+end;
+
+procedure TAtlasQuestionWindow.SetWaiting(AWaiting: Integer);
+begin
+  FDialog.SetWaiting(AWaiting);
+end;
+
+procedure TAtlasQuestionWindow.Hide;
+begin
+  FDialog.Hide;
+end;
+
+function TAtlasQuestionWindow.Visible: Boolean;
+begin
+  Result := FDialog.Visible;
+end;
+
+function TAtlasQuestionWindow.ShownId: string;
+begin
+  Result := FDialog.Question.Id;
+end;
+
+class function TAtlasQuestionWindow.Factory: TAtlasQuestionViewFactory;
+begin
+  Result :=
+    function(const AOnAnswer: TAtlasQuestionAnswerProc; const AOnLater, AOnCancel: TAtlasQuestionIdProc):
+      IAtlasQuestionView
+    begin
+      Result := TAtlasQuestionWindow.Create(AOnAnswer, AOnLater, AOnCancel);
+    end;
+end;
+
+{ TAtlasQuestionDialog }
 
 procedure TAtlasQuestionDialog.FormClose(Sender: TObject; var Action: TCloseAction);
 begin

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Access.BuildIntake;
 
-// Eingang für Builds von KI-Assistenten (#261, Protokoll in Atlas.IDE.Assistants.Access.BuildInbox): Sobald der Ordner sich
-// ändert (Signal alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen Aufträgen oder alle
+// Eingang für Builds von KI-Assistenten (#261, Protokoll in Atlas.IDE.Assistants.Access.BuildInbox): Sobald der
+// Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen Aufträgen oder alle
 // zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag des MCP-Werkzeugs build_project, baut über den
 // Vertrag IAtlasBuildRequests des Moduls Build-Pipeline (#1888) und antwortet mit Ergebnis und Compilermeldungen. Fehlt
 // das Modul, lehnt der Eingang mit Grund ab. Ist das Projekt nicht offen, öffnet der Eingang es zuvor (mit „group“ die
@@ -20,7 +20,6 @@ interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.Plugin.Build.Messages,
@@ -29,6 +28,7 @@ uses
   Atlas.IDE.Assistants.Access.InboxPace,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Assistants.Access.Services,
   Atlas.IDE.Assistants.Access.FolderSignal;
 
 type
@@ -37,16 +37,18 @@ type
   TAtlasBuildInboxProc = TProc<string>;
 
   TAtlasIdeBuildInbox = class
+  public const
+    /// <summary>Takt, in dem der Eingang auf neue Anfragen prüft.</summary>
+    cTickMs = 250;
   private
     FFolder: string;
-    FTimer: TTimer;
     FSignal: TAtlasFolderSignal;
     FPace: TAtlasInboxPace;
     FRequests: TFunc<IAtlasBuildRequests>;
     FOnMessage: TAtlasBuildInboxProc;
+    FOpenProject: TAtlasAccessOpenProject;
     FActivity: TAtlasAssistantsActivity;
     FLog: TAtlasAssistantsLog;
-    procedure Tick(Sender: TObject);
     procedure Refuse(const ARequest: TAtlasBuildRequest; const AOrigin: TAtlasAssistantOrigin;
       const AReason: string);
     procedure Process(const ARequestFile: string);
@@ -55,9 +57,11 @@ type
     /// <summary>ARequests liefert die Builds des Moduls Build-Pipeline (nil ohne Modul). AActivity: Pause und
     /// Anzeige „KI-Assistent aktiv“ (#1906), gehört der Composition und lebt länger als jeder Build-Rückruf.
     /// ALog: KI-Protokoll (#2049), gehört wie AActivity der Composition, darf nil sein. AOnMessage: Zeile für die
-    /// Meldungsansicht.</summary>
+    /// Meldungsansicht. AOpenProject öffnet das Projekt des Auftrags und macht es zum aktiven.</summary>
     constructor Create(const ARequests: TFunc<IAtlasBuildRequests>; AActivity: TAtlasAssistantsActivity;
-      ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc);
+      ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc; const AOpenProject: TAtlasAccessOpenProject);
+    /// <summary>Takt der Shell alle cTickMs: wartenden Auftrag übernehmen.</summary>
+    procedure Tick;
     /// <summary>Ergebnis eines Builds für das Protokoll: Art, Fehler und Warnungen.</summary>
     class function ResultText(AKind: TAtlasCompileKind; const AMessages: TArray<TAtlasCompilerMessage>): string;
       static;
@@ -69,18 +73,12 @@ implementation
 
 uses
   Winapi.Windows,
-  ToolsAPI,
   System.IOUtils,
   Atlas.Text.Files,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Assistants.Access.BuildInbox,
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Assistants.Access.Texts;
-
-const
-  // Takt, in dem der Eingang auf neue Anfragen prüft.
-  cTickMs = 250;
 
 var
   /// <summary>Ordner dieses Prozesses schon einmal aufgeräumt?</summary>
@@ -89,13 +87,15 @@ var
 { TAtlasIdeBuildInbox }
 
 constructor TAtlasIdeBuildInbox.Create(const ARequests: TFunc<IAtlasBuildRequests>;
-  AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc);
+  AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc;
+  const AOpenProject: TAtlasAccessOpenProject);
 begin
   inherited Create;
   FRequests := ARequests;
   FActivity := AActivity;
   FLog := ALog;
   FOnMessage := AOnMessage;
+  FOpenProject := AOpenProject;
   FFolder := TAtlasBuildInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
     GetCurrentProcessId);
   // Nur beim ersten Start in diesem Prozess aufräumen (Reste eines früheren Prozesses mit derselben Nummer).
@@ -108,21 +108,16 @@ begin
   end;
   FSignal := TAtlasFolderSignal.Create(FFolder);
   FPace := Default(TAtlasInboxPace);
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
 end;
 
 destructor TAtlasIdeBuildInbox.Destroy;
 begin
   // Ordner nicht leeren: Ein laufender Build antwortet noch hinein, ein wartender Auftrag gilt beim nächsten Start.
-  FTimer.Free;
   FSignal.Free;
   inherited Destroy;
 end;
 
-procedure TAtlasIdeBuildInbox.Tick(Sender: TObject);
+procedure TAtlasIdeBuildInbox.Tick;
 var
   mPending: TArray<string>;
   mRequests: IAtlasBuildRequests;
@@ -166,39 +161,6 @@ begin
   Result.Unreadable := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.RequestUnreadable);
   Result.NoProject := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.RequestNoProject);
   Result.UnknownMode := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.RequestUnknownMode);
-end;
-
-/// <summary>Öffnet AProject, wenn es nicht offen ist: mit AGroup die ganze Projektgruppe (dann sind alle ihre
-/// Projekte offen), sonst das Projekt zur aktuellen Gruppe hinzu.</summary>
-procedure EnsureProjectOpen(const AProject, AGroup: string);
-var
-  mModules: IOTAModuleServices;
-  mActions: IOTAActionServices;
-begin
-  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) and (mModules.FindModule(AProject) <> nil) then
-  begin
-    Exit;
-  end;
-  if not Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    Exit;
-  end;
-  if (AGroup <> '') and FileExists(AGroup) then
-  begin
-    TAtlasGuard.RunIde(
-      procedure
-      begin
-        mActions.OpenProject(AGroup, True);
-      end);
-  end
-  else if FileExists(AProject) then
-  begin
-    TAtlasGuard.RunIde(
-      procedure
-      begin
-        mActions.OpenProject(AProject, False);
-      end);
-  end;
 end;
 
 /// <summary>Meldungen der Schwere ASeverity.</summary>
@@ -314,8 +276,10 @@ begin
     Exit;
   end;
   mRequests := FRequests();
-  EnsureProjectOpen(mRequest.Project, mRequest.Group);
-  TAtlasIdeStartOptions.MakeActive(TAtlasIdeStartOptions.FindProject(mRequest.Project));
+  if Assigned(FOpenProject) then
+  begin
+    FOpenProject(mRequest.Project, mRequest.Group);
+  end;
   mFolder := FFolder;
   mOnMessage := FOnMessage;
   if Assigned(mOnMessage) then

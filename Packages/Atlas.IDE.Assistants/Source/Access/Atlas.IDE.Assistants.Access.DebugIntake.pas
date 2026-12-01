@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Access.DebugIntake;
 
 // Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald der
-// Ordner sich ändert (Signal alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen
+// Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen
 // Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der MCP-Werkzeuge
 // debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den Vertrag
 // IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2). Fehlt
@@ -19,7 +19,6 @@ interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
   Atlas.IDE.Assistants.Access.InboxPace,
   Atlas.IDE.Assistants.Access.DebugInbox,
   Atlas.IDE.Assistants.Access.DebugGate,
@@ -30,9 +29,11 @@ type
   TAtlasDebugInboxProc = reference to procedure(const AMessage: string);
 
   TAtlasIdeDebugInbox = class
+  public const
+    /// <summary>Takt, in dem der Eingang auf neue Aufträge und den Halt prüft.</summary>
+    cTickMs = 250;
   private
     FFolder: string;
-    FTimer: TTimer;
     FSignal: TAtlasFolderSignal;
     FPace: TAtlasInboxPace;
     FControl: TFunc<IAtlasDebugControl>;
@@ -45,7 +46,6 @@ type
     FWaitRequest: TAtlasDebugRequest;
     /// <summary>Ein Auftrag wird gerade ausgeführt (Takt verschachtelt).</summary>
     FBusy: Boolean;
-    procedure Tick(Sender: TObject);
     procedure RefuseWhileBusy;
     function NextPending(out ARequestFile: string): Boolean;
     procedure Observe(const AControl: IAtlasDebugControl);
@@ -69,6 +69,8 @@ type
     constructor Create(const AControl: TFunc<IAtlasDebugControl>; const ARights: TFunc<TAtlasDebugRights>;
       const AOnChange: TProc; const AOnMessage: TAtlasDebugInboxProc);
     destructor Destroy; override;
+    /// <summary>Takt der Shell alle cTickMs.</summary>
+    procedure Tick;
     /// <summary>„Pause für KI“ (True) bzw. „Fortsetzen“ (False).</summary>
     procedure SetPaused(AValue: Boolean);
     /// <summary>„Übernehmen“: Die Sitzung bleibt, der Assistent ist getrennt; seine Haltepunkte bleiben.</summary>
@@ -117,10 +119,6 @@ begin
   Result := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '');
 end;
 
-const
-  /// <summary>Abstand, in dem der Eingang nach neuen Aufträgen sieht (ms).</summary>
-  cPollMs = 250;
-
 { TAtlasIdeDebugInbox }
 
 constructor TAtlasIdeDebugInbox.Create(const AControl: TFunc<IAtlasDebugControl>;
@@ -150,17 +148,12 @@ begin
   end;
   FSignal := TAtlasFolderSignal.Create(FFolder);
   FPace := Default(TAtlasInboxPace);
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cPollMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
 end;
 
 destructor TAtlasIdeDebugInbox.Destroy;
 var
   mControl: IAtlasDebugControl;
 begin
-  FTimer.Free;
   FSignal.Free;
   try
     // Ein wartender Auftrag bekommt noch seine Antwort; danach erreicht nichts mehr dieses Modul (Regel 3).
@@ -275,7 +268,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugInbox.Tick(Sender: TObject);
+procedure TAtlasIdeDebugInbox.Tick;
 var
   mControl: IAtlasDebugControl;
   mRequestFile: string;

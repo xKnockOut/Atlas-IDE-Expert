@@ -20,29 +20,11 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.IDE.Assistants.Access.Contract.Questions,
   Atlas.IDE.Assistants.Access.Queue;
 
 type
   TAtlasQuestionStatus = (Answered, Declined, TimedOut);
-
-  TAtlasQuestion = record
-    /// <summary>Name des Auftrags ohne Endung.</summary>
-    Id: string;
-    Question: string;
-    /// <summary>Antworten zur Auswahl; leer = nur freier Text.</summary>
-    Options: TArray<string>;
-    /// <summary>Freie Antwort erlaubt (immer, wenn es keine Optionen gibt).</summary>
-    AllowText: Boolean;
-    TimeoutSeconds: Integer;
-    /// <summary>clientInfo.name des MCP-Clients; '' unbekannt.</summary>
-    Client: string;
-    /// <summary>Kennung des MCP-Prozesses (#2616); '' unbekannt.</summary>
-    Session: string;
-    /// <summary>Ab hier wartet der MCP-Server nicht mehr (Tickzähler in ms).</summary>
-    DeadlineMs: UInt64;
-    /// <summary>Mit „Später“ zurückgestellt.</summary>
-    Postponed: Boolean;
-  end;
 
   /// <summary>Gründe, aus denen ein Auftrag nicht lesbar ist, in der Sprache der Oberfläche.</summary>
   TAtlasQuestionTexts = record
@@ -55,8 +37,6 @@ type
     cDefaultTimeoutSeconds = 300;
     cMinTimeoutSeconds = 10;
     cMaxTimeoutSeconds = 3600;
-    /// <summary>Chosen: Nummer der eigenen Antwort statt einer Option.</summary>
-    cOwnAnswer = -1;
     cStatusNames: array[TAtlasQuestionStatus] of string = ('answered', 'declined', 'timeout');
   public
     /// <summary>Eingang des Prozesses APid unter ABase (%LOCALAPPDATA%\Atlas).</summary>
@@ -66,10 +46,6 @@ type
       out AQuestion: TAtlasQuestion; out AReason: string): Boolean; static;
     /// <summary>Antwort an den MCP-Server; AAnswer nur bei Answered.</summary>
     class function AnswerText(AStatus: TAtlasQuestionStatus; const AAnswer: string): string; static;
-    /// <summary>Gewählte Antwort im Fenster: AOption ist die Nummer der Option, -1 die eigene Antwort AText. False,
-    /// wenn nichts gewählt oder die eigene Antwort leer oder nicht erlaubt ist.</summary>
-    class function Chosen(const AQuestion: TAtlasQuestion; AOption: Integer; const AText: string;
-      out AAnswer: string): Boolean; static;
   end;
 
   TAtlasQuestionQueue = class(TAtlasAssistantsQueue<TAtlasQuestion, string>)
@@ -180,21 +156,6 @@ begin
   finally
     mJson.Free;
   end;
-end;
-
-class function TAtlasQuestionInbox.Chosen(const AQuestion: TAtlasQuestion; AOption: Integer; const AText: string;
-  out AAnswer: string): Boolean;
-begin
-  AAnswer := '';
-  if (AOption >= 0) and (AOption <= High(AQuestion.Options)) then
-  begin
-    AAnswer := AQuestion.Options[AOption];
-  end
-  else if (AOption = cOwnAnswer) and AQuestion.AllowText then
-  begin
-    AAnswer := Trim(AText);
-  end;
-  Result := AAnswer <> '';
 end;
 
 { TAtlasQuestionQueue }

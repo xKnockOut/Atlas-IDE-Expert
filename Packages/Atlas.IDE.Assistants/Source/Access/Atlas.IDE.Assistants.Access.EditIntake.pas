@@ -2,14 +2,14 @@
 
 // Eingang für schreibende MCP-Werkzeuge (#397, Protokoll in
 // Atlas.IDE.Assistants.Access.EditInbox): Das Plugin übernimmt wartende Aufträge,
-// sobald der Ordner sich ändert (Signal alle 100 ms abgefragt, aufgelistet nur
+// sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur
 // nach einem Signal oder alle zwei Sekunden, #1984), ändert den Puffer der
 // offenen Datei als einen Rückgängig-Schritt (nur der geänderte Bereich) und
 // speichert sie, wenn sie vorher gespeichert war. So erscheint die Änderung
 // sofort im Editor, und die Platte stimmt für den MCP-Server wieder. Ob
 // angewendet, abgelehnt oder vom MCP-Server selbst geschrieben wird, und den
 // ganzen Ablauf eines Auftrags führt Atlas.IDE.Assistants.Access.EditPlan.Run aus
-// (getestet); diese Unit stellt nur Zeitgeber, Anwenden im Editor und Antwort.
+// (getestet); diese Unit stellt nur den Takt, das Anwenden über die Dienste der Shell und die Antwort.
 // Ist die Datei ungespeichert geändert, bittet der MCP-Server um Zurückhalten und ist
 // assistants.editHoldModified an (#2605), wartet die Änderung in TAtlasIdeHeldEdits
 // auf den Menschen; die Antwort lautet „held“. Jeder Auftrag landet im KI-Protokoll
@@ -20,13 +20,13 @@ interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Assistants.Access.Activity,
   Atlas.IDE.Assistants.Access.InboxPace,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.EditMarks,
   Atlas.IDE.Assistants.Access.FolderSignal,
+  Atlas.IDE.Assistants.Access.Services,
   Atlas.IDE.Assistants.Access.HeldOffers;
 
 type
@@ -35,28 +35,32 @@ type
   TAtlasEditInboxProc = TProc<string>;
 
   TAtlasIdeEditInbox = class
+  public const
+    /// <summary>Takt, in dem der Eingang auf neue Aufträge prüft.</summary>
+    cTickMs = 100;
   private
     FFolder: string;
-    FTimer: TTimer;
     FSignal: TAtlasFolderSignal;
     FPace: TAtlasInboxPace;
     FOnMessage: TAtlasEditInboxProc;
+    FApplyEdit: TAtlasAccessApplyEdit;
     FFiles: IAtlasEditorFiles;
     FActivity: TAtlasAssistantsActivity;
     FLog: TAtlasAssistantsLog;
     FHeld: TAtlasIdeHeldEdits;
     FOnEdited: TAtlasEditedProc;
     procedure SetOnEdited(const AValue: TAtlasEditedProc);
-    procedure Tick(Sender: TObject);
     procedure Process(const ARequestFile: string);
     procedure Clean;
   public
-    /// <summary>AFiles: offene Dateien der IDE; AActivity: Pause und Anzeige „KI-Assistent aktiv“ (#1906), gehört
-    /// der Composition; ALog: KI-Protokoll (#2049), gehört der Composition, darf nil sein; AOnMessage: Zeile für
-    /// die Meldungsansicht (geänderte Datei).</summary>
-    constructor Create(const AFiles: IAtlasEditorFiles; AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog;
-      const AOnMessage: TAtlasEditInboxProc);
+    /// <summary>AServices: Dienste der IDE (offene Dateien, Anwenden, Meldungsansicht, Statusfeld); AActivity: Pause
+    /// und Anzeige „KI-Assistent aktiv“ (#1906), gehört der Composition; ALog: KI-Protokoll (#2049), gehört der
+    /// Composition, darf nil sein.</summary>
+    constructor Create(const AServices: TAtlasAccessServices; AActivity: TAtlasAssistantsActivity;
+      ALog: TAtlasAssistantsLog);
     destructor Destroy; override;
+    /// <summary>Takt der Shell alle cTickMs.</summary>
+    procedure Tick;
     property Folder: string read FFolder;
     /// <summary>Zurückgehaltene Änderungen (#2605); leben mit dem Eingang.</summary>
     property Held: TAtlasIdeHeldEdits read FHeld;
@@ -77,43 +81,31 @@ uses
   Atlas.IDE.Assistants.Access.EditInbox,
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Assistants.Access.EditPlan,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan;
 
 { TAtlasIdeEditInbox }
 
-constructor TAtlasIdeEditInbox.Create(const AFiles: IAtlasEditorFiles; AActivity: TAtlasAssistantsActivity;
-  ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasEditInboxProc);
+constructor TAtlasIdeEditInbox.Create(const AServices: TAtlasAccessServices; AActivity: TAtlasAssistantsActivity;
+  ALog: TAtlasAssistantsLog);
 begin
   inherited Create;
-  FFiles := AFiles;
+  FFiles := AServices.Files;
   FActivity := AActivity;
   FLog := ALog;
-  FOnMessage := AOnMessage;
-  FHeld := TAtlasIdeHeldEdits.Create(AFiles, ALog,
-    procedure(AText: string)
-    begin
-      if Assigned(AOnMessage) then
-      begin
-        AOnMessage(AText);
-      end;
-    end);
+  FOnMessage := AServices.Message;
+  FApplyEdit := AServices.ApplyEdit;
+  FHeld := TAtlasIdeHeldEdits.Create(AServices, ALog);
   FFolder := TAtlasEditInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
     GetCurrentProcessId);
   Clean;
   FSignal := TAtlasFolderSignal.Create(FFolder);
   FPace := Default(TAtlasInboxPace);
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := 100;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
 end;
 
 destructor TAtlasIdeEditInbox.Destroy;
 begin
-  FTimer.Free;
   // Wartende Änderungen gehen mit dem Eingang (Regel 3); der MCP-Server hat schon „wartet“ bekommen.
   FHeld.Free;
   // Erst die Beobachtung schließen: Sie hält den Ordner offen.
@@ -128,7 +120,7 @@ begin
   FHeld.OnEdited := AValue;
 end;
 
-procedure TAtlasIdeEditInbox.Tick(Sender: TObject);
+procedure TAtlasIdeEditInbox.Tick;
 var
   mRequestFile: string;
 begin
@@ -156,16 +148,12 @@ begin
   TTextFiles.DeleteFolder(FFolder);
 end;
 
-function ApplyInEditor(const AEdit: TLspWorkspaceEdit): string;
-begin
-  Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, TAtlasUnopenedPolicy.WriteToDisk,
-    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionMcp)).Error;
-end;
-
 procedure TAtlasIdeEditInbox.Process(const ARequestFile: string);
 var
   mRequest: TAtlasEditRequest;
   mOutcome: TAtlasEditInboxOutcome;
+  mApply: TAtlasAccessApplyEdit;
+  mUndoName: string;
 begin
   if not TAtlasEditInbox.Take(ARequestFile, mRequest) then
   begin
@@ -180,9 +168,15 @@ begin
       TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.RefusedPaused));
     Exit;
   end;
+  mApply := FApplyEdit;
+  mUndoName := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionMcp);
   // Zurückhalten nur, wenn der MCP-Server darum bittet und der Mensch es eingeschaltet hat (#2605).
   mOutcome := TAtlasEditInboxPlan.Run(FFiles, mRequest.FileName, mRequest.Expected, mRequest.Text,
-    mRequest.Hold and TAtlasSettings.Current.AssistantsEditHoldModified, ApplyInEditor);
+    mRequest.Hold and TAtlasSettings.Current.AssistantsEditHoldModified,
+    function(const AEdit: TLspWorkspaceEdit): string
+    begin
+      Result := mApply(AEdit, TAtlasUnopenedPolicy.WriteToDisk, mUndoName);
+    end);
   if mOutcome.Held then
   begin
     TAtlasEditInbox.Answer(FFolder, mRequest, False, False, mOutcome.Reason, True);
