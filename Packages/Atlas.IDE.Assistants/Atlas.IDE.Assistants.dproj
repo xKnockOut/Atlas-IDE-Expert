@@ -148,7 +148,7 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.BuildIntake.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.ContextExport.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.EditIntake.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.EditMarks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.EditMarks.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogEntries.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.HeldOffers.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.QuestionIntake.pas"/>

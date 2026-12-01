@@ -57,6 +57,8 @@
 // fehlt. Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt
 // die Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
 // Modulklasse, Befehle, Menü und Taste stehen in Atlas.IDE.Assistants.Adapters.Module.
+// Die Teile haben keine eigenen Zeitgeber: Je laufendem Teil ruft ein TAtlasAssistantsTick (Shell.Ticks) dessen Tick;
+// was sie von der IDE brauchen, bekommen sie als Dienste-Record aus Atlas.IDE.Assistants.Shell.IdeAccess.
 
 interface
 
@@ -83,6 +85,12 @@ uses
   Atlas.IDE.Assistants.Shell.Marks,
   Atlas.IDE.Assistants.Access.QuestionIntake,
   Atlas.IDE.Assistants.Access.Hosting.LogWindow,
+  Atlas.IDE.Assistants.Access.Hosting.QuestionDialog,
+  Atlas.IDE.Assistants.Access.LogActions,
+  Atlas.IDE.Assistants.Access.Services,
+  Atlas.IDE.Assistants.Shell.IdeAccess,
+  Atlas.IDE.Assistants.Shell.Ticks,
+  Atlas.Text.IdeContext,
   Atlas.IDE.Assistants.Shell.HostAdapters,
   Atlas.IDE.Assistants.Shell.Debug,
   Atlas.IDE.Assistants.Access.Banner,
@@ -104,6 +112,13 @@ var
   GLog: TAtlasAssistantsLog;
   GQuestionInbox: TAtlasIdeQuestionInbox;
   GLogView: TAtlasIdeAssistantsLogView;
+  GIdeAccess: TAtlasAssistantsIdeAccess;
+  GBuildTick: TAtlasAssistantsTick;
+  GEditTick: TAtlasAssistantsTick;
+  GQuestionTick: TAtlasAssistantsTick;
+  GBannerTick: TAtlasAssistantsTick;
+  GContextTick: TAtlasAssistantsTick;
+  GLinkTick: TAtlasAssistantsTick;
 
 { Dienste von Base und anderer Module }
 
@@ -129,13 +144,20 @@ end;
 
 procedure StartBuilds;
 begin
-  GBuildInbox := TAtlasIdeBuildInbox.Create(BuildRequests, GActivity, GLog, TAtlasIdeHost.Warnings());
+  GBuildInbox := TAtlasIdeBuildInbox.Create(BuildRequests, GActivity, GLog, TAtlasIdeHost.Warnings(),
+    TAtlasAssistantsIdeAccess.OpenProject);
+  GBuildTick := TAtlasAssistantsTick.Create(TAtlasIdeBuildInbox.cTickMs,
+    procedure
+    begin
+      GBuildInbox.Tick;
+    end);
 end;
 
 procedure StopBuilds;
 var
   mRequests: IAtlasBuildRequests;
 begin
+  FreeAndNil(GBuildTick);
   // Ein laufender Build ruft danach nicht mehr in dieses Modul zurück (Regel 3, #1906).
   mRequests := BuildRequests;
   if mRequests <> nil then
@@ -153,13 +175,24 @@ begin
 end;
 
 procedure StartEdits;
+var
+  mServices: TAtlasAccessServices;
 begin
-  GEditInbox := TAtlasIdeEditInbox.Create(TAtlasIdeHost.EditorFiles, GActivity, GLog, TAtlasIdeHost.Warnings());
+  mServices := TAtlasAssistantsIdeAccess.Services;
+  // Meldungen der Änderungen als Warnung, wie bisher.
+  mServices.Message := TAtlasIdeHost.Warnings();
+  GEditInbox := TAtlasIdeEditInbox.Create(mServices, GActivity, GLog);
   GEditInbox.OnEdited := MarksEdited;
+  GEditTick := TAtlasAssistantsTick.Create(TAtlasIdeEditInbox.cTickMs,
+    procedure
+    begin
+      GEditInbox.Tick;
+    end);
 end;
 
 procedure StopEdits;
 begin
+  FreeAndNil(GEditTick);
   FreeAndNil(GEditInbox);
 end;
 
@@ -170,11 +203,18 @@ end;
 
 procedure StartQuestions;
 begin
-  GQuestionInbox := TAtlasIdeQuestionInbox.Create(GActivity, GLog);
+  GQuestionInbox := TAtlasIdeQuestionInbox.Create(GActivity, GLog, TAtlasQuestionWindow.Factory,
+    TAtlasIdeHost.SetStatusItem);
+  GQuestionTick := TAtlasAssistantsTick.Create(TAtlasIdeQuestionInbox.cTickMs,
+    procedure
+    begin
+      GQuestionInbox.Tick;
+    end);
 end;
 
 procedure StopQuestions;
 begin
+  FreeAndNil(GQuestionTick);
   // Offene Fragen bekommen „abgelehnt“; Fenster und Statusfeld gehen mit dem Eingang.
   FreeAndNil(GQuestionInbox);
 end;
@@ -194,7 +234,9 @@ end;
 procedure StartLog;
 begin
   ApplyLogSettings;
-  GLogView := TAtlasIdeAssistantsLogView.Create(GLog, TAtlasIdeHost.EditorFiles, TAtlasIdeHost.Messages());
+  GLogView := TAtlasIdeAssistantsLogView.Create(TAtlasAssistantsLogActions.Create(GLog,
+    TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionRevert),
+    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertDone)));
 end;
 
 procedure StopLog;
@@ -241,11 +283,17 @@ end;
 
 procedure StartBanner;
 begin
-  GBanner := TAtlasIdeAssistantsBanner.Create(GActivity, TogglePause, ShowLog);
+  GBanner := TAtlasIdeAssistantsBanner.Create(GActivity, TogglePause, ShowLog, TAtlasIdeHost.SetStatusItem);
+  GBannerTick := TAtlasAssistantsTick.Create(TAtlasIdeAssistantsBanner.cTickMs,
+    procedure
+    begin
+      GBanner.Tick;
+    end);
 end;
 
 procedure StopBanner;
 begin
+  FreeAndNil(GBannerTick);
   FreeAndNil(GBanner);
 end;
 
@@ -254,14 +302,27 @@ begin
   Result := GBanner <> nil;
 end;
 
+function ReadContext: TIdeContext;
+begin
+  Result := GIdeAccess.ReadContext;
+end;
+
 procedure StartContext;
 begin
-  GContext := TAtlasIdeContextExport.Create;
+  GIdeAccess := TAtlasAssistantsIdeAccess.Create;
+  GContext := TAtlasIdeContextExport.Create(ReadContext);
+  GContextTick := TAtlasAssistantsTick.Create(TAtlasIdeContextExport.cTickMs,
+    procedure
+    begin
+      GContext.Tick;
+    end);
 end;
 
 procedure StopContext;
 begin
+  FreeAndNil(GContextTick);
   FreeAndNil(GContext);
+  FreeAndNil(GIdeAccess);
 end;
 
 function ContextStarted: Boolean;
@@ -271,11 +332,17 @@ end;
 
 procedure StartLink;
 begin
-  GLink := TAtlasIdeLink.Create(GActivity);
+  GLink := TAtlasIdeLink.Create(GActivity, TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsIdeAccess.LinkHost);
+  GLinkTick := TAtlasAssistantsTick.Create(TAtlasIdeLink.cTickMs,
+    procedure
+    begin
+      GLink.Tick;
+    end);
 end;
 
 procedure StopLink;
 begin
+  FreeAndNil(GLinkTick);
   FreeAndNil(GLink);
 end;
 
@@ -391,9 +458,34 @@ begin
   end;
 end;
 
-function CurrentContext: TAtlasIdeContextExport;
+/// <summary>Thema an Leiste beim Debuggen und KI-Protokoll.</summary>
+procedure ThemeChanged;
 begin
-  Result := GContext;
+  DebugThemeChanged;
+  TAtlasIdeAssistantsLogWindow.ApplyTheme;
+end;
+
+/// <summary>Letzter Build für den IDE-Zustand (#2050); ohne laufenden Teil nichts.</summary>
+procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  const AVerdict: TAtlasBuildVerdict);
+begin
+  if GContext <> nil then
+  begin
+    GContext.BuildRemembered(AMessages, AProject, AVerdict);
+  end;
+end;
+
+/// <summary>Namen und Beschreibungen der Befehle.</summary>
+function ModuleTexts: TAtlasAssistantsModuleTexts;
+begin
+  Result := Default(TAtlasAssistantsModuleTexts);
+  Result.PauseOn := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOn);
+  Result.PauseOff := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOff);
+  Result.PauseHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandHint);
+  Result.MentionCommand := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionCommand);
+  Result.MentionHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionHint);
+  Result.LogCaption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCaption);
+  Result.LogHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCommandHint);
 end;
 
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
@@ -406,8 +498,9 @@ begin
   Result.Mention := TAtlasIdeLink.Guarded(MentionRun);
   Result.MentionVisible := MentionVisible;
   Result.ApplySettings := ApplyPartSettings;
-  Result.DebugBar := CurrentDebugBar;
-  Result.Context := CurrentContext;
+  Result.ThemeChanged := ThemeChanged;
+  Result.BuildEvaluated := BuildEvaluated;
+  Result.Texts := ModuleTexts;
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -430,6 +523,7 @@ begin
   GActivity := TAtlasAssistantsActivity.Create;
   // Ausgeschaltet, bis der Teil „AssistantLog“ startet.
   GLog := TAtlasAssistantsLog.Create;
+  GLog.MethodAt := TAtlasAssistantsIdeAccess.MethodAt;
   mModule := TAtlasAssistantsModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -452,7 +546,8 @@ begin
   TAtlasAssistantsSettingsSection.KeyHooks := AiKeyHooks;
   TAtlasAssistantsSettingsSection.ProvideIn(GScope);
   // Anweisungsdateien für KI-Assistenten (#2615): Befehl, Menüeintrag und Hinweis nach dem Speichern.
-  mInstructions := TAtlasIdeInstructions.Create(ModuleScope) as IAtlasCommandSource;
+  mInstructions := TAtlasIdeInstructions.Create(ModuleScope, TAtlasAssistantsIdeAccess.InstructionsServices) as
+    IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mInstructions);
   GScope.Provide(IAtlasMenuSource, mInstructions);
   GScope.Provide(IAtlasFollowsSaves, mInstructions);

@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Assistants.Access.Sessions,
   Atlas.IDE.Assistants.Access.EditMarks,
-  Atlas.IDE.Assistants.Access.Hosting.EditMarks;
+  Atlas.IDE.Assistants.Shell.EditMarks;
 
 var
   GSessions: TAtlasAssistantSessions;

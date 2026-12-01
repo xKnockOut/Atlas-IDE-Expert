@@ -4,19 +4,32 @@
 // (Atlas.IDE.Assistants.Shell.Composition) über den Scope des Moduls bereitstellt: die Befehle „Pause für
 // KI-Assistenten“ (#1906), „Auswahl an den Assistenten“ (#2377) und „KI-Protokoll“ (#2049), den Eintrag im
 // Kontextmenü des Editors, die Taste, Einstellungen und Thema an die laufenden Teile und den letzten Build für den
-// IDE-Zustand (#2050). Die Teile der Feature-Tabelle baut die Composition; sie reicht den Zugriff darauf als
-// TAtlasAssistantsModuleHooks herein.
+// IDE-Zustand (#2050). Die Teile der Feature-Tabelle baut die Composition; sie reicht den Zugriff darauf und die
+// Texte der Befehle als TAtlasAssistantsModuleHooks herein. Die Modulklasse kennt keine Unit der Features.
 
 interface
 
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Assistants.Access.Hosting.DebugBar,
-  Atlas.IDE.Assistants.Access.ContextExport;
+  Atlas.Plugin.Build.Contract;
 
 type
+  /// <summary>Ergebnis eines Builds (IAtlasBuildVerdictListener).</summary>
+  TAtlasAssistantsBuildProc = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
+    const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
+
+  /// <summary>Namen und Beschreibungen der Befehle.</summary>
+  TAtlasAssistantsModuleTexts = record
+    PauseOn: string;
+    PauseOff: string;
+    PauseHint: string;
+    MentionCommand: string;
+    MentionHint: string;
+    LogCaption: string;
+    LogHint: string;
+  end;
+
   /// <summary>Was die Modulklasse von den Teilen der Composition braucht.</summary>
   TAtlasAssistantsModuleHooks = record
     /// <summary>Pause für KI-Assistenten ein bzw. aus (#1906); Paused liefert den Stand.</summary>
@@ -29,10 +42,11 @@ type
     MentionVisible: TFunc<Boolean>;
     /// <summary>Geänderte Einstellungen an die laufenden Teile (Debuggen, Kopplung, Protokoll).</summary>
     ApplySettings: TProc;
-    /// <summary>Leiste beim Debuggen (#1874) bzw. Zustand der IDE (#2050); nil, solange ihr Teil nicht läuft.
-    /// </summary>
-    DebugBar: TFunc<TAtlasIdeAssistantDebugBar>;
-    Context: TFunc<TAtlasIdeContextExport>;
+    /// <summary>Thema an Leiste beim Debuggen (#1874) und KI-Protokoll.</summary>
+    ThemeChanged: TProc;
+    /// <summary>Letzter Build für den Zustand der IDE (#2050).</summary>
+    BuildEvaluated: TAtlasAssistantsBuildProc;
+    Texts: TAtlasAssistantsModuleTexts;
   end;
 
   TAtlasAssistantsModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
@@ -67,9 +81,7 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Access.Hosting.LogWindow,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.Plugin.Settings.Access;
 
 const
   cPauseCommand = 'Atlas.AssistantsPause';
@@ -82,11 +94,11 @@ function TAtlasAssistantsModule.PauseCaption: string;
 begin
   if FHooks.Paused() then
   begin
-    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOff);
+    Result := FHooks.Texts.PauseOff;
   end
   else
   begin
-    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOn);
+    Result := FHooks.Texts.PauseOn;
   end;
 end;
 function MentionKey: Integer;
@@ -108,21 +120,21 @@ begin
   Result[0] := Default(TAtlasModuleCommand);
   Result[0].Id := cPauseCommand;
   Result[0].Caption := PauseCaption;
-  Result[0].Description := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandHint);
+  Result[0].Description := FHooks.Texts.PauseHint;
   Result[0].Run := FHooks.TogglePause;
   // Auswahl an den verbundenen Assistenten (#2377).
   Result[1] := Default(TAtlasModuleCommand);
   Result[1].Id := cMentionCommand;
-  Result[1].Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionCommand);
-  Result[1].Description := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionHint);
+  Result[1].Caption := FHooks.Texts.MentionCommand;
+  Result[1].Description := FHooks.Texts.MentionHint;
   Result[1].Run := FHooks.Mention;
   Result[1].Visible := FHooks.MentionVisible;
   Result[1].Key := MentionKey;
   // KI-Protokoll (#2049).
   Result[2] := Default(TAtlasModuleCommand);
   Result[2].Id := cLogCommand;
-  Result[2].Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCaption);
-  Result[2].Description := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCommandHint);
+  Result[2].Caption := FHooks.Texts.LogCaption;
+  Result[2].Description := FHooks.Texts.LogHint;
   Result[2].Run := FHooks.ShowLog;
 end;
 function TAtlasAssistantsModule.MenuEntries: TArray<TAtlasMenuEntry>;
@@ -146,7 +158,7 @@ begin
   end;
   mKey := Default(TAtlasModuleKey);
   mKey.Id := cMentionCommand;
-  mKey.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionCommand);
+  mKey.Caption := FHooks.Texts.MentionCommand;
   mKey.Key := MentionKey;
   mKey.Priority := TAtlasKeyPriority.Shared;
   mKey.Run := FHooks.Mention;
@@ -176,27 +188,14 @@ begin
   FHooks.ApplySettings();
 end;
 procedure TAtlasAssistantsModule.ThemeChanged;
-var
-  mBar: TAtlasIdeAssistantDebugBar;
 begin
-  mBar := FHooks.DebugBar();
-  if mBar <> nil then
-  begin
-    mBar.ApplyTheme;
-  end;
-  TAtlasIdeAssistantsLogWindow.ApplyTheme;
+  FHooks.ThemeChanged();
 end;
 procedure TAtlasAssistantsModule.BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
-var
-  mContext: TAtlasIdeContextExport;
 begin
-  // Letzter Build für den IDE-Zustand (#2050); ohne laufenden Teil nichts.
-  mContext := FHooks.Context();
-  if mContext <> nil then
-  begin
-    mContext.BuildRemembered(AMessages, AProject, AVerdict);
-  end;
+  // Letzter Build für den IDE-Zustand (#2050).
+  FHooks.BuildEvaluated(AMessages, AProject, AVerdict);
 end;
 
 end.

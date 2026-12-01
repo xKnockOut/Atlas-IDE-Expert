@@ -1,22 +1,22 @@
 ﻿unit Atlas.IDE.Assistants.Access.Link;
 
 // Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten.
-// Adapter, weil die Kopplung den Vertrag Atlas.IDE.Assistants.Access.Contract.Link für die IDE erfüllt; nur die
-// Composition bindet sie ein.
+// Die IDE erreicht die Kopplung nur über TAtlasLinkHost (Editor, Vergleichsfenster, Menü) und TAtlasAccessServices
+// (Meldungen, Statusfeld, Änderungen anwenden); die Shell gibt beides beim Erzeugen mit und treibt Tick.
 // Beim Start öffnet die Kopplung den WebSocket-Server (Atlas.IDE.Assistants.Access.LinkServer) mit Zufallsport und Token je
 // IDE-Sitzung und kündigt ihn mit einer Lock-Datei im Konfigurationsordner des Clients an; Destroy löscht sie
-// wieder. Ein Zeitgeber im Hauptthread holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine
+// wieder. Der Takt der Shell (Tick, alle cTickMs) holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine
 // TAtlasLinkSession die Nachrichten, die IDE erreicht sie über einen eigenen Adapter je Verbindung. Daneben:
 // - Auswahl im Editor alle cSelectionMs lesen; ruht sie, geht selection_changed an alle Verbindungen
 //   (assistants.link.shareSelection).
-// - Vorschläge aus openDiff als Vergleichsfenster (Atlas.IDE.Assistants.Access.Hosting.LinkDiffView). Annehmen wendet die Änderung
+// - Vorschläge aus openDiff als Vergleichsfenster (IAtlasLinkDiffWindow). Annehmen wendet die Änderung
 //   als einen Rückgängig-Schritt an und speichert; erst dann geht die Antwort an den Assistenten. Hat sich die Datei
 //   seit dem Zeigen geändert, zeigt das Fenster den neuen Stand und wartet erneut. Trennt eine Verbindung, werden
 //   ihre Vorschläge abgelehnt und die Fenster geschlossen.
 // - Feld „Assistent verbunden“ im Statusfeld; Klick öffnet ein Menü mit „Trennen“.
 // - Mention: Datei und Zeilen der Auswahl als at_mentioned an alle Verbindungen (Befehl „Auswahl an den
 //   Assistenten“).
-// Nach Destroy erreicht nichts mehr das Modul: Server und Zeitgeber sind fort, Gegenstellen und Adapter abgehängt,
+// Nach Destroy erreicht nichts mehr das Modul: Server ist fort, Gegenstellen und Adapter abgehängt,
 // Fenster freigegeben (ADR 0017 Regel 3). Nur im Hauptthread.
 
 interface
@@ -25,14 +25,12 @@ uses
   System.Types,
   System.SysUtils,
   System.Generics.Collections,
-  Vcl.ExtCtrls,
-  Vcl.Menus,
   Atlas.IDE.Assistants.Access.Activity,
+  Atlas.IDE.Assistants.Access.Services,
   Atlas.IDE.Assistants.Access.Contract.Link,
   Atlas.IDE.Assistants.Access.LinkProtocol,
   Atlas.IDE.Assistants.Access.LinkState,
-  Atlas.IDE.Assistants.Access.LinkServer,
-  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView;
+  Atlas.IDE.Assistants.Access.LinkServer;
 
 type
   /// <summary>Offene Vorschläge aus openDiff mit ihren Vergleichsfenstern.</summary>
@@ -40,17 +38,22 @@ type
   private
     FActivity: TAtlasAssistantsActivity;
     FClients: TFunc<string>;
+    FHost: TAtlasLinkHost;
+    FServices: TAtlasAccessServices;
+    FUndoName: string;
     FDiffs: TAtlasLinkDiffs;
-    FViews: TDictionary<Integer, TAtlasLinkDiffView>;
-    FRetired: TObjectList<TAtlasLinkDiffView>;
+    FViews: TDictionary<Integer, IAtlasLinkDiffWindow>;
+    FRetired: TList<IAtlasLinkDiffWindow>;
     procedure ViewDecided(AId: Integer; ADecision: TAtlasLinkDecision);
     function Apply(const ADiff: TAtlasLinkDiff; out AChanged: Boolean): string;
     procedure Reject(AId: Integer);
     procedure Retire(AId: Integer);
     function Close(const AIds: TArray<Integer>): Integer;
   public
-    /// <summary>AActivity: Anzeige „KI-Assistent aktiv“; AClients: Namen der verbundenen Assistenten.</summary>
-    constructor Create(AActivity: TAtlasAssistantsActivity; const AClients: TFunc<string>);
+    /// <summary>AActivity: Anzeige „KI-Assistent aktiv“; AClients: Namen der verbundenen Assistenten; AHost:
+    /// Editor und Vergleichsfenster; AServices: Meldungen und Anwenden.</summary>
+    constructor Create(AActivity: TAtlasAssistantsActivity; const AClients: TFunc<string>; const AHost: TAtlasLinkHost;
+      const AServices: TAtlasAccessServices);
     /// <summary>Lehnt offene Vorschläge ab (die Antwort geht hinaus, solange die Gegenstelle besteht) und gibt die
     /// Fenster frei.</summary>
     destructor Destroy; override;
@@ -125,9 +128,9 @@ type
     end;
   private
     FActivity: TAtlasAssistantsActivity;
+    FServices: TAtlasAccessServices;
+    FHost: TAtlasLinkHost;
     FServer: TAtlasLinkServer;
-    FTimer: TTimer;
-    FMenu: TPopupMenu;
     FLockFile: string;
     FToken: string;
     FFolders: string;
@@ -141,7 +144,6 @@ type
     FShown: string;
     FShareSelection: Boolean;
     FDiffPreview: Boolean;
-    procedure Tick(Sender: TObject);
     procedure TakeEvents;
     procedure Opened(AConnection: Integer);
     procedure Received(AConnection: Integer; const AText: string);
@@ -152,13 +154,19 @@ type
     procedure WriteLock(AForce: Boolean);
     procedure RefreshStatus;
     procedure StatusClicked(APoint: TPoint);
-    procedure DisconnectClicked(Sender: TObject);
     function ClientNames: string;
+    function OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
   public
     /// <summary>AActivity gehört der Composition und lebt länger als die Kopplung (Pause, Anzeige „KI-Assistent
-    /// aktiv“).</summary>
-    constructor Create(AActivity: TAtlasAssistantsActivity);
+    /// aktiv“); AServices: Dienste der IDE; AHost: Editor, Vergleichsfenster und Menü.</summary>
+    constructor Create(AActivity: TAtlasAssistantsActivity; const AServices: TAtlasAccessServices;
+      const AHost: TAtlasLinkHost);
     destructor Destroy; override;
+    /// <summary>Takt der Shell alle cTickMs.</summary>
+    procedure Tick;
+    /// <summary>Zeilen der Auswahl bzw. der Schreibmarke (0-basiert) für at_mentioned.</summary>
+    class function MentionOf(const ASelection: TAtlasLinkSelection; out ALineStart, ALineEnd: Integer): Boolean;
+      static;
     /// <summary>Einstellungen assistants.link.* übernehmen (gilt sofort bzw. ab dem nächsten tools/list).</summary>
     procedure ApplySettings;
     /// <summary>Datei und Zeilen der Auswahl an alle Verbindungen (at_mentioned).</summary>
@@ -184,11 +192,8 @@ uses
   Atlas.IDE.Assistants.Access.EditPlan,
   Atlas.IDE.Assistants.Access.LinkLock,
   Atlas.Text.Product.Version,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
   Atlas.IDE.Assistants.Access.Texts;
 
 const
@@ -260,12 +265,6 @@ begin
   end;
 end;
 
-function ApplyInEditor(const AEdit: TLspWorkspaceEdit): string;
-begin
-  Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, TAtlasUnopenedPolicy.WriteToDisk,
-    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionLink)).Error;
-end;
-
 { TAtlasIdeLink.TPeer }
 
 constructor TAtlasIdeLink.TPeer.Create(AServer: TAtlasLinkServer; AConnection: Integer);
@@ -307,7 +306,7 @@ begin
   Result := nil;
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.Folders;
+    Result := FOwner.FHost.Editor.Folders;
   end;
 end;
 
@@ -316,7 +315,7 @@ begin
   Result := nil;
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.Tabs;
+    Result := FOwner.FHost.Editor.Tabs;
   end;
 end;
 
@@ -325,7 +324,7 @@ begin
   Result := Default(TAtlasLinkSelection);
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.Selection(FOwner.FSelectionKey, FOwner.FSelectionText);
+    Result := FOwner.FHost.Editor.Selection(FOwner.FSelectionKey, FOwner.FSelectionText);
   end;
 end;
 
@@ -343,7 +342,7 @@ begin
   Result := Default(TAtlasLinkOpenResult);
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.OpenFile(ARequest);
+    Result := FOwner.OpenFile(ARequest);
   end;
 end;
 
@@ -352,13 +351,13 @@ begin
   Result := Default(TAtlasLinkDocument);
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.Document(AFileName);
+    Result := FOwner.FHost.Editor.Document(AFileName);
   end;
 end;
 
 function TAtlasIdeLink.TIde.SaveDocument(const AFileName: string): Boolean;
 begin
-  Result := (FOwner <> nil) and TAtlasIdeLinkEditor.Save(AFileName);
+  Result := (FOwner <> nil) and FOwner.FHost.Editor.Save(AFileName);
 end;
 
 function TAtlasIdeLink.TIde.Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
@@ -366,7 +365,7 @@ begin
   Result := nil;
   if FOwner <> nil then
   begin
-    Result := TAtlasIdeLinkEditor.Diagnostics(AFileName);
+    Result := FOwner.FHost.Editor.Diagnostics(AFileName);
   end;
 end;
 
@@ -431,30 +430,29 @@ end;
 
 { TAtlasIdeLink }
 
-constructor TAtlasIdeLink.Create(AActivity: TAtlasAssistantsActivity);
-var
-  mItem: TMenuItem;
+constructor TAtlasIdeLink.Create(AActivity: TAtlasAssistantsActivity; const AServices: TAtlasAccessServices;
+  const AHost: TAtlasLinkHost);
 begin
   inherited Create;
   FActivity := AActivity;
+  FServices := AServices;
+  FHost := AHost;
   FConnections := TObjectList<TConnection>.Create(True);
   FSelections := TAtlasLinkSelections.Create;
   FProposals := TAtlasIdeLinkProposals.Create(FActivity,
     function: string
     begin
       Result := ClientNames;
-    end);
-  FMenu := TPopupMenu.Create(nil);
-  mItem := TMenuItem.Create(FMenu);
-  mItem.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDisconnect);
-  mItem.OnClick := DisconnectClicked;
-  FMenu.Items.Add(mItem);
+    end, FHost, FServices);
   ApplySettings;
   FToken := TAtlasLinkLock.TokenOf(RandomBytes(TAtlasLinkLock.cTokenBytes));
   FServer := TAtlasLinkServer.Create(FToken, TAtlasLinkLock.cTokenHeader);
   if not FServer.Open(RandomCardinal) then
   begin
-    TAtlasIdeHost.Warning(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkNoPort));
+    if Assigned(FServices.Warning) then
+    begin
+      FServices.Warning(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkNoPort));
+    end;
     FreeAndNil(FServer);
   end
   else
@@ -463,15 +461,10 @@ begin
       GetEnvironmentVariable(TAtlasLinkLock.cConfigVariable)), FServer.Port);
     WriteLock(True);
   end;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := FServer <> nil;
 end;
 
 destructor TAtlasIdeLink.Destroy;
 begin
-  FreeAndNil(FTimer);
   // Erst die Vorschläge: Ihre Fenster sollen nach dem Abbau nichts mehr auslösen; die Ablehnung geht noch hinaus,
   // solange der Server steht.
   FreeAndNil(FProposals);
@@ -485,8 +478,9 @@ begin
   begin
     TAtlasDataFile.RemoveQuietly(FLockFile);
   end;
-  TAtlasIdeHost.SetStatusField(cFieldId, '', '', nil);
-  FMenu.Free;
+  FServices.ClearStatus(cFieldId);
+  FHost := Default(TAtlasLinkHost);
+  FServices := Default(TAtlasAccessServices);
   FSelections.Free;
   FConnections.Free;
   inherited Destroy;
@@ -515,7 +509,7 @@ begin
   begin
     Exit;
   end;
-  mFolders := TAtlasIdeLinkEditor.Folders;
+  mFolders := FHost.Editor.Folders;
   mJoined := string.Join(#10, mFolders);
   if not AForce and (mJoined = FFolders) then
   begin
@@ -531,16 +525,24 @@ begin
       TAtlasDataFile.ReportNotWritten(cLockKind, E);
       if AForce then
       begin
-        TAtlasIdeHost.Warning(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkLockFailed, [E.Message]));
+        if Assigned(FServices.Warning) then
+        begin
+          FServices.Warning(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkLockFailed, [E.Message]));
+        end;
       end;
     end;
   end;
 end;
 
-procedure TAtlasIdeLink.Tick(Sender: TObject);
+procedure TAtlasIdeLink.Tick;
 var
   mNow: UInt64;
 begin
+  // Ohne Server (kein Port) ruht die Kopplung.
+  if FServer = nil then
+  begin
+    Exit;
+  end;
   try
     // Fenster, die in ihrem eigenen Ereignis entschieden haben, erst jetzt freigeben.
     FProposals.Collect;
@@ -624,7 +626,7 @@ begin
   mConnection.Session.Handle(AText);
   if not mWasInitialized and mConnection.Session.Initialized then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkConnected,
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkConnected,
       [NamePart(mConnection.Session.ClientName)]));
     FSelections.Forget;
     RefreshStatus;
@@ -649,7 +651,7 @@ begin
   FConnections.Remove(mConnection);
   if mWasInitialized then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDisconnected, [NamePart(mName)]));
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDisconnected, [NamePart(mName)]));
   end;
   RefreshStatus;
 end;
@@ -686,7 +688,7 @@ procedure TAtlasIdeLink.FollowSelection(ANowMs: UInt64);
 var
   mSelection: TAtlasLinkSelection;
 begin
-  mSelection := TAtlasIdeLinkEditor.Selection(FSelectionKey, FSelectionText);
+  mSelection := FHost.Editor.Selection(FSelectionKey, FSelectionText);
   // Die letzte Auswahl führt die Kopplung immer nach (getLatestSelection); gemeldet wird nur mit shareSelection.
   if FSelections.Due(mSelection, ANowMs) and FShareSelection then
   begin
@@ -699,20 +701,62 @@ begin
   Result := TAtlasGuard.Wrap(TAtlasFeature.Server, ARun);
 end;
 
+class function TAtlasIdeLink.MentionOf(const ASelection: TAtlasLinkSelection; out ALineStart,
+  ALineEnd: Integer): Boolean;
+begin
+  ALineStart := ASelection.Start.Line;
+  ALineEnd := ASelection.Stop.Line;
+  // Endet die Auswahl am Anfang einer Zeile, gehört diese Zeile nicht dazu.
+  if (ALineEnd > ALineStart) and (ASelection.Stop.Character = 0) then
+  begin
+    Dec(ALineEnd);
+  end;
+  Result := ASelection.Known;
+end;
+
 procedure TAtlasIdeLink.Mention;
 var
-  mFileName: string;
+  mKey: string;
+  mText: string;
+  mSelection: TAtlasLinkSelection;
   mLineStart: Integer;
   mLineEnd: Integer;
 begin
-  if not IsConnected or not TAtlasIdeLinkEditor.Mention(mFileName, mLineStart, mLineEnd) then
+  mKey := '';
+  mText := '';
+  mSelection := Default(TAtlasLinkSelection);
+  if IsConnected then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionNone));
+    mSelection := FHost.Editor.Selection(mKey, mText);
+  end;
+  if not IsConnected or not MentionOf(mSelection, mLineStart, mLineEnd) then
+  begin
+    FServices.Say(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionNone));
     Exit;
   end;
-  Broadcast(TAtlasLinkMessages.AtMentioned(mFileName, mLineStart, mLineEnd));
-  TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkMentionSent,
-    [ExtractFileName(mFileName), mLineStart + 1, mLineEnd + 1]));
+  Broadcast(TAtlasLinkMessages.AtMentioned(mSelection.FileName, mLineStart, mLineEnd));
+  FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkMentionSent,
+    [ExtractFileName(mSelection.FileName), mLineStart + 1, mLineEnd + 1]));
+end;
+
+function TAtlasIdeLink.OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
+var
+  mText: string;
+begin
+  Result := Default(TAtlasLinkOpenResult);
+  if not FHost.Editor.Document(ARequest.FileName).Open and not FileExists(ARequest.FileName) then
+  begin
+    Exit;
+  end;
+  if not FHost.Editor.ShowFile(ARequest.FileName) then
+  begin
+    Exit;
+  end;
+  Result.Opened := True;
+  mText := FHost.Editor.CurrentText(ARequest.FileName);
+  Result.LineCount := TAtlasLinkText.LineCount(mText);
+  FHost.Editor.SelectRange(ARequest.FileName, mText, TAtlasLinkText.FindRange(mText, ARequest.StartText,
+    ARequest.EndText, ARequest.SelectToEndOfLine));
 end;
 
 function TAtlasIdeLink.ClientNames: string;
@@ -757,17 +801,22 @@ begin
     mExtra.State := TAtlasStatusState.Green;
     mExtra.OnClick := StatusClicked;
   end;
-  TAtlasIdeHost.SetStatusItem(mExtra);
+  if Assigned(FServices.StatusItem) then
+  begin
+    FServices.StatusItem(mExtra);
+  end;
 end;
 
 procedure TAtlasIdeLink.StatusClicked(APoint: TPoint);
 begin
-  FMenu.Popup(APoint.X, APoint.Y);
-end;
-
-procedure TAtlasIdeLink.DisconnectClicked(Sender: TObject);
-begin
-  DisconnectAll;
+  if FHost.Menu <> nil then
+  begin
+    FHost.Menu.Popup(APoint,
+      procedure
+      begin
+        DisconnectAll;
+      end);
+  end;
 end;
 
 procedure TAtlasIdeLink.DisconnectAll;
@@ -787,27 +836,31 @@ end;
 
 { TAtlasIdeLinkProposals }
 
-constructor TAtlasIdeLinkProposals.Create(AActivity: TAtlasAssistantsActivity; const AClients: TFunc<string>);
+constructor TAtlasIdeLinkProposals.Create(AActivity: TAtlasAssistantsActivity; const AClients: TFunc<string>;
+  const AHost: TAtlasLinkHost; const AServices: TAtlasAccessServices);
 begin
   inherited Create;
   FActivity := AActivity;
   FClients := AClients;
+  FHost := AHost;
+  FServices := AServices;
+  FUndoName := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionLink);
   FDiffs := TAtlasLinkDiffs.Create;
-  FViews := TDictionary<Integer, TAtlasLinkDiffView>.Create;
-  FRetired := TObjectList<TAtlasLinkDiffView>.Create(True);
+  FViews := TDictionary<Integer, IAtlasLinkDiffWindow>.Create;
+  FRetired := TList<IAtlasLinkDiffWindow>.Create;
 end;
 
 destructor TAtlasIdeLinkProposals.Destroy;
 var
-  mView: TAtlasLinkDiffView;
+  mView: IAtlasLinkDiffWindow;
 begin
   if FViews <> nil then
   begin
     for mView in FViews.Values do
     begin
-      mView.OnDecide := nil;
-      mView.Free;
+      mView.Dismiss;
     end;
+    FViews.Clear;
   end;
   if FDiffs <> nil then
   begin
@@ -816,6 +869,8 @@ begin
   FRetired.Free;
   FViews.Free;
   FDiffs.Free;
+  FHost := Default(TAtlasLinkHost);
+  FServices := Default(TAtlasAccessServices);
   inherited Destroy;
 end;
 
@@ -840,20 +895,17 @@ var
   mTarget: string;
   mOld: string;
   mId: Integer;
-  mView: TAtlasLinkDiffView;
+  mView: IAtlasLinkDiffWindow;
   mRequest: TAtlasLinkDiffRequest;
 begin
   mTarget := TargetOf(ARequest);
-  mOld := TAtlasIdeLinkEditor.CurrentText(mTarget);
+  mOld := FHost.Editor.CurrentText(mTarget);
   mRequest := ARequest;
   mRequest.NewText := TAtlasLinkText.MatchBreaks(mOld, ARequest.NewText);
   mId := FDiffs.Add(AOwner, mRequest, mOld, ADone);
-  mView := TAtlasLinkDiffView.CreateView(nil, mId,
-    TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffTitle, [ExtractFileName(mTarget)]),
-    TAtlasLinkDiffView.DiffLines(ExtractFileName(mTarget), mOld, mRequest.NewText));
-  mView.OnDecide := ViewDecided;
+  mView := FHost.NewDiff(mId, mTarget, mOld, mRequest.NewText, ViewDecided);
   FViews.Add(mId, mView);
-  mView.Show;
+  mView.Present;
 end;
 
 procedure TAtlasIdeLinkProposals.ViewDecided(AId: Integer; ADecision: TAtlasLinkDecision);
@@ -862,7 +914,7 @@ var
   mTarget: string;
   mError: string;
   mChanged: Boolean;
-  mView: TAtlasLinkDiffView;
+  mView: IAtlasLinkDiffWindow;
 begin
   if ADecision = TAtlasLinkDecision.Reject then
   begin
@@ -882,21 +934,21 @@ begin
     begin
       if mChanged and FDiffs.Find(AId, mDiff) then
       begin
-        mView.ShowLines(TAtlasLinkDiffView.DiffLines(ExtractFileName(mTarget), mDiff.OldText, mDiff.Request.NewText));
+        mView.ShowDiff(mDiff.OldText, mDiff.Request.NewText);
       end;
       mView.Reopen;
     end;
-    TAtlasIdeHost.Message(mError);
+    FServices.Say(mError);
     Exit;
   end;
   FActivity.EditApplied(mTarget, FClients(), GetTickCount64);
   Retire(AId);
-  FDiffs.Decide(AId, True, TAtlasIdeLinkEditor.CurrentText(mTarget));
+  FDiffs.Decide(AId, True, FHost.Editor.CurrentText(mTarget));
   if ADecision = TAtlasLinkDecision.Edit then
   begin
     TAtlasIdeNavigation.ShowFile(mTarget);
   end;
-  TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffAccepted,
+  FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffAccepted,
     [ExtractFileName(mTarget)]));
 end;
 
@@ -908,7 +960,7 @@ var
 begin
   AChanged := False;
   mTarget := TargetOf(ADiff.Request);
-  mCurrent := TAtlasIdeLinkEditor.CurrentText(mTarget);
+  mCurrent := FHost.Editor.CurrentText(mTarget);
   if mCurrent <> ADiff.OldText then
   begin
     // Die Datei hat sich seit dem Zeigen geändert: neuen Stand zeigen und erneut entscheiden lassen.
@@ -917,7 +969,7 @@ begin
     Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffChanged, [ExtractFileName(mTarget)]);
     Exit;
   end;
-  mDocument := TAtlasIdeLinkEditor.Document(mTarget);
+  mDocument := FHost.Editor.Document(mTarget);
   try
     if not mDocument.Open and not FileExists(mTarget) then
     begin
@@ -926,8 +978,9 @@ begin
       Result := '';
       Exit;
     end;
-    Result := ApplyInEditor(TAtlasEditInboxPlan.EditOf(mTarget, ADiff.OldText, ADiff.Request.NewText));
-    if (Result = '') and mDocument.Open and not TAtlasIdeLinkEditor.Save(mTarget) then
+    Result := FServices.ApplyEdit(TAtlasEditInboxPlan.EditOf(mTarget, ADiff.OldText, ADiff.Request.NewText),
+      TAtlasUnopenedPolicy.WriteToDisk, FUndoName);
+    if (Result = '') and mDocument.Open and not FHost.Editor.Save(mTarget) then
     begin
       Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDiffNotSaved);
     end;
@@ -948,22 +1001,21 @@ begin
   Retire(AId);
   if FDiffs.Find(AId, mDiff) and FDiffs.Decide(AId, False, '') then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffRejected,
+    FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffRejected,
       [ExtractFileName(TargetOf(mDiff.Request))]));
   end;
 end;
 
 procedure TAtlasIdeLinkProposals.Retire(AId: Integer);
 var
-  mView: TAtlasLinkDiffView;
+  mView: IAtlasLinkDiffWindow;
 begin
   if not FViews.TryGetValue(AId, mView) then
   begin
     Exit;
   end;
   FViews.Remove(AId);
-  mView.OnDecide := nil;
-  mView.Hide;
+  mView.Dismiss;
   // Freigegeben im nächsten Takt: Das Fenster kann gerade in seinem eigenen Ereignis sein.
   FRetired.Add(mView);
 end;

@@ -1,14 +1,13 @@
 ﻿unit Atlas.IDE.Assistants.Access.Hosting.LogWindow;
 
 // Andockbares Fenster „Atlas-KI-Protokoll“ (#2049): verankerbar über TAtlasIdeDockWindow, Inhalt
-// TAtlasAssistantsLogFrame, IDE-Thema, Atlas-Symbol im Titel. Das Protokoll (TAtlasAssistantsLog) gehört der
-// Composition; TAtlasIdeAssistantsLogView verdrahtet den Frame damit, solange assistants.log an ist:
+// TAtlasAssistantsLogFrame, IDE-Thema, Atlas-Symbol im Titel. TAtlasIdeAssistantsLogView verdrahtet den Frame mit
+// dem Zugang zum Protokoll (IAtlasAssistantsLogAccess), solange assistants.log an ist:
 // - nach jeder Änderung des Protokolls (Version, alle 500 ms geprüft) neu füllen,
 // - Doppelklick springt an die erste geänderte Zeile, „Unterschied“ zeigt alt und neu, „Alle dieser Sitzung“ den
 //   Unterschied aller Änderungen,
 // - „Zurücknehmen“ ersetzt genau den geänderten Block wieder durch den alten Text, als ein Rückgängig-Schritt, nur wenn
-//   er dort noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); sonst ist der Knopf gesperrt und sagt
-//   warum. War der Puffer vorher gespeichert, wird danach gespeichert (wie der Bearbeitungseingang).
+//   er dort noch unverändert steht (über den Zugang); sonst ist der Knopf gesperrt und sagt warum.
 // Prepare meldet das Fenster früh bei der IDE an (Desktop speichert und stellt es wieder her), Release beim Abmelden
 // des Moduls: Danach erreicht nichts mehr das Modul (ADR 0017, Regel 3).
 
@@ -17,8 +16,7 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.Hosting.LogFrame;
 
 type
@@ -43,11 +41,9 @@ type
   public const
     cTickMs = 500;
   private
-    FLog: TAtlasAssistantsLog;
-    FFiles: IAtlasEditorFiles;
+    FLog: IAtlasAssistantsLogAccess;
     FTimer: TTimer;
     FShownVersion: Integer;
-    FOnMessage: TProc<string>;
     procedure Tick(Sender: TObject);
     procedure Wire(AFrame: TAtlasAssistantsLogFrame);
     procedure Fill(AFrame: TAtlasAssistantsLogFrame);
@@ -56,11 +52,9 @@ type
     procedure Selected(const AEntry: TAtlasAssistantsLogEntry);
     procedure SessionDiff;
     procedure ClearLog;
-    function CurrentText(const AFileName: string; out ABuffer: TAtlasEditorFile): Boolean;
   public
-    /// <summary>ALog gehört der Composition und lebt länger; AFiles: offene Dateien der IDE; AOnMessage: Zeile für
-    /// die Meldungsansicht.</summary>
-    constructor Create(ALog: TAtlasAssistantsLog; const AFiles: IAtlasEditorFiles; const AOnMessage: TProc<string>);
+    /// <summary>ALog: Zugang zum Protokoll (lesen, Unterschiede, Zurücknehmen).</summary>
+    constructor Create(const ALog: IAtlasAssistantsLogAccess);
     destructor Destroy; override;
     /// <summary>Fenster zeigen und füllen.</summary>
     procedure ShowWindow;
@@ -80,12 +74,8 @@ uses
   Vcl.ComCtrls,
   DesignIntf,
   ToolsAPI,
-  Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Assistants.Access.EditPlan,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Assistants.Access.Texts;
 
@@ -250,15 +240,12 @@ end;
 
 { TAtlasIdeAssistantsLogView }
 
-constructor TAtlasIdeAssistantsLogView.Create(ALog: TAtlasAssistantsLog; const AFiles: IAtlasEditorFiles;
-  const AOnMessage: TProc<string>);
+constructor TAtlasIdeAssistantsLogView.Create(const ALog: IAtlasAssistantsLogAccess);
 var
   mFrame: TAtlasAssistantsLogFrame;
 begin
   inherited Create;
   FLog := ALog;
-  FFiles := AFiles;
-  FOnMessage := AOnMessage;
   FShownVersion := -1;
   TAtlasIdeAssistantsLogWindow.OnFrame :=
     procedure(AFrame: TAtlasAssistantsLogFrame)
@@ -298,6 +285,7 @@ begin
     mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), 0);
   end;
   TAtlasIdeAssistantsLogWindow.Hide;
+  FLog := nil;
   inherited Destroy;
 end;
 
@@ -369,7 +357,7 @@ begin
   if AEntry.HasChange and AEntry.Change.Kept then
   begin
     TAtlasUndoDiffView.Execute(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogDiffTitle,
-      [ExtractFileName(AEntry.FileName)]), AEntry.Change.DiffLines);
+      [ExtractFileName(AEntry.FileName)]), FLog.EntryDiffLines(AEntry));
   end;
 end;
 
@@ -384,90 +372,28 @@ begin
   FLog.Clear;
 end;
 
-function TAtlasIdeAssistantsLogView.CurrentText(const AFileName: string; out ABuffer: TAtlasEditorFile): Boolean;
-begin
-  ABuffer := FFiles.Buffer(AFileName);
-  Result := ABuffer.Open;
-end;
-
 procedure TAtlasIdeAssistantsLogView.Selected(const AEntry: TAtlasAssistantsLogEntry);
 var
-  mBuffer: TAtlasEditorFile;
-  mNewText: string;
   mFrame: TAtlasAssistantsLogFrame;
-  mBlock: TAtlasLogRevertBlock;
 begin
   mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
-  if mFrame = nil then
+  if mFrame <> nil then
   begin
-    Exit;
+    mFrame.SetRevertState(FLog.RevertBlock(AEntry));
   end;
-  // Nicht offene Dateien öffnet erst „Zurücknehmen“; bis dahin gilt der Plan gegen den Text, den die IDE kennt.
-  if CurrentText(AEntry.FileName, mBuffer) then
-  begin
-    mBlock := FLog.RevertPlan(AEntry.Id, mBuffer.Text, mNewText);
-  end
-  else
-  begin
-    mBlock := FLog.RevertPlan(AEntry.Id, '', mNewText);
-    if mBlock = TAtlasLogRevertBlock.ChangedSince then
-    begin
-      mBlock := TAtlasLogRevertBlock.None;
-    end;
-  end;
-  mFrame.SetRevertState(mBlock);
 end;
 
 function TAtlasIdeAssistantsLogView.Revert(const AEntry: TAtlasAssistantsLogEntry): Boolean;
 var
-  mBuffer: TAtlasEditorFile;
-  mNewText, mError: string;
   mBlock: TAtlasLogRevertBlock;
   mFrame: TAtlasAssistantsLogFrame;
 begin
-  Result := False;
-  if not CurrentText(AEntry.FileName, mBuffer) then
-  begin
-    // Zurückgenommen wird im Editorpuffer: erst öffnen.
-    TAtlasIdeNavigation.ShowFile(AEntry.FileName);
-    if not CurrentText(AEntry.FileName, mBuffer) then
-    begin
-      Exit;
-    end;
-  end;
-  mBlock := FLog.RevertPlan(AEntry.Id, mBuffer.Text, mNewText);
+  Result := FLog.Revert(AEntry, mBlock);
   mFrame := TAtlasIdeAssistantsLogWindow.ExistingFrame;
-  if mBlock <> TAtlasLogRevertBlock.None then
+  if (not Result) and (mBlock <> TAtlasLogRevertBlock.None) and (mFrame <> nil) then
   begin
-    if mFrame <> nil then
-    begin
-      mFrame.SetRevertState(mBlock);
-    end;
-    Exit;
+    mFrame.SetRevertState(mBlock);
   end;
-  mError := TAtlasIdeWorkspaceEdit.Apply(TAtlasEditInboxPlan.EditOf(AEntry.FileName, mBuffer.Text, mNewText),
-    TAtlasUnopenedPolicy.OpenInEditor, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionRevert)).Error;
-  if mError <> '' then
-  begin
-    if Assigned(FOnMessage) then
-    begin
-      FOnMessage(mError);
-    end;
-    Exit;
-  end;
-  // War der Puffer gespeichert, bleibt er es: Der MCP-Server liest über die Platte.
-  if not mBuffer.Modified then
-  begin
-    FFiles.Save(AEntry.FileName);
-  end;
-  FLog.MarkReverted(AEntry.Id);
-  TAtlasIdeLogEntries.AddEdit(FLog, TAtlasAssistantsLogKind.Reverted, AEntry.FileName, AEntry.Origin,
-    mBuffer.Text, mNewText);
-  if Assigned(FOnMessage) then
-  begin
-    FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogRevertDone, [ExtractFileName(AEntry.FileName)]));
-  end;
-  Result := True;
 end;
 
 end.

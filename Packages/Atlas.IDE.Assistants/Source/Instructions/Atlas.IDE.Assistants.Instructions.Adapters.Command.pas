@@ -4,8 +4,8 @@
 // aktualisieren“ (Atlas-Menü und Befehlspalette) lässt den Server den Abschnitt aus atlas.json in jede Datei aus
 // assistants.instructions.file schreiben und zeigt danach je Datei den Vergleich alt/neu in der Meldungsansicht.
 // Nach dem Speichern einer atlas.json fragt das Modul den Stand ab und weist auf veraltete Abschnitte hin
-// (assistants.instructionsHint). Serverbefehle nur über TAtlasIdeHost, Antworten nur, solange der Scope des Moduls
-// offen ist (Regel 3).
+// (assistants.instructionsHint). Serverbefehle und Meldungen über TAtlasInstructionsServices, die die Shell füllt;
+// Antworten nur, solange der Scope des Moduls offen ist (Regel 3).
 
 interface
 
@@ -16,18 +16,34 @@ uses
 type
   TAtlasModuleScopeFunc = reference to function: IAtlasModuleScope;
 
+  /// <summary>Serverbefehl ACommand im Hintergrund (startet den Server bei Bedarf); ADone im Hauptthread, nur solange
+  /// AScope offen ist. False = nicht gestartet.</summary>
+  TAtlasInstructionsRun = reference to function(const AScope: IAtlasModuleScope; const ACommand,
+    AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
+
+  /// <summary>Dienste der IDE für den Befehl; die Shell füllt sie.</summary>
+  TAtlasInstructionsServices = record
+    /// <summary>Zeile für die Meldungsansicht.</summary>
+    Message: TProc<string>;
+    /// <summary>Der Server läuft.</summary>
+    SessionRunning: TFunc<Boolean>;
+    RunCommand: TAtlasInstructionsRun;
+  end;
+
   TAtlasIdeInstructions = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource, IAtlasFollowsSaves)
   public const
     cCommandId = 'atlas.assistants.updateInstructions';
     cTimeoutMs = 30000;
   private
     FScope: TAtlasModuleScopeFunc;
+    FServices: TAtlasInstructionsServices;
     /// <summary>Server fragen bzw. schreiben lassen; AWrite: Abschnitte schreiben und den Vergleich melden, sonst
     /// nur veraltete Abschnitte melden.</summary>
     procedure Run(const AUri: string; AWrite: Boolean);
   public
-    /// <summary>AScope liefert den Scope des Moduls (nil nach dem Abmelden).</summary>
-    constructor Create(const AScope: TAtlasModuleScopeFunc);
+    /// <summary>AScope liefert den Scope des Moduls (nil nach dem Abmelden); AServices: Dienste der IDE.</summary>
+    constructor Create(const AScope: TAtlasModuleScopeFunc; const AServices: TAtlasInstructionsServices);
+    destructor Destroy; override;
     function Commands: TArray<TAtlasModuleCommand>;
     function MenuEntries: TArray<TAtlasMenuEntry>;
     procedure FileSaved(const AFileName: string);
@@ -40,36 +56,35 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Assistants.Instructions.Protocol,
-  Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.Texts;
 
 /// <summary>Meldet eine Datei nach dem Schreiben: geschrieben mit Vergleich, aktuell oder Fehler.</summary>
-procedure ReportWritten(const AFile: TAtlasInstructionsFile);
+procedure ReportWritten(const AFile: TAtlasInstructionsFile; const ASay: TProc<string>);
 var
   mLine: string;
 begin
   if AFile.Error <> '' then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsFailed,
+    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsFailed,
       [AFile.FileName, AFile.Error]));
   end
   else if AFile.Written then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsWritten, [AFile.FileName]));
+    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsWritten, [AFile.FileName]));
     for mLine in TAtlasInstructions.Diff(AFile.OldSection, AFile.NewSection) do
     begin
-      TAtlasIdeHost.Message('  ' + mLine);
+      ASay('  ' + mLine);
     end;
   end
   else
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsCurrent, [AFile.FileName]));
+    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsCurrent, [AFile.FileName]));
   end;
 end;
 
 /// <summary>Antwort des Servers melden. Eigene Routine, damit die anonyme Methode nur AWrite einfängt.</summary>
-function AnswerHandler(AWrite: Boolean): TProc<string>;
+function AnswerHandler(AWrite: Boolean; const ASay: TProc<string>): TProc<string>;
 begin
   Result :=
     procedure(AText: string)
@@ -90,21 +105,21 @@ begin
       end;
       if AWrite and (AText = '') then
       begin
-        TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
+        ASay(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
       end
       else if AWrite and (mFiles = nil) then
       begin
-        TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoFiles));
+        ASay(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoFiles));
       end;
       for mFile in mFiles do
       begin
         if AWrite then
         begin
-          ReportWritten(mFile);
+          ReportWritten(mFile, ASay);
         end
         else if mFile.Outdated then
         begin
-          TAtlasIdeHost.Message(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsStale,
+          ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsStale,
             [mFile.FileName]));
         end;
       end;
@@ -113,10 +128,19 @@ end;
 
 { TAtlasIdeInstructions }
 
-constructor TAtlasIdeInstructions.Create(const AScope: TAtlasModuleScopeFunc);
+constructor TAtlasIdeInstructions.Create(const AScope: TAtlasModuleScopeFunc;
+  const AServices: TAtlasInstructionsServices);
 begin
   inherited Create;
   FScope := AScope;
+  FServices := AServices;
+end;
+
+destructor TAtlasIdeInstructions.Destroy;
+begin
+  FServices := Default(TAtlasInstructionsServices);
+  FScope := nil;
+  inherited Destroy;
 end;
 
 procedure TAtlasIdeInstructions.Run(const AUri: string; AWrite: Boolean);
@@ -129,14 +153,14 @@ begin
     Exit;
   end;
   // Schreiben startet den Server bei Bedarf; der Hinweis nach dem Speichern fragt nur einen laufenden.
-  if not AWrite and (TAtlasIdeHost.ActiveSession = nil) then
+  if not AWrite and not FServices.SessionRunning() then
   begin
     Exit;
   end;
-  if not TAtlasIdeHost.RunServerCommandAsync(mScope, TAtlasFeature.Server, TAtlasInstructions.cCommand,
-    TAtlasInstructions.Arguments(AUri, AWrite), cTimeoutMs, AnswerHandler(AWrite)) and AWrite then
+  if not FServices.RunCommand(mScope, TAtlasInstructions.cCommand, TAtlasInstructions.Arguments(AUri, AWrite),
+    cTimeoutMs, AnswerHandler(AWrite, FServices.Message)) and AWrite then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
+    FServices.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
   end;
 end;
 

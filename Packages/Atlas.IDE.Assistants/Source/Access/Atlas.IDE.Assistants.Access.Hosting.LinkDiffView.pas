@@ -4,7 +4,8 @@
 // Fenster zeigt den vereinigten Unterschied zwischen dem jetzigen Stand der Datei und dem Vorschlag in fester
 // Schrift; „Annehmen“, „Ablehnen“ und „Annehmen und öffnen“ melden die Entscheidung über OnDecide. Schließen über
 // das Kreuz oder Esc gilt als Ablehnen. Das Fenster entscheidet nur einmal; was dann geschieht (Anwenden, Antwort
-// an den Assistenten, Freigeben), macht die Kopplung.
+// an den Assistenten, Freigeben), macht die Kopplung. TAtlasLinkDiffWindow gibt es der Kopplung als
+// IAtlasLinkDiffWindow.
 
 interface
 
@@ -15,15 +16,10 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Assistants.Access.Contract.Link;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasLinkDecision = (Accept, Reject, Edit);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasLinkDecided = reference to procedure(AId: Integer; ADecision: TAtlasLinkDecision);
-
   TAtlasLinkDiffView = class(TAtlasDialog)
   private
     FId: Integer;
@@ -57,6 +53,21 @@ type
     property AcceptButton: TButton read FAccept;
     property RejectButton: TButton read FReject;
     property EditButton: TButton read FEdit;
+  end;
+
+  TAtlasLinkDiffWindow = class(TInterfacedObject, IAtlasLinkDiffWindow)
+  private
+    FView: TAtlasLinkDiffView;
+    FFileName: string;
+  public
+    constructor Create(AId: Integer; const AFileName, AOld, ANew: string; const AOnDecide: TAtlasLinkDecided);
+    destructor Destroy; override;
+    procedure Present;
+    procedure Dismiss;
+    procedure Reopen;
+    procedure ShowDiff(const AOld, ANew: string);
+    /// <summary>Fabrik für die Kopplung.</summary>
+    class function Factory: TAtlasLinkDiffWindowFactory; static;
   end;
 
 implementation
@@ -192,6 +203,60 @@ begin
   // Freigeben macht die Kopplung; Schließen ohne Entscheidung lehnt ab.
   AAction := caHide;
   Decide(TAtlasLinkDecision.Reject);
+end;
+
+{ TAtlasLinkDiffWindow }
+
+constructor TAtlasLinkDiffWindow.Create(AId: Integer; const AFileName, AOld, ANew: string;
+  const AOnDecide: TAtlasLinkDecided);
+begin
+  inherited Create;
+  FFileName := ExtractFileName(AFileName);
+  FView := TAtlasLinkDiffView.CreateView(nil, AId,
+    TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffTitle, [FFileName]),
+    TAtlasLinkDiffView.DiffLines(FFileName, AOld, ANew));
+  FView.OnDecide := AOnDecide;
+end;
+
+destructor TAtlasLinkDiffWindow.Destroy;
+begin
+  if FView <> nil then
+  begin
+    FView.OnDecide := nil;
+  end;
+  FreeAndNil(FView);
+  inherited Destroy;
+end;
+
+procedure TAtlasLinkDiffWindow.Present;
+begin
+  FView.Show;
+end;
+
+procedure TAtlasLinkDiffWindow.Dismiss;
+begin
+  FView.OnDecide := nil;
+  FView.Hide;
+end;
+
+procedure TAtlasLinkDiffWindow.Reopen;
+begin
+  FView.Reopen;
+end;
+
+procedure TAtlasLinkDiffWindow.ShowDiff(const AOld, ANew: string);
+begin
+  FView.ShowLines(TAtlasLinkDiffView.DiffLines(FFileName, AOld, ANew));
+end;
+
+class function TAtlasLinkDiffWindow.Factory: TAtlasLinkDiffWindowFactory;
+begin
+  Result :=
+    function(AId: Integer; const AFileName, AOld, ANew: string; const AOnDecide: TAtlasLinkDecided):
+      IAtlasLinkDiffWindow
+    begin
+      Result := TAtlasLinkDiffWindow.Create(AId, AFileName, AOld, ANew, AOnDecide);
+    end;
 end;
 
 end.

@@ -3,10 +3,14 @@
 // Assistenten-Kopplung (#2377), Vertrag zwischen dem Protokoll (Atlas.IDE.Assistants.Access.LinkProtocol) und der IDE:
 // was die IDE dem verbundenen Assistenten liefert und für ihn tut (IAtlasLinkIde), der Ausgang einer Verbindung
 // (IAtlasLinkPeer) und die Records dazwischen. Zeilen und Zeichen sind 0-basiert wie im LSP.
+// Dazu, was die Kopplung (Atlas.IDE.Assistants.Access.Link) von der IDE braucht: Editor (IAtlasLinkEditor),
+// Vergleichsfenster der Vorschläge (IAtlasLinkDiffWindow) und das Menü des Statusfelds (IAtlasLinkMenu); die Shell
+// gibt sie ihr als TAtlasLinkHost.
 
 interface
 
 uses
+  System.Types,
   System.SysUtils;
 
 type
@@ -104,6 +108,73 @@ type
   IAtlasLinkPeer = interface
     ['{1F8B6D27-3C59-4A0E-B7D4-92E05C1A6B38}']
     procedure Send(const AJson: string);
+  end;
+
+  /// <summary>Bereich im Text; Found = False, wenn startText nicht vorkommt.</summary>
+  TAtlasLinkRange = record
+    Found: Boolean;
+    Start: TAtlasLinkPosition;
+    Stop: TAtlasLinkPosition;
+  end;
+
+  {$SCOPEDENUMS ON}
+  TAtlasLinkDecision = (Accept, Reject, Edit);
+  {$SCOPEDENUMS OFF}
+
+  TAtlasLinkDecided = reference to procedure(AId: Integer; ADecision: TAtlasLinkDecision);
+
+  /// <summary>Vergleichsfenster eines Vorschlags; es entscheidet einmal und meldet das an den Rückruf der Fabrik.
+  /// Mit der letzten Referenz geht das Fenster.</summary>
+  IAtlasLinkDiffWindow = interface
+    ['{609C90BF-CFC3-43C5-A9BC-D5ACB5E5B2EA}']
+    procedure Present;
+    /// <summary>Rückruf lösen und verbergen.</summary>
+    procedure Dismiss;
+    /// <summary>Entscheidung gilt nicht (Anwenden scheiterte): Knöpfe wieder frei.</summary>
+    procedure Reopen;
+    /// <summary>Unterschied neu zeigen (die Datei hat sich inzwischen geändert).</summary>
+    procedure ShowDiff(const AOld, ANew: string);
+  end;
+
+  /// <summary>Fenster für Vorschlag AId an AFileName von AOld nach ANew; AOnDecide meldet die Entscheidung.
+  /// </summary>
+  TAtlasLinkDiffWindowFactory = reference to function(AId: Integer; const AFileName, AOld, ANew: string;
+    const AOnDecide: TAtlasLinkDecided): IAtlasLinkDiffWindow;
+
+  /// <summary>Menü des Statusfelds „Assistent verbunden“.</summary>
+  IAtlasLinkMenu = interface
+    ['{65F6727E-CECE-45FF-9E9C-73273047B46D}']
+    /// <summary>An APoint zeigen; AOnDisconnect bei „Trennen“.</summary>
+    procedure Popup(const APoint: TPoint; const AOnDisconnect: TProc);
+  end;
+
+  /// <summary>Editor der IDE für die Kopplung; nur im Hauptthread.</summary>
+  IAtlasLinkEditor = interface
+    ['{6CC5FF30-86B7-4278-99A8-55E04195D91E}']
+    /// <summary>Ordner der Projekte der Gruppe, sonst der Ordner der obersten Datei.</summary>
+    function Folders: TArray<string>;
+    function Tabs: TArray<TAtlasLinkTab>;
+    /// <summary>Auswahl bzw. Schreibmarke im Editor; den Text holt sie nur, wenn sich der Bereich gegenüber
+    /// ACacheKey geändert hat (große Auswahlen kosten sonst bei jedem Takt).</summary>
+    function Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection;
+    /// <summary>AFileName im Editor zeigen; False, wenn es nicht ging.</summary>
+    function ShowFile(const AFileName: string): Boolean;
+    /// <summary>Bereich ARange in der obersten Ansicht markieren, wenn sie AFileName mit dem Text AText zeigt.
+    /// </summary>
+    procedure SelectRange(const AFileName, AText: string; const ARange: TAtlasLinkRange);
+    function Document(const AFileName: string): TAtlasLinkDocument;
+    function Save(const AFileName: string): Boolean;
+    /// <summary>Befunde und Compilermeldungen von AFileName; '' = aller offenen Dateien.</summary>
+    function Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
+    /// <summary>Text der Datei, wie sie gerade ist: Puffer, sonst Platte; '' für eine neue Datei.</summary>
+    function CurrentText(const AFileName: string): string;
+  end;
+
+  /// <summary>Was die Kopplung von der IDE bekommt.</summary>
+  TAtlasLinkHost = record
+    Editor: IAtlasLinkEditor;
+    NewDiff: TAtlasLinkDiffWindowFactory;
+    Menu: IAtlasLinkMenu;
   end;
 
 implementation

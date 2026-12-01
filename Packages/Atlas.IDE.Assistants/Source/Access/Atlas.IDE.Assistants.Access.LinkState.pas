@@ -45,13 +45,6 @@ type
     Done: TAtlasLinkDiffDone;
   end;
 
-  /// <summary>Bereich im Text; Found = False, wenn startText nicht vorkommt.</summary>
-  TAtlasLinkRange = record
-    Found: Boolean;
-    Start: TAtlasLinkPosition;
-    Stop: TAtlasLinkPosition;
-  end;
-
   TAtlasLinkText = class
   public
     /// <summary>Zeilen von AText (CRLF, LF oder CR); ein leerer Text hat eine Zeile.</summary>

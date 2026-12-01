@@ -90,7 +90,7 @@ contains
   Atlas.IDE.Assistants.Ai.Probe in 'Source\Ai\Atlas.IDE.Assistants.Ai.Probe.pas',
   Atlas.IDE.Assistants.Ai.Adapters.Text in 'Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.Text.pas',
   Atlas.IDE.Assistants.Access.EditIntake in 'Source\Access\Atlas.IDE.Assistants.Access.EditIntake.pas',
-  Atlas.IDE.Assistants.Access.Hosting.EditMarks in 'Source\Access\Atlas.IDE.Assistants.Access.Hosting.EditMarks.pas',
+  Atlas.IDE.Assistants.Shell.EditMarks in 'Source\Shell\Atlas.IDE.Assistants.Shell.EditMarks.pas',
   Atlas.IDE.Assistants.Access.LogEntries in 'Source\Access\Atlas.IDE.Assistants.Access.LogEntries.pas',
   Atlas.IDE.Assistants.Access.HeldOffers in 'Source\Access\Atlas.IDE.Assistants.Access.HeldOffers.pas',
   Atlas.IDE.Assistants.Access.QuestionIntake in 'Source\Access\Atlas.IDE.Assistants.Access.QuestionIntake.pas',

@@ -1,57 +1,64 @@
 ﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkEditor;
 
-// Assistenten-Kopplung (#2377), Adapter zur Open Tools API: was die Werkzeuge des verbundenen Assistenten über
-// die IDE wissen und in ihr tun. Arbeitsordner (Ordner der Projekte der Gruppe), offene Reiter in ihrer
-// Reihenfolge, Auswahl bzw. Schreibmarke im Editor (Spalten des Editors in Zeichen umgerechnet, Tabs beachtet),
-// Datei öffnen und einen Bereich markieren, Zustand und Speichern einer Datei, Befunde der Atlas-Prüfung und
-// Compilermeldungen aus dem Problemspeicher (#909) und der aktuelle Text einer Datei (Puffer, sonst Platte) für
-// den Vergleich. Nur im Hauptthread.
+// Assistenten-Kopplung (#2377), Editor der IDE über die Open Tools API (IAtlasLinkEditor): was die Werkzeuge des
+// verbundenen Assistenten über die IDE wissen und in ihr tun. Arbeitsordner (Ordner der Projekte der Gruppe), offene
+// Reiter in ihrer Reihenfolge, Auswahl bzw. Schreibmarke im Editor (Spalten des Editors in Zeichen umgerechnet, Tabs
+// beachtet), Datei zeigen und einen Bereich markieren, Zustand und Speichern einer Datei, Befunde der Atlas-Prüfung
+// und Compilermeldungen aus dem Problemspeicher (#909) und der aktuelle Text einer Datei (Puffer, sonst Platte) für
+// den Vergleich. Was dafür von Base kommt (offene und geänderte Dateien, Problemspeicher, Text), reicht die Shell
+// als TAtlasLinkEditorServices herein. Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Files.Contract,
+  Atlas.Plugin.Problems.Store,
   Atlas.IDE.Assistants.Access.Contract.Link;
 
 type
-  TAtlasIdeLinkEditor = class
+  /// <summary>Dienste von Base für den Editor der Kopplung; die Shell füllt sie.</summary>
+  TAtlasLinkEditorServices = record
+    Files: IAtlasEditorFiles;
+    /// <summary>Offene bzw. ungespeichert geänderte Dateien.</summary>
+    OpenFiles: TFunc<TArray<string>>;
+    ModifiedFiles: TFunc<TArray<string>>;
+    /// <summary>Problemspeicher; nil ohne.</summary>
+    Problems: TFunc<TAtlasProblemStore>;
+    /// <summary>Text wie die Änderung ihn sieht: Puffer, offenes Formular, sonst die Platte.</summary>
+    CurrentText: TFunc<string, string>;
+  end;
+
+  TAtlasIdeLinkEditor = class(TInterfacedObject, IAtlasLinkEditor)
   public const
     /// <summary>Längster Auswahltext, der an den Assistenten geht.</summary>
     cMaxSelectionChars = 200000;
+  private
+    FServices: TAtlasLinkEditorServices;
   public
-    class function Folders: TArray<string>; static;
-    class function Tabs: TArray<TAtlasLinkTab>; static;
-    /// <summary>Auswahl bzw. Schreibmarke im Editor; den Text holt sie nur, wenn sich der Bereich gegenüber
-    /// ACacheKey geändert hat (große Auswahlen kosten sonst bei jedem Takt).</summary>
-    class function Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection; static;
-    class function OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult; static;
-    class function Document(const AFileName: string): TAtlasLinkDocument; static;
-    class function Save(const AFileName: string): Boolean; static;
-    class function Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>; static;
-    /// <summary>Text der Datei, wie sie gerade ist: Puffer, sonst Platte; '' für eine neue Datei.</summary>
-    class function CurrentText(const AFileName: string): string; static;
-    /// <summary>Zeilen der Auswahl bzw. der Schreibmarke im Editor (0-basiert) für at_mentioned.</summary>
-    class function Mention(out AFileName: string; out ALineStart, ALineEnd: Integer): Boolean; static;
+    constructor Create(const AServices: TAtlasLinkEditorServices);
+    function Folders: TArray<string>;
+    function Tabs: TArray<TAtlasLinkTab>;
+    function Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection;
+    function ShowFile(const AFileName: string): Boolean;
+    procedure SelectRange(const AFileName, AText: string; const ARange: TAtlasLinkRange);
+    function Document(const AFileName: string): TAtlasLinkDocument;
+    function Save(const AFileName: string): Boolean;
+    function Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
+    function CurrentText(const AFileName: string): string;
   end;
 
 implementation
 
 uses
   System.StrUtils,
-  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Assistants.Access.LinkState,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Files.DirtyExport,
-  Atlas.IDE.Problems.Controller;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   cSeverityNames: array[TAtlasProblemSeverity] of string = ('Error', 'Warning', 'Information', 'Hint');
@@ -75,7 +82,15 @@ begin
   AList := AList + [AFolder];
 end;
 
-class function TAtlasIdeLinkEditor.Folders: TArray<string>;
+{ TAtlasIdeLinkEditor }
+
+constructor TAtlasIdeLinkEditor.Create(const AServices: TAtlasLinkEditorServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+function TAtlasIdeLinkEditor.Folders: TArray<string>;
 var
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
@@ -105,15 +120,15 @@ begin
   end;
 end;
 
-class function TAtlasIdeLinkEditor.Tabs: TArray<TAtlasLinkTab>;
+function TAtlasIdeLinkEditor.Tabs: TArray<TAtlasLinkTab>;
 var
   mFiles: TArray<string>;
   mModified: TArray<string>;
   mActive: string;
   mIndex: Integer;
 begin
-  mFiles := TAtlasEditorTabs.Ordered(TAtlasDirtyExport.OpenFiles);
-  mModified := TAtlasDirtyExport.ModifiedFiles;
+  mFiles := TAtlasEditorTabs.Ordered(FServices.OpenFiles());
+  mModified := FServices.ModifiedFiles();
   mActive := TAtlasEditorBuffer.TopFileName;
   Result := nil;
   SetLength(Result, Length(mFiles));
@@ -132,7 +147,7 @@ begin
     AColumn, TAtlasEditorBuffer.TabWidth(AView.Buffer)));
 end;
 
-class function TAtlasIdeLinkEditor.Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection;
+function TAtlasIdeLinkEditor.Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection;
 var
   mView: IOTAEditView;
   mBlock: IOTAEditBlock;
@@ -165,8 +180,12 @@ begin
   Result.Text := ACacheText;
 end;
 
-/// <summary>Bereich ARange in der obersten Ansicht markieren, wenn sie AFileName zeigt.</summary>
-procedure SelectRange(const AFileName, AText: string; const ARange: TAtlasLinkRange);
+function TAtlasIdeLinkEditor.ShowFile(const AFileName: string): Boolean;
+begin
+  Result := TAtlasIdeNavigation.ShowFile(AFileName);
+end;
+
+procedure TAtlasIdeLinkEditor.SelectRange(const AFileName, AText: string; const ARange: TAtlasLinkRange);
 var
   mView: IOTAEditView;
   mLines: TArray<string>;
@@ -193,27 +212,7 @@ begin
   mView.Paint;
 end;
 
-class function TAtlasIdeLinkEditor.OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
-var
-  mText: string;
-begin
-  Result := Default(TAtlasLinkOpenResult);
-  if not Document(ARequest.FileName).Open and not FileExists(ARequest.FileName) then
-  begin
-    Exit;
-  end;
-  if not TAtlasIdeNavigation.ShowFile(ARequest.FileName) then
-  begin
-    Exit;
-  end;
-  Result.Opened := True;
-  mText := CurrentText(ARequest.FileName);
-  Result.LineCount := TAtlasLinkText.LineCount(mText);
-  SelectRange(ARequest.FileName, mText, TAtlasLinkText.FindRange(mText, ARequest.StartText, ARequest.EndText,
-    ARequest.SelectToEndOfLine));
-end;
-
-class function TAtlasIdeLinkEditor.Document(const AFileName: string): TAtlasLinkDocument;
+function TAtlasIdeLinkEditor.Document(const AFileName: string): TAtlasLinkDocument;
 var
   mBuffer: TAtlasEditorFile;
 begin
@@ -222,17 +221,17 @@ begin
   begin
     Exit;
   end;
-  mBuffer := TAtlasIdeHost.EditorFiles.Buffer(AFileName);
+  mBuffer := FServices.Files.Buffer(AFileName);
   Result.Open := mBuffer.Open;
   Result.Dirty := mBuffer.Modified;
 end;
 
-class function TAtlasIdeLinkEditor.Save(const AFileName: string): Boolean;
+function TAtlasIdeLinkEditor.Save(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeHost.EditorFiles.Save(AFileName);
+  Result := FServices.Files.Save(AFileName);
 end;
 
-class function TAtlasIdeLinkEditor.Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
+function TAtlasIdeLinkEditor.Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
 var
   mStore: TAtlasProblemStore;
   mFiles: TArray<string>;
@@ -241,7 +240,7 @@ var
   mItem: TAtlasLinkDiagnostic;
 begin
   Result := nil;
-  mStore := TAtlasProblemsController.Current;
+  mStore := FServices.Problems();
   if mStore = nil then
   begin
     Exit;
@@ -252,7 +251,7 @@ begin
   end
   else
   begin
-    mFiles := TAtlasDirtyExport.OpenFiles;
+    mFiles := FServices.OpenFiles();
   end;
   for mFile in mFiles do
   begin
@@ -276,30 +275,10 @@ begin
   end;
 end;
 
-class function TAtlasIdeLinkEditor.CurrentText(const AFileName: string): string;
+function TAtlasIdeLinkEditor.CurrentText(const AFileName: string): string;
 begin
   // Wie die Änderung sie sieht: Puffer, offenes Formular, sonst die Platte mit erkannter Kodierung.
-  Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
-end;
-
-class function TAtlasIdeLinkEditor.Mention(out AFileName: string; out ALineStart, ALineEnd: Integer): Boolean;
-var
-  mKey: string;
-  mText: string;
-  mSelection: TAtlasLinkSelection;
-begin
-  mKey := '';
-  mText := '';
-  mSelection := Selection(mKey, mText);
-  AFileName := mSelection.FileName;
-  ALineStart := mSelection.Start.Line;
-  ALineEnd := mSelection.Stop.Line;
-  // Endet die Auswahl am Anfang einer Zeile, gehört diese Zeile nicht dazu.
-  if (ALineEnd > ALineStart) and (mSelection.Stop.Character = 0) then
-  begin
-    Dec(ALineEnd);
-  end;
-  Result := mSelection.Known;
+  Result := FServices.CurrentText(AFileName);
 end;
 
 end.

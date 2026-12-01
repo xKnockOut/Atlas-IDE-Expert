@@ -1,9 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.EditMarks;
+﻿unit Atlas.IDE.Assistants.Shell.EditMarks;
 
 // Randmarken an Zeilen, die KI-Assistenten geändert haben (#2616, Stufe 2), als Schicht der gemeinsamen
-// Zeichenschicht der Rinne (TAtlasIdeGutterMarks):
+// Zeichenschicht der Rinne (TAtlasIdeGutterMarks von Base, deshalb in der Shell):
 // - je geänderter Zeile ein senkrechter Balken in der Farbe der Sitzung des Assistenten
-//   (TAtlasAssistantSessions.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
+//   (TAtlasAssistantColors.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
 // - Tooltip: Assistent (Client · Sitzung) und Uhrzeit, bei einer Löschung die Zahl der entfernten Zeilen;
 // - die Marken wandern beim Tippen mit (Track) und verschwinden, sobald die Datei gespeichert ist
 //   (IAtlasFollowsSaves; das eigene Speichern des Eingangs zählt nicht) und mit dem Modul.
@@ -60,7 +60,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Access.Sessions,
+  Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.IDE.Assistants.Access.Texts;
 
 { TAtlasIdeEditMarks }
@@ -125,7 +125,7 @@ begin
   mBar := TRect.Create(AIcon.Left + (AIcon.Width - mWidth) div 2, AIcon.Top, 0, AIcon.Bottom);
   mBar.Right := mBar.Left + mWidth;
   ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasAssistantSessions.ColorOf(FLast.Assistant, AColors));
+  ACanvas.Brush.Color := TColor(TAtlasAssistantColors.ColorOf(FLast.Assistant, AColors));
   ACanvas.FillRect(mBar);
 end;
 

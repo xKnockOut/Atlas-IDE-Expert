@@ -3,12 +3,19 @@
 // Zugriffe der Shell auf die IDE für die KI-Assistenten (#3093): Was die Features nur als Methodenreferenz kennen,
 // liest bzw. tut die Shell hier über die Open Tools API und Base: die Methode an einer Zeile aus dem vorhandenen
 // Gliederungsstand (KI-Protokoll, get_ide_context), den Stand des Editors für get_ide_context (#2050) und das Öffnen
-// des Projekts eines Build-Auftrags (#1904, #2895).
+// des Projekts eines Build-Auftrags (#1904, #2895). Dazu die Dienste-Records der Features: TAtlasAccessServices
+// (Meldungen, Statusfeld, Editorpuffer, Änderungen, Projekte), TAtlasLinkHost (Editor, Vergleichsfenster und Menü der
+// Kopplung) und TAtlasInstructionsServices (Serverbefehl der Anweisungsdateien).
 
 interface
 
 uses
-  Atlas.Text.IdeContext;
+  System.Types,
+  Atlas.Text.IdeContext,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Assistants.Access.Services,
+  Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Instructions.Adapters.Command;
 
 type
   TAtlasAssistantsIdeAccess = class
@@ -24,6 +31,14 @@ type
     /// <summary>Editor, Auswahl, aktives Projekt und Reiter für get_ide_context; den Text einer Auswahl holt es nur
     /// bei geändertem Bereich neu.</summary>
     function ReadContext: TIdeContext;
+    /// <summary>Bereich für Hinweise am Rand: das Hauptfenster der IDE, sonst der Arbeitsbereich.</summary>
+    class function NoticeArea: TRect; static;
+    /// <summary>Dienste der IDE für Eingänge, Protokoll und Kopplung.</summary>
+    class function Services: TAtlasAccessServices; static;
+    /// <summary>Editor, Vergleichsfenster und Menü für die Kopplung (neu je Start).</summary>
+    class function LinkHost: TAtlasLinkHost; static;
+    /// <summary>Meldungen und Serverbefehle für die Anweisungsdateien.</summary>
+    class function InstructionsServices: TAtlasInstructionsServices; static;
   end;
 
 implementation
@@ -40,7 +55,17 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Assistants.Access.ContextState;
+  Vcl.Forms,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.Plugin.Problems.Store,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Assistants.Access.ContextState,
+  Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,
+  Atlas.IDE.Assistants.Access.Hosting.LinkMenu;
 
 /// <summary>Qualifizierter Name der Methode an ALine (0-basiert) aus dem Gliederungsstand von AView; '' ohne.
 /// </summary>
@@ -190,6 +215,90 @@ begin
   end;
   Result.Project := ProjectOf;
   Result.Tabs := TAtlasEditorTabs.Ordered(TAtlasDirtyExport.OpenFiles);
+end;
+
+{ Dienste }
+
+class function TAtlasAssistantsIdeAccess.NoticeArea: TRect;
+begin
+  Result := Screen.WorkAreaRect;
+  if Application.MainForm <> nil then
+  begin
+    Result := Application.MainForm.BoundsRect;
+  end;
+end;
+
+function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AUndoName: string): string;
+begin
+  Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AUndoName).Error;
+end;
+
+class function TAtlasAssistantsIdeAccess.Services: TAtlasAccessServices;
+begin
+  Result := Default(TAtlasAccessServices);
+  Result.Message := TAtlasIdeHost.Messages();
+  Result.Warning := TAtlasIdeHost.Warnings();
+  Result.StatusItem := TAtlasIdeHost.SetStatusItem;
+  Result.Files := TAtlasIdeHost.EditorFiles;
+  Result.ApplyEdit := ApplyEdit;
+  Result.OpenProject := OpenProject;
+  Result.NoticeArea := NoticeArea;
+end;
+
+function OpenFiles: TArray<string>;
+begin
+  Result := TAtlasDirtyExport.OpenFiles;
+end;
+
+function ModifiedFiles: TArray<string>;
+begin
+  Result := TAtlasDirtyExport.ModifiedFiles;
+end;
+
+function Problems: TAtlasProblemStore;
+begin
+  Result := TAtlasProblemsController.Current;
+end;
+
+function CurrentText(const AFileName: string): string;
+begin
+  Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+end;
+
+class function TAtlasAssistantsIdeAccess.LinkHost: TAtlasLinkHost;
+var
+  mEditor: TAtlasLinkEditorServices;
+begin
+  mEditor := Default(TAtlasLinkEditorServices);
+  mEditor.Files := TAtlasIdeHost.EditorFiles;
+  mEditor.OpenFiles := OpenFiles;
+  mEditor.ModifiedFiles := ModifiedFiles;
+  mEditor.Problems := Problems;
+  mEditor.CurrentText := CurrentText;
+  Result := Default(TAtlasLinkHost);
+  Result.Editor := TAtlasIdeLinkEditor.Create(mEditor);
+  Result.NewDiff := TAtlasLinkDiffWindow.Factory;
+  Result.Menu := TAtlasLinkStatusMenu.Create;
+end;
+
+function SessionRunning: Boolean;
+begin
+  Result := TAtlasIdeHost.ActiveSession <> nil;
+end;
+
+function RunInstructionsCommand(const AScope: IAtlasModuleScope; const ACommand, AArgumentsJson: string;
+  ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
+begin
+  Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Server, ACommand, AArgumentsJson, ATimeoutMs,
+    ADone);
+end;
+
+class function TAtlasAssistantsIdeAccess.InstructionsServices: TAtlasInstructionsServices;
+begin
+  Result := Default(TAtlasInstructionsServices);
+  Result.Message := TAtlasIdeHost.Messages();
+  Result.SessionRunning := SessionRunning;
+  Result.RunCommand := RunInstructionsCommand;
 end;
 
 end.
