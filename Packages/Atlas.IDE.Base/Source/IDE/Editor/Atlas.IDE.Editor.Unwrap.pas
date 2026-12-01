@@ -107,7 +107,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Editor.PaintedLine,
+  Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Caret;
 
 { TAtlasIdeUnwrap }

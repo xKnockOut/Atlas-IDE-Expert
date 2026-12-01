@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Surfaces;
+﻿unit Atlas.ToolsApi.Editor.Surfaces;
 
 // Ansicht der IDE als IAtlasEditSurface (Atlas.Plugin.Editor.EditSurface) für verknüpftes Bearbeiten und
 // Mehrfachcursor. Den Adapter (Atlas.IDE.Editor.Adapters.EditSurface) setzt die Kompositionswurzel ein. Nur im

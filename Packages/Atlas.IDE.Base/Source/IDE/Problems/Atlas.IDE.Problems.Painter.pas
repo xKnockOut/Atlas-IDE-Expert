@@ -23,7 +23,7 @@
 // wird in Editorzeile X, was zur Quellzeile gehört, die jetzt dort steht. Eine
 // gelöschte Zeile trägt keine Marke mehr. Der nächste Stand des Speichers
 // (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, vorsorglich nicht beim
-// Zeichnen (eine von drei Vorkehrungen, siehe Atlas.IDE.Foundation.LineTracker):
+// Zeichnen (eine von drei Vorkehrungen, siehe Atlas.ToolsApi.EditorLines.Tracker):
 // Das Anmelden ändert die Zeilentabelle des Editors, und das Zeichnen kommt
 // auch mitten aus anderen Vorgängen (WM_PRINTCLIENT beim Hover). Der Zeichner
 // merkt sich die Dateien (auch aus weiteren Editorfenstern) und meldet über
@@ -126,7 +126,7 @@ uses
   Atlas.Core.Problems.Marks,
   Atlas.Core.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Foundation.LineTracker;
+  Atlas.ToolsApi.EditorLines.Tracker;
 
 { TAtlasProblemsPainter.TEvents }
 

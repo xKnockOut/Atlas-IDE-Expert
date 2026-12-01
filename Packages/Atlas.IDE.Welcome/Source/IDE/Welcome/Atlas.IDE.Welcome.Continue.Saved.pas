@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Welcome.IndexFiles,
-  Atlas.IDE.Completion.Favorites,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Welcome.Neighbors,
   Atlas.IDE.Welcome.Search,
   Atlas.IDE.Welcome.Continue.Editor;

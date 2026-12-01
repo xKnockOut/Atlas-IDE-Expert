@@ -122,7 +122,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.IDE.Completion.History,
-  Atlas.IDE.Completion.Favorites,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Signature.Editor,
   Atlas.UI.Completion.Strings,
   Atlas.Core.Completion.Contract;

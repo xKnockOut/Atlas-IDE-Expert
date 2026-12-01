@@ -63,7 +63,7 @@ uses
   Atlas.Text.Defines,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
-  Atlas.IDE.Build.Target,
+  Atlas.ToolsApi.Build.Target,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.SafeDelete;

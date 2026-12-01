@@ -106,7 +106,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.PaintedLine,
+  Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Caret;
 
 /// <summary>Gedrückte Taste mit Umschalt, Strg und Alt als TShortCut.</summary>

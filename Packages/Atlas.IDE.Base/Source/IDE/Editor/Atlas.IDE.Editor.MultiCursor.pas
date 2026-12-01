@@ -3,7 +3,7 @@
 // Mehrere Einfügemarken (#589, experimentell) im Editor. Was sich an den
 // Marken ändert, rechnet Atlas.Core.Editor.MultiCursor aus; den Ablauf im
 // Puffer führt Atlas.Core.Editor.MultiCursorSession über
-// Atlas.IDE.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
+// Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
 // Takt, Zeichnen und Statusfeld.
 // - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
 //   (Atlas.IDE.Commands.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
@@ -152,7 +152,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Editor.Surfaces,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.WrapSelection,
   Atlas.ToolsApi.Keys.Hook;
 

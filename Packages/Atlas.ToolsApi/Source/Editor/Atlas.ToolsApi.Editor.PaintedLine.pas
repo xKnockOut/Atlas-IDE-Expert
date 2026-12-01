@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.PaintedLine;
+﻿unit Atlas.ToolsApi.Editor.PaintedLine;
 
 // Gemeinsame Vorprüfung für Markierungen im Editor, die auf einem gemerkten
 // Stand der Datei beruhen (Austrittspunkte, Neuzuweisungen, Treffer der

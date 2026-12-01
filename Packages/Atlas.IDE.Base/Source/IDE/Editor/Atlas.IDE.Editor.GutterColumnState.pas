@@ -131,7 +131,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Foundation.LineTracker,
+  Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Designer.View,
   Atlas.Plugin.Editor.LineTracking;

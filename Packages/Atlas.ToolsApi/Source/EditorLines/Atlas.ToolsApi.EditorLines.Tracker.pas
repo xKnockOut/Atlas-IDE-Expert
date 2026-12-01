@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.LineTracker;
+﻿unit Atlas.ToolsApi.EditorLines.Tracker;
 
 // Anbindung der Zeilenverfolgung der IDE (#1818, editor.trackLines): je
 // Puffer ein IOTAEditLineTracker mit einem Beobachter (IOTAEditLineNotifier).

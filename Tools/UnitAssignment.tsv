@@ -353,7 +353,6 @@ Atlas.IDE.Base	Atlas.IDE.Build.IdleGate	IDE/Build/Atlas.IDE.Build.IdleGate.pas	W
 Atlas.IDE.Base	Atlas.IDE.Build.LastMessages	IDE/Build/Atlas.IDE.Build.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
 Atlas.IDE.Base	Atlas.IDE.Build.MessageView	IDE/Build/Atlas.IDE.Build.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Build.Notifier	IDE/Build/Atlas.IDE.Build.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
-Atlas.IDE.Base	Atlas.IDE.Build.Target	IDE/Build/Atlas.IDE.Build.Target.pas	Build-Auswahl für den Server; Probleme und Projekt-Einstellungen (Base), #1455
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorCommands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
@@ -444,7 +443,6 @@ Atlas.IDE.Base	Atlas.IDE.Completion.EditorCommit	IDE/Completion/Atlas.IDE.Comple
 Atlas.IDE.Base	Atlas.IDE.Completion.EditorOpen	IDE/Completion/Atlas.IDE.Completion.EditorOpen.pas	Ordner `IDE/Completion`
 Atlas.IDE.Base	Atlas.IDE.Completion.EditorSnippets	IDE/Completion/Atlas.IDE.Completion.EditorSnippets.pas	Ordner `IDE/Completion`
 Atlas.IDE.Base	Atlas.IDE.Completion.EditorState	IDE/Completion/Atlas.IDE.Completion.EditorState.pas	Ordner `IDE/Completion`
-Atlas.IDE.Base	Atlas.IDE.Completion.Favorites	IDE/Completion/Atlas.IDE.Completion.Favorites.pas	Ordner `IDE/Completion`
 Atlas.IDE.Base	Atlas.IDE.Completion.History	IDE/Completion/Atlas.IDE.Completion.History.pas	Ordner `IDE/Completion`
 Atlas.IDE.Base	Atlas.IDE.Completion.Placeholders	IDE/Completion/Atlas.IDE.Completion.Placeholders.pas	Ordner `IDE/Completion`
 Atlas.IDE.Base	Atlas.IDE.Completion.Preview	IDE/Completion/Atlas.IDE.Completion.Preview.pas	Ordner `IDE/Completion`
@@ -483,7 +481,6 @@ Atlas.IDE.Base	Atlas.IDE.Editor.HideTeamFile	IDE/Editor/Atlas.IDE.Editor.HideTea
 Atlas.IDE.Base	Atlas.IDE.Editor.InlineAccessor	IDE/Editor/Atlas.IDE.Editor.InlineAccessor.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.InvertBoolean	IDE/Editor/Atlas.IDE.Editor.InvertBoolean.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LearnedSuggestions	IDE/Editor/Atlas.IDE.Editor.LearnedSuggestions.pas	Ordner `IDE/Editor`
-Atlas.IDE.Base	Atlas.IDE.Editor.LensSession	IDE/Editor/Atlas.IDE.Editor.LensSession.pas	Ordner `IDE/Editor`; Abgleich der Code Lenses mit der Sitzung
 Atlas.IDE.Base	Atlas.IDE.Editor.LineMove	IDE/Editor/Atlas.IDE.Editor.LineMove.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LinkedEditing	IDE/Editor/Atlas.IDE.Editor.LinkedEditing.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.LinkedEditingQuery	IDE/Editor/Atlas.IDE.Editor.LinkedEditingQuery.pas	Ordner `IDE/Editor`
@@ -504,7 +501,6 @@ Atlas.IDE.Base	Atlas.IDE.Editor.NewLine	IDE/Editor/Atlas.IDE.Editor.NewLine.pas	
 Atlas.IDE.Base	Atlas.IDE.Editor.Overloads	IDE/Editor/Atlas.IDE.Editor.Overloads.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.OverviewMarks	IDE/Editor/Atlas.IDE.Editor.OverviewMarks.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.OverviewRuler	IDE/Editor/Atlas.IDE.Editor.OverviewRuler.pas	Ordner `IDE/Editor`
-Atlas.IDE.Base	Atlas.IDE.Editor.PaintedLine	IDE/Editor/Atlas.IDE.Editor.PaintedLine.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.Pairs	IDE/Editor/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.PatternContinuation	IDE/Editor/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.PromoteVariable	IDE/Editor/Atlas.IDE.Editor.PromoteVariable.pas	Ordner `IDE/Editor`
@@ -519,7 +515,6 @@ Atlas.IDE.Base	Atlas.IDE.Editor.ServerEdit	IDE/Editor/Atlas.IDE.Editor.ServerEdi
 Atlas.IDE.Base	Atlas.IDE.Editor.SmartIndent	IDE/Editor/Atlas.IDE.Editor.SmartIndent.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.SmartPaste	IDE/Editor/Atlas.IDE.Editor.SmartPaste.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.StatementCompletion	IDE/Editor/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE/Editor`
-Atlas.IDE.Base	Atlas.IDE.Editor.Surfaces	IDE/Editor/Atlas.IDE.Editor.Surfaces.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.TestUnitLens	IDE/Editor/Atlas.IDE.Editor.TestUnitLens.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.TypeAlias	IDE/Editor/Atlas.IDE.Editor.TypeAlias.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.UnitRename	IDE/Editor/Atlas.IDE.Editor.UnitRename.pas	Ordner `IDE/Editor`
@@ -542,7 +537,6 @@ Atlas.IDE.Base	Atlas.IDE.Foundation.Elements	IDE/Foundation/Atlas.IDE.Foundation
 Atlas.IDE.Base	Atlas.IDE.Foundation.GutterMarks	IDE/Foundation/Atlas.IDE.Foundation.GutterMarks.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Host	IDE/Foundation/Atlas.IDE.Foundation.Host.pas	Dienste von Base für die Module (Sitzung, Serverbefehle, Meldungen, Warnungen, Log, Statusfeld), #1455
 Atlas.IDE.Base	Atlas.IDE.Foundation.Keys	IDE/Foundation/Atlas.IDE.Foundation.Keys.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.LineTracker	IDE/Foundation/Atlas.IDE.Foundation.LineTracker.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.ResultsWindow	IDE/Foundation/Atlas.IDE.Foundation.ResultsWindow.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Settings	IDE/Foundation/Atlas.IDE.Foundation.Settings.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.StartOptions	IDE/Foundation/Atlas.IDE.Foundation.StartOptions.pas	Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455

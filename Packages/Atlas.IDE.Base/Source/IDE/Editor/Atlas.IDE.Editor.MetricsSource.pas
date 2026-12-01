@@ -92,7 +92,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Editor.LensSession,
+  Atlas.ToolsApi.EditorLines.LensSession,
   Atlas.ToolsApi.Editor.Snapshot;
 
 const

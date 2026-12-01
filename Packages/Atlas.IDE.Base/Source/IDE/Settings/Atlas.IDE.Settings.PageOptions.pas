@@ -49,7 +49,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Completion.Favorites,
-  Atlas.IDE.Completion.Favorites,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Settings.ServerTool,
   Atlas.IDE.Settings.Transfer,

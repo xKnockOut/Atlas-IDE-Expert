@@ -24,7 +24,7 @@
   "Packages/Atlas.IDE.Base/Source/Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas": 1,
   "Packages/Atlas.IDE.Base/Source/IDE/Build/Atlas.IDE.Build.CheckOnSave.pas": 3,
   "Packages/Atlas.IDE.Base/Source/IDE/Build/Atlas.IDE.Build.MessageView.pas": 3,
-  "Packages/Atlas.IDE.Base/Source/IDE/Build/Atlas.IDE.Build.Target.pas": 2,
+  "Packages/Atlas.ToolsApi/Source/Build/Atlas.ToolsApi.Build.Target.pas": 2,
   "Packages/Atlas.IDE.Base/Source/IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Appearance.pas": 1,
   "Packages/Atlas.IDE.Base/Source/IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Build.pas": 1,
   "Packages/Atlas.IDE.Base/Source/IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.Features.pas": 1,
