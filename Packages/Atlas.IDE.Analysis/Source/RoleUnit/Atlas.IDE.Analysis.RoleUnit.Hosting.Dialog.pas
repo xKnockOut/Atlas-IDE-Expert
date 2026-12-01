@@ -52,7 +52,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Graphics,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
   Atlas.Plugin.Style.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;
@@ -62,7 +62,7 @@ const
   cEditWidth = 320;
   cInfoSpacing = 4;
 
-procedure AddLabel(ADialog: TForm; const ALayout: TAtlasFormLayout; AText: TAtlasAnalysisTextId;
+procedure AddLabel(ADialog: TForm; const ALayout: TAtlasFormLayout; AText: TAtlasRoleUnitTextId;
   AFocus: TWinControl);
 var
   mLabel: TLabel;
@@ -71,7 +71,7 @@ begin
   mLabel.Parent := ADialog;
   mLabel.Left := ALayout.Gap;
   mLabel.Top := AFocus.Top + ALayout.LabelOffset;
-  mLabel.Caption := TAtlasAnalysisStrings.Text(AText);
+  mLabel.Caption := TAtlasRoleUnitStrings.Text(AText);
   mLabel.FocusControl := AFocus;
 end;
 
@@ -94,7 +94,7 @@ type
   end;
 
 /// <summary>AControl in der Zeile AY mit Beschriftung AText; AY rückt um die Höhe und ASpacing weiter.</summary>
-procedure PlaceRow(ADialog: TForm; const ALayout: TAtlasFormLayout; AControl: TWinControl; AText: TAtlasAnalysisTextId;
+procedure PlaceRow(ADialog: TForm; const ALayout: TAtlasFormLayout; AControl: TWinControl; AText: TAtlasRoleUnitTextId;
   ASpacing: Integer; var AY: Integer);
 begin
   AControl.Parent := ADialog;
@@ -114,7 +114,7 @@ begin
     begin
       if mRole = TAtlasArchitectureRole.Root then
       begin
-        ARole.Items.Add(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.RoleUnitRoot));
+        ARole.Items.Add(TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitRoot));
       end
       else
       begin
@@ -132,17 +132,17 @@ function BuildFields(ADialog: TAtlasRoleUnitDialog; const ALayout: TAtlasFormLay
 begin
   // Einträge erst mit Parent: die Liste einer ComboBox braucht das Fenster.
   Result.Prefix := TComboBox.Create(ADialog);
-  PlaceRow(ADialog, ALayout, Result.Prefix, TAtlasAnalysisTextId.RoleUnitPrefix, ALayout.Spacing, AY);
+  PlaceRow(ADialog, ALayout, Result.Prefix, TAtlasRoleUnitTextId.RoleUnitPrefix, ALayout.Spacing, AY);
   Result.Prefix.Items.AddStrings(APrefixes);
   Result.Feature := TEdit.Create(ADialog);
-  PlaceRow(ADialog, ALayout, Result.Feature, TAtlasAnalysisTextId.RoleUnitFeature, ALayout.Spacing, AY);
+  PlaceRow(ADialog, ALayout, Result.Feature, TAtlasRoleUnitTextId.RoleUnitFeature, ALayout.Spacing, AY);
   Result.Role := TComboBox.Create(ADialog);
   Result.Role.Parent := ADialog;
   Result.Role.Style := csDropDownList;
-  PlaceRow(ADialog, ALayout, Result.Role, TAtlasAnalysisTextId.RoleUnitRole, ALayout.Spacing, AY);
+  PlaceRow(ADialog, ALayout, Result.Role, TAtlasRoleUnitTextId.RoleUnitRole, ALayout.Spacing, AY);
   FillRoles(Result.Role);
   Result.Thing := TEdit.Create(ADialog);
-  PlaceRow(ADialog, ALayout, Result.Thing, TAtlasAnalysisTextId.RoleUnitThing, ALayout.Spacing * 2, AY);
+  PlaceRow(ADialog, ALayout, Result.Thing, TAtlasRoleUnitTextId.RoleUnitThing, ALayout.Spacing * 2, AY);
 end;
 
 { TAtlasRoleUnitDialog }
@@ -153,7 +153,7 @@ var
   mY: Integer;
   mFields: TRoleUnitFields;
 begin
-  inherited CreateDialog(AOwner, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.RoleUnitCommand), 0);
+  inherited CreateDialog(AOwner, TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitCommand), 0);
   mLayout := TAtlasFormLayout.Create(cEditWidth, CurrentPPI);
   ClientWidth := mLayout.ClientWidth;
   mY := mLayout.Gap;
@@ -173,14 +173,14 @@ begin
   Inc(mY, mLayout.Spacing);
   FCancel := TButton.Create(Self);
   FCancel.Parent := Self;
-  FCancel.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.RoleUnitCancel);
+  FCancel.Caption := TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitCancel);
   FCancel.Cancel := True;
   FCancel.ModalResult := mrCancel;
   FCancel.Top := mY;
   FCancel.Left := ClientWidth - mLayout.Gap - FCancel.Width;
   FCreate := TButton.Create(Self);
   FCreate.Parent := Self;
-  FCreate.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.RoleUnitCreate);
+  FCreate.Caption := TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitCreate);
   FCreate.Default := True;
   FCreate.Top := mY;
   FCreate.Left := FCancel.Left - mLayout.Spacing - FCreate.Width;
@@ -246,7 +246,7 @@ var
   mOwn, mForeign: string;
 begin
   mInput := GetInput;
-  FPreview.Caption := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.RoleUnitPreview,
+  FPreview.Caption := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitPreview,
     [TAtlasRoleUnit.UnitName(mInput)]);
   ImportTexts(mInput.Role, mOwn, mForeign);
   FOwn.Caption := mOwn;
@@ -256,16 +256,16 @@ end;
 
 class function TAtlasRoleUnitDialog.ProblemText(AProblem: TAtlasRoleUnitProblem): string;
 const
-  cIds: array[TAtlasRoleUnitProblem] of TAtlasAnalysisTextId = (TAtlasAnalysisTextId.RoleUnitPreview,
-    TAtlasAnalysisTextId.RoleUnitNoPrefix, TAtlasAnalysisTextId.RoleUnitBadPrefix,
-    TAtlasAnalysisTextId.RoleUnitNoFeature, TAtlasAnalysisTextId.RoleUnitBadFeature,
-    TAtlasAnalysisTextId.RoleUnitReservedFeature, TAtlasAnalysisTextId.RoleUnitBadThing,
-    TAtlasAnalysisTextId.RoleUnitReservedThing);
+  cIds: array[TAtlasRoleUnitProblem] of TAtlasRoleUnitTextId = (TAtlasRoleUnitTextId.RoleUnitPreview,
+    TAtlasRoleUnitTextId.RoleUnitNoPrefix, TAtlasRoleUnitTextId.RoleUnitBadPrefix,
+    TAtlasRoleUnitTextId.RoleUnitNoFeature, TAtlasRoleUnitTextId.RoleUnitBadFeature,
+    TAtlasRoleUnitTextId.RoleUnitReservedFeature, TAtlasRoleUnitTextId.RoleUnitBadThing,
+    TAtlasRoleUnitTextId.RoleUnitReservedThing);
 begin
   Result := '';
   if AProblem <> TAtlasRoleUnitProblem.None then
   begin
-    Result := TAtlasAnalysisStrings.Text(cIds[AProblem]);
+    Result := TAtlasRoleUnitStrings.Text(cIds[AProblem]);
   end;
 end;
 
@@ -275,9 +275,9 @@ var
   mRoot: string;
 begin
   TAtlasRoleUnit.Imports(ARole, mOwn, mForeign);
-  mRoot := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.RoleUnitRootShort);
-  AOwn := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.RoleUnitOwn, [TAtlasRoleUnit.RoleList(mOwn, mRoot)]);
-  AForeign := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.RoleUnitForeign,
+  mRoot := TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitRootShort);
+  AOwn := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitOwn, [TAtlasRoleUnit.RoleList(mOwn, mRoot)]);
+  AForeign := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitForeign,
     [TAtlasRoleUnit.RoleList(mForeign, mRoot)]);
 end;
 

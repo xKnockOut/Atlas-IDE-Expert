@@ -170,7 +170,7 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Dialogs,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Menus,
@@ -223,10 +223,10 @@ begin
   Result := (AEntry >= 0) and (AEntry < Length(Entries(AFrame)));
 end;
 
-function NewSheet(AFrame: THotspotsFrame; AText: TAtlasAnalysisTextId): TTabSheet;
+function NewSheet(AFrame: THotspotsFrame; AText: TAtlasHotspotsTextId): TTabSheet;
 begin
   // Ohne Reiter einhängen; CreateWnd zeigt ihn.
-  Result := TAtlasControls.NewHiddenSheet(AFrame, AFrame.FParts.Pages, TAtlasAnalysisStrings.Text(AText));
+  Result := TAtlasControls.NewHiddenSheet(AFrame, AFrame.FParts.Pages, TAtlasHotspotsStrings.Text(AText));
   AFrame.FParts.Sheets := AFrame.FParts.Sheets + [Result];
 end;
 
@@ -243,9 +243,9 @@ begin
   Result.OnKeyDown := AEvents.ListKeyDown;
 end;
 
-procedure AddColumn(AList: TListView; AText: TAtlasAnalysisTextId; AWidth96: Integer);
+procedure AddColumn(AList: TListView; AText: TAtlasHotspotsTextId; AWidth96: Integer);
 begin
-  TAtlasListView.AddColumnTo(AList, TAtlasAnalysisStrings.Text(AText), AWidth96);
+  TAtlasListView.AddColumnTo(AList, TAtlasHotspotsStrings.Text(AText), AWidth96);
 end;
 
 procedure FillHotspotColumns(AFrame: THotspotsFrame);
@@ -256,22 +256,22 @@ begin
   mList.Columns.BeginUpdate;
   try
     mList.Columns.Clear;
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColRank, cRankWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColRank, cRankWidth);
     if AFrame.FState.LevelValue = cLevelValues[1] then
     begin
-      AddColumn(mList, TAtlasAnalysisTextId.HotspotsColMethod, cMethodWidth);
+      AddColumn(mList, TAtlasHotspotsTextId.HotspotsColMethod, cMethodWidth);
     end
     else
     begin
-      AddColumn(mList, TAtlasAnalysisTextId.HotspotsColUnit, cUnitWidth);
+      AddColumn(mList, TAtlasHotspotsTextId.HotspotsColUnit, cUnitWidth);
     end;
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColScore, cScoreWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColChanges, cChangesWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColAuthors, cAuthorsWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColComplexity, cComplexityWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColLines, cLinesWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColTrend, cTrendWidth);
-    AddColumn(mList, TAtlasAnalysisTextId.HotspotsColLast, cLastWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColScore, cScoreWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColChanges, cChangesWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColAuthors, cAuthorsWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColComplexity, cComplexityWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColLines, cLinesWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColTrend, cTrendWidth);
+    AddColumn(mList, TAtlasHotspotsTextId.HotspotsColLast, cLastWidth);
   finally
     mList.Columns.EndUpdate;
   end;
@@ -296,8 +296,8 @@ begin
     mLevel.Items.BeginUpdate;
     try
       mLevel.Items.Clear;
-      mLevel.Items.Add(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLevelUnits));
-      mLevel.Items.Add(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLevelMethods));
+      mLevel.Items.Add(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLevelUnits));
+      mLevel.Items.Add(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLevelMethods));
     finally
       mLevel.Items.EndUpdate;
     end;
@@ -317,9 +317,9 @@ end;
 function TrendCaption(const ATrend: string): string;
 const
   cTrends: array[0..3] of string = ('rising', 'steady', 'falling', 'new');
-  cTexts: array[0..3] of TAtlasAnalysisTextId = (TAtlasAnalysisTextId.HotspotsTrendRising,
-    TAtlasAnalysisTextId.HotspotsTrendSteady, TAtlasAnalysisTextId.HotspotsTrendFalling,
-    TAtlasAnalysisTextId.HotspotsTrendNew);
+  cTexts: array[0..3] of TAtlasHotspotsTextId = (TAtlasHotspotsTextId.HotspotsTrendRising,
+    TAtlasHotspotsTextId.HotspotsTrendSteady, TAtlasHotspotsTextId.HotspotsTrendFalling,
+    TAtlasHotspotsTextId.HotspotsTrendNew);
 var
   mIndex: Integer;
 begin
@@ -327,7 +327,7 @@ begin
   mIndex := IndexStr(ATrend, cTrends);
   if mIndex >= 0 then
   begin
-    Result := TAtlasAnalysisStrings.Text(cTexts[mIndex]);
+    Result := TAtlasHotspotsStrings.Text(cTexts[mIndex]);
   end;
 end;
 
@@ -437,12 +437,12 @@ begin
   if not ValidEntry(AFrame, AFrame.FState.HistoryEntry) then
   begin
     AFrame.FState.HistoryEntry := -1;
-    AFrame.FParts.HistoryInfo.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsHistoryNone);
+    AFrame.FParts.HistoryInfo.Caption := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsHistoryNone);
   end
   else
   begin
     mEntry := Entries(AFrame)[AFrame.FState.HistoryEntry];
-    AFrame.FParts.HistoryInfo.Caption := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsHistoryOf,
+    AFrame.FParts.HistoryInfo.Caption := TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsHistoryOf,
       [mEntry.Caption, mEntry.Changes]);
   end;
   mList := AFrame.FParts.History;
@@ -483,9 +483,9 @@ begin
   begin
     mRange := 'SVN';
   end;
-  mRange := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsRange,
+  mRange := TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsRange,
     [mRange, AState.Model.Months, Copy(AState.Model.Since, 1, 10), AState.Model.Commits]);
-  Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsStatus, [mRange, Length(AState.Model.Units),
+  Result := TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsStatus, [mRange, Length(AState.Model.Units),
     Length(AState.Model.Methods), Length(AState.Model.Coupling)]);
 end;
 
@@ -503,11 +503,11 @@ begin
   mChart := AFrame.FParts.Chart;
   if AFrame.FState.HasModel and (Length(Entries(AFrame)) = 0) then
   begin
-    mChart.EmptyText := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsNoEntries);
+    mChart.EmptyText := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoEntries);
   end
   else
   begin
-    mChart.EmptyText := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsChartHint);
+    mChart.EmptyText := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsChartHint);
   end;
   mChart.SetEntries(Entries(AFrame), AFrame.FState.Rows);
   mChart.SelectEntry(AFrame.FState.Selected);
@@ -562,13 +562,13 @@ begin
   AFrame.FParts.Refresh := TButton.Create(AFrame);
   AFrame.FParts.Refresh.Parent := mTop;
   AFrame.FParts.Refresh.AlignWithMargins := True;
-  AFrame.FParts.Refresh.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsRefresh);
+  AFrame.FParts.Refresh.Caption := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsRefresh);
   AFrame.FParts.Refresh.Width := AFrame.FParts.Refresh.ScaleValue(cRefreshWidth);
   AFrame.FParts.Refresh.OnClick := AEvents.RefreshClick;
   AFrame.FParts.Save := TButton.Create(AFrame);
   AFrame.FParts.Save.Parent := mTop;
   AFrame.FParts.Save.AlignWithMargins := True;
-  AFrame.FParts.Save.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsSaveReport);
+  AFrame.FParts.Save.Caption := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsSaveReport);
   AFrame.FParts.Save.Width := AFrame.FParts.Save.ScaleValue(cSaveWidth);
   AFrame.FParts.Save.OnClick := AEvents.SaveClick;
   AFrame.FParts.Level := TComboBox.Create(AFrame);
@@ -582,13 +582,13 @@ begin
   AFrame.FParts.Filter.AlignWithMargins := True;
   // Feste Breite statt alClient, damit das Feld in der fließenden Leiste umbrechen kann.
   AFrame.FParts.Filter.Width := AFrame.FParts.Filter.ScaleValue(cFilterWidth);
-  AFrame.FParts.Filter.TextHint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsFilterHint);
+  AFrame.FParts.Filter.TextHint := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsFilterHint);
   AFrame.FParts.Filter.OnChange := AEvents.FilterChange;
 end;
 
-function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasAnalysisTextId; const AOnClick: TNotifyEvent): TMenuItem;
+function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasHotspotsTextId; const AOnClick: TNotifyEvent): TMenuItem;
 begin
-  Result := TAtlasMenus.Add(AMenu, TAtlasAnalysisStrings.Text(AText), AOnClick);
+  Result := TAtlasMenus.Add(AMenu, TAtlasHotspotsStrings.Text(AText), AOnClick);
 end;
 
 /// <summary>Statuszeile und Kontextmenü.</summary>
@@ -606,11 +606,11 @@ begin
   mMenu := TPopupMenu.Create(AFrame);
   mMenu.OnPopup := AEvents.MenuPopup;
   AFrame.FParts.Menu := mMenu;
-  AFrame.FParts.MenuOpen := NewMenuItem(mMenu, TAtlasAnalysisTextId.HotspotsMenuOpen, AEvents.MenuOpenClick);
+  AFrame.FParts.MenuOpen := NewMenuItem(mMenu, TAtlasHotspotsTextId.HotspotsMenuOpen, AEvents.MenuOpenClick);
   AFrame.FParts.MenuOpen.Default := True;
-  AFrame.FParts.MenuHistory := NewMenuItem(mMenu, TAtlasAnalysisTextId.HotspotsMenuHistory,
+  AFrame.FParts.MenuHistory := NewMenuItem(mMenu, TAtlasHotspotsTextId.HotspotsMenuHistory,
     AEvents.MenuHistoryClick);
-  AFrame.FParts.MenuImpact := NewMenuItem(mMenu, TAtlasAnalysisTextId.HotspotsMenuImpact, AEvents.MenuImpactClick);
+  AFrame.FParts.MenuImpact := NewMenuItem(mMenu, TAtlasHotspotsTextId.HotspotsMenuImpact, AEvents.MenuImpactClick);
 end;
 
 function ChartSelectHandler(AFrame: THotspotsFrame): TProc<Integer>;
@@ -641,7 +641,7 @@ begin
   mChart.Align := alTop;
   mChart.AlignWithMargins := True;
   mChart.Height := MulDiv(cChartHeight, AFrame.CurrentPPI, 96);
-  mChart.EmptyText := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsChartHint);
+  mChart.EmptyText := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsChartHint);
   mChart.PopupMenu := AFrame.FParts.Menu;
   mChart.OnSelect := ChartSelectHandler(AFrame);
   mChart.OnOpen := ChartOpenHandler(AFrame);
@@ -660,32 +660,32 @@ end;
 /// <summary>Reiter Hotspots, Änderungskopplung und Verlauf.</summary>
 procedure BuildSheets(AFrame: THotspotsFrame; AEvents: THotspotsFrame.TEvents);
 begin
-  AFrame.FParts.HotspotSheet := NewSheet(AFrame, TAtlasAnalysisTextId.HotspotsTabHotspots);
+  AFrame.FParts.HotspotSheet := NewSheet(AFrame, TAtlasHotspotsTextId.HotspotsTabHotspots);
   AFrame.FParts.Hotspots := NewList(AFrame, AFrame.FParts.HotspotSheet, AEvents);
   AFrame.FParts.Hotspots.PopupMenu := AFrame.FParts.Menu;
   AFrame.FParts.Hotspots.OnSelectItem := AEvents.HotspotsSelect;
   AFrame.FParts.Hotspots.OnDblClick := AEvents.HotspotsDblClick;
-  AFrame.FParts.CouplingSheet := NewSheet(AFrame, TAtlasAnalysisTextId.HotspotsTabCoupling);
+  AFrame.FParts.CouplingSheet := NewSheet(AFrame, TAtlasHotspotsTextId.HotspotsTabCoupling);
   AFrame.FParts.Coupling := NewList(AFrame, AFrame.FParts.CouplingSheet, AEvents);
   AFrame.FParts.Coupling.OnDblClick := AEvents.CouplingDblClick;
-  AddColumn(AFrame.FParts.Coupling, TAtlasAnalysisTextId.HotspotsColFirst, cFirstWidth);
-  AddColumn(AFrame.FParts.Coupling, TAtlasAnalysisTextId.HotspotsColSecond, cSecondWidth);
-  AddColumn(AFrame.FParts.Coupling, TAtlasAnalysisTextId.HotspotsColShared, cSharedWidth);
-  AddColumn(AFrame.FParts.Coupling, TAtlasAnalysisTextId.HotspotsColRatio, cRatioWidth);
-  AFrame.FParts.HistorySheet := NewSheet(AFrame, TAtlasAnalysisTextId.HotspotsTabHistory);
+  AddColumn(AFrame.FParts.Coupling, TAtlasHotspotsTextId.HotspotsColFirst, cFirstWidth);
+  AddColumn(AFrame.FParts.Coupling, TAtlasHotspotsTextId.HotspotsColSecond, cSecondWidth);
+  AddColumn(AFrame.FParts.Coupling, TAtlasHotspotsTextId.HotspotsColShared, cSharedWidth);
+  AddColumn(AFrame.FParts.Coupling, TAtlasHotspotsTextId.HotspotsColRatio, cRatioWidth);
+  AFrame.FParts.HistorySheet := NewSheet(AFrame, TAtlasHotspotsTextId.HotspotsTabHistory);
   AFrame.FParts.HistoryInfo := TLabel.Create(AFrame);
   AFrame.FParts.HistoryInfo.Parent := AFrame.FParts.HistorySheet;
   AFrame.FParts.HistoryInfo.Align := alTop;
   AFrame.FParts.HistoryInfo.AlignWithMargins := True;
   AFrame.FParts.HistoryInfo.ShowAccelChar := False;
   AFrame.FParts.HistoryInfo.EllipsisPosition := epEndEllipsis;
-  AFrame.FParts.HistoryInfo.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsHistoryNone);
+  AFrame.FParts.HistoryInfo.Caption := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsHistoryNone);
   AFrame.FParts.History := NewList(AFrame, AFrame.FParts.HistorySheet, AEvents);
-  AddColumn(AFrame.FParts.History, TAtlasAnalysisTextId.HotspotsColRevision, cRevisionWidth);
-  AddColumn(AFrame.FParts.History, TAtlasAnalysisTextId.HotspotsColDate, cDateWidth);
-  AddColumn(AFrame.FParts.History, TAtlasAnalysisTextId.HotspotsColAuthor, cAuthorWidth);
-  AddColumn(AFrame.FParts.History, TAtlasAnalysisTextId.HotspotsColSummary, cSummaryWidth);
-  AddColumn(AFrame.FParts.History, TAtlasAnalysisTextId.HotspotsColLines, cHistoryLinesWidth);
+  AddColumn(AFrame.FParts.History, TAtlasHotspotsTextId.HotspotsColRevision, cRevisionWidth);
+  AddColumn(AFrame.FParts.History, TAtlasHotspotsTextId.HotspotsColDate, cDateWidth);
+  AddColumn(AFrame.FParts.History, TAtlasHotspotsTextId.HotspotsColAuthor, cAuthorWidth);
+  AddColumn(AFrame.FParts.History, TAtlasHotspotsTextId.HotspotsColSummary, cSummaryWidth);
+  AddColumn(AFrame.FParts.History, TAtlasHotspotsTextId.HotspotsColLines, cHistoryLinesWidth);
 end;
 
 { TAtlasHotspotsFrame.TEvents }
@@ -710,7 +710,7 @@ var
 begin
   mDialog := TSaveDialog.Create(nil);
   try
-    mDialog.Filter := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsSaveFilter);
+    mDialog.Filter := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsSaveFilter);
     mDialog.DefaultExt := 'html';
     mDialog.Options := mDialog.Options + [ofOverwritePrompt, ofPathMustExist];
     if FFrame.FState.Model.Title <> '' then

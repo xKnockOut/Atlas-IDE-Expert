@@ -48,7 +48,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
   Atlas.Vcl.Images.Symbol,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
@@ -86,7 +86,7 @@ end;
 
 function THotspotsDock.GetCaption: string;
 begin
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsCaption);
+  Result := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsCaption);
 end;
 
 function THotspotsDock.GetIdentifier: string;

@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Shell.Strings;
 
 { TAtlasAnalysisSettingsSection }
@@ -45,8 +46,8 @@ begin
   // Architekturübersicht (#1118); Reihenfolge wie die Werte von architecture.scope (projectGroup, project).
   Switch('architecture.enabled', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitecture));
   Choice('architecture.scope', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureScope),
-    [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureScopeGroup),
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureScopeProject)], ['projectGroup', 'project']);
+    [TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeGroup),
+    TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeProject)], ['projectGroup', 'project']);
   Switch('architecture.includeLibraryUnits', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureLibrary));
   Number('architecture.centralUnits', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureCentral));
   // Hotspots (#1354).

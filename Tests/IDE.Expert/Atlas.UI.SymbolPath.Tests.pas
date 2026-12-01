@@ -48,7 +48,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.UI.SymbolPath.Strings,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
   Atlas.Core.SymbolPath.Model,
   Atlas.Core.SymbolPath.Model.Tests,
   Atlas.UI.SymbolPath.Chain,
@@ -217,7 +217,7 @@ begin
   try
     // Ohne beide Angaben bleibt der Dialog offen und sagt, was fehlt.
     Assert.IsFalse(mDialog.Validate);
-    Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathMissing), mDialog.MessageLabel.Caption);
+    Assert.AreEqual(TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMissing), mDialog.MessageLabel.Caption);
     mInput := Default(TAtlasSymbolPathRequestInput);
     mInput.From := 'TKundenForm';
     mInput.MaxSteps := 40;

@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Problems.Files,
   Atlas.IDE.Generate.NewFile,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
 
 /// <summary>Ausgabeartefakte aus atlas.json des aktiven Projekts.</summary>
@@ -123,7 +123,7 @@ begin
     TAtlasRoleUnit.UnitName(mInput) + '.pas';
   if not TAtlasIdeNewFile.CreateUnit(mFileName, mText, mError) then
   begin
-    TAtlasIdeHost.Message(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.RoleUnitFailed, [mError]));
+    TAtlasIdeHost.Message(TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitFailed, [mError]));
   end;
 end;
 

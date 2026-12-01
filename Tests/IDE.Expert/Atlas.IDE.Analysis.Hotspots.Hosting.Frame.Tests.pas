@@ -46,7 +46,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Controls,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
   Atlas.IDE.Analysis.Hotspots.Model,
   Atlas.IDE.Analysis.Hotspots.Model.Tests;
 
@@ -114,7 +114,7 @@ begin
   Assert.AreEqual(2, Integer(Length(FFrame.HotspotText)));
   Assert.IsTrue(FFrame.HotspotText[0].Contains('TKern.Rechne'));
   Assert.AreEqual(1, FFrame.Selected, 'Methode der gewählten Unit App.Daten');
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsColMethod),
+  Assert.AreEqual(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsColMethod),
     FFrame.HotspotList.Columns[1].Caption);
   FFrame.LevelValue := 'unit';
   Assert.AreEqual(3, Integer(Length(FFrame.HotspotText)));
@@ -166,15 +166,15 @@ end;
 
 procedure TAtlasHotspotsFrameTests.MessagesInsteadOfData;
 begin
-  FFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLoading), True);
+  FFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
   Assert.AreEqual(3, Integer(Length(FFrame.HotspotText)), 'Daten bleiben, während gerechnet wird');
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLoading), FFrame.StatusLabel.Caption);
-  FFrame.SetMessage(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsNoVcs, ['kein Repository']), False);
+  Assert.AreEqual(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), FFrame.StatusLabel.Caption);
+  FFrame.SetMessage(TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsNoVcs, ['kein Repository']), False);
   Assert.AreEqual(0, Integer(Length(FFrame.HotspotText)));
   Assert.IsFalse(FFrame.HasModel);
   Assert.IsTrue(string(FFrame.StatusLabel.Caption).Contains('kein Repository'));
   Assert.AreEqual(0, Integer(Length(FFrame.Chart.Bubbles)));
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsChartHint), FFrame.Chart.EmptyText);
+  Assert.AreEqual(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsChartHint), FFrame.Chart.EmptyText);
 end;
 
 initialization

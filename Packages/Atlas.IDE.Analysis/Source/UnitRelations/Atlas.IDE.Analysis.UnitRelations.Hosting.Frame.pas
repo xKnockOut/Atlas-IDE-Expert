@@ -180,7 +180,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Symbol,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 
@@ -227,27 +227,27 @@ begin
   Result := nil;
   if not ATopLevel and ARelation.InInterface then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsInterface)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsInterface)];
   end
   else if not ATopLevel then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsImplementation)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsImplementation)];
   end;
   if ARelation.Cycle then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsCycle)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle)];
   end;
   if ARelation.Unused then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsUnused)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsUnused)];
   end
   else if ARelation.OnlyImplementation and ARelation.InInterface then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsOnlyImplementation)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementation)];
   end;
   if ARelation.Repeated then
   begin
-    Result := Result + [TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsRepeated)];
+    Result := Result + [TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsRepeated)];
   end;
 end;
 
@@ -340,24 +340,24 @@ var
 begin
   if not ARelations.Found then
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsNotInGraph);
+    Result := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsNotInGraph);
   end
   else if ARelations.RecompileCount = 1 then
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsRecompileOne);
+    Result := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsRecompileOne);
   end
   else
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsRecompile, [ARelations.RecompileCount]);
+    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile, [ARelations.RecompileCount]);
   end;
   mMovable := TAtlasUnitRelationsModel.Movable(ARelations.Uses_);
   if mMovable > 0 then
   begin
-    Result := Result + ' · ' + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsMovable, [mMovable]);
+    Result := Result + ' · ' + TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsMovable, [mMovable]);
   end;
   if ARelations.InCycle then
   begin
-    Result := Result + ' · ' + TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsCycle);
+    Result := Result + ' · ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle);
   end;
 end;
 
@@ -391,7 +391,7 @@ end;
 /// <summary>Gruppe „Interface“ bzw. „Implementation“ unter „Verwendet“ mit der Bibliothek in einer eigenen
 /// Gruppe; leere Gruppen entfallen. Die Schlüssel der Einträge hängen nicht an der Gruppe: Ein verschobener
 /// Eintrag bleibt ausgewählt.</summary>
-procedure AddUsesGroup(AFrame: TRelationsFrame; ASection: TTreeNode; AText: TAtlasAnalysisTextId;
+procedure AddUsesGroup(AFrame: TRelationsFrame; ASection: TTreeNode; AText: TAtlasUnitRelationsTextId;
   const AItems: TAtlasUnitRelationList; const AKey: string);
 var
   mProject, mLibrary: TAtlasUnitRelationList;
@@ -402,12 +402,12 @@ begin
     Exit;
   end;
   TAtlasUnitRelationsModel.SplitLibrary(AItems, mProject, mLibrary);
-  mGroup := AddNode(AFrame, ASection, TAtlasAnalysisStrings.Fmt(AText, [Length(AItems)]),
+  mGroup := AddNode(AFrame, ASection, TAtlasUnitRelationsStrings.Fmt(AText, [Length(AItems)]),
     GroupData(TNodeKind.SectionGroup, True, AKey));
   AddEntries(AFrame, mGroup, mProject, True, True, 'uses');
   if mLibrary <> nil then
   begin
-    mLibraryGroup := AddNode(AFrame, mGroup, TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsLibrary,
+    mLibraryGroup := AddNode(AFrame, mGroup, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsLibrary,
       [Length(mLibrary)]), GroupData(TNodeKind.LibraryGroup, True, AKey + '/#library'));
     AddEntries(AFrame, mLibraryGroup, mLibrary, True, True, 'uses/#library');
   end;
@@ -420,16 +420,16 @@ var
   mSection: TTreeNode;
 begin
   mUses := TAtlasUnitRelationsModel.Filter(AFrame.FState.Relations.Uses_, AFrame.FParts.Filter.Text);
-  mSection := AddNode(AFrame, nil, TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsUses,
+  mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUses,
     [Length(mUses)]), GroupData(TNodeKind.Section, True, 'uses'));
   TAtlasUnitRelationsModel.SplitUsedBy(mUses, mInterface, mImplementation);
-  AddUsesGroup(AFrame, mSection, TAtlasAnalysisTextId.UnitRelationsUsesInterface, mInterface, 'uses/#interface');
-  AddUsesGroup(AFrame, mSection, TAtlasAnalysisTextId.UnitRelationsUsesImplementation, mImplementation,
+  AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesInterface, mInterface, 'uses/#interface');
+  AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesImplementation, mImplementation,
     'uses/#implementation');
 end;
 
 /// <summary>Gruppe unter „Wird verwendet von“; leere Gruppen entfallen.</summary>
-procedure AddUsedByGroup(AFrame: TRelationsFrame; ASection: TTreeNode; AText: TAtlasAnalysisTextId;
+procedure AddUsedByGroup(AFrame: TRelationsFrame; ASection: TTreeNode; AText: TAtlasUnitRelationsTextId;
   const AItems: TAtlasUnitRelationList; const AKey: string);
 var
   mGroup: TTreeNode;
@@ -438,7 +438,7 @@ begin
   begin
     Exit;
   end;
-  mGroup := AddNode(AFrame, ASection, TAtlasAnalysisStrings.Fmt(AText, [Length(AItems)]),
+  mGroup := AddNode(AFrame, ASection, TAtlasUnitRelationsStrings.Fmt(AText, [Length(AItems)]),
     GroupData(TNodeKind.SectionGroup, False, AKey));
   AddEntries(AFrame, mGroup, AItems, False, True, AKey);
 end;
@@ -450,18 +450,18 @@ var
   mSection: TTreeNode;
 begin
   mUsedBy := TAtlasUnitRelationsModel.Filter(AFrame.FState.Relations.UsedBy, AFrame.FParts.Filter.Text);
-  mSection := AddNode(AFrame, nil, TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsUsedBy,
+  mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedBy,
     [Length(mUsedBy)]), GroupData(TNodeKind.Section, False, 'usedBy'));
   TAtlasUnitRelationsModel.SplitUsedBy(mUsedBy, mByInterface, mByImplementation);
-  AddUsedByGroup(AFrame, mSection, TAtlasAnalysisTextId.UnitRelationsUsedByInterface, mByInterface,
+  AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByInterface, mByInterface,
     'usedBy/#interface');
-  AddUsedByGroup(AFrame, mSection, TAtlasAnalysisTextId.UnitRelationsUsedByImplementation, mByImplementation,
+  AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByImplementation, mByImplementation,
     'usedBy/#implementation');
 end;
 
-function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasAnalysisTextId; const AOnClick: TNotifyEvent): TMenuItem;
+function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasUnitRelationsTextId; const AOnClick: TNotifyEvent): TMenuItem;
 begin
-  Result := TAtlasMenus.Add(AMenu, TAtlasAnalysisStrings.Text(AText), AOnClick);
+  Result := TAtlasMenus.Add(AMenu, TAtlasUnitRelationsStrings.Text(AText), AOnClick);
 end;
 
 /// <summary>Leiste oben im Rahmen; AHeight in logischen Pixeln (96 dpi).</summary>
@@ -505,7 +505,7 @@ begin
 end;
 
 /// <summary>Auswahl der Tiefe rechts in ABar; AWidth in logischen Pixeln (96 dpi).</summary>
-function NewRadio(ABar: TPanel; AWidth: Integer; AText: TAtlasAnalysisTextId;
+function NewRadio(ABar: TPanel; AWidth: Integer; AText: TAtlasUnitRelationsTextId;
   AEvents: TRelationsFrame.TEvents): TRadioButton;
 begin
   Result := TRadioButton.Create(ABar.Owner);
@@ -513,7 +513,7 @@ begin
   Result.Align := alRight;
   Result.AlignWithMargins := True;
   Result.Width := Result.ScaleValue(AWidth);
-  Result.Caption := TAtlasAnalysisStrings.Text(AText);
+  Result.Caption := TAtlasUnitRelationsStrings.Text(AText);
   Result.OnClick := AEvents.DepthClick;
 end;
 
@@ -524,14 +524,14 @@ var
 begin
   mBar := NewPanel(AFrame, cBarHeight);
   mBar.Top := AFrame.FParts.Info.Top + AFrame.FParts.Info.Height + 1;
-  AFrame.FParts.AllLevels := NewRadio(mBar, cAllLevelsWidth, TAtlasAnalysisTextId.UnitRelationsAllLevels, AEvents);
-  AFrame.FParts.Direct := NewRadio(mBar, cDirectWidth, TAtlasAnalysisTextId.UnitRelationsDirect, AEvents);
+  AFrame.FParts.AllLevels := NewRadio(mBar, cAllLevelsWidth, TAtlasUnitRelationsTextId.UnitRelationsAllLevels, AEvents);
+  AFrame.FParts.Direct := NewRadio(mBar, cDirectWidth, TAtlasUnitRelationsTextId.UnitRelationsDirect, AEvents);
   AFrame.FParts.Direct.Checked := True;
   AFrame.FParts.Filter := TEdit.Create(AFrame);
   AFrame.FParts.Filter.Parent := mBar;
   AFrame.FParts.Filter.Align := alClient;
   AFrame.FParts.Filter.AlignWithMargins := True;
-  AFrame.FParts.Filter.TextHint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsFilterHint);
+  AFrame.FParts.Filter.TextHint := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsFilterHint);
   AFrame.FParts.Filter.OnChange := AEvents.FilterChange;
 end;
 
@@ -559,12 +559,12 @@ begin
   mMenu := TPopupMenu.Create(AFrame);
   mMenu.OnPopup := AEvents.MenuPopup;
   AFrame.FParts.Menu := mMenu;
-  AFrame.FParts.MoveImplementationItem := NewMenuItem(mMenu, TAtlasAnalysisTextId.UnitRelationsMoveImplementation,
+  AFrame.FParts.MoveImplementationItem := NewMenuItem(mMenu, TAtlasUnitRelationsTextId.UnitRelationsMoveImplementation,
     AEvents.MoveImplementationClick);
-  AFrame.FParts.MoveInterfaceItem := NewMenuItem(mMenu, TAtlasAnalysisTextId.UnitRelationsMoveInterface,
+  AFrame.FParts.MoveInterfaceItem := NewMenuItem(mMenu, TAtlasUnitRelationsTextId.UnitRelationsMoveInterface,
     AEvents.MoveInterfaceClick);
-  AFrame.FParts.RemoveItem := NewMenuItem(mMenu, TAtlasAnalysisTextId.UnitRelationsRemove, AEvents.RemoveClick);
-  AFrame.FParts.CopyPathItem := NewMenuItem(mMenu, TAtlasAnalysisTextId.UnitRelationsCopyPath,
+  AFrame.FParts.RemoveItem := NewMenuItem(mMenu, TAtlasUnitRelationsTextId.UnitRelationsRemove, AEvents.RemoveClick);
+  AFrame.FParts.CopyPathItem := NewMenuItem(mMenu, TAtlasUnitRelationsTextId.UnitRelationsCopyPath,
     AEvents.CopyPathClick);
   mTree.PopupMenu := mMenu;
 end;
@@ -885,11 +885,11 @@ begin
   end;
   if mRelation.Cycle and (mRelation.CyclePath <> '') then
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsCyclePath, [mRelation.CyclePath]);
+    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsCyclePath, [mRelation.CyclePath]);
   end
   else if mRelation.OnlyImplementation and mRelation.InInterface and not mRelation.Unused then
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsOnlyImplementationHint, [mRelation.Name]);
+    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementationHint, [mRelation.Name]);
   end
   else
   begin

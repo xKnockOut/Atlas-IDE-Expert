@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
   Atlas.IDE.Analysis.Shell.Strings;
 
 /// <summary>„Weg von hier nach …“ im Kontextmenü des Editors; ohne Symbol am Cursor trotzdem der Dialog („Von“
@@ -252,7 +253,7 @@ begin
     Command('Atlas.SymbolPathFromHere', TAtlasAnalysisTextId.SymbolPathFromHere,
       TAtlasGuard.Wrap(TAtlasFeature.SymbolPath, SymbolPathFromHere), SymbolPathVisible),
     // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
-    Described(Command('Atlas.NewRoleUnit', TAtlasAnalysisTextId.RoleUnitCommand,
+    Described(Command('Atlas.NewRoleUnit', TAtlasRoleUnitTextId.RoleUnitCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Generate, NewRoleUnit), nil), TAtlasAnalysisTextId.RoleUnitHint),
     // Kontextmenü der Projektverwaltung (#1817); außerhalb unsichtbar.
     Command('Atlas.ProjectUnitRelations', TAtlasAnalysisTextId.ProjectUnitRelations,

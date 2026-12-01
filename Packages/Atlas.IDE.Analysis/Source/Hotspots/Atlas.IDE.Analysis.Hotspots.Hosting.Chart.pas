@@ -71,7 +71,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -235,11 +235,11 @@ begin
     mSize := Canvas.TextExtent(mCaption);
     Canvas.TextOut(mLeft - mSize.cx - Round(cAxisCaptionGap * Scale), mY - mSize.cy div 2, mCaption);
   end;
-  mCaption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsColChanges);
+  mCaption := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsColChanges);
   mSize := Canvas.TextExtent(mCaption);
   Canvas.TextOut(mRight - mSize.cx, mBottom - mSize.cy - Round(2 * Scale), mCaption);
   Canvas.TextOut(mLeft + Round(cAxisCaptionGap * Scale), mTop,
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsColComplexity));
+    TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsColComplexity));
 end;
 
 procedure TAtlasHotspotChartView.PaintBubbles(const AColors: TAtlasColors);
@@ -322,7 +322,7 @@ begin
     Exit;
   end;
   mEntry := FEntries[AEntry];
-  Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsBubbleHint,
+  Result := TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsBubbleHint,
     [mEntry.Caption, mEntry.Changes, mEntry.Complexity,
     mEntry.Lines, FormatFloat('0.00', mEntry.Score, FormatSettings)]);
 end;

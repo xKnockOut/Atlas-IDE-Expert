@@ -37,7 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Architecture.Resolution;
 
 { TAtlasArchitectureTexts }
@@ -56,11 +56,11 @@ begin
   Result := '';
   if ARole = 'foundation' then
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureRoleFoundation);
+    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRoleFoundation);
   end
   else if ARole = 'hub' then
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureRoleHub);
+    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRoleHub);
   end;
 end;
 
@@ -100,12 +100,12 @@ begin
   mSubsystem := AModel.Subsystems[ASubsystem];
   if mSubsystem.Foundation then
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureFoundationLine,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureFoundationLine,
       [mSubsystem.Name, Length(mSubsystem.Units)]);
   end
   else
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSubsystemLine,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemLine,
       [mSubsystem.Name, Length(mSubsystem.Units), Round(mSubsystem.Cohesion * 100)]);
   end;
 end;
@@ -114,18 +114,18 @@ end;
 class function TAtlasArchitectureTexts.MemberLine(const AModel: TAtlasArchitectureModel; AMember: Integer): string;
 var
   mOutlier: Integer;
-  mText: TAtlasAnalysisTextId;
+  mText: TAtlasArchitectureTextId;
 begin
   Result := AModel.Units[AMember].Name;
   mOutlier := AModel.OutlierOf(AMember);
   if mOutlier >= 0 then
   begin
-    mText := TAtlasAnalysisTextId.ArchitectureOutlierEdges;
+    mText := TAtlasArchitectureTextId.ArchitectureOutlierEdges;
     if AModel.Outliers[mOutlier].Reason = 'namespace' then
     begin
-      mText := TAtlasAnalysisTextId.ArchitectureOutlierNamespace;
+      mText := TAtlasArchitectureTextId.ArchitectureOutlierNamespace;
     end;
-    Result := Result + ' — ' + TAtlasAnalysisStrings.Fmt(mText,
+    Result := Result + ' — ' + TAtlasArchitectureStrings.Fmt(mText,
       [AModel.SubsystemName(AModel.Outliers[mOutlier].Suggested)]);
   end;
   if TAtlasArchitectureAssignment.CloseMark(AModel, AMember) <> '' then
@@ -138,11 +138,11 @@ class function TAtlasArchitectureTexts.CycleTitle(const ACycle: TAtlasArchCycle)
 begin
   if ACycle.InterfaceOnly then
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCycleInterface);
+    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleInterface);
   end
   else
   begin
-    Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCycleImplementation);
+    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation);
   end;
 end;
 
@@ -156,11 +156,11 @@ begin
   end;
   if AChange.Reason = 'rare' then
   begin
-    Result := Result + ', ' + TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureReasonRare);
+    Result := Result + ', ' + TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonRare);
   end
   else if AChange.Reason <> '' then
   begin
-    Result := Result + ', ' + TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureReasonAgainst);
+    Result := Result + ', ' + TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonAgainst);
   end;
 end;
 
@@ -172,14 +172,14 @@ begin
     TAtlasArchChangeKind.NewCycles, TAtlasArchChangeKind.RemovedCycles:
       if AChange.Section = 'interface' then
       begin
-        Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCycleInterface) + ': ' + Result;
+        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleInterface) + ': ' + Result;
       end
       else
       begin
-        Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCycleImplementation) + ': ' + Result;
+        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation) + ': ' + Result;
       end;
     TAtlasArchChangeKind.Growth:
-      Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureGrowthLine,
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureGrowthLine,
         [AChange.Text, AChange.From, AChange.To_]);
     TAtlasArchChangeKind.Moves:
       Result := Result + ' (' + AChange.From + ' → ' + AChange.To_ + ')';
@@ -195,24 +195,24 @@ class function TAtlasArchitectureTexts.ComparisonInfo(const AComparison: TAtlasA
 begin
   if AComparison.Error <> '' then
   begin
-    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonError, [AComparison.Error]));
+    Exit(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonError, [AComparison.Error]));
   end;
   if not AComparison.Present then
   begin
-    Exit(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoComparison));
+    Exit(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoComparison));
   end;
-  Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonInfo,
+  Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonInfo,
     [ExtractFileName(AComparison.Baseline), AComparison.BaselineTitle, AComparison.BaselineUnits,
     AComparison.BaselineEdges, AComparison.Count]);
   if Length(AComparison.Failed) > 0 then
   begin
-    Result := Result + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonFailed,
+    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonFailed,
       [string.Join(', ', AComparison.Failed)]);
   end;
   // Verschiedene Feinheit (#1366): Teilsystemwechsel können allein daher kommen.
   if AComparison.ResolutionDiffers then
   begin
-    Result := Result + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonResolution,
+    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonResolution,
       [TAtlasArchResolution.Text(AComparison.BaselineResolution, FormatSettings),
       TAtlasArchResolution.Text(AComparison.Resolution, FormatSettings)]);
   end;
@@ -224,27 +224,27 @@ begin
   Result := '';
   if Length(AModel.Excludes) > 0 then
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusExcludes,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusExcludes,
       [string.Join(', ', AModel.Excludes)]);
   end;
   if AModel.AlignedSource = 'baseline' then
   begin
-    Result := Result + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusAlignedBaseline,
+    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedBaseline,
       [AModel.AlignedText]);
   end
   else if AModel.AlignedSource <> '' then
   begin
-    Result := Result + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusAlignedLast,
+    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedLast,
       [AModel.AlignedText]);
   end;
   if AModel.Comparison.Present then
   begin
-    Result := Result + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusComparison,
+    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusComparison,
       [AModel.Comparison.Count]);
   end
   else if AModel.Comparison.Error <> '' then
   begin
-    Result := Result + ' · ' + TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonError,
+    Result := Result + ' · ' + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonError,
       [AModel.Comparison.Error]);
   end;
 end;

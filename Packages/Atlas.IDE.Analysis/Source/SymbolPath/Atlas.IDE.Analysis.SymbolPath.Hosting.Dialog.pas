@@ -76,7 +76,7 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
   Atlas.Plugin.Style.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;
@@ -112,7 +112,7 @@ begin
   Result.Left := ALayout.FieldLeft;
   Result.Top := ATop;
   Result.Width := ALayout.EditWidth;
-  Result.TextHint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathInputHint);
+  Result.TextHint := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathInputHint);
   ASuggestions.Attach(Result);
 end;
 
@@ -132,7 +132,7 @@ begin
   ADialog.FStepsUpDown.Min := 1;
   ADialog.FStepsUpDown.Max := cMaxSteps;
   ADialog.FStepsUpDown.Position := cDefaultSteps;
-  AddFieldLabel(ADialog, ALayout, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathMaxSteps), AY,
+  AddFieldLabel(ADialog, ALayout, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMaxSteps), AY,
     ADialog.FSteps);
   Inc(AY, ADialog.FSteps.Height + ALayout.Spacing);
   ADialog.FAll := TCheckBox.Create(ADialog);
@@ -140,7 +140,7 @@ begin
   ADialog.FAll.Left := ALayout.FieldLeft;
   ADialog.FAll.Top := AY;
   ADialog.FAll.Width := ALayout.EditWidth;
-  ADialog.FAll.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathAll);
+  ADialog.FAll.Caption := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathAll);
   ADialog.FAll.OnEnter := ADialog.FSuggestions.ControlEnter;
   Inc(AY, ADialog.FAll.Height + ALayout.Spacing);
 end;
@@ -159,14 +159,14 @@ begin
   Inc(AY, ADialog.FMessage.Height + ALayout.Spacing);
   ADialog.FCancel := TButton.Create(ADialog);
   ADialog.FCancel.Parent := ADialog;
-  ADialog.FCancel.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathCancel);
+  ADialog.FCancel.Caption := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathCancel);
   ADialog.FCancel.Cancel := True;
   ADialog.FCancel.ModalResult := mrCancel;
   ADialog.FCancel.Top := AY;
   ADialog.FCancel.Left := ADialog.ClientWidth - ALayout.Gap - ADialog.FCancel.Width;
   ADialog.FSearch := TButton.Create(ADialog);
   ADialog.FSearch.Parent := ADialog;
-  ADialog.FSearch.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathSearch);
+  ADialog.FSearch.Caption := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathSearch);
   ADialog.FSearch.Default := True;
   ADialog.FSearch.Top := AY;
   ADialog.FSearch.Left := ADialog.FCancel.Left - ALayout.Spacing - ADialog.FSearch.Width;
@@ -182,7 +182,7 @@ var
   mY: Integer;
 begin
   inherited CreateDialog(AOwner, '', 0);
-  Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathCaption);
+  Caption := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathCaption);
   mLayout := TAtlasFormLayout.Create(cEditWidth, CurrentPPI);
   ClientWidth := mLayout.ClientWidth;
   // Liste über den Feldern darunter, erst beim Tippen sichtbar.
@@ -191,10 +191,10 @@ begin
   FSuggestions.OnTyping := Typing;
   mY := mLayout.Gap;
   FFrom := NewEdit(Self, mLayout, mY, FSuggestions);
-  AddFieldLabel(Self, mLayout, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathFrom), mY, FFrom);
+  AddFieldLabel(Self, mLayout, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFrom), mY, FFrom);
   Inc(mY, FFrom.Height + mLayout.Spacing);
   FTo := NewEdit(Self, mLayout, mY, FSuggestions);
-  AddFieldLabel(Self, mLayout, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathTo), mY, FTo);
+  AddFieldLabel(Self, mLayout, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathTo), mY, FTo);
   Inc(mY, FTo.Height + mLayout.Spacing);
   BuildOptions(Self, mLayout, mY);
   BuildButtons(Self, mLayout, mY);
@@ -277,7 +277,7 @@ begin
   begin
     Exit;
   end;
-  FMessage.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathMissing);
+  FMessage.Caption := TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMissing);
   if Trim(FFrom.Text) = '' then
   begin
     ActiveControl := FFrom;

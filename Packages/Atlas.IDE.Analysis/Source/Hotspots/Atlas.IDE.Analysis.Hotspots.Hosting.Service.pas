@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Hotspots.Model,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
   Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
@@ -241,7 +241,7 @@ begin
   end;
   if not TAtlasIdeFiles.ActiveProjectUri(mUri) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsNoProject), False);
+    mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoProject), False);
     Exit;
   end;
   Inc(FRequest);
@@ -249,12 +249,12 @@ begin
   FPending := True;
   FMonths := TAtlasIdeSettings.Current.HotspotsMonths;
   FMinCommits := TAtlasIdeSettings.Current.HotspotsCouplingMinCommits;
-  mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLoading), True);
+  mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
   if not FRun(TAtlasHotspotCommands.cCommand, TAtlasHotspotCommands.Arguments(mUri, cRequestLevel, ARefresh),
     cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsNoServer), True);
+    mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoServer), True);
   end;
 end;
 
@@ -292,20 +292,20 @@ begin
   end;
   if not AAnswer.Parsed then
   begin
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsFailed), False);
+    mCurrent.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsFailed), False);
   end
   else if not AAnswer.Enabled then
   begin
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsDisabled), False);
+    mCurrent.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsDisabled), False);
   end
   else if not AAnswer.HasVcs then
   begin
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsNoVcs, [AAnswer.Message]), False);
+    mCurrent.SetMessage(TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsNoVcs, [AAnswer.Message]), False);
   end
   else if AAnswer.Model.Pending then
   begin
     // Der Server rechnet noch: bisherige Daten stehen lassen und später nachfragen.
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLoading), True);
+    mCurrent.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
     FPoll.Enabled := True;
   end
   else
@@ -378,7 +378,7 @@ begin
   end;
   if not TAtlasIdeFiles.ActiveProjectUri(mUri) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsNoProject), True);
+    mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoProject), True);
     Exit;
   end;
   if not FRun(TAtlasHotspotCommands.cSaveCommand,
@@ -406,20 +406,20 @@ begin
           end;
           if mSaved <> '' then
           begin
-            mCurrent.SetMessage(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.HotspotsSaved, [mSaved]), True);
+            mCurrent.SetMessage(TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsSaved, [mSaved]), True);
           end
           else if mPendingSave then
           begin
-            mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsLoading), True);
+            mCurrent.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
           end
           else
           begin
-            mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsFailed), True);
+            mCurrent.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsFailed), True);
           end;
         end);
     end) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.HotspotsNoServer), True);
+    mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoServer), True);
   end;
 end;
 

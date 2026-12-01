@@ -95,7 +95,7 @@ uses
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -179,7 +179,7 @@ type
     class function EditorFile: string; static;
     function Target: string;
     procedure ShowJson(AFrame: TAtlasUnitRelationsFrame; const AJson: string);
-    procedure ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasAnalysisTextId);
+    procedure ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasUnitRelationsTextId);
     procedure Request;
     function AnswerHandler(ANumber: Integer; const AFileName: string; AAllLevels: Boolean): TProc<TJSONValue>;
     procedure TakeAnswer(const AFileName: string; AAllLevels: Boolean; AAnswer: TJSONValue);
@@ -241,24 +241,24 @@ begin
   end;
   if FCost.Pending then
   begin
-    SetText(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.InterfaceCostPending),
-      TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.InterfaceCostPendingHint));
+    SetText(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostPending),
+      TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostPendingHint));
     Exit;
   end;
   if FCost.RecompileCount = 1 then
   begin
-    mText := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.InterfaceCostStatusOne);
+    mText := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostStatusOne);
   end
   else
   begin
-    mText := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.InterfaceCostStatus, [FCost.RecompileCount]);
+    mText := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostStatus, [FCost.RecompileCount]);
   end;
   mUnits := TAtlasInterfaceCostModel.UnitList(FCost, mMore);
   if mMore > 0 then
   begin
-    mUnits := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.InterfaceCostMore, [mUnits, mMore]);
+    mUnits := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostMore, [mUnits, mMore]);
   end;
-  SetText(mText, TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.InterfaceCostHint, [FCost.UnitName, mUnits]));
+  SetText(mText, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostHint, [FCost.UnitName, mUnits]));
 end;
 
 procedure TInterfaceCostState.Request;
@@ -548,7 +548,7 @@ begin
   begin
     if not AFrame.HasRelations then
     begin
-      ShowInfo(AFrame, TAtlasAnalysisTextId.UnitRelationsFailed);
+      ShowInfo(AFrame, TAtlasUnitRelationsTextId.UnitRelationsFailed);
     end;
     Exit;
   end;
@@ -562,11 +562,11 @@ begin
   AFrame.SetRelations(mRelations);
 end;
 
-procedure TUnitRelationsState.ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasAnalysisTextId);
+procedure TUnitRelationsState.ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasUnitRelationsTextId);
 begin
   FLastJson := '';
   FShownMessage := True;
-  AFrame.SetMessage(TAtlasAnalysisStrings.Text(AId));
+  AFrame.SetMessage(TAtlasUnitRelationsStrings.Text(AId));
 end;
 
 procedure TUnitRelationsState.Request;
@@ -594,7 +594,7 @@ begin
     FPending := False;
     if not mFrame.HasRelations then
     begin
-      ShowInfo(mFrame, TAtlasAnalysisTextId.UnitRelationsNoServer);
+      ShowInfo(mFrame, TAtlasUnitRelationsTextId.UnitRelationsNoServer);
     end;
   end;
 end;
@@ -637,7 +637,7 @@ begin
   end
   else if not mCurrent.HasRelations then
   begin
-    ShowInfo(mCurrent, TAtlasAnalysisTextId.UnitRelationsFailed);
+    ShowInfo(mCurrent, TAtlasUnitRelationsTextId.UnitRelationsFailed);
   end;
 end;
 
@@ -694,22 +694,22 @@ begin
       begin
         if Current <> nil then
         begin
-          Current.Info.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsEditRefused);
+          Current.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditRefused);
         end;
         Exit;
       end;
       Outcome := TAtlasIdeWorkspaceEdit.Apply(Edit, TAtlasUnopenedPolicy.OpenInEditor,
-        TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsEditAction));
+        TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditAction));
       if (Outcome.Error <> '') and (Current <> nil) then
       begin
-        Current.Info.Caption := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.UnitRelationsEditFailed,
+        Current.Info.Caption := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsEditFailed,
           [Outcome.Error]);
       end;
       // Bald neu fragen: Der Server sieht den geänderten Text mit dem nächsten Abgleich des Puffers.
       FAsked := TAtlasUnitRelationsPlan.AskedAfterChange(TAtlasTicks.Now);
     end) then
   begin
-    mFrame.Info.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsNoServer);
+    mFrame.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsNoServer);
   end;
 end;
 
@@ -754,7 +754,7 @@ begin
     TAtlasUnitRelationsStep.NoFile:
       begin
         FFileName := '';
-        ShowInfo(mFrame, TAtlasAnalysisTextId.UnitRelationsNoFile);
+        ShowInfo(mFrame, TAtlasUnitRelationsTextId.UnitRelationsNoFile);
       end;
     TAtlasUnitRelationsStep.NewFile:
       begin
@@ -767,7 +767,7 @@ begin
         end
         else
         begin
-          ShowInfo(mFrame, TAtlasAnalysisTextId.UnitRelationsLoading);
+          ShowInfo(mFrame, TAtlasUnitRelationsTextId.UnitRelationsLoading);
         end;
         Request;
       end;
@@ -915,7 +915,7 @@ begin
         Exit;
       end;
       TUnitRelationsState(AState).FCache.Put(AFileName, False, mJson);
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.DependentsTitle,
+      TAtlasIdeResultsWindow.ShowEntries(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.DependentsTitle,
         [ChangeFileExt(ExtractFileName(AFileName), ''), Length(mRelations.UsedBy)]),
         DependentEntries(mRelations.UsedBy));
     end;
@@ -934,7 +934,7 @@ begin
     TAtlasUnitRelationsCommands.Arguments(TLspSession.PathToUri(AFileName), False), cTimeoutMs,
     DependentsHandler(mState, AFileName)) then
   begin
-    TAtlasIdeResultsWindow.ShowEntries(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.DependentsNoServer), nil);
+    TAtlasIdeResultsWindow.ShowEntries(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.DependentsNoServer), nil);
   end;
 end;
 

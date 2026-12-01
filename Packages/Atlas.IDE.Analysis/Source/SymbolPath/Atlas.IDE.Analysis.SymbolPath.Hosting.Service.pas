@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.Core.SymbolPath.Model,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;
@@ -79,18 +79,18 @@ var
   mTitle: string;
   mRequest: Integer;
 begin
-  mTitle := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.SymbolPathTitle, [AInput.From, AInput.To_]);
+  mTitle := TAtlasSymbolPathStrings.Fmt(TAtlasSymbolPathTextId.SymbolPathTitle, [AInput.From, AInput.To_]);
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.FileName = '') then
   begin
     TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
-      TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoProject));
+      TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoProject));
     Exit;
   end;
   Inc(FRequest);
   mRequest := FRequest;
   TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
-    TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.SymbolPathSearching,
+    TAtlasSymbolPathStrings.Fmt(TAtlasSymbolPathTextId.SymbolPathSearching,
     [AInput.From, AInput.To_]));
   if not Assigned(FRun) or not FRun(TAtlasSymbolPathCommands.cCommand,
     TAtlasSymbolPathCommands.Arguments(TLspSession.PathToUri(mProject.FileName), AInput.From, AInput.To_,
@@ -111,12 +111,12 @@ begin
           if not Parsed then
           begin
             TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
-              TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathFailed));
+              TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFailed));
           end
           else if not Answer.Enabled then
           begin
             TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
-              TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SymbolPathDisabled));
+              TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathDisabled));
           end
           else
           begin
@@ -126,7 +126,7 @@ begin
     end) then
   begin
     TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
-      TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoServer));
+      TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoServer));
   end;
 end;
 

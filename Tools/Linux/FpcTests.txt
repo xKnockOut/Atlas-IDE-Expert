@@ -810,6 +810,12 @@ Atlas.UI.Debug.Deadlocks.Tests
 Atlas.UI.Debug.ParallelStacks.Tests
 Atlas.Plugin.Style.FormLayout.Tests
 Atlas.IDE.Analysis.Shell.Strings.Tests
+Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.Tests
+Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.Tests
+Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.Tests
+Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.Tests
+Atlas.IDE.Analysis.Hotspots.Hosting.Strings.Tests
+Atlas.IDE.Analysis.Architecture.Hosting.Strings.Tests
 Atlas.UI.Assistants.Strings.Tests
 Atlas.UI.Bookmarks.Strings.Tests
 Atlas.UI.Build.Strings.Tests

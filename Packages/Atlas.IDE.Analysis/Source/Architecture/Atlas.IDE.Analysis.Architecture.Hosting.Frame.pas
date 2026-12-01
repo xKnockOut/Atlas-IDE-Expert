@@ -259,7 +259,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Theme.Scaling,
@@ -326,10 +326,10 @@ type
 
 { Aufbau }
 
-function NewSheet(AFrame: TArchFrame; AText: TAtlasAnalysisTextId): TTabSheet;
+function NewSheet(AFrame: TArchFrame; AText: TAtlasArchitectureTextId): TTabSheet;
 begin
   // Ohne Reiter einhängen; CreateWnd zeigt ihn.
-  Result := TAtlasControls.NewHiddenSheet(AFrame, AFrame.FParts.Pages, TAtlasAnalysisStrings.Text(AText));
+  Result := TAtlasControls.NewHiddenSheet(AFrame, AFrame.FParts.Pages, TAtlasArchitectureStrings.Text(AText));
   AFrame.FParts.Sheets := AFrame.FParts.Sheets + [Result];
 end;
 
@@ -357,9 +357,9 @@ begin
   Result.OnKeyDown := AFrame.FState.Events.TreeKeyDown;
 end;
 
-procedure AddColumn(AList: TListView; AText: TAtlasAnalysisTextId; AWidth96: Integer);
+procedure AddColumn(AList: TListView; AText: TAtlasArchitectureTextId; AWidth96: Integer);
 begin
-  TAtlasListView.AddColumnTo(AList, TAtlasAnalysisStrings.Text(AText), AWidth96);
+  TAtlasListView.AddColumnTo(AList, TAtlasArchitectureStrings.Text(AText), AWidth96);
 end;
 
 /// <summary>Links ausgerichtet hinter AAfter (nil: ganz links).</summary>
@@ -380,23 +380,23 @@ begin
 end;
 
 /// <summary>Knopf links neben AAfter; AWidth in logischen Pixeln (96 dpi).</summary>
-function NewButton(AFrame: TArchFrame; AParent: TWinControl; AAfter: TControl; AText: TAtlasAnalysisTextId;
+function NewButton(AFrame: TArchFrame; AParent: TWinControl; AAfter: TControl; AText: TAtlasArchitectureTextId;
   AWidth: Integer; AClick: TNotifyEvent): TButton;
 begin
   Result := TButton.Create(AFrame);
   PlaceLeft(Result, AParent, AAfter);
-  Result.Caption := TAtlasAnalysisStrings.Text(AText);
+  Result.Caption := TAtlasArchitectureStrings.Text(AText);
   Result.Width := Result.ScaleValue(AWidth);
   Result.OnClick := AClick;
 end;
 
 /// <summary>Schalter der Karte: Tag = Ord(AFlag), Haken nach dem Zustand der Karte.</summary>
-function NewFlagCheck(AFrame: TArchFrame; AAfter: TControl; AText: TAtlasAnalysisTextId; AWidth: Integer;
+function NewFlagCheck(AFrame: TArchFrame; AAfter: TControl; AText: TAtlasArchitectureTextId; AWidth: Integer;
   AFlag: TAtlasArchMapFlag): TCheckBox;
 begin
   Result := TCheckBox.Create(AFrame);
   PlaceLeft(Result, AFrame.FParts.MapBar, AAfter);
-  Result.Caption := TAtlasAnalysisStrings.Text(AText);
+  Result.Caption := TAtlasArchitectureStrings.Text(AText);
   Result.Width := Result.ScaleValue(AWidth);
   Result.Tag := Ord(AFlag);
   Result.Checked := AFlag <> TAtlasArchMapFlag.MarkCycles;
@@ -449,13 +449,12 @@ begin
   mText := TAtlasArchResolution.Text(AValue, FormatSettings);
   if AFrame.FState.HasModel and TAtlasArchResolution.Same(AFrame.FState.Model.Resolution, AValue) then
   begin
-    AFrame.FParts.ResolutionInfo.Caption := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureResolutionInfo,
+    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionInfo,
       [mText, AFrame.FState.Model.SubsystemCount]);
   end
   else
   begin
-    AFrame.FParts.ResolutionInfo.Caption := TAtlasAnalysisStrings.Fmt(
-      TAtlasAnalysisTextId.ArchitectureResolutionValue, [mText]);
+    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionValue, [mText]);
   end;
 end;
 
@@ -488,14 +487,14 @@ begin
   mEvents := AFrame.FState.Events;
   AFrame.FParts.Top := NewFlowBar(AFrame, AFrame);
   TAtlasControlScaling.SetPadding(AFrame.FParts.Top, 2, 2, 2, 2);
-  AFrame.FParts.Refresh := NewButton(AFrame, AFrame.FParts.Top, nil, TAtlasAnalysisTextId.ArchitectureRefresh,
+  AFrame.FParts.Refresh := NewButton(AFrame, AFrame.FParts.Top, nil, TAtlasArchitectureTextId.ArchitectureRefresh,
     cRefreshWidth, mEvents.RefreshClick);
   AFrame.FParts.Save := NewButton(AFrame, AFrame.FParts.Top, AFrame.FParts.Refresh,
-    TAtlasAnalysisTextId.ArchitectureSaveReport, cSaveReportWidth, mEvents.SaveClick);
+    TAtlasArchitectureTextId.ArchitectureSaveReport, cSaveReportWidth, mEvents.SaveClick);
   AFrame.FParts.SaveState := NewButton(AFrame, AFrame.FParts.Top, AFrame.FParts.Save,
-    TAtlasAnalysisTextId.ArchitectureSaveState, cSaveStateWidth, mEvents.SaveStateClick);
+    TAtlasArchitectureTextId.ArchitectureSaveState, cSaveStateWidth, mEvents.SaveStateClick);
   AFrame.FParts.Compare := NewButton(AFrame, AFrame.FParts.Top, AFrame.FParts.SaveState,
-    TAtlasAnalysisTextId.ArchitectureCompare, cCompareWidth, mEvents.CompareClick);
+    TAtlasArchitectureTextId.ArchitectureCompare, cCompareWidth, mEvents.CompareClick);
   AFrame.FParts.Scope := TComboBox.Create(AFrame);
   PlaceLeft(AFrame.FParts.Scope, AFrame.FParts.Top, AFrame.FParts.Compare);
   AFrame.FParts.Scope.Style := csDropDownList;
@@ -503,7 +502,7 @@ begin
   AFrame.FParts.Scope.OnChange := mEvents.ScopeChange;
   AFrame.FParts.LibraryUnits := TCheckBox.Create(AFrame);
   PlaceLeft(AFrame.FParts.LibraryUnits, AFrame.FParts.Top, AFrame.FParts.Scope);
-  AFrame.FParts.LibraryUnits.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureLibrary);
+  AFrame.FParts.LibraryUnits.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLibrary);
   AFrame.FParts.LibraryUnits.Width := AFrame.FParts.LibraryUnits.ScaleValue(cLibraryUnitsWidth);
   AFrame.FParts.LibraryUnits.OnClick := mEvents.LibraryClick;
 end;
@@ -514,11 +513,11 @@ var
   mSlider: TAtlasResolutionSlider;
 begin
   mCaption := NewFlowLabel(AFrame, AFrame.FParts.Top);
-  mCaption.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureResolutionCaption);
+  mCaption.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureResolutionCaption);
   mSlider := TAtlasResolutionSlider.Create(AFrame);
   PlaceLeft(mSlider, AFrame.FParts.Top, mCaption);
   mSlider.Width := mSlider.ScaleValue(cSliderWidth);
-  mSlider.Hint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureResolutionHint);
+  mSlider.Hint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureResolutionHint);
   mSlider.ShowHint := True;
   mSlider.OnTracking := ResolutionTracking(AFrame);
   mSlider.OnChange := ResolutionChange(AFrame);
@@ -536,7 +535,7 @@ begin
   AFrame.FParts.Filter.AlignWithMargins := True;
   // Feste Breite statt alClient: in der fließenden Leiste bricht das Feld bei Bedarf um.
   AFrame.FParts.Filter.Width := AFrame.ScaleValue(cFilterWidth);
-  AFrame.FParts.Filter.TextHint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFilterHint);
+  AFrame.FParts.Filter.TextHint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFilterHint);
   AFrame.FParts.Filter.OnChange := AFrame.FState.Events.FilterChange;
   AFrame.FParts.Status := NewLabel(AFrame, AFrame, alBottom);
   AFrame.FParts.Status.EllipsisPosition := epEndEllipsis;
@@ -576,19 +575,19 @@ begin
   mEvents := AFrame.FState.Events;
   mBar := NewBar(AFrame, ASheet);
   AFrame.FParts.MapBar := mBar;
-  AFrame.FParts.Fit := NewButton(AFrame, mBar, nil, TAtlasAnalysisTextId.ArchitectureFit, cFitWidth,
+  AFrame.FParts.Fit := NewButton(AFrame, mBar, nil, TAtlasArchitectureTextId.ArchitectureFit, cFitWidth,
     mEvents.FitClick);
-  AFrame.FParts.Names := NewFlagCheck(AFrame, AFrame.FParts.Fit, TAtlasAnalysisTextId.ArchitectureNames,
+  AFrame.FParts.Names := NewFlagCheck(AFrame, AFrame.FParts.Fit, TAtlasArchitectureTextId.ArchitectureNames,
     cNamesWidth, TAtlasArchMapFlag.ShowNames);
   AFrame.FParts.ImplementationUses := NewFlagCheck(AFrame, AFrame.FParts.Names,
-    TAtlasAnalysisTextId.ArchitectureImplementation, cImplementationWidth, TAtlasArchMapFlag.ShowImplementation);
+    TAtlasArchitectureTextId.ArchitectureImplementation, cImplementationWidth, TAtlasArchMapFlag.ShowImplementation);
   AFrame.FParts.MarkCycles := NewFlagCheck(AFrame, AFrame.FParts.ImplementationUses,
-    TAtlasAnalysisTextId.ArchitectureMarkCycles, cMarkCyclesWidth, TAtlasArchMapFlag.MarkCycles);
-  AFrame.FParts.Changes := NewFlagCheck(AFrame, AFrame.FParts.MarkCycles, TAtlasAnalysisTextId.ArchitectureShowChanges,
+    TAtlasArchitectureTextId.ArchitectureMarkCycles, cMarkCyclesWidth, TAtlasArchMapFlag.MarkCycles);
+  AFrame.FParts.Changes := NewFlagCheck(AFrame, AFrame.FParts.MarkCycles, TAtlasArchitectureTextId.ArchitectureShowChanges,
     cShowChangesWidth, TAtlasArchMapFlag.ShowChanges);
   AFrame.FParts.Changes.Enabled := False;
   AFrame.FParts.SubsystemsButton := NewButton(AFrame, mBar, AFrame.FParts.Changes,
-    TAtlasAnalysisTextId.ArchitectureSubsystemsButton, cSubsystemsButtonWidth, mEvents.SubsystemsClick);
+    TAtlasArchitectureTextId.ArchitectureSubsystemsButton, cSubsystemsButtonWidth, mEvents.SubsystemsClick);
   AFrame.FParts.SubsystemsMenu := TPopupMenu.Create(AFrame);
 end;
 
@@ -625,11 +624,11 @@ procedure BuildOverview(AFrame: TArchFrame);
 var
   mSheet: TTabSheet;
 begin
-  mSheet := NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabOverview);
+  mSheet := NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabOverview);
   AFrame.FParts.Info := NewLabel(AFrame, mSheet, alBottom);
   AFrame.FParts.Info.EllipsisPosition := epEndEllipsis;
   TAtlasUiTheme.UseFontColor(AFrame.FParts.Info, clGrayText);
-  AFrame.FParts.Info.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureMapHint);
+  AFrame.FParts.Info.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint);
   BuildAssignment(AFrame, mSheet);
   BuildMapBar(AFrame, mSheet);
   AFrame.FParts.Map := TAtlasArchitectureMap.Create(AFrame);
@@ -644,17 +643,17 @@ procedure BuildCentral(AFrame: TArchFrame);
 var
   mList: TListView;
 begin
-  mList := NewList(AFrame, NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabCentral));
+  mList := NewList(AFrame, NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabCentral));
   AFrame.FParts.Central := mList;
   mList.ColumnClick := True;
   mList.OnColumnClick := AFrame.FState.Events.CentralColumnClick;
   mList.OnDblClick := AFrame.FState.Events.CentralDblClick;
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColUnit, cUnitWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColSubsystem, cSubsystemWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColDirect, cDirectWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColTotal, cTotalWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColUses, cUsesWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColRole, cRoleWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColUnit, cUnitWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColSubsystem, cSubsystemWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColDirect, cDirectWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColTotal, cTotalWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColUses, cUsesWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColRole, cRoleWidth);
 end;
 
 procedure BuildSubsystems(AFrame: TArchFrame);
@@ -662,19 +661,19 @@ var
   mSheet: TTabSheet;
   mButton: TButton;
 begin
-  mSheet := NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabSubsystems);
+  mSheet := NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabSubsystems);
   // Fragezeichen mit der Erklärung, wie die Teilsysteme entstehen (#1368); nur mit Zuordnung vom Server.
   AFrame.FParts.SubsystemsBar := NewBar(AFrame, mSheet);
   AFrame.FParts.SubsystemsBar.Visible := False;
-  mButton := NewButton(AFrame, AFrame.FParts.SubsystemsBar, nil, TAtlasAnalysisTextId.ArchitectureExplainButton,
+  mButton := NewButton(AFrame, AFrame.FParts.SubsystemsBar, nil, TAtlasArchitectureTextId.ArchitectureExplainButton,
     cExplainButtonWidth, AFrame.FState.Events.ExplainClick);
-  mButton.Hint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplainHint);
+  mButton.Hint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplainHint);
   mButton.ShowHint := True;
   AFrame.FParts.ExplainButton := mButton;
   AFrame.FParts.Explanation := NewLabel(AFrame, AFrame.FParts.SubsystemsBar, alClient);
   AFrame.FParts.Explanation.WordWrap := True; // window-ok: alClient, die Höhe kommt aus der Ausrichtung
   TAtlasUiTheme.UseFontColor(AFrame.FParts.Explanation, clGrayText);
-  AFrame.FParts.Explanation.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplainHint);
+  AFrame.FParts.Explanation.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplainHint);
   AFrame.FParts.Subsystems := NewTree(AFrame, mSheet);
 end;
 
@@ -682,15 +681,15 @@ procedure BuildCyclesAndCrossLinks(AFrame: TArchFrame);
 var
   mList: TListView;
 begin
-  AFrame.FParts.Cycles := NewTree(AFrame, NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabCycles));
-  mList := NewList(AFrame, NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabCrossLinks));
+  AFrame.FParts.Cycles := NewTree(AFrame, NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabCycles));
+  mList := NewList(AFrame, NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabCrossLinks));
   AFrame.FParts.CrossLinks := mList;
   mList.OnDblClick := AFrame.FState.Events.CrossDblClick;
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColFrom, cFromWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColTo, cToWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColSubsystem, cCrossSubsystemWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColReason, cReasonWidth);
-  AddColumn(mList, TAtlasAnalysisTextId.ArchitectureColLocation, cLocationWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColFrom, cFromWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColTo, cToWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColSubsystem, cCrossSubsystemWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColReason, cReasonWidth);
+  AddColumn(mList, TAtlasArchitectureTextId.ArchitectureColLocation, cLocationWidth);
 end;
 
 procedure BuildComparison(AFrame: TArchFrame);
@@ -698,9 +697,9 @@ var
   mSheet: TTabSheet;
   mButton: TButton;
 begin
-  mSheet := NewSheet(AFrame, TAtlasAnalysisTextId.ArchitectureTabComparison);
+  mSheet := NewSheet(AFrame, TAtlasArchitectureTextId.ArchitectureTabComparison);
   AFrame.FParts.CompareBar := NewBar(AFrame, mSheet);
-  mButton := NewButton(AFrame, AFrame.FParts.CompareBar, nil, TAtlasAnalysisTextId.ArchitectureClearComparison,
+  mButton := NewButton(AFrame, AFrame.FParts.CompareBar, nil, TAtlasArchitectureTextId.ArchitectureClearComparison,
     cClearComparisonWidth, AFrame.FState.Events.ClearCompareClick);
   mButton.Align := alRight;
   mButton.Enabled := False;
@@ -708,7 +707,7 @@ begin
   AFrame.FParts.CompareInfo := NewLabel(AFrame, AFrame.FParts.CompareBar, alClient);
   AFrame.FParts.CompareInfo.Layout := tlCenter;
   AFrame.FParts.CompareInfo.EllipsisPosition := epEndEllipsis;
-  AFrame.FParts.CompareInfo.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoComparison);
+  AFrame.FParts.CompareInfo.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoComparison);
   AFrame.FParts.Comparison := NewTree(AFrame, mSheet);
 end;
 
@@ -733,8 +732,8 @@ begin
     mScope.Items.BeginUpdate;
     try
       mScope.Items.Clear;
-      mScope.Items.Add(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureScopeGroup));
-      mScope.Items.Add(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureScopeProject));
+      mScope.Items.Add(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeGroup));
+      mScope.Items.Add(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeProject));
     finally
       mScope.Items.EndUpdate;
     end;
@@ -823,14 +822,14 @@ begin
   mLine := TArchTexts.SubsystemCaption(AFrame.FState.Model, ASubsystem);
   if mSubsystem.Parent <> '' then
   begin
-    mLine := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSubsystemPart, [mLine, mSubsystem.Parent]);
+    mLine := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemPart, [mLine, mSubsystem.Parent]);
   end;
   mGroup := mItems.Add(nil, mLine);
   mGroup.Data := nil;
   // Regel des Fundaments (#1365) als erste Zeile.
   if mSubsystem.Foundation then
   begin
-    mItems.AddChild(mGroup, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationRule)).Data := nil;
+    mItems.AddChild(mGroup, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationRule)).Data := nil;
   end;
   for mMember in AFrame.FState.Model.Sorted(AMembers, TAtlasArchColumn.Total, True) do
   begin
@@ -928,11 +927,11 @@ begin
   mModel := AFrame.FState.Model;
   if ALink.Reason = 'rare' then
   begin
-    mReason := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureReasonRare);
+    mReason := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonRare);
   end
   else
   begin
-    mReason := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureReasonAgainst);
+    mReason := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonAgainst);
   end;
   mItem := AFrame.FParts.CrossLinks.Items.Add;
   mItem.Caption := TArchTexts.UnitCaption(mModel, ALink.Source);
@@ -981,12 +980,12 @@ end;
 
 procedure AddChangeSection(AFrame: TArchFrame; const ASection: TAtlasArchChangeSection);
 const
-  cTitles: array[TAtlasArchChangeKind] of TAtlasAnalysisTextId = (TAtlasAnalysisTextId.ArchitectureChangeNewCycles,
-    TAtlasAnalysisTextId.ArchitectureChangeRemovedCycles, TAtlasAnalysisTextId.ArchitectureChangeNewCrossLinks,
-    TAtlasAnalysisTextId.ArchitectureChangeRemovedCrossLinks, TAtlasAnalysisTextId.ArchitectureChangeNewEdges,
-    TAtlasAnalysisTextId.ArchitectureChangeRemovedEdges, TAtlasAnalysisTextId.ArchitectureChangeMoves,
-    TAtlasAnalysisTextId.ArchitectureChangeGrowth, TAtlasAnalysisTextId.ArchitectureChangeNewUnits,
-    TAtlasAnalysisTextId.ArchitectureChangeRemovedUnits);
+  cTitles: array[TAtlasArchChangeKind] of TAtlasArchitectureTextId = (TAtlasArchitectureTextId.ArchitectureChangeNewCycles,
+    TAtlasArchitectureTextId.ArchitectureChangeRemovedCycles, TAtlasArchitectureTextId.ArchitectureChangeNewCrossLinks,
+    TAtlasArchitectureTextId.ArchitectureChangeRemovedCrossLinks, TAtlasArchitectureTextId.ArchitectureChangeNewEdges,
+    TAtlasArchitectureTextId.ArchitectureChangeRemovedEdges, TAtlasArchitectureTextId.ArchitectureChangeMoves,
+    TAtlasArchitectureTextId.ArchitectureChangeGrowth, TAtlasArchitectureTextId.ArchitectureChangeNewUnits,
+    TAtlasArchitectureTextId.ArchitectureChangeRemovedUnits);
 var
   mShown: TArray<TAtlasArchChange>;
   mChange: TAtlasArchChange;
@@ -1006,7 +1005,7 @@ begin
     Exit;
   end;
   mItems := AFrame.FParts.Comparison.Items;
-  mGroup := mItems.Add(nil, TAtlasAnalysisStrings.Fmt(cTitles[ASection.Kind], [Length(mShown)]));
+  mGroup := mItems.Add(nil, TAtlasArchitectureStrings.Fmt(cTitles[ASection.Kind], [Length(mShown)]));
   mGroup.Data := nil;
   for mChange in mShown do
   begin
@@ -1030,7 +1029,7 @@ begin
     mItems.Clear;
     if mComparison.Present and (mComparison.Count = 0) then
     begin
-      mItems.Add(nil, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoChanges)).Data := nil;
+      mItems.Add(nil, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoChanges)).Data := nil;
     end
     else if mComparison.Present then
     begin
@@ -1077,10 +1076,10 @@ begin
   end;
   if Length(mModel.Units) = 0 then
   begin
-    Exit(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureEmpty));
+    Exit(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureEmpty));
   end;
   // Index-Stand: Zahl der Änderungen; der obere Teil der Generation kennzeichnet nur den Index.
-  Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatus, [Length(mModel.Units),
+  Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatus, [Length(mModel.Units),
     Length(mModel.Subsystems), Length(mModel.Cycles), Length(mModel.CrossLinks),
     Integer(mModel.Generation and cChangeCountMask), mModel.DurationMs]) + TArchTexts.StatusNotes(mModel);
 end;
@@ -1147,24 +1146,24 @@ begin
   mPath := AFrame.FParts.Map.State.Path;
   if Length(mPath.Route) > 0 then
   begin
-    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureRoute, [Length(mPath.Route),
+    Exit(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureRoute, [Length(mPath.Route),
       mModel.RouteText(mPath.Route)]));
   end;
   if (mPath.From >= 0) and mPath.Found then
   begin
-    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitecturePath, [Length(mPath.Edges),
+    Exit(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitecturePath, [Length(mPath.Edges),
       mModel.PathText(mPath.From, mPath.Edges)]));
   end;
   if mPath.From >= 0 then
   begin
-    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureNoPath,
+    Exit(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureNoPath,
       [TArchTexts.UnitCaption(mModel, mPath.From), TArchTexts.UnitCaption(mModel, mPath.To_)]));
   end;
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureMapHint);
+  Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint);
   if (AFrame.FParts.Map.State.Selected >= 0) and (AFrame.FParts.Map.State.Selected <= High(mModel.Units)) then
   begin
     mItem := mModel.Units[AFrame.FParts.Map.State.Selected];
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureUnitInfo, [mItem.Name,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureUnitInfo, [mItem.Name,
       mModel.SubsystemName(mItem.Subsystem), mItem.Direct, mItem.Total, mItem.Uses_]);
   end;
 end;
@@ -1189,7 +1188,7 @@ end;
 procedure FillAll(AFrame: TArchFrame);
 begin
   AFrame.FParts.SubsystemsBar.Visible := AFrame.FState.Model.HasAssignment;
-  AFrame.FParts.Explanation.Caption := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplainHint);
+  AFrame.FParts.Explanation.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplainHint);
   FillLists(AFrame);
   UpdateStatus(AFrame);
   UpdateInfo(AFrame);
@@ -1211,7 +1210,7 @@ begin
     end;
   end;
   TAtlasMenus.Add(AFrame.FParts.SubsystemsMenu,
-    TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSubsystemFamily, [AFamily, mParts]), -1,
+    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemFamily, [AFamily, mParts]), -1,
     nil).Enabled := False;
 end;
 
@@ -1252,15 +1251,15 @@ begin
   // Kanten zum Fundament (#1365) ein- und ausblenden.
   if AFrame.FState.Model.HasFoundation then
   begin
-    TAtlasMenus.Add(mMenu, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationEdges), -1,
+    TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationEdges), -1,
       mEvents.FoundationEdgesClick).Checked := AFrame.FParts.Map.State.Has(TAtlasArchMapFlag.ShowFoundationEdges);
   end;
-  TAtlasMenus.Add(mMenu, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureShowAll), 0, mEvents.ShowAllClick);
+  TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureShowAll), 0, mEvents.ShowAllClick);
   // Farben und Namen neu vergeben (#1367), nur wenn der Dienst es anbietet.
   if Assigned(AFrame.FHandlers.OnRenameSubsystems) then
   begin
-    TAtlasMenus.Add(mMenu, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureRenameSubsystems), -1,
-      mEvents.RenameSubsystemsClick).Hint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureRenameHint);
+    TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRenameSubsystems), -1,
+      mEvents.RenameSubsystemsClick).Hint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRenameHint);
   end;
 end;
 
@@ -1278,13 +1277,13 @@ begin
 end;
 
 /// <summary>Speicherdialog; True mit gewählter Datei.</summary>
-function ChooseTarget(AFilter: TAtlasAnalysisTextId; const AExtension, ATitle: string; out AFileName: string): Boolean;
+function ChooseTarget(AFilter: TAtlasArchitectureTextId; const AExtension, ATitle: string; out AFileName: string): Boolean;
 var
   mDialog: TSaveDialog;
 begin
   mDialog := TSaveDialog.Create(nil);
   try
-    mDialog.Filter := TAtlasAnalysisStrings.Text(AFilter);
+    mDialog.Filter := TAtlasArchitectureStrings.Text(AFilter);
     mDialog.DefaultExt := AExtension;
     mDialog.Options := mDialog.Options + [ofOverwritePrompt, ofPathMustExist];
     if ATitle <> '' then
@@ -1304,7 +1303,7 @@ var
 begin
   mDialog := TOpenDialog.Create(nil);
   try
-    mDialog.Filter := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureStateFilter);
+    mDialog.Filter := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureStateFilter);
     mDialog.DefaultExt := 'json';
     mDialog.Options := mDialog.Options + [ofFileMustExist, ofPathMustExist];
     if ACurrent <> '' then
@@ -1335,7 +1334,7 @@ procedure TAtlasArchitectureFrame.TEvents.SaveClick(Sender: TObject);
 var
   mFileName: string;
 begin
-  if ChooseTarget(TAtlasAnalysisTextId.ArchitectureSaveFilter, 'html', FFrame.FState.Model.Title, mFileName) and
+  if ChooseTarget(TAtlasArchitectureTextId.ArchitectureSaveFilter, 'html', FFrame.FState.Model.Title, mFileName) and
     Assigned(FFrame.FHandlers.OnSave) then
   begin
     FFrame.FHandlers.OnSave(mFileName);
@@ -1346,7 +1345,7 @@ procedure TAtlasArchitectureFrame.TEvents.SaveStateClick(Sender: TObject);
 var
   mFileName: string;
 begin
-  if ChooseTarget(TAtlasAnalysisTextId.ArchitectureStateFilter, 'json', FFrame.FState.Model.Title, mFileName) and
+  if ChooseTarget(TAtlasArchitectureTextId.ArchitectureStateFilter, 'json', FFrame.FState.Model.Title, mFileName) and
     Assigned(FFrame.FHandlers.OnSaveState) then
   begin
     FFrame.FHandlers.OnSaveState(mFileName);
@@ -1577,7 +1576,7 @@ var
   mHint: string;
 begin
   // Erneut: wieder nur der kurze Hinweis.
-  mHint := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplainHint);
+  mHint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplainHint);
   if FFrame.FParts.Explanation.Caption = mHint then
   begin
     FFrame.FParts.Explanation.Caption := TAtlasArchitectureAssignment.Explanation(FFrame.FState.Model);

@@ -48,7 +48,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.Vcl.Images.Symbol,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
@@ -86,7 +86,7 @@ end;
 
 function TArchitectureDock.GetCaption: string;
 begin
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCaption);
+  Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCaption);
 end;
 
 function TArchitectureDock.GetIdentifier: string;

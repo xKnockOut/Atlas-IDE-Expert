@@ -60,7 +60,7 @@ uses
   System.UITypes,
   Winapi.Windows,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Architecture.Resolution;
 
 { TAtlasArchitectureAssignment }
@@ -81,12 +81,12 @@ begin
   // Hat ein anderes Teilsystem schon gleich viele Kanten, entschied Louvain über das ganze Teilsystem.
   if AModel.Units[AUnit].Close and (AModel.Units[AUnit].Missing = 0) then
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentHeadTie,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentHeadTie,
       [AModel.SubsystemName(AModel.Units[AUnit].Subsystem)]);
   end
   else
   begin
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentHead,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentHead,
       [AModel.SubsystemName(AModel.Units[AUnit].Subsystem)]);
   end;
 end;
@@ -105,15 +105,15 @@ begin
   mRow := AModel.Units[AUnit].Assignment[ARow];
   if mRow.Counts then
   begin
-    mLast := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentSum, [mRow.Sum]);
+    mLast := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentSum, [mRow.Sum]);
   end
   else
   begin
-    mLast := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureAssignmentNotCounted);
+    mLast := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureAssignmentNotCounted);
   end;
   Result := TArray<string>.Create(AModel.SubsystemName(mRow.Subsystem),
-    TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentInterface, [mRow.Interfaces]),
-    TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentImplementation, [mRow.Implementations]),
+    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentInterface, [mRow.Interfaces]),
+    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentImplementation, [mRow.Implementations]),
       mLast);
 end;
 
@@ -137,12 +137,12 @@ begin
   mName := AModel.SubsystemName(AModel.Units[AUnit].Assignment[mRival].Subsystem);
   case AModel.Units[AUnit].Missing of
     0:
-      Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentCloseTie, [mName,
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentCloseTie, [mName,
         AModel.Units[AUnit].Assignment[mRival].Sum, AModel.Units[AUnit].Assignment[mOwn].Sum]);
     1:
-      Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentCloseOne, [mName]);
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentCloseOne, [mName]);
   else
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureAssignmentClose,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentClose,
       [AModel.Units[AUnit].Missing, mName]);
   end;
 end;
@@ -166,11 +166,11 @@ begin
   mName := AModel.SubsystemName(AModel.Units[AUnit].Assignment[mRival].Subsystem);
   case AModel.Units[AUnit].Missing of
     0:
-      Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureCloseMarkTie, [mName]);
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureCloseMarkTie, [mName]);
     1:
-      Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureCloseMarkOne, [mName]);
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureCloseMarkOne, [mName]);
   else
-    Result := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureCloseMark,
+    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureCloseMark,
       [AModel.Units[AUnit].Missing, mName]);
   end;
 end;
@@ -181,35 +181,35 @@ var
 begin
   if AModel.MaxShare > 0 then
   begin
-    mShare := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSplitShare, [Round(AModel.MaxShare * 100)]);
+    mShare := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSplitShare, [Round(AModel.MaxShare * 100)]);
   end
   else
   begin
-    mShare := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureSettingOff);
+    mShare := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureSettingOff);
   end;
   if AModel.MinCohesion > 0 then
   begin
-    mCohesion := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSplitCohesion,
+    mCohesion := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSplitCohesion,
       [TAtlasArchResolution.Text(AModel.MinCohesion, FormatSettings)]);
   end
   else
   begin
-    mCohesion := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureSettingOff);
+    mCohesion := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureSettingOff);
   end;
   if AModel.Foundations = 'group' then
   begin
-    mFoundations := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationsGroup);
+    mFoundations := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationsGroup);
   end
   else if AModel.Foundations = 'attach' then
   begin
-    mFoundations := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationsAttach);
+    mFoundations := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationsAttach);
   end
   else
   begin
-    mFoundations := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationsSeparate);
+    mFoundations := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationsSeparate);
   end;
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplanation) + sLineBreak +
-    TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureExplanationSettings,
+  Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplanation) + sLineBreak +
+    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureExplanationSettings,
       [TAtlasArchResolution.Text(AModel.Resolution,
     FormatSettings), mShare, mCohesion, mFoundations]);
 end;

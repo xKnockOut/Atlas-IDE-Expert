@@ -122,6 +122,12 @@
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Service.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas"/>
+        <DCCReference Include="Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Strings.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.pas"/>
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Texts.pas"/>

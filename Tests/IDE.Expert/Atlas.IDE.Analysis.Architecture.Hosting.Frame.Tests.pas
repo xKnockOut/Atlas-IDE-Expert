@@ -76,7 +76,7 @@ uses
   System.StrUtils,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Architecture.MapState,
   Atlas.IDE.Analysis.Architecture.Model,
   Atlas.IDE.Analysis.Architecture.Resolution,
@@ -131,10 +131,10 @@ begin
   Assert.IsTrue(Length(FFrame.ListText(TAtlasArchFrameList.Subsystems)) >= 7, 'Teilsysteme und ihre sechs Units');
   // Zyklus mit Weg und seinen beiden uses-Einträgen.
   Assert.AreEqual(3, Integer(Length(FFrame.ListText(TAtlasArchFrameList.Cycles))));
-  Assert.IsTrue(StartsStr(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureCycleImplementation),
+  Assert.IsTrue(StartsStr(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation),
     FFrame.ListText(TAtlasArchFrameList.Cycles)[0]));
   Assert.IsTrue(Pos('App.Data.Cache', Joined(FFrame.ListText(TAtlasArchFrameList.Cycles))) > 0);
-  Assert.AreEqual(1, Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatus,
+  Assert.AreEqual(1, Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatus,
     [6, Length(FFrame.Model.Subsystems), 1,
     Length(FFrame.Model.CrossLinks), Integer(FFrame.Model.Generation and $7FFFFFFF), FFrame.Model.DurationMs]),
     FFrame.Parts.Status.Caption));
@@ -212,10 +212,10 @@ var
   mScope: string;
   mLibrary_: Boolean;
 begin
-  FFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureLoading), True);
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureLoading), FFrame.Parts.Status.Caption);
+  FFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), True);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), FFrame.Parts.Status.Caption);
   Assert.IsTrue(FFrame.HasModel, 'bisherige Daten bleiben');
-  FFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoProject), False);
+  FFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoProject), False);
   Assert.IsFalse(FFrame.HasModel);
   Assert.AreEqual(0, Integer(Length(FFrame.ListText(TAtlasArchFrameList.Central))));
   Assert.IsFalse(FFrame.Parts.Save.Enabled);
@@ -276,10 +276,10 @@ begin
   mDb := FFrame.Model.IndexOf('App.Data.Db');
   // Weg wie in der HTML-Karte; die Zeile unter der Karte nennt ihn.
   Assert.IsTrue(FFrame.Map.State.ShowPath(mMain, mCache));
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitecturePath, [3,
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitecturePath, [3,
     'App.Main → App.Data → App.Data.Db → App.Data.Cache']), FFrame.Parts.Info.Caption);
   Assert.IsFalse(FFrame.Map.State.ShowPath(mCache, mMain));
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureNoPath, ['App.Data.Cache', 'App.Main']),
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureNoPath, ['App.Data.Cache', 'App.Main']),
     FFrame.Parts.Info.Caption);
   // Ohne implementation-uses gibt es Cache → Db nicht mehr; der Weg wird neu gesucht.
   Assert.IsTrue(FFrame.Map.State.ShowPath(mCache, mDb));
@@ -291,7 +291,7 @@ begin
   // Esc hebt den Weg auf, danach wieder der Hinweis.
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(-1, FFrame.Map.State.Path.From);
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(-1, FFrame.Map.State.Path.To_, 'zweimal aufheben schadet nicht');
   // Zyklen markieren.
@@ -321,16 +321,16 @@ begin
   Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleComparisonAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   mText := Joined(FFrame.ListText(TAtlasArchFrameList.Comparison));
-  Assert.IsTrue(Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureChangeNewCycles, [1]), mText) > 0,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeNewCycles, [1]), mText) > 0,
     mText);
-  Assert.IsTrue(Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureChangeRemovedUnits, [1]), mText) > 0,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedUnits, [1]), mText) > 0,
     mText);
   Assert.IsTrue(Pos('App.Old', mText) > 0);
   // Leere Abschnitte stehen nicht da.
-  Assert.AreEqual(0, Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureChangeRemovedCycles, [0]), mText));
+  Assert.AreEqual(0, Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedCycles, [0]), mText));
   Assert.IsTrue(Pos('stand.json', FFrame.Parts.CompareInfo.Caption) > 0, FFrame.Parts.CompareInfo.Caption);
   Assert.IsTrue(Pos('newCycle', FFrame.Parts.CompareInfo.Caption) > 0, 'verletzte Art aus failOn');
-  Assert.IsTrue(Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusComparison,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusComparison,
     [mModel.Comparison.Count]),
     FFrame.Parts.Status.Caption) > 0);
   Assert.IsTrue(FFrame.Parts.Changes.Enabled);
@@ -375,7 +375,7 @@ var
   mAnswer: string;
 begin
   Assert.AreEqual(0, Integer(Length(FFrame.ListText(TAtlasArchFrameList.Comparison))));
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoComparison),
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoComparison),
     FFrame.Parts.CompareInfo.Caption);
   Assert.IsFalse(FFrame.Parts.Changes.Enabled);
   Assert.IsFalse(FFrame.Parts.ClearCompare.Enabled);
@@ -402,7 +402,7 @@ begin
   FFrame.Map.State.ShowRoute(mUnits, mEdges);
   Assert.IsTrue(FFrame.Map.State.Path.Found);
   Assert.AreEqual(4, Integer(Length(FFrame.Map.State.Path.Route)));
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureRoute, [4,
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureRoute, [4,
     'App.Main → App.Data → App.Data.Db → App.Data.Cache']), FFrame.Parts.Info.Caption);
   // Er bleibt ohne implementation-uses stehen und blendet ein ausgeblendetes Teilsystem wieder ein.
   FFrame.Parts.ImplementationUses.Checked := False;
@@ -418,7 +418,7 @@ begin
   FFrame.Map.State.ShowRoute(mUnits, mEdges);
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(0, Integer(Length(FFrame.Map.State.Path.Route)));
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
   // Ungültige Nummern: kein Weg.
   FFrame.Map.State.ShowRoute(TArray<Integer>.Create(999), nil);
   Assert.AreEqual(-1, FFrame.Map.State.Path.From);
@@ -439,12 +439,12 @@ begin
     end;
   Assert.AreEqual(Double(1), FFrame.ResolutionValue, 1E-9);
   // Mit dem Wert der Karte steht die Zahl der Teilsysteme daneben.
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureResolutionInfo,
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionInfo,
     [TAtlasArchResolution.Text(1, FormatSettings), FFrame.Model.SubsystemCount]), FFrame.Parts.ResolutionInfo.Caption);
   // Ziehen zeigt nur den Wert, meldet aber noch nichts.
   FFrame.Parts.Resolution.MoveTo(75, False);
   Assert.AreEqual(0, mCount);
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureResolutionValue,
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionValue,
     [TAtlasArchResolution.Text(2.24, FormatSettings)]), FFrame.Parts.ResolutionInfo.Caption);
   // Loslassen meldet den Wert einmal.
   FFrame.Parts.Resolution.MoveTo(75, True);
@@ -479,7 +479,7 @@ var
   mEnabled: Boolean;
   mNote: string;
 begin
-  mNote := TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureComparisonResolution,
+  mNote := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonResolution,
     [TAtlasArchResolution.Text(1, FormatSettings), TAtlasArchResolution.Text(2, FormatSettings)]);
   Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleResolutionAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
@@ -503,7 +503,7 @@ begin
   // Menü: Überschrift „App (nachgeteilt in 2 Teile)“, darunter die beiden Teile eingerückt.
   FFrame.FillSubsystemsMenu;
   Assert.AreEqual(Integer(Length(mModel.Subsystems)) + 3, FFrame.Parts.SubsystemsMenu.Items.Count);
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSubsystemFamily, ['App', 2]),
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemFamily, ['App', 2]),
     FFrame.Parts.SubsystemsMenu.Items[0].Caption);
   Assert.IsFalse(FFrame.Parts.SubsystemsMenu.Items[0].Enabled);
   Assert.AreEqual(0, Integer(FFrame.Parts.SubsystemsMenu.Items[1].Tag));
@@ -515,7 +515,7 @@ begin
   // Reiter Teilsysteme: „… · Teil von App“, die Teile beieinander (erst das erste Teil mit seinen Units, dann das
   // letzte Teilsystem).
   mFirst := FFrame.ListText(TAtlasArchFrameList.Subsystems)[0];
-  Assert.IsTrue(EndsStr(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSubsystemPart, ['', 'App']),
+  Assert.IsTrue(EndsStr(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemPart, ['', 'App']),
     mFirst), mFirst);
   mLines := nil;
   for mLine in FFrame.ListText(TAtlasArchFrameList.Subsystems) do
@@ -538,17 +538,16 @@ begin
   Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleFoundationAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   // Reiter: „Fundament (n Units, übergreifende Fundamente)“, darunter zuerst die Regel.
-  Assert.AreEqual(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureFoundationLine, ['Fundament',
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureFoundationLine, ['Fundament',
     Length(mModel.Subsystems[0].Units)]), FFrame.ListText(TAtlasArchFrameList.Subsystems)[0]);
-  Assert.AreEqual('  ' + TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFoundationRule),
+  Assert.AreEqual('  ' + TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationRule),
     FFrame.ListText(TAtlasArchFrameList.Subsystems)[1]);
   // Menü: Schalter „Kanten zum Fundament“ vor „Alle einblenden“.
   FFrame.FillSubsystemsMenu;
   mToggle := nil;
   for mIndex := 0 to FFrame.Parts.SubsystemsMenu.Items.Count - 1 do
   begin
-    if FFrame.Parts.SubsystemsMenu.Items[mIndex].Caption = TAtlasAnalysisStrings.Text(
-      TAtlasAnalysisTextId.ArchitectureFoundationEdges) then
+    if FFrame.Parts.SubsystemsMenu.Items[mIndex].Caption = TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationEdges) then
     begin
       mToggle := FFrame.Parts.SubsystemsMenu.Items[mIndex];
     end;
@@ -578,7 +577,7 @@ begin
   FFrame.Parts.ExplainButton.Click;
   Assert.AreEqual(TAtlasArchitectureAssignment.Explanation(FFrame.Model), FFrame.Parts.Explanation.Caption);
   FFrame.Parts.ExplainButton.Click;
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureExplainHint),
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureExplainHint),
     FFrame.Parts.Explanation.Caption);
   // Steckbrief unter der Karte, sobald eine Unit gewählt ist.
   Assert.IsFalse(FFrame.Parts.AssignmentBox.Visible);
@@ -614,7 +613,7 @@ begin
   Assert.AreEqual(0, Pos('angeglichen', FFrame.Parts.Status.Caption));
   Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAlignedAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
-  Assert.IsTrue(Pos(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureStatusAlignedBaseline,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedBaseline,
     ['2026-10-29 14:23']),
     FFrame.Parts.Status.Caption) > 0, FFrame.Parts.Status.Caption);
   mRenamed := 0;
@@ -625,7 +624,7 @@ begin
     end;
   FFrame.FillSubsystemsMenu;
   mCount := FFrame.Parts.SubsystemsMenu.Items.Count;
-  Assert.AreEqual(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureRenameSubsystems),
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRenameSubsystems),
     FFrame.Parts.SubsystemsMenu.Items[mCount - 1].Caption);
   FFrame.Parts.SubsystemsMenu.Items[mCount - 1].Click;
   Assert.AreEqual(1, mRenamed);

@@ -1257,6 +1257,12 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\UI\Atlas.UI.Build.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\UI\Atlas.UI.Bookmarks.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.Settings.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.Commands.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.Values.Strings.pas"/>
@@ -1339,6 +1345,12 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Welcome.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Bookmarks.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Shell.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Debug.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Debug.Memory.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Debug.Profile.Strings.Tests.pas"/>

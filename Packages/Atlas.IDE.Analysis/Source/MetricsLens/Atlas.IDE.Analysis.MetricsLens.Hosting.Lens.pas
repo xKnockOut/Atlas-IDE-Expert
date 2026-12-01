@@ -78,7 +78,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.MetricsLens.Hosting.Strings,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Foundation.Settings,
@@ -193,23 +193,23 @@ end;
 
 class function TAtlasAnalysisMetricsLens.Formats: TAtlasMetricFormats;
 begin
-  Result[TAtlasMetric.MethodLength] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensLines);
-  Result[TAtlasMetric.Nesting] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensDepth);
-  Result[TAtlasMetric.Cyclomatic] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensCyclomatic);
-  Result[TAtlasMetric.Cognitive] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensCognitive);
-  Result[TAtlasMetric.Parameters] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensParameters);
-  Result[TAtlasMetric.Operands] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensOperands);
-  Result[TAtlasMetric.Locals] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensLocals);
-  Result[TAtlasMetric.Exits] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensExits);
+  Result[TAtlasMetric.MethodLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
+  Result[TAtlasMetric.Nesting] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensDepth);
+  Result[TAtlasMetric.Cyclomatic] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCyclomatic);
+  Result[TAtlasMetric.Cognitive] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCognitive);
+  Result[TAtlasMetric.Parameters] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensParameters);
+  Result[TAtlasMetric.Operands] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensOperands);
+  Result[TAtlasMetric.Locals] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLocals);
+  Result[TAtlasMetric.Exits] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensExits);
 end;
 
 class function TAtlasAnalysisMetricsLens.StructureFormats: TAtlasStructureFormats;
 begin
-  Result[TAtlasStructureMetric.ClassSize] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensMembers);
-  Result[TAtlasStructureMetric.UnitLength] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensLines);
-  Result[TAtlasStructureMetric.UsesCount] := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensUses);
+  Result[TAtlasStructureMetric.ClassSize] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensMembers);
+  Result[TAtlasStructureMetric.UnitLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
+  Result[TAtlasStructureMetric.UsesCount] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensUses);
   Result[TAtlasStructureMetric.InheritanceDepth] :=
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensInheritance);
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritance);
 end;
 
 /// <summary>Lens der Methode, deren Kopf in Zeile ALine steht; False ohne.</summary>
@@ -229,7 +229,7 @@ begin
   mMethod := AMetrics.Methods[mIndex];
   AName := mMethod.Name;
   AText := TAtlasMetricsLens.Caption(mMethod, AMetrics.Limits, AFormats,
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensLimit));
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
   AOver := TAtlasMetricsLens.Exceeds(mMethod, AMetrics.Limits);
 end;
 
@@ -254,8 +254,8 @@ begin
     AName := 'uses';
   end;
   AText := TAtlasMetricsLens.StructureCaption(mStructures, AFormats,
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensInheritanceAtLeast),
-    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.MetricsLensLimit));
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritanceAtLeast),
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
   for mStructure in mStructures do
   begin
     AOver := AOver or (mStructure.Value > mStructure.Limit);

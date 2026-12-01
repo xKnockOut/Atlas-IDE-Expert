@@ -48,7 +48,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
   Atlas.Vcl.Images.Symbol,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
@@ -86,7 +86,7 @@ end;
 
 function TUnitRelationsDock.GetCaption: string;
 begin
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.UnitRelationsCaption);
+  Result := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCaption);
 end;
 
 function TUnitRelationsDock.GetIdentifier: string;

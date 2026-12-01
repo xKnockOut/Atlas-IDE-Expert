@@ -81,7 +81,7 @@ uses
   Atlas.IDE.Analysis.Architecture.Resolution,
   Atlas.IDE.Analysis.Architecture.Commands,
   Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Analysis.Shell.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
@@ -332,11 +332,11 @@ begin
   end;
   if not AParsed then
   begin
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFailed), False);
+    mCurrent.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFailed), False);
   end
   else if not AEnabled then
   begin
-    mCurrent.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureDisabled), False);
+    mCurrent.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureDisabled), False);
   end
   else
   begin
@@ -450,20 +450,20 @@ begin
   end;
   if not TAtlasIdeFiles.ActiveProjectUri(mUri) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoProject), False);
+    mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoProject), False);
     Exit;
   end;
   Inc(FRequest);
   mRequest := FRequest;
   FPending := True;
-  mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureLoading), True);
+  mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), True);
   mArguments := TAtlasArchitectureCommands.Arguments(mUri, Options);
   // Neu benennen gilt einmal; der Server legt das Ergebnis als vorigen Stand ab (#1367).
   FRename := False;
   if not FRun(TAtlasArchitectureCommands.cCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoServer), True);
+    mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoServer), True);
   end;
 end;
 
@@ -490,7 +490,7 @@ begin
   end;
   if not TAtlasIdeFiles.ActiveProjectUri(mUri) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoProject), True);
+    mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoProject), True);
     Exit;
   end;
   if not FRun(TAtlasArchitectureCommands.cSaveCommand,
@@ -517,16 +517,16 @@ begin
           end;
           if Saved <> '' then
           begin
-            Current.SetMessage(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ArchitectureSaved, [Saved]), True);
+            Current.SetMessage(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSaved, [Saved]), True);
           end
           else
           begin
-            Current.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureFailed), True);
+            Current.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFailed), True);
           end;
         end);
     end) then
   begin
-    mFrame.SetMessage(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ArchitectureNoServer), True);
+    mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoServer), True);
   end;
 end;
 
