@@ -62,11 +62,11 @@ uses
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Text.Defines,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Commands.Strings,
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.SafeDelete;
+  Atlas.IDE.Editor.SafeDelete,
+  Atlas.UI.Editor.Strings;
 
 /// <summary>Symbole der bedingten Übersetzung des aktiven Projekts (Plattform und DCC_Define), damit der
 /// Methodenwechsel dieselben $IFDEF-Zweige sieht wie der Compiler; nil ohne Projekt (dann Delphi für Win32).</summary>
@@ -267,7 +267,7 @@ class procedure TAtlasEditorSelectionCommands.ToggleMethod;
 begin
   if not TryToggleMethod then
   begin
-    Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.EditorMethodToggleNone));
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorMethodToggleNone));
   end;
 end;
 
@@ -354,7 +354,7 @@ begin
   end;
   if not TAtlasInlineDiagnostics.Next(mProblems, mCaret.Row, mCaret.Character, AForward, mTarget) then
   begin
-    Say(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemNoneInFile));
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ProblemNoneInFile));
     Exit;
   end;
   MoveCaret(mCaret, TLspTextPosition.Create(mTarget.StartLine, mTarget.StartCharacter));

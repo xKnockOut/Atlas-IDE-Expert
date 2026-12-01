@@ -1,6 +1,6 @@
 ﻿unit Atlas.UI.Outline.Strings;
 
-// Oberflächentexte des Features Gliederung (Brotkrumenleiste und gemeinsame Meldungen) auf Deutsch und Englisch;
+// Oberflächentexte des Features Gliederung (Brotkrumenleiste) auf Deutsch und Englisch;
 // die des Gliederungsfensters stehen in Atlas.UI.Outline.WindowStrings (#2935). Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
 // `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.

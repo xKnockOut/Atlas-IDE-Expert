@@ -56,7 +56,7 @@ uses
   DockForm,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Commands.Palette,
-  Atlas.UI.Editor.Strings,
+  Atlas.UI.Editor.ServiceStrings,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -427,11 +427,11 @@ function KindText(AKind: TAtlasNavKind): string;
 begin
   case AKind of
     TAtlasNavKind.Back:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.NavKindBack);
+      Result := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.NavKindBack);
     TAtlasNavKind.Ahead:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.NavKindAhead);
+      Result := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.NavKindAhead);
   else
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.NavKindEdit);
+    Result := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.NavKindEdit);
   end;
 end;
 
@@ -456,7 +456,7 @@ begin
   if Length(Result) = 0 then
   begin
     mCommand := Default(TAtlasCommand);
-    mCommand.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.NavEmpty);
+    mCommand.Caption := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.NavEmpty);
     Result := [mCommand];
   end;
 end;
@@ -472,7 +472,7 @@ begin
   end;
   mEntries := State.History.Entries;
   mWindow := TAtlasPaletteWindow.CreatePalette(Application, ListCommands(mEntries), nil, TAtlasIdeStyle.Colors);
-  mWindow.Prompt := TAtlasEditorStrings.Text(TAtlasEditorTextId.NavListPrompt);
+  mWindow.Prompt := TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.NavListPrompt);
   mWindow.KeepOrder := True;
   mWindow.OnExecute :=
     procedure(ACommand: TAtlasCommand)

@@ -1295,6 +1295,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Commands.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Completion\Atlas.UI.Completion.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Completion.Strings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.ServiceStrings.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Editor.ServiceStrings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Editor\Atlas.UI.Editor.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Editor.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\EditorToolbar\Atlas.UI.EditorToolbar.Strings.pas"/>
