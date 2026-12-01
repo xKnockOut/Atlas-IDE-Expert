@@ -132,14 +132,18 @@ type
     property PageTree: TTreeView read FPageTree;
   end;
 
+  /// <summary>Feld, das SelectField ins Bild rollen will.</summary>
+  TAtlasSettingsFieldReveal = record
+    /// <summary>Index des Felds; -1 = keins.</summary>
+    Index: Integer;
+    /// <summary>Oberkante des Felds, sobald seine Seite gebaut ist; sonst -1.</summary>
+    Top: Integer;
+  end;
+
   /// <summary>Felder einer Seite mit Zustand und „Auf Standard zurücksetzen“ und ihre Prüfung vor OK.</summary>
   TAtlasSettingsDialogFields = class(TAtlasSettingsDialogPages)
   private
-    /// <summary>SelectField wartet darauf, das Feld FRevealIndex ins Bild zu rollen; FRevealTop: seine Oberkante,
-    /// sobald die Seite gebaut ist, sonst -1.</summary>
-    FRevealing: Boolean;
-    FRevealIndex: Integer;
-    FRevealTop: Integer;
+    FReveal: TAtlasSettingsFieldReveal;
     FOnChoices: TAtlasSettingChoicesFunc;
     FOnValidate: TAtlasSettingsCheckFunc;
     function RawProblem(AIndex: Integer): string;
@@ -154,7 +158,7 @@ type
     procedure BrowseClick(Sender: TObject);
     procedure ResetClick(Sender: TObject);
     procedure SetProjectHint(const AValue: string);
-    /// <summary>Feld FRevealIndex ins Bild rollen, sobald Seite und Fenster da sind.</summary>
+    /// <summary>Feld FReveal ins Bild rollen, sobald Seite und Fenster da sind.</summary>
     procedure RevealField;
   protected
     // Getippter Text der Zahlen- und JSON-Felder; ungültige Eingaben verhindern OK.
@@ -971,6 +975,9 @@ constructor TAtlasSettingsDialogFields.CreateFields(AOwner: TComponent; AModel: 
 var
   mIndex: Integer;
 begin
+  // Vor dem geerbten Konstruktor: Der zeigt schon die erste Seite (ShowPage).
+  FReveal.Index := -1;
+  FReveal.Top := -1;
   inherited CreatePages(AOwner, AModel, AFileName);
   SetLength(FRaw, FModel.Count);
   SetLength(FRawValid, FModel.Count);
@@ -1008,9 +1015,9 @@ begin
   begin
     if SameText(FModel.Fields[mIndex].Page, FPages[APage]) then
     begin
-      if FRevealing and (mIndex = FRevealIndex) then
+      if mIndex = FReveal.Index then
       begin
-        FRevealTop := mTop;
+        FReveal.Top := mTop;
       end;
       mRow := Default(TSettingsFieldRow);
       mTop := mRow.Build(Self, mIndex, mTop);
@@ -1040,9 +1047,8 @@ begin
   begin
     Exit;
   end;
-  FRevealing := True;
-  FRevealIndex := mFound;
-  FRevealTop := -1;
+  FReveal.Index := mFound;
+  FReveal.Top := -1;
   Result := SelectPage(FModel.Fields[mFound].Page);
   if Showing then
   begin
@@ -1052,12 +1058,13 @@ end;
 
 procedure TAtlasSettingsDialogFields.RevealField;
 begin
-  if not FRevealing or (FRevealTop < 0) or not FBox.HandleAllocated then
+  if (FReveal.Index < 0) or (FReveal.Top < 0) or not FBox.HandleAllocated then
   begin
     Exit;
   end;
-  FBox.VertScrollBar.Position := Max(0, FRevealTop - FBox.ScaleValue(cGap));
-  FRevealing := False;
+  FBox.VertScrollBar.Position := Max(0, FReveal.Top - FBox.ScaleValue(cGap));
+  FReveal.Index := -1;
+  FReveal.Top := -1;
 end;
 
 procedure TAtlasSettingsDialogFields.Activate;
