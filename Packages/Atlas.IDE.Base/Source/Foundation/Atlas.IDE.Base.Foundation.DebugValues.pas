@@ -4,7 +4,7 @@
 // seinen Scope eine IAtlasDebugValueSource bereit: Werte von Ausdrücken im angehaltenen Prozess für den Hover und
 // den Tooltip der IDE (#891). Base fragt sie bei jedem Aufruf über die Registry und hält keinen Verweis; ohne Modul
 // zeigt der Hover keinen Debugwert. Dazu IAtlasDebugValueDetails mit den Ergänzungen des Debuggers im Hover
-// (#2929). Nur Interfaces, kein Code.
+// (#2929) und IAtlasDebugValueLookup, über das Base beide den Editor-Funktionen nennt. Nur Interfaces, kein Code.
 
 interface
 
@@ -51,6 +51,16 @@ type
     procedure Row(const AValue: TAtlasDebugValue; ARow: Integer);
     /// <summary>Dürfen Ausdrücke mit Aufrufen (Getter, Funktionen) im Hover ausgewertet werden?</summary>
     function SideEffectsAllowed: Boolean;
+  end;
+
+  /// <summary>Stellt Base bereit (#2929): Quelle und Ergänzungen der Debugwerte, bei jedem Aufruf frisch aus der
+  /// Registry; der Aufrufer hält das Ergebnis nicht über den Aufruf hinaus. Nur im Hauptthread.</summary>
+  IAtlasDebugValueLookup = interface
+    ['{E6537835-55AC-41E4-8C56-0C1D2CE9BC9D}']
+    /// <summary>Angemeldete Quelle; nil ohne Modul.</summary>
+    function Source: IAtlasDebugValueSource;
+    /// <summary>Ergänzungen des Debuggers; False ohne Modul.</summary>
+    function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
   end;
 
 implementation

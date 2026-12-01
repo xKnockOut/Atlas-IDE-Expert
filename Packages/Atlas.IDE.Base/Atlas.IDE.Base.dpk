@@ -1037,6 +1037,7 @@ contains
   Atlas.IDE.Base.Foundation.Results in 'Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas',
   Atlas.IDE.CodeInsight.Adapters.Workbench in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Workbench.pas',
   Atlas.IDE.Workbench.Access in 'Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas',
+  Atlas.IDE.Base.Foundation.Navigation in 'Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas',
   Atlas.UI.Settings.Section in 'Source\UI\Settings\Atlas.UI.Settings.Section.pas';
 
 end.

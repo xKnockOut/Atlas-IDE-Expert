@@ -235,7 +235,6 @@ uses
   Atlas.Core.Hover.Plan,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Workbench.Access,
@@ -404,7 +403,7 @@ procedure CancelDebug;
 var
   mSource: IAtlasDebugValueSource;
 begin
-  mSource := TAtlasHoverDebugSource.Current;
+  mSource := TAtlasDebugValues.Current;
   if mSource <> nil then
   begin
     mSource.Cancel;
@@ -443,7 +442,7 @@ begin
       Exit;
     end;
     // Baum, Etiketten und Aktionen ergänzt der Debugger (IAtlasDebugValueDetails); ohne ihn bleibt der Wert.
-    if not TAtlasHoverDebugSource.Details(mDetails) then
+    if not TAtlasDebugValues.Details(mDetails) then
     begin
       Exit;
     end;
@@ -497,7 +496,7 @@ var
 begin
   Result := AValue;
   if not TAtlasHoverPlan.NeedsExplanation(AValue) or (AKey <> FKey) or
-    not TAtlasHoverDebugSource.Details(mDetails) then
+    not TAtlasDebugValues.Details(mDetails) then
   begin
     Exit;
   end;
@@ -558,7 +557,7 @@ begin
       Refresh;
       Exit;
     end;
-    if not TAtlasHoverDebugSource.Details(mDetails) or (AIndex < 0) or (AIndex > High(mValue.Note.Fixes)) then
+    if not TAtlasDebugValues.Details(mDetails) or (AIndex < 0) or (AIndex > High(mValue.Note.Fixes)) then
     begin
       Exit;
     end;
@@ -579,7 +578,7 @@ var
 begin
   try
     mValue := TAtlasHoverPlan.Subject(FTip.View.DebugValue, FTip.DebugSelectedIndex);
-    if not TAtlasHoverDebugSource.Details(mDetails) or (FView = nil) or (AIndex < 0) or
+    if not TAtlasDebugValues.Details(mDetails) or (FView = nil) or (AIndex < 0) or
       (AIndex > High(mValue.Actions)) then
     begin
       Exit;
@@ -607,7 +606,7 @@ begin
     end;
     // Klick wählt die Zeile; aufklappbare klappen, Getter und „weitere …“ werten aus. Refresh holt die neuen
     // Zeilen und die Aktionen der gewählten.
-    if TAtlasHoverDebugSource.Details(mDetails) then
+    if TAtlasDebugValues.Details(mDetails) then
     begin
       mDetails.Row(FTip.View.DebugValue, AIndex);
     end;
@@ -678,7 +677,7 @@ var
   mDetails: IAtlasDebugValueDetails;
 begin
   Result := ((FCallsKey <> '') and (FCallsKey = FKey)) or
-    (TAtlasHoverDebugSource.Details(mDetails) and mDetails.SideEffectsAllowed);
+    (TAtlasDebugValues.Details(mDetails) and mDetails.SideEffectsAllowed);
 end;
 
 function TAtlasEditorHoverDebug.CallsHint: TAtlasDebugValue;
@@ -721,7 +720,7 @@ begin
     begin
       mOwner.DebugValueDone(mKey, mOwner.Explain(mKey, AValue));
     end;
-  mSource := TAtlasHoverDebugSource.Current;
+  mSource := TAtlasDebugValues.Current;
   if mSource = nil then
   begin
     Exit;

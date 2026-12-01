@@ -21,7 +21,6 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Editor.NavHistory,
   Atlas.IDE.Outline.Service,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
@@ -46,12 +45,12 @@ end;
 
 function CanGoBack: Boolean;
 begin
-  Result := (TAtlasIdeNavHistory.History <> nil) and (TAtlasIdeNavHistory.History.BackCount > 0);
+  Result := TAtlasNavigationCommands.CanGoBack;
 end;
 
 function CanGoForward: Boolean;
 begin
-  Result := (TAtlasIdeNavHistory.History <> nil) and (TAtlasIdeNavHistory.History.ForwardCount > 0);
+  Result := TAtlasNavigationCommands.CanGoForward;
 end;
 
 /// <summary>Atlas-Editorleiste (#1101): Palette, Befunde, Verlauf und Meldungen über Hooks (kein Feature-Zyklus).

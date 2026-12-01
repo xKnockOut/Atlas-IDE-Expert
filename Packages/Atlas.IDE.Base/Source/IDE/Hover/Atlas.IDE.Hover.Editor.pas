@@ -179,7 +179,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Hover.DebugSource,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Outline.StickyScroll;
 
 { TAtlasEditorHover.TEvents }
@@ -487,7 +487,7 @@ begin
   FMouseCharacter := APos.Index;
   FProblemsOnly := False;
   FDebugExpression := '';
-  if TAtlasEditorSettings.Current.DebugHoverValues and TAtlasHoverDebugSource.Stopped then
+  if TAtlasEditorSettings.Current.DebugHoverValues and TAtlasDebugValues.Stopped then
   begin
     // Mit Aufrufen (#3110): ausgewertet erst mit Erlaubnis, sonst ein Hinweis im Hover.
     FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop, True);

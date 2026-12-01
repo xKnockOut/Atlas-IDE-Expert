@@ -26,6 +26,14 @@ type
     procedure WithoutStoreNoProblems;
     [Test]
     procedure ProblemStoreGoesToSource;
+    [Test]
+    procedure WithoutNavigationNoJumps;
+    [Test]
+    procedure NavigationGoesToSource;
+    [Test]
+    procedure WithoutLookupNoDebugValues;
+    [Test]
+    procedure DebugValuesComeFromLookup;
   end;
 
 implementation
@@ -33,9 +41,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.Navigation,
+  Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Workbench.Access;
 
 type
@@ -67,6 +78,34 @@ type
     function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
     function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
     function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+  end;
+
+  /// <summary>Sprünge und Debugwerte: schreibt jeden Aufruf als Zeile mit.</summary>
+  TFakeNavigation = class(TInterfacedObject, IAtlasNavigationCommands, IAtlasDebugValueLookup,
+    IAtlasDebugValueSource, IAtlasDebugValueDetails)
+  public
+    Calls: string;
+    procedure GoBack;
+    procedure GoForward;
+    procedure GoLastEdit;
+    function CanGoBack: Boolean;
+    function CanGoForward: Boolean;
+    function TryExitPointJump(ABackward: Boolean): Boolean;
+    function Source: IAtlasDebugValueSource;
+    function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+    function Stopped: Boolean;
+    function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
+      const AOnDone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    function EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue;
+    procedure Cancel;
+    function Explain(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    procedure Fix(const AValue: TAtlasDebugValue; AFix: Integer);
+    function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+    procedure Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer);
+    function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
+      const ARefresh: TProc): TAtlasDebugValue;
+    procedure Row(const AValue: TAtlasDebugValue; ARow: Integer);
+    function SideEffectsAllowed: Boolean;
   end;
 
 /// <summary>Ein Befund mit der Meldung „AFileName AMessage“.</summary>
@@ -208,6 +247,110 @@ begin
   Result := SpanOf(ALine + 2, ATabWidth);
 end;
 
+{ TFakeNavigation }
+
+procedure TFakeNavigation.GoBack;
+begin
+  Calls := Calls + 'back;';
+end;
+
+procedure TFakeNavigation.GoForward;
+begin
+  Calls := Calls + 'forward;';
+end;
+
+procedure TFakeNavigation.GoLastEdit;
+begin
+  Calls := Calls + 'last;';
+end;
+
+function TFakeNavigation.CanGoBack: Boolean;
+begin
+  Result := True;
+end;
+
+function TFakeNavigation.CanGoForward: Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeNavigation.TryExitPointJump(ABackward: Boolean): Boolean;
+begin
+  Calls := Calls + Format('exit %s;', [BoolToStr(ABackward, True)]);
+  Result := ABackward;
+end;
+
+function TFakeNavigation.Source: IAtlasDebugValueSource;
+begin
+  Calls := Calls + 'source;';
+  Result := Self;
+end;
+
+function TFakeNavigation.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+begin
+  Calls := Calls + 'details;';
+  ADetails := Self;
+  Result := True;
+end;
+
+function TFakeNavigation.Stopped: Boolean;
+begin
+  Result := True;
+end;
+
+function TFakeNavigation.Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
+  const AOnDone: TAtlasDebugValueEvent): TAtlasDebugValue;
+begin
+  Result := Default(TAtlasDebugValue);
+end;
+
+function TFakeNavigation.EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue;
+begin
+  Result := Default(TAtlasDebugValue);
+end;
+
+procedure TFakeNavigation.Cancel;
+begin
+  Calls := Calls + 'cancel;';
+end;
+
+function TFakeNavigation.Explain(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent):
+  TAtlasDebugValue;
+begin
+  Result := AValue;
+end;
+
+procedure TFakeNavigation.Fix(const AValue: TAtlasDebugValue; AFix: Integer);
+begin
+  Calls := Calls + 'fix;';
+end;
+
+function TFakeNavigation.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+begin
+  Result := nil;
+end;
+
+procedure TFakeNavigation.Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer);
+begin
+  Calls := Calls + 'act;';
+end;
+
+function TFakeNavigation.Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
+  const ARefresh: TProc): TAtlasDebugValue;
+begin
+  Result := AValue;
+end;
+
+procedure TFakeNavigation.Row(const AValue: TAtlasDebugValue; ARow: Integer);
+begin
+  Calls := Calls + 'row;';
+end;
+
+function TFakeNavigation.SideEffectsAllowed: Boolean;
+begin
+  Result := True;
+end;
+
 { TAtlasWorkbenchAccessTests }
 
 procedure TAtlasWorkbenchAccessTests.TearDown;
@@ -216,6 +359,8 @@ begin
   TAtlasResultsCommands.Use(nil);
   TAtlasProblemsCommands.Use(nil);
   TAtlasEditorProblems.Use(nil);
+  TAtlasNavigationCommands.Use(nil);
+  TAtlasDebugValues.Use(nil);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutSourcesNothingHappens;
@@ -328,6 +473,62 @@ begin
   mSpans := TAtlasEditorProblems.MovableSpans('a.pas', 1, 4);
   Assert.AreEqual(3, mSpans[0].First);
   Assert.AreEqual(4, mSpans[0].Last);
+end;
+
+procedure TAtlasWorkbenchAccessTests.WithoutNavigationNoJumps;
+begin
+  TAtlasNavigationCommands.GoBack;
+  TAtlasNavigationCommands.GoForward;
+  TAtlasNavigationCommands.GoLastEdit;
+  Assert.IsFalse(TAtlasNavigationCommands.CanGoBack);
+  Assert.IsFalse(TAtlasNavigationCommands.CanGoForward);
+  Assert.IsFalse(TAtlasNavigationCommands.TryExitPointJump(True));
+end;
+
+procedure TAtlasWorkbenchAccessTests.NavigationGoesToSource;
+var
+  mFake: TFakeNavigation;
+  mSource: IAtlasNavigationCommands;
+begin
+  mFake := TFakeNavigation.Create;
+  mSource := mFake;
+  TAtlasNavigationCommands.Use(mSource);
+  TAtlasNavigationCommands.GoBack;
+  TAtlasNavigationCommands.GoForward;
+  TAtlasNavigationCommands.GoLastEdit;
+  Assert.IsTrue(TAtlasNavigationCommands.CanGoBack);
+  Assert.IsFalse(TAtlasNavigationCommands.CanGoForward);
+  Assert.IsTrue(TAtlasNavigationCommands.TryExitPointJump(True));
+  Assert.IsFalse(TAtlasNavigationCommands.TryExitPointJump(False));
+  Assert.AreEqual('back;forward;last;exit True;exit False;', mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.WithoutLookupNoDebugValues;
+var
+  mDetails: IAtlasDebugValueDetails;
+begin
+  Assert.IsTrue(TAtlasDebugValues.Current = nil);
+  Assert.IsFalse(TAtlasDebugValues.Stopped);
+  Assert.IsFalse(TAtlasDebugValues.Details(mDetails));
+  Assert.IsTrue(mDetails = nil);
+end;
+
+procedure TAtlasWorkbenchAccessTests.DebugValuesComeFromLookup;
+var
+  mFake: TFakeNavigation;
+  mLookup: IAtlasDebugValueLookup;
+  mDetails: IAtlasDebugValueDetails;
+begin
+  mFake := TFakeNavigation.Create;
+  mLookup := mFake;
+  TAtlasDebugValues.Use(mLookup);
+  Assert.IsTrue(TAtlasDebugValues.Current <> nil);
+  Assert.IsTrue(TAtlasDebugValues.Stopped);
+  Assert.IsTrue(TAtlasDebugValues.Details(mDetails));
+  Assert.IsTrue(mDetails.SideEffectsAllowed);
+  mDetails := nil;
+  // Jeder Aufruf fragt die Quelle neu, die Fassade hält nichts davon fest.
+  Assert.AreEqual('source;source;details;', mFake.Calls);
 end;
 
 initialization

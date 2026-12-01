@@ -2,9 +2,10 @@
 
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
 // IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
-// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current. So rufen Editormenü, Tasten,
-// Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die Kompositionswurzel
-// (Atlas.IDE.CodeInsight.Composition.BaseContracts).
+// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
+// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasDebugValueLookup über TAtlasHoverDebugSource. So rufen
+// Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
+// Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
 
 interface
 
@@ -13,7 +14,9 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Base.Foundation.Problems;
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.Navigation,
+  Atlas.IDE.Base.Foundation.DebugValues;
 
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
@@ -55,6 +58,22 @@ type
     function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
   end;
 
+  TAtlasIdeNavigationCommands = class(TInterfacedObject, IAtlasNavigationCommands)
+  public
+    procedure GoBack;
+    procedure GoForward;
+    procedure GoLastEdit;
+    function CanGoBack: Boolean;
+    function CanGoForward: Boolean;
+    function TryExitPointJump(ABackward: Boolean): Boolean;
+  end;
+
+  TAtlasIdeDebugValueLookup = class(TInterfacedObject, IAtlasDebugValueLookup)
+  public
+    function Source: IAtlasDebugValueSource;
+    function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+  end;
+
 implementation
 
 uses
@@ -63,7 +82,10 @@ uses
   Atlas.IDE.Results.Impact,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Problems.Controller,
-  Atlas.IDE.Problems.Service;
+  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Editor.NavHistory,
+  Atlas.IDE.Editor.ExitPoints,
+  Atlas.IDE.Hover.DebugSource;
 
 { TAtlasIdeUndoCommands }
 
@@ -245,6 +267,50 @@ begin
   begin
     Result := mStore.MovableSpans(AFileName, ALine, ATabWidth);
   end;
+end;
+
+{ TAtlasIdeNavigationCommands }
+
+procedure TAtlasIdeNavigationCommands.GoBack;
+begin
+  TAtlasIdeNavHistory.GoBack;
+end;
+
+procedure TAtlasIdeNavigationCommands.GoForward;
+begin
+  TAtlasIdeNavHistory.GoForward;
+end;
+
+procedure TAtlasIdeNavigationCommands.GoLastEdit;
+begin
+  TAtlasIdeNavHistory.GoLastEdit;
+end;
+
+function TAtlasIdeNavigationCommands.CanGoBack: Boolean;
+begin
+  Result := (TAtlasIdeNavHistory.History <> nil) and (TAtlasIdeNavHistory.History.BackCount > 0);
+end;
+
+function TAtlasIdeNavigationCommands.CanGoForward: Boolean;
+begin
+  Result := (TAtlasIdeNavHistory.History <> nil) and (TAtlasIdeNavHistory.History.ForwardCount > 0);
+end;
+
+function TAtlasIdeNavigationCommands.TryExitPointJump(ABackward: Boolean): Boolean;
+begin
+  Result := TAtlasIdeExitPoints.TryJump(ABackward);
+end;
+
+{ TAtlasIdeDebugValueLookup }
+
+function TAtlasIdeDebugValueLookup.Source: IAtlasDebugValueSource;
+begin
+  Result := TAtlasHoverDebugSource.Current;
+end;
+
+function TAtlasIdeDebugValueLookup.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+begin
+  Result := TAtlasHoverDebugSource.Details(ADetails);
 end;
 
 end.

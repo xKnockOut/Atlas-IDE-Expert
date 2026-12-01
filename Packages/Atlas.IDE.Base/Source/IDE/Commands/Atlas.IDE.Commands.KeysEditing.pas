@@ -47,7 +47,6 @@ uses
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Hide,
-  Atlas.IDE.Editor.ExitPoints,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove,
@@ -101,7 +100,8 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := TAtlasIdeExitPoints.TryJump(ABackward) or TAtlasIdeEditorCommands.TryFindSelection(ABackward);
+      Result := TAtlasNavigationCommands.TryExitPointJump(ABackward) or
+        TAtlasIdeEditorCommands.TryFindSelection(ABackward);
     end;
 end;
 

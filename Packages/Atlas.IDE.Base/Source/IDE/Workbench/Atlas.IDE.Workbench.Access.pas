@@ -2,7 +2,8 @@
 
 // Befehle von Base für die Editor-Funktionen (#2929): Rückgängig/Wiederholen (IAtlasUndoCommands), Suchen im
 // Ergebnisfenster (IAtlasResultsCommands), das Fenster „Atlas-Prüfung“ (IAtlasProblemsCommands) und die Befunde
-// der Dateien (IAtlasProblemStore).
+// der Dateien (IAtlasProblemStore), Sprünge im Verlauf und zwischen Austrittspunkten (IAtlasNavigationCommands) und
+// die Debugwerte im Hover (IAtlasDebugValueLookup).
 // Atlas.IDE.CodeInsight.Composition.Editor setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
 // Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.
 
@@ -13,7 +14,9 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Base.Foundation.Problems;
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.Navigation,
+  Atlas.IDE.Base.Foundation.DebugValues;
 
 type
   TAtlasUndoCommands = class
@@ -93,6 +96,40 @@ type
     /// <summary>Spalten verschiebbarer uses-Einträge in der Zeile (0-basiert).</summary>
     class function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
       static;
+  end;
+
+  TAtlasNavigationCommands = class
+  private class var
+    FSource: IAtlasNavigationCommands;
+  public
+    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
+    class procedure Use(const ASource: IAtlasNavigationCommands); static;
+    /// <summary>Im Verlauf zurück springen.</summary>
+    class procedure GoBack; static;
+    /// <summary>Im Verlauf vor springen.</summary>
+    class procedure GoForward; static;
+    /// <summary>Zur letzten Änderung springen.</summary>
+    class procedure GoLastEdit; static;
+    /// <summary>Gibt es einen Schritt zurück? Ohne Quelle False.</summary>
+    class function CanGoBack: Boolean; static;
+    /// <summary>Gibt es einen Schritt vor? Ohne Quelle False.</summary>
+    class function CanGoForward: Boolean; static;
+    /// <summary>Zum nächsten (ABackward: vorherigen) Austrittspunkt; ohne Quelle False.</summary>
+    class function TryExitPointJump(ABackward: Boolean): Boolean; static;
+  end;
+
+  TAtlasDebugValues = class
+  private class var
+    FSource: IAtlasDebugValueLookup;
+  public
+    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
+    class procedure Use(const ASource: IAtlasDebugValueLookup); static;
+    /// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle oder Modul.</summary>
+    class function Current: IAtlasDebugValueSource; static;
+    /// <summary>Ist mit einer Quelle ein Prozess angehalten?</summary>
+    class function Stopped: Boolean; static;
+    /// <summary>Ergänzungen des Debuggers zum Wert im Hover; False ohne Quelle oder Modul.</summary>
+    class function Details(out ADetails: IAtlasDebugValueDetails): Boolean; static;
   end;
 
 implementation
@@ -297,6 +334,82 @@ begin
   begin
     Result := FSource.MovableSpans(AFileName, ALine, ATabWidth);
   end;
+end;
+
+{ TAtlasNavigationCommands }
+
+class procedure TAtlasNavigationCommands.Use(const ASource: IAtlasNavigationCommands);
+begin
+  FSource := ASource;
+end;
+
+class procedure TAtlasNavigationCommands.GoBack;
+begin
+  if FSource <> nil then
+  begin
+    FSource.GoBack;
+  end;
+end;
+
+class procedure TAtlasNavigationCommands.GoForward;
+begin
+  if FSource <> nil then
+  begin
+    FSource.GoForward;
+  end;
+end;
+
+class procedure TAtlasNavigationCommands.GoLastEdit;
+begin
+  if FSource <> nil then
+  begin
+    FSource.GoLastEdit;
+  end;
+end;
+
+class function TAtlasNavigationCommands.CanGoBack: Boolean;
+begin
+  Result := (FSource <> nil) and FSource.CanGoBack;
+end;
+
+class function TAtlasNavigationCommands.CanGoForward: Boolean;
+begin
+  Result := (FSource <> nil) and FSource.CanGoForward;
+end;
+
+class function TAtlasNavigationCommands.TryExitPointJump(ABackward: Boolean): Boolean;
+begin
+  Result := (FSource <> nil) and FSource.TryExitPointJump(ABackward);
+end;
+
+{ TAtlasDebugValues }
+
+class procedure TAtlasDebugValues.Use(const ASource: IAtlasDebugValueLookup);
+begin
+  FSource := ASource;
+end;
+
+class function TAtlasDebugValues.Current: IAtlasDebugValueSource;
+begin
+  Result := nil;
+  if FSource <> nil then
+  begin
+    Result := FSource.Source;
+  end;
+end;
+
+class function TAtlasDebugValues.Stopped: Boolean;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := Current;
+  Result := (mSource <> nil) and mSource.Stopped;
+end;
+
+class function TAtlasDebugValues.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+begin
+  ADetails := nil;
+  Result := (FSource <> nil) and FSource.Details(ADetails);
 end;
 
 end.
