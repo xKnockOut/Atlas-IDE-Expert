@@ -8,7 +8,9 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
-  Atlas.IDE.Tracker.Issues.Contract.Prompts;
+  Atlas.IDE.Tracker.Issues.Contract.Prompts,
+  Atlas.IDE.Tracker.Issues.Contract.Host,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -17,6 +19,11 @@ type
     Flow: IAtlasFlowWindow;
     /// <summary>Rückfragen und Zwischenablage; nil = stille Fassung (antwortet „Nein“, kopiert nichts).</summary>
     Prompts: IAtlasTrackerPrompts;
+    /// <summary>Takt, Zustand der IDE und Kontextmenüs; nil = still (kein Takt, nichts vorn, kein Menü).
+    /// </summary>
+    Host: IAtlasTrackerHost;
+    /// <summary>Dialoge der Zeiterfassung; nil = still (Später bzw. Schließen).</summary>
+    Time: IAtlasTimeDialogs;
   end;
 
   TAtlasTrackerViews = class
@@ -35,9 +42,18 @@ type
     class function FlowView: IAtlasFlowView; static;
     /// <summary>Rückfragen und Zwischenablage; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Prompts: IAtlasTrackerPrompts; static;
+    /// <summary>Takt, Zustand der IDE und Kontextmenüs; ohne IDE die stille Fassung (nie nil).</summary>
+    class function Host: IAtlasTrackerHost; static;
+    /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function Time: IAtlasTimeDialogs; static;
   end;
 
 implementation
+
+uses
+  System.SysUtils,
+  System.Types,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 type
   /// <summary>Ohne Fenster: keine Abfrage, Antwort „Nein“ bzw. Abbruch.</summary>
@@ -51,6 +67,60 @@ type
     function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
     function CopyText(const AText: string): Boolean;
   end;
+
+  /// <summary>Ohne IDE: kein Takt, die IDE ist nicht vorn, kein Debugger, kein Menü.</summary>
+  TSilentHost = class(TInterfacedObject, IAtlasTrackerHost)
+  public
+    function StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
+    function AppActive: Boolean;
+    function DebuggerRunning: Boolean;
+    procedure PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);
+  end;
+
+  /// <summary>Ohne Fenster: Buchen „Später“, Liste geschlossen.</summary>
+  TSilentTime = class(TInterfacedObject, IAtlasTimeDialogs)
+  public
+    function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
+      const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+  end;
+
+{ TSilentHost }
+
+function TSilentHost.StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
+begin
+  Result := nil;
+end;
+
+function TSilentHost.AppActive: Boolean;
+begin
+  Result := False;
+end;
+
+function TSilentHost.DebuggerRunning: Boolean;
+begin
+  Result := False;
+end;
+
+procedure TSilentHost.PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);
+begin
+  // Ohne IDE kein Menü.
+end;
+
+{ TSilentTime }
+
+function TSilentTime.Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
+  const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+begin
+  AItem := Default(TAtlasTrackerWorkItem);
+  Result := TAtlasTimeDecision.Later;
+end;
+
+function TSilentTime.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+begin
+  AIndex := -1;
+  Result := TAtlasTimeListAction.Close;
+end;
 
 { TSilentPrompts }
 
@@ -130,6 +200,24 @@ begin
   if Result = nil then
   begin
     Result := TSilentPrompts.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Host: IAtlasTrackerHost;
+begin
+  Result := FWindows.Host;
+  if Result = nil then
+  begin
+    Result := TSilentHost.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Time: IAtlasTimeDialogs;
+begin
+  Result := FWindows.Time;
+  if Result = nil then
+  begin
+    Result := TSilentTime.Create;
   end;
 end;
 

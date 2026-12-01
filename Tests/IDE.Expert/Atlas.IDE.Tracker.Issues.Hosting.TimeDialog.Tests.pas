@@ -50,11 +50,12 @@ uses
   Vcl.Controls,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeList;
+  Atlas.IDE.Tracker.Issues.Hosting.TimeList,
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function Day: TDateTime;
 begin
@@ -142,11 +143,17 @@ var
   mCalls: Integer;
   mPending: TAtlasTrackerSendDone;
   mBooked: TAtlasTrackerWorkItem;
+  mRequest: TAtlasTimeRequest;
 begin
   mCalls := 0;
   mPending := nil;
-  mDialog := TAtlasTrackerTimeDialog.CreateDialog(nil, TAtlasTimeRequest.Create('ATL-123', 85 * 60, 5, Day, 'Text',
-    TAtlasTimeBookMode.WorkItem));
+  mRequest := TAtlasTimeRequest.Create('ATL-123', 85 * 60, 5, Day, 'Text', TAtlasTimeBookMode.WorkItem);
+  mRequest.ErrorText :=
+    function(const AResult: TAtlasTrackerWriteResult): string
+    begin
+      Result := TAtlasWorkflowMessages.WriteError('ATL-123', AResult);
+    end;
+  mDialog := TAtlasTrackerTimeDialog.CreateDialog(nil, mRequest);
   try
     mDialog.OnBook :=
       procedure(const AItem: TAtlasTrackerWorkItem; const ADone: TAtlasTrackerSendDone)

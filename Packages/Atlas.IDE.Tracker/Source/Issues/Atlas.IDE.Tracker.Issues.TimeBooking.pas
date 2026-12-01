@@ -1,9 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TimeBooking;
+﻿unit Atlas.IDE.Tracker.Issues.TimeBooking;
 
 // Erfasste Zeit buchen (#1267), nur mit issues.timeTracking. Die Uhr und das
-// Statusfeld stehen in Atlas.IDE.Tracker.Issues.Hosting.TimeTracking, die Ablage in
-// Atlas.IDE.Tracker.Issues.TimeStore.
-// - Der Dialog „… buchen?“ (TAtlasTrackerTimeDialog) mit Dauer, Arbeitstyp
+// Statusfeld stehen in Atlas.IDE.Tracker.Issues.TimeTracking, die Ablage in
+// Atlas.IDE.Tracker.Issues.TimeStore, die Dialoge hinter IAtlasTimeDialogs.
+// - Der Dialog „… buchen?“ mit Dauer, Arbeitstyp
 //   (YouTrack, nachgeladen) bzw. Kommentar (GitHub) und Beschreibung aus den
 //   Commit-Betreffen (Versionsverwaltung im Hintergrund). „Buchen“ und
 //   „Verwerfen“ ziehen die angezeigte Zeit ab, „Später“ behält sie.
@@ -17,9 +17,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.TimeStore,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
+  Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.IdeWorkflow;
 
 type
@@ -40,7 +39,7 @@ type
       const AKey: string; AMode: TAtlasTimeBookMode): TAtlasTimeBookEvent;
     /// <summary>Bindet den Dialog an die Sitzung und lädt Arbeitstypen und „Zeiterfassung aus“ nach.</summary>
     function PrepareHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-      const AKey: string; const ASession: IInterface): TProc<TAtlasTrackerTimeDialog>;
+      const AKey: string; const ASession: IInterface): TAtlasTimeBookPrepared;
     procedure ShowBook(const AIssue: TAtlasTimeIssue; const AText: string);
     /// <summary>Gebucht oder verworfen: genau die gezeigte Zeit abziehen; was währenddessen dazukam, bleibt.
     /// </summary>
@@ -66,43 +65,41 @@ type
 implementation
 
 uses
-  System.UITypes,
-  Vcl.Dialogs,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl;
+  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.TimeLog;
 
 type
   /// <summary>Der offene Buchungsdialog für nachgeladene Werte; nil, sobald er geschlossen ist.</summary>
   IAtlasTimeBookSession = interface
     ['{2F6E4A81-9C3B-4D57-B0A2-6E1D8F4C3B97}']
-    function Dialog: TAtlasTrackerTimeDialog;
-    procedure SetDialog(ADialog: TAtlasTrackerTimeDialog);
+    function Dialog: IAtlasTimeBookView;
+    procedure SetDialog(const ADialog: IAtlasTimeBookView);
   end;
 
   TAtlasTimeBookSession = class(TInterfacedObject, IAtlasTimeBookSession)
   private
-    FDialog: TAtlasTrackerTimeDialog;
+    FDialog: IAtlasTimeBookView;
   public
-    function Dialog: TAtlasTrackerTimeDialog;
-    procedure SetDialog(ADialog: TAtlasTrackerTimeDialog);
+    function Dialog: IAtlasTimeBookView;
+    procedure SetDialog(const ADialog: IAtlasTimeBookView);
   end;
 
 { TAtlasTimeBookSession }
 
-function TAtlasTimeBookSession.Dialog: TAtlasTrackerTimeDialog;
+function TAtlasTimeBookSession.Dialog: IAtlasTimeBookView;
 begin
   Result := FDialog;
 end;
 
-procedure TAtlasTimeBookSession.SetDialog(ADialog: TAtlasTrackerTimeDialog);
+procedure TAtlasTimeBookSession.SetDialog(const ADialog: IAtlasTimeBookView);
 begin
   FDialog := ADialog;
 end;
@@ -113,6 +110,16 @@ const
 function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
 begin
   Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
+end;
+
+/// <summary>Fehlertext im Buchungsdialog: wie beim Schreiben ins Issue.</summary>
+function ErrorTextOf(const AKey: string): TAtlasTimeErrorText;
+begin
+  Result :=
+    function(const AResult: TAtlasTrackerWriteResult): string
+    begin
+      Result := TAtlasWorkflowMessages.WriteError(AKey, AResult);
+    end;
 end;
 
 /// <summary>Work Item, wenn der Anbieter Zeit buchen kann, sonst Kommentar (GitHub).</summary>
@@ -174,14 +181,14 @@ begin
         Exit;
       end;
       // GitHub: Aufwand als Kommentar, die Beschreibung darunter.
-      mComment := TAtlasTimePlan.BookComment(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeBookComment,
-        [TAtlasTrackerWorkflow.DurationText(AItem.Minutes)]), AItem.Text);
+      mComment := TAtlasTimePlan.BookComment(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookComment,
+        [TAtlasTimeRounding.DurationText(AItem.Minutes)]), AItem.Text);
       mOwner.FSync.Apply(mProvider, mTarget, mKey, TAtlasTrackerWrite.CommentOnly(mComment), ADone);
     end;
 end;
 
 function TAtlasIdeTimeBooking.PrepareHandler(const AProvider: IAtlasTrackerProvider;
-  const ATarget: TAtlasTrackerTarget; const AKey: string; const ASession: IInterface): TProc<TAtlasTrackerTimeDialog>;
+  const ATarget: TAtlasTrackerTarget; const AKey: string; const ASession: IInterface): TAtlasTimeBookPrepared;
 var
   mOwner: TAtlasIdeTimeBooking;
   mProvider: IAtlasTrackerProvider;
@@ -195,7 +202,7 @@ begin
   mKey := AKey;
   mSession := ASession as IAtlasTimeBookSession;
   Result :=
-    procedure(ADialog: TAtlasTrackerTimeDialog)
+    procedure(const ADialog: IAtlasTimeBookView)
     var
       mWriter: IAtlasTrackerTimeWriter;
     begin
@@ -205,11 +212,11 @@ begin
       begin
         Exit;
       end;
-      ADialog.IsTrackingOff :=
+      ADialog.SetOffCheck(
         function(const AResult: TAtlasTrackerWriteResult): Boolean
         begin
           Result := mWriter.IsTrackingOff(AResult);
-        end;
+        end);
       // Ohne Leserecht bleibt die Klappliste frei beschreibbar und „Buchen“ frei.
       mOwner.FSync.TimeSettings(mProvider, mTarget, mKey,
         procedure(ASettings: TAtlasTrackerTimeSettings; AResult: TAtlasTrackerWriteResult)
@@ -297,6 +304,7 @@ var
   mSession: IAtlasTimeBookSession;
   mItem: TAtlasTrackerWorkItem;
   mDecision: TAtlasTimeDecision;
+  mRequest: TAtlasTimeRequest;
 begin
   if FStopped or FOffering or not Active then
   begin
@@ -318,9 +326,10 @@ begin
   FOffering := True;
   mSession := TAtlasTimeBookSession.Create;
   try
-    mDecision := TAtlasTrackerTimeDialog.Execute(TAtlasTimeRequest.Create(AIssue.Key, mTotal,
-      TAtlasSettings.Current.IssuesTimeRounding, Date, AText, mMode),
-      BookHandler(mProvider, mTarget, AIssue.Key, mMode),
+    mRequest := TAtlasTimeRequest.Create(AIssue.Key, mTotal, TAtlasSettings.Current.IssuesTimeRounding, Date, AText,
+      mMode);
+    mRequest.ErrorText := ErrorTextOf(AIssue.Key);
+    mDecision := TAtlasTrackerViews.Time.Book(mRequest, BookHandler(mProvider, mTarget, AIssue.Key, mMode),
       PrepareHandler(mProvider, mTarget, AIssue.Key, mSession), mItem);
   finally
     // Nachgeladene Werte kommen danach nicht mehr an den freigegebenen Dialog.
@@ -339,8 +348,8 @@ begin
         Settle(AIssue, mTotal);
         if Assigned(FReport) then
         begin
-          FReport(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeBookDone,
-            [TAtlasTrackerWorkflow.DurationText(mItem.Minutes), AIssue.Key]));
+          FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookDone,
+            [TAtlasTimeRounding.DurationText(mItem.Minutes), AIssue.Key]));
         end;
       end;
     TAtlasTimeDecision.Discarded:
@@ -367,7 +376,7 @@ begin
     mLog := TAtlasTimeLog.Empty;
   end;
   mItems := mLog.Open;
-  mAction := TAtlasTrackerTimeListDialog.Execute(mItems, mIndex);
+  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, mIndex);
   if (mIndex < 0) or (mIndex > High(mItems)) then
   begin
     Exit;
@@ -376,9 +385,9 @@ begin
     TAtlasTimeListAction.Book:
       Offer(mItems[mIndex].Issue, '', '', '');
     TAtlasTimeListAction.Discard:
-      if MessageDlg(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeResetConfirm, [mItems[mIndex].Issue.Key,
-        TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(mItems[mIndex].Seconds, 1))]),
-        mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+      if TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
+        [mItems[mIndex].Issue.Key,
+        TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mItems[mIndex].Seconds, 1))])) then
       begin
         Settle(mItems[mIndex].Issue, mItems[mIndex].Seconds);
       end;

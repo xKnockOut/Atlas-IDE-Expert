@@ -175,12 +175,12 @@ uses
   System.JSON,
   System.Math,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
-  Atlas.Plugin.Diagnostics.Deadline;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 const
   /// <summary>Zeichen darunter sind ASCII.</summary>

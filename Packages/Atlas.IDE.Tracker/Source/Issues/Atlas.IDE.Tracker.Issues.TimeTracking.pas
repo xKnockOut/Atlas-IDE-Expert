@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TimeTracking;
+﻿unit Atlas.IDE.Tracker.Issues.TimeTracking;
 
 // Zeit je Issue erfassen (#1267), nur mit issues.timeTracking (Vorgabe aus:
 // weder Anzeige noch Datei noch Dialog).
@@ -13,9 +13,10 @@
 // - Zeit für das Statusfeld (OnStatus): Kennung, „1:25“ bzw. „1:25 (Pause)“,
 //   Hinweis und die Einträge des Menüs (Pause/Weiter, Zurücksetzen, Zeit
 //   korrigieren, Jetzt buchen, Offene Zeitbuchungen); das Feld zeigt
-//   Atlas.IDE.Tracker.Issues.Hosting.IssueState zusammen mit dem Zustand (#2124).
+//   Atlas.IDE.Tracker.Issues.IssueState zusammen mit dem Zustand (#2124).
 // - Buchen anbieten: beim Beenden (Ended) und beim Wechsel auf ein anderes
-//   Issue (beim nächsten Takt); den Dialog zeigt Atlas.IDE.Tracker.Issues.Hosting.TimeBooking.
+//   Issue (beim nächsten Takt); den Dialog zeigt Atlas.IDE.Tracker.Issues.TimeBooking.
+// - Takt, Zustand der IDE und Rückfragen über TAtlasTrackerViews (Host, Prompts).
 // - {time} für den Beenden-Dialog (#1266) über TimeText, die Zeit im Dialog
 //   selbst (#2123) über Seconds und Booked.
 // Protokoll anonym: nie Kennung, Adresse oder Beschreibung.
@@ -25,12 +26,11 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Vcl.ExtCtrls,
-  Vcl.Menus,
+  Atlas.IDE.Tracker.Issues.Contract.Host,
+  Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.TimeClock,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.TimeStore,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeBooking,
+  Atlas.IDE.Tracker.Issues.TimeBooking,
   Atlas.IDE.Tracker.Issues.IdeWorkflow;
 
 type
@@ -43,16 +43,16 @@ type
     /// <summary>„1:25“ bzw. „1:25 (Pause)“.</summary>
     Clock: string;
     Hint: string;
-    /// <summary>Hängt die Einträge der Uhr an den Menüeintrag an (Pause, Zurücksetzen, Korrigieren, Buchen,
-    /// Offene Zeitbuchungen).</summary>
-    Menu: TProc<TMenuItem>;
+    /// <summary>Einträge der Uhr fürs Menü am Feld (Pause, Zurücksetzen, Korrigieren, Buchen, Offene
+    /// Zeitbuchungen); nil = keine.</summary>
+    Menu: TFunc<TAtlasTrackerMenuEntries>;
     class function None: TAtlasIdeTimeField; static;
   end;
 
   /// <summary>Zeit fürs Statusfeld geändert.</summary>
   TAtlasIdeTimeChanged = reference to procedure(const AField: TAtlasIdeTimeField);
   /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasIdeTimeProvider = Atlas.IDE.Tracker.Issues.Hosting.TimeBooking.TAtlasIdeTimeProvider;
+  TAtlasIdeTimeProvider = Atlas.IDE.Tracker.Issues.TimeBooking.TAtlasIdeTimeProvider;
 
   TAtlasIdeTrackerTime = class(TInterfacedObject)
   public const
@@ -64,7 +64,7 @@ type
     FStore: TAtlasTimeStore;
     FBooking: TAtlasIdeTimeBooking;
     FBookingRef: IInterface;
-    FTimer: TTimer;
+    FTicker: IInterface;
     FTicks: Integer;
     FLastInput: Cardinal;
     FOfferNext: TAtlasTimeIssue;
@@ -72,14 +72,14 @@ type
     FBookedOnEnd: string;
     FStatusShown: Boolean;
     FStopped: Boolean;
-    procedure TimerTick(Sender: TObject);
+    procedure Tick;
     procedure Detect;
     procedure UpdateStatus;
     procedure HideStatus;
-    /// <summary>Einträge der Uhr an AParent anhängen (das Menü gehört dem Statusfeld).</summary>
-    procedure FillMenu(AParent: TMenuItem);
-    /// <summary>Eintrag des Menüs am Feld; Tag ist die Nummer des Eintrags (TTimeMenu).</summary>
-    procedure MenuClick(Sender: TObject);
+    /// <summary>Einträge der Uhr (das Menü zeigt das Statusfeld).</summary>
+    function MenuEntries: TAtlasTrackerMenuEntries;
+    /// <summary>Eintrag des Menüs am Feld (Nummer TTimeMenu).</summary>
+    procedure MenuRun(AEntry: Integer);
     /// <summary>„Zurücksetzen“ nach Rückfrage: Zeit des aktuellen Issues verwerfen.</summary>
     procedure ResetTime;
     /// <summary>„Korrigieren“: Zeit des aktuellen Issues von Hand setzen.</summary>
@@ -122,30 +122,19 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  System.UITypes,
-  Vcl.Forms,
-  Vcl.Dialogs,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Diagnostics.UserIdle;
+  Atlas.Plugin.Diagnostics.UserIdle,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 type
 {$SCOPEDENUMS ON}
   /// <summary>Einträge des Menüs am Feld (Tag der Menüeinträge).</summary>
   TTimeMenu = (Pause, Reset, Correct, Book, Open);
 {$SCOPEDENUMS OFF}
-
-function DebuggerRunning: Boolean;
-var
-  mDebugger: IOTADebuggerServices;
-begin
-  Result := Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and (mDebugger.ProcessCount > 0);
-end;
 
 { TAtlasIdeTrackerTime }
 
@@ -192,11 +181,11 @@ begin
   TAtlasGuard.Log('Zeiterfassung: time.json nicht geschrieben (gesperrt oder unlesbar)');
   if Assigned(FReport) then
   begin
-    FReport(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeFileFailed, [FStore.Path]));
+    FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeFileFailed, [FStore.Path]));
   end;
 end;
 
-procedure TAtlasIdeTrackerTime.TimerTick(Sender: TObject);
+procedure TAtlasIdeTrackerTime.Tick;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
@@ -250,13 +239,13 @@ begin
     Exit;
   end;
   // Debugger-Lauf zählt als aktiv, auch wenn das Programm vorn ist.
-  if DebuggerRunning then
+  if TAtlasTrackerViews.Host.DebuggerRunning then
   begin
     FClock.Activity;
   end;
   // Nur Eingaben in der IDE: Sie muss vorn sein.
   mKnown := TAtlasUserIdle.LastInput(mInput);
-  mStep := TAtlasTimePlan.InputOf(mKnown, mInput, FLastInput, Application.Active);
+  mStep := TAtlasTimePlan.InputOf(mKnown, mInput, FLastInput, TAtlasTrackerViews.Host.AppActive);
   if mStep = TAtlasTimeInput.Same then
   begin
     Exit;
@@ -286,17 +275,18 @@ begin
   mField.Clock := TAtlasTimeRounding.ClockText(mTotal);
   if FClock.Paused then
   begin
-    mField.Clock := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeStatusPaused, [mField.Clock]);
+    mField.Clock := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, [mField.Clock]);
   end;
-  mField.Hint := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeStatusHint, [FClock.Issue.Key,
-    TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))]);
+  mField.Hint := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusHint, [FClock.Issue.Key,
+    TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))]);
   mOwner := Self;
   mField.Menu :=
-    procedure(AParent: TMenuItem)
+    function: TAtlasTrackerMenuEntries
     begin
+      Result := nil;
       if not mOwner.FStopped then
       begin
-        mOwner.FillMenu(AParent);
+        Result := mOwner.MenuEntries;
       end;
     end;
   FStatus(mField);
@@ -312,41 +302,51 @@ begin
   FStatusShown := False;
 end;
 
-procedure TAtlasIdeTrackerTime.FillMenu(AParent: TMenuItem);
-var
-  mItem: TMenuItem;
+/// <summary>Klick auf den Eintrag AEntry der Uhr AOwner (eigene Routine: hält nur Objekt und Nummer).</summary>
+function MenuClickOf(AOwner: TAtlasIdeTrackerTime; AEntry: Integer): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AOwner.MenuRun(AEntry);
+    end;
+end;
 
-  procedure Add(AText: TAtlasTimeTextId; AEntry: TTimeMenu);
+function TAtlasIdeTrackerTime.MenuEntries: TAtlasTrackerMenuEntries;
+var
+  mEntries: TAtlasTrackerMenuEntries;
+
+  procedure Add(AText: TAtlasTimeMessageId; AEntry: TTimeMenu);
   begin
-    mItem := TMenuItem.Create(AParent);
-    mItem.Caption := TAtlasTimeStrings.Text(AText);
-    mItem.Tag := Ord(AEntry);
-    mItem.OnClick := MenuClick;
-    AParent.Add(mItem);
+    SetLength(mEntries, Length(mEntries) + 1);
+    mEntries[High(mEntries)] := TAtlasTrackerMenuEntry.Make(TAtlasTimeMessages.Text(AText),
+      MenuClickOf(Self, Ord(AEntry)));
   end;
 
 begin
+  mEntries := nil;
   if FClock.Paused then
   begin
-    Add(TAtlasTimeTextId.TimeMenuResume, TTimeMenu.Pause);
+    Add(TAtlasTimeMessageId.TimeMenuResume, TTimeMenu.Pause);
   end
   else
   begin
-    Add(TAtlasTimeTextId.TimeMenuPause, TTimeMenu.Pause);
+    Add(TAtlasTimeMessageId.TimeMenuPause, TTimeMenu.Pause);
   end;
-  Add(TAtlasTimeTextId.TimeMenuReset, TTimeMenu.Reset);
-  Add(TAtlasTimeTextId.TimeMenuCorrect, TTimeMenu.Correct);
-  Add(TAtlasTimeTextId.TimeMenuBook, TTimeMenu.Book);
-  Add(TAtlasTimeTextId.TimeMenuOpen, TTimeMenu.Open);
+  Add(TAtlasTimeMessageId.TimeMenuReset, TTimeMenu.Reset);
+  Add(TAtlasTimeMessageId.TimeMenuCorrect, TTimeMenu.Correct);
+  Add(TAtlasTimeMessageId.TimeMenuBook, TTimeMenu.Book);
+  Add(TAtlasTimeMessageId.TimeMenuOpen, TTimeMenu.Open);
+  Result := mEntries;
 end;
 
-procedure TAtlasIdeTrackerTime.MenuClick(Sender: TObject);
+procedure TAtlasIdeTrackerTime.MenuRun(AEntry: Integer);
 begin
   if FStopped then
   begin
     Exit;
   end;
-  case TTimeMenu((Sender as TMenuItem).Tag) of
+  case TTimeMenu(AEntry) of
     TTimeMenu.Pause:
       begin
         if FClock.Paused then
@@ -385,9 +385,8 @@ begin
   mIssue := FClock.Issue;
   FStore.Flush;
   mTotal := FStore.CurrentTotal;
-  if MessageDlg(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeResetConfirm, [mIssue.Key,
-    TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))]), mtConfirmation, [mbYes, mbNo],
-    0) <> mrYes then
+  if not TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
+    [mIssue.Key, TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))])) then
   begin
     Exit;
   end;
@@ -410,15 +409,15 @@ begin
   mIssue := FClock.Issue;
   FStore.Flush;
   mText := TAtlasTimeRounding.ClockText(FStore.CurrentTotal);
-  if not InputQuery(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeCorrectCaption),
-    TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeCorrectPrompt, [mIssue.Key]), mText) then
+  if not TAtlasTrackerViews.Prompts.AskText(TAtlasTimeMessages.Text(TAtlasTimeMessageId.TimeCorrectCaption),
+    TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectPrompt, [mIssue.Key]), mText) then
   begin
     Exit;
   end;
   // 0 ist erlaubt (wie Zurücksetzen ohne Rückfrage); sonst muss die Dauer lesbar sein.
   if not TAtlasTimePlan.CorrectedMinutes(mText, mMinutes) then
   begin
-    MessageDlg(TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeCorrectInvalid, [mText]), mtWarning, [mbOK], 0);
+    TAtlasTrackerViews.Prompts.Warn(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectInvalid, [mText]));
     Exit;
   end;
   FClock.Discard;
@@ -434,15 +433,20 @@ begin
 end;
 
 procedure TAtlasIdeTrackerTime.Start;
+var
+  mOwner: TAtlasIdeTrackerTime;
 begin
-  if FStopped or (FTimer <> nil) then
+  if FStopped or (FTicker <> nil) then
   begin
     Exit;
   end;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := TimerTick;
-  FTimer.Enabled := True;
+  // Eigene Variable: Der Takt hält nur das Objekt; Stop gibt ihn frei.
+  mOwner := Self;
+  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+    procedure
+    begin
+      mOwner.Tick;
+    end);
 end;
 
 procedure TAtlasIdeTrackerTime.Stop;
@@ -452,7 +456,7 @@ begin
     Exit;
   end;
   FStopped := True;
-  FreeAndNil(FTimer);
+  FTicker := nil;
   // Zeit bis zur letzten Eingabe sichern; ohne Zeiterfassung gibt es nichts.
   if Active then
   begin
@@ -533,7 +537,7 @@ end;
 
 function TAtlasIdeTrackerTime.TimeText(const AKey: string): string;
 begin
-  Result := TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(Seconds(AKey),
+  Result := TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(Seconds(AKey),
     TAtlasSettings.Current.IssuesTimeRounding));
 end;
 

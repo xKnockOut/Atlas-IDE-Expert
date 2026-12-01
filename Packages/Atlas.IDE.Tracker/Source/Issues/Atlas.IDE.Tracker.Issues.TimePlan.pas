@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tracker.Issues.TimePlan;
 
-// Entscheidungen der Zeiterfassung (#1267) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.Hosting.TimeTracking)
+// Entscheidungen der Zeiterfassung (#1267) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.TimeTracking)
 // ruft nur noch Takt, Statusfeld, Dialoge und die Datei time.json:
 // - Welche Eingabe zählt (nur neue Eingaben, nur bei IDE vorn) und wann sie war.
 // - Summe des aktuellen Issues aus Datei, ungeschriebener Uhr und Spannen, die noch nicht in der Datei sind.
@@ -12,7 +12,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.TimeLog;
+  Atlas.IDE.Tracker.Issues.TimeLog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
 {$SCOPEDENUMS ON}

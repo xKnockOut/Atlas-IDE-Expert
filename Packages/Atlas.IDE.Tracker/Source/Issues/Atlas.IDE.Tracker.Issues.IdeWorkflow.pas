@@ -36,7 +36,7 @@
 // - Kommentar aus der Vorschau (SendComment).
 // - Zustände und Übergänge eines Issues für „Prüfen“ (#2126, ReadStates).
 // - Zeit buchen (#1267, BookTime, TimeSettings) für die Zeiterfassung
-//   (Atlas.IDE.Tracker.Issues.Hosting.TimeTracking); unabhängig von issues.syncState.
+//   (Atlas.IDE.Tracker.Issues.TimeTracking); unabhängig von issues.syncState.
 // - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
 //   CommentAssist, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
 //   ein einfaches Textfeld.

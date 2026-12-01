@@ -48,7 +48,8 @@ uses
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.TimeLog,
-  Atlas.IDE.Tracker.Issues.TimePlan;
+  Atlas.IDE.Tracker.Issues.TimePlan,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 function Issue(const AKey: string): TAtlasTimeIssue;
 begin

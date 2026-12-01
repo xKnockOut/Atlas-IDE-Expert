@@ -107,10 +107,10 @@ begin
     end);
 end;
 
-/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse).</summary>
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit).</summary>
 function MessageTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 6);
+  SetLength(Result, 7);
   Result[0] := TextTable('BoardMessages', Ord(High(TAtlasBoardMessageId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -140,6 +140,11 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId(AIndex));
+    end);
+  Result[6] := TextTable('TimeMessages', Ord(High(TAtlasTimeMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasTimeMessages.Text(TAtlasTimeMessageId(AIndex));
     end);
 end;
 

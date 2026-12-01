@@ -15,12 +15,11 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.TimeLog,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasTimeListAction = (Close, Book, Discard);
 {$SCOPEDENUMS OFF}
 
   TAtlasTrackerTimeListDialog = class(TAtlasDialog)
@@ -63,7 +62,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Vcl.Controls.ListBox,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
@@ -200,7 +198,7 @@ begin
     mDays := mDays + ' – ' + DateToStr(AItem.LastDay, FormatSettings);
   end;
   Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeOpenRow, [AItem.Issue.Key,
-    TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(AItem.Seconds, 1)), mDays]);
+    TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(AItem.Seconds, 1)), mDays]);
 end;
 
 class function TAtlasTrackerTimeListDialog.Execute(const AItems: TArray<TAtlasTimeOpen>;

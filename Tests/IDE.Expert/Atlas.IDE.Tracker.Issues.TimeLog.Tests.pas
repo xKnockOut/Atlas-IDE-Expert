@@ -11,7 +11,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.TimeClock,
-  Atlas.IDE.Tracker.Issues.TimeLog;
+  Atlas.IDE.Tracker.Issues.TimeLog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
   [TestFixture]

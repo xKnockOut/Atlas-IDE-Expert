@@ -25,34 +25,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Was mit der Zeit geschieht: später fragen, gebucht, verworfen.</summary>
-  TAtlasTimeDecision = (Later, Booked, Discarded);
-  /// <summary>Art der Buchung: Work Item (YouTrack) oder Kommentar (GitHub, optional).</summary>
-  TAtlasTimeBookMode = (WorkItem, Comment);
 {$SCOPEDENUMS OFF}
-
-  /// <summary>AItem im Hintergrund buchen und ADone im Hauptthread aufrufen (genau einmal).</summary>
-  TAtlasTimeBookEvent = reference to procedure(const AItem: TAtlasTrackerWorkItem;
-    const ADone: TAtlasTrackerSendDone);
-  /// <summary>Der Fehler bedeutet „Zeiterfassung im Projekt aus“.</summary>
-  TAtlasTimeOffCheck = reference to function(const AResult: TAtlasTrackerWriteResult): Boolean;
-
-  /// <summary>Was gebucht werden soll: ASeconds erfasste Zeit, Rounding issues.timeRounding, Date Tag der
-  /// Buchung, Text Vorlage der Beschreibung.</summary>
-  TAtlasTimeRequest = record
-    Key: string;
-    Seconds: Int64;
-    Rounding: Integer;
-    Date: TDateTime;
-    Text: string;
-    Mode: TAtlasTimeBookMode;
-    class function Create(const AKey: string; ASeconds: Int64; ARounding: Integer; ADate: TDateTime;
-      const AText: string; AMode: TAtlasTimeBookMode): TAtlasTimeRequest; static;
-  end;
 
   /// <summary>Die Steuerelemente des Dialogs (für Tests und Nachladen).</summary>
   TAtlasTimeDialogParts = record
@@ -67,7 +45,7 @@ type
     Discard: TButton;
   end;
 
-  TAtlasTrackerTimeDialog = class(TAtlasDialog)
+  TAtlasTrackerTimeDialog = class(TAtlasDialog, IAtlasTimeBookView)
   public const
     cDialogWidth = 480;
     cTextHeight = 90;
@@ -97,6 +75,8 @@ type
     procedure SetWorkTypes(const ATypes: TArray<string>);
     /// <summary>Zeiterfassung im Projekt aus: Hinweis, „Buchen“ gesperrt.</summary>
     procedure SetTrackingOff;
+    /// <summary>Erkennt am Fehler des Buchens „Zeiterfassung im Projekt aus“ (wie IsTrackingOff).</summary>
+    procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);
     /// <summary>Buchung nach den Feldern; False bei ungültiger Dauer.</summary>
     function Item(out AItem: TAtlasTrackerWorkItem): Boolean;
     /// <summary>Ergebnis von OnBook: gebucht schließt den Dialog, sonst steht der Grund im Dialog.</summary>
@@ -119,18 +99,24 @@ type
     property Parts: TAtlasTimeDialogParts read FParts;
   end;
 
+  /// <summary>Die Dialoge der Zeiterfassung als Fenster (Buchen, Offene Zeitbuchungen).</summary>
+  TAtlasTimeDialogs = class(TInterfacedObject, IAtlasTimeDialogs)
+  public
+    function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
+      const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+  end;
+
 implementation
 
 uses
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.TimeLog,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.TimeList;
 
 const
   cGap = 8;
@@ -146,19 +132,6 @@ const
   cWorkTypeWidth = 240;
   /// <summary>Häkchen mittig zur Zeile.</summary>
   cCheckBoxTop = 3;
-
-{ TAtlasTimeRequest }
-
-class function TAtlasTimeRequest.Create(const AKey: string; ASeconds: Int64; ARounding: Integer; ADate: TDateTime;
-  const AText: string; AMode: TAtlasTimeBookMode): TAtlasTimeRequest;
-begin
-  Result.Key := AKey;
-  Result.Seconds := ASeconds;
-  Result.Rounding := ARounding;
-  Result.Date := ADate;
-  Result.Text := AText;
-  Result.Mode := AMode;
-end;
 
 { TAtlasTrackerTimeDialog }
 
@@ -413,14 +386,26 @@ begin
     SetTrackingOff;
     Exit;
   end;
-  // Kein neuer Versuch von selbst.
-  ShowNote(TAtlasWorkflowMessages.WriteError(FRequest.Key, AResult), True);
+  // Kein neuer Versuch von selbst; den Text liefert der Aufrufer.
+  if Assigned(FRequest.ErrorText) then
+  begin
+    ShowNote(FRequest.ErrorText(AResult), True);
+  end
+  else
+  begin
+    ShowNote('', True);
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialog.SetOffCheck(const ACheck: TAtlasTimeOffCheck);
+begin
+  FIsTrackingOff := ACheck;
 end;
 
 class function TAtlasTrackerTimeDialog.QuestionText(const AKey: string; AMinutes: Integer): string;
 begin
   Result := TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeBookQuestion,
-    [TAtlasTrackerWorkflow.DurationText(AMinutes), AKey]);
+    [TAtlasTimeRounding.DurationText(AMinutes), AKey]);
 end;
 
 class function TAtlasTrackerTimeDialog.Execute(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
@@ -441,6 +426,30 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+{ TAtlasTimeDialogs }
+
+function TAtlasTimeDialogs.Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
+  const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+var
+  mPrepare: TProc<TAtlasTrackerTimeDialog>;
+begin
+  mPrepare := nil;
+  if Assigned(APrepare) then
+  begin
+    mPrepare :=
+      procedure(ADialog: TAtlasTrackerTimeDialog)
+      begin
+        APrepare(ADialog);
+      end;
+  end;
+  Result := TAtlasTrackerTimeDialog.Execute(ARequest, AOnBook, mPrepare, AItem);
+end;
+
+function TAtlasTimeDialogs.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+begin
+  Result := TAtlasTrackerTimeListDialog.Execute(AItems, AIndex);
 end;
 
 end.

@@ -82,6 +82,17 @@ type
     class function Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string; static;
   end;
 
+  TAtlasTimeMessageId = (TimeStatusPaused, TimeStatusHint, TimeMenuPause, TimeMenuResume, TimeMenuReset,
+    TimeMenuCorrect, TimeMenuBook, TimeMenuOpen, TimeResetConfirm, TimeCorrectCaption, TimeCorrectPrompt,
+    TimeCorrectInvalid, TimeBookComment, TimeBookDone, TimeFileFailed);
+
+  TAtlasTimeMessages = class
+  public
+    class function Text(AId: TAtlasTimeMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasTimeMessageId; const AArgs: array of const): string; static;
+  end;
+
 implementation
 
 uses
@@ -373,6 +384,51 @@ end;
 class function TAtlasTestResultsMessages.Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cTestResultsMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cTimeMessages: array[TAtlasLanguage, TAtlasTimeMessageId] of string = (
+    ('%s (Pause)',
+     'Erfasste Zeit für %s: %s. Klick: Pause, Zurücksetzen, Korrigieren, Buchen',
+     'Pause',
+     'Weiter',
+     'Zurücksetzen …',
+     'Zeit korrigieren …',
+     'Jetzt buchen …',
+     'Offene Zeitbuchungen …',
+     'Erfasste Zeit für %s (%s) verwerfen?',
+     'Zeit korrigieren',
+     'Zeit für %s (z. B. 1:25 oder 85 min):',
+     '„%s“ ist keine gültige Dauer.',
+     'Aufwand: %s',
+     'Atlas: %s auf %s gebucht.',
+     'Atlas: Zeiterfassung nicht gespeichert (%s gesperrt oder unlesbar).'),
+    ('%s (paused)',
+     'Tracked time for %s: %s. Click: pause, reset, correct, log',
+     'Pause',
+     'Resume',
+     'Reset …',
+     'Correct time …',
+     'Log now …',
+     'Pending time entries …',
+     'Discard the tracked time for %s (%s)?',
+     'Correct time',
+     'Time for %s (e.g. 1:25 or 85 min):',
+     '"%s" is not a valid duration.',
+     'Effort: %s',
+     'Atlas: logged %s on %s.',
+     'Atlas: time not saved (%s is locked or unreadable).'));
+
+{ TAtlasTimeMessages }
+
+class function TAtlasTimeMessages.Text(AId: TAtlasTimeMessageId): string;
+begin
+  Result := cTimeMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasTimeMessages.Fmt(AId: TAtlasTimeMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cTimeMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

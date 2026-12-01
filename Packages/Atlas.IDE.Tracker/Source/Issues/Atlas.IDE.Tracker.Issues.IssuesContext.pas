@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeTracking,
+  Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.Plugin.Notifications.MessageSink,

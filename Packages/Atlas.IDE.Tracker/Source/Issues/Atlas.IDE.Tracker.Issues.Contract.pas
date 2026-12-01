@@ -953,6 +953,9 @@ type
     function Highlight: string;
   end;
 
+  /// <summary>Ergebnis des Schreibens, im Hauptthread.</summary>
+  TAtlasTrackerSendDone = reference to procedure(const AResult: TAtlasTrackerWriteResult);
+
 implementation
 
 uses

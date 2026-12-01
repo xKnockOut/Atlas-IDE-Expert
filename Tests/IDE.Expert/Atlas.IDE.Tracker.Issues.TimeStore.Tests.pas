@@ -49,7 +49,8 @@ uses
   System.IOUtils,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.TimeLog;
+  Atlas.IDE.Tracker.Issues.TimeLog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 function Issue(const AKey: string): TAtlasTimeIssue;
 begin

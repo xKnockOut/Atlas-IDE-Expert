@@ -202,8 +202,6 @@ type
     /// <summary>Betreffe aus {commits} ohne Kurz-Hash, eine Zeile je Commit (Vorlage der Beschreibung einer
     /// Zeitbuchung, #1267).</summary>
     class function CommitSubjects(const ACommits: string): string; static;
-    /// <summary>Dauer für {time}: „1 h 25 min“, „25 min“; '' für 0.</summary>
-    class function DurationText(AMinutes: Integer): string; static;
     /// <summary>Zustände von AStateField, Zustands- und Benutzerfelder; bricht beim ersten Fehler ab. Dazu bei GitHub
     /// (#2134) die Projekte und die Optionen des Statusfeldes von AProject ('' = erstes); deren Fehler (z. B. Token
     /// ohne Berechtigung „project“) lassen sie nur leer. Im Hintergrund (Netz).</summary>
@@ -691,30 +689,6 @@ begin
     end;
   end;
   Result := string.Join(#10, mLines);
-end;
-
-class function TAtlasTrackerWorkflow.DurationText(AMinutes: Integer): string;
-const
-  // Einheiten in beiden Sprachen gleich.
-  cMinutes = '%d min';
-  cHours = '%d h';
-  cHoursMinutes = '%d h %d min';
-  cMinutesPerHour = 60;
-begin
-  Result := '';
-  if AMinutes <= 0 then
-  begin
-    Exit;
-  end;
-  if AMinutes < cMinutesPerHour then
-  begin
-    Exit(Format(cMinutes, [AMinutes]));
-  end;
-  if AMinutes mod cMinutesPerHour = 0 then
-  begin
-    Exit(Format(cHours, [AMinutes div cMinutesPerHour]));
-  end;
-  Result := Format(cHoursMinutes, [AMinutes div cMinutesPerHour, AMinutes mod cMinutesPerHour]);
 end;
 
 class function TAtlasTrackerWorkflow.LoadValues(const AWriter: IAtlasTrackerWriter;

@@ -125,13 +125,9 @@ type
     class function English: Boolean; static;
   end;
 
-  TAtlasTimeTextId = (
-    TimeStatusPaused, TimeStatusHint, TimeMenuPause, TimeMenuResume, TimeMenuReset, TimeMenuCorrect, TimeMenuBook,
-    TimeMenuOpen, TimeResetConfirm, TimeCorrectCaption, TimeCorrectPrompt, TimeCorrectInvalid, TimeBookCaption,
-    TimeBookQuestion, TimeBookDuration, TimeBookWorkType, TimeBookText, TimeBookAsComment, TimeBookComment,
-    TimeBookBook, TimeBookLater, TimeBookDiscard, TimeBookSending, TimeBookOff, TimeBookInvalid, TimeBookLocalOnly,
-    TimeBookDone, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose,
-    TimeFileFailed);
+  TAtlasTimeTextId = (TimeBookCaption, TimeBookQuestion, TimeBookDuration, TimeBookWorkType, TimeBookText,
+    TimeBookAsComment, TimeBookBook, TimeBookLater, TimeBookDiscard, TimeBookSending, TimeBookOff, TimeBookInvalid,
+    TimeBookLocalOnly, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose);
 
   TAtlasTimeStrings = class
   public
@@ -1032,25 +1028,12 @@ end;
 
 const
   cTimeTexts: array[TAtlasLanguage, TAtlasTimeTextId] of string = (
-    ('%s (Pause)',
-     'Erfasste Zeit für %s: %s. Klick: Pause, Zurücksetzen, Korrigieren, Buchen',
-     'Pause',
-     'Weiter',
-     'Zurücksetzen …',
-     'Zeit korrigieren …',
-     'Jetzt buchen …',
-     'Offene Zeitbuchungen …',
-     'Erfasste Zeit für %s (%s) verwerfen?',
-     'Zeit korrigieren',
-     'Zeit für %s (z. B. 1:25 oder 85 min):',
-     '„%s“ ist keine gültige Dauer.',
-     'Zeit buchen',
+    ('Zeit buchen',
      '%s auf %s buchen?',
      'Dauer:',
      'Arbeitstyp:',
      'Beschreibung:',
      'Als Kommentar „Aufwand: …“ senden',
-     'Aufwand: %s',
      'Buchen',
      'Später',
      'Verwerfen',
@@ -1058,33 +1041,18 @@ const
      'Zeiterfassung im YouTrack-Projekt aus; die Zeit bleibt lokal.',
      'Bitte eine Dauer wie 1:25 oder 85 min eingeben.',
      'GitHub kennt keine Zeiterfassung: Ohne Kommentar vermerkt Atlas die Zeit nur lokal als gebucht.',
-     'Atlas: %s auf %s gebucht.',
      'Offene Zeitbuchungen',
      'Keine offene Zeit.',
      '%s · %s · %s',
      'Buchen …',
      'Verwerfen …',
-     'Schließen',
-     'Atlas: Zeiterfassung nicht gespeichert (%s gesperrt oder unlesbar).'),
-    ('%s (paused)',
-     'Tracked time for %s: %s. Click: pause, reset, correct, log',
-     'Pause',
-     'Resume',
-     'Reset …',
-     'Correct time …',
-     'Log now …',
-     'Pending time entries …',
-     'Discard the tracked time for %s (%s)?',
-     'Correct time',
-     'Time for %s (e.g. 1:25 or 85 min):',
-     '"%s" is not a valid duration.',
-     'Log time',
+     'Schließen'),
+    ('Log time',
      'Log %s on %s?',
      'Duration:',
      'Work type:',
      'Description:',
      'Send as comment "Effort: …"',
-     'Effort: %s',
      'Log',
      'Later',
      'Discard',
@@ -1092,14 +1060,12 @@ const
      'Time tracking is off in the YouTrack project; the time stays local.',
      'Please enter a duration like 1:25 or 85 min.',
      'GitHub has no time tracking: without a comment Atlas only marks the time as logged locally.',
-     'Atlas: logged %s on %s.',
      'Pending time entries',
      'No pending time.',
      '%s · %s · %s',
      'Log …',
      'Discard …',
-     'Close',
-     'Atlas: time not saved (%s is locked or unreadable).'));
+     'Close'));
 
 { TAtlasTimeStrings }
 

@@ -17,7 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.TimeLog;
+  Atlas.IDE.Tracker.Issues.TimeLog,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
   /// <summary>Aktuelle lokale Zeit.</summary>

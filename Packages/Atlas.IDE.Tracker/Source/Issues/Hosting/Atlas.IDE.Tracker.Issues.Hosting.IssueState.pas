@@ -28,10 +28,11 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.StatusState,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.TimeTracking,
-  Atlas.IDE.Tracker.Issues.IdeWorkflow;
+  Atlas.IDE.Tracker.Issues.TimeTracking,
+  Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Host;
 
 type
   TAtlasIdeIssueStateHooks = record
@@ -71,6 +72,8 @@ type
     FListState: string;
     FState: string;
     FTime: TAtlasIdeTimeField;
+    // Einträge der Zeiterfassung im zuletzt gezeigten Menü (Tag = Nummer).
+    FTimeEntries: TAtlasTrackerMenuEntries;
     FRead: TAtlasIssueStateRead;
     FEntries: TArray<TAtlasIssueStateEntry>;
     // Zuletzt gesetzter Text und Hinweis; '' = kein Feld.
@@ -88,6 +91,7 @@ type
     procedure EntryClick(Sender: TObject);
     procedure CommentClick(Sender: TObject);
     procedure EndClick(Sender: TObject);
+    procedure TimeClick(Sender: TObject);
     procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
     procedure Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
       const AResult: TAtlasTrackerWriteResult);
@@ -272,6 +276,18 @@ begin
   end;
 end;
 
+procedure TAtlasIdeIssueState.TimeClick(Sender: TObject);
+var
+  mIndex: Integer;
+begin
+  mIndex := (Sender as TMenuItem).Tag;
+  if not FStopped and (mIndex >= 0) and (mIndex <= High(FTimeEntries)) and
+    Assigned(FTimeEntries[mIndex].OnClick) then
+  begin
+    FTimeEntries[mIndex].OnClick();
+  end;
+end;
+
 procedure TAtlasIdeIssueState.EndClick(Sender: TObject);
 begin
   if not FStopped and Assigned(FHooks.EndIssue) then
@@ -424,6 +440,7 @@ end;
 procedure TAtlasIdeIssueState.ShowMenu(const APoint: TPoint);
 var
   mStates: Boolean;
+  mIndex: Integer;
 begin
   // Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
   if FMenu = nil then
@@ -442,7 +459,11 @@ begin
     begin
       AddItem(FMenu.Items, cLineCaption, 0, nil);
     end;
-    FTime.Menu(FMenu.Items);
+    FTimeEntries := FTime.Menu();
+    for mIndex := 0 to High(FTimeEntries) do
+    begin
+      AddItem(FMenu.Items, FTimeEntries[mIndex].Caption, mIndex, TimeClick);
+    end;
   end;
   if FMenu.Items.Count > 0 then
   begin
@@ -487,6 +508,7 @@ begin
   // Das Menü löst auch die Einträge der Zeiterfassung.
   FreeAndNil(FMenu);
   FTime := TAtlasIdeTimeField.None;
+  FTimeEntries := nil;
   FHooks := Default(TAtlasIdeIssueStateHooks);
   FSync := nil;
 end;

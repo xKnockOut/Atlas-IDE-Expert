@@ -107,7 +107,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackParse;
+  Atlas.IDE.Tracker.Issues.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
   /// <summary>Transport mit festen Antworten je Methode und Adressanfang; merkt sich Aufrufe und Inhalte.</summary>
@@ -486,10 +487,10 @@ end;
 
 procedure TAtlasTrackerWorkflowTests.DurationText;
 begin
-  Assert.AreEqual('', TAtlasTrackerWorkflow.DurationText(0));
-  Assert.AreEqual('25 min', TAtlasTrackerWorkflow.DurationText(25));
-  Assert.AreEqual('2 h', TAtlasTrackerWorkflow.DurationText(120));
-  Assert.AreEqual('1 h 25 min', TAtlasTrackerWorkflow.DurationText(85));
+  Assert.AreEqual('', TAtlasTimeRounding.DurationText(0));
+  Assert.AreEqual('25 min', TAtlasTimeRounding.DurationText(25));
+  Assert.AreEqual('2 h', TAtlasTimeRounding.DurationText(120));
+  Assert.AreEqual('1 h 25 min', TAtlasTimeRounding.DurationText(85));
 end;
 
 procedure TAtlasTrackerWorkflowTests.CommitSubjects;

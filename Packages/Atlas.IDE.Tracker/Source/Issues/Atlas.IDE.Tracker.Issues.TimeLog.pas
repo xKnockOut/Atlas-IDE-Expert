@@ -20,25 +20,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
-  /// <summary>Issue, auf das Zeit gezählt wird.</summary>
-  TAtlasTimeIssue = record
-    /// <summary>"github" oder "youtrack".</summary>
-    Provider: string;
-    /// <summary>Adresse des Trackers ohne "/" am Ende.</summary>
-    Url: string;
-    /// <summary>Projekt wie in TAtlasTrackerTarget ('' erlaubt).</summary>
-    Project: string;
-    Key: string;
-    class function Create(const AProvider, AUrl, AProject, AKey: string): TAtlasTimeIssue; static;
-    class function None: TAtlasTimeIssue; static;
-    function IsEmpty: Boolean;
-    /// <summary>Vergleichswert: Adresse und Projekt klein, Kennung groß.</summary>
-    function Id: string;
-    function Same(const AOther: TAtlasTimeIssue): Boolean;
-  end;
 
   /// <summary>Zeitraum aktiver Arbeit an einem Issue.</summary>
   TAtlasTimeSpan = record
@@ -57,14 +42,6 @@ type
     Seconds: Int64;
     /// <summary>Bis hierhin ist gezählt (gegen doppeltes Zählen mehrerer IDE-Instanzen).</summary>
     Last: TDateTime;
-  end;
-
-  /// <summary>Noch nicht gebuchte Zeit eines Issues über alle Tage.</summary>
-  TAtlasTimeOpen = record
-    Issue: TAtlasTimeIssue;
-    Seconds: Int64;
-    FirstDay: Integer;
-    LastDay: Integer;
   end;
 
   TAtlasTimeLog = record
@@ -112,22 +89,6 @@ type
       out ALog: TAtlasTimeLog): Boolean; static;
   end;
 
-  TAtlasTimeRounding = class
-  public const
-    /// <summary>Größte Dauer, die die Eingabe annimmt (eine Woche).</summary>
-    cMaxMinutes = 7 * 24 * 60;
-  public
-    /// <summary>ASeconds auf AStep Minuten gerundet (kaufmännisch); mindestens AStep, sobald Zeit da ist.</summary>
-    class function Minutes(ASeconds: Int64; AStep: Integer): Integer; static;
-    /// <summary>Anzeige im Statusfeld: "1:25" (Stunden:Minuten, abgeschnitten).</summary>
-    class function ClockText(ASeconds: Int64): string; static;
-    /// <summary>Dauer für YouTrack: "1h 25m", "45m", "2h"; '' bei 0.</summary>
-    class function Presentation(AMinutes: Integer): string; static;
-    /// <summary>Eingabe "1:25", "85", "85 min", "1 h 25 min", "1h 25m", "1,5 h", Einheiten deutsch und englisch
-    /// ("2 Std", "2 hours", "30 minutes"); False bei 0, zu groß oder unlesbar.</summary>
-    class function ParseDuration(const AText: string; out AMinutes: Integer): Boolean; static;
-  end;
-
 implementation
 
 uses
@@ -143,45 +104,6 @@ uses
 const
   cLocalAppData = 'LOCALAPPDATA';
   cAtlasFolder = 'Atlas';
-  cMinutesPerHour = 60;
-  cSecondsPerMinute = 60;
-  cSecondsPerHour = cSecondsPerMinute * cMinutesPerHour;
-  /// <summary>Kaufmännisch runden: ab der Hälfte auf.</summary>
-  cRoundUp = 0.5;
-
-{ TAtlasTimeIssue }
-
-class function TAtlasTimeIssue.Create(const AProvider, AUrl, AProject, AKey: string): TAtlasTimeIssue;
-begin
-  Result.Provider := LowerCase(Trim(AProvider));
-  Result.Url := Trim(AUrl);
-  while Result.Url.EndsWith('/') do
-  begin
-    Result.Url := Copy(Result.Url, 1, Length(Result.Url) - 1);
-  end;
-  Result.Project := Trim(AProject);
-  Result.Key := Trim(AKey);
-end;
-
-class function TAtlasTimeIssue.None: TAtlasTimeIssue;
-begin
-  Result := Create('', '', '', '');
-end;
-
-function TAtlasTimeIssue.IsEmpty: Boolean;
-begin
-  Result := Key = '';
-end;
-
-function TAtlasTimeIssue.Id: string;
-begin
-  Result := LowerCase(Url) + '|' + LowerCase(Project) + '|' + UpperCase(Key);
-end;
-
-function TAtlasTimeIssue.Same(const AOther: TAtlasTimeIssue): Boolean;
-begin
-  Result := Id = AOther.Id;
-end;
 
 { TAtlasTimeSpan }
 
@@ -646,174 +568,6 @@ begin
   end;
   AChange(ALog);
   Result := TAtlasTrackerFiles.Files.WriteText(APath, ALog.ToJson);
-end;
-
-{ TAtlasTimeRounding }
-
-class function TAtlasTimeRounding.Minutes(ASeconds: Int64; AStep: Integer): Integer;
-begin
-  Result := 0;
-  if ASeconds <= 0 then
-  begin
-    Exit;
-  end;
-  if AStep < 1 then
-  begin
-    AStep := 1;
-  end;
-  // Kaufmännisch (Round rundet bei .5 zur geraden Zahl).
-  Result := Trunc(ASeconds / (cSecondsPerMinute * AStep) + cRoundUp) * AStep;
-  if Result < AStep then
-  begin
-    Result := AStep;
-  end;
-end;
-
-class function TAtlasTimeRounding.ClockText(ASeconds: Int64): string;
-begin
-  if ASeconds < 0 then
-  begin
-    ASeconds := 0;
-  end;
-  Result := Format('%d:%.2d', [ASeconds div cSecondsPerHour, (ASeconds mod cSecondsPerHour) div cSecondsPerMinute]);
-end;
-
-class function TAtlasTimeRounding.Presentation(AMinutes: Integer): string;
-begin
-  Result := '';
-  if AMinutes <= 0 then
-  begin
-    Exit;
-  end;
-  if AMinutes < cMinutesPerHour then
-  begin
-    Exit(Format('%dm', [AMinutes]));
-  end;
-  if AMinutes mod cMinutesPerHour = 0 then
-  begin
-    Exit(Format('%dh', [AMinutes div cMinutesPerHour]));
-  end;
-  Result := Format('%dh %dm', [AMinutes div cMinutesPerHour, AMinutes mod cMinutesPerHour]);
-end;
-
-function ParseNumber(const AText: string; out AValue: Double): Boolean;
-var
-  mFormat: TFormatSettings;
-begin
-  mFormat := TFormatSettings.Invariant;
-  Result := (AText <> '') and TryStrToFloat(StringReplace(AText, ',', '.', []), AValue, mFormat) and (AValue >= 0);
-end;
-
-/// <summary>"1:30": Stunden und Minuten (0–59) um den Doppelpunkt an AColon.</summary>
-function ParseClock(const AText: string; AColon: Integer; out AMinutes: Integer): Boolean;
-var
-  mHours, mRest: Integer;
-begin
-  AMinutes := 0;
-  Result := TryStrToInt(Trim(Copy(AText, 1, AColon - 1)), mHours) and
-    TryStrToInt(Trim(Copy(AText, AColon + 1, MaxInt)), mRest) and (mHours >= 0) and (mRest >= 0) and
-    (mRest < cMinutesPerHour);
-  if Result then
-  begin
-    AMinutes := mHours * cMinutesPerHour + mRest;
-  end;
-end;
-
-/// <summary>Zeichen ab AIndex, solange sie in AChars liegen (AInSet) bzw. nicht darin liegen; AIndex dahinter.
-/// </summary>
-function TakeChars(const AText: string; var AIndex: Integer; const AChars: TSysCharSet; AInSet: Boolean): string;
-begin
-  Result := '';
-  while (AIndex <= Length(AText)) and (CharInSet(AText[AIndex], AChars) = AInSet) do
-  begin
-    Result := Result + AText[AIndex];
-    Inc(AIndex);
-  end;
-end;
-
-procedure SkipSpaces(const AText: string; var AIndex: Integer);
-begin
-  while (AIndex <= Length(AText)) and (AText[AIndex] = ' ') do
-  begin
-    Inc(AIndex);
-  end;
-end;
-
-/// <summary>Minuten je Einheit: h, std, stunden, hr, hour(s) 60; ohne Einheit, m, min, minuten, minute(s) 1 (#1458).
-/// </summary>
-function UnitFactor(const AUnit: string; out AFactor: Double): Boolean;
-begin
-  AFactor := 0;
-  if MatchStr(AUnit, ['h', 'std', 'std.', 'stunde', 'stunden', 'hr', 'hrs', 'hour', 'hours']) then
-  begin
-    AFactor := cMinutesPerHour;
-  end
-  else if (AUnit = '') or MatchStr(AUnit, ['m', 'min', 'min.', 'mins', 'minuten', 'minute', 'minutes']) then
-  begin
-    AFactor := 1;
-  end;
-  Result := AFactor > 0;
-end;
-
-/// <summary>Zahl mit Einheit, mehrfach ("1h 30m", "1,5 std"); eine Zahl ohne Einheit sind Minuten.</summary>
-function ParseUnits(const AText: string; out ATotal: Double): Boolean;
-var
-  mIndex: Integer;
-  mValue, mFactor: Double;
-  mAny: Boolean;
-begin
-  ATotal := 0;
-  Result := False;
-  mAny := False;
-  mIndex := 1;
-  while mIndex <= Length(AText) do
-  begin
-    SkipSpaces(AText, mIndex);
-    if mIndex > Length(AText) then
-    begin
-      Break;
-    end;
-    if not ParseNumber(TakeChars(AText, mIndex, ['0'..'9', ',', '.'], True), mValue) then
-    begin
-      Exit;
-    end;
-    SkipSpaces(AText, mIndex);
-    if not UnitFactor(TakeChars(AText, mIndex, ['0'..'9', ',', '.', ' '], False), mFactor) then
-    begin
-      Exit;
-    end;
-    ATotal := ATotal + mValue * mFactor;
-    mAny := True;
-  end;
-  Result := mAny and (ATotal <= TAtlasTimeRounding.cMaxMinutes);
-end;
-
-class function TAtlasTimeRounding.ParseDuration(const AText: string; out AMinutes: Integer): Boolean;
-var
-  mText: string;
-  mColon: Integer;
-  mTotal: Double;
-begin
-  AMinutes := 0;
-  mText := LowerCase(Trim(AText));
-  mColon := Pos(':', mText);
-  if mColon > 0 then
-  begin
-    Result := ParseClock(mText, mColon, AMinutes);
-  end
-  else
-  begin
-    Result := ParseUnits(mText, mTotal);
-    if Result then
-    begin
-      AMinutes := Trunc(mTotal + cRoundUp);
-    end;
-  end;
-  Result := Result and (AMinutes > 0) and (AMinutes <= cMaxMinutes);
-  if not Result then
-  begin
-    AMinutes := 0;
-  end;
 end;
 
 end.

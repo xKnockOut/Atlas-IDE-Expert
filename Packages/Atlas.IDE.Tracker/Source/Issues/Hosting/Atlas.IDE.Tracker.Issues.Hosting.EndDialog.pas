@@ -70,8 +70,6 @@ uses
   Atlas.Vcl.Forms.Dialog;
 
 type
-  /// <summary>Ergebnis des Schreibens, im Hauptthread.</summary>
-  TAtlasTrackerSendDone = reference to procedure(const AResult: TAtlasTrackerWriteResult);
   /// <summary>Fortschritt nach einem Lauf der Schritte (#2123), im Hauptthread.</summary>
   TAtlasTrackerEndDone = reference to procedure(const AProgress: TAtlasTrackerEndProgress);
   /// <summary>Offene Schritte von APlan ab AProgress im Hintergrund schreiben und ADone im Hauptthread aufrufen
@@ -327,14 +325,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Transitions,
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 const
   cGap = 8;
@@ -1398,7 +1396,7 @@ begin
   if AProgress.TimeBooked and (APlan.Time.Minutes > 0) then
   begin
     mParts := mParts + [TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerPartTime,
-      [TAtlasTrackerWorkflow.DurationText(APlan.Time.Minutes)])];
+      [TAtlasTimeRounding.DurationText(APlan.Time.Minutes)])];
   end;
   mNames := nil;
   for mField in APlan.Fields do
