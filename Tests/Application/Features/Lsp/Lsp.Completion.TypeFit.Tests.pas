@@ -206,21 +206,6 @@ begin
   Result := Default(TCompletionItem);
 end;
 
-/// <summary>Position von AName in AItems; -1 ohne.</summary>
-function ItemPos(const AItems: TCompletionItems; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(AItems.Items) do
-  begin
-    if AItems.Items[mIndex].Name = AName then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-end;
-
 procedure TLspCompletionTypeFitTests.ClassTypeFitsExpectedAncestor;
 var
   mItems: TCompletionItems;

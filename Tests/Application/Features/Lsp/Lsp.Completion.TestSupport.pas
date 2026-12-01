@@ -93,6 +93,8 @@ function ItemNames(const AItems: TArray<TCompletionItem>): string; overload;
 function FindItem(const AItems: TCompletionItems; const AName: string; out AItem: TCompletionItem): Boolean;
 /// <summary>Anzahl der Vorschläge mit dem Namen AName (Groß-/Kleinschreibung egal).</summary>
 function CountItems(const AItems: TCompletionItems; const AName: string): Integer;
+/// <summary>Position des ersten Vorschlags namens AName (Groß-/Kleinschreibung zählt); -1 ohne.</summary>
+function ItemPos(const AItems: TCompletionItems; const AName: string): Integer;
 /// <summary>Vorschläge der Liste hinter dem letzten Vorkommen von AMarker in einer Zeile, mit Präfix-Abgleich,
 /// Index AIndex und Einstellungen ASettings (Datei HauptFile).</summary>
 function CollectWith(const AIndex: ISymbolIndex; const AText, AMarker: string;
@@ -186,6 +188,20 @@ begin
   end;
   AItem := Default(TCompletionItem);
   Result := False;
+end;
+
+function ItemPos(const AItems: TCompletionItems; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AItems.Items) do
+  begin
+    if AItems.Items[mIndex].Name = AName then
+    begin
+      Exit(mIndex);
+    end;
+  end;
 end;
 
 function CountItems(const AItems: TCompletionItems; const AName: string): Integer;
