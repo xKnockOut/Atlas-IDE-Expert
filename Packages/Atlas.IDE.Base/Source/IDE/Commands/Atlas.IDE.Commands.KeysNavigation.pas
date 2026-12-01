@@ -31,8 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Generate.Commands;
+  Atlas.IDE.Workbench.Access;
 
 function Text(AId: TAtlasTextId): string;
 begin
@@ -62,7 +61,7 @@ end;
 /// <summary>Erzeugen-Menü (#719); Show ist überladen, darum als eigene Routine.</summary>
 procedure ShowGenerate;
 begin
-  TAtlasIdeGenerate.Show;
+  TAtlasEditorMenuState.ShowGenerate;
 end;
 
 { TAtlasNavigationKeys }
