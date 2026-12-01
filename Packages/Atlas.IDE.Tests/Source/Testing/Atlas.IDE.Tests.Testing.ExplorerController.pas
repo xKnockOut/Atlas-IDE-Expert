@@ -16,14 +16,14 @@
 //   Filter „wackelt“ (Show mit AFlakyOnly).
 //   Der Teststand in der Statusleiste (#1777) liest die Ergebnisse über
 //   StatusInput.
-// - Baum, Filter, Suche und Auswahl: Atlas.IDE.Tests.Testing.Explorer; Darstellung:
-//   Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame im Dockfenster Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow.
+// - Baum, Filter, Suche und Auswahl: Atlas.IDE.Tests.Testing.Explorer; Darstellung: das Dockfenster
+//   (IAtlasTestsExplorerWindow über TAtlasTestsHost) mit seinem Inhalt IAtlasTestsExplorerView.
 // - Ausführen über den Läufer (#69): „Alle ausführen“ baut das Testprojekt
 //   und startet alle Tests, „Ausgewählte ausführen“ genau die gewählten
 //   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
 //   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
-//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun, Atlas.IDE.Tests.Testing.Hosting.SeriesMenu).
+//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun).
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
@@ -34,7 +34,7 @@
 //   zeigt ShowFailedRun das Fenster mit dem Testprojekt des Laufs und holt
 //   es nach vorn (#2467, tests.window.openOnFailure).
 // - Ein Zeitgeber folgt dem Läufer (Lauf beginnt bzw. endet), solange das
-//   Fenster zu sehen ist (Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker); er lebt nur so
+//   Fenster zu sehen ist (Atlas.IDE.Tests.Testing.ExplorerTicker); er lebt nur so
 //   lange wie dieses Objekt.
 // Nur im Hauptthread.
 
@@ -54,8 +54,8 @@ uses
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
+  Atlas.IDE.Tests.Testing.ExplorerTicker,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
   /// <summary>Testlisten (#2167) für die Composition, ohne eigene Zeile in deren uses.</summary>
@@ -88,7 +88,7 @@ type
     FUnits: TArray<TAtlasTestUnitInput>;
     FRefs: TArray<TAtlasTestUnitRef>;
     FNodes: TArray<TAtlasTestNode>;
-    procedure Wire(AFrame: TAtlasTestsExplorerFrame);
+    procedure Wire(AView: IAtlasTestsExplorerView);
     /// <summary>Testprojekte und Testunits neu lesen, Baum neu bauen und zeigen.</summary>
     procedure Reload;
     procedure ReadProjects;
@@ -151,8 +151,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
-  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -239,6 +237,8 @@ end;
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
   ASeries: TAtlasIdeTestSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+var
+  mView: IAtlasTestsExplorerView;
 begin
   inherited Create;
   FTests := ATests;
@@ -273,16 +273,19 @@ begin
   if Wanted then
   begin
     // Früh anmelden: Der Desktop stellt das Fenster nur wieder her, wenn die IDE die Kennung kennt.
-    TAtlasIdeTestsExplorerWindow.Prepare;
+    TAtlasTestsHost.ExplorerWindow.Prepare;
   end;
-  TAtlasIdeTestsExplorerWindow.OnFrame := Wire;
-  if TAtlasIdeTestsExplorerWindow.ExistingFrame <> nil then
+  TAtlasTestsHost.ExplorerWindow.SetOnView(Wire);
+  mView := TAtlasTestsHost.ExplorerWindow.View;
+  if mView <> nil then
   begin
-    Wire(TAtlasIdeTestsExplorerWindow.ExistingFrame);
+    Wire(mView);
   end;
 end;
 
 destructor TAtlasIdeTestExplorer.Destroy;
+var
+  mView: IAtlasTestsExplorerView;
 begin
   // Erst der Zeitgeber, dann das Fenster: Danach erreicht nichts mehr dieses Objekt.
   FreeAndNil(FTicker);
@@ -290,13 +293,15 @@ begin
   begin
     Lists.Connect(nil, nil);
   end;
-  TAtlasIdeTestsExplorerWindow.OnFrame := nil;
-  if TAtlasIdeTestsExplorerWindow.ExistingFrame <> nil then
+  TAtlasTestsHost.ExplorerWindow.SetOnView(nil);
+  mView := TAtlasTestsHost.ExplorerWindow.View;
+  if mView <> nil then
   begin
-    TAtlasIdeTestsExplorerWindow.ExistingFrame.SetHandlers(Default(TAtlasTestsExplorerHandlers));
-    TAtlasTestsSeriesMenu.Detach(TAtlasIdeTestsExplorerWindow.ExistingFrame.Tree);
+    mView.SetHandlers(Default(TAtlasTestsExplorerHandlers));
+    mView.SetSeriesHandlers(Default(TAtlasTestsSeriesHandlers));
   end;
-  TAtlasIdeTestsExplorerWindow.Release;
+  mView := nil;
+  TAtlasTestsHost.ExplorerWindow.Release;
   FResults.Free;
   FScans.Free;
   FLogs.Free;
@@ -305,7 +310,7 @@ begin
   inherited;
 end;
 
-procedure TAtlasIdeTestExplorer.Wire(AFrame: TAtlasTestsExplorerFrame);
+procedure TAtlasIdeTestExplorer.Wire(AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsExplorerHandlers;
 begin
@@ -329,13 +334,12 @@ begin
     begin
       OpenAt(AFileName, ALine);
     end;
-  AFrame.SetHandlers(mHandlers);
+  AView.SetHandlers(mHandlers);
   // Serien (#1782) im Kontextmenü des Baums.
-  TAtlasTestsSeriesMenu.Detach(AFrame.Tree);
-  TAtlasTestsSeriesMenu.Attach(AFrame.Tree, SeriesHandlers(FSeries, SeriesChoice));
+  AView.SetSeriesHandlers(SeriesHandlers(FSeries, SeriesChoice));
   if Lists <> nil then
   begin
-    Lists.Wire(AFrame);
+    Lists.Wire(AView);
   end;
   FTicker.Start;
   Reload;
@@ -343,11 +347,11 @@ end;
 
 procedure TAtlasIdeTestExplorer.Reload;
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
   mNames: TArray<string>;
   mProject: string;
 begin
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame = nil then
   begin
     FTicker.Synced;
@@ -371,7 +375,6 @@ begin
 end;
 
 procedure TAtlasIdeTestExplorer.ReadProjects;
-var
 begin
   FProjects := TAtlasIdeTestProjects.TestProjects('');
   FProject := TAtlasTestExplorerChoice.Project(FProject, FProjects, TAtlasIdeFiles.ActiveProjectFile);
@@ -436,9 +439,9 @@ end;
 
 procedure TAtlasIdeTestExplorer.ShowBusy(ABusy: Boolean);
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
 begin
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame <> nil then
   begin
     mFrame.SetBusy(ABusy);
@@ -448,11 +451,11 @@ end;
 
 procedure TAtlasIdeTestExplorer.ShowRows;
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
   mTexts: TAtlasTestRowTexts;
   mVisible: TArray<Boolean>;
 begin
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame = nil then
   begin
     Exit;
@@ -555,10 +558,10 @@ end;
 
 function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
 begin
   Result := nil;
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame <> nil then
   begin
     Result := mFrame.SelectedNodes;
@@ -628,12 +631,12 @@ end;
 
 procedure TAtlasIdeTestExplorer.Selected(ANode: Integer);
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
   mTexts: TAtlasTestDetailTexts;
   mName: string;
   mCount: Integer;
 begin
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame = nil then
   begin
     Exit;
@@ -667,21 +670,21 @@ end;
 
 procedure TAtlasIdeTestExplorer.Show(AFlakyOnly: Boolean);
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
 begin
   if not Wanted then
   begin
     Exit;
   end;
-  TAtlasIdeTestsExplorerWindow.Prepare;
-  mFrame := TAtlasIdeTestsExplorerWindow.Show;
+  TAtlasTestsHost.ExplorerWindow.Prepare;
+  mFrame := TAtlasTestsHost.ExplorerWindow.Show;
   if mFrame <> nil then
   begin
     FTicker.Start;
     Reload;
     if AFlakyOnly then
     begin
-      mFrame.Bar.SetFilters([TAtlasTestFilter.Flaky]);
+      mFrame.SetFilters([TAtlasTestFilter.Flaky]);
     end;
   end;
 end;
@@ -690,14 +693,14 @@ procedure TAtlasIdeTestExplorer.ApplySettings;
 begin
   if not Wanted then
   begin
-    TAtlasIdeTestsExplorerWindow.Hide;
+    TAtlasTestsHost.ExplorerWindow.Hide;
     FTicker.Stop;
   end;
 end;
 
 class procedure TAtlasIdeTestExplorer.ThemeChanged;
 begin
-  TAtlasIdeTestsExplorerWindow.ApplyTheme;
+  TAtlasTestsHost.ExplorerWindow.ApplyTheme;
 end;
 
 function TAtlasIdeTestExplorer.StatusInput(const AProject: string): TAtlasTestStatusInput;

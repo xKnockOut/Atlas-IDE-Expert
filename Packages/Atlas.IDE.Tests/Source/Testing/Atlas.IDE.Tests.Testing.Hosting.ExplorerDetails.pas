@@ -19,7 +19,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Explorer;
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
   TAtlasTestsExplorerDetails = class(TComponent)

@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Contract.Ide,
-  Atlas.IDE.Tests.Testing.Contract.Dialogs;
+  Atlas.IDE.Tests.Testing.Contract.Dialogs,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
   /// <summary>Befehl im Hintergrund an den laufenden Server; ADone im Hauptthread, solange AScope offen ist.</summary>
@@ -91,6 +92,8 @@ type
     InvalidateGutter: TProc;
     /// <summary>Dialoge des Features.</summary>
     Dialogs: IAtlasTestsDialogs;
+    /// <summary>Andockfenster „Atlas-Tests“.</summary>
+    ExplorerWindow: IAtlasTestsExplorerWindow;
   end;
 
   TAtlasTestsHost = class
@@ -163,6 +166,8 @@ type
     class procedure InvalidateGutter; static;
     /// <summary>Dialoge des Features; ohne Dienste bricht jeder Dialog ab.</summary>
     class function Dialogs: IAtlasTestsDialogs; static;
+    /// <summary>Fenster „Atlas-Tests“; ohne Dienste eins, das nie da ist.</summary>
+    class function ExplorerWindow: IAtlasTestsExplorerWindow; static;
   end;
 
 implementation
@@ -230,6 +235,21 @@ type
     function CaseTable(const ATable: TAtlasTestCaseTable;
       const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+    function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+    function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+  end;
+
+  /// <summary>Fenster ohne IDE: nie angelegt, nie zu sehen.</summary>
+  TAtlasTestsNoExplorerWindow = class(TInterfacedObject, IAtlasTestsExplorerWindow)
+  public
+    procedure Prepare;
+    procedure Release;
+    function Show: IAtlasTestsExplorerView;
+    function View: IAtlasTestsExplorerView;
+    function Visible: Boolean;
+    procedure Hide;
+    procedure ApplyTheme;
+    procedure SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
   end;
 
 procedure TAtlasTestsNoTicker.Start;
@@ -406,6 +426,59 @@ function TAtlasTestsNoDialogs.EditList(var AList: TAtlasTestList; ANew: Boolean;
   const ATaken, ACategories: TArray<string>): Boolean;
 begin
   Result := False;
+end;
+
+function TAtlasTestsNoDialogs.AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := False;
+end;
+
+function TAtlasTestsNoDialogs.ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+begin
+  Result := False;
+end;
+
+{ TAtlasTestsNoExplorerWindow }
+
+procedure TAtlasTestsNoExplorerWindow.Prepare;
+begin
+  // Ohne IDE kein Fenster.
+end;
+
+procedure TAtlasTestsNoExplorerWindow.Release;
+begin
+  // Ohne IDE kein Fenster.
+end;
+
+function TAtlasTestsNoExplorerWindow.Show: IAtlasTestsExplorerView;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoExplorerWindow.View: IAtlasTestsExplorerView;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoExplorerWindow.Visible: Boolean;
+begin
+  Result := False;
+end;
+
+procedure TAtlasTestsNoExplorerWindow.Hide;
+begin
+  // Ohne IDE kein Fenster.
+end;
+
+procedure TAtlasTestsNoExplorerWindow.ApplyTheme;
+begin
+  // Ohne IDE kein Fenster.
+end;
+
+procedure TAtlasTestsNoExplorerWindow.SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
+begin
+  // Ohne IDE entsteht kein Inhalt.
 end;
 
 { TAtlasTestsHost }
@@ -653,6 +726,16 @@ begin
   if Result = nil then
   begin
     Result := TAtlasTestsNoDialogs.Create;
+  end;
+end;
+
+
+class function TAtlasTestsHost.ExplorerWindow: IAtlasTestsExplorerWindow;
+begin
+  Result := FServices.ExplorerWindow;
+  if Result = nil then
+  begin
+    Result := TAtlasTestsNoExplorerWindow.Create;
   end;
 end;
 

@@ -36,7 +36,6 @@ uses
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Base.Foundation.EditorCommands,
-  Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Texts;
 
 /// <summary>Testunits (mit Fixtures) der Units AUnits unter AFiles und die vollen Namen ihrer Fixtures.</summary>
@@ -115,8 +114,7 @@ begin
   end;
   mActive := TAtlasTestsHost.Ide.ActiveEditorFile;
   mIndex := TAtlasTestUnitMatch.IndexOf(mUnits, mActive);
-  if TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), mNames, mIndex) then
+  if TAtlasTestsHost.Dialogs.ChooseTestUnit(mNames, mIndex) then
   begin
     mCommands.OpenTestUnitFor(mUnits[mIndex]);
   end;

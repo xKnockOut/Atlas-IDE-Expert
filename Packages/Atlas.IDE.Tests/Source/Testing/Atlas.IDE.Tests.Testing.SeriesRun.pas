@@ -105,8 +105,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu;
+  Atlas.IDE.Tests.Testing.Texts;
 
 const
   /// <summary>Höchstens so viele Namen in der Zeile „Reihenfolge: …“.</summary>
@@ -415,7 +414,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTestsSeriesMenu.AskCount(TAtlasSettings.Current.TestsRepeatCount,
+  if not TAtlasTestsHost.Dialogs.AskRepeatCount(TAtlasSettings.Current.TestsRepeatCount,
     TAtlasPluginSettings.cMinTestsRepeatCount, TAtlasPluginSettings.cMaxTestsRepeatCount, mText) then
   begin
     Exit;

@@ -32,6 +32,8 @@ type
     function CaseTable(const ATable: TAtlasTestCaseTable;
       const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+    function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+    function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
   end;
 
 implementation
@@ -39,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.UITypes,
+  Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
@@ -47,6 +50,7 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListText,
+  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;
 
 type
@@ -171,6 +175,17 @@ function TAtlasTestsDialogWindows.EditList(var AList: TAtlasTestList; ANew: Bool
   const ATaken, ACategories: TArray<string>): Boolean;
 begin
   Result := TAtlasTestsListDialog.Execute(AList, ANew, ATaken, ACategories, TAtlasTestListText.Texts);
+end;
+
+function TAtlasTestsDialogWindows.AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+begin
+  Result := TAtlasTestsSeriesMenu.AskCount(ADefault, AMin, AMax, AText);
+end;
+
+function TAtlasTestsDialogWindows.ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+begin
+  Result := TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
+    TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), ANames, AIndex);
 end;
 
 end.

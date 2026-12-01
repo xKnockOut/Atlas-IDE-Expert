@@ -37,30 +37,13 @@ uses
   Vcl.ComCtrls,
   Vcl.ImgList,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Explorer,
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
   Atlas.Vcl.Forms.FillFrame;
 
 type
-  /// <summary>Ereignisse des Fensters; nil = keins.</summary>
-  TAtlasTestsExplorerHandlers = record
-    OnRunAll: TProc;
-    OnRunSelected: TProc;
-    OnDebugSelected: TProc;
-    OnRefresh: TProc;
-    /// <summary>Filter oder Suche geändert.</summary>
-    OnFilter: TProc;
-    /// <summary>Anderes Testprojekt gewählt (Index).</summary>
-    OnProject: TProc<Integer>;
-    /// <summary>Zum Knoten springen (Index des Modells).</summary>
-    OnOpenNode: TProc<Integer>;
-    /// <summary>Fokussierter Knoten geändert (-1 ohne).</summary>
-    OnSelect: TProc<Integer>;
-    /// <summary>Zeile des Stacktraces öffnen (Datei, Zeile 0-basiert).</summary>
-    OnOpenLine: TProc<string, Integer>;
-  end;
-
   /// <summary>Obere Leisten des Fensters: Testprojekt, Knöpfe, Filter, Suche und Statuszeile. Die Steuerelemente
   /// gehören dem Frame und liegen auf ihm.</summary>
   TAtlasTestsExplorerBar = class(TComponent)
@@ -106,7 +89,9 @@ type
     property StatusLabel: TLabel read FStatus;
   end;
 
-  TAtlasTestsExplorerFrame = class(TAtlasFillFrame)
+  /// <summary>Inhalt des Fensters; als IAtlasTestsExplorerView ohne Referenzzählung (TComponent), er gehört dem
+  /// Fenster.</summary>
+  TAtlasTestsExplorerFrame = class(TAtlasFillFrame, IAtlasTestsExplorerView)
   private
     FBar: TAtlasTestsExplorerBar;
     FListBar: TAtlasTestsListBar;
@@ -163,6 +148,12 @@ type
     function SelectedNodes: TArray<Integer>;
     /// <summary>Knoten der fokussierten Zeile; -1 ohne.</summary>
     function FocusedNode: Integer;
+    procedure SetFilters(AFilters: TAtlasTestFilters);
+    procedure SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
+    procedure SetListHandlers(const AHandlers: TAtlasTestsListHandlers);
+    procedure SetListsActive(AActive: Boolean);
+    procedure SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
+    procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
     property Bar: TAtlasTestsExplorerBar read FBar;
     property ListBar: TAtlasTestsListBar read FListBar;
     property Tree: TTreeView read FTree;
@@ -173,6 +164,8 @@ implementation
 
 uses
   Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.ListText,
+  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Plugin.Calls.Optional;
 
@@ -796,6 +789,40 @@ end;
 function TAtlasTestsExplorerFrame.SearchText: string;
 begin
   Result := FBar.SearchText;
+end;
+
+procedure TAtlasTestsExplorerFrame.SetFilters(AFilters: TAtlasTestFilters);
+begin
+  FBar.SetFilters(AFilters);
+end;
+
+procedure TAtlasTestsExplorerFrame.SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
+begin
+  TAtlasTestsSeriesMenu.Detach(FTree);
+  if Assigned(AHandlers.OnRepeat) or Assigned(AHandlers.OnShuffle) then
+  begin
+    TAtlasTestsSeriesMenu.Attach(FTree, AHandlers);
+  end;
+end;
+
+procedure TAtlasTestsExplorerFrame.SetListHandlers(const AHandlers: TAtlasTestsListHandlers);
+begin
+  FListBar.Handlers := AHandlers;
+end;
+
+procedure TAtlasTestsExplorerFrame.SetListsActive(AActive: Boolean);
+begin
+  FListBar.SetActive(AActive);
+end;
+
+procedure TAtlasTestsExplorerFrame.SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
+begin
+  FListBar.SetLists(ALists, ACurrent);
+end;
+
+procedure TAtlasTestsExplorerFrame.SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
+begin
+  FListBar.SetHeader(TAtlasTestListText.Header(AList, AInList, ATotal));
 end;
 
 function TAtlasTestsExplorerFrame.SelectedNodes: TArray<Integer>;

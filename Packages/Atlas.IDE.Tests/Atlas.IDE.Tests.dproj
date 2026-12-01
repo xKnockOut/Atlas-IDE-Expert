@@ -163,7 +163,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.SeriesRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.SeriesMenu.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerLog.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerController.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListCommands.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.StatusField.pas"/>
@@ -209,6 +209,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lists.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

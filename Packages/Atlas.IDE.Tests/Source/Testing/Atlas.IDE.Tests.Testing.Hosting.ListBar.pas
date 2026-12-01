@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
@@ -25,31 +26,6 @@ uses
   Vcl.Forms;
 
 type
-  /// <summary>Ein Reiter einer Liste.</summary>
-  TAtlasTestsListTab = record
-    Caption: string;
-    /// <summary>Liste aus atlas.json des Projekts (mit Zeichen markiert).</summary>
-    InProject: Boolean;
-    /// <summary>Feste Liste (Tests über das Kontextmenü des Baums).</summary>
-    Fixed: Boolean;
-  end;
-
-  /// <summary>Ereignisse der Testlisten; Listen über ihren Index, -1 = „Alle“ bzw. neue Liste; nil = keins.
-  /// </summary>
-  TAtlasTestsListHandlers = record
-    OnTab: TProc<Integer>;
-    OnNew: TProc;
-    /// <summary>Umbenennen bzw. Regeln bearbeiten.</summary>
-    OnEdit: TProc<Integer>;
-    OnDuplicate: TProc<Integer>;
-    OnDelete: TProc<Integer>;
-    OnRun: TProc<Integer>;
-    /// <summary>Gewählte Knoten zur Liste hinzufügen; -1 = neue feste Liste.</summary>
-    OnAddTo: TProc<Integer>;
-    /// <summary>Gewählte Knoten aus der Liste des Reiters entfernen.</summary>
-    OnRemove: TProc;
-  end;
-
   TAtlasTestsListBar = class(TComponent)
   private
     FFrame: TCustomFrame;

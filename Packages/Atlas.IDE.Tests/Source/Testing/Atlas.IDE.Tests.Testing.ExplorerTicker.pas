@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker;
+﻿unit Atlas.IDE.Tests.Testing.ExplorerTicker;
 
 // Zeitgeber des Fensters „Atlas-Tests“ (#1776): folgt dem Läufer (Lauf beginnt
 // bzw. endet, neuer Bericht), solange das Fenster zu sehen ist, und liest das
 // Fenster beim nächsten Takt neu, wenn es dazu aufgefordert wurde (Lauf
 // gemeldet, Unit gespeichert). Ohne Fenster hält er an. Er lebt nur so lange
-// wie dieses Objekt; danach erreicht kein Takt mehr den Besitzer. Nur im
-// Hauptthread.
+// wie dieses Objekt; danach erreicht kein Takt mehr den Besitzer. Takt und
+// Fenster kommen über TAtlasTestsHost (IAtlasTestsIde.NewTicker,
+// IAtlasTestsExplorerWindow). Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Runner;
 
 type
@@ -19,14 +20,14 @@ type
   private const
     cTickMs = 500;
   private
-    FTimer: TTimer;
+    FTimer: IAtlasTestsTicker;
     FTests: TAtlasIdeTests;
     FDirty: Boolean;
     FBusy: Boolean;
     FVersion: Integer;
     FOnReload: TProc;
     FOnBusy: TProc<Boolean>;
-    procedure Tick(Sender: TObject);
+    procedure Tick;
   public
     /// <summary>ATests gehört dem Aufrufer und lebt länger. AOnReload liest das Fenster neu, AOnBusy zeigt einen
     /// neuen Stand des Läufers (läuft bzw. neuer Bericht).</summary>
@@ -45,7 +46,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow;
+  Atlas.IDE.Tests.Testing.Host;
 
 { TAtlasIdeTestExplorerTicker }
 
@@ -57,31 +58,32 @@ begin
   FOnReload := AOnReload;
   FOnBusy := AOnBusy;
   FDirty := True;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
+  FTimer := TAtlasTestsHost.Ide.NewTicker(cTickMs, Tick);
 end;
 
 destructor TAtlasIdeTestExplorerTicker.Destroy;
 begin
-  FreeAndNil(FTimer);
+  if FTimer <> nil then
+  begin
+    FTimer.Stop;
+    FTimer := nil;
+  end;
   FOnReload := nil;
   FOnBusy := nil;
   inherited Destroy;
 end;
 
-procedure TAtlasIdeTestExplorerTicker.Tick(Sender: TObject);
+procedure TAtlasIdeTestExplorerTicker.Tick;
 begin
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      if TAtlasIdeTestsExplorerWindow.ExistingFrame = nil then
+      if TAtlasTestsHost.ExplorerWindow.View = nil then
       begin
-        FTimer.Enabled := False;
+        FTimer.Stop;
         Exit;
       end;
-      if not TAtlasIdeTestsExplorerWindow.Visible then
+      if not TAtlasTestsHost.ExplorerWindow.Visible then
       begin
         Exit;
       end;
@@ -113,12 +115,12 @@ end;
 
 procedure TAtlasIdeTestExplorerTicker.Start;
 begin
-  FTimer.Enabled := True;
+  FTimer.Start;
 end;
 
 procedure TAtlasIdeTestExplorerTicker.Stop;
 begin
-  FTimer.Enabled := False;
+  FTimer.Stop;
 end;
 
 end.

@@ -15,24 +15,13 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   System.Types,
   System.Classes,
   Vcl.Menus,
   Vcl.ComCtrls;
 
 type
-  /// <summary>Ereignisse des Kontextmenüs; nil = keins bzw. „nein“.</summary>
-  TAtlasTestsSeriesHandlers = record
-    OnRepeat: TProc;
-    OnShuffle: TProc;
-    OnShuffleAgain: TProc;
-    OnCancel: TProc;
-    /// <summary>Läuft eine Serie?</summary>
-    Running: TFunc<Boolean>;
-    /// <summary>Gibt es eine Reihenfolge zum Wiederholen?</summary>
-    CanShuffleAgain: TFunc<Boolean>;
-  end;
-
   TAtlasTestsSeriesMenu = class(TPopupMenu)
   private
     FHandlers: TAtlasTestsSeriesHandlers;

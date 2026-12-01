@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Hosting.Ide,
-  Atlas.IDE.Tests.Testing.Hosting.Dialogs;
+  Atlas.IDE.Tests.Testing.Hosting.Dialogs,
+  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow;
 
 function ServerCommand: TAtlasTestsServerCommandFunc;
 begin
@@ -169,6 +170,7 @@ begin
     end;
   Result.Ide := TAtlasTestsIdeAccess.Create;
   Result.Dialogs := TAtlasTestsDialogWindows.Create;
+  Result.ExplorerWindow := TAtlasTestsExplorerWindowAccess.Create;
   Result.TakeGutterLine :=
     function(const AFileName: string; out ALine: Integer): Boolean
     begin

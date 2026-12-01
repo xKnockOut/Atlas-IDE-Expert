@@ -88,7 +88,8 @@ uses
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
-  Atlas.IDE.Tests.Testing.Explorer;
+  Atlas.IDE.Tests.Testing.Explorer,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 const
   cFile = 'C:\Projekt\Demo.Tests.pas';

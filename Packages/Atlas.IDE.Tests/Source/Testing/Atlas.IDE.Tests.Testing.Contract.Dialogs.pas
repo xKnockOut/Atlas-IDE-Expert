@@ -53,6 +53,12 @@ type
     /// <summary>Testliste bearbeiten (ANew: neu anlegen); ATaken sind die Namen der anderen Listen, ACategories
     /// die Kategorien zur Auswahl. True mit OK, AList dann geändert.</summary>
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+    /// <summary>Anzahl für „N-mal ausführen …“ (#1782) erfragen, vorbelegt mit ADefault; AMin und AMax nennt
+    /// die Frage. False, wenn der Benutzer abbricht; AText ist die Eingabe (prüft der Aufrufer).</summary>
+    function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+    /// <summary>Testunit aus ANames wählen (Unitnamen), vorgewählt AIndex; True mit OK, AIndex dann die Wahl.
+    /// </summary>
+    function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
   end;
 
 implementation

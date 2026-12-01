@@ -7,7 +7,7 @@
 //   (Atlas.IDE.Tests.Testing.ListFile), dort auch die zuletzt ausgeführte Liste.
 //   atlas.json wird gezielt geändert (TAtlasJsonText): Kommentare, Reihenfolge
 //   und Kodierung bleiben.
-// - Reiter, Kopfzeile und Menüs (Atlas.IDE.Tests.Testing.Hosting.ListBar); im Reiter einer
+// - Reiter, Kopfzeile und Menüs (IAtlasTestsExplorerView des Fensters); im Reiter einer
 //   Liste zeigt der Baum nur ihre Tests (Atlas.IDE.Tests.Testing.ListView), Filter
 //   und Suche gelten weiter.
 // - Ausführen: Kategorie-Regeln als --include/--exclude, sonst die Namen
@@ -24,10 +24,9 @@ uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.Hosting.ListText,
   Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame,
-  Atlas.IDE.Tests.Testing.Contract.Lists;
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
   /// <summary>Stand des Fensters: Testprojekt (.dproj) und, wenn verlangt, Units und Knoten des Baums.</summary>
@@ -84,11 +83,11 @@ type
     procedure Connect(const ASource: TAtlasTestListSourceFunc; const AOnChanged: TProc);
     /// <summary>Listen des Testprojekts AProject neu lesen und im Fenster zeigen (Fenster neu eingelesen).</summary>
     procedure Refresh(const AProject: string);
-    /// <summary>Reiter und Menüs von AFrame an diese Listen binden.</summary>
-    procedure Wire(AFrame: TAtlasTestsExplorerFrame);
+    /// <summary>Reiter und Menüs von AView an diese Listen binden.</summary>
+    procedure Wire(const AView: IAtlasTestsExplorerView);
     /// <summary>Sichtbarkeit im Baum: im Reiter einer Liste nur ihre Tests (AVisible: Filter und Suche); setzt die
-    /// Kopfzeile von AFrame.</summary>
-    function Filter(AFrame: TAtlasTestsExplorerFrame; const AUnits: TArray<TAtlasTestUnitInput>;
+    /// Kopfzeile von AView.</summary>
+    function Filter(const AView: IAtlasTestsExplorerView; const AUnits: TArray<TAtlasTestUnitInput>;
       const ANodes: TArray<TAtlasTestNode>; const AVisible: TArray<Boolean>): TArray<Boolean>;
     /// <summary>Namen der Listen des Testprojekts (Palette); liest höchstens alle cRefreshMs neu.</summary>
     function Names: TArray<string>;
@@ -106,7 +105,7 @@ type
 implementation
 
 uses
-  Winapi.Windows,
+  System.Classes,
   System.IOUtils,
   System.JSON,
   Atlas.Text.Lines,
@@ -119,8 +118,6 @@ uses
   Atlas.IDE.Tests.Testing.ListFile,
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
-  Atlas.IDE.Tests.Testing.Hosting.ListBar,
   Atlas.IDE.Tests.Testing.Texts;
 
 const
@@ -240,7 +237,7 @@ begin
   FProject := AProject;
   FLists := nil;
   FLastRun := '';
-  FLoadedAt := GetTickCount64;
+  FLoadedAt := TThread.GetTickCount64;
   if (FProject = '') or not Wanted then
   begin
     FCurrent := -1;
@@ -357,16 +354,16 @@ end;
 
 procedure TAtlasIdeTestLists.ShowLists;
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
   mTabs: TArray<TAtlasTestsListTab>;
   mIndex: Integer;
 begin
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if mFrame = nil then
   begin
     Exit;
   end;
-  mFrame.ListBar.SetActive(Wanted);
+  mFrame.SetListsActive(Wanted);
   SetLength(mTabs, Length(FLists));
   for mIndex := 0 to High(FLists) do
   begin
@@ -374,7 +371,7 @@ begin
     mTabs[mIndex].InProject := FLists[mIndex].Store = TAtlasTestListStore.Project;
     mTabs[mIndex].Fixed := not FLists[mIndex].IsDynamic;
   end;
-  mFrame.ListBar.SetLists(mTabs, FCurrent);
+  mFrame.SetLists(mTabs, FCurrent);
 end;
 
 function TAtlasIdeTestLists.Taken(AExcept: Integer): TArray<string>;
@@ -396,11 +393,11 @@ end;
 
 function TAtlasIdeTestLists.SelectedNames(out ASource: TAtlasTestListSource): TArray<string>;
 var
-  mFrame: TAtlasTestsExplorerFrame;
+  mFrame: IAtlasTestsExplorerView;
 begin
   Result := nil;
   ASource := Default(TAtlasTestListSource);
-  mFrame := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
   if (mFrame = nil) or not Assigned(FSource) then
   begin
     Exit;
@@ -590,7 +587,7 @@ begin
   ShowLists;
 end;
 
-procedure TAtlasIdeTestLists.Wire(AFrame: TAtlasTestsExplorerFrame);
+procedure TAtlasIdeTestLists.Wire(const AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsListHandlers;
 begin
@@ -603,12 +600,13 @@ begin
   mHandlers.OnRun := Run;
   mHandlers.OnAddTo := AddTo;
   mHandlers.OnRemove := RemoveSelected;
-  AFrame.ListBar.Handlers := mHandlers;
-  AFrame.ListBar.SetActive(Wanted);
+  AView.SetListHandlers(mHandlers);
+  AView.SetListsActive(Wanted);
 end;
 
-function TAtlasIdeTestLists.Filter(AFrame: TAtlasTestsExplorerFrame; const AUnits: TArray<TAtlasTestUnitInput>;
-  const ANodes: TArray<TAtlasTestNode>; const AVisible: TArray<Boolean>): TArray<Boolean>;
+function TAtlasIdeTestLists.Filter(const AView: IAtlasTestsExplorerView;
+  const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
+  const AVisible: TArray<Boolean>): TArray<Boolean>;
 var
   mItems: TAtlasTestListItems;
   mMembers: TArray<Boolean>;
@@ -624,7 +622,7 @@ begin
   mItems := TAtlasTestListView.Items(AUnits, ANodes);
   mMembers := TAtlasTestListModel.Members(mList, mItems);
   TAtlasTestListModel.Count(mItems, mMembers, mInList, mTotal);
-  AFrame.ListBar.SetHeader(TAtlasTestListText.Header(mList, mInList, mTotal));
+  AView.SetListHeader(mList, mInList, mTotal);
   Result := TAtlasTestListView.Visible(ANodes, AVisible, mItems, mMembers);
 end;
 
@@ -635,7 +633,7 @@ begin
   begin
     Exit;
   end;
-  if GetTickCount64 - FLoadedAt > cRefreshMs then
+  if TThread.GetTickCount64 - FLoadedAt > cRefreshMs then
   begin
     Load(FSource(False).Project);
   end;

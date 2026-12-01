@@ -3,8 +3,10 @@
 // Andockbares Fenster „Atlas-Tests“ (#1776): verankerbar wie die Lesezeichen
 // (#622) über TAtlasIdeDockWindow, im Desktop gespeichert und beim Laden
 // wiederhergestellt (#879), Inhalt TAtlasTestsExplorerFrame, IDE-Thema,
-// Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame,
-// damit TAtlasIdeTestExplorer ihn verdrahtet und füllt.
+// Atlas-Symbol (#751) im Fenstertitel. OnView meldet einen neuen Frame,
+// damit TAtlasIdeTestExplorer ihn verdrahtet und füllt. Die Abläufe sehen das
+// Fenster nur als IAtlasTestsExplorerWindow (TAtlasTestsExplorerWindowAccess,
+// von der Shell über TAtlasTestsHost gegeben).
 
 interface
 
@@ -12,13 +14,14 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
 
 type
   TAtlasIdeTestsExplorerWindow = class
   public class var
     /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeTestExplorer.</summary>
-    OnFrame: TProc<TAtlasTestsExplorerFrame>;
+    OnView: TProc<IAtlasTestsExplorerView>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasTestsExplorerFrame; static;
@@ -31,6 +34,19 @@ type
     /// (#879).</summary>
     class procedure Prepare; static;
     class procedure Release; static;
+  end;
+
+  /// <summary>Das Fenster als IAtlasTestsExplorerWindow.</summary>
+  TAtlasTestsExplorerWindowAccess = class(TInterfacedObject, IAtlasTestsExplorerWindow)
+  public
+    procedure Prepare;
+    procedure Release;
+    function Show: IAtlasTestsExplorerView;
+    function View: IAtlasTestsExplorerView;
+    function Visible: Boolean;
+    procedure Hide;
+    procedure ApplyTheme;
+    procedure SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
   end;
 
 implementation
@@ -108,9 +124,9 @@ begin
   mFrame := TAtlasTestsExplorerFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeTestsExplorerWindow.OnFrame) then
+  if Assigned(TAtlasIdeTestsExplorerWindow.OnView) then
   begin
-    TAtlasIdeTestsExplorerWindow.OnFrame(mFrame);
+    TAtlasIdeTestsExplorerWindow.OnView(mFrame);
   end;
 end;
 
@@ -216,9 +232,52 @@ end;
 
 class procedure TAtlasIdeTestsExplorerWindow.Release;
 begin
-  OnFrame := nil;
+  OnView := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
+end;
+
+
+{ TAtlasTestsExplorerWindowAccess }
+
+procedure TAtlasTestsExplorerWindowAccess.Prepare;
+begin
+  TAtlasIdeTestsExplorerWindow.Prepare;
+end;
+
+procedure TAtlasTestsExplorerWindowAccess.Release;
+begin
+  TAtlasIdeTestsExplorerWindow.Release;
+end;
+
+function TAtlasTestsExplorerWindowAccess.Show: IAtlasTestsExplorerView;
+begin
+  Result := TAtlasIdeTestsExplorerWindow.Show;
+end;
+
+function TAtlasTestsExplorerWindowAccess.View: IAtlasTestsExplorerView;
+begin
+  Result := TAtlasIdeTestsExplorerWindow.ExistingFrame;
+end;
+
+function TAtlasTestsExplorerWindowAccess.Visible: Boolean;
+begin
+  Result := TAtlasIdeTestsExplorerWindow.Visible;
+end;
+
+procedure TAtlasTestsExplorerWindowAccess.Hide;
+begin
+  TAtlasIdeTestsExplorerWindow.Hide;
+end;
+
+procedure TAtlasTestsExplorerWindowAccess.ApplyTheme;
+begin
+  TAtlasIdeTestsExplorerWindow.ApplyTheme;
+end;
+
+procedure TAtlasTestsExplorerWindowAccess.SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
+begin
+  TAtlasIdeTestsExplorerWindow.OnView := AOnView;
 end;
 
 end.

@@ -28,7 +28,8 @@ uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Series;
+  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
 {$SCOPEDENUMS ON}
@@ -36,12 +37,7 @@ type
   TAtlasTestExplorerStatus = (Running, NoProject, NoTests, Summary);
   /// <summary>Ebene eines Knotens.</summary>
   TAtlasTestNodeKind = (TestUnit, Fixture, Test, TestCase);
-  /// <summary>Farbe des Punkts: grün, rot, gelb (Teilstand), grau (nicht gelaufen bzw. veraltet).</summary>
-  TAtlasTestNodeState = (NotRun, Passed, Failed, Partial, Stale);
-  /// <summary>Filter des Fensters.</summary>
-  TAtlasTestFilter = (Failed, NotRun, Stale, Slow, Flaky);
 {$SCOPEDENUMS OFF}
-  TAtlasTestFilters = set of TAtlasTestFilter;
 
   /// <summary>Eine Testunit des Testprojekts: Datei, erkannte Fixtures, die Schlüssel ihrer Tests mit
   /// veraltetem Ergebnis (TAtlasTestStamps.KeyOf, #1770) und ihre wackelnden Tests (#1773).</summary>
@@ -56,13 +52,6 @@ type
   TAtlasTestUnitRef = record
     UnitName: string;
     FileName: string;
-  end;
-
-  /// <summary>Eine Zeile des Stacktraces; FileName '' ohne Fundstelle.</summary>
-  TAtlasTestStackLine = record
-    Text: string;
-    FileName: string;
-    Line: Integer;
   end;
 
   TAtlasTestNode = record
@@ -94,17 +83,6 @@ type
     Ignored: string;
     Flaky: string;
     DecimalSeparator: Char;
-  end;
-
-  /// <summary>Sichtbare Zeile des Baums.</summary>
-  TAtlasTestRow = record
-    /// <summary>Index des Knotens.</summary>
-    Node: Integer;
-    /// <summary>Zeile des Elternknotens; -1 oben.</summary>
-    Parent: Integer;
-    /// <summary>„Name · 3/4 · 12 ms“.</summary>
-    Text: string;
-    State: TAtlasTestNodeState;
   end;
 
   /// <summary>Texte der Einzelheiten: Passed (%s Dauer), NotRun, Skipped/Message/Expected/Actual (je %s) und
@@ -205,16 +183,6 @@ type
     /// </summary>
     class function ShuffleNames(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
       const AChosen: TArray<Integer>): TArray<string>; static;
-  end;
-
-  /// <summary>Aufteilung des Fensters zwischen Baum und Einzelheiten: Der Baum nimmt den freien Platz, die
-  /// Einzelheiten behalten die gezogene Höhe, solange beide ihre Mindesthöhe behalten.</summary>
-  TAtlasTestExplorerLayout = record
-  public
-    /// <summary>Höhe der Einzelheiten bei AAvailable Pixeln für Baum und Einzelheiten zusammen: AWanted (zuletzt
-    /// gezogen), höchstens so viel, dass der Baum AMinTree behält, und mindestens AMinDetails. Reicht der Platz
-    /// nicht für beide Mindesthöhen, teilen sie ihn im Verhältnis der Mindesthöhen; ohne Platz 0.</summary>
-    class function DetailsHeight(AAvailable, AWanted, AMinTree, AMinDetails: Integer): Integer; static;
   end;
 
 implementation
@@ -972,21 +940,5 @@ begin
 end;
 
 { TAtlasTestExplorerLayout }
-
-class function TAtlasTestExplorerLayout.DetailsHeight(AAvailable, AWanted, AMinTree, AMinDetails: Integer): Integer;
-begin
-  if AAvailable <= 0 then
-  begin
-    Result := 0;
-  end
-  else if AAvailable < AMinTree + AMinDetails then
-  begin
-    Result := Integer(Int64(AAvailable) * AMinDetails div (AMinTree + AMinDetails));
-  end
-  else
-  begin
-    Result := EnsureRange(AWanted, AMinDetails, AAvailable - AMinTree);
-  end;
-end;
 
 end.

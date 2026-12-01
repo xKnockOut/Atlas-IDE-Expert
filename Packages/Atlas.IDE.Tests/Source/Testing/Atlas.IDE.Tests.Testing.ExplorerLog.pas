@@ -14,7 +14,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Log;
+  Atlas.IDE.Tests.Testing.Log,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
   TAtlasIdeTestLogs = class

@@ -123,7 +123,7 @@ contains
   Atlas.IDE.Tests.Testing.LastRunStore in 'Source\Testing\Atlas.IDE.Tests.Testing.LastRunStore.pas',
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow.pas',
   Atlas.IDE.Tests.Testing.ExplorerLog in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerLog.pas',
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ExplorerTicker.pas',
+  Atlas.IDE.Tests.Testing.ExplorerTicker in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas',
   Atlas.IDE.Tests.Testing.ExplorerController in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerController.pas',
   Atlas.IDE.Tests.Testing.SeriesRun in 'Source\Testing\Atlas.IDE.Tests.Testing.SeriesRun.pas',
   Atlas.IDE.Tests.Testing.Hosting.SeriesMenu in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.SeriesMenu.pas',
@@ -149,6 +149,7 @@ contains
   Atlas.IDE.Tests.Testing.Contract.CaseTable in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas',
   Atlas.IDE.Tests.Testing.Contract.Lists in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lists.pas',
   Atlas.IDE.Tests.Testing.Contract.Dialogs in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas',
-  Atlas.IDE.Tests.Testing.Hosting.Dialogs in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas';
+  Atlas.IDE.Tests.Testing.Hosting.Dialogs in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas',
+  Atlas.IDE.Tests.Testing.Contract.Explorer in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Explorer.pas';
 
 end.
