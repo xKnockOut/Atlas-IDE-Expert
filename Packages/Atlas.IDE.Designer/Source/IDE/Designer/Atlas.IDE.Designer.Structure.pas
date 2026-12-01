@@ -358,7 +358,12 @@ begin
   case TAtlasStructureHide.Step(mState) of
     TAtlasStructureHideStep.Execute:
       begin
-        mAction.Execute;
+        // Arbeit der IDE (alle offenen Designer), nicht von Atlas Structure.
+        TAtlasGuard.RunIde(
+          procedure
+          begin
+            mAction.Execute;
+          end);
         FHid := FWanted;
       end;
     TAtlasStructureHideStep.Forget:
