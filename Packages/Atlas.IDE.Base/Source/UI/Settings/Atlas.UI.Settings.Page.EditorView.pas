@@ -68,7 +68,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Core.Editor.RoutineNesting,
+  Atlas.Plugin.Editor.RoutineNesting,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Settings.StatusBarItems;
 

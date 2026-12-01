@@ -17,12 +17,19 @@ type
     function Stored: TAtlasPluginSettings;
     procedure Update(const ASettings: TAtlasPluginSettings);
     function Revision: Cardinal;
+    function SessionValue(const AKey: string; out AValue: Boolean): Boolean;
+    procedure PutSessionValue(const AKey: string; AValue: Boolean);
+    procedure DropSessionValue(const AKey: string);
+    function ToggleCaption(const AKey: string): string;
+    procedure SyncIde;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Core.Settings.QuickToggles,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Foundation.StructureSwitch;
 
 { TAtlasIdePluginSettings }
 
@@ -44,6 +51,46 @@ end;
 function TAtlasIdePluginSettings.Revision: Cardinal;
 begin
   Result := TAtlasIdeSettings.Revision;
+end;
+
+function TAtlasIdePluginSettings.SessionValue(const AKey: string; out AValue: Boolean): Boolean;
+begin
+  AValue := False;
+  Result := TAtlasIdeSettings.Session.TryGet(AKey, AValue);
+end;
+
+procedure TAtlasIdePluginSettings.PutSessionValue(const AKey: string; AValue: Boolean);
+var
+  mSession: TAtlasToggleSession;
+begin
+  mSession := TAtlasIdeSettings.Session;
+  mSession.Put(AKey, AValue);
+  TAtlasIdeSettings.SetSession(mSession);
+end;
+
+procedure TAtlasIdePluginSettings.DropSessionValue(const AKey: string);
+var
+  mSession: TAtlasToggleSession;
+begin
+  mSession := TAtlasIdeSettings.Session;
+  mSession.Drop(AKey);
+  TAtlasIdeSettings.SetSession(mSession);
+end;
+
+function TAtlasIdePluginSettings.ToggleCaption(const AKey: string): string;
+var
+  mToggle: TAtlasQuickToggle;
+begin
+  Result := '';
+  if TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) then
+  begin
+    Result := mToggle.Caption;
+  end;
+end;
+
+procedure TAtlasIdePluginSettings.SyncIde;
+begin
+  TAtlasIdeStructureSwitch.Sync;
 end;
 
 end.

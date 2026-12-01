@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.RoutineNesting.Tests;
+﻿unit Atlas.Plugin.Editor.RoutineNesting.Tests;
 
 // Tests für die Färbung lokaler Routinen (#1788): Arten, Farben, Bänder und Palette aus den Einstellungen.
 
@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Core.Editor.RoutineNesting;
+  Atlas.Plugin.Editor.RoutineNesting;
 
 const
   /// <summary>A mit lokaler Funktion B, darin lokale Prozedur C; Zeilen 0 bis 11.</summary>

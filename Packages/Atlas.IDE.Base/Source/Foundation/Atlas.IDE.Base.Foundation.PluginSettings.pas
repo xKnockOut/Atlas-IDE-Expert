@@ -23,6 +23,16 @@ type
     /// <summary>Wächst mit jeder Änderung der wirksamen Werte; gleich bleibende Revision heißt gleiches Current.
     /// </summary>
     function Revision: Cardinal;
+    /// <summary>Sitzungswert des Schnellschalters AKey (#604); False, wenn die Sitzung keinen setzt.</summary>
+    function SessionValue(const AKey: string; out AValue: Boolean): Boolean;
+    /// <summary>Setzt den Sitzungswert des Schnellschalters AKey.</summary>
+    procedure PutSessionValue(const AKey: string; AValue: Boolean);
+    /// <summary>Nimmt den Sitzungswert des Schnellschalters AKey zurück.</summary>
+    procedure DropSessionValue(const AKey: string);
+    /// <summary>Beschriftung des Schnellschalters AKey; '' ohne Schalter oder Beschriftung.</summary>
+    function ToggleCaption(const AKey: string): string;
+    /// <summary>Nach geänderten Schaltern: Strukturhervorhebung der IDE abgleichen.</summary>
+    procedure SyncIde;
   end;
 
 implementation
