@@ -12,8 +12,7 @@ uses
 
 /// <summary>Editor-Teile über AScope anmelden: Fabriken der Fenster-Adapter, die Quelle der Editor-Features,
 /// Werkzeuge und Zeichnungen als Teile der Feature-Tabelle und die Beiträge zu den Abläufen von Base samt
-/// Palettenbefehlen. Beim Anmelden des Moduls; zuerst die Einstellungen (IAtlasPluginSettings) für
-/// TAtlasEditorSettings.</summary>
+/// Palettenbefehlen. Beim Anmelden des Moduls; zuerst Elemente und Code-Änderungen von Base.</summary>
 procedure StartEditorComposition(const AScope: IAtlasModuleScope);
 
 /// <summary>Editor-Teile abbauen: Anmeldungen rückwärts zurücknehmen (der Scope hat sie meist schon gelöst),
@@ -27,9 +26,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Foundation.PluginSettings,
   Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.EditorElements.Access,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -124,11 +121,7 @@ var
   mContributions: TAtlasEditorContributionsAdapter;
   mItem: IInterface;
 begin
-  // Einstellungen, Elemente und Code-Änderungen zuerst: Adapter und Teile nutzen sie schon beim Anmelden.
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasPluginSettings) do
-  begin
-    TAtlasEditorSettings.Use(mItem as IAtlasPluginSettings);
-  end;
+  // Elemente und Code-Änderungen zuerst: Adapter und Teile nutzen sie schon beim Anmelden.
   for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorElements) do
   begin
     TAtlasEditorElements.Use(mItem as IAtlasEditorElements);
@@ -188,7 +181,6 @@ begin
   TAtlasUndoCommands.Use(nil);
   TAtlasCodeEdits.Use(nil);
   TAtlasEditorElements.Use(nil);
-  TAtlasEditorSettings.Use(nil);
 end;
 
 end.

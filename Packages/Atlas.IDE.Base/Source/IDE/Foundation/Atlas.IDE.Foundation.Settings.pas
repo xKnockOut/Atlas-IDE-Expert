@@ -79,7 +79,7 @@ type
     /// <summary>Übernimmt und speichert ASettings (gespeicherte Werte, ohne Sitzungswerte).</summary>
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
     /// <summary>Wächst mit jeder Änderung der wirksamen Werte (#2929): Wer Current kopiert behält, fragt nur
-    /// hier, ob die Kopie noch stimmt (IAtlasPluginSettings).</summary>
+    /// hier, ob die Kopie noch stimmt (TAtlasSettings).</summary>
     class function Revision: Cardinal; static;
     /// <summary>Inhalt von %APPDATA%\Atlas\settings.json ('' ohne Datei) für Export und Import (#723).</summary>
     class function GlobalText: string; static;

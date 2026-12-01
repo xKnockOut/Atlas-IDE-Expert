@@ -2424,7 +2424,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.LineChanges.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.LineChanges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.PluginSettings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Access.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.EditorSettings.Reader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas"/>
