@@ -3,6 +3,8 @@
 // Aktion der IDE hinter Strg+H im Formular-Designer (nicht sichtbare Komponenten ein- und ausblenden) für den Knopf
 // der Designer-Leiste (Atlas.IDE.Designer.Bar): finden, Zustand lesen, auslösen. Die Aktionsliste der IDE hat
 // Tausende Einträge, der Takt der Leiste fragt fünfmal je Sekunde; der Index der Aktion wird deshalb gemerkt.
+// Auslösen läuft über TAtlasGuard.RunIde: Die IDE blendet dabei in allen offenen Designern um, und diese Zeit
+// gehört im Diagnosebericht nicht der Designer-Leiste.
 // Nur im Hauptthread.
 
 interface
@@ -109,7 +111,12 @@ begin
   begin
     Exit;
   end;
-  mAction.Execute;
+  // Die IDE blendet die Symbole in allen offenen Designern um: Arbeit der IDE, nicht der Designer-Leiste.
+  TAtlasGuard.RunIde(
+    procedure
+    begin
+      mAction.Execute;
+    end);
 end;
 
 end.
