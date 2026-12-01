@@ -135,9 +135,8 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Editor.ServerEdit;
+  Atlas.Plugin.Lsp.ServerEdits;
 
 { TAtlasIdeUnitRename.TProjectNotifier }
 
@@ -453,6 +452,7 @@ var
   mReply: TAtlasServerEditReply;
   mHint: string;
   mOutcome: TAtlasWorkspaceEditResult;
+  mError: string;
 begin
   if FNotice <> nil then
   begin
@@ -466,13 +466,18 @@ begin
   end;
   // Neu holen: Seit dem Hinweis kann sich der Text geändert haben.
   mAnswer := Default(TAtlasUnitRenameAnswer);
-  if not TAtlasIdeServerEdit.Fetch(mSession, TAtlasServerEditCommand.Create(TAtlasUnitRename.cCommand,
-    TAtlasUnitRename.Arguments(AEvent.OldFile, AEvent.NewFile, ScopeFiles(AEvent.ProjectFile, AScope)), cTimeoutMs,
-    TAtlasEditorTextId.UnitRenameFailed),
+  TAtlasIdeRename.SyncOpenBuffers(mSession);
+  if not TAtlasServerEdits.Fetch(mSession, TAtlasServerCommand.Create(TAtlasUnitRename.cCommand,
+    TAtlasUnitRename.Arguments(AEvent.OldFile, AEvent.NewFile, ScopeFiles(AEvent.ProjectFile, AScope)), cTimeoutMs),
     procedure(const AReply: TJSONObject)
     begin
       mAnswer := TAtlasUnitRename.ReadAnswer(AReply);
-    end, Reporter(), mReply) or not mAnswer.Enabled then
+    end, mReply, mError) then
+  begin
+    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameFailed, [mError]));
+    Exit;
+  end;
+  if not mAnswer.Enabled then
   begin
     Exit;
   end;
@@ -484,9 +489,9 @@ begin
   mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenamePreviewHint, [mAnswer.OldName, mAnswer.NewName,
     mReply.Edit.EditCount, Length(mReply.Edit.Files)]);
   // Ablehnen ändert nichts.
-  if TAtlasIdeServerEdit.Confirm(TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), mHint,
+  if TAtlasIdeRename.Confirm(TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), mHint,
     TAtlasEditorStrings.Text(TAtlasEditorTextId.UnitRenameApply),
-    mReply.Edit) and TAtlasIdeServerEdit.Apply(mReply.Edit,
+    mReply.Edit) and TAtlasIdeRename.ApplyEdit(mReply.Edit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
     TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), Reporter(), mOutcome) then
   begin

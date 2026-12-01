@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.CodeEdits;
 
-// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit, TAtlasIdeRename und die Vorschau von TAtlasIdeServerEdit:
+// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
 // So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.Editor.WorkspaceEdit einzubinden.
 // Erzeugt nur die Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
 
@@ -26,7 +26,6 @@ implementation
 
 uses
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Editor.ServerEdit,
   Atlas.IDE.Editor.Rename;
 
 { TAtlasIdeCodeEdits }
@@ -49,7 +48,7 @@ end;
 
 function TAtlasIdeCodeEdits.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
 begin
-  Result := TAtlasIdeServerEdit.Confirm(ATitle, AHint, AApply, AEdit);
+  Result := TAtlasIdeRename.Confirm(ATitle, AHint, AApply, AEdit);
 end;
 
 end.

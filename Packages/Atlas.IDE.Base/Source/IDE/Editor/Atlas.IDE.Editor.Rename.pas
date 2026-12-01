@@ -18,7 +18,9 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Editor.WorkspacePlan;
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 type
   TAtlasIdeRename = class
@@ -30,6 +32,12 @@ type
     /// oder auf die Platte schreiben; AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Execute(ASession: TLspSession; APolicy: TAtlasUnopenedPolicy;
       const AMessage: TProc<string>); static;
+    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt.</summary>
+    class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
+    /// <summary>Übernimmt AEdit als Aktion AAction; False mit Meldung in AMessage, wenn nichts geändert wurde.
+    /// </summary>
+    class function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string;
+      const AMessage: TProc<string>; out AOutcome: TAtlasWorkspaceEditResult): Boolean; static;
   end;
 
 implementation
@@ -41,13 +49,11 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Results.Model,
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Forms.Designer,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation;
@@ -237,6 +243,35 @@ begin
   else if ConfirmRename(mTarget.OldName, mNewName, mEdit) then
   begin
     ApplyRename(mTarget.OldName, mNewName, mEdit, APolicy, AMessage);
+  end;
+end;
+
+class function TAtlasIdeRename.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
+var
+  mPreview: TArray<TAtlasResultEntry>;
+  mOpen: TAtlasResultsOpen;
+begin
+  mPreview := TAtlasResults.RenamePreview(AEdit,
+    function(const AFileName: string): string
+    begin
+      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    end);
+  mOpen :=
+    procedure(const AFileName: string; ALine, ACharacter: Integer)
+    begin
+      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
+    end;
+  Result := TAtlasRenamePreview.Execute(ATitle, AHint, AApply, TAtlasResults.Group(mPreview), mOpen);
+end;
+
+class function TAtlasIdeRename.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+  const AAction: string; const AMessage: TProc<string>; out AOutcome: TAtlasWorkspaceEditResult): Boolean;
+begin
+  AOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
+  Result := AOutcome.Error = '';
+  if not Result then
+  begin
+    AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]));
   end;
 end;
 

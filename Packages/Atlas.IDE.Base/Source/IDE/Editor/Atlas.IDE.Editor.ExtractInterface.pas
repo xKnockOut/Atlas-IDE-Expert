@@ -39,6 +39,7 @@ uses
   Atlas.Core.Editor.ClassExtraction,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.IDE.Editor.ClassExtraction,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;

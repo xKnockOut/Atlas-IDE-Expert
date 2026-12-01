@@ -46,6 +46,7 @@ uses
   System.JSON,
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Client,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.UI.Editor.ExtractMembers,
   Atlas.IDE.Editor.Rename,
   Atlas.Text.Json;
@@ -93,7 +94,7 @@ begin
     AChoice.Title := ATitle(mModel);
     AChoice.SourceClass := mModel.Source.SourceClass;
     Result := TAtlasExtractMembersDialog.Execute(mModel, AChoice.Title) and
-      TAtlasIdeServerEdit.Appended(APrepare.Arguments, mModel.RequestJson, AChoice.ApplyArguments);
+      TAtlasServerEdits.Appended(APrepare.Arguments, mModel.RequestJson, AChoice.ApplyArguments);
     AChoice.Name := Trim(mModel.Name);
   finally
     mModel.Free;

@@ -36,6 +36,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;
 

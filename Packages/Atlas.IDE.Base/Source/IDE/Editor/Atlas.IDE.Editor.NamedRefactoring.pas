@@ -63,6 +63,7 @@ uses
   System.JSON,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.Text.Json;
 
 const

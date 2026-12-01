@@ -48,6 +48,7 @@ uses
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
+  Atlas.Plugin.Lsp.ServerEdits,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.Text.Json;
 
