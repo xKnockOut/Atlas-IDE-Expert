@@ -33,6 +33,11 @@ type
     procedure RoutineFromIndex;
     [Test]
     procedure OpenToolsInterfaceMethod;
+    /// <summary>Verschachtelte Typen der umgebenden Klasse verdecken gleichnamige Typen aus uses (TReader und
+    /// TWriter aus System.Classes), auch strict private und aus der Methode eines anderen verschachtelten Typs:
+    /// Create meint den Konstruktor des verschachtelten Typs.</summary>
+    [Test]
+    procedure NestedTypeHidesUsedType;
     /// <summary>Überladungen im Vorfahren (#1326, Indy): override bzw. overload im Nachfahren verdeckt sie nicht;
     /// eine neue Methode ohne beides schon.</summary>
     [Test]
@@ -275,6 +280,43 @@ begin
   Assert.AreEqual('Versenden erwartet mindestens 2 Argumente, übergeben ist 1; Betreff fehlt (wie E2035).',
     mFound[0].Message);
   Assert.AreEqual('Versenden erwartet höchstens 3 Argumente, übergeben sind 4 (wie E2034).', mFound[1].Message);
+end;
+
+procedure TCallRulesTests.NestedTypeHidesUsedType;
+const
+  cArchiv = 'unit Archiv;'#13#10'interface'#13#10'uses'#13#10'  System.Classes;'#13#10'type'#13#10 +
+    '  TArchiv = class'#13#10'  strict private type'#13#10'    TZugang = class'#13#10'    public'#13#10 +
+    '      function Leser: TObject;'#13#10'      function Schreiber: TObject;'#13#10'    end;'#13#10 +
+    '    TReader = class'#13#10'    public'#13#10'      constructor Create(const AName: string);'#13#10 +
+    '    end;'#13#10'    TWriter = class'#13#10'    public'#13#10'      constructor Create(const AName: string);'#13#10 +
+    '    end;'#13#10'  end;'#13#10'implementation'#13#10 +
+    'constructor TArchiv.TReader.Create(const AName: string);'#13#10'begin'#13#10'end;'#13#10 +
+    'constructor TArchiv.TWriter.Create(const AName: string);'#13#10'begin'#13#10'end;'#13#10 +
+    'function TArchiv.TZugang.Leser: TObject;'#13#10'begin'#13#10'  Result := TReader.Create(''a'');'#13#10 +
+    'end;'#13#10'function TArchiv.TZugang.Schreiber: TObject;'#13#10'begin'#13#10 +
+    '  Result := TWriter.Create(''b'');'#13#10'end;'#13#10'end.';
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit System.Classes;'#10'interface'#10'type'#10 +
+    '  TStream = class'#10'  end;'#10'  TReader = class'#10'  public'#10 +
+    '    constructor Create(Stream: TStream; BufSize: Integer);'#10'  end;'#10'  TWriter = class'#10'  public'#10 +
+    '    constructor Create(Stream: TStream; BufSize: Integer);'#10'  end;'#10'implementation'#10'end.',
+    'C:\Delphi\source\rtl\common\System.Classes.pas', nil));
+  // Die Unit selbst noch nicht im Index (neue oder geänderte Datei im Editor).
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TArgumentCountMismatchRule.Create, cArchiv, mIndex,
+    '', 'Archiv.pas'))));
+  // Veralteter Eintrag im Index (vor dem Anlegen der verschachtelten Typen).
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Archiv;'#13#10'interface'#13#10'uses'#13#10'  System.Classes;'#13#10 +
+    'type'#13#10'  TArchiv = class'#13#10'  public'#13#10'    function Leser: TObject;'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.', 'C:\Projekt\Archiv.pas', nil));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TArgumentCountMismatchRule.Create, cArchiv, mIndex,
+    '', 'Archiv.pas'))), 'veraltet');
+  // Und mit ihrem Eintrag im Index.
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cArchiv, 'C:\Projekt\Archiv.pas', nil));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TArgumentCountMismatchRule.Create, cArchiv, mIndex,
+    '', 'Archiv.pas'))));
 end;
 
 procedure TCallRulesTests.OpenToolsInterfaceMethod;

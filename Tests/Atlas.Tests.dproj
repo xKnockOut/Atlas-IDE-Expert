@@ -332,6 +332,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Proposals.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TypeFit.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.FormProposals.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Handle.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CodeActions.Tests.pas"/>
@@ -3153,6 +3154,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Guard.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Details.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Postfix.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.TypeFit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.InheritedCalls.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Directives.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.HiddenMembers.pas"/>

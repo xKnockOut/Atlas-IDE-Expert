@@ -3,7 +3,7 @@
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als IAtlasPluginSettings, die
 // gezeichneten Elemente als IAtlasEditorElements, die Änderungen am Code als IAtlasCodeEdits und die Befehle für
 // Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ (IAtlasUndoCommands, IAtlasResultsCommands,
-// IAtlasProblemsCommands).
+// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore).
 // Atlas.IDE.CodeInsight.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
@@ -62,7 +62,8 @@ begin
       AtlasModuleRegistry.Provide(IAtlasUndoCommands, TAtlasIdeUndoCommands.Create as IAtlasUndoCommands),
       AtlasModuleRegistry.Provide(IAtlasResultsCommands, TAtlasIdeResultsCommands.Create as IAtlasResultsCommands),
       AtlasModuleRegistry.Provide(IAtlasProblemsCommands,
-        TAtlasIdeProblemsCommands.Create as IAtlasProblemsCommands)];
+        TAtlasIdeProblemsCommands.Create as IAtlasProblemsCommands),
+      AtlasModuleRegistry.Provide(IAtlasProblemStore, TAtlasIdeProblemStore.Create as IAtlasProblemStore)];
   end;
 end;
 

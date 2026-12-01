@@ -81,7 +81,7 @@ type
     class function Collect(const AIndex: ISymbolIndex; const AOwner: TUnitIndex; const ASymbol: TIndexSymbol;
       const ASite: TMemberSite): TMemberTable; static;
     /// <summary>Ist AVisibility eines Mitglieds von ADeclaringType (in ADeclaringFile) an ASite sichtbar?
-    /// ASiteChain: Typ an ASite und seine Vorfahren.</summary>
+    /// ASiteChain: Typ an ASite und seine Vorfahren, dann die umgebenden Typen und deren Vorfahren.</summary>
     class function IsVisible(AVisibility: TIndexVisibility; const ADeclaringType, ADeclaringFile: string;
       const ASite: TMemberSite; const ASiteChain: TArray<string>): Boolean; static;
   end;
@@ -271,6 +271,37 @@ begin
   end;
 end;
 
+/// <summary>Chain für ATypeName und jeden ihn umgebenden Typ (TAussen.TInnen, dann TAussen): Verschachtelte Typen
+/// gehören zum Bereich der umgebenden Typen.</summary>
+function NestedSiteChain(const AIndex: ISymbolIndex; const ATypeName: string): TArray<string>;
+var
+  mName: string;
+begin
+  Result := nil;
+  mName := ATypeName;
+  while mName <> '' do
+  begin
+    Result := Result + Chain(AIndex, mName);
+    mName := Copy(mName, 1, LastDelimiter('.', mName) - 1);
+  end;
+end;
+
+/// <summary>Steht die Stelle im Typ ADeclaringType oder in einem darin verschachtelten Typ (Pfad ASiteType)?
+/// </summary>
+function InsideType(const ASiteType, ADeclaringType: string): Boolean;
+var
+  mPart: string;
+begin
+  for mPart in ASiteType.Split(['.']) do
+  begin
+    if SameText(mPart, ADeclaringType) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function InChain(const AChain: TArray<string>; const AName: string): Boolean;
 var
   mName: string;
@@ -301,7 +332,7 @@ var
   mSameUnit, mInside, mDescendant: Boolean;
 begin
   mSameUnit := SameText(ASite.FileName, ADeclaringFile);
-  mInside := SameText(TTextNames.LastPart(ASite.TypeName), ADeclaringType);
+  mInside := InsideType(ASite.TypeName, ADeclaringType);
   mDescendant := InChain(ASiteChain, ADeclaringType);
   case AVisibility of
     TIndexVisibility.Private:
@@ -391,7 +422,7 @@ begin
   mRun.SiteChain := nil;
   if ASite.TypeName <> '' then
   begin
-    mRun.SiteChain := Chain(AIndex, ASite.TypeName);
+    mRun.SiteChain := NestedSiteChain(AIndex, ASite.TypeName);
   end;
   mRun.Hidden := TDictionary<string, Boolean>.Create;
   try

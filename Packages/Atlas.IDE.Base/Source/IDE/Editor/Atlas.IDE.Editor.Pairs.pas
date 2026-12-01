@@ -55,7 +55,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.RoutineNesting,
-  Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values;
 
 type
@@ -221,7 +221,7 @@ uses
   Atlas.IDE.EditorElements.Access,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Outline.StickyScroll,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Workbench.Access,
   Atlas.Text.Columns;
 
 const
@@ -584,8 +584,7 @@ function TAtlasEditorPairs.TPairRun.InDiagnosedLine(ATabWidth: Integer): Boolean
 var
   mLineText: string;
 begin
-  Result := (TAtlasProblemsController.Current <> nil) and
-    TAtlasProblemsController.Current.LineText(Context.FileName, Line, mLineText) and
+  Result := TAtlasEditorProblems.LineText(Context.FileName, Line, mLineText) and
     TTextColumns.RunMatches(TTextColumns.DisplayLine(mLineText, ATabWidth), Text, Column);
 end;
 
@@ -878,22 +877,22 @@ end;
 
 function TAtlasEditorPairs.InactiveSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
 var
-  mStore: TAtlasProblemStore;
   mBranches, mUnusedUses: Boolean;
   mEntrySpans: TArray<TAtlasColumnSpan>;
 begin
   Result := nil;
   FBranchesDimmed := False;
   FUsesDimmed := False;
-  mStore := TAtlasProblemsController.Current;
-  if not FPaint.Settings.Enabled or (mStore = nil) then
+  if not FPaint.Settings.Enabled or not TAtlasEditorProblems.Available then
   begin
     Exit;
   end;
   // Inaktive Zweige (#615) und ungenutzte uses-Einträge (#621) dimmen gleich, mit eigenem Schalter.
-  mBranches := FPaint.Settings.InactiveDim and (Length(mStore.Inactive(AContext.FileName)) > 0) and
+  mBranches := FPaint.Settings.InactiveDim and
+    (Length(TAtlasEditorProblems.Inactive(AContext.FileName)) > 0) and
     not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
-  mUnusedUses := FPaint.Settings.DimUnusedUses and (Length(mStore.UnusedUses(AContext.FileName)) > 0) and
+  mUnusedUses := FPaint.Settings.DimUnusedUses and
+    (Length(TAtlasEditorProblems.UnusedUses(AContext.FileName)) > 0) and
     not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
   if not (mBranches or mUnusedUses) then
   begin
@@ -902,12 +901,14 @@ begin
   EnsureDimTabWidth(AContext);
   if mBranches then
   begin
-    Result := mStore.InactiveSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
+    Result := TAtlasEditorProblems.InactiveSpans(AContext.FileName, AContext.LogicalLineNum - 1,
+      FPaint.TabWidth);
     FBranchesDimmed := Length(Result) > 0;
   end;
   if mUnusedUses then
   begin
-    mEntrySpans := mStore.UsesSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
+    mEntrySpans := TAtlasEditorProblems.UsesSpans(AContext.FileName, AContext.LogicalLineNum - 1,
+      FPaint.TabWidth);
     FUsesDimmed := Length(mEntrySpans) > 0;
     Result := Result + mEntrySpans;
   end;
@@ -933,18 +934,16 @@ begin
 end;
 
 function TAtlasEditorPairs.MovableSpans(const AContext: INTACodeEditorPaintContext): TArray<TAtlasColumnSpan>;
-var
-  mStore: TAtlasProblemStore;
 begin
   Result := nil;
-  mStore := TAtlasProblemsController.Current;
   if not FPaint.Settings.Enabled or not FPaint.Settings.HighlightMovableUses or
-    (mStore = nil) or TAtlasEditorElements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
+    not TAtlasEditorProblems.Available or
+    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
   begin
     Exit;
   end;
   EnsureDimTabWidth(AContext);
-  Result := mStore.MovableSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
+  Result := TAtlasEditorProblems.MovableSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
 end;
 
 procedure TAtlasEditorPairs.ReportDimmed(const AContext: INTACodeEditorPaintContext; ALine: Integer;

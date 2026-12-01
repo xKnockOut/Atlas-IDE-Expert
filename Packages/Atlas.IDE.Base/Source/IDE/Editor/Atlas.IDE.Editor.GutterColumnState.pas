@@ -125,9 +125,8 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Problems.Store,
   Atlas.Core.Editor.Recursion,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Refresh,
@@ -364,15 +363,14 @@ end;
 procedure TAtlasIdeGutterColumnState.Track(const AView: IOTAEditView);
 var
   mSession: TLspSession;
-  mStore: TAtlasProblemStore;
 begin
   if (AView = nil) or (AView.Buffer = nil) or not TAtlasGutterColumn.Handles(AView.Buffer.FileName) then
   begin
     Exit;
   end;
   // Neue Diagnosen: neu zeichnen, damit die Symbole folgen.
-  mStore := TAtlasProblemsController.Current;
-  if (mStore <> nil) and SameText(FProblemsFile, AView.Buffer.FileName) and (mStore.Version <> FProblemsVersion) then
+  if TAtlasEditorProblems.Available and SameText(FProblemsFile, AView.Buffer.FileName) and
+    (TAtlasEditorProblems.Version <> FProblemsVersion) then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
   end;
@@ -390,35 +388,34 @@ end;
 
 function TAtlasIdeGutterColumnState.ProblemsOf(const AFileName: string): TArray<TAtlasProblem>;
 var
-  mStore: TAtlasProblemStore;
+  mVersion: Integer;
 begin
-  mStore := TAtlasProblemsController.Current;
   Result := nil;
-  if mStore = nil then
+  if not TAtlasEditorProblems.Available then
   begin
     Exit;
   end;
-  if not SameText(FProblemsFile, AFileName) or (FProblemsVersion <> mStore.Version) then
+  mVersion := TAtlasEditorProblems.Version;
+  if not SameText(FProblemsFile, AFileName) or (FProblemsVersion <> mVersion) then
   begin
     FProblemsFile := AFileName;
-    FProblemsVersion := mStore.Version;
-    FProblems := mStore.ForFile(AFileName);
+    FProblemsVersion := mVersion;
+    FProblems := TAtlasEditorProblems.ForFile(AFileName);
   end;
   Result := FProblems;
 end;
 
 function TAtlasIdeGutterColumnState.ProblemSymbolAt(const AFileName: string; ALine: Integer): TAtlasGutterSymbol;
 var
-  mStore: TAtlasProblemStore;
   mSource: Integer;
   mTracked: TAtlasTrackedLines;
 begin
   // Marken folgen ihrer Zeile sofort (#1818): die Zuordnung, die der Zeichner der Befunde angemeldet hat.
-  mStore := TAtlasProblemsController.Current;
   mTracked := nil;
-  if (mStore <> nil) and TAtlasEditorSettings.TrackLinesOn then
+  if TAtlasEditorProblems.Available and TAtlasEditorSettings.TrackLinesOn then
   begin
-    mTracked := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems, mStore.Stamp(AFileName));
+    mTracked := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems,
+      TAtlasEditorProblems.Stamp(AFileName));
   end;
   if not TAtlasIdeLineTracker.SourceAt(mTracked, ALine, mSource) then
   begin

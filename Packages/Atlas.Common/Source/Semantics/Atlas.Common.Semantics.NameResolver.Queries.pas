@@ -83,6 +83,11 @@ type
     /// <summary>Typ ATypeName stammt an AOffset von ATargetName ab.</summary>
     function TypeDescendsFrom(ATree: TSyntaxTree; const AFileName: string; AOffset: Integer;
       const ATypeName, ATargetName: string): Boolean;
+    /// <summary>Ist ein Wert des Typs AType an ATarget zuweisbar: Nachfahr der Klasse bzw. Implementierung oder
+    /// Nachfahr des Interfaces ATarget (#3233)?</summary>
+    function TypeAssignable(const AType, ATarget: TResolvedSymbol): Boolean;
+    /// <summary>Klasse, auf die die Klassenreferenz AType (class of …) zeigt.</summary>
+    function ClassRefTarget(const AType: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
     /// <summary>with-Anweisung an AOffset, deren Ausdruck ein Mitglied AName hat.</summary>
     function WithMember(ATree: TSyntaxTree; const AFileName, AName: string; AOffset: Integer;
       out AResult: TResolvedWithMember): Boolean;
@@ -194,6 +199,41 @@ begin
       AQualified := AUnit.Symbols[mPosition].Container + '.' + AUnit.Symbols[mPosition].Name;
       Exit(True);
     end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Implementiert die Klasse AType (selbst oder über einen Vorfahren) das Interface AInterface bzw. ein
+/// davon abgeleitetes? Folgt allen Vorfahren-Einträgen, nicht nur dem ersten (#3233).</summary>
+function ClassImplements(const AParts: TResolverParts; const AType, AInterface: TResolvedSymbol): Boolean;
+const
+  cMaxImplementsDepth = 32;
+var
+  mCurrent, mNext, mListed: TResolvedSymbol;
+  mUnit: TUnitIndex;
+  mDepth, mIndex: Integer;
+begin
+  mCurrent := AType;
+  for mDepth := 0 to cMaxImplementsDepth do
+  begin
+    // Ab dem zweiten Eintrag stehen bei Klassen die Interfaces (class(TBasis, IFoo)).
+    if AParts.Units.UnitOf(mCurrent, mUnit) then
+    begin
+      for mIndex := 1 to High(mCurrent.Ancestors) do
+      begin
+        if AParts.Lookup.ResolveTypeText(TResolverText.Substitute(mCurrent.AncestorText(mIndex), mCurrent.Bindings),
+          mUnit, AParts.Place.IsCurrentFile(mUnit.FileName), mListed) and
+          AParts.Typing.DescendsFrom(mListed, AInterface) then
+        begin
+          Exit(True);
+        end;
+      end;
+    end;
+    if not AParts.Typing.AncestorOf(mCurrent, mNext) then
+    begin
+      Exit(False);
+    end;
+    mCurrent := mNext;
   end;
   Result := False;
 end;
@@ -603,6 +643,35 @@ begin
   mTarget := FChains.ResolveChain(ATree, AFileName, ATargetName.Split(['.']), AOffset, False);
   Result := mActual.Found and mTarget.Found and mActual.IsType and mTarget.IsType and
     FParts.Typing.DescendsFrom(mActual, mTarget);
+end;
+
+function TResolverQueries.TypeAssignable(const AType, ATarget: TResolvedSymbol): Boolean;
+begin
+  Result := False;
+  if not AType.Found or not ATarget.Found then
+  begin
+    Exit;
+  end;
+  if ATarget.SymbolKind = TIndexSymbolKind.ClassType then
+  begin
+    Result := (AType.SymbolKind = TIndexSymbolKind.ClassType) and FParts.Typing.DescendsFrom(AType, ATarget);
+  end
+  else if ATarget.SymbolKind = TIndexSymbolKind.InterfaceType then
+  begin
+    if AType.SymbolKind = TIndexSymbolKind.ClassType then
+    begin
+      Result := ClassImplements(FParts, AType, ATarget);
+    end
+    else if AType.SymbolKind = TIndexSymbolKind.InterfaceType then
+    begin
+      Result := FParts.Typing.DescendsFrom(AType, ATarget);
+    end;
+  end;
+end;
+
+function TResolverQueries.ClassRefTarget(const AType: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
+begin
+  Result := FParts.Typing.ClassRefTargetOf(AType, ATarget);
 end;
 
 function TResolverQueries.WithMember(ATree: TSyntaxTree; const AFileName, AName: string; AOffset: Integer;

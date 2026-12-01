@@ -29,9 +29,10 @@ type
     FAncestors: TDictionary<string, TResolvedSymbol>;
     FCacheEpoch: Integer;
     // Klasse der umgebenden Methode, einmal je Ortswechsel (FClassMove): 0 = noch nicht ermittelt, 1 = keine,
-    // 2 = FClass, 3 = wird gerade ermittelt.
+    // 2 = FClass, 3 = wird gerade ermittelt. FClasses: dazu die umgebenden Typen (MethodClasses).
     FClassState: Integer;
     FClass: TResolvedSymbol;
+    FClasses: TArray<TResolvedSymbol>;
     FClassMove: Integer;
     /// <summary>Leert die baumbezogenen Zwischenspeicher, wenn die Stelle den Baum gewechselt hat.</summary>
     procedure SyncCaches;
@@ -58,6 +59,8 @@ type
     /// <summary>Reicht die Vorfahrenkette von AType ohne unbekannten Vorfahren bis TObject bzw. ans Ende?
     /// </summary>
     function ReachesRoot(const AType: TResolvedSymbol): Boolean;
+    /// <summary>Stammt einer der Typen AClasses von AOwner ab (oder ist es)?</summary>
+    function OneDescendsFrom(const AClasses: TArray<TResolvedSymbol>; const AOwner: TResolvedSymbol): Boolean;
   public
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits; ALookup: TResolverLookup);
     destructor Destroy; override;
@@ -79,6 +82,9 @@ type
       ALocalChain: Boolean): Boolean;
     /// <summary>Klasse der umgebenden Methode, einmal je Ortswechsel ermittelt.</summary>
     function CurrentClass(out AType: TResolvedSymbol): Boolean;
+    /// <summary>Klasse der umgebenden Methode und die sie umgebenden Typen, innerster zuerst (MethodClasses),
+    /// einmal je Ortswechsel ermittelt; leer außerhalb von Methoden.</summary>
+    function CurrentClasses: TArray<TResolvedSymbol>;
     /// <summary>Zuletzt sichtbarer Helfer für AType an der Stelle: eigene Unit, dann uses von hinten.</summary>
     function HelperFor(const AType: TResolvedSymbol; out AHelper: TResolvedSymbol): Boolean;
     /// <summary>Vorfahr-Helfer eines Helfers (class helper (TBaseHelper) for T, #848); False ohne.</summary>
@@ -452,11 +458,40 @@ begin
   Result := False;
 end;
 
+/// <summary>Ist einer der Typen AClasses AOwner selbst?</summary>
+function OneIs(const AClasses: TArray<TResolvedSymbol>; const AOwner: TResolvedSymbol): Boolean;
+var
+  mClass: TResolvedSymbol;
+begin
+  for mClass in AClasses do
+  begin
+    if SameText(mClass.QualifiedName, AOwner.QualifiedName) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TResolverTyping.OneDescendsFrom(const AClasses: TArray<TResolvedSymbol>;
+  const AOwner: TResolvedSymbol): Boolean;
+var
+  mClass: TResolvedSymbol;
+begin
+  for mClass in AClasses do
+  begin
+    if DescendsFrom(mClass, AOwner) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TResolverTyping.IsVisible(const ASymbol: TIndexSymbol; const AOwnerUnit: TUnitIndex;
   const AOwner: TResolvedSymbol; ALocalChain: Boolean): Boolean;
 var
   mSameUnit: Boolean;
-  mOwn: TResolvedSymbol;
 begin
   mSameUnit := FPlace.IsCurrentFile(AOwnerUnit.FileName);
   // Aus anderen Units sind nur Deklarationen im interface sichtbar, keine Rümpfe.
@@ -467,12 +502,15 @@ begin
   case ASymbol.Visibility of
     TIndexVisibility.Private:
       Result := mSameUnit;
+    // Wie bei dcc gehören verschachtelte Typen zum Bereich der umgebenden Typen: Methoden von TAussen.TInnen
+    // sehen strict private von TAussen (Aufruf eines strict private verschachtelten Typs) und protected bzw.
+    // strict protected der Vorfahren von TAussen.
     TIndexVisibility.StrictPrivate:
-      Result := mSameUnit and CurrentClass(mOwn) and SameText(mOwn.QualifiedName, AOwner.QualifiedName);
+      Result := mSameUnit and OneIs(CurrentClasses, AOwner);
     TIndexVisibility.Protected:
-      Result := mSameUnit or ALocalChain or (CurrentClass(mOwn) and DescendsFrom(mOwn, AOwner));
+      Result := mSameUnit or ALocalChain or OneDescendsFrom(CurrentClasses, AOwner);
     TIndexVisibility.StrictProtected:
-      Result := CurrentClass(mOwn) and DescendsFrom(mOwn, AOwner);
+      Result := OneDescendsFrom(CurrentClasses, AOwner);
   else
     Result := True;
   end;
@@ -499,8 +537,14 @@ begin
   begin
     FClassState := 3;
     try
-      if (FPlace.Tree <> nil) and MethodClass(FClass) then
+      FClasses := nil;
+      if FPlace.Tree <> nil then
       begin
+        FClasses := MethodClasses;
+      end;
+      if Length(FClasses) > 0 then
+      begin
+        FClass := FClasses[0];
         FClassState := 2;
       end
       else
@@ -515,6 +559,17 @@ begin
   end;
   AType := FClass;
   Result := FClassState = 2;
+end;
+
+function TResolverTyping.CurrentClasses: TArray<TResolvedSymbol>;
+var
+  mClass: TResolvedSymbol;
+begin
+  Result := nil;
+  if CurrentClass(mClass) then
+  begin
+    Result := FClasses;
+  end;
 end;
 
 function TResolverTyping.HelperFor(const AType: TResolvedSymbol; out AHelper: TResolvedSymbol): Boolean;
