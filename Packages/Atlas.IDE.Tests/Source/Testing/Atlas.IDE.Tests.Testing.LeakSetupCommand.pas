@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup;
 
 /// <summary>Projekt der Auswahl in der Projektverwaltung, sonst das aktive; '' ohne.</summary>
 function TargetProject: string;
@@ -209,7 +210,7 @@ begin
       mChoice: TAtlasLeakChoice;
       mFileReport: Boolean;
     begin
-      if not TAtlasLeakSetupInfo.FromJson(AAnswer, mInfo) then
+      if not TAtlasLeakSetup.InfoFromJson(AAnswer, mInfo) then
       begin
         Report(TAtlasTestsTextId.LeakSetupNoServer, []);
         Exit;

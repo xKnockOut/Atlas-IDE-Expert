@@ -50,7 +50,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.LeakSetup;
+  Atlas.IDE.Tests.Testing.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup;
 
 const
   cState = '{"project":"C:\\P\\App.dproj","mainSource":"C:\\P\\App.dpr","platform":"Win64",' +
@@ -63,7 +64,7 @@ const
 
 function State(const AJson: string): TAtlasLeakSetupInfo;
 begin
-  Assert.IsTrue(TAtlasLeakSetupInfo.FromJson(AJson, Result), 'Antwort lesbar');
+  Assert.IsTrue(TAtlasLeakSetup.InfoFromJson(AJson, Result), 'Antwort lesbar');
 end;
 
 function HasLine(const AStatus: TArray<TAtlasLeakStatus>; ALine: TAtlasLeakLine; out AItem: TAtlasLeakStatus): Boolean;
@@ -103,9 +104,9 @@ procedure TAtlasLeakSetupTests.RejectsOtherAnswers;
 var
   mInfo: TAtlasLeakSetupInfo;
 begin
-  Assert.IsFalse(TAtlasLeakSetupInfo.FromJson('', mInfo));
-  Assert.IsFalse(TAtlasLeakSetupInfo.FromJson('[1]', mInfo));
-  Assert.IsFalse(TAtlasLeakSetupInfo.FromJson('{"project":"x"}', mInfo));
+  Assert.IsFalse(TAtlasLeakSetup.InfoFromJson('', mInfo));
+  Assert.IsFalse(TAtlasLeakSetup.InfoFromJson('[1]', mInfo));
+  Assert.IsFalse(TAtlasLeakSetup.InfoFromJson('{"project":"x"}', mInfo));
 end;
 
 procedure TAtlasLeakSetupTests.PackageAllowsNothing;

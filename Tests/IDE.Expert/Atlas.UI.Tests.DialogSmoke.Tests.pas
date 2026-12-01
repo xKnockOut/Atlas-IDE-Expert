@@ -39,13 +39,18 @@ uses
   Atlas.IDE.Tests.Testing.Lists,
   Atlas.IDE.Tests.Testing.ListText,
   Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
-  Atlas.Tests.DialogSmoke;
+  Atlas.Tests.DialogSmoke,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
 
 { TAtlasTestsDialogSmokeTests }
 
@@ -134,8 +139,8 @@ procedure TAtlasTestsDialogSmokeTests.Compare;
 var
   mDialog: TAtlasTestsCompareDialog;
 begin
-  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, 'TRechnerTests.Teile', 'a' + sLineBreak + 'b',
-    'a' + sLineBreak + 'c', False);
+  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, 'TRechnerTests.Teile', 'a' + sLineBreak + 'c',
+    TAtlasTestCompare.Build('a' + sLineBreak + 'b', 'a' + sLineBreak + 'c', False));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.IsNull(mDialog.AcceptButton, 'ohne Freigabe kein Übernehmen');
@@ -148,7 +153,8 @@ procedure TAtlasTestsDialogSmokeTests.CompareApproval;
 var
   mDialog: TAtlasTestsCompareDialog;
 begin
-  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, 'TRechnerTests.Bericht', '{"a": 1}', '{"a": 2}', True, True);
+  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, 'TRechnerTests.Bericht', '{"a": 2}',
+    TAtlasTestCompare.Build('{"a": 1}', '{"a": 2}', True), True);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.IsNotNull(mDialog.AcceptButton);

@@ -13,7 +13,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tests.Testing.LeakSetup;
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup;
 
 type
   TAtlasLeakSetupDialog = class(TAtlasDialog)

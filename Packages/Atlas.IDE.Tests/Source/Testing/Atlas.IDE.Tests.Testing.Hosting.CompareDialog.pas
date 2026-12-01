@@ -25,15 +25,10 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.Vcl.Forms.Dialog;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Wahl im Fenster: schließen, als neue Erwartung übernehmen (#1881), zum Test springen.</summary>
-  TAtlasTestsCompareChoice = (Close, Accept, GoToTest);
-  {$SCOPEDENUMS OFF}
-
   /// <summary>Zeichnet die Zeilen eines Vergleichs in zwei Spalten; Größe nach Inhalt (in einer TScrollBox).
   /// </summary>
   TAtlasTestsCompareView = class(TGraphicControl)
@@ -84,17 +79,17 @@ type
   protected
     procedure ThemeChanged; override;
   public
-    /// <summary>Vergleich von AExpected und AActual des Tests ATest; AFormat rückt JSON bzw. XML ein.</summary>
-    constructor CreateDialog(AOwner: TComponent; const ATest, AExpected, AActual: string; AFormat: Boolean);
+    /// <summary>Vergleich AResult des Tests ATest; „Kopieren“ nimmt AActual.</summary>
+    constructor CreateDialog(AOwner: TComponent; const ATest, AActual: string; const AResult: TAtlasCompareResult);
       overload;
     /// <summary>Wie oben; AApproval zeigt die Knöpfe der Vergleichsdateien (#1881).</summary>
-    constructor CreateDialog(AOwner: TComponent; const ATest, AExpected, AActual: string; AFormat,
+    constructor CreateDialog(AOwner: TComponent; const ATest, AActual: string; const AResult: TAtlasCompareResult;
       AApproval: Boolean); overload;
     /// <summary>Modal zeigen.</summary>
-    class procedure Execute(const ATest, AExpected, AActual: string; AFormat: Boolean); static;
+    class procedure Execute(const ATest, AActual: string; const AResult: TAtlasCompareResult); static;
     /// <summary>Vergleichsdateien (#1881): approved links, received rechts; Wahl des Benutzers.</summary>
-    class function ExecuteApproval(const ATest, AApproved, AReceived: string;
-      AFormat: Boolean): TAtlasTestsCompareChoice; static;
+    class function ExecuteApproval(const ATest, AReceived: string;
+      const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice; static;
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasTestsCompareChoice; static;
     property View: TAtlasTestsCompareView read FView;
@@ -123,8 +118,8 @@ const
 
 function IsMarker(AChar: Char): Boolean;
 begin
-  Result := (AChar = TAtlasTestCompare.cTrailingSpace) or (AChar = TAtlasTestCompare.cTab) or
-    (AChar = TAtlasTestCompare.cLineFeed) or (AChar = TAtlasTestCompare.cCarriageReturn);
+  Result := (AChar = TAtlasCompareMarks.cTrailingSpace) or (AChar = TAtlasCompareMarks.cTab) or
+    (AChar = TAtlasCompareMarks.cLineFeed) or (AChar = TAtlasCompareMarks.cCarriageReturn);
 end;
 
 { TAtlasTestsCompareView }
@@ -295,14 +290,14 @@ end;
 
 { TAtlasTestsCompareDialog }
 
-constructor TAtlasTestsCompareDialog.CreateDialog(AOwner: TComponent; const ATest, AExpected, AActual: string;
-  AFormat: Boolean);
+constructor TAtlasTestsCompareDialog.CreateDialog(AOwner: TComponent; const ATest, AActual: string;
+  const AResult: TAtlasCompareResult);
 begin
-  CreateDialog(AOwner, ATest, AExpected, AActual, AFormat, False);
+  CreateDialog(AOwner, ATest, AActual, AResult, False);
 end;
 
-constructor TAtlasTestsCompareDialog.CreateDialog(AOwner: TComponent; const ATest, AExpected, AActual: string;
-  AFormat, AApproval: Boolean);
+constructor TAtlasTestsCompareDialog.CreateDialog(AOwner: TComponent; const ATest, AActual: string;
+  const AResult: TAtlasCompareResult; AApproval: Boolean);
 var
   mResult: TAtlasCompareResult;
   mRow, mHeader: TPanel;
@@ -311,7 +306,7 @@ begin
   inherited CreateDialog(AOwner, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCompareTitle, [ATest]), cDialogWidth);
   KeyPreview := True;
   FActual := AActual;
-  mResult := TAtlasTestCompare.Build(AExpected, AActual, AFormat);
+  mResult := AResult;
 
   FSummary := AddLabel(AddRow(cHeaderHeight), SummaryOf(mResult));
   mHeader := AddRow(cHeaderHeight);
@@ -363,11 +358,11 @@ begin
   FGoTo.ModalResult := mrRetry;
 end;
 
-class procedure TAtlasTestsCompareDialog.Execute(const ATest, AExpected, AActual: string; AFormat: Boolean);
+class procedure TAtlasTestsCompareDialog.Execute(const ATest, AActual: string; const AResult: TAtlasCompareResult);
 var
   mDialog: TAtlasTestsCompareDialog;
 begin
-  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, ATest, AExpected, AActual, AFormat);
+  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, ATest, AActual, AResult);
   try
     mDialog.ShowModal;
   finally
@@ -375,12 +370,12 @@ begin
   end;
 end;
 
-class function TAtlasTestsCompareDialog.ExecuteApproval(const ATest, AApproved, AReceived: string;
-  AFormat: Boolean): TAtlasTestsCompareChoice;
+class function TAtlasTestsCompareDialog.ExecuteApproval(const ATest, AReceived: string;
+  const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
 var
   mDialog: TAtlasTestsCompareDialog;
 begin
-  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, ATest, AApproved, AReceived, AFormat, True);
+  mDialog := TAtlasTestsCompareDialog.CreateDialog(nil, ATest, AReceived, AResult, True);
   try
     Result := ChoiceOf(mDialog.ShowModal);
   finally

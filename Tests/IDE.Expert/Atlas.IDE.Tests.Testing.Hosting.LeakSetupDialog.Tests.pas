@@ -41,7 +41,7 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.IDE.Tests.Testing.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup,
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
   Atlas.IDE.Tests.Testing.Texts;
 

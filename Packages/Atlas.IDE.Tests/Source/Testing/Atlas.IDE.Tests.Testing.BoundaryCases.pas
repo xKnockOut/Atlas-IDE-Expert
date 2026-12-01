@@ -14,50 +14,10 @@ interface
 uses
   System.SysUtils,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.CaseTable;
+  Atlas.IDE.Tests.Testing.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
 
 type
-  TAtlasBoundaryParameter = record
-    Name: string;
-    TypeName: string;
-    /// <summary>ordinal, float, text, boolean, enum, reference, unknown.</summary>
-    Kind: string;
-  end;
-
-  TAtlasBoundaryCase = record
-    /// <summary>Index des Parameters, an dem der Fall hängt.</summary>
-    Parameter: Integer;
-    /// <summary>Wert des Parameters in der Schreibweise von [TestCase].</summary>
-    Value: string;
-    Reason: string;
-    /// <summary>Zeile der Bedingung in der Unit (0-basiert).</summary>
-    Line: Integer;
-    /// <summary>Passt der Fall in ein [TestCase] (Werte ohne nil, Zeiger, Objekte)?</summary>
-    TestCase: Boolean;
-    /// <summary>Werte aller Parameter.</summary>
-    Values: TArray<string>;
-    /// <summary>Name des Testfalls, vorgeschlagen aus Parameter und Wert; änderbar.</summary>
-    Name: string;
-    /// <summary>Erwartetes Ergebnis; '' = noch offen.</summary>
-    Expected: string;
-    /// <summary>Gewählt zum Übernehmen.</summary>
-    Use: Boolean;
-  end;
-
-  TAtlasBoundarySuggestion = record
-    Uri: string;
-    Routine: string;
-    /// <summary>Ergebnistyp der Funktion; '' bei Prozeduren.</summary>
-    ResultType: string;
-    Line: Integer;
-    /// <summary>Mehr Fälle als tests.boundaryCases.maxCases: der Rest fehlt.</summary>
-    Truncated: Boolean;
-    Parameters: TArray<TAtlasBoundaryParameter>;
-    Cases: TArray<TAtlasBoundaryCase>;
-    /// <summary>Funktion: Spalte Erwartet zeigen.</summary>
-    function HasResult: Boolean;
-  end;
-
   /// <summary>Antwort von atlas.server.boundaryTests.</summary>
   TAtlasBoundaryApplied = record
     /// <summary>Uri der Testunit.</summary>
@@ -91,8 +51,6 @@ type
     /// <summary>Name eines Falls: Parameter und Wert, ohne Zeichen, die DUnitX in Namen stören (Punkt, Klammern,
     /// Anführung); leerer Text heißt „leer“.</summary>
     class function CaseName(const AParameter, AValue: string): string; static;
-    /// <summary>Gewählte Fälle, die in ein [TestCase] passen.</summary>
-    class function Chosen(const ACases: TArray<TAtlasBoundaryCase>): TArray<TAtlasBoundaryCase>; static;
     /// <summary>Argumente der Übernahme der gewählten Fälle.</summary>
     class function ApplyJson(const AUri: string; ALine: Integer; const ACases: TArray<TAtlasBoundaryCase>;
       const AOptions: TAtlasBoundaryApply): string; static;
@@ -119,11 +77,6 @@ uses
   Atlas.Text.Json;
 
 { TAtlasBoundarySuggestion }
-
-function TAtlasBoundarySuggestion.HasResult: Boolean;
-begin
-  Result := ResultType <> '';
-end;
 
 { TAtlasBoundaryCases }
 
@@ -228,20 +181,6 @@ begin
   if Length(Result) > cMaxNameLength then
   begin
     Result := Trim(Copy(Result, 1, cMaxNameLength));
-  end;
-end;
-
-class function TAtlasBoundaryCases.Chosen(const ACases: TArray<TAtlasBoundaryCase>): TArray<TAtlasBoundaryCase>;
-var
-  mCase: TAtlasBoundaryCase;
-begin
-  Result := nil;
-  for mCase in ACases do
-  begin
-    if mCase.Use and mCase.TestCase then
-    begin
-      Result := Result + [mCase];
-    end;
   end;
 end;
 

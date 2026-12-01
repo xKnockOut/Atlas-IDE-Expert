@@ -18,7 +18,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 

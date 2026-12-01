@@ -28,7 +28,8 @@ implementation
 
 uses
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Durations;
+  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Contract.Durations;
 
 function Texts: TAtlasTestDurationTexts;
 begin

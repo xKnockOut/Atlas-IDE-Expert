@@ -38,7 +38,8 @@ uses
   System.JSON,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.CaseTable,
-  Atlas.IDE.Tests.Testing.BoundaryCases;
+  Atlas.IDE.Tests.Testing.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
 
 const
   cAnswer = '{"uri":"file:///C:/P/Rabatt.pas","routine":"Rabatt","resultType":"Integer","line":3,' +
@@ -70,7 +71,7 @@ begin
   Assert.IsTrue(mSuggestion.Cases[0].Use, 'passt: vorab gewählt');
   Assert.IsFalse(mSuggestion.Cases[1].Use, 'nil passt in kein [TestCase]');
   Assert.AreEqual('nil', mSuggestion.Cases[1].Values[1]);
-  Assert.AreEqual(1, Integer(Length(TAtlasBoundaryCases.Chosen(mSuggestion.Cases))));
+  Assert.AreEqual(1, Integer(Length(mSuggestion.Chosen)));
 end;
 
 procedure TAtlasBoundaryCasesTests.NullIsNoSuggestion;
@@ -94,7 +95,7 @@ var
   mArray: TJSONArray;
   mCase: TJSONObject;
 begin
-  mCases := TAtlasBoundaryCases.Chosen(Suggestion.Cases);
+  mCases := Suggestion.Chosen;
   mCases[0].Expected := ' 5 ';
   mOptions := Default(TAtlasBoundaryApply);
   mOptions.Comment := 'heutiges Verhalten, nicht geprüft';

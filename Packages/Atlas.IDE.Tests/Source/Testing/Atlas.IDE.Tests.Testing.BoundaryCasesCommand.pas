@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Runner;
+  Atlas.IDE.Tests.Testing.Runner,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
 
 type
   TAtlasIdeBoundaryCases = class

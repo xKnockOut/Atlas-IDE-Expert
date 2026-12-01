@@ -200,6 +200,11 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Services.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Ide.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Ide.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.FromDebugStop.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Compare.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

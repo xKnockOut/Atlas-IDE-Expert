@@ -48,7 +48,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
 const
   cTimeoutMs = 30000;

@@ -35,7 +35,8 @@ uses
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.Flaky,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tests.Testing.Contract.Durations;
 
 type
 {$SCOPEDENUMS ON}

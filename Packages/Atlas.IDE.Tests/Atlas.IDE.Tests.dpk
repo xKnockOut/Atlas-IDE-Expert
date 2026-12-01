@@ -140,6 +140,11 @@ contains
   Atlas.IDE.Tests.Testing.Host in 'Source\Testing\Atlas.IDE.Tests.Testing.Host.pas',
   Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas',
   Atlas.IDE.Tests.Testing.Contract.Ide in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Ide.pas',
-  Atlas.IDE.Tests.Testing.Hosting.Ide in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Ide.pas';
+  Atlas.IDE.Tests.Testing.Hosting.Ide in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Ide.pas',
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.FromDebugStop.pas',
+  Atlas.IDE.Tests.Testing.Contract.Compare in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Compare.pas',
+  Atlas.IDE.Tests.Testing.Contract.Durations in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas',
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas',
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas';
 
 end.

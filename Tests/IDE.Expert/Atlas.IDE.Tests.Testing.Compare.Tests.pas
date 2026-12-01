@@ -36,7 +36,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Compare;
+  Atlas.IDE.Tests.Testing.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Compare;
 
 { TAtlasTestCompareTests }
 

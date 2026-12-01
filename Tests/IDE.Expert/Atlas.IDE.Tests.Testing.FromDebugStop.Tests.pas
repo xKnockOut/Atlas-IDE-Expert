@@ -42,7 +42,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.IDE.Tests.Testing.FromDebugStop;
+  Atlas.IDE.Tests.Testing.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
 const
   cDescribe = '{"target":"TGewicht.Parse","className":"TGewicht","method":"Parse","classMethod":false,' +

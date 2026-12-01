@@ -22,7 +22,7 @@ uses
   System.Classes,
   Vcl.StdCtrls,
   Vcl.CheckLst,
-  Atlas.IDE.Tests.Testing.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.Vcl.Forms.Dialog;
 
 type

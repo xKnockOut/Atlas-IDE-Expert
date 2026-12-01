@@ -49,7 +49,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Contract.Durations;
 
 { TAtlasIdeTestSlowest }
 

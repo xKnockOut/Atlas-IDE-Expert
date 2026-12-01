@@ -20,7 +20,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Grids,
-  Atlas.IDE.Tests.Testing.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -229,7 +229,7 @@ end;
 
 function TAtlasTestsBoundaryDialog.ChosenCount: Integer;
 begin
-  Result := Length(TAtlasBoundaryCases.Chosen(FSuggestion.Cases));
+  Result := Length(FSuggestion.Chosen);
 end;
 
 function TAtlasTestsBoundaryDialog.MissingExpected: Boolean;
@@ -241,7 +241,7 @@ begin
   begin
     Exit;
   end;
-  for mCase in TAtlasBoundaryCases.Chosen(FSuggestion.Cases) do
+  for mCase in FSuggestion.Chosen do
   begin
     if Trim(mCase.Expected) = '' then
     begin
@@ -353,7 +353,7 @@ end;
 
 function TAtlasTestsBoundaryDialog.Cases: TArray<TAtlasBoundaryCase>;
 begin
-  Result := TAtlasBoundaryCases.Chosen(FSuggestion.Cases);
+  Result := FSuggestion.Chosen;
 end;
 
 end.
