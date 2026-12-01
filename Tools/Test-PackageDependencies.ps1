@@ -297,12 +297,12 @@ try {
     }
 
     Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'Rollenmatrix: fremde Internals aus Composition' {
-        Add-Assigned 'Atlas.IDE.Tracker' 'IDE/Tracker' 'Atlas.IDE.Tracker.Composition.Probe' @()
+        Add-Assigned 'Atlas.IDE.Tracker' 'IDE' 'Atlas.IDE.Tracker.Composition.Probe' @()
         Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Internals.Probe' @()
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
         Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"',
             '"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*", "Atlas.IDE.Tracker.Composition.Probe -> Atlas.Core.*"'))
-        $Base = 'Packages/Atlas.IDE.Tracker/Source/IDE/Tracker'
+        $Base = 'Packages/Atlas.IDE.Tracker/Source/IDE'
         Set-CopyText "$Base/Atlas.IDE.Tracker.Composition.Probe.pas" ("unit Atlas.IDE.Tracker.Composition.Probe;`r`n`r`n" +
             "interface`r`n`r`nuses`r`n  Atlas.Core.Projects.Internals.Probe;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
