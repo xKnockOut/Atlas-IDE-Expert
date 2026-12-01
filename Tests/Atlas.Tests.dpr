@@ -2394,6 +2394,7 @@ uses
   Atlas.Core.Editor.MethodPlacement in '..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.Core.Editor.MethodPlacement.pas',
   Atlas.Core.Editor.MethodPlacement.Tests in 'IDE.Expert\Atlas.Core.Editor.MethodPlacement.Tests.pas',
   Atlas.IDE.Editor.Folds.Regions in '..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Regions.pas',
+  Atlas.IDE.Editor.Folds.Contract in '..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Contract.pas',
   Atlas.IDE.Editor.Folds.Regions.Tests in 'IDE.Expert\Atlas.IDE.Editor.Folds.Regions.Tests.pas',
   Atlas.IDE.Editor.Folds.Blocks in '..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Blocks.pas',
   Atlas.IDE.Editor.Folds.Blocks.Tests in 'IDE.Expert\Atlas.IDE.Editor.Folds.Blocks.Tests.pas',

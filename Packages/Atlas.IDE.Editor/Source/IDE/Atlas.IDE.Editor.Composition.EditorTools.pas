@@ -25,6 +25,9 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Editor.Outline.Hosting.Service,
+  Atlas.IDE.Editor.Outline.Contract,
+  Atlas.IDE.Editor.Outline.Composition,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.OverviewRuler,
@@ -88,6 +91,7 @@ begin
   InstallNavigation;
   // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung.
   TAtlasIdeOutline.Install;
+  TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
@@ -107,6 +111,7 @@ begin
   TAtlasIdeMinimap.Uninstall;
   TAtlasIdeOverviewRuler.Uninstall;
   UninstallEditing;
+  TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
   TAtlasIdeOutline.Uninstall;
   UninstallNavigation;
   ToolsInstalled := False;

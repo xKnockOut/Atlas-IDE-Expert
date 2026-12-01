@@ -2541,6 +2541,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.Core.Editor.MethodPlacement.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.MethodPlacement.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Regions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Folds.Regions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Blocks.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Folds.Blocks.Tests.pas"/>

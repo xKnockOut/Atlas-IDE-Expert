@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.EditorToolbar.Service,
-  Atlas.IDE.Editor.Hide.Hosting.Service,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Composition.PaletteEditing;
 
@@ -78,6 +78,12 @@ begin
   TAtlasIdeEditorCommands.CopyQualifiedName(True);
 end;
 
+/// <summary>Ausblenden am Element (#628) über die Befehle des Features.</summary>
+procedure HideForCommand;
+begin
+  TAtlasEditorFeatureActions.Hide.RunForCommand;
+end;
+
 /// <summary>Editorbefehle (#399): Code-Aktionen, Ausblenden, Befunde, Auswahl, Typ, Methode, Namen, Testunit.
 /// </summary>
 procedure AddEditorCommands(var AList: TAtlasEditorCommandList);
@@ -85,7 +91,7 @@ begin
   AList.Add('Atlas.CodeActions', TAtlasTextId.EditorActions, TAtlasIdeEditorCommands.CodeActions);
   // Ausblenden am Element (#628).
   AList.Add('Atlas.HideElement', TAtlasTextId.HideElementCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.Hide, TAtlasIdeHide.ShowForCommand));
+    TAtlasGuard.Wrap(TAtlasFeature.Hide, HideForCommand));
   // Nächster/vorheriger Befund (#509).
   AList.Add('Atlas.NextProblem', TAtlasTextId.ProblemNextCommand, NextProblem);
   AList.Add('Atlas.PreviousProblem', TAtlasTextId.ProblemPreviousCommand, PreviousProblem);

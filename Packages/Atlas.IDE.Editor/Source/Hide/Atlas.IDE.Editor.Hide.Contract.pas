@@ -1,0 +1,65 @@
+﻿unit Atlas.IDE.Editor.Hide.Contract;
+
+// Vertrag des Features Ausblenden (#628): Einträge der Teamdatei .atlas als Interface für das Hosting
+// (IAtlasHideTeamFile, Rechnung in Atlas.IDE.Editor.Hide.TeamFile) und die Befehle als Methodenreferenzen für
+// Menü, Tasten und den Vertrag IAtlasElementHiding (TAtlasHideActions).
+
+interface
+
+uses
+  System.SysUtils,
+  System.Types,
+  Atlas.Plugin.Settings.HiddenPlaces;
+
+type
+  /// <summary>Einträge "hidden" der Teamdatei .atlas.</summary>
+  IAtlasHideTeamFile = interface
+    ['{797C628B-1188-4632-AB7A-CF641D22A446}']
+    /// <summary>Ordner der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); AFileName ist
+    /// der Pfad der Datei. Ohne Projekt beide leer.</summary>
+    function Folder(out AFileName: string): string;
+    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit Begründung in ADetail.</summary>
+    function Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean;
+    /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
+    function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
+  end;
+
+  /// <summary>Befehle des Features; leer (Default), solange das Feature nicht läuft.</summary>
+  TAtlasHideActions = record
+    /// <summary>Menü am Element unter der Schreibmarke; False ohne Element (die IDE behält die Taste).</summary>
+    ShowForCaret: TFunc<Boolean>;
+    /// <summary>Befehl „Ausblenden …“ aus Menü oder Palette.</summary>
+    ShowForCommand: TProc;
+    /// <summary>„Ausblenden …“ an einer Einstellung (Schlüssel, Bildschirmpunkt).</summary>
+    HideSetting: TFunc<string, TPoint, Boolean>;
+    /// <summary>ShowForCaret, wenn gesetzt; sonst False.</summary>
+    function RunForCaret: Boolean;
+    /// <summary>ShowForCommand, wenn gesetzt.</summary>
+    procedure RunForCommand;
+    /// <summary>HideSetting, wenn gesetzt; sonst False.</summary>
+    function RunHideSetting(const AKey: string; const APoint: TPoint): Boolean;
+  end;
+
+implementation
+
+{ TAtlasHideActions }
+
+function TAtlasHideActions.RunForCaret: Boolean;
+begin
+  Result := Assigned(ShowForCaret) and ShowForCaret();
+end;
+
+procedure TAtlasHideActions.RunForCommand;
+begin
+  if Assigned(ShowForCommand) then
+  begin
+    ShowForCommand();
+  end;
+end;
+
+function TAtlasHideActions.RunHideSetting(const AKey: string; const APoint: TPoint): Boolean;
+begin
+  Result := Assigned(HideSetting) and HideSetting(AKey, APoint);
+end;
+
+end.

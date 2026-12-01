@@ -31,6 +31,7 @@ uses
   System.Classes,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Hosting.Popup;
 
 type
@@ -52,6 +53,7 @@ type
   private class var
     FInstance: TAtlasIdeHide;
     FOnShowSetting: TProc<string>;
+    FTeamFile: IAtlasHideTeamFile;
   private
     FMenu: TAtlasHideMenu;
     FNotice: TAtlasHideNoticeWindow;
@@ -74,7 +76,8 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    class procedure Start; static;
+    /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas.</summary>
+    class procedure Start(const ATeamFile: IAtlasHideTeamFile); static;
     class procedure Stop; static;
     /// <summary>Menü zu ATargets an der Bildschirmstelle APoint.</summary>
     class procedure ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint); static;
@@ -116,8 +119,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Caret,
-  Atlas.IDE.Editor.Hide.TeamFile;
+  Atlas.ToolsApi.Editor.Caret;
 
 { TAtlasIdeHide }
 
@@ -279,7 +281,7 @@ begin
   begin
     mText := TAtlasEditorBuffer.Text(mView.Buffer);
   end;
-  mFolder := TAtlasIdeHideTeamFile.Folder(mTeamFile);
+  mFolder := FTeamFile.Folder(mTeamFile);
   Result := TAtlasHide.Plan(AChoice.Target, AChoice.Scope, mText, mFolder, mPlan, mRefusal);
   if not Result then
   begin
@@ -301,7 +303,7 @@ var
   mFileName: string;
 begin
   AStep := Default(TStep);
-  Result := TAtlasIdeHideTeamFile.Add(APlan.Place, mFileName, ADetail);
+  Result := FTeamFile.Add(APlan.Place, mFileName, ADetail);
   if not Result then
   begin
     Exit;
@@ -376,12 +378,13 @@ begin
   TAtlasEditorElements.Reset;
 end;
 
-class procedure TAtlasIdeHide.Start;
+class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile);
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
+  FTeamFile := ATeamFile;
   FInstance := TAtlasIdeHide.Create;
   TAtlasEditorElements.SetOverlayMenu(
     procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
@@ -398,6 +401,7 @@ class procedure TAtlasIdeHide.Stop;
 begin
   TAtlasEditorElements.SetOverlayMenu(nil);
   FreeAndNil(FInstance);
+  FTeamFile := nil;
 end;
 
 function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
@@ -459,7 +463,7 @@ begin
       end;
     TAtlasHideKind.TeamFile:
       begin
-        if not TAtlasIdeHideTeamFile.Remove(AStep.FileName, AStep.Place) then
+        if not FTeamFile.Remove(AStep.FileName, AStep.Place) then
         begin
           Exit;
         end;

@@ -41,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Exchange,
+  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Folds.Regions,
   Atlas.Tests.RecordText;
 

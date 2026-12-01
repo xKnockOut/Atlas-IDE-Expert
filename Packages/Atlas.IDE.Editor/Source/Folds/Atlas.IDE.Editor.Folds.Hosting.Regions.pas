@@ -2,7 +2,7 @@
 
 // Regionen ({$REGION} … {$ENDREGION}) beim Öffnen auf- oder zuklappen (#1814, editor.regionFolds) und die Befehle
 // „Alle Regionen zuklappen“ / „Alle Regionen aufklappen“. Welche Regionen in welcher Reihenfolge, rechnet
-// Atlas.IDE.Editor.Folds.Regions; hier bleiben Notifier, Zeitgeber und die Open Tools API.
+// IAtlasRegionFolds (Contract, von der Composition des Features); hier bleiben Notifier, Zeitgeber und die Open Tools API.
 // - Die ToolsAPI kennt nur „nächsten Block zu-/aufklappen“ an der Schreibmarke (IOTAElideActions an der
 //   Editoransicht). Atlas setzt die Marke deshalb nacheinander auf die Kopfzeile jeder Region, klappt dort und
 //   stellt Marke und sichtbaren Ausschnitt danach wieder her.
@@ -19,7 +19,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.IDE.Editor.Folds.Regions;
+  Atlas.IDE.Editor.Folds.Contract;
 
 type
   TAtlasIdeRegionFolds = class
@@ -37,6 +37,7 @@ type
     end;
   private class var
     FInstance: TAtlasIdeRegionFolds;
+    FFolds: IAtlasRegionFolds;
   private
     FNotifier: TIdeNotifier;
     FNotifierRef: IOTAIDENotifier;
@@ -55,9 +56,10 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    class procedure Install; static;
+    /// <summary>Legt Notifier und Zeitgeber an; AFolds rechnet die Regionen.</summary>
+    class procedure Install(const AFolds: IAtlasRegionFolds); static;
     class procedure Uninstall; static;
-    /// <summary>editor.regionFolds nicht off und Atlas an?</summary>
+    /// <summary>Installiert, editor.regionFolds nicht off und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Aus EditorViewActivated: eine frisch geöffnete Datei nach der Pause klappen.</summary>
     class procedure ViewActivated; static;
@@ -85,7 +87,8 @@ var
   mName: string;
 begin
   mOwner := FOwner;
-  if (mOwner = nil) or (NotifyCode <> ofnFileOpened) or not TAtlasRegionFolds.IsPascal(FileName) then
+  if (mOwner = nil) or (NotifyCode <> ofnFileOpened) or (TAtlasIdeRegionFolds.FFolds = nil) or
+    not TAtlasIdeRegionFolds.FFolds.IsPascal(FileName) then
   begin
     Exit;
   end;
@@ -188,7 +191,7 @@ end;
 
 class function TAtlasIdeRegionFolds.Mode: TAtlasRegionFoldMode;
 begin
-  Result := TAtlasRegionFolds.ModeOf(TAtlasEditorSettings.Current.RegionFolds);
+  Result := FFolds.ModeOf(TAtlasEditorSettings.Current.RegionFolds);
 end;
 
 class procedure TAtlasIdeRegionFolds.Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode;
@@ -203,14 +206,14 @@ begin
   begin
     Exit;
   end;
-  mRegions := TAtlasRegionFolds.Find(TAtlasEditorBuffer.Text(AView.Buffer));
+  mRegions := FFolds.Find(TAtlasEditorBuffer.Text(AView.Buffer));
   mCursor := AView.CursorPos;
   mKeep := 0;
   if AKeepCursor then
   begin
     mKeep := mCursor.Line;
   end;
-  for mLine in TAtlasRegionFolds.Order(mRegions, AMode, mKeep) do
+  for mLine in FFolds.Order(mRegions, AMode, mKeep) do
   begin
     mPos.Col := 1;
     mPos.Line := mLine;
@@ -227,7 +230,7 @@ begin
   if (AMode = TAtlasRegionFoldMode.Collapse) and not AKeepCursor then
   begin
     mPos.Col := 1;
-    mPos.Line := TAtlasRegionFolds.VisibleLine(mRegions, mCursor.Line);
+    mPos.Line := FFolds.VisibleLine(mRegions, mCursor.Line);
     if mPos.Line <> mCursor.Line then
     begin
       mCursor := mPos;
@@ -248,8 +251,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRegionFolds.Install;
+class procedure TAtlasIdeRegionFolds.Install(const AFolds: IAtlasRegionFolds);
 begin
+  FFolds := AFolds;
   if FInstance = nil then
   begin
     FInstance := TAtlasIdeRegionFolds.Create;
@@ -259,14 +263,19 @@ end;
 class procedure TAtlasIdeRegionFolds.Uninstall;
 begin
   FreeAndNil(FInstance);
+  FFolds := nil;
 end;
 
 class function TAtlasIdeRegionFolds.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
+  if FFolds = nil then
+  begin
+    Exit(False);
+  end;
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and (TAtlasRegionFolds.ModeOf(mSettings.RegionFolds) <> TAtlasRegionFoldMode.Off);
+  Result := mSettings.Enabled and (FFolds.ModeOf(mSettings.RegionFolds) <> TAtlasRegionFoldMode.Off);
 end;
 
 class procedure TAtlasIdeRegionFolds.ViewActivated;

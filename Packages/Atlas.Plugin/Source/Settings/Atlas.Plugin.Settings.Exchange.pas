@@ -12,7 +12,7 @@ const
   /// <summary>Werte von editor.methodPlacement (#660, grouped #1834) in der Reihenfolge der Auswahl.</summary>
   cAtlasMethodPlacements: array[0..3] of string = ('grouped', 'declaration', 'alphabetical', 'off');
   /// <summary>Werte von editor.regionFolds (#1814) in der Reihenfolge der Auswahl auf der Optionsseite und von
-  /// TAtlasRegionFoldMode (Atlas.IDE.Editor.Folds.Regions).</summary>
+  /// TAtlasRegionFoldMode (Atlas.IDE.Editor.Folds.Contract).</summary>
   cAtlasRegionFoldModes: array[0..3] of string = ('keep', 'collapse', 'expand', 'off');
   /// <summary>Höchstlänge der Texte unter issues.* (#765).</summary>
   cMaxIssuesText = 200;

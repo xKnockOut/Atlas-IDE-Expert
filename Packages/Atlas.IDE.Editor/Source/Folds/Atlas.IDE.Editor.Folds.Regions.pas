@@ -18,24 +18,10 @@
 
 interface
 
+uses
+  Atlas.IDE.Editor.Folds.Contract;
+
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Keep: beim Öffnen nichts ändern (Befehle bleiben); Collapse/Expand: beim Öffnen alle zu- bzw.
-  /// aufklappen; Off: weder beim Öffnen noch Befehle.</summary>
-  TAtlasRegionFoldMode = (Keep, Collapse, Expand, Off);
-  // Reihenfolge wie AtlasRegionFoldModes (Atlas.Plugin.Settings.Exchange).
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Eine Region: Kopf- und Schlusszeile (1-basiert), Tiefe 0 = äußerste.</summary>
-  TAtlasRegion = record
-    StartLine: Integer;
-    EndLine: Integer;
-    Depth: Integer;
-    class function Create(AStartLine, AEndLine, ADepth: Integer): TAtlasRegion; static;
-    /// <summary>Liegt ALine in der Region (Kopf- und Schlusszeile eingeschlossen)?</summary>
-    function Contains(ALine: Integer): Boolean;
-  end;
-
   TAtlasRegionFolds = class
   public
     /// <summary>Modus zum Wert der Einstellung; Unbekanntes gilt als Keep.</summary>
@@ -149,20 +135,6 @@ begin
   begin
     AFound.Add(TAtlasRegion.Create(mStart, ALine, AOpen.Count));
   end;
-end;
-
-{ TAtlasRegion }
-
-class function TAtlasRegion.Create(AStartLine, AEndLine, ADepth: Integer): TAtlasRegion;
-begin
-  Result.StartLine := AStartLine;
-  Result.EndLine := AEndLine;
-  Result.Depth := ADepth;
-end;
-
-function TAtlasRegion.Contains(ALine: Integer): Boolean;
-begin
-  Result := (ALine >= StartLine) and (ALine <= EndLine);
 end;
 
 { TAtlasRegionFolds }
