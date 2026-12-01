@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Editor.SelectionMatches,
   Atlas.IDE.Editor.Reassigned,
   Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.CodeInsight.Adapters.ProblemFixes,
   Atlas.IDE.CodeInsight.Adapters.ElementHiding,
   Atlas.IDE.CodeInsight.Composition.Session;
@@ -195,7 +195,7 @@ end;
 /// </summary>
 function StepWindow(AForward: Boolean): Boolean;
 begin
-  Result := TAtlasIdeProblems.StepWindow(AForward);
+  Result := TAtlasProblemsCommands.StepWindow(AForward);
 end;
 
 procedure Provide(const AIID: TGUID; const AObject: IInterface);

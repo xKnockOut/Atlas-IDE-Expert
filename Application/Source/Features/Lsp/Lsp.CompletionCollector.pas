@@ -23,6 +23,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Lsp.Completion.TypeFit,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract;
 
@@ -85,7 +86,11 @@ type
     FAccessors: TDictionary<string, string>;
     // Mitglieder eines fremden Objekts (CheckBox1., nicht Self.): geschützte stehen hinter öffentlichen.
     FForeign: Boolean;
-    function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean;
+    // Typ-Einträge zum erwarteten Typ (#3233); Indexsymbol des gerade geprüften Imports.
+    FTypeFit: TCompletionTypeFit;
+    FImportType: TResolvedSymbol;
+    function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean; overload;
+    function MemberFits(const AMember: TResolvedSymbol): Boolean; overload;
     procedure NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
     procedure MarkRank(const ASymbol: TResolvedSymbol; var AItem: TCompletionItem);
     function TakeStage(AStaged: Boolean): TArray<TCompletionItem>;
@@ -105,12 +110,16 @@ type
     function Add(const AName, ADetail: string; AKind, APenalty: Integer; const ASymbol: TResolvedSymbol;
       const AEdits: TArray<TTextEdit>): Boolean; overload;
     /// <summary>Fertiger Eintrag mit eigener Punktzahl (uses-Abschnitt, #469); kein Abgleich mit dem Getippten.
-    /// </summary>
+    /// Ein Eintrag mit ContainsVia (#3233) zählt für die Gruppierung wie ein passender.</summary>
     procedure AddItem(const AItem: TCompletionItem; AScore: Integer);
     /// <summary>Letzten Eintrag als nicht verfügbar markieren (#476).</summary>
     procedure MarkLastUnavailable;
     /// <summary>Kandidaten des Resolvers; an Typpositionen (#31) nur Typen.</summary>
     procedure AddCandidates(const ACandidates: TArray<TResolvedSymbol>);
+    /// <summary>Enthält den erwarteten Typ (#3233): je Objekt aus ACandidates, dessen Name zum Getippten passt,
+    /// die nicht privaten Felder und Eigenschaften (eine Stufe), die zum erwarteten Typ passen, als
+    /// "Objekt.Mitglied" mit ContainsVia.</summary>
+    procedure AddContained(const ACandidates: TArray<TResolvedSymbol>);
     /// <summary>Mitglieder aus nicht geltenden Zweigen der Typen, deren Mitglieder AMembers schon zeigt (#476):
     /// abgeschwächt am Ende, wie die übrigen nicht verfügbaren Einträge.</summary>
     procedure AddUnavailableMembers(const AMembers: TArray<TResolvedSymbol>);
@@ -123,6 +132,10 @@ type
     /// <summary>Nur die Symbole namens ANames aus nicht eingebundenen Units (#465: bekannte Attributklassen schon
     /// nach "[" ohne Eingabe); der Name muss zum getippten Anfang passen.</summary>
     procedure AddFromOtherUnits(const ANames: TArray<string>); overload;
+    /// <summary>Nachfahren bzw. Implementierer des erwarteten Klassen- oder Interfacetyps aus nicht eingebundenen
+    /// Units mit uses-Eintrag, auch ohne getippten Namen (Handtest 2.3.1: "L := " bot TStringList nicht an).
+    /// </summary>
+    procedure AddDescendantImports;
     /// <summary>Typen aus den Packages der IDE (TCompletionRequest.IdeTypes), die weder die Liste noch der Index
     /// bringt: aus eingebundenen Units ohne Quelltext direkt, sonst mit uses-Eintrag wie Bibliotheks-Importe.
     /// Ohne Vorfilter (SetAdmit), denn die Art des Typs ist unbekannt.</summary>
@@ -149,6 +162,12 @@ type
     /// <summary>Rest der Liste, sortiert und gekürzt. AIncomplete nur, wenn beim Weitertippen etwas dazukommen
     /// kann (#616): gekürzt, Importe gekappt oder noch nicht gesucht (zu kurzer Name).</summary>
     function Finish(out AIncomplete: Boolean): TArray<TCompletionItem>;
+    /// <summary>Anfrage, Kontext am Cursor, erwarteter Typ ('' ohne) und Name der eigenen Unit, für die Teile des
+    /// Sammlers.</summary>
+    property Request: TCompletionRequest read FRequest;
+    property Context: TCompletionContext read FContext;
+    property Expected: string read FExpected;
+    property OwnUnit: string read FOwnUnit;
   end;
 
 /// <summary>Eintrag aus dem nächsten Gültigkeitsbereich: lokal, Parameter, eigenes Mitglied (nicht geerbt)
@@ -232,6 +251,7 @@ begin
   FAccessors := TDictionary<string, string>.Create;
   FForeign := (AContext.Kind = TCompletionContextKind.Member) and
     not ((Length(AContext.Names) = 1) and SameText(AContext.Names[0], 'Self'));
+  FTypeFit := TCompletionTypeFit.Create(ARequest, AContext, AExpected);
   FBaseTypes := TDictionary<string, string>.Create;
   FSentNames := TDictionary<string, Boolean>.Create;
   FList := TList<TScoredItem>.Create(TScoredItemComparer.Create);
@@ -244,6 +264,7 @@ begin
   FBaseTypes.Free;
   FAccessors.Free;
   FDescends.Free;
+  FTypeFit.Free;
   inherited;
 end;
 
@@ -260,7 +281,10 @@ begin
   end
   else if AMember.IsType then
   begin
-    Exit(False);
+    // Typ-Eintrag (#3233): MarkTypeEntry stuft abstrakte Klassen als lose passend zurück.
+    Result := FTypeFit.TypeEntryFits(AMember);
+    AExact := Result;
+    Exit;
   end
   else
   begin
@@ -280,6 +304,13 @@ begin
       FExpected);
     FDescends.Add(LowerCase(mTypeText), Result);
   end;
+end;
+
+function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol): Boolean;
+var
+  mExact: Boolean;
+begin
+  Result := MemberFits(AMember, mExact);
 end;
 
 /// <summary>Eingebauter Typ oder TDateTime/TDate/TTime?</summary>
@@ -321,8 +352,8 @@ begin
     Exit;
   end;
   Result := AType;
-  mCurrent := ACollector.FRequest.Resolver.ResolveChain(ACollector.FRequest.Tree, ACollector.FRequest.FileName,
-    AType.Split(['.']), ACollector.FContext.Offset);
+  mCurrent := ACollector.Request.Resolver.ResolveChain(ACollector.Request.Tree, ACollector.Request.FileName,
+    AType.Split(['.']), ACollector.Context.Offset);
   mDepth := 0;
   while mCurrent.Found and mCurrent.IsType and (mDepth < 8) do
   begin
@@ -340,8 +371,8 @@ begin
     begin
       Break;
     end;
-    mCurrent := ACollector.FRequest.Resolver.ResolveChain(ACollector.FRequest.Tree, ACollector.FRequest.FileName,
-      Result.Split(['.']), ACollector.FContext.Offset);
+    mCurrent := ACollector.Request.Resolver.ResolveChain(ACollector.Request.Tree, ACollector.Request.FileName,
+      Result.Split(['.']), ACollector.Context.Offset);
     Inc(mDepth);
   end;
   ACollector.FBaseTypes.AddOrSetValue(LowerCase(AType), Result);
@@ -357,9 +388,9 @@ end;
 /// <summary>Umwandlungen eingeschaltet, erwarteter Typ bekannt, gewöhnliche Liste mit Baum.</summary>
 function ContextConvertible(ACollector: TCompletionCollector): Boolean;
 begin
-  Result := (ACollector.FRequest.Settings.TypeConversion <> TCompletionTypeConversion.Off) and
-    (ACollector.FExpected <> '') and (ACollector.FContext.Filter = TCompletionFilter.Any) and
-    (ACollector.FRequest.Tree <> nil);
+  Result := (ACollector.Request.Settings.TypeConversion <> TCompletionTypeConversion.Off) and
+    (ACollector.Expected <> '') and (ACollector.Context.Filter = TCompletionFilter.Any) and
+    (ACollector.Request.Tree <> nil);
 end;
 
 /// <summary>Eingesetzt wird die ganze Kette: "Lines.Cou" → "IntToStr(Lines.Count)"; AStart ist ihr Anfang.
@@ -369,17 +400,17 @@ function ConversionExpression(ACollector: TCompletionCollector; const AName: str
 var
   mRequest: TCompletionRequest;
 begin
-  mRequest := ACollector.FRequest;
-  if ACollector.FContext.Kind = TCompletionContextKind.Member then
+  mRequest := ACollector.Request;
+  if ACollector.Context.Kind = TCompletionContextKind.Member then
   begin
-    AStart := ACollector.FContext.ChainStart;
-    Result := Copy(mRequest.Text, mRequest.OffsetAt(AStart) + 1, mRequest.OffsetAt(ACollector.FContext.DotPos) -
+    AStart := ACollector.Context.ChainStart;
+    Result := Copy(mRequest.Text, mRequest.OffsetAt(AStart) + 1, mRequest.OffsetAt(ACollector.Context.DotPos) -
       mRequest.OffsetAt(AStart)) + '.' + AName;
   end
   else
   begin
     AStart := TTextPosition.Create(mRequest.Position.Line, mRequest.Position.Character -
-      Length(ACollector.FContext.Prefix));
+      Length(ACollector.Context.Prefix));
     Result := AName;
   end;
 end;
@@ -393,14 +424,14 @@ var
 begin
   if not ACollector.FUsedReady then
   begin
-    ACollector.FUsed := TPascalUses.UsedUnits(ACollector.FRequest.Tree.Tokens);
+    ACollector.FUsed := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
     ACollector.FUsedReady := True;
   end;
   for mUnitName in AUnits do
   begin
-    if not TPascalUses.IsUsed(ACollector.FUsed, mUnitName, ACollector.FRequest.Resolver.Namespaces) and
+    if not TPascalUses.IsUsed(ACollector.FUsed, mUnitName, ACollector.Request.Resolver.Namespaces) and
       not TPascalUses.IsUsed(ACollector.FUsed, mUnitName, ['System']) and
-      TPascalUsesEdits.AddUnit(ACollector.FRequest.Tree.Tokens, ACollector.FContext.Offset, mUnitName, #13#10, mEdit) then
+      TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnitName, #13#10, mEdit) then
     begin
       AItem.AdditionalEdits := AItem.AdditionalEdits + [mEdit];
     end;
@@ -425,7 +456,7 @@ begin
   if Result then
   begin
     mActual := BaseTypeOf(ACollector, ASymbol.TypeName);
-    mExpected := BaseTypeOf(ACollector, ACollector.FExpected);
+    mExpected := BaseTypeOf(ACollector, ACollector.Expected);
   end;
   if not Result or mExpected.StartsWith('enum:') then
   begin
@@ -434,10 +465,10 @@ begin
   mEnumType := '';
   if mActual.StartsWith('enum:') then
   begin
-    mEnumType := ACollector.FRequest.Resolver.Queries.UnqualifyType(Copy(mActual, 6, MaxInt), ACollector.FOwnUnit);
+    mEnumType := ACollector.Request.Resolver.Queries.UnqualifyType(Copy(mActual, 6, MaxInt), ACollector.OwnUnit);
     mActual := '';
   end;
-  mHelper := ACollector.FRequest.Settings.TypeConversion = TCompletionTypeConversion.Helper;
+  mHelper := ACollector.Request.Settings.TypeConversion = TCompletionTypeConversion.Helper;
   mExpression := ConversionExpression(ACollector, AName, mStart);
   if (mStart.Character < 0) or not TypeConversion(mActual, mExpected, mEnumType, mExpression, mHelper,
     mConverted) then
@@ -454,12 +485,12 @@ begin
   AConverted := AOriginal;
   AConverted.Item.Name := mDisplay.Text;
   AConverted.Item.FilterText := AName;
-  AConverted.Item.Conversion := ACollector.FExpected;
+  AConverted.Item.Conversion := ACollector.Expected;
   AConverted.Item.ConvertFrom := AName;
   AConverted.Item.Overloads := nil;
   AConverted.Item.HasParameters := False;
   AConverted.Item.HasTextEdit := True;
-  AConverted.Item.TextEdit := TTextEdit.Create(TTextRange.Create(mStart, ACollector.FRequest.Position),
+  AConverted.Item.TextEdit := TTextEdit.Create(TTextRange.Create(mStart, ACollector.Request.Position),
     mConverted.Text);
   AddConversionUnits(ACollector, mConverted.Units, AConverted.Item);
 end;
@@ -470,7 +501,7 @@ begin
   AUnitName := '';
   // Bereichsstufe nur im Gültigkeitsbereich, nicht nach einem Punkt (#488).
   Result := 0;
-  if (ACollector.FContext.Kind <> TCompletionContextKind.Scope) or (AMember.Name = '') then
+  if (ACollector.Context.Kind <> TCompletionContextKind.Scope) or (AMember.Name = '') then
   begin
     Exit;
   end;
@@ -478,7 +509,7 @@ begin
   begin
     // Mitglied eines with-Objekts (#481), auch wenn es zur eigenen Klasse gehört (with Self do); abgeschaltet
     // ohne Angabe statt einer falschen.
-    if ACollector.FRequest.Settings.WithOrigin then
+    if ACollector.Request.Settings.WithOrigin then
     begin
       Result := 6;
     end;
@@ -498,7 +529,7 @@ begin
   begin
     Result := 3;
   end
-  else if (ACollector.FOwnUnit <> '') and SameText(AMember.UnitName, ACollector.FOwnUnit) then
+  else if (ACollector.OwnUnit <> '') and SameText(AMember.UnitName, ACollector.OwnUnit) then
   begin
     Result := 4;
   end
@@ -520,8 +551,8 @@ begin
   for mBinding in ASymbol.Bindings do
   begin
     AItem.Bindings := AItem.Bindings + [Copy(mBinding, 1, Pos('=', mBinding)) +
-      ACollector.FRequest.Resolver.Queries.UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt),
-      ACollector.FOwnUnit)];
+      ACollector.Request.Resolver.Queries.UnqualifyType(Copy(mBinding, Pos('=', mBinding) + 1, MaxInt),
+      ACollector.OwnUnit)];
   end;
   // Wo die Deklaration steht, für completionItem/resolve.
   AItem.SourceFile := ASymbol.FileName;
@@ -570,6 +601,7 @@ function TCompletionCollector.Add(const AName, ADetail: string; AKind, APenalty:
 var
   mScored, mConverted: TScoredItem;
   mExact: Boolean;
+  mType: TResolvedSymbol;
 begin
   // Jeder Eintrag frisch: Nichts bleibt vom vorigen stehen, z. B. HasTextEdit und TextEdit
   // (im Plugin löschte das alles bis zum Wort).
@@ -599,11 +631,23 @@ begin
   // Erwarteter Typ (#417): Atlas gruppiert nach Fits.
   mScored.Item.Expected := FExpected;
   mExact := False;
-  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(ASymbol, mExact);
+  // Importe (#3233) bringen ihr Indexsymbol mit; das Skelett ASymbol kennt die Typ-Art nicht.
+  mType := ASymbol;
+  if FImportType.Name <> '' then
+  begin
+    mType := FImportType;
+  end;
+  // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
+  mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType, mExact) and
+    not FTypeFit.IsAssignTarget(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;
     mScored.Item.FitsLoosely := not mExact;
+    if mType.IsType then
+    begin
+      FTypeFit.MarkTypeEntry(mType, mScored.Item);
+    end;
   end;
   MarkRank(ASymbol, mScored.Item);
   // Typkonvertierung (#490): Umwandlung direkt vor dem Original, das mit seinem Typ wählbar bleibt.
@@ -626,6 +670,11 @@ begin
   mScored.Score := AScore;
   mScored.Order := FList.Count;
   FList.Add(mScored);
+  // Gruppe „Enthält …“ (#3233) zählt wie passende Einträge: die Gruppierung bleibt.
+  if AItem.ContainsVia <> '' then
+  begin
+    FAnyFits := True;
+  end;
 end;
 
 procedure TCompletionCollector.MarkLastUnavailable;
@@ -692,7 +741,7 @@ end;
 function IsOwnPlainEntry(ACollector: TCompletionCollector; const AItem: TCompletionItem): Boolean;
 begin
   Result := (AItem.Condition = '') and ((AItem.SourceFile = '') or
-    SameText(AItem.SourceFile, ACollector.FRequest.FileName));
+    SameText(AItem.SourceFile, ACollector.Request.FileName));
 end;
 
 /// <summary>Einträge aus der eigenen Datei: Der Baum des Editors kennt keine {$IFDEF}-Zweige.
@@ -704,8 +753,8 @@ var
   mIndex: Integer;
   mScored: TScoredItem;
 begin
-  if (ACollector.FRequest.Index = nil) or
-    not ACollector.FRequest.Index.FindFile(ACollector.FRequest.FileName, mOwn) then
+  if (ACollector.Request.Index = nil) or
+    not ACollector.Request.Index.FindFile(ACollector.Request.FileName, mOwn) then
   begin
     Exit;
   end;
@@ -752,7 +801,7 @@ end;
 /// <summary>Passt die Symbolart AKind zum Filter der Anfrage (an Typpositionen nur Typen)?</summary>
 function KindAllowed(ACollector: TCompletionCollector; AKind: TIndexSymbolKind): Boolean;
 begin
-  Result := (ACollector.FContext.Filter <> TCompletionFilter.Types) or (AKind in cIndexTypeKinds);
+  Result := (ACollector.Context.Filter <> TCompletionFilter.Types) or (AKind in cIndexTypeKinds);
 end;
 
 /// <summary>Gehört ASymbol nicht zu AddUnavailable? Mitglieder nicht geltender Zweige zeigt AddUnavailableMembers
@@ -859,6 +908,120 @@ begin
   end;
 end;
 
+/// <summary>Wert mit eigenem Typ, dessen Mitglieder den erwarteten Typ enthalten können (#3233).</summary>
+function IsContainer(const ASymbol: TResolvedSymbol): Boolean;
+begin
+  Result := (ASymbol.SymbolKind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_])
+    and (ASymbol.TypeName <> '') and not KnownBaseType(ASymbol.TypeName);
+end;
+
+/// <summary>Feld, Eigenschaft oder Funktion ohne Pflichtparameter (#3233), public bzw. published; protected nur
+/// aus der Datei AFileName selbst.</summary>
+function IsContainedMember(const AMember: TResolvedSymbol; const AFileName: string): Boolean;
+begin
+  if (AMember.SymbolKind = TIndexSymbolKind.Method) and ((AMember.TypeName = '') or (AMember.MinArgs > 0)) then
+  begin
+    Exit(False);
+  end;
+  Result := (AMember.SymbolKind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_, TIndexSymbolKind.Method])
+    and ((AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) or
+    ((AMember.Visibility = TIndexVisibility.Protected) and SameText(AMember.FileName, AFileName)));
+end;
+
+/// <summary>Eintrag "Objekt.Mitglied" (#3233): Quelle aus dem Mitglied, Bereich aus dem Objekt.</summary>
+procedure AddContainedItem(ACollector: TCompletionCollector; const AObject, AMember: TResolvedSymbol);
+var
+  mItem: TCompletionItem;
+  mScore: Integer;
+  mName: string;
+begin
+  mName := AObject.Name + '.' + AMember.Name;
+  mScore := MatchScore(mName, ACollector.Context.Prefix, ACollector.Request.Matching);
+  if mScore = TFuzzyMatch.cNoMatch then
+  begin
+    Exit;
+  end;
+  mItem := Default(TCompletionItem);
+  FillFromSymbol(ACollector, AMember, mItem);
+  mItem.Name := mName;
+  mItem.InsertText := TPascalLexer.SourceName(AObject.Name) + '.' + TPascalLexer.SourceName(AMember.Name);
+  mItem.Detail := AMember.TypeName;
+  mItem.Kind := CompletionKindOf(AMember.SymbolKind);
+  mItem.Scope := ScopeOf(ACollector, AObject, mItem.UnitName);
+  mItem.Expected := ACollector.Expected;
+  mItem.ContainsVia := AMember.Name;
+  if (ACollector.Request.Matching = TCompletionMatching.Fuzzy) and
+    not mName.StartsWith(ACollector.Context.Prefix, True) then
+  begin
+    mItem.FilterText := ACollector.Context.Prefix;
+  end;
+  ACollector.AddItem(mItem, mScore);
+end;
+
+/// <summary>Mitglieder von AObject, die zum erwarteten Typ passen (#3233), je Typname in AByType gemerkt: Memo1
+/// und Memo2 lösen TMemo nur einmal auf. False, wenn schon cMaxContainers Typen aufgelöst sind.</summary>
+function FittingMembers(ACollector: TCompletionCollector; const AObject: TResolvedSymbol;
+  AByType: TDictionary<string, TArray<TResolvedSymbol>>; out AFitting: TArray<TResolvedSymbol>): Boolean;
+const
+  // Höchstzahl der Objekttypen, deren Mitglieder aufgelöst werden.
+  cMaxContainers = 20;
+var
+  mMember: TResolvedSymbol;
+  mFitting: TArray<TResolvedSymbol>;
+begin
+  AFitting := nil;
+  if AByType.TryGetValue(LowerCase(AObject.TypeName), mFitting) then
+  begin
+    AFitting := mFitting;
+    Exit(True);
+  end;
+  if AByType.Count >= cMaxContainers then
+  begin
+    Exit(False);
+  end;
+  for mMember in ACollector.Request.Resolver.Candidates.MemberCandidates(ACollector.Request.Tree,
+    ACollector.Request.FileName, [AObject.Name], ACollector.Context.Offset) do
+  begin
+    if IsContainedMember(mMember, ACollector.Request.FileName) and ACollector.MemberFits(mMember) then
+    begin
+      AFitting := AFitting + [mMember];
+    end;
+  end;
+  AByType.Add(LowerCase(AObject.TypeName), AFitting);
+  Result := True;
+end;
+
+procedure TCompletionCollector.AddContained(const ACandidates: TArray<TResolvedSymbol>);
+var
+  mObject, mMember: TResolvedSymbol;
+  mFitting: TArray<TResolvedSymbol>;
+  mByType: TDictionary<string, TArray<TResolvedSymbol>>;
+begin
+  if (FExpected = '') or (FContext.Filter <> TCompletionFilter.Any) or (FContext.Kind <> TCompletionContextKind.Scope)
+    or (FRequest.Tree = nil) then
+  begin
+    Exit;
+  end;
+  mByType := TDictionary<string, TArray<TResolvedSymbol>>.Create;
+  try
+    for mObject in ACandidates do
+    begin
+      if not IsContainer(mObject) or
+        (MatchScore(mObject.Name, FContext.Prefix, FRequest.Matching) = TFuzzyMatch.cNoMatch) or MemberFits(mObject) or
+        not FittingMembers(Self, mObject, mByType, mFitting) then
+      begin
+        Continue;
+      end;
+      for mMember in mFitting do
+      begin
+        AddContainedItem(Self, mObject, mMember);
+      end;
+    end;
+  finally
+    mByType.Free;
+  end;
+end;
+
 type
   /// <summary>Suche nach Symbolen nicht eingebundener Units (#180) über den Namensindex (#617).</summary>
   TImportScan = record
@@ -883,7 +1046,7 @@ type
 function SymbolAdmitted(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex;
   const ASymbol: TIndexSymbol): Boolean;
 begin
-  Result := (MatchScore(ASymbol.Name, ACollector.FContext.Prefix, ACollector.FRequest.Matching) <>
+  Result := (MatchScore(ASymbol.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <>
     TFuzzyMatch.cNoMatch) and (not Assigned(ACollector.FAdmit) or
     ACollector.FAdmit(TResolvedSymbol.FromIndex(AUnitInfo, ASymbol)));
 end;
@@ -902,7 +1065,7 @@ begin
   begin
     mUnitName := Names.Units[AEntry.UnitPos].UnitName;
     UnitState[AEntry.UnitPos] := 2;
-    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.FRequest.Resolver.Namespaces) then
+    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) then
     begin
       UnitState[AEntry.UnitPos] := 1;
     end;
@@ -944,10 +1107,18 @@ begin
   mMember.MaxArgs := ASymbol.MaxArgs;
   mMember.FileName := AUnitInfo.FileName;
   mMember.SelectionRange.StartPos := ASymbol.SelectionRange.StartPos;
-  // Gleichnamige Symbole verschiedener Units bleiben alle wählbar.
-  Result := ACollector.Add(ASymbol.Name, AUnitInfo.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
-    CompletionKindOf(ASymbol.Kind),
-    ImportPenalty(AUnitInfo), mMember, [AEdit]);
+  if ASymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType] then
+  begin
+    ACollector.FImportType := TResolvedSymbol.FromIndex(AUnitInfo, ASymbol);
+  end;
+  try
+    // Gleichnamige Symbole verschiedener Units bleiben alle wählbar.
+    Result := ACollector.Add(ASymbol.Name, AUnitInfo.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
+      CompletionKindOf(ASymbol.Kind),
+      ImportPenalty(AUnitInfo), mMember, [AEdit]);
+  finally
+    ACollector.FImportType := TResolvedSymbol.Empty;
+  end;
 end;
 
 /// <summary>Wie AddFromOtherUnits; AWanted = nil heißt alle Namen, sonst nur diese (Großbuchstaben).</summary>
@@ -965,14 +1136,14 @@ begin
   mScan.Wanted := AWanted;
   mScan.Known := KnownNames(ACollector);
   try
-    mScan.Used := TPascalUses.UsedUnits(ACollector.FRequest.Tree.Tokens);
-    mScan.Own := TPascalUses.OwnName(ACollector.FRequest.Tree.Tokens);
+    mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
+    mScan.Own := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
     // Projekt-Units vor der Bibliothek: Sonst füllen RTL/VCL die Höchstzahl, bevor eine
     // gerade getippte Klasse aus dem eigenen Projekt drankommt (#492). Der Namensindex (#617)
     // ist schon so sortiert und enthält nur importierbare Symbole; die Zeichenmaske spart den
     // unscharfen Vergleich für fast alle Namen.
-    mScan.Names := TImportNames.Current(ACollector.FRequest.Index);
-    mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.FContext.Prefix);
+    mScan.Names := TImportNames.Current(ACollector.Request.Index);
+    mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.Context.Prefix);
     SetLength(mScan.UnitState, Length(mScan.Names.Units));
     mAdded := 0;
     for mEntry in mScan.Names.Entries do
@@ -988,7 +1159,7 @@ begin
         Continue;
       end;
       // Fest #13#10 wie bisher (eigener Befund: uses-Eintrag in LF-Dateien, siehe CHANGELOG).
-      if not TPascalUsesEdits.AddUnit(ACollector.FRequest.Tree.Tokens, ACollector.FContext.Offset, mUnitInfo.UnitName,
+      if not TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnitInfo.UnitName,
         #13#10, mEdit) then
       begin
         Exit;
@@ -1099,7 +1270,7 @@ begin
     Exit(ACollector.Add(AType.Name, AType.UnitName, cKindClass, Default(TResolvedSymbol)));
   end;
   // Fest #13#10 wie bei AddImports.
-  Result := TPascalUsesEdits.AddUnit(ACollector.FRequest.Tree.Tokens, ACollector.FContext.Offset, AType.UnitName,
+  Result := TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, AType.UnitName,
     #13#10, mEdit) and ACollector.Add(AType.Name, AType.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
     cKindClass, cPenaltyLibraryImport, Default(TResolvedSymbol), [mEdit]);
 end;
@@ -1107,6 +1278,35 @@ end;
 procedure TCompletionCollector.AddFromOtherUnits;
 begin
   AddImports(Self, nil);
+end;
+
+procedure TCompletionCollector.AddDescendantImports;
+var
+  mTarget: TResolvedSymbol;
+  mWanted: TDictionary<string, Boolean>;
+  mKey: string;
+begin
+  if (FRequest.Index = nil) or (FRequest.Tree = nil) or not FTypeFit.ExpectedTarget(mTarget) then
+  begin
+    Exit;
+  end;
+  mWanted := TDictionary<string, Boolean>.Create;
+  try
+    // Nur die Namensschlüssel (ohne "UNIT|"); Add prüft die Passung je Unit.
+    for mKey in FTypeFit.DescendantKeys.Keys do
+    begin
+      if Pos('|', mKey) = 0 then
+      begin
+        mWanted.Add(mKey, True);
+      end;
+    end;
+    if mWanted.Count > 0 then
+    begin
+      AddImports(Self, mWanted);
+    end;
+  finally
+    mWanted.Free;
+  end;
 end;
 
 const
@@ -1170,8 +1370,8 @@ var
   mQueryMask: UInt64;
   mVariant: TSameNameVariant;
 begin
-  mNames := TImportNames.Current(Collector.FRequest.Index);
-  mQueryMask := TImportNameIndex.MaskOf(Collector.FContext.Prefix);
+  mNames := TImportNames.Current(Collector.Request.Index);
+  mQueryMask := TImportNameIndex.MaskOf(Collector.Context.Prefix);
   for mEntry in mNames.Entries do
   begin
     if not TImportNameIndex.MayMatch(mEntry.Mask, mQueryMask) then
@@ -1203,7 +1403,7 @@ begin
   begin
     Exit;
   end;
-  if TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName) and not Collector.FRequest.Settings.ShowFmxUnits then
+  if TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName) and not Collector.Request.Settings.ShowFmxUnits then
   begin
     mText := AVariant.UnitInfo.UnitName + '.' + AVariant.Symbol.Name;
     if not MatchText(mText, Hidden[AVariant.Active]) then
@@ -1243,10 +1443,10 @@ var
   mMoved: TArray<TTextEdit>;
   mEdit: TTextEdit;
 begin
-  mIsUsed := TPascalUses.IsUsed(AUsed, AVariant.UnitInfo.UnitName, ACollector.FRequest.Resolver.Namespaces);
-  mMovable := mIsUsed and TCompletionSameNames.MoveToEnd(ACollector.FRequest.Tree.Tokens,
-    AVariant.UnitInfo.UnitName, AKey, ACollector.FRequest.Resolver.Namespaces, mMoved);
-  AMode := TCompletionSameNames.InsertMode(ACollector.FRequest.Settings.SameNameInsert, mIsUsed, mMovable);
+  mIsUsed := TPascalUses.IsUsed(AUsed, AVariant.UnitInfo.UnitName, ACollector.Request.Resolver.Namespaces);
+  mMovable := mIsUsed and TCompletionSameNames.MoveToEnd(ACollector.Request.Tree.Tokens,
+    AVariant.UnitInfo.UnitName, AKey, ACollector.Request.Resolver.Namespaces, mMoved);
+  AMode := TCompletionSameNames.InsertMode(ACollector.Request.Settings.SameNameInsert, mIsUsed, mMovable);
   AEdits := nil;
   Result := True;
   if AMode = TCompletionSameNames.cInsertMove then
@@ -1255,8 +1455,8 @@ begin
   end
   else if (AMode = TCompletionSameNames.cInsertAdd) or (AMode = TCompletionSameNames.cInsertPrefixAdd) then
   begin
-    Result := TPascalUsesEdits.AddUnit(ACollector.FRequest.Tree.Tokens, ACollector.FContext.Offset,
-      AVariant.UnitInfo.UnitName, ACollector.FRequest.LineBreak, mEdit);
+    Result := TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset,
+      AVariant.UnitInfo.UnitName, ACollector.Request.LineBreak, mEdit);
     if Result then
     begin
       AEdits := [mEdit];
@@ -1373,7 +1573,7 @@ function HelperUnitSkipped(ACollector: TCompletionCollector; const AUnitName, AO
   const AUsed: TArray<string>): Boolean;
 begin
   Result := SameText(AUnitName, AOwn) or TPascalUses.IsUsed(AUsed, AUnitName,
-    ACollector.FRequest.Resolver.Namespaces) or TPascalUses.IsUsed(AUsed, AUnitName, ['System']);
+    ACollector.Request.Resolver.Namespaces) or TPascalUses.IsUsed(AUsed, AUnitName, ['System']);
 end;
 
 /// <summary>Kommt AMember als öffentliches, neues und passendes Mitglied des Helpers AHelperName in Frage?
@@ -1383,8 +1583,8 @@ function HelperMemberWanted(ACollector: TCompletionCollector; const AMember: TIn
 begin
   Result := SameText(AMember.Container, AHelperName) and
     (AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and
-    not AKnown.ContainsKey(UpperCase(AMember.Name)) and ((ACollector.FContext.Prefix = '') or
-    (MatchScore(AMember.Name, ACollector.FContext.Prefix, ACollector.FRequest.Matching) <> TFuzzyMatch.cNoMatch));
+    not AKnown.ContainsKey(UpperCase(AMember.Name)) and ((ACollector.Context.Prefix = '') or
+    (MatchScore(AMember.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <> TFuzzyMatch.cNoMatch));
 end;
 
 /// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>
@@ -1458,7 +1658,17 @@ begin
   for mIndex := 0 to AList.Count - 1 do
   begin
     mScored := AList[mIndex];
-    mScored.Order := mIndex + IfThen(mScored.Item.Fits, 0, AList.Count);
+    // Abstrakte passende Klassentypen hinter die konkreten, dann „Enthält …“, dann die übrigen (#3233).
+    // Typen für ein schon belegtes Ziel (FitsLate) ans Ende der passenden.
+    if mScored.Item.Fits then
+    begin
+      mScored.Order := mIndex + (IfThen(mScored.Item.AbstractType, 1, 0) + IfThen(mScored.Item.FitsLate, 2, 0)) *
+        AList.Count;
+    end
+    else
+    begin
+      mScored.Order := mIndex + IfThen(mScored.Item.ContainsVia <> '', 4, 5) * AList.Count;
+    end;
     AList[mIndex] := mScored;
   end;
   AList.Sort(TComparer<TScoredItem>.Construct(

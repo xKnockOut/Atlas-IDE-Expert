@@ -31,6 +31,10 @@ uses
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Foundation.Undo,
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
   Atlas.IDE.CodeInsight.Adapters.EditorCommands,
@@ -45,6 +49,29 @@ var
   GFeatureSource: IAtlasRegistration;
   /// <summary>Beiträge zu den Abläufen von Base in Anmeldereihenfolge.</summary>
   GContributions: TArray<IAtlasRegistration>;
+
+/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien.</summary>
+procedure UseWorkbench;
+var
+  mItem: IInterface;
+begin
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasUndoCommands) do
+  begin
+    TAtlasUndoCommands.Use(mItem as IAtlasUndoCommands);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasResultsCommands) do
+  begin
+    TAtlasResultsCommands.Use(mItem as IAtlasResultsCommands);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemsCommands) do
+  begin
+    TAtlasProblemsCommands.Use(mItem as IAtlasProblemsCommands);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemStore) do
+  begin
+    TAtlasEditorProblems.Use(mItem as IAtlasProblemStore);
+  end;
+end;
 
 function ContributionHooks: TAtlasEditorContributionHooks;
 begin
@@ -72,6 +99,7 @@ begin
   begin
     TAtlasCodeEdits.Use(mItem as IAtlasCodeEdits);
   end;
+  UseWorkbench;
   InstallEditorAdapters;
   if GFeatureSource = nil then
   begin
@@ -111,6 +139,10 @@ begin
     GFeatureSource := nil;
   end;
   TAtlasIdeFavorites.Release;
+  TAtlasEditorProblems.Use(nil);
+  TAtlasProblemsCommands.Use(nil);
+  TAtlasResultsCommands.Use(nil);
+  TAtlasUndoCommands.Use(nil);
   TAtlasCodeEdits.Use(nil);
   TAtlasEditorElements.Use(nil);
   TAtlasEditorSettings.Use(nil);

@@ -270,6 +270,7 @@ Atlas.Common.Pascal.TypeConversions.Tests
 Lsp.Completion.ProjectFrequency.Tests
 Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
+Lsp.Completion.TypeFit.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
@@ -1028,3 +1029,5 @@ Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
 Atlas.Plugin.Editor.RoutineNesting.Tests
 Atlas.IDE.EditorSettings.Reader.Tests
+Atlas.IDE.Workbench.Access.Tests
+Atlas.Core.Problems.Tests

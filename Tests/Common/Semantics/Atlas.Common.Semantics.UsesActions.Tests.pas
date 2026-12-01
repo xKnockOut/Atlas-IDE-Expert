@@ -657,11 +657,11 @@ begin
     // Cursor auf Foo im Rumpf (Zeile 8).
     mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(8, 3, 8, 3), mContext, True, False);
     Assert.AreEqual(0, Integer(Length(mActions)));
-    Assert.AreEqual(0, mCalls.Count);
+    Assert.AreEqual(0, Integer(mCalls.Count));
     // Im uses-Abschnitt: Units.A wird nur in der implementation gebraucht und lässt sich verschieben.
     mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(3, 3, 3, 3), mContext, True, False);
     Assert.IsTrue(Length(mActions) > 0);
-    Assert.AreEqual(1, mCalls.Count);
+    Assert.AreEqual(1, Integer(mCalls.Count));
   finally
     mTree.Free;
     mCalls.Free;
@@ -704,8 +704,8 @@ begin
     mContext.ResolveTree := CountingTreeResolve(mTrees);
     mActions := TCodeActions.UsesActions(mText, mTree, TTextRange.Create(3, 3, 3, 3), mContext, True, True);
     Assert.IsTrue(Length(mActions) > 0);
-    Assert.AreEqual(0, mCalls.Count);
-    Assert.AreEqual(1, mTrees.Count);
+    Assert.AreEqual(0, Integer(mCalls.Count));
+    Assert.AreEqual(1, Integer(mTrees.Count));
     Assert.AreSame(TSyntaxTree.HandleOf(mTree), mTrees[0]);
   finally
     if mTrees <> nil then

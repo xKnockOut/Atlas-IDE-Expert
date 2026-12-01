@@ -36,7 +36,8 @@ type
     /// <summary>Schickt ASession den aktuellen Text aller offenen, schon abgeglichenen Dateien und der im Designer
     /// offenen Formulare (#402).</summary>
     procedure SyncOpenBuffers(ASession: TLspSession);
-    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt.</summary>
+    /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
+    /// übliche Beschriftung).</summary>
     function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
   end;
 
