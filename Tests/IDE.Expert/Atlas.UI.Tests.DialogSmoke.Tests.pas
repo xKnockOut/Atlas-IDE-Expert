@@ -37,7 +37,7 @@ uses
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListText,
+  Atlas.IDE.Tests.Testing.Hosting.ListText,
   Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.Compare,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -51,7 +51,8 @@ uses
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
-  Atlas.IDE.Tests.Testing.Contract.CaseTable;
+  Atlas.IDE.Tests.Testing.Contract.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 { TAtlasTestsDialogSmokeTests }
 
@@ -127,7 +128,7 @@ begin
   mTable.Method := 'Teile';
   mTable.Editable := True;
   mTable.Rows := TArray<TAtlasTestCaseRow>.Create(mRow);
-  mDialog := TAtlasTestsCaseTableDialog.CreateDialog(nil, mTable, Default(TAtlasTestsCaseTableDialog.THooks));
+  mDialog := TAtlasTestsCaseTableDialog.CreateDialog(nil, mTable, Default(TAtlasTestCaseTableHooks));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(-1, mDialog.DebugRow);

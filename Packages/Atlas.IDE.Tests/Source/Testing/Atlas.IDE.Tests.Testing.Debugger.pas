@@ -104,7 +104,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   System.IOUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,

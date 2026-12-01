@@ -1,0 +1,176 @@
+﻿unit Atlas.IDE.Tests.Testing.Hosting.Dialogs;
+
+// Fenster hinter IAtlasTestsDialogs (#3093): reicht jeden Dialog an sein Fenster weiter. Die Fall-Tabelle lebt als
+// IAtlasTestCaseTableView, solange der Ablauf sie hält; das Fenster gehört der Ansicht. Die Shell erzeugt die
+// Fenster und gibt sie über TAtlasTestsHost an die Abläufe. Nur im Hauptthread verwenden.
+
+interface
+
+uses
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Dialogs;
+
+type
+  TAtlasTestsDialogWindows = class(TInterfacedObject, IAtlasTestsDialogs)
+  public
+    procedure Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+    function CompareApproval(const ATest, AReceived: string;
+      const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+    function FromDebugStop(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
+      const ALocation: string): Boolean;
+    function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
+      out AFileReport: Boolean): Boolean;
+    function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
+      out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+    function CaseTable(const ATable: TAtlasTestCaseTable;
+      const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+    function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.UITypes,
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
+  Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
+  Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
+  Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
+  Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
+  Atlas.IDE.Tests.Testing.Hosting.ListDialog,
+  Atlas.IDE.Tests.Testing.Hosting.ListText,
+  Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;
+
+type
+  /// <summary>Fenster der Fall-Tabelle; gibt es frei, wenn der Ablauf die Ansicht loslässt.</summary>
+  TAtlasTestCaseTableWindow = class(TInterfacedObject, IAtlasTestCaseTableView)
+  private
+    FDialog: TAtlasTestsCaseTableDialog;
+  public
+    constructor Create(const ATable: TAtlasTestCaseTable; const AHooks: TAtlasTestCaseTableHooks);
+    destructor Destroy; override;
+    procedure ShowModal(out ADebugRow: Integer);
+    procedure ShowProblems(AGeneration: Integer; const AProposal: TAtlasTestCaseProposal);
+    procedure ShowRefused(const AReason: string);
+    procedure Applied;
+  end;
+
+{ TAtlasTestCaseTableWindow }
+
+constructor TAtlasTestCaseTableWindow.Create(const ATable: TAtlasTestCaseTable;
+  const AHooks: TAtlasTestCaseTableHooks);
+begin
+  inherited Create;
+  FDialog := TAtlasTestsCaseTableDialog.CreateDialog(nil, ATable, AHooks);
+end;
+
+destructor TAtlasTestCaseTableWindow.Destroy;
+begin
+  FreeAndNil(FDialog);
+  inherited;
+end;
+
+procedure TAtlasTestCaseTableWindow.ShowModal(out ADebugRow: Integer);
+begin
+  ADebugRow := -1;
+  if FDialog.ShowModal = mrRetry then
+  begin
+    ADebugRow := FDialog.DebugRow;
+  end;
+end;
+
+procedure TAtlasTestCaseTableWindow.ShowProblems(AGeneration: Integer; const AProposal: TAtlasTestCaseProposal);
+begin
+  FDialog.ShowProblems(AGeneration, AProposal);
+end;
+
+procedure TAtlasTestCaseTableWindow.ShowRefused(const AReason: string);
+begin
+  FDialog.ShowRefused(AReason);
+end;
+
+procedure TAtlasTestCaseTableWindow.Applied;
+begin
+  FDialog.Applied;
+end;
+
+{ TAtlasTestsDialogWindows }
+
+procedure TAtlasTestsDialogWindows.Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+begin
+  TAtlasTestsCompareDialog.Execute(ATest, AActual, AResult);
+end;
+
+function TAtlasTestsDialogWindows.CompareApproval(const ATest, AReceived: string;
+  const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+begin
+  Result := TAtlasTestsCompareDialog.ExecuteApproval(ATest, AReceived, AResult);
+end;
+
+function TAtlasTestsDialogWindows.FromDebugStop(var ADescription: TAtlasStopDescription;
+  var AChoice: TAtlasStopChoice; const ALocation: string): Boolean;
+begin
+  Result := TAtlasTestFromDebugDialog.Execute(ADescription, AChoice, ALocation);
+end;
+
+function TAtlasTestsDialogWindows.LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
+  out AFileReport: Boolean): Boolean;
+begin
+  Result := TAtlasLeakSetupDialog.Execute(AInfo, AChoice, AFileReport);
+end;
+
+function TAtlasTestsDialogWindows.Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+begin
+  Result := TAtlasTestsSlowestDialog.Execute(ARows, ASlowMs);
+end;
+
+function TAtlasTestsDialogWindows.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion;
+  ATodayLocked: Boolean; out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+var
+  mDialog: TAtlasTestsBoundaryDialog;
+  mLock: string;
+  mResult: Integer;
+begin
+  mLock := '';
+  if ATodayLocked then
+  begin
+    mLock := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNoTestProject);
+  end;
+  mDialog := TAtlasTestsBoundaryDialog.CreateDialog(nil, ASuggestion, mLock);
+  try
+    mResult := mDialog.ShowModal;
+    ACases := mDialog.Cases;
+  finally
+    mDialog.Free;
+  end;
+  case mResult of
+    mrOk:
+      Result := TAtlasBoundaryAnswer.Apply;
+    mrYes:
+      Result := TAtlasBoundaryAnswer.ApplyToday;
+  else
+    Result := TAtlasBoundaryAnswer.Cancel;
+  end;
+end;
+
+function TAtlasTestsDialogWindows.CaseTable(const ATable: TAtlasTestCaseTable;
+  const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+begin
+  Result := TAtlasTestCaseTableWindow.Create(ATable, AHooks);
+end;
+
+function TAtlasTestsDialogWindows.EditList(var AList: TAtlasTestList; ANew: Boolean;
+  const ATaken, ACategories: TArray<string>): Boolean;
+begin
+  Result := TAtlasTestsListDialog.Execute(AList, ANew, ATaken, ACategories, TAtlasTestListText.Texts);
+end;
+
+end.

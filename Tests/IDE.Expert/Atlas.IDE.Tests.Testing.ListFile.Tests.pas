@@ -25,7 +25,8 @@ implementation
 
 uses
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListFile;
+  Atlas.IDE.Tests.Testing.ListFile,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 function Entry(const AProject, ALastRun: string): TAtlasTestListProject;
 begin

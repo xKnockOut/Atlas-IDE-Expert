@@ -65,6 +65,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Run,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Lens,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Runner,

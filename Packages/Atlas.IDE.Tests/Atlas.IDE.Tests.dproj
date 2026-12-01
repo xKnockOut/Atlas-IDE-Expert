@@ -129,7 +129,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Series.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListText.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ListText.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListFile.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListView.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas"/>
@@ -206,6 +206,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lists.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

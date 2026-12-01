@@ -10,7 +10,7 @@
 //      tests.fromDebugStop.properties; in einem tieferen Rahmen kommen nur die
 //      Parameter aus der Kopfzeile des Aufrufstacks.
 //   4. "describe" mit den Werten: Literale, TODO, vorgeschlagener Name.
-//   5. Dialog (Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog), dann "create": WorkspaceEdit in
+//   5. Dialog (TAtlasTestsHost.Dialogs.FromDebugStop), dann "create": WorkspaceEdit in
 //      einem Schritt anwenden (auch neue Testunit samt .dpr/.dproj) und zum
 //      Test springen.
 // Den Server fragt das Modul nebenläufig über TAtlasIdeHost; Antworten kommen
@@ -47,7 +47,6 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
@@ -184,7 +183,7 @@ begin
       end;
       TAtlasTestFromDebugStop.KeepValues(mRun.Description, ARun.Description);
       TAtlasTestFromDebugStop.Preselect(mRun.Description);
-      if not TAtlasTestFromDebugDialog.Execute(mRun.Description, mRun.Choice,
+      if not TAtlasTestsHost.Dialogs.FromDebugStop(mRun.Description, mRun.Choice,
         ExtractFileName(mRun.Frame.FileName) + ':' + IntToStr(mRun.Frame.Line)) then
       begin
         Exit;

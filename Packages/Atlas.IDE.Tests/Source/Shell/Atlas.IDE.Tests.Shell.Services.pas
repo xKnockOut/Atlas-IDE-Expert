@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.Hosting.Ide;
+  Atlas.IDE.Tests.Testing.Hosting.Ide,
+  Atlas.IDE.Tests.Testing.Hosting.Dialogs;
 
 function ServerCommand: TAtlasTestsServerCommandFunc;
 begin
@@ -167,6 +168,7 @@ begin
       Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
     end;
   Result.Ide := TAtlasTestsIdeAccess.Create;
+  Result.Dialogs := TAtlasTestsDialogWindows.Create;
   Result.TakeGutterLine :=
     function(const AFileName: string; out ALine: Integer): Boolean
     begin

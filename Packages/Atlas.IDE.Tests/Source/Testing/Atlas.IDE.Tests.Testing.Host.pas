@@ -19,7 +19,8 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Tests.Testing.Contract.Ide;
+  Atlas.IDE.Tests.Testing.Contract.Ide,
+  Atlas.IDE.Tests.Testing.Contract.Dialogs;
 
 type
   /// <summary>Befehl im Hintergrund an den laufenden Server; ADone im Hauptthread, solange AScope offen ist.</summary>
@@ -88,6 +89,8 @@ type
     TakeGutterLine: TAtlasTestsTakeLineFunc;
     /// <summary>Rinne des Editors neu zeichnen.</summary>
     InvalidateGutter: TProc;
+    /// <summary>Dialoge des Features.</summary>
+    Dialogs: IAtlasTestsDialogs;
   end;
 
   TAtlasTestsHost = class
@@ -158,9 +161,20 @@ type
     class function TakeGutterLine(const AFileName: string; out ALine: Integer): Boolean; static;
     /// <summary>Rinne des Editors neu zeichnen.</summary>
     class procedure InvalidateGutter; static;
+    /// <summary>Dialoge des Features; ohne Dienste bricht jeder Dialog ab.</summary>
+    class function Dialogs: IAtlasTestsDialogs; static;
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 { TAtlasTestsNoIde }
 
@@ -198,6 +212,24 @@ type
   public
     procedure Start;
     procedure Stop;
+  end;
+
+  /// <summary>Dialoge ohne Fenster (Modul abgemeldet): jeder bricht ab.</summary>
+  TAtlasTestsNoDialogs = class(TInterfacedObject, IAtlasTestsDialogs)
+  public
+    procedure Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+    function CompareApproval(const ATest, AReceived: string;
+      const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+    function FromDebugStop(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
+      const ALocation: string): Boolean;
+    function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
+      out AFileReport: Boolean): Boolean;
+    function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
+      out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+    function CaseTable(const ATable: TAtlasTestCaseTable;
+      const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+    function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
   end;
 
 procedure TAtlasTestsNoTicker.Start;
@@ -323,6 +355,57 @@ end;
 function TAtlasTestsNoIde.NewTicker(AIntervalMs: Cardinal; const ATick: TProc): IAtlasTestsTicker;
 begin
   Result := TAtlasTestsNoTicker.Create;
+end;
+
+{ TAtlasTestsNoDialogs }
+
+procedure TAtlasTestsNoDialogs.Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+begin
+  // Ohne Fenster kein Dialog.
+end;
+
+function TAtlasTestsNoDialogs.CompareApproval(const ATest, AReceived: string;
+  const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+begin
+  Result := TAtlasTestsCompareChoice.Close;
+end;
+
+function TAtlasTestsNoDialogs.FromDebugStop(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
+  const ALocation: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoDialogs.LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
+  out AFileReport: Boolean): Boolean;
+begin
+  AChoice := Default(TAtlasLeakChoice);
+  AFileReport := False;
+  Result := False;
+end;
+
+function TAtlasTestsNoDialogs.Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+begin
+  Result := -1;
+end;
+
+function TAtlasTestsNoDialogs.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
+  out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+begin
+  ACases := nil;
+  Result := TAtlasBoundaryAnswer.Cancel;
+end;
+
+function TAtlasTestsNoDialogs.CaseTable(const ATable: TAtlasTestCaseTable;
+  const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoDialogs.EditList(var AList: TAtlasTestList; ANew: Boolean;
+  const ATaken, ACategories: TArray<string>): Boolean;
+begin
+  Result := False;
 end;
 
 { TAtlasTestsHost }
@@ -560,6 +643,16 @@ begin
   if Assigned(FServices.InvalidateGutter) then
   begin
     FServices.InvalidateGutter();
+  end;
+end;
+
+
+class function TAtlasTestsHost.Dialogs: IAtlasTestsDialogs;
+begin
+  Result := FServices.Dialogs;
+  if Result = nil then
+  begin
+    Result := TAtlasTestsNoDialogs.Create;
   end;
 end;
 

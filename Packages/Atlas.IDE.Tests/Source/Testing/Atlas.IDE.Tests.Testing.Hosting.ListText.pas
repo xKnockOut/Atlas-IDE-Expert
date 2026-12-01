@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tests.Testing.ListText;
+﻿unit Atlas.IDE.Tests.Testing.Hosting.ListText;
 
 // Beschreibung und Prüfung einer Testliste (#2167) für das Fenster
 // „Atlas-Tests“, ohne VCL und Open Tools API:
@@ -8,11 +8,13 @@
 //   der Sprache der Oberfläche gibt der Aufrufer (TAtlasTestListTexts).
 // - Problem: was der Dialog vor dem Übernehmen meldet (Name fehlt oder ist
 //   vergeben, dynamische Liste ohne Regel).
+// - Texts und Header: die Texte in der Sprache der Oberfläche und die ganze
+//   Kopfzeile der Listenleiste (Beschreibung, Zahl der Tests, Ablage).
 
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 type
 {$SCOPEDENUMS ON}
@@ -41,12 +43,17 @@ type
     /// anderen Listen), dynamisch (ADynamic) ohne Regel.</summary>
     class function Problem(const AList: TAtlasTestList; ADynamic: Boolean;
       const ATaken: TArray<string>): TAtlasTestListProblem; static;
+    /// <summary>Texte der Beschreibung in der Sprache der Oberfläche.</summary>
+    class function Texts: TAtlasTestListTexts; static;
+    /// <summary>Kopfzeile der Listenleiste: Beschreibung, AInList von ATotal Tests und Ablage.</summary>
+    class function Header(const AList: TAtlasTestList; AInList, ATotal: Integer): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasTestListText }
 
@@ -102,6 +109,34 @@ begin
   begin
     Result := TAtlasTestListProblem.NoRule;
   end;
+end;
+
+
+class function TAtlasTestListText.Texts: TAtlasTestListTexts;
+begin
+  Result := Default(TAtlasTestListTexts);
+  Result.Rules[TAtlasTestListRuleKind.Category, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIs);
+  Result.Rules[TAtlasTestListRuleKind.Category, True] :=
+    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIsNot);
+  Result.Rules[TAtlasTestListRuleKind.Pattern, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatches);
+  Result.Rules[TAtlasTestListRuleKind.Pattern, True] :=
+    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatchesNot);
+  Result.Rules[TAtlasTestListRuleKind.State, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIs);
+  Result.Rules[TAtlasTestListRuleKind.State, True] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIsNot);
+  Result.States[TAtlasTestListState.Failed] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateFailed);
+  Result.States[TAtlasTestListState.NotRun] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateNotRun);
+  Result.States[TAtlasTestListState.Stale] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateStale);
+  Result.AndText := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAnd);
+  Result.Fixed := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsFixed);
+end;
+
+class function TAtlasTestListText.Header(const AList: TAtlasTestList; AInList, ATotal: Integer): string;
+const
+  cStores: array[TAtlasTestListStore] of TAtlasTestsTextId = (TAtlasTestsTextId.ListsStoreProject,
+    TAtlasTestsTextId.ListsStorePersonal);
+begin
+  Result := Describe(AList, Texts) + ' · ' + TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsCount, [AInList, ATotal]) +
+    ' · ' + TAtlasTestsStrings.Text(cStores[AList.Store]);
 end;
 
 end.

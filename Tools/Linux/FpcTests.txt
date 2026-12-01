@@ -912,7 +912,7 @@ Atlas.IDE.Tests.Testing.CaseTable.Tests
 Atlas.IDE.Tests.Testing.BoundaryCases.Tests
 Atlas.IDE.Tests.Testing.Untested.Tests
 Atlas.IDE.Tests.Testing.Lists.Tests
-Atlas.IDE.Tests.Testing.ListText.Tests
+Atlas.IDE.Tests.Testing.Hosting.ListText.Tests
 Atlas.IDE.Tests.Testing.ListFile.Tests
 Atlas.IDE.Tests.Testing.Log.Tests
 Atlas.Core.InlayHints.Store.Tests

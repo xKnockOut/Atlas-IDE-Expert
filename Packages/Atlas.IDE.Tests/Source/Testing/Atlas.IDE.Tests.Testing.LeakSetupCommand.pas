@@ -2,7 +2,7 @@
 
 // Befehl „Leckprüfung einrichten …“ (#1880) des Moduls Tests: Projekt aus der
 // Auswahl der Projektverwaltung, sonst das aktive. Ablauf:
-//   1. atlas.server.leakSetup [uri] → Stand, Dialog (Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog)
+//   1. atlas.server.leakSetup [uri] → Stand, Dialog (TAtlasTestsHost.Dialogs.LeakSetup)
 //   2. mit der gewählten Variante noch einmal → Plan
 //   3. Einfügungen in den Hauptquelltext mit Vorschau wie beim Umbenennen
 //      (rückgängig im Editor), Symbole über die Projektoptionen der IDE in die
@@ -40,7 +40,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Contract.LeakSetup;
 
@@ -215,7 +214,7 @@ begin
         Report(TAtlasTestsTextId.LeakSetupNoServer, []);
         Exit;
       end;
-      if TAtlasLeakSetupDialog.Execute(mInfo, mChoice, mFileReport) then
+      if TAtlasTestsHost.Dialogs.LeakSetup(mInfo, mChoice, mFileReport) then
       begin
         RequestPlan(AScope, mInfo, mChoice, mFileReport);
       end;

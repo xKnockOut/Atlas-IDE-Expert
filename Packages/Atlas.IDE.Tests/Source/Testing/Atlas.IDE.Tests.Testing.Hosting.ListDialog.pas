@@ -8,7 +8,7 @@
 // bzw. Stände zur Auswahl) mit „Regel hinzufügen“ und „Regel entfernen“.
 // Einwände (Name fehlt oder ist vergeben, keine Regel) zeigt die Hinweiszeile;
 // „OK“ schließt erst ohne Einwand. Prüfung und Beschreibung der Regeln in
-// Atlas.IDE.Tests.Testing.ListText.
+// Atlas.IDE.Tests.Testing.Hosting.ListText.
 
 interface
 
@@ -18,8 +18,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListText;
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Hosting.ListText;
 
 type
   TAtlasTestsListDialog = class(TAtlasDialog)

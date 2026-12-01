@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tests.Shell.Explorer;
 
 // Fenster „Atlas-Tests“ (#1776) mit Testlisten (#2167), Teststand in der Statusleiste (#1777) und dem Verlauf der
-// wackelnden Tests (#1773), aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt sie mit dem
-// Läufer:
+// wackelnden Tests (#1773), aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt sie mit
+// dem Läufer:
 // - Befehle „Atlas-Tests“ und „Wackelnde Tests zeigen“ (#1773, Filter „wackelt“),
 // - je Testliste ein Befehl „Testliste ausführen: <Name>“ und die Taste tests.lists.runKey für die zuletzt
 //   benutzte,

@@ -35,7 +35,8 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListView;
+  Atlas.IDE.Tests.Testing.ListView,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 const
   // Knoten von Build: Unit, Fixture, Addiert, Teilt, Teilt.Eins, Teilt.Zwei, Spaeter.

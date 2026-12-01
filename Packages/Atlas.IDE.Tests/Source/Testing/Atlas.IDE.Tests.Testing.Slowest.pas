@@ -5,7 +5,7 @@
 //   Modul die Ergebnisse des Testprojekts dieser Sitzung; ein neuer Lauf
 //   ersetzt die Tests gleichen Namens, ein anderes Testprojekt beginnt neu.
 //   Den Lauf reicht es danach an ANext weiter.
-// - Der Befehl zeigt das Fenster Atlas.IDE.Tests.Testing.Hosting.SlowestDialog mit allen Tests mit
+// - Der Befehl zeigt das Fenster TAtlasTestsHost.Dialogs.Slowest mit allen Tests mit
 //   Dauer, der langsamste zuerst; die gewählte Zeile öffnet den Methodenkopf
 //   des Tests im Editor.
 // - Ohne Ergebnisse mit Dauer eine Zeile in der Meldungsansicht.
@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Contract.Durations;
 
@@ -112,7 +112,7 @@ begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestNone));
     Exit;
   end;
-  mChosen := TAtlasTestsSlowestDialog.Execute(mRows, mSlowMs);
+  mChosen := TAtlasTestsHost.Dialogs.Slowest(mRows, mSlowMs);
   if (mChosen >= 0) and (mChosen <= High(mRows)) then
   begin
     Open(mRows[mChosen].Test);

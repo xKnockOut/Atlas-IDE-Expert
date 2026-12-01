@@ -48,9 +48,6 @@ type
   TAtlasTestFinish = (Cancelled, TimedOut, NoReport, Report);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Texte der Dauer an der Marke (#1772); deklariert in Atlas.IDE.Tests.Testing.Durations.</summary>
-  TAtlasTestDurationTexts = Atlas.IDE.Tests.Testing.Durations.TAtlasTestDurationTexts;
-
   /// <summary>Ein Test, den der Lauf einer Marke ergibt: Methode und Fall ('' ohne [TestCase]).</summary>
   TAtlasTestKey = record
     Method: string;

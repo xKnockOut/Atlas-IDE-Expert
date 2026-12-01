@@ -4,6 +4,9 @@
 
 interface
 
+uses
+  System.SysUtils;
+
 type
   TAtlasTestCaseColumn = record
     Name: string;
@@ -59,6 +62,38 @@ type
     Reason: string;
   end;
 
+  /// <summary>Zeilen an den Server schicken; die Antwort kommt mit AGeneration zurück.</summary>
+  TAtlasTestCaseRowsProc = reference to procedure(const ARows: TArray<TAtlasTestCaseRow>; AGeneration: Integer);
+  /// <summary>Fall der Zeile AFrom (Index im Quelltext) ausführen.</summary>
+  TAtlasTestCaseRunProc = reference to procedure(AFrom: Integer);
+  /// <summary>Text „Letzter Lauf“ des Falls AFrom; '' ohne Lauf.</summary>
+  TAtlasTestCaseLastRunFunc = reference to function(AFrom: Integer): string;
+
+  /// <summary>Wege des Fensters nach außen.</summary>
+  TAtlasTestCaseTableHooks = record
+    Check: TAtlasTestCaseRowsProc;
+    Apply: TAtlasTestCaseRowsProc;
+    Run: TAtlasTestCaseRunProc;
+    LastRun: TAtlasTestCaseLastRunFunc;
+    /// <summary>Zählt Änderungen an den Läufen; ändert sie sich, liest das Fenster „Letzter Lauf“ neu.</summary>
+    Version: TFunc<Integer>;
+  end;
+
+  /// <summary>Offenes Fenster der Tabelle; Antworten des Servers erreichen es, solange es offen ist.</summary>
+  IAtlasTestCaseTableView = interface
+    ['{B83DFDEB-F98B-41D9-8927-F793CF66C341}']
+    /// <summary>Modal zeigen; ADebugRow ist der Fall (Index im Quelltext), der danach im Debugger laufen soll,
+    /// sonst -1.</summary>
+    procedure ShowModal(out ADebugRow: Integer);
+    /// <summary>Antwort auf Check bzw. Apply mit Nummer AGeneration: Fehler je Zelle übernehmen; ältere
+    /// Antworten verwirft das Fenster.</summary>
+    procedure ShowProblems(AGeneration: Integer; const AProposal: TAtlasTestCaseProposal);
+    /// <summary>Schreiben ist gescheitert: Grund zeigen, Übernehmen wieder freigeben.</summary>
+    procedure ShowRefused(const AReason: string);
+    /// <summary>Geschrieben: Fenster schließen.</summary>
+    procedure Applied;
+  end;
+
   /// <summary>Bearbeitung der Zeilen im Fenster.</summary>
   TAtlasTestCaseRows = record
   public
@@ -82,9 +117,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils;
 
 { Methoden }
 

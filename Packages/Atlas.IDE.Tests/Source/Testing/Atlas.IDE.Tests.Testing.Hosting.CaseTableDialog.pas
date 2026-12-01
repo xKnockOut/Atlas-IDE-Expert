@@ -7,9 +7,10 @@
 //   Null    | 1          | x          | fehlgeschlagen        (x rot umrandet, Tooltip „Keine Ganzzahl“)
 //   [Zeile hinzufügen] [Zeile löschen] [Nach oben] [Nach unten] [Diesen Fall ausführen] [Im Debugger ausführen]
 //   Hinweis bzw. Fehler                                                         [Übernehmen] [Schließen]
-// Die Daten (Atlas.IDE.Tests.Testing.Contract.CaseTable) und alle Wege nach außen kommen über THooks: Prüfen und
-// Schreiben fragen den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen und Letzter Lauf gehen an
-// den Läufer. Geprüft wird nach einer Tipp-Pause; jede Prüfung trägt eine Nummer, ältere Antworten verfallen.
+// Die Daten und alle Wege nach außen (TAtlasTestCaseTableHooks) stehen in Atlas.IDE.Tests.Testing.Contract.CaseTable:
+// Prüfen und Schreiben fragen den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen
+// und Letzter Lauf gehen an den Läufer. Geprüft wird nach einer Tipp-Pause; jede Prüfung trägt eine Nummer, ältere
+// Antworten verfallen.
 // Im Debugger ausführen schließt das Fenster (ModalResult mrRetry, DebugRow nennt die Zeile), damit der Debugger
 // nicht hinter einem modalen Fenster startet.
 
@@ -27,23 +28,8 @@ uses
   Atlas.Vcl.Forms.Dialog;
 
 type
-  /// <summary>Zeilen an den Server schicken; die Antwort kommt mit AGeneration zurück.</summary>
-  TAtlasTestCaseRowsProc = reference to procedure(const ARows: TArray<TAtlasTestCaseRow>; AGeneration: Integer);
-  /// <summary>Fall der Zeile AFrom (Index im Quelltext) ausführen.</summary>
-  TAtlasTestCaseRunProc = reference to procedure(AFrom: Integer);
-  /// <summary>Text „Letzter Lauf“ des Falls AFrom; '' ohne Lauf.</summary>
-  TAtlasTestCaseLastRunFunc = reference to function(AFrom: Integer): string;
-
   TAtlasTestsCaseTableDialog = class(TAtlasDialog)
   public type
-    THooks = record
-      Check: TAtlasTestCaseRowsProc;
-      Apply: TAtlasTestCaseRowsProc;
-      Run: TAtlasTestCaseRunProc;
-      LastRun: TAtlasTestCaseLastRunFunc;
-      /// <summary>Zählt Änderungen an den Läufen; ändert sie sich, liest das Fenster „Letzter Lauf“ neu.</summary>
-      Version: TFunc<Integer>;
-    end;
     /// <summary>Knöpfe des Fensters; Tag des Knopfs ist der Wert.</summary>
     TTableAction = (taAdd, taDelete, taUp, taDown, taRun, taDebug, taApply);
   public const
@@ -58,7 +44,7 @@ type
   private
     FTable: TAtlasTestCaseTable;
     FRows: TArray<TAtlasTestCaseRow>;
-    FHooks: THooks;
+    FHooks: TAtlasTestCaseTableHooks;
     FGrid: TStringGrid;
     FNote: TAtlasNoteLabel;
     FButtons: array[TTableAction] of TButton;
@@ -92,7 +78,8 @@ type
     procedure ApplyRows;
     procedure Tick(Sender: TObject);
   public
-    constructor CreateDialog(AOwner: TComponent; const ATable: TAtlasTestCaseTable; const AHooks: THooks);
+    constructor CreateDialog(AOwner: TComponent; const ATable: TAtlasTestCaseTable;
+      const AHooks: TAtlasTestCaseTableHooks);
     destructor Destroy; override;
     /// <summary>Antwort auf Check bzw. Apply mit Nummer AGeneration: Fehler je Zelle übernehmen; ältere
     /// Antworten verwirft das Fenster.</summary>
@@ -136,7 +123,7 @@ end;
 { TAtlasTestsCaseTableDialog }
 
 constructor TAtlasTestsCaseTableDialog.CreateDialog(AOwner: TComponent; const ATable: TAtlasTestCaseTable;
-  const AHooks: THooks);
+  const AHooks: TAtlasTestCaseTableHooks);
 const
   cCaptions: array[taAdd..taDebug] of TAtlasTestsTextId = (TAtlasTestsTextId.TestsCaseTableAddRow,
     TAtlasTestsTextId.TestsCaseTableDeleteRow, TAtlasTestsTextId.TestsCaseTableUp, TAtlasTestsTextId.TestsCaseTableDown,
@@ -194,7 +181,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  FHooks := Default(THooks);
+  FHooks := Default(TAtlasTestCaseTableHooks);
   inherited Destroy;
 end;
 

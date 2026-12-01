@@ -8,7 +8,7 @@
 //   (veraltete Ergebnisse, #1770), denn der Läufer hat einen Haken.
 // - Befehl „Erwartet und erhalten vergleichen“ (Run): Fehlschlag des Tests
 //   am Cursor (Testunit im oberen Editor, auch ein Fall eines [TestCase]),
-//   sonst der zuletzt gemeldete; zeigt das Fenster Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
+//   sonst der zuletzt gemeldete; zeigt den Vergleich (TAtlasTestsHost.Dialogs.Compare),
 //   mit tests.compare.format JSON und XML eingerückt.
 // - Ohne Fehlschlag mit Werten eine Zeile in der Meldungsansicht.
 // - Knöpfe „Vergleichen“: an der Testmarke (CanCompare/Show mit der Auswahl
@@ -101,7 +101,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.ApprovalFiles,
-  Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
+  Atlas.IDE.Tests.Testing.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -171,19 +172,21 @@ begin
   end
   else
   begin
-    TAtlasTestsCompareDialog.Execute(TAtlasTestRun.ShortName(ACase), ACase.Expected, ACase.Actual,
-      TAtlasSettings.Current.TestsCompareFormat);
+    TAtlasTestsHost.Dialogs.Compare(TAtlasTestRun.ShortName(ACase), ACase.Actual,
+      TAtlasTestCompare.Build(ACase.Expected, ACase.Actual, TAtlasSettings.Current.TestsCompareFormat));
   end;
 end;
 
 procedure TAtlasIdeTestCompare.OpenApproval(const ACase: TTestCaseResult; const AHit: TAtlasApprovalHit);
 var
   mKey: string;
+  mReceived: string;
 begin
   mKey := KeyOf(ACase.UnitName, ACase.Fixture, ACase.Method, ACase.CaseName);
-  case TAtlasTestsCompareDialog.ExecuteApproval(TAtlasTestRun.ShortName(ACase),
-    TAtlasTestApproval.ReadSide(AHit.Approved), TAtlasTestApproval.ReadSide(AHit.Received),
-    TAtlasSettings.Current.TestsCompareFormat) of
+  mReceived := TAtlasTestApproval.ReadSide(AHit.Received);
+  case TAtlasTestsHost.Dialogs.CompareApproval(TAtlasTestRun.ShortName(ACase), mReceived,
+    TAtlasTestCompare.Build(TAtlasTestApproval.ReadSide(AHit.Approved), mReceived,
+    TAtlasSettings.Current.TestsCompareFormat)) of
     TAtlasTestsCompareChoice.Close:
       ;
     TAtlasTestsCompareChoice.Accept:

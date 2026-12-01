@@ -47,7 +47,7 @@ type
     FLine: Integer;
     FToday: TToday;
     function Ask(const ACommand, AArgumentsJson: string; const ADone: TProc<string>): Boolean;
-    class function TodayLock: string; static;
+    class function TodayLocked: Boolean; static;
     procedure Show(const ASuggestion: TAtlasBoundarySuggestion);
     procedure Apply(const ACases: TArray<TAtlasBoundaryCase>; AToday: Boolean);
     procedure Applied(const AJson: string; const ACases: TArray<TAtlasBoundaryCase>; AToday: Boolean);
@@ -85,7 +85,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
+  Atlas.IDE.Tests.Testing.Contract.Dialogs,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasIdeBoundaryCases }
@@ -105,19 +105,14 @@ begin
     TAtlasFeature.Build, ACommand, AArgumentsJson, cTimeoutMs, ADone);
 end;
 
-class function TAtlasIdeBoundaryCases.TodayLock: string;
+class function TAtlasIdeBoundaryCases.TodayLocked: Boolean;
 begin
-  Result := '';
-  if TAtlasIdeTestProjects.TestProjects('') = nil then
-  begin
-    Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNoTestProject);
-  end;
+  Result := TAtlasIdeTestProjects.TestProjects('') = nil;
 end;
 
 procedure TAtlasIdeBoundaryCases.Show(const ASuggestion: TAtlasBoundarySuggestion);
 var
-  mDialog: TAtlasTestsBoundaryDialog;
-  mResult: Integer;
+  mAnswer: TAtlasBoundaryAnswer;
   mCases: TArray<TAtlasBoundaryCase>;
 begin
   if FShowing then
@@ -126,19 +121,13 @@ begin
   end;
   FShowing := True;
   try
-    mDialog := TAtlasTestsBoundaryDialog.CreateDialog(nil, ASuggestion, TodayLock);
-    try
-      mResult := mDialog.ShowModal;
-      mCases := mDialog.Cases;
-    finally
-      mDialog.Free;
-    end;
+    mAnswer := TAtlasTestsHost.Dialogs.BoundaryCases(ASuggestion, TodayLocked, mCases);
   finally
     FShowing := False;
   end;
-  if (mResult = mrOk) or (mResult = mrYes) then
+  if mAnswer <> TAtlasBoundaryAnswer.Cancel then
   begin
-    Apply(mCases, mResult = mrYes);
+    Apply(mCases, mAnswer = TAtlasBoundaryAnswer.ApplyToday);
   end;
 end;
 

@@ -15,7 +15,8 @@
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 type
   /// <summary>Eintrag eines Testprojekts.</summary>

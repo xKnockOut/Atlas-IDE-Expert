@@ -3,8 +3,8 @@
 // TestCase-Tabelle in der IDE (#1879, tests.testCaseTable):
 // - Öffnen: Befehl „TestCase-Tabelle bearbeiten …“ (Cursor an Attributen oder Deklaration einer Testmethode mit
 //   [TestCase]) bzw. Klick auf „Tabelle“ an der Marke der Testlinse. Atlas fragt den Server
-//   (atlas.server.testCases [uri, zeile], nebenläufig, startet ihn bei Bedarf) und zeigt die Antwort im Fenster
-//   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog.
+//   (atlas.server.testCases [uri, zeile], nebenläufig, startet ihn bei Bedarf) und zeigt die Antwort im Fenster der
+//   Tabelle (TAtlasTestsHost.Dialogs.CaseTable).
 // - Prüfen beim Tippen und Übernehmen: dieselbe Anfrage mit den Zeilen des Fensters; der Server antwortet mit
 //   Fehlern je Zelle und einem WorkspaceEdit, das TAtlasIdeWorkspaceEdit in den Puffer schreibt (ein
 //   Rückgängig-Schritt). Danach schließt das Fenster.
@@ -22,7 +22,6 @@ uses
   Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
   Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 type
@@ -33,7 +32,7 @@ type
     FScope: IAtlasModuleScope;
     FTests: TAtlasIdeTests;
     FDebugger: TAtlasIdeTestDebugger;
-    FDialog: TAtlasTestsCaseTableDialog;
+    FDialog: IAtlasTestCaseTableView;
     FFileName: string;
     FLine: Integer;
     FUri: string;
@@ -48,7 +47,7 @@ type
     procedure Applied(const AJson: string; AGeneration: Integer);
     function LastRun(AFrom: Integer): string;
     procedure RunCase(AFrom: Integer; ADebug: Boolean);
-    function Hooks: TAtlasTestsCaseTableDialog.THooks;
+    function Hooks: TAtlasTestCaseTableHooks;
   public
     /// <summary>AScope, ATests und ADebugger gehören dem Modul und leben länger.</summary>
     constructor Create(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger);
@@ -63,7 +62,6 @@ type
 implementation
 
 uses
-  System.UITypes,
   System.JSON,
   Atlas.Text.Lines,
   Atlas.Text.TestResults,
@@ -97,7 +95,6 @@ end;
 
 procedure TAtlasIdeTestCaseTable.Show(const ATable: TAtlasTestCaseTable);
 var
-  mResult: Integer;
   mDebugRow: Integer;
 begin
   if FDialog <> nil then
@@ -109,14 +106,17 @@ begin
   begin
     FTestIndex := -1;
   end;
-  FDialog := TAtlasTestsCaseTableDialog.CreateDialog(nil, ATable, Hooks);
-  try
-    mResult := FDialog.ShowModal;
-    mDebugRow := FDialog.DebugRow;
-  finally
-    FreeAndNil(FDialog);
+  FDialog := TAtlasTestsHost.Dialogs.CaseTable(ATable, Hooks);
+  if FDialog = nil then
+  begin
+    Exit;
   end;
-  if (mResult = mrRetry) and (mDebugRow >= 0) then
+  try
+    FDialog.ShowModal(mDebugRow);
+  finally
+    FDialog := nil;
+  end;
+  if mDebugRow >= 0 then
   begin
     RunCase(mDebugRow, True);
   end;
@@ -242,12 +242,12 @@ begin
   end;
 end;
 
-function TAtlasIdeTestCaseTable.Hooks: TAtlasTestsCaseTableDialog.THooks;
+function TAtlasIdeTestCaseTable.Hooks: TAtlasTestCaseTableHooks;
 var
   mSelf: TAtlasIdeTestCaseTable;
 begin
   mSelf := Self;
-  Result := Default(TAtlasTestsCaseTableDialog.THooks);
+  Result := Default(TAtlasTestCaseTableHooks);
   Result.Check :=
     procedure(const ARows: TArray<TAtlasTestCaseRow>; AGeneration: Integer)
     begin

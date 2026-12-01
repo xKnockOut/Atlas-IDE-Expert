@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tests.Testing.ListText.Tests;
+﻿unit Atlas.IDE.Tests.Testing.Hosting.ListText.Tests;
 
 // Tests der Beschreibung einer Testliste (#2167): Regeln mit „und“, Stand als
 // Text, feste Liste mit Zahl der Einträge; Einwände des Dialogs.
@@ -25,7 +25,8 @@ implementation
 
 uses
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListText;
+  Atlas.IDE.Tests.Testing.Hosting.ListText,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 function Texts: TAtlasTestListTexts;
 begin

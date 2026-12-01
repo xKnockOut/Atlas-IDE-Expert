@@ -37,8 +37,8 @@
 // - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
 //   und „Testabdeckung ausblenden“; ihr Zustand ist ein eigener Teil der Feature-Tabelle (läuft auch ohne
 //   tests.run, solange tests.coverage an ist),
-// - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der Methode
-//   prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü, Kontextmenü
+// - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
+//   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü, Kontextmenü
 //   normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.Hosting.MutationMarks),
 // - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
 //   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),

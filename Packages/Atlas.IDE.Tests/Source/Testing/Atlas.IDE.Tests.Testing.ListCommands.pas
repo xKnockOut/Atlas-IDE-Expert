@@ -24,9 +24,10 @@ uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Lists,
-  Atlas.IDE.Tests.Testing.ListText,
+  Atlas.IDE.Tests.Testing.Hosting.ListText,
   Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
+  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 type
   /// <summary>Stand des Fensters: Testprojekt (.dproj) und, wenn verlangt, Units und Knoten des Baums.</summary>
@@ -98,7 +99,6 @@ type
     /// <summary>tests.lists geändert: Reiter zeigen bzw. verbergen.</summary>
     procedure ApplySettings;
     /// <summary>Texte der Beschreibung in der Sprache der Oberfläche.</summary>
-    class function Texts: TAtlasTestListTexts; static;
     /// <summary>Die Testlisten des Moduls (für das Fenster, das sonst ein Feld bräuchte); nil ohne.</summary>
     class property Instance: TAtlasIdeTestLists read FInstance;
   end;
@@ -121,7 +121,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
-  Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Texts;
 
 const
@@ -392,7 +391,7 @@ begin
   begin
     mCategories := TAtlasTestListView.Categories(FSource(True).Units);
   end;
-  Result := TAtlasTestsListDialog.Execute(AList, ANew, Taken(AExcept), mCategories, Texts);
+  Result := TAtlasTestsHost.Dialogs.EditList(AList, ANew, Taken(AExcept), mCategories);
 end;
 
 function TAtlasIdeTestLists.SelectedNames(out ASource: TAtlasTestListSource): TArray<string>;
@@ -610,9 +609,6 @@ end;
 
 function TAtlasIdeTestLists.Filter(AFrame: TAtlasTestsExplorerFrame; const AUnits: TArray<TAtlasTestUnitInput>;
   const ANodes: TArray<TAtlasTestNode>; const AVisible: TArray<Boolean>): TArray<Boolean>;
-const
-  cStores: array[TAtlasTestListStore] of TAtlasTestsTextId = (TAtlasTestsTextId.ListsStoreProject,
-    TAtlasTestsTextId.ListsStorePersonal);
 var
   mItems: TAtlasTestListItems;
   mMembers: TArray<Boolean>;
@@ -628,9 +624,7 @@ begin
   mItems := TAtlasTestListView.Items(AUnits, ANodes);
   mMembers := TAtlasTestListModel.Members(mList, mItems);
   TAtlasTestListModel.Count(mItems, mMembers, mInList, mTotal);
-  AFrame.ListBar.SetHeader(TAtlasTestListText.Describe(mList, Texts) + ' · ' +
-    TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsCount, [mInList, mTotal]) + ' · ' +
-    TAtlasTestsStrings.Text(cStores[mList.Store]));
+  AFrame.ListBar.SetHeader(TAtlasTestListText.Header(mList, mInList, mTotal));
   Result := TAtlasTestListView.Visible(ANodes, AVisible, mItems, mMembers);
 end;
 
@@ -697,24 +691,6 @@ begin
     Exit;
   end;
   Changed;
-end;
-
-class function TAtlasIdeTestLists.Texts: TAtlasTestListTexts;
-begin
-  Result := Default(TAtlasTestListTexts);
-  Result.Rules[TAtlasTestListRuleKind.Category, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIs);
-  Result.Rules[TAtlasTestListRuleKind.Category, True] :=
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIsNot);
-  Result.Rules[TAtlasTestListRuleKind.Pattern, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatches);
-  Result.Rules[TAtlasTestListRuleKind.Pattern, True] :=
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatchesNot);
-  Result.Rules[TAtlasTestListRuleKind.State, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIs);
-  Result.Rules[TAtlasTestListRuleKind.State, True] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIsNot);
-  Result.States[TAtlasTestListState.Failed] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateFailed);
-  Result.States[TAtlasTestListState.NotRun] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateNotRun);
-  Result.States[TAtlasTestListState.Stale] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateStale);
-  Result.AndText := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAnd);
-  Result.Fixed := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsFixed);
 end;
 
 end.

@@ -74,7 +74,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.DUnitX,
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
 
 function NewTest(const AMethod: string; const ACategories: TArray<string>): TDUnitXTest;
 begin

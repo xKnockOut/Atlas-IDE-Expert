@@ -79,7 +79,7 @@ contains
   Atlas.IDE.Tests.Testing.Series in 'Source\Testing\Atlas.IDE.Tests.Testing.Series.pas',
   Atlas.IDE.Tests.Testing.UnitScans in 'Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas',
   Atlas.IDE.Tests.Testing.Lists in 'Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas',
-  Atlas.IDE.Tests.Testing.ListText in 'Source\Testing\Atlas.IDE.Tests.Testing.ListText.pas',
+  Atlas.IDE.Tests.Testing.Hosting.ListText in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.ListText.pas',
   Atlas.IDE.Tests.Testing.ListFile in 'Source\Testing\Atlas.IDE.Tests.Testing.ListFile.pas',
   Atlas.IDE.Tests.Testing.ListView in 'Source\Testing\Atlas.IDE.Tests.Testing.ListView.pas',
   Atlas.IDE.Tests.Testing.StatusField in 'Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas',
@@ -146,6 +146,9 @@ contains
   Atlas.IDE.Tests.Testing.Contract.Durations in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas',
   Atlas.IDE.Tests.Testing.Contract.LeakSetup in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas',
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas',
-  Atlas.IDE.Tests.Testing.Contract.CaseTable in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas';
+  Atlas.IDE.Tests.Testing.Contract.CaseTable in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas',
+  Atlas.IDE.Tests.Testing.Contract.Lists in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lists.pas',
+  Atlas.IDE.Tests.Testing.Contract.Dialogs in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas',
+  Atlas.IDE.Tests.Testing.Hosting.Dialogs in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas';
 
 end.
