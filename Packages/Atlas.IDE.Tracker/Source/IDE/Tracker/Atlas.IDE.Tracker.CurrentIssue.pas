@@ -40,7 +40,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Tracker.CurrentIssue,
+  Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.Core.Tracker.CurrentIssuePlan,
   Atlas.Core.Tracker.Files,
   Atlas.IDE.Foundation.Settings;
