@@ -40,6 +40,10 @@ type
     FChoice: TAtlasScopeChoice;
     /// <summary>Kennung der gefüllten Einträge; '' = noch nicht gefüllt.</summary>
     FFilledKey: string;
+    /// <summary>Zuletzt in die Liste geschriebener Eintrag (-2 = noch keiner). Fill schreibt nur, wenn sich das
+    /// Ziel geändert hat: Der Prüf-Timer ruft Fill bei jedem Tick, und die aufgeklappte Liste meldet den Eintrag
+    /// unter der Maus als gewählt; ein erneutes ItemIndex setzte die Markierung dann ständig zurück.</summary>
+    FShownIndex: Integer;
     procedure DrawItem(AControl: TWinControl; AIndex: Integer; ARect: TRect; AState: TOwnerDrawState);
     /// <summary>Text des Eintrags AIndex der Liste.</summary>
     function ItemText(AIndex: Integer): string;
@@ -97,6 +101,7 @@ begin
   FHost := AHost;
   FCombo := ACombo;
   FFixedTexts := AFixedTexts;
+  FShownIndex := -2;
   FShowProjects := True;
   FChoice := TAtlasScopeChoice.Create(TAtlasFindingScope.Group, '');
   FList := TAtlasScopeList.Create(nil, FShowProjects);
@@ -183,6 +188,7 @@ function TAtlasProblemsScopeBox.Fill: Boolean;
 var
   mResolved: TAtlasScopeChoice;
   mIndex: Integer;
+  mRefilled: Boolean;
 begin
   FList := TAtlasScopeList.Create(FProjects, FShowProjects);
   mResolved := FList.Resolve(FChoice);
@@ -193,7 +199,8 @@ begin
   begin
     Exit;
   end;
-  if (FFilledKey <> FList.Key) or (FCombo.Items.Count <> FList.Count) then
+  mRefilled := (FFilledKey <> FList.Key) or (FCombo.Items.Count <> FList.Count);
+  if mRefilled then
   begin
     FFilledKey := FList.Key;
     FCombo.Items.BeginUpdate;
@@ -208,7 +215,13 @@ begin
     end;
     FitSizes;
   end;
-  FCombo.ItemIndex := FList.IndexOf(FChoice);
+  // Nur bei neuen Einträgen oder neuer Wahl: Die Markierung in der offenen Liste gehört dem Benutzer.
+  mIndex := FList.IndexOf(FChoice);
+  if mRefilled or (mIndex <> FShownIndex) then
+  begin
+    FShownIndex := mIndex;
+    FCombo.ItemIndex := mIndex;
+  end;
 end;
 
 function TAtlasProblemsScopeBox.SetProjects(const AProjects: TArray<TAtlasScopeProject>): Boolean;
@@ -235,9 +248,11 @@ var
 begin
   if (FCombo.ItemIndex < 0) or FList.IsSeparator(FCombo.ItemIndex) then
   begin
-    FCombo.ItemIndex := FList.IndexOf(FChoice);
+    FShownIndex := FList.IndexOf(FChoice);
+    FCombo.ItemIndex := FShownIndex;
     Exit(False);
   end;
+  FShownIndex := FCombo.ItemIndex;
   mNext := FList.ChoiceAt(FCombo.ItemIndex);
   Result := not mNext.Same(FChoice);
   FChoice := mNext;
