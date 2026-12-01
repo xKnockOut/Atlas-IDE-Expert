@@ -47,6 +47,7 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
+  Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Model,
   Atlas.IDE.Analysis.Hotspots.Model.Tests;
 
@@ -77,7 +78,7 @@ begin
       FLine := ALine;
       FImpactMethod := AMethod;
     end;
-  TAtlasHotspotModel.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
+  TAtlasHotspotAnswer.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
   FFrame.SetModel(mModel);
 end;
 

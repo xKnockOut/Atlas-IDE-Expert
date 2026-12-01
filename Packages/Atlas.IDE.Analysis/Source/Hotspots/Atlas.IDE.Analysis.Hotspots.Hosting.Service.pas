@@ -28,7 +28,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Analysis.Hotspots.Contract;
 
 type
   /// <summary>Befehl des Servers im Hintergrund (nebenläufig zu anderen Befehlen); ADone bekommt die Antwort
@@ -43,7 +44,8 @@ type
     /// <summary>„Auswirkungen anzeigen“ für das Symbol am Cursor (#1120); setzt die Zusammensetzung.</summary>
     OnImpact: TProc;
   public
-    class procedure Install(const ARun: TAtlasHotspotsRun); static;
+    /// <summary>AProtocol: Argumente und Antworten der Befehle (stellt die Shell bereit).</summary>
+    class procedure Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol); static;
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange hotspots.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -59,7 +61,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Analysis.Hotspots.Model,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
@@ -90,6 +91,7 @@ type
   THotspotsState = class
   private
     FRun: TAtlasHotspotsRun;
+    FProtocol: IAtlasHotspotsProtocol;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
     /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
@@ -108,7 +110,7 @@ type
     procedure ShowAnswer(ARequest: Integer; const AAnswer: THotspotsAnswer);
     procedure Impact(const AFileName: string; ALine: Integer; const AMethod: string);
   public
-    constructor Create(const ARun: TAtlasHotspotsRun);
+    constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
     destructor Destroy; override;
     /// <summary>„Neu berechnen“.</summary>
     procedure Refresh;
@@ -125,10 +127,11 @@ end;
 
 { THotspotsState }
 
-constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun);
+constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
 begin
   inherited Create;
   FRun := ARun;
+  FProtocol := AProtocol;
   FMonths := TAtlasSettings.Current.HotspotsMonths;
   FMinCommits := TAtlasSettings.Current.HotspotsCouplingMinCommits;
   FPoll := TTimer.Create(nil);
@@ -250,7 +253,7 @@ begin
   FMonths := TAtlasSettings.Current.HotspotsMonths;
   FMinCommits := TAtlasSettings.Current.HotspotsCouplingMinCommits;
   mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
-  if not FRun(TAtlasHotspotCommands.cCommand, TAtlasHotspotCommands.Arguments(mUri, cRequestLevel, ARefresh),
+  if not FRun(cAtlasHotspotsCommand, FProtocol.Arguments(mUri, cRequestLevel, ARefresh),
     cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
@@ -259,14 +262,18 @@ begin
 end;
 
 function THotspotsState.AnswerHandler(ARequest: Integer): TProc<string>;
+var
+  mProtocol: IAtlasHotspotsProtocol;
 begin
+  // Die Antwort kommt im Hintergrund, auch nach dem Abmelden: das Protokoll festhalten, nicht Self.
+  mProtocol := FProtocol;
   Result :=
     procedure(AAnswer: string)
     var
       mAnswer: THotspotsAnswer;
     begin
       mAnswer := Default(THotspotsAnswer);
-      mAnswer.Parsed := TAtlasHotspotModel.Parse(AAnswer, mAnswer.Model, mAnswer.Enabled, mAnswer.HasVcs,
+      mAnswer.Parsed := mProtocol.Parse(AAnswer, mAnswer.Model, mAnswer.Enabled, mAnswer.HasVcs,
         mAnswer.Message);
       TAtlasMainThread.Queue(TAtlasFeature.Hotspots,
         procedure
@@ -341,7 +348,7 @@ begin
   begin
     Exit;
   end;
-  mColumn := TAtlasHotspotCommands.NameColumn(mLines[ALine - 1], AMethod);
+  mColumn := FProtocol.NameColumn(mLines[ALine - 1], AMethod);
   if mColumn < 0 then
   begin
     Exit;
@@ -370,7 +377,9 @@ procedure THotspotsState.Save(const AFileName: string);
 var
   mFrame: TAtlasHotspotsFrame;
   mUri: string;
+  mProtocol: IAtlasHotspotsProtocol;
 begin
+  mProtocol := FProtocol;
   mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
   if (mFrame = nil) or (AFileName = '') then
   begin
@@ -381,15 +390,15 @@ begin
     mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoProject), True);
     Exit;
   end;
-  if not FRun(TAtlasHotspotCommands.cSaveCommand,
-    TAtlasHotspotCommands.SaveArguments(mUri, AFileName, mFrame.LevelValue), cTimeoutMs,
+  if not FRun(cAtlasHotspotsSaveCommand,
+    FProtocol.SaveArguments(mUri, AFileName, mFrame.LevelValue), cTimeoutMs,
     procedure(AAnswer: string)
     var
       mSaved: string;
       mPendingSave: Boolean;
     begin
-      mSaved := TAtlasHotspotCommands.SavedFile(AAnswer);
-      mPendingSave := TAtlasHotspotCommands.IsPending(AAnswer);
+      mSaved := mProtocol.SavedFile(AAnswer);
+      mPendingSave := mProtocol.IsPending(AAnswer);
       TAtlasMainThread.Queue(TAtlasFeature.Hotspots,
         procedure
         var
@@ -438,10 +447,10 @@ end;
 
 { TAtlasIdeHotspots }
 
-class procedure TAtlasIdeHotspots.Install(const ARun: TAtlasHotspotsRun);
+class procedure TAtlasIdeHotspots.Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol);
 begin
   FreeAndNil(FState);
-  FState := THotspotsState.Create(ARun);
+  FState := THotspotsState.Create(ARun, AProtocol);
 end;
 
 class procedure TAtlasIdeHotspots.Uninstall;

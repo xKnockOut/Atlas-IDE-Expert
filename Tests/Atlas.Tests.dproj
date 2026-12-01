@@ -2251,6 +2251,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\UI\Query\Atlas.UI.Query.Frame.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Query.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Model.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Providers.Protocol.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Chart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.pas"/>

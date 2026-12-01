@@ -109,6 +109,9 @@
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.MapMarks.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.View.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Model.pas"/>
+        <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Providers.Protocol.pas"/>
+        <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.pas"/>
+        <DCCReference Include="Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Contract.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.InterfaceCost.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Model.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Plan.pas"/>

@@ -2,8 +2,8 @@
 
 // Datenmodell des Fensters „Atlas-Hotspots“ (#1354): Antwort von
 // atlas.hotspots lesen (Daten, ausgeschaltet, ohne Versionsverwaltung,
-// "pending"), Filter, Blasendiagramm (Lage, Treffer, Farbe, Achsen) und die
-// Argumente der Befehle samt Spalte des Methodennamens.
+// "pending"), Filter (Contract), Blasendiagramm (Lage, Treffer, Farbe, Achsen;
+// Hosting.ChartLayout) und die Argumente der Befehle samt Spalte des Methodennamens.
 
 interface
 
@@ -40,7 +40,9 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
-  Atlas.IDE.Analysis.Hotspots.Model;
+  Atlas.IDE.Analysis.Hotspots.Contract,
+  Atlas.IDE.Analysis.Hotspots.Model,
+  Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout;
 
 /// <summary>JSON eines Eintrags; ANumbers sind Zeile, Änderungen, Komplexität und Zeilenzahl.</summary>
 function EntryJson(const AUnit, APath, AMethod: string; const ANumbers: array of Integer;
@@ -88,7 +90,7 @@ var
   mEnabled, mHasVcs: Boolean;
   mMessage: string;
 begin
-  Assert.IsTrue(TAtlasHotspotModel.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage));
+  Assert.IsTrue(TAtlasHotspotAnswer.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage));
   Assert.IsTrue(mEnabled);
   Assert.IsTrue(mHasVcs);
   Assert.IsFalse(mModel.Pending);
@@ -126,19 +128,19 @@ var
   mEnabled, mHasVcs: Boolean;
   mMessage: string;
 begin
-  Assert.IsTrue(TAtlasHotspotModel.Parse('{"enabled":false}', mModel, mEnabled, mHasVcs, mMessage));
+  Assert.IsTrue(TAtlasHotspotAnswer.Parse('{"enabled":false}', mModel, mEnabled, mHasVcs, mMessage));
   Assert.IsFalse(mEnabled);
-  Assert.IsTrue(TAtlasHotspotModel.Parse('{"enabled":true,"vcs":false,"message":"kein Repository"}', mModel,
+  Assert.IsTrue(TAtlasHotspotAnswer.Parse('{"enabled":true,"vcs":false,"message":"kein Repository"}', mModel,
     mEnabled, mHasVcs, mMessage));
   Assert.IsTrue(mEnabled);
   Assert.IsFalse(mHasVcs);
   Assert.AreEqual('kein Repository', mMessage);
-  Assert.IsTrue(TAtlasHotspotModel.Parse('{"enabled":true,"vcs":true,"root":"C:\\P","pending":true}', mModel,
+  Assert.IsTrue(TAtlasHotspotAnswer.Parse('{"enabled":true,"vcs":true,"root":"C:\\P","pending":true}', mModel,
     mEnabled, mHasVcs, mMessage));
   Assert.IsTrue(mModel.Pending, 'Server rechnet noch');
   Assert.AreEqual('C:\P', mModel.Root);
-  Assert.IsFalse(TAtlasHotspotModel.Parse('', mModel, mEnabled, mHasVcs, mMessage));
-  Assert.IsFalse(TAtlasHotspotModel.Parse('{"enabled":true,"vcs":true,"data":{"format":99}}', mModel, mEnabled,
+  Assert.IsFalse(TAtlasHotspotAnswer.Parse('', mModel, mEnabled, mHasVcs, mMessage));
+  Assert.IsFalse(TAtlasHotspotAnswer.Parse('{"enabled":true,"vcs":true,"data":{"format":99}}', mModel, mEnabled,
     mHasVcs, mMessage), 'anderes Format');
 end;
 
@@ -148,7 +150,7 @@ var
   mEnabled, mHasVcs: Boolean;
   mMessage: string;
 begin
-  TAtlasHotspotModel.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
+  TAtlasHotspotAnswer.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
   Assert.AreEqual(2, Integer(Length(mModel.Filter(''))));
   Assert.AreEqual(1, Integer(Length(mModel.Filter('rechne'))), 'Methodenname');
   Assert.AreEqual(1, Integer(Length(mModel.Filter('DATEN'))), 'Unit-Name');
@@ -168,7 +170,7 @@ var
   mKern: TAtlasHotspotBubble;
   mBubble: TAtlasHotspotBubble;
 begin
-  TAtlasHotspotModel.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
+  TAtlasHotspotAnswer.Parse(SampleHotspotAnswer, mModel, mEnabled, mHasVcs, mMessage);
   mModel.Level := 'unit';
   TAtlasHotspotChart.Extent(mModel.Units, mModel.Filter(''), mMaxChanges, mMaxComplexity);
   Assert.AreEqual(12, mMaxChanges);

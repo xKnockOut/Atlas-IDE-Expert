@@ -3,7 +3,7 @@
 // Blasendiagramm des Fensters „Atlas-Hotspots“ (#1354), reine VCL: x =
 // Änderungen im Zeitraum, y = kognitive Komplexität, Größe nach Zeilen, Farbe
 // nach Wert (grün → rot wie im HTML-Bericht). Lage und Treffer rechnet
-// TAtlasHotspotChart im Kern (getestet). Der Mauszeiger über einer Blase
+// TAtlasHotspotChart (Hosting.ChartLayout, getestet). Der Mauszeiger über einer Blase
 // zeigt Name und Zahlen als Hinweis, Klick wählt die Zeile (OnSelect),
 // Doppelklick oder Enter springt (OnOpen), Rechtsklick wählt und öffnet das
 // Kontextmenü (PopupMenu des Frames). Farben der Fläche aus dem IDE-Thema.
@@ -17,7 +17,8 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Analysis.Hotspots.Model;
+  Atlas.IDE.Analysis.Hotspots.Contract,
+  Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout;
 
 type
   TAtlasHotspotChartView = class(TCustomControl)

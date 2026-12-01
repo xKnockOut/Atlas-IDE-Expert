@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
+  Atlas.IDE.Analysis.Hotspots.Providers.Protocol,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
   Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -214,7 +215,7 @@ end;
 
 procedure StartHotspots;
 begin
-  TAtlasIdeHotspots.Install(HotspotsRun);
+  TAtlasIdeHotspots.Install(HotspotsRun, TAtlasHotspotsProtocol.Create);
   TAtlasIdeHotspots.OnImpact := ShowImpactAtCursor;
   GHotspotsStarted := True;
 end;

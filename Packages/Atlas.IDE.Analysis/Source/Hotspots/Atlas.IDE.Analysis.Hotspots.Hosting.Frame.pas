@@ -34,7 +34,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Vcl.Menus,
-  Atlas.IDE.Analysis.Hotspots.Model,
+  Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Hosting.Chart;
 
 type
