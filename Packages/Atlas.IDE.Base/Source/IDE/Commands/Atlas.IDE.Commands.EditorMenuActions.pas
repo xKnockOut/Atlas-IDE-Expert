@@ -34,8 +34,7 @@ uses
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Commands.BlockFolds,
   Atlas.UI.Editor.RegionFolds,
-  Atlas.IDE.Generate.Commands,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Service;
 
@@ -72,7 +71,7 @@ begin
     TAtlasEditorMenuCommand.CopyQualified: TAtlasIdeEditorCommands.CopyQualifiedName(False);
     TAtlasEditorMenuCommand.MethodToggle: TAtlasIdeEditorCommands.ToggleMethod;
     TAtlasEditorMenuCommand.TestUnit: TAtlasIdeEditorCommands.SwitchTestUnit;
-    TAtlasEditorMenuCommand.Generate: TAtlasIdeGenerate.Show;
+    TAtlasEditorMenuCommand.Generate: TAtlasEditorMenuState.ShowGenerate;
     TAtlasEditorMenuCommand.Format: TAtlasIdeEditorCommands.FormatCode;
     TAtlasEditorMenuCommand.MethodOrder:
       TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasIdeMethodPlacement.Run);
@@ -105,7 +104,7 @@ end;
 
 class procedure TAtlasEditorMenuActions.Run(ACommand: TAtlasEditorMenuCommand);
 begin
-  TAtlasIdeShortcutTips.Invoked(cCommandIds[ACommand]);
+  TAtlasEditorMenuState.CommandInvoked(cCommandIds[ACommand]);
   if ACommand = TAtlasEditorMenuCommand.Outline then
   begin
     TAtlasGuard.Run(TAtlasFeature.Outline, TAtlasIdeOutline.ShowWindow);
