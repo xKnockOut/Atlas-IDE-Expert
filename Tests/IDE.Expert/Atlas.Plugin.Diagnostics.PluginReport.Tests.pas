@@ -34,6 +34,9 @@ type
     procedure ReportHasAllSections;
     [Test]
     procedure EmptyReportSaysSo;
+    /// <summary>Unter einem Hänger stehen die Atlas-Rahmen und die Zahl fremder Rahmen darüber (#3291).</summary>
+    [Test]
+    procedure HangListsAtlasFrames;
   end;
 
 implementation
@@ -186,6 +189,23 @@ begin
   mText := TAtlasPluginReport.Build(Default(TAtlasPluginSnapshot));
   Assert.Contains(mText, 'Noch kein Aufruf gemessen.');
   Assert.Contains(mText, 'Keiner.');
+end;
+
+procedure TAtlasPluginReportTests.HangListsAtlasFrames;
+var
+  mText: string;
+begin
+  FSnapshot.Hangs[1].Atlas.ForeignAbove := 4;
+  FSnapshot.Hangs[1].Atlas.Frames := TArray<string>.Create('Atlas.IDE.Base370.bpl+30 TA.Paint (A.pas:5)');
+  FSnapshot.Hangs[0].Atlas.Deeper := True;
+  FSnapshot.Hangs[0].Atlas.ForeignAbove := 24;
+  FSnapshot.Hangs[0].Atlas.Frames := TArray<string>.Create('Atlas.Plugin370.bpl+50 TB.Run (B.pas:9)');
+  mText := TAtlasPluginReport.Build(FSnapshot);
+  Assert.Contains(mText, ': 1200 ms, Speichern, Atlas beteiligt: True' + sLineBreak +
+    '  - 4 Rahmen außerhalb von Atlas darüber' + sLineBreak + '  - `Atlas.IDE.Base370.bpl+30 TA.Paint (A.pas:5)`');
+  Assert.Contains(mText, ': 700 ms, Speichern, Atlas beteiligt: False' + sLineBreak +
+    '  - mehr als 24 Rahmen außerhalb von Atlas darüber' + sLineBreak +
+    '  - `Atlas.Plugin370.bpl+50 TB.Run (B.pas:9)`');
 end;
 
 initialization

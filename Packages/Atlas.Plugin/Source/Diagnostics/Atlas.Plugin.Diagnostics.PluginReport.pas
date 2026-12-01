@@ -4,7 +4,8 @@
 // VCL: ordnet den Stand von TAtlasPluginTimings für die Reiter „Hauptthread“,
 // „Server“, „Hintergrund“ und „Hänger“ und baut den Abschnitt für „Bericht
 // kopieren“ und die letzten Diagnosedaten. Der Bericht enthält nur Namen von
-// Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen.
+// Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen, bei Hängern
+// die Rahmen aus Atlas-Modulen (#3291).
 // Reihenfolgen sind eindeutig (TArray.Sort ist nicht stabil): bei Gleichstand
 // nach Namen.
 
@@ -70,7 +71,7 @@ type
   TPluginReportText = (MainThreadPerFeatureOwn, FeatureCallsTotalMeanMaximum, NoCallMeasuredYet,
     SlowCallsNewestFirstAt, None, ServerRequestsMs, RequestCountMeanMaximumMain, BackgroundSourcesMs,
     SourceCallsMeanMaximumToo, HangsFreezeWatchdogNewestFirst, MsAtlasInvolved, PluginTimings,
-    MeasuringSinceSlowFromMs);
+    MeasuringSinceSlowFromMs, ForeignFramesAbove, MoreForeignFramesAbove, AtlasFrame);
 {$SCOPEDENUMS OFF}
 
 const
@@ -87,7 +88,10 @@ const
      '### Hänger (Einfrier-Wächter), neueste zuerst',
      '- %s: %d ms, %s, Atlas beteiligt: %s',
      '## Plugin-Zeiten',
-     'Messung seit %s, langsam ab %d ms eigener Zeit, Hauptthread durch Atlas belegt: %s %% (Mittel der letzten %d s).'),
+     'Messung seit %s, langsam ab %d ms eigener Zeit, Hauptthread durch Atlas belegt: %s %% (Mittel der letzten %d s).',
+     '  - %d Rahmen außerhalb von Atlas darüber',
+     '  - mehr als %d Rahmen außerhalb von Atlas darüber',
+     '  - `%s`'),
     ('### Main thread per feature (own time in ms)',
      'Feature | calls | total | mean | maximum | above threshold | share %',
      'No call measured yet.',
@@ -100,7 +104,10 @@ const
      '### Hangs (freeze watchdog), newest first',
      '- %s: %d ms, %s, Atlas involved: %s',
      '## Plugin timings',
-     'Measuring since %s, slow from %d ms own time, main thread used by Atlas: %s %% (mean of the last %d s).'));
+     'Measuring since %s, slow from %d ms own time, main thread used by Atlas: %s %% (mean of the last %d s).',
+     '  - %d frames outside Atlas above',
+     '  - more than %d frames outside Atlas above',
+     '  - `%s`'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TPluginReportText): string;
@@ -338,6 +345,29 @@ begin
   ALines.Add('');
 end;
 
+/// <summary>Atlas-Rahmen eines Hängers als Unterpunkte (#3291); ohne Atlas-Rahmen nichts.</summary>
+procedure AddHangFrames(ALines: TStrings; const AFrames: TAtlasHangFrames);
+var
+  mFrame: string;
+begin
+  if AFrames.Frames = nil then
+  begin
+    Exit;
+  end;
+  if AFrames.Deeper then
+  begin
+    ALines.Add(Format(UiText(TPluginReportText.MoreForeignFramesAbove), [AFrames.ForeignAbove]));
+  end
+  else if AFrames.ForeignAbove > 0 then
+  begin
+    ALines.Add(Format(UiText(TPluginReportText.ForeignFramesAbove), [AFrames.ForeignAbove]));
+  end;
+  for mFrame in AFrames.Frames do
+  begin
+    ALines.Add(Format(UiText(TPluginReportText.AtlasFrame), [mFrame]));
+  end;
+end;
+
 procedure AddHangs(ALines: TStrings; const ASnapshot: TAtlasPluginSnapshot);
 var
   mHang: TAtlasHangEntry;
@@ -354,6 +384,7 @@ begin
     end;
     ALines.Add(Format(UiText(TPluginReportText.MsAtlasInvolved), [TAtlasPluginRows.Clock(mHang.At), mHang.DurationMs,
       mActivity, BoolToStr(mHang.WithAtlas, True)]));
+    AddHangFrames(ALines, mHang.Atlas);
   end;
   if Length(ASnapshot.Hangs) = 0 then
   begin
