@@ -47,6 +47,19 @@ end;
 
 procedure WriteExpected(const AItem: TCompletionItem; AData: TJSONObject);
 begin
+  // Enthält den erwarteten Typ über ein Mitglied bzw. abstrakter Klassentyp (#3233).
+  if AItem.ContainsVia <> '' then
+  begin
+    AData.AddPair('containsVia', AItem.ContainsVia);
+  end;
+  if AItem.AbstractType then
+  begin
+    AData.AddPair('abstractType', TJSONBool.Create(True));
+  end;
+  if AItem.FitsLate then
+  begin
+    AData.AddPair('fitsLate', TJSONBool.Create(True));
+  end;
   if AItem.Expected = '' then
   begin
     Exit;
@@ -578,7 +591,8 @@ const
 
 function NeedsData(const AItem: TCompletionItem): Boolean;
 begin
-  Result := (AItem.SourceFile <> '') or (AItem.Expected <> '') or (AItem.Action <> '') or (AItem.Condition <> '') or
+  Result := (AItem.SourceFile <> '') or (AItem.Expected <> '') or (AItem.ContainsVia <> '') or AItem.AbstractType or
+    (AItem.Action <> '') or (AItem.Condition <> '') or
     (AItem.VariantBranch <> '') or (AItem.Scope > 0) or (AItem.Ordinal > 0) or AItem.Pinned or AItem.LinkedEdits or
     AItem.Hint or (AItem.Form <> '') or (AItem.Narrowed <> '') or (AItem.DescendantOf <> '') or
     (AItem.ProjectUses > 0) or (AItem.Sender <> '') or (AItem.DataSet <> '') or (AItem.Guard <> '') or

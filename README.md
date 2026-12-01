@@ -58,6 +58,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Writing](docs/features/en/Writing.md)
 - **Code completion** in its own popup with detail panel, fuzzy matching, favourites and `+ Unit` for missing uses; after `X.` the members your project uses most come first (“in project 214×”)
+- **Completion by expected type:** in `mList := |` with `mList: TStrings` the descendants of the expected class (concrete before abstract, also from units not yet in uses) and classes implementing an expected interface fit and are taken over as `TStringList.Create` (only the name for an expected metaclass or in type positions); objects with a public member of that type are offered as `Memo1.Lines`; the assignment target itself does not fit, and if it was already assigned, types with `.Create` come after the fitting values
 - **Context-aware suggestions:** enum values, `case` values, exception classes after `raise`, anonymous method skeletons, after `if X is T then` the members of `T` with the cast, and in the footer the matches that are only missing because they are private or protected; Enter on one offers to raise its visibility or create a property
 - **Parameter hint** with overload choice and `Format` placeholder checks
 - **Templates:** code, postfix and class-aware templates, your own snippets, slash commands like `/uses` and `/extract`
