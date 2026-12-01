@@ -84,7 +84,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
   Atlas.IDE.Base.Core.VersionControl,
@@ -184,7 +184,7 @@ var
 begin
   Result := nil;
   mResolved := TAtlasIdeIssuesTargets.TrackerOf(AProject, mConnection);
-  for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection, TAtlasIdeSettings.Current.IssuesConnections,
+  for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection, TAtlasSettings.Current.IssuesConnections,
     AIndex) do
   begin
     Result := Result + [TAtlasNewIssueTracker.Create(mChoice.Caption, mChoice.Target)];
@@ -247,7 +247,7 @@ var
   mConnection: string;
 begin
   Result := '';
-  if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '', TAtlasIdeSettings.Current.IssuesCreateTemplates,
+  if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '', TAtlasSettings.Current.IssuesCreateTemplates,
     ATarget) and TAtlasNewIssuePlan.SameTracker(TAtlasIdeIssuesTargets.TrackerOf(DialogProject, mConnection),
     ATarget) then
   begin
@@ -273,7 +273,7 @@ begin
   mFields := TAtlasNewIssueFields.Empty;
   mLoaded := False;
   mDone := ADone;
-  mTemplates := TAtlasIdeSettings.Current.IssuesCreateTemplates;
+  mTemplates := TAtlasSettings.Current.IssuesCreateTemplates;
   mStart := TemplateStart(ATarget);
   RunInBackground(
     procedure
@@ -398,10 +398,10 @@ begin
   Result := TAtlasNewIssueSetup.Empty;
   DialogProject := AProject;
   Result.Trackers := TrackersOf(AProject, Result.TrackerIndex);
-  Result.IncludeCode := TAtlasIdeSettings.Current.IssuesCreateIncludeCode;
+  Result.IncludeCode := TAtlasSettings.Current.IssuesCreateIncludeCode;
   Result.CanStart := (Issues <> nil) and Issues.Context.CanStart;
   Result.Facts := TAtlasIssueFormFacts.Create(CompilerVersion, cIdeBits);
-  Result.Mappings := TAtlasIssueForms.MappingsOf(TAtlasIdeSettings.Current.IssuesGitHubTemplateFields,
+  Result.Mappings := TAtlasIssueForms.MappingsOf(TAtlasSettings.Current.IssuesGitHubTemplateFields,
     TAtlasIdeTeamFile.ForProject(AProject).Tracker.TemplateFields);
   Result.OnBrowse :=
     procedure(AUrl: string)
@@ -442,7 +442,7 @@ end;
 
 class function TAtlasIdeNewIssue.Enabled: Boolean;
 begin
-  Result := (Issues <> nil) and TAtlasIdeSettings.Current.IssuesCreate;
+  Result := (Issues <> nil) and TAtlasSettings.Current.IssuesCreate;
 end;
 
 class procedure TAtlasIdeNewIssue.FromEditor;

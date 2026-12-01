@@ -115,7 +115,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintStart,
   Atlas.VersionControl.Repository.BranchPlan;

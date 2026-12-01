@@ -204,7 +204,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.CommentEditor;
 
@@ -356,7 +356,7 @@ begin
   end;
   if TAtlasTrackerSyncPlan.ShowsEndTime(mSeconds) then
   begin
-    Result.Time := TAtlasTrackerEndTime.Create(mSeconds, TAtlasIdeSettings.Current.IssuesTimeRounding, Date,
+    Result.Time := TAtlasTrackerEndTime.Create(mSeconds, TAtlasSettings.Current.IssuesTimeRounding, Date,
       TAtlasTrackerWorkflow.CommitSubjects(ACommits));
   end;
 end;
@@ -625,7 +625,7 @@ end;
 
 class function TAtlasIdeTrackerSync.Options(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
 begin
-  Result := TAtlasTrackerSyncPlan.Options(TAtlasIdeSettings.Current, TAtlasWorkflowStrings.English, ATarget);
+  Result := TAtlasTrackerSyncPlan.Options(TAtlasSettings.Current, TAtlasWorkflowStrings.English, ATarget);
 end;
 
 class function TAtlasIdeTrackerSync.FieldsOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerFields;
@@ -646,7 +646,7 @@ end;
 function TAtlasIdeTrackerSync.Enabled(const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := not FStopped and TAtlasIdeSettings.Current.IssuesSyncState and (WriterOf(AProvider) <> nil) and
+  Result := not FStopped and TAtlasSettings.Current.IssuesSyncState and (WriterOf(AProvider) <> nil) and
     (ATarget.Server <> '') and Assigned(FTransport);
 end;
 

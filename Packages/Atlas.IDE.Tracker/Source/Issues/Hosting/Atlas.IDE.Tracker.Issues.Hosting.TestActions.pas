@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Results.Commands,
   Atlas.Plugin.Localization.Strings,
@@ -280,7 +280,7 @@ begin
   mProvider := mTeam.Ci.Provider;
   if mProvider = '' then
   begin
-    mProvider := TAtlasIdeSettings.Current.WelcomePageTestsCiProvider;
+    mProvider := TAtlasSettings.Current.WelcomePageTestsCiProvider;
   end;
   Result := TAtlasCiJob.Create(mProvider, mTeam.Ci.Url, mTeam.Ci.Job, mTeam.Ci.Multibranch, '');
 end;

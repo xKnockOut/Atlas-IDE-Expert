@@ -14,7 +14,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Workflow;
 

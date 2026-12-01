@@ -73,12 +73,12 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
 
 { TAtlasIdeBoardMove }
@@ -151,14 +151,14 @@ var
 begin
   AComment := '';
   Result := True;
-  if TAtlasIdeSettings.Current.IssuesBoardConfirmMove then
+  if TAtlasSettings.Current.IssuesBoardConfirmMove then
   begin
     Result := TAtlasBoardMoveDialog.Execute(AKey, AColumn, AComment, mDontAsk);
     if Result and mDontAsk then
     begin
-      mNext := TAtlasIdeSettings.Stored;
+      mNext := TAtlasSettings.Stored;
       mNext.IssuesBoardConfirmMove := False;
-      TAtlasIdeSettings.Update(mNext);
+      TAtlasSettings.Update(mNext);
     end;
   end;
 end;

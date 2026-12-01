@@ -110,7 +110,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Tracker.Issues.IssueLookups,
@@ -505,7 +505,7 @@ begin
     FCount := -1;
     FCountBusy := True;
     mJob.FileName := AFileName;
-    mJob.Max := TAtlasIdeSettings.Current.IssuesBlameMaxRevisions;
+    mJob.Max := TAtlasSettings.Current.IssuesBlameMaxRevisions;
     mJob.Serial := FSerialOf;
     if not StartCount(mJob) then
     begin

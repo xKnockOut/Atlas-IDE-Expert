@@ -81,7 +81,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Problems.Files,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings;
 
@@ -220,10 +220,10 @@ var
   mCan: Boolean;
   mShown: TAtlasIssueSummaryShown;
 begin
-  mCan := TAtlasIdeSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
+  mCan := TAtlasSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
   AFrame.SetFlag(TAtlasIssueFlag.CanSummarize, mCan);
   AFrame.SetFlag(TAtlasIssueFlag.SummaryButton, mCan and TAtlasIssueSummaries.ShowButton(Length(ADetails.Comments),
-    TAtlasIdeSettings.Current.IssuesAiSummaryMinComments));
+    TAtlasSettings.Current.IssuesAiSummaryMinComments));
   mShown := Default(TAtlasIssueSummaryShown);
   if mCan or (FTicket > 0) then
   begin
@@ -276,7 +276,7 @@ begin
   mFrame := FContext.Frame;
   mAi := AiText;
   if (mFrame = nil) or not mFrame.State.HasDetails or not FContext.HasCurrent or (mAi = nil) or
-    not TAtlasIdeSettings.Current.IssuesAiSummary then
+    not TAtlasSettings.Current.IssuesAiSummary then
   begin
     Exit;
   end;

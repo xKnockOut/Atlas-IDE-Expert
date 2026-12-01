@@ -167,7 +167,7 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Tracker.Issues.NoticeText,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.UserIdle;
 
 { TAtlasIdeIssueNotify }
@@ -445,7 +445,7 @@ function PollOf(const AConnection: TAtlasTrackerNotifyConnection;
   const ASchedule: TAtlasTrackerNotifySchedule): TAtlasTrackerPoll;
 begin
   Result := TAtlasTrackerPoll.Create(AConnection.Since, AConnection.Me,
-    TAtlasTrackerNotify.ScopeOf(TAtlasIdeSettings.Current.IssuesNotifyScope));
+    TAtlasTrackerNotify.ScopeOf(TAtlasSettings.Current.IssuesNotifyScope));
   Result.LastModified := AConnection.LastModified;
   Result.Language := AConnection.Language;
   Result.PollSeconds := ASchedule.PollSeconds;
@@ -482,7 +482,7 @@ begin
       mIds.Add(mJob.Id);
       mSchedule := ScheduleOf(mJob.Id);
       if TAtlasNotifyPlan.IsDue(mSchedule, AOnDemand, mActive, mNowMs,
-        TAtlasIdeSettings.Current.IssuesNotifyIntervalMinutes) then
+        TAtlasSettings.Current.IssuesNotifyIntervalMinutes) then
       begin
         mJob.Provider := FHooks.Provider(mTarget.Provider);
       end;
@@ -745,7 +745,7 @@ end;
 
 class function TAtlasIdeIssueNotify.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesNotify;
+  Result := TAtlasSettings.Current.IssuesNotify;
 end;
 
 end.

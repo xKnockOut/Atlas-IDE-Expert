@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
@@ -366,7 +366,7 @@ begin
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
-  mComments := TAtlasIdeSettings.Current.IssuesPreviewComments;
+  mComments := TAtlasSettings.Current.IssuesPreviewComments;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
     procedure
     var
@@ -426,7 +426,7 @@ procedure TAtlasIdeIssueChecklists.Prepare(AFrame: TAtlasIssueFrame; const AEntr
 var
   mProvider: IAtlasTrackerProvider;
 begin
-  AFrame.SetFlag(TAtlasIssueFlag.Checklists, TAtlasIdeSettings.Current.IssuesPreviewChecklists);
+  AFrame.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
   // Nur lesbar: Anbieter kann nicht schreiben, oder der Tracker hat in dieser Sitzung abgelehnt.
   mProvider := FContext.ProviderOf(AEntry.Target);
   AFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, (mProvider = nil) or

@@ -201,7 +201,7 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.MyIssues;
@@ -362,7 +362,7 @@ begin
     mGroup.View := AIssues.ViewOf(mChoice.Match);
     mGroups := mGroups + [mGroup];
   end;
-  Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasIdeSettings.Current.IssuesAllProjectsPerGroup);
+  Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasSettings.Current.IssuesAllProjectsPerGroup);
 end;
 
 function TAtlasIdeIssues.ViewOf(const AProject: string): TAtlasIssuesView;
@@ -394,7 +394,7 @@ begin
   Result.Queries := mCached.Queries;
   Result.QueryIndex := mCached.QueryIndex;
   Result.QueryCounts := TAtlasMyIssues.QueryCounts(FContext.StateOf(AProject), mCached.Queries);
-  Result.Picker := TAtlasIdeSettings.Current.IssuesQueryPicker;
+  Result.Picker := TAtlasSettings.Current.IssuesQueryPicker;
   Result.QueryText := QueryTextOf(mProvider, mTarget);
   Result.Querying := TAtlasMyIssuesPlan.SameProject(FContext.QueryProject, AProject);
   Result.Starting := FContext.StartProject <> '';

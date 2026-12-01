@@ -131,7 +131,7 @@ uses
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.UserIdle;
 
 type
@@ -161,7 +161,7 @@ begin
     function: TDateTime
     begin
       Result := Now;
-    end, TAtlasIdeSettings.Current.IssuesIdleMinutes);
+    end, TAtlasSettings.Current.IssuesIdleMinutes);
   // Eigene Variable: Die anonymen Methoden halten nur das Objekt; Stop löst sie.
   mOwner := Self;
   FStore := TAtlasTimeStore.Create(APath, FClock,
@@ -219,7 +219,7 @@ begin
         HideStatus;
         Exit;
       end;
-      FClock.SetIdleMinutes(TAtlasIdeSettings.Current.IssuesIdleMinutes);
+      FClock.SetIdleMinutes(TAtlasSettings.Current.IssuesIdleMinutes);
       Detect;
       FClock.Tick;
       Inc(FTicks);
@@ -534,7 +534,7 @@ end;
 function TAtlasIdeTrackerTime.TimeText(const AKey: string): string;
 begin
   Result := TAtlasTrackerWorkflow.DurationText(TAtlasTimeRounding.Minutes(Seconds(AKey),
-    TAtlasIdeSettings.Current.IssuesTimeRounding));
+    TAtlasSettings.Current.IssuesTimeRounding));
 end;
 
 procedure TAtlasIdeTrackerTime.Booked(const AKey: string; ASeconds: Int64);

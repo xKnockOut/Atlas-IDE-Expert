@@ -158,7 +158,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
 
 /// <summary>Editorschrift der IDE für Code im Fenster (Vorgabe Consolas 10).</summary>
@@ -529,7 +529,7 @@ var
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasIdeSettings.Current.IssuesIdeColors));
+  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
   ApplyMonoFont(AFrame);
   mEvents := Default(TAtlasIssueFrameEvents);
   AddMoveEvents(mKeep, mEvents);
@@ -725,7 +725,7 @@ end;
 
 class function TAtlasIdeIssuePreview.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesPreview;
+  Result := TAtlasSettings.Current.IssuesPreview;
 end;
 
 function TAtlasIdeIssuePreview.RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;

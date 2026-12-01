@@ -93,7 +93,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
 
 const
@@ -359,10 +359,10 @@ end;
 
 procedure TAtlasIdeBoard.Wire(AFrame: TAtlasBoardFrame);
 begin
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasIdeSettings.Current.IssuesIdeColors));
+  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
   if not FOnlyMineSet then
   begin
-    FOnlyMine := TAtlasIdeSettings.Current.IssuesBoardOnlyMine;
+    FOnlyMine := TAtlasSettings.Current.IssuesBoardOnlyMine;
     FOnlyMineSet := True;
   end;
   AFrame.SetOnlyMine(FOnlyMine);
@@ -452,7 +452,7 @@ end;
 
 class function TAtlasIdeBoard.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesBoard;
+  Result := TAtlasSettings.Current.IssuesBoard;
 end;
 
 class function TAtlasIdeBoard.BoardsOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerBoards;

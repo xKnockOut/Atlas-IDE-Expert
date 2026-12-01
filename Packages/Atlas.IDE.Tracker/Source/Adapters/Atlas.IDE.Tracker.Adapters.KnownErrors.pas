@@ -81,7 +81,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings;
@@ -244,7 +244,7 @@ var
   mKey: string;
 begin
   Result := Default(TAtlasKnownErrorsResult);
-  if (FContext = nil) or not TAtlasIdeSettings.Current.IssuesDebugKnownErrors or (AReport.Project = '') then
+  if (FContext = nil) or not TAtlasSettings.Current.IssuesDebugKnownErrors or (AReport.Project = '') then
   begin
     Exit;
   end;

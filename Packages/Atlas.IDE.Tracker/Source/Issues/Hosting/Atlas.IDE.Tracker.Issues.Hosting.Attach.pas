@@ -104,7 +104,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources;
 
 { TAtlasIdeIssueAttach }
@@ -267,7 +267,7 @@ end;
 
 class function TAtlasIdeIssueAttach.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesAttach;
+  Result := TAtlasSettings.Current.IssuesAttach;
 end;
 
 /// <summary>Eingaben des Dialogs: Tracker, Vorschläge, Kennung, Prozess, Protokolle, Debug-Notiz, Exceptions,
@@ -294,12 +294,12 @@ begin
       Result := TAtlasIssuePreview.KeyOf(mName, AInput);
     end;
   Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId;
-  Result.Sources.LogFiles := TAtlasAttachLog.Candidates(TAtlasIdeSettings.Current.IssuesAttachLogFiles,
+  Result.Sources.LogFiles := TAtlasAttachLog.Candidates(TAtlasSettings.Current.IssuesAttachLogFiles,
     AOwner.ProjectFile);
   TAtlasIdeAttachSources.DebugNote(Result.Sources.DebugNote, Result.Sources.DebugNoteName);
   Result.Sources.ExceptionsText := TAtlasIdeAttachSources.ExceptionsText(Result.Sources.ExceptionCount);
-  Result.Sources.MaxImageWidth := TAtlasIdeSettings.Current.IssuesAttachMaxImageWidth;
-  Result.Sources.RaiseProgram := TAtlasIdeSettings.Current.IssuesAttachRaiseProgram;
+  Result.Sources.MaxImageWidth := TAtlasSettings.Current.IssuesAttachMaxImageWidth;
+  Result.Sources.RaiseProgram := TAtlasSettings.Current.IssuesAttachRaiseProgram;
   Result.Sources.Extra := AExtra;
   try
     Result.Sources.FormImage := TAtlasIdeAttachSources.DesignerImage(Result.Sources.FormName);

@@ -130,7 +130,7 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Workflow,
@@ -142,7 +142,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
   Atlas.IDE.Tracker.Issues.Hosting.SprintDialog,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.SprintTile,
@@ -342,7 +342,7 @@ begin
   mBlockers := nil;
   if AKnown then
   begin
-    mBlockers := TAtlasTrackerLinks.WarnOnStart(TAtlasIdeSettings.Current.IssuesWarnBlocked, ADetails);
+    mBlockers := TAtlasTrackerLinks.WarnOnStart(TAtlasSettings.Current.IssuesWarnBlocked, ADetails);
   end;
   mChoice := TAtlasBlockedChoice.StartAnyway;
   if Length(mBlockers) > 0 then
@@ -385,7 +385,7 @@ var
 begin
   ASprint := TAtlasTrackerSprintRef.None;
   Result := True;
-  mMode := TAtlasIdeSettings.Current.IssuesSprintOnStart;
+  mMode := TAtlasSettings.Current.IssuesSprintOnStart;
   mTarget := FContext.TargetOf(FContext.Selection.CurrentProject);
   // Den Zwischenspeicher nur lesen, wenn überhaupt aufgenommen werden kann.
   mWrites := (mMode <> TAtlasPluginSettings.cIssuesSprintNever) and (FServices.Tracking.Sync <> nil) and
@@ -409,9 +409,9 @@ begin
   // „Nicht mehr fragen“ merkt die Antwort: aufnehmen = always, ohne Sprint = never.
   if mDontAsk then
   begin
-    mNext := TAtlasIdeSettings.Stored;
+    mNext := TAtlasSettings.Stored;
     mNext.IssuesSprintOnStart := TAtlasIssueStartFlow.RememberedSprintMode(ASprint.IsSet);
-    TAtlasIdeSettings.Update(mNext);
+    TAtlasSettings.Update(mNext);
   end;
 end;
 
@@ -558,7 +558,7 @@ var
   mOptions: TAtlasVcsGitBranchOptions;
 begin
   Result := True;
-  if TAtlasIdeSettings.Current.VcsBranchConfirm then
+  if TAtlasSettings.Current.VcsBranchConfirm then
   begin
     Exit;
   end;
@@ -581,7 +581,7 @@ var
   mAsk: TAtlasVcsBranchAsk;
 begin
   Result := True;
-  if not AJob.State.ShowsDialog(TAtlasIdeSettings.Current.VcsBranchConfirm) then
+  if not AJob.State.ShowsDialog(TAtlasSettings.Current.VcsBranchConfirm) then
   begin
     Exit;
   end;
@@ -883,7 +883,7 @@ begin
   if FServices.Tracking.Time <> nil then
   begin
     FServices.Tracking.Time.Ended(FServices.Tracking.TimeIssueOf(AProject, AKey),
-      TAtlasIdeTrackerWorkingCopies.FolderOf(AProject), ABranch, TAtlasIdeSettings.Current.IssuesBranchBase,
+      TAtlasIdeTrackerWorkingCopies.FolderOf(AProject), ABranch, TAtlasSettings.Current.IssuesBranchBase,
       not AAbandoned);
   end;
   FContext.Notice := TAtlasIssuesNotice.Create(AProject,
@@ -916,7 +916,7 @@ begin
     mPullRequest := AProvider.PullRequestPage(ATarget, mIssue.PullRequest.Number);
   end;
   mInput := TAtlasIdeTrackerEnd.Create(AKey, ABranch, TAtlasIdeTrackerWorkingCopies.FolderOf(AProject),
-    TAtlasIdeSettings.Current.IssuesBranchBase, mPullRequest);
+    TAtlasSettings.Current.IssuesBranchBase, mPullRequest);
   // Titel des Issues für den Pull Request (#2136).
   mInput.Title := mIssue.Title;
   FServices.Tracking.Sync.EndIssue(AProvider, ATarget, mInput,
@@ -936,7 +936,7 @@ begin
     Exit;
   end;
   // Erst prüfen, ob ein „hängt ab von“-Issue noch offen ist (#1279).
-  if TAtlasIdeSettings.Current.IssuesWarnBlocked and (FServices.Preview <> nil) then
+  if TAtlasSettings.Current.IssuesWarnBlocked and (FServices.Preview <> nil) then
   begin
     CheckBlocked(AIssue, AMode);
   end

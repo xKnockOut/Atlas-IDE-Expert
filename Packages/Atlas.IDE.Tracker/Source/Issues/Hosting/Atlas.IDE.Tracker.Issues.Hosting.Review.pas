@@ -118,7 +118,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
@@ -216,7 +216,7 @@ var
   mAssist: IAtlasCommentAssist;
 begin
   FDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, FState, TAtlasIdeTrackerSync.Options(FTarget),
-    TAtlasTrackerReview.CommentFor(TAtlasIdeSettings.Current.IssuesReviewComment, TAtlasWorkflowStrings.English));
+    TAtlasTrackerReview.CommentFor(TAtlasSettings.Current.IssuesReviewComment, TAtlasWorkflowStrings.English));
   FDialog.Events := DialogEvents;
   // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
   mAssist := nil;
@@ -658,7 +658,7 @@ begin
   Inc(FRun);
   // Eigener Stand (#2052): Arbeitsstand des aktiven Issues sichern, bevor der Branch wechselt.
   TAtlasTrackerIssueWorkLink.BeforeStart(FContext, FProject, AIssue.Key);
-  FState := TAtlasReviewState.Create(AIssue.Key, TAtlasIdeSettings.Current.IssuesReviewBuild);
+  FState := TAtlasReviewState.Create(AIssue.Key, TAtlasSettings.Current.IssuesReviewBuild);
   FState.OwnKey := TAtlasTrackerReview.OwnKey(TAtlasTrackerIssueWorkLink.ActiveKey(FContext, FProject), AIssue.Key);
   FState.Marks[TAtlasReviewStep.Saved] := TAtlasReviewMark.Running;
   OpenDialog;

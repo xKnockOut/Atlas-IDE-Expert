@@ -114,7 +114,7 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.PaletteSearch;
 
 { TAtlasIdeIssueSearch }
@@ -309,7 +309,7 @@ end;
 
 class function TAtlasIdeIssueSearch.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesPaletteSearch;
+  Result := TAtlasSettings.Current.IssuesPaletteSearch;
 end;
 
 procedure TAtlasIdeIssueSearch.Opened(const AShow: TProc<TAtlasPaletteGroup>);

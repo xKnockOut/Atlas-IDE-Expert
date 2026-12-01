@@ -43,7 +43,7 @@ uses
   Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.IDE.Tracker.Issues.CurrentIssuePlan,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 const
   cLogNotWritten = 'Meine Issues: Datei für KI-Assistenten nicht geschrieben'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche
@@ -106,7 +106,7 @@ begin
   begin
     Exit;
   end;
-  mShare := TAtlasIdeSettings.Current.IssuesShareWithAssistants;
+  mShare := TAtlasSettings.Current.IssuesShareWithAssistants;
   mSource := Default(TAtlasCurrentIssueSource);
   if mShare and AActive.Active then
   begin

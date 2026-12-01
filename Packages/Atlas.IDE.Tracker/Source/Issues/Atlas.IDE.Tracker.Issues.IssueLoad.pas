@@ -100,7 +100,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueContext;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
@@ -191,13 +191,13 @@ begin
   begin
     mProvider := mContext.ProviderOf(mContext.Current.Target);
   end;
-  mLinks := TAtlasIdeSettings.Current.IssuesPreviewLinks;
+  mLinks := TAtlasSettings.Current.IssuesPreviewLinks;
   AFrame.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
   AFrame.SetFlag(TAtlasIssueFlag.CanWriteLinks, mLinks and Supports(mProvider, IAtlasTrackerLinkWriter));
   AFrame.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
   AFrame.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
-    not TAtlasIdeSettings.Current.IssuesPreviewComments);
+    not TAtlasSettings.Current.IssuesPreviewComments);
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
   FParts.Summary.Shown(AFrame, ADetails);
 end;
@@ -300,7 +300,7 @@ begin
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
-  mComments := TAtlasIdeSettings.Current.IssuesPreviewComments;
+  mComments := TAtlasSettings.Current.IssuesPreviewComments;
   FThread := TThread.CreateAnonymousThread(
     procedure
     var

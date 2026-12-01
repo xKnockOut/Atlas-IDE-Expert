@@ -64,7 +64,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Projects.Summaries;
 
@@ -137,7 +137,7 @@ begin
   Result := TAtlasTestFetchPlan.NoJob;
   try
     mTeam := TAtlasIdeTeamFile.ForProject(AProject);
-    Result := TAtlasTestFetchPlan.JobOf(mTeam.Ci, TAtlasIdeSettings.Current.WelcomePageTestsCiProvider, ABranch);
+    Result := TAtlasTestFetchPlan.JobOf(mTeam.Ci, TAtlasSettings.Current.WelcomePageTestsCiProvider, ABranch);
   except
     // .atlas nicht lesbar: ohne Build-Server.
     on E: Exception do

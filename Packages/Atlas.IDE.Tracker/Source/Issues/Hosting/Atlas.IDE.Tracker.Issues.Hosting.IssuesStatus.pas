@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.Attach,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -260,7 +260,7 @@ var
   mText: string;
   mAction: TProc;
 begin
-  if (FServices.Preview = nil) or not TAtlasIdeSettings.Current.IssuesChecklistStatus or (Trim(AKey) = '') then
+  if (FServices.Preview = nil) or not TAtlasSettings.Current.IssuesChecklistStatus or (Trim(AKey) = '') then
   begin
     RemoveChecklist;
     Exit;

@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 { TAtlasIdeIssueState }
@@ -524,7 +524,7 @@ end;
 
 class function TAtlasIdeIssueState.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesStatusState;
+  Result := TAtlasSettings.Current.IssuesStatusState;
 end;
 
 procedure TAtlasIdeIssueState.SetIssue(const AIssue: TAtlasTimeIssue; const AState: string);

@@ -127,7 +127,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Development.Strings,
   Atlas.Vcl.Forms.DiffView,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.WorkingCopies;
 
@@ -693,7 +693,7 @@ begin
   mJob.Folder := TAtlasIdeTrackerWorkingCopies.FolderOf(mJob.Project);
   mJob.Target := FTarget;
   mJob.Request := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, FKey,
-    TAtlasIssueDevelopmentPlan.Bases(TAtlasIdeSettings.Current.IssuesBranchBase), GroupProjects);
+    TAtlasIssueDevelopmentPlan.Bases(TAtlasSettings.Current.IssuesBranchBase), GroupProjects);
   FForce := False;
   mView.ShowLoading;
   // Der Transport entsteht hier, damit „Abbrechen“ ihn erreicht; er liest das Token ohne Dialog.
@@ -793,7 +793,7 @@ end;
 
 class function TAtlasIdeIssueDevelopment.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesPreviewDevelopment;
+  Result := TAtlasSettings.Current.IssuesPreviewDevelopment;
 end;
 
 class function TAtlasIdeIssueDevelopment.GroupProjects: TArray<TAtlasIssueProject>;

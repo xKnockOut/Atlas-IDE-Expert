@@ -159,7 +159,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.CommentPlan,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings;
@@ -339,7 +339,7 @@ end;
 
 class function TAtlasIdeCommentService.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesCommentEditor;
+  Result := TAtlasSettings.Current.IssuesCommentEditor;
 end;
 
 { TAtlasIdeCommentAssist }
@@ -616,7 +616,7 @@ end;
 
 function TAtlasIdeCommentAssist.Snippets: TArray<TAtlasCommentSnippet>;
 begin
-  Result := TAtlasCommentSnippets.Read(TAtlasIdeSettings.Current.IssuesCommentSnippets, TAtlasWorkflowStrings.English);
+  Result := TAtlasCommentSnippets.Read(TAtlasSettings.Current.IssuesCommentSnippets, TAtlasWorkflowStrings.English);
 end;
 
 procedure TAtlasIdeCommentAssist.FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);

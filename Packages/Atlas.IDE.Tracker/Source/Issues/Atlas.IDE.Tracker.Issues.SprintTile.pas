@@ -127,11 +127,11 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile;
 
@@ -297,7 +297,7 @@ begin
     mJob.BoardId := FState.Snapshot.Board.Id;
   end;
   // issues.sprint.compare aus: kein früherer Sprint wird gefragt.
-  mJob.Compare := TAtlasIdeSettings.Current.IssuesSprintCompare;
+  mJob.Compare := TAtlasSettings.Current.IssuesSprintCompare;
   mJob.Outcome := TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Network);
   if not FWorker.Run(
     procedure
@@ -370,7 +370,7 @@ end;
 function TAtlasIdeSprint.Due: Boolean;
 begin
   Result := TAtlasSprintLoad.Due(FLoadedTick, GetTickCount64, TAtlasMyIssues.cDueMinutes,
-    TAtlasIdeSettings.Current.IssuesSprintCompare, FState.WithPrevious);
+    TAtlasSettings.Current.IssuesSprintCompare, FState.WithPrevious);
 end;
 
 class function TAtlasIdeSprint.NowUtc: TDateTime;
@@ -422,7 +422,7 @@ end;
 
 class function TAtlasIdeSprint.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePageSprint;
+  Result := TAtlasSettings.Current.WelcomePageSprint;
 end;
 
 procedure TAtlasIdeSprint.Shown;
@@ -458,7 +458,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result.Burndown := mSettings.IssuesSprintBurndown;
   Result.Compare := mSettings.IssuesSprintCompare;
   Result.CanAssign := Assigned(FHooks.CanAssign) and FHooks.CanAssign();

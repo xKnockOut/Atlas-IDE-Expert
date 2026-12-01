@@ -76,7 +76,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl;
 
 type
@@ -140,7 +140,7 @@ end;
 
 class function TAtlasIdeTimeBooking.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesTimeTracking;
+  Result := TAtlasSettings.Current.IssuesTimeTracking;
 end;
 
 function TAtlasIdeTimeBooking.BookHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -319,7 +319,7 @@ begin
   mSession := TAtlasTimeBookSession.Create;
   try
     mDecision := TAtlasTrackerTimeDialog.Execute(TAtlasTimeRequest.Create(AIssue.Key, mTotal,
-      TAtlasIdeSettings.Current.IssuesTimeRounding, Date, AText, mMode),
+      TAtlasSettings.Current.IssuesTimeRounding, Date, AText, mMode),
       BookHandler(mProvider, mTarget, AIssue.Key, mMode),
       PrepareHandler(mProvider, mTarget, AIssue.Key, mSession), mItem);
   finally

@@ -86,7 +86,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.Values;
 
 const
   cGitHubCaption = 'GitHub';

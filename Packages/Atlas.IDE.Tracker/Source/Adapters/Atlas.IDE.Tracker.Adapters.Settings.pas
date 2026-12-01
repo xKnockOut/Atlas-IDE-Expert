@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Tracker.Issues.SettingsPlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
@@ -546,7 +546,7 @@ begin
     begin
       TAtlasIdeTrackerPathSuggestions.Check(AFolders, ADone);
     end;
-  if not TAtlasIdeSettings.Current.IssuesSuggestPaths then
+  if not TAtlasSettings.Current.IssuesSuggestPaths then
   begin
     Exit;
   end;

@@ -88,7 +88,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Flow.Strings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
 
 const
@@ -143,7 +143,7 @@ begin
     mNow := NowUtc;
     mData := AData;
     mData.Fetched := mNow;
-    mData.Days := TAtlasIdeSettings.Current.IssuesFlowMapDays;
+    mData.Days := TAtlasSettings.Current.IssuesFlowMapDays;
     // Nachgeladen ab dem letzten Stand: mit ihm zusammenführen; sonst ersetzt der neue Stand ihn.
     mData := TAtlasTrackerFlow.Merge(mCached, mData, mHasCache and (ASince > TAtlasTrackerFlow.WindowStart(mNow,
       mData.Days)), mNow);
@@ -166,8 +166,8 @@ end;
 
 procedure TAtlasIdeFlowMap.Present(AFrame: TAtlasFlowFrame; const AData: TAtlasFlowData; const AStatus: string);
 begin
-  AFrame.SetMap(TAtlasFlowMap.Build(AData, NowUtc, TAtlasIdeSettings.Current.IssuesFlowMapStuckDays), FTarget.Project,
-    TAtlasIdeSettings.Current.IssuesFlowMapStuckDays, AStatus);
+  AFrame.SetMap(TAtlasFlowMap.Build(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays), FTarget.Project,
+    TAtlasSettings.Current.IssuesFlowMapStuckDays, AStatus);
 end;
 
 procedure TAtlasIdeFlowMap.CancelLoad;
@@ -218,7 +218,7 @@ end;
 
 procedure TAtlasIdeFlowMap.Wire(AFrame: TAtlasFlowFrame);
 begin
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasIdeSettings.Current.IssuesIdeColors));
+  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
   AFrame.Events := FlowEvents(Self, Self);
 end;
 
@@ -326,7 +326,7 @@ begin
   begin
     mField := AOwner.FHooks.StateField(AOwner.FTarget);
   end;
-  mDays := TAtlasIdeSettings.Current.IssuesFlowMapDays;
+  mDays := TAtlasSettings.Current.IssuesFlowMapDays;
   mHasCache := TAtlasTrackerFlow.Load(AOwner.FCacheFolder, AOwner.FTarget, mCached);
   // Sofort der letzte Stand; frisch geladen ersetzt ihn.
   if mHasCache and not AFrame.HasMap then
@@ -429,7 +429,7 @@ end;
 
 class function TAtlasIdeFlowMap.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesFlowMap;
+  Result := TAtlasSettings.Current.IssuesFlowMap;
 end;
 
 class function TAtlasIdeFlowMap.ErrorText(AError: TAtlasCiFetchError): string;

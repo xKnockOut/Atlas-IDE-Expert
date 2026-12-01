@@ -62,12 +62,12 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl;
 
 type
@@ -96,7 +96,7 @@ begin
   AConnections := nil;
   Result := False;
   try
-    mSettings := TAtlasIdeSettings.Current;
+    mSettings := TAtlasSettings.Current;
     AMappings := TAtlasTrackerProjects.Read(mSettings.IssuesProjects);
     AConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     Result := True;

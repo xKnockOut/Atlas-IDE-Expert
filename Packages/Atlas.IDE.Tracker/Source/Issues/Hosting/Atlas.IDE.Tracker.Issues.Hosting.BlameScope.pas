@@ -72,12 +72,12 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Base.Core.VersionControl,
@@ -250,7 +250,7 @@ begin
       AJob.Name := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesUnitName, [ExtractFileName(AFileName)]);
     end;
     AJob.Kind := AJob.Vcs.Kind;
-    AJob.Max := TAtlasIdeSettings.Current.IssuesBlameMaxRevisions;
+    AJob.Max := TAtlasSettings.Current.IssuesBlameMaxRevisions;
   end;
 end;
 
@@ -312,7 +312,7 @@ class function TAtlasIdeBlameScope.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and mSettings.IssuesBlameLinks and not TAtlasGuard.Disabled(TAtlasFeature.BlameIssues);
 end;
 

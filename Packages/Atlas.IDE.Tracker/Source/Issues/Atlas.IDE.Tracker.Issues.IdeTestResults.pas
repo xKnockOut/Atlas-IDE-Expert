@@ -141,8 +141,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Projects.Summaries,
@@ -275,7 +275,7 @@ var
 begin
   Result := nil;
   mStamp := NowUtc;
-  mInterval := TAtlasIdeSettings.Current.WelcomePageTestsCiIntervalMinutes;
+  mInterval := TAtlasSettings.Current.WelcomePageTestsCiIntervalMinutes;
   for mItem in FData.Projects(True) do
   begin
     if TAtlasTestFetchPlan.Wanted(mItem, AOnly, AServer) and (AForce or
@@ -292,7 +292,7 @@ var
   mJob: TAtlasTestResultsFetchJob;
   mFetch: TAtlasTestResultsFetch;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   // welcomePage.tests.ci aus: kein Netzzugriff. Eine Abfrage zur Zeit; die nächste kommt beim nächsten Anzeigen.
   if not TAtlasTestFetchPlan.Fetches(FStarted, mSettings.WelcomePageTests, mSettings.WelcomePageTestsCi,
     FAccess <> nil) then
@@ -367,7 +367,7 @@ end;
 
 class function TAtlasIdeTestResults.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePageTests;
+  Result := TAtlasSettings.Current.WelcomePageTests;
 end;
 
 class function TAtlasIdeTestResults.Title: string;
@@ -486,7 +486,7 @@ var
   mTitle, mText: string;
   mMode: TAtlasNotificationMode;
 begin
-  if not TAtlasIdeSettings.Current.WelcomePageTestsCiNotify then
+  if not TAtlasSettings.Current.WelcomePageTestsCiNotify then
   begin
     Exit;
   end;
@@ -518,7 +518,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := TAtlasTestResults.View(FData.Projects(mSettings.WelcomePageTestsCi), FData.Selected,
     mSettings.WelcomePageTestsMaxFailures, mSettings.WelcomePageTestsCi);
   // Langsamste Tests nur mit tests.showDuration (#1772).
@@ -639,7 +639,7 @@ end;
 
 function TAtlasIdeTestResults.CanEnterCredentials: Boolean;
 begin
-  Result := FStarted and TAtlasIdeSettings.Current.CiLogin and (FAccess <> nil);
+  Result := FStarted and TAtlasSettings.Current.CiLogin and (FAccess <> nil);
 end;
 
 procedure TAtlasIdeTestResults.Shown;

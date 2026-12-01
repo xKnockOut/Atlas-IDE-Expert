@@ -90,7 +90,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeWorkflow;
 
 const
@@ -137,7 +137,7 @@ end;
 
 class function TAtlasIdeIssueReopened.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.IssuesReopened;
+  Result := TAtlasSettings.Current.IssuesReopened;
 end;
 
 class function TAtlasIdeIssueReopened.DoneStates(const ATarget: TAtlasTrackerTarget): TAtlasTrackerDoneStates;

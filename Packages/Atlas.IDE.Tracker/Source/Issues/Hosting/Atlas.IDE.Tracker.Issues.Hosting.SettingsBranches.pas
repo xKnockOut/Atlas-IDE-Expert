@@ -38,7 +38,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
 

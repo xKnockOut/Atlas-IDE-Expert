@@ -71,7 +71,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.CommentEditor;
 
@@ -90,7 +90,7 @@ begin
   begin
     mKey := TAtlasCommentDrafts.TrackerKey(mCurrent.Target) + '|' + mCurrent.Key;
   end;
-  mActive := TAtlasIdeSettings.Current.IssuesCommentEditor;
+  mActive := TAtlasSettings.Current.IssuesCommentEditor;
   // Dasselbe Issue mit derselben Einstellung: die Bindung (und der getippte Text) bleibt.
   if SameText(mKey, AOwner.FBoundKey) and (mActive = AOwner.FBoundActive) then
   begin
