@@ -128,7 +128,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Build.CheckOnSave,
+  Atlas.IDE.Compile.CheckOnSave,
   Atlas.UI.Build.Strings,
   Atlas.Plugin.Diagnostics.UserIdle;
 

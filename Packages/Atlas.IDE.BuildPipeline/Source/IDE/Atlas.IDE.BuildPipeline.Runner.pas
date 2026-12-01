@@ -104,7 +104,7 @@ uses
   Atlas.Core.BuildPipeline.Plan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Build.CheckOnSave,
+  Atlas.IDE.Compile.CheckOnSave,
   Atlas.UI.BuildPipeline.Strings;
 
 const

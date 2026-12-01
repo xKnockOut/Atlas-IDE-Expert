@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.MessageView;
+﻿unit Atlas.IDE.Compile.MessageView;
 
 // Compilermeldungen aus dem Meldungsfenster der IDE lesen (#528). Die Open
 // Tools API kann Meldungen nur hinzufügen, nicht lesen.
