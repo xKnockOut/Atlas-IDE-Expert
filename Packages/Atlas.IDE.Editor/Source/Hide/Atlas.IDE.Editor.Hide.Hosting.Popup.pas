@@ -112,7 +112,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Hide.Hosting.Texts,
   Atlas.Vcl.Popup.Accessibility;
 
 const
@@ -176,7 +176,7 @@ begin
   mChoice.Target := ATarget;
   mChoice.Scope := TAtlasHideScope.Everywhere;
   mChoice.Settings := True;
-  AddChoice(AParent, TAtlasEditorStrings.Text(TAtlasEditorTextId.HideSettings), mChoice);
+  AddChoice(AParent, TAtlasHideStrings.Text(TAtlasHideTextId.HideSettings), mChoice);
 end;
 
 procedure TAtlasHideMenu.Build(const ATargets: TArray<TAtlasHideTarget>);
@@ -243,50 +243,50 @@ end;
 
 class function TAtlasHideMenu.ElementName(AElement: TAtlasDrawnElement; APlural: Boolean): string;
 const
-  cSingular: array[TAtlasDrawnElement] of TAtlasEditorTextId = (TAtlasEditorTextId.ElementCodeLensMetrics,
-    TAtlasEditorTextId.ElementCodeLensTests, TAtlasEditorTextId.ElementCodeLensTestUnit,
-    TAtlasEditorTextId.ElementBlockEndLabels, TAtlasEditorTextId.ElementInlayHints, TAtlasEditorTextId.ElementProblems,
-    TAtlasEditorTextId.ElementNotes, TAtlasEditorTextId.ElementBookmarks, TAtlasEditorTextId.ElementPairColors,
-    TAtlasEditorTextId.ElementPairGuides, TAtlasEditorTextId.ElementPairOwners, TAtlasEditorTextId.ElementInactiveDim,
-    TAtlasEditorTextId.ElementCompletionPreview, TAtlasEditorTextId.ElementUnusedUses,
-    TAtlasEditorTextId.ElementRecursion, TAtlasEditorTextId.ElementInlineDiagnostics,
-    TAtlasEditorTextId.ElementInlayTypeHints, TAtlasEditorTextId.ElementGitGutter, TAtlasEditorTextId.ElementGitBlame,
-    TAtlasEditorTextId.ElementPatternPreview, TAtlasEditorTextId.ElementGutterColumn,
-    TAtlasEditorTextId.ElementSelectionMatches, TAtlasEditorTextId.ElementInlayDefineHints,
-    TAtlasEditorTextId.ElementInlayCharHints, TAtlasEditorTextId.ElementQuickBookmarks,
-    TAtlasEditorTextId.ElementInlayMethodHints, TAtlasEditorTextId.ElementExitPoints,
-    TAtlasEditorTextId.ElementReassigned, TAtlasEditorTextId.ElementLearnedSuggestions,
-    TAtlasEditorTextId.ElementCodeLensCoveredBy, TAtlasEditorTextId.ElementThreadsInSource,
-    TAtlasEditorTextId.ElementCodeLensUntested, TAtlasEditorTextId.ElementTestCoverage,
-    TAtlasEditorTextId.ElementOwnershipHints, TAtlasEditorTextId.ElementMutationResults,
-    TAtlasEditorTextId.ElementMovableUses, TAtlasEditorTextId.ElementAssistantEdits);
-  cPlural: array[TAtlasDrawnElement] of TAtlasEditorTextId = (TAtlasEditorTextId.ElementCodeLensMetricsPlural,
-    TAtlasEditorTextId.ElementCodeLensTestsPlural, TAtlasEditorTextId.ElementCodeLensTestUnitPlural,
-    TAtlasEditorTextId.ElementBlockEndLabelsPlural, TAtlasEditorTextId.ElementInlayHintsPlural,
-    TAtlasEditorTextId.ElementProblemsPlural, TAtlasEditorTextId.ElementNotesPlural,
-    TAtlasEditorTextId.ElementBookmarksPlural, TAtlasEditorTextId.ElementPairColorsPlural,
-    TAtlasEditorTextId.ElementPairGuidesPlural, TAtlasEditorTextId.ElementPairOwnersPlural,
-    TAtlasEditorTextId.ElementInactiveDimPlural, TAtlasEditorTextId.ElementCompletionPreviewPlural,
-    TAtlasEditorTextId.ElementUnusedUsesPlural, TAtlasEditorTextId.ElementRecursionPlural,
-    TAtlasEditorTextId.ElementInlineDiagnosticsPlural, TAtlasEditorTextId.ElementInlayTypeHintsPlural,
-    TAtlasEditorTextId.ElementGitGutterPlural, TAtlasEditorTextId.ElementGitBlamePlural,
-    TAtlasEditorTextId.ElementPatternPreviewPlural, TAtlasEditorTextId.ElementGutterColumnPlural,
-    TAtlasEditorTextId.ElementSelectionMatchesPlural, TAtlasEditorTextId.ElementInlayDefineHintsPlural,
-    TAtlasEditorTextId.ElementInlayCharHintsPlural, TAtlasEditorTextId.ElementQuickBookmarksPlural,
-    TAtlasEditorTextId.ElementInlayMethodHintsPlural, TAtlasEditorTextId.ElementExitPointsPlural,
-    TAtlasEditorTextId.ElementReassignedPlural, TAtlasEditorTextId.ElementLearnedSuggestionsPlural,
-    TAtlasEditorTextId.ElementCodeLensCoveredByPlural, TAtlasEditorTextId.ElementThreadsInSourcePlural,
-    TAtlasEditorTextId.ElementCodeLensUntestedPlural, TAtlasEditorTextId.ElementTestCoveragePlural,
-    TAtlasEditorTextId.ElementOwnershipHintsPlural, TAtlasEditorTextId.ElementMutationResultsPlural,
-    TAtlasEditorTextId.ElementMovableUsesPlural, TAtlasEditorTextId.ElementAssistantEditsPlural);
+  cSingular: array[TAtlasDrawnElement] of TAtlasHideTextId = (TAtlasHideTextId.ElementCodeLensMetrics,
+    TAtlasHideTextId.ElementCodeLensTests, TAtlasHideTextId.ElementCodeLensTestUnit,
+    TAtlasHideTextId.ElementBlockEndLabels, TAtlasHideTextId.ElementInlayHints, TAtlasHideTextId.ElementProblems,
+    TAtlasHideTextId.ElementNotes, TAtlasHideTextId.ElementBookmarks, TAtlasHideTextId.ElementPairColors,
+    TAtlasHideTextId.ElementPairGuides, TAtlasHideTextId.ElementPairOwners, TAtlasHideTextId.ElementInactiveDim,
+    TAtlasHideTextId.ElementCompletionPreview, TAtlasHideTextId.ElementUnusedUses,
+    TAtlasHideTextId.ElementRecursion, TAtlasHideTextId.ElementInlineDiagnostics,
+    TAtlasHideTextId.ElementInlayTypeHints, TAtlasHideTextId.ElementGitGutter, TAtlasHideTextId.ElementGitBlame,
+    TAtlasHideTextId.ElementPatternPreview, TAtlasHideTextId.ElementGutterColumn,
+    TAtlasHideTextId.ElementSelectionMatches, TAtlasHideTextId.ElementInlayDefineHints,
+    TAtlasHideTextId.ElementInlayCharHints, TAtlasHideTextId.ElementQuickBookmarks,
+    TAtlasHideTextId.ElementInlayMethodHints, TAtlasHideTextId.ElementExitPoints,
+    TAtlasHideTextId.ElementReassigned, TAtlasHideTextId.ElementLearnedSuggestions,
+    TAtlasHideTextId.ElementCodeLensCoveredBy, TAtlasHideTextId.ElementThreadsInSource,
+    TAtlasHideTextId.ElementCodeLensUntested, TAtlasHideTextId.ElementTestCoverage,
+    TAtlasHideTextId.ElementOwnershipHints, TAtlasHideTextId.ElementMutationResults,
+    TAtlasHideTextId.ElementMovableUses, TAtlasHideTextId.ElementAssistantEdits);
+  cPlural: array[TAtlasDrawnElement] of TAtlasHideTextId = (TAtlasHideTextId.ElementCodeLensMetricsPlural,
+    TAtlasHideTextId.ElementCodeLensTestsPlural, TAtlasHideTextId.ElementCodeLensTestUnitPlural,
+    TAtlasHideTextId.ElementBlockEndLabelsPlural, TAtlasHideTextId.ElementInlayHintsPlural,
+    TAtlasHideTextId.ElementProblemsPlural, TAtlasHideTextId.ElementNotesPlural,
+    TAtlasHideTextId.ElementBookmarksPlural, TAtlasHideTextId.ElementPairColorsPlural,
+    TAtlasHideTextId.ElementPairGuidesPlural, TAtlasHideTextId.ElementPairOwnersPlural,
+    TAtlasHideTextId.ElementInactiveDimPlural, TAtlasHideTextId.ElementCompletionPreviewPlural,
+    TAtlasHideTextId.ElementUnusedUsesPlural, TAtlasHideTextId.ElementRecursionPlural,
+    TAtlasHideTextId.ElementInlineDiagnosticsPlural, TAtlasHideTextId.ElementInlayTypeHintsPlural,
+    TAtlasHideTextId.ElementGitGutterPlural, TAtlasHideTextId.ElementGitBlamePlural,
+    TAtlasHideTextId.ElementPatternPreviewPlural, TAtlasHideTextId.ElementGutterColumnPlural,
+    TAtlasHideTextId.ElementSelectionMatchesPlural, TAtlasHideTextId.ElementInlayDefineHintsPlural,
+    TAtlasHideTextId.ElementInlayCharHintsPlural, TAtlasHideTextId.ElementQuickBookmarksPlural,
+    TAtlasHideTextId.ElementInlayMethodHintsPlural, TAtlasHideTextId.ElementExitPointsPlural,
+    TAtlasHideTextId.ElementReassignedPlural, TAtlasHideTextId.ElementLearnedSuggestionsPlural,
+    TAtlasHideTextId.ElementCodeLensCoveredByPlural, TAtlasHideTextId.ElementThreadsInSourcePlural,
+    TAtlasHideTextId.ElementCodeLensUntestedPlural, TAtlasHideTextId.ElementTestCoveragePlural,
+    TAtlasHideTextId.ElementOwnershipHintsPlural, TAtlasHideTextId.ElementMutationResultsPlural,
+    TAtlasHideTextId.ElementMovableUsesPlural, TAtlasHideTextId.ElementAssistantEditsPlural);
 begin
   if APlural then
   begin
-    Result := TAtlasEditorStrings.Text(cPlural[AElement]);
+    Result := TAtlasHideStrings.Text(cPlural[AElement]);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Text(cSingular[AElement]);
+    Result := TAtlasHideStrings.Text(cSingular[AElement]);
   end;
 end;
 
@@ -294,11 +294,11 @@ class function TAtlasHideMenu.ScopeCaption(AElement: TAtlasDrawnElement; AScope:
 begin
   case AScope of
     TAtlasHideScope.Here:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideHere);
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideHere);
     TAtlasHideScope.InFile:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideInFile);
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideInFile);
   else
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideEverywhere, [ElementName(AElement, True)]);
+    Result := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideEverywhere, [ElementName(AElement, True)]);
   end;
 end;
 
@@ -308,7 +308,7 @@ constructor TAtlasHideNoticeWindow.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   GuardFeature := TAtlasFeature.Hide;
-  SetAccessible(cUiaToolTipControlType, TAtlasEditorStrings.Text(TAtlasEditorTextId.HideNotice));
+  SetAccessible(cUiaToolTipControlType, TAtlasHideStrings.Text(TAtlasHideTextId.HideNotice));
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := cVisibleMs;
@@ -412,7 +412,7 @@ begin
   begin
     Exit;
   end;
-  mUndo := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideUndo);
+  mUndo := TAtlasHideStrings.Text(TAtlasHideTextId.HideUndo);
   PutRun(ADraw, AX, AY, '  ·  ', Colors.Muted);
   FUndoRect := Rect(AX, AY, AX + Canvas.TextWidth(mUndo), AY + ATextHeight);
   if ADraw and FUndoHot then

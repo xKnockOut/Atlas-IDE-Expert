@@ -56,7 +56,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Hide.Hosting.Texts,
   Atlas.IDE.Editor.Hide.Hosting.Popup,
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
@@ -243,7 +243,7 @@ begin
     mWindow.Colors := TAtlasColors.Light;
     mWindow.SetScaling(96, 1, 'Segoe UI', 9);
     mWindow.OnUndo := mCounter.UndoClick;
-    mWindow.ShowNotice(TAtlasEditorStrings.Text(TAtlasEditorTextId.HideNotice),
+    mWindow.ShowNotice(TAtlasHideStrings.Text(TAtlasHideTextId.HideNotice),
       'Einstellung „Blockende-Beschriftungen“ ausgeschaltet.', True, Point(200, 200));
     try
       Assert.IsTrue(mWindow.IsShown);
@@ -255,7 +255,7 @@ begin
       Assert.AreEqual(1, Integer(mCounter.Count));
       Assert.IsFalse(mWindow.IsShown, 'Klick blendet aus');
       // Ohne Rückgängig (etwa ein abgelehnter Bereich): kein Link, Klick ohne Wirkung.
-      mWindow.ShowNotice('', TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedAlready), False, Point(200, 200));
+      mWindow.ShowNotice('', TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedAlready), False, Point(200, 200));
       Assert.IsTrue(mWindow.UndoRect.IsEmpty);
       mWindow.ClickUndo;
       Assert.AreEqual(1, Integer(mCounter.Count));

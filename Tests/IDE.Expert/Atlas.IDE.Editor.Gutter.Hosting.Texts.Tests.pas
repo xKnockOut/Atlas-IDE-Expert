@@ -1,0 +1,84 @@
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests;
+
+// Texte des Features Rinne: jede Id in beiden Sprachen, gleiche Platzhalter.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Editor')]
+  TAtlasGutterStringsTests = class
+  public
+    [Test]
+    procedure EveryTextExistsInBothLanguages;
+    [Test]
+    procedure FollowsLanguageOfBase;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.IDE.Editor.Gutter.Hosting.Texts;
+
+{ TAtlasGutterStringsTests }
+
+procedure TAtlasGutterStringsTests.EveryTextExistsInBothLanguages;
+var
+  mId: TAtlasGutterTextId;
+  mGerman: string;
+  mCount: Integer;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  mCount := 0;
+  try
+    for mId := Low(TAtlasGutterTextId) to High(TAtlasGutterTextId) do
+    begin
+      TAtlasStrings.Language := TAtlasLanguage.German;
+      mGerman := TAtlasGutterStrings.Text(mId);
+      TAtlasStrings.Language := TAtlasLanguage.English;
+      AssertTextPair(mGerman, TAtlasGutterStrings.Text(mId), Ord(mId));
+      Inc(mCount);
+    end;
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  Assert.AreEqual(Ord(High(TAtlasGutterTextId)) + 1, mCount, 'jede Id geprüft');
+end;
+
+procedure TAtlasGutterStringsTests.FollowsLanguageOfBase;
+var
+  mId: TAtlasGutterTextId;
+  mGerman: string;
+  mDiffers: Integer;
+  mSaved: TAtlasLanguage;
+begin
+  // Kein eigener Sprachschalter: Ein Wechsel in Base gilt sofort auch für die Texte des Features.
+  mSaved := TAtlasStrings.Language;
+  mDiffers := 0;
+  try
+    for mId := Low(TAtlasGutterTextId) to High(TAtlasGutterTextId) do
+    begin
+      TAtlasStrings.Language := TAtlasLanguage.German;
+      mGerman := TAtlasGutterStrings.Text(mId);
+      TAtlasStrings.Language := TAtlasLanguage.English;
+      if mGerman <> TAtlasGutterStrings.Text(mId) then
+      begin
+        Inc(mDiffers);
+      end;
+    end;
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasGutterStringsTests);
+
+end.

@@ -2,7 +2,8 @@
 
 // Regionen ({$REGION} … {$ENDREGION}) beim Öffnen auf- oder zuklappen (#1814, editor.regionFolds) und die Befehle
 // „Alle Regionen zuklappen“ / „Alle Regionen aufklappen“. Welche Regionen in welcher Reihenfolge, rechnet
-// IAtlasRegionFolds (Contract, von der Composition des Features); hier bleiben Notifier, Zeitgeber und die Open Tools API.
+// IAtlasRegionFolds (Contract, von der Composition des Features); hier bleiben Notifier, Zeitgeber und die Open
+// Tools API.
 // - Die ToolsAPI kennt nur „nächsten Block zu-/aufklappen“ an der Schreibmarke (IOTAElideActions an der
 //   Editoransicht). Atlas setzt die Marke deshalb nacheinander auf die Kopfzeile jeder Region, klappt dort und
 //   stellt Marke und sichtbaren Ausschnitt danach wieder her.

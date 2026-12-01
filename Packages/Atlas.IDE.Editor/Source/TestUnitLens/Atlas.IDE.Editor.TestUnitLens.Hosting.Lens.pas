@@ -95,7 +95,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.TestUnitLens.Hosting.Texts,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.EditorElements.Access,
@@ -260,9 +260,9 @@ function TAtlasEditorTestUnitLens.Caption: string;
 begin
   case FInfo.Lens of
     TAtlasTestUnitLens.ToTest:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.TestUnitLensTest, [FInfo.Counterpart]);
+      Result := TAtlasTestUnitLensStrings.Fmt(TAtlasTestUnitLensTextId.TestUnitLensTest, [FInfo.Counterpart]);
     TAtlasTestUnitLens.ToUnit:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.TestUnitLensUnit, [FInfo.Counterpart]);
+      Result := TAtlasTestUnitLensStrings.Fmt(TAtlasTestUnitLensTextId.TestUnitLensUnit, [FInfo.Counterpart]);
     TAtlasTestUnitLens.CreateTest:
       Result := TAtlasStrings.Fmt(TAtlasTextId.TestUnitLensCreate, [FInfo.Counterpart]);
   else

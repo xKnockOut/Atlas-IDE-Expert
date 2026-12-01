@@ -13,7 +13,8 @@ type
   TAtlasHideTeamFileProvider = class(TInterfacedObject, IAtlasHideTeamFile)
   public
     function Folder(out AFileName: string): string;
-    function Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean;
+    function Add(const APlace: TAtlasHiddenPlace; out AFileName: string; out AFailure: TAtlasHideTeamFileFailure;
+      out AError: string): Boolean;
     function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
   end;
 
@@ -29,9 +30,10 @@ begin
   Result := TAtlasIdeHideTeamFile.Folder(AFileName);
 end;
 
-function TAtlasHideTeamFileProvider.Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean;
+function TAtlasHideTeamFileProvider.Add(const APlace: TAtlasHiddenPlace; out AFileName: string;
+  out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
 begin
-  Result := TAtlasIdeHideTeamFile.Add(APlace, AFileName, ADetail);
+  Result := TAtlasIdeHideTeamFile.Add(APlace, AFileName, AFailure, AError);
 end;
 
 function TAtlasHideTeamFileProvider.Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;

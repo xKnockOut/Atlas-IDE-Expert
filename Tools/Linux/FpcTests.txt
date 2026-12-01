@@ -827,6 +827,9 @@ Atlas.UI.Designer.Strings.Tests
 Atlas.UI.Diagnostics.Strings.Tests
 Atlas.UI.EditorServices.Strings.Tests
 Atlas.UI.Editor.Strings.Tests
+Atlas.IDE.Editor.Hide.Hosting.Texts.Tests
+Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests
+Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests

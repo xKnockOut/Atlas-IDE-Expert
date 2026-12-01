@@ -71,6 +71,8 @@ type
     class function RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean; static;
     function UndoStep(const AStep: TStep): Boolean;
     class function RefusalText(ARefusal: TAtlasHideRefusal): string; static;
+    /// <summary>Begründung, warum der Eintrag in die Teamdatei nicht ging.</summary>
+    class function TeamFileFailureText(AFailure: TAtlasHideTeamFileFailure; const AError: string): string; static;
     class function SettingCaption(const AKey: string): string; static;
     class procedure Applied; static;
   public
@@ -112,7 +114,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Hide.Hosting.Texts,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.EditorElements.Access,
@@ -199,11 +201,11 @@ begin
       end;
       if Ok then
       begin
-        Notice('', TAtlasEditorStrings.Text(TAtlasEditorTextId.HideUndone), False);
+        Notice('', TAtlasHideStrings.Text(TAtlasHideTextId.HideUndone), False);
       end
       else
       begin
-        Notice('', TAtlasEditorStrings.Text(TAtlasEditorTextId.HideUndoFailed), False);
+        Notice('', TAtlasHideStrings.Text(TAtlasHideTextId.HideUndoFailed), False);
       end;
     end);
 end;
@@ -214,7 +216,7 @@ var
   mAction: TAtlasNotificationAction;
 begin
   FStep := AStep;
-  mAction.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideUndo);
+  mAction.Caption := TAtlasHideStrings.Text(TAtlasHideTextId.HideUndo);
   mAction.Run :=
     procedure
     begin
@@ -223,10 +225,10 @@ begin
   // Anonym: kein Dateiname, kein Quelltext.
   TAtlasGuard.Log('Element ausgeblendet (#628)');
   mMode := TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cHidden, TAtlasNotificationSeverity.Info,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.HideNotice), ADetail, [mAction]);
+    TAtlasHideStrings.Text(TAtlasHideTextId.HideNotice), ADetail, [mAction]);
   if mMode = TAtlasNotificationMode.Show then
   begin
-    Notice(TAtlasEditorStrings.Text(TAtlasEditorTextId.HideNotice), ADetail, True);
+    Notice(TAtlasHideStrings.Text(TAtlasHideTextId.HideNotice), ADetail, True);
   end;
 end;
 
@@ -300,12 +302,15 @@ end;
 
 class function TAtlasIdeHide.RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
 var
-  mFileName: string;
+  mFileName, mError: string;
+  mFailure: TAtlasHideTeamFileFailure;
 begin
   AStep := Default(TStep);
-  Result := FTeamFile.Add(APlan.Place, mFileName, ADetail);
+  ADetail := '';
+  Result := FTeamFile.Add(APlan.Place, mFileName, mFailure, mError);
   if not Result then
   begin
+    ADetail := TeamFileFailureText(mFailure, mError);
     Exit;
   end;
   Applied;
@@ -313,7 +318,7 @@ begin
   AStep.Kind := TAtlasHideKind.TeamFile;
   AStep.FileName := mFileName;
   AStep.Place := APlan.Place;
-  ADetail := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideDoneTeamFile,
+  ADetail := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideDoneTeamFile,
     [TAtlasHideMenu.ElementName(APlan.Target.Element, False), APlan.Place.FileName]);
 end;
 
@@ -332,7 +337,7 @@ begin
   AStep.Changed := TAtlasHide.SwitchOff(mStored, AKey, AStep.OldValue);
   if not AStep.Changed and not AStep.HadSession then
   begin
-    ADetail := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedAlready);
+    ADetail := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedAlready);
     Exit(False);
   end;
   if AStep.Changed then
@@ -346,19 +351,33 @@ begin
   end;
   Applied;
   AStep.Valid := True;
-  ADetail := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideDoneSetting, [SettingCaption(AKey)]);
+  ADetail := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideDoneSetting, [SettingCaption(AKey)]);
   Result := True;
+end;
+
+class function TAtlasIdeHide.TeamFileFailureText(AFailure: TAtlasHideTeamFileFailure; const AError: string): string;
+begin
+  case AFailure of
+    TAtlasHideTeamFileFailure.TeamFileOff:
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedTeamFileOff);
+    TAtlasHideTeamFileFailure.NoProject:
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedNoProject);
+    TAtlasHideTeamFileFailure.WriteFailed:
+      Result := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideFailed, [AError]);
+  else
+    Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedAlready);
+  end;
 end;
 
 class function TAtlasIdeHide.RefusalText(ARefusal: TAtlasHideRefusal): string;
 begin
   case ARefusal of
     TAtlasHideRefusal.NoProjectFolder:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedNoProject);
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedNoProject);
     TAtlasHideRefusal.OutsideProject:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedOutside);
+      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedOutside);
   else
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedAlready);
+    Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideRefusedAlready);
   end;
 end;
 
@@ -416,7 +435,7 @@ begin
   mView := TAtlasEditorBuffer.TopSourceView;
   if (mView = nil) or not AnsiSameText(mView.Buffer.FileName, APlan.Target.FileName) or mView.Buffer.IsReadOnly then
   begin
-    ADetail := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideFailed, [ExtractFileName(APlan.Target.FileName)]);
+    ADetail := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideFailed, [ExtractFileName(APlan.Target.FileName)]);
     Exit;
   end;
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
@@ -432,7 +451,7 @@ begin
   ADetail := '';
   if (APlan.Insert.Line >= 0) and (APlan.Insert.Line <= High(mLines)) then
   begin
-    ADetail := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideDoneLineComment, [Trim(mLines[APlan.Insert.Line])]);
+    ADetail := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideDoneLineComment, [Trim(mLines[APlan.Insert.Line])]);
   end;
   Result := True;
 end;
@@ -537,7 +556,7 @@ begin
     Exit;
   end;
   FInstance.FWhere := TAtlasIdeCaret.BelowLine;
-  FInstance.Refused(TAtlasEditorStrings.Text(TAtlasEditorTextId.HideNoElement));
+  FInstance.Refused(TAtlasHideStrings.Text(TAtlasHideTextId.HideNoElement));
 end;
 
 class function TAtlasIdeHide.HideSetting(const AKey: string; const APoint: TPoint): Boolean;

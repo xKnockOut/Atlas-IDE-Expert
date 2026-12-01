@@ -12,14 +12,22 @@ uses
   Atlas.Plugin.Settings.HiddenPlaces;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Warum ein Eintrag in die Teamdatei nicht ging: Teamdatei aus, kein Projekt, schon eingetragen,
+  /// Schreiben gescheitert.</summary>
+  TAtlasHideTeamFileFailure = (None, TeamFileOff, NoProject, AlreadyHidden, WriteFailed);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Einträge "hidden" der Teamdatei .atlas.</summary>
   IAtlasHideTeamFile = interface
     ['{797C628B-1188-4632-AB7A-CF641D22A446}']
     /// <summary>Ordner der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); AFileName ist
     /// der Pfad der Datei. Ohne Projekt beide leer.</summary>
     function Folder(out AFileName: string): string;
-    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit Begründung in ADetail.</summary>
-    function Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean;
+    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit dem Grund in AFailure, bei
+    /// WriteFailed mit der Meldung in AError.</summary>
+    function Add(const APlace: TAtlasHiddenPlace; out AFileName: string; out AFailure: TAtlasHideTeamFileFailure;
+      out AError: string): Boolean;
     /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
     function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
   end;

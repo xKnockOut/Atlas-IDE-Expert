@@ -183,6 +183,7 @@
         <DCCReference Include="Source\UI\Atlas.UI.Editor.ExpressionType.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.ExtractMembers.pas"/>
         <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Popup.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Texts.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.Minimap.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.MinimapLayers.pas"/>
@@ -250,6 +251,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.ExtractSuperclass.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Column.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas"/>
         <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Service.pas"/>
         <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Composition.pas"/>
@@ -292,6 +294,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SmartPaste.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.StatementCompletion.pas"/>
         <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas"/>
+        <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas"/>
         <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Composition.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.TypeAlias.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Unwrap.pas"/>

@@ -9,7 +9,8 @@
 interface
 
 uses
-  Atlas.Plugin.Settings.HiddenPlaces;
+  Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.IDE.Editor.Hide.Contract;
 
 type
   TAtlasIdeHideTeamFile = class
@@ -17,9 +18,11 @@ type
     /// <summary>Ordner der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); AFileName ist
     /// der Pfad der Datei. Ohne Projekt beide leer.</summary>
     class function Folder(out AFileName: string): string; static;
-    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit Begründung in ADetail, wenn die
-    /// Teamdatei aus ist, kein Projekt offen ist, APlace schon drinsteht oder das Schreiben scheitert.</summary>
-    class function Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean; static;
+    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit dem Grund in AFailure, wenn die
+    /// Teamdatei aus ist, kein Projekt offen ist, APlace schon drinsteht oder das Schreiben scheitert (Meldung in
+    /// AError).</summary>
+    class function Add(const APlace: TAtlasHiddenPlace; out AFileName: string; out AFailure: TAtlasHideTeamFileFailure;
+      out AError: string): Boolean; static;
     /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
     class function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean; static;
   end;
@@ -31,7 +34,6 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.UI.Editor.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.TeamFile;
 
@@ -49,21 +51,23 @@ begin
   end;
 end;
 
-/// <summary>Schreibt APlace in AFileName; False mit Begründung in ADetail, wenn es schon drinsteht oder das
-/// Schreiben scheitert.</summary>
-function WritePlace(const AFileName: string; const APlace: TAtlasHiddenPlace; out ADetail: string): Boolean;
+/// <summary>Schreibt APlace in AFileName; False mit dem Grund in AFailure, wenn es schon drinsteht oder das
+/// Schreiben scheitert (Meldung in AError).</summary>
+function WritePlace(const AFileName: string; const APlace: TAtlasHiddenPlace; out AFailure: TAtlasHideTeamFileFailure;
+  out AError: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
   mUpdated: string;
 begin
   Result := False;
-  ADetail := '';
+  AFailure := TAtlasHideTeamFileFailure.None;
+  AError := '';
   try
     mContent := LoadOrNew(AFileName);
     mUpdated := TAtlasHiddenPlaces.AddTo(mContent.Text, TAtlasTeamFile.Skeleton, APlace);
     if mUpdated = mContent.Text then
     begin
-      ADetail := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedAlready);
+      AFailure := TAtlasHideTeamFileFailure.AlreadyHidden;
       Exit;
     end;
     mContent.Text := mUpdated;
@@ -72,7 +76,8 @@ begin
   except
     on E: Exception do
     begin
-      ADetail := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.HideFailed, [E.Message]);
+      AFailure := TAtlasHideTeamFileFailure.WriteFailed;
+      AError := E.Message;
     end;
   end;
 end;
@@ -93,22 +98,24 @@ begin
   Result := ExtractFileDir(AFileName);
 end;
 
-class function TAtlasIdeHideTeamFile.Add(const APlace: TAtlasHiddenPlace; out AFileName, ADetail: string): Boolean;
+class function TAtlasIdeHideTeamFile.Add(const APlace: TAtlasHiddenPlace; out AFileName: string;
+  out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
 begin
   Result := False;
   AFileName := '';
+  AError := '';
   if not (TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.TeamFile) then
   begin
-    ADetail := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedTeamFileOff);
+    AFailure := TAtlasHideTeamFileFailure.TeamFileOff;
     Exit;
   end;
   Folder(AFileName);
   if AFileName = '' then
   begin
-    ADetail := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedNoProject);
+    AFailure := TAtlasHideTeamFileFailure.NoProject;
     Exit;
   end;
-  Result := WritePlace(AFileName, APlace, ADetail);
+  Result := WritePlace(AFileName, APlace, AFailure, AError);
   if Result then
   begin
     TAtlasIdeTeamFile.Refresh;

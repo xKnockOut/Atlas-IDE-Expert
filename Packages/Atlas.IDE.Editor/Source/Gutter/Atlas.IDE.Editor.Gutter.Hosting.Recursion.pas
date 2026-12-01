@@ -88,7 +88,7 @@ uses
   System.Generics.Collections,
   System.Math,
   ToolsAPI,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Gutter.Hosting.Texts,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
@@ -201,8 +201,8 @@ var
   mCalls: TArray<TAtlasRecursionCall>;
 begin
   mCalls := CallsAt(AFileName, ALine);
-  TAtlasRecursionMarks.TipText(mCalls, TAtlasEditorStrings.Text(TAtlasEditorTextId.RecursionTipDirect),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.RecursionTipChain), ATitle, AText);
+  TAtlasRecursionMarks.TipText(mCalls, TAtlasGutterStrings.Text(TAtlasGutterTextId.RecursionTipDirect),
+    TAtlasGutterStrings.Text(TAtlasGutterTextId.RecursionTipChain), ATitle, AText);
   Result := Length(mCalls) > 0;
 end;
 

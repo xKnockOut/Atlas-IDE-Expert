@@ -1208,10 +1208,12 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.ColumnState	Gutter/Atlas.IDE.Ed
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Panel	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Panel.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Recursion	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks	Gutter/Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Texts	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Texts.pas	Feature Gutter, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Composition	Hide/Atlas.IDE.Editor.Hide.Composition.pas	Feature Hide, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Contract	Hide/Atlas.IDE.Editor.Hide.Contract.pas	Feature Hide, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Popup	Hide/Atlas.IDE.Editor.Hide.Hosting.Popup.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Service	Hide/Atlas.IDE.Editor.Hide.Hosting.Service.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Texts	Hide/Atlas.IDE.Editor.Hide.Hosting.Texts.pas	Feature Hide, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Providers.TeamFile	Hide/Atlas.IDE.Editor.Hide.Providers.TeamFile.pas	Feature Hide, Providers
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.TeamFile	Hide/Atlas.IDE.Editor.Hide.TeamFile.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.InlineAccessor	IDE/Atlas.IDE.Editor.InlineAccessor.pas	Ordner `IDE`
@@ -1253,6 +1255,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.SmartPaste	IDE/Atlas.IDE.Editor.SmartPaste.pas
 Atlas.IDE.Editor	Atlas.IDE.Editor.StatementCompletion	IDE/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.TypeAlias	IDE/Atlas.IDE.Editor.TypeAlias.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap	IDE/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.WrapSelection	IDE/Atlas.IDE.Editor.WrapSelection.pas	Ordner `IDE`
