@@ -10,7 +10,8 @@
 // Danach (in der Warteschlange des Hauptthreads, nie im Notifier) laufen die
 // angemeldeten Handler in der Reihenfolge der Anmeldung; der erste, der die
 // Zeile übernimmt (True), beendet die Runde: Kommentar fortsetzen vor Muster
-// fortsetzen. Nur im Hauptthread.
+// fortsetzen. Shift+Enter (#3327) läuft wie Enter, Shifted sagt den Handlern
+// aber, dass Atlas nicht einrücken soll. Nur im Hauptthread.
 
 interface
 
@@ -37,11 +38,13 @@ type
   private class var
     FInstance: TAtlasEnterWatch;
     FHandlers: TArray<THandler>;
+    FShifted: Boolean;
   private
     FEvents: TApplicationEvents;
     FPendingFile: string;
     FPendingLines: Integer;
     FPendingAt: UInt64;
+    FPendingShift: Boolean;
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     class function AnyEnabled: Boolean; static;
     class procedure Run(const AView: IOTAEditView); static;
@@ -56,6 +59,9 @@ type
     class procedure Remove(const AName: string); static;
     /// <summary>Aus EditorViewModified: war die Änderung ein Enter, laufen die Handler.</summary>
     class procedure EditorModified(const AView: IOTAEditView); static;
+    /// <summary>Während die Handler laufen: Der Umbruch kam von Shift+Enter (ohne Einrückung durch Atlas, #3327).
+    /// </summary>
+    class property Shifted: Boolean read FShifted;
   end;
 
 implementation
@@ -109,6 +115,7 @@ begin
     FPendingFile := mView.Buffer.FileName;
     FPendingLines := mView.Buffer.GetLinesInBuffer;
     FPendingAt := TThread.GetTickCount64;
+    FPendingShift := GetKeyState(VK_SHIFT) < 0;
   except
     // Die Taste geht in jedem Fall an die IDE (Handled bleibt False).
     on E: Exception do
@@ -193,6 +200,7 @@ var
   mFileName, mLineText: string;
   mCursor: TOTAEditPos;
   mView: IOTAEditView;
+  mShifted: Boolean;
 begin
   if (FInstance = nil) or (FInstance.FPendingFile = '') then
   begin
@@ -220,13 +228,19 @@ begin
   end;
   // Erst nach der Änderung, wenn die IDE den Cursor gesetzt hat.
   mView := AView;
+  mShifted := FInstance.FPendingShift;
   TAtlasMainThread.ForceQueue(TAtlasFeature.ContinueLines,
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.ContinueLines,
         procedure
         begin
-          Run(mView);
+          FShifted := mShifted;
+          try
+            Run(mView);
+          finally
+            FShifted := False;
+          end;
         end);
     end);
 end;

@@ -3174,9 +3174,9 @@
         "afterEnter": {
           "type": "boolean",
           "default": true,
-          "description": "Neue Zeile nach der Blockstruktur einrücken: eine Ebene tiefer hinter then, else, do, begin, try, repeat, case-Marken, var/type/const und Sichtbarkeiten, nach der einzelnen Anweisung hinter then/do zurück, in einer offenen Klammer unter dem ersten Argument.",
-          "x-description-en": "Indent the new line by the block structure: one level deeper after then, else, do, begin, try, repeat, case labels, var/type/const and visibilities, back after the single statement behind then/do, inside an open parenthesis under the first argument.",
-          "x-issue": "#1828"
+          "description": "Neue Zeile nach der Blockstruktur einrücken: eine Ebene tiefer hinter then, else, do, begin, try, repeat, case-Marken, var/type/const und Sichtbarkeiten, nach der einzelnen Anweisung hinter then/do zurück, in einer offenen Klammer unter dem ersten Argument. Shift+Enter fügt die neue Zeile ohne Einrückung durch Atlas ein.",
+          "x-description-en": "Indent the new line by the block structure: one level deeper after then, else, do, begin, try, repeat, case labels, var/type/const and visibilities, back after the single statement behind then/do, inside an open parenthesis under the first argument. Shift+Enter inserts the new line without indentation by Atlas.",
+          "x-issue": "#1828, #3327"
         },
         "afterThenDo": {
           "type": "string",
@@ -3190,9 +3190,9 @@
         "outdentClosers": {
           "type": "boolean",
           "default": true,
-          "description": "Beginnt die Zeile vor Enter mit end, until, finally, except oder else, rückt Atlas sie auf die Spalte ihres Gegenstücks (begin, repeat, try, if). Ein begin in eigener Zeile hinter then, else oder do kommt auf die Spalte von if, else bzw. for/while/with, ein end direkt darunter mit; außer die Datei rückt solche begin sonst ein.",
-          "x-description-en": "If the line before Enter starts with end, until, finally, except or else, Atlas moves it to the column of its counterpart (begin, repeat, try, if). A begin on its own line after then, else or do moves to the column of if, else or for/while/with, together with an end right below it, unless the file otherwise indents such a begin.",
-          "x-issue": "#1829"
+          "description": "Beginnt die Zeile vor Enter mit end, until, finally, except oder else, rückt Atlas sie auf die Spalte ihres Gegenstücks (begin, repeat, try, if). Ein begin in eigener Zeile hinter then, else oder do kommt auf die Spalte von if, else bzw. for/while/with, ein end direkt darunter mit; außer die Datei rückt solche begin sonst ein. Steht in der Zeile nur begin, rückt Atlas es schon beim Tippen zurück.",
+          "x-description-en": "If the line before Enter starts with end, until, finally, except or else, Atlas moves it to the column of its counterpart (begin, repeat, try, if). A begin on its own line after then, else or do moves to the column of if, else or for/while/with, together with an end right below it, unless the file otherwise indents such a begin. A line holding only begin moves back while you type.",
+          "x-issue": "#1829, #3322"
         },
         "splitStrings": {
           "type": "boolean",

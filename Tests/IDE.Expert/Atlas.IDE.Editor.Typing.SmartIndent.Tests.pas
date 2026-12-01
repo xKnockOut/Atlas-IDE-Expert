@@ -23,6 +23,9 @@ type
     procedure DiscardsAnswerAfterTyping;
     [Test]
     procedure SkipsQuickCommandsAndOtherFiles;
+    /// <summary>begin getippt (#3322): erkennen, Argumente, Antwort verfällt nach weiterem Tippen.</summary>
+    [Test]
+    procedure RecognizesTypedBegin;
   end;
 
 implementation
@@ -154,6 +157,27 @@ begin
   Assert.IsTrue(TAtlasSmartIndent.IsSource('C:\P\Defs.inc'));
   Assert.IsFalse(TAtlasSmartIndent.IsSource('C:\P\Form.dfm'));
   Assert.IsFalse(TAtlasSmartIndent.IsSource('C:\P\Readme.md'));
+end;
+
+procedure TAtlasSmartIndentTests.RecognizesTypedBegin;
+var
+  mAsked: TAtlasSmartIndentAsked;
+begin
+  Assert.IsTrue(TAtlasSmartIndent.TypedBegin('    begin', 9));
+  Assert.IsTrue(TAtlasSmartIndent.TypedBegin('    Begin  ', 9));
+  Assert.IsFalse(TAtlasSmartIndent.TypedBegin('    begin', 8), 'Schreibmarke vor dem n');
+  Assert.IsFalse(TAtlasSmartIndent.TypedBegin('    begin X', 9), 'mehr in der Zeile');
+  Assert.IsFalse(TAtlasSmartIndent.TypedBegin('    begins', 10));
+  Assert.IsFalse(TAtlasSmartIndent.TypedBegin('    begi', 8));
+  Assert.AreEqual('["file:///C:/P/U.pas",2,{"tabSize":2,"insertSpaces":true},"begin"]',
+    TAtlasSmartIndent.Arguments('file:///C:/P/U.pas', 2, 2, True, TAtlasSmartIndent.cBeginMode));
+  mAsked := TAtlasSmartIndentAsked.Create('C:\P\U.pas', 2, '    begin', '  if A then');
+  Assert.IsTrue(TAtlasSmartIndent.StillTyped(mAsked, mAsked, 2, 9));
+  Assert.IsFalse(TAtlasSmartIndent.StillTyped(mAsked, TAtlasSmartIndentAsked.Create('C:\P\U.pas', 2, '    begin;',
+    '  if A then'), 2, 10), 'weitergetippt');
+  Assert.IsFalse(TAtlasSmartIndent.StillTyped(mAsked, mAsked, 3, 9), 'andere Zeile');
+  Assert.IsFalse(TAtlasSmartIndent.StillTyped(mAsked, mAsked, 2, 4), 'Schreibmarke bewegt');
+  mAsked := Default(TAtlasSmartIndentAsked);
 end;
 
 initialization
