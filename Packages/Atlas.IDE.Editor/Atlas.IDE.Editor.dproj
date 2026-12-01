@@ -110,7 +110,7 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.FormatLog.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.GhostKeys.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.GuideStroke.pas"/>
-        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Panel.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Panel.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.InlayPlan.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.LearnedUsage.pas"/>
@@ -128,7 +128,7 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.PatternContinuation.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.PlaceholderPlan.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Reassigned.pas"/>
-        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Recursion.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas"/>
         <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Regions.pas"/>
         <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Contract.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.SafeDelete.pas"/>

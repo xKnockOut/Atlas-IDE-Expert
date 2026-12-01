@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Editor.Gutter.Recursion,
+  Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.EditorLines.Lens;

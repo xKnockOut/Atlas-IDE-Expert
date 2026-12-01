@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Gutter.Panel;
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.Panel;
 
 // Tafel und Klick der Atlas-Spalte in der Zeilenleiste (#768), ohne Open Tools API und VCL.
 // - Ein Klick auf ◆ öffnet die Code-Aktionen der Zeile, auf ↑/↓ springt er bei einem Ziel gleich hin und listet

@@ -724,7 +724,7 @@ Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests
 Atlas.Core.EditorServices.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
-Atlas.IDE.Editor.Gutter.Panel.Tests
+Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.Core.Editor.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.Core.Editor.LinkedKeys.Tests

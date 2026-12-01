@@ -1205,9 +1205,9 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Texts	Folds/Atlas.IDE.Editor.Folds.Texts
 Atlas.IDE.Editor	Atlas.IDE.Editor.GhostSuggestions	IDE/Atlas.IDE.Editor.GhostSuggestions.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Column	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Column.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.ColumnState	Gutter/Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Panel	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Panel.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Recursion	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Panel	Gutter/Atlas.IDE.Editor.Gutter.Panel.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Recursion	Gutter/Atlas.IDE.Editor.Gutter.Recursion.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks	Gutter/Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Composition	Hide/Atlas.IDE.Editor.Hide.Composition.pas	Feature Hide, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Contract	Hide/Atlas.IDE.Editor.Hide.Contract.pas	Feature Hide, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Popup	Hide/Atlas.IDE.Editor.Hide.Hosting.Popup.pas	Ordner `UI`

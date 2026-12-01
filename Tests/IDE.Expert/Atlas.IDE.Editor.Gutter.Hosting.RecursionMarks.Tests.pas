@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Gutter.Recursion.Tests;
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests;
 
 // Tests der Rekursionssymbole im Plugin (#623): Antwort von
 // atlas.server.recursion lesen, Aufrufe je Zeile, Zeilentext, Tooltip,
@@ -34,7 +34,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Editor.Gutter.Recursion,
+  Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin;
 

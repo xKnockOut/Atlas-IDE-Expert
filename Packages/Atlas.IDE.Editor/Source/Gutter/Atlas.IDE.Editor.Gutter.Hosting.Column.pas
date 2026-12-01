@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Editor.Gutter.Panel,
+  Atlas.IDE.Editor.Gutter.Hosting.Panel,
   Atlas.UI.Editor.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
