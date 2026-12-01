@@ -139,7 +139,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Outline.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Core.Editor.GuideStroke;

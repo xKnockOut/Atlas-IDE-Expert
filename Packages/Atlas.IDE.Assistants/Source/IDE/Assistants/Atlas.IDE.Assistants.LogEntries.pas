@@ -32,7 +32,7 @@ uses
   Atlas.Core.Editor.Metrics,
   Atlas.Core.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Outline.Cache;
+  Atlas.ToolsApi.Outline.Cache;
 
 { TAtlasIdeLogEntries }
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.LoadGuard;
+﻿unit Atlas.Plugin.Outline.LoadGuard;
 
 // Schutz des Gliederungsstands während einer Abfrage (gegen eine Zugriffsverletzung
 // in AnsiLowerCase): Beim Laden holt der Stand die Sitzung, und das

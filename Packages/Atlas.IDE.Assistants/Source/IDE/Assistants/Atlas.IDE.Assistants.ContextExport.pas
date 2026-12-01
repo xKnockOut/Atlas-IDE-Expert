@@ -56,7 +56,7 @@ uses
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Files.DirtyExport,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.UI.Assistants.Strings;
 
 function NowUtc: TDateTime;

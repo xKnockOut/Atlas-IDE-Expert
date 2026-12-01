@@ -1038,7 +1038,7 @@
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Service.pas"/>
         <DCCReference Include="Source\Core\SymbolPath\Atlas.Core.SymbolPath.Model.pas"/>
         <DCCReference Include="Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas"/>
-        <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Cache.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Outline\Atlas.ToolsApi.Outline.Cache.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.SectionEdit.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Breadcrumbs.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.CrumbPlan.pas"/>
@@ -1059,7 +1059,7 @@
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.CrumbCard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MouseButtons.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.StickyScroll.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.LoadGuard.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.LoadGuard.pas"/>
         <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.NavigationOption.pas"/>
         <DCCReference Include="Source\UI\Outline\Atlas.UI.Outline.Breadcrumbs.pas"/>
         <DCCReference Include="Source\UI\Outline\Atlas.UI.Outline.NavigationToolbar.pas"/>

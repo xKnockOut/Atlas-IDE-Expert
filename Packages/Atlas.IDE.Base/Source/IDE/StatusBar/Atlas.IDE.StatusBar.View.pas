@@ -59,7 +59,7 @@ uses
   Atlas.UI.StatusBar.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Outline.Cache,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Status.ServerWindow;

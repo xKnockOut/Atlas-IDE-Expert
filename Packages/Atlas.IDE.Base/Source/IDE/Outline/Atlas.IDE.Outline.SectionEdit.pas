@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Outline.Cache;
+  Atlas.ToolsApi.Outline.Cache;
 
 type
   /// <summary>Rechnet die Änderung für Typ und Abschnitt am Ort; False = nichts zu tun.</summary>

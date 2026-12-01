@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Outline.Cache;
+﻿unit Atlas.ToolsApi.Outline.Cache;
 
 // Gemeinsamer Stand der Gliederung je Datei für das Gliederungsfenster (#537)
 // und die Brotkrumenleiste (#590): Refresh gleicht den Puffer der aktiven
@@ -76,7 +76,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Outline.LoadGuard,
+  Atlas.Plugin.Outline.LoadGuard,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Client,
   Atlas.ToolsApi.Editor.Snapshot,

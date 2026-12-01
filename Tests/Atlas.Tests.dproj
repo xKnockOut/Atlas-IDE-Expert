@@ -2276,8 +2276,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.MouseButtons.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Outline\Atlas.Core.Outline.StickyScroll.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.StickyScroll.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Outline\Atlas.Core.Outline.LoadGuard.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Outline.LoadGuard.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.LoadGuard.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.LoadGuard.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Outline\Atlas.Core.Outline.NavigationOption.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.NavigationOption.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.Breadcrumbs.pas"/>

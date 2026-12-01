@@ -1,3 +1,3 @@
 ### Geändert
 
-- Plugin: Gliederungsmodell samt Brotkrumen-Rechnung (Blöcke, Bereiche, Bedingungen, Überladungen, Sichtbarkeitsabschnitte) und das Modell des Ergebnisfensters liegen jetzt als reine Rechnung in `Atlas.Plugin.Outline` bzw. `Atlas.Plugin.Results` (#2929).
+- Plugin: Der gemeinsame Stand der Gliederung je Datei heißt jetzt `Atlas.ToolsApi.Outline.Cache` (Plattform), die Ladesperre `Atlas.Plugin.Outline.LoadGuard` (#2929).

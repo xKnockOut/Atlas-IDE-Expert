@@ -1025,3 +1025,4 @@ Atlas.Core.Debug.InlineValues.Tests
 Atlas.Plugin.Settings.Memory.Tests
 Atlas.Plugin.Editor.Hide.Tests
 Atlas.Plugin.Lsp.ServerEdits.Tests
+Atlas.Plugin.Outline.LoadGuard.Tests
