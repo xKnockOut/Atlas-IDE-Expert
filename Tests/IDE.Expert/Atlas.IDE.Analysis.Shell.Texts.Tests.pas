@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Analysis.Shell.Texts.Tests;
 
 // Texte des Moduls Analyse (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Analysis')]
-  TAtlasArchitectureStringsTests = class
+  TAtlasAnalysisStringsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -23,33 +23,33 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings;
+  Atlas.IDE.Analysis.Shell.Texts;
 
-{ TAtlasArchitectureStringsTests }
+{ TAtlasAnalysisStringsTests }
 
-procedure TAtlasArchitectureStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasAnalysisStringsTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasArchitectureTextId;
+  mId: TAtlasAnalysisTextId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasArchitectureTextId) to High(TAtlasArchitectureTextId) do
+    for mId := Low(TAtlasAnalysisTextId) to High(TAtlasAnalysisTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasArchitectureStrings.Text(mId);
+      mGerman := TAtlasAnalysisStrings.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasArchitectureStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasAnalysisStrings.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasArchitectureStringsTests.FollowsLanguageOfBase;
+procedure TAtlasAnalysisStringsTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasArchitectureTextId;
+  mId: TAtlasAnalysisTextId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -58,12 +58,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasArchitectureTextId) to High(TAtlasArchitectureTextId) do
+    for mId := Low(TAtlasAnalysisTextId) to High(TAtlasAnalysisTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasArchitectureStrings.Text(mId);
+      mGerman := TAtlasAnalysisStrings.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasArchitectureStrings.Text(mId) then
+      if mGerman <> TAtlasAnalysisStrings.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +75,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasArchitectureStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasAnalysisStringsTests);
 
 end.

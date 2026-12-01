@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Texts.Tests;
 
 // Texte des Moduls Analyse (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -23,7 +23,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings;
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Texts;
 
 { TAtlasRoleUnitStringsTests }
 

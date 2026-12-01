@@ -55,7 +55,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Graphics,
-  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
   Atlas.Plugin.Style.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;

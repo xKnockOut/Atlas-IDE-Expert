@@ -95,7 +95,7 @@ uses
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,

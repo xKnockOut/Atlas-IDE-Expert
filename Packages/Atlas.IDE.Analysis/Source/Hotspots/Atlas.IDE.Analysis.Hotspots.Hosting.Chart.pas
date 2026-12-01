@@ -71,7 +71,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.Vcl.Theme.Service;
 
 const

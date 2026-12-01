@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Strings;
+﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Texts;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Assistent „Unit nach Architekturrolle“
 // (#1821). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel

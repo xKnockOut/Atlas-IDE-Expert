@@ -82,7 +82,7 @@ uses
   Atlas.IDE.Analysis.Architecture.Commands,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,

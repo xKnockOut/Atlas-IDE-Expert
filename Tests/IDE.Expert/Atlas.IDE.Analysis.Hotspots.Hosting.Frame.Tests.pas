@@ -46,7 +46,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Controls,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.IDE.Analysis.Hotspots.Model,
   Atlas.IDE.Analysis.Hotspots.Model.Tests;
 

@@ -35,7 +35,7 @@ uses
   ToolsAPI,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
 
 /// <summary>Ausgabeartefakte aus atlas.json des aktiven Projekts.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Shell.Strings;
+﻿unit Atlas.IDE.Analysis.Shell.Texts;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Befehle, Menüeinträge und
 // Einstellungsabschnitte. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Strings;
+﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Texts;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Weg zwischen Symbolen (#1117). Die Sprache
 // bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene

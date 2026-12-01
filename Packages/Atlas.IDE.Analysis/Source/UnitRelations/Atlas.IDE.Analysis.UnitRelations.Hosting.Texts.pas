@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Hosting.Strings;
+﻿unit Atlas.IDE.Analysis.UnitRelations.Hosting.Texts;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Unit-Beziehungen (#593) und Kosten einer
 // interface-Änderung (#554). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein

@@ -76,7 +76,7 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
   Atlas.Plugin.Style.FormLayout,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;

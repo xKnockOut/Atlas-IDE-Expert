@@ -170,7 +170,7 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Dialogs,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Menus,

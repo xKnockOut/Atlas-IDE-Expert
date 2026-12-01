@@ -60,7 +60,7 @@ uses
   System.UITypes,
   Winapi.Windows,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.IDE.Analysis.Architecture.Resolution;
 
 { TAtlasArchitectureAssignment }

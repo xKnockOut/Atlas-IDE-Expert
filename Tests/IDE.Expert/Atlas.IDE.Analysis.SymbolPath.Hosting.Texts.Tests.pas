@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.Tests;
 
 // Texte des Moduls Analyse (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Analysis')]
-  TAtlasHotspotsStringsTests = class
+  TAtlasSymbolPathStringsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -23,33 +23,33 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Strings;
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Texts;
 
-{ TAtlasHotspotsStringsTests }
+{ TAtlasSymbolPathStringsTests }
 
-procedure TAtlasHotspotsStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasSymbolPathStringsTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasHotspotsTextId;
+  mId: TAtlasSymbolPathTextId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasHotspotsTextId) to High(TAtlasHotspotsTextId) do
+    for mId := Low(TAtlasSymbolPathTextId) to High(TAtlasSymbolPathTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasHotspotsStrings.Text(mId);
+      mGerman := TAtlasSymbolPathStrings.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasHotspotsStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasSymbolPathStrings.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasHotspotsStringsTests.FollowsLanguageOfBase;
+procedure TAtlasSymbolPathStringsTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasHotspotsTextId;
+  mId: TAtlasSymbolPathTextId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -58,12 +58,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasHotspotsTextId) to High(TAtlasHotspotsTextId) do
+    for mId := Low(TAtlasSymbolPathTextId) to High(TAtlasSymbolPathTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasHotspotsStrings.Text(mId);
+      mGerman := TAtlasSymbolPathStrings.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasHotspotsStrings.Text(mId) then
+      if mGerman <> TAtlasSymbolPathStrings.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +75,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasHotspotsStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasSymbolPathStringsTests);
 
 end.

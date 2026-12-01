@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Strings;
+﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Texts;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Hotspots (#1354). Die Sprache bestimmt Base
 // (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.

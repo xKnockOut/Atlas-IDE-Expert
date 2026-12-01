@@ -81,7 +81,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.SymbolPath.Model,
-  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;

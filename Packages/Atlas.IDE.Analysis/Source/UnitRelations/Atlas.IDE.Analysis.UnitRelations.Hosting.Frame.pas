@@ -180,7 +180,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Symbol,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 

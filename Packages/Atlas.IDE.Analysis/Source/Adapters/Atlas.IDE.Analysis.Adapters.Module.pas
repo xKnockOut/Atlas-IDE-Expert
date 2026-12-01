@@ -51,8 +51,8 @@ uses
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
-  Atlas.IDE.Analysis.Shell.Strings;
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
+  Atlas.IDE.Analysis.Shell.Texts;
 
 /// <summary>„Weg von hier nach …“ im Kontextmenü des Editors; ohne Symbol am Cursor trotzdem der Dialog („Von“
 /// lässt sich dort eintippen).</summary>

@@ -48,7 +48,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.UI.SymbolPath.Strings,
-  Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.Plugin.SymbolPath.Model.Tests,
   Atlas.UI.SymbolPath.Chain,

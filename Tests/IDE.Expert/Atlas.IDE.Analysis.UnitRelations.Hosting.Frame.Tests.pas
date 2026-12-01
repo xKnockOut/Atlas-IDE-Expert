@@ -59,7 +59,7 @@ uses
   Vcl.Controls,
   System.SysUtils,
   Vcl.ComCtrls,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Strings,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.IDE.Analysis.UnitRelations.Model.Tests;
 
 { TAtlasUnitRelationsFrameTests }

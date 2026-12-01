@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   Atlas.Text.Chars,
   Atlas.Text.Names,
-  Atlas.IDE.Analysis.MetricsLens.Strings;
+  Atlas.IDE.Analysis.MetricsLens.Texts;
 
 { TAtlasMetricsLens }
 

@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Hotspots.Model,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Strings,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,

@@ -76,7 +76,7 @@ uses
   System.StrUtils,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.IDE.Analysis.Architecture.MapState,
   Atlas.IDE.Analysis.Architecture.Model,
   Atlas.IDE.Analysis.Architecture.Resolution,

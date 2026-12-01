@@ -35,8 +35,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
-  Atlas.IDE.Analysis.Shell.Strings;
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
+  Atlas.IDE.Analysis.Shell.Texts;
 
 { TAtlasAnalysisSettingsSection }
 

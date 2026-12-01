@@ -48,7 +48,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,

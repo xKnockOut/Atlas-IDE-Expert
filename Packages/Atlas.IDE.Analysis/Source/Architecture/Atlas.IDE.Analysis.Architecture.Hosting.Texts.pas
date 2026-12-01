@@ -1,252 +1,302 @@
 ﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 
-// Texte der Architekturansicht (#1360) ohne Steuerelemente: Namen von Units und Teilsystemen, Rollen,
-// Abhängigkeiten mit Fundstelle, Zeilen im Baum der Teilsysteme, Zyklen, Änderungen des Vergleichs und Hinweise
-// der Statuszeile. Aufbau und Füllen der Listen stehen in Atlas.IDE.Analysis.Architecture.Hosting.Frame.
+// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Architekturübersicht (#1118) und teuerste
+// Units (#554). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
+// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
 
 interface
 
-uses
-  Atlas.IDE.Analysis.Architecture.Model;
+{$SCOPEDENUMS ON}
 
 type
-  /// <summary>Texte der Architekturansicht aus dem Modell, ohne Steuerelemente.</summary>
-  TAtlasArchitectureTexts = class
+  TAtlasArchitectureTextId = (
+    ArchitectureCaption, ArchitectureRefresh, ArchitectureSaveReport, ArchitectureLibrary, ArchitectureFilterHint,
+    ArchitectureTabOverview, ArchitectureTabCentral, ArchitectureTabSubsystems, ArchitectureTabCycles,
+    ArchitectureTabCrossLinks, ArchitectureColUnit, ArchitectureColSubsystem, ArchitectureColDirect,
+    ArchitectureColTotal, ArchitectureColUses, ArchitectureColRole, ArchitectureColFrom, ArchitectureColTo,
+    ArchitectureColReason, ArchitectureColLocation, ArchitectureRoleFoundation, ArchitectureRoleHub,
+    ArchitectureReasonRare, ArchitectureReasonAgainst, ArchitectureOutlierNamespace, ArchitectureOutlierEdges,
+    ArchitectureCycleInterface, ArchitectureCycleImplementation, ArchitectureSubsystemLine, ArchitectureStatus,
+    ArchitectureLoading, ArchitectureNoProject, ArchitectureNoServer, ArchitectureFailed, ArchitectureDisabled,
+    ArchitectureSaved, ArchitectureSaveFilter, ArchitectureMapHint, ArchitectureUnitInfo, ArchitectureFit,
+    ArchitectureNames, ArchitectureEmpty, ArchitectureImplementation, ArchitectureMarkCycles,
+    ArchitectureSubsystemsButton, ArchitectureShowAll, ArchitecturePath, ArchitectureNoPath,
+    ArchitectureStatusExcludes, ArchitectureSaveState, ArchitectureCompare, ArchitectureStateFilter,
+    ArchitectureTabComparison, ArchitectureClearComparison, ArchitectureShowChanges, ArchitectureNoComparison,
+    ArchitectureComparisonInfo, ArchitectureComparisonFailed, ArchitectureComparisonError,
+    ArchitectureStatusComparison, ArchitectureChangeNewCycles, ArchitectureChangeRemovedCycles,
+    ArchitectureChangeNewCrossLinks, ArchitectureChangeRemovedCrossLinks, ArchitectureChangeNewEdges,
+    ArchitectureChangeRemovedEdges, ArchitectureChangeMoves, ArchitectureChangeGrowth, ArchitectureChangeNewUnits,
+    ArchitectureChangeRemovedUnits, ArchitectureNoChanges, ArchitectureGrowthLine, ArchitectureResolutionCaption,
+    ArchitectureResolutionHint, ArchitectureResolutionInfo, ArchitectureResolutionValue,
+    ArchitectureComparisonResolution, ArchitectureSubsystemPart, ArchitectureSubsystemFamily,
+    ArchitectureFoundationLine, ArchitectureFoundationRule, ArchitectureFoundationEdges, ArchitectureAssignmentHead,
+    ArchitectureAssignmentHeadTie, ArchitectureAssignmentInterface, ArchitectureAssignmentImplementation,
+    ArchitectureAssignmentSum, ArchitectureAssignmentNotCounted, ArchitectureAssignmentClose,
+    ArchitectureAssignmentCloseOne, ArchitectureAssignmentCloseTie, ArchitectureCloseMark, ArchitectureCloseMarkOne,
+    ArchitectureCloseMarkTie, ArchitectureExplainButton, ArchitectureExplainHint, ArchitectureExplanation,
+    ArchitectureExplanationSettings, ArchitectureSplitShare, ArchitectureSplitCohesion, ArchitectureSettingOff,
+    ArchitectureFoundationsGroup, ArchitectureFoundationsAttach, ArchitectureFoundationsSeparate,
+    ArchitectureRenameSubsystems, ArchitectureRenameHint, ArchitectureStatusAlignedBaseline,
+    ArchitectureStatusAlignedLast, ArchitectureRoute, ArchitectureScopeProject, ArchitectureScopeGroup);
+
+  TAtlasArchitectureStrings = class
   public
-    class function UnitCaption(const AModel: TAtlasArchitectureModel; AUnit: Integer): string; static;
-    class function RoleCaption(const ARole: string): string; static;
-    class function LocationCaption(const ALink: TAtlasArchLink): string; static;
-    class function LinkCaption(const AModel: TAtlasArchitectureModel; const ALink: TAtlasArchLink): string; static;
-    /// <summary>Zeile eines Teilsystems in Menü und Reiter: Name, Units, Zusammenhalt (Fundament ohne, #1365).
-    /// </summary>
-    class function SubsystemCaption(const AModel: TAtlasArchitectureModel; ASubsystem: Integer): string; static;
-    /// <summary>Unit im Baum der Teilsysteme: Name, Grund des Ausreißers, knapp zugeordnet (#1368).</summary>
-    class function MemberLine(const AModel: TAtlasArchitectureModel; AMember: Integer): string; static;
-    class function CycleTitle(const ACycle: TAtlasArchCycle): string; static;
-    /// <summary>Angaben einer Kante im Vergleich: von → nach, Abschnitt, Grund.</summary>
-    class function EdgeDetail(const AChange: TAtlasArchChange): string; static;
-    class function ChangeCaption(AKind: TAtlasArchChangeKind; const AChange: TAtlasArchChange): string; static;
-    /// <summary>Zeile über dem Baum „Vergleich“: gegen welchen Stand, Fehler oder Hinweis.</summary>
-    class function ComparisonInfo(const AComparison: TAtlasArchComparison): string; static;
-    /// <summary>Angleichung an einen vorigen Stand (#1367) und Vergleich als Zusatz der Statuszeile.</summary>
-    class function StatusNotes(const AModel: TAtlasArchitectureModel): string; static;
+    class function Text(AId: TAtlasArchitectureTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasArchitectureTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
-  Atlas.IDE.Analysis.Architecture.Hosting.Strings,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.Plugin.Localization.Strings;
 
-{ TAtlasArchitectureTexts }
+const
+  cTexts: array[TAtlasLanguage, TAtlasArchitectureTextId] of string = (
+    ('Atlas-Architektur',
+     'Neu berechnen',
+     'Bericht speichern …',
+     'Bibliotheks-Units',
+     'Unit filtern',
+     'Übersicht',
+     'Zentrale Units',
+     'Teilsysteme',
+     'Zyklen',
+     'Querverbindungen',
+     'Unit',
+     'Teilsystem',
+     'direkt abhängig',
+     'gesamt abhängig',
+     'verwendet',
+     'Rolle',
+     'von',
+     'nach',
+     'Grund',
+     'Fundstelle',
+     'Fundament',
+     'Drehscheibe',
+     'selten',
+     'gegen die Hauptrichtung',
+     'Ausreißer: Namensraum passt zu %s',
+     'Ausreißer: mehr Kanten nach %s',
+     'Zyklus nur über interface (F2047)',
+     'Zyklus über implementation',
+     '%s (%d Units, Zusammenhalt %d %%)',
+     '%d Units · %d Teilsysteme · %d Zyklen · %d Querverbindungen · Index-Stand %d · %d ms',
+     'Berechne die Architekturübersicht …',
+     'Kein Projekt geöffnet.',
+     'Der Atlas-Server läuft nicht.',
+     'Die Architekturübersicht ließ sich nicht berechnen.',
+     'Die Architekturübersicht ist ausgeschaltet (architecture.enabled).',
+     'Bericht gespeichert: %s',
+     'HTML-Seite (*.html)|*.html|Markdown (*.md)|*.md',
+     'Mausrad zoomt, Ziehen verschiebt, Umschalt+Klick zeigt den Weg von der gewählten Unit, Doppelklick öffnet',
+     '%s · %s · direkt abhängig %d · gesamt abhängig %d · verwendet %d',
+     'Einpassen',
+     'Namen',
+     'Keine Units im Umfang.',
+     'implementation-uses',
+     'Zyklen markieren',
+     'Teilsysteme ▾',
+     'Alle einblenden',
+     'Kürzester Weg (%d Schritte, Esc hebt auf): %s',
+     'Kein Weg: %s hängt weder direkt noch indirekt von %s ab.',
+     ' · ausgeschlossen: %s',
+     'Stand speichern …',
+     'Vergleichen mit …',
+     'Architekturstand (*.json)|*.json',
+     'Vergleich',
+     'Vergleich aufheben',
+     'Änderungen zum Stand',
+     'Kein Vergleich. „Vergleichen mit …“ wählt einen gespeicherten Stand; mit architecture.baseline vergleicht ' +
+       'Atlas automatisch.',
+     'Verglichen mit %s (%s, %d Units, %d Kanten): %d Änderungen',
+     ' · verletzt: %s',
+     'Vergleich nicht möglich: %s',
+     ' · Vergleich: %d Änderungen',
+     'Neue Zyklen (%d)',
+     'Entfernte Zyklen (%d)',
+     'Neue Querverbindungen (%d)',
+     'Entfernte Querverbindungen (%d)',
+     'Neue uses-Kanten zwischen Teilsystemen (%d)',
+     'Entfernte uses-Kanten zwischen Teilsystemen (%d)',
+     'Teilsystem gewechselt (%d)',
+     'Gewachsene zentrale Units (%d)',
+     'Neue Units (%d)',
+     'Entfernte Units (%d)',
+     'Keine Änderungen gegenüber dem Stand.',
+     '%s: gesamt abhängig %s → %s',
+     'Feinheit',
+     'Feinheit der Teilsysteme: links grob (wenige große), rechts fein (viele kleine). Doppelklick: 1,0',
+     'γ = %s · %d Teilsysteme',
+     'γ = %s',
+     ' · Feinheit verschieden (Stand γ = %s, jetzt %s): Teilsystemwechsel können daher kommen',
+     '%s · Teil von %s',
+     '%s (nachgeteilt in %d Teile)',
+     '%s (%d Units, übergreifende Fundamente)',
+     'Units mit Rolle Fundament, deren direkt Abhängige in mindestens drei Teilsystemen liegen oder höchstens ' +
+       'zu 60 Prozent im eigenen, und Units, die nur sie verwenden; Kanten dorthin zählen nicht als Querverbindung',
+     'Kanten zum Fundament',
+     'Teilsystem %s, weil die meisten Kanten dorthin gehen:',
+     'Teilsystem %s, Kanten je Teilsystem:',
+     '%d × interface',
+     '%d × impl.',
+     '= %d',
+     'zählt nicht',
+     'Knapp: Mit %d weiteren Kanten zu %s läge sie dort.',
+     'Knapp: Mit einer weiteren Kante zu %s läge sie dort.',
+     'Knapp: %s hat schon %d gewichtete Kanten, das eigene Teilsystem %d.',
+     'knapp, %d Kanten fehlen zu %s',
+     'knapp, 1 Kante fehlt zu %s',
+     'knapp, %s gleichauf',
+     '?',
+     'Wie Atlas die Teilsysteme bildet',
+     'Atlas bildet die Teilsysteme aus den uses-Kanten zwischen den Units, ein- und ausgehende zusammen. ' +
+       'Eine Kante im interface wiegt 2, eine im implementation-Teil 1. Das Louvain-Verfahren fasst Units ' +
+       'zusammen, die untereinander mehr gewichtete Kanten haben als nach außen; eine Unit liegt darum meist dort, ' +
+       'wohin die meisten ihrer gewichteten Kanten gehen, und gilt als knapp, wenn ein anderes Teilsystem ' +
+       'mindestens 75 Prozent davon erreicht.',
+     'Einstellungen: Feinheit %s · nachteilen nach Größe %s · nach Zusammenhalt %s · Fundamente %s.',
+     'ab %d Prozent der Units',
+     'unter %s',
+     'aus',
+     'mitgruppiert',
+     'angehängt',
+     'getrennt',
+     'Teilsysteme neu benennen',
+     'Farben und Namen der Teilsysteme einmal ohne Angleichung an den vorigen Stand vergeben',
+     ' · Teilsysteme an Stand vom %s angeglichen (architecture.baseline)',
+     ' · Teilsysteme an Stand vom %s angeglichen',
+     'Weg zwischen Symbolen (%d Units, Esc hebt auf): %s',
+     'Projekt',
+     'Projektgruppe'),
+    ('Atlas Architecture',
+     'Recalculate',
+     'Save report …',
+     'Library units',
+     'Filter units',
+     'Overview',
+     'Central units',
+     'Subsystems',
+     'Cycles',
+     'Cross links',
+     'Unit',
+     'Subsystem',
+     'direct dependents',
+     'total dependents',
+     'uses',
+     'Role',
+     'from',
+     'to',
+     'Reason',
+     'Location',
+     'Foundation',
+     'Hub',
+     'rare',
+     'against the main direction',
+     'Outlier: namespace fits %s',
+     'Outlier: more edges to %s',
+     'Cycle through interface only (F2047)',
+     'Cycle through implementation',
+     '%s (%d units, cohesion %d %%)',
+     '%d units · %d subsystems · %d cycles · %d cross links · index state %d · %d ms',
+     'Calculating the architecture overview …',
+     'No project open.',
+     'The Atlas server is not running.',
+     'The architecture overview could not be calculated.',
+     'The architecture overview is switched off (architecture.enabled).',
+     'Report saved: %s',
+     'HTML page (*.html)|*.html|Markdown (*.md)|*.md',
+     'Wheel zooms, drag pans, Shift+click shows the path from the selected unit, double-click opens',
+     '%s · %s · direct dependents %d · total dependents %d · uses %d',
+     'Fit',
+     'Names',
+     'No units in scope.',
+     'implementation uses',
+     'Mark cycles',
+     'Subsystems ▾',
+     'Show all',
+     'Shortest path (%d steps, Esc clears): %s',
+     'No path: %s depends neither directly nor indirectly on %s.',
+     ' · excluded: %s',
+     'Save state …',
+     'Compare with …',
+     'Architecture state (*.json)|*.json',
+     'Comparison',
+     'Clear comparison',
+     'Changes since state',
+     'No comparison. “Compare with …” picks a saved state; with architecture.baseline Atlas compares ' +
+       'automatically.',
+     'Compared with %s (%s, %d units, %d edges): %d changes',
+     ' · violated: %s',
+     'Comparison not possible: %s',
+     ' · comparison: %d changes',
+     'New cycles (%d)',
+     'Removed cycles (%d)',
+     'New cross links (%d)',
+     'Removed cross links (%d)',
+     'New uses edges between subsystems (%d)',
+     'Removed uses edges between subsystems (%d)',
+     'Moved to another subsystem (%d)',
+     'Grown central units (%d)',
+     'New units (%d)',
+     'Removed units (%d)',
+     'No changes since the state.',
+     '%s: total dependents %s → %s',
+     'Granularity',
+     'Subsystem granularity: coarse on the left (few large), fine on the right (many small). Double-click: 1.0',
+     'γ = %s · %d subsystems',
+     'γ = %s',
+     ' · different granularity (state γ = %s, now %s): subsystem moves may come from that',
+     '%s · part of %s',
+     '%s (split into %d parts)',
+     '%s (%d units, shared foundations)',
+     'Units with the foundation role whose direct dependents lie in at least three subsystems or at most 60 percent in ' +
+       'their own, and units that only use them; edges there are not cross links',
+     'Edges to the foundation',
+     'Subsystem %s, because most edges lead there:',
+     'Subsystem %s, edges per subsystem:',
+     '%d × interface',
+     '%d × impl.',
+     '= %d',
+     'does not count',
+     'Close: with %d more edges to %s it would lie there.',
+     'Close: with one more edge to %s it would lie there.',
+     'Close: %s already has %d weighted edges, its own subsystem %d.',
+     'close, %d edges short of %s',
+     'close, 1 edge short of %s',
+     'close, level with %s',
+     '?',
+     'How Atlas forms the subsystems',
+     'Atlas forms the subsystems from the uses edges between the units, incoming and outgoing together. ' +
+       'An edge in the interface weighs 2, one in the implementation part 1. The Louvain method groups units ' +
+       'that have more weighted edges among each other than to the outside, so a unit usually lies where most of ' +
+       'its weighted edges lead, and counts as close when another subsystem reaches at least 75 percent of that.',
+     'Settings: granularity %s · split by size %s · by cohesion %s · foundations %s.',
+     'from %d percent of the units',
+     'below %s',
+     'off',
+     'grouped',
+     'attached',
+     'separate',
+     'Rename subsystems',
+     'Assign subsystem colours and names once without matching the previous state',
+     ' · Subsystems matched to the state of %s (architecture.baseline)',
+     ' · Subsystems matched to the state of %s',
+     'Path between symbols (%d units, Esc clears): %s',
+     'Project',
+     'Project group'));
 
-class function TAtlasArchitectureTexts.UnitCaption(const AModel: TAtlasArchitectureModel; AUnit: Integer): string;
+class function TAtlasArchitectureStrings.Text(AId: TAtlasArchitectureTextId): string;
 begin
-  Result := '';
-  if (AUnit >= 0) and (AUnit <= High(AModel.Units)) then
-  begin
-    Result := AModel.Units[AUnit].Name;
-  end;
+  Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasArchitectureTexts.RoleCaption(const ARole: string): string;
+class function TAtlasArchitectureStrings.Fmt(AId: TAtlasArchitectureTextId; const AArgs: array of const): string;
 begin
-  Result := '';
-  if ARole = 'foundation' then
-  begin
-    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRoleFoundation);
-  end
-  else if ARole = 'hub' then
-  begin
-    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRoleHub);
-  end;
-end;
-
-class function TAtlasArchitectureTexts.LocationCaption(const ALink: TAtlasArchLink): string;
-begin
-  Result := '';
-  if (ALink.FileName <> '') and (ALink.Line > 0) then
-  begin
-    Result := Format('%s:%d', [ALink.FileName, ALink.Line]);
-  end;
-end;
-
-class function TAtlasArchitectureTexts.LinkCaption(const AModel: TAtlasArchitectureModel;
-  const ALink: TAtlasArchLink): string;
-var
-  mSection, mLocation: string;
-begin
-  mSection := 'implementation';
-  if ALink.Interface_ then
-  begin
-    mSection := 'interface';
-  end;
-  mLocation := LocationCaption(ALink);
-  if mLocation <> '' then
-  begin
-    mSection := mSection + ', ' + mLocation;
-  end;
-  Result := Format('%s → %s (%s)', [UnitCaption(AModel, ALink.Source), UnitCaption(AModel, ALink.Target), mSection]);
-end;
-
-/// <summary>Zeile eines Teilsystems in Menü und Reiter: Name, Units, Zusammenhalt (Fundament ohne, #1365).</summary>
-class function TAtlasArchitectureTexts.SubsystemCaption(const AModel: TAtlasArchitectureModel;
-  ASubsystem: Integer): string;
-var
-  mSubsystem: TAtlasArchSubsystem;
-begin
-  mSubsystem := AModel.Subsystems[ASubsystem];
-  if mSubsystem.Foundation then
-  begin
-    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureFoundationLine,
-      [mSubsystem.Name, Length(mSubsystem.Units)]);
-  end
-  else
-  begin
-    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemLine,
-      [mSubsystem.Name, Length(mSubsystem.Units), Round(mSubsystem.Cohesion * 100)]);
-  end;
-end;
-
-/// <summary>Unit im Baum der Teilsysteme: Name, Grund des Ausreißers, knapp zugeordnet (#1368).</summary>
-class function TAtlasArchitectureTexts.MemberLine(const AModel: TAtlasArchitectureModel; AMember: Integer): string;
-var
-  mOutlier: Integer;
-  mText: TAtlasArchitectureTextId;
-begin
-  Result := AModel.Units[AMember].Name;
-  mOutlier := AModel.OutlierOf(AMember);
-  if mOutlier >= 0 then
-  begin
-    mText := TAtlasArchitectureTextId.ArchitectureOutlierEdges;
-    if AModel.Outliers[mOutlier].Reason = 'namespace' then
-    begin
-      mText := TAtlasArchitectureTextId.ArchitectureOutlierNamespace;
-    end;
-    Result := Result + ' — ' + TAtlasArchitectureStrings.Fmt(mText,
-      [AModel.SubsystemName(AModel.Outliers[mOutlier].Suggested)]);
-  end;
-  if TAtlasArchitectureAssignment.CloseMark(AModel, AMember) <> '' then
-  begin
-    Result := Result + ' — ' + TAtlasArchitectureAssignment.CloseMark(AModel, AMember);
-  end;
-end;
-
-class function TAtlasArchitectureTexts.CycleTitle(const ACycle: TAtlasArchCycle): string;
-begin
-  if ACycle.InterfaceOnly then
-  begin
-    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleInterface);
-  end
-  else
-  begin
-    Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation);
-  end;
-end;
-
-/// <summary>Angaben einer Kante im Vergleich: von → nach, Abschnitt, Grund.</summary>
-class function TAtlasArchitectureTexts.EdgeDetail(const AChange: TAtlasArchChange): string;
-begin
-  Result := AChange.From + ' → ' + AChange.To_;
-  if AChange.Section <> '' then
-  begin
-    Result := Result + ', ' + AChange.Section;
-  end;
-  if AChange.Reason = 'rare' then
-  begin
-    Result := Result + ', ' + TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonRare);
-  end
-  else if AChange.Reason <> '' then
-  begin
-    Result := Result + ', ' + TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureReasonAgainst);
-  end;
-end;
-
-class function TAtlasArchitectureTexts.ChangeCaption(AKind: TAtlasArchChangeKind;
-  const AChange: TAtlasArchChange): string;
-begin
-  Result := AChange.Text;
-  case AKind of
-    TAtlasArchChangeKind.NewCycles, TAtlasArchChangeKind.RemovedCycles:
-      if AChange.Section = 'interface' then
-      begin
-        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleInterface) + ': ' + Result;
-      end
-      else
-      begin
-        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation) + ': ' + Result;
-      end;
-    TAtlasArchChangeKind.Growth:
-      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureGrowthLine,
-        [AChange.Text, AChange.From, AChange.To_]);
-    TAtlasArchChangeKind.Moves:
-      Result := Result + ' (' + AChange.From + ' → ' + AChange.To_ + ')';
-    TAtlasArchChangeKind.NewCrossLinks, TAtlasArchChangeKind.RemovedCrossLinks, TAtlasArchChangeKind.NewEdges,
-    TAtlasArchChangeKind.RemovedEdges:
-      Result := Result + ' (' + EdgeDetail(AChange) + ')';
-    TAtlasArchChangeKind.NewUnits, TAtlasArchChangeKind.RemovedUnits: ;
-  end;
-end;
-
-/// <summary>Zeile über dem Baum „Vergleich“: gegen welchen Stand, Fehler oder Hinweis.</summary>
-class function TAtlasArchitectureTexts.ComparisonInfo(const AComparison: TAtlasArchComparison): string;
-begin
-  if AComparison.Error <> '' then
-  begin
-    Exit(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonError, [AComparison.Error]));
-  end;
-  if not AComparison.Present then
-  begin
-    Exit(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoComparison));
-  end;
-  Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonInfo,
-    [ExtractFileName(AComparison.Baseline), AComparison.BaselineTitle, AComparison.BaselineUnits,
-    AComparison.BaselineEdges, AComparison.Count]);
-  if Length(AComparison.Failed) > 0 then
-  begin
-    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonFailed,
-      [string.Join(', ', AComparison.Failed)]);
-  end;
-  // Verschiedene Feinheit (#1366): Teilsystemwechsel können allein daher kommen.
-  if AComparison.ResolutionDiffers then
-  begin
-    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonResolution,
-      [TAtlasArchResolution.Text(AComparison.BaselineResolution, FormatSettings),
-      TAtlasArchResolution.Text(AComparison.Resolution, FormatSettings)]);
-  end;
-end;
-
-/// <summary>Angleichung an einen vorigen Stand (#1367) und Vergleich als Zusatz der Statuszeile.</summary>
-class function TAtlasArchitectureTexts.StatusNotes(const AModel: TAtlasArchitectureModel): string;
-begin
-  Result := '';
-  if Length(AModel.Excludes) > 0 then
-  begin
-    Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusExcludes,
-      [string.Join(', ', AModel.Excludes)]);
-  end;
-  if AModel.AlignedSource = 'baseline' then
-  begin
-    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedBaseline,
-      [AModel.AlignedText]);
-  end
-  else if AModel.AlignedSource <> '' then
-  begin
-    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedLast,
-      [AModel.AlignedText]);
-  end;
-  if AModel.Comparison.Present then
-  begin
-    Result := Result + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusComparison,
-      [AModel.Comparison.Count]);
-  end
-  else if AModel.Comparison.Error <> '' then
-  begin
-    Result := Result + ' · ' + TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonError,
-      [AModel.Comparison.Error]);
-  end;
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.
