@@ -238,7 +238,7 @@ uses
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Workbench.Access,
   Atlas.UI.Hover.Strings;
 
 { TAtlasEditorHoverContent }
@@ -1016,7 +1016,7 @@ begin
   mStamp := FHistory.Stamp;
   // Im Ergebnisfenster (#400), nach Unit gruppiert, samt Fundstellen in Formularen. Die Suche läuft im
   // Hintergrund; die Zahl kommt in den Tooltip, solange er denselben Verlauf zeigt.
-  TAtlasIdeResults.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
+  TAtlasResultsCommands.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
     mData.Title,
     procedure(ACount: Integer)
     begin
