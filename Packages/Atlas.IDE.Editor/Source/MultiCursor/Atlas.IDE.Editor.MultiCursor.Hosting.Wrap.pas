@@ -23,12 +23,14 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Winapi.Messages,
-  Vcl.AppEvnts;
+  Vcl.AppEvnts,
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
   TAtlasIdeWrapSelection = class
   private class var
     FInstance: TAtlasIdeWrapSelection;
+    FRules: IAtlasMultiCursorRules;
   private
     FBusy: TFunc<Boolean>;
     FMessages: TApplicationEvents;
@@ -37,8 +39,8 @@ type
     constructor Create(const ABusy: TFunc<Boolean>);
     destructor Destroy; override;
     /// <summary>ABusy: True, solange Atlas keine Taste abfangen darf (Vervollständigung, Platzhalter, mehrere
-    /// Einfügemarken, Mitziehen).</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>); static;
+    /// Einfügemarken, Mitziehen). ARules rechnet das Umschließen.</summary>
+    class procedure Install(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.wrapSelection an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -59,7 +61,6 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Text.Lines,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.MultiCursor.Wrap,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
@@ -176,7 +177,7 @@ begin
   try
     mTyped := Char(Msg.wParam);
     if not TAtlasEditorBuffer.IsEditorWindow(Msg.hwnd) or not Enabled
-      or not TAtlasWrapSelection.Accepts(mTyped, Chars) then
+      or not FRules.WrapAccepts(mTyped, Chars) then
     begin
       Exit;
     end;
@@ -195,10 +196,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeWrapSelection.Install(const ABusy: TFunc<Boolean>);
+class procedure TAtlasIdeWrapSelection.Install(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules);
 begin
   if FInstance = nil then
   begin
+    FRules := ARules;
     FInstance := TAtlasIdeWrapSelection.Create(ABusy);
   end;
 end;
@@ -206,6 +208,7 @@ end;
 class procedure TAtlasIdeWrapSelection.Uninstall;
 begin
   FreeAndNil(FInstance);
+  FRules := nil;
 end;
 
 class function TAtlasIdeWrapSelection.Enabled: Boolean;
@@ -213,12 +216,19 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and mSettings.WrapSelection;
+  Result := (FRules <> nil) and mSettings.Enabled and mSettings.WrapSelection;
 end;
 
 class function TAtlasIdeWrapSelection.Chars: string;
 begin
-  Result := TAtlasWrapSelection.Normalize(TAtlasEditorSettings.Current.WrapSelectionChars);
+  if FRules = nil then
+  begin
+    Result := '';
+  end
+  else
+  begin
+    Result := FRules.WrapChars(TAtlasEditorSettings.Current.WrapSelectionChars);
+  end;
 end;
 
 class function TAtlasIdeWrapSelection.Run(AOpen: Char): Boolean;
@@ -233,7 +243,7 @@ begin
   Result := False;
   mView := TAtlasEditorBuffer.ActiveView;
   // Ohne Markierung bleibt alles wie in der IDE.
-  if not WritableSelection(mView) then
+  if (FRules = nil) or not WritableSelection(mView) then
   begin
     Exit;
   end;
@@ -241,7 +251,7 @@ begin
   mLines := mText.Split([#13#10, #10]);
   mTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   mColumn := mView.Block.Style = btColumn;
-  Result := TAtlasWrapSelection.Wrap(mLines, BlockRanges(mView.Block, mLines, mTabWidth), AOpen, Chars, mWrapped);
+  Result := FRules.Wrap(mLines, BlockRanges(mView.Block, mLines, mTabWidth), AOpen, Chars, mWrapped);
   if Result then
   begin
     WriteWrapped(mView, mText, mWrapped, mColumn, mTabWidth);

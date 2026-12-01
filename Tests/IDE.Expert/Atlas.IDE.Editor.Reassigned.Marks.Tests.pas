@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.IDE.Editor.Reassigned.Contract,
   Atlas.IDE.Editor.Reassigned.Marks,
   Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin,
@@ -58,7 +59,7 @@ var
 begin
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
-    Result := TAtlasReassignedSet.FromJson(mValue);
+    Result := TAtlasReassigned.ReadSet(mValue);
   finally
     mValue.Free;
   end;
@@ -102,7 +103,7 @@ begin
   Assert.IsFalse(mFound.Valid);
   mFound := Parsed('{"symbols": 5}');
   Assert.IsFalse(mFound.Valid);
-  mFound := TAtlasReassignedSet.FromJson(nil);
+  mFound := TAtlasReassigned.ReadSet(nil);
   Assert.IsFalse(mFound.Valid);
   Assert.IsFalse(mFound.HasUses);
   // Gültig, aber ohne Namen.
@@ -131,7 +132,7 @@ var
   mRange: TAtlasReassignedRange;
 begin
   // 30 sichtbare Zeilen ab 100: je 30 Zeilen Rand.
-  mRange := TAtlasReassignedRange.Around(100, 129);
+  mRange := TAtlasReassigned.Around(100, 129);
   Assert.AreEqual(70, mRange.First);
   Assert.AreEqual(159, mRange.Last);
   Assert.IsTrue(mRange.Contains(100, 129));
@@ -139,7 +140,7 @@ begin
   Assert.IsFalse(mRange.Contains(60, 89));
   Assert.IsFalse(mRange.Contains(140, 169));
   // Am Anfang der Datei kein Rand unter null.
-  mRange := TAtlasReassignedRange.Around(0, 39);
+  mRange := TAtlasReassigned.Around(0, 39);
   Assert.AreEqual(0, mRange.First);
   Assert.AreEqual(79, mRange.Last);
   Assert.IsTrue(TAtlasReassignedRange.Whole.Contains(5000, 6000));

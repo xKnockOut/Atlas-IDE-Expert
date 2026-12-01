@@ -28,7 +28,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.ExpressionType.Answer,
+  Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.IDE.Editor.ExpressionType.Hosting.Tip,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.ToolsApi.Editor.CaretPopup;
@@ -46,6 +46,7 @@ type
     FInstance: TAtlasIdeExpressionType;
   private
     FSession: TAtlasExpressionTypeSessionFunc;
+    FAnswers: IAtlasExpressionTypeAnswers;
     FMessage: TAtlasMessageSink;
     FHooks: TAtlasIdeCaretPopupHooks;
     FTip: TAtlasExpressionTypeTip;
@@ -68,11 +69,13 @@ type
     function Allowed: Boolean; override;
     procedure Close; override;
   public
-    constructor Create(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>);
+    constructor Create(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasExpressionTypeAnswers);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
-    /// Meldungsansicht.</summary>
-    class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>); static;
+    /// Meldungsansicht, AAnswers liest Antworten und rechnet Zeilen und Bereiche.</summary>
+    class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasExpressionTypeAnswers); static;
     class procedure Uninstall; static;
     /// <summary>hints.expressionType an und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -133,10 +136,11 @@ end;
 { TAtlasIdeExpressionType }
 
 constructor TAtlasIdeExpressionType.Create(const ASession: TAtlasExpressionTypeSessionFunc;
-  const AMessage: TProc<string>);
+  const AMessage: TProc<string>; const AAnswers: IAtlasExpressionTypeAnswers);
 begin
   inherited Create;
   FSession := ASession;
+  FAnswers := AAnswers;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FHooks := TAtlasIdeCaretPopupHooks.Create(TAtlasFeature.ExpressionType, KeyDown, Close, PaintLine);
   FHooks.CloseOnWheel := True;
@@ -180,7 +184,7 @@ function TAtlasIdeExpressionType.Ready(out AView: IOTAEditView; out ASession: TL
 begin
   ASession := nil;
   AView := TAtlasEditorBuffer.ActiveView;
-  Result := (AView <> nil) and (AView.Buffer <> nil) and TAtlasExpressionType.Handles(AView.Buffer.FileName);
+  Result := (AView <> nil) and (AView.Buffer <> nil) and FAnswers.Handles(AView.Buffer.FileName);
   if Result and Assigned(FSession) then
   begin
     ASession := FSession();
@@ -200,9 +204,9 @@ begin
   Result := False;
   try
     ASession.Sync(AFileName, AText);
-    mAnswer := ASession.RunCommand(TAtlasExpressionType.cCommand, AArguments, cTimeoutMs);
+    mAnswer := ASession.RunCommand(cAtlasExpressionTypeCommand, AArguments, cTimeoutMs);
     try
-      TAtlasExpressionType.Read(mAnswer, AInfo);
+      FAnswers.Read(mAnswer, AInfo);
     finally
       mAnswer.Free;
     end;
@@ -244,7 +248,7 @@ begin
   // Farben, Editorschrift und Zoom wie der Editor; unter der Zeile der Schreibmarke.
   mCaret := TAtlasIdeCaret.Area;
   TAtlasIdeStyle.Apply(FTip, mCaret);
-  FTip.ShowFor(TAtlasExpressionType.Rows(AInfo, TAtlasExpressionTypeTip.Texts(KeyText)),
+  FTip.ShowFor(FAnswers.Rows(AInfo, TAtlasExpressionTypeTip.Texts(KeyText)),
     TPoint.Create(mCaret.Left, mCaret.Bottom));
   FShown.Active := True;
   TAtlasIdeCaretPopupHooks.Invalidate;
@@ -284,11 +288,11 @@ begin
 end;
 
 class procedure TAtlasIdeExpressionType.Install(const ASession: TAtlasExpressionTypeSessionFunc;
-  const AMessage: TProc<string>);
+  const AMessage: TProc<string>; const AAnswers: IAtlasExpressionTypeAnswers);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeExpressionType.Create(ASession, AMessage);
+    FInstance := TAtlasIdeExpressionType.Create(ASession, AMessage, AAnswers);
   end;
 end;
 
@@ -323,12 +327,13 @@ begin
 end;
 
 /// <summary>Argumente der Anfrage nach den Einstellungen.</summary>
-function ArgumentsFor(const AFileName: string; const ARange: TLspRange; AExpand: Boolean): string;
+function ArgumentsFor(const AAnswers: IAtlasExpressionTypeAnswers; const AFileName: string; const ARange: TLspRange;
+  AExpand: Boolean): string;
 var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := TAtlasExpressionType.Arguments(TLspSession.PathToUri(AFileName), ARange, AExpand,
+  Result := AAnswers.Arguments(TLspSession.PathToUri(AFileName), ARange, AExpand,
     mSettings.ExpressionTypeConversions, mSettings.ExpressionTypeConstValue);
 end;
 
@@ -355,14 +360,14 @@ begin
   mSelection := SelectionOf(mView, mLines, mTabWidth);
   // Steht der Tooltip noch für diesen Stand, geht es eine Stufe hinaus.
   FShown.Active := FShown.Active and Active;
-  TAtlasExpressionType.NextRequest(FShown, mFileName, mText, mSelection, mRange, mExpand);
-  if not Ask(mSession, mFileName, mText, ArgumentsFor(mFileName, mRange, mExpand), mInfo) then
+  FAnswers.NextRequest(FShown, mFileName, mText, mSelection, mRange, mExpand);
+  if not Ask(mSession, mFileName, mText, ArgumentsFor(FAnswers, mFileName, mRange, mExpand), mInfo) then
   begin
     Close;
     Exit;
   end;
   // Schon der äußerste Ausdruck: Tooltip und Hervorhebung bleiben.
-  if TAtlasExpressionType.KeepShown(mExpand, mInfo) then
+  if FAnswers.KeepShown(mExpand, mInfo) then
   begin
     Exit;
   end;
@@ -450,7 +455,7 @@ var
 begin
   // Nur, wenn die Zeile im Editor dem gefragten Stand entspricht.
   if FShown.Active and TAtlasPaintedLine.Resolve(AStage, ABeforeEvent, AContext, FShown.FileName, FLines, mLine) and
-    TAtlasExpressionType.SpanOnLine(FShown.Range, mLine, Length(FLines[mLine]), mSpan) then
+    FAnswers.SpanOnLine(FShown.Range, mLine, Length(FLines[mLine]), mSpan) then
   begin
     PaintSpan(ARect, AContext, FLines[mLine], mSpan, FTabWidth);
   end;

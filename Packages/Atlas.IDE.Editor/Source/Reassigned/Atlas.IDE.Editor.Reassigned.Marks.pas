@@ -14,61 +14,19 @@
 interface
 
 uses
-  System.Types,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Settings.Reassigned;
+  Atlas.Plugin.Settings.Reassigned,
+  Atlas.IDE.Editor.Reassigned.Contract;
 
 type
-  TAtlasReassignedUse = record
-    Line: Integer;
-    Character: Integer;
-    EndCharacter: Integer;
-    Write: Boolean;
-    /// <summary>Index des Namens in TAtlasReassignedSet.Symbols.</summary>
-    Symbol: Integer;
-  end;
-
-  TAtlasReassignedSymbol = record
-    Name: string;
-    Kind: string;
-    Writes: Integer;
-    Routine: string;
-  end;
-
-  TAtlasReassignedSet = record
-  private
-    FByLine: TArray<TArray<TAtlasReassignedUse>>;
+  TAtlasReassigned = class
   public
-    Symbols: TArray<TAtlasReassignedSymbol>;
-    /// <summary>Die Antwort war lesbar (auch ohne Namen).</summary>
-    Valid: Boolean;
-    class function FromJson(AValue: TJSONValue): TAtlasReassignedSet; static;
-    function HasUses: Boolean;
-    /// <summary>Stellen in Zeile ALine (ab 0), nach Zeichen sortiert.</summary>
-    function UsesAt(ALine: Integer): TArray<TAtlasReassignedUse>;
-  end;
-
-  /// <summary>Strecke von (X1, Y1) nach (X2, Y2).</summary>
-  TAtlasUnderlineSegment = record
-    X1, Y1, X2, Y2: Integer;
-  end;
-
-  /// <summary>Gefragte Zeilen (ab 0, beide eingeschlossen); First &lt; 0: die ganze Datei.</summary>
-  TAtlasReassignedRange = record
-    First: Integer;
-    Last: Integer;
-    /// <summary>Die ganze Datei.</summary>
-    class function Whole: TAtlasReassignedRange; static;
+    /// <summary>Liest die Antwort des Servers; Valid = False bei unbekanntem Format.</summary>
+    class function ReadSet(AValue: TJSONValue): TAtlasReassignedSet; static;
     /// <summary>Die sichtbaren Zeilen AFirstVisible bis ALastVisible mit einer Bildschirmhöhe Rand oben und unten.
     /// </summary>
     class function Around(AFirstVisible, ALastVisible: Integer): TAtlasReassignedRange; static;
-    /// <summary>Liegen die Zeilen AFirstVisible bis ALastVisible ganz im Bereich?</summary>
-    function Contains(AFirstVisible, ALastVisible: Integer): Boolean;
-  end;
-
-  TAtlasReassigned = class
-  public
     /// <summary>Argumente [uri, {targets: [...]}] für die ganze Datei als JSON-Text.</summary>
     class function Arguments(const AUri: string; ATargets: TAtlasReassignedTargets): string; overload; static;
     /// <summary>Argumente [uri, {targets: [...], range: {start, end}}] als JSON-Text; ohne range bei der ganzen
@@ -148,9 +106,9 @@ begin
     end);
 end;
 
-{ TAtlasReassignedSet }
+{ TAtlasReassigned }
 
-class function TAtlasReassignedSet.FromJson(AValue: TJSONValue): TAtlasReassignedSet;
+class function TAtlasReassigned.ReadSet(AValue: TJSONValue): TAtlasReassignedSet;
 var
   mItem: TJSONValue;
   mUse: TAtlasReassignedUse;
@@ -172,11 +130,11 @@ begin
       mFound.Sort(UseComparer);
       for mUse in mFound do
       begin
-        if mUse.Line >= Length(Result.FByLine) then
+        if mUse.Line >= Length(Result.ByLine) then
         begin
-          SetLength(Result.FByLine, mUse.Line + 1);
+          SetLength(Result.ByLine, mUse.Line + 1);
         end;
-        Result.FByLine[mUse.Line] := Result.FByLine[mUse.Line] + [mUse];
+        Result.ByLine[mUse.Line] := Result.ByLine[mUse.Line] + [mUse];
       end;
     finally
       mFound.Free;
@@ -185,29 +143,7 @@ begin
   end;
 end;
 
-function TAtlasReassignedSet.HasUses: Boolean;
-begin
-  Result := Length(FByLine) > 0;
-end;
-
-function TAtlasReassignedSet.UsesAt(ALine: Integer): TArray<TAtlasReassignedUse>;
-begin
-  Result := nil;
-  if (ALine >= 0) and (ALine < Length(FByLine)) then
-  begin
-    Result := FByLine[ALine];
-  end;
-end;
-
-{ TAtlasReassignedRange }
-
-class function TAtlasReassignedRange.Whole: TAtlasReassignedRange;
-begin
-  Result.First := -1;
-  Result.Last := -1;
-end;
-
-class function TAtlasReassignedRange.Around(AFirstVisible, ALastVisible: Integer): TAtlasReassignedRange;
+class function TAtlasReassigned.Around(AFirstVisible, ALastVisible: Integer): TAtlasReassignedRange;
 var
   mHeight: Integer;
 begin
@@ -215,13 +151,6 @@ begin
   Result.First := Max(0, AFirstVisible - mHeight);
   Result.Last := Max(Result.First, ALastVisible + mHeight);
 end;
-
-function TAtlasReassignedRange.Contains(AFirstVisible, ALastVisible: Integer): Boolean;
-begin
-  Result := (First < 0) or ((AFirstVisible >= First) and (ALastVisible <= Last));
-end;
-
-{ TAtlasReassigned }
 
 class function TAtlasReassigned.Arguments(const AUri: string; ATargets: TAtlasReassignedTargets): string;
 begin

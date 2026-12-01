@@ -54,6 +54,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Ranges;
 
 const

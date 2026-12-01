@@ -25,7 +25,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Unwrap.Answer,
+  Atlas.IDE.Editor.Unwrap.Contract,
   Atlas.IDE.Editor.Unwrap.Hosting.Window,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.ToolsApi.Editor.CaretPopup;
@@ -44,6 +44,7 @@ type
     FInstance: TAtlasIdeUnwrap;
   private
     FSession: TAtlasUnwrapSessionFunc;
+    FAnswers: IAtlasUnwrapAnswers;
     FMessage: TAtlasMessageSink;
     FHooks: TAtlasIdeCaretPopupHooks;
     FWindow: TAtlasUnwrapWindow;
@@ -69,11 +70,13 @@ type
     function Allowed: Boolean; override;
     procedure Close; override;
   public
-    constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>);
+    constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasUnwrapAnswers);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
-    /// Meldungsansicht.</summary>
-    class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>); static;
+    /// Meldungsansicht, AAnswers liest Antworten und rechnet Vorschau und Änderung.</summary>
+    class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasUnwrapAnswers); static;
     class procedure Uninstall; static;
     /// <summary>keys.unwrap an und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -113,10 +116,12 @@ uses
 
 { TAtlasIdeUnwrap }
 
-constructor TAtlasIdeUnwrap.Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>);
+constructor TAtlasIdeUnwrap.Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+  const AAnswers: IAtlasUnwrapAnswers);
 begin
   inherited Create;
   FSession := ASession;
+  FAnswers := AAnswers;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FPreview := -1;
   FHooks := TAtlasIdeCaretPopupHooks.Create(TAtlasFeature.Unwrap, KeyDown, Close, PaintLine);
@@ -203,7 +208,7 @@ begin
   ASession := nil;
   AView := TAtlasEditorBuffer.ActiveView;
   Result := (AView <> nil) and (AView.Buffer <> nil) and not AView.Buffer.IsReadOnly and
-    TAtlasUnwrap.Handles(AView.Buffer.FileName);
+    FAnswers.Handles(AView.Buffer.FileName);
   if Result and Assigned(FSession) then
   begin
     ASession := FSession();
@@ -237,13 +242,13 @@ begin
     mCaretLine := FLines[mLine];
   end;
   mCharacter := Min(TLspSession.ColumnToIndex(mCaretLine, mCursor.Col, FTabWidth), Length(mCaretLine));
-  mArguments := TAtlasUnwrap.Arguments(TLspSession.PathToUri(FFileName), mLine, mCharacter,
+  mArguments := FAnswers.Arguments(TLspSession.PathToUri(FFileName), mLine, mCharacter,
     TAtlasEditorBuffer.BlockIndent(AView.Buffer));
   try
     ASession.Sync(FFileName, FText);
-    mAnswer := ASession.RunCommand(TAtlasUnwrap.cCommand, mArguments, cTimeoutMs);
+    mAnswer := ASession.RunCommand(cAtlasUnwrapCommand, mArguments, cTimeoutMs);
     try
-      AEntries := TAtlasUnwrap.ReadEntries(mAnswer);
+      AEntries := FAnswers.ReadEntries(mAnswer);
     finally
       mAnswer.Free;
     end;
@@ -263,6 +268,7 @@ end;
 procedure TAtlasIdeUnwrap.CreateWindow;
 begin
   FWindow := TAtlasUnwrapWindow.Create(nil);
+  FWindow.Answers := FAnswers;
   FHooks.Popup := FWindow;
   FWindow.OnSelect :=
     procedure(AIndex: Integer)
@@ -315,7 +321,7 @@ begin
   // Die Vorschau soll ganz zu sehen sein: oberste Zeile des Konstrukts in den sichtbaren Bereich.
   mView := TAtlasEditorBuffer.ActiveView;
   if (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, FFileName) and
-    TAtlasUnwrap.LineSpan(FEntries[AIndex], mFirst, mLast) and (mFirst + 1 < mView.TopRow) then
+    FAnswers.LineSpan(FEntries[AIndex], mFirst, mLast) and (mFirst + 1 < mView.TopRow) then
   begin
     mView.SetTopLeft(mFirst + 1, mView.LeftColumn);
   end;
@@ -345,7 +351,7 @@ begin
   end;
   FWriting := True;
   try
-    mOutcome := TAtlasCodeEdits.Apply(TAtlasUnwrap.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
+    mOutcome := TAtlasCodeEdits.Apply(FAnswers.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
       TAtlasStrings.Text(TAtlasTextId.UnwrapCommand));
   finally
     FWriting := False;
@@ -375,11 +381,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnwrap.Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>);
+class procedure TAtlasIdeUnwrap.Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+  const AAnswers: IAtlasUnwrapAnswers);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeUnwrap.Create(ASession, AMessage);
+    FInstance := TAtlasIdeUnwrap.Create(ASession, AMessage, AAnswers);
   end;
 end;
 
@@ -513,7 +520,7 @@ begin
   begin
     Exit;
   end;
-  mSpans := TAtlasUnwrap.SpansOnLine(FEntries[FPreview], mLine);
+  mSpans := FAnswers.SpansOnLine(FEntries[FPreview], mLine);
   if Length(mSpans) > 0 then
   begin
     PaintSpans(ARect, AContext, FLines[mLine], mSpans, FTabWidth);

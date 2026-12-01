@@ -15,20 +15,9 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.MultiCursor.Carets;
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
-  /// <summary>Was eine Taste an allen Marken auslöst.</summary>
-  TAtlasMultiCursorKeyAction = (None, Finish, Skip, Chord, Backspace, Delete, NewLine, Cut, Copy, Paste, Move);
-
-  /// <summary>Ergebnis einer Taste: Action None, wenn sie der IDE bleibt.</summary>
-  TAtlasMultiCursorKeyCommand = record
-    Action: TAtlasMultiCursorKeyAction;
-    Move: TAtlasCaretMove;
-    /// <summary>Umschalt gedrückt: Bewegung erweitert die Markierung.</summary>
-    Extend: Boolean;
-  end;
-
   TAtlasMultiCursorKeys = record
   public const
     cKeyBack = $08;

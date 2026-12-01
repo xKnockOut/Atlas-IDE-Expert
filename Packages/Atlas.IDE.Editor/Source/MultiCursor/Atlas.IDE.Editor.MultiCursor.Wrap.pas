@@ -27,16 +27,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
-  TAtlasWrapResult = record
-    /// <summary>Neuer Text.</summary>
-    Lines: TArray<string>;
-    /// <summary>Markierungen danach, in der Reihenfolge der Eingabe.</summary>
-    Selections: TArray<TLspRange>;
-  end;
-
   TAtlasWrapSelection = class
   public const
     /// <summary>Vorgabe von editor.wrapSelection.chars.</summary>

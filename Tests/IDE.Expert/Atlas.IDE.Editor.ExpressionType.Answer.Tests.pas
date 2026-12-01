@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.IDE.Editor.ExpressionType.Answer;
 
 type

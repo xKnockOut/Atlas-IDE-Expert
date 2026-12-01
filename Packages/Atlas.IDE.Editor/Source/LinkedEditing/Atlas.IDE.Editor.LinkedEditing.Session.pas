@@ -28,6 +28,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Ranges,
   Atlas.Plugin.Editor.Contract;
 

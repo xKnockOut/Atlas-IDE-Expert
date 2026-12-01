@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Editor.GutterColumn,
   Atlas.IDE.Editor.Selection.Hosting.Occurrences,
   Atlas.IDE.Editor.Reassigned.Hosting.Painter,
+  Atlas.IDE.Editor.Reassigned.Providers.Marks,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Adapters.ProblemFixes,
@@ -192,7 +193,7 @@ end;
 procedure StartReassigned;
 begin
   // Fragt den Server nur, wenn er ohnehin läuft.
-  TAtlasIdeReassigned.Install(TAtlasIdeHost.RunningSession);
+  TAtlasIdeReassigned.Install(TAtlasIdeHost.RunningSession, TAtlasReassignedMarks.New);
 end;
 
 procedure StopReassigned;

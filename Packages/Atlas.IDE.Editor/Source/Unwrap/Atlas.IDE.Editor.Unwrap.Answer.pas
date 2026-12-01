@@ -14,41 +14,14 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Editor.Unwrap.Contract;
 
 type
-  TAtlasUnwrapEntry = record
-    /// <summary>Konstrukt: beginEnd, tryFinally, tryExcept, ifThen, withDo, forDo, whileDo, repeatUntil, ifdef,
-    /// region.</summary>
-    Kind: string;
-    /// <summary>Variante: body, keepFinally, dropFinally, then, else, branch; '' ohne Variante.</summary>
-    VariantKind: string;
-    /// <summary>Nummer des Zweigs ab 0 bei Direktiven.</summary>
-    Branch: Integer;
-    /// <summary>Zahl der Varianten des Konstrukts.</summary>
-    VariantCount: Integer;
-    /// <summary>Hinweis: multipleRaise, loopVariable, withUnresolved oder ''.</summary>
-    Note: string;
-    NoteText: string;
-    /// <summary>Erste Zeile des Konstrukts ab 0.</summary>
-    Line: Integer;
-    Edits: TArray<TLspTextEdit>;
-    Keep: TArray<TLspRange>;
-    Remove: TArray<TLspRange>;
-    /// <summary>Lässt sich übernehmen (hat Edits)?</summary>
-    function Available: Boolean;
-  end;
-
-  /// <summary>Stück einer Zeile in der Vorschau, Zeichen ab 0, Ende ausschließlich.</summary>
-  TAtlasUnwrapSpan = record
-    Start: Integer;
-    Stop: Integer;
-    Keep: Boolean;
-  end;
 
   TAtlasUnwrap = class
   public const
-    cCommand = 'atlas.server.unwrap';
+    cCommand = cAtlasUnwrapCommand;
   public
     /// <summary>[uri, position, Einrückungsbreite]; AIndentWidth &lt;= 0 = Formatierstil des Servers.</summary>
     class function Arguments(const AUri: string; ALine, ACharacter, AIndentWidth: Integer): string; static;
@@ -110,13 +83,6 @@ begin
       end;
     end;
   end;
-end;
-
-{ TAtlasUnwrapEntry }
-
-function TAtlasUnwrapEntry.Available: Boolean;
-begin
-  Result := Length(Edits) > 0;
 end;
 
 { TAtlasUnwrap }

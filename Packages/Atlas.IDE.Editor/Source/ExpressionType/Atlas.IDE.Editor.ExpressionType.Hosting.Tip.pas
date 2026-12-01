@@ -22,7 +22,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.IDE.Editor.ExpressionType.Answer,
+  Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.Vcl.Popup.Window;
 
 type

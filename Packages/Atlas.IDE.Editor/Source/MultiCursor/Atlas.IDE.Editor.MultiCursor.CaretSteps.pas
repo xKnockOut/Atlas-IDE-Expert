@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.MultiCursor.Carets;
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
   /// <summary>Ein eigener Schritt: Text und Marken davor und danach.</summary>

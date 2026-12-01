@@ -2489,6 +2489,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.ExitPoints.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Reassigned\Atlas.IDE.Editor.Reassigned.Marks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Reassigned\Atlas.IDE.Editor.Reassigned.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.BlockComment.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.NewLine.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Wrap.pas"/>
@@ -2533,8 +2534,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.NewLine.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Wrap.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Providers.Answer.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Unwrap.Answer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.ExpressionType.Answer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Format\Atlas.IDE.Editor.Format.Log.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Format.Log.Tests.pas"/>
@@ -4178,8 +4182,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.Core.Editor.GuideStroke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GuideStroke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Keys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.LinkedEditing.Keys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.CaretSteps.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.TabOrder.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Editor.TabOrder.Tests.pas"/>

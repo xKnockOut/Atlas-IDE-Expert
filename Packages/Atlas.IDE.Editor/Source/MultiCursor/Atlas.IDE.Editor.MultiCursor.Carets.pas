@@ -21,31 +21,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasCaretMove = (Left, Right, Up, Down, LineStart, LineEnd, WordLeft, WordRight);
-  TAtlasCaretEditKind = (Insert, Backspace, Delete, NewLine);
-  TAtlasOccurrence = (None, WordSelected, Added);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Eine Marke, 0-basiert (Zeile, Zeichenindex im String; Tab = 1 Zeichen). Anker = Position ohne
-  /// Markierung.</summary>
-  TAtlasCaret = record
-    Line, Character: Integer;
-    AnchorLine, AnchorCharacter: Integer;
-    /// <summary>Gewünschte Anzeigespalte für ↑/↓ (Tabs aufgelöst), -1 = aus Character.</summary>
-    Column: Integer;
-    class function At(ALine, ACharacter: Integer): TAtlasCaret; static;
-    class function Range(AAnchorLine, AAnchorCharacter, ALine, ACharacter: Integer): TAtlasCaret; static;
-    function HasSelection: Boolean;
-    /// <summary>Anfang und Ende der Markierung in Textreihenfolge.</summary>
-    procedure Bounds(out AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer);
-  end;
-  /// <summary>[0] = Hauptmarke, dann in der Reihenfolge des Hinzufügens.</summary>
-  TAtlasCarets = TArray<TAtlasCaret>;
-
   TAtlasMultiCursor = class
   public
     /// <summary>Entfernt gleiche und überlappende Marken (sich berührende Markierungen bleiben getrennt); die
@@ -946,45 +925,6 @@ begin
       MoveWordRight(ALines, ALine, ACharacter);
     TAtlasCaretMove.WordLeft:
       MoveWordLeft(ALines, ALine, ACharacter);
-  end;
-end;
-
-{ TAtlasCaret }
-
-class function TAtlasCaret.At(ALine, ACharacter: Integer): TAtlasCaret;
-begin
-  Result := Range(ALine, ACharacter, ALine, ACharacter);
-end;
-
-class function TAtlasCaret.Range(AAnchorLine, AAnchorCharacter, ALine, ACharacter: Integer): TAtlasCaret;
-begin
-  Result.Line := ALine;
-  Result.Character := ACharacter;
-  Result.AnchorLine := AAnchorLine;
-  Result.AnchorCharacter := AAnchorCharacter;
-  Result.Column := -1;
-end;
-
-function TAtlasCaret.HasSelection: Boolean;
-begin
-  Result := (AnchorLine <> Line) or (AnchorCharacter <> Character);
-end;
-
-procedure TAtlasCaret.Bounds(out AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer);
-begin
-  if ComparePos(AnchorLine, AnchorCharacter, Line, Character) <= 0 then
-  begin
-    AStartLine := AnchorLine;
-    AStartCharacter := AnchorCharacter;
-    AEndLine := Line;
-    AEndCharacter := Character;
-  end
-  else
-  begin
-    AStartLine := Line;
-    AStartCharacter := Character;
-    AEndLine := AnchorLine;
-    AEndCharacter := AnchorCharacter;
   end;
 end;
 

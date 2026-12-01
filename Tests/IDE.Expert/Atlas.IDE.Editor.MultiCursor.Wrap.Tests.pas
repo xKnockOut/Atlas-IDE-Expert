@@ -49,6 +49,7 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   System.SysUtils;
 
 { TAtlasWrapSelectionTests }

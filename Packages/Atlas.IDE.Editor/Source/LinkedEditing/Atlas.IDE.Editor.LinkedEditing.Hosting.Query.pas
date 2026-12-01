@@ -14,7 +14,7 @@ uses
   System.Classes,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.LinkedEditing.Ranges,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
@@ -39,6 +39,7 @@ type
     cIdleTicks = 2;
   private
     FSession: TAtlasLinkedSessionFunc;
+    FRules: IAtlasLinkedEditingRules;
     FDeliver: TAtlasLinkedDeliverProc;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
@@ -51,8 +52,9 @@ type
     procedure Ask(const AView: IOTAEditView; ALine, ACharacter: Integer);
   public
     /// <summary>ASession: laufende Sitzung oder nil; ADeliver: Antwort übergeben (prüft selbst, ob die Funktion
-    /// noch läuft, und ruft dann Accept).</summary>
-    constructor Create(const ASession: TAtlasLinkedSessionFunc; const ADeliver: TAtlasLinkedDeliverProc);
+    /// noch läuft, und ruft dann Accept); ARules liest die Antwort.</summary>
+    constructor Create(const ASession: TAtlasLinkedSessionFunc; const ADeliver: TAtlasLinkedDeliverProc;
+      const ARules: IAtlasLinkedEditingRules);
     destructor Destroy; override;
     /// <summary>Cursor als Zeile und Zeichenindex (0-basiert).</summary>
     class procedure ReadCaret(const AView: IOTAEditView; out ALine, ACharacter: Integer); static;
@@ -90,10 +92,11 @@ end;
 { TAtlasIdeLinkedEditingQuery }
 
 constructor TAtlasIdeLinkedEditingQuery.Create(const ASession: TAtlasLinkedSessionFunc;
-  const ADeliver: TAtlasLinkedDeliverProc);
+  const ADeliver: TAtlasLinkedDeliverProc; const ARules: IAtlasLinkedEditingRules);
 begin
   inherited Create;
   FSession := ASession;
+  FRules := ARules;
   FDeliver := ADeliver;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
 end;
@@ -114,7 +117,7 @@ end;
 function TAtlasIdeLinkedEditingQuery.Covers(const AFileName: string; ALine, ACharacter: Integer): Boolean;
 begin
   Result := FCandidate.Valid and SameText(FCandidate.FileName, AFileName) and
-    (TAtlasLinkedEditing.IndexAt(FCandidate.Ranges, ALine, ACharacter) >= 0);
+    (FRules.IndexAt(FCandidate.Ranges, ALine, ACharacter) >= 0);
 end;
 
 procedure TAtlasIdeLinkedEditingQuery.Ask(const AView: IOTAEditView; ALine, ACharacter: Integer);
@@ -123,6 +126,7 @@ var
   mFileName, mText: string;
   mRequest: Integer;
   mDeliver: TAtlasLinkedDeliverProc;
+  mRules: IAtlasLinkedEditingRules;
   mWorker: TThread;
 begin
   mSession := nil;
@@ -142,6 +146,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   mDeliver := FDeliver;
+  mRules := FRules;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -154,7 +159,7 @@ begin
       try
         mAnswer := mSession.LinkedLocals(mFileName, ALine, ACharacter);
         try
-          TAtlasLinkedEditing.FromJson(mAnswer, mRanges, mConflicts);
+          mRules.FromJson(mAnswer, mRanges, mConflicts);
         finally
           mAnswer.Free;
         end;

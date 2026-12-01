@@ -40,7 +40,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.MultiCursor.Carets;
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 function Carets(ALine, ACharacter: Integer): TAtlasCarets;
 begin

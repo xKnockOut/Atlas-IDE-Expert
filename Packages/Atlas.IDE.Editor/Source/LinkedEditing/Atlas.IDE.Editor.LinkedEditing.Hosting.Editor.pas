@@ -43,8 +43,7 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.IDE.Editor.LinkedEditing.Ranges,
-  Atlas.IDE.Editor.LinkedEditing.Session,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Query;
 
 type
@@ -71,7 +70,8 @@ type
     FMessages: TApplicationEvents;
     FTimer: TTimer;
     FQuery: TAtlasIdeLinkedEditingQuery;
-    FSession: TAtlasLinkedSession;
+    FSession: IAtlasLinkedSession;
+    FRules: IAtlasLinkedEditingRules;
     FHighSurrogate: Char;
     function IsBusy: Boolean;
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
@@ -100,12 +100,13 @@ type
     procedure Finish;
   public
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-      const AStatus: TAtlasLinkedStatusProc);
+      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
     destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung offen, Platzhalter-Modus oder mehrere Einfügemarken? ASession liefert
-    /// die laufende Sitzung des Servers (nil ohne), AStatus setzt das Statusfeld.</summary>
+    /// die laufende Sitzung des Servers (nil ohne), AStatus setzt das Statusfeld, ARules liest Antworten, wertet
+    /// Tasten aus und legt die Sitzung an.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-      const AStatus: TAtlasLinkedStatusProc); static;
+      const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.linkedEditing an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -124,7 +125,6 @@ uses
   Vcl.Forms,
   Vcl.Graphics,
   Atlas.Text.Lines,
-  Atlas.IDE.Editor.LinkedEditing.Keys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
@@ -205,7 +205,7 @@ begin
 end;
 
 /// <summary>Rahmen der Vorkommen in Zeile ALine und (in der Zeile des bearbeiteten) die Marke dahinter.</summary>
-procedure PaintRun(const ASession: TAtlasLinkedSession; ATabWidth: Integer; const ACaption: string;
+procedure PaintRun(const ASession: IAtlasLinkedSession; ATabWidth: Integer; const ACaption: string;
   const ARect: TRect; const AContext: INTACodeEditorPaintContext; ALine: Integer);
 var
   mText: string;
@@ -270,7 +270,7 @@ end;
 { TAtlasIdeLinkedEditing }
 
 constructor TAtlasIdeLinkedEditing.Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-  const AStatus: TAtlasLinkedStatusProc);
+  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
 var
   mServices: INTACodeEditorServices;
 begin
@@ -278,7 +278,8 @@ begin
   FBusy := ABusy;
   FStatus := AStatus;
   FIndex := -1;
-  FSession := TAtlasLinkedSession.Create(
+  FRules := ARules;
+  FSession := FRules.NewSession(
     procedure
     begin
       Refresh;
@@ -287,7 +288,7 @@ begin
     begin
       Finished;
     end);
-  FQuery := TAtlasIdeLinkedEditingQuery.Create(ASession, DeliverToInstance());
+  FQuery := TAtlasIdeLinkedEditingQuery.Create(ASession, DeliverToInstance(), FRules);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);
@@ -325,7 +326,7 @@ begin
   begin
     FStatus('', '');
   end;
-  FreeAndNil(FSession);
+  FSession := nil;
   inherited;
 end;
 
@@ -368,7 +369,7 @@ begin
     Finish;
     Exit;
   end;
-  case TAtlasLinkedKeys.KeyStep(Word(AMsg.wParam), TAtlasKeyHook.CurrentShift <> [], FSession.Active,
+  case FRules.KeyStep(Word(AMsg.wParam), TAtlasKeyHook.CurrentShift <> [], FSession.Active,
     FSession.Problem <> TAtlasLinkedProblem.None) of
     TAtlasLinkedKeyStep.RestoreAndFinish:
       begin
@@ -397,7 +398,7 @@ begin
     Exit;
   end;
   mTyped := Char(AMsg.wParam);
-  case TAtlasLinkedKeys.CharStep(mTyped, FHighSurrogate <> #0) of
+  case FRules.CharStep(mTyped, FHighSurrogate <> #0) of
     TAtlasLinkedCharStep.HighSurrogate:
       // Zeichen außerhalb der Grundebene kommen als zwei WM_CHAR; nur in einer laufenden Sitzung.
       if FSession.Active then
@@ -606,11 +607,11 @@ begin
 end;
 
 class procedure TAtlasIdeLinkedEditing.Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
-  const AStatus: TAtlasLinkedStatusProc);
+  const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeLinkedEditing.Create(ABusy, ASession, AStatus);
+    FInstance := TAtlasIdeLinkedEditing.Create(ABusy, ASession, AStatus, ARules);
   end;
 end;
 

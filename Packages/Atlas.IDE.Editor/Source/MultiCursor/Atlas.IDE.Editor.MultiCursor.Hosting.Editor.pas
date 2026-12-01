@@ -53,7 +53,7 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.IDE.Editor.MultiCursor.Session,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -92,7 +92,8 @@ type
     FBlink: Boolean;
     FWasModified: Boolean;
     FInput: TInput;
-    FSession: TAtlasMultiCursorSession;
+    FRules: IAtlasMultiCursorRules;
+    FSession: IAtlasMultiCursorSession;
     function IsBusy: Boolean;
     function IsActive: Boolean;
     /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
@@ -113,10 +114,13 @@ type
     procedure Finished;
     procedure Finish;
   public
-    constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc);
+    constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
+      const ARules: IAtlasMultiCursorRules);
     destructor Destroy; override;
-    /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv? AStatus setzt das Statusfeld.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc); static;
+    /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv? AStatus setzt das Statusfeld; ARules
+    /// rechnet Tasten und Marken.</summary>
+    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
+      const ARules: IAtlasMultiCursorRules); static;
     class procedure Uninstall; static;
     /// <summary>editor.multiCursor an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -137,8 +141,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.MultiCursor.Carets,
-  Atlas.IDE.Editor.MultiCursor.Keys,
   System.Math,
   Vcl.Forms,
   Vcl.Graphics,
@@ -187,12 +189,12 @@ begin
 end;
 
 /// <summary>Setzt ein Klick mit AShift eine Marke (editor.multiCursorModifier, Funktion an)?</summary>
-function ClickWanted(AShift: TShiftState): Boolean;
+function ClickWanted(const ARules: IAtlasMultiCursorRules; AShift: TShiftState): Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := TAtlasMultiCursorKeys.ClickWanted(AShift,
+  Result := ARules.ClickWanted(AShift,
     mSettings.MultiCursorModifier = TAtlasPluginSettings.cMultiCursorModifierCtrl,
     mSettings.Enabled and mSettings.MultiCursor);
 end;
@@ -314,7 +316,7 @@ end;
 
 /// <summary>Markierungen aller Marken in die Zwischenablage; False ohne Markierung (Kopieren bleibt der IDE).
 /// </summary>
-function CopyTo(const ASession: TAtlasMultiCursorSession; const ASurface: IAtlasEditSurface): Boolean;
+function CopyTo(const ASession: IAtlasMultiCursorSession; const ASurface: IAtlasEditSurface): Boolean;
 var
   mSelected: string;
 begin
@@ -326,7 +328,7 @@ begin
 end;
 
 /// <summary>Text der Zwischenablage an allen Marken einfügen.</summary>
-procedure PasteFrom(const ASession: TAtlasMultiCursorSession; const ASurface: IAtlasEditSurface);
+procedure PasteFrom(const ASession: IAtlasMultiCursorSession; const ASurface: IAtlasEditSurface);
 begin
   if Clipboard.HasFormat(CF_UNICODETEXT) or Clipboard.HasFormat(CF_TEXT) then
   begin
@@ -335,7 +337,7 @@ begin
 end;
 
 /// <summary>Bearbeitende Taste ACommand an allen Marken von ASession ausführen; False gibt sie an die IDE.</summary>
-function PerformEdit(const ASession: TAtlasMultiCursorSession; const ASurface: IAtlasEditSurface;
+function PerformEdit(const ASession: IAtlasMultiCursorSession; const ASurface: IAtlasEditSurface;
   const ACommand: TAtlasMultiCursorKeyCommand): Boolean;
 begin
   Result := True;
@@ -380,7 +382,8 @@ end;
 
 { TAtlasIdeMultiCursor }
 
-constructor TAtlasIdeMultiCursor.Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc);
+constructor TAtlasIdeMultiCursor.Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
+  const ARules: IAtlasMultiCursorRules);
 const
   cMinBlinkMs = 200;
 var
@@ -390,7 +393,8 @@ begin
   FBusy := ABusy;
   FStatus := AStatus;
   FIndex := -1;
-  FSession := TAtlasMultiCursorSession.Create(
+  FRules := ARules;
+  FSession := FRules.NewSession(
     procedure
     begin
       Finished;
@@ -434,7 +438,8 @@ begin
   begin
     FStatus('', '');
   end;
-  FreeAndNil(FSession);
+  FSession := nil;
+  FRules := nil;
   inherited;
 end;
 
@@ -495,7 +500,7 @@ begin
     Exit;
   end;
   mShift := TAtlasKeyHook.CurrentShift;
-  if not ClickWanted(mShift) or IsBusy then
+  if not ClickWanted(FRules, mShift) or IsBusy then
   begin
     // Ein einfacher Klick beendet die Zusatzmarken; der Klick selbst gehört der IDE.
     if IsActive and (mShift = []) then
@@ -531,10 +536,10 @@ begin
   end;
   mShift := TAtlasKeyHook.CurrentShift;
   mCommand := Default(TAtlasMultiCursorKeyCommand);
-  mCommand.Action := TAtlasMultiCursorKeys.Chord(FInput.Chord, mKey, mShift, mSettings.MultiCursorSkipKey);
+  mCommand.Action := FRules.Chord(FInput.Chord, mKey, mShift, mSettings.MultiCursorSkipKey);
   if mCommand.Action = TAtlasMultiCursorKeyAction.None then
   begin
-    mCommand := TAtlasMultiCursorKeys.Command(mKey, mShift);
+    mCommand := FRules.Command(mKey, mShift);
   end;
   if mCommand.Action = TAtlasMultiCursorKeyAction.Finish then
   begin
@@ -555,12 +560,12 @@ var
 begin
   mTyped := Char(AMsg.wParam);
   // Steuerzeichen (Strg+Buchstabe, Rücktaste, Enter, Tab) nicht: Tab übernimmt die IDE, Mirror zieht nach.
-  if not TAtlasEditorBuffer.IsEditorWindow(AMsg.hwnd) or IsBusy or TAtlasMultiCursorKeys.IsControlChar(mTyped) then
+  if not TAtlasEditorBuffer.IsEditorWindow(AMsg.hwnd) or IsBusy or FRules.IsControlChar(mTyped) then
   begin
     Exit;
   end;
   AHandled := True;
-  if not TAtlasMultiCursorKeys.Compose(FInput.HighSurrogate, mTyped, mText) then
+  if not FRules.Compose(FInput.HighSurrogate, mTyped, mText) then
   begin
     Exit;
   end;
@@ -721,11 +726,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMultiCursor.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc);
+class procedure TAtlasIdeMultiCursor.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
+  const ARules: IAtlasMultiCursorRules);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeMultiCursor.Create(ABusy, AStatus);
+    FInstance := TAtlasIdeMultiCursor.Create(ABusy, AStatus, ARules);
   end;
 end;
 

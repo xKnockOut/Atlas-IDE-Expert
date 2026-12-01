@@ -24,7 +24,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.IDE.Editor.Unwrap.Answer,
+  Atlas.IDE.Editor.Unwrap.Contract,
   Atlas.Vcl.Popup.Window;
 
 type
@@ -42,6 +42,7 @@ type
     FCancelRect: TRect;
     FOnSelect: TAtlasUnwrapIndexEvent;
     FOnAccept: TAtlasUnwrapIndexEvent;
+    FAnswers: IAtlasUnwrapAnswers;
     procedure LayoutRow(ADraw: Boolean; AIndex, ATextHeight: Integer; var AY, AWidth: Integer);
     procedure LayoutEntry(ADraw: Boolean; AIndex, ATextHeight: Integer; var AY, AWidth: Integer);
     procedure LayoutFooter(ADraw: Boolean; AY, ATextHeight: Integer; var AWidth: Integer);
@@ -72,6 +73,8 @@ type
     property Caption: string read Title;
     property OnSelect: TAtlasUnwrapIndexEvent read FOnSelect write FOnSelect;
     property OnAccept: TAtlasUnwrapIndexEvent read FOnAccept write FOnAccept;
+    /// <summary>Rechnungen für Wahl und Liste; vor ShowFor setzen.</summary>
+    property Answers: IAtlasUnwrapAnswers read FAnswers write FAnswers;
   end;
 
 implementation
@@ -412,8 +415,8 @@ var
   mLeft, mTop: Integer;
 begin
   FEntries := AEntries;
-  FCompact := TAtlasUnwrap.SingleEntry(FEntries);
-  FRow := TAtlasUnwrap.NextAvailable(FEntries, 0, 1);
+  FCompact := FAnswers.SingleEntry(FEntries);
+  FRow := FAnswers.NextAvailable(FEntries, 0, 1);
   HandleNeeded;
   mSize := Layout(False);
   mArea := WorkAreaAt(APoint);
@@ -443,7 +446,7 @@ function TAtlasUnwrapWindow.MoveRow(ADelta: Integer): Boolean;
 var
   mNext: Integer;
 begin
-  mNext := TAtlasUnwrap.NextAvailable(FEntries, FRow + ADelta, ADelta);
+  mNext := FAnswers.NextAvailable(FEntries, FRow + ADelta, ADelta);
   Result := mNext >= 0;
   if Result then
   begin

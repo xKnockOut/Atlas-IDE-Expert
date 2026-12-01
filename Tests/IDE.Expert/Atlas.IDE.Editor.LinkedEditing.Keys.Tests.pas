@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.LinkedEditing.Keys;
 
 function KeyStep(AKey: Word; AModified, AActive, AProblem: Boolean): Integer;

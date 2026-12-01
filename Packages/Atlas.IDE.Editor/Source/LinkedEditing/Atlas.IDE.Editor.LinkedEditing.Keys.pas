@@ -12,30 +12,10 @@
 
 interface
 
-type
-  /// <summary>Was eine Taste (WM_KEYDOWN) auslöst.</summary>
-  TAtlasLinkedKeyStep = (
-    /// <summary>Taste geht unverändert an die IDE.</summary>
-    Pass,
-    /// <summary>Sitzung beenden, Taste verschlucken.</summary>
-    Finish,
-    /// <summary>Alten Namen wiederherstellen, dann beenden; Taste verschlucken.</summary>
-    RestoreAndFinish,
-    Backspace,
-    Delete);
+uses
+  Atlas.IDE.Editor.LinkedEditing.Contract;
 
-  /// <summary>Was ein Zeichen (WM_CHAR) auslöst.</summary>
-  TAtlasLinkedCharStep = (
-    /// <summary>Steuerzeichen: nichts tun.</summary>
-    Ignore,
-    /// <summary>Hohes Surrogat: auf das tiefe warten.</summary>
-    HighSurrogate,
-    /// <summary>Tiefes Surrogat zu einem wartenden hohen: das Paar einfügen.</summary>
-    LowSurrogate,
-    /// <summary>Zeichen eines Bezeichners: in den Namen schreiben.</summary>
-    Insert,
-    /// <summary>Anderes Zeichen: Sitzung beenden, das Zeichen schreibt die IDE.</summary>
-    Finish);
+type
 
   TAtlasLinkedKeys = record
   public const

@@ -82,6 +82,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Carets;
 
 /// <summary>Marken als Text: "Zeile:Zeichen", mit Markierung "Anker>Zeile:Zeichen", getrennt durch "|".</summary>

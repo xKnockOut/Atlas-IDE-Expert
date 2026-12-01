@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Reassigned,
-  Atlas.IDE.Editor.Reassigned.Marks,
+  Atlas.IDE.Editor.Reassigned.Contract,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.WorkerSlot;
@@ -67,6 +67,7 @@ type
     FInstance: TAtlasIdeReassigned;
   private
     FSession: TAtlasReassignedSessionFunc;
+    FMarks: IAtlasReassignedMarks;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -104,9 +105,11 @@ type
     class function IsSource(const AFileName: string): Boolean; static;
     class procedure Invalidate; static;
   public
-    constructor Create(const ASession: TAtlasReassignedSessionFunc);
+    constructor Create(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks);
     destructor Destroy; override;
-    class procedure Install(const ASession: TAtlasReassignedSessionFunc); static;
+    /// <summary>AMarks rechnet Antwort, Bereich, Argumente und Linie.</summary>
+    class procedure Install(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks);
+      static;
     class procedure Uninstall; static;
     class function Installed: Boolean; static;
   end;
@@ -142,12 +145,14 @@ end;
 
 { TAtlasIdeReassigned }
 
-constructor TAtlasIdeReassigned.Create(const ASession: TAtlasReassignedSessionFunc);
+constructor TAtlasIdeReassigned.Create(const ASession: TAtlasReassignedSessionFunc;
+  const AMarks: IAtlasReassignedMarks);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FSession := ASession;
+  FMarks := AMarks;
   FIndex := -1;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FEvents := TEvents.Create;
@@ -244,7 +249,7 @@ begin
   if (mKey <> FAskedKey) or not FAskedRange.Contains(mFirst, mLast) then
   begin
     FAskedKey := mKey;
-    FAskedRange := TAtlasReassignedRange.Around(mFirst, mLast);
+    FAskedRange := FMarks.Around(mFirst, mLast);
     FTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
     Ask(mSnapshot.Text, mTargets, FAskedRange);
   end;
@@ -377,7 +382,7 @@ begin
         AContext.EditorLineNum);
       mLast := AContext.EditorState.GetCharacterPosPx(TLspSession.IndexToColumn(AText, mUse.EndCharacter, FTabWidth),
         AContext.EditorLineNum);
-      for mPart in TAtlasReassigned.Segments(FStyle, mFirst.Left, Max(mLast.Left, mFirst.Left + 1), mBaseline, mStep) do
+      for mPart in FMarks.Segments(FStyle, mFirst.Left, Max(mLast.Left, mFirst.Left + 1), mBaseline, mStep) do
       begin
         mCanvas.MoveTo(mPart.X1, mPart.Y1);
         mCanvas.LineTo(mPart.X2, mPart.Y2);
@@ -435,8 +440,8 @@ begin
 end;
 
 /// <summary>Faden, der ASession fragt und die Antwort im Hauptthread an die laufende Hervorhebung gibt.</summary>
-function Asker(ASession: TLspSession; const AArguments: string; ARequest: Integer;
-  const AFileName, AText: string): TThread;
+function Asker(ASession: TLspSession; const AMarks: IAtlasReassignedMarks; const AArguments: string;
+  ARequest: Integer; const AFileName, AText: string): TThread;
 begin
   Result := TThread.CreateAnonymousThread(
     procedure
@@ -450,7 +455,7 @@ begin
       try
         mAnswer := ASession.RunCommand(TAtlasIdeReassigned.cCommand, AArguments, TAtlasIdeReassigned.cTimeoutMs);
         try
-          mFound := TAtlasReassignedSet.FromJson(mAnswer);
+          mFound := AMarks.ReadSet(mAnswer);
         finally
           mAnswer.Free;
         end;
@@ -502,7 +507,7 @@ begin
   mSession.Sync(FFileName, AText);
   FWorkers.Prune;
   Inc(FRequest);
-  mWorker := Asker(mSession, TAtlasReassigned.Arguments(TLspSession.PathToUri(FFileName), ATargets, ARange),
+  mWorker := Asker(mSession, FMarks, FMarks.Arguments(TLspSession.PathToUri(FFileName), ATargets, ARange),
     FRequest, FFileName, AText);
   FWorkers.Start(mWorker);
 end;
@@ -512,11 +517,12 @@ begin
   TAtlasIdeEditorRefresh.InvalidateCurrent;
 end;
 
-class procedure TAtlasIdeReassigned.Install(const ASession: TAtlasReassignedSessionFunc);
+class procedure TAtlasIdeReassigned.Install(const ASession: TAtlasReassignedSessionFunc;
+  const AMarks: IAtlasReassignedMarks);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeReassigned.Create(ASession);
+    FInstance := TAtlasIdeReassigned.Create(ASession, AMarks);
   end;
 end;
 

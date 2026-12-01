@@ -40,7 +40,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.MultiCursor.Carets,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Keys;
 
 function ActionOf(AKey: Word; AShift: TShiftState): Integer;

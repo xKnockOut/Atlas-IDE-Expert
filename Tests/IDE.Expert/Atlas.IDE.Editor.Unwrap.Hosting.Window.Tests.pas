@@ -32,7 +32,8 @@ uses
   System.Types,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Editor.Unwrap.Answer,
+  Atlas.IDE.Editor.Unwrap.Contract,
+  Atlas.IDE.Editor.Unwrap.Providers.Answer,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Unwrap.Hosting.Window;
 
@@ -66,6 +67,7 @@ end;
 function NewWindow: TAtlasUnwrapWindow;
 begin
   Result := TAtlasUnwrapWindow.Create(nil);
+  Result.Answers := TAtlasUnwrapAnswers.New;
   Result.Colors := TAtlasColors.Light;
   Result.SetScaling(96, 1, 'Segoe UI', 9);
 end;

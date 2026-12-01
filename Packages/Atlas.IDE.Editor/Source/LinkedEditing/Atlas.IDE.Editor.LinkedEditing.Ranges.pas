@@ -20,32 +20,10 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Editor.LinkedEditing.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasLinkedKey = (Insert, Backspace, Delete);
-  TAtlasLinkedProblem = (None, Reserved, Visible);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Ein Vorkommen: Zeile, erstes Zeichen und Länge (0-basiert, UTF-16 wie im LSP).</summary>
-  TAtlasLinkedRange = record
-    Line: Integer;
-    Character: Integer;
-    Length: Integer;
-    class function Create(ALine, ACharacter, ALength: Integer): TAtlasLinkedRange; static;
-    function EndCharacter: Integer;
-    /// <summary>(ALine, ACharacter) im Bereich, beide Ränder eingeschlossen.</summary>
-    function Contains(ALine, ACharacter: Integer): Boolean;
-  end;
-  TAtlasLinkedRanges = TArray<TAtlasLinkedRange>;
-
-  /// <summary>Sichtbarer Name, mit dem ein neuer Name zusammenstieße, und seine Beschreibung vom Server.</summary>
-  TAtlasLinkedConflict = record
-    Name: string;
-    Detail: string;
-  end;
-  TAtlasLinkedConflicts = TArray<TAtlasLinkedConflict>;
 
   TAtlasLinkedEditing = class
   public
@@ -101,25 +79,6 @@ const
     'interface', 'is', 'label', 'library', 'mod', 'nil', 'not', 'object', 'of', 'or', 'packed', 'procedure', 'program',
     'property', 'raise', 'record', 'repeat', 'resourcestring', 'set', 'shl', 'shr', 'string', 'then', 'threadvar',
     'to', 'try', 'type', 'unit', 'until', 'uses', 'var', 'while', 'with', 'xor', 'out');
-
-{ TAtlasLinkedRange }
-
-class function TAtlasLinkedRange.Create(ALine, ACharacter, ALength: Integer): TAtlasLinkedRange;
-begin
-  Result.Line := ALine;
-  Result.Character := ACharacter;
-  Result.Length := ALength;
-end;
-
-function TAtlasLinkedRange.EndCharacter: Integer;
-begin
-  Result := Character + Length;
-end;
-
-function TAtlasLinkedRange.Contains(ALine, ACharacter: Integer): Boolean;
-begin
-  Result := (ALine = Line) and (ACharacter >= Character) and (ACharacter <= EndCharacter);
-end;
 
 { TAtlasLinkedEditing }
 

@@ -39,6 +39,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Editor.Unwrap.Contract,
   Atlas.IDE.Editor.Unwrap.Answer;
 
 const

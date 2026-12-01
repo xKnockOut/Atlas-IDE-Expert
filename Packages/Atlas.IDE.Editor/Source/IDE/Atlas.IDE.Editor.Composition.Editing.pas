@@ -35,10 +35,14 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Editor,
+  Atlas.IDE.Editor.LinkedEditing.Providers.Rules,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Providers.Rules,
   Atlas.IDE.Editor.Typing.Hosting.SmartPaste,
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
+  Atlas.IDE.Editor.Unwrap.Providers.Answer,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
+  Atlas.IDE.Editor.ExpressionType.Providers.Answer,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Editor.Commands.BlockFolds,
@@ -153,15 +157,17 @@ procedure InstallEditing(const AScope: IAtlasModuleScope);
 begin
   TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
   InstallLineHelpers;
-  TAtlasIdeMultiCursor.Install(MultiCursorBusy, MultiCursorStatus);
-  TAtlasIdeLinkedEditing.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus);
-  TAtlasIdeWrapSelection.Install(TypingBusy);
+  TAtlasIdeMultiCursor.Install(MultiCursorBusy, MultiCursorStatus, TAtlasMultiCursorRules.New);
+  TAtlasIdeLinkedEditing.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus,
+    TAtlasLinkedEditingRules.New);
+  TAtlasIdeWrapSelection.Install(TypingBusy, TAtlasMultiCursorRules.New);
   // Einfügen mit uses-Ergänzung (#515, experimentell): Ergebnis nur in der Meldungsansicht.
   TAtlasIdeSmartPaste.Install(TypingBusy, TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
   // Umschließung entfernen (#657): Liste und Vorschau; Ergebnis in der Meldungsansicht.
-  TAtlasIdeUnwrap.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
+  TAtlasIdeUnwrap.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasUnwrapAnswers.New);
   // Typ des markierten Ausdrucks (#689): Tooltip und Hervorhebung; Fehler in der Meldungsansicht.
-  TAtlasIdeExpressionType.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
+  TAtlasIdeExpressionType.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(),
+    TAtlasExpressionTypeAnswers.New);
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
   TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   // Regionen beim Öffnen auf- oder zuklappen (#1814).

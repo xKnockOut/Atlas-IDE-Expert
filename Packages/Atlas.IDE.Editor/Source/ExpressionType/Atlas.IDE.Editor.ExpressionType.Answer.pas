@@ -25,100 +25,14 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.IDE.Editor.ExpressionType.Contract;
 
 type
-  /// <summary>Implizite Umwandlung eines Teilausdrucks.</summary>
-  TAtlasExpressionConversion = record
-    Expression: string;
-    FromType: string;
-    ToType: string;
-    /// <summary>True: umgewandelt (etwa Variant zu string); False: erweitert (Integer zu Int64).</summary>
-    Convert: Boolean;
-  end;
-
-  TAtlasExpressionTypeInfo = record
-    /// <summary>Bereich des beschriebenen Ausdrucks (Zeilen und Zeichen ab 0).</summary>
-    Range: TLspRange;
-    Expression: string;
-    TypeName: string;
-    /// <summary>Grundtyp eines Alias; '' ohne Alias.</summary>
-    BaseName: string;
-    /// <summary>Deklaration des Typs; FileName '' ohne Fundort.</summary>
-    FileName: string;
-    Line: Integer;
-    Character: Integer;
-    Conversions: TArray<TAtlasExpressionConversion>;
-    /// <summary>Signatur der gewählten Überladung; '' ohne.</summary>
-    Overload: string;
-    HasValue: Boolean;
-    Value: Int64;
-    /// <summary>noExpression, unknownName, operator, noResult, unknown; '' ohne Fehler.</summary>
-    Error: string;
-    ErrorDetail: string;
-    function HasLocation: Boolean;
-    /// <summary>Typ oder Fehler vorhanden: verwertbare Antwort.</summary>
-    function Usable: Boolean;
-  end;
-
-  {$SCOPEDENUMS ON}
-  TAtlasExpressionTypeRowKind = (Expression, TypeName, Value, Conversion, Overload, Error, Hint);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasExpressionTypeRow = record
-    Kind: TAtlasExpressionTypeRowKind;
-    Text: string;
-    /// <summary>Anklickbar (Sprung zur Deklaration des Typs).</summary>
-    Link: Boolean;
-  end;
-
-  /// <summary>Texte des Tooltips; die UI füllt sie aus Atlas.Plugin.Localization.Strings. Format-Texte mit %s.
-  /// </summary>
-  TAtlasExpressionTypeTexts = record
-    /// <summary>„= %s“.</summary>
-    Value: string;
-    /// <summary>„%s: %s wird zu %s erweitert“ (Ausdruck, von, nach).</summary>
-    Widen: string;
-    /// <summary>„%s: %s wird zu %s umgewandelt“.</summary>
-    Convert: string;
-    /// <summary>„Überladung: %s“.</summary>
-    Overload: string;
-    NoExpression: string;
-    /// <summary>„Kein Typ: unbekannter Name %s“.</summary>
-    UnknownName: string;
-    /// <summary>„Kein Typ: %s passt nicht zu %s und %s“ (Operator, linker und rechter Typ).</summary>
-    OperatorMismatch: string;
-    /// <summary>„Kein Typ: %s passt nicht zu %s“ (Operator, Typ des Operanden).</summary>
-    OperatorUnary: string;
-    /// <summary>„Kein Typ: %s liefert keinen Wert“.</summary>
-    NoResult: string;
-    /// <summary>„Kein Typ: %s nicht auflösbar“.</summary>
-    Unknown: string;
-    /// <summary>„%s erneut: umschließender Ausdruck“ (Tastenkürzel); '' = keine Zeile.</summary>
-    Expand: string;
-  end;
-
-  /// <summary>Was der Tooltip gerade zeigt; für die Entscheidung über das Erweitern.</summary>
-  TAtlasExpressionTypeShown = record
-    Active: Boolean;
-    FileName: string;
-    Text: string;
-    /// <summary>Markierung bzw. Schreibmarke beim Zeigen.</summary>
-    Selection: TLspRange;
-    /// <summary>Bereich des gezeigten Ausdrucks.</summary>
-    Range: TLspRange;
-  end;
-
-  /// <summary>Teil einer Zeile, den die Hervorhebung des Ausdrucks deckt; Zeichen ab 0, Ende ausschließlich.
-  /// </summary>
-  TAtlasExpressionTypeSpan = record
-    Start: Integer;
-    Stop: Integer;
-  end;
 
   TAtlasExpressionType = class
   public const
-    cCommand = 'atlas.server.expressionType';
+    cCommand = cAtlasExpressionTypeCommand;
     cErrorNoExpression = 'noExpression';
   public
     /// <summary>[uri, {start, end}, {expand, conversions, constValue}].</summary>
@@ -322,18 +236,6 @@ begin
     Result := Result + [Row(TAtlasExpressionTypeRowKind.Overload, Format(ATexts.Overload, [AInfo.Overload]),
       False)];
   end;
-end;
-
-{ TAtlasExpressionTypeInfo }
-
-function TAtlasExpressionTypeInfo.HasLocation: Boolean;
-begin
-  Result := FileName <> '';
-end;
-
-function TAtlasExpressionTypeInfo.Usable: Boolean;
-begin
-  Result := (TypeName <> '') or (Error <> '');
 end;
 
 { TAtlasExpressionType }

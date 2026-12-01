@@ -74,7 +74,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.MultiCursor.Carets;
+  Atlas.IDE.Editor.MultiCursor.Contract;
 
 const
   cFile = 'C:\Projekt\Unit1.pas';

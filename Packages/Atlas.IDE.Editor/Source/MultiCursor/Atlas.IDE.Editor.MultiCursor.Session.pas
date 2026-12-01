@@ -23,7 +23,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Editor.MultiCursor.Carets,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.CaretSteps,
   Atlas.Plugin.Editor.Contract;
 
@@ -99,6 +99,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.MultiCursor.Carets,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.MultiCursor.Wrap,
   Atlas.Plugin.Editor.EditSurface;
