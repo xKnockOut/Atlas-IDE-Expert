@@ -4,7 +4,7 @@
 // Ausgabeartefakt (Auswahl aus den Präfixen der Projektdatei oder frei),
 // Feature, Rolle, Sache; darunter laufend der Name der Unit, was die Rolle
 // importieren darf, und bei falschen Angaben der Grund
-// (Atlas.IDE.Analysis.RoleUnit.Template). „Anlegen“ schließt nur mit gültigen
+// (IAtlasRoleUnitRules). „Anlegen“ schließt nur mit gültigen
 // Angaben. Aufgebaut im Code (keine DFM).
 
 interface
@@ -15,12 +15,13 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Vcl.StdCtrls,
-  Atlas.IDE.Analysis.RoleUnit.Template,
+  Atlas.IDE.Analysis.RoleUnit.Contract,
   Atlas.Vcl.Forms.Dialog;
 
 type
   TAtlasRoleUnitDialog = class(TAtlasDialog)
   private
+    FRules: IAtlasRoleUnitRules;
     FPrefix: TComboBox;
     FFeature: TEdit;
     FRole: TComboBox;
@@ -37,13 +38,15 @@ type
     procedure SetInput(const AValue: TAtlasRoleUnitInput);
     procedure ShowState;
   public
-    constructor CreateDialog(AOwner: TComponent; const APrefixes: TArray<string>);
+    constructor CreateDialog(AOwner: TComponent; const ARules: IAtlasRoleUnitRules; const APrefixes: TArray<string>);
     /// <summary>Text zu AProblem; '' für None.</summary>
     class function ProblemText(AProblem: TAtlasRoleUnitProblem): string; static;
     /// <summary>Zeilen „darf importieren“ zu ARole.</summary>
-    class procedure ImportTexts(ARole: TAtlasArchitectureRole; out AOwn, AForeign: string); static;
+    class procedure ImportTexts(const ARules: IAtlasRoleUnitRules; ARole: TAtlasArchitectureRole; out AOwn,
+      AForeign: string); static;
     /// <summary>Modal zeigen; True mit AInput, wenn „Anlegen“ mit gültigen Angaben gewählt wurde.</summary>
-    class function Execute(const APrefixes: TArray<string>; var AInput: TAtlasRoleUnitInput): Boolean; static;
+    class function Execute(const ARules: IAtlasRoleUnitRules; const APrefixes: TArray<string>;
+      var AInput: TAtlasRoleUnitInput): Boolean; static;
     property Input: TAtlasRoleUnitInput read GetInput write SetInput;
   end;
 
@@ -104,7 +107,7 @@ begin
 end;
 
 /// <summary>Auswahl der Rollen; die Wurzel heißt im Dialog anders als in der Architektur.</summary>
-procedure FillRoles(ARole: TComboBox);
+procedure FillRoles(ARole: TComboBox; const ARules: IAtlasRoleUnitRules);
 var
   mRole: TAtlasArchitectureRole;
 begin
@@ -118,7 +121,7 @@ begin
       end
       else
       begin
-        ARole.Items.Add(TAtlasRoleUnit.RoleName(mRole));
+        ARole.Items.Add(ARules.RoleName(mRole));
       end;
     end;
   finally
@@ -140,19 +143,21 @@ begin
   Result.Role.Parent := ADialog;
   Result.Role.Style := csDropDownList;
   PlaceRow(ADialog, ALayout, Result.Role, TAtlasRoleUnitTextId.RoleUnitRole, ALayout.Spacing, AY);
-  FillRoles(Result.Role);
+  FillRoles(Result.Role, ADialog.FRules);
   Result.Thing := TEdit.Create(ADialog);
   PlaceRow(ADialog, ALayout, Result.Thing, TAtlasRoleUnitTextId.RoleUnitThing, ALayout.Spacing * 2, AY);
 end;
 
 { TAtlasRoleUnitDialog }
 
-constructor TAtlasRoleUnitDialog.CreateDialog(AOwner: TComponent; const APrefixes: TArray<string>);
+constructor TAtlasRoleUnitDialog.CreateDialog(AOwner: TComponent; const ARules: IAtlasRoleUnitRules;
+  const APrefixes: TArray<string>);
 var
   mLayout: TAtlasFormLayout;
   mY: Integer;
   mFields: TRoleUnitFields;
 begin
+  FRules := ARules;
   inherited CreateDialog(AOwner, TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitCommand), 0);
   mLayout := TAtlasFormLayout.Create(cEditWidth, CurrentPPI);
   ClientWidth := mLayout.ClientWidth;
@@ -223,7 +228,7 @@ procedure TAtlasRoleUnitDialog.CreateClick(Sender: TObject);
 var
   mProblem: TAtlasRoleUnitProblem;
 begin
-  mProblem := TAtlasRoleUnit.Check(GetInput);
+  mProblem := FRules.Check(GetInput);
   if mProblem = TAtlasRoleUnitProblem.None then
   begin
     ModalResult := mrOk;
@@ -247,8 +252,8 @@ var
 begin
   mInput := GetInput;
   FPreview.Caption := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitPreview,
-    [TAtlasRoleUnit.UnitName(mInput)]);
-  ImportTexts(mInput.Role, mOwn, mForeign);
+    [FRules.UnitName(mInput)]);
+  ImportTexts(FRules, mInput.Role, mOwn, mForeign);
   FOwn.Caption := mOwn;
   FForeign.Caption := mForeign;
   FMessage.Caption := '';
@@ -269,23 +274,25 @@ begin
   end;
 end;
 
-class procedure TAtlasRoleUnitDialog.ImportTexts(ARole: TAtlasArchitectureRole; out AOwn, AForeign: string);
+class procedure TAtlasRoleUnitDialog.ImportTexts(const ARules: IAtlasRoleUnitRules; ARole: TAtlasArchitectureRole;
+  out AOwn, AForeign: string);
 var
   mOwn, mForeign: TArray<TAtlasArchitectureRole>;
   mRoot: string;
 begin
-  TAtlasRoleUnit.Imports(ARole, mOwn, mForeign);
+  ARules.Imports(ARole, mOwn, mForeign);
   mRoot := TAtlasRoleUnitStrings.Text(TAtlasRoleUnitTextId.RoleUnitRootShort);
-  AOwn := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitOwn, [TAtlasRoleUnit.RoleList(mOwn, mRoot)]);
+  AOwn := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitOwn, [ARules.RoleList(mOwn, mRoot)]);
   AForeign := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitForeign,
-    [TAtlasRoleUnit.RoleList(mForeign, mRoot)]);
+    [ARules.RoleList(mForeign, mRoot)]);
 end;
 
-class function TAtlasRoleUnitDialog.Execute(const APrefixes: TArray<string>; var AInput: TAtlasRoleUnitInput): Boolean;
+class function TAtlasRoleUnitDialog.Execute(const ARules: IAtlasRoleUnitRules; const APrefixes: TArray<string>;
+  var AInput: TAtlasRoleUnitInput): Boolean;
 var
   mDialog: TAtlasRoleUnitDialog;
 begin
-  mDialog := TAtlasRoleUnitDialog.CreateDialog(Application, APrefixes);
+  mDialog := TAtlasRoleUnitDialog.CreateDialog(Application, ARules, APrefixes);
   try
     mDialog.Input := AInput;
     if mDialog.FPrefix.Text = '' then

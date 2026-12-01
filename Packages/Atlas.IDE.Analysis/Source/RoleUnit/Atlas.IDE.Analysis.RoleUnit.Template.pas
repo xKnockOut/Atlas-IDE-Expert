@@ -19,25 +19,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Analysis.RoleUnit.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Rollen eines Platform-Features (Importregeln in docs/Architektur.md).</summary>
-  TAtlasArchitectureRole = (Root, Contract, Internals, Providers, Adapters, Composition, Hosting);
-  /// <summary>Erster Fehler der Angaben; None = in Ordnung.</summary>
-  TAtlasRoleUnitProblem = (None, NoPrefix, BadPrefix, NoFeature, BadFeature, ReservedFeature, BadThing,
-    ReservedThing);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Angaben des Assistenten.</summary>
-  TAtlasRoleUnitInput = record
-    Prefix: string;
-    Feature: string;
-    Role: TAtlasArchitectureRole;
-    Thing: string;
-  end;
-
   TAtlasRoleUnit = class
   public
     /// <summary>Bezeichner der Rolle im Unitnamen; '' für Root.</summary>

@@ -21,7 +21,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.RoleUnit.Template,
+  Atlas.IDE.Analysis.RoleUnit.Contract,
+  Atlas.IDE.Analysis.RoleUnit.Providers.Rules,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
@@ -31,13 +32,15 @@ procedure TAtlasAnalysisDialogSmokeTests.RoleUnit;
 var
   mInput: TAtlasRoleUnitInput;
   mDialog: TAtlasRoleUnitDialog;
+  mRules: IAtlasRoleUnitRules;
 begin
   mInput := Default(TAtlasRoleUnitInput);
   mInput.Prefix := 'Atlas';
   mInput.Feature := 'Demo';
   mInput.Role := TAtlasArchitectureRole.Adapters;
   mInput.Thing := 'Datei';
-  mDialog := TAtlasRoleUnitDialog.CreateDialog(nil, TArray<string>.Create('Atlas'));
+  mRules := TAtlasRoleUnitRules.Create;
+  mDialog := TAtlasRoleUnitDialog.CreateDialog(nil, mRules, TArray<string>.Create('Atlas'));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     mDialog.Input := mInput;

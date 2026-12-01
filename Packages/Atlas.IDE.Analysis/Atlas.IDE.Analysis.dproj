@@ -104,6 +104,7 @@
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Resolution.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Commands.pas"/>
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Template.pas"/>
+        <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Providers.Rules.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.MapState.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.MapMarks.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.View.pas"/>
@@ -122,6 +123,7 @@
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Service.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas"/>
+        <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas"/>
         <DCCReference Include="Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas"/>
         <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas"/>
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas"/>

@@ -1257,6 +1257,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\UI\Atlas.UI.Build.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\UI\Atlas.UI.Bookmarks.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas"/>
@@ -2061,6 +2062,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Choice.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Generate.Choice.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Template.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Providers.Rules.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.RoleUnit.Template.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Core\Atlas.Core.Rules.CustomLayer.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Rules.CustomLayer.Tests.pas"/>

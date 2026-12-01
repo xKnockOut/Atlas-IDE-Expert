@@ -30,6 +30,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.RoleUnit.Contract,
   Atlas.IDE.Analysis.RoleUnit.Template;
 
 function Input(const APrefix, AFeature: string; ARole: TAtlasArchitectureRole;

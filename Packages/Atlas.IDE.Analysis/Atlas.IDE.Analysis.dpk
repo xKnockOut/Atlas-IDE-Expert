@@ -46,6 +46,7 @@ requires
 
 contains
   Atlas.IDE.Analysis.Shell.Strings in 'Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas',
+  Atlas.IDE.Analysis.RoleUnit.Contract in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas',
   Atlas.IDE.Analysis.SymbolPath.Hosting.Strings in 'Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas',
   Atlas.IDE.Analysis.MetricsLens.Hosting.Strings in 'Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas',
   Atlas.IDE.Analysis.RoleUnit.Hosting.Strings in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas',
@@ -57,6 +58,7 @@ contains
   Atlas.IDE.Analysis.Architecture.Resolution in 'Source\Architecture\Atlas.IDE.Analysis.Architecture.Resolution.pas',
   Atlas.IDE.Analysis.Architecture.Commands in 'Source\Architecture\Atlas.IDE.Analysis.Architecture.Commands.pas',
   Atlas.IDE.Analysis.RoleUnit.Template in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Template.pas',
+  Atlas.IDE.Analysis.RoleUnit.Providers.Rules in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Providers.Rules.pas',
   Atlas.IDE.Analysis.Architecture.MapState in 'Source\Architecture\Atlas.IDE.Analysis.Architecture.MapState.pas',
   Atlas.IDE.Analysis.Architecture.MapMarks in 'Source\Architecture\Atlas.IDE.Analysis.Architecture.MapMarks.pas',
   Atlas.IDE.Analysis.Architecture.View in 'Source\Architecture\Atlas.IDE.Analysis.Architecture.View.pas',

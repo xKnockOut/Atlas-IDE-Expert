@@ -3,18 +3,28 @@
 // Assistent „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821):
 // liest die Ausgabeartefakte aus "rules" der Projektdatei
 // (architecture-role-import.prefixes), schlägt Ausgabeartefakt und Feature
-// der Unit im Editor vor, zeigt den Dialog und legt die Unit über
-// TAtlasIdeNewFile.CreateUnit im aktiven Projekt an: neben Units derselben
-// Rolle bzw. desselben Features, sonst im Ordner des Projekts; mit dem
-// Contract des Features in uses, wenn es ihn in der Projektgruppe gibt
-// (Atlas.IDE.Analysis.RoleUnit.Template). Ohne Projekt eine Zeile in der
-// Meldungsansicht. Hauptthread.
+// der Unit im Editor vor, zeigt den Dialog und legt die Unit im aktiven
+// Projekt an: neben Units derselben Rolle bzw. desselben Features, sonst im
+// Ordner des Projekts; mit dem Contract des Features in uses, wenn es ihn in
+// der Projektgruppe gibt. Die Regeln (IAtlasRoleUnitRules) und die Dienste von
+// Base (Projektdatei, Dateien der Gruppe, Meldungsansicht, Anlegen) setzt die
+// Shell über Use und nimmt sie beim Abmelden zurück. Ohne Projekt eine Zeile
+// in der Meldungsansicht. Hauptthread.
 
 interface
 
+uses
+  Atlas.IDE.Analysis.RoleUnit.Contract;
+
 type
   TAtlasIdeRoleUnit = class
+  private class var
+    FRules: IAtlasRoleUnitRules;
+    FServices: TAtlasRoleUnitServices;
   public
+    /// <summary>Regeln und Dienste setzen; nil und Default(TAtlasRoleUnitServices) nehmen sie zurück.</summary>
+    class procedure Use(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices); static;
+    /// <summary>Assistent ausführen; nichts, solange keine Regeln gesetzt sind.</summary>
     class procedure Execute; static;
   end;
 
@@ -22,14 +32,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   ToolsAPI,
-  Atlas.IDE.Analysis.RoleUnit.Template,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Settings.Project,
-  Atlas.IDE.Problems.Files,
-  Atlas.IDE.Generate.NewFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Strings,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
@@ -37,22 +41,13 @@ uses
 /// <summary>Ausgabeartefakte aus atlas.json des aktiven Projekts.</summary>
 function ProjectPrefixes: TArray<string>;
 var
-  mRoot: TJSONObject;
-  mRules: TJSONValue;
+  mRules: string;
 begin
   Result := nil;
-  mRoot := TAtlasProjectSettings.ReadProject;
-  try
-    if mRoot <> nil then
-    begin
-      mRules := mRoot.GetValue('rules');
-      if mRules <> nil then
-      begin
-        Result := TAtlasRoleUnit.Prefixes(mRules.ToJSON);
-      end;
-    end;
-  finally
-    mRoot.Free;
+  mRules := TAtlasIdeRoleUnit.FServices.ProjectRules();
+  if mRules <> '' then
+  begin
+    Result := TAtlasIdeRoleUnit.FRules.Prefixes(mRules);
   end;
 end;
 
@@ -64,7 +59,7 @@ var
 begin
   Result := Default(TAtlasRoleUnitInput);
   mUnit := TAtlasEditorBuffer.ActiveUnitName;
-  Result.Prefix := TAtlasRoleUnit.PrefixOf(mUnit, APrefixes);
+  Result.Prefix := TAtlasIdeRoleUnit.FRules.PrefixOf(mUnit, APrefixes);
   if Result.Prefix <> '' then
   begin
     mParts := Copy(mUnit, Length(Result.Prefix) + 2, MaxInt).Split(['.']);
@@ -96,34 +91,43 @@ end;
 
 { TAtlasIdeRoleUnit }
 
+class procedure TAtlasIdeRoleUnit.Use(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices);
+begin
+  FRules := ARules;
+  FServices := AServices;
+end;
+
 class procedure TAtlasIdeRoleUnit.Execute;
 var
   mProject: IOTAProject;
   mPrefixes, mFiles: TArray<string>;
   mInput: TAtlasRoleUnitInput;
-  mKey, mOwn, mForeign, mText, mFileName, mError: string;
+  mOwn, mForeign, mText, mFileName, mError: string;
 begin
+  if FRules = nil then
+  begin
+    Exit;
+  end;
   mProject := GetActiveProject;
   if mProject = nil then
   begin
-    TAtlasIdeHost.Message(TAtlasStrings.Text(TAtlasTextId.WelcomeSetupNewNoProject));
+    FServices.Message(TAtlasStrings.Text(TAtlasTextId.WelcomeSetupNewNoProject));
     Exit;
   end;
   mPrefixes := ProjectPrefixes;
   mInput := Proposal(mPrefixes);
-  if not TAtlasRoleUnitDialog.Execute(mPrefixes, mInput) then
+  if not TAtlasRoleUnitDialog.Execute(FRules, mPrefixes, mInput) then
   begin
     Exit;
   end;
-  mFiles := TAtlasIdeProblemFiles.GroupFiles(mKey);
-  TAtlasRoleUnitDialog.ImportTexts(mInput.Role, mOwn, mForeign);
-  mText := TAtlasRoleUnit.UnitText(mInput, HasUnit(mFiles, TAtlasRoleUnit.ContractUnit(mInput)), mOwn, mForeign,
-    sLineBreak);
-  mFileName := TAtlasRoleUnit.FolderFor(mInput, mFiles, ExtractFilePath(mProject.FileName)) +
-    TAtlasRoleUnit.UnitName(mInput) + '.pas';
-  if not TAtlasIdeNewFile.CreateUnit(mFileName, mText, mError) then
+  mFiles := FServices.GroupFiles();
+  TAtlasRoleUnitDialog.ImportTexts(FRules, mInput.Role, mOwn, mForeign);
+  mText := FRules.UnitText(mInput, HasUnit(mFiles, FRules.ContractUnit(mInput)), mOwn, mForeign, sLineBreak);
+  mFileName := FRules.FolderFor(mInput, mFiles, ExtractFilePath(mProject.FileName)) + FRules.UnitName(mInput) +
+    '.pas';
+  if not FServices.CreateUnit(mFileName, mText, mError) then
   begin
-    TAtlasIdeHost.Message(TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitFailed, [mError]));
+    FServices.Message(TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitFailed, [mError]));
   end;
 end;
 
