@@ -95,6 +95,10 @@ type
     /// <summary>Alle Marker der Datei entfernen (auch nicht gefundene); benannte Lesezeichen bleiben. Anzahl.
     /// </summary>
     class function RemoveFile(var AList: TAtlasBookmarkList; const AFileName: string): Integer; static;
+    /// <summary>„Gehe zu Zeile …“ im Menü der Spalte: AText (Zeile ab 1, Leerraum am Rand erlaubt) als
+    /// 0-basierte Zeile in ALine. False ohne Zahl oder außerhalb 1..ALineCount (ALineCount 0 oder kleiner: ohne
+    /// Obergrenze).</summary>
+    class function TryLineInput(const AText: string; ALineCount: Integer; out ALine: Integer): Boolean; static;
     /// <summary>Sprungziel für Strg+ANumber; AIndex ist der Index in AList (-1 ohne).</summary>
     class function Jump(const AList: TAtlasBookmarkList; ANumber: Integer; const ACurrentFile: string;
       AScope: TAtlasQuickScope; out AIndex: Integer): TAtlasQuickJump; static;
@@ -382,6 +386,39 @@ begin
       Inc(Result);
     end;
   end;
+end;
+
+class function TAtlasQuickBookmarks.TryLineInput(const AText: string; ALineCount: Integer; out ALine: Integer):
+  Boolean;
+const
+  // Mehr Ziffern passen nicht sicher in Integer.
+  cMaxLineDigits = 9;
+var
+  mText: string;
+  mIndex, mValue: Integer;
+begin
+  ALine := -1;
+  mText := Trim(AText);
+  Result := False;
+  // Nur Ziffern: StrToIntDef nähme auch Vorzeichen und $-Hexzahlen.
+  if (mText = '') or (Length(mText) > cMaxLineDigits) then
+  begin
+    Exit;
+  end;
+  for mIndex := 1 to Length(mText) do
+  begin
+    if not CharInSet(mText[mIndex], ['0'..'9']) then
+    begin
+      Exit;
+    end;
+  end;
+  mValue := StrToInt(mText);
+  if (mValue < 1) or ((ALineCount > 0) and (mValue > ALineCount)) then
+  begin
+    Exit;
+  end;
+  ALine := mValue - 1;
+  Result := True;
 end;
 
 class function TAtlasQuickBookmarks.Jump(const AList: TAtlasBookmarkList; ANumber: Integer;

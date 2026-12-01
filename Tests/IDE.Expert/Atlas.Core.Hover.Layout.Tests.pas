@@ -33,6 +33,12 @@ type
     procedure DeclarationOnlyHasOneTextLine;
     [Test]
     procedure ReassignedLineInDescription;
+    /// <summary>Mehr als fünf Zuweisungen: nur die ersten fünf Zeilen als Verweise (#3331).</summary>
+    [Test]
+    procedure ReassignedLinesBeyondMaximum;
+    /// <summary>Fundort im Kopf als Verweis auf „Gehe zu“ (#3331).</summary>
+    [Test]
+    procedure LocationLinksToDeclaration;
     [Test]
     procedure LongDeclarationWrapsWithIndent;
     [Test]
@@ -252,20 +258,94 @@ var
   mHoverView: TAtlasHoverView;
   mLayout: TAtlasHoverLayout;
   mIndex: Integer;
+  mText: string;
+  mLines: TArray<Integer>;
 begin
   mHoverView := View('Summe: Integer');
   mHoverView.Data.ReassignedTarget := 'locals';
   mHoverView.Data.ReassignedWrites := 2;
   mHoverView.Data.ReassignedLines := TArray<Integer>.Create(3, 9);
   mLayout := Build(mHoverView, 300);
-  mIndex := FirstKind(mLayout, TAtlasHoverItemKind.Block);
-  Assert.IsTrue(mIndex >= 0, 'Zeile unter der Linie');
-  Assert.AreEqual('2 mal 4, 10', mLayout.Items[mIndex].Text);
-  Assert.AreEqual(TAtlasColors.Light.Muted, mLayout.Items[mIndex].Color);
+  // Fließtext unter der Linie; die Zeilen sind Verweise in Akzentfarbe (#3331).
+  mText := '';
+  for mIndex := 0 to High(mLayout.Items) do
+  begin
+    if mLayout.Items[mIndex].Kind = TAtlasHoverItemKind.Text then
+    begin
+      mText := mText + mLayout.Items[mIndex].Text;
+      if mLayout.Items[mIndex].HotKind = TAtlasHoverHitKind.SourceLine then
+      begin
+        Assert.AreEqual(TAtlasColors.Light.Accent, mLayout.Items[mIndex].Color, 'Zeile als Verweis');
+      end;
+    end;
+  end;
+  Assert.AreEqual('2 mal 4, 10', mText);
+  mLines := nil;
+  for mIndex := 0 to High(mLayout.Hits) do
+  begin
+    if mLayout.Hits[mIndex].Kind = TAtlasHoverHitKind.SourceLine then
+    begin
+      mLines := mLines + [mLayout.Hits[mIndex].Index];
+    end;
+  end;
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual(3, mLines[0], 'Zeile 4 ist 0-basiert 3');
+  Assert.AreEqual(9, mLines[1]);
   // Ausgeblendet (Art nicht gewaehlt): keine Beschreibung.
   mHoverView.Data.ClearReassigned;
   mLayout := Build(mHoverView, 300);
   Assert.AreEqual(-1, FirstKind(mLayout, TAtlasHoverItemKind.Block));
+  Assert.AreEqual(0, Integer(Length(mLayout.Hits)));
+end;
+
+procedure THoverLayoutTests.ReassignedLinesBeyondMaximum;
+var
+  mHoverView: TAtlasHoverView;
+  mLayout: TAtlasHoverLayout;
+  mIndex, mCount: Integer;
+begin
+  mHoverView := View('Summe: Integer');
+  mHoverView.Data.ReassignedTarget := 'locals';
+  mHoverView.Data.ReassignedWrites := 7;
+  mHoverView.Data.ReassignedLines := TArray<Integer>.Create(0, 1, 2, 3, 4, 5, 6);
+  mLayout := Build(mHoverView, 300);
+  mCount := 0;
+  for mIndex := 0 to High(mLayout.Hits) do
+  begin
+    if mLayout.Hits[mIndex].Kind = TAtlasHoverHitKind.SourceLine then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Assert.AreEqual(5, mCount, 'höchstens fünf Zeilen als Verweise');
+end;
+
+procedure THoverLayoutTests.LocationLinksToDeclaration;
+var
+  mHoverView: TAtlasHoverView;
+  mLayout: TAtlasHoverLayout;
+  mIndex, mFound: Integer;
+begin
+  mHoverView := View('Summe: Integer');
+  mHoverView.Data.Kind := 'variable';
+  mHoverView.Data.Location.FileName := 'Kunde.pas';
+  mHoverView.Data.Location.Line := 3337;
+  mLayout := Build(mHoverView, 300);
+  mFound := -1;
+  for mIndex := 0 to High(mLayout.Items) do
+  begin
+    if mLayout.Items[mIndex].Text = 'Kunde.pas : 3338' then
+    begin
+      mFound := mIndex;
+    end;
+  end;
+  Assert.IsTrue(mFound >= 0, 'Fundort im Kopf');
+  Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Action, mLayout.Items[mFound].HotKind);
+  Assert.AreEqual(Ord(TAtlasHoverAction.Navigate), mLayout.Items[mFound].HotIndex);
+  Assert.IsTrue(mLayout.Items[mFound].HotUnderline);
+  // Klickfläche über dem Fundort.
+  Assert.IsTrue(mLayout.HitAt(Point(mLayout.Items[mFound].Rect.Left + 2, mLayout.Items[mFound].Rect.Top + 2)) >= 0,
+    'Klick auf den Fundort');
 end;
 
 procedure THoverLayoutTests.LongDeclarationWrapsWithIndent;
@@ -536,16 +616,19 @@ var
   mFound: Boolean;
 begin
   mLayout := Build(ActionsView, 300);
-  // Hilfe ohne DocWiki: keine Klickfläche.
-  Assert.AreEqual(3, Integer(Length(mLayout.Hits)));
+  // Zuerst der Fundort als „Gehe zu“ (#3331), dann die Aktionen; Hilfe ohne DocWiki: keine Klickfläche.
+  Assert.AreEqual(4, Integer(Length(mLayout.Hits)));
+  Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Action, mLayout.Hits[0].Kind);
+  Assert.AreEqual(Ord(TAtlasHoverAction.Navigate), mLayout.Hits[0].Index);
+  CheckRect(Rect(235, 10, 289, 22), mLayout.Hits[0].Rect, 'Fundort');
   for mIndex := 0 to 2 do
   begin
-    Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Action, mLayout.Hits[mIndex].Kind);
-    Assert.AreEqual(mIndex, mLayout.Hits[mIndex].Index);
+    Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Action, mLayout.Hits[mIndex + 1].Kind);
+    Assert.AreEqual(mIndex, mLayout.Hits[mIndex + 1].Index);
   end;
-  CheckRect(Rect(11, 60, 47, 73), mLayout.Hits[0].Rect, 'Gehe zu');
-  CheckRect(Rect(61, 60, 85, 73), mLayout.Hits[1].Rect, 'Verwendungen');
-  CheckRect(Rect(99, 60, 123, 73), mLayout.Hits[2].Rect, 'Kopieren');
+  CheckRect(Rect(11, 60, 47, 73), mLayout.Hits[1].Rect, 'Gehe zu');
+  CheckRect(Rect(61, 60, 85, 73), mLayout.Hits[2].Rect, 'Verwendungen');
+  CheckRect(Rect(99, 60, 123, 73), mLayout.Hits[3].Rect, 'Kopieren');
   // Fundort rechtsbündig in der Kopfzeile.
   mFound := False;
   for mIndex := 0 to High(mLayout.Items) do
@@ -570,13 +653,15 @@ var
 begin
   mLayout := Build(ActionsView, 300);
   mLayout.Anchor(200);
-  Assert.AreEqual(181, mLayout.Hits[0].Rect.Top);
+  // Hits[0] ist der Fundort im Kopf und bleibt stehen.
+  Assert.AreEqual(10, mLayout.Hits[0].Rect.Top);
+  Assert.AreEqual(181, mLayout.Hits[1].Rect.Top);
   Assert.AreEqual(175, mLayout.Items[mLayout.AnchorItem].Rect.Top);
   // Wiederholbar, nie über die eigene Lage nach oben.
   mLayout.Anchor(200);
-  Assert.AreEqual(181, mLayout.Hits[0].Rect.Top);
+  Assert.AreEqual(181, mLayout.Hits[1].Rect.Top);
   mLayout.Anchor(50);
-  Assert.AreEqual(60, mLayout.Hits[0].Rect.Top);
+  Assert.AreEqual(60, mLayout.Hits[1].Rect.Top);
 end;
 
 procedure THoverLayoutTests.ChainProducesChipsAndHits;
@@ -624,11 +709,13 @@ var
   mLayout: TAtlasHoverLayout;
 begin
   mLayout := Build(ActionsView, 300);
-  Assert.AreEqual(0, mLayout.HitAt(Point(20, 65)));
-  Assert.AreEqual(2, mLayout.HitAt(Point(100, 60)));
+  // Hits[0] ist der Fundort im Kopf (#3331).
+  Assert.AreEqual(1, mLayout.HitAt(Point(20, 65)));
+  Assert.AreEqual(3, mLayout.HitAt(Point(100, 60)));
   Assert.AreEqual(-1, mLayout.HitAt(Point(5, 5)));
-  Assert.IsTrue(mLayout.IsHot(1, TAtlasHoverHitKind.Action, 1));
-  Assert.IsFalse(mLayout.IsHot(1, TAtlasHoverHitKind.Action, 0));
+  Assert.AreEqual(0, mLayout.HitAt(Point(240, 15)));
+  Assert.IsTrue(mLayout.IsHot(2, TAtlasHoverHitKind.Action, 1));
+  Assert.IsFalse(mLayout.IsHot(2, TAtlasHoverHitKind.Action, 0));
   Assert.IsFalse(mLayout.IsHot(-1, TAtlasHoverHitKind.Action, 1));
 end;
 

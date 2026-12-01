@@ -65,6 +65,9 @@ type
     procedure ColumnWidthFollowsLineHeight;
     [Test]
     procedure RowGuessAboveAndBelow;
+    /// <summary>„Gehe zu Zeile …“ (#3331): Eingabe ab 1, Ergebnis 0-basiert, nur Ziffern im Bereich.</summary>
+    [Test]
+    procedure LineInputInRange;
   end;
 
 implementation
@@ -446,6 +449,28 @@ begin
   Assert.AreEqual(8, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 161), 'zwei darüber');
   Assert.AreEqual(1, TAtlasQuickBookmarks.RowGuess(10, 180, 18, 18), 'oben im Editor');
   Assert.AreEqual(10, TAtlasQuickBookmarks.RowGuess(10, 180, 0, 500), 'ohne Höhe');
+end;
+
+procedure TAtlasQuickBookmarkTests.LineInputInRange;
+var
+  mLine: Integer;
+begin
+  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput(' 12 ', 40, mLine), 'Leerraum am Rand');
+  Assert.AreEqual(11, mLine);
+  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('1', 40, mLine), 'erste Zeile');
+  Assert.AreEqual(0, mLine);
+  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('40', 40, mLine), 'letzte Zeile');
+  Assert.AreEqual(39, mLine);
+  Assert.IsTrue(TAtlasQuickBookmarks.TryLineInput('5000', 0, mLine), 'ohne Obergrenze');
+  Assert.AreEqual(4999, mLine);
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('41', 40, mLine), 'hinter dem Ende');
+  Assert.AreEqual(-1, mLine);
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('0', 40, mLine), 'Zeile 0');
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('', 40, mLine), 'leer');
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('-3', 40, mLine), 'Vorzeichen');
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('$A', 40, mLine), 'Hexzahl');
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('1 2', 40, mLine), 'Leerraum innen');
+  Assert.IsFalse(TAtlasQuickBookmarks.TryLineInput('9999999999', 0, mLine), 'zu lang');
 end;
 
 initialization
