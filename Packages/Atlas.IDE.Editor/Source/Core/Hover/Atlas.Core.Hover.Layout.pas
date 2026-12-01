@@ -195,6 +195,10 @@ type
     function LinkPart(ALink, AFrom, ATill: Integer): Integer;
     procedure Declaration;
     function HasDescription(const AReassigned: string): Boolean;
+    /// <summary>Fließtext AText wortweise, damit er wie ein Block umbricht.</summary>
+    procedure FlowWords(const AText: string; AColor: TAtlasColor);
+    /// <summary>Zeile „Neu zugewiesen“ (#712) mit den Zeilen als Verweisen (#3331).</summary>
+    procedure ReassignedLinks;
     procedure Description;
     procedure Run;
   public
@@ -988,6 +992,7 @@ var
   mBox: TRect;
   mItem: TAtlasHoverItem;
   mSmallFace, mLocationFace: TAtlasHoverFace;
+  mX, mY: Integer;
 begin
   // Kopfzeile: Badge, Art · Herkunft, rechts der Fundort.
   mCaption := FInput.Texts.KindCaption;
@@ -1020,8 +1025,20 @@ begin
   if mLocation <> '' then
   begin
     mLocationFace := TAtlasHoverFace.Create(TAtlasHoverFont.SmallMono, False, False);
-    AddText(Max(FX + Width(mSmallFace, mCaption) + Scale(cHoverItemGap), FRight - Width(mLocationFace, mLocation)),
-      FY + (FLineHeight - Height(mLocationFace)) div 2, mLocation, mLocationFace, FColors.Muted);
+    mX := Max(FX + Width(mSmallFace, mCaption) + Scale(cHoverItemGap), FRight - Width(mLocationFace, mLocation));
+    mY := FY + (FLineHeight - Height(mLocationFace)) div 2;
+    mItem := NewItem(TAtlasHoverItemKind.Text, Rect(mX, mY, mX, mY), FColors.Muted);
+    mItem.Text := mLocation;
+    mItem.Face := mLocationFace;
+    // Fundort als Verweis (#3331): springt wie „Gehe zu“ (F12) zur Deklaration.
+    if FData.Location.HasLocation then
+    begin
+      MakeHot(mItem, TAtlasHoverHitKind.Action, Ord(TAtlasHoverAction.Navigate), FColors.Accent);
+      mItem.HotUnderline := True;
+      AddHit(TAtlasHoverHitKind.Action, Ord(TAtlasHoverAction.Navigate),
+        Rect(mX, mY, mX + Width(mLocationFace, mLocation), mY + Height(mLocationFace)));
+    end;
+    Add(mItem);
   end;
   Inc(FY, FLineHeight + Scale(cHoverHeadGap));
   FX := FLeft;
@@ -1116,6 +1133,51 @@ begin
   end;
 end;
 
+procedure TBuilder.FlowWords(const AText: string; AColor: TAtlasColor);
+var
+  mStart, mIndex: Integer;
+begin
+  mStart := 1;
+  for mIndex := 1 to Length(AText) do
+  begin
+    if (AText[mIndex] = ' ') or (mIndex = Length(AText)) then
+    begin
+      Flow(Copy(AText, mStart, mIndex - mStart + 1), AColor, False);
+      mStart := mIndex + 1;
+    end;
+  end;
+end;
+
+procedure TBuilder.ReassignedLinks;
+var
+  mBefore, mAfter: string;
+  mIndex: Integer;
+begin
+  if not FData.ReassignedSplit(FInput.Texts.ReassignedOne, FInput.Texts.ReassignedCount, mBefore, mAfter) then
+  begin
+    Exit;
+  end;
+  FX := FLeft;
+  FRowHeight := 0;
+  FlowWords(mBefore, FColors.Muted);
+  for mIndex := 0 to Min(Length(FData.ReassignedLines), TAtlasHoverData.cMaxReassignedLines) - 1 do
+  begin
+    if mIndex > 0 then
+    begin
+      Flow(', ', FColors.Muted, False);
+    end;
+    FlowLink(IntToStr(FData.ReassignedLines[mIndex] + 1), FColors.Accent, TAtlasHoverHitKind.SourceLine,
+      FData.ReassignedLines[mIndex]);
+  end;
+  if Length(FData.ReassignedLines) > TAtlasHoverData.cMaxReassignedLines then
+  begin
+    Flow(', …', FColors.Muted, False);
+  end;
+  FlowWords(mAfter, FColors.Muted);
+  EndFlow;
+  Inc(FY, Scale(cHoverParagraphGap));
+end;
+
 procedure TBuilder.Description;
 var
   mReassigned: string;
@@ -1137,7 +1199,7 @@ begin
     Block('= ' + FData.Value, FColors.Muted, 0);
   end;
   Block(FData.Deprecation, FColors.Warn, 0);
-  Block(mReassigned, FColors.Muted, 0);
+  ReassignedLinks;
   FLayout.DocLeft := FLeft;
   FLayout.DocTop := FY;
   if FInput.HasDoc then

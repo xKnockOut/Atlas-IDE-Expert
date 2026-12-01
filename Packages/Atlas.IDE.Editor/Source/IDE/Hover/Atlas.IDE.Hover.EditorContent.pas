@@ -187,6 +187,9 @@ type
     procedure SetExample(AProblem: Integer; const AExample: TAtlasRuleExplanation);
     procedure TipLink(Sender: TObject; const ARef: TAtlasHoverTypeRef; AControl: Boolean);
     procedure TipPath(Sender: TObject; AIndex: Integer);
+    /// <summary>Zeilenangabe angeklickt (#3331): Sprung zur Zeile ALine (0-basiert) in der Datei des Hovers.
+    /// </summary>
+    procedure TipSourceLine(Sender: TObject; ALine: Integer);
     procedure TipAction(Sender: TObject; AAction: TAtlasHoverAction);
     /// <summary>Link (href) in der XMLDoc (#654): im Browser öffnen.</summary>
     procedure TipUrl(Sender: TObject; const AUrl: string);
@@ -738,6 +741,7 @@ begin
   FTip.OnLink := TipLink;
   FTip.OnPath := TipPath;
   FTip.OnBack := TipBack;
+  FTip.OnSourceLine := TipSourceLine;
   FTip.OnAction := TipAction;
   FTip.OnUrl := TipUrl;
   FTip.OnProblemAction := TipProblemAction;
@@ -930,6 +934,34 @@ begin
       FUsagesCount := -1;
       Refresh;
     end;
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.Hover, E);
+  end;
+end;
+
+procedure TAtlasEditorHoverActions.TipSourceLine(Sender: TObject; ALine: Integer);
+var
+  mFileName: string;
+begin
+  try
+    // Zeilen gehören zur Datei, in der gefragt wurde: an der Stelle im Editor dessen Datei, nach einem Klick auf
+    // einen Typ die seiner Deklaration.
+    mFileName := '';
+    if FHistory.Count > 1 then
+    begin
+      mFileName := FHistory.Current.Location.FileName;
+    end
+    else if (FView <> nil) and (FView.Buffer <> nil) then
+    begin
+      mFileName := FView.Buffer.FileName;
+    end;
+    if (mFileName = '') or (ALine < 0) then
+    begin
+      Exit;
+    end;
+    Hide;
+    TAtlasIdeNavigation.GoToLocation(mFileName, ALine, 0);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Hover, E);

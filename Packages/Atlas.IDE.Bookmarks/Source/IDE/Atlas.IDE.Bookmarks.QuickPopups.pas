@@ -8,7 +8,7 @@
 //   bookmarks.quick.gutterClick).
 // - Menü: „Nummer vergeben ›“ (belegte Nummern mit Ziel), „Namen geben …“,
 //   „Lesezeichen entfernen“, „Alle Lesezeichen der Datei entfernen“,
-//   „Fenster ‚Lesezeichen‘ öffnen“.
+//   „Gehe zu Zeile …“ (Eingabe der Zeilennummer), „Fenster ‚Lesezeichen‘ öffnen“.
 // Nur im Hauptthread.
 
 interface
@@ -45,6 +45,7 @@ type
     cMenuRemove = 21;
     cMenuRemoveFile = 22;
     cMenuWindow = 23;
+    cMenuGoToLine = 24;
   private
     FMenu: TPopupMenu;
     FFileName: string;
@@ -220,6 +221,8 @@ begin
           TAtlasIdeQuickBookmarks.ColumnRemove(mFileName, mLine);
         cMenuRemoveFile:
           TAtlasIdeQuickBookmarks.ColumnRemoveFile(mFileName);
+        cMenuGoToLine:
+          TAtlasIdeQuickBookmarks.ColumnGoToLine(mFileName, mLine);
         cMenuWindow:
           TAtlasIdeBookmarks.ShowWindow;
       end;
@@ -266,6 +269,7 @@ begin
     cMenuRemoveFile);
   mItem.Enabled := TAtlasIdeQuickBookmarks.HasColumnMarks(AFileName);
   AddItem(FMenu.Items, '-', -1).OnClick := nil;
+  AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuGoToLine), cMenuGoToLine);
   AddItem(FMenu.Items, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkMenuWindow), cMenuWindow);
   FMenu.Popup(APoint.X, APoint.Y);
 end;
