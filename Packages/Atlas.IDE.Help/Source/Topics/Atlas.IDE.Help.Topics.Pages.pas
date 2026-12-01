@@ -1,19 +1,32 @@
-﻿unit Atlas.IDE.Help.Pages;
+﻿unit Atlas.IDE.Help.Topics.Pages;
 
-// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.Core.Help.Links in der Sprache der
+// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.IDE.Help.Topics.Links in der Sprache der
 // IDE, Quelle nach help.source. Lokal (Ordner Doku neben dem Plugin) über eine kleine Weiterleitungsseite im
 // Temp-Ordner, weil Windows beim Öffnen einer lokalen Datei den Anker verliert; fehlt die lokale Doku, gilt die Doku
 // auf GitHub zum installierten Versionstag (einmal je Sitzung eine Meldung). Nur im Hauptthread verwenden.
+// Die Dienste von Base (Quelle der Hilfe, Meldungsansicht) setzt die Shell über Use.
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.Core.Help.Links;
+  Atlas.IDE.Help.Topics.Links;
 
 type
+  /// <summary>Dienste von Base für die Seiten: Ist die installierte Doku die Quelle (help.source)? Zeile in der
+  /// Meldungsansicht.</summary>
+  TAtlasHelpPageServices = record
+    LocalSource: TFunc<Boolean>;
+    Message: TProc<string>;
+  end;
+
   TAtlasIdeHelpPages = class
+  private class var
+    FServices: TAtlasHelpPageServices;
   public
+    /// <summary>Dienste setzen (Shell beim Anmelden); Default beim Abmelden.</summary>
+    class procedure Use(const AServices: TAtlasHelpPageServices); static;
     /// <summary>Ziel zu ATopic in der Sprache der IDE; False ohne Seite.</summary>
     class function TargetOf(const ATopic: TAtlasHelpTopic; out ATarget: TAtlasHelpTarget): Boolean; static;
     /// <summary>Seite zu ATopic öffnen; False ohne Seite.</summary>
@@ -23,17 +36,13 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Winapi.Windows,
   Winapi.ShellAPI,
   Atlas.Text.Product.Version,
-  Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Help.Strings,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Help.Topics.Texts;
 
 var
   GMissingSaid: Boolean;
@@ -73,6 +82,11 @@ end;
 
 { TAtlasIdeHelpPages }
 
+class procedure TAtlasIdeHelpPages.Use(const AServices: TAtlasHelpPageServices);
+begin
+  FServices := AServices;
+end;
+
 class function TAtlasIdeHelpPages.TargetOf(const ATopic: TAtlasHelpTopic; out ATarget: TAtlasHelpTarget): Boolean;
 var
   mEnglish: Boolean;
@@ -97,7 +111,7 @@ begin
   begin
     Exit;
   end;
-  if SameText(TAtlasIdeSettings.Current.HelpSource, TAtlasPluginSettings.cHelpSourceLocal) then
+  if Assigned(FServices.LocalSource) and FServices.LocalSource() then
   begin
     try
       if OpenLocal(mTarget) then
@@ -113,7 +127,10 @@ begin
     if not GMissingSaid then
     begin
       GMissingSaid := True;
-      TAtlasIdeHost.Message(TAtlasHelpStrings.Fmt(TAtlasHelpTextId.LocalDocsMissing, [PluginDir]));
+      if Assigned(FServices.Message) then
+      begin
+        FServices.Message(TAtlasHelpStrings.Fmt(TAtlasHelpTextId.LocalDocsMissing, [PluginDir]));
+      end;
     end;
   end;
   Open(TAtlasHelpLinks.OnlineUrl(mTarget, TAtlasVersion.cVersion));

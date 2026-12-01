@@ -829,7 +829,7 @@ Atlas.UI.Editor.Strings.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
-Atlas.UI.Help.Strings.Tests
+Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.UI.Hover.Strings.Tests
 Atlas.UI.Notifications.Strings.Tests
 Atlas.UI.Outline.Strings.Tests

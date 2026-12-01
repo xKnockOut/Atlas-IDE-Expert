@@ -31,7 +31,7 @@
 {$LIBSUFFIX AUTO}
 
 // Modul Hilfe (#1886): F1 auf Atlas-Befunden, Einstellungen und Atlas-Fenstern öffnet die passende Stelle
-// der Atlas-Doku. Meldet sich in der Unit-Initialisierung von Atlas.IDE.Help.Composition über die Registry des
+// der Atlas-Doku. Meldet sich in der Unit-Initialisierung von Atlas.IDE.Help.Shell.Composition über die Registry des
 // Kern-Packages Atlas.IDE.Base an und lässt sich ohne Neustart der IDE laden und entladen (Regeln 1 bis 4).
 // Requiret nur das Kern-Package (mit den Verträgen zwischen Modulen), kein anderes Modul (Regel 9).
 
@@ -42,11 +42,11 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.Core.Help.Links in 'Source\Core\Atlas.Core.Help.Links.pas',
-  Atlas.UI.Help.Strings in 'Source\UI\Atlas.UI.Help.Strings.pas',
-  Atlas.UI.Help.SettingsSection in 'Source\UI\Atlas.UI.Help.SettingsSection.pas',
-  Atlas.IDE.Help.Pages in 'Source\IDE\Atlas.IDE.Help.Pages.pas',
-  Atlas.IDE.Help.Adapters.Module in 'Source\IDE\Atlas.IDE.Help.Adapters.Module.pas',
-  Atlas.IDE.Help.Composition in 'Source\IDE\Atlas.IDE.Help.Composition.pas';
+  Atlas.IDE.Help.Topics.Links in 'Source\Topics\Atlas.IDE.Help.Topics.Links.pas',
+  Atlas.IDE.Help.Topics.Texts in 'Source\Topics\Atlas.IDE.Help.Topics.Texts.pas',
+  Atlas.IDE.Help.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas',
+  Atlas.IDE.Help.Topics.Pages in 'Source\Topics\Atlas.IDE.Help.Topics.Pages.pas',
+  Atlas.IDE.Help.Adapters.Module in 'Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas',
+  Atlas.IDE.Help.Shell.Composition in 'Source\Shell\Atlas.IDE.Help.Shell.Composition.pas';
 
 end.

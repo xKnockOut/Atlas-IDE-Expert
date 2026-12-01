@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Help.Links.Tests;
+﻿unit Atlas.IDE.Help.Topics.Links.Tests;
 
 // Ziele der F1-Hilfe (#1886): Regel, Einstellung und Fenster in beiden Sprachen, Meldungen des Compilers ohne Seite,
 // Adresse zum Versionstag, Seiten der lokalen Doku, Ordner Doku neben dem Plugin und Weiterleitung mit Anker.
@@ -44,7 +44,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Help.Links;
+  Atlas.IDE.Help.Topics.Links;
 
 { TAtlasHelpLinksTests }
 
