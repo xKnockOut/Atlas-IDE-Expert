@@ -40,6 +40,8 @@ uses
   Atlas.IDE.Welcome.Shell.Setup,
   Atlas.IDE.Welcome.Shell.Composition.Startup,
   Atlas.UI.Settings.Contract,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Hosting.Strings,
   Atlas.IDE.Welcome.Adapters.Module;
 
 var
@@ -64,9 +66,49 @@ end;
 
 { Zugriff der Modulklasse auf die laufende Seite }
 
-function CurrentPage: TAtlasIdeWelcome;
+function HasPage: Boolean;
 begin
-  Result := TAtlasIdeWelcomeStartup.Current;
+  Result := TAtlasIdeWelcomeStartup.Current <> nil;
+end;
+
+function CanCustomize: Boolean;
+begin
+  Result := HasPage and TAtlasIdeWelcomeStartup.Current.Layouts.CanCustomize;
+end;
+
+procedure ShowStart;
+begin
+  TAtlasIdeWelcomeStartup.Current.ShowStart;
+end;
+
+procedure ApplyLayout;
+begin
+  TAtlasIdeWelcomeStartup.Current.ApplyLayout;
+end;
+
+procedure ResetLayout;
+begin
+  TAtlasIdeWelcomeStartup.Current.ResetLayout;
+end;
+
+procedure Customize;
+begin
+  TAtlasIdeWelcomeStartup.Current.Customize;
+end;
+
+procedure ShowNews(AView: TAtlasWhatsNewView);
+begin
+  TAtlasIdeWelcomeStartup.Current.ShowWhatsNew(AView);
+end;
+
+procedure Sync;
+begin
+  TAtlasIdeWelcomeStartup.Current.Sync;
+end;
+
+procedure ThemeChanged;
+begin
+  TAtlasIdeWelcomeStartup.Current.ThemeChanged;
 end;
 
 function HasNews: Boolean;
@@ -96,14 +138,47 @@ begin
   end;
 end;
 
+const
+  cCommandIds: array[0..7] of string = (TAtlasWelcomeModule.cStartId, TAtlasWelcomeModule.cApplyId,
+    TAtlasWelcomeModule.cResetId, TAtlasWelcomeModule.cCustomizeId, TAtlasWelcomeModule.cNewsId,
+    TAtlasWelcomeModule.cAllNewsId, TAtlasWelcomeModule.cSetupId, TAtlasWelcomeModule.cContinueId);
+  cCommandTexts: array[0..7] of TAtlasWelcomeTextId = (TAtlasWelcomeTextId.MenuWelcomeStart,
+    TAtlasWelcomeTextId.MenuWelcomeApply, TAtlasWelcomeTextId.MenuWelcomeReset,
+    TAtlasWelcomeTextId.CommandWelcomeCustomize, TAtlasWelcomeTextId.WelcomeNewsShowCurrent,
+    TAtlasWelcomeTextId.WelcomeNewsShowAllCommand, TAtlasWelcomeTextId.WelcomeSetupCommand,
+    TAtlasWelcomeTextId.WelcomeContinueCommand);
+
+function Caption(AId: string): string;
+var
+  mIndex: Integer;
+begin
+  for mIndex := Low(cCommandIds) to High(cCommandIds) do
+  begin
+    if cCommandIds[mIndex] = AId then
+    begin
+      Exit(TAtlasWelcomeStrings.Text(cCommandTexts[mIndex]));
+    end;
+  end;
+  Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.MenuGroupWelcome);
+end;
+
 function ModuleHooks: TAtlasWelcomeModuleHooks;
 begin
   Result := Default(TAtlasWelcomeModuleHooks);
-  Result.Page := CurrentPage;
+  Result.HasPage := HasPage;
+  Result.CanCustomize := CanCustomize;
+  Result.ShowStart := ShowStart;
+  Result.ApplyLayout := ApplyLayout;
+  Result.ResetLayout := ResetLayout;
+  Result.Customize := Customize;
+  Result.ShowNews := ShowNews;
+  Result.Sync := Sync;
+  Result.ThemeChanged := ThemeChanged;
   Result.HasNews := HasNews;
   Result.SetupActive := SetupActive;
   Result.AskSetup := AskSetup;
   Result.ResumeLatest := ResumeLatest;
+  Result.Caption := Caption;
 end;
 
 { Optionsdialog }

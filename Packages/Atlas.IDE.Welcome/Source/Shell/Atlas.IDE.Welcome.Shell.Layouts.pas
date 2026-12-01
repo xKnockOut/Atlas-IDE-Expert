@@ -24,13 +24,14 @@ uses
   System.Types,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Adapters.Module;
 
 type
   TAtlasIdeWelcomeLayouts = class(TInterfacedObject)
   public const
     /// <summary>Befehl der Befehlspalette: Bearbeitungsmodus an/aus.</summary>
-    cCommandId = 'Atlas.WelcomeCustomize';
+    cCommandId = TAtlasWelcomeModule.cCustomizeId;
   private
     FEditing: Boolean;
     FRefresh: TProc;

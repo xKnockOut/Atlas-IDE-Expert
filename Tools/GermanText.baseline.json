@@ -127,7 +127,7 @@
   "Packages/Atlas.IDE.Tracker/Source/IDE/Atlas.IDE.Tracker.Workflow.pas": 3,
   "Packages/Atlas.IDE.VersionControl/Source/IDE/Atlas.IDE.VersionControl.Branching.pas": 1,
   "Packages/Atlas.IDE.VersionControl/Source/IDE/Atlas.IDE.VersionControl.Service.pas": 1,
-  "Packages/Atlas.IDE.Welcome/Source/Page/Atlas.IDE.Welcome.Page.Hosting.IdePage.IndexFiles.pas": 3,
+  "Packages/Atlas.IDE.Welcome/Source/Page/Atlas.IDE.Welcome.Page.IndexFiles.pas": 3,
   "Packages/Atlas.IDE.Welcome/Source/Shell/Atlas.IDE.Welcome.Shell.Help.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Shell/Atlas.IDE.Welcome.Shell.Registry.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Shell/Atlas.IDE.Welcome.Shell.Setup.pas": 3,

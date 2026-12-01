@@ -6,30 +6,35 @@
 //   (#767), „Neu in Atlas“ (#756), Projekt einrichten (#759) und Weiterarbeiten (#755),
 // - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
 // - Einstellungen und Thema an die laufende Seite.
-// Die laufende Seite und ihre Bereiche baut die Composition (TAtlasIdeWelcomeStartup); sie reicht den Zugriff
-// darauf als TAtlasWelcomeModuleHooks herein, weil ein Adapter die Composition nicht einbindet.
+// Die laufende Seite und ihre Bereiche baut die Shell (TAtlasIdeWelcomeStartup); sie reicht den Zugriff darauf
+// und die Texte als TAtlasWelcomeModuleHooks herein, weil ein Adapter weder Shell noch Seite einbindet.
 
 interface
 
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Welcome.Page.WhatsNew,
-  Atlas.IDE.Welcome.Shell.Commands;
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
-  /// <summary>Zugriff auf die laufende Seite und ihre Bereiche.</summary>
+  /// <summary>Zugriff der Modulklasse auf die laufende Seite und ihre Texte (von der Shell).</summary>
   TAtlasWelcomeModuleHooks = record
-    /// <summary>Die laufende Seite; nil vor dem Start und nach dem Stop.</summary>
-    Page: TFunc<TAtlasIdeWelcome>;
-    /// <summary>Hat die laufende Seite den Bereich „Neu in Atlas“?</summary>
+    /// <summary>Die Seite läuft.</summary>
+    HasPage: TFunc<Boolean>;
+    CanCustomize: TFunc<Boolean>;
+    ShowStart: TProc;
+    ApplyLayout: TProc;
+    ResetLayout: TProc;
+    Customize: TProc;
+    ShowNews: TProc<TAtlasWhatsNewView>;
+    Sync: TProc;
+    ThemeChanged: TProc;
     HasNews: TFunc<Boolean>;
-    /// <summary>Ist das Projekt noch für Atlas einzurichten (#759)?</summary>
     SetupActive: TFunc<Boolean>;
-    /// <summary>Frage „Projekt für Atlas einrichten“ erneut stellen; False ohne den Bereich.</summary>
     AskSetup: TFunc<Boolean>;
-    /// <summary>Obersten Arbeitsstand fortsetzen, wenn die Seite den Bereich „Weiterarbeiten“ hat.</summary>
     ResumeLatest: TProc;
+    /// <summary>Text eines Befehls (Id) bzw. des Untermenüs im Atlas-Menü (cMenuSection).</summary>
+    Caption: TFunc<string, string>;
   end;
 
   TAtlasWelcomeModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
@@ -37,11 +42,21 @@ type
   public const
     cModuleId = 'atlas.welcome';
     cSwitch = 'welcome';
+    cStartId = 'Atlas.WelcomeStart';
+    cApplyId = 'Atlas.WelcomeApply';
+    cResetId = 'Atlas.WelcomeReset';
+    cCustomizeId = 'Atlas.WelcomeCustomize';
+    cNewsId = 'Atlas.WhatsNew';
+    cAllNewsId = 'Atlas.WhatsNewAll';
+    cSetupId = 'Atlas.ProjectSetup';
+    cContinueId = 'Atlas.Continue';
+    cMenuSection = 'menu';
   private
     FActive: Boolean;
     FHooks: TAtlasWelcomeModuleHooks;
-    /// <summary>Die laufende Seite, wenn welcomePage.enabled an ist; sonst nil.</summary>
-    function ShownPage: TAtlasIdeWelcome;
+    function Command(const AId: string; const ARun: TProc; const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+    function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
+    function ShownPage: Boolean;
     function CustomizeVisible: Boolean;
     function SetupVisible: Boolean;
     procedure ShowStart;
@@ -70,25 +85,21 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Welcome.Shell.Layouts,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access;
 
 { Sichtbarkeit wie früher im Atlas-Menü }
 
 function PageVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePage;
+  Result := TAtlasSettings.Current.WelcomePage;
 end;
 
-/// <summary>Atlas-Bereiche auf der Willkommensseite der IDE (welcomePage.ideWelcomePage), AAtlas = Atlas-Layout
-/// aktiv.</summary>
 function IdePageWith(AAtlas: Boolean): Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.WelcomePage and mSettings.WelcomePageIdePage and
     (SameText(mSettings.WelcomePageLayout, 'atlas') = AAtlas);
 end;
@@ -103,28 +114,11 @@ begin
   Result := IdePageWith(True);
 end;
 
-function Command(const AId: string; ACaption: TAtlasWelcomeTextId; const ARun: TProc;
-  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
-begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := AId;
-  Result.Caption := TAtlasWelcomeStrings.Text(ACaption);
-  Result.Run := ARun;
-  Result.Visible := AVisible;
-end;
-
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
 begin
   Result := Default(TAtlasMenuEntry);
   Result.CommandId := ACommandId;
   Result.Place := APlace;
-end;
-
-/// <summary>Eintrag im eigenen Untermenü des Atlas-Menüs („-“ = Trennlinie).</summary>
-function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
-begin
-  Result := MenuEntry(ACommandId, TAtlasMenuPlace.AtlasMenu);
-  Result.Section := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.MenuGroupWelcome);
 end;
 
 { TAtlasWelcomeModule }
@@ -135,21 +129,30 @@ begin
   FHooks := AHooks;
 end;
 
-function TAtlasWelcomeModule.ShownPage: TAtlasIdeWelcome;
+function TAtlasWelcomeModule.Command(const AId: string; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
-  Result := nil;
-  if TAtlasIdeSettings.Current.WelcomePage then
-  begin
-    Result := FHooks.Page();
-  end;
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := AId;
+  Result.Caption := FHooks.Caption(AId);
+  Result.Run := ARun;
+  Result.Visible := AVisible;
+end;
+
+function TAtlasWelcomeModule.AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.AtlasMenu);
+  Result.Section := FHooks.Caption(cMenuSection);
+end;
+
+function TAtlasWelcomeModule.ShownPage: Boolean;
+begin
+  Result := TAtlasSettings.Current.WelcomePage and FHooks.HasPage();
 end;
 
 function TAtlasWelcomeModule.CustomizeVisible: Boolean;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := FHooks.Page();
-  Result := (mPage <> nil) and mPage.Layouts.CanCustomize;
+  Result := FHooks.HasPage() and FHooks.CanCustomize();
 end;
 
 function TAtlasWelcomeModule.SetupVisible: Boolean;
@@ -158,58 +161,43 @@ begin
 end;
 
 procedure TAtlasWelcomeModule.ShowStart;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := ShownPage;
-  if mPage <> nil then
+  if ShownPage then
   begin
-    mPage.ShowStart;
+    FHooks.ShowStart();
   end;
 end;
 
 procedure TAtlasWelcomeModule.ApplyLayout;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := ShownPage;
-  if mPage <> nil then
+  if ShownPage then
   begin
-    mPage.ApplyLayout;
+    FHooks.ApplyLayout();
   end;
 end;
 
 procedure TAtlasWelcomeModule.ResetLayout;
-var
-  mPage: TAtlasIdeWelcome;
 begin
   // Auch bei abgeschalteter Seite: Das Layout der IDE soll sich immer zurückholen lassen.
-  mPage := FHooks.Page();
-  if mPage <> nil then
+  if FHooks.HasPage() then
   begin
-    mPage.ResetLayout;
+    FHooks.ResetLayout();
   end;
 end;
 
 procedure TAtlasWelcomeModule.Customize;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := FHooks.Page();
-  if mPage <> nil then
+  if FHooks.HasPage() then
   begin
-    mPage.Customize;
+    FHooks.Customize();
   end;
 end;
 
 procedure TAtlasWelcomeModule.ShowNews(AView: TAtlasWhatsNewView);
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := ShownPage;
-  if (mPage <> nil) and FHooks.HasNews() then
+  if ShownPage and FHooks.HasNews() then
   begin
-    mPage.ShowWhatsNew(AView);
+    FHooks.ShowNews(AView);
   end;
 end;
 
@@ -224,23 +212,20 @@ begin
 end;
 
 procedure TAtlasWelcomeModule.AskSetup;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := FHooks.Page();
-  if (mPage = nil) or not FHooks.SetupActive() then
+  if not FHooks.HasPage() or not FHooks.SetupActive() then
   begin
     Exit;
   end;
   if FHooks.AskSetup() then
   begin
-    mPage.ShowStart;
+    FHooks.ShowStart();
   end;
 end;
 
 procedure TAtlasWelcomeModule.ContinueLatest;
 begin
-  if FHooks.Page() <> nil then
+  if FHooks.HasPage() then
   begin
     FHooks.ResumeLatest();
   end;
@@ -271,48 +256,41 @@ end;
 function TAtlasWelcomeModule.Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
-    Command('Atlas.WelcomeStart', TAtlasWelcomeTextId.MenuWelcomeStart, ShowStart, PageVisible),
-    Command('Atlas.WelcomeApply', TAtlasWelcomeTextId.MenuWelcomeApply, ApplyLayout, ApplyVisible),
-    Command('Atlas.WelcomeReset', TAtlasWelcomeTextId.MenuWelcomeReset, ResetLayout, ResetVisible),
-    Command(TAtlasIdeWelcomeLayouts.cCommandId, TAtlasWelcomeTextId.CommandWelcomeCustomize, Customize,
-      CustomizeVisible),
-    Command('Atlas.WhatsNew', TAtlasWelcomeTextId.WelcomeNewsShowCurrent, ShowCurrentNews, PageVisible),
-    Command('Atlas.WhatsNewAll', TAtlasWelcomeTextId.WelcomeNewsShowAllCommand, ShowAllNews, PageVisible),
+    Command(cStartId, ShowStart, PageVisible),
+    Command(cApplyId, ApplyLayout, ApplyVisible),
+    Command(cResetId, ResetLayout, ResetVisible),
+    Command(cCustomizeId, Customize, CustomizeVisible),
+    Command(cNewsId, ShowCurrentNews, PageVisible),
+    Command(cAllNewsId, ShowAllNews, PageVisible),
     // Bereich „Projekt für Atlas einrichten“ (#759): Frage erneut stellen.
-    Command('Atlas.ProjectSetup', TAtlasWelcomeTextId.WelcomeSetupCommand, AskSetup, SetupVisible),
+    Command(cSetupId, AskSetup, SetupVisible),
     // Bereich „Weiterarbeiten“ (#755): obersten Arbeitsstand fortsetzen.
-    Command('Atlas.Continue', TAtlasWelcomeTextId.WelcomeContinueCommand, ContinueLatest, nil)];
+    Command(cContinueId, ContinueLatest, nil)];
 end;
 
 function TAtlasWelcomeModule.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   // Atlas-Start auch unter Ansicht › Atlas; im Atlas-Menü im Untermenü Willkommensseite.
   Result := [
-    AtlasEntry('Atlas.WelcomeStart'),
-    AtlasEntry('Atlas.WelcomeApply'),
-    AtlasEntry('Atlas.WelcomeReset'),
-    MenuEntry('Atlas.WelcomeStart', TAtlasMenuPlace.ViewMenu)];
+    AtlasEntry(cStartId),
+    AtlasEntry(cApplyId),
+    AtlasEntry(cResetId),
+    MenuEntry(cStartId, TAtlasMenuPlace.ViewMenu)];
 end;
 
 procedure TAtlasWelcomeModule.ApplySettings;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := FHooks.Page();
-  if mPage <> nil then
+  if FHooks.HasPage() then
   begin
-    mPage.Sync;
+    FHooks.Sync();
   end;
 end;
 
 procedure TAtlasWelcomeModule.ThemeChanged;
-var
-  mPage: TAtlasIdeWelcome;
 begin
-  mPage := FHooks.Page();
-  if mPage <> nil then
+  if FHooks.HasPage() then
   begin
-    mPage.ThemeChanged;
+    FHooks.ThemeChanged();
   end;
 end;
 
