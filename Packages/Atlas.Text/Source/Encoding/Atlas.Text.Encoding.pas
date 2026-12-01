@@ -364,6 +364,10 @@ begin
   begin
     mStart := BomLength(TTextBom.Utf8);
   end;
+  if Length(ABytes) <= mStart then
+  begin
+    Exit('');
+  end;
   Result := TEncoding.UTF8.GetString(ABytes, mStart, Length(ABytes) - mStart);
 end;
 

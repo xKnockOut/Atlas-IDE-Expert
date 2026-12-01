@@ -664,7 +664,9 @@ begin
   Assert.AreEqual(Integer(Length('ATL-123 ')), Integer(Length(TFile.ReadAllBytes(TAtlasCommitPrefix.FileOf(FDir)))),
     'ohne BOM');
   TFile.WriteAllText(TAtlasCommitPrefix.FileOf(FDir), 'ATL-7 ', TEncoding.UTF8);
-  Assert.AreEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'BOM eines Editors übergangen');
+  Assert.AreNotEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'BOM eines Editors zählt mit: neu schreiben');
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, 'ATL-7 '));
+  Assert.AreEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'neu geschrieben ohne BOM');
   Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''));
   Assert.IsFalse(FileExists(TAtlasCommitPrefix.FileOf(FDir)));
   Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''), 'ohne Datei ebenso');

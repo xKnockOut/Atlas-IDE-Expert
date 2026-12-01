@@ -7,8 +7,8 @@
 // Änderung am Format beide erreicht. <gitdir> ist bei Worktrees der eigene Ordner des Worktrees.
 // - Gelesen wird UTF-8 mit übergangenem BOM (TTextEncodingProbe.DecodeUtf8). Das Plugin liest die Bytes über
 //   den Dateizugriff seines Moduls, der nach dem Abmelden nichts mehr erreicht.
-// - Read liest direkt von der Platte, für Hosts ohne eigenen Dateizugriff (Server). Eine fehlende, gesperrte oder
-//   zu große Datei gilt als leer.
+// - Read liest direkt von der Platte, für Hosts ohne eigenen Dateizugriff (Server). Eine fehlende, gesperrte, zu
+//   große oder nicht als UTF-8 lesbare Datei gilt als leer.
 
 interface
 
@@ -21,7 +21,8 @@ type
     /// <summary>Datei AName im Ordner AGitDir (nur Text, ohne Plattenzugriff).</summary>
     class function FileOf(const AGitDir, AName: string): string; static;
     /// <summary>Datei AName aus AGitDir als UTF-8 (BOM übergangen), höchstens AMaxBytes; '' ohne AGitDir, ohne
-    /// Datei, wenn sie gesperrt ist oder größer als AMaxBytes.</summary>
+    /// Datei, wenn sie gesperrt ist, größer als AMaxBytes oder kein gültiges UTF-8 (Delphi wirft dann
+    /// EEncodingError, FPC ersetzt die Zeichen).</summary>
     class function Read(const AGitDir, AName: string; AMaxBytes: Integer): string; static;
   end;
 
@@ -83,7 +84,12 @@ begin
   mFile := FileOf(AGitDir, AName);
   if FileExists(mFile) and ReadBytes(mFile, AMaxBytes, mBytes) then
   begin
-    Result := TTextEncodingProbe.DecodeUtf8(mBytes);
+    try
+      Result := TTextEncodingProbe.DecodeUtf8(mBytes);
+    except
+      on EEncodingError do
+        Result := '';
+    end;
   end;
 end;
 

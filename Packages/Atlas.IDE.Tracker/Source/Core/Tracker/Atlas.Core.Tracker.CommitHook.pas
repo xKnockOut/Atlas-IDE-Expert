@@ -38,11 +38,12 @@ type
 implementation
 
 uses
-  Atlas.Text.Encoding,
   Atlas.VersionControl.GitDir.CommitPrefix,
   Atlas.Core.Tracker.Files;
 
-/// <summary>Höchstens AMax Bytes vom Anfang als UTF-8.</summary>
+/// <summary>Höchstens AMax Bytes vom Anfang als UTF-8. Ein BOM bleibt Teil des Texts: Der Hook liest die Datei
+/// roh mit cat, ein Präfix mit BOM gilt deshalb als anderer, und das Plugin schreibt die Datei ohne BOM neu.
+/// </summary>
 function ReadText(const AFileName: string; AMax: Integer; out AText: string): Boolean;
 var
   mBytes: TBytes;
@@ -51,7 +52,7 @@ begin
   Result := TAtlasTrackerFiles.Files.ReadHead(AFileName, AMax, mBytes);
   if Result then
   begin
-    AText := TTextEncodingProbe.DecodeUtf8(mBytes);
+    AText := TEncoding.UTF8.GetString(mBytes);
   end;
 end;
 

@@ -1,7 +1,7 @@
 ﻿unit Atlas.VersionControl.GitDir.Files.Tests;
 
 // Tests der Dateien im Git-Verzeichnis (#3092): Pfad, Lesen von der Platte mit
-// Größengrenze und ohne Datei bzw. Ordner.
+// Größengrenze, ohne Datei bzw. Ordner und mit ungültigem UTF-8.
 
 interface
 
@@ -22,6 +22,8 @@ type
     procedure FileLiesInGitDir;
     [Test]
     procedure ReadSkipsBomAndHonoursLimit;
+    [Test]
+    procedure ReadSurvivesInvalidUtf8;
   end;
 
 implementation
@@ -57,6 +59,16 @@ begin
   Assert.AreEqual('', TAtlasGitDirFiles.Read(FDir, 'a.txt', 3), 'zu groß');
   Assert.AreEqual('', TAtlasGitDirFiles.Read(FDir, 'fehlt.txt', 100));
   Assert.AreEqual('', TAtlasGitDirFiles.Read('', 'a.txt', 100));
+end;
+
+procedure TAtlasGitDirFilesTests.ReadSurvivesInvalidUtf8;
+var
+  mText: string;
+begin
+  TFile.WriteAllBytes(TPath.Combine(FDir, 'b.txt'), TBytes.Create($41, $FF, $42));
+  mText := TAtlasGitDirFiles.Read(FDir, 'b.txt', 100);
+  // Delphi: leer statt EEncodingError; FPC ersetzt das Byte durch U+FFFD.
+  Assert.IsTrue((mText = '') or (Pos(Char($FFFD), mText) > 0), mText);
 end;
 
 end.
