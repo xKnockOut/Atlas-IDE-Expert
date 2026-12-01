@@ -35,6 +35,18 @@ type
     /// <summary>Ein Atlas-Rahmen unterhalb der 24 angezeigten zählt als beteiligt und steht im Bericht.</summary>
     [Test]
     procedure AtlasFrameBelowShownFramesCounts;
+    /// <summary>Für den Diagnosebericht nur Atlas-Rahmen, oberste zuerst, und die Zahl fremder Rahmen darüber
+    /// (#3291).</summary>
+    [Test]
+    procedure AtlasPartKeepsOnlyAtlasFrames;
+    /// <summary>Liegt der Atlas-Rahmen unter den gezeigten, steht er allein da; die Zahl darüber ist eine
+    /// Untergrenze.</summary>
+    [Test]
+    procedure AtlasPartTakesDeepAtlasFrame;
+    [Test]
+    procedure AtlasPartIsCapped;
+    [Test]
+    procedure AtlasPartWithoutAtlasIsEmpty;
   end;
 
 implementation
@@ -44,6 +56,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.StartTimes,
+  Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.Hangs;
 
 function MakeHang(ADurationMs: Int64; const AActivity: string): TAtlasHang;
@@ -67,6 +80,65 @@ begin
   finally
     mMonitor.Free;
   end;
+end;
+
+procedure TAtlasHangTests.AtlasPartKeepsOnlyAtlasFrames;
+var
+  mHang: TAtlasHang;
+  mPart: TAtlasHangFrames;
+begin
+  mHang := MakeHang(800, '');
+  mHang.Window := 'Kunde.Rechnung.pas';
+  mHang.Frames := ['user32.dll+10', 'Kunde.Pakete270.bpl+20', 'Atlas.IDE.Base370.bpl+30 TA.Paint (A.pas:5)',
+    'coreide370.bpl+40', 'Atlas.Plugin370.bpl+50 TB.Run (B.pas:9)'];
+  mPart := TAtlasHangMonitor.AtlasPart(mHang);
+  Assert.AreEqual(2, mPart.ForeignAbove);
+  Assert.IsFalse(mPart.Deeper);
+  Assert.AreEqual(2, Integer(Length(mPart.Frames)));
+  Assert.AreEqual('Atlas.IDE.Base370.bpl+30 TA.Paint (A.pas:5)', mPart.Frames[0]);
+  Assert.AreEqual('Atlas.Plugin370.bpl+50 TB.Run (B.pas:9)', mPart.Frames[1]);
+end;
+
+procedure TAtlasHangTests.AtlasPartTakesDeepAtlasFrame;
+var
+  mHang: TAtlasHang;
+  mPart: TAtlasHangFrames;
+begin
+  mHang := MakeHang(800, '');
+  mHang.Frames := ['user32.dll+10', 'coreide370.bpl+40', 'vcl370.bpl+60'];
+  mHang.AtlasFrame := 'Atlas.IDE.Base370.bpl+30 TA.Paint (A.pas:5)';
+  mPart := TAtlasHangMonitor.AtlasPart(mHang);
+  Assert.AreEqual(3, mPart.ForeignAbove);
+  Assert.IsTrue(mPart.Deeper);
+  Assert.AreEqual(1, Integer(Length(mPart.Frames)));
+  Assert.AreEqual(mHang.AtlasFrame, mPart.Frames[0]);
+end;
+
+procedure TAtlasHangTests.AtlasPartIsCapped;
+var
+  mHang: TAtlasHang;
+  mIndex: Integer;
+begin
+  mHang := MakeHang(800, '');
+  SetLength(mHang.Frames, TAtlasHangMonitor.cReportFrames + 3);
+  for mIndex := 0 to High(mHang.Frames) do
+  begin
+    mHang.Frames[mIndex] := Format('Atlas.IDE.Base370.bpl+%d', [mIndex]);
+  end;
+  Assert.AreEqual(TAtlasHangMonitor.cReportFrames, Integer(Length(TAtlasHangMonitor.AtlasPart(mHang).Frames)));
+end;
+
+procedure TAtlasHangTests.AtlasPartWithoutAtlasIsEmpty;
+var
+  mHang: TAtlasHang;
+  mPart: TAtlasHangFrames;
+begin
+  mHang := MakeHang(800, '');
+  mHang.Frames := ['user32.dll+10', 'coreide370.bpl+40'];
+  mPart := TAtlasHangMonitor.AtlasPart(mHang);
+  Assert.AreEqual(0, Integer(Length(mPart.Frames)));
+  Assert.AreEqual(0, mPart.ForeignAbove);
+  Assert.IsFalse(mPart.Deeper);
 end;
 
 procedure TAtlasHangTests.ReportNamesAtlasActionAndCountsSession;
