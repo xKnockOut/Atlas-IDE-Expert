@@ -48,11 +48,11 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.UI.SymbolPath.Strings,
-  Atlas.UI.Analysis.Strings,
+  Atlas.IDE.Analysis.Shell.Strings,
   Atlas.Core.SymbolPath.Model,
   Atlas.Core.SymbolPath.Model.Tests,
   Atlas.UI.SymbolPath.Chain,
-  Atlas.UI.SymbolPath.Dialog,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog,
   Atlas.UI.Results.Frame;
 
 type

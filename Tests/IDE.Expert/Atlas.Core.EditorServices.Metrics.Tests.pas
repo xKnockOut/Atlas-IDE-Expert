@@ -3,7 +3,7 @@
 // Tests der Code-Metriken im Plugin (#66): Antwort des Servers lesen und
 // Kennungen; #980: Operanden, lokale Variablen, Ausstiege und Vererbungstiefe
 // neben den Membern. Beschriftung und Zeile wiedererkennen prüft
-// Atlas.Core.Analysis.MetricsLens.Tests (Modul Analyse, #1756).
+// Atlas.IDE.Analysis.MetricsLens.Caption.Tests (Modul Analyse, #1756).
 
 interface
 

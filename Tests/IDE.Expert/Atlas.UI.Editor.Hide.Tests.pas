@@ -60,7 +60,7 @@ uses
   Atlas.UI.Editor.Hide,
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
-  Atlas.UI.Analysis.SettingsSection,
+  Atlas.IDE.Analysis.Shell.SettingsSection,
   Atlas.UI.Tests.SettingsSection,
   Atlas.UI.Bookmarks.SettingsSection,
   Atlas.UI.Debug.SettingsSection,

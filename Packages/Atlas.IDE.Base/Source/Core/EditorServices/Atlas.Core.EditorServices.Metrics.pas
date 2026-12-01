@@ -5,7 +5,7 @@
 // - Antwort des Servers auf atlas.server.metrics lesen ({"enabled", "limits",
 //   "file", "methods", "structure"}); Leser sind die Atlas-Statusleiste
 //   (#1155) und die Code Lens im Modul Analyse (Beschriftung dort in
-//   Atlas.Core.Analysis.MetricsLens, #1756). "structure" trägt die Kennzahlen
+//   Atlas.IDE.Analysis.MetricsLens.Caption, #1756). "structure" trägt die Kennzahlen
 //   des Aufbaus (#939): Member je Klasse auf dem Klassennamen, Zeilen der Unit
 //   auf dem Unit-Namen, Units im uses auf dem ersten uses, Vererbungstiefe
 //   ohne RTL und VCL auf dem Klassennamen (#980).

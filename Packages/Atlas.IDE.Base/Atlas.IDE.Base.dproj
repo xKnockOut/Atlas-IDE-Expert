@@ -169,6 +169,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Listeners.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Palette.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Scaling.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.FormLayout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Signal.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Symbol.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Syntax.pas"/>

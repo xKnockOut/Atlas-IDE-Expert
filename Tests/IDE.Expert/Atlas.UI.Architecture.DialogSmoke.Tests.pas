@@ -21,8 +21,8 @@ type
 implementation
 
 uses
-  Atlas.Core.Architecture.RoleUnit,
-  Atlas.UI.Architecture.RoleUnitDialog,
+  Atlas.IDE.Analysis.RoleUnit.Template,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasAnalysisDialogSmokeTests }

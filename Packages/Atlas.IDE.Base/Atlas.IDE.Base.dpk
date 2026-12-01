@@ -123,6 +123,7 @@ contains
   Atlas.Plugin.Style.Listeners in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Listeners.pas',
   Atlas.Plugin.Style.Palette in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Palette.pas',
   Atlas.Plugin.Style.Scaling in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Scaling.pas',
+  Atlas.Plugin.Style.FormLayout in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.FormLayout.pas',
   Atlas.Plugin.Style.Signal in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Signal.pas',
   Atlas.Plugin.Style.Symbol in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Symbol.pas',
   Atlas.Plugin.Style.Syntax in '..\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Syntax.pas',
