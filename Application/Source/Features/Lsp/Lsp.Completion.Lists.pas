@@ -46,6 +46,8 @@ uses
   System.Math,
   Atlas.Common.Diagnostics.RequestScope,
   Lsp.CompletionCollector,
+  Lsp.Completion.Flow,
+  Atlas.Common.Completion.FuzzyMatch,
   Lsp.CompletionUses,
   Lsp.CompletionGenerics,
   Lsp.CompletionAttributes,
@@ -274,6 +276,27 @@ begin
   FCollector.AddCandidates(FCandidates);
 end;
 
+/// <summary>"nil" als eigener Eintrag für den Owner einer neuen Komponente (#3252), hinter Self.</summary>
+procedure AddNilOwner(ARequest: TCompletionRequest; const AContext: TCompletionContext;
+  ACollector: TCompletionCollector);
+var
+  mItem: TCompletionItem;
+  mScore: Integer;
+begin
+  mScore := MatchScore('nil', AContext.Prefix, ARequest.Matching);
+  if (mScore = TFuzzyMatch.cNoMatch) or not TCompletionFlow.OwnerArgument(ARequest, ACollector.Expected) then
+  begin
+    Exit;
+  end;
+  mItem := Default(TCompletionItem);
+  mItem.Name := 'nil';
+  mItem.Kind := cKindKeyword;
+  mItem.Detail := 'TComponent';
+  mItem.Expected := ACollector.Expected;
+  mItem.Fits := True;
+  ACollector.AddItem(mItem, mScore);
+end;
+
 procedure TListBuilder.AddScope;
 begin
   // Eigener Gültigkeitsbereich zuerst (#616): lokal, Self, eigene Unit; dann die Units aus uses.
@@ -287,6 +310,7 @@ begin
   FCollector.AddCandidates(FCandidates);
   // Objekte, deren Mitglieder den erwarteten Typ enthalten (#3233).
   FCollector.AddContained(FCandidates);
+  AddNilOwner(FRequest, FContext, FCollector);
   FCollector.MarkUsedShadows;
   FCollector.SendStage;
   FCollector.SetNameFilter(True);

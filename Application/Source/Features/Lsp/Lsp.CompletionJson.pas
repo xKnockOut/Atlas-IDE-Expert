@@ -60,6 +60,23 @@ begin
   begin
     AData.AddPair('fitsLate', TJSONBool.Create(True));
   end;
+  // Verlauf der Routine (#3248): freigegeben, Rang der letzten Verwendung, angelegte lokale Variable.
+  if AItem.Released then
+  begin
+    AData.AddPair('released', TJSONBool.Create(True));
+  end;
+  if AItem.RecentUse > 0 then
+  begin
+    AData.AddPair('recentUse', TJSONNumber.Create(AItem.RecentUse));
+  end;
+  if AItem.CreatedHere then
+  begin
+    AData.AddPair('createdHere', TJSONBool.Create(True));
+  end;
+  if AItem.PreferredOwner then
+  begin
+    AData.AddPair('preferredOwner', TJSONBool.Create(True));
+  end;
   if AItem.Expected = '' then
   begin
     Exit;
@@ -592,6 +609,7 @@ const
 function NeedsData(const AItem: TCompletionItem): Boolean;
 begin
   Result := (AItem.SourceFile <> '') or (AItem.Expected <> '') or (AItem.ContainsVia <> '') or AItem.AbstractType or
+    AItem.Released or (AItem.RecentUse > 0) or AItem.CreatedHere or AItem.PreferredOwner or
     (AItem.Action <> '') or (AItem.Condition <> '') or
     (AItem.VariantBranch <> '') or (AItem.Scope > 0) or (AItem.Ordinal > 0) or AItem.Pinned or AItem.LinkedEdits or
     AItem.Hint or (AItem.Form <> '') or (AItem.Narrowed <> '') or (AItem.DescendantOf <> '') or

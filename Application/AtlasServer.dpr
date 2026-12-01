@@ -623,6 +623,7 @@ uses
   Lsp.Completion.Details in 'Source\Features\Lsp\Lsp.Completion.Details.pas',
   Lsp.Completion.Postfix in 'Source\Features\Lsp\Lsp.Completion.Postfix.pas',
   Lsp.Completion.TypeFit in 'Source\Features\Lsp\Lsp.Completion.TypeFit.pas',
+  Lsp.Completion.Flow in 'Source\Features\Lsp\Lsp.Completion.Flow.pas',
   Lsp.Completion.InheritedCalls in 'Source\Features\Lsp\Lsp.Completion.InheritedCalls.pas',
   Lsp.Completion.Directives in 'Source\Features\Lsp\Lsp.Completion.Directives.pas',
   Lsp.Completion.HiddenMembers in 'Source\Features\Lsp\Lsp.Completion.HiddenMembers.pas',

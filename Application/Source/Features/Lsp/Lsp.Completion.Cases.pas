@@ -336,6 +336,19 @@ begin
   Result := TCompletionOutcome.Answered;
 end;
 
+/// <summary>Freigabe absichern beim Tippen von "try" (#3254): Absicherung oben in der Liste, die übrige Liste
+/// bleibt.</summary>
+function TypedTryCase(ARequest: TCompletionRequest; AAnswer: TLspCompletionAnswer): TCompletionOutcome;
+var
+  mItems: TCompletionItems;
+begin
+  Result := TCompletionOutcome.Next;
+  if ARequest.Settings.OfferTryFinally and TCompletionGuard.TypedTryItems(ARequest, mItems) then
+  begin
+    AAnswer.Hints := AAnswer.Hints + mItems.Items;
+  end;
+end;
+
 /// <summary>Anonyme Methoden (#468): Erwartet das Argument einen Methodenreferenztyp, nach "(" nur das Gerüst
 /// (dort gibt es keine unbekannte Methode anzulegen), mit Strg+Leer ganz oben in der Liste.</summary>
 function AnonymousCase(ARequest: TCompletionRequest; AAnswer: TLspCompletionAnswer): TCompletionOutcome;
@@ -579,6 +592,7 @@ begin
   AddCase(Result, DocParamsCase);
   AddCase(Result, ResourceStringCase);
   AddCase(Result, GuardCase);
+  AddCase(Result, TypedTryCase);
   AddCase(Result, AnonymousCase);
   AddCase(Result, SlotCase(TCompletionSlot.CreateMethod));
   AddCase(Result, WithCase);
