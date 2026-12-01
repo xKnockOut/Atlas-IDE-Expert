@@ -121,7 +121,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Elements,
@@ -214,7 +214,7 @@ var
   mFirst, mLast: Integer;
 begin
   mView := nil;
-  if TAtlasIdeEditorSettings.ReassignedOn(mTargetsText, mStyleText, mColorText) and
+  if TAtlasEditorSettings.ReassignedOn(mTargetsText, mStyleText, mColorText) and
     not TAtlasGuard.Disabled(TAtlasFeature.Reassigned) then
   begin
     mView := TAtlasEditorBuffer.ActiveView;

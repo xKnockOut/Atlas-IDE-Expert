@@ -34,6 +34,9 @@ uses
   Atlas.Plugin.Settings.Values.Welcome;
 
 type
+  /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen.</summary>
+  PAtlasPluginSettings = ^TAtlasPluginSettings;
+
   TAtlasPluginSettings = record
   public const
     /// <summary>Wie TAtlasPluginRecorder.cMinThresholdMs/cMaxThresholdMs (Diagnose-Fenster).</summary>
@@ -242,6 +245,10 @@ type
     function IndexProgressInField: Boolean;
     /// <summary>Titel des Menüs Atlas zeigt den Fortschritt (IndexProgressPlace, Statusfeld aus).</summary>
     function IndexProgressInMenu: Boolean;
+    /// <summary>Plugin eingeschaltet und Problem-Markierungen an.</summary>
+    function ProblemMarksOn: Boolean;
+    /// <summary>Plugin eingeschaltet und Marken folgen ihrer Zeile sofort (#1818, editor.trackLines).</summary>
+    function TrackLinesOn: Boolean;
     property Enabled: Boolean read FCompletion.Enabled write FCompletion.Enabled;
     property VisibleRows: Integer read FCompletion.VisibleRows write FCompletion.VisibleRows;
     property ListWidth: Integer read FCompletion.ListWidth write FCompletion.ListWidth;
@@ -1675,6 +1682,16 @@ function TAtlasPluginSettings.IndexProgressInMenu: Boolean;
 begin
   Result := SameText(Trim(IndexProgressPlace), 'menu') or
     (not StatusField and SameText(Trim(IndexProgressPlace), 'statusField'));
+end;
+
+function TAtlasPluginSettings.ProblemMarksOn: Boolean;
+begin
+  Result := Enabled and Problems;
+end;
+
+function TAtlasPluginSettings.TrackLinesOn: Boolean;
+begin
+  Result := Enabled and TrackLines;
 end;
 
 end.

@@ -36,7 +36,7 @@ uses
   Atlas.UI.Editor.RegionFolds,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Commands.ShortcutTips,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Service;
 
 const
@@ -151,7 +151,7 @@ begin
     TAtlasEditorMenuCommand.CollapseRegions, TAtlasEditorMenuCommand.ExpandRegions:
       Result := TAtlasIdeRegionFolds.Enabled;
     TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks: Result := TAtlasIdeBlockFolds.Enabled;
-    TAtlasEditorMenuCommand.Outline: Result := TAtlasIdeSettings.Current.Outline;
+    TAtlasEditorMenuCommand.Outline: Result := TAtlasEditorSettings.Current.Outline;
   else
     Result := True;
   end;

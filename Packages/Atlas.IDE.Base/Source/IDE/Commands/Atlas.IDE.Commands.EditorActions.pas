@@ -64,7 +64,7 @@ uses
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Editor.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Commands.ClientCommands,
@@ -177,7 +177,7 @@ begin
       Exit;
     end;
     mOutcome := TAtlasIdeWorkspaceEdit.Apply(mAction.Edit,
-      TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+      TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
       mAction.Title);
     if mOutcome.Error <> '' then
     begin

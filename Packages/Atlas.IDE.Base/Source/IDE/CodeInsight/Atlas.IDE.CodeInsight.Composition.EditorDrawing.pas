@@ -25,7 +25,7 @@ uses
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Editor.Pairs,
@@ -101,8 +101,8 @@ end;
 /// <summary>Editor-Zeichnungen: im normalen Start oder mit einer ihrer Einstellungen.</summary>
 function PairsWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasIdeSettings.Current.PairColors or
-    TAtlasIdeSettings.Current.PairGuides or TAtlasIdeSettings.Current.InactiveDim;
+  Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasEditorSettings.Current.PairColors or
+    TAtlasEditorSettings.Current.PairGuides or TAtlasEditorSettings.Current.InactiveDim;
 end;
 
 procedure StartPairs;
@@ -122,7 +122,7 @@ end;
 
 function GutterColumnWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.GutterColumn);
+  Result := NormalOrSetting(ALevel, TAtlasEditorSettings.Current.GutterColumn);
 end;
 
 procedure OpenCodeActions;
@@ -152,7 +152,7 @@ end;
 
 function SelectionMatchesWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.SelectionMatches);
+  Result := NormalOrSetting(ALevel, TAtlasEditorSettings.Current.SelectionMatches);
 end;
 
 procedure StartSelectionMatches;
@@ -172,7 +172,7 @@ end;
 
 function ReassignedWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.Reassigned);
+  Result := NormalOrSetting(ALevel, TAtlasEditorSettings.Current.Reassigned);
 end;
 
 procedure StartReassigned;

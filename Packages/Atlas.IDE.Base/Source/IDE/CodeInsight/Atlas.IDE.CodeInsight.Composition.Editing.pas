@@ -21,7 +21,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Core.Editor.WorkspacePlan,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.BlockComment,
   Atlas.IDE.Editor.StatementCompletion,
@@ -94,7 +94,7 @@ end;
 
 function UnopenedPolicy: TAtlasUnopenedPolicy;
 begin
-  Result := TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits);
+  Result := TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits);
 end;
 
 /// <summary>Änderungsmarken (#507), Zeilen verschieben (#634), Blockkommentar (#703), Anweisung (#697), Kommentar

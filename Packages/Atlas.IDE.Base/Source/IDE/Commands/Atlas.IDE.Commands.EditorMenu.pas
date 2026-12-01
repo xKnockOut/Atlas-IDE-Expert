@@ -47,7 +47,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Undo.Changes,
@@ -132,7 +132,7 @@ begin
   AMenu.Add('Atlas.CodeActions', TAtlasStrings.Text(TAtlasTextId.EditorActions),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.ActionsKey;
+      Result := TAtlasEditorSettings.Current.ActionsKey;
     end,
     procedure
     begin
@@ -144,9 +144,9 @@ begin
     function: Integer
     begin
       Result := 0;
-      if TAtlasIdeSettings.Current.GenerateMenu then
+      if TAtlasEditorSettings.Current.GenerateMenu then
       begin
-        Result := TAtlasIdeSettings.Current.GenerateMenuKey;
+        Result := TAtlasEditorSettings.Current.GenerateMenuKey;
       end;
     end,
     procedure
@@ -163,7 +163,7 @@ begin
   AMenu.Add('Atlas.Implementations', TAtlasStrings.Text(TAtlasTextId.MenuImplementations),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.ImplementationKey;
+      Result := TAtlasEditorSettings.Current.ImplementationKey;
     end,
     procedure
     begin
@@ -173,7 +173,7 @@ begin
   AMenu.Add('Atlas.TypeDefinition', TAtlasStrings.Text(TAtlasTextId.EditorTypeDefinition),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.TypeDefinitionKey;
+      Result := TAtlasEditorSettings.Current.TypeDefinitionKey;
     end,
     procedure
     begin
@@ -183,9 +183,9 @@ begin
     function: Integer
     begin
       Result := 0;
-      if TAtlasIdeSettings.Current.MethodToggle then
+      if TAtlasEditorSettings.Current.MethodToggle then
       begin
-        Result := TAtlasIdeSettings.Current.MethodToggleUpKey;
+        Result := TAtlasEditorSettings.Current.MethodToggleUpKey;
       end;
     end,
     procedure
@@ -244,7 +244,7 @@ begin
   AMenu.Add('Atlas.GotoInterface', TAtlasStrings.Text(TAtlasTextId.GotoInterfaceCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.GotoInterfaceKey;
+      Result := TAtlasEditorSettings.Current.GotoInterfaceKey;
     end,
     procedure
     begin
@@ -253,7 +253,7 @@ begin
   AMenu.Add('Atlas.GotoImplementation', TAtlasStrings.Text(TAtlasTextId.GotoImplementationCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.GotoImplementationKey;
+      Result := TAtlasEditorSettings.Current.GotoImplementationKey;
     end,
     procedure
     begin
@@ -263,7 +263,7 @@ begin
   AMenu.Add('Atlas.SwitchTestUnit', TAtlasStrings.Text(TAtlasTextId.EditorTestUnit),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.TestUnitKey;
+      Result := TAtlasEditorSettings.Current.TestUnitKey;
     end,
     procedure
     begin
@@ -277,7 +277,7 @@ begin
   AMenu.Add('Atlas.ExpandSelection', TAtlasStrings.Text(TAtlasTextId.EditorExpand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.ExpandKey;
+      Result := TAtlasEditorSettings.Current.ExpandKey;
     end,
     procedure
     begin
@@ -286,7 +286,7 @@ begin
   AMenu.Add('Atlas.ShrinkSelection', TAtlasStrings.Text(TAtlasTextId.EditorShrink),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.ShrinkKey;
+      Result := TAtlasEditorSettings.Current.ShrinkKey;
     end,
     procedure
     begin
@@ -298,9 +298,9 @@ begin
     function: Integer
     begin
       Result := 0;
-      if TAtlasIdeSettings.Current.FormatCode then
+      if TAtlasEditorSettings.Current.FormatCode then
       begin
-        Result := TAtlasIdeSettings.Current.FormatCodeKey;
+        Result := TAtlasEditorSettings.Current.FormatCodeKey;
       end;
     end,
     procedure
@@ -336,7 +336,7 @@ begin
   AMenu.Add('Atlas.UndoChange', TAtlasStrings.Text(TAtlasTextId.UndoMenu),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.UndoKey;
+      Result := TAtlasEditorSettings.Current.UndoKey;
     end,
     procedure
     begin
@@ -345,7 +345,7 @@ begin
   AMenu.Add('Atlas.RedoChange', TAtlasStrings.Text(TAtlasTextId.RedoMenu),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.RedoKey;
+      Result := TAtlasEditorSettings.Current.RedoKey;
     end,
     procedure
     begin
@@ -397,7 +397,7 @@ begin
   AMenu.Add('Atlas.NextProblem', TAtlasStrings.Text(TAtlasTextId.ProblemNextCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.NextProblemKey;
+      Result := TAtlasEditorSettings.Current.NextProblemKey;
     end,
     procedure
     begin
@@ -406,7 +406,7 @@ begin
   AMenu.Add('Atlas.PreviousProblem', TAtlasStrings.Text(TAtlasTextId.ProblemPreviousCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.PreviousProblemKey;
+      Result := TAtlasEditorSettings.Current.PreviousProblemKey;
     end,
     procedure
     begin
@@ -417,7 +417,7 @@ begin
     TAtlasStrings.Text(TAtlasTextId.ProblemsCheckFileCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.CheckFileKey;
+      Result := TAtlasEditorSettings.Current.CheckFileKey;
     end,
     procedure
     begin
@@ -425,7 +425,7 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.Problems;
+      Result := TAtlasEditorSettings.Current.Problems;
     end);
   AMenu.EndGroup;
 end;
@@ -440,7 +440,7 @@ begin
   AMenu.AddGuarded(TAtlasFeature.Hide, 'Atlas.HideElement', TAtlasStrings.Text(TAtlasTextId.HideElementCommand),
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.HideElementKey;
+      Result := TAtlasEditorSettings.Current.HideElementKey;
     end,
     procedure
     begin

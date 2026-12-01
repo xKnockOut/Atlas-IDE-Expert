@@ -113,7 +113,7 @@ uses
   Atlas.Core.Signature.Format,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.Core.Lsp.Session,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Editor.Windows;
@@ -537,7 +537,7 @@ var
 begin
   Result := False;
   // Parameter-Hint abgeschaltet (ARG-046): weder bei "(" und "," noch nach dem Übernehmen.
-  if (AView = nil) or (AView.Buffer = nil) or not TAtlasIdeSettings.Current.ParameterHints then
+  if (AView = nil) or (AView.Buffer = nil) or not TAtlasEditorSettings.Current.ParameterHints then
   begin
     Exit;
   end;
@@ -565,7 +565,7 @@ begin
     mSite.OpenParen, mSpot.Character));
   FHint.Anchor := mAnchor;
   FHint.Above := Assigned(FCompletionOpen) and FCompletionOpen();
-  FHint.FormatPlaceholders := TAtlasIdeSettings.Current.FormatPlaceholders;
+  FHint.FormatPlaceholders := TAtlasEditorSettings.Current.FormatPlaceholders;
   FController.Close;
   FDismissed.OpenParen := -1;
   FFormat.Text := mSpot.Text;

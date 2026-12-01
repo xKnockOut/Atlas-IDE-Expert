@@ -26,12 +26,12 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Core.Editor.LearnedSuggestions,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.LearnedSuggestions;
 
 { TAtlasLearnedGhostProvider }
@@ -56,7 +56,7 @@ begin
     Exit;
   end;
   TAtlasIdeLearnedSuggestions.UpdateGroup;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(AContext.FileName, AContext.Text);
   mRequest.Uri := TLspUris.FromPath(AContext.FileName);

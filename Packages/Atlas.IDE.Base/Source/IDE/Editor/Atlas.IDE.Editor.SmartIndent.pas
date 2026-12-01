@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Editor.EnterWatch,
@@ -239,7 +239,7 @@ end;
 
 class function TAtlasIdeSmartIndent.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled;
+  Result := TAtlasEditorSettings.Current.Enabled;
 end;
 
 class function TAtlasIdeSmartIndent.ColumnAt(const ABuffer: IOTAEditBuffer; const AText: string; ALine: Integer;

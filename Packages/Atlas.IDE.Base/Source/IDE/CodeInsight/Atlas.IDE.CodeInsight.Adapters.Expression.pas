@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.EditorSettings.Reader;
 
 const
   cKeys: array[TAtlasExpressionKey] of TAtlasNavigationKey = (TAtlasNavigationKey.Up, TAtlasNavigationKey.Down,
@@ -138,9 +138,9 @@ begin
         FController.CommitSelected;
       end;
   end;
-  FPopup.ManualListWidth := TAtlasIdeSettings.Current.ListWidth;
-  FPopup.PanelWidthSetting := TAtlasIdeSettings.Current.PanelWidth;
-  FPopup.PanelCollapsed := TAtlasIdeSettings.Current.PanelCollapsed;
+  FPopup.ManualListWidth := TAtlasEditorSettings.Current.ListWidth;
+  FPopup.PanelWidthSetting := TAtlasEditorSettings.Current.PanelWidth;
+  FPopup.PanelCollapsed := TAtlasEditorSettings.Current.PanelCollapsed;
   FPopup.Anchor := ARequest.Anchor;
   FOnCommit := ARequest.OnCommit;
   FLock.Acquire;

@@ -47,14 +47,14 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Client,
   Atlas.Core.Commands.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Palette,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.EditorSnapshot,
@@ -311,7 +311,7 @@ end;
 
 class function TAtlasIdeStatementCompletion.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.CompleteStatement;
+  Result := TAtlasEditorSettings.Current.CompleteStatement;
 end;
 
 class procedure TAtlasIdeStatementCompletion.Run;
@@ -323,11 +323,11 @@ begin
   begin
     Exit;
   end;
-  if TAtlasIdeSettings.Current.CompleteStatementTryKind = TAtlasPluginSettings.cTryKindExcept then
+  if TAtlasEditorSettings.Current.CompleteStatementTryKind = TAtlasPluginSettings.cTryKindExcept then
   begin
     RunWith(TAtlasTryKind.TryExcept);
   end
-  else if (TAtlasIdeSettings.Current.CompleteStatementTryKind <> TAtlasPluginSettings.cTryKindAsk) or
+  else if (TAtlasEditorSettings.Current.CompleteStatementTryKind <> TAtlasPluginSettings.cTryKindAsk) or
     not TAtlasStatementCompleter.NeedsTryKind(TAtlasEditorBuffer.Text(mView.Buffer), mView.CursorPos.Line - 1) then
   begin
     RunWith(TAtlasTryKind.TryFinally);
@@ -342,17 +342,17 @@ class function TAtlasIdeStatementCompletion.Options(AIndentWidth: Integer;
   ATryKind: TAtlasTryKind): TAtlasStatementOptions;
 begin
   Result := TAtlasStatementOptions.Defaults;
-  if TAtlasIdeSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndAlways then
+  if TAtlasEditorSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndAlways then
   begin
     Result.BeginEnd := TAtlasBeginEndMode.Always;
   end
-  else if TAtlasIdeSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndNever then
+  else if TAtlasEditorSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndNever then
   begin
     Result.BeginEnd := TAtlasBeginEndMode.Never;
   end;
   Result.TryKind := ATryKind;
   Result.IndentWidth := AIndentWidth;
-  Result.MethodBody := TAtlasIdeSettings.Current.CompleteStatementMethodBody;
+  Result.MethodBody := TAtlasEditorSettings.Current.CompleteStatementMethodBody;
 end;
 
 end.

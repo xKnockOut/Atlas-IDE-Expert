@@ -146,9 +146,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Lsp.Session,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
@@ -191,7 +191,7 @@ function ClickWanted(AShift: TShiftState): Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := TAtlasMultiCursorKeys.ClickWanted(AShift,
     mSettings.MultiCursorModifier = TAtlasPluginSettings.cMultiCursorModifierCtrl,
     mSettings.Enabled and mSettings.MultiCursor);
@@ -523,7 +523,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   if not mSettings.Enabled or not mSettings.MultiCursor then
   begin
     Finish;
@@ -738,7 +738,7 @@ class function TAtlasIdeMultiCursor.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.MultiCursor;
 end;
 

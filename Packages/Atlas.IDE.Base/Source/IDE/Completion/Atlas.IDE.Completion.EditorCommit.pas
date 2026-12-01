@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Completion.Parentheses,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Text.Lines;
 
@@ -104,9 +104,9 @@ begin
   Result.WordStart := FOpen.WordStart;
   Result.CommitWordEnd := FCommitChar.WordEnd;
   Result.CommitSuffixBytes := FCommitChar.SuffixBytes;
-  Result.FixCase := TAtlasIdeSettings.Current.FixCase;
-  Result.AutoParentheses := TAtlasIdeSettings.Current.AutoParentheses;
-  Result.AutoUses := TAtlasIdeSettings.Current.AutoUses;
+  Result.FixCase := TAtlasEditorSettings.Current.FixCase;
+  Result.AutoParentheses := TAtlasEditorSettings.Current.AutoParentheses;
+  Result.AutoUses := TAtlasEditorSettings.Current.AutoUses;
 end;
 
 procedure TAtlasEditorCompletionCommit.WriteEdits(const AView: IOTAEditView; const AEdits: TAtlasCommitEdits;

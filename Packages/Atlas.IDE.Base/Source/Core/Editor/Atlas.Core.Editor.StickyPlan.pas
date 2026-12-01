@@ -12,7 +12,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Core.Outline.StickyScroll;
 

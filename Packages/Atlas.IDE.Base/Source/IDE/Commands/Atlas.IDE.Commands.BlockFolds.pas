@@ -102,9 +102,9 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Core.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.RegionFolds,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot;
 
@@ -289,13 +289,13 @@ class function TAtlasIdeBlockFolds.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.BlockFolds;
 end;
 
 class function TAtlasIdeBlockFolds.MinLines: Integer;
 begin
-  Result := TAtlasIdeSettings.Current.BlockFoldsMinLines;
+  Result := TAtlasEditorSettings.Current.BlockFoldsMinLines;
 end;
 
 class procedure TAtlasIdeBlockFolds.Forget(ANotifier: TModuleNotifier);

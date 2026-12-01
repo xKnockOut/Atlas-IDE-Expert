@@ -126,7 +126,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
@@ -138,7 +138,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.Outline.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
@@ -515,7 +515,7 @@ begin
   FBranches := nil;
   FBlocks := nil;
   FGuidesKey := '';
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   mKinds := TAtlasStickyPlan.Kinds(mSettings) - TAtlasStickyScroll.cOutlineKinds;
   if not mSettings.PairColors and (mKinds = []) then
   begin
@@ -554,7 +554,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   mBranches := TAtlasStickyPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
   FRows := TAtlasStickyScroll.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
     TAtlasStickyPlan.Kinds(mSettings) * TAtlasStickyScroll.cOutlineKinds), ATop, FMaxLines,
@@ -633,7 +633,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   Result := nil;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   if (ARow.Line < 0) or (ARow.Line > High(FPairs)) or (ARow.Line > High(FLines)) or not mSettings.PairColors or
     TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairColors, FFileName) then
   begin
@@ -702,7 +702,7 @@ var
   mGuide: TAtlasGuide;
   mBelow, mSaved: Integer;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   if not (mSettings.PairColors and mSettings.PairGuides) or (Length(FBlocks) = 0) or
     TAtlasStickyPaint.NoEditor(AContext) or
     TAtlasIdeElements.FileHidden(TAtlasDrawnElement.PairGuides, FFileName) then
@@ -930,7 +930,7 @@ var
   mSettings: TAtlasPluginSettings;
   mWas: Boolean;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   mWas := FOn;
   FOn := mSettings.Enabled and mSettings.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
   FMaxLines := TAtlasStickyScroll.ClampLines(mSettings.StickyScrollMaxLines);
@@ -1010,7 +1010,7 @@ class function TAtlasIdeStickyScroll.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.StickyScroll;
 end;
 

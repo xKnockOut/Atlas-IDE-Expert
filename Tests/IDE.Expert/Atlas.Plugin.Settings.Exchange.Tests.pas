@@ -31,6 +31,10 @@ type
     /// </summary>
     [Test]
     procedure SaveToAndLoadFromRoundTrip;
+    /// <summary>Problem-Markierungen und Zeilen sofort folgen gelten nur mit eingeschaltetem Plugin (#2929).
+    /// </summary>
+    [Test]
+    procedure SwitchesNeedPlugin;
   end;
 
 implementation
@@ -372,6 +376,27 @@ begin
   mLoaded.LoadFrom(SettingsIo(mStore));
   Assert.AreEqual(mSaved.VisibleRows, mLoaded.VisibleRows);
   Assert.AreEqual(mSaved.AutoUses, mLoaded.AutoUses);
+end;
+
+procedure TSettingsExchangeTests.SwitchesNeedPlugin;
+var
+  mSettings: Atlas.Plugin.Settings.Values.TAtlasPluginSettings;
+begin
+  mSettings := Atlas.Plugin.Settings.Values.TAtlasPluginSettings.Defaults;
+  mSettings.Enabled := True;
+  mSettings.Problems := True;
+  mSettings.TrackLines := True;
+  Assert.IsTrue(mSettings.ProblemMarksOn);
+  Assert.IsTrue(mSettings.TrackLinesOn);
+  mSettings.Problems := False;
+  mSettings.TrackLines := False;
+  Assert.IsFalse(mSettings.ProblemMarksOn);
+  Assert.IsFalse(mSettings.TrackLinesOn);
+  mSettings.Problems := True;
+  mSettings.TrackLines := True;
+  mSettings.Enabled := False;
+  Assert.IsFalse(mSettings.ProblemMarksOn);
+  Assert.IsFalse(mSettings.TrackLinesOn);
 end;
 
 initialization

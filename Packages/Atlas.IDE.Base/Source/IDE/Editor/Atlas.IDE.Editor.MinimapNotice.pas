@@ -43,7 +43,7 @@ implementation
 uses
   System.Types,
   Vcl.Forms,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
@@ -53,7 +53,7 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.UI.Editor.Minimap,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.EditorSettings.Reader;
 
 const
   /// <summary>So tief sucht der Hinweis die Minimap der IDE im Editorfenster.</summary>
@@ -185,7 +185,7 @@ var
   mIde: TControl;
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Stored;
+  mSettings := TAtlasEditorSettings.Stored;
   // Schon gezeigt und nichts auszublenden: den Fensterbaum nicht durchsuchen.
   if mSettings.MinimapNoticeShown and not FHideIde then
   begin
@@ -201,7 +201,7 @@ begin
   begin
     // Nur einmal: gleich merken, auch wenn der Hinweis nur gesammelt wird.
     mSettings.MinimapNoticeShown := True;
-    TAtlasIdeSettings.Update(mSettings);
+    TAtlasEditorSettings.Update(mSettings);
     Notify;
   end;
 end;

@@ -9,7 +9,8 @@ interface
 
 /// <summary>Editor-Teile anmelden: Fabriken der Fenster-Adapter, die Quelle der Editor-Features, Werkzeuge und
 /// Zeichnungen als Teile der Feature-Tabelle und die Beiträge zu den Abläufen von Base samt Palettenbefehlen. Ab der
-/// Unit-Initialisierung der Wurzel, nach den Adaptern von Base.</summary>
+/// Unit-Initialisierung der Wurzel, nach den Adaptern von Base; zuerst die Einstellungen (IAtlasPluginSettings)
+/// für TAtlasEditorSettings.</summary>
 procedure StartEditorComposition;
 
 /// <summary>Editor-Teile abbauen: Anmeldungen rückwärts zurücknehmen, gemerkte Favoriten der Vervollständigung
@@ -23,7 +24,9 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.PluginSettings,
   Atlas.IDE.Completion.Favorites,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
   Atlas.IDE.CodeInsight.Adapters.EditorCommands,
@@ -50,7 +53,13 @@ end;
 procedure StartEditorComposition;
 var
   mContributions: TAtlasEditorContributionsAdapter;
+  mItem: IInterface;
 begin
+  // Einstellungen zuerst: Adapter und Teile lesen sie schon beim Anmelden.
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasPluginSettings) do
+  begin
+    TAtlasEditorSettings.Use(mItem as IAtlasPluginSettings);
+  end;
   InstallEditorAdapters;
   if GFeatureSource = nil then
   begin
@@ -90,6 +99,7 @@ begin
     GFeatureSource := nil;
   end;
   TAtlasIdeFavorites.Release;
+  TAtlasEditorSettings.Use(nil);
 end;
 
 end.

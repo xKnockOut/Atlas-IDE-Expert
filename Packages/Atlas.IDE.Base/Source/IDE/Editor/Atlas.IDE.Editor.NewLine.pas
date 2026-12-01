@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.IDE.Editor.CommentContinuation,
@@ -42,14 +42,14 @@ uses
 
 class function TAtlasIdeNewLine.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.NewLineAround;
+  Result := TAtlasEditorSettings.Current.NewLineAround;
 end;
 
 class function TAtlasIdeNewLine.Options(AIndentWidth: Integer): TAtlasNewLineOptions;
 begin
   Result := TAtlasNewLineOptions.Defaults;
   Result.IndentWidth := AIndentWidth;
-  Result.StatementAware := TAtlasIdeSettings.Current.NewLineAroundStatementAware;
+  Result.StatementAware := TAtlasEditorSettings.Current.NewLineAroundStatementAware;
   Result.ContinueComments := TAtlasIdeCommentContinuation.Enabled;
   Result.Comments := TAtlasIdeCommentContinuation.Options;
 end;

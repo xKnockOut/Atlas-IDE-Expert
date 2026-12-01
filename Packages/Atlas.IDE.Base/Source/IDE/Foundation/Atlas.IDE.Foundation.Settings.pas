@@ -38,13 +38,14 @@ uses
   System.SysUtils,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Settings.History,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Core.Settings.QuickToggles,
   Atlas.Core.Settings.ModuleSwitches;
 
 type
-  PAtlasPluginSettings = ^TAtlasPluginSettings;
+  PAtlasPluginSettings = Atlas.Plugin.Settings.Values.PAtlasPluginSettings;
 
   /// <summary>Ablage der gespeicherten Plugin-Einstellungen (Registry); AWrite: zum Schreiben öffnen. Muss auch
   /// IAtlasSettingsNames unterstützen.</summary>
@@ -77,6 +78,9 @@ type
     class function CurrentRef: PAtlasPluginSettings; static;
     /// <summary>Übernimmt und speichert ASettings (gespeicherte Werte, ohne Sitzungswerte).</summary>
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
+    /// <summary>Wächst mit jeder Änderung der wirksamen Werte (#2929): Wer Current kopiert behält, fragt nur
+    /// hier, ob die Kopie noch stimmt (IAtlasPluginSettings).</summary>
+    class function Revision: Cardinal; static;
     /// <summary>Inhalt von %APPDATA%\Atlas\settings.json ('' ohne Datei) für Export und Import (#723).</summary>
     class function GlobalText: string; static;
     /// <summary>Schreibt AText nach settings.json (#723); False, wenn die Datei da, aber nicht lesbar ist.
@@ -148,6 +152,9 @@ type
     /// </summary>
     HistoryKept: Boolean;
     Loaded: Boolean;
+    /// <summary>Zählt jede Neuberechnung von Effective (UpdateEffective); siehe TAtlasIdeSettings.Revision.
+    /// </summary>
+    Revision: Cardinal;
     Experimental: TArray<TAtlasCatalogEntry>;
     ExperimentalRead: Boolean;
     Modules: TArray<TAtlasModuleSwitch>;
@@ -237,6 +244,15 @@ procedure UpdateEffective;
 begin
   GState.Effective := EffectiveSettings;
   GState.OffModules := TAtlasModuleSwitches.OffModules(GState.Effective, TAtlasIdeSettings.ModuleSwitches);
+  // Ohne Überlauf: nach High(Cardinal) wieder bei 0, Leser vergleichen nur auf Gleichheit.
+  if GState.Revision = High(Cardinal) then
+  begin
+    GState.Revision := 0;
+  end
+  else
+  begin
+    Inc(GState.Revision);
+  end;
 end;
 
 { TAtlasIdeSettings }
@@ -372,6 +388,12 @@ class function TAtlasIdeSettings.CurrentRef: PAtlasPluginSettings;
 begin
   EnsureLoaded;
   Result := @GState.Effective;
+end;
+
+class function TAtlasIdeSettings.Revision: Cardinal;
+begin
+  EnsureLoaded;
+  Result := GState.Revision;
 end;
 
 class procedure TAtlasIdeSettings.Update(const ASettings: TAtlasPluginSettings);

@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.TeamFile;
 
 /// <summary>Inhalt von AFileName oder eine leere Datei in UTF-8 ohne BOM.</summary>
@@ -97,7 +97,7 @@ class function TAtlasIdeHideTeamFile.Add(const APlace: TAtlasHiddenPlace; out AF
 begin
   Result := False;
   AFileName := '';
-  if not (TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.TeamFile) then
+  if not (TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.TeamFile) then
   begin
     ADetail := TAtlasEditorStrings.Text(TAtlasEditorTextId.HideRefusedTeamFileOff);
     Exit;

@@ -178,7 +178,7 @@ uses
   Atlas.Core.Hover.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Outline.StickyScroll;
 
@@ -272,7 +272,7 @@ begin
   FHelpInsight := TAtlasIdeHelpInsightGuard.Create(
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.HoverTooltip;
+      Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.HoverTooltip;
     end,
     function: string
     var
@@ -381,7 +381,7 @@ begin
     Exit;
   end;
   try
-    if not TAtlasIdeSettings.Current.Enabled or not TAtlasIdeSettings.Current.HoverTooltip then
+    if not TAtlasEditorSettings.Current.Enabled or not TAtlasEditorSettings.Current.HoverTooltip then
     begin
       Exit;
     end;
@@ -487,7 +487,7 @@ begin
   FMouseCharacter := APos.Index;
   FProblemsOnly := False;
   FDebugExpression := '';
-  if TAtlasIdeSettings.Current.DebugHoverValues and TAtlasHoverDebugSource.Stopped then
+  if TAtlasEditorSettings.Current.DebugHoverValues and TAtlasHoverDebugSource.Stopped then
   begin
     // Mit Aufrufen (#3110): ausgewertet erst mit Erlaubnis, sonst ein Hinweis im Hover.
     FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop, True);
@@ -593,10 +593,10 @@ begin
   FHistory.Start(AData);
   FUsagesCount := -1;
   TAtlasIdeStyle.Apply(FTip, FWordRect);
-  FTip.ProblemActions := TAtlasIdeSettings.Current.HoverProblemActions;
-  FTip.HideCompilerCode := not TAtlasIdeSettings.Current.ProblemsShowCompilerCode;
-  FTip.MembersMaxLines := TAtlasIdeSettings.Current.HoverMembersMaxLines;
-  FTip.SignatureParams := TAtlasIdeSettings.Current.HoverSignatureParams;
+  FTip.ProblemActions := TAtlasEditorSettings.Current.HoverProblemActions;
+  FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
+  FTip.MembersMaxLines := TAtlasEditorSettings.Current.HoverMembersMaxLines;
+  FTip.SignatureParams := TAtlasEditorSettings.Current.HoverSignatureParams;
   FTip.ShowContent(CurrentView, FWordRect);
   TAtlasKeyHook.Add(FKeys);
   FShownKey := FKey;

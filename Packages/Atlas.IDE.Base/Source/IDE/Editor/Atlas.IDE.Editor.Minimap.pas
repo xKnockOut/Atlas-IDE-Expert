@@ -53,7 +53,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
   Atlas.Core.Editor.Minimap,
@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Foundation.EditorSnapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.Editor.OverviewRuler,
   Atlas.IDE.Editor.MinimapFolds,
@@ -128,7 +128,7 @@ type
 
 function CurrentOptions: TAtlasMinimapOptions;
 begin
-  Result := TAtlasMinimap.Options(TAtlasIdeSettings.Current);
+  Result := TAtlasMinimap.Options(TAtlasEditorSettings.Current);
 end;
 
 /// <summary>Minimap an den Rand ASide ihres Eltern-Steuerelements.</summary>
@@ -160,9 +160,9 @@ procedure TurnOff;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Stored;
+  mSettings := TAtlasEditorSettings.Stored;
   mSettings.Minimap := False;
-  TAtlasIdeSettings.Update(mSettings);
+  TAtlasEditorSettings.Update(mSettings);
   // Nach dem laufenden Ereignis: der Zustand gibt sich dabei selbst frei.
   TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
     procedure
@@ -641,7 +641,7 @@ end;
 
 class function TAtlasIdeMinimap.Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Minimap and not TAtlasGuard.Disabled(TAtlasFeature.Minimap);
+  Result := TAtlasEditorSettings.Current.Minimap and not TAtlasGuard.Disabled(TAtlasFeature.Minimap);
 end;
 
 end.

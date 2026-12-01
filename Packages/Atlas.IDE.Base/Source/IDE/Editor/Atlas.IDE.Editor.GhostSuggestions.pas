@@ -146,7 +146,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.SmartIndent,
   Atlas.Core.Lsp.Session,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.EditorSnapshot,
@@ -225,7 +225,7 @@ begin
     FPending := Default(TAsked);
     Exit;
   end;
-  FTimer.Interval := TAtlasIdeSettings.Current.SuggestionsDelayMs;
+  FTimer.Interval := TAtlasEditorSettings.Current.SuggestionsDelayMs;
   FTimer.Enabled := True;
 end;
 
@@ -634,7 +634,7 @@ end;
 
 class function TAtlasIdeGhostSuggestions.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasGhostProviders.AnyEnabled;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasGhostProviders.AnyEnabled;
 end;
 
 class function TAtlasIdeGhostSuggestions.Visible: Boolean;

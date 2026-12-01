@@ -98,11 +98,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Lines,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Navigation,
@@ -169,7 +169,7 @@ begin
     Exit;
   end;
   // Das eigene Kürzel erweitert (Run); jede andere Taste schließt und geht an den Editor.
-  if PressedShortCut(AKey) = TShortCut(TAtlasIdeSettings.Current.ExpressionTypeKey) then
+  if PressedShortCut(AKey) = TShortCut(TAtlasEditorSettings.Current.ExpressionTypeKey) then
   begin
     Exit;
   end;
@@ -280,7 +280,7 @@ end;
 
 class function TAtlasIdeExpressionType.KeyText: string;
 begin
-  Result := ShortCutToText(TShortCut(TAtlasIdeSettings.Current.ExpressionTypeKey));
+  Result := ShortCutToText(TShortCut(TAtlasEditorSettings.Current.ExpressionTypeKey));
 end;
 
 class procedure TAtlasIdeExpressionType.Install(const ASession: TAtlasExpressionTypeSessionFunc;
@@ -327,7 +327,7 @@ function ArgumentsFor(const AFileName: string; const ARange: TLspRange; AExpand:
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := TAtlasExpressionType.Arguments(TLspSession.PathToUri(AFileName), ARange, AExpand,
     mSettings.ExpressionTypeConversions, mSettings.ExpressionTypeConstValue);
 end;
@@ -384,7 +384,7 @@ class function TAtlasIdeExpressionType.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and mSettings.ExpressionType;
 end;
 

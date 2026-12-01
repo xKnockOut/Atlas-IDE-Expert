@@ -124,13 +124,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Problems.Store,
   Atlas.Core.Editor.Recursion,
   Atlas.IDE.Problems.Controller,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.EditorSettings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Foundation.LineTracker,
   Atlas.ToolsApi.Editor.Windows,
@@ -343,7 +342,7 @@ procedure TAtlasIdeGutterColumnState.ReadOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasEditorSettings.Current;
   FOptions.Problems := mSettings.GutterColumnProblems;
   FOptions.CodeActions := mSettings.GutterColumnCodeActions;
   FOptions.Overrides := mSettings.GutterColumnOverrides;
@@ -417,7 +416,7 @@ begin
   // Marken folgen ihrer Zeile sofort (#1818): die Zuordnung, die der Zeichner der Befunde angemeldet hat.
   mStore := TAtlasProblemsController.Current;
   mTracked := nil;
-  if (mStore <> nil) and TAtlasIdeEditorSettings.TrackLinesOn then
+  if (mStore <> nil) and TAtlasEditorSettings.TrackLinesOn then
   begin
     mTracked := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems, mStore.Stamp(AFileName));
   end;

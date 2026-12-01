@@ -52,7 +52,7 @@ uses
   Atlas.Core.Lsp.Session,
   Atlas.IDE.Completion.History,
   Atlas.IDE.Completion.Favorites,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Windows,
@@ -159,29 +159,29 @@ end;
 
 procedure TAtlasEditorCompletionOpen.ApplyOptions;
 begin
-  FPopup.VisibleRows := TAtlasIdeSettings.Current.VisibleRows;
-  FPopup.ManualListWidth := TAtlasIdeSettings.Current.ListWidth;
-  FPopup.PanelWidthSetting := TAtlasIdeSettings.Current.PanelWidth;
-  FPopup.PanelCollapsed := TAtlasIdeSettings.Current.PanelCollapsed;
+  FPopup.VisibleRows := TAtlasEditorSettings.Current.VisibleRows;
+  FPopup.ManualListWidth := TAtlasEditorSettings.Current.ListWidth;
+  FPopup.PanelWidthSetting := TAtlasEditorSettings.Current.PanelWidth;
+  FPopup.PanelCollapsed := TAtlasEditorSettings.Current.PanelCollapsed;
   // Gruppen geerbter Member (#419), Chips (#422), lernende Gewichtung (#418).
-  FController.GroupInherited := TAtlasIdeSettings.Current.GroupInherited;
-  FPopup.DimInherited := TAtlasIdeSettings.Current.GroupInherited;
+  FController.GroupInherited := TAtlasEditorSettings.Current.GroupInherited;
+  FPopup.DimInherited := TAtlasEditorSettings.Current.GroupInherited;
   // Marke „Zweig 0“ an Feldern varianter Records (#846).
-  FPopup.ShowVariantBranch := TAtlasIdeSettings.Current.CompletionVariantBranch;
+  FPopup.ShowVariantBranch := TAtlasEditorSettings.Current.CompletionVariantBranch;
   // Einträge ohne Treffer zeigen (#497).
-  FController.ListMode := TAtlasListModes.ModeOf(TAtlasIdeSettings.Current.CompletionListMode);
-  FController.ListScope := TAtlasListModes.ScopeOf(TAtlasIdeSettings.Current.CompletionListScope);
+  FController.ListMode := TAtlasListModes.ModeOf(TAtlasEditorSettings.Current.CompletionListMode);
+  FController.ListScope := TAtlasListModes.ScopeOf(TAtlasEditorSettings.Current.CompletionListScope);
   // Während der Server indiziert, liefert er den vorhandenen Stand; die Fußzeile sagt es (#492).
   FPopup.Limited := IndexingNow;
   FPopup.Target := ActiveTarget;
-  FController.ChipsEnabled := TAtlasIdeSettings.Current.FilterChips;
+  FController.ChipsEnabled := TAtlasEditorSettings.Current.FilterChips;
   // Kontextabhängige Vorlagen des Servers (#51) hängen an derselben Einstellung.
-  FSources.SetSnippetsEnabled(TAtlasIdeSettings.Current.Snippets);
+  FSources.SetSnippetsEnabled(TAtlasEditorSettings.Current.Snippets);
   // Eigene Vorlagen auch ohne Code-Vorlagen in der Liste lesen: Postfix-Vorlagen (#188) hängen an
   // completion.postfixTemplates.
   RefreshSnippets;
   SendPostfixTemplates;
-  if TAtlasIdeSettings.Current.Learning then
+  if TAtlasEditorSettings.Current.Learning then
   begin
     FController.Usage := TAtlasIdeHistory.Instance;
   end
@@ -190,9 +190,9 @@ begin
     FController.Usage := nil;
   end;
   // Favoriten (#458): abgeschaltet weder Stern noch Sonderstellung.
-  FPopup.FavoritesEnabled := TAtlasIdeSettings.Current.Favorites;
-  FPopup.SelectionMarker := TAtlasIdeSettings.Current.SelectionMarker;
-  if TAtlasIdeSettings.Current.Favorites then
+  FPopup.FavoritesEnabled := TAtlasEditorSettings.Current.Favorites;
+  FPopup.SelectionMarker := TAtlasEditorSettings.Current.SelectionMarker;
+  if TAtlasEditorSettings.Current.Favorites then
   begin
     FController.Favorites := TAtlasIdeFavorites.Instance;
   end
@@ -224,7 +224,7 @@ begin
   FDelay.Character := ACharacter;
   FDelay.Window := AWindow;
   FDelay.State := TAtlasIdeEditorWindows.WindowState(AView, AWindow, AWindow);
-  FDelay.Timer.Interval := Cardinal(TAtlasIdeSettings.Current.OpenDelayMs);
+  FDelay.Timer.Interval := Cardinal(TAtlasEditorSettings.Current.OpenDelayMs);
   FDelay.Timer.Enabled := True;
 end;
 
@@ -287,7 +287,7 @@ begin
   end;
   CancelDelay;
   // Verzögerung bis zum Öffnen (ARG-046): nur beim automatischen Auslösen; DelayTimerTick ruft wieder auf.
-  if AAutomatic and not FDelay.Running and (TAtlasIdeSettings.Current.OpenDelayMs > 0) then
+  if AAutomatic and not FDelay.Running and (TAtlasEditorSettings.Current.OpenDelayMs > 0) then
   begin
     StartDelay(AView, mCursor.Line, mCharacter, mWindow);
     Exit(True);

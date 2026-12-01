@@ -91,13 +91,13 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
@@ -192,7 +192,7 @@ var
   mView: IOTAEditView;
 begin
   try
-    if not Wanted(TAtlasIdeSettings.Current) then
+    if not Wanted(TAtlasEditorSettings.Current) then
     begin
       Clear;
       Exit;
@@ -288,7 +288,7 @@ begin
     Exit;
   end;
   try
-    if not Wanted(TAtlasIdeSettings.Current) or (Context.LogicalLineNum - 1 <> FLine) then
+    if not Wanted(TAtlasEditorSettings.Current) or (Context.LogicalLineNum - 1 <> FLine) then
     begin
       Exit;
     end;

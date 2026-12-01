@@ -15,7 +15,7 @@ uses
   System.Types,
   Vcl.Graphics,
   ToolsAPI.Editor,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Core.Outline.StickyScroll,
@@ -111,7 +111,7 @@ uses
   System.Win.Registry,
   ToolsAPI,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.EditorSettings.Reader;
 
 const
   /// <summary>Namen im Farbschema des Editors (Editor\Highlight\…), wie die IDE sie schreibt.</summary>
@@ -345,7 +345,7 @@ var
   mIndex: Integer;
   mNesting: TAtlasRoutineNesting;
 begin
-  mNesting := TAtlasRoutineNesting.FromSettings(TAtlasIdeSettings.Current);
+  mNesting := TAtlasRoutineNesting.FromSettings(TAtlasEditorSettings.Current);
   for mSpan in ASpans do
   begin
     for mIndex := mSpan.Start - 1 to Min(High(AColors), mSpan.Start + mSpan.Length - 2) do
@@ -455,7 +455,7 @@ end;
 class procedure TAtlasStickyPaint.ApplyPairSpans(const ASpans: TArray<TAtlasPairSpan>; const AColors: TAtlasColors;
   var ACharColors: TArray<TColor>);
 begin
-  ApplySpans(ASpans, TAtlasRoutineNesting.PairPalette(AColors, TAtlasIdeSettings.Current), ACharColors);
+  ApplySpans(ASpans, TAtlasRoutineNesting.PairPalette(AColors, TAtlasEditorSettings.Current), ACharColors);
 end;
 
 end.
