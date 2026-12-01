@@ -115,7 +115,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Commands.ShortcutTips,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Commands.Usage,
@@ -180,16 +180,16 @@ begin
           TAtlasDiscoverSteps.EditorIndex(ATip.Column));
         if (ATip.Command <> '') and FindCommand(ATip.Command, mCommand) and (mCommand.ShortCut <> '') then
         begin
-          FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeDiscoverPressKey, [mCommand.ShortCut]));
+          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeDiscoverPressKey, [mCommand.ShortCut]));
         end;
       end;
     TAtlasDiscoverTry.NoSample:
-      FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeDiscoverNoSample, [ATip.Sample]));
+      FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeDiscoverNoSample, [ATip.Sample]));
     TAtlasDiscoverTry.RunCommand:
       // Über die Palette: zählt als Aufruf (#600) und steht im Verlauf.
       FRun(ATip.TryId);
     TAtlasDiscoverTry.NoCommand:
-      FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeDiscoverNoCommand, [ATip.TryId]));
+      FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeDiscoverNoCommand, [ATip.TryId]));
   end;
 end;
 

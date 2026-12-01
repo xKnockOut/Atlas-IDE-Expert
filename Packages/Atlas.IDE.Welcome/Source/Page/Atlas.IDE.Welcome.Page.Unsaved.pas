@@ -48,16 +48,17 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.WorkingCopies,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 {$SCOPEDENUMS ON}
   TAtlasUnsavedKind = Atlas.IDE.Welcome.Page.Contract.TAtlasUnsavedKind;
   TAtlasUnsavedLevel = Atlas.IDE.Welcome.Page.Contract.TAtlasUnsavedLevel;
-  TAtlasUnsavedAgeUnit = (Minutes, Hours, Days);
+  TAtlasUnsavedAgeUnit = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasUnsavedAgeUnit;
 {$SCOPEDENUMS OFF}
   TAtlasUnsavedKinds = set of TAtlasUnsavedKind;
 
@@ -112,21 +113,7 @@ type
   TAtlasUnsavedRow = Atlas.IDE.Welcome.Page.Contract.TAtlasUnsavedRow;
   TAtlasUnsavedView = Atlas.IDE.Welcome.Page.Contract.TAtlasUnsavedView;
 
-  /// <summary>Ein Branch zum Pushen mit Ziel und Commits („Push …“).</summary>
-  TAtlasUnsavedPush = record
-    Branch: string;
-    Remote: string;
-    /// <summary>Ziel auf dem Remote, z. B. "refs/heads/main".</summary>
-    RemoteRef: string;
-    /// <summary>Als verfolgten Branch eintragen (Branch ohne Upstream).</summary>
-    SetUpstream: Boolean;
-    /// <summary>Neueste zuerst, höchstens TAtlasWelcomeUnsaved.cPushListMax.</summary>
-    Commits: TArray<TAtlasVcsCommit>;
-    /// <summary>Es gibt mehr Commits als aufgeführt.</summary>
-    More: Boolean;
-    /// <summary>Ziel als Text, z. B. "origin/main".</summary>
-    function Target: string;
-  end;
+  TAtlasUnsavedPush = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasUnsavedPush;
 
   /// <summary>Änderungszeit einer Datei in UTC; False, wenn es sie nicht gibt.</summary>
   TAtlasUnsavedFileTime = reference to function(const AFileName: string; out AUtc: TDateTime): Boolean;
@@ -261,8 +248,6 @@ uses
   Atlas.Plugin.Projects.Summary.Json;
 
 const
-  /// <summary>Präfix eines Zweigs im Ziel eines Push.</summary>
-  cHeadsPrefix = 'refs/heads/';
   cMinutesPerHour = 60;
   /// <summary>Rundungszugaben: Ein Alter von genau 60 Minuten bzw. genau einer Schwelle zählt voll.</summary>
   cMinuteEpsilon = 1E-6;
@@ -332,20 +317,6 @@ begin
   Result.FileTime := AFileTime;
   Result.Expired := AExpired;
   Result.WorkingCopies := False;
-end;
-
-{ TAtlasUnsavedPush }
-
-function TAtlasUnsavedPush.Target: string;
-var
-  mName: string;
-begin
-  mName := RemoteRef;
-  if Copy(mName, 1, Length(cHeadsPrefix)) = cHeadsPrefix then
-  begin
-    mName := Copy(mName, Length(cHeadsPrefix) + 1, MaxInt);
-  end;
-  Result := Remote + '/' + mName;
 end;
 
 { Hilfen }
@@ -954,7 +925,7 @@ begin
     Exit;
   end;
   // Einmal je Arbeitskopie: beim ersten (zuletzt geöffneten) Projekt.
-  mKey := TAtlasProjectSummaries.NormalizedPath(AState.Root) + '|' + TAtlasWelcomeUnsaved.KindName(AKind);
+  mKey := SummaryNormalizedPath(AState.Root) + '|' + TAtlasWelcomeUnsaved.KindName(AKind);
   for mKnown in Seen do
   begin
     if mKnown = mKey then
@@ -1097,7 +1068,7 @@ begin
   end;
   if AItem.Since > 0 then
   begin
-    Result.AddPair('since', TAtlasProjectSummaries.TimeText(AItem.Since));
+    Result.AddPair('since', SummaryTimeText(AItem.Since));
   end;
   if Length(AItem.Branches) > 0 then
   begin
@@ -1121,7 +1092,7 @@ begin
   Result := TJSONObject.Create;
   if AState.At > 0 then
   begin
-    Result.AddPair('at', TAtlasProjectSummaries.TimeText(AState.At));
+    Result.AddPair('at', SummaryTimeText(AState.At));
   end;
   Result.AddPair('kind', AState.Kind);
   TJsonBuild.AddText(Result, 'root', AState.Root);
@@ -1139,7 +1110,7 @@ begin
     for mIgnored in AState.Ignored do
     begin
       mIgnore.AddPair(TAtlasWelcomeUnsaved.KindName(mIgnored.Kind),
-        TAtlasProjectSummaries.TimeText(mIgnored.UntilUtc));
+        SummaryTimeText(mIgnored.UntilUtc));
     end;
   end;
 end;
@@ -1183,7 +1154,7 @@ begin
   AItem.Added := TJsonRead.IntOr(mEntry, 'added', 0);
   AItem.Deleted := TJsonRead.IntOr(mEntry, 'deleted', 0);
   AItem.Commits := TJsonRead.IntOr(mEntry, 'commits', -1);
-  AItem.Since := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(mEntry, 'since'));
+  AItem.Since := SummaryTimeOf(TJsonRead.Text(mEntry, 'since'));
   AItem.Name := TJsonRead.Text(mEntry, 'name');
   AItem.Ref := TJsonRead.Text(mEntry, 'ref');
   AItem.Branches := TJsonRead.Strings(mEntry.GetValue('branches'));
@@ -1225,7 +1196,7 @@ begin
     mPair := AIgnore.Pairs[mIndex];
     if TAtlasWelcomeUnsaved.KindOf(mPair.JsonString.Value, mIgnored.Kind) and (mPair.JsonValue is TJSONString) then
     begin
-      mIgnored.UntilUtc := TAtlasProjectSummaries.TimeOf(TJSONString(mPair.JsonValue).Value);
+      mIgnored.UntilUtc := SummaryTimeOf(TJSONString(mPair.JsonValue).Value);
       if mIgnored.UntilUtc > 0 then
       begin
         Result := Result + [mIgnored];
@@ -1243,7 +1214,7 @@ begin
     Exit;
   end;
   AState.Known := True;
-  AState.At := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(ASection, 'at'));
+  AState.At := SummaryTimeOf(TJsonRead.Text(ASection, 'at'));
   AState.Kind := LowerCase(TJsonRead.Text(ASection, 'kind'));
   AState.Root := TJsonRead.Text(ASection, 'root');
   AState.Branch := TJsonRead.Text(ASection, 'branch');

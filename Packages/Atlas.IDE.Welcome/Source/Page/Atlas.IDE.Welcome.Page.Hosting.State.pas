@@ -29,9 +29,9 @@ uses
   Vcl.ExtCtrls,
   Vcl.Graphics,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Welcome.Page.State,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 
@@ -94,7 +94,8 @@ uses
   System.Math,
   Vcl.Themes,
   Atlas.Plugin.Product.Version,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Abstand zwischen dem Text und dem rechtsbündigen Zusatz (logische Pixel bei 96 dpi).</summary>
@@ -168,7 +169,7 @@ begin
   begin
     mWanted[mKind] := False;
   end;
-  for mKind in TAtlasWelcomeState.Buttons(FRows) do
+  for mKind in TAtlasWelcomeRules.Status.StateButtons(FRows) do
   begin
     mWanted[mKind] := True;
   end;

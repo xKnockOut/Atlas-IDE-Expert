@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Page.Backup,
@@ -235,7 +235,7 @@ begin
       TAtlasDataFile.Write(PendingFile, mSnapshot);
       if Assigned(FMessage) then
       begin
-        FMessage(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeRetired));
+        FMessage(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeRetired));
       end;
     end);
 end;
@@ -266,7 +266,7 @@ begin
       begin
         if Assigned(FMessage) then
         begin
-          FMessage(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeBackupFailed, [E.Message]));
+          FMessage(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeBackupFailed, [E.Message]));
         end;
         Exit;
       end;
@@ -277,7 +277,7 @@ begin
   Result := True;
   if AReport and Assigned(FMessage) then
   begin
-    FMessage(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeApplied));
+    FMessage(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeApplied));
   end;
 end;
 
@@ -297,7 +297,7 @@ begin
   begin
     if AReport and Assigned(FMessage) then
     begin
-      FMessage(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeNoBackup));
+      FMessage(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeNoBackup));
     end;
     Exit;
   end;
@@ -306,7 +306,7 @@ begin
   System.SysUtils.DeleteFile(mBackup);
   if AReport and Assigned(FMessage) then
   begin
-    FMessage(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeResetDone));
+    FMessage(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeResetDone));
   end;
 end;
 

@@ -27,9 +27,9 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasWhatsNewSwitch = Atlas.IDE.Welcome.Page.Contract.Sources.TAtlasWhatsNewSwitch;
@@ -123,9 +123,10 @@ uses
   Winapi.Windows,
   System.Math,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Schmaler bricht der Text eines Eintrags nicht um (logische Pixel bei 96 dpi).</summary>
@@ -189,7 +190,7 @@ var
 begin
   mInExperimental := False;
   // Experimentelle Einträge nach den übrigen unter eigener Überschrift (#834).
-  for mItem in TAtlasWhatsNew.Ordered(AVersion.Items) do
+  for mItem in TAtlasWelcomeRules.Status.NewsOrdered(AVersion.Items) do
   begin
     mSection := nil;
     if mItem.Experimental and not mInExperimental then
@@ -217,7 +218,7 @@ begin
   Result.Item := AItem;
   Result.Title := FFrame.Add(TLabel.Create(nil));
   // Englisch mit englischer IDE (#1458).
-  Result.Title.Caption := AItem.TitleFor(TAtlasStrings.Language = TAtlasLanguage.English);
+  Result.Title.Caption := TAtlasWelcomeRules.Status.NewsTitle(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
   Result.Title.Font.Style := [fsBold];
   mKeyText := '';
   if (FFrame.FSource <> nil) and (AItem.Key <> '') then
@@ -234,7 +235,7 @@ begin
   begin
     Result.Text := FFrame.Add(TAtlasWrapLabel.Create(nil));
     Result.Text.AutoSize := True;
-    Result.Text.Caption := AItem.TextFor(TAtlasStrings.Language = TAtlasLanguage.English);
+    Result.Text.Caption := TAtlasWelcomeRules.Status.NewsText(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
   end;
   Result.Switch := NewSwitch(AItem.Setting);
   if (FFrame.FSource <> nil) and FFrame.FSource.CanTry(AItem) then

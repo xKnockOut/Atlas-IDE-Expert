@@ -7,10 +7,12 @@
 
 interface
 
+uses
+  Atlas.IDE.Welcome.Page.Contract.Views;
+
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Night 0–4 Uhr, Morning 5–10, Day 11–17, Evening 18–23.</summary>
-  TAtlasDayTime = (Night, Morning, Day, Evening);
+  TAtlasDayTime = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasDayTime;
 {$SCOPEDENUMS OFF}
 
   TAtlasWelcomeGreeting = class

@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Help,
   Atlas.IDE.Welcome.Page.Hosting.Help,
   Atlas.IDE.Welcome.Page.Contract.Sources;

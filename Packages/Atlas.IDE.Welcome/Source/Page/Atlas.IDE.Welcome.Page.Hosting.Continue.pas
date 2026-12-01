@@ -39,12 +39,11 @@ uses
   Vcl.ComCtrls,
   Vcl.Graphics,
   Vcl.Menus,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 
@@ -236,15 +235,15 @@ uses
   System.UITypes,
   Winapi.Windows,
   Vcl.Themes,
-  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Text.Uris,
   Atlas.Text.Arrays,
   Atlas.Plugin.Calls.Optional,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Marke mit dem Stand der letzten Schnellaktion: Innenabstand links und rechts, Unterkante und
@@ -456,7 +455,7 @@ begin
   begin
     mProject := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedAllProjects);
   end;
-  Result := [KindText(AItem.Kind), mText, AItem.Place, mProject];
+  Result := [KindText(AItem.Kind), mText, TAtlasWelcomeRules.Work.Place(AItem), mProject];
 end;
 
 class function TAtlasContinueTexts.KindText(AKind: TAtlasSavedKind): string;
@@ -813,7 +812,7 @@ var
   mCells: TArray<string>;
   mIndex: Integer;
 begin
-  FShownSaved := TAtlasWelcomeSaved.Filter(FSaved, FFilter.Text);
+  FShownSaved := TAtlasWelcomeRules.Work.Filter(FSaved, FFilter.Text);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;

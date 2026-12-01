@@ -24,11 +24,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Core.Projects.Setup,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Generate.Contract,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   /// <summary>Ende des Baseline-Laufs im Hauptthread; ATotal und AFiles nur mit ASucceeded.</summary>
@@ -45,26 +46,10 @@ type
   /// <summary>Was Refresh meldet: neu anmelden (Titel geändert), neu ordnen (Karte erscheint oder verschwindet)
   /// oder nur den Bereich neu zeichnen.</summary>
   TAtlasSetupRefresh = (Announce, Reorder, Redraw);
-  TAtlasSetupFindingKind = (MissingUnit, UndefinedDefine, Hint);
+  TAtlasSetupFindingKind = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasSetupFindingKind;
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Zeile unter „Suchpfade und Defines prüfen“.</summary>
-  TAtlasSetupLine = record
-    Kind: TAtlasSetupFindingKind;
-    Name: string;
-    /// <summary>Projekt bei einer Projektgruppe; '' sonst.</summary>
-    Project: string;
-    /// <summary>Kein sicherer Fund; Macros nennt die übersprungenen Makros („$(A), $(B)“).</summary>
-    Uncertain: Boolean;
-    Macros: string;
-    /// <summary>Relativ zum Projektordner.</summary>
-    FileName: string;
-    /// <summary>Ab 1; 0 = ohne.</summary>
-    Line: Integer;
-    Count: Integer;
-    /// <summary>Define: Vorschlag (Tippfehler?); Hinweis: Unit im Suchpfad, '' = Package ohne Quelle.</summary>
-    Note: string;
-  end;
+  TAtlasSetupLine = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasSetupLine;
 
   TAtlasSetupCard = Atlas.IDE.Welcome.Page.Contract.TAtlasSetupCard;
 
@@ -84,7 +69,7 @@ type
     /// <summary>Höchstens so viele Makros nennt MacroList, dann „…“.</summary>
     cMaxMacros = 3;
     /// <summary>Höchstens so viele Funde stehen in der Karte; der Rest als „… und n weitere“.</summary>
-    cMaxLines = 6;
+    cMaxLines = cAtlasSetupMaxLines;
   public
     /// <summary>Karte zeigen? ASetupOn = welcomePage.projectSetup.</summary>
     class function ShowCard(ASetupOn: Boolean; const AFacts: TAtlasSetupFacts): Boolean; static;

@@ -23,9 +23,9 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.ContinueIssues,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 
@@ -95,15 +95,16 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Continue,
   System.DateUtils,
   System.UITypes,
   Vcl.Forms,
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
-  Atlas.Text.Uris;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.Text.Uris,
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   cSeparator = ' · ';
@@ -157,7 +158,7 @@ begin
     Exit;
   end;
   mAtLocal := TTimeZone.Local.ToLocalTime(AAtUtc);
-  case TAtlasWelcomeContinue.Age(mAtLocal, TTimeZone.Local.ToLocalTime(ANowUtc), mValue) of
+  case TAtlasWelcomeRules.Work.Age(mAtLocal, TTimeZone.Local.ToLocalTime(ANowUtc), mValue) of
     TAtlasContinueAge.JustNow:
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueJustNow);
     TAtlasContinueAge.Minutes:

@@ -98,7 +98,8 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.WhatsNew,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Shell.Texts;
 
 const
   cRowHeight = 28;
@@ -348,7 +349,7 @@ begin
   mRow := AHost.AddRow(cRowHeight, TArray<string>.Create(cActiveKey, cLayoutsKey));
   mCaption := TLabel.Create(AOwner);
   mCaption.Parent := mRow;
-  mCaption.Caption := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeActiveLayout);
+  mCaption.Caption := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeActiveLayout);
   mCaption.Left := 0;
   mCaption.Top := mCaption.ScaleValue(cLabelTop);
   // Ohne Fenster füllbar (TAtlasChoiceBox): Die IDE lädt die Seite, bevor sie ein übergeordnetes Fenster hat.
@@ -358,12 +359,12 @@ begin
   FChoice.Top := 1;
   FChoice.Width := FChoice.ScaleValue(cChoiceWidth);
   FChoice.OnChange := ChoiceChange;
-  FNew := AddButton(mRow, AOwner, FChoice, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeLayoutNew),
+  FNew := AddButton(mRow, AOwner, FChoice, TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutNew),
     NewClick);
   FRename := AddButton(mRow, AOwner, FNew,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeLayoutRename), RenameClick);
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutRename), RenameClick);
   FDelete := AddButton(mRow, AOwner, FRename,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeLayoutDelete), DeleteClick);
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayoutDelete), DeleteClick);
 end;
 
 procedure TAtlasWelcomeSettingsLayouts.Track(const ASwitches: TArray<TAtlasWelcomeSwitch>;

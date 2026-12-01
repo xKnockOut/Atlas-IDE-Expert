@@ -27,11 +27,12 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Graphics,
-  Atlas.Core.Projects.Setup,
-  Atlas.Core.Generate.FileTemplates,
-  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Plugin.Generate.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 
@@ -63,7 +64,7 @@ type
     Texts: array[TAtlasSetupStep] of TLabel;
     BaselineInfo: TLabel;
     PathsInfo: TLabel;
-    Findings: array[0..TAtlasWelcomeSetup.cMaxLines - 1] of TLabel;
+    Findings: array[0..cAtlasSetupMaxLines - 1] of TLabel;
     More: TLabel;
     /// <summary>Hinweis zur Edition der IDE (#1822) über „Nicht mehr fragen“.</summary>
     Edition: TLabel;
@@ -135,9 +136,9 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
-  Atlas.Vcl.Theme.Service;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   cCheckMark = #$2713;
@@ -268,7 +269,7 @@ begin
     mText := FFrame.FLabels.Texts[mStep];
     mMark.Visible := FShow;
     mText.Visible := FShow;
-    if FFrame.FCard.StepDone(mStep) then
+    if TAtlasWelcomeRules.Setup.StepDone(FFrame.FCard, mStep) then
     begin
       mMark.Caption := cCheckMark;
       mMark.Font.Color := TAtlasWelcomeSetupFrame.cDoneColor;
@@ -291,12 +292,14 @@ begin
   mCard := FFrame.FCard;
   mHasSource := FFrame.FSource <> nil;
   // Schritt 2: Auswahl und „Anlegen …“, solange keine Datei da ist.
-  FFrame.FTemplate.Visible := FShow and not mCard.StepDone(TAtlasSetupStep.Config);
+  FFrame.FTemplate.Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard, TAtlasSetupStep.Config);
   FFrame.FButtons[TAtlasSetupButton.CreateConfig].Visible := FFrame.FTemplate.Visible;
   FFrame.FButtons[TAtlasSetupButton.CreateConfig].Enabled := mHasSource;
   // Schritt 3 und 4: Knopf, solange offen; ohne geöffnetes Projekt „Projekt öffnen“.
-  FFrame.FButtons[TAtlasSetupButton.Baseline].Visible := FShow and not mCard.StepDone(TAtlasSetupStep.Baseline);
-  FFrame.FButtons[TAtlasSetupButton.Paths].Visible := FShow and not mCard.StepDone(TAtlasSetupStep.Paths);
+  FFrame.FButtons[TAtlasSetupButton.Baseline].Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard,
+    TAtlasSetupStep.Baseline);
+  FFrame.FButtons[TAtlasSetupButton.Paths].Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard,
+    TAtlasSetupStep.Paths);
   if mCard.ProjectOpen then
   begin
     FFrame.FButtons[TAtlasSetupButton.Baseline].Caption := TAtlasSetupTexts.ButtonCaption(TAtlasSetupButton.Baseline);
@@ -352,7 +355,7 @@ begin
   mMore := 0;
   if FShow and (FFrame.FCard.Paths <> TAtlasSetupRun.Running) then
   begin
-    mLines := TAtlasWelcomeSetup.Lines(FFrame.FCard.Facts.Setup, Length(FFrame.FLabels.Findings), mMore);
+    mLines := TAtlasWelcomeRules.Setup.Lines(FFrame.FCard.Facts.Setup, Length(FFrame.FLabels.Findings), mMore);
   end;
   for mIndex := Low(FFrame.FLabels.Findings) to High(FFrame.FLabels.Findings) do
   begin
@@ -707,7 +710,7 @@ begin
         Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupFoundNoConfig);
       end;
     TAtlasSetupStep.Config:
-      if ACard.StepDone(AStep) then
+      if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
       begin
         Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigDone, [ACard.ConfigName]);
       end
@@ -719,9 +722,9 @@ begin
       if ACard.Baseline = TAtlasSetupRun.Running then
       begin
         Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupBaselineRunning,
-          [TAtlasWelcomeSetup.Elapsed(ACard.BaselineStarted, ANow)]);
+          [TAtlasWelcomeRules.Setup.Elapsed(ACard.BaselineStarted, ANow)]);
       end
-      else if ACard.StepDone(AStep) then
+      else if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
       begin
         Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupBaselineDone);
       end
@@ -733,9 +736,9 @@ begin
     if ACard.Paths = TAtlasSetupRun.Running then
     begin
       Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupPathsRunning,
-        [TAtlasWelcomeSetup.Elapsed(ACard.PathsStarted, ANow)]);
+        [TAtlasWelcomeRules.Setup.Elapsed(ACard.PathsStarted, ANow)]);
     end
-    else if ACard.StepDone(AStep) then
+    else if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
     begin
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupPathsDone);
     end
@@ -824,7 +827,7 @@ begin
   if mUncertain > 0 then
   begin
     mParts := mParts + [TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupPathsUncertain, [mUncertain,
-      TAtlasWelcomeSetup.MacroList(mSetup.SkippedMacros)])];
+      TAtlasWelcomeRules.Setup.MacroList(mSetup.SkippedMacros)])];
   end;
   Result := string.Join(sLineBreak, mParts);
 end;

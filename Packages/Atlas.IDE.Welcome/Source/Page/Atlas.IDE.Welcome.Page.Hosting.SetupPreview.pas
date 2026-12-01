@@ -44,7 +44,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling;
 

@@ -23,7 +23,7 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Welcome.Page.Search;
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TAtlasWelcomeSearchQuery = reference to function(const APattern: string): TArray<TAtlasWelcomeSearchResult>;
@@ -108,7 +108,8 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   cVisibleRows = 18;
@@ -414,8 +415,8 @@ begin
   begin
     FResults := FOnQuery(FEdit.Text);
   end;
-  FHits := TAtlasWelcomeSearch.Flatten(FResults);
-  FRows := TAtlasWelcomeSearch.Rows(FResults);
+  FHits := TAtlasWelcomeRules.Search.Flatten(FResults);
+  FRows := TAtlasWelcomeRules.Search.Rows(FResults);
   FSelected := -1;
   if Length(FHits) > 0 then
   begin

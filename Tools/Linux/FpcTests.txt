@@ -850,7 +850,8 @@ Atlas.UI.Tracker.Strings.Tests
 Atlas.UI.Tracker.GitHubStrings.Tests
 Atlas.UI.Undo.Strings.Tests
 Atlas.UI.VersionControl.Strings.Tests
-Atlas.IDE.Welcome.Page.Hosting.Strings.Tests
+Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
+Atlas.IDE.Welcome.Shell.Texts.Tests
 Atlas.Core.Hover.Layout.Tests
 Atlas.Core.Hover.Layout.Painter.Tests
 Atlas.Core.Hover.Layout.Members.Tests

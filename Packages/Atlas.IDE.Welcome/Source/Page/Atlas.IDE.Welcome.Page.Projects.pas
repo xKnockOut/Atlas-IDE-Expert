@@ -23,28 +23,16 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasProjectPillKind = (Build, BuildErrors, CheckErrors, Changes, Sync, Rules);
-  TAtlasProjectPillLevel = (Neutral, Good, Warning, Error);
+  TAtlasProjectPillKind = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasProjectPillKind;
+  TAtlasProjectPillLevel = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasProjectPillLevel;
 {$SCOPEDENUMS OFF}
 
-  TAtlasProjectPill = record
-    Kind: TAtlasProjectPillKind;
-    Level: TAtlasProjectPillLevel;
-    /// <summary>Build: Fehler, Warnungen, Hinweise; BuildErrors und CheckErrors: Fehler in A; Changes: Dateien
-    /// in A; Sync: vor (A) und hinter (B) dem Upstream; Rules: neue Treffer in A.</summary>
-    A: Integer;
-    B: Integer;
-    C: Integer;
-    /// <summary>Sprungziel der Fehler-Marken; leer = nicht anklickbar.</summary>
-    Target: TAtlasProjectLocation;
-    class function Create(AKind: TAtlasProjectPillKind; ALevel: TAtlasProjectPillLevel; AA, AB,
-      AC: Integer): TAtlasProjectPill; static;
-    function Clickable: Boolean;
-  end;
+  TAtlasProjectPill = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasProjectPill;
 
   TAtlasProjectEntry = Atlas.IDE.Welcome.Page.Contract.TAtlasProjectEntry;
   TAtlasProjectEntries = Atlas.IDE.Welcome.Page.Contract.TAtlasProjectEntries;
@@ -93,24 +81,6 @@ const
   /// <summary>Ab so vielen Teilen bleiben Anfang und Ende stehen und die Mitte entfällt.</summary>
   cMinShortParts = 3;
   cEllipsis = #$2026;
-
-{ TAtlasProjectPill }
-
-class function TAtlasProjectPill.Create(AKind: TAtlasProjectPillKind; ALevel: TAtlasProjectPillLevel; AA, AB,
-  AC: Integer): TAtlasProjectPill;
-begin
-  Result := Default(TAtlasProjectPill);
-  Result.Kind := AKind;
-  Result.Level := ALevel;
-  Result.A := AA;
-  Result.B := AB;
-  Result.C := AC;
-end;
-
-function TAtlasProjectPill.Clickable: Boolean;
-begin
-  Result := not Target.IsEmpty;
-end;
 
 { TAtlasWelcomeProjects }
 

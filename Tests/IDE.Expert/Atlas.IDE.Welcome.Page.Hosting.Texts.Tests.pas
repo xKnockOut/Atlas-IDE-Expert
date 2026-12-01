@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.Texts.Tests;
 
-// Texte des Moduls Willkommensseite (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
+// Texte der Ansichten der Willkommensseite (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
 interface
 
@@ -25,7 +25,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   System.SysUtils;
 
 { TAtlasWelcomeStringsTests }

@@ -115,7 +115,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Page.Search,
   Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Push,
   Atlas.IDE.Foundation.Settings,
@@ -333,7 +333,7 @@ var
 begin
   if not FileExists(AProject) then
   begin
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [AProject]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [AProject]));
     Exit;
   end;
   // Schon offen: nicht neu laden.
@@ -376,17 +376,17 @@ class function TAtlasIdeUnsaved.KindText(AKind: Integer): string;
 begin
   case TAtlasUnsavedSession.ChangeText(TAtlasVcsChangeKind(AKind)) of
     TAtlasUnsavedChangeText.Added:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindAdded);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindAdded);
     TAtlasUnsavedChangeText.Untracked:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindUntracked);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindUntracked);
     TAtlasUnsavedChangeText.Deleted:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindDeleted);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindDeleted);
     TAtlasUnsavedChangeText.Renamed:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindRenamed);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindRenamed);
     TAtlasUnsavedChangeText.Conflicted:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindConflicted);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindConflicted);
   else
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedKindModified);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindModified);
   end;
 end;
 
@@ -442,7 +442,7 @@ end;
 function TAtlasIdeUnsaved.Section: TAtlasWelcomeSection;
 begin
   Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cUnsaved,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeUnsavedTitle), cOrder, TAtlasWelcomeColumn.Right,
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedTitle), cOrder, TAtlasWelcomeColumn.Right,
     function: Boolean
     begin
       Result := IsVisible;
@@ -610,12 +610,12 @@ begin
         begin
           if mOutcome <> TAtlasVcsOutcome.Ok then
           begin
-            FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedQueryFailed, [mRow.Name,
+            FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedQueryFailed, [mRow.Name,
               AtlasVcsOutcomeName(mOutcome)]));
           end
           else if Length(mPlans) = 0 then
           begin
-            FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedPushNothing, [mRow.Name]));
+            FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushNothing, [mRow.Name]));
           end
           else if TAtlasPushDialog.Confirm(mRow.Name, mPlans, nil) then
           begin
@@ -652,7 +652,7 @@ begin
     for mChange in mChanges do
     begin
       mEntry := TAtlasResultEntry.Create(mChange.Path, 0, 0);
-      mEntry.Text := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedInStash, [mStashes[mIndex].Message,
+      mEntry.Text := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedInStash, [mStashes[mIndex].Message,
         TAtlasIdeUnsaved.KindText(Ord(mChange.Kind))]);
       AEntries := AEntries + [mEntry];
     end;
@@ -724,7 +724,7 @@ begin
     end,
     procedure
     var
-      mTitle: TAtlasWelcomeTextId;
+      mTitle: TAtlasWelcomeShellTextId;
     begin
       if (mKeep = nil) or FStopped then
       begin
@@ -732,16 +732,16 @@ begin
       end;
       if mOutcome <> TAtlasVcsOutcome.Ok then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedQueryFailed,
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedQueryFailed,
           [mRow.Name, AtlasVcsOutcomeName(mOutcome)]));
         Exit;
       end;
-      mTitle := TAtlasWelcomeTextId.WelcomeUnsavedChangesTitle;
+      mTitle := TAtlasWelcomeShellTextId.WelcomeUnsavedChangesTitle;
       if mRow.Item.Kind = TAtlasUnsavedKind.Stashes then
       begin
-        mTitle := TAtlasWelcomeTextId.WelcomeUnsavedStashTitle;
+        mTitle := TAtlasWelcomeShellTextId.WelcomeUnsavedStashTitle;
       end;
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeStrings.Fmt(mTitle, [mRow.Name, Length(mEntries)]), mEntries);
+      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(mTitle, [mRow.Name, Length(mEntries)]), mEntries);
     end);
 end;
 
@@ -764,7 +764,7 @@ begin
       end
       else
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [mProject]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [mProject]));
       end;
     end);
 end;
@@ -794,12 +794,12 @@ begin
   mOutcome := TAtlasUnsavedSession.OutcomeAt(AOutcomes, AIndex);
   if mOutcome = TAtlasVcsOutcome.Ok then
   begin
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedPushDone, [AName, APlans[AIndex].Branch,
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushDone, [AName, APlans[AIndex].Branch,
       APlans[AIndex].Target]);
   end
   else
   begin
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedPushFailed, [AName, APlans[AIndex].Branch,
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushFailed, [AName, APlans[AIndex].Branch,
       APlans[AIndex].Target, AtlasVcsOutcomeName(mOutcome)]);
   end;
 end;

@@ -8,7 +8,7 @@ interface
 
 uses
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.QuickActions;
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Texte und Farben der Schnellaktionen ohne Steuerelement: Beschriftung, Marke und Tooltip.</summary>
@@ -41,7 +41,8 @@ uses
   Vcl.Menus, // ShortCutToText
   Atlas.VersionControl.Repository.Pull,
   Atlas.Plugin.Localization.Strings, // TAtlasStrings
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Farben der Marken wie im Bereich „Projekte“ (#592): grün, gelb, rot, grau.</summary>
@@ -223,7 +224,7 @@ begin
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickHintTasks);
   else
     Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickHintConsole,
-      [TAtlasWelcomeQuickActions.NormalizedConsole(AConsole)]);
+      [TAtlasWelcomeRules.QuickActions.NormalizedConsole(AConsole)]);
   end;
 end;
 

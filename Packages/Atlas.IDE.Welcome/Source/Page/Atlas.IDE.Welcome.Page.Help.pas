@@ -11,11 +11,12 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasHelpButton = (Docs, Keys, Report, Donate);
+  TAtlasHelpButton = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasHelpButton;
 {$SCOPEDENUMS OFF}
 
   TAtlasHelp = class

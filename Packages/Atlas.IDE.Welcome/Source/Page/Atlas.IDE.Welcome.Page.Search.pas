@@ -19,57 +19,23 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasWelcomeSearchGroup = (Projects, Files, Symbols, Commands);
+  TAtlasWelcomeSearchGroup = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasWelcomeSearchGroup;
 {$SCOPEDENUMS OFF}
 
-  TAtlasWelcomeHit = record
-    Group: TAtlasWelcomeSearchGroup;
-    /// <summary>Angezeigter und bewerteter Text (Projektname, Dateiname, Symbol, Befehl).</summary>
-    Caption: string;
-    /// <summary>Gedimmt dahinter: Ordner, Projekt, Container, Kürzel.</summary>
-    Detail: string;
-    /// <summary>Weiterer Text zum Bewerten (Kennung eines Befehls); '' ohne.</summary>
-    Alias: string;
-    /// <summary>Projektdatei, Unit oder Befehlskennung.</summary>
-    Target: string;
-    /// <summary>Projekt, das vor der Datei geöffnet wird ('' = keins).</summary>
-    Project: string;
-    /// <summary>Stelle in der Datei, 0-basiert wie LSP; -1 ohne.</summary>
-    Line: Integer;
-    Character: Integer;
-    /// <summary>Schon vom Server gefiltert (Symbole): passt immer, Reihenfolge bleibt.</summary>
-    Prefiltered: Boolean;
-    Score: Integer;
-    class function Create(AGroup: TAtlasWelcomeSearchGroup; const ACaption, ADetail, ATarget: string): TAtlasWelcomeHit;
-      static;
-  end;
+  TAtlasWelcomeHit = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasWelcomeHit;
 
-  TAtlasWelcomeSearchResult = record
-    Group: TAtlasWelcomeSearchGroup;
-    Hits: TArray<TAtlasWelcomeHit>;
-    /// <summary>Statt Treffern (Symbole ohne Server); '' ohne.</summary>
-    Hint: string;
-    /// <summary>Weitere Treffer über der Grenze.</summary>
-    More: Integer;
-  end;
+  TAtlasWelcomeSearchResult = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasWelcomeSearchResult;
 
 {$SCOPEDENUMS ON}
-  /// <summary>Zeile der Ergebnisliste: Gruppenkopf, Treffer, Hinweis oder „weitere“.</summary>
-  TAtlasWelcomeRowKind = (Group, Hit, Hint, More);
+  TAtlasWelcomeRowKind = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasWelcomeRowKind;
 {$SCOPEDENUMS OFF}
 
-  TAtlasWelcomeSearchRow = record
-    Kind: TAtlasWelcomeRowKind;
-    Group: TAtlasWelcomeSearchGroup;
-    /// <summary>Treffer: Index in Flatten; More: Zahl weiterer Treffer; sonst -1.</summary>
-    Index: Integer;
-    /// <summary>Hinweistext (Hint).</summary>
-    Text: string;
-  end;
+  TAtlasWelcomeSearchRow = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasWelcomeSearchRow;
 
   TAtlasWelcomeSearch = class
   public const
@@ -111,20 +77,6 @@ uses
 const
   /// <summary>Länge der Wurzel eines Laufwerkspfads („C:\“).</summary>
   cDriveRootLength = 3;
-
-{ TAtlasWelcomeHit }
-
-class function TAtlasWelcomeHit.Create(AGroup: TAtlasWelcomeSearchGroup; const ACaption, ADetail,
-  ATarget: string): TAtlasWelcomeHit;
-begin
-  Result := Default(TAtlasWelcomeHit);
-  Result.Group := AGroup;
-  Result.Caption := ACaption;
-  Result.Detail := ADetail;
-  Result.Target := ATarget;
-  Result.Line := -1;
-  Result.Character := -1;
-end;
 
 { TAtlasWelcomeSearch }
 

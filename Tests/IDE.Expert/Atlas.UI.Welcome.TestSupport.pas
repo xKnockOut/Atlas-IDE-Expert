@@ -1,6 +1,6 @@
 ﻿unit Atlas.UI.Welcome.TestSupport;
 
-// Gemeinsame Hilfen der Willkommens-Tests (Atlas.UI.Welcome.*.Tests).
+// Gemeinsame Hilfen der Willkommens-Tests; setzt die Regeln der Ansichten wie die Shell (TAtlasWelcomeRules).
 
 interface
 
@@ -34,7 +34,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.UI.Settings.Contract,
   Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper;
+  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
+  Atlas.IDE.Welcome.Page.Providers.Rules,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 type
   TWelcomeSettingsProvider = class(TInterfacedObject, IAtlasSettingsSectionProvider)
@@ -93,5 +95,9 @@ function Section(const AId: string; AOrder: Integer; AColumn: TAtlasWelcomeColum
 begin
   Result := TAtlasWelcomeSection.Create(AId, 'Titel ' + AId, AOrder, AColumn, nil);
 end;
+
+initialization
+  // Wie die Shell beim Anmelden des Moduls: Die Ansichten fragen ihre Regeln über TAtlasWelcomeRules.
+  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
 
 end.

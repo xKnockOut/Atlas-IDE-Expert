@@ -37,7 +37,7 @@ uses
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.WhatsNew,

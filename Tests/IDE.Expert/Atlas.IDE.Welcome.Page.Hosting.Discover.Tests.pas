@@ -211,8 +211,8 @@ begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasDiscoverImage' + IntToStr(Random(1000000)));
   ForceDirectories(mFolder);
   mFileName := TPath.Combine(mFolder, 'tipp.png');
-  mPng := TPngImage.CreateBlank(COLOR_RGB, 8, TAtlasWelcomeDiscoverFrame.cImageWidth,
-    TAtlasWelcomeDiscoverFrame.cImageHeight);
+  mPng := TPngImage.CreateBlank(COLOR_RGB, 8, TAtlasWelcomeDiscoverFrame.ImageWidth,
+    TAtlasWelcomeDiscoverFrame.ImageHeight);
   try
     mPng.SaveToFile(mFileName);
   finally
@@ -230,9 +230,9 @@ begin
     mFrame.Source := mSource;
     Assert.IsTrue(mFrame.Image.Visible, 'Bild geladen');
     Assert.IsTrue(mFrame.Image.Width <= mFrame.ClientWidth);
-    Assert.IsTrue(mFrame.Image.Width >= TAtlasWelcomeDiscoverFrame.cImageWidth, 'bei 100 % volle Größe, sonst mehr');
-    Assert.IsTrue(Abs(mFrame.Image.Height - mFrame.Image.Width * TAtlasWelcomeDiscoverFrame.cImageHeight div
-      TAtlasWelcomeDiscoverFrame.cImageWidth) <= 1, 'Seitenverhältnis bleibt');
+    Assert.IsTrue(mFrame.Image.Width >= TAtlasWelcomeDiscoverFrame.ImageWidth, 'bei 100 % volle Größe, sonst mehr');
+    Assert.IsTrue(Abs(mFrame.Image.Height - mFrame.Image.Width * TAtlasWelcomeDiscoverFrame.ImageHeight div
+      TAtlasWelcomeDiscoverFrame.ImageWidth) <= 1, 'Seitenverhältnis bleibt');
     Assert.IsTrue(mFrame.TipTitle.Top >= mFrame.Image.Top + mFrame.Image.Height, 'Titel unter dem Bild');
     Assert.AreEqual(mFrame.Image.Left, mFrame.TipTitle.Left, 'Text bündig mit dem Bild');
     Assert.IsTrue(mFrame.PreferredHeight > mFrame.Image.Height, 'Höhe mit Bild');

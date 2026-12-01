@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Base.Core.VersionControl;
 
@@ -43,7 +43,7 @@ begin
   for mFileName in TAtlasContinueSession.OwnFirst(ACommit.Files, AFiles) do
   begin
     mEntry := TAtlasResultEntry.Create(mFileName, 0, 0);
-    mEntry.Text := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitFile,
+    mEntry.Text := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueCommitFile,
       [ACommit.Commit.ShortHash]);
     Result := Result + [mEntry];
   end;
@@ -59,7 +59,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitTitle,
+      TAtlasIdeResultsWindow.ShowEntries(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueCommitTitle,
         [mCommit.Commit.ShortHash, mCommit.Commit.Summary, mCommit.Commit.Author, Length(mEntries)]), mEntries);
     end);
 end;
@@ -121,7 +121,7 @@ begin
       end;
       if mOutcome <> TAtlasVcsOutcome.Ok then
       begin
-        mMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitFailed,
+        mMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueCommitFailed,
           [mCommit.Commit.ShortHash, AtlasVcsOutcomeName(mOutcome)]));
         Exit;
       end;

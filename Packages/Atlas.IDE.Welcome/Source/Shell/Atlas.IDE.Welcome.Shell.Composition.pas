@@ -41,7 +41,10 @@ uses
   Atlas.IDE.Welcome.Shell.Composition.Startup,
   Atlas.UI.Settings.Contract,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Page.Providers.Rules,
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Adapters.Module;
 
 var
@@ -142,11 +145,29 @@ const
   cCommandIds: array[0..7] of string = (TAtlasWelcomeModule.cStartId, TAtlasWelcomeModule.cApplyId,
     TAtlasWelcomeModule.cResetId, TAtlasWelcomeModule.cCustomizeId, TAtlasWelcomeModule.cNewsId,
     TAtlasWelcomeModule.cAllNewsId, TAtlasWelcomeModule.cSetupId, TAtlasWelcomeModule.cContinueId);
-  cCommandTexts: array[0..7] of TAtlasWelcomeTextId = (TAtlasWelcomeTextId.MenuWelcomeStart,
-    TAtlasWelcomeTextId.MenuWelcomeApply, TAtlasWelcomeTextId.MenuWelcomeReset,
-    TAtlasWelcomeTextId.CommandWelcomeCustomize, TAtlasWelcomeTextId.WelcomeNewsShowCurrent,
-    TAtlasWelcomeTextId.WelcomeNewsShowAllCommand, TAtlasWelcomeTextId.WelcomeSetupCommand,
-    TAtlasWelcomeTextId.WelcomeContinueCommand);
+
+/// <summary>Text des Befehls AIndex aus cCommandIds.</summary>
+function CommandText(AIndex: Integer): string;
+begin
+  case AIndex of
+    0:
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeStart);
+    1:
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeApply);
+    2:
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuWelcomeReset);
+    3:
+      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.CommandWelcomeCustomize);
+    4:
+      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeNewsShowCurrent);
+    5:
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeNewsShowAllCommand);
+    6:
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSetupCommand);
+  else
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueCommand);
+  end;
+end;
 
 function Caption(AId: string): string;
 var
@@ -156,10 +177,10 @@ begin
   begin
     if cCommandIds[mIndex] = AId then
     begin
-      Exit(TAtlasWelcomeStrings.Text(cCommandTexts[mIndex]));
+      Exit(CommandText(mIndex));
     end;
   end;
-  Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.MenuGroupWelcome);
+  Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.MenuGroupWelcome);
 end;
 
 function ModuleHooks: TAtlasWelcomeModuleHooks;
@@ -221,6 +242,8 @@ begin
   begin
     Exit;
   end;
+  // Die Ansichten entscheiden und formatieren nach den Regeln des Features; beim Abmelden zurück (ReleaseRules).
+  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   mModule := TAtlasWelcomeModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -238,9 +261,14 @@ begin
   Result := True;
 end;
 
+procedure ReleaseRules;
+begin
+  TAtlasWelcomeRules.Release;
+end;
+
 procedure UnregisterModule;
 begin
-  TAtlasModuleHost.Unregister(GScope, TAtlasWelcomeModule.cModuleId, HInstance, nil);
+  TAtlasModuleHost.Unregister(GScope, TAtlasWelcomeModule.cModuleId, HInstance, ReleaseRules);
 end;
 
 initialization

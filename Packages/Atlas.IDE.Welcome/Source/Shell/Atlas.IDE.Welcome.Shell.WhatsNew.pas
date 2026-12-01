@@ -91,7 +91,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,
   Atlas.Core.Settings.QuickToggles,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Results.Commands,
@@ -319,14 +319,14 @@ begin
         end
         else
         begin
-          FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeNewsNoCommand, [AItem.Command]));
+          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsNoCommand, [AItem.Command]));
         end;
         Exit;
       end;
       FileName := SamplePath(FFolder, AItem.Sample);
       if (FileName = '') or not FileExists(FileName) then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeNewsNoSample, [AItem.Sample]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsNoSample, [AItem.Sample]));
         Exit;
       end;
       // whatsnew.json zählt Zeilen ab 1, der Editor ab 0.
@@ -376,7 +376,7 @@ begin
       end;
       if Length(TAtlasWhatsNew.VersionsFor(AView, FVersions, FSeen, FCurrent)) = 0 then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeNewsMissing, [TAtlasWhatsNew.cFileName]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsMissing, [TAtlasWhatsNew.cFileName]));
         Exit;
       end;
       FManual := True;

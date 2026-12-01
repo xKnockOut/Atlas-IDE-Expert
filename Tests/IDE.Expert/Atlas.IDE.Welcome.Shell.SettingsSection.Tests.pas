@@ -64,7 +64,7 @@ uses
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Shell.Texts;
 
 type
   /// <summary>Anbieter der Tests: liefert den vorbereiteten Abschnitt.</summary>
@@ -538,7 +538,7 @@ begin
     // „Meine Issues“: nur der Schalter, daneben der Weg zur Seite Issue-Tracker; ohne Modul Tracker gibt es die
     // Seite nicht und der Knopf ist verborgen (#1456).
     Assert.AreSame(SheetOf(FSection.Tiles.ModuleTiles[0]), SheetOf(FSection.Tiles.ModuleTileLinks[0]));
-    Assert.AreEqual(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeIssuesLink),
+    Assert.AreEqual(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeIssuesLink),
       FSection.Tiles.ModuleTileLinks[0].Caption);
     Assert.IsNull(mPage.ControlOfSetting('IssuesEnabled'), 'ohne Modul Tracker');
     Assert.IsFalse(FSection.Tiles.ModuleTileLinks[0].Visible, 'kein Weg ins Leere');

@@ -40,10 +40,9 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Graphics,
-  Atlas.Core.Commands.Tips,
-  Atlas.IDE.Welcome.Page.Discover,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -86,8 +85,6 @@ type
   public const
     cIndent = 8;
     cGap = 8;
-    cImageWidth = TAtlasTipCatalog.cImageWidth;
-    cImageHeight = TAtlasTipCatalog.cImageHeight;
     /// <summary>Text neben dem Bild erst ab dieser Breite; sonst steht das Bild darüber.</summary>
     cMinTextWidth = 220;
     cButtonHeight = 24;
@@ -122,6 +119,9 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Größe der Tipp-Bilder in der Datei (1x).</summary>
+    class function ImageWidth: Integer; static;
+    class function ImageHeight: Integer; static;
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasDiscoverButton);
@@ -144,10 +144,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   Vcl.Imaging.pngimage,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Schmaler bricht der Text eines Tipps nicht um (logische Pixel bei 96 dpi).</summary>
@@ -292,6 +293,16 @@ destructor TAtlasWelcomeDiscoverFrame.Destroy;
 begin
   FPicture.Free;
   inherited;
+end;
+
+class function TAtlasWelcomeDiscoverFrame.ImageWidth: Integer;
+begin
+  Result := TAtlasWelcomeRules.Header.TipImageWidth;
+end;
+
+class function TAtlasWelcomeDiscoverFrame.ImageHeight: Integer;
+begin
+  Result := TAtlasWelcomeRules.Header.TipImageHeight;
 end;
 
 { TAtlasDiscoverTexts }
@@ -457,9 +468,9 @@ var
 begin
   // Bild in voller Größe, solange die Spalte reicht, sonst kleiner mit gleichem Seitenverhältnis; die Datei
   // passend zur Breite (nach einem Monitorwechsel neu).
-  mShownWidth := Max(Min(ARight - ALeft, ScaleValue(cImageWidth)), 1);
-  mShownHeight := Max(mShownWidth * cImageHeight div cImageWidth, 1);
-  FPicture.Load(TAtlasTipCatalog.ImageFor(FCard.ImageFile, mShownWidth));
+  mShownWidth := Max(Min(ARight - ALeft, ScaleValue(ImageWidth)), 1);
+  mShownHeight := Max(mShownWidth * ImageHeight div ImageWidth, 1);
+  FPicture.Load(TAtlasWelcomeRules.Header.TipImage(FCard.ImageFile, mShownWidth));
   FImage.Visible := FHasCard and FPicture.HasImage;
   if not FImage.Visible then
   begin
@@ -467,7 +478,7 @@ begin
   end;
   FImage.SetBounds(ALeft, ATop, mShownWidth, mShownHeight);
   FPicture.Render(mShownWidth, mShownHeight);
-  if ARight - ALeft >= ScaleValue(cImageWidth) + ScaleValue(cGap) + ScaleValue(cMinTextWidth) then
+  if ARight - ALeft >= ScaleValue(ImageWidth) + ScaleValue(cGap) + ScaleValue(cMinTextWidth) then
   begin
     // Breit: Text neben dem Bild.
     ATextLeft := ALeft + mShownWidth + ScaleValue(cGap);

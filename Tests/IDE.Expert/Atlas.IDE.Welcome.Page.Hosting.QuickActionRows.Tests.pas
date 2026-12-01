@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Page.QuickActionRows.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests;
 
 // Tests der Zeilen der Knopfleiste mit Schnellaktionen (#764): Auswahl nach neuen Zeilen in den Grenzen, aktive
 // Zeile aus Tastatur und Maus, Knopf an einer Stelle samt Teil ▾, laufende Aktionen.
@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Welcome.Page.QuickActionRows;
+  Atlas.IDE.Welcome.Page.Hosting.QuickActionRows;
 
 type
   [TestFixture]

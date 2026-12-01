@@ -194,7 +194,8 @@ uses
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Welcome.Page.HostLayout,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Welcome.Page.Hosting.Window;
@@ -233,7 +234,7 @@ begin
   end
   else if SameText(mId, TAtlasWelcomeIds.cBoard) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeBoardTitle);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeBoardTitle);
   end
   else if TAtlasWelcomeSections.Default.Find(mId, mSection) then
   begin
@@ -518,8 +519,8 @@ begin
       Continue;
     end;
     mItem := Default(TAtlasWhatsNewItem);
-    mItem.Title := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeArrangeNewSection, [mSection.Title]);
-    mItem.Text := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeNewSectionText);
+    mItem.Title := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeArrangeNewSection, [mSection.Title]);
+    mItem.Text := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeNewSectionText);
     mItem.Setting := TAtlasWelcomeCustomizing.SettingOf(mId);
     mItem.Command := TAtlasIdeWelcomeLayouts.cCommandId;
     mItems := mItems + [mItem];

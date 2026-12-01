@@ -15,8 +15,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Welcome.Page.Unsaved,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TAtlasPushDialog = class(TAtlasDialog)
@@ -48,7 +48,7 @@ implementation
 uses
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling;
 

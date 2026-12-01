@@ -25,9 +25,9 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasWelcomeCatalogEntry = Atlas.IDE.Welcome.Page.Contract.Sources.TAtlasWelcomeCatalogEntry;
@@ -169,7 +169,7 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Theme.Service;
 
 const

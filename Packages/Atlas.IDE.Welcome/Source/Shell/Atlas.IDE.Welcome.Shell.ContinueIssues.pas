@@ -119,7 +119,7 @@ uses
   Atlas.Core.Projects.Summary,
   Atlas.Core.Settings.Plugin,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Projects.Summaries,
@@ -150,7 +150,7 @@ begin
   Result := '';
   if Length(AMissing) > 0 then
   begin
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueMissing,
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueMissing,
       [TAtlasContinueSession.MissingNames(AMissing)]);
   end;
 end;
@@ -307,12 +307,12 @@ begin
     TAtlasIssueBranchStep.Missing:
       begin
         // Branch nicht mehr vorhanden: nur die Reiter.
-        FNotice := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeIssuesBranchMissing, [AEntry.Branch]);
+        FNotice := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeIssuesBranchMissing, [AEntry.Branch]);
         FMessage.Say(FNotice);
         OpenPlan(AProject, AEntry);
       end;
     TAtlasIssueBranchStep.Ask:
-      case MessageDlg(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeIssuesSwitchPrompt,
+      case MessageDlg(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeIssuesSwitchPrompt,
         [AEntry.Key, AEntry.Branch, ACurrent, sLineBreak, sLineBreak]), mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
         mrYes:
           SwitchThenOpen(AProject, AEntry);
@@ -356,7 +356,7 @@ begin
       // Wechsel gescheitert (z. B. lokale Änderungen): Grund melden, die Reiter trotzdem öffnen.
       if mOutcome <> TAtlasVcsOutcome.Ok then
       begin
-        FNotice := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeIssuesSwitchFailed,
+        FNotice := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeIssuesSwitchFailed,
           [mBranch, AtlasVcsOutcomeName(mOutcome)]);
         FMessage.Say(FNotice);
       end;
@@ -477,7 +477,7 @@ begin
   begin
     Exit;
   end;
-  if MessageDlg(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeIssuesRestorePrompt,
+  if MessageDlg(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeIssuesRestorePrompt,
     [mEntry.Key, TAtlasContinueIssueTexts.TabsText(mEntry.State.TabCount)]), mtConfirmation, [mbYes, mbNo],
     0) = mrYes then
   begin
@@ -590,17 +590,17 @@ var
 begin
   if not Enabled then
   begin
-    FMessage.Say(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueDisabled));
+    FMessage.Say(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueDisabled));
     Exit;
   end;
   if not FindEntry(AProject, AKey, mTarget, mEntry) then
   begin
-    FMessage.Say(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueNothing));
+    FMessage.Say(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueNothing));
     Exit;
   end;
   if not FileExists(mTarget) then
   begin
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [mTarget]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [mTarget]));
     Exit;
   end;
   FNotice := '';

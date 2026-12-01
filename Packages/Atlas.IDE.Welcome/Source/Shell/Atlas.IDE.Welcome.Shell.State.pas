@@ -74,7 +74,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Foundation.Host,
@@ -247,7 +247,7 @@ end;
 function TAtlasIdeWelcomeState.Section: TAtlasWelcomeSection;
 begin
   Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cState,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeStateTitle),
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeStateTitle),
     cOrder, TAtlasWelcomeColumn.Right,
     function: Boolean
     begin

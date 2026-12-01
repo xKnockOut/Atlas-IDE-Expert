@@ -38,17 +38,18 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Text.Lines,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TAtlasQuickAction = Atlas.IDE.Welcome.Page.Contract.TAtlasQuickAction;
   TAtlasQuickActionPhase = Atlas.IDE.Welcome.Page.Contract.TAtlasQuickActionPhase;
   TAtlasPullBlock = Atlas.IDE.Welcome.Page.Contract.TAtlasPullBlock;
   TAtlasPullNote = Atlas.IDE.Welcome.Page.Contract.TAtlasPullNote;
-  TAtlasQuickActions = set of TAtlasQuickAction;
+  TAtlasQuickActions = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasQuickActions;
 
   TAtlasQuickActionButton = Atlas.IDE.Welcome.Page.Contract.TAtlasQuickActionButton;
   TAtlasQuickActionButtons = Atlas.IDE.Welcome.Page.Contract.TAtlasQuickActionButtons;

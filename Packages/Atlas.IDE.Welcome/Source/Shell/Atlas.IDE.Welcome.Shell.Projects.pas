@@ -94,7 +94,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Results.Commands,
@@ -190,7 +190,7 @@ end;
 function TAtlasIdeProjects.Section: TAtlasWelcomeSection;
 begin
   Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cProjects,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeProjectsTitle), cOrder, TAtlasWelcomeColumn.Left,
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeProjectsTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
       Result := TAtlasIdeSettings.Current.WelcomePageProjectStatus;
@@ -272,7 +272,7 @@ begin
     begin
       if not FileExists(AProject) then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [AProject]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [AProject]));
         Exit;
       end;
       if Supports(BorlandIDEServices, IOTAActionServices, Actions) then
@@ -299,7 +299,7 @@ begin
     begin
       if not FileExists(AProject) then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [AProject]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [AProject]));
         Exit;
       end;
       // Erst das Projekt (wie die Liste der IDE), dann die erste Meldung.
@@ -346,7 +346,7 @@ begin
       end
       else
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [AProject]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [AProject]));
       end;
     end);
 end;

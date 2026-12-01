@@ -83,7 +83,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.Settings;
 
 { TAtlasIdeWelcomeLayouts }
@@ -191,51 +191,51 @@ class function TAtlasIdeWelcomeLayouts.Description(const AId: string): string;
 begin
   if SameText(AId, TAtlasWelcomeIds.cContinue) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescContinue);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescContinue);
   end
   else if SameText(AId, TAtlasWelcomeIds.cProjects) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescProjects);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescProjects);
   end
   else if SameText(AId, TAtlasWelcomeIds.cHistory) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescHistory);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescHistory);
   end
   else if SameText(AId, TAtlasWelcomeIds.cTests) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescTests);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescTests);
   end
   else if SameText(AId, TAtlasWelcomeIds.cState) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescState);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescState);
   end
   else if SameText(AId, TAtlasWelcomeIds.cUnsaved) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescUnsaved);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescUnsaved);
   end
   else if SameText(AId, TAtlasWelcomeIds.cNews) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescNews);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescNews);
   end
   else if SameText(AId, TAtlasWelcomeIds.cDiscover) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescDiscover);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescDiscover);
   end
   else if SameText(AId, TAtlasWelcomeIds.cSetup) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescSetup);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescSetup);
   end
   else if SameText(AId, TAtlasWelcomeIds.cIssues) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescIssues);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescIssues);
   end
   else if SameText(AId, TAtlasWelcomeIds.cSprint) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescSprint);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescSprint);
   end
   else if SameText(AId, TAtlasWelcomeIds.cHelp) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeDescHelp);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescHelp);
   end
   else
   begin

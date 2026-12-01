@@ -37,10 +37,11 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 
@@ -165,15 +166,16 @@ implementation
 uses
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   System.UITypes,
-  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   System.DateUtils,
   Vcl.Themes,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
-  Atlas.Core.Projects.Summary,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Arrays,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 type
   /// <summary>Zeichnet die Zeilen des Bereichs: Punkt, Name, Branch, zweite Zeile, Stand der Schnellaktion und
@@ -393,7 +395,7 @@ begin
   // Punkt mit der schlimmsten Stufe; ohne Angaben grau.
   mLeft := Scaled(TAtlasWelcomeProjectsFrame.cIndent);
   Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := TAtlasProjectsTexts.PillColor(TAtlasWelcomeProjects.Level(FFrame.FPills[ARow]));
+  Canvas.Brush.Color := TAtlasProjectsTexts.PillColor(TAtlasWelcomeRules.Projects.Level(FFrame.FPills[ARow]));
   Canvas.Pen.Color := Canvas.Brush.Color;
   Canvas.Ellipse(mLeft, ATop + Scaled(TAtlasWelcomeRow.cDotTop), mLeft + FDot,
     ATop + Scaled(TAtlasWelcomeRow.cDotTop) + FDot);
@@ -591,7 +593,7 @@ begin
   SetLength(FPills, Length(FEntries));
   for mIndex := 0 to High(FEntries) do
   begin
-    FPills[mIndex] := TAtlasWelcomeProjects.Pills(FEntries[mIndex]);
+    FPills[mIndex] := TAtlasWelcomeRules.Projects.Pills(FEntries[mIndex]);
   end;
   // Die Rechtecke der Marken entstehen beim Zeichnen: Erst dann gibt es eine Zeichenfläche.
   FPillRects := nil;
@@ -721,7 +723,7 @@ end;
 
 class function TAtlasProjectsTexts.DetailText(const AEntry: TAtlasProjectEntry): string;
 begin
-  Result := TAtlasWelcomeProjects.ShortPath(AEntry.Project, TAtlasWelcomeProjectsFrame.cPathLength);
+  Result := TAtlasWelcomeRules.Projects.ShortPath(AEntry.Project, TAtlasWelcomeProjectsFrame.cPathLength);
   if AEntry.Summary.LastOpened > 0 then
   begin
     Result := Result + ' · ' + TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsOpened,
@@ -1005,10 +1007,10 @@ begin
   begin
     Exit;
   end;
-  mWanted := TAtlasProjectSummaries.NormalizedPath(FSource.Selected);
+  mWanted := SummaryNormalizedPath(FSource.Selected);
   for mRow := 0 to High(FEntries) do
   begin
-    if TAtlasProjectSummaries.NormalizedPath(FEntries[mRow].Project) = mWanted then
+    if SummaryNormalizedPath(FEntries[mRow].Project) = mWanted then
     begin
       Exit(mRow);
     end;

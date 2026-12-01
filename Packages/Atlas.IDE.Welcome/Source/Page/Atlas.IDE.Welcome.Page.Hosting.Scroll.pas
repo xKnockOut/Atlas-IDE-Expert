@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Page.Scroll;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.Scroll;
 
 // Scrollen der Atlas-Willkommensseite (#1440), ohne VCL und Windows: wie weit
 // ein Mausrad-Schritt, eine Taste (Bild auf/ab, Pos1/Ende) oder das Ziehen am

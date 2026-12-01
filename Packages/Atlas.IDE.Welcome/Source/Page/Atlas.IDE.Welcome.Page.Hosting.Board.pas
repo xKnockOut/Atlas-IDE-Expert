@@ -34,7 +34,7 @@
 interface
 
 uses
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Winapi.Windows,
   System.SysUtils,
   System.Classes,
@@ -45,13 +45,13 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.AppEvnts,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Scroll,
+  Atlas.IDE.Welcome.Page.Hosting.Scroll,
+  Atlas.IDE.Welcome.Page.Hosting.Flow,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Welcome.Page.Hosting.Arrange,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Name abfragen (Neues Layout, Umbenennen); False = abgebrochen.</summary>
@@ -282,7 +282,8 @@ uses
   Vcl.Dialogs,
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   // Tag der Einträge im Kontextmenü eines Bereichs.
@@ -1087,7 +1088,8 @@ begin
     TAtlasArrangePartKind.Edit:
       SetEditingLater(FBoard, not FBoard.FState.Editing);
     TAtlasArrangePartKind.Column:
-      FBoard.Rearranged(FBoard.FLayout.WithColumns(StrToIntDef(APart.Value, FBoard.FLayout.Columns)));
+      FBoard.Rearranged(TAtlasWelcomeRules.Board.WithColumns(FBoard.FLayout, StrToIntDef(APart.Value,
+        FBoard.FLayout.Columns)));
     TAtlasArrangePartKind.Reset:
       Later(FBoard,
         procedure(ASource: IAtlasWelcomeArrangeSource)
@@ -1174,7 +1176,7 @@ begin
   Target(mColumn, mBefore);
   // Danach wieder die Vorgabe: Ende der Spalte mit dem meisten Platz.
   SetTarget(-1, '');
-  FBoard.Rearranged(FBoard.FLayout.MovedTo(mId, mColumn, mBefore));
+  FBoard.Rearranged(TAtlasWelcomeRules.Board.MovedTo(FBoard.FLayout, mId, mColumn, mBefore));
 end;
 
 function TAtlasWelcomeBoardArranger.GripMove(const AId: string; ADirection: TAtlasWelcomeMove): Boolean;
@@ -1182,7 +1184,9 @@ var
   mMoved: TAtlasWelcomeLayout;
   mGrip: TAtlasWelcomeGrip;
 begin
-  Result := FBoard.FState.Editing and FBoard.FLayout.MovedBy(AId, ADirection, ViewSections(FBoard), mMoved);
+  Result := FBoard.FState.Editing and TAtlasWelcomeRules.Board.MovedBy(FBoard.FLayout, AId, ADirection,
+    ViewSections(FBoard),
+      mMoved);
   if not Result then
   begin
     Exit;
@@ -1202,8 +1206,9 @@ var
 begin
   case ATool of
     TAtlasWelcomeTool.Width:
-      FBoard.Rearranged(FBoard.FLayout.WithWidth(AId,
-        TAtlasWelcomeLayout.cMinWidth + TAtlasWelcomeLayout.cMaxWidth - FBoard.FLayout.WidthOf(AId)));
+      FBoard.Rearranged(TAtlasWelcomeRules.Board.WithWidth(FBoard.FLayout, AId,
+        TAtlasWelcomeLayout.cMinWidth + TAtlasWelcomeLayout.cMaxWidth -
+        TAtlasWelcomeRules.Board.WidthOf(FBoard.FLayout, AId)));
     TAtlasWelcomeTool.Eye:
       begin
         mId := AId;
@@ -1354,7 +1359,7 @@ begin
     begin
       mGrip := EnsureGrip(mFrame);
       mTools := EnsureTools(mFrame);
-      mTools.Wide := FBoard.FLayout.WidthOf(mFrame.SectionId) > 1;
+      mTools.Wide := TAtlasWelcomeRules.Board.WidthOf(FBoard.FLayout, mFrame.SectionId) > 1;
       mTools.Invalidate;
       mFrame.TitleLabel.Left := mGrip.Width + Scaled(mFrame, cTitleGripGap);
     end
@@ -1458,7 +1463,7 @@ begin
   inherited Create(AOwner);
   FViews := TObjectDictionary<string, TAtlasWelcomeSectionFrame>.Create([doOwnsValues]);
   FPlacement.Wanted := 2;
-  FLayout := TAtlasWelcomeLayout.Atlas;
+  FLayout := TAtlasWelcomeRules.Board.Atlas;
   FHeader := TAtlasWelcomeHeaderFrame.Create(Self);
   FHeader.Parent := Self;
   FHeader.Align := alTop;
@@ -1532,7 +1537,7 @@ begin
     begin
       mCount := TAtlasWelcomeFlow.FitColumns(FPlacement.Wanted, FScroll.ClientWidth, cGap, cFoldWidth);
     end;
-    FPlacement.Cells := FLayout.Cells(ViewSections(Self), mCount);
+    FPlacement.Cells := TAtlasWelcomeRules.Board.Cells(FLayout, ViewSections(Self), mCount);
     FPlacement.Columns := ColumnIds(FPlacement.Cells);
     // Breite zuerst: Bereiche mit umbrechendem Text (#756) berechnen ihre Höhe danach.
     FPlacement.Placed := TAtlasWelcomeFlow.Place(FPlacement.Cells, FScroll.ClientWidth, cGap, cMinColumnWidth,
@@ -1567,7 +1572,7 @@ procedure TAtlasWelcomeBoardFrame.Rearranged(const ALayout: TAtlasWelcomeLayout)
 var
   mLayout: TAtlasWelcomeLayout;
 begin
-  if TAtlasWelcomeLayout.Same(ALayout, FLayout) then
+  if TAtlasWelcomeRules.Board.Same(ALayout, FLayout) then
   begin
     Exit;
   end;

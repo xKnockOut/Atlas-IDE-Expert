@@ -46,13 +46,13 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.IDE.Welcome.Page.Hosting.Strings in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.Strings.pas',
+  Atlas.IDE.Welcome.Page.Hosting.Texts in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.Texts.pas',
   Atlas.IDE.Welcome.Page.Sections in 'Source\Page\Atlas.IDE.Welcome.Page.Sections.pas',
   Atlas.IDE.Welcome.Page.Layout in 'Source\Page\Atlas.IDE.Welcome.Page.Layout.pas',
   Atlas.IDE.Welcome.Page.Layouts in 'Source\Page\Atlas.IDE.Welcome.Page.Layouts.pas',
   Atlas.IDE.Welcome.Page.AccountName in 'Source\Page\Atlas.IDE.Welcome.Page.AccountName.pas',
   Atlas.IDE.Welcome.Page.Greeting in 'Source\Page\Atlas.IDE.Welcome.Page.Greeting.pas',
-  Atlas.IDE.Welcome.Page.Scroll in 'Source\Page\Atlas.IDE.Welcome.Page.Scroll.pas',
+  Atlas.IDE.Welcome.Page.Hosting.Scroll in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.Scroll.pas',
   Atlas.IDE.Welcome.Page.Backup in 'Source\Page\Atlas.IDE.Welcome.Page.Backup.pas',
   Atlas.IDE.Welcome.Page.Contract in 'Source\Page\Atlas.IDE.Welcome.Page.Contract.pas',
   Atlas.IDE.Welcome.Page.HostLayout in 'Source\Page\Atlas.IDE.Welcome.Page.HostLayout.pas',
@@ -68,7 +68,7 @@ contains
   Atlas.IDE.Welcome.Page.QuickActionRuns in 'Source\Page\Atlas.IDE.Welcome.Page.QuickActionRuns.pas',
   Atlas.IDE.Welcome.Page.ContinueQueries in 'Source\Page\Atlas.IDE.Welcome.Page.ContinueQueries.pas',
   Atlas.IDE.Welcome.Page.ContinueWork in 'Source\Page\Atlas.IDE.Welcome.Page.ContinueWork.pas',
-  Atlas.IDE.Welcome.Page.QuickActionRows in 'Source\Page\Atlas.IDE.Welcome.Page.QuickActionRows.pas',
+  Atlas.IDE.Welcome.Page.Hosting.QuickActionRows in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.pas',
   Atlas.IDE.Welcome.Shell.Headers in 'Source\Shell\Atlas.IDE.Welcome.Shell.Headers.pas',
   Atlas.IDE.Welcome.Page.Saved in 'Source\Page\Atlas.IDE.Welcome.Page.Saved.pas',
   Atlas.IDE.Welcome.Page.State in 'Source\Page\Atlas.IDE.Welcome.Page.State.pas',
@@ -136,6 +136,12 @@ contains
   Atlas.IDE.Welcome.Shell.Areas in 'Source\Shell\Atlas.IDE.Welcome.Shell.Areas.pas',
   Atlas.IDE.Welcome.Shell.IdeLayout in 'Source\Shell\Atlas.IDE.Welcome.Shell.IdeLayout.pas',
   Atlas.IDE.Welcome.Shell.ProjectWatch in 'Source\Shell\Atlas.IDE.Welcome.Shell.ProjectWatch.pas',
-  Atlas.IDE.Welcome.Shell.Commands in 'Source\Shell\Atlas.IDE.Welcome.Shell.Commands.pas';
+  Atlas.IDE.Welcome.Shell.Commands in 'Source\Shell\Atlas.IDE.Welcome.Shell.Commands.pas',
+  Atlas.IDE.Welcome.Page.Contract.Views in 'Source\Page\Atlas.IDE.Welcome.Page.Contract.Views.pas',
+  Atlas.IDE.Welcome.Page.Contract.Rules in 'Source\Page\Atlas.IDE.Welcome.Page.Contract.Rules.pas',
+  Atlas.IDE.Welcome.Page.Providers.Rules in 'Source\Page\Atlas.IDE.Welcome.Page.Providers.Rules.pas',
+  Atlas.IDE.Welcome.Page.Hosting.Rules in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.Rules.pas',
+  Atlas.IDE.Welcome.Shell.Texts in 'Source\Shell\Atlas.IDE.Welcome.Shell.Texts.pas',
+  Atlas.IDE.Welcome.Page.Hosting.Flow in 'Source\Page\Atlas.IDE.Welcome.Page.Hosting.Flow.pas';
 
 end.

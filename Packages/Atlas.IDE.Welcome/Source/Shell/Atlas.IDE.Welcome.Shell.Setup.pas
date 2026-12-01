@@ -140,7 +140,7 @@ uses
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Core.Projects.Baseline,
   Atlas.Plugin.Settings.SchemaData,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
   Atlas.UI.Diagnostics.Strings,
@@ -217,7 +217,7 @@ begin
   Result := Target(AOpen);
   if Result = '' then
   begin
-    ASelf.FHooks.Message.Say(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupNoProject));
+    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeSetupNoProject));
   end;
 end;
 
@@ -314,7 +314,7 @@ begin
   end;
   if not Result then
   begin
-    ASelf.FHooks.Message.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigInvalid,
+    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigInvalid,
       [TAtlasSetupTexts.TemplateCaption(ATemplate), string.Join('; ', mIssues)]));
     Exit;
   end;
@@ -331,7 +331,7 @@ begin
   Result := mExisting = '';
   if not Result then
   begin
-    ASelf.FHooks.Message.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigExists, [mExisting]));
+    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigExists, [mExisting]));
     ASelf.Refresh;
   end;
 end;
@@ -346,7 +346,7 @@ begin
     on E: Exception do
     begin
       TAtlasGuard.Log('Einrichtung: atlas.json nicht geschrieben (' + E.ClassName + ')');
-      ASelf.FHooks.Message.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigFailed, [AConfigFile,
+      ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigFailed, [AConfigFile,
         E.Message]));
       Result := False;
     end;
@@ -554,7 +554,7 @@ begin
     if mError <> '' then
     begin
       FPaths.Run := TAtlasSetupRun.Failed;
-      FPaths.Error := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupPathsFailed, [mError]);
+      FPaths.Error := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupPathsFailed, [mError]);
     end;
   end;
   Refresh;
@@ -775,7 +775,7 @@ begin
         Exit;
       end;
       TAtlasGuard.Log('Einrichtung: atlas.json angelegt (Vorlage ' + TAtlasProjectSetups.TemplateId(mTemplate) + ')');
-      FHooks.Message.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigWritten, [mConfigFile]));
+      FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigWritten, [mConfigFile]));
       // Abnahme: Schritt 2 ist danach abgehakt.
       Refresh;
     end);

@@ -116,10 +116,10 @@
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.QuickActionRuns.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.ContinueQueries.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.ContinueWork.pas"/>
-        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.QuickActionRows.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Headers.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Saved.pas"/>
-        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Scroll.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Scroll.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Search.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Sections.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Setup.pas"/>
@@ -190,10 +190,16 @@
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Setup.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.SetupPreview.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.State.pas"/>
-        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Trends.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Unsaved.pas"/>
         <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.WhatsNew.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Contract.Views.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Contract.Rules.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Providers.Rules.pas"/>
+        <DCCReference Include="Source\Page\Atlas.IDE.Welcome.Page.Hosting.Rules.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Texts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

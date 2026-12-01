@@ -18,9 +18,9 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Help,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 
@@ -61,8 +61,9 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
-  Atlas.Vcl.Theme.Service;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 { TAtlasWelcomeHelpFrame }
 
@@ -111,7 +112,7 @@ begin
   mKeys := (FSource <> nil) and FSource.KeysAvailable;
   for mKind := Low(TAtlasHelpButton) to High(TAtlasHelpButton) do
   begin
-    FButtons[mKind].Enabled := (FSource <> nil) and TAtlasHelp.Enabled(mKind, mKeys);
+    FButtons[mKind].Enabled := (FSource <> nil) and TAtlasWelcomeRules.Header.HelpEnabled(mKind, mKeys);
   end;
   Arrange;
   inherited;

@@ -52,7 +52,7 @@ uses
   Atlas.Core.Projects.Summary,
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
@@ -232,13 +232,13 @@ function TAtlasIdeContinueHost.Text(AText: TAtlasContinueText; const AArgument: 
 begin
   case AText of
     TAtlasContinueText.Disabled:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueDisabled);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueDisabled);
     TAtlasContinueText.Nothing:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueNothing);
+      Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueNothing);
     TAtlasContinueText.ProjectMissing:
-      Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsMissing, [AArgument]);
+      Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeProjectsMissing, [AArgument]);
   else
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueMissing, [AArgument]);
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeContinueMissing, [AArgument]);
   end;
 end;
 

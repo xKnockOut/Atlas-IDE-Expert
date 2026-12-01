@@ -6,7 +6,7 @@
 // - Projekt: das im Bereich „Projekte“ (#592) gewählte; ohne Auswahl (oder
 //   wenn es nicht mehr in der Liste steht) das oberste.
 // - Reihen: welcomePage.trends.series (Liste der Namen aus
-//   TAtlasProjectSummaries.cTrendKeys, Vorgabe alle fünf), immer in der
+//   cTrendSeriesNames, Vorgabe alle fünf), immer in der
 //   Reihenfolge der Kacheln; unbekannte Namen fallen weg.
 // - Punkte: die gespeicherten Messpunkte, höchstens welcomePage.trends.points
 //   (die neuesten). Werte kommen unverändert aus der Datei; hier wird nur die
@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Contract;
 
 type
@@ -66,7 +66,10 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.Plugin.Projects.Summary.Json,
+  Atlas.Plugin.Settings.Values.Welcome,
+  Atlas.Core.Projects.Summary;
 
 const
   /// <summary>Länge einer vollständigen Revision in Hexziffern: SHA-1 und SHA-256.</summary>
@@ -95,7 +98,7 @@ end;
 
 class function TAtlasWelcomeTrends.SeriesKey(ASeries: TAtlasTrendSeries): string;
 begin
-  Result := TAtlasProjectSummaries.cTrendKeys[ASeries];
+  Result := cTrendSeriesNames[Ord(ASeries)];
 end;
 
 class function TAtlasWelcomeTrends.ParseSeries(const AText: string): TAtlasTrendSeriesList;
@@ -159,12 +162,12 @@ begin
   begin
     Exit;
   end;
-  mWanted := TAtlasProjectSummaries.NormalizedPath(ASelected);
+  mWanted := SummaryNormalizedPath(ASelected);
   if mWanted <> '' then
   begin
     for mProject in AProjects do
     begin
-      if TAtlasProjectSummaries.NormalizedPath(mProject) = mWanted then
+      if SummaryNormalizedPath(mProject) = mWanted then
       begin
         Exit(mProject);
       end;

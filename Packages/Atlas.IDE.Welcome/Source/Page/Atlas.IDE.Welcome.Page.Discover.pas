@@ -22,7 +22,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Core.Commands.Usage,
   Atlas.Core.Commands.Tips,
   Atlas.IDE.Welcome.Page.Contract;
@@ -49,7 +49,12 @@ type
   public const
     /// <summary>Abschnitt in shortcut-tips.json (TAtlasCommandUsage.Section).</summary>
     cSectionName = 'discover';
+    /// <summary>Größe der Tipp-Bilder in der Datei (1x).</summary>
+    cImageWidth = TAtlasTipCatalog.cImageWidth;
+    cImageHeight = TAtlasTipCatalog.cImageHeight;
   public
+    /// <summary>Bilddatei des Tipps für die Anzeigebreite AShownWidth (@2x, wenn es sie gibt).</summary>
+    class function ImageFor(const AFileName: string; AShownWidth: Integer): string; static;
     /// <summary>Summe der Aufrufe und letzter Aufruf über alle Befehle des Tipps; AUsage darf nil sein.</summary>
     class function UsageOf(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage; out ALastUsed: TDateTime): Integer;
       static;
@@ -111,7 +116,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Settings.History,
+  Atlas.Plugin.Settings.Memory,
   Atlas.Text.Json;
 
 const
@@ -201,6 +206,11 @@ end;
 
 { TAtlasDiscover }
 
+class function TAtlasDiscover.ImageFor(const AFileName: string; AShownWidth: Integer): string;
+begin
+  Result := TAtlasTipCatalog.ImageFor(AFileName, AShownWidth);
+end;
+
 class function TAtlasDiscover.UsageOf(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage;
   out ALastUsed: TDateTime): Integer;
 var
@@ -241,7 +251,7 @@ end;
 
 class function TAtlasDiscover.SettingOn(const ASettings: TAtlasPluginSettings; const AName: string): Boolean;
 var
-  mStore: IAtlasMemorySettingsStore;
+  mStore: TAtlasSettingsMemory;
   mValue: string;
 begin
   if Trim(AName) = '' then
@@ -249,12 +259,16 @@ begin
     Exit(False);
   end;
   // Über Save statt eines Falls je Feld: jede Einstellung ist ohne Änderung hier erreichbar.
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  if mStore.HasInteger(AName) then
-  begin
-    Exit(mStore.ReadInteger(AName, 0) <> 0);
+  mStore := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    if mStore.HasInteger(AName) then
+    begin
+      Exit(mStore.ReadInteger(AName, 0) <> 0);
+    end;
+    mValue := Trim(mStore.Text(AName));
+  finally
+    mStore.Free;
   end;
-  mValue := Trim(mStore.Text(AName));
   Result := (mValue <> '') and not SameText(mValue, 'off');
 end;
 

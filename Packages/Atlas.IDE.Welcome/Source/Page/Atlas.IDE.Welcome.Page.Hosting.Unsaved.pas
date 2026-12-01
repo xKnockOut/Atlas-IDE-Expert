@@ -31,9 +31,9 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Unsaved,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 
@@ -131,8 +131,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   System.DateUtils,
   Vcl.Themes,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   cSeparator = ' · ';
@@ -268,7 +270,7 @@ var
 begin
   Result := WhatText(ARow.Item);
   // Externals bzw. Submodule (#1292): die Summe mit den Anteilen je Arbeitskopie.
-  mPlaces := TAtlasWelcomeUnsaved.PlacesText(ARow.Item, ARow.Name);
+  mPlaces := TAtlasWelcomeRules.Status.PlacesText(ARow.Item, ARow.Name);
   if mPlaces <> '' then
   begin
     Result := Result + ' (' + mPlaces + ')';
@@ -381,7 +383,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasWelcomeUnsaved.Age(ASince, ANowUtc, mValue, mAgeUnit);
+  TAtlasWelcomeRules.Status.UnsavedAge(ASince, ANowUtc, mValue, mAgeUnit);
   case mAgeUnit of
     TAtlasUnsavedAgeUnit.Minutes:
       Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedSinceMinutes, [mValue]);

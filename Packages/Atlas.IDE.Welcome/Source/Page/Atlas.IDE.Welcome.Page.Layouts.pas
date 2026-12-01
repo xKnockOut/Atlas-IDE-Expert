@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Layout;
 
 type
@@ -114,7 +114,7 @@ uses
   Atlas.IDE.Welcome.Page.Sections,
   System.Generics.Collections,
   System.JSON,
-  Atlas.Core.Settings.History;
+  Atlas.Plugin.Settings.Memory;
 
 { TAtlasWelcomeCatalogItem }
 
@@ -413,7 +413,7 @@ end;
 
 class function TAtlasWelcomeCustomizing.IsOn(const ASettings: TAtlasPluginSettings; const AId: string): Boolean;
 var
-  mStore: IAtlasMemorySettingsStore;
+  mStore: TAtlasSettingsMemory;
   mKey: string;
 begin
   mKey := SettingOf(AId);
@@ -421,21 +421,25 @@ begin
   begin
     Exit(True);
   end;
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  if mStore.HasInteger(mKey) then
-  begin
-    Result := mStore.ReadInteger(mKey, 0) <> 0;
-  end
-  else
-  begin
-    Result := (mStore.Text(mKey) <> '') and not SameText(mStore.Text(mKey), 'off');
+  mStore := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    if mStore.HasInteger(mKey) then
+    begin
+      Result := mStore.ReadInteger(mKey, 0) <> 0;
+    end
+    else
+    begin
+      Result := (mStore.Text(mKey) <> '') and not SameText(mStore.Text(mKey), 'off');
+    end;
+  finally
+    mStore.Free;
   end;
 end;
 
 class function TAtlasWelcomeCustomizing.WithSection(const ASettings: TAtlasPluginSettings; const AId: string;
   AOn: Boolean): TAtlasPluginSettings;
 var
-  mStore, mDefaults: IAtlasMemorySettingsStore;
+  mStore, mDefaults: TAtlasSettingsMemory;
   mKey, mValue: string;
 begin
   Result := ASettings;
@@ -444,34 +448,42 @@ begin
   begin
     Exit;
   end;
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  if mStore.HasInteger(mKey) then
-  begin
-    if AOn then
+  mStore := TAtlasSettingsMemory.FromSettings(ASettings);
+  try
+    if mStore.HasInteger(mKey) then
     begin
-      mStore.WriteInteger(mKey, 1);
+      if AOn then
+      begin
+        mStore.WriteInteger(mKey, 1);
+      end
+      else
+      begin
+        mStore.WriteInteger(mKey, 0);
+      end;
     end
     else
     begin
-      mStore.WriteInteger(mKey, 0);
-    end;
-  end
-  else
-  begin
-    mValue := 'off';
-    if AOn then
-    begin
-      mDefaults := TAtlasMemorySettingsStore.FromSettings(TAtlasPluginSettings.Defaults);
-      mValue := mDefaults.Text(mKey);
-      // Ist schon die Vorgabe "off", gilt der erste Wert, der zeigt (welcomePage.whatsNew: afterUpdate).
-      if SameText(mValue, 'off') or (mValue = '') then
+      mValue := 'off';
+      if AOn then
       begin
-        mValue := 'afterUpdate';
+        mDefaults := TAtlasSettingsMemory.FromSettings(TAtlasPluginSettings.Defaults);
+        try
+          mValue := mDefaults.Text(mKey);
+        finally
+          mDefaults.Free;
+        end;
+        // Ist schon die Vorgabe "off", gilt der erste Wert, der zeigt (welcomePage.whatsNew: afterUpdate).
+        if SameText(mValue, 'off') or (mValue = '') then
+        begin
+          mValue := 'afterUpdate';
+        end;
       end;
+      mStore.WriteString(mKey, mValue);
     end;
-    mStore.WriteString(mKey, mValue);
+    Result.LoadFrom(mStore.Io);
+  finally
+    mStore.Free;
   end;
-  Result.Load(mStore);
 end;
 
 /// <summary>Sichtbarkeit der Katalogbereiche in ALayout aus den Einstellungen.</summary>

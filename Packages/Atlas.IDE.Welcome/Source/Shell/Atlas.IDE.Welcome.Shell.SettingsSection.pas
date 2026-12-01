@@ -19,7 +19,7 @@
 interface
 
 uses
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
@@ -157,9 +157,9 @@ type
     FMore: TAtlasWelcomeMoreView;
     FFieldLeft: Integer;
     FClosed: Boolean;
-    function Check(const AKey: string; AText: TAtlasWelcomeTextId): TCheckBox;
-    function Number(const AKey: string; AText: TAtlasWelcomeTextId): TEdit;
-    function Line(const AKey: string; AText: TAtlasWelcomeTextId): TEdit;
+    function Check(const AKey: string; AText: TAtlasWelcomeShellTextId): TCheckBox;
+    function Number(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
+    function Line(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
     function OwnCheck(const AKey, ACaption: string): TCheckBox;
     function KeyEdit(const AKey, ACaption: string): TEdit;
     /// <summary>Knopf in AParent; ALeft und AWidth in logischen Pixeln (96 dpi).</summary>
@@ -333,19 +333,19 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasWelcomeSettingsSection.Check(const AKey: string; AText: TAtlasWelcomeTextId): TCheckBox;
+function TAtlasWelcomeSettingsSection.Check(const AKey: string; AText: TAtlasWelcomeShellTextId): TCheckBox;
 begin
-  Result := FHost.AddSwitch(AKey, TAtlasWelcomeStrings.Text(AText)) as TCheckBox;
+  Result := FHost.AddSwitch(AKey, TAtlasWelcomeShellStrings.Text(AText)) as TCheckBox;
 end;
 
-function TAtlasWelcomeSettingsSection.Number(const AKey: string; AText: TAtlasWelcomeTextId): TEdit;
+function TAtlasWelcomeSettingsSection.Number(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
 begin
-  Result := FHost.AddNumber(AKey, TAtlasWelcomeStrings.Text(AText)) as TEdit;
+  Result := FHost.AddNumber(AKey, TAtlasWelcomeShellStrings.Text(AText)) as TEdit;
 end;
 
-function TAtlasWelcomeSettingsSection.Line(const AKey: string; AText: TAtlasWelcomeTextId): TEdit;
+function TAtlasWelcomeSettingsSection.Line(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
 begin
-  Result := FHost.AddText(AKey, TAtlasWelcomeStrings.Text(AText)) as TEdit;
+  Result := FHost.AddText(AKey, TAtlasWelcomeShellStrings.Text(AText)) as TEdit;
 end;
 
 function TAtlasWelcomeSettingsSection.OwnCheck(const AKey, ACaption: string): TCheckBox;
@@ -391,27 +391,27 @@ procedure TAtlasWelcomeSettingsSection.BuildStart;
 begin
   // Willkommensseite der IDE und Fenster „Atlas-Start“ unabhängig (#761); Atlas-Layout der IDE (#753).
   FStart.Enabled := FHost.AddModuleSwitch('welcomePage.enabled') as TCheckBox;
-  FStart.IdePage := Check('welcomePage.ideWelcomePage', TAtlasWelcomeTextId.SettingsWelcomeIdePage);
-  FStart.Layout := OwnCheck(cLayoutKey, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeLayout));
-  FStart.OpenOnStart := Check('welcomePage.openOnStart', TAtlasWelcomeTextId.SettingsWelcomeOpenOnStart);
+  FStart.IdePage := Check('welcomePage.ideWelcomePage', TAtlasWelcomeShellTextId.SettingsWelcomeIdePage);
+  FStart.Layout := OwnCheck(cLayoutKey, TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeLayout));
+  FStart.OpenOnStart := Check('welcomePage.openOnStart', TAtlasWelcomeShellTextId.SettingsWelcomeOpenOnStart);
   FStart.OpenWhenNoProject := Check('welcomePage.openWhenNoProject',
-    TAtlasWelcomeTextId.SettingsWelcomeOpenWhenNoProject);
+    TAtlasWelcomeShellTextId.SettingsWelcomeOpenWhenNoProject);
   // Freies Layout (#767): Bearbeitungsmodus „Seite anpassen“, Spalten, benannte Layouts.
-  FStart.CustomLayout := Check('welcomePage.customLayout', TAtlasWelcomeTextId.SettingsWelcomeCustomLayout);
-  FStart.Columns := Number(TAtlasWelcomeSettingsLayouts.cColumnsKey, TAtlasWelcomeTextId.SettingsWelcomeColumns);
+  FStart.CustomLayout := Check('welcomePage.customLayout', TAtlasWelcomeShellTextId.SettingsWelcomeCustomLayout);
+  FStart.Columns := Number(TAtlasWelcomeSettingsLayouts.cColumnsKey, TAtlasWelcomeShellTextId.SettingsWelcomeColumns);
   FFieldLeft := FStart.Columns.Left;
   FLayouts.Build(FHost, FOwner, FStart.Columns, FFieldLeft);
-  FStart.Header := Check('welcomePage.header', TAtlasWelcomeTextId.SettingsWelcomeHeader);
-  FStart.Greeting := Check('welcomePage.greeting', TAtlasWelcomeTextId.SettingsWelcomeGreeting);
-  FStart.Search := Check('welcomePage.search', TAtlasWelcomeTextId.SettingsWelcomeSearch);
-  FStart.SearchSymbols := Check('welcomePage.search.symbols', TAtlasWelcomeTextId.SettingsWelcomeSearchSymbols);
+  FStart.Header := Check('welcomePage.header', TAtlasWelcomeShellTextId.SettingsWelcomeHeader);
+  FStart.Greeting := Check('welcomePage.greeting', TAtlasWelcomeShellTextId.SettingsWelcomeGreeting);
+  FStart.Search := Check('welcomePage.search', TAtlasWelcomeShellTextId.SettingsWelcomeSearch);
+  FStart.SearchSymbols := Check('welcomePage.search.symbols', TAtlasWelcomeShellTextId.SettingsWelcomeSearchSymbols);
   FStart.SearchKey := KeyEdit(cSearchKey, TAtlasStrings.Text(TAtlasTextId.SettingsWelcomeSearchKey));
   // Karte „Neu in Atlas“ (#756); Reihenfolge wie TAtlasWhatsNewMode: off, afterUpdate, always.
   FStart.WhatsNew := FHost.AddChoice('welcomePage.whatsNew',
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeWhatsNew),
-    TArray<string>.Create(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeWhatsNewOff),
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeWhatsNewAfterUpdate),
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeWhatsNewAlways)),
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeWhatsNew),
+    TArray<string>.Create(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeWhatsNewOff),
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeWhatsNewAfterUpdate),
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeWhatsNewAlways)),
     TArray<string>.Create('off', 'afterUpdate', 'always')) as TAtlasChoiceBox;
 end;
 
@@ -420,26 +420,26 @@ var
   mSeries: TAtlasTrendSeries;
 begin
   // Bereich „Weiterarbeiten“ (#755) mit Reiter „Gemerkt“.
-  FTiles.Continue := Check('welcomePage.continue', TAtlasWelcomeTextId.SettingsWelcomeContinue);
-  FTiles.ContinueCount := Number('welcomePage.continue.count', TAtlasWelcomeTextId.SettingsWelcomeContinueCount);
+  FTiles.Continue := Check('welcomePage.continue', TAtlasWelcomeShellTextId.SettingsWelcomeContinue);
+  FTiles.ContinueCount := Number('welcomePage.continue.count', TAtlasWelcomeShellTextId.SettingsWelcomeContinueCount);
   FTiles.ContinueIncoming := Check('welcomePage.continue.incoming',
-    TAtlasWelcomeTextId.SettingsWelcomeContinueIncoming);
-  FTiles.ContinueFetch := Check('welcomePage.continue.fetch', TAtlasWelcomeTextId.SettingsWelcomeContinueFetch);
-  FTiles.ContinueIssues := Check('welcomePage.continue.issues', TAtlasWelcomeTextId.SettingsWelcomeContinueIssues);
+    TAtlasWelcomeShellTextId.SettingsWelcomeContinueIncoming);
+  FTiles.ContinueFetch := Check('welcomePage.continue.fetch', TAtlasWelcomeShellTextId.SettingsWelcomeContinueFetch);
+  FTiles.ContinueIssues := Check('welcomePage.continue.issues', TAtlasWelcomeShellTextId.SettingsWelcomeContinueIssues);
   FTiles.ContinueIssuesCount := Number('welcomePage.continue.issues.count',
-    TAtlasWelcomeTextId.SettingsWelcomeContinueIssuesCount);
-  FTiles.Saved := Check('welcomePage.saved', TAtlasWelcomeTextId.SettingsWelcomeSaved);
+    TAtlasWelcomeShellTextId.SettingsWelcomeContinueIssuesCount);
+  FTiles.Saved := Check('welcomePage.saved', TAtlasWelcomeShellTextId.SettingsWelcomeSaved);
   // Bereich „Projekte“ (#592).
-  FTiles.Projects := Check('welcomePage.projectStatus', TAtlasWelcomeTextId.SettingsWelcomeProjects);
-  FTiles.MaxProjects := Number('welcomePage.maxProjects', TAtlasWelcomeTextId.SettingsWelcomeMaxProjects);
-  FTiles.RefreshVcs := Check('welcomePage.refreshVcs', TAtlasWelcomeTextId.SettingsWelcomeRefreshVcs);
+  FTiles.Projects := Check('welcomePage.projectStatus', TAtlasWelcomeShellTextId.SettingsWelcomeProjects);
+  FTiles.MaxProjects := Number('welcomePage.maxProjects', TAtlasWelcomeShellTextId.SettingsWelcomeMaxProjects);
+  FTiles.RefreshVcs := Check('welcomePage.refreshVcs', TAtlasWelcomeShellTextId.SettingsWelcomeRefreshVcs);
   // Bereich „Projektverlauf“ (#758): Schalter, Anzahl der Builds und je Reihe ein Häkchen.
-  FTiles.Trends := Check('welcomePage.trends', TAtlasWelcomeTextId.SettingsWelcomeTrends);
-  FTiles.TrendsPoints := Number('welcomePage.trends.points', TAtlasWelcomeTextId.SettingsWelcomeTrendsPoints);
+  FTiles.Trends := Check('welcomePage.trends', TAtlasWelcomeShellTextId.SettingsWelcomeTrends);
+  FTiles.TrendsPoints := Number('welcomePage.trends.points', TAtlasWelcomeShellTextId.SettingsWelcomeTrendsPoints);
   for mSeries := Low(TAtlasTrendSeries) to High(TAtlasTrendSeries) do
   begin
     FTiles.TrendsSeries[mSeries] := OwnCheck(cSeriesKey,
-      TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.SettingsWelcomeTrendsSeries,
+      TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.SettingsWelcomeTrendsSeries,
       [TAtlasWelcomeTrendsFrame.SeriesTitle(mSeries)]));
   end;
 end;
@@ -447,18 +447,18 @@ end;
 procedure TAtlasWelcomeSettingsSection.BuildTests;
 begin
   // Bereich „Testergebnisse“ (#763): lokal und vom Build-Server; Anbieter bisher nur Jenkins.
-  FTiles.Tests := Check('welcomePage.tests', TAtlasWelcomeTextId.SettingsWelcomeTests);
+  FTiles.Tests := Check('welcomePage.tests', TAtlasWelcomeShellTextId.SettingsWelcomeTests);
   FTiles.TestsMaxFailures := Number('welcomePage.tests.maxFailures',
-    TAtlasWelcomeTextId.SettingsWelcomeTestsMaxFailures);
-  FTiles.TestsCi := Check('welcomePage.tests.ci', TAtlasWelcomeTextId.SettingsWelcomeTestsCi);
+    TAtlasWelcomeShellTextId.SettingsWelcomeTestsMaxFailures);
+  FTiles.TestsCi := Check('welcomePage.tests.ci', TAtlasWelcomeShellTextId.SettingsWelcomeTestsCi);
   FTiles.TestsCiProvider := FHost.AddChoice('welcomePage.tests.ci.provider',
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeTestsCiProvider),
-    TArray<string>.Create(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeTestsCiJenkins)),
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiProvider),
+    TArray<string>.Create(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiJenkins)),
     TArray<string>.Create('jenkins')) as TAtlasChoiceBox;
   FTiles.TestsCiInterval := Number('welcomePage.tests.ci.intervalMinutes',
-    TAtlasWelcomeTextId.SettingsWelcomeTestsCiInterval);
-  FTiles.TestsCiNotify := Check('welcomePage.tests.ci.notify', TAtlasWelcomeTextId.SettingsWelcomeTestsCiNotify);
-  FTiles.CiLogin := Check('welcomePage.tests.ci.login', TAtlasWelcomeTextId.SettingsCiLogin);
+    TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiInterval);
+  FTiles.TestsCiNotify := Check('welcomePage.tests.ci.notify', TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiNotify);
+  FTiles.CiLogin := Check('welcomePage.tests.ci.login', TAtlasWelcomeShellTextId.SettingsCiLogin);
   BuildModuleTiles;
 end;
 
@@ -467,13 +467,13 @@ var
   mAction: TAtlasQuickAction;
 begin
   // Schnellaktionen je Projekt (#764): Schalter, je Knopf ein Häkchen, Programm für „Konsole“, zwei Tasten.
-  FMore.QuickActions := Check('welcomePage.quickActions', TAtlasWelcomeTextId.SettingsWelcomeQuickActions);
+  FMore.QuickActions := Check('welcomePage.quickActions', TAtlasWelcomeShellTextId.SettingsWelcomeQuickActions);
   for mAction := Low(TAtlasQuickAction) to High(TAtlasQuickAction) do
   begin
     FMore.QuickActionsItems[mAction] := OwnCheck(cItemsKey,
-      TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.SettingsWelcomeQuickActionsItem, [QuickActionTitle(mAction)]));
+      TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.SettingsWelcomeQuickActionsItem, [QuickActionTitle(mAction)]));
   end;
-  FMore.QuickActionsConsole := Line(cConsoleKey, TAtlasWelcomeTextId.SettingsWelcomeQuickActionsConsole);
+  FMore.QuickActionsConsole := Line(cConsoleKey, TAtlasWelcomeShellTextId.SettingsWelcomeQuickActionsConsole);
   FMore.QuickActionsBuildKey := KeyEdit(cBuildKey,
     TAtlasStrings.Text(TAtlasTextId.SettingsWelcomeQuickActionsBuildKey));
   FMore.QuickActionsTestKey := KeyEdit(cTestKey,
@@ -483,21 +483,21 @@ end;
 procedure TAtlasWelcomeSettingsSection.BuildMore;
 begin
   // Bereich „Nicht gesichert“ (#762).
-  FMore.Unsaved := Check('welcomePage.unsaved', TAtlasWelcomeTextId.SettingsWelcomeUnsaved);
-  FMore.UnsavedMinAge := Number('welcomePage.unsaved.minAgeHours', TAtlasWelcomeTextId.SettingsWelcomeUnsavedMinAge);
-  FMore.UnsavedWarn := Number('welcomePage.unsaved.warnHours', TAtlasWelcomeTextId.SettingsWelcomeUnsavedWarn);
-  FMore.UnsavedAlert := Number('welcomePage.unsaved.alertHours', TAtlasWelcomeTextId.SettingsWelcomeUnsavedAlert);
+  FMore.Unsaved := Check('welcomePage.unsaved', TAtlasWelcomeShellTextId.SettingsWelcomeUnsaved);
+  FMore.UnsavedMinAge := Number('welcomePage.unsaved.minAgeHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedMinAge);
+  FMore.UnsavedWarn := Number('welcomePage.unsaved.warnHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedWarn);
+  FMore.UnsavedAlert := Number('welcomePage.unsaved.alertHours', TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedAlert);
   FMore.UnsavedHideClean := Check('welcomePage.unsaved.hideWhenClean',
-    TAtlasWelcomeTextId.SettingsWelcomeUnsavedHideClean);
+    TAtlasWelcomeShellTextId.SettingsWelcomeUnsavedHideClean);
   // Zustandskachel „Atlas“ (#754).
-  FMore.StatusTile := Check('welcomePage.statusTile', TAtlasWelcomeTextId.SettingsWelcomeStatusTile);
+  FMore.StatusTile := Check('welcomePage.statusTile', TAtlasWelcomeShellTextId.SettingsWelcomeStatusTile);
   FMore.StatusTileOnlyProblems := Check('welcomePage.statusTile.onlyProblems',
-    TAtlasWelcomeTextId.SettingsWelcomeStatusTileOnlyProblems);
+    TAtlasWelcomeShellTextId.SettingsWelcomeStatusTileOnlyProblems);
   BuildDiscover;
   BuildHelp;
   // Karte „Projekt für Atlas einrichten“ und Knöpfe „Neu mit Atlas“ (#759).
-  FMore.ProjectSetup := Check('welcomePage.projectSetup', TAtlasWelcomeTextId.SettingsWelcomeProjectSetup);
-  FMore.NewFromTemplate := Check('welcomePage.newFromTemplate', TAtlasWelcomeTextId.SettingsWelcomeNewFromTemplate);
+  FMore.ProjectSetup := Check('welcomePage.projectSetup', TAtlasWelcomeShellTextId.SettingsWelcomeProjectSetup);
+  FMore.NewFromTemplate := Check('welcomePage.newFromTemplate', TAtlasWelcomeShellTextId.SettingsWelcomeNewFromTemplate);
 end;
 
 procedure TAtlasWelcomeSettingsSection.BuildDiscover;
@@ -505,24 +505,24 @@ var
   mRow: TWinControl;
 begin
   // Karte „Atlas entdecken“ und Nutzungszählung (#757); die Knöpfe sind nur mit dem Schalter frei (#890).
-  FMore.Discover := Check('welcomePage.discover', TAtlasWelcomeTextId.SettingsWelcomeDiscover);
-  FMore.TipsUsageTracking := Check('tips.usageTracking', TAtlasWelcomeTextId.SettingsTipsUsageTracking);
+  FMore.Discover := Check('welcomePage.discover', TAtlasWelcomeShellTextId.SettingsWelcomeDiscover);
+  FMore.TipsUsageTracking := Check('tips.usageTracking', TAtlasWelcomeShellTextId.SettingsTipsUsageTracking);
   mRow := FHost.AddRow(cButtonRow, nil);
   FMore.ResetUsage := AddButton(mRow, 0, cResetUsageWidth,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsResetUsage), FHooks.ResetUsageClick);
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsResetUsage), FHooks.ResetUsageClick);
   FMore.UnblockTips := AddButton(mRow, cResetUsageWidth + cRowButtonGap, cUnblockTipsWidth,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsUnblockTips), FHooks.UnblockTipsClick);
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsUnblockTips), FHooks.UnblockTipsClick);
   FHost.Attach(mRow, FMore.Discover);
 end;
 
 procedure TAtlasWelcomeSettingsSection.BuildHelp;
 begin
   // Bereich „Hilfe und Rückmeldung“ (#766): Schalter, Ziel der Issue-Seite, Ordner der ZIP (leer = Desktop).
-  FMore.Help := Check('welcomePage.help', TAtlasWelcomeTextId.SettingsWelcomeHelp);
-  FMore.HelpReportUrl := Line('welcomePage.help.reportUrl', TAtlasWelcomeTextId.SettingsWelcomeHelpReportUrl);
+  FMore.Help := Check('welcomePage.help', TAtlasWelcomeShellTextId.SettingsWelcomeHelp);
+  FMore.HelpReportUrl := Line('welcomePage.help.reportUrl', TAtlasWelcomeShellTextId.SettingsWelcomeHelpReportUrl);
   FMore.HelpReportFolder := Line('welcomePage.help.reportFolder',
-    TAtlasWelcomeTextId.SettingsWelcomeHelpReportFolder);
-  FMore.HelpReportFolder.TextHint := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeHelpDesktop);
+    TAtlasWelcomeShellTextId.SettingsWelcomeHelpReportFolder);
+  FMore.HelpReportFolder.TextHint := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeHelpDesktop);
   FMore.HelpReportFolder.Width := FMore.HelpReportFolder.Width -
     FMore.HelpReportFolder.ScaleValue(cBrowseWidth + cBrowseGap);
   FMore.HelpFolderBrowse := AddButton(FMore.HelpReportFolder.Parent, 0, cBrowseWidth, '…',
@@ -554,7 +554,7 @@ begin
     begin
       mRow := FHost.AddRow(cButtonRow, nil);
       mLink := AddButton(mRow, 0, cTileLinkWidth,
-        TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.SettingsWelcomeIssuesLink), FHooks.TileLinkClick);
+        TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeIssuesLink), FHooks.TileLinkClick);
       mLink.Tag := mIndex;
       FHost.Attach(mRow, mCheck);
     end;

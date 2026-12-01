@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   System.Types,
   Atlas.Core.Projects.Summary,
   Atlas.Core.Projects.Trends,

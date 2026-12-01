@@ -85,7 +85,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Shell.Texts;
 
 function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
 var
@@ -211,7 +211,7 @@ function RunTests(const ATestProject: string; out AReason: string): Boolean;
 var
   mTests: IAtlasTestsSource;
 begin
-  AReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonTestsOff);
+  AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTestsOff);
   Result := TestsSource(mTests) and mTests.RunProject(ATestProject, AReason);
 end;
 
@@ -246,7 +246,7 @@ var
   mTools: IAtlasBuildToolsSource;
 begin
   Result := False;
-  AReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonTasksOff);
+  AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTasksOff);
   if BuildTools(mTools) then
   begin
     Result := mTools.RunStartProfile(AProject, AProfile, AReason);
@@ -269,7 +269,7 @@ var
   mTools: IAtlasBuildToolsSource;
 begin
   Result := False;
-  AReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonTasksOff);
+  AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTasksOff);
   if BuildTools(mTools) then
   begin
     Result := mTools.RunTask(AProject, AName, AReason);
@@ -296,7 +296,7 @@ class function TAtlasWelcomeNeighbors.StartBaseline(const AProject: string;
 var
   mSource: IAtlasBaselineSource;
 begin
-  Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.BaselineUpdateModuleOff);
+  Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.BaselineUpdateModuleOff);
   if Baseline(mSource) then
   begin
     Result := mSource.StartUpdate(AProject, SetupBaselineDone(ADone));

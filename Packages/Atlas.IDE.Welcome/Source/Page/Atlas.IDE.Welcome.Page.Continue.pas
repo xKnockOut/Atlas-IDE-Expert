@@ -41,13 +41,12 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Zeitangabe: „gerade eben“, „vor 5 Min.“, „vor 2 Std.“, „gestern 18:40“, sonst Datum und Uhrzeit.
-  /// </summary>
-  TAtlasContinueAge = (JustNow, Minutes, Hours, Yesterday, Date);
+  TAtlasContinueAge = Atlas.IDE.Welcome.Page.Contract.Views.TAtlasContinueAge;
 {$SCOPEDENUMS OFF}
 
   TAtlasWorkTab = Atlas.IDE.Welcome.Page.Contract.TAtlasWorkTab;

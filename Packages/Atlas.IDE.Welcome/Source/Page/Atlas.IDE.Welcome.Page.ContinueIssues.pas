@@ -26,7 +26,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Contract;
 
@@ -450,7 +450,7 @@ begin
   try
     for mProject in AProjects do
     begin
-      mKey := TAtlasProjectSummaries.NormalizedPath(mProject);
+      mKey := SummaryNormalizedPath(mProject);
       if (Trim(mProject) = '') or mSeen.Contains(mKey) then
       begin
         Continue;

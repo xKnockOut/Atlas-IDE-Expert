@@ -93,12 +93,13 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Greeting,
   System.Math,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   // Maße in logischen Pixeln bei 96 dpi.
@@ -277,7 +278,7 @@ end;
 
 class function TAtlasWelcomeHeaderFrame.GreetingText(AHour: Integer; const AFirstName: string): string;
 begin
-  case TAtlasWelcomeGreeting.DayTimeOf(AHour) of
+  case TAtlasWelcomeRules.Header.DayTimeOf(AHour) of
     TAtlasDayTime.Morning:
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeMorning);
     TAtlasDayTime.Day:

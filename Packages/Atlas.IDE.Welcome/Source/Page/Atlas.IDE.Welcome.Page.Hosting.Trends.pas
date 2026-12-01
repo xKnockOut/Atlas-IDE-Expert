@@ -26,10 +26,10 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Vcl.Graphics,
-  Atlas.Core.Projects.Summary,
-  Atlas.IDE.Welcome.Page.Trends,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
 
@@ -126,7 +126,8 @@ uses
   Vcl.Themes,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings;
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
   /// <summary>Lage von Grün und Blau in TColor ($00BBGGRR) in Bit.</summary>
@@ -192,7 +193,7 @@ var
   mPoints: TArray<TPoint>;
 begin
   mCount := Length(Tile.Values);
-  ZeroY := TAtlasWelcomeTrends.PointY(0, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
+  ZeroY := TAtlasWelcomeRules.Status.PointY(0, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
   Canvas.Pen.Color := AZeroLineColor;
   Canvas.Pen.Style := psDot;
   Canvas.MoveTo(Area.Left, ZeroY);
@@ -255,8 +256,8 @@ begin
     Exit;
   end;
   mCount := Length(Tile.Values);
-  mX := TAtlasWelcomeTrends.PointX(mCount - 1, mCount, Area.Left, Area.Width);
-  mY := TAtlasWelcomeTrends.PointY(Tile.Last, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
+  mX := TAtlasWelcomeRules.Status.PointX(mCount - 1, mCount, Area.Left, Area.Width);
+  mY := TAtlasWelcomeRules.Status.PointY(Tile.Last, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := LineColor;
   Canvas.Pen.Color := LineColor;
@@ -271,7 +272,7 @@ begin
   begin
     Exit;
   end;
-  mX := TAtlasWelcomeTrends.PointX(AChosen, Length(Tile.Values), Area.Left, Area.Width);
+  mX := TAtlasWelcomeRules.Status.PointX(AChosen, Length(Tile.Values), Area.Left, Area.Width);
   mY := ZeroY;
   if Tile.Has[AChosen] then
   begin
@@ -287,8 +288,8 @@ end;
 
 function TTrendSparkPainter.PointAt(AIndex: Integer): TPoint;
 begin
-  Result := Point(TAtlasWelcomeTrends.PointX(AIndex, Length(Tile.Values), Area.Left, Area.Width),
-    TAtlasWelcomeTrends.PointY(Tile.Values[AIndex], Tile.Bottom, Tile.Top, Area.Top, Area.Height));
+  Result := Point(TAtlasWelcomeRules.Status.PointX(AIndex, Length(Tile.Values), Area.Left, Area.Width),
+    TAtlasWelcomeRules.Status.PointY(Tile.Values[AIndex], Tile.Bottom, Tile.Top, Area.Top, Area.Height));
 end;
 
 { TAtlasWelcomeTrendsFrame }
@@ -563,7 +564,7 @@ begin
       // Ein paar Punkte Spielraum um die Linie: Sie ist dünn.
       if (AY >= mArea.Top - ScaleValue(cTilePadding)) and (AY <= mArea.Bottom + ScaleValue(cTilePadding)) then
       begin
-        Result.Point := TAtlasWelcomeTrends.NearestPoint(AX, Length(FView.Points), mArea.Left, mArea.Width);
+        Result.Point := TAtlasWelcomeRules.Status.NearestPoint(AX, Length(FView.Points), mArea.Left, mArea.Width);
       end;
       Exit;
     end;
@@ -671,7 +672,7 @@ end;
 
 class function TAtlasWelcomeTrendsFrame.ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string;
 begin
-  Result := TAtlasWelcomeTrends.ValueText(ASeries, ATenths, DecimalChar);
+  Result := TAtlasWelcomeRules.Status.ValueText(ASeries, ATenths, DecimalChar);
   case ASeries of
     TAtlasTrendSeries.Duration:
       Result := Result + ' ' + TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeTrendsSeconds);
@@ -741,7 +742,7 @@ begin
   end;
   if mPoint.Commit <> '' then
   begin
-    Result := Result + ' · ' + TAtlasWelcomeTrends.ShortCommit(mPoint.Commit);
+    Result := Result + ' · ' + TAtlasWelcomeRules.Status.ShortCommit(mPoint.Commit);
   end;
   if mTile.Has[APoint] then
   begin

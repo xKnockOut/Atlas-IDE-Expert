@@ -159,7 +159,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Results.Commands,
@@ -341,7 +341,7 @@ var
 begin
   if not TAtlasIdeContinueSaved.FindFavorite(AItem, mFileName, mLine) then
   begin
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSavedUnitMissing, [AItem.Text, AItem.UnitName]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSavedUnitMissing, [AItem.Text, AItem.UnitName]));
     Exit;
   end;
   TAtlasIdeResults.Open(mFileName, mLine, 0);
@@ -432,7 +432,7 @@ end;
 function TAtlasIdeContinue.Section: TAtlasWelcomeSection;
 begin
   Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cContinue,
-    TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueTitle), cOrder, TAtlasWelcomeColumn.Left,
+    TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
       Result := TAtlasIdeSettings.Current.WelcomePageContinue;
@@ -533,7 +533,7 @@ begin
       TAtlasIdeContinueEditor.EnsureProject(mItem.Project);
       if not FileExists(mItem.FileName) then
       begin
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSavedFileMissing, [mItem.FileName]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSavedFileMissing, [mItem.FileName]));
         Exit;
       end;
       // Lesezeichen mit eingeschalteter Funktion: über #622 (findet die Stelle vor dem Sprung wieder).

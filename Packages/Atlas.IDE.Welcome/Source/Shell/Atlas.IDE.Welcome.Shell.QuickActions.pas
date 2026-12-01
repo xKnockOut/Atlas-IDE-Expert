@@ -154,7 +154,8 @@ uses
   Atlas.VersionControl.Repository.Pull,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Commands.ShortcutTips,
@@ -259,7 +260,7 @@ begin
   end;
   if not FileExists(AProject) then
   begin
-    AReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonMissing);
+    AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonMissing);
     Exit(False);
   end;
   // Wie „Öffnen“ der IDE: Eine neue Gruppe fragt nach dem Speichern der offenen; Abbrechen lässt sie offen.
@@ -274,7 +275,7 @@ begin
   Result := ProjectOpen(AProject);
   if not Result then
   begin
-    AReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonNotOpened);
+    AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNotOpened);
   end;
 end;
 
@@ -314,12 +315,12 @@ function PullFailedText(const AProject: string; AReason: TAtlasVcsOutcome; AUpda
 begin
   if AUpdate then
   begin
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgUpdateFailed, [NameOf(AProject),
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgUpdateFailed, [NameOf(AProject),
       AtlasVcsOutcomeName(AReason)]);
   end
   else
   begin
-    Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgPullFailed, [NameOf(AProject),
+    Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgPullFailed, [NameOf(AProject),
       AtlasVcsOutcomeName(AReason)]);
   end;
 end;
@@ -333,7 +334,7 @@ begin
   Result := '';
   if not FileExists(ATestProject) then
   begin
-    Exit(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonMissing));
+    Exit(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonMissing));
   end;
   if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin
@@ -345,7 +346,7 @@ begin
   end;
   if not ProjectOpen(ATestProject) then
   begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonNotOpened);
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNotOpened);
   end;
 end;
 
@@ -378,7 +379,7 @@ begin
       Result.Detail := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickPullNoWorkingCopy);
     TAtlasPullNote.Login:
       begin
-        Result.Detail := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickPullLogin);
+        Result.Detail := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickPullLogin);
         AMessage.Say(TAtlasStrings.Fmt(TAtlasTextId.WelcomeQuickMsgPullLogin, [NameOf(AProject)]));
       end;
     TAtlasPullNote.Failed:
@@ -457,7 +458,7 @@ begin
         TAtlasQuickBuildStep.Refused:
           begin
             Finish(mRow, TAtlasQuickAction.Build, TAtlasQuickActionPhase.Refused, AError);
-            FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgBuildRefused,
+            FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgBuildRefused,
               [NameOf(mProjects[mIndex]), AError]));
           end;
         TAtlasQuickBuildStep.Failed:
@@ -478,7 +479,7 @@ begin
     end, mReason) then
   begin
     Finish(mRow, TAtlasQuickAction.Build, TAtlasQuickActionPhase.Refused, mReason);
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgBuildRefused,
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgBuildRefused,
       [NameOf(mProjects[mIndex]), mReason]));
   end;
 end;
@@ -509,7 +510,7 @@ begin
     for mRow in FRuns.EndTests(NowMs, cWatchGraceMs) do
     begin
       Finish(mRow, TAtlasQuickAction.Tests, TAtlasQuickActionPhase.Failed,
-        TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonSeeMessages));
+        TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonSeeMessages));
     end;
     if not FRuns.TestsPending then
     begin
@@ -588,7 +589,7 @@ begin
     mPhase := TAtlasQuickActionPhase.Failed;
   end;
   Finish(AProject, TAtlasQuickAction.Tasks, mPhase,
-    TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickTasksResult,
+    TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickTasksResult,
     [AResult.Name, AResult.Summary]));
 end;
 
@@ -655,8 +656,8 @@ begin
           CountUse(FInput.KeyAt, cTestsCommandId);
           FRuns.SetState(AProject, TAtlasQuickActionState.Started(TAtlasQuickAction.Tests, NowMs));
           Finish(AProject, TAtlasQuickAction.Tests, TAtlasQuickActionPhase.Refused,
-            TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonNoTestProject));
-          FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgNoTestProject, [NameOf(AProject)]));
+            TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNoTestProject));
+          FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgNoTestProject, [NameOf(AProject)]));
         end
         else
         begin
@@ -678,7 +679,7 @@ begin
       begin
         FRuns.SetState(AProject, TAtlasQuickActionState.Started(TAtlasQuickAction.Console, NowMs));
         Finish(AProject, TAtlasQuickAction.Console, TAtlasQuickActionPhase.Failed, '');
-        FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgConsoleFailed, [ConsoleProgram]));
+        FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgConsoleFailed, [ConsoleProgram]));
       end;
     TAtlasQuickAction.Tasks:
       begin
@@ -741,7 +742,7 @@ begin
   if not EnsureOpen(AProject, mReason) then
   begin
     Finish(AProject, TAtlasQuickAction.Build, TAtlasQuickActionPhase.Refused, mReason);
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgBuildRefused,
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgBuildRefused,
       [NameOf(AProject), mReason]));
     Exit;
   end;
@@ -798,7 +799,7 @@ begin
   end;
   if (mReason = '') and not Assigned(Hooks.OnTests) then
   begin
-    mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonTestsOff);
+    mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTestsOff);
   end
   else if mReason = '' then
   begin
@@ -806,14 +807,14 @@ begin
     FRuns.TestsStarted(ATestProject, AProject);
     if not Hooks.OnTests(ATestProject, mReason) and (mReason = '') then
     begin
-      mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonSeeMessages);
+      mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonSeeMessages);
     end;
   end;
   if mReason <> '' then
   begin
     FRuns.TestsDropped(ATestProject);
     Finish(AProject, TAtlasQuickAction.Tests, TAtlasQuickActionPhase.Refused, mReason);
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgTestsRefused,
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgTestsRefused,
       [NameOf(AProject), mReason]));
   end
   else if FInput.Watch <> nil then
@@ -854,21 +855,21 @@ begin
     end;
     if mTarget = '' then
     begin
-      mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonNotOpened);
+      mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNotOpened);
     end
     else if not Assigned(Hooks.OnRun) then
     begin
-      mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonNotOpened);
+      mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonNotOpened);
     end
     else if not Hooks.OnRun(mTarget, AProfile, mReason) and (mReason = '') then
     begin
-      mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonSeeMessages);
+      mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonSeeMessages);
     end;
   end;
   if mReason <> '' then
   begin
     Finish(AProject, TAtlasQuickAction.Run, TAtlasQuickActionPhase.Refused, mReason);
-    FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgRunRefused, [NameOf(AProject), mReason]));
+    FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgRunRefused, [NameOf(AProject), mReason]));
     Exit;
   end;
   Finish(AProject, TAtlasQuickAction.Run, TAtlasQuickActionPhase.Succeeded, '');
@@ -897,11 +898,11 @@ begin
   FRuns.TaskStarted(AProject, AName);
   if not Assigned(Hooks.OnRunTask) then
   begin
-    mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonTasksOff);
+    mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTasksOff);
   end
   else if not Hooks.OnRunTask(AProject, AName, mReason) and (mReason = '') then
   begin
-    mReason := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonSeeMessages);
+    mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonSeeMessages);
   end;
   if mReason = '' then
   begin
@@ -909,7 +910,7 @@ begin
   end;
   FRuns.TaskDropped(AProject);
   Finish(AProject, TAtlasQuickAction.Tasks, TAtlasQuickActionPhase.Refused, mReason);
-  FMessage.Say(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickMsgTaskRefused,
+  FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeQuickMsgTaskRefused,
     [AName, NameOf(AProject), mReason]));
 end;
 
@@ -965,7 +966,7 @@ begin
     end) then
   begin
     Finish(AProject, TAtlasQuickAction.Pull, TAtlasQuickActionPhase.Failed,
-      TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickReasonVcsNotReady));
+      TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonVcsNotReady));
   end;
 end;
 

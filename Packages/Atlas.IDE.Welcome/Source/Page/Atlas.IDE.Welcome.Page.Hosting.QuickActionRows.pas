@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Page.QuickActionRows;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActionRows;
 
 // Zeilen der Knopfleiste mit Schnellaktionen (#764) eines Bereichs der
 // Willkommensseite, ohne VCL: Projekte der Zeilen mit Knöpfen, Stand der
@@ -12,7 +12,7 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Welcome.Page.QuickActions;
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Zeile und Knopf unter der Maus bzw. mit der Tastatur gewählt (-1 = keine).</summary>
