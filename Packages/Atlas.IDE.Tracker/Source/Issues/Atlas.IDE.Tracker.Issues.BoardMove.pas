@@ -19,7 +19,6 @@ uses
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.IDE.Tracker.Issues.BoardLoad,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
@@ -49,9 +48,9 @@ type
     FWorker: TAtlasBackgroundJobs;
     FStopped: Boolean;
     FMoving: Boolean;
-    function Allowed(AFrame: TAtlasBoardFrame; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
-    function Prepare(AFrame: TAtlasBoardFrame; var AJob: TMoveJob): Boolean;
-    function Relocated(AFrame: TAtlasBoardFrame; var AJob: TMoveJob; out ACard: Integer): Boolean;
+    function Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+    function Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
+    function Relocated(const AFrame: IAtlasBoardView; var AJob: TMoveJob; out ACard: Integer): Boolean;
     procedure Run(const AJob: TMoveJob);
     procedure Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
       const AResult: TAtlasTrackerWriteResult);
@@ -75,11 +74,9 @@ uses
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeBoardMove }
 
@@ -107,7 +104,7 @@ end;
 
 /// <summary>Darf ACard nach AColumn? Ohne Verbindung kein Schreiben (#1272: Ziehen ohne Netz gesperrt); verbietet es
 /// der Workflow des Trackers, nennt die Statuszeile die erlaubten Übergänge.</summary>
-function TAtlasIdeBoardMove.Allowed(AFrame: TAtlasBoardFrame; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+function TAtlasIdeBoardMove.Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
 var
   mCard: TAtlasBoardCard;
   mCheck: TAtlasBoardMoveCheck;
@@ -148,12 +145,14 @@ function ConfirmMove(const AKey, AColumn: string; out AComment: string): Boolean
 var
   mDontAsk: Boolean;
   mNext: TAtlasPluginSettings;
+  mWindow: IAtlasBoardWindow;
 begin
   AComment := '';
   Result := True;
-  if TAtlasSettings.Current.IssuesBoardConfirmMove then
+  mWindow := TAtlasTrackerViews.Board;
+  if TAtlasSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
   begin
-    Result := TAtlasBoardMoveDialog.Execute(AKey, AColumn, AComment, mDontAsk);
+    Result := mWindow.AskMove(AKey, AColumn, AComment, mDontAsk);
     if Result and mDontAsk then
     begin
       mNext := TAtlasSettings.Stored;
@@ -165,7 +164,7 @@ end;
 
 /// <summary>Board-Zugriff und Transport für das Verschieben; ohne Schreibweg False und Grund in der
 /// Statuszeile.</summary>
-function TAtlasIdeBoardMove.Prepare(AFrame: TAtlasBoardFrame; var AJob: TMoveJob): Boolean;
+function TAtlasIdeBoardMove.Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
 var
   mProvider: IAtlasTrackerProvider;
 begin
@@ -226,7 +225,7 @@ end;
 
 /// <summary>Nach der Rückfrage: Karte und Spalte im jetzt gezeigten Stand über Kennung und Spaltennamen (kann
 /// inzwischen neu geladen sein) und dort erneut prüfen; fehlt eine, Grund in der Statuszeile.</summary>
-function TAtlasIdeBoardMove.Relocated(AFrame: TAtlasBoardFrame; var AJob: TMoveJob; out ACard: Integer): Boolean;
+function TAtlasIdeBoardMove.Relocated(const AFrame: IAtlasBoardView; var AJob: TMoveJob; out ACard: Integer): Boolean;
 var
   mColumn: Integer;
   mComment: string;
@@ -247,12 +246,12 @@ end;
 
 procedure TAtlasIdeBoardMove.Move(ACard, AColumn: Integer);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mJob: TMoveJob;
   mCard: Integer;
   mGo: Boolean;
 begin
-  mFrame := TAtlasIdeBoardWindow.ExistingFrame;
+  mFrame := TAtlasTrackerViews.BoardView;
   if FStopped or (mFrame = nil) or FMoving or not Allowed(mFrame, ACard, AColumn, mJob) then
   begin
     Exit;
@@ -281,7 +280,7 @@ end;
 function MoveFailedText(const ACard: TAtlasBoardCard; const AResult: TAtlasTrackerWriteResult): string;
 begin
   Result := TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveFailed, [ACard.Key,
-    TAtlasTrackerEndDialog.ErrorText(ACard.Key, AResult)]);
+    TAtlasWorkflowMessages.WriteError(ACard.Key, AResult)]);
   // Abgelehnt (400) unter einer Zustandsmaschine: die erlaubten Übergänge dazu.
   if TAtlasBoardPlan.ShowsTransitions(ACard, AResult) then
   begin
@@ -293,10 +292,10 @@ end;
 procedure TAtlasIdeBoardMove.Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
   const AResult: TAtlasTrackerWriteResult);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
 begin
   FMoving := False;
-  mFrame := TAtlasIdeBoardWindow.ExistingFrame;
+  mFrame := TAtlasTrackerViews.BoardView;
   if FStopped or (mFrame = nil) then
   begin
     Exit;

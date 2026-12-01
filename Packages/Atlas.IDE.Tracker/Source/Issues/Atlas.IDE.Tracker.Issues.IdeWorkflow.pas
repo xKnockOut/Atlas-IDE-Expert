@@ -471,7 +471,7 @@ begin
   if mNote.Failed then
   begin
     FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
-      [AKey, TAtlasTrackerEndDialog.ErrorText(AKey, AStarted.Outcome)]));
+      [AKey, TAtlasWorkflowMessages.WriteError(AKey, AStarted.Outcome)]));
     Exit;
   end;
   if mNote.Synced then
@@ -775,7 +775,7 @@ begin
       else
       begin
         mOwner.FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
-          [mKey, TAtlasTrackerEndDialog.ErrorText(mKey, AResult)]));
+          [mKey, TAtlasWorkflowMessages.WriteError(mKey, AResult)]));
       end;
     end);
 end;

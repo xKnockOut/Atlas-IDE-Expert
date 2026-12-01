@@ -129,7 +129,8 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cGap = 8;
@@ -413,7 +414,7 @@ begin
     Exit;
   end;
   // Kein neuer Versuch von selbst.
-  ShowNote(TAtlasTrackerEndDialog.ErrorText(FRequest.Key, AResult), True);
+  ShowNote(TAtlasWorkflowMessages.WriteError(FRequest.Key, AResult), True);
 end;
 
 class function TAtlasTrackerTimeDialog.QuestionText(const AKey: string; AMinutes: Integer): string;

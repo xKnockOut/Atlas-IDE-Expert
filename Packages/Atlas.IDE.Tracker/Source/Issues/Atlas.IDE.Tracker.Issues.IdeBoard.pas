@@ -15,7 +15,7 @@
 //   sie aus), die Karte steht sofort in der Zielspalte, geschrieben wird im
 //   Hintergrund über IAtlasTrackerBoards.MoveCard (YouTrack-Befehl wie #1266,
 //   GitHub Feld „Status“); bei einem Fehler springt sie zurück und die
-//   Statuszeile nennt den Grund (TAtlasTrackerEndDialog.ErrorText).
+//   Statuszeile nennt den Grund (TAtlasWorkflowMessages.WriteError).
 // - Workflow von YouTrack: Legt die Zustandsmaschine des Spaltenfeldes die
 //   erreichbaren Spalten fest (TAtlasBoardTransitions.Known), bleibt eine
 //   Karte über einer anderen Spalte stehen und die Statuszeile nennt die
@@ -34,7 +34,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.BoardLoad,
   Atlas.IDE.Tracker.Issues.BoardMove,
@@ -55,8 +54,9 @@ type
     FMoveRef: IInterface;
     FOnlyMine: Boolean;
     FOnlyMineSet: Boolean;
-    function Frame: TAtlasBoardFrame;
-    procedure Wire(AFrame: TAtlasBoardFrame);
+    FWindow: IAtlasBoardWindow;
+    function Frame: IAtlasBoardView;
+    procedure Wire(const AFrame: IAtlasBoardView);
     procedure OpenCard(ACard: Integer);
     /// <summary>„Beginnen“ bzw. mit AReview „Prüfen …“ (#2126) an der Karte ACard.</summary>
     procedure StartCard(ACard: Integer; AReview: Boolean);
@@ -91,11 +91,9 @@ uses
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 const
   /// <summary>So lange wartet Stop höchstens auf eine laufende Abfrage.</summary>
@@ -122,14 +120,14 @@ begin
   inherited;
 end;
 
-function TAtlasIdeBoard.Frame: TAtlasBoardFrame;
+function TAtlasIdeBoard.Frame: IAtlasBoardView;
 begin
-  Result := TAtlasIdeBoardWindow.ExistingFrame;
+  Result := TAtlasTrackerViews.BoardView;
 end;
 
 procedure TAtlasIdeBoard.OpenCard(ACard: Integer);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mCard: TAtlasBoardCard;
 begin
   mFrame := Frame;
@@ -149,7 +147,7 @@ end;
 
 procedure TAtlasIdeBoard.StartCard(ACard: Integer; AReview: Boolean);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mCard: TAtlasBoardCard;
   mAction: TProc<TAtlasTrackerIssue>;
 begin
@@ -177,7 +175,7 @@ end;
 
 procedure TAtlasIdeBoard.BrowseCard(ACard: Integer);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mCard: TAtlasBoardCard;
   mPage: string;
   mProvider: IAtlasTrackerProvider;
@@ -200,7 +198,7 @@ end;
 
 procedure TAtlasIdeBoard.AssignCard(ACard: Integer);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mKey: string;
   mKeep: IInterface;
   mOwner: TAtlasIdeBoard;
@@ -220,7 +218,7 @@ begin
   FHooks.Assign(FLoad.Target, mKey,
     procedure(const AResult: TAtlasTrackerWriteResult)
     var
-      mCurrent: TAtlasBoardFrame;
+      mCurrent: IAtlasBoardView;
     begin
       if (mKeep = nil) or not mOwner.FStarted then
       begin
@@ -235,7 +233,7 @@ begin
       else if mCurrent <> nil then
       begin
         mCurrent.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardAssignFailed, [mKey,
-          TAtlasTrackerEndDialog.ErrorText(mKey, AResult)]));
+          TAtlasWorkflowMessages.WriteError(mKey, AResult)]));
       end;
     end);
 end;
@@ -358,16 +356,20 @@ begin
   AddCardEvents(Result, AOwner, AKeep);
 end;
 
-procedure TAtlasIdeBoard.Wire(AFrame: TAtlasBoardFrame);
+procedure TAtlasIdeBoard.Wire(const AFrame: IAtlasBoardView);
+var
+  mRules: IAtlasBoardRules;
 begin
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
+  mRules := TAtlasBoardRules.Create;
+  AFrame.SetRules(mRules);
+  AFrame.UseIdeColors(TAtlasSettings.Current.IssuesIdeColors);
   if not FOnlyMineSet then
   begin
     FOnlyMine := TAtlasSettings.Current.IssuesBoardOnlyMine;
     FOnlyMineSet := True;
   end;
   AFrame.SetOnlyMine(FOnlyMine);
-  AFrame.Events := BoardEvents(Self, Self);
+  AFrame.SetEvents(BoardEvents(Self, Self));
 end;
 
 procedure TAtlasIdeBoard.Start;
@@ -380,18 +382,23 @@ begin
     Exit;
   end;
   FStarted := True;
+  FWindow := TAtlasTrackerViews.Board;
+  if FWindow = nil then
+  begin
+    Exit;
+  end;
   mKeep := Self;
   mOwner := Self;
-  TAtlasIdeBoardWindow.OnFrame :=
-    procedure(AFrame: TAtlasBoardFrame)
+  FWindow.SetOnView(
+    procedure(const AFrame: IAtlasBoardView)
     begin
       if (mKeep <> nil) and mOwner.FStarted then
       begin
         mOwner.Wire(AFrame);
       end;
-    end;
+    end);
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeBoardWindow.Prepare;
+  FWindow.Prepare;
 end;
 
 procedure TAtlasIdeBoard.Stop;
@@ -404,26 +411,31 @@ begin
   FLoad.Stop;
   FMove.Stop;
   FWorker.Stop(cStopTimeoutMs);
-  TAtlasIdeBoardWindow.Release;
+  if FWindow <> nil then
+  begin
+    FWindow.SetOnView(nil);
+    FWindow.Release;
+    FWindow := nil;
+  end;
   FHooks := Default(TAtlasBoardHooks);
   FMessage.Clear;
 end;
 
 procedure TAtlasIdeBoard.Show;
 begin
-  if not FStarted or not Active then
+  if not FStarted or not Active or (FWindow = nil) then
   begin
     Exit;
   end;
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var
-      mFrame: TAtlasBoardFrame;
+      mFrame: IAtlasBoardView;
     begin
-      mFrame := TAtlasIdeBoardWindow.Show;
+      mFrame := FWindow.Show;
       if mFrame <> nil then
       begin
-        TAtlasIdeBoardWindow.ApplyTheme;
+        FWindow.ApplyTheme;
       end;
       FLoad.Reload;
     end);
@@ -431,7 +443,8 @@ end;
 
 procedure TAtlasIdeBoard.Refresh;
 begin
-  if TAtlasBoardPlan.Refreshes(FStarted, Active, TAtlasIdeBoardWindow.Visible, FLoad.Loading, FMove.Moving) then
+  if TAtlasBoardPlan.Refreshes(FStarted, Active, (FWindow <> nil) and FWindow.Visible, FLoad.Loading,
+    FMove.Moving) then
   begin
     FLoad.Reload;
   end;
@@ -447,7 +460,10 @@ begin
   if FStarted and not Active then
   begin
     FLoad.CancelLoad;
-    TAtlasIdeBoardWindow.Hide;
+    if FWindow <> nil then
+    begin
+      FWindow.Hide;
+    end;
   end;
 end;
 

@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
+  Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 type
   TAtlasFlowMapProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -54,12 +54,13 @@ type
     FCancel: IAtlasCiCancel;
     FGeneration: Integer;
     FTarget: TAtlasTrackerTarget;
-    function Frame: TAtlasFlowFrame;
-    procedure Wire(AFrame: TAtlasFlowFrame);
+    FWindow: IAtlasFlowWindow;
+    function Frame: IAtlasFlowView;
+    procedure Wire(const AFrame: IAtlasFlowView);
     procedure Load;
     procedure Loaded(AGeneration: Integer; ASucceeded: Boolean; const AData: TAtlasFlowData;
       AError: TAtlasCiFetchError; ASince: TDateTime);
-    procedure Present(AFrame: TAtlasFlowFrame; const AData: TAtlasFlowData; const AStatus: string);
+    procedure Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
     procedure CancelLoad;
     class function NowUtc: TDateTime; static;
   public
@@ -85,10 +86,9 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.
@@ -110,15 +110,15 @@ begin
   inherited;
 end;
 
-function TAtlasIdeFlowMap.Frame: TAtlasFlowFrame;
+function TAtlasIdeFlowMap.Frame: IAtlasFlowView;
 begin
-  Result := TAtlasIdeFlowWindow.ExistingFrame;
+  Result := TAtlasTrackerViews.FlowView;
 end;
 
 procedure TAtlasIdeFlowMap.Loaded(AGeneration: Integer; ASucceeded: Boolean; const AData: TAtlasFlowData;
   AError: TAtlasCiFetchError; ASince: TDateTime);
 var
-  mFrame: TAtlasFlowFrame;
+  mFrame: IAtlasFlowView;
   mData, mCached: TAtlasFlowData;
   mHasCache: Boolean;
   mNow: TDateTime;
@@ -163,9 +163,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeFlowMap.Present(AFrame: TAtlasFlowFrame; const AData: TAtlasFlowData; const AStatus: string);
+procedure TAtlasIdeFlowMap.Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
 begin
-  AFrame.SetMap(TAtlasFlowMap.Build(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays), FTarget.Project,
+  AFrame.SetMap(TAtlasTrackerFlow.BuildMap(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays), FTarget.Project,
     TAtlasSettings.Current.IssuesFlowMapStuckDays, AStatus);
 end;
 
@@ -215,10 +215,10 @@ begin
     end;
 end;
 
-procedure TAtlasIdeFlowMap.Wire(AFrame: TAtlasFlowFrame);
+procedure TAtlasIdeFlowMap.Wire(const AFrame: IAtlasFlowView);
 begin
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
-  AFrame.Events := FlowEvents(Self, Self);
+  AFrame.UseIdeColors(TAtlasSettings.Current.IssuesIdeColors);
+  AFrame.SetEvents(FlowEvents(Self, Self));
 end;
 
 procedure TAtlasIdeFlowMap.Start;
@@ -231,18 +231,23 @@ begin
     Exit;
   end;
   FStarted := True;
+  FWindow := TAtlasTrackerViews.Flow;
+  if FWindow = nil then
+  begin
+    Exit;
+  end;
   mKeep := Self;
   mOwner := Self;
-  TAtlasIdeFlowWindow.OnFrame :=
-    procedure(AFrame: TAtlasFlowFrame)
+  FWindow.SetOnView(
+    procedure(const AFrame: IAtlasFlowView)
     begin
       if (mKeep <> nil) and mOwner.FStarted then
       begin
         mOwner.Wire(AFrame);
       end;
-    end;
+    end);
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeFlowWindow.Prepare;
+  FWindow.Prepare;
 end;
 
 procedure TAtlasIdeFlowMap.Stop;
@@ -255,25 +260,30 @@ begin
   Inc(FGeneration);
   CancelLoad;
   FWorker.Stop(cStopMs);
-  TAtlasIdeFlowWindow.Release;
+  if FWindow <> nil then
+  begin
+    FWindow.SetOnView(nil);
+    FWindow.Release;
+    FWindow := nil;
+  end;
   FHooks := Default(TAtlasFlowMapHooks);
 end;
 
 procedure TAtlasIdeFlowMap.Show;
 begin
-  if not FStarted or not Active then
+  if not FStarted or not Active or (FWindow = nil) then
   begin
     Exit;
   end;
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var
-      mFrame: TAtlasFlowFrame;
+      mFrame: IAtlasFlowView;
     begin
-      mFrame := TAtlasIdeFlowWindow.Show;
+      mFrame := FWindow.Show;
       if mFrame <> nil then
       begin
-        TAtlasIdeFlowWindow.ApplyTheme;
+        FWindow.ApplyTheme;
       end;
       Load;
     end);
@@ -284,7 +294,10 @@ begin
   if FStarted and not Active then
   begin
     CancelLoad;
-    TAtlasIdeFlowWindow.Hide;
+    if FWindow <> nil then
+    begin
+      FWindow.Hide;
+    end;
   end;
 end;
 
@@ -297,7 +310,7 @@ type
   end;
 
 /// <summary>Projekt, Settings und letzter Stand; ohne YouTrack-Projekt der Hinweis und False.</summary>
-function PrepareLoad(AOwner: TAtlasIdeFlowMap; AFrame: TAtlasFlowFrame; out AJob: TLoadJob): Boolean;
+function PrepareLoad(AOwner: TAtlasIdeFlowMap; const AFrame: IAtlasFlowView; out AJob: TLoadJob): Boolean;
 var
   mProvider: IAtlasTrackerProvider;
   mCached: TAtlasFlowData;
@@ -398,7 +411,7 @@ end;
 
 procedure TAtlasIdeFlowMap.Load;
 var
-  mFrame: TAtlasFlowFrame;
+  mFrame: IAtlasFlowView;
   mJob: TLoadJob;
   mTarget: TAtlasTrackerTarget;
 begin

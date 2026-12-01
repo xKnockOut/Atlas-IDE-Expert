@@ -49,6 +49,12 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
+/// <summary>Regeln des Boards als Interface-Variable (ein Objekt direkt am const-Parameter würde nie frei).</summary>
+function Rules: IAtlasBoardRules;
+begin
+  Result := TAtlasBoardRules.Create;
+end;
+
 { TAtlasBoardFrameTests }
 
 procedure TAtlasBoardFrameTests.Setup;
@@ -81,6 +87,7 @@ var
   mFrame: TAtlasBoardFrame;
 begin
   mFrame := TAtlasBoardFrame.Create(nil);
+  mFrame.SetRules(Rules);
   try
     Assert.IsTrue(mFrame.OnlyMine, 'Vorgabe „Nur meine“');
     mFrame.SetSnapshot(SampleBoard, 'Stand vom 28.10.');
@@ -106,6 +113,7 @@ var
   mOld: string;
 begin
   mFrame := TAtlasBoardFrame.Create(nil);
+  mFrame.SetRules(Rules);
   try
     mFrame.SetSnapshot(SampleBoard, '');
     mOld := mFrame.MoveCard(0, 1);
@@ -129,6 +137,7 @@ var
   mSnapshot: TAtlasBoardSnapshot;
 begin
   mFrame := TAtlasBoardFrame.Create(nil);
+  mFrame.SetRules(Rules);
   try
     mFrame.SetSnapshot(SampleBoard, '');
     Assert.AreEqual('In Arbeit', mFrame.ColumnCaption(1));
@@ -150,6 +159,7 @@ var
   mFrame: TAtlasBoardFrame;
 begin
   mFrame := TAtlasBoardFrame.Create(nil);
+  mFrame.SetRules(Rules);
   try
     mFrame.SetSnapshot(SampleBoard, '');
     mFrame.ShowNotice('Kein Tracker');

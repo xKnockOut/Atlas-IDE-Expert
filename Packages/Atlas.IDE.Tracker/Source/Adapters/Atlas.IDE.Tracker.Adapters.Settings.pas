@@ -70,7 +70,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
   Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   // Protokoll: anonym, nur Anbieter, Zustand und Anzahl.
@@ -290,7 +291,7 @@ begin
     procedure
     begin
       TAtlasGuard.Log(TAtlasTrackerSettingsPlan.ValuesLog(mValues.Outcome.Error, Length(mValues.States)));
-      mDone(mValues, TAtlasTrackerEndDialog.ErrorText('', mValues.Outcome));
+      mDone(mValues, TAtlasWorkflowMessages.WriteError('', mValues.Outcome));
     end;
 end;
 

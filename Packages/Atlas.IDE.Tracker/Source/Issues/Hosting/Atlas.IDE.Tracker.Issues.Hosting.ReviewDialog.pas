@@ -132,7 +132,8 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Tracker.Issues.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cGap = 8;
@@ -508,7 +509,7 @@ begin
     Close;
     Exit;
   end;
-  ShowNote(TAtlasTrackerEndDialog.ErrorText(FState.Key, AResult));
+  ShowNote(TAtlasWorkflowMessages.WriteError(FState.Key, AResult));
   UpdateButtons;
 end;
 

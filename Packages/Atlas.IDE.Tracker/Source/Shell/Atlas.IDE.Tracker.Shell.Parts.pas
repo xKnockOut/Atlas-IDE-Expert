@@ -74,7 +74,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tracker.Shell.HostAdapters,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -553,6 +556,13 @@ begin
   Result := TAtlasSettings.Current.IssuesAttach and SessionAvailable;
 end;
 
+/// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
+function Windows: TAtlasTrackerWindows;
+begin
+  Result := Default(TAtlasTrackerWindows);
+  Result.Board := TAtlasBoardWindowView.Create;
+  Result.Flow := TAtlasFlowWindowView.Create;
+end;
 
 { TAtlasTrackerParts }
 
@@ -562,10 +572,12 @@ begin
   GScope := AScope;
   GAccess := AAccess;
   GCiAccess := ACiAccess;
+  TAtlasTrackerViews.Use(Windows);
 end;
 
 class procedure TAtlasTrackerParts.Uninstall;
 begin
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   GScope := nil;
   GCiAccess := nil;
   GAccess := nil;

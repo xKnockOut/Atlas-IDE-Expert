@@ -12,6 +12,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
 
 type
@@ -31,6 +32,19 @@ type
     /// (#879).</summary>
     class procedure Prepare; static;
     class procedure Release; static;
+  end;
+
+  /// <summary>Das Fenster als IAtlasFlowWindow für die Steuerung; die Shell legt es an.</summary>
+  TAtlasFlowWindowView = class(TInterfacedObject, IAtlasFlowWindow)
+  public
+    procedure SetOnView(const AEvent: TAtlasFlowViewCreated);
+    function Show: IAtlasFlowView;
+    function View: IAtlasFlowView;
+    function Visible: Boolean;
+    procedure Hide;
+    procedure ApplyTheme;
+    procedure Prepare;
+    procedure Release;
   end;
 
 implementation
@@ -218,6 +232,63 @@ begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
+end;
+
+{ TAtlasFlowWindowView }
+
+/// <summary>Meldet einen neuen Frame als Ansicht an AEvent.</summary>
+function FrameEvent(const AEvent: TAtlasFlowViewCreated): TProc<TAtlasFlowFrame>;
+begin
+  Result := nil;
+  if not Assigned(AEvent) then
+  begin
+    Exit;
+  end;
+  Result :=
+    procedure(AFrame: TAtlasFlowFrame)
+    begin
+      AEvent(AFrame);
+    end;
+end;
+
+procedure TAtlasFlowWindowView.SetOnView(const AEvent: TAtlasFlowViewCreated);
+begin
+  TAtlasIdeFlowWindow.OnFrame := FrameEvent(AEvent);
+end;
+
+function TAtlasFlowWindowView.Show: IAtlasFlowView;
+begin
+  Result := TAtlasIdeFlowWindow.Show;
+end;
+
+function TAtlasFlowWindowView.View: IAtlasFlowView;
+begin
+  Result := TAtlasIdeFlowWindow.ExistingFrame;
+end;
+
+function TAtlasFlowWindowView.Visible: Boolean;
+begin
+  Result := TAtlasIdeFlowWindow.Visible;
+end;
+
+procedure TAtlasFlowWindowView.Hide;
+begin
+  TAtlasIdeFlowWindow.Hide;
+end;
+
+procedure TAtlasFlowWindowView.ApplyTheme;
+begin
+  TAtlasIdeFlowWindow.ApplyTheme;
+end;
+
+procedure TAtlasFlowWindowView.Prepare;
+begin
+  TAtlasIdeFlowWindow.Prepare;
+end;
+
+procedure TAtlasFlowWindowView.Release;
+begin
+  TAtlasIdeFlowWindow.Release;
 end;
 
 end.

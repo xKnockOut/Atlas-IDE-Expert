@@ -79,7 +79,8 @@ uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
@@ -269,21 +270,21 @@ end;
 
 procedure TAtlasTrackerEndDialogTests.ErrorTexts;
 begin
-  Assert.AreEqual('', TAtlasTrackerEndDialog.ErrorText('ATL-1', TAtlasTrackerWriteResult.Ok));
-  Assert.AreEqual('Keine Schreibrechte für ATL-123 (403).', TAtlasTrackerEndDialog.ErrorText('ATL-123',
+  Assert.AreEqual('', TAtlasWorkflowMessages.WriteError('ATL-1', TAtlasTrackerWriteResult.Ok));
+  Assert.AreEqual('Keine Schreibrechte für ATL-123 (403).', TAtlasWorkflowMessages.WriteError('ATL-123',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, '')));
-  Assert.AreEqual('Zugang für ATL-123 abgelehnt (401): Token prüfen.', TAtlasTrackerEndDialog.ErrorText('ATL-123',
+  Assert.AreEqual('Zugang für ATL-123 abgelehnt (401): Token prüfen.', TAtlasWorkflowMessages.WriteError('ATL-123',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 401, '')));
-  Assert.AreEqual('ATL-123 nicht gefunden (404).', TAtlasTrackerEndDialog.ErrorText('ATL-123',
+  Assert.AreEqual('ATL-123 nicht gefunden (404).', TAtlasWorkflowMessages.WriteError('ATL-123',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound, 404, '')));
   Assert.AreEqual('Der Tracker lehnt die Änderung an ATL-123 ab (400). Antwort des Trackers: Unknown state',
-    TAtlasTrackerEndDialog.ErrorText('ATL-123', TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400,
+    TAtlasWorkflowMessages.WriteError('ATL-123', TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400,
     'Unknown state')), 'mit dem Text des Trackers');
-  Assert.AreEqual('Der Tracker antwortet nicht (Zeitlimit).', TAtlasTrackerEndDialog.ErrorText('ATL-1',
+  Assert.AreEqual('Der Tracker antwortet nicht (Zeitlimit).', TAtlasWorkflowMessages.WriteError('ATL-1',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '')));
-  Assert.AreEqual('Tracker nicht erreichbar.', TAtlasTrackerEndDialog.ErrorText('ATL-1',
+  Assert.AreEqual('Tracker nicht erreichbar.', TAtlasWorkflowMessages.WriteError('ATL-1',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '')));
-  Assert.AreEqual('Kein Tracker oder kein Token für dieses Projekt.', TAtlasTrackerEndDialog.ErrorText('ATL-1',
+  Assert.AreEqual('Kein Tracker oder kein Token für dieses Projekt.', TAtlasWorkflowMessages.WriteError('ATL-1',
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, '')));
 end;
 
@@ -659,7 +660,7 @@ begin
   mResult.Project.Project := 'Atlas 2.1';
   mResult.Project.MissingOption := 'In Arbeit';
   Assert.AreEqual('#7: Das Statusfeld im Projekt „Atlas 2.1“ hat keine Option „In Arbeit“; nichts geändert.',
-    TAtlasTrackerEndDialog.ErrorText('#7', mResult));
+    TAtlasWorkflowMessages.WriteError('#7', mResult));
   mLines := nil;
 end;
 

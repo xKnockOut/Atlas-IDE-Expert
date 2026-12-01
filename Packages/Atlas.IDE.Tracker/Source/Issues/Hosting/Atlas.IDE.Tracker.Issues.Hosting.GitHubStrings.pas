@@ -17,11 +17,10 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasGitHubTextId = (
-    EndClose, EndCloseCompleted, EndCloseNotPlanned, EndCloseDuplicate, EndCloseKeepOpen, EndDuplicateHint,
-    EndDuplicateMissing, EndDuplicateUnknown, EndDuplicateComment, EndSendDuplicate, EndSendNotPlanned, PartClosed,
-    PartClosedNotPlanned, PartClosedDuplicate, PartDuplicateFallback, ProjectStatus, ProjectStatusNew,
-    ProjectStatusSame, ProjectAdded, ProjectSeveral, ProjectDenied, ProjectMissingOption, SettingsStateTarget,
+  TAtlasGitHubTextId = (EndClose, EndCloseCompleted, EndCloseNotPlanned, EndCloseDuplicate, EndCloseKeepOpen,
+    EndDuplicateHint, EndDuplicateMissing, EndDuplicateUnknown, EndDuplicateComment, EndSendDuplicate,
+    EndSendNotPlanned, PartClosed, PartClosedNotPlanned, PartClosedDuplicate, PartDuplicateFallback, ProjectStatus,
+    ProjectStatusNew, ProjectStatusSame, ProjectAdded, ProjectSeveral, ProjectDenied, SettingsStateTarget,
     SettingsStateTargetProject, SettingsStateTargetLabel, SettingsProject, SettingsAddToProject, SettingsLinkBranch,
     LinkCreated, LinkFound, LinkExists, LinkForeign, LinkDenied, LinkFailed, LinkFetchFailed, DevelopmentLinked,
     EndPull, EndPullRoute, EndPullDefaultBase, EndPullTitle, EndPullBody, EndPullCopyIssue, EndPullReviewer,
@@ -84,7 +83,6 @@ const
      '%s: in das Projekt „%s“ aufgenommen',
      '%s liegt in mehreren Projekten; gesetzt in „%s“ (anderes über issues.github.project)',
      '%s: Projekte nicht lesbar (Token ohne Berechtigung „project“), Zustand als Label gesetzt',
-     '%s: Das Statusfeld im Projekt „%s“ hat keine Option „%s“; nichts geändert.',
      'Zustand bei GitHub führen in:',
      'Projektfeld „Status“, sonst Label',
      'Label',
@@ -146,7 +144,6 @@ const
      '%s: added to project "%s"',
      '%s is in several projects; set in "%s" (choose another with issues.github.project)',
      '%s: projects not readable (token without "project" scope), state set as a label',
-     '%s: The status field in project "%s" has no option "%s"; nothing changed.',
      'Keep GitHub state in:',
      'Project field "Status", else label',
      'Label',

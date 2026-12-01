@@ -76,7 +76,8 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.FlowMap,
-  Atlas.IDE.Tracker.Issues.YouTrackFlow;
+  Atlas.IDE.Tracker.Issues.YouTrackFlow,
+  Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 const
   cDelta = 0.001;
@@ -190,7 +191,7 @@ end;
 
 function FixtureMap: TAtlasFlowMap;
 begin
-  Result := TAtlasFlowMap.Build(FixtureData, NowUtc, 5);
+  Result := TAtlasTrackerFlow.BuildMap(FixtureData, NowUtc, 5);
 end;
 
 function TransitionCount(const AMap: TAtlasFlowMap; const AFrom, ATo: string; out ABack: Boolean): Integer;
@@ -431,7 +432,7 @@ begin
   Assert.AreEqual('ATL-3', mMap.Stuck[2].Key);
   Assert.AreEqual(11, mMap.Stuck[2].Days);
   // ATL-5 steht erst drei Tage: nicht dabei; mit einem Tag Grenze schon.
-  Assert.AreEqual(Integer(4), Integer(Length(TAtlasFlowMap.Build(FixtureData, NowUtc, 1).Stuck)));
+  Assert.AreEqual(Integer(4), Integer(Length(TAtlasTrackerFlow.BuildMap(FixtureData, NowUtc, 1).Stuck)));
   mStuck := mMap.StuckIn('zur prüfung');
   Assert.AreEqual(Integer(1), Integer(Length(mStuck)));
   Assert.AreEqual('ATL-2', mStuck[0].Key);
@@ -463,7 +464,7 @@ var
 begin
   mData := FixtureData;
   mData.Changes := nil;
-  mMap := TAtlasFlowMap.Build(mData, NowUtc, 5);
+  mMap := TAtlasTrackerFlow.BuildMap(mData, NowUtc, 5);
   Assert.AreEqual(Integer(0), Integer(Length(mMap.Transitions)));
   mRow := mMap.RowStates(0);
   Assert.AreEqual(Integer(4), Integer(Length(mRow)));

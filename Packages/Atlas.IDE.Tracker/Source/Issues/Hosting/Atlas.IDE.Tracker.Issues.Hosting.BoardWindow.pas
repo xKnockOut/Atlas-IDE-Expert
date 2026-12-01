@@ -12,6 +12,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
 
 type
@@ -33,6 +34,20 @@ type
     class procedure Release; static;
   end;
 
+  /// <summary>Das Fenster als IAtlasBoardWindow für die Steuerung; die Shell legt es an.</summary>
+  TAtlasBoardWindowView = class(TInterfacedObject, IAtlasBoardWindow)
+  public
+    procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
+    function Show: IAtlasBoardView;
+    function View: IAtlasBoardView;
+    function Visible: Boolean;
+    procedure Hide;
+    procedure ApplyTheme;
+    procedure Prepare;
+    procedure Release;
+    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+  end;
+
 implementation
 
 uses
@@ -45,6 +60,7 @@ uses
   DesignIntf,
   ToolsAPI,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 
@@ -218,6 +234,69 @@ begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
+end;
+
+{ TAtlasBoardWindowView }
+
+/// <summary>Meldet einen neuen Frame als Ansicht an AEvent.</summary>
+function FrameEvent(const AEvent: TAtlasBoardViewCreated): TProc<TAtlasBoardFrame>;
+begin
+  Result := nil;
+  if not Assigned(AEvent) then
+  begin
+    Exit;
+  end;
+  Result :=
+    procedure(AFrame: TAtlasBoardFrame)
+    begin
+      AEvent(AFrame);
+    end;
+end;
+
+procedure TAtlasBoardWindowView.SetOnView(const AEvent: TAtlasBoardViewCreated);
+begin
+  TAtlasIdeBoardWindow.OnFrame := FrameEvent(AEvent);
+end;
+
+function TAtlasBoardWindowView.Show: IAtlasBoardView;
+begin
+  Result := TAtlasIdeBoardWindow.Show;
+end;
+
+function TAtlasBoardWindowView.View: IAtlasBoardView;
+begin
+  Result := TAtlasIdeBoardWindow.ExistingFrame;
+end;
+
+function TAtlasBoardWindowView.Visible: Boolean;
+begin
+  Result := TAtlasIdeBoardWindow.Visible;
+end;
+
+procedure TAtlasBoardWindowView.Hide;
+begin
+  TAtlasIdeBoardWindow.Hide;
+end;
+
+procedure TAtlasBoardWindowView.ApplyTheme;
+begin
+  TAtlasIdeBoardWindow.ApplyTheme;
+end;
+
+procedure TAtlasBoardWindowView.Prepare;
+begin
+  TAtlasIdeBoardWindow.Prepare;
+end;
+
+procedure TAtlasBoardWindowView.Release;
+begin
+  TAtlasIdeBoardWindow.Release;
+end;
+
+function TAtlasBoardWindowView.AskMove(const AKey, AColumn: string; out AComment: string;
+  out ADontAsk: Boolean): Boolean;
+begin
+  Result := TAtlasBoardMoveDialog.Execute(AKey, AColumn, AComment, ADontAsk);
 end;
 
 end.

@@ -271,8 +271,6 @@ type
     procedure SetUsers(const AUsers: TArray<string>);
     /// <summary>Änderung nach den Feldern.</summary>
     function Change: TAtlasTrackerWrite;
-    /// <summary>Grund eines Fehlers mit dem Text des Trackers; '' bei Erfolg.</summary>
-    class function ErrorText(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
     /// <summary>Was geschrieben wurde, z. B. „Zustand „Erledigt“, an anna übergeben, Kommentar“.</summary>
     class function SummaryText(const AChange: TAtlasTrackerWrite): string; overload; static;
     /// <summary>Wie oben; nach einem Übergang mit dem danach gelesenen Zustand ANewState („Übergang „Beginnen“
@@ -1275,7 +1273,7 @@ begin
       [FPlan.Change.DuplicateOf]));
     Exit;
   end;
-  ShowErrorNote(FParts.Note, ErrorText(FKey, FProgress.Outcome));
+  ShowErrorNote(FParts.Note, TAtlasWorkflowMessages.WriteError(FKey, FProgress.Outcome));
   if FProgress.FailedStep = TAtlasTrackerEndStep.PullRequest then
   begin
     // Kein Pull Request: ungesicherte Änderungen, Fork bzw. Push gescheitert (#2136).
@@ -1501,47 +1499,6 @@ begin
   Result := FParts.Close.Apply(TAtlasTrackerWorkflow.EndChange(FOptions, mState,
     StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]), FParts.HandOver.Checked,
     FParts.Assignee.Value));
-end;
-
-class function TAtlasTrackerEndDialog.ErrorText(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
-begin
-  // Zustand ohne Option im Statusfeld des Projekts (#2134): der Grund statt „ungültige Antwort“.
-  if AResult.Project.MissingOption <> '' then
-  begin
-    Exit(TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.ProjectMissingOption, [AKey, AResult.Project.Project,
-      AResult.Project.MissingOption]));
-  end;
-  case AResult.Error of
-    TAtlasCiFetchError.None:
-      Exit('');
-    TAtlasCiFetchError.Unauthorized:
-      if AResult.Status = TAtlasHttpStatus.cForbidden then
-      begin
-        Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteForbidden, [AKey, AResult.Status]);
-      end
-      else
-      begin
-        Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteUnauthorized, [AKey, AResult.Status]);
-      end;
-    TAtlasCiFetchError.NotFound:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteNotFound, [AKey, AResult.Status]);
-    TAtlasCiFetchError.Invalid:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteInvalid, [AKey, AResult.Status]);
-    TAtlasCiFetchError.Server:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteServer, [AKey, AResult.Status]);
-    TAtlasCiFetchError.Timeout:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteTimeout);
-    TAtlasCiFetchError.NotConfigured:
-      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured);
-    TAtlasCiFetchError.UnknownProvider:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteUnsupported);
-  else
-    Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteNetwork);
-  end;
-  if AResult.Message <> '' then
-  begin
-    Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerWriteReason, [Result, AResult.Message]);
-  end;
 end;
 
 class function TAtlasTrackerEndDialog.SummaryText(const AChange: TAtlasTrackerWrite): string;

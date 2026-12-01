@@ -36,7 +36,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.FlowMap;
+  Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 type
   /// <summary>Maße in Pixeln (schon skaliert).</summary>
@@ -101,15 +101,6 @@ type
     property OnSelect: TProc<string> read FOnSelect write FOnSelect;
   end;
 
-  /// <summary>Ereignisse des Frames; nil = nichts.</summary>
-  TAtlasFlowFrameEvents = record
-    Refresh: TProc;
-    /// <summary>Issue in der Vorschau zeigen.</summary>
-    Open: TProc<string>;
-    /// <summary>Fenster geschlossen bzw. versteckt.</summary>
-    Hidden: TProc;
-  end;
-
   /// <summary>Steuerelemente des Frames; sie gehören dem Frame.</summary>
   TAtlasFlowFrameParts = record
     Head: TPanel;
@@ -125,7 +116,7 @@ type
     List: TListView;
   end;
 
-  TAtlasFlowFrame = class(TFrame)
+  TAtlasFlowFrame = class(TFrame, IAtlasFlowView)
   private
     FParts: TAtlasFlowFrameParts;
     FColors: TAtlasColors;
@@ -156,6 +147,10 @@ type
     function VisibleRows: TArray<TAtlasFlowStuck>;
     /// <summary>Überschrift der Liste.</summary>
     function ListCaption: string;
+    { IAtlasFlowView }
+    procedure SetEvents(const AEvents: TAtlasFlowFrameEvents);
+    procedure UseIdeColors(AEnabled: Boolean);
+    function GetHasMap: Boolean;
     property Map: TAtlasFlowMap read FMap;
     property HasMap: Boolean read FHasMap;
     property Parts: TAtlasFlowFrameParts read FParts;
@@ -184,6 +179,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.Vcl.Controls.Helpers;
 
 {$R *.dfm}
@@ -817,6 +813,21 @@ begin
   begin
     FEvents.Hidden();
   end;
+end;
+
+procedure TAtlasFlowFrame.SetEvents(const AEvents: TAtlasFlowFrameEvents);
+begin
+  FEvents := AEvents;
+end;
+
+procedure TAtlasFlowFrame.UseIdeColors(AEnabled: Boolean);
+begin
+  ApplyColors(TAtlasIdeStyle.WindowColorsIf(AEnabled));
+end;
+
+function TAtlasFlowFrame.GetHasMap: Boolean;
+begin
+  Result := FHasMap;
 end;
 
 procedure TAtlasFlowFrame.ApplyColors(const AColors: TAtlasColors);

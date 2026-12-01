@@ -19,8 +19,6 @@ uses
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -80,9 +78,9 @@ type
     FSprintId: string;
     procedure Loaded(AGeneration: Integer; const ATarget: TAtlasTrackerTarget; ASucceeded: Boolean;
       const ASnapshot: TAtlasBoardSnapshot; AError: TAtlasCiFetchError; AWrite: Boolean);
-    procedure ShowFailed(AFrame: TAtlasBoardFrame; const ATarget: TAtlasTrackerTarget; AError: TAtlasCiFetchError);
-    procedure SelectTarget(AFrame: TAtlasBoardFrame; const ABoardId, ASprintId: string);
-    function PrepareLoad(AFrame: TAtlasBoardFrame; out AJob: TLoadJob): Boolean;
+    procedure ShowFailed(const AFrame: IAtlasBoardView; const ATarget: TAtlasTrackerTarget; AError: TAtlasCiFetchError);
+    procedure SelectTarget(const AFrame: IAtlasBoardView; const ABoardId, ASprintId: string);
+    function PrepareLoad(const AFrame: IAtlasBoardView; out AJob: TLoadJob): Boolean;
     procedure RunLoad(const AJob: TLoadJob);
     function ErrorText(AError: TAtlasCiFetchError): string;
     function GetLoading: Boolean;
@@ -120,8 +118,8 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeBoardLoad }
 
@@ -187,9 +185,9 @@ end;
 
 procedure TAtlasIdeBoardLoad.UpdateActive;
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
 begin
-  mFrame := TAtlasIdeBoardWindow.ExistingFrame;
+  mFrame := TAtlasTrackerViews.BoardView;
   if (mFrame <> nil) and Assigned(FHooks.ActiveKey) then
   begin
     mFrame.SetActiveKey(FHooks.ActiveKey());
@@ -209,7 +207,7 @@ begin
 end;
 
 /// <summary>Anzeige nach dem Laden ohne Antwort: letzter Stand, Hinweis oder nichts; Ziehen gesperrt.</summary>
-procedure TAtlasIdeBoardLoad.ShowFailed(AFrame: TAtlasBoardFrame; const ATarget: TAtlasTrackerTarget;
+procedure TAtlasIdeBoardLoad.ShowFailed(const AFrame: IAtlasBoardView; const ATarget: TAtlasTrackerTarget;
   AError: TAtlasCiFetchError);
 var
   mCached: TAtlasBoardSnapshot;
@@ -239,7 +237,7 @@ end;
 procedure TAtlasIdeBoardLoad.Loaded(AGeneration: Integer; const ATarget: TAtlasTrackerTarget; ASucceeded: Boolean;
   const ASnapshot: TAtlasBoardSnapshot; AError: TAtlasCiFetchError; AWrite: Boolean);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mSnapshot: TAtlasBoardSnapshot;
   mNotice: string;
 begin
@@ -248,7 +246,7 @@ begin
     Exit;
   end;
   FCancel := nil;
-  mFrame := TAtlasIdeBoardWindow.ExistingFrame;
+  mFrame := TAtlasTrackerViews.BoardView;
   if FStopped or (mFrame = nil) then
   begin
     Exit;
@@ -280,7 +278,7 @@ end;
 
 /// <summary>Tracker des aktiven Projekts übernehmen; bei anderem Tracker (Projektwechsel) gelten Auswahl von
 /// Board und Sprint und der gezeigte Stand nicht mehr.</summary>
-procedure TAtlasIdeBoardLoad.SelectTarget(AFrame: TAtlasBoardFrame; const ABoardId, ASprintId: string);
+procedure TAtlasIdeBoardLoad.SelectTarget(const AFrame: IAtlasBoardView; const ABoardId, ASprintId: string);
 var
   mTarget: TAtlasTrackerTarget;
 begin
@@ -305,7 +303,7 @@ end;
 
 /// <summary>Anbieter, Board-Zugriff und Transport für das Laden; False, wenn nicht geladen wird (dann ist
 /// das Fenster schon beschriftet bzw. Loaded gemeldet).</summary>
-function TAtlasIdeBoardLoad.PrepareLoad(AFrame: TAtlasBoardFrame; out AJob: TLoadJob): Boolean;
+function TAtlasIdeBoardLoad.PrepareLoad(const AFrame: IAtlasBoardView; out AJob: TLoadJob): Boolean;
 var
   mProvider: IAtlasTrackerProvider;
   mCached: TAtlasBoardSnapshot;
@@ -400,10 +398,10 @@ end;
 
 procedure TAtlasIdeBoardLoad.Load(const ABoardId, ASprintId: string);
 var
-  mFrame: TAtlasBoardFrame;
+  mFrame: IAtlasBoardView;
   mJob: TLoadJob;
 begin
-  mFrame := TAtlasIdeBoardWindow.ExistingFrame;
+  mFrame := TAtlasTrackerViews.BoardView;
   if not FStopped and (mFrame <> nil) then
   begin
     CancelLoad;

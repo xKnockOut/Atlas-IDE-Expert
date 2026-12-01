@@ -392,7 +392,7 @@ begin
   if not AResult.Succeeded then
   begin
     FHooks.Report(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.StatusStateFailed,
-      [AKey, TAtlasTrackerEndDialog.ErrorText(AKey, AResult)]));
+      [AKey, TAtlasWorkflowMessages.WriteError(AKey, AResult)]));
     Exit;
   end;
   FHooks.Report(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,

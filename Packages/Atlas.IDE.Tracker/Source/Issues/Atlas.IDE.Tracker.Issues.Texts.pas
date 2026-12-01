@@ -6,6 +6,9 @@
 
 interface
 
+uses
+  Atlas.IDE.Tracker.Issues.Contract;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -41,13 +44,18 @@ type
   end;
 
   TAtlasWorkflowMessageId = (TrackerWriteNotConfigured, TrackerStartSynced, TrackerStartFailed, TrackerEndSent,
-    TrackerCommentSent, TrackerStartNoTransition, TrackerStartNoTransitionNone, TrackerQuoted, TrackerEndPartial);
+    TrackerCommentSent, TrackerStartNoTransition, TrackerStartNoTransitionNone, TrackerQuoted, TrackerEndPartial,
+    TrackerWriteForbidden, TrackerWriteInvalid, TrackerWriteNetwork, TrackerWriteNotFound, TrackerWriteReason,
+    TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported,
+    ProjectMissingOption);
 
   TAtlasWorkflowMessages = class
   public
     class function Text(AId: TAtlasWorkflowMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string; static;
+    /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
+    class function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
   end;
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
@@ -78,6 +86,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -191,7 +201,17 @@ const
      'Atlas: %s bleibt „%s“: Ab hier erlaubt sind %s.',
      'Atlas: %s bleibt „%s“: Ab hier ist kein Übergang erlaubt.',
      '„%s“',
-     'Atlas: %s nur teilweise beendet (%s); der Rest ist nicht geschrieben.'),
+     'Atlas: %s nur teilweise beendet (%s); der Rest ist nicht geschrieben.',
+     'Keine Schreibrechte für %s (%d).',
+     'Der Tracker lehnt die Änderung an %s ab (%d).',
+     'Tracker nicht erreichbar.',
+     '%s nicht gefunden (%d).',
+     '%s Antwort des Trackers: %s',
+     'Fehler beim Tracker für %s (%d).',
+     'Der Tracker antwortet nicht (Zeitlimit).',
+     'Zugang für %s abgelehnt (%d): Token prüfen.',
+     'Dieser Tracker kann aus Atlas nicht schreiben.',
+     '%s: Das Statusfeld im Projekt „%s“ hat keine Option „%s“; nichts geändert.'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -200,7 +220,17 @@ const
      'Atlas: %s stays “%s”: allowed from here are %s.',
      'Atlas: %s stays “%s”: no transition is allowed from here.',
      '“%s”',
-     'Atlas: %s only partly finished (%s); the rest was not written.'));
+     'Atlas: %s only partly finished (%s); the rest was not written.',
+     'No write permission for %s (%d).',
+     'The tracker rejects the change to %s (%d).',
+     'Tracker not reachable.',
+     '%s not found (%d).',
+     '%s Tracker answer: %s',
+     'Tracker error for %s (%d).',
+     'The tracker does not answer (timeout).',
+     'Access for %s denied (%d): check the token.',
+     'Atlas cannot write to this tracker.',
+     '%s: The status field in project "%s" has no option "%s"; nothing changed.'));
 
 { TAtlasWorkflowMessages }
 
@@ -212,6 +242,47 @@ end;
 class function TAtlasWorkflowMessages.Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cWorkflowMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasWorkflowMessages.WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+begin
+  // Zustand ohne Option im Statusfeld des Projekts (#2134): der Grund statt „ungültige Antwort“.
+  if AResult.Project.MissingOption <> '' then
+  begin
+    Exit(Fmt(TAtlasWorkflowMessageId.ProjectMissingOption, [AKey, AResult.Project.Project,
+      AResult.Project.MissingOption]));
+  end;
+  case AResult.Error of
+    TAtlasCiFetchError.None:
+      Exit('');
+    TAtlasCiFetchError.Unauthorized:
+      if AResult.Status = TAtlasHttpStatus.cForbidden then
+      begin
+        Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteForbidden, [AKey, AResult.Status]);
+      end
+      else
+      begin
+        Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteUnauthorized, [AKey, AResult.Status]);
+      end;
+    TAtlasCiFetchError.NotFound:
+      Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteNotFound, [AKey, AResult.Status]);
+    TAtlasCiFetchError.Invalid:
+      Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteInvalid, [AKey, AResult.Status]);
+    TAtlasCiFetchError.Server:
+      Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteServer, [AKey, AResult.Status]);
+    TAtlasCiFetchError.Timeout:
+      Result := Text(TAtlasWorkflowMessageId.TrackerWriteTimeout);
+    TAtlasCiFetchError.NotConfigured:
+      Result := Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured);
+    TAtlasCiFetchError.UnknownProvider:
+      Result := Text(TAtlasWorkflowMessageId.TrackerWriteUnsupported);
+  else
+    Result := Text(TAtlasWorkflowMessageId.TrackerWriteNetwork);
+  end;
+  if AResult.Message <> '' then
+  begin
+    Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteReason, [Result, AResult.Message]);
+  end;
 end;
 
 const

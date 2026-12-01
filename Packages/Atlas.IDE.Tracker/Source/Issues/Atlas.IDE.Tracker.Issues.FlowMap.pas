@@ -11,7 +11,7 @@
 //   Abruf holt nur die Wechsel ab dem letzten Stand (SinceOf) und führt sie
 //   mit dem gespeicherten zusammen (Merge); was vor dem Zeitraum liegt,
 //   fällt weg.
-// - Auswertung (TAtlasFlowMap.Build): Übergänge von → nach mit Anzahl,
+// - Auswertung (TAtlasTrackerFlow.BuildMap): Übergänge von → nach mit Anzahl,
 //   mittlere Verweildauer je Zustand aus abgeschlossenen Aufenthalten (vom
 //   Eintritt bis zum nächsten Wechsel; der erste Aufenthalt zählt nur, wenn
 //   das Issue im Zeitraum angelegt wurde), offene und eigene Issues je
@@ -32,149 +32,10 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 type
-  /// <summary>Ein Zustandswechsel eines Issues.</summary>
-  TAtlasFlowChange = record
-    /// <summary>ID der Aktivität beim Tracker (doppelte beim Nachladen); '' = unbekannt.</summary>
-    Id: string;
-    Key: string;
-    Title: string;
-    /// <summary>Zeitpunkt (UTC).</summary>
-    Time: TDateTime;
-    /// <summary>Anlage des Issues (UTC); 0 = unbekannt.</summary>
-    Created: TDateTime;
-    /// <summary>Zustand vorher bzw. nachher; '' = leer.</summary>
-    FromState: string;
-    ToState: string;
-    class function Create(const AId, AKey: string; ATime: TDateTime; const AFrom, ATo: string): TAtlasFlowChange;
-      static;
-  end;
-
-  /// <summary>Ein nicht erledigtes Issue mit seinem Zustand.</summary>
-  TAtlasFlowIssue = record
-    Key: string;
-    Title: string;
-    State: string;
-    /// <summary>Anzeigename bzw. Login; '' ohne.</summary>
-    Assignee: string;
-    /// <summary>Anlage (UTC); 0 = unbekannt.</summary>
-    Created: TDateTime;
-    /// <summary>Mir zugewiesen.</summary>
-    Mine: Boolean;
-    class function Create(const AKey, ATitle, AState: string): TAtlasFlowIssue; static;
-  end;
-
-  /// <summary>Rohdaten der Ablauf-Karte eines Projekts.</summary>
-  TAtlasFlowData = record
-  public const
-    cVersion = 1;
-  public
-    /// <summary>Zeitpunkt des Abrufs (UTC).</summary>
-    Fetched: TDateTime;
-    /// <summary>Zeitraum in Tagen.</summary>
-    Days: Integer;
-    /// <summary>Zustandsfeld, nach dem gefragt wurde ('' = erkannt).</summary>
-    StateField: string;
-    Changes: TArray<TAtlasFlowChange>;
-    Open: TArray<TAtlasFlowIssue>;
-    /// <summary>Zustände, die der Tracker als erledigt kennzeichnet.</summary>
-    Resolved: TArray<string>;
-    /// <summary>Nicht alles geholt (Seiten- oder Zeitgrenze).</summary>
-    Truncated: Boolean;
-    class function Empty: TAtlasFlowData; static;
-  end;
-
-  /// <summary>Auftrag an IAtlasTrackerFlow.LoadFlow.</summary>
-  TAtlasFlowRequest = record
-    Target: TAtlasTrackerTarget;
-    Transport: IAtlasCiTransport;
-    /// <summary>Name des Zustandsfeldes; '' = am Typ erkennen.</summary>
-    StateField: string;
-    /// <summary>Wechsel ab diesem Zeitpunkt (UTC).</summary>
-    Since: TDateTime;
-    TimeoutMs: Integer;
-    class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
-      const AStateField: string; ASince: TDateTime; ATimeoutMs: Integer): TAtlasFlowRequest; static;
-  end;
-
-  /// <summary>Optionale Fähigkeit eines Anbieters: Zustandswechsel eines Projekts holen (#2125); im Hintergrund.
-  /// </summary>
-  IAtlasTrackerFlow = interface
-    ['{4E8B2D61-7A3C-4F19-9C5E-2B6D8A1F3E47}']
-    /// <summary>Wechsel ab ARequest.Since und die nicht erledigten Issues des Projekts; Fetched und Days setzt
-    /// der Aufrufer.</summary>
-    function LoadFlow(const ARequest: TAtlasFlowRequest; out AData: TAtlasFlowData;
-      out AError: TAtlasCiFetchError): Boolean;
-  end;
-
-  /// <summary>Ein Zustand der Karte.</summary>
-  TAtlasFlowState = record
-    Name: string;
-    /// <summary>0 = Hauptweg, 1 = darunter.</summary>
-    Row: Integer;
-    /// <summary>Platz in der Zeile, ab 0.</summary>
-    Column: Integer;
-    /// <summary>Der Tracker kennzeichnet den Zustand als erledigt.</summary>
-    Resolved: Boolean;
-    /// <summary>Abgeschlossene Aufenthalte und ihre Dauer in Tagen.</summary>
-    Stays: Integer;
-    StayDays: Double;
-    /// <summary>Nicht erledigte Issues darin, davon mir zugewiesen bzw. liegen lange.</summary>
-    OpenCount: Integer;
-    MineCount: Integer;
-    StuckCount: Integer;
-    /// <summary>Mittlere Verweildauer in Tagen; -1 ohne abgeschlossenen Aufenthalt.</summary>
-    function AverageDays: Double;
-  end;
-
-  /// <summary>Ein genutzter Übergang.</summary>
-  TAtlasFlowTransition = record
-    FromIndex: Integer;
-    ToIndex: Integer;
-    Count: Integer;
-    /// <summary>Im Hauptweg nach links.</summary>
-    Back: Boolean;
-  end;
-
-  /// <summary>Ein Eintrag der Liste „Liegt lange“.</summary>
-  TAtlasFlowStuck = record
-    Key: string;
-    Title: string;
-    State: string;
-    Assignee: string;
-    /// <summary>Im Zustand seit (UTC).</summary>
-    Since: TDateTime;
-    /// <summary>Der Eintritt liegt vor dem Zeitraum; Since ist dann dessen Beginn.</summary>
-    Before: Boolean;
-    /// <summary>Volle Tage seit Since.</summary>
-    Days: Integer;
-    Mine: Boolean;
-  end;
-
-  /// <summary>Ausgewertete Ablauf-Karte.</summary>
-  TAtlasFlowMap = record
-    States: TArray<TAtlasFlowState>;
-    Transitions: TArray<TAtlasFlowTransition>;
-    /// <summary>Liegt lange, längste zuerst.</summary>
-    Stuck: TArray<TAtlasFlowStuck>;
-    /// <summary>Issues mit Wechsel oder offen.</summary>
-    IssueCount: Integer;
-    ChangeCount: Integer;
-    Days: Integer;
-    Truncated: Boolean;
-    /// <summary>Auswertung von AData zum Zeitpunkt ANow (UTC).</summary>
-    class function Build(const AData: TAtlasFlowData; ANow: TDateTime; AStuckDays: Integer): TAtlasFlowMap; static;
-    /// <summary>Index des Zustands AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
-    function IndexOf(const AName: string): Integer;
-    /// <summary>Größte Anzahl eines Übergangs; 0 ohne.</summary>
-    function MaxCount: Integer;
-    /// <summary>Liste „Liegt lange“ nur im Zustand AState; '' = alle.</summary>
-    function StuckIn(const AState: string): TArray<TAtlasFlowStuck>;
-    /// <summary>Zustände der Zeile ARow in Anzeigereihenfolge (Indizes in States).</summary>
-    function RowStates(ARow: Integer): TArray<Integer>;
-  end;
 
   /// <summary>Zeitraum, Nachladen und Zwischenspeicher.</summary>
   TAtlasTrackerFlow = class
@@ -185,6 +46,9 @@ type
     cOverlapMinutes = 10;
     cCacheName = 'flow';
   public
+    /// <summary>Auswertung von AData zum Zeitpunkt ANow (UTC).</summary>
+    class function BuildMap(const AData: TAtlasFlowData; ANow: TDateTime; AStuckDays: Integer): TAtlasFlowMap;
+      static;
     /// <summary>Beginn des Zeitraums: ANow minus ADays Tage.</summary>
     class function WindowStart(ANow: TDateTime; ADays: Integer): TDateTime; static;
     /// <summary>Ab wann Wechsel zu holen sind: Passt der gespeicherte Stand (gleicher Zeitraum und gleiches
@@ -217,59 +81,6 @@ uses
   System.Math,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.Text.Json;
-
-{ TAtlasFlowChange }
-
-class function TAtlasFlowChange.Create(const AId, AKey: string; ATime: TDateTime;
-  const AFrom, ATo: string): TAtlasFlowChange;
-begin
-  Result := Default(TAtlasFlowChange);
-  Result.Id := AId;
-  Result.Key := AKey;
-  Result.Time := ATime;
-  Result.FromState := AFrom;
-  Result.ToState := ATo;
-end;
-
-{ TAtlasFlowIssue }
-
-class function TAtlasFlowIssue.Create(const AKey, ATitle, AState: string): TAtlasFlowIssue;
-begin
-  Result := Default(TAtlasFlowIssue);
-  Result.Key := AKey;
-  Result.Title := ATitle;
-  Result.State := AState;
-end;
-
-{ TAtlasFlowData }
-
-class function TAtlasFlowData.Empty: TAtlasFlowData;
-begin
-  Result := Default(TAtlasFlowData);
-end;
-
-{ TAtlasFlowRequest }
-
-class function TAtlasFlowRequest.Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
-  const AStateField: string; ASince: TDateTime; ATimeoutMs: Integer): TAtlasFlowRequest;
-begin
-  Result.Target := ATarget;
-  Result.Transport := ATransport;
-  Result.StateField := AStateField;
-  Result.Since := ASince;
-  Result.TimeoutMs := ATimeoutMs;
-end;
-
-{ TAtlasFlowState }
-
-function TAtlasFlowState.AverageDays: Double;
-begin
-  Result := -1;
-  if Stays > 0 then
-  begin
-    Result := StayDays / Stays;
-  end;
-end;
 
 { Auswertung }
 
@@ -697,9 +508,8 @@ begin
   end;
 end;
 
-{ TAtlasFlowMap }
-
-class function TAtlasFlowMap.Build(const AData: TAtlasFlowData; ANow: TDateTime; AStuckDays: Integer): TAtlasFlowMap;
+class function TAtlasTrackerFlow.BuildMap(const AData: TAtlasFlowData; ANow: TDateTime;
+  AStuckDays: Integer): TAtlasFlowMap;
 var
   mBuild: TFlowBuild;
   mIndex: Integer;
@@ -721,68 +531,6 @@ begin
   end;
   Arrange(mBuild.Map);
   Result := mBuild.Map;
-end;
-
-function TAtlasFlowMap.IndexOf(const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(States) do
-  begin
-    if SameText(States[mIndex].Name, Trim(AName)) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-function TAtlasFlowMap.MaxCount: Integer;
-var
-  mTransition: TAtlasFlowTransition;
-begin
-  Result := 0;
-  for mTransition in Transitions do
-  begin
-    Result := Max(Result, mTransition.Count);
-  end;
-end;
-
-function TAtlasFlowMap.StuckIn(const AState: string): TArray<TAtlasFlowStuck>;
-var
-  mStuck: TAtlasFlowStuck;
-begin
-  Result := nil;
-  for mStuck in Stuck do
-  begin
-    if (AState = '') or SameText(mStuck.State, AState) then
-    begin
-      Result := Result + [mStuck];
-    end;
-  end;
-end;
-
-function TAtlasFlowMap.RowStates(ARow: Integer): TArray<Integer>;
-var
-  mIndex, mColumn: Integer;
-begin
-  Result := nil;
-  mColumn := 0;
-  // Platz für Platz: die Spalten einer Zeile sind lückenlos ab 0.
-  while True do
-  begin
-    mIndex := 0;
-    while (mIndex <= High(States)) and not ((States[mIndex].Row = ARow) and (States[mIndex].Column = mColumn)) do
-    begin
-      Inc(mIndex);
-    end;
-    if mIndex > High(States) then
-    begin
-      Break;
-    end;
-    Result := Result + [mIndex];
-    Inc(mColumn);
-  end;
 end;
 
 { TAtlasTrackerFlow }

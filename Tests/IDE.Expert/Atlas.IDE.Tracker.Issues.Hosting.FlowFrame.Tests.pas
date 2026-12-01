@@ -43,7 +43,8 @@ uses
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
+  Atlas.IDE.Tracker.Issues.Hosting.FlowFrame,
+  Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 function NowUtc: TDateTime;
 begin
@@ -76,7 +77,7 @@ begin
   mStuck.Mine := True;
   mStuck.Assignee := 'Marco';
   mData.Open := TArray<TAtlasFlowIssue>.Create(mLater, mStuck);
-  Result := TAtlasFlowMap.Build(mData, NowUtc, 5);
+  Result := TAtlasTrackerFlow.BuildMap(mData, NowUtc, 5);
 end;
 
 function Metrics: TAtlasFlowMetrics;
@@ -208,7 +209,7 @@ begin
     mFrame.Parts.View.Selected := 'Prüfung';
     Assert.AreEqual('ATL-3', mFrame.VisibleRows[0].Key);
     // Ein neuer Stand ohne den gewählten Zustand hebt die Wahl auf.
-    mFrame.SetMap(TAtlasFlowMap.Build(TAtlasFlowData.Empty, NowUtc, 5), 'ATL', 5, '');
+    mFrame.SetMap(TAtlasTrackerFlow.BuildMap(TAtlasFlowData.Empty, NowUtc, 5), 'ATL', 5, '');
     Assert.AreEqual('', mFrame.Parts.View.Selected);
     Assert.IsFalse(mFrame.Parts.View.Visible, 'ohne Zustände der Hinweis');
     Assert.IsTrue(mFrame.Parts.Empty.Visible);

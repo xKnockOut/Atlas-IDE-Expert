@@ -73,7 +73,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
-  Atlas.IDE.Tracker.Issues.CommentEditor;
+  Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
 procedure BindComment(AOwner: TAtlasIdeIssueComments; AFrame: TAtlasIssueFrame; AWrite: Boolean);
@@ -127,7 +128,7 @@ begin
   // Zeigt das Feld inzwischen ein anderes Issue, gehört sein Text nicht zum gesendeten Kommentar.
   if mSame and (mFrame <> nil) then
   begin
-    mFrame.CommentDone(TAtlasTrackerEndDialog.ErrorText(AKey, AResult));
+    mFrame.CommentDone(TAtlasWorkflowMessages.WriteError(AKey, AResult));
   end
   else if mFrame <> nil then
   begin
