@@ -13,7 +13,9 @@
 interface
 
 uses
-  Atlas.Core.Problems.ScopeProjects;
+  System.Classes,
+  Atlas.Core.Problems.ScopeProjects,
+  Atlas.Core.Problems.FindingsCache;
 
 type
   TAtlasIdeProblemFiles = class
@@ -33,6 +35,9 @@ type
     class function DiskLines(const AFileName: string): TArray<string>; static;
     /// <summary>Änderungszeit von AFileName in ms; False, wenn sie fehlt. Aus jedem Thread.</summary>
     class function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean; static;
+    /// <summary>Lader der Zeilen ungeöffneter Dateien von der Platte. Sind Zeilen angekommen, reiht er AOnArrived
+    /// über TAtlasMainThread ein; Lesefehler gehen nur ins Protokoll.</summary>
+    class function NewLines(const AOnArrived: TThreadProcedure): TAtlasFindingLines; static;
     /// <summary>Zwischenspeicher freigeben (Entladen).</summary>
     class procedure Release; static;
   end;
@@ -41,10 +46,11 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   System.IOUtils,
   ToolsAPI,
-  Atlas.Plugin.Files.TextFile;
+  Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 const
   /// <summary>So lange gelten die Dateien der Gruppe ohne neue Abfrage.</summary>
@@ -229,6 +235,40 @@ begin
   begin
     AStamp := Round(mAge * cMsPerDay);
   end;
+end;
+
+function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean;
+begin
+  Result := TAtlasIdeProblemFiles.DiskStamp(AFileName, AStamp);
+end;
+
+function DiskLines(const AFileName: string): TArray<string>;
+begin
+  Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
+end;
+
+/// <summary>Aus dem Thread des Laders: nur ins Protokoll (Report schaltet Features ab und gehört dem Hauptthread).
+/// </summary>
+procedure LinesFailed(AE: Exception);
+begin
+  TAtlasGuard.Log('Probleme: Zeilen nicht gelesen: ' + TAtlasGuard.ErrorText(AE)); // german-ok Protokoll
+end;
+
+/// <summary>Aus dem Thread des Laders: AOnArrived im Hauptthread ausführen.</summary>
+function QueueArrival(const AOnArrived: TThreadProcedure): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasMainThread.Queue(TAtlasFeature.Problems, AOnArrived);
+    end;
+end;
+
+class function TAtlasIdeProblemFiles.NewLines(const AOnArrived: TThreadProcedure): TAtlasFindingLines;
+begin
+  Result := TAtlasFindingLines.Create(DiskStamp, DiskLines, QueueArrival(AOnArrived),
+    TAtlasFindingLines.cDefaultMaxChars);
+  Result.OnError := LinesFailed;
 end;
 
 class procedure TAtlasIdeProblemFiles.Release;

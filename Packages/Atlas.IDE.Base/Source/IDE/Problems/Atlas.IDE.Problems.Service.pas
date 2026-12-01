@@ -124,7 +124,6 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Localization.Strings,
@@ -789,40 +788,13 @@ begin
   end;
 end;
 
-/// <summary>Aus dem Thread des Laders: im Hauptthread abholen.</summary>
-procedure QueueLinesArrived;
-var
-  mProc: TThreadProcedure;
-begin
-  mProc := LinesArrived;
-  TAtlasMainThread.Queue(TAtlasFeature.Problems, mProc);
-end;
-
-/// <summary>Aus dem Thread des Laders: nur ins Protokoll (Report schaltet Features ab und gehört dem Hauptthread).
-/// </summary>
-procedure LinesFailed(AE: Exception);
-begin
-  TAtlasGuard.Log('Probleme: Zeilen nicht gelesen: ' + TAtlasGuard.ErrorText(AE)); // german-ok Protokoll
-end;
-
-function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean;
-begin
-  Result := TAtlasIdeProblemFiles.DiskStamp(AFileName, AStamp);
-end;
-
-function DiskLines(const AFileName: string): TArray<string>;
-begin
-  Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
-end;
-
 { TState }
 
 constructor TState.Create;
 begin
   inherited Create;
   FFindings := TAtlasFindingsCache.Create;
-  FLines := TAtlasFindingLines.Create(DiskStamp, DiskLines, QueueLinesArrived);
-  FLines.OnError := LinesFailed;
+  FLines := TAtlasIdeProblemFiles.NewLines(LinesArrived);
   Version := -1;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
