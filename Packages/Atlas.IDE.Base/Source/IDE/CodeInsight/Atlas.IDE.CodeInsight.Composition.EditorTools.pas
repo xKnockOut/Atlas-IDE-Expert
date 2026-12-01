@@ -33,7 +33,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.Navigation,
   Atlas.IDE.CodeInsight.Composition.Editing,
   Atlas.IDE.CodeInsight.Composition.Sources,
-  Atlas.IDE.Foundation.Host;
+  Atlas.ToolsApi.Windows.Messages;
 
 var
   GPart: IAtlasRegistration;
@@ -80,7 +80,7 @@ begin
   mHooks.FindingsOf := FindingsOf;
   mHooks.CanGoBack := CanGoBack;
   mHooks.CanGoForward := CanGoForward;
-  mHooks.Message := TAtlasIdeHost.Messages();
+  mHooks.Message := TAtlasIdeMessages.Sink();
   TAtlasIdeEditorToolbar.Install(mHooks);
 end;
 

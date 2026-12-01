@@ -205,8 +205,9 @@ type
 implementation
 
 uses
-  Vcl.Forms,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.Vcl.Popup.Area,
   Atlas.IDE.Base.Core.Modules.Answer;
 
 { TAtlasServerRequest }
@@ -251,32 +252,19 @@ begin
 end;
 
 class procedure TAtlasIdeHost.Message(const AText: string);
-var
-  mMessages: IOTAMessageServices;
 begin
-  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
-  begin
-    mMessages.AddTitleMessage(AText, MessageGroup(mMessages, 'Atlas'));
-  end;
+  TAtlasIdeMessages.Add(AText);
 end;
 
 class function TAtlasIdeHost.MessageGroup(const AMessages: IOTAMessageServices;
   const AName: string): IOTAMessageGroup;
 begin
-  Result := AMessages.GetGroup(AName);
-  if Result = nil then
-  begin
-    Result := AMessages.AddMessageGroup(AName);
-  end;
+  Result := TAtlasIdeMessages.Group(AMessages, AName);
 end;
 
 class function TAtlasIdeHost.Messages: TProc<string>;
 begin
-  Result :=
-    procedure(AText: string)
-    begin
-      Message(AText);
-    end;
+  Result := TAtlasIdeMessages.Sink();
 end;
 
 class function TAtlasIdeHost.Warnings: TProc<string>;
@@ -290,36 +278,12 @@ end;
 
 class function TAtlasIdeHost.PopupArea: TRect;
 begin
-  if Screen.ActiveForm <> nil then
-  begin
-    Result := Screen.ActiveForm.BoundsRect;
-  end
-  else if Application.MainForm <> nil then
-  begin
-    Result := Application.MainForm.BoundsRect;
-  end
-  else
-  begin
-    Result := Screen.WorkAreaRect;
-  end;
+  Result := TAtlasPopupArea.Area;
 end;
 
 class function TAtlasIdeHost.PopupAnchor(const AOnAnchor: TFunc<TPoint>): TPoint;
-const
-  cAnchorInset = 40;
-var
-  mArea: TRect;
 begin
-  Result := Point(MaxInt, MaxInt);
-  if Assigned(AOnAnchor) then
-  begin
-    Result := AOnAnchor();
-  end;
-  if Result.X = MaxInt then
-  begin
-    mArea := PopupArea;
-    Result := Point(mArea.Left + cAnchorInset, mArea.Bottom - cAnchorInset);
-  end;
+  Result := TAtlasPopupArea.Anchor(AOnAnchor);
 end;
 
 class procedure TAtlasIdeHost.Warning(const AText: string);

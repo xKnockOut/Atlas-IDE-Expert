@@ -45,7 +45,6 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Editor.DisableWarning,
-  Atlas.IDE.Editor.Rename,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Files.Service;
@@ -72,7 +71,7 @@ begin
   Result := False;
   AEdit := TLspWorkspaceEdit.FromJson(nil);
   AAllWarnings := False;
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  TAtlasCodeEdits.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(cApplyCommand, ARequest.ApplyArguments(AReason), cTimeoutMs);
     try

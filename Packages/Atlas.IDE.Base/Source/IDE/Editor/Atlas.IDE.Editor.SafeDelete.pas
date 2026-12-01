@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Results.Model,
   Atlas.Core.Editor.SafeDelete,
-  Atlas.IDE.Editor.Rename,
+  Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -160,7 +160,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  TAtlasCodeEdits.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(TAtlasSafeDelete.cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try

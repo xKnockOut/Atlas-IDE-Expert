@@ -69,7 +69,7 @@ uses
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Commands.ClientCommands,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Vcl.Popup.Area;
 
 function KindCaption(const AKind: string): string;
 begin
@@ -332,7 +332,7 @@ begin
           end);
       end;
     end;
-  mWindow.ShowOver(TAtlasIdeHost.PopupArea);
+  mWindow.ShowOver(TAtlasPopupArea.Area);
 end;
 
 class procedure TAtlasEditorActionCommands.CodeActions;

@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.ServerEdits,
   Atlas.UI.Editor.ExtractMembers,
-  Atlas.IDE.Editor.Rename,
+  Atlas.IDE.CodeEdits.Access,
   Atlas.Text.Json;
 
 /// <summary>Modell aus der Antwort auf APrepare; False mit Meldung, wenn der Server scheitert.</summary>
@@ -59,7 +59,7 @@ var
 begin
   Result := False;
   AModel := nil;
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  TAtlasCodeEdits.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(APrepare.Command, APrepare.Arguments, APrepare.TimeoutMs);
     try
