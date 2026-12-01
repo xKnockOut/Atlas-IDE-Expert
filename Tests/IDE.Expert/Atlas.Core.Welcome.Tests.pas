@@ -172,12 +172,12 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Welcome.Sections,
-  Atlas.Core.Welcome.Layout,
-  Atlas.Core.Welcome.Greeting,
-  Atlas.Core.Welcome.Backup,
-  Atlas.Core.Welcome.HostLayout,
-  Atlas.Core.Welcome.Contract,
+  Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Layout,
+  Atlas.IDE.Welcome.Page.Greeting,
+  Atlas.IDE.Welcome.Page.Backup,
+  Atlas.IDE.Welcome.Page.HostLayout,
+  Atlas.IDE.Welcome.Page.Contract,
   Atlas.Core.Settings.Contract,
   Atlas.Core.Settings.TestSupport;
 

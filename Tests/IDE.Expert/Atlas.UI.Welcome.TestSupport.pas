@@ -6,8 +6,8 @@ interface
 
 uses
   System.Classes,
-  Atlas.Core.Welcome.Sections,
-  Atlas.UI.Welcome.Frame,
+  Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -33,8 +33,8 @@ implementation
 uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.UI.Settings.Contract,
-  Atlas.UI.Welcome.SettingsSection,
-  Atlas.IDE.Welcome.Adapters.SettingsSection;
+  Atlas.IDE.Welcome.Shell.SettingsSection,
+  Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper;
 
 type
   TWelcomeSettingsProvider = class(TInterfacedObject, IAtlasSettingsSectionProvider)

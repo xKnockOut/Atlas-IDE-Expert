@@ -86,15 +86,15 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.Core.Welcome.Scroll,
+  Atlas.IDE.Welcome.Page.Scroll,
   Atlas.Plugin.Status.Lines,
-  Atlas.Core.Welcome.Sections,
-  Atlas.Core.Welcome.Layout,
+  Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Layout,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Welcome.Strings,
-  Atlas.UI.Welcome.Frame,
-  Atlas.UI.Welcome.Header,
-  Atlas.UI.Welcome.Board,
+  Atlas.IDE.Welcome.Page.Hosting.Strings,
+  Atlas.IDE.Welcome.Page.Hosting.Frame,
+  Atlas.IDE.Welcome.Page.Hosting.Header,
+  Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.UI.Welcome.TestSupport;
 
 { TAtlasWelcomeHeaderTests }

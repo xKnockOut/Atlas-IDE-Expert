@@ -92,8 +92,7 @@
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
         "Atlas.IDE.Tracker",
-        "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.VersionControl"
       ],
       "frameworks": [
         "Vcl",
@@ -205,8 +204,7 @@
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
         "Atlas.IDE.Tracker",
-        "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.VersionControl"
       ],
       "frameworks": [
         "Vcl",

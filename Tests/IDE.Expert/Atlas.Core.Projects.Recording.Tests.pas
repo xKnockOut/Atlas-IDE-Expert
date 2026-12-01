@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.Core.Projects.Recording,
-  Atlas.Core.Welcome.Projects,
+  Atlas.IDE.Welcome.Page.Projects,
   Atlas.Core.Projects.TestSupport;
 
 type
