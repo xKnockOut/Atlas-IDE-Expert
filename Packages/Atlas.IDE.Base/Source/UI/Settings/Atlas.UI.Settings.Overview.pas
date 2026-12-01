@@ -7,7 +7,8 @@
 // Reine VCL; den Namen eines Moduls zu seinem Schalter liefert die IDE-Schicht (OnModuleName).
 // Suche (#1884, settings.search): Rangfolge, Synonyme, Tippfehler und Zustand je Treffer aus
 // Atlas.Core.Settings.Search; nur installierte Packages (OnInstalled), Zustand nach OnSettings. Enter im Feld öffnet
-// den ersten Treffer.
+// den ersten Treffer. Treffer unter den globalen Server-Einstellungen (Dialog „Weitere globale Einstellungen“)
+// nennen Server und Seite und öffnen über OnOpenGlobal diesen Dialog.
 
 interface
 
@@ -37,6 +38,8 @@ type
     FOnOpen: TProc<string, string>;
     FHitNames: TArray<string>;
     FHitModules: TArray<string>;
+    FHitGlobals: TArray<Boolean>;
+    FOnOpenGlobal: TProc<string>;
     FSearchCaption: TLabel;
     FOnInstalled: TAtlasModuleInstalled;
     FOnSettings: TFunc<TAtlasPluginSettings>;
@@ -71,6 +74,8 @@ type
     property OnSettings: TFunc<TAtlasPluginSettings> read FOnSettings write FOnSettings;
     /// <summary>Klick: Einstellung (Name) und Modulschalter ihres Knotens; Name '' = Knoten „Module“.</summary>
     property OnOpen: TProc<string, string> read FOnOpen write FOnOpen;
+    /// <summary>Klick auf eine globale Server-Einstellung: ihr Pfad in settings.json.</summary>
+    property OnOpenGlobal: TProc<string> read FOnOpenGlobal write FOnOpenGlobal;
   end;
 
 implementation
@@ -154,9 +159,16 @@ function TAtlasSettingsOverview.HitText(const AHit: TAtlasSettingHit): string;
 var
   mState: string;
 begin
-  Result := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsAtlasHit,
-    [AHit.Caption, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsModulesNode), ModuleName(AHit.Module),
-    AHit.Path]);
+  if AHit.Global then
+  begin
+    Result := AHit.Caption + '  –  ' + AHit.Path;
+  end
+  else
+  begin
+    Result := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsAtlasHit,
+      [AHit.Caption, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsModulesNode), ModuleName(AHit.Module),
+      AHit.Path]);
+  end;
   mState := TAtlasSettingsSearch.StateText(AHit);
   if mState <> '' then
   begin
@@ -169,7 +181,18 @@ var
   mIndex: Integer;
 begin
   mIndex := (Sender as TComponent).Tag;
-  if Assigned(FOnOpen) and (mIndex >= 0) and (mIndex <= High(FHitNames)) then
+  if (mIndex < 0) or (mIndex > High(FHitNames)) then
+  begin
+    Exit;
+  end;
+  if FHitGlobals[mIndex] then
+  begin
+    if Assigned(FOnOpenGlobal) then
+    begin
+      FOnOpenGlobal(FHitNames[mIndex]);
+    end;
+  end
+  else if Assigned(FOnOpen) then
   begin
     FOnOpen(FHitNames[mIndex], FHitModules[mIndex]);
   end;
@@ -203,6 +226,7 @@ procedure TAtlasSettingsOverview.SearchChange(Sender: TObject);
 var
   mHits: TArray<TAtlasSettingHit>;
   mHit: TAtlasSettingHit;
+  mHooks: TAtlasSettingsSearchHooks;
   mTop: Integer;
   mLabel: TLabel;
 begin
@@ -212,8 +236,11 @@ begin
   end;
   FHitNames := nil;
   FHitModules := nil;
+  FHitGlobals := nil;
+  mHooks := TAtlasSettingsSearchHooks.Create(FOnInstalled, nil);
+  mHooks.WithGlobal := True;
   mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, FSearch.Text, TAtlasStrings.Language = TAtlasLanguage.English,
-    cMaxHits, TAtlasSettingsSearchHooks.Create(FOnInstalled, nil));
+    cMaxHits, mHooks);
   if Assigned(FOnSettings) then
   begin
     TAtlasSettingsSearch.Annotate(FCatalog, FGroups, FOnSettings(), mHits,
@@ -233,6 +260,7 @@ begin
     mLabel.OnClick := HitClick;
     FHitNames := FHitNames + [mHit.Name];
     FHitModules := FHitModules + [mHit.Module];
+    FHitGlobals := FHitGlobals + [mHit.Global];
     Inc(mTop, cHitHeight);
   end;
   if (Length(mHits) = 0) and (Trim(FSearch.Text) <> '') then
