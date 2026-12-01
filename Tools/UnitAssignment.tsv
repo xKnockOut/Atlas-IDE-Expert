@@ -333,6 +333,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.F
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Foundation.Modules.pas	Allgemeine Verträge (Modul, Registry, Scope, Beiträge), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Navigation	Foundation/Atlas.IDE.Base.Foundation.Navigation.pas	Vertrag zwischen Base und den Editor-Funktionen (#2929)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.PluginSettings	Foundation/Atlas.IDE.Base.Foundation.PluginSettings.pas	Vertrag Einstellungen des Plugins lesen und speichern (IAtlasPluginSettings, #2929)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Problems	Foundation/Atlas.IDE.Base.Foundation.Problems.pas	Probleme an einer Stelle für die Editor-Funktionen, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443

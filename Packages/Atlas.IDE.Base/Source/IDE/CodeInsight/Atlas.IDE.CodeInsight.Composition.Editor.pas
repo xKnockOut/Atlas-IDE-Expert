@@ -34,6 +34,8 @@ uses
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.Navigation,
+  Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,
@@ -50,7 +52,8 @@ var
   /// <summary>Beiträge zu den Abläufen von Base in Anmeldereihenfolge.</summary>
   GContributions: TArray<IAtlasRegistration>;
 
-/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien.</summary>
+/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien,
+/// Sprünge und Debugwerte.</summary>
 procedure UseWorkbench;
 var
   mItem: IInterface;
@@ -70,6 +73,14 @@ begin
   for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemStore) do
   begin
     TAtlasEditorProblems.Use(mItem as IAtlasProblemStore);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasNavigationCommands) do
+  begin
+    TAtlasNavigationCommands.Use(mItem as IAtlasNavigationCommands);
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugValueLookup) do
+  begin
+    TAtlasDebugValues.Use(mItem as IAtlasDebugValueLookup);
   end;
 end;
 
@@ -139,6 +150,8 @@ begin
     GFeatureSource := nil;
   end;
   TAtlasIdeFavorites.Release;
+  TAtlasDebugValues.Use(nil);
+  TAtlasNavigationCommands.Use(nil);
   TAtlasEditorProblems.Use(nil);
   TAtlasProblemsCommands.Use(nil);
   TAtlasResultsCommands.Use(nil);

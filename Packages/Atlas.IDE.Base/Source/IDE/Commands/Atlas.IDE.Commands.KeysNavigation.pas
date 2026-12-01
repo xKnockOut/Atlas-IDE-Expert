@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Commands.QuickOpen,
-  Atlas.IDE.Editor.NavHistory,
+  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Results.Peek,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Notifications.Service,
@@ -86,11 +86,11 @@ begin
   if ASettings.NavHistory then
   begin
     AKeys.AddPriorityKey(TAtlasFeature.NavHistory, ASettings.NavBackKey, Text(TAtlasTextId.NavBackCommand),
-      TAtlasIdeNavHistory.GoBack, True);
+      TAtlasNavigationCommands.GoBack, True);
     AKeys.AddPriorityKey(TAtlasFeature.NavHistory, ASettings.NavForwardKey, Text(TAtlasTextId.NavForwardCommand),
-      TAtlasIdeNavHistory.GoForward, True);
+      TAtlasNavigationCommands.GoForward, True);
     AKeys.AddKey(TAtlasFeature.NavHistory, ASettings.LastEditKey, Text(TAtlasTextId.NavLastEditCommand),
-      TAtlasIdeNavHistory.GoLastEdit);
+      TAtlasNavigationCommands.GoLastEdit);
   end;
   // Definition und Referenzen einblenden (#505).
   if ASettings.Peek then

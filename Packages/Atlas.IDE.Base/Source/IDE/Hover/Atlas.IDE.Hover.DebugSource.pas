@@ -15,8 +15,6 @@ type
   public
     /// <summary>Angemeldete Quelle; nil ohne Modul.</summary>
     class function Current: IAtlasDebugValueSource; static;
-    /// <summary>Ist mit einer Quelle ein Prozess angehalten?</summary>
-    class function Stopped: Boolean; static;
     /// <summary>Ergänzungen des Debuggers zum Wert im Hover; False ohne Modul.</summary>
     class function Details(out ADetails: IAtlasDebugValueDetails): Boolean; static;
   end;
@@ -42,14 +40,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-class function TAtlasHoverDebugSource.Stopped: Boolean;
-var
-  mSource: IAtlasDebugValueSource;
-begin
-  mSource := Current;
-  Result := (mSource <> nil) and mSource.Stopped;
 end;
 
 class function TAtlasHoverDebugSource.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
