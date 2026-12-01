@@ -94,6 +94,14 @@ begin
   Result.LoseFile(cUnit2);
 end;
 
+/// <summary>Lesezeichen von AList im Fenster zeigen; gefiltert wird wie in der Logik (TAtlasBookmarks.FilterViews).
+/// </summary>
+procedure Show(AFrame: TAtlasBookmarksFrame; const AList: TAtlasBookmarkList; const APlace, ASelectId: string);
+begin
+  AFrame.OnFilter := TAtlasBookmarks.FilterViews;
+  AFrame.SetBookmarks(AList.Views, APlace, ASelectId);
+end;
+
 { TAtlasBookmarkDialogTests }
 
 procedure TAtlasBookmarkDialogTests.Setup;
@@ -198,7 +206,7 @@ begin
   try
     mFrame := TAtlasBookmarksFrame.Create(mHost);
     mFrame.Parent := mHost;
-    mFrame.SetBookmarks(mList, 'Projekt.dproj · lokal', mList.Bookmarks[2].Id);
+    Show(mFrame, mList, 'Projekt.dproj · lokal', mList.Bookmarks[2].Id);
     Assert.AreEqual(5, Integer(mFrame.List.Columns.Count), 'mit „Nr.“ (#1104)');
     Assert.AreEqual('Nr.', mFrame.List.Columns[TAtlasBookmarksFrame.cNumberColumn].Caption);
     Assert.AreEqual('', mFrame.List.Items[0].SubItems[3], 'benannte ohne Nummer: leer');
@@ -213,7 +221,7 @@ begin
     Assert.IsFalse(mFrame.EmptyLabel.Visible);
     Assert.AreEqual(mList.Bookmarks[2].Id, mFrame.SelectedId, 'Auswahl nach Kennung');
     // Neu gefüllt ohne Kennung: Die Auswahl bleibt.
-    mFrame.SetBookmarks(mList, 'x', '');
+    Show(mFrame, mList, 'x', '');
     Assert.AreEqual(mList.Bookmarks[2].Id, mFrame.SelectedId);
   finally
     mHost.Free;
@@ -238,7 +246,7 @@ begin
       begin
         mOpened := AId;
       end;
-    mFrame.SetBookmarks(mList, '', '');
+    Show(mFrame, mList, '', '');
     Assert.AreEqual('Filtern: Name, Datei, Methode oder Zeile', mFrame.Filter.TextHint);
     mFrame.Filter.Text := 'kunde laden';
     Assert.AreEqual(2, Integer(mFrame.List.Items.Count), 'Datei und Methode zählen');
@@ -283,7 +291,7 @@ begin
       begin
         mDeleted := AId;
       end;
-    mFrame.SetBookmarks(mList, '', mList.Bookmarks[1].Id);
+    Show(mFrame, mList, '', mList.Bookmarks[1].Id);
     mKey := VK_RETURN;
     mFrame.List.OnKeyDown(mFrame.List, mKey, []);
     Assert.AreEqual(mList.Bookmarks[1].Id, mOpened, 'Enter springt, auch zu einem nicht gefundenen');
@@ -331,7 +339,7 @@ begin
         mRenamedId := AId;
         mRenamedTo := AName;
       end;
-    mFrame.SetBookmarks(mList, '', '');
+    Show(mFrame, mList, '', '');
     S := '  Neuer Name ';
     mFrame.List.OnEdited(mFrame.List, mFrame.List.Items[2], S);
     Assert.AreEqual(mList.Bookmarks[2].Id, mRenamedId);
@@ -366,7 +374,7 @@ begin
         mMoved := AId;
         mBefore := ABeforeId;
       end;
-    mFrame.SetBookmarks(mList, '', mList.Bookmarks[0].Id);
+    Show(mFrame, mList, '', mList.Bookmarks[0].Id);
     // Strg+↓: hinter den nächsten, also vor den übernächsten.
     mKey := VK_DOWN;
     mFrame.List.OnKeyDown(mFrame.List, mKey, [ssCtrl]);
@@ -378,7 +386,7 @@ begin
     mFrame.List.OnKeyDown(mFrame.List, mKey, [ssCtrl]);
     Assert.AreEqual('', mMoved);
     // Unterstes nach unten: nichts; nach oben: vor das mittlere.
-    mFrame.SetBookmarks(mList, '', mList.Bookmarks[2].Id);
+    Show(mFrame, mList, '', mList.Bookmarks[2].Id);
     mKey := VK_DOWN;
     mFrame.List.OnKeyDown(mFrame.List, mKey, [ssCtrl]);
     Assert.AreEqual('', mMoved);
@@ -407,13 +415,13 @@ begin
   try
     mFrame := TAtlasBookmarksFrame.Create(mHost);
     mFrame.Parent := mHost;
-    mFrame.SetBookmarks(TAtlasBookmarkList.Create(cProject), 'Kein Projekt geöffnet.', '');
+    Show(mFrame, TAtlasBookmarkList.Create(cProject), 'Kein Projekt geöffnet.', '');
     Assert.IsTrue(mFrame.EmptyLabel.Visible);
     Assert.IsFalse(mFrame.List.Visible);
     // TCaption ist ein eigener Typ ohne String-Helfer.
     Assert.IsTrue(string(mFrame.EmptyLabel.Caption).StartsWith('Noch keine Lesezeichen'));
     Assert.AreEqual('', mFrame.SelectedId);
-    mFrame.SetBookmarks(SampleList, '', '');
+    Show(mFrame, SampleList, '', '');
     Assert.IsFalse(mFrame.EmptyLabel.Visible);
     Assert.IsTrue(mFrame.List.Visible);
   finally
@@ -443,7 +451,7 @@ begin
         mNumberedId := AId;
         mNumberedTo := ANumber;
       end;
-    mFrame.SetBookmarks(mList, '', mList.Bookmarks[3].Id);
+    Show(mFrame, mList, '', mList.Bookmarks[3].Id);
     Assert.AreEqual(5, Integer(mFrame.List.Items.Count));
     Assert.AreEqual('Laden', mFrame.List.Items[3].Caption, 'ohne Namen die Methode');
     Assert.AreEqual('3', mFrame.List.Items[3].SubItems[3]);
@@ -458,7 +466,7 @@ begin
     Assert.AreEqual(2, Integer(mFrame.List.Items.Count));
     mFrame.OnlyFileCheck.Checked := False;
     // Strg+Umschalt+5 vergibt die Nummer.
-    mFrame.SetBookmarks(mList, '', mList.Bookmarks[0].Id);
+    Show(mFrame, mList, '', mList.Bookmarks[0].Id);
     mKey := Ord('5');
     mFrame.List.OnKeyDown(mFrame.List, mKey, [ssCtrl, ssShift]);
     Assert.AreEqual(mList.Bookmarks[0].Id, mNumberedId);
