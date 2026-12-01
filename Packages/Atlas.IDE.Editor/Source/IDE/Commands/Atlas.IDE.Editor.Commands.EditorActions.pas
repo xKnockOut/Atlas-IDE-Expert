@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Commands.Palette,
-  Atlas.UI.Editor.ActionChoices,
+  Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.CodeEdits.Access,

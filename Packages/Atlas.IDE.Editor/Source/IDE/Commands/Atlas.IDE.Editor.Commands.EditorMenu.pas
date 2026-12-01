@@ -50,7 +50,7 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Hide,
-  Atlas.IDE.Editor.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.RegionFolds,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.UI.Editor.RegionFolds,

@@ -30,11 +30,11 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.ChangeSignature,
-  Atlas.Core.Editor.ClassExtraction,
-  Atlas.UI.Editor.ActionChoices,
-  Atlas.UI.Editor.ChangeSignature,
-  Atlas.UI.Editor.ExtractMembers,
+  Atlas.IDE.Editor.Refactoring.ChangeSignature,
+  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices,
+  Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog,
+  Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog,
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.Vcl.Forms.Choice,
   Atlas.UI.Settings.Transfer,
