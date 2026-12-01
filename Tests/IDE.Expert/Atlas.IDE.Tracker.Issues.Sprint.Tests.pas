@@ -68,7 +68,8 @@ uses
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 const
   cDelta = 0.001;

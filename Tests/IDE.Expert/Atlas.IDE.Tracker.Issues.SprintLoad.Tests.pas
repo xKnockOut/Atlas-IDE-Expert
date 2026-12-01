@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Sprint,
-  Atlas.IDE.Tracker.Issues.SprintLoad;
+  Atlas.IDE.Tracker.Issues.SprintLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Board mit einem aktuellen und zwei früheren Sprints; schreibt die Anfragen mit.</summary>

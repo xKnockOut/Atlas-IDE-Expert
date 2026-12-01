@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLayout.TestSupport;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport;
 
 // Gemeinsames der Board-Tests: ein Board mit drei Spalten (Offen, In Arbeit,
 // Erledigt) und vier Karten, zwei davon für „marco“.
@@ -6,7 +6,8 @@
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Board;
+  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 /// <summary>Karte AKey im Zustand AState, zugewiesen an ALogin ('' = niemand).</summary>
 function SampleCard(const AKey, AState, ALogin: string): TAtlasBoardCard;

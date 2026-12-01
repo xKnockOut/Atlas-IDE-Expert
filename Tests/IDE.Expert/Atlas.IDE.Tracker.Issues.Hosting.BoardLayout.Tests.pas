@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLayout.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests;
 
 // Anordnung des Boards (#1272) ohne Fenster: Spalten und Karten breit und
 // schmal, Swimlanes, eingeklappte Gruppen, Treffer der Maus und das Merken
@@ -36,8 +36,9 @@ implementation
 uses
   System.Types,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLayout,
-  Atlas.IDE.Tracker.Issues.BoardLayout.TestSupport;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 function Metrics: TAtlasBoardMetrics;
 begin

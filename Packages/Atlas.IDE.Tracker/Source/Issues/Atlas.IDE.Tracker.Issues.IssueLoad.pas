@@ -97,11 +97,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.IssueContext;
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
 var
@@ -110,11 +110,11 @@ begin
   mWhen := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(ADetails.Fetched), FormatSettings);
   if AReason = '' then
   begin
-    Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewStale, [mWhen]);
+    Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewStale, [mWhen]);
   end
   else
   begin
-    Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewStaleOffline, [mWhen, AReason]);
+    Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewStaleOffline, [mWhen, AReason]);
   end;
 end;
 

@@ -115,7 +115,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.PaletteSearch;
+  Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 { TAtlasIdeIssueSearch }
 
@@ -202,7 +203,7 @@ begin
     TAtlasIssueSearchError.Config:
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig);
     TAtlasIssueSearchError.Token:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasIssueSearchError.KeyNotFound:
       Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewErrorNotFound, [AQuery.Key]);
     TAtlasIssueSearchError.NoneFound:
@@ -210,9 +211,9 @@ begin
     TAtlasIssueSearchError.Timeout:
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesTimeout);
     TAtlasIssueSearchError.Network:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
     TAtlasIssueSearchError.Invalid:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   end;
 end;
 

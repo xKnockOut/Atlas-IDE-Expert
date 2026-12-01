@@ -129,7 +129,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.WorkingCopies;
+  Atlas.IDE.Tracker.Issues.WorkingCopies,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 { TAtlasIdeIssueDevelopment }
 
@@ -519,15 +520,15 @@ begin
     TAtlasIssueDevNote.None:
       Result := '';
     TAtlasIssueDevNote.Token:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasIssueDevNote.Timeout:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
     TAtlasIssueDevNote.Config:
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig);
     TAtlasIssueDevNote.Invalid:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   else
-    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
+    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
   end;
 end;
 

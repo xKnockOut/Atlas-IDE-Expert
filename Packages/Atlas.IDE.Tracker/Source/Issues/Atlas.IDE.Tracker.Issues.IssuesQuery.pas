@@ -83,8 +83,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
 
 const
   cLogAborted = 'Meine Issues: Abfrage beim Tracker mit %s abgebrochen';
@@ -342,7 +342,7 @@ begin
       mProvider := FContext.ProviderOf(mTarget.Provider);
       if (mProvider = nil) or (mTarget.Server = '') then
       begin
-        FContext.Messages.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginNoTracker));
+        FContext.Messages.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginNoTracker));
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
@@ -367,7 +367,7 @@ begin
       mProvider := FContext.ActiveTarget(mTarget);
       if mProvider = nil then
       begin
-        FContext.Messages.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginNoTracker));
+        FContext.Messages.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginNoTracker));
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin

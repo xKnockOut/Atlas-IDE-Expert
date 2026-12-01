@@ -110,9 +110,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Sprint;
+  Atlas.IDE.Tracker.Issues.Contract.Sprint,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 const
   cFullPercent = 100;
@@ -1033,13 +1033,13 @@ class function TAtlasTrackerSprintView.ErrorText(AError: TAtlasCiFetchError): st
 begin
   case AError of
     TAtlasCiFetchError.Unauthorized:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasCiFetchError.Timeout:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
     TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   else
-    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
+    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
   end;
 end;
 

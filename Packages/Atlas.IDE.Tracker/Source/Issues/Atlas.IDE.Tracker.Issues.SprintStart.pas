@@ -16,7 +16,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board;
+  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   TAtlasSprintStart = class

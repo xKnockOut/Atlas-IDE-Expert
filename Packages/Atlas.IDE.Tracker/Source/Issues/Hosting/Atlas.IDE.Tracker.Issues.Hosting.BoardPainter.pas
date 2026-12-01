@@ -22,7 +22,8 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLayout;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Gezogene Karte: Nummer, Zielspalte und Versatz zur Lage auf dem Board.</summary>
@@ -76,8 +77,9 @@ uses
   System.Math,
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Tracker.Issues.BoardLanes,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
+  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 const
   /// <summary>Breite der Markierung der eigenen Swimlane bei 96 dpi.</summary>
@@ -125,14 +127,14 @@ begin
   begin
     Exit;
   end;
-  case TAtlasTrackerBoard.PriorityLevel(ACard.Priority) of
-    TAtlasTrackerBoard.cPriorityCritical:
+  case TAtlasBoardCards.PriorityLevel(ACard.Priority) of
+    TAtlasBoardCards.cPriorityCritical:
       Result := ToColor(AColors.Error);
-    TAtlasTrackerBoard.cPriorityHigh:
+    TAtlasBoardCards.cPriorityHigh:
       Result := ToColor(AColors.Warn);
-    TAtlasTrackerBoard.cPriorityNormal:
+    TAtlasBoardCards.cPriorityNormal:
       Result := ToColor(AColors.Accent);
-    TAtlasTrackerBoard.cPriorityLow:
+    TAtlasBoardCards.cPriorityLow:
       Result := ToColor(AColors.Muted);
   else
     Result := ToColor(AColors.Line);
@@ -204,7 +206,7 @@ begin
   Result := ABounds.Right - cMarkGap;
   ACanvas.Font.Style := [];
   ACanvas.Font.Color := ToColor(AColors.Muted);
-  mMark := TAtlasTrackerBoard.Initials(ACard.Assignee);
+  mMark := TAtlasBoardCards.Initials(ACard.Assignee);
   if mMark <> '' then
   begin
     Result := PaintAssignee(ACanvas, AColors, mMark, Result, ABounds.Top + cCardTop, ALine);

@@ -8,10 +8,9 @@ interface
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasFlowTextId = (FlowCaption, FlowRefresh, FlowLoading, FlowSummary, FlowTruncated, FlowOffline, FlowNoTracker,
-    FlowEmpty, FlowAverage, FlowNoAverage, FlowOpen, FlowMine, FlowStuckMark, FlowEnd, FlowStuckTitle,
-    FlowStuckFilter, FlowNoStuck, FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince,
-    FlowColumnAssignee, FlowDays, FlowDaysBefore);
+  TAtlasFlowTextId = (FlowCaption, FlowRefresh, FlowLoading, FlowSummary, FlowTruncated, FlowEmpty, FlowAverage,
+    FlowNoAverage, FlowOpen, FlowMine, FlowStuckMark, FlowEnd, FlowStuckTitle, FlowStuckFilter, FlowNoStuck,
+    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore);
 
   TAtlasFlowStrings = class
   public
@@ -33,8 +32,6 @@ const
      'Wird geladen …',
      '%s · %d Tage · %d Issues · %d Wechsel',
      ' · unvollständig (Grenze erreicht)',
-     'Stand vom %s · %s',
-     'Die Ablauf-Karte gibt es für YouTrack mit eingetragenem Projektkürzel.',
      'Keine Zustände im Zeitraum.',
      '⌀ %s Tage',
      '⌀ –',
@@ -57,8 +54,6 @@ const
      'Loading…',
      '%s · %d days · %d issues · %d changes',
      ' · incomplete (limit reached)',
-     'As of %s · %s',
-     'The flow map needs YouTrack with a project key.',
      'No states in this period.',
      '⌀ %s days',
      '⌀ –',

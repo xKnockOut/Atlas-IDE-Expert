@@ -122,7 +122,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.WorkflowMessages;
 
 { TAtlasIdeIssueState }
 
@@ -395,7 +396,7 @@ begin
       [AKey, TAtlasTrackerEndDialog.ErrorText(AKey, AResult)]));
     Exit;
   end;
-  FHooks.Report(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartSynced,
+  FHooks.Report(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
     [AKey, TAtlasTrackerEndDialog.SummaryText(AChange, AAfter)]));
   if not SameText(AKey, FIssue.Key) then
   begin

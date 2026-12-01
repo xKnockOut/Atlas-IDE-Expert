@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLanes.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests;
 
 // Tests der Swimlanes des Boards ohne Server: Reihenfolge (Werte des Boards,
 // weitere nach dem Alphabet), Zeile ohne Wert oben, unten oder ausgeblendet,
@@ -35,7 +35,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLanes;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 function NewCard(const AKey, AState, ALane, ALaneId: string): TAtlasBoardCard;
 begin

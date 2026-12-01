@@ -101,7 +101,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 const
   cNow = 46323.5;
@@ -413,8 +414,8 @@ begin
     Assert.IsTrue(mFrame.Parts.Refresh.Enabled, 'Abbrechen');
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCancel), mFrame.Parts.Refresh.Caption);
     mFrame.SetFlag(TAtlasIssueFlag.Loading, False);
-    mFrame.ShowError(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken), TAtlasIssueFix.EnterToken);
-    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken), mFrame.StatusText);
+    mFrame.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken), TAtlasIssueFix.EnterToken);
+    Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken), mFrame.StatusText);
     Assert.IsTrue(mFrame.Parts.Fix.Visible);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFixToken), mFrame.Parts.Fix.Caption);
     mFrame.Parts.Fix.Click;

@@ -9,12 +9,9 @@ interface
 
 type
   TAtlasBoardTextId = (BoardCaption, BoardBoardHint, BoardSprintHint, BoardOnlyMine, BoardAll, BoardSearchHint,
-    BoardRefresh, BoardLoading, BoardOffline, BoardEmpty, BoardEmptyMine, BoardNoTracker, BoardNoBoard,
-    BoardNoColumn, BoardColumnOpen, BoardColumnClosed, BoardColumnCount, BoardLaneNone, BoardMoveTitle,
-    BoardMoveQuestion, BoardMoveComment, BoardMoveOk, BoardMoveDontAsk, BoardMoving, BoardMoved, BoardMoveFailed,
-    BoardMoveLocked, BoardMenuStart, BoardMenuPreview, BoardMenuBrowse, BoardMenuCopy, BoardMenuAssign,
-    BoardAssigned, BoardAssignFailed, BoardErrorScopes, BoardMoveNoTransition, BoardMoveNotAllowed,
-    BoardMoveTransitions, BoardMoveStale);
+    BoardRefresh, BoardLoading, BoardEmpty, BoardEmptyMine, BoardNoColumn, BoardColumnOpen, BoardColumnClosed,
+    BoardColumnCount, BoardLaneNone, BoardMoveTitle, BoardMoveQuestion, BoardMoveComment, BoardMoveOk,
+    BoardMoveDontAsk, BoardMenuStart, BoardMenuPreview, BoardMenuBrowse, BoardMenuCopy, BoardMenuAssign);
 
   TAtlasBoardStrings = class
   public
@@ -39,11 +36,8 @@ const
      'Suchen (Kennung, Titel, Zuständig)',
      'Aktualisieren',
      'Wird geladen …',
-     'Stand vom %s · %s · Ziehen ist gesperrt',
      'Keine Karten in diesem Sprint.',
      'Keine Karten für dich. „Alle“ zeigt das ganze Board.',
-     'Für dieses Projekt ist kein Issue-Tracker eingerichtet.',
-     'Kein Board gefunden (YouTrack: Agile Board mit diesem Projekt).',
      'Ohne Spalte',
      'Offen',
      'Geschlossen',
@@ -54,22 +48,11 @@ const
      'Kommentar (optional, Markdown):',
      'Verschieben',
      'Nicht mehr fragen',
-     '%s wird verschoben …',
-     '%s → %s',
-     '%s nicht verschoben: %s',
-     'Ohne Verbindung zum Tracker lassen sich Karten nicht verschieben.',
      'Beginnen',
      'Vorschau',
      'Im Browser öffnen',
      'Kennung kopieren',
-     'Mir zuweisen',
-     '%s ist dir zugewiesen.',
-     '%s nicht zugewiesen: %s',
-     'Der Token darf Projekte nicht lesen bzw. ändern (GitHub: Berechtigung „project“).',
-     '%s bleibt in „%s“: Der Workflow von YouTrack erlaubt von hier aus keinen Wechsel.',
-     '%s nicht nach „%s“ verschoben: Der Workflow von YouTrack erlaubt von „%s“ aus nur: %s.',
-     '%s Von „%s“ aus erlaubt der Workflow von YouTrack: %s.',
-     '%s nicht verschoben: Das Board wurde inzwischen neu geladen.'),
+     'Mir zuweisen'),
     ('Atlas board',
      'Board or project',
      'Sprint or iteration',
@@ -78,11 +61,8 @@ const
      'Search (key, title, assignee)',
      'Refresh',
      'Loading…',
-     'As of %s · %s · moving is disabled',
      'No cards in this sprint.',
      'No cards for you. “All” shows the whole board.',
-     'No issue tracker is set up for this project.',
-     'No board found (YouTrack: agile board with this project).',
      'No column',
      'Open',
      'Closed',
@@ -93,22 +73,11 @@ const
      'Comment (optional, Markdown):',
      'Move',
      'Don''t ask again',
-     'Moving %s…',
-     '%s → %s',
-     '%s not moved: %s',
-     'Cards cannot be moved without a connection to the tracker.',
      'Start',
      'Preview',
      'Open in browser',
      'Copy key',
-     'Assign to me',
-     '%s is assigned to you.',
-     '%s not assigned: %s',
-     'The token may not read or change projects (GitHub: scope “project”).',
-     '%s stays in “%s”: the YouTrack workflow allows no transition from here.',
-     '%s not moved to “%s”: from “%s” the YouTrack workflow only allows: %s.',
-     '%s From “%s” the YouTrack workflow allows: %s.',
-     '%s not moved: the board was reloaded in the meantime.'));
+     'Assign to me'));
 
 { TAtlasBoardStrings }
 

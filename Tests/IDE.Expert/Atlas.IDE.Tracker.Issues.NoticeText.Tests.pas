@@ -29,8 +29,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
-  Atlas.IDE.Tracker.Issues.NoticeText;
+  Atlas.IDE.Tracker.Issues.NoticeText,
+  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
 
 function Notice(const AKey: string): TAtlasTrackerNotice;
 begin
@@ -121,7 +121,7 @@ begin
       TAtlasTrackerNoticeText.ErrorTitle(TAtlasCiFetchError.Invalid, 200, 'https://youtrack.firma.local'));
     Assert.AreEqual('Issue-Meldungen: unerwartete Antwort von https://github.com (HTTP 503)',
       TAtlasTrackerNoticeText.ErrorTitle(TAtlasCiFetchError.Server, 503, 'https://github.com'));
-    Assert.AreEqual(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyErrorText),
+    Assert.AreEqual(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyErrorText),
       TAtlasTrackerNoticeText.ErrorText(' '), 'ohne Meldung des Trackers');
     Assert.IsTrue(TAtlasTrackerNoticeText.ErrorText('Abfrage ungültig').StartsWith(
       'Meldung des Trackers: Abfrage ungültig' + sLineBreak), 'Meldung zuerst');

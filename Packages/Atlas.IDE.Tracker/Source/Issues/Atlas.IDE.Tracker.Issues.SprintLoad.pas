@@ -16,7 +16,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.Sprint;
+  Atlas.IDE.Tracker.Issues.Sprint,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Ergebnis einer Abfrage im Hintergrund.</summary>

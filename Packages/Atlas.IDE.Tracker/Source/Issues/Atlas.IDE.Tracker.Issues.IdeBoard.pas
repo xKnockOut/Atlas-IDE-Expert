@@ -37,7 +37,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.BoardLoad,
-  Atlas.IDE.Tracker.Issues.BoardMove;
+  Atlas.IDE.Tracker.Issues.BoardMove,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   TAtlasBoardHooks = Atlas.IDE.Tracker.Issues.BoardLoad.TAtlasBoardHooks;
@@ -91,10 +92,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.BoardMessages;
 
 const
   /// <summary>So lange wartet Stop höchstens auf eine laufende Abfrage.</summary>
@@ -228,12 +229,12 @@ begin
       mCurrent := mOwner.Frame;
       if AResult.Succeeded then
       begin
-        mOwner.FMessage.Say(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardAssigned, [mKey]));
+        mOwner.FMessage.Say(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardAssigned, [mKey]));
         mOwner.FLoad.Reload;
       end
       else if mCurrent <> nil then
       begin
-        mCurrent.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardAssignFailed, [mKey,
+        mCurrent.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardAssignFailed, [mKey,
           TAtlasTrackerEndDialog.ErrorText(mKey, AResult)]));
       end;
     end);

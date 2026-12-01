@@ -17,7 +17,8 @@ interface
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board;
+  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
 {$SCOPEDENUMS ON}

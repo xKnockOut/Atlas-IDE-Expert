@@ -130,10 +130,10 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Sprint,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
-  Atlas.IDE.Tracker.Issues.Hosting.SprintTile;
+  Atlas.IDE.Tracker.Issues.Hosting.SprintTile,
+  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
 
 const
   cStopWaitMs = 1000;
@@ -530,12 +530,12 @@ begin
   end;
   if ADone then
   begin
-    FHooks.Filter(TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesFilterDone, [mTile.Sprint.Name]),
+    FHooks.Filter(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFilterDone, [mTile.Sprint.Name]),
       mTile.Sprint.MineDone);
   end
   else
   begin
-    FHooks.Filter(TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesFilterOpen, [mTile.Sprint.Name]),
+    FHooks.Filter(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFilterOpen, [mTile.Sprint.Name]),
       mTile.Sprint.MineOpen);
   end;
 end;

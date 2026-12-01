@@ -206,7 +206,8 @@ uses
   Atlas.IDE.Tracker.Issues.IdeEndPull,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.CommentEditor;
+  Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.WorkflowMessages;
 
 const
   /// <summary>So lange wartet Stop höchstens auf ein laufendes Schreiben.</summary>
@@ -378,13 +379,13 @@ begin
     // Abgebrochen nach einem Teilerfolg: sagen, was schon im Tracker steht.
     if AOutcome.Progress.Wrote then
     begin
-      FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndPartial, [AKey, mSummary]));
+      FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerEndPartial, [AKey, mSummary]));
     end;
     Exit;
   end;
   if mSummary <> '' then
   begin
-    FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndSent, [AKey, mSummary]));
+    FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerEndSent, [AKey, mSummary]));
   end;
   // Status im Projekt (#2134) in eigenen Zeilen.
   for mLine in TAtlasGitHubStrings.ProjectLines(AKey, AOutcome.Progress.Project) do
@@ -469,26 +470,26 @@ begin
   mNote := TAtlasTrackerSyncPlan.StartNote(AStarted);
   if mNote.Failed then
   begin
-    FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartFailed,
+    FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
       [AKey, TAtlasTrackerEndDialog.ErrorText(AKey, AStarted.Outcome)]));
     Exit;
   end;
   if mNote.Synced then
   begin
-    FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartSynced,
+    FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
       [AKey, TAtlasTrackerEndDialog.SummaryText(AStarted.Change, AStarted.NewState)]));
   end;
   case mNote.Block of
     TAtlasTrackerStartBlock.NoTransitions:
-      FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartNoTransitionNone, [AKey, mNote.Current]));
+      FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransitionNone, [AKey, mNote.Current]));
     TAtlasTrackerStartBlock.Transitions:
       begin
         mNames := Copy(mNote.Transitions);
         for mIndex := 0 to High(mNames) do
         begin
-          mNames[mIndex] := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerQuoted, [mNames[mIndex]]);
+          mNames[mIndex] := TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerQuoted, [mNames[mIndex]]);
         end;
-        FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartNoTransition,
+        FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransition,
           [AKey, mNote.Current, string.Join(', ', mNames)]));
       end;
     TAtlasTrackerStartBlock.None:
@@ -773,7 +774,7 @@ begin
       end
       else
       begin
-        mOwner.FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartFailed,
+        mOwner.FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
           [mKey, TAtlasTrackerEndDialog.ErrorText(mKey, AResult)]));
       end;
     end);
@@ -953,7 +954,7 @@ begin
       Logged(mProvider, 'Kommentar', AResult);
       if AResult.Succeeded then
       begin
-        mOwner.FMessage.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerCommentSent, [mKey]));
+        mOwner.FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerCommentSent, [mKey]));
       end;
       mDone(AResult);
     end);

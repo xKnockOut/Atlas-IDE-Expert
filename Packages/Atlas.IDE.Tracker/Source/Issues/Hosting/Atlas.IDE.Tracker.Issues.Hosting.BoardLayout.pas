@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLayout;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLayout;
 
 // Anordnung des Boards (#1272) ohne Fenster, VCL und Open Tools API:
 // - Breit stehen die Spalten nebeneinander, gleichmäßig breit und mindestens
@@ -14,8 +14,8 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLanes;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Maße in Pixeln (schon skaliert).</summary>
@@ -112,7 +112,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 const
   /// <summary>Breite der Spalte mit den Namen der Swimlanes bei 96 dpi.</summary>
@@ -148,7 +149,7 @@ begin
   Result.Gap := cGap;
   Result.Header := ALineHeight + 10;
   Result.CardHeight := cCardLines * ALineHeight + cCardPadding;
-  Result.NarrowWidth := TAtlasTrackerBoard.cNarrowWidth;
+  Result.NarrowWidth := TAtlasBoardCards.cNarrowWidth;
   Result.LaneWidth := cLaneWidth;
 end;
 
@@ -206,7 +207,7 @@ begin
   begin
     Result := Result + [mIndex];
   end;
-  if Length(TAtlasTrackerBoard.ColumnCards(ASnapshot, AVisible, -1)) > 0 then
+  if Length(TAtlasBoardCards.ColumnCards(ASnapshot, AVisible, -1)) > 0 then
   begin
     Result := Result + [-1];
   end;
@@ -354,7 +355,7 @@ begin
   mTop := AMetrics.Gap;
   for mIndex := 0 to mCount - 1 do
   begin
-    mCards := TAtlasTrackerBoard.ColumnCards(ASnapshot, AVisible, Result.Columns[mIndex]);
+    mCards := TAtlasBoardCards.ColumnCards(ASnapshot, AVisible, Result.Columns[mIndex]);
     Result.Counts[mIndex] := Length(mCards);
     if not Result.Narrow then
     begin

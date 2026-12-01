@@ -20,7 +20,8 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
-  Atlas.IDE.Tracker.Issues.BoardLoad;
+  Atlas.IDE.Tracker.Issues.BoardLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   TAtlasIdeBoardMove = class(TInterfacedObject)
@@ -75,11 +76,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.BoardMessages,
+  Atlas.IDE.Tracker.Issues.WorkflowMessages;
 
 { TAtlasIdeBoardMove }
 
@@ -124,7 +125,7 @@ begin
         AJob.ColumnName := AFrame.ColumnCaption(AColumn);
       end;
     TAtlasBoardMoveCheck.Locked:
-      AFrame.SetStatus(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMoveLocked));
+      AFrame.SetStatus(TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardMoveLocked));
     TAtlasBoardMoveCheck.Refused:
       // Gleiche Spalte oder Spalte ohne Wert: ohne Meldung.
       ;
@@ -132,12 +133,12 @@ begin
       begin
         // Die Zustandsmaschine von YouTrack lässt diese Spalte nicht zu: gleich sagen, welche gehen.
         mCard := AJob.Snapshot.Cards[ACard];
-        AFrame.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveNoTransition, [mCard.Key, mCard.State]));
+        AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveNoTransition, [mCard.Key, mCard.State]));
       end;
     TAtlasBoardMoveCheck.NotAllowed:
       begin
         mCard := AJob.Snapshot.Cards[ACard];
-        AFrame.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveNotAllowed, [mCard.Key,
+        AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveNotAllowed, [mCard.Key,
           AFrame.ColumnCaption(AColumn), mCard.State, TAtlasBoardTransitions.Names(mCard)]));
       end;
   end;
@@ -180,8 +181,8 @@ begin
   Result := (AJob.Boards <> nil) and (AJob.Transport <> nil);
   if not Result then
   begin
-    AFrame.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveFailed, [AJob.Card.Key,
-      TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteNotConfigured)]));
+    AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveFailed, [AJob.Card.Key,
+      TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured)]));
   end;
 end;
 
@@ -238,7 +239,7 @@ begin
     mColumn);
   if not Result then
   begin
-    AFrame.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveStale, [mKey]));
+    AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveStale, [mKey]));
     Exit;
   end;
   Result := Allowed(AFrame, ACard, mColumn, AJob);
@@ -273,19 +274,19 @@ begin
   end;
   // Sofort in der Zielspalte; bei einem Fehler springt die Karte zurück.
   mJob.Old := mFrame.MoveCard(mCard, mJob.Column);
-  mFrame.SetStatus(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoving, [mJob.Card.Key]));
+  mFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoving, [mJob.Card.Key]));
   Run(mJob);
 end;
 
 /// <summary>Text der Statuszeile, wenn das Verschieben scheiterte.</summary>
 function MoveFailedText(const ACard: TAtlasBoardCard; const AResult: TAtlasTrackerWriteResult): string;
 begin
-  Result := TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveFailed, [ACard.Key,
+  Result := TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveFailed, [ACard.Key,
     TAtlasTrackerEndDialog.ErrorText(ACard.Key, AResult)]);
   // Abgelehnt (400) unter einer Zustandsmaschine: die erlaubten Übergänge dazu.
   if TAtlasBoardPlan.ShowsTransitions(ACard, AResult) then
   begin
-    Result := TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveTransitions, [Result, ACard.State,
+    Result := TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveTransitions, [Result, ACard.State,
       TAtlasBoardTransitions.Names(ACard)]);
   end;
 end;
@@ -308,7 +309,7 @@ begin
     mFrame.SetStatus(MoveFailedText(ACard, AResult));
     Exit;
   end;
-  FMessage.Say(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoved, [ACard.Key, AColumn]));
+  FMessage.Say(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoved, [ACard.Key, AColumn]));
   // Der Tracker kann mehr geändert haben (Workflow-Regeln): neu laden.
   FLoad.Reload;
 end;

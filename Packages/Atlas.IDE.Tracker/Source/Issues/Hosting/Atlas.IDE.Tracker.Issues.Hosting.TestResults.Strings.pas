@@ -8,18 +8,17 @@ interface
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasTestResultsTextId = (WelcomeProjectsMissing, WelcomeTestsTitle, WelcomeTestsQueryNow,
-    WelcomeTestsOpenProject, WelcomeTestsFailed, WelcomeTestsAllPassed, WelcomeTestsNonePassed,
-    WelcomeTestsNoLocalRun, WelcomeTestsYesterday, WelcomeTestsJustNow, WelcomeTestsMinutesAgo,
-    WelcomeTestsHoursAgo, WelcomeTestsDaysAgo, WelcomeTestsPassed, WelcomeTestsSkipped, WelcomeTestsBuildSuccess,
-    WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted, WelcomeTestsBuildNotBuilt,
-    WelcomeTestsBuildUnknown, WelcomeTestsCiUnauthorized, WelcomeTestsCiNotFound, WelcomeTestsCiQuerying,
-    WelcomeTestsLocalGreenServerRed, WelcomeTestsLocalRedServerGreen, WelcomeTestsEmpty, WelcomeTestsRerun,
-    WelcomeTestsDebug, WelcomeTestsBrowse, WelcomeTestsServerTag, WelcomeTestsHintLocal, WelcomeTestsHintJob,
-    WelcomeTestsHintAttempt, WelcomeTestsHintClick, WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound,
-    CiLoginTitle, CiLoginUser, CiLoginToken, CiLoginNoServer, NotificationsBuildServerRed, WelcomeTestsCiTimeout,
-    WelcomeTestsCiServerError, WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable,
-    WelcomeTestsStale, CiLoginSaved, CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, WelcomeTestsSlowest);
+  TAtlasTestResultsTextId = (WelcomeProjectsMissing, WelcomeTestsQueryNow, WelcomeTestsOpenProject,
+    WelcomeTestsFailed, WelcomeTestsAllPassed, WelcomeTestsNonePassed, WelcomeTestsNoLocalRun, WelcomeTestsYesterday,
+    WelcomeTestsJustNow, WelcomeTestsMinutesAgo, WelcomeTestsHoursAgo, WelcomeTestsDaysAgo, WelcomeTestsPassed,
+    WelcomeTestsSkipped, WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable,
+    WelcomeTestsBuildAborted, WelcomeTestsBuildNotBuilt, WelcomeTestsBuildUnknown, WelcomeTestsCiUnauthorized,
+    WelcomeTestsCiNotFound, WelcomeTestsCiQuerying, WelcomeTestsLocalGreenServerRed, WelcomeTestsLocalRedServerGreen,
+    WelcomeTestsEmpty, WelcomeTestsRerun, WelcomeTestsDebug, WelcomeTestsBrowse, WelcomeTestsServerTag,
+    WelcomeTestsHintLocal, WelcomeTestsHintJob, WelcomeTestsHintAttempt, WelcomeTestsHintClick,
+    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser, CiLoginToken,
+    WelcomeTestsCiTimeout, WelcomeTestsCiServerError, WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried,
+    WelcomeTestsCiUnreachable, WelcomeTestsStale, WelcomeTestsSlowest);
 
   TAtlasTestResultsStrings = class
   public
@@ -37,7 +36,6 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasTestResultsTextId] of string = (
     ('Projekt nicht gefunden: %s',
-     'Testergebnisse',
      'Build-Server jetzt abfragen',
      'Projekt öffnen',
      '%d fehlgeschlagen',
@@ -77,21 +75,14 @@ const
      'Build-Server %s',
      'Benutzer:',
      'API-Token (beide Felder leer = Zugang entfernen):',
-     'Build-Server: Das aktive Projekt nennt in seiner .atlas keinen Server (Abschnitt „ci“, „url“).',
-     '%s #%d rot: %s',
      'keine Antwort in 5 s',
      'Antwort nicht lesbar',
      'Anbieter unbekannt',
      'noch nicht abgefragt',
      'nicht erreichbar',
      'Stand vom %s',
-     'Build-Server: Zugang im Anmeldespeicher von Windows gespeichert.',
-     'Build-Server: Zugang aus dem Anmeldespeicher von Windows entfernt.',
-     'Build-Server: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
-     'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).',
      'Langsamste Tests'),
     ('Project not found: %s',
-     'Test results',
      'Query build server now',
      'Open project',
      '%d failed',
@@ -131,18 +122,12 @@ const
      'Build server %s',
      'User:',
      'API token (both fields empty = remove access):',
-     'Build server: the active project names no server in its .atlas (section “ci”, “url”).',
-     '%s #%d red: %s',
      'no answer within 5 s',
      'answer not readable',
      'unknown provider',
      'not queried yet',
      'not reachable',
      'as of %s',
-     'Build server: access stored in the Windows Credential Manager.',
-     'Build server: access removed from the Windows Credential Manager.',
-     'Build server: the Windows Credential Manager did not accept the access.',
-     'Build server: enter user and API token (both empty removes the access).',
      'Slowest tests'));
 
 { TAtlasTestResultsStrings }

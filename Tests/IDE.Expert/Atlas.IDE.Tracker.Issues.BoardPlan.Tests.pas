@@ -49,7 +49,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardPlan;
+  Atlas.IDE.Tracker.Issues.BoardPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 function PlanCard(const AKey, AState: string): TAtlasBoardCard;
 begin

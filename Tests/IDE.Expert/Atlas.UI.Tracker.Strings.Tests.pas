@@ -38,7 +38,13 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
+  Atlas.IDE.Tracker.Issues.BoardMessages,
+  Atlas.IDE.Tracker.Issues.FlowMessages,
+  Atlas.IDE.Tracker.Issues.IssueMessages,
+  Atlas.IDE.Tracker.Issues.WorkflowMessages,
+  Atlas.IDE.Tracker.Issues.MyIssuesMessages,
+  Atlas.IDE.Tracker.Issues.TestResultsMessages;
 
 /// <summary>Texttabellen der Issue-Ansichten (Issue bis Anhänge).</summary>
 function IssueTables: TArray<TAtlasTextTable>;
@@ -117,10 +123,46 @@ begin
     end);
 end;
 
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse).</summary>
+function MessageTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 6);
+  Result[0] := TextTable('BoardMessages', Ord(High(TAtlasBoardMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasBoardMessages.Text(TAtlasBoardMessageId(AIndex));
+    end);
+  Result[1] := TextTable('FlowMessages', Ord(High(TAtlasFlowMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasFlowMessages.Text(TAtlasFlowMessageId(AIndex));
+    end);
+  Result[2] := TextTable('IssueMessages', Ord(High(TAtlasIssueMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId(AIndex));
+    end);
+  Result[3] := TextTable('WorkflowMessages', Ord(High(TAtlasWorkflowMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId(AIndex));
+    end);
+  Result[4] := TextTable('MyIssuesMessages', Ord(High(TAtlasMyIssuesMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId(AIndex));
+    end);
+  Result[5] := TextTable('TestResultsMessages', Ord(High(TAtlasTestResultsMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId(AIndex));
+    end);
+end;
+
 /// <summary>Die Texttabellen aller Features des Moduls.</summary>
 function Tables: TArray<TAtlasTextTable>;
 begin
-  Result := IssueTables + MoreTables;
+  Result := IssueTables + MoreTables + MessageTables;
 end;
 
 { TAtlasTrackerStringsTests }

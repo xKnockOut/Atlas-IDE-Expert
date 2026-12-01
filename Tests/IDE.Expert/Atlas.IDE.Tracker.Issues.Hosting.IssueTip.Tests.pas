@@ -55,7 +55,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 const
   cNow = 46323.5;
@@ -128,8 +129,8 @@ var
 begin
   mText := TAtlasIssueTip.Compose('ATL-9', TAtlasIssueTipState.Failed, TAtlasTrackerDetails.Empty,
     TAtlasCiFetchError.Unauthorized, cNow, True);
-  Assert.IsTrue(mText.StartsWith(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken)), mText);
-  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork),
+  Assert.IsTrue(mText.StartsWith(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken)), mText);
+  Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork),
     TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Network, 'ATL-9'));
   Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig),
     TAtlasIssueTip.ErrorText(TAtlasCiFetchError.UnknownProvider, 'ATL-9'));
@@ -161,7 +162,7 @@ begin
     TAtlasTrackerDetails.Empty, TAtlasCiFetchError.None));
   Assert.AreEqual('ATL-9 · Issue ATL-9 nicht gefunden.', TAtlasIssueTip.KeyLine('ATL-9',
     TAtlasIssueTipState.NotFound, TAtlasTrackerDetails.Empty, TAtlasCiFetchError.NotFound));
-  Assert.AreEqual('ATL-9 · ' + TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork),
+  Assert.AreEqual('ATL-9 · ' + TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork),
     TAtlasIssueTip.KeyLine('ATL-9', TAtlasIssueTipState.Failed, TAtlasTrackerDetails.Empty,
     TAtlasCiFetchError.Network));
 end;

@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Board.Tests;
 
-// Tests des Boards (#1272) ohne Server: Kürzel, Prioritätsstufen, Filter
+// Tests des Boards (#1272) ohne Server: Filter
 // „Nur meine“ und Suche, Zuordnung Zustand → Spalte, Verschieben erlaubt,
 // aktueller Sprint, Zwischenspeicher, Workflow-Regeln (Zustandsmaschine von YouTrack); Abbildung der Board- und
 // Sprint-Antworten von YouTrack und GitHub (GraphQL, REST) aus Beispieldateien
@@ -22,10 +22,6 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure InitialsFromNames;
-    [Test]
-    procedure PriorityLevels;
     /// <summary>Zustände ohne Groß-/Kleinschreibung, mehrere Werte je Spalte, ohne Spalte -1.</summary>
     [Test]
     procedure ColumnOfState;
@@ -155,7 +151,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.Tests.Files,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang (GET) bzw. Adressanfang und Textstück im Inhalt
@@ -293,27 +291,6 @@ begin
   TAtlasTrackerFiles.Uninstall;
 end;
 
-procedure TAtlasTrackerBoardTests.InitialsFromNames;
-begin
-  Assert.AreEqual('MB', TAtlasTrackerBoard.Initials('Marco Bähring'));
-  Assert.AreEqual('AN', TAtlasTrackerBoard.Initials('anna'));
-  Assert.AreEqual('MB', TAtlasTrackerBoard.Initials('marco.baehring'));
-  Assert.AreEqual('MB', TAtlasTrackerBoard.Initials('Marco B. (mb)'));
-  Assert.AreEqual('ÄS', TAtlasTrackerBoard.Initials('Ärzte Schmidt'));
-  Assert.AreEqual('', TAtlasTrackerBoard.Initials('  '));
-end;
-
-procedure TAtlasTrackerBoardTests.PriorityLevels;
-begin
-  Assert.AreEqual(4, TAtlasTrackerBoard.PriorityLevel('Kritisch'));
-  Assert.AreEqual(4, TAtlasTrackerBoard.PriorityLevel('Show-stopper'));
-  Assert.AreEqual(3, TAtlasTrackerBoard.PriorityLevel('major'));
-  Assert.AreEqual(3, TAtlasTrackerBoard.PriorityLevel('priority:high'));
-  Assert.AreEqual(2, TAtlasTrackerBoard.PriorityLevel('P2'));
-  Assert.AreEqual(1, TAtlasTrackerBoard.PriorityLevel('Niedrig'));
-  Assert.AreEqual(0, TAtlasTrackerBoard.PriorityLevel('Irgendwas'));
-end;
-
 procedure TAtlasTrackerBoardTests.ColumnOfState;
 var
   mSnapshot: TAtlasBoardSnapshot;
@@ -351,7 +328,7 @@ begin
   mSnapshot.Me := '';
   mVisible := TAtlasTrackerBoard.Visible(mSnapshot, True, '');
   Assert.AreEqual(Integer(3), Integer(Length(mVisible)));
-  mVisible := TAtlasTrackerBoard.ColumnCards(mSnapshot, mVisible, -1);
+  mVisible := TAtlasBoardCards.ColumnCards(mSnapshot, mVisible, -1);
   Assert.AreEqual(Integer(1), Integer(Length(mVisible)));
   Assert.AreEqual(2, mVisible[0]);
 end;
@@ -646,7 +623,7 @@ begin
   Assert.AreEqual('In Arbeit', mSnapshot.Cards[0].State);
   Assert.AreEqual(1, mSnapshot.CardColumn(0));
   Assert.AreEqual('marco', mSnapshot.Cards[0].Logins[0]);
-  Assert.AreEqual('MB', TAtlasTrackerBoard.Initials(mSnapshot.Cards[0].Assignee));
+  Assert.AreEqual('MB', TAtlasBoardCards.Initials(mSnapshot.Cards[0].Assignee));
   Assert.AreEqual('#e30000', mSnapshot.Cards[0].PriorityColor);
   Assert.AreEqual('2/3', mSnapshot.Cards[0].Checklist.Text);
   Assert.IsTrue(mSnapshot.Cards[0].Locked, 'ATL-100 ist offen');
@@ -951,7 +928,7 @@ begin
   Assert.AreEqual(1, mSnapshot.CardColumn(0));
   Assert.AreEqual('P0', mSnapshot.Cards[0].Priority);
   Assert.AreEqual('1/2', mSnapshot.Cards[0].Checklist.Text);
-  Assert.AreEqual('MB', TAtlasTrackerBoard.Initials(mSnapshot.Cards[0].Assignee));
+  Assert.AreEqual('MB', TAtlasBoardCards.Initials(mSnapshot.Cards[0].Assignee));
   Assert.AreEqual('beispiel/web#12', mSnapshot.Cards[1].Key);
   // Älterer Sprint gewählt.
   Assert.IsTrue(TAtlasGitHubBoards.ParseProject(TTestData.Fixture('GitHub', 'project-v2.json'), GitHubTarget, 'it1',

@@ -3,7 +3,7 @@
 // Tests des Fensters „Atlas-Board“ (#1272) ohne IDE: Farben aus "#rrggbb",
 // Filter „Nur meine“ im Frame, sofortiges Verschieben mit Rücksprung,
 // Beschriftung der Spalten und der Dialog „Verschieben“. Die Anordnung prüft
-// Atlas.IDE.Tracker.Issues.BoardLayout.Tests.
+// Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests.
 
 interface
 
@@ -41,12 +41,13 @@ uses
   System.SysUtils,
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLayout.TestSupport,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
-  Atlas.IDE.Tracker.Issues.Hosting.MoveDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 { TAtlasBoardFrameTests }
 

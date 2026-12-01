@@ -65,9 +65,9 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
+  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 /// <summary>Projekt einer YouTrack-Kennung ("ATL-12" → "ATL"); '' ohne Bindestrich.</summary>
 function ProjectOfKey(const AKey: string): string;
@@ -193,7 +193,7 @@ begin
   mFrame := AOwner.FContext.Frame;
   if mFrame <> nil then
   begin
-    mFrame.ShowError(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueLinkWorking), TAtlasIssueFix.None);
+    mFrame.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueLinkWorking), TAtlasIssueFix.None);
   end;
   AOwner.FContext.ReleaseThreads(False);
   StartWrite(AOwner, mWriter, mTransport, AWork, ADone);
@@ -205,16 +205,16 @@ procedure SubtaskDone(AOwner: TAtlasIdeIssueLinkWrites; ASucceeded: Boolean; con
 begin
   if ASucceeded then
   begin
-    Written(AOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueSubtaskCreated, [AKey]));
+    Written(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskCreated, [AKey]));
   end
   else if AKey <> '' then
   begin
-    WriteFailed(AOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueSubtaskNotLinked, [AKey,
+    WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskNotLinked, [AKey,
       TAtlasIssueTip.ErrorText(AError, AParent)]), AError);
   end
   else
   begin
-    WriteFailed(AOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueSubtaskFailed,
+    WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskFailed,
       [TAtlasIssueTip.ErrorText(AError, AParent)]), AError);
   end;
 end;
@@ -367,11 +367,11 @@ begin
       end;
       if ASucceeded then
       begin
-        Written(mOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkAdded, [mKey, mOther]));
+        Written(mOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueLinkAdded, [mKey, mOther]));
       end
       else
       begin
-        WriteFailed(mOwner, TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkFailed,
+        WriteFailed(mOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueLinkFailed,
           [TAtlasIssueTip.ErrorText(AError, mOther)]), AError);
       end;
     end);

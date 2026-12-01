@@ -24,7 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.Contract.Sprint;
+  Atlas.IDE.Tracker.Issues.Contract.Sprint,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Arbeitstage des Trackers (#1277); optional neben IAtlasTrackerBoards, im Hintergrund.</summary>

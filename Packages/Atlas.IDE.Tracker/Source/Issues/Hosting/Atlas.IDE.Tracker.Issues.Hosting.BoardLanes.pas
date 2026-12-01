@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLanes;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLanes;
 
 // Swimlanes des Boards (Zeilen je Wert eines Feldes, z. B. je Zuständigem),
 // ohne VCL und Open Tools API.
@@ -15,7 +15,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   /// <summary>Eine Zeile des Boards.</summary>
@@ -43,6 +43,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 function HasKey(const ALane: TAtlasBoardLane; const AKey: string): Boolean;
 var
@@ -248,7 +251,7 @@ var
   mCard: Integer;
 begin
   Result := nil;
-  for mCard in TAtlasTrackerBoard.ColumnCards(ASnapshot, AVisible, AColumn) do
+  for mCard in TAtlasBoardCards.ColumnCards(ASnapshot, AVisible, AColumn) do
   begin
     if LaneOf(ALanes, ASnapshot.Cards[mCard]) = ALane then
     begin

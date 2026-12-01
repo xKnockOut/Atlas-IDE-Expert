@@ -71,8 +71,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
+  Atlas.IDE.Tracker.Issues.Hosting.CiLogin,
+  Atlas.IDE.Tracker.Issues.TestResultsMessages;
 
 procedure WipeToken(var AToken: string);
 begin
@@ -119,11 +119,11 @@ begin
   Result := FParts.Credentials.Delete(AJob.CredentialTarget);
   if Result then
   begin
-    FParts.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginRemoved));
+    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginRemoved));
   end
   else
   begin
-    FParts.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginFailed));
+    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginFailed));
   end;
 end;
 
@@ -177,7 +177,7 @@ begin
   end;
   if (mUser = '') or (mToken = '') then
   begin
-    FParts.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginIncomplete));
+    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginIncomplete));
     Exit;
   end;
   Result := FParts.Credentials.Write(AJob.CredentialTarget, mUser, mToken, '');
@@ -185,11 +185,11 @@ begin
   // Anonym: weder Server noch Benutzer.
   if Result then
   begin
-    FParts.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginSaved));
+    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginSaved));
   end
   else
   begin
-    FParts.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginFailed));
+    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginFailed));
   end;
 end;
 

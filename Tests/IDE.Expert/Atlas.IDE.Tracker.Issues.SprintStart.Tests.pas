@@ -33,7 +33,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintStart,
-  Atlas.IDE.Tracker.Issues.YouTrackApi;
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 function NowUtc: TDateTime;
 begin

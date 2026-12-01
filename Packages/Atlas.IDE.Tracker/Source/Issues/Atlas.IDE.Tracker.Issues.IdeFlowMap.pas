@@ -85,11 +85,11 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Flow.Strings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
+  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
+  Atlas.IDE.Tracker.Issues.FlowMessages,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.
@@ -155,7 +155,7 @@ begin
   if mHasCache then
   begin
     mWhen := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(mCached.Fetched), FormatSettings);
-    Present(mFrame, mCached, TAtlasFlowStrings.Fmt(TAtlasFlowTextId.FlowOffline, [mWhen, ErrorText(AError)]));
+    Present(mFrame, mCached, TAtlasFlowMessages.Fmt(TAtlasFlowMessageId.FlowOffline, [mWhen, ErrorText(AError)]));
   end
   else if AError <> TAtlasCiFetchError.Cancelled then
   begin
@@ -317,7 +317,7 @@ begin
     Supports(mProvider, IAtlasTrackerFlow, AJob.Flow);
   if not Result then
   begin
-    AFrame.ShowNotice(TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowNoTracker));
+    AFrame.ShowNotice(TAtlasFlowMessages.Text(TAtlasFlowMessageId.FlowNoTracker));
     AFrame.SetStatus('');
     Exit;
   end;
@@ -436,15 +436,15 @@ class function TAtlasIdeFlowMap.ErrorText(AError: TAtlasCiFetchError): string;
 begin
   case AError of
     TAtlasCiFetchError.Unauthorized:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasCiFetchError.Timeout:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
     TAtlasCiFetchError.NotConfigured, TAtlasCiFetchError.UnknownProvider, TAtlasCiFetchError.NotFound:
-      Result := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowNoTracker);
+      Result := TAtlasFlowMessages.Text(TAtlasFlowMessageId.FlowNoTracker);
     TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   else
-    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
+    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
   end;
 end;
 

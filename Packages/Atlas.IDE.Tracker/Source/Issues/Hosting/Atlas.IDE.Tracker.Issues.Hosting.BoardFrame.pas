@@ -43,7 +43,8 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardLayout;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   TAtlasBoardCardEvent = reference to procedure(ACard: Integer);

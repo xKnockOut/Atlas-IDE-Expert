@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
   TAtlasBoardProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -119,9 +120,9 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.BoardMessages,
+  Atlas.IDE.Tracker.Issues.IssueMessages;
 
 { TAtlasIdeBoardLoad }
 
@@ -161,17 +162,17 @@ function TAtlasIdeBoardLoad.ErrorText(AError: TAtlasCiFetchError): string;
 begin
   case TAtlasBoardPlan.ReasonOf(AError) of
     TAtlasBoardReason.Token:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasBoardReason.NoBoard:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardNoBoard);
+      Result := TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardNoBoard);
     TAtlasBoardReason.Timeout:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
     TAtlasBoardReason.NoTracker:
-      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardNoTracker);
+      Result := TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardNoTracker);
     TAtlasBoardReason.Invalid:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   else
-    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
+    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
   end;
 end;
 
@@ -224,7 +225,7 @@ begin
     TAtlasBoardLoadView.Cached:
       begin
         mWhen := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(mCached.Fetched), FormatSettings);
-        AFrame.SetSnapshot(mCached, TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardOffline,
+        AFrame.SetSnapshot(mCached, TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardOffline,
           [mWhen, ErrorText(AError)]));
         UpdateActive;
       end;
@@ -271,7 +272,7 @@ begin
   mNotice := '';
   if TAtlasBoardPlan.LoadView(True, mSnapshot.ProjectsDenied, False, AError) = TAtlasBoardLoadView.FreshDenied then
   begin
-    mNotice := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardErrorScopes);
+    mNotice := TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardErrorScopes);
   end;
   mFrame.SetSnapshot(mSnapshot, mNotice);
   mFrame.SetCanDrag(AWrite);
@@ -322,7 +323,7 @@ begin
   begin
     // Ein laufendes Laden (anderes Ziel) ist abgebrochen und zählt nicht mehr: Ladezustand sichtbar beenden.
     AFrame.SetLoading(False);
-    AFrame.ShowNotice(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardNoTracker));
+    AFrame.ShowNotice(TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardNoTracker));
     AFrame.SetStatus('');
   end
   else

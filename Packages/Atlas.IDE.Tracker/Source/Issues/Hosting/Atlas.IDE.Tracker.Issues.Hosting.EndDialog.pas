@@ -336,7 +336,8 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.WorkflowMessages;
 
 const
   cGap = 8;
@@ -1453,7 +1454,7 @@ begin
   mShown := WithoutProjectState(AChange, AResult.Project);
   if mShown.HasWork then
   begin
-    Result := Result + [TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerStartSynced,
+    Result := Result + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
       [AKey, TAtlasTrackerEndDialog.SummaryText(mShown)])];
   end;
   Result := Result + TAtlasGitHubStrings.ProjectLines(AKey, AResult.Project);
@@ -1532,7 +1533,7 @@ begin
     TAtlasCiFetchError.Timeout:
       Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteTimeout);
     TAtlasCiFetchError.NotConfigured:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteNotConfigured);
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured);
     TAtlasCiFetchError.UnknownProvider:
       Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerWriteUnsupported);
   else

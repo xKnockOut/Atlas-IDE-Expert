@@ -118,7 +118,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintStart,
-  Atlas.VersionControl.Repository.BranchPlan;
+  Atlas.VersionControl.Repository.BranchPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
 
 { TAtlasIssueStartState }
 

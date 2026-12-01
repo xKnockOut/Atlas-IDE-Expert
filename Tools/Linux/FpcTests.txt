@@ -858,7 +858,7 @@ Atlas.Core.Hover.Layout.DebugTree.Tests
 Atlas.Core.Settings.Tests
 Atlas.IDE.Tracker.Issues.Transitions.Tests
 Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests
-Atlas.IDE.Tracker.Issues.BoardLayout.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests
 Atlas.IDE.Tracker.Issues.EndSteps.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubProjects.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.Tests
@@ -1037,3 +1037,4 @@ Atlas.IDE.EditorSettings.Reader.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests

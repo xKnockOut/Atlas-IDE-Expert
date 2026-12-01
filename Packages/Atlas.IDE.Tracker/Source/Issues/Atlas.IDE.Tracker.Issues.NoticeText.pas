@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings;
+  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
 
 { TAtlasTrackerNoticeText }
 
@@ -61,31 +61,31 @@ begin
   mParts := nil;
   if ANotice.AssignedToMe then
   begin
-    mParts := mParts + [TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyAssignedMe)];
+    mParts := mParts + [TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyAssignedMe)];
   end
   else if ANotice.AssignedTo <> '' then
   begin
-    mParts := mParts + [TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyAssignedOther, [ANotice.AssignedTo])];
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyAssignedOther, [ANotice.AssignedTo])];
   end;
   if ANotice.Comments = 1 then
   begin
-    mParts := mParts + [TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyComment, [string.Join(', ',
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyComment, [string.Join(', ',
       ANotice.CommentAuthors)])];
   end
   else if ANotice.Comments > 1 then
   begin
-    mParts := mParts + [TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyComments, [ANotice.Comments,
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyComments, [ANotice.Comments,
       string.Join(', ', ANotice.CommentAuthors)])];
   end;
   if ANotice.State <> '' then
   begin
-    mParts := mParts + [TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyState, [StateText(ANotice.State)])];
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyState, [StateText(ANotice.State)])];
   end;
   // „ATL-123 dir zugewiesen“, „ATL-123 geändert“ lesen sich ohne Doppelpunkt.
   mPlain := ANotice.AssignedToMe;
   if Length(mParts) = 0 then
   begin
-    mParts := [TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyChanged)];
+    mParts := [TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyChanged)];
     mPlain := True;
   end;
   if mPlain then
@@ -102,12 +102,12 @@ class function TAtlasTrackerNoticeText.ReopenedTitle(const AReopen: TAtlasTracke
 begin
   if AReopen.Comment <> '' then
   begin
-    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueReopenedNotice, [AReopen.Key, AReopen.Comment,
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueReopenedNotice, [AReopen.Key, AReopen.Comment,
       AReopen.CommentBy]);
   end
   else
   begin
-    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueReopenedNoticePlain, [AReopen.Key,
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueReopenedNoticePlain, [AReopen.Key,
       StateText(AReopen.State)]);
   end;
 end;
@@ -116,11 +116,11 @@ class function TAtlasTrackerNoticeText.StateText(const AState: string): string;
 begin
   if SameText(AState, 'open') then
   begin
-    Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyStateOpen);
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyStateOpen);
   end
   else if SameText(AState, 'closed') then
   begin
-    Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyStateClosed);
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyStateClosed);
   end
   else
   begin
@@ -130,7 +130,7 @@ end;
 
 class function TAtlasTrackerNoticeText.MoreTitle(ACount: Integer): string;
 begin
-  Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyMore, [ACount]);
+  Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyMore, [ACount]);
 end;
 
 class function TAtlasTrackerNoticeText.ErrorTitle(AError: TAtlasCiFetchError; AStatus: Integer;
@@ -138,35 +138,35 @@ class function TAtlasTrackerNoticeText.ErrorTitle(AError: TAtlasCiFetchError; AS
 begin
   case AError of
     TAtlasCiFetchError.Unauthorized:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorToken, [AServer]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorToken, [AServer]);
     TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorNetwork, [AServer]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorNetwork, [AServer]);
   else
     if AStatus = TAtlasHttpStatus.cBadRequest then
     begin
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorQuery, [AServer, AStatus]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorQuery, [AServer, AStatus]);
     end
     else if AStatus = TAtlasHttpStatus.cOk then
     begin
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorUnreadable, [AServer]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorUnreadable, [AServer]);
     end
     else if AStatus <> 0 then
     begin
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorStatus, [AServer, AStatus]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorStatus, [AServer, AStatus]);
     end
     else
     begin
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorOther, [AServer]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorOther, [AServer]);
     end;
   end;
 end;
 
 class function TAtlasTrackerNoticeText.ErrorText(const AMessage: string): string;
 begin
-  Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyErrorText);
+  Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyErrorText);
   if Trim(AMessage) <> '' then
   begin
-    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssueNotifyErrorReason, [Trim(AMessage)]) + sLineBreak +
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorReason, [Trim(AMessage)]) + sLineBreak +
       Result;
   end;
 end;

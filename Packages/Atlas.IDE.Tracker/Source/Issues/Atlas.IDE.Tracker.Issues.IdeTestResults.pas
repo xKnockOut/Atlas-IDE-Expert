@@ -148,7 +148,8 @@ uses
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
   Atlas.Core.Projects.Summary,
-  Atlas.IDE.Tracker.Issues.TestResults;
+  Atlas.IDE.Tracker.Issues.TestResults,
+  Atlas.IDE.Tracker.Issues.TestResultsMessages;
 
 const
   cLogFetched = 'Testergebnisse: %s-Build %s, Tests %d/%d/%d';
@@ -372,7 +373,7 @@ end;
 
 class function TAtlasIdeTestResults.Title: string;
 begin
-  Result := TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsTitle);
+  Result := TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.WelcomeTestsTitle);
 end;
 
 procedure TAtlasIdeTestResults.Fetched(const AFetch: TAtlasTestResultsFetch; ASucceeded: Boolean;
@@ -428,7 +429,7 @@ begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   if mProject = '' then
   begin
-    FMessage.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginNoServer));
+    FMessage.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginNoServer));
   end
   else
   begin
@@ -450,7 +451,7 @@ begin
       end;
       if mJob.Server = '' then
       begin
-        FMessage.Say(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginNoServer));
+        FMessage.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginNoServer));
       end
       else if FAccess.EnterCredentials(mJob) then
       begin
@@ -490,7 +491,7 @@ begin
   begin
     Exit;
   end;
-  mTitle := TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.NotificationsBuildServerRed,
+  mTitle := TAtlasTestResultsMessages.Fmt(TAtlasTestResultsMessageId.NotificationsBuildServerRed,
     [TAtlasTestResults.ProviderCaption(AJob.Provider), ABuild.Number, ChangeFileExt(ExtractFileName(AProject), '')]);
   mText := TAtlasTrackerTestResultsText.BuildText(ABuild);
   if AJob.JobBranch <> '' then
