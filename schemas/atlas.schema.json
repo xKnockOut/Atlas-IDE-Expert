@@ -3187,6 +3187,15 @@
           "x-control": "Auswahl",
           "x-issue": "#3317, #3320, #3328"
         },
+        "afterThenDo": {
+          "type": "string",
+          "enum": ["indent", "keep", "auto"],
+          "default": "auto",
+          "description": "Neue Zeile nach Enter hinter then, else oder do am Zeilenende: indent = eine Ebene tiefer (für eine Einzelanweisung); keep = auf der Spalte von if, else bzw. for/while/with (für begin darunter); auto = wie die Datei es meist hält: Steht dort öfter begin auf der Spalte der Anweisung als eine eingerückte Zeile, keep, sonst indent. Bei unfertiger Bedingung (if () then, while do) rückt Atlas nie ein.",
+          "x-description-en": "New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent. With an unfinished condition (if () then, while do) Atlas never indents.",
+          "x-control": "Auswahl",
+          "x-issue": "#3317, #3320, #3328"
+        },
         "outdentClosers": {
           "type": "boolean",
           "default": true,
