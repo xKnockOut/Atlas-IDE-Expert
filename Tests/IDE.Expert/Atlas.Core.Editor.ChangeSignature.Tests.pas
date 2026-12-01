@@ -14,6 +14,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TSignatureModelTests = class
   private
     FModel: TAtlasSignatureModel;

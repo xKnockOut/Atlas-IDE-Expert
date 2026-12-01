@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasInlayHintStoreTests = class
   public
     [Test]

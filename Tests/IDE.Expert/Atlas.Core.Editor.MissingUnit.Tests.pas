@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasMissingUnitTests = class
   public
     [Test]

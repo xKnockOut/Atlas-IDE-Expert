@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasEditorStringsTests = class
   public
     [Test]

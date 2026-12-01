@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Diagnostics.KnownPackages,
-  Atlas.IDE.Editor.ExitPoints,
+  Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,

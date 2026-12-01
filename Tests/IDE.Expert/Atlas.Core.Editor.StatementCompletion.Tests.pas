@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasStatementCompletionTests = class
   private
     function Completed(const AText: string; const AOptions: TAtlasStatementOptions): string; overload;

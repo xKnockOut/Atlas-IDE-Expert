@@ -5,7 +5,7 @@
 // Komplexität und Parameteranzahl je Methode, dazu die Kennzahlen des Aufbaus
 // (#939, #980).
 // - Werte: Base holt sie je Datei und Textstand für alle Leser
-//   (Atlas.IDE.Editor.MetricsSource; die Atlas-Statusleiste liest denselben
+//   (Atlas.IDE.EditorServices.MetricsSource; die Atlas-Statusleiste liest denselben
 //   Abruf). Die Lens meldet dort Bedarf „zeigen“ an, solange sie läuft und
 //   codeLens.metrics an ist; dann zeichnet der Abruf nach jeder Antwort den
 //   Editor neu. Ändert sich der Stand (Version), liest die Lens die Werte neu.
@@ -28,7 +28,7 @@ interface
 uses
   System.Types,
   ToolsAPI.Editor,
-  Atlas.Core.Editor.Metrics,
+  Atlas.Core.EditorServices.Metrics,
   Atlas.Core.Analysis.MetricsLens;
 
 type
@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.UI.Analysis.Strings,
   Atlas.ToolsApi.EditorLines.Lens,
-  Atlas.IDE.Editor.MetricsSource,
+  Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,

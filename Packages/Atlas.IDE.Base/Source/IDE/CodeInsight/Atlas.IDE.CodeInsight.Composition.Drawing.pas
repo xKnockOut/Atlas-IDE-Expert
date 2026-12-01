@@ -46,7 +46,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Editor.ExitPoints,
+  Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.Foundation.Host;

@@ -1,0 +1,141 @@
+﻿unit Atlas.IDE.Editor.Composition.EditorAdapters;
+
+// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der
+// Controller (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung,
+// Parameter-Hint und Eingabefeld-Vervollständigung aus dem Kern sowie der Schattentext aus dem Index. Nur diese Unit
+// erzeugt sie; die Features bekommen sie über Fabriken und Parameter. Die Adapter von Base legen
+// Composition.IdeAdapters und Composition.HostAdapters an.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Core.Completion.Contract,
+  Atlas.Core.Signature.Contract,
+  Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Completion.Editor;
+
+/// <summary>Fabriken der Fenster-Adapter einsetzen (TAtlasCompletionViews, TAtlasSignatureViews,
+/// TAtlasHoverMeasures).</summary>
+procedure InstallEditorAdapters;
+/// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
+function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
+  TAtlasCompletionSources;
+/// <summary>Quelle des Parameter-Hints: der Server.</summary>
+function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
+/// <summary>Quelle der Vervollständigung in Eingabefeldern (#538): AHistory oder atlas/expressionCompletion an
+/// den laufenden Server; ACaption beschriftet die Verlaufseinträge.</summary>
+function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
+  IAtlasCompletionProvider;
+/// <summary>Vorschläge aus dem Index des Servers für den Schattentext (#1890).</summary>
+function LearnedGhostProvider: IAtlasGhostProvider;
+
+implementation
+
+uses
+  System.JSON,
+  Vcl.Graphics,
+  Atlas.Vcl.Popup.Styled,
+  Atlas.Core.Hover.Contract,
+  Atlas.Plugin.Completion.SnippetFormat,
+  Atlas.Core.Completion.Providers.Server,
+  Atlas.Core.Completion.Providers.Snippets,
+  Atlas.Core.Completion.Providers.XmlDoc,
+  Atlas.Core.Completion.Providers.Expression,
+  Atlas.Core.Signature.Providers.Server,
+  Atlas.Plugin.Completion.Snippets,
+  Atlas.UI.Completion.Popup,
+  Atlas.UI.Completion.Adapters.PopupView,
+  Atlas.UI.Signature.Hint,
+  Atlas.UI.Signature.Adapters.HintView,
+  Atlas.UI.Hover.Tip,
+  Atlas.UI.Hover.Adapters.TipMeasure,
+  Atlas.IDE.Editor.Adapters.LearnedGhost,
+  Atlas.IDE.Foundation.Host;
+
+procedure InstallEditorAdapters;
+begin
+  TAtlasCompletionViews.Factory :=
+    function(APopup: TAtlasCompletionPopup): IAtlasCompletionView
+    begin
+      Result := TAtlasCompletionPopupView.Create(APopup);
+    end;
+  TAtlasSignatureViews.Factory :=
+    function(AHint: TAtlasSignatureHint): IAtlasSignatureView
+    begin
+      Result := TAtlasSignatureHintView.Create(AHint);
+    end;
+  TAtlasHoverMeasures.Factory :=
+    function(ACanvas: TCanvas; AFont, AUIFont: TFont; const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure
+    begin
+      Result := TAtlasHoverTipMeasure.Create(ACanvas, AFont, AUIFont, ADeclaration);
+    end;
+end;
+
+function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
+  TAtlasCompletionSources;
+var
+  mServer: TAtlasServerCompletionProvider;
+  mSnippets: TAtlasSnippetCompletionProvider;
+begin
+  mServer := TAtlasServerCompletionProvider.Create(ASession);
+  mServer.OnLog :=
+    procedure(const AMessage: string)
+    begin
+      ALog(AMessage);
+    end;
+  mSnippets := TAtlasSnippetCompletionProvider.Create(TAtlasSnippets.BuiltIn);
+  // Die Schnittstellen halten die Quellen; die Funktionen greifen über die Objekte zu.
+  Result.Server := mServer;
+  Result.XmlDoc := TAtlasXmlDocCompletionProvider.Create;
+  Result.Snippets := mSnippets;
+  Result.Shutdown :=
+    procedure
+    begin
+      mServer.Shutdown;
+      mSnippets.Shutdown;
+    end;
+  Result.SetSnippetsEnabled :=
+    procedure(AEnabled: Boolean)
+    begin
+      mSnippets.Enabled := AEnabled;
+      mServer.Snippets := AEnabled;
+    end;
+  Result.SetSnippetList :=
+    procedure(AList: TAtlasSnippetList)
+    begin
+      mSnippets.SetSnippets(AList);
+    end;
+end;
+
+function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
+begin
+  Result := TAtlasServerSignatureProvider.Create(ASession);
+end;
+
+function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
+  IAtlasCompletionProvider;
+var
+  mProvider: TAtlasExpressionCompletionProvider;
+begin
+  mProvider := TAtlasExpressionCompletionProvider.Create(
+    function: TLspSession
+    begin
+      // Startet keinen Server.
+      Result := TAtlasIdeHost.RunningSession;
+    end, AHistory,
+    function(AResponse: TJSONValue): TAtlasCompletionItems
+    begin
+      Result := TAtlasServerCompletionProvider.ItemsFromLsp(AResponse);
+    end, TAtlasExpressionCompletionProvider.cDefaultTimeoutMs);
+  mProvider.HistoryCaption := ACaption;
+  Result := mProvider;
+end;
+
+function LearnedGhostProvider: IAtlasGhostProvider;
+begin
+  Result := TAtlasLearnedGhostProvider.Create;
+end;
+
+end.

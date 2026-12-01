@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverLayoutDebugTreeTests = class
   public
     /// <summary>Zugeklappt: ▸ vor dem Ausdruck, Klickfläche DebugRow -1, keine Zeilen.</summary>

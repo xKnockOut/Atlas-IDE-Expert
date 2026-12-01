@@ -43,7 +43,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Editor.ExitPoints,
+  Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Search.Commands,

@@ -85,12 +85,6 @@ function IssueFindings(const AFindings: TArray<TAtlasFinding>): TArray<TAtlasIss
 procedure CreateIssueFromFindings(const AFindings: TArray<TAtlasIssueFinding>);
 /// <summary>Kann das Modul Tracker gerade ein Issue anlegen?</summary>
 function CanCreateIssue: Boolean;
-/// <summary>Befehl AId eines laufenden Moduls ausführen (Base kennt die Module nicht, Regel 9); ohne Modul nichts.
-/// </summary>
-procedure RunModuleCommand(const AId: string);
-/// <summary>Tests ausführen über das Modul Tests (#69, #1455); ohne Modul der Hinweis, dass die Tests aus sind.
-/// </summary>
-procedure RunTestsOfModule(const AFileName: string; const ATests: TArray<string>);
 /// <summary>AProc abgesichert je Feature (#493).</summary>
 function Guarded(AFeature: TAtlasFeature; const AProc: TProc): TProc;
 /// <summary>Befehl der Palette mit dem Text ATextId.</summary>
@@ -459,48 +453,6 @@ begin
     mFiles[mIndex].Text := mCaseFiles[mIndex].Text;
   end;
   mCreation.FromCrash(TAtlasCrashCases.IssueTitle(ACase), TAtlasCrashCases.IssueDescription(ACase), mFiles);
-end;
-
-procedure RunModuleCommand(const AId: string);
-var
-  mCommand: TAtlasModuleCommand;
-begin
-  if TAtlasModuleContributions.FindCommand(AtlasModuleRegistry, AId, mCommand) and Assigned(mCommand.Run) and
-    TAtlasModuleContributions.IsVisible(mCommand) then
-  begin
-    TAtlasCommandScope.Run(TAtlasFeature.EditorCommands, mCommand.Caption, mCommand.Run);
-  end;
-end;
-
-/// <summary>Testläufer des Moduls Tests (#69, #1455); False ohne laufendes Modul.</summary>
-function TestRunner(out ARunner: IAtlasTestRunner): Boolean;
-var
-  mItem: IInterface;
-begin
-  ARunner := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestRunner) do
-  begin
-    if Supports(mItem, IAtlasTestRunner, ARunner) then
-    begin
-      Result := True;
-      Break;
-    end;
-  end;
-end;
-
-procedure RunTestsOfModule(const AFileName: string; const ATests: TArray<string>);
-var
-  mRunner: IAtlasTestRunner;
-begin
-  if TestRunner(mRunner) then
-  begin
-    mRunner.RunTests(AFileName, ATests);
-  end
-  else
-  begin
-    GuardWarning(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
-  end;
 end;
 
 function Guarded(AFeature: TAtlasFeature; const AProc: TProc): TProc;

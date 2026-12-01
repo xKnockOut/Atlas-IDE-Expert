@@ -77,7 +77,7 @@ uses
   Atlas.Core.Assistants.EditInbox,
   Atlas.Core.Assistants.Inbox,
   Atlas.Core.Assistants.EditPlan,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Assistants.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan;

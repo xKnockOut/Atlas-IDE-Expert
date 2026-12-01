@@ -8,6 +8,7 @@ uses
 type
   /// <summary>Plugin-Kern der Einrückung beim Tippen (#1827): Argumente, Antwort, ob sie noch passt.</summary>
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasSmartIndentTests = class
   public
     [Test]

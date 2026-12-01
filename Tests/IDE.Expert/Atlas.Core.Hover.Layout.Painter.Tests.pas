@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverPainterTests = class
   public
     /// <summary>Ohne Klickfläche und Hervorhebung; mit Hervorhebung nur der Index unter der Maus.</summary>

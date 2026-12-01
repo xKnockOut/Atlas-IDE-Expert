@@ -18,6 +18,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverLayoutTests = class
   private
     function Input(const AView: TAtlasHoverView; AWidth: Integer): TAtlasHoverInput;

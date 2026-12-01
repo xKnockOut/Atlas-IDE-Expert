@@ -12,6 +12,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasBlockCommentTests = class
   private
     FLines: TArray<string>;

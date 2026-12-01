@@ -1,0 +1,148 @@
+﻿unit Atlas.IDE.Editor.Composition.EditorTools;
+
+// Teil „EditorTools“ der Feature-Tabelle (#2935): die Editor-Hälfte des früheren Teils „Commands“ in seiner Start-
+// und Abbaureihenfolge. Editorbefehle und Sprünge (Composition.Navigation), Gliederungsfenster (#537), Atlas-
+// Editorleiste (#1101), mitlaufender Kopf (#506), Bearbeitungshilfen (Composition.Editing), Übersichtsleiste (#519)
+// und Minimap (#873). Base trägt den Teil hinter seinen eigenen ein, also nach Verlauf, Einblenden, Gliederungsstand,
+// Brotkrumen und Statusleiste (Composition.EditorBars), und baut ihn vor ihnen ab. Composition.Editor meldet ihn über
+// den Scope des Moduls an.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules;
+
+/// <summary>Teil „EditorTools“ über AScope anmelden; seine Beiträge meldet es beim Start ebenfalls dort an.
+/// </summary>
+procedure ProvideEditorTools(const AScope: IAtlasModuleScope);
+/// <summary>Anmeldung zurücknehmen.</summary>
+procedure RevokeEditorTools;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Outline.Service,
+  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.OverviewRuler,
+  Atlas.IDE.Editor.Minimap,
+  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Workbench.Access,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Editor.Composition.Navigation,
+  Atlas.IDE.Editor.Composition.Editing,
+  Atlas.IDE.Editor.Composition.Sources,
+  Atlas.ToolsApi.Windows.Messages;
+
+var
+  GPart: IAtlasRegistration;
+  ToolsInstalled: Boolean;
+
+function FindingsOf(AFileName: string): Integer;
+begin
+  Result := Length(TAtlasEditorProblems.ForFile(AFileName));
+end;
+
+function CanGoBack: Boolean;
+begin
+  Result := TAtlasNavigationCommands.CanGoBack;
+end;
+
+function CanGoForward: Boolean;
+begin
+  Result := TAtlasNavigationCommands.CanGoForward;
+end;
+
+/// <summary>Atlas-Editorleiste (#1101): Palette, Befunde, Verlauf und Meldungen über Hooks (kein Feature-Zyklus).
+/// Die Palette von Base entsteht später; die Hooks fragen sie erst beim Aufruf über TAtlasIdeHost.</summary>
+procedure StartEditorToolbar;
+var
+  mHooks: TAtlasIdeEditorToolbar.THooks;
+begin
+  mHooks := Default(TAtlasIdeEditorToolbar.THooks);
+  mHooks.Commands := TAtlasIdeHost.PaletteCommands;
+  mHooks.Execute :=
+    procedure(AId: string)
+    begin
+      TAtlasIdeHost.ExecuteCommand(AId);
+    end;
+  mHooks.ShowPalette := TAtlasIdeHost.ShowPalette;
+  mHooks.ShortCuts :=
+    function: TFunc<string, string>
+    begin
+      Result := TAtlasIdeKeyMap.AtlasShortCuts();
+    end;
+  mHooks.FindingsOf := FindingsOf;
+  mHooks.CanGoBack := CanGoBack;
+  mHooks.CanGoForward := CanGoForward;
+  mHooks.Message := TAtlasIdeMessages.Sink();
+  TAtlasIdeEditorToolbar.Install(mHooks);
+end;
+
+procedure StartEditorTools(const AScope: IAtlasModuleScope);
+begin
+  ToolsInstalled := True;
+  InstallNavigation;
+  // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung.
+  TAtlasIdeOutline.Install;
+  // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
+  StartEditorToolbar;
+  // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
+  TAtlasIdeStickyScroll.Install;
+  ConnectEditorBars(AScope);
+  InstallEditing(AScope);
+  // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
+  TAtlasIdeOverviewRuler.Install;
+  TAtlasIdeMinimap.Install;
+end;
+
+procedure StopEditorTools;
+begin
+  DisconnectEditorBars;
+  TAtlasIdeStickyScroll.Uninstall;
+  TAtlasIdeEditorToolbar.Uninstall;
+  TAtlasIdeMinimap.Uninstall;
+  TAtlasIdeOverviewRuler.Uninstall;
+  UninstallEditing;
+  TAtlasIdeOutline.Uninstall;
+  UninstallNavigation;
+  ToolsInstalled := False;
+end;
+
+/// <summary>Start des Teils mit AScope für seine Anmeldungen.</summary>
+function EditorToolsStarter(const AScope: IAtlasModuleScope): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      StartEditorTools(AScope);
+    end;
+end;
+
+function EditorToolsStarted: Boolean;
+begin
+  Result := ToolsInstalled;
+end;
+
+procedure ProvideEditorTools(const AScope: IAtlasModuleScope);
+begin
+  if GPart = nil then
+  begin
+    GPart := AScope.Provide(IAtlasFeaturePart, TAtlasFeaturePart.AtLevel('EditorTools',
+      TAtlasSafeLevel.Safe, EditorToolsStarted, EditorToolsStarter(AScope), StopEditorTools));
+  end;
+end;
+
+procedure RevokeEditorTools;
+begin
+  if GPart <> nil then
+  begin
+    GPart.Revoke;
+    GPart := nil;
+  end;
+end;
+
+end.

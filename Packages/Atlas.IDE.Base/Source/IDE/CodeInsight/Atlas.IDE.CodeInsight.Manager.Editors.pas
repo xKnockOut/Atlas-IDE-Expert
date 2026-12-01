@@ -19,7 +19,7 @@ uses
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Problems.Contract,
-  Atlas.IDE.Editor.MetricsSource,
+  Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Problems.Controller;
 
 type

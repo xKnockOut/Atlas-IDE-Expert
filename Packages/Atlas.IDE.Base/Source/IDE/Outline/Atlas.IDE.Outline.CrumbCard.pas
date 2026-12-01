@@ -10,7 +10,7 @@ interface
 
 uses
   System.Types,
-  Atlas.Core.Editor.Metrics,
+  Atlas.Core.EditorServices.Metrics,
   Atlas.IDE.Outline.CrumbLists,
   Atlas.UI.Popup.CrumbCard;
 
@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.CrumbCard,
+  Atlas.Core.EditorServices.CrumbCard,
   Atlas.ToolsApi.Theme.Style;
 
 { TAtlasIdeCrumbCard }

@@ -10,7 +10,7 @@
 // TKunde.Laden, dazu die Parametertypen für Überladungen), den Abstand der
 // Zeile zum Methodenanfang (Kopfzeile) und den Zeilentext samt je zwei
 // Nachbarzeilen; Erfassen und Wiederfinden teilt es mit den Haltepunkten
-// (Atlas.Core.Editor.MethodAnchor). Find sucht es im aktuellen Text wieder:
+// (Atlas.Core.EditorServices.MethodAnchor). Find sucht es im aktuellen Text wieder:
 //   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Core.Editor.
 //      MethodToggle, gleicher Name; bei Überladungen zuerst gleiche
 //      Parametertypen), dann den Zeilentext in ihrem Rumpf, am nächsten zur
@@ -207,7 +207,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.MethodAnchor,
+  Atlas.Core.EditorServices.MethodAnchor,
   System.Generics.Collections,
   Winapi.Windows,
   System.Classes,
@@ -482,7 +482,7 @@ begin
   ABookmark.Offset := mAnchor.Offset;
 end;
 
-/// <summary>Zuerst die Methode, dann der Zeilentext in ihrem Rumpf (Atlas.Core.Editor.MethodAnchor).</summary>
+/// <summary>Zuerst die Methode, dann der Zeilentext in ihrem Rumpf (Atlas.Core.EditorServices.MethodAnchor).</summary>
 function FindIn(const AText: TParsedText; const ABookmark: TAtlasBookmark; out ALine: Integer): TAtlasLineMatch;
 begin
   Result := TAtlasMethodAnchors.Find(AText, AnchorOf(ABookmark), ALine);

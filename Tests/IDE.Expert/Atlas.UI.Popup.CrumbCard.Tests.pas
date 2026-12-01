@@ -21,7 +21,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.CrumbCard,
+  Atlas.Core.EditorServices.CrumbCard,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Popup.CrumbCard;
 

@@ -7,6 +7,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasStickyPlanTests = class
   public
     [Test]

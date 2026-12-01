@@ -49,7 +49,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Problems.Controller;
 

@@ -64,7 +64,7 @@ uses
   Atlas.UI.Designer.ExtractDialog,
   Atlas.UI.Designer.ViewStrings,
   Atlas.IDE.Designer.Access,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Undo.Changes,

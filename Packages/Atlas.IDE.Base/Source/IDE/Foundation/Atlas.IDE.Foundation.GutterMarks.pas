@@ -26,7 +26,7 @@
 // ausgeblendetes Symbol (Datei oder Zeilentext) entfällt, jedes gezeichnete
 // meldet sich bei TAtlasIdeElements.
 // Die Entscheidungen (wann neu verankern, Rechtsklickzeile, Lage der Symbole) liegen in
-// Atlas.Core.Editor.GutterMarks.
+// Atlas.Core.EditorServices.GutterMarks.
 // Nur im Hauptthread verwenden.
 
 interface
@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.GutterMarks,
+  Atlas.Core.EditorServices.GutterMarks,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.Vcl.Popup.TitledTip;
 

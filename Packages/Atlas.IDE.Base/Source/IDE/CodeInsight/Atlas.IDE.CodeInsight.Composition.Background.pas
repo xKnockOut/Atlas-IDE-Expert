@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Files.Reloader,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Forms.Designer,
-  Atlas.IDE.Editor.UnitRename,
+  Atlas.IDE.EditorServices.UnitRename,
   Atlas.IDE.Settings.RuleChecksNotice,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Diagnostics.Edition,

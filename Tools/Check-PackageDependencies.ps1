@@ -1055,8 +1055,8 @@ if (Test-Path $atlasJson) {
     }
 }
 $RoleScheme = New-RoleScheme $RolePrefixes $HostRoles $HostedFeatures $RoleOptions
-# Fachcode-Packages sind die Plugin-Packages und geplante Module ohne Ordner (nur in "layerPackages", z. B.
-# Atlas.IDE.Editor, dessen Namen heute als Schichtnamen in Base stehen); Base nimmt die anderen auf.
+# Fachcode-Packages sind die Plugin-Packages und geplante Module ohne Ordner (nur in "layerPackages");
+# Base nimmt die anderen auf.
 # "layerPackages" ist der Geltungsbereich der alten Schichtregel (keine Befund-Liste) und schrumpft je
 # umgestelltem Package.
 foreach ($folder in $PluginFolders | Where-Object { $RoleScheme.DomainPackages -notcontains $_ }) {

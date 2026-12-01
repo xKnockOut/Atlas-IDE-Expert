@@ -3,7 +3,7 @@
 // Haltepunkt-Sätze (#586), ohne VCL und Open Tools API: benannte Sätze von
 // Quelltext-Haltepunkten, zwischen denen man wechselt.
 // - Ein Satz merkt sich je Haltepunkt Datei, Anker an der Methode
-//   (Atlas.Core.Editor.MethodAnchor: Methode, Abstand zur Kopfzeile,
+//   (Atlas.Core.EditorServices.MethodAnchor: Methode, Abstand zur Kopfzeile,
 //   Zeilentext mit Nachbarzeilen) und die Eigenschaften (Bedingung,
 //   Durchlaufzahl, Gruppe, Aktionen, an/aus). Beim Laden sucht Atlas die
 //   Zeile über Methode und Zeilentext; nicht mehr auffindbare meldet es.
@@ -26,7 +26,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Core.Editor.MethodAnchor;
+  Atlas.Core.EditorServices.MethodAnchor;
 
 type
   /// <summary>Eigenschaften eines Quelltext-Haltepunkts, wie die IDE sie kennt.</summary>

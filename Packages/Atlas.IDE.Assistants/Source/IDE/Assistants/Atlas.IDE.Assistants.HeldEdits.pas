@@ -87,7 +87,7 @@ uses
   Atlas.Core.Assistants.EditChange,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Assistants.LogEntries,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Forms.DiffView,

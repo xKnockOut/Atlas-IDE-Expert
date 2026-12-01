@@ -692,7 +692,7 @@ Atlas.Core.Status.FieldPlan.Tests
 Atlas.Core.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.Core.EditorToolbar.Plan.Tests
-Atlas.Core.Editor.PeekPlan.Tests
+Atlas.Core.EditorServices.PeekPlan.Tests
 Atlas.Core.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Core.Problems.Findings.Tests
@@ -721,7 +721,7 @@ Atlas.Core.Designer.ChangePoll.Tests
 Atlas.Core.Designer.DataBindings.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests
-Atlas.Core.Editor.ExitPointAsk.Tests
+Atlas.Core.EditorServices.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.Core.Editor.GutterPanel.Tests
 Atlas.Core.Editor.CaretSteps.Tests
@@ -737,10 +737,10 @@ Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.Core.Editor.GuideStroke.Tests
 Atlas.Core.Editor.MultiCursorKeys.Tests
-Atlas.Core.Editor.ExitPoints.Tests
+Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.Core.Editor.Unwrap.Tests
 Atlas.Core.Editor.SmartPaste.Tests
-Atlas.Core.Editor.LineItems.Tests
+Atlas.Core.EditorServices.LineItems.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Core.Build.CheckOnSave.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
@@ -822,7 +822,7 @@ Atlas.UI.Debug.Console.Strings.Tests
 Atlas.UI.Debug.VariablesStrings.Tests
 Atlas.UI.Designer.Strings.Tests
 Atlas.UI.Diagnostics.Strings.Tests
-Atlas.UI.Editor.ServiceStrings.Tests
+Atlas.UI.EditorServices.Strings.Tests
 Atlas.UI.Editor.Strings.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
@@ -926,7 +926,7 @@ Atlas.Core.Signature.EditorPlan.Tests
 Atlas.Core.CodeInsight.Plan.Tests
 Atlas.Core.Problems.Switches.Tests
 Atlas.Core.Forms.PropertyValues.Tests
-Atlas.Core.Editor.GutterMarks.Tests
+Atlas.Core.EditorServices.GutterMarks.Tests
 Atlas.Core.Tasks.Plan.Tests
 Atlas.Core.Tasks.RunFlow.Tests
 Atlas.Core.StartProfiles.Picker.Tests

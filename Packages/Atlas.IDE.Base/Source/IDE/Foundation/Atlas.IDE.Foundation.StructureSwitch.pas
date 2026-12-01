@@ -61,7 +61,7 @@ uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Editor.Guides,
-  Atlas.Core.Editor.CodeInsightKeys,
+  Atlas.Core.EditorServices.CodeInsightKeys,
   Atlas.UI.Foundation.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Host;
