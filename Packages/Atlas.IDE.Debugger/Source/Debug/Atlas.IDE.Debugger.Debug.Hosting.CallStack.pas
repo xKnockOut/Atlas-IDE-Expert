@@ -26,7 +26,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.CallStackView,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame;
@@ -108,7 +108,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.CallStackParams,
   Atlas.IDE.Debugger.Debug.CallStackFlow,
   Atlas.ToolsApi.Editor.Navigation,
@@ -117,7 +116,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 /// <summary>Fenster, falls es sichtbar ist; sonst nil.</summary>
 function ShownFrame: TAtlasDebugCallStackFrame;
@@ -221,7 +221,7 @@ begin
     Schedule(TPhase.Idle);
     Exit;
   end;
-  case TAtlasIdeDebugSession.ReadStack(TAtlasIdeDebugSession.StoppedThread, TAtlasDebugCallStack.cMaxFrames,
+  case TAtlasIdeDebugSession.ReadStack(TAtlasIdeDebugSession.StoppedThread, cAtlasDebugMaxFrames,
     mFrames) of
     TAtlasDebugStackRead.Wait:
       begin

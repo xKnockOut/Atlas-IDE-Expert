@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasDebugException = record

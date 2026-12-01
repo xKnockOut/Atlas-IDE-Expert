@@ -44,7 +44,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 

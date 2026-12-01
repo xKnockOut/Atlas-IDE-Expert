@@ -89,7 +89,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services;
 
 const

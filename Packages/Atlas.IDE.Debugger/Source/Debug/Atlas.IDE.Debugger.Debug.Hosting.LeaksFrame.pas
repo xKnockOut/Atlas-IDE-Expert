@@ -68,7 +68,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
   Atlas.Vcl.Theme.Service;
 

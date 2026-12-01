@@ -59,7 +59,7 @@ implementation
 uses
   Vcl.Dialogs,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 const
   cWidth = 420;

@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeDebugHoverTree }

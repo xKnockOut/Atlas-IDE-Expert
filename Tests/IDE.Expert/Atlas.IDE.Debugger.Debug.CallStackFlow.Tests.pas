@@ -28,11 +28,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.CallStackParams,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.CallStackView,
-  Atlas.IDE.Debugger.Debug.CallStackFlow;
+  Atlas.IDE.Debugger.Debug.CallStackFlow,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Param(const AName, ARaw: string; ADone: Boolean): TAtlasCallStackParam;
 begin

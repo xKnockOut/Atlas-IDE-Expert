@@ -36,13 +36,13 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasIdeDebugStopSource }
 
@@ -74,7 +74,7 @@ var
 begin
   AFrame := Default(TAtlasDebugStopFrame);
   mThread := TAtlasIdeDebugSession.StoppedThread;
-  if (mThread = nil) or (TAtlasIdeDebugSession.ReadStack(mThread, TAtlasDebugCallStack.cMaxFrames,
+  if (mThread = nil) or (TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames,
     mFrames) <> TAtlasDebugStackRead.Ready) then
   begin
     Exit(False);

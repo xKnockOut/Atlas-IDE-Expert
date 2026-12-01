@@ -29,7 +29,7 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 type
   /// <summary>Knöpfe unter der Liste.</summary>

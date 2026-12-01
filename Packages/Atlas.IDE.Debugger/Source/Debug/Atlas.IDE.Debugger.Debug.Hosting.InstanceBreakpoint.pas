@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -78,8 +78,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView,
   Atlas.ToolsApi.Debugger.Services;
 

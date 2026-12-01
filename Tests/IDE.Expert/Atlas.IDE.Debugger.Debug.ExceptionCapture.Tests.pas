@@ -34,10 +34,10 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.ExceptionCapture;
+  Atlas.IDE.Debugger.Debug.ExceptionCapture,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Frame(const ARoutine, AFileName: string; ALine: Integer): TAtlasDebugFrame;
 begin

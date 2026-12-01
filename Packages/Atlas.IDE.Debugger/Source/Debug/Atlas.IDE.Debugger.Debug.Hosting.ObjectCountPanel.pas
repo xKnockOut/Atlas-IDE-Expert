@@ -64,7 +64,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.MemoryTimeline,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Text.Numbers,
   Atlas.Vcl.Theme.Service;

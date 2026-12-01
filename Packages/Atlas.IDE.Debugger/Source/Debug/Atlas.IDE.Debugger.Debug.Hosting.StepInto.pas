@@ -114,7 +114,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,

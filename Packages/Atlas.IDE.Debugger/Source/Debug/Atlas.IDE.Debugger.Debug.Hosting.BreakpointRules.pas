@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Debugger.Debug.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -95,7 +95,6 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
@@ -103,8 +102,10 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeBreakpointRules.TListener }
 
@@ -276,11 +277,11 @@ var
   mFrame: TAtlasDebugFrame;
 begin
   ARoutines := nil;
-  Result := TAtlasIdeDebugSession.ReadStack(AThread, TAtlasDebugCallStack.cMaxFrames, mFrames) =
+  Result := TAtlasIdeDebugSession.ReadStack(AThread, cAtlasDebugMaxFrames, mFrames) =
     TAtlasDebugStackRead.Ready;
   for mFrame in mFrames do
   begin
-    ARoutines := ARoutines + [mFrame.Routine];
+    ARoutines := ARoutines + [TAtlasDebugCallStackSlot.Get.RoutineOf(mFrame.Header)];
   end;
 end;
 

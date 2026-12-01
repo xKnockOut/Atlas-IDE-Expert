@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -168,7 +168,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.DebugStop,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 /// <summary>Bietet ein Modul „Test daraus anlegen …“ an (#1873)?</summary>
 function CreateTestOffered: Boolean;

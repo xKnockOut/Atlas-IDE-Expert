@@ -39,7 +39,7 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.ConsoleCapture,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -177,7 +177,7 @@ uses
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debugger.Debug.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
 
 const
   cTickMs = 50;

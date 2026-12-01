@@ -23,8 +23,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.AccessChains,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.Exceptions;
+  Atlas.IDE.Debugger.Debug.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   {$SCOPEDENUMS ON}

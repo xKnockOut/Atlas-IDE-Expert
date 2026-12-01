@@ -98,7 +98,7 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.EventBreakStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakTexts,
   Atlas.Vcl.Popup.Accessibility;
 
 const

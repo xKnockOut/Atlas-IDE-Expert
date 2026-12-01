@@ -41,9 +41,9 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Phases;
+  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Grund eines Halts (aus Atlas.IDE.Debugger.Debug.Contract).</summary>

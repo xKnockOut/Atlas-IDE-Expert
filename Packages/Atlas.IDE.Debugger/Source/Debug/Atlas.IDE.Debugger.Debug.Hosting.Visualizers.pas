@@ -147,7 +147,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 const
   cIdentifierPrefix = 'Atlas.Visualizer.';

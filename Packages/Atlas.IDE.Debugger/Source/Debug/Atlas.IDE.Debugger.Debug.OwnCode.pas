@@ -17,7 +17,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   {$SCOPEDENUMS ON}
@@ -78,7 +78,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.FolderList,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 function NormalFolder(const AFolder: string): string;
 begin

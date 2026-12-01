@@ -21,7 +21,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.Plugin.DebugControl.Contract,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
@@ -77,7 +77,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.AssistantControl,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
@@ -90,8 +89,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunTo,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cRunModes: array[TAtlasDebugControlStep] of TOTARunMode = (ormStmtStepInto, ormStmtStepOver, ormRunUntilReturn,

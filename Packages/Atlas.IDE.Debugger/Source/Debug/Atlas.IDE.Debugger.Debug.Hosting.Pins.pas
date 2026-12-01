@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 const
   cWhat = 'Angeheftete Werte';

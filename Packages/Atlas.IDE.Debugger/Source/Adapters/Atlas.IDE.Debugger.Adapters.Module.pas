@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,
   Atlas.IDE.Debugger.Debug.Hosting.StepInto,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 function DebugExceptionBarVisible: Boolean;
 begin

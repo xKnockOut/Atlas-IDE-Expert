@@ -98,7 +98,7 @@ implementation
 uses
   Winapi.Windows,
   Winapi.CommCtrl,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
 
 {$R *.dfm}
 

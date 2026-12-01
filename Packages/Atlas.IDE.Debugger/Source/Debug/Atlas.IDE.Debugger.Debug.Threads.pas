@@ -14,7 +14,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Woran ein Thread wartet.</summary>
@@ -69,7 +69,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.TypInfo;
+  System.TypInfo,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 const
   cRoutines: array[0..27] of string = (
@@ -169,12 +170,12 @@ begin
   end;
   for mIndex := 0 to mLast - 1 do
   begin
-    mKind := KindOf(AStack.Frames[mIndex].Routine);
+    mKind := KindOf(TAtlasDebugCallStack.RoutineOf(AStack.Frames[mIndex].Header));
     if mKind <> TAtlasDebugWaitKind.None then
     begin
       Result.Kind := mKind;
       Result.Frame := mIndex;
-      Result.Routine := AStack.Frames[mIndex].Routine;
+      Result.Routine := TAtlasDebugCallStack.RoutineOf(AStack.Frames[mIndex].Header);
     end;
   end;
 end;

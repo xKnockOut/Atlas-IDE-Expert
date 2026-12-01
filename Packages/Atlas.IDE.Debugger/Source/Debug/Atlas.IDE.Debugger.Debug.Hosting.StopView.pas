@@ -17,7 +17,7 @@ interface
 uses
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.StopProgress,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
 

@@ -57,7 +57,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 { TAtlasIdeDebugObjectCount }
 

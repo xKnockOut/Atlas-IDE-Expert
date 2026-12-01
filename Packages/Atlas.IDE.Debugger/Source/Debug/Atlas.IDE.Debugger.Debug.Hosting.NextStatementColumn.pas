@@ -61,7 +61,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatement,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
 
 const
   /// <summary>Abstand des Tooltips zur Zelle (Pixel).</summary>

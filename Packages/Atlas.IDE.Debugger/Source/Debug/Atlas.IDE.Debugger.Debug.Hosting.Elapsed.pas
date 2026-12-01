@@ -55,7 +55,6 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
@@ -65,7 +64,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ElapsedStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cTickMs = 10;

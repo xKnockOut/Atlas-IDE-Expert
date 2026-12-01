@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -120,7 +120,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 { TAtlasIdeDebugEditValue.TListener }
 

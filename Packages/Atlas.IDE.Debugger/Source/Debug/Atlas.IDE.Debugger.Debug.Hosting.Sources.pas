@@ -13,8 +13,8 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.OwnCode;
+  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugSources = class

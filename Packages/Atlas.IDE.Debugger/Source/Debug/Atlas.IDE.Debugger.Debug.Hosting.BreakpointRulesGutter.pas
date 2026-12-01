@@ -38,7 +38,7 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
   /// <summary>Der Haken teilt das Symbol in Viertel: senkrechter Strich bei einem Viertel, waagrechter bei drei

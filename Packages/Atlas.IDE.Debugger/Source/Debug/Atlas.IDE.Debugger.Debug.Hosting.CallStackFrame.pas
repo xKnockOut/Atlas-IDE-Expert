@@ -26,7 +26,7 @@ uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.CallStackView,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
   Atlas.Vcl.Forms.FillFrame;
 
 type

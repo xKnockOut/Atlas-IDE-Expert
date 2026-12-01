@@ -155,8 +155,8 @@ uses
   System.Types,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Visualizers.Format,
-  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 const
   /// <summary>Maße bei 96 dpi: Knöpfe der Leiste, Eingabezeile, Haken „Nebenwirkungen“, Ansicht unten.</summary>

@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Debugger.Debug.RuntimeReport,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts;
 
 const
   cMessageGroup = 'Atlas';

@@ -72,7 +72,7 @@ uses
   Winapi.Windows,
   Atlas.Text.StepFilter,
   Atlas.IDE.Debugger.Debug.StepFilterEdit,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
 
 const
   /// <summary>Höhe der Eingabezeile bei 96 dpi.</summary>

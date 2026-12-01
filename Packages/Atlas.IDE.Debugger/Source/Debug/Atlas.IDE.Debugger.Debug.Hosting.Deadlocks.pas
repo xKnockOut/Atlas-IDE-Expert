@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 const
   cPatternPrefix = 'p';

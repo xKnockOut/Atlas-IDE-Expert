@@ -43,14 +43,14 @@ uses
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.IgnoreList,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.ExceptionDialog,
   Atlas.IDE.Debugger.Debug.ExceptionCapture,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Gerade aufgenommener Halt wegen einer Exception (für #578 und #783).</summary>
@@ -174,7 +174,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 function Folder: string;
 begin
@@ -360,7 +360,7 @@ begin
     Finish;
     Exit;
   end;
-  case TAtlasIdeDebugSession.ReadStack(mThread, TAtlasDebugCallStack.cMaxFrames, mFrames) of
+  case TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, mFrames) of
     TAtlasDebugStackRead.Wait:
       begin
         if FCapture.State.RetryStack(cStackRetries) then

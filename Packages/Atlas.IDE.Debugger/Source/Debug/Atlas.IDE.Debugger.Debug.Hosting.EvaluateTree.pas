@@ -104,7 +104,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 const
   // Zusätzliche Plätze beim Vergrößern der Eintragsliste und Spielraum, bevor sie neu nummeriert wird.

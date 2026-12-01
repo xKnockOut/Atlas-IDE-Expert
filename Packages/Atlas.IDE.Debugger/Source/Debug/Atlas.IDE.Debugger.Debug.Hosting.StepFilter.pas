@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -148,7 +148,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Debugger.Debug.StepFilterEdit,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,

@@ -46,7 +46,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
 
 /// <summary>Was in der Datei steht, für die Meldung, wenn sie sich nicht schreiben lässt.</summary>
 function What: string;

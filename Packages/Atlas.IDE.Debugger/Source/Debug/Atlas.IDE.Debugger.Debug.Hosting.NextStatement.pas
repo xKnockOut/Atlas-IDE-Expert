@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
 
 const
   cWin32 = 'Win32';

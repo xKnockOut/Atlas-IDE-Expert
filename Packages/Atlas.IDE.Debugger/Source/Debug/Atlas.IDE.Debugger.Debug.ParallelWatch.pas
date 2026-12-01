@@ -97,6 +97,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.CallStack;
 
 { TAtlasParallelCell }
@@ -186,7 +187,7 @@ end;
 /// <summary>„Routine (Datei.pas:42)“ des Rahmens AFrame.</summary>
 function PlaceOf(const AFrame: TAtlasDebugFrame): string;
 begin
-  Result := AFrame.Routine;
+  Result := TAtlasDebugCallStack.RoutineOf(AFrame.Header);
   if AFrame.HasSource then
   begin
     // Pfade der IDE mit \ oder /, auch unter Linux in den Tests.

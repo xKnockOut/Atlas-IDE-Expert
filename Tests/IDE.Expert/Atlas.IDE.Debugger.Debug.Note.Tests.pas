@@ -48,11 +48,11 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.Note;
+  Atlas.IDE.Debugger.Debug.Note,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
-/// <summary>Überschriften wie die deutsche Oberfläche (Atlas.IDE.Debugger.Debug.Hosting.NoteStrings und .Exceptions.Strings).
+/// <summary>Überschriften wie die deutsche Oberfläche (Atlas.IDE.Debugger.Debug.Hosting.NoteTexts und .Exceptions.Strings).
 /// </summary>
 function GermanTexts: TAtlasDebugNoteTexts;
 begin

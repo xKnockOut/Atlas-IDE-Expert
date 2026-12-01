@@ -73,7 +73,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView;
 
 {$R *.dfm}

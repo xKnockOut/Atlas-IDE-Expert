@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -92,8 +92,8 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.MethodGroupFlow,
   Atlas.ToolsApi.Files.Service,

@@ -10,6 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.Tests.DebugTargetFake;
 
 type

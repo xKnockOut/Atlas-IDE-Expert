@@ -38,7 +38,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
 
 const
   /// <summary>Anteil des Akzents an der Füllung der Raute.</summary>

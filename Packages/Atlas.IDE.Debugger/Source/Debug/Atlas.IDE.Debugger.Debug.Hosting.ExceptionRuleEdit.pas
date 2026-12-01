@@ -23,7 +23,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 type
   TAtlasExceptionRuleEditDialog = class(TAtlasDialog)

@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   System.TypInfo,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasDebugTestStacks }
 

@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Phases;
+  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener;
 
 type
   /// <summary>Fehler, den ein Zuhörer im Test absichtlich wirft; Run fängt nur ihn.</summary>

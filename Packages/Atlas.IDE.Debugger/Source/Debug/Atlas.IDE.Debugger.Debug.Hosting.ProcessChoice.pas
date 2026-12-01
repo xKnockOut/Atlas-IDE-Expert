@@ -50,7 +50,7 @@ implementation
 
 uses
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
 
 { TAtlasProcessChoiceDialog }
 

@@ -31,10 +31,10 @@ implementation
 uses
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Base.Foundation.KnownErrors,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.KnownErrors;
+  Atlas.IDE.Debugger.Debug.KnownErrors,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Tracker zum Schein: antwortet mit einem Treffer und merkt sich Anfrage und Knopf.</summary>

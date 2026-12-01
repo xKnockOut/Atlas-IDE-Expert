@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Profiler,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
 
 const
   cWindowCommand = 'Atlas.DebugProfile';

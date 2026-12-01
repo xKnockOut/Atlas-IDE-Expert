@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Debugger.Debug.LaunchGroups,
   Atlas.IDE.Debugger.Debug.LaunchProcesses,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.LaunchProbe,
@@ -117,7 +117,7 @@ uses
   Atlas.IDE.Debugger.Debug.LaunchActive,
   Atlas.IDE.Debugger.Debug.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services;
 

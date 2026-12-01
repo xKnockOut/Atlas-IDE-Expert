@@ -35,11 +35,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionDialog,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Frame(const AHeader, AFile: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin

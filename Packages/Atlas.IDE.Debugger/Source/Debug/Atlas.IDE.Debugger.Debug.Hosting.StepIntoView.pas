@@ -72,7 +72,7 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Vcl.Popup.Accessibility;
 
 const

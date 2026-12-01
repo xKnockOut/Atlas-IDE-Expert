@@ -26,6 +26,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.CallStack;
 
 { TAtlasDebugCallStackTests }
@@ -56,7 +57,8 @@ end;
 procedure TAtlasDebugCallStackTests.RoutineWithoutParameters;
 begin
   Assert.AreEqual('Unit1.TForm1.Button1Click',
-    TAtlasDebugFrame.Create('Unit1.TForm1.Button1Click(Self=$02A3F2C0)', '', 0).Routine);
+    TAtlasDebugCallStack.RoutineOf(TAtlasDebugFrame.Create('Unit1.TForm1.Button1Click(Self=$02A3F2C0)', '',
+    0).Header));
   Assert.AreEqual('Unit1.Laden', TAtlasDebugCallStack.RoutineOf('  Unit1.Laden  '));
   Assert.AreEqual('', TAtlasDebugCallStack.RoutineOf(''));
 end;

@@ -31,9 +31,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.AsyncOrigin,
-  Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView;
+  Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.Tests.DebugLogic;
 
 function Entry(AThreadId: Cardinal): TAtlasAsyncEntry;
 begin

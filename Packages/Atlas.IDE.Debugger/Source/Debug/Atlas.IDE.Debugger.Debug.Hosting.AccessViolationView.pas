@@ -10,10 +10,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Modules,
   Atlas.IDE.Debugger.Debug.AccessViolation,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasAvTexts = class
@@ -53,7 +53,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   // Zeigergröße unter Win64: deren Musterliste enthält auch die von Win32.
@@ -357,7 +358,7 @@ begin
   mFrame := AFrames[AModule.OwnFrame];
   Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvModuleOwnFrame,
     [ExtractFileName(mFrame.FileName),
-    mFrame.Line, mFrame.Routine]);
+    mFrame.Line, TAtlasDebugCallStackSlot.Get.RoutineOf(mFrame.Header)]);
 end;
 
 class function TAtlasAvTexts.ModuleOnly(const AModule: TAtlasDebugFaultModule; const AFrames: TAtlasDebugFrames;

@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Debugger.Debug.RunToColumnFlow,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Debugger.Debug.RunTo,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.GutterMarks,

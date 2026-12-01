@@ -95,7 +95,7 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.IDE.Debugger.Debug.TimeChart,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
 

@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Debugger.Debug.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -94,7 +94,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,

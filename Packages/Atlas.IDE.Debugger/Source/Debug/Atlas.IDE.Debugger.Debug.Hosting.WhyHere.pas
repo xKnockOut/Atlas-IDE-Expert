@@ -111,7 +111,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Forecast,
   Atlas.IDE.Debugger.Debug.WhyHereFlow,
   Atlas.ToolsApi.Editor.Buffer,
@@ -119,7 +118,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cSliceMs = 30;

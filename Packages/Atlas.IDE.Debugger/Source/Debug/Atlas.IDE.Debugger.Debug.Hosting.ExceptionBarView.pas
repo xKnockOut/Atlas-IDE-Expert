@@ -100,7 +100,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 { TAtlasDebugExceptionBar }
 

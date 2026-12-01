@@ -90,7 +90,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
   cDialogWidth = 560;

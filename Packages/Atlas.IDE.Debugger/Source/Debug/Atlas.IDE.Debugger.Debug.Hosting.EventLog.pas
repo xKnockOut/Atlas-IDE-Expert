@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.Logpoint,
   Atlas.IDE.Debugger.Debug.DialogCompletion,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame;
@@ -114,7 +114,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
 const
   cFiltersWhat = 'Event log filters';

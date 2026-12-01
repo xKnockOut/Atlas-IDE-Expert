@@ -40,7 +40,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
 
@@ -127,16 +127,16 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.UnavailableNote,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cDebugDcusOption = TAtlasUnavailableNote.cDebugDcusOption;

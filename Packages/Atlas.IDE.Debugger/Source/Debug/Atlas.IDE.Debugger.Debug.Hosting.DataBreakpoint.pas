@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Debugger.Debug.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
@@ -106,7 +106,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Diagnostics.Guard;
 

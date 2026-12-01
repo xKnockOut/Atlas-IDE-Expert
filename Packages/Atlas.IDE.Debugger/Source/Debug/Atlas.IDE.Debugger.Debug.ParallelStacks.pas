@@ -13,8 +13,8 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.Threads;
+  Atlas.IDE.Debugger.Debug.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasDebugStackFilter = record
@@ -59,7 +59,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 const
   cIdlePrefix = 'Idle=';
@@ -67,7 +68,8 @@ const
 
 function SameFrame(const A, B: TAtlasDebugFrame): Boolean;
 begin
-  Result := SameText(A.Routine, B.Routine) and SameText(A.FileName, B.FileName) and (A.Line = B.Line);
+  Result := SameText(TAtlasDebugCallStack.RoutineOf(A.Header), TAtlasDebugCallStack.RoutineOf(B.Header)) and
+    SameText(A.FileName, B.FileName) and (A.Line = B.Line);
 end;
 
 /// <summary>Rahmen von AStack von unten nach oben, gefiltert nach AOwnCodeOnly.</summary>
@@ -108,7 +110,7 @@ begin
   end;
   for mIndex := 0 to mStop - 1 do
   begin
-    mRoutine := AStack.Frames[mIndex].Routine;
+    mRoutine := TAtlasDebugCallStack.RoutineOf(AStack.Frames[mIndex].Header);
     for mPattern in ARoutines do
     begin
       if TAtlasDebugWaits.Matches(mRoutine, mPattern) then

@@ -33,7 +33,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 const
   /// <summary>Zeichen markierter Threads (⚑); als Zeichencode und nicht in der Texttabelle, weil FPC es dort

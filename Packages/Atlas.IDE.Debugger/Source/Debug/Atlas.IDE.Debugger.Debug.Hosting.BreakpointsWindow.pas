@@ -45,7 +45,7 @@ uses
   DesignIntf,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.BreakpointList,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 

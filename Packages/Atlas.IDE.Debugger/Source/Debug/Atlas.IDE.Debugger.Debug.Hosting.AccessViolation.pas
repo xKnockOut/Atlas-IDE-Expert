@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.IDE.Debugger.Debug.AccessViolation,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
@@ -180,7 +180,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView,
-  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
   Atlas.Text.LogMarks;
 
 { TAtlasIdeDebugAccessViolation.TListener }

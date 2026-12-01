@@ -16,8 +16,8 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.OwnCode;
+  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasDebugExceptionStack = class(TComponent)
@@ -65,7 +65,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Themes,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Theme.Service;
 

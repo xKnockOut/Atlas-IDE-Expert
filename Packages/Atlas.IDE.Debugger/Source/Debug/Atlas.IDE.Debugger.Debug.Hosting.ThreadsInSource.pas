@@ -26,10 +26,10 @@ uses
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 type
   TAtlasIdeDebugThreadsInSource = class

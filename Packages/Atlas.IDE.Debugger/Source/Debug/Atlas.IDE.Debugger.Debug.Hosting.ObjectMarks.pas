@@ -100,7 +100,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>

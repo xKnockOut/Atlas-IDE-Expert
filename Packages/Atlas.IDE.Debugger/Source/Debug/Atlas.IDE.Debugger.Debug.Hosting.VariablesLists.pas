@@ -62,7 +62,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 /// <summary>Reiter in der Reihenfolge der Auswertung: AFirst, dann die übrigen.</summary>
 function TabOrder(AFirst: TAtlasVariablesTab): TArray<TAtlasVariablesTab>;

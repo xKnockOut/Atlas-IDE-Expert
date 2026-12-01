@@ -114,7 +114,7 @@ uses
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.ToolsApi.Files.Service;
 
 const

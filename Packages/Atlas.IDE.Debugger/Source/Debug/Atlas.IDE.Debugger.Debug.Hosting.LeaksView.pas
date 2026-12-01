@@ -2,7 +2,7 @@
 
 // Texte des Fensters „Atlas-Lecks“ (#1875): Statuszeile, Zeile je Name mit
 // Vergleich zum letzten Lauf, Kandidat mit Bewertung, Gruppe mit
-// Erzeugungsstelle, Hinweis bei Strings. Sprache aus Atlas.IDE.Debugger.Debug.Hosting.LeaksStrings.
+// Erzeugungsstelle, Hinweis bei Strings. Sprache aus Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts.
 
 interface
 
@@ -28,7 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
 
 const
   cRatings: array[0..6] of string = ('neverFreed', 'returned', 'passed', 'fieldFreed', 'owned', 'localFreed',

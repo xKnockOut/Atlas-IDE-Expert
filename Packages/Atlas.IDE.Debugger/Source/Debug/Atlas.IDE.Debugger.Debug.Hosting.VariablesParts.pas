@@ -129,8 +129,8 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
 
 const
   /// <summary>Breite der Haken bei 96 dpi.</summary>

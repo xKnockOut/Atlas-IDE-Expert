@@ -45,7 +45,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 const
   cMinSameLock = 2;
@@ -114,7 +115,7 @@ begin
   mOwn := AReport.Stacks[AIndex].FirstOwn;
   if mOwn >= 0 then
   begin
-    Result := AReport.Stacks[AIndex].Frames[mOwn].Routine;
+    Result := TAtlasDebugCallStack.RoutineOf(AReport.Stacks[AIndex].Frames[mOwn].Header);
   end;
 end;
 
@@ -203,7 +204,8 @@ begin
   end;
   for mIndex := 0 to High(Stacks[Main].Frames) do
   begin
-    if TAtlasDebugWaits.Matches(Stacks[Main].Frames[mIndex].Routine, 'TThread.Destroy') then
+    if TAtlasDebugWaits.Matches(TAtlasDebugCallStack.RoutineOf(Stacks[Main].Frames[mIndex].Header),
+      'TThread.Destroy') then
     begin
       Exit(True);
     end;

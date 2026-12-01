@@ -35,6 +35,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.CallStack;
 
 function FrameText(const ARoutine, AFileName: string; ALine: Integer): string;
@@ -75,7 +76,7 @@ begin
     begin
       Break;
     end;
-    if not mFrame.Own or (mFrame.Routine = '') then
+    if not mFrame.Own or (TAtlasDebugCallStack.RoutineOf(mFrame.Header) = '') then
     begin
       Continue;
     end;
@@ -84,8 +85,9 @@ begin
       Result.FileName := mFrame.FileName;
       Result.Line := mFrame.Line;
     end;
-    Result.OwnMethods := Result.OwnMethods + [mFrame.Routine];
-    Result.OwnFrames := Result.OwnFrames + [FrameText(mFrame.Routine, mFrame.FileName, mFrame.Line)];
+    Result.OwnMethods := Result.OwnMethods + [TAtlasDebugCallStack.RoutineOf(mFrame.Header)];
+    Result.OwnFrames := Result.OwnFrames +
+      [FrameText(TAtlasDebugCallStack.RoutineOf(mFrame.Header), mFrame.FileName, mFrame.Line)];
   end;
   // Ohne eigene Rahmen (Stapel fehlt, debug.ownCodeFolders leer): die Routine der Exception.
   if (Result.OwnMethods = nil) and (AException.Routine <> '') then

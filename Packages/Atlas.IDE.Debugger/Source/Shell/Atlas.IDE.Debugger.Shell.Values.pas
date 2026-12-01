@@ -66,9 +66,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ObjectSummary,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 const
   /// <summary>F2 (VK_F2): nur im angehaltenen Zustand mit Bezeichner an der Schreibmarke, sonst geht sie an die IDE.

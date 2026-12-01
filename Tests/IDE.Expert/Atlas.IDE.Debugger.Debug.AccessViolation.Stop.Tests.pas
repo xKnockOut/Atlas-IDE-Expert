@@ -31,9 +31,9 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.AccessChains,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.AccessViolation;
+  Atlas.IDE.Debugger.Debug.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Culprit(AStartLine, AStart, AEndLine, AEnd: Integer): TAtlasAvVerdict;
 begin

@@ -150,7 +150,7 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 {$R *.dfm}
 

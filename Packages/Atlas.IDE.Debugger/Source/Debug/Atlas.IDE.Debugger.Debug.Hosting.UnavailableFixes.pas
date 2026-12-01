@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Projects.Context,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
 
 const
   cResetAction = 'RunProgramResetCommand';

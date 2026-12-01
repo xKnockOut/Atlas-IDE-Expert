@@ -23,12 +23,12 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.NoSource,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup;
+  Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugNoSource = class
@@ -95,7 +95,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar,
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Plugin.Calls.Optional;
 
 const
@@ -161,7 +161,7 @@ begin
     FReturning := False;
     Exit;
   end;
-  case TAtlasIdeDebugSession.ReadStack(mThread, TAtlasDebugCallStack.cMaxFrames, mFrames) of
+  case TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, mFrames) of
     TAtlasDebugStackRead.Wait:
       begin
         Inc(FRetries);

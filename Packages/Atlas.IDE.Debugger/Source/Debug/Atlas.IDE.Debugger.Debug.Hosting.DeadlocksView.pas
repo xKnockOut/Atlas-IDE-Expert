@@ -30,9 +30,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Threads der Liste AThreads durch Komma getrennt; ASkipMain lässt den Hauptthread weg.</summary>
 function ThreadList(const AReport: TAtlasDebugWaitReport; const AThreads: TArray<Integer>;
@@ -137,7 +138,8 @@ begin
   end;
   mFrame := AReport.Stacks[AIndex].Frames[mJump];
   mPlace := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsPlace,
-    [ShortRoutine(mFrame.Routine), ExtractFileName(mFrame.FileName), mFrame.Line]);
+    [ShortRoutine(TAtlasDebugCallStackSlot.Get.RoutineOf(mFrame.Header)),
+    ExtractFileName(mFrame.FileName), mFrame.Line]);
   Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsThreadItem,
     [ThreadLabel(AReport, AIndex), WaitText(AReport, AIndex), mPlace]);
 end;

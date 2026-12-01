@@ -57,12 +57,12 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Modules,
-  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationStrings,
-
+  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.Tests.DebugLogic;
 
 function Link(const AExpression, AName: string; AKind: TAtlasAvLinkKind; const ATypeName: string): TAtlasAvLink;
 begin

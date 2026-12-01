@@ -29,12 +29,12 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.CallStackView,
   Atlas.IDE.Debugger.Debug.AsyncOrigin,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugAsyncOrigin = class
@@ -128,7 +128,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 /// <summary>Quelltexte (.pas, .dpr) des Projekts AProjectFile, sonst des aktiven Projekts.</summary>
 function ProjectSources(const AProjectFile: string): TArray<string>;
@@ -311,7 +311,7 @@ begin
   begin
     Exit(TAtlasDebugStackRead.None);
   end;
-  Result := TAtlasIdeDebugSession.ReadStack(AThread, TAtlasDebugCallStack.cMaxFrames, AFrames);
+  Result := TAtlasIdeDebugSession.ReadStack(AThread, cAtlasDebugMaxFrames, AFrames);
   if Result = TAtlasDebugStackRead.Ready then
   begin
     TAtlasIdeDebugSources.MarkFrames(AFrames);

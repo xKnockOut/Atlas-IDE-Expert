@@ -78,7 +78,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
 

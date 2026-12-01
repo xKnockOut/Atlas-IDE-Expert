@@ -28,6 +28,10 @@ type
   TAtlasDebugStop = (Paused, Exception, Fault);
   {$SCOPEDENUMS OFF}
 
+  /// <summary>Prüft einen Halt vor den Zuhörern; True = erledigt (etwa fortgesetzt), die Zuhörer erfahren nichts.
+  /// </summary>
+  TAtlasDebugStopFilter = reference to function(AStop: TAtlasDebugStop): Boolean;
+
   IAtlasDebugListener = interface
     ['{6E4F2A8C-1B7D-4C55-9E2A-3F0B8D61C7A4}']
     /// <summary>Erster Prozess der Sitzung angelegt.</summary>

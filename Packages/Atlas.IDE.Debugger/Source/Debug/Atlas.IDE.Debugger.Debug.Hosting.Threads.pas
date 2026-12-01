@@ -27,9 +27,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources;
+  Atlas.IDE.Debugger.Debug.Hosting.Sources,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasIdeDebugThreads }
 
@@ -50,7 +50,7 @@ begin
   for mIndex := AFrom to mLast do
   begin
     mThread := AProcess.Threads[mIndex];
-    case TAtlasIdeDebugSession.ReadStack(mThread, TAtlasDebugCallStack.cMaxFrames, mFrames) of
+    case TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, mFrames) of
       TAtlasDebugStackRead.Ready:
         TAtlasIdeDebugSources.MarkFrames(mFrames);
       TAtlasDebugStackRead.Wait:

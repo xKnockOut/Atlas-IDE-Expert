@@ -40,7 +40,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.SteppingStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   System.SysUtils,
   System.Classes,
   Vcl.Forms,

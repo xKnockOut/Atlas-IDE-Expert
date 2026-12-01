@@ -109,7 +109,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
 
 /// <summary>Text von AFileName aus dem Editor bzw. von der Platte; False ohne.</summary>
 function SourceOf(const AFileName: string; out AText: string): Boolean;

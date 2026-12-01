@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Restart,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
@@ -91,7 +91,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services;
 

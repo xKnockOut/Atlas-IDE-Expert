@@ -134,7 +134,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.EvaluateRows,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.VariablesFlow,
@@ -145,7 +144,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.EditValue,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
 function Frame: TAtlasDebugVariablesFrame;
@@ -495,7 +496,7 @@ begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
     FPlace.FileName := mFrames[0].FileName;
     FPlace.Line := mFrames[0].Line - 1;
-    FPlace.Routine := mFrames[0].Routine;
+    FPlace.Routine := TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header);
   end;
 end;
 

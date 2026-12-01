@@ -179,7 +179,6 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.EvaluateRows,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.Plugin.Settings.Values,
@@ -191,7 +190,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateWindow,
   Atlas.IDE.Debugger.Debug.Hosting.CursorExpression,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTable,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
 function Frame: TAtlasDebugEvaluateFrame;

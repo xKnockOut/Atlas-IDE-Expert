@@ -114,7 +114,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
   Atlas.Plugin.Calls.Optional;
 
 { TAtlasIdeDebugProfiler.TTicker }

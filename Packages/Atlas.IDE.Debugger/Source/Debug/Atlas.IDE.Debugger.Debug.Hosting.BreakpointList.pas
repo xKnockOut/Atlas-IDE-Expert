@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Debugger.Debug.BreakpointTags,
   Atlas.IDE.Debugger.Debug.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services;
 
 const

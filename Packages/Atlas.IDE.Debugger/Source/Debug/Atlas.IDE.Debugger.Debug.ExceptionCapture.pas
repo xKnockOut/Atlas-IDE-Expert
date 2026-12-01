@@ -7,9 +7,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 {$SCOPEDENUMS ON}
 
@@ -57,7 +57,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.OwnCode;
+  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 { TAtlasDebugCaptureState }
 
@@ -126,11 +127,11 @@ begin
   begin
     AException.FileName := AFrames[mIndex].FileName;
     AException.Line := AFrames[mIndex].Line;
-    AException.Routine := AFrames[mIndex].Routine;
+    AException.Routine := TAtlasDebugCallStack.RoutineOf(AFrames[mIndex].Header);
   end
   else if AFrames <> nil then
   begin
-    AException.Routine := AFrames[0].Routine;
+    AException.Routine := TAtlasDebugCallStack.RoutineOf(AFrames[0].Header);
   end;
 end;
 

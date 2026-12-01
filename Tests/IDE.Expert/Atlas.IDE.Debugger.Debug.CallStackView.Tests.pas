@@ -52,7 +52,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Frame(const AHeader, AFileName: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin

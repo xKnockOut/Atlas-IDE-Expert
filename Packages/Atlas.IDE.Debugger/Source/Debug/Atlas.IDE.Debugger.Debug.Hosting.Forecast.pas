@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
 
 const
   /// <summary>Deckkraft der Hintergrundfarbe über übersprungenen Zweigen.</summary>

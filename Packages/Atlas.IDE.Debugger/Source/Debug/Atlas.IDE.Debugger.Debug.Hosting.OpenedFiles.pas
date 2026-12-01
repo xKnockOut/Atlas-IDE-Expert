@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Vcl.Notifications.Notice;
@@ -99,7 +99,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts;
 
 const
   cBookmarkCount = 10;

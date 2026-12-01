@@ -70,7 +70,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
 
 { TAtlasLaunchGroupsDialog }
 

@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Debugger.Debug.LeakCapture,
   Atlas.IDE.Debugger.Debug.LeakView,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
 
@@ -103,7 +103,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
 
 const
   cDialogClass = '#32770';

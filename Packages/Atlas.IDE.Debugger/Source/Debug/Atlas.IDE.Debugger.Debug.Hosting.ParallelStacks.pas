@@ -21,7 +21,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.ParallelStacks,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
@@ -87,8 +87,8 @@ uses
   Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 /// <summary>Fenster, falls es sichtbar ist; sonst nil.</summary>
 function ShownFrame: TAtlasDebugParallelStacksFrame;

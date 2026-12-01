@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 function CallStackCommands: TArray<TAtlasModuleCommand>;
 var

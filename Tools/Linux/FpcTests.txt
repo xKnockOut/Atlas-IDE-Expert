@@ -782,6 +782,7 @@ Atlas.IDE.Debugger.Debug.ParallelStacks.Tests
 Atlas.IDE.Debugger.Debug.ParallelWatch.Tests
 Atlas.IDE.Debugger.Debug.CallStackParams.Tests
 Atlas.IDE.Debugger.Debug.CallStackView.Tests
+Atlas.IDE.Debugger.Debug.Composition.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests
@@ -817,11 +818,11 @@ Atlas.UI.BuildPipeline.Strings.Tests
 Atlas.UI.CodeInsight.Strings.Tests
 Atlas.UI.Commands.Strings.Tests
 Atlas.UI.Completion.Strings.Tests
-Atlas.IDE.Debugger.Debug.Hosting.Strings.Tests
-Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings.Tests
-Atlas.IDE.Debugger.Debug.Hosting.ProfileStrings.Tests
-Atlas.IDE.Debugger.Debug.Hosting.ConsoleStrings.Tests
-Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings.Tests
+Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests
 Atlas.UI.Designer.Strings.Tests
 Atlas.UI.Diagnostics.Strings.Tests
 Atlas.UI.EditorServices.Strings.Tests

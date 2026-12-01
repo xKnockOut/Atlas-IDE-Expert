@@ -80,7 +80,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 const
   /// <summary>Höhe der Leiste bei 96 dpi.</summary>

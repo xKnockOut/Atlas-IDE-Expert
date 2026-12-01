@@ -133,10 +133,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Debugger.Debug.OwnCode;
+  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 { TAtlasDebugBannerLine }
 
@@ -279,13 +280,13 @@ begin
   if Result.FrameIndex >= 0 then
   begin
     Result.Hidden := Result.FrameIndex;
-    Result.Routine := mFrames[Result.FrameIndex].Routine;
+    Result.Routine := TAtlasDebugCallStack.RoutineOf(mFrames[Result.FrameIndex].Header);
     Result.FileName := mFrames[Result.FrameIndex].FileName;
     Result.Line := mFrames[Result.FrameIndex].Line;
   end
   else if (Result.Routine = '') and (mFrames <> nil) then
   begin
-    Result.Routine := mFrames[0].Routine;
+    Result.Routine := TAtlasDebugCallStack.RoutineOf(mFrames[0].Header);
   end;
   Result.CanIgnoreLocation := AIgnoreAtLocation and (AProject <> '') and Result.HasLocation;
 end;

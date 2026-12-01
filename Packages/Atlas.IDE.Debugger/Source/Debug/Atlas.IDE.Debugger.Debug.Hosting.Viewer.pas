@@ -95,7 +95,7 @@ uses
   System.Types,
   System.Math,
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.Vcl.Controls.WrapLabel;
 
 const

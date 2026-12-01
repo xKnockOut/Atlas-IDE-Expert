@@ -30,11 +30,11 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Trace;
+  Atlas.IDE.Debugger.Debug.Hosting.Trace,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasIdeDebugOwnCode = class
@@ -102,7 +102,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 { TAtlasIdeDebugOwnCode.TTicker }
 
@@ -298,7 +298,7 @@ begin
   begin
     Exit(TAtlasDebugStackRead.None);
   end;
-  Result := TAtlasIdeDebugSession.ReadStack(mThread, TAtlasDebugCallStack.cMaxFrames, AFrames);
+  Result := TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, AFrames);
   if Result = TAtlasDebugStackRead.Ready then
   begin
     TAtlasIdeDebugSources.MarkFrames(AFrames);

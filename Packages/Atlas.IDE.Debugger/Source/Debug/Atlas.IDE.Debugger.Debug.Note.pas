@@ -23,9 +23,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Exceptions;
+  Atlas.IDE.Debugger.Debug.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasDebugNoteTexts = record

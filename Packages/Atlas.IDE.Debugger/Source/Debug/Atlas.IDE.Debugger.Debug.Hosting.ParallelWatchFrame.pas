@@ -97,7 +97,7 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
 
 {$R *.dfm}
 

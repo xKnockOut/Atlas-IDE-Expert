@@ -44,9 +44,9 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.CallStackView,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Frame(const AHeader, AFileName: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin

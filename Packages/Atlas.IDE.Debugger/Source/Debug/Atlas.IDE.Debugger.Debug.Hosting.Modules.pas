@@ -12,9 +12,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Modules,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Was die Erklärung einer Zugriffsverletzung über das Modul der Fehleradresse sagt (#1820).</summary>

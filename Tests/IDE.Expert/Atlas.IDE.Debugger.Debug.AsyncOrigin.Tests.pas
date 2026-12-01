@@ -41,8 +41,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.AsyncOrigin;
+  Atlas.IDE.Debugger.Debug.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cUnit =

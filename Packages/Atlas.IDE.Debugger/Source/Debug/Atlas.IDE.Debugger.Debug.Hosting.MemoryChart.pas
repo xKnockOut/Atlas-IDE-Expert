@@ -41,7 +41,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Debugger.Debug.TimeChart,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 { TAtlasDebugMemoryChart }
 

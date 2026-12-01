@@ -18,9 +18,9 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.IDE.Debugger.Debug.CallStackParams;
+  Atlas.IDE.Debugger.Debug.CallStackParams,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasDebugStackEntry = record
@@ -103,7 +103,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 /// <summary>Vergleichswert eines Parameters: der ausgewertete Wert, wenn beide einen haben, sonst der der IDE.
 /// </summary>
@@ -141,7 +142,7 @@ begin
   Result := Caption;
   if Result = '' then
   begin
-    Result := Frame.Routine;
+    Result := TAtlasDebugCallStack.RoutineOf(Frame.Header);
   end;
 end;
 

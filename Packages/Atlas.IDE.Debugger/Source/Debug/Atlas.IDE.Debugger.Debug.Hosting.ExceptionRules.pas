@@ -26,9 +26,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionRules;
+  Atlas.IDE.Debugger.Debug.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Speichert die persönlichen Regeln und meldet ASaid ('' = still).</summary>
@@ -100,7 +100,7 @@ uses
   Atlas.IDE.Debugger.Debug.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 const
   /// <summary>LSP SymbolKind Class.</summary>

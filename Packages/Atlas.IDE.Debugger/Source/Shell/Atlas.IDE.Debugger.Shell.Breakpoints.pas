@@ -61,8 +61,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatement,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
 const

@@ -37,7 +37,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.ParallelStacks;
+  Atlas.IDE.Debugger.Debug.ParallelStacks,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 function Stack(AThreadId: Cardinal; const AFrames: array of string): TAtlasDebugThreadStack;
 begin
@@ -69,7 +70,7 @@ var
 begin
   for mIndex := 0 to High(ATree.Nodes) do
   begin
-    if TAtlasDebugWaits.Matches(ATree.Nodes[mIndex].Frame.Routine, ARoutine) then
+    if TAtlasDebugWaits.Matches(TAtlasDebugCallStack.RoutineOf(ATree.Nodes[mIndex].Frame.Header), ARoutine) then
     begin
       Exit(mIndex);
     end;
@@ -141,7 +142,7 @@ begin
   mFilter.OwnCodeOnly := True;
   mTree := TAtlasDebugStackTree.Build([Worker(1, 'System.TMonitor.Enter|System.pas|500')], -1, Routines, mFilter);
   Assert.AreEqual(1, Integer(Length(mTree.Nodes)));
-  Assert.AreEqual('Unit2.TWorker.Execute', mTree.Nodes[0].Frame.Routine);
+  Assert.AreEqual('Unit2.TWorker.Execute', TAtlasDebugCallStack.RoutineOf(mTree.Nodes[0].Frame.Header));
   // Gewartet wird trotzdem: der Filter ändert nur die Anzeige.
   Assert.IsTrue(mTree.Nodes[0].AllWaiting);
 end;

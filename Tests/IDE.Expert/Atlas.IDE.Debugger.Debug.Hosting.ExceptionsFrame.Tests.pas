@@ -48,8 +48,8 @@ uses
   Vcl.Controls,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.IgnoreList,
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Sample(ATime: TDateTime; const AClass, AMessage, AFile: string; ALine: Integer): TAtlasDebugException;
 begin

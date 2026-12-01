@@ -99,7 +99,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
 
 function StillStopped: Boolean;
 begin

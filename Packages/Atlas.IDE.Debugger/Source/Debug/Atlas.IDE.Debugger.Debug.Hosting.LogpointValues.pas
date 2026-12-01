@@ -23,7 +23,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.ValueSeries,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame;
@@ -80,7 +80,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
 
 { TAtlasIdeLogpointValues.TListener }
 

@@ -7,8 +7,8 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.NoSource;
+  Atlas.IDE.Debugger.Debug.NoSource,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasNoSourceFlow = class

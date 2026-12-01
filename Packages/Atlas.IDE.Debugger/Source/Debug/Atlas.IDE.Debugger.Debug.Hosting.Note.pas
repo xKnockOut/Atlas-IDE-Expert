@@ -53,7 +53,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
-  Atlas.IDE.Debugger.Debug.Hosting.NoteStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.NoteTexts;
 
 /// <summary>Sind die Werte da, geht die Notiz mit ihnen hinaus.</summary>
 function Collected(const AData: TAtlasDebugNoteData): TAtlasNoteValuesDone;

@@ -29,19 +29,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
-  /// <summary>Zuhörer mit leeren Methoden zum Überschreiben.</summary>
-  TAtlasDebugListener = class(TInterfacedObject, IAtlasDebugListener)
-  public
-    procedure DebugStarted; virtual;
-    procedure DebugStopped(AStop: TAtlasDebugStop); virtual;
-    procedure DebugResumed; virtual;
-    procedure DebugEnded; virtual;
-  end;
-
-  /// <summary>Prüft einen Halt vor den Zuhörern; True = erledigt (etwa fortgesetzt), die Zuhörer erfahren nichts.
-  /// </summary>
-  TAtlasDebugStopFilter = reference to function(AStop: TAtlasDebugStop): Boolean;
-
   /// <summary>Uhr für die Laufzeit in Mikrosekunden (monoton).</summary>
   TAtlasDebugClock = reference to function: Int64;
 
@@ -135,24 +122,6 @@ type
   end;
 
 implementation
-
-{ TAtlasDebugListener }
-
-procedure TAtlasDebugListener.DebugStarted;
-begin
-end;
-
-procedure TAtlasDebugListener.DebugStopped(AStop: TAtlasDebugStop);
-begin
-end;
-
-procedure TAtlasDebugListener.DebugResumed;
-begin
-end;
-
-procedure TAtlasDebugListener.DebugEnded;
-begin
-end;
 
 { TAtlasDebugPhases }
 

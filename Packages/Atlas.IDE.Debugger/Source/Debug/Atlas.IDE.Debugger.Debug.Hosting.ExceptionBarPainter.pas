@@ -66,8 +66,8 @@ uses
   System.SysUtils,
   System.UITypes,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 const
   /// <summary>Rundung der Karte und der Knöpfe bei 96 dpi.</summary>

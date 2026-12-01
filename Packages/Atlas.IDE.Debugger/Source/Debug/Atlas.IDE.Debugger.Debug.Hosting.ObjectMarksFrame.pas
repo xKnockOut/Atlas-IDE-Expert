@@ -71,7 +71,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}

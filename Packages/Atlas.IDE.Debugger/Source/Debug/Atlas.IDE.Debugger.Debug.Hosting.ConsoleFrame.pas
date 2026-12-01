@@ -135,7 +135,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
 
 {$R *.dfm}
 

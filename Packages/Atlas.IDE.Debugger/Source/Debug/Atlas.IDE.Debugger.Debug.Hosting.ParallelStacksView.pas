@@ -27,13 +27,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasParallelStacksTexts }
 
 class function TAtlasParallelStacksTexts.NodeText(const ANode: TAtlasDebugStackNode): string;
 begin
-  Result := ANode.Frame.Routine;
+  Result := TAtlasDebugCallStackSlot.Get.RoutineOf(ANode.Frame.Header);
   if ANode.Frame.HasSource then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsPlace,

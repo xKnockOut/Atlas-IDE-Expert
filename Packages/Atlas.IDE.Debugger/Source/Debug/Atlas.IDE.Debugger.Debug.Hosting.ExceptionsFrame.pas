@@ -131,7 +131,7 @@ implementation
 uses
   System.Math,
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.ListView,

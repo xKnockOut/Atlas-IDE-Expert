@@ -105,7 +105,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
 
 const
   /// <summary>Für das Protokoll beim Lesen und Schreiben der Datei.</summary>

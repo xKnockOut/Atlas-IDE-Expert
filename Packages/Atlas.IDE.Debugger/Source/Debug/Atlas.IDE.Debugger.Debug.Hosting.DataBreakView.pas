@@ -99,7 +99,7 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreakStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.DataBreakTexts,
   Atlas.Vcl.Popup.Accessibility;
 
 const

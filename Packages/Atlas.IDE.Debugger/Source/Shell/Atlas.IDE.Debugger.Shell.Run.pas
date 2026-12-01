@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValues,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter,
   Atlas.IDE.Debugger.Debug.Hosting.NoSource,
   Atlas.IDE.Debugger.Debug.Hosting.Restart,
@@ -56,13 +56,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups,
   Atlas.IDE.Debugger.Debug.Hosting.Note,
-  Atlas.IDE.Debugger.Debug.Hosting.NoteStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
   Atlas.IDE.Debugger.Debug.Hosting.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
   Atlas.IDE.Debugger.Shell.Profiler,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 const
   cLogpointCommand = 'Atlas.Logpoint';

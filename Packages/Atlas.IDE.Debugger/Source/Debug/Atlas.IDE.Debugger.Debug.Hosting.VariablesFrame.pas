@@ -92,7 +92,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}

@@ -81,9 +81,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Leaks,
   Atlas.IDE.Debugger.Shell.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 { Dienste von Base }
 

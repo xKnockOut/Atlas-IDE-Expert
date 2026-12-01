@@ -40,7 +40,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Deadlocks,
-  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
+  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
+  Atlas.Tests.DebugLogic;
 
 function Report: TAtlasDebugWaitReport;
 begin

@@ -118,7 +118,7 @@ uses
   Vcl.Clipbrd,
   Vcl.Themes,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Helpers,

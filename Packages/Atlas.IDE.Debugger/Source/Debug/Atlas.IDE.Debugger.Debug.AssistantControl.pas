@@ -10,9 +10,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.BreakpointCheck,
-  Atlas.Plugin.DebugControl.Contract;
+  Atlas.Plugin.DebugControl.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   {$SCOPEDENUMS ON}

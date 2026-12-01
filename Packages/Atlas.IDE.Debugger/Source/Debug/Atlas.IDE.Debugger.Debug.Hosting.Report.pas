@@ -34,14 +34,15 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
-  Atlas.IDE.Debugger.Debug.Hosting.NoteStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
+  Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeDebugReport }
 
@@ -83,7 +84,7 @@ begin
   AData.Frames := mFrames;
   if Length(mFrames) > 0 then
   begin
-    AData.Routine := TAtlasDebugCallStack.RoutineOf(mFrames[0].Header);
+    AData.Routine := TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header);
   end;
 end;
 

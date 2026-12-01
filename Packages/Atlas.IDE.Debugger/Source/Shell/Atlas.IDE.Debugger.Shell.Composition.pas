@@ -49,12 +49,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilter,
   Atlas.IDE.Debugger.Shell.Contracts,
+  Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Shell.Values,
   Atlas.IDE.Debugger.Shell.Breakpoints,
   Atlas.IDE.Debugger.Shell.Run,
   Atlas.IDE.Debugger.Shell.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.IDE.Debugger.Adapters.Module;
 
 var
@@ -322,6 +323,8 @@ begin
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   UseDebugAdapters;
+  // Logik, die das Hosting nicht direkt aus Root nimmt (#3093).
+  UseDebugLogic;
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -349,6 +352,7 @@ procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasDebugModule.cModuleId, HInstance, nil);
   ReleaseDebugAdapters;
+  ReleaseDebugLogic;
 end;
 
 initialization

@@ -27,7 +27,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   {$SCOPEDENUMS ON}
@@ -144,7 +144,8 @@ uses
   Atlas.Plugin.Settings.JsonText,
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.RoutinePattern,
-  System.RegularExpressionsCore;
+  System.RegularExpressionsCore,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 const
   cActionNames: array[TAtlasExceptionAction] of string = ('stop', 'log', 'continue');
@@ -613,7 +614,7 @@ begin
   mOwn := TAtlasDebugOwnCode.LocationIndex(AFrames, True);
   if mOwn >= 0 then
   begin
-    Result := AFrames[mOwn].Routine;
+    Result := TAtlasDebugCallStack.RoutineOf(AFrames[mOwn].Header);
   end;
 end;
 

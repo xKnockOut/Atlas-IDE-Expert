@@ -6,8 +6,8 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.CallStack,
-  Atlas.IDE.Debugger.Debug.AsyncOrigin;
+  Atlas.IDE.Debugger.Debug.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasAsyncOriginTexts = class
@@ -30,8 +30,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasAsyncOriginTexts }
 
@@ -54,7 +55,7 @@ end;
 
 class function TAtlasAsyncOriginTexts.FrameText(const AFrame: TAtlasDebugFrame): string;
 begin
-  Result := TAtlasDebugWaitTexts.ShortRoutine(AFrame.Routine);
+  Result := TAtlasDebugWaitTexts.ShortRoutine(TAtlasDebugCallStackSlot.Get.RoutineOf(AFrame.Header));
   if AFrame.HasSource then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginFrame,

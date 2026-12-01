@@ -26,7 +26,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.MemoryTimeline,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.MemoryCounters,
@@ -100,7 +100,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 { TAtlasIdeDebugMemoryTimeline.TListener }
 

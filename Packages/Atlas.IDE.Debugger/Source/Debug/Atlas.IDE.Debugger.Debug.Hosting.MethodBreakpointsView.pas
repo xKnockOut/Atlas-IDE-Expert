@@ -146,7 +146,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts;
 
 const
   cDialogWidth = 640;

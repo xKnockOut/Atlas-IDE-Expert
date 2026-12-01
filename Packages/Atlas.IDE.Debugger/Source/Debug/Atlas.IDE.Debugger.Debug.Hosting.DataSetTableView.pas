@@ -134,7 +134,7 @@ uses
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
 
 const
   cFormWidth = 760;

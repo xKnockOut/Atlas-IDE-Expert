@@ -28,7 +28,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Debugger.Debug.DialogCompletion,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.ReattachWait;
@@ -123,8 +123,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionStrings,
-  Atlas.IDE.Debugger.Debug.Hosting.SettingsStrings,
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Files.Service;
 

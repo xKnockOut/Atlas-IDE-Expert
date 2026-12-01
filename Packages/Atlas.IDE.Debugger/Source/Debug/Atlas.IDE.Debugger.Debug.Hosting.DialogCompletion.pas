@@ -124,7 +124,6 @@ uses
   Vcl.StdCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
@@ -136,7 +135,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   // FocusControl ist in TCustomLabel geschützt.

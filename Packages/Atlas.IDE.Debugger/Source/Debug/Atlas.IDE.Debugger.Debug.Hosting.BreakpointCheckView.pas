@@ -83,7 +83,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsStrings;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
   cDialogWidth = 620;
