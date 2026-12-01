@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Help.Strings;
+﻿unit Atlas.IDE.Help.Topics.Texts;
 
 // Oberflächentexte des Moduls Hilfe (#1886) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
 // (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.

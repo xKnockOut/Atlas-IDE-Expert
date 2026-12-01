@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Help.SettingsSection;
+﻿unit Atlas.IDE.Help.Shell.SettingsSection;
 
 // Abschnitt „Allgemein“ des Moduls Hilfe im Optionsdialog (#1886): Modulschalter help.enabled und Quelle
 // der Hilfe (help.source: GitHub-Doku zur installierten Version oder installierte HTML-Seiten).
@@ -24,7 +24,7 @@ implementation
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.UI.Help.Strings;
+  Atlas.IDE.Help.Topics.Texts;
 
 { TAtlasHelpSettingsSection }
 

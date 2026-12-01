@@ -213,13 +213,21 @@ if ((Test-Path $assignmentPath) -and (Test-Path $folderPath)) {
         $cells = $line.Split("`t")
         if ($cells.Count -ge 2 -and -not $line.StartsWith('#')) { $unitPackage[$cells[1].Trim()] = $cells[0].Trim() }
     }
+    # Modul-Packages (Ordner Packages/Atlas.IDE.*), längster Name zuerst.
+    $domainFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
+        ForEach-Object { $_.Name } | Sort-Object Length -Descending)
     foreach ($file in $testFiles | Where-Object { $_.Name -like '*.Tests.pas' }) {
         $unit = $file.BaseName.Substring(0, $file.BaseName.Length - '.Tests'.Length)
         $text = [IO.File]::ReadAllText($file.FullName)
         $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
         $package = $null
+        $switched = $domainFolders | Where-Object { $unit.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } |
+            Select-Object -First 1
         if ($unitPackage.ContainsKey($unit)) {
             $package = $unitPackage[$unit]
+        } elseif ($switched) {
+            # Umgestelltes Modul (#3093): Die Unit trägt ihr Package im Namen und hat keine Zeile der Zuordnung.
+            $package = $switched
         } else {
             $parts = $unit.Split('.')
             if ($parts.Count -ge 3 -and @('Core', 'IDE', 'UI') -contains $parts[1] -and $folderPackage.ContainsKey($parts[2])) {

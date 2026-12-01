@@ -7,7 +7,7 @@
     kein F1 ins Leere führt, gilt:
 
     - Jedes Atlas-Dockfenster (GetIdentifier in Packages/Atlas.IDE.*/Source)
-      steht in der Tabelle cWindows von Atlas.Core.Help.Links.
+      steht in der Tabelle cWindows von Atlas.IDE.Help.Topics.Links.
     - Jede Zeile von cWindows hat ihre Seite unter docs/features/de bzw.
       docs/features/en, jede außer der Optionsseite dort den Anker
       window-<kennung in Kleinbuchstaben>.
@@ -32,7 +32,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Errors = [System.Collections.Generic.List[string]]::new()
-$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Core/Atlas.Core.Help.Links.pas'
+$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Topics/Atlas.IDE.Help.Topics.Links.pas'
 $OptionsWindow = 'AtlasOptions'
 
 function Get-Anchors([string] $Path) {
@@ -66,7 +66,7 @@ foreach ($file in $Sources) {
     foreach ($m in [regex]::Matches($text, "(?s)\.GetIdentifier:\s*string;\s*begin\s*Result\s*:=\s*'([^']+)'")) {
         $id = $m.Groups[1].Value
         if (-not $Windows.ContainsKey($id)) {
-            $Errors.Add("$($file.Name): Dockfenster '$id' fehlt in cWindows (Atlas.Core.Help.Links)")
+            $Errors.Add("$($file.Name): Dockfenster '$id' fehlt in cWindows (Atlas.IDE.Help.Topics.Links)")
         }
     }
 }
