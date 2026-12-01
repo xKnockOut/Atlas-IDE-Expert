@@ -34,9 +34,9 @@ uses
   ToolsAPI,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.CommentContinuation,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 { TAtlasIdeNewLine }
 

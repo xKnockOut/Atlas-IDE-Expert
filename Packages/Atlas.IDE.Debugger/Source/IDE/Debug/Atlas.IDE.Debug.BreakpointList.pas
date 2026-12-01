@@ -52,7 +52,7 @@ uses
   Atlas.Core.Debug.Phases,
   Atlas.Core.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Breakpoints,

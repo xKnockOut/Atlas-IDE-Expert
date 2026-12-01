@@ -185,7 +185,7 @@ uses
   Atlas.Core.Assistants.LinkLock,
   Atlas.Text.Product.Version,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Assistants.LinkEditor,

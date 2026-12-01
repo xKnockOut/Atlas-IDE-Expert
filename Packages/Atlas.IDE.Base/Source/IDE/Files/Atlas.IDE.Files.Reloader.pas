@@ -66,7 +66,7 @@ uses
   Winapi.Windows,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Files.TextDiff,
   Atlas.Plugin.Files.TextFile,

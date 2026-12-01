@@ -64,9 +64,9 @@ uses
   Atlas.UI.Editor.OverviewRuler,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.OverviewMarks;

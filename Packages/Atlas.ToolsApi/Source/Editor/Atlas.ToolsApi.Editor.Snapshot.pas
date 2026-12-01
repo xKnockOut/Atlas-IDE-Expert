@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.EditorSnapshot;
+﻿unit Atlas.ToolsApi.Editor.Snapshot;
 
 // Gemeinsamer Stand des Editorpuffers für Probleme und Inlay-Hints:
 // Statt dass beide Zeitgeber je Takt den ganzen Puffer abfragen und den
@@ -57,7 +57,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   DockForm,
-  Atlas.Core.Editor.SnapshotPolicy,
+  Atlas.Plugin.Editor.SnapshotPolicy,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Editor.TextOffsets,

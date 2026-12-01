@@ -47,7 +47,7 @@ uses
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   cCommand = 'atlas.server.applyDfmPropertyRules';

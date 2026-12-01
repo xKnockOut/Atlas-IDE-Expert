@@ -64,7 +64,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.EnterWatch,
   Atlas.Plugin.Editor.EditSurface;
 

@@ -126,7 +126,7 @@ uses
   Atlas.UI.Tracker.Issue.Strings,
   Atlas.UI.Tracker.Development.Strings,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.WorkingCopies;

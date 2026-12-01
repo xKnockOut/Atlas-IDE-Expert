@@ -93,7 +93,7 @@ uses
   Atlas.Core.Forms.Changes,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Forms.Designer,
   Atlas.IDE.Undo.Changes,
   Atlas.Plugin.Localization.Language;

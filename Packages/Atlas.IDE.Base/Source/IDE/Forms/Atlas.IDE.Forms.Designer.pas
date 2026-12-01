@@ -111,7 +111,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Forms.Text,
   Atlas.Core.Forms.PropertyValues,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Localization.Language,
   Atlas.ToolsApi.Designer.View,
   Atlas.Plugin.Calls.Optional;

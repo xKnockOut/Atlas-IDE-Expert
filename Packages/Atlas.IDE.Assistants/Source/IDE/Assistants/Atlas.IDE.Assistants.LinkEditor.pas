@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Problems.Controller;

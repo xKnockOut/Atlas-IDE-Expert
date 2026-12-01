@@ -83,7 +83,7 @@ uses
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.Core.Assistants.EditPlan,
   Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Assistants.LogEntries,
   Atlas.Vcl.Forms.DiffView,

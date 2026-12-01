@@ -36,7 +36,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Editor.ServerEdit,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;
 
 const

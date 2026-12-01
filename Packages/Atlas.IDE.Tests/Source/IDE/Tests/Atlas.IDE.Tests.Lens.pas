@@ -199,7 +199,7 @@ uses
   Atlas.UI.Tests.Strings,
   Atlas.Plugin.Editor.Elements,
   Atlas.ToolsApi.EditorLines.Lens,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
   Atlas.Text.Lines,

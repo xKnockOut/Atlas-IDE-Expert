@@ -237,7 +237,7 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Results.Commands,
   Atlas.UI.Hover.Strings;
 

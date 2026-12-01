@@ -100,7 +100,7 @@ uses
   Atlas.Core.Debug.OwnCode,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Debug.Sources,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.UI.Debug.Exceptions.Strings;
 

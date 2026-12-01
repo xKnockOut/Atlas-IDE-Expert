@@ -79,7 +79,7 @@ uses
   Atlas.Core.Outline.LoadGuard,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.CodeView;
 
 const

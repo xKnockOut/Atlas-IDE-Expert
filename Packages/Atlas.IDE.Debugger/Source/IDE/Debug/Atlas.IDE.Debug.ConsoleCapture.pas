@@ -172,7 +172,7 @@ uses
   Atlas.Core.StartProfiles.Store,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debug.LaunchProbe,

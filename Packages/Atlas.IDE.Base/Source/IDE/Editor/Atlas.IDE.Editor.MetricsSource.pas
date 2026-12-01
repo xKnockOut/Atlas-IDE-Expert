@@ -93,7 +93,7 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.LensSession,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 const
   cMetricsCommand = 'atlas.server.metrics';

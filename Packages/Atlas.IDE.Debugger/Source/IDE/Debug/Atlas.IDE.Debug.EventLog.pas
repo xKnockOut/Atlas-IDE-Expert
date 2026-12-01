@@ -108,7 +108,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Debug.EventLogFlow,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.EvaluateStore,
   Atlas.IDE.Debug.EventLogMirror,

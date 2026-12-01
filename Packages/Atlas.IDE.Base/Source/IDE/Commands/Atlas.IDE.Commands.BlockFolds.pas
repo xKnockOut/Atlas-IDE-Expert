@@ -106,7 +106,7 @@ uses
   Atlas.UI.Editor.RegionFolds,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 /// <summary>Spalte des Editors (1-basiert) zu APosition im Text ALines.</summary>
 function EditorPos(const ALines: TArray<string>; const APosition: TTextPosition; ATabWidth: Integer): TOTAEditPos;

@@ -1766,8 +1766,8 @@ foreach ($lock in $PluginLock) {
 
 # Kopien-Sperre für Schreiben in den Editorpuffer (#1973): Einen Rückgängig-Schritt mit Byte-Versatz,
 # Löschen und Einfügen legt nur TAtlasEditorSnapshots.WriteEdits/ReplaceText/WriteDifference an
-# (Atlas.IDE.Foundation.EditorSnapshot). Erlaubte Units mit Grund. Die Liste soll nur schrumpfen.
-$WriterHome = 'Atlas.IDE.Foundation.EditorSnapshot'
+# (Atlas.ToolsApi.Editor.Snapshot). Erlaubte Units mit Grund. Die Liste soll nur schrumpfen.
+$WriterHome = 'Atlas.ToolsApi.Editor.Snapshot'
 $AllowedWriterLocal = @{
     'Atlas.IDE.Completion.EditorCommit' = 'Änderungen der Vervollständigung kommen schon als Byte-Versatz'
 }

@@ -93,7 +93,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.EnterWatch,
   Atlas.Text.Json;
 

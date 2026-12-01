@@ -120,7 +120,7 @@ uses
   Atlas.Core.Debug.AsyncOriginFlow,
   Atlas.UI.Results.Items,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Breakpoints,

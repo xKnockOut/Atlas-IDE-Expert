@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SnapshotPolicy.Tests;
+﻿unit Atlas.Plugin.Editor.SnapshotPolicy.Tests;
 
 // Tests für die Entscheidung, wann der gemeinsame Pufferstand neu gelesen wird.
 
@@ -6,7 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Core.Editor.SnapshotPolicy;
+  Atlas.Plugin.Editor.SnapshotPolicy;
 
 type
   [TestFixture]

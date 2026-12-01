@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.ExitPoints,
   Atlas.Core.Editor.ExitPointAsk,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Vcl.Theme.EditorFont;
 

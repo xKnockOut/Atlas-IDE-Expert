@@ -61,7 +61,7 @@ uses
   Vcl.Menus,
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Projects.Context,

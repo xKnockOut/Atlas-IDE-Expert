@@ -149,9 +149,9 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.EnterWatch;
 
 const

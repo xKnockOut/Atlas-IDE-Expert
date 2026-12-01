@@ -100,8 +100,8 @@ uses
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit;
 
 /// <summary>Aktive Ansicht einer Pascal-Datei; nil ohne.</summary>

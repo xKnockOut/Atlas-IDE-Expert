@@ -109,7 +109,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Sources,
   Atlas.IDE.Debug.LaunchProbe,

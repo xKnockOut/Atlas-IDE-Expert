@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.SnapshotPolicy;
+﻿unit Atlas.Plugin.Editor.SnapshotPolicy;
 
 // Wann der gemeinsame Pufferstand neu gelesen werden muss, ohne VCL und
 // Open Tools API: unbekannt, als veraltet markiert (Änderungsereignis),

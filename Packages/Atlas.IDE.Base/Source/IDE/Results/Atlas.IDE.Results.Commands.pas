@@ -115,7 +115,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Editor.Rename,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Host,

@@ -89,11 +89,11 @@ uses
   System.Math,
   ToolsAPI,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.LensSession,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 { TAtlasIdeRecursionGutter }
 

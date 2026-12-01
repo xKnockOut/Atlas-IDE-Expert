@@ -46,7 +46,7 @@ uses
   Atlas.Core.Editor.WorkspacePlan,
   Atlas.UI.Commands.Strings,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.ChangeSignature,
   Atlas.IDE.Editor.MoveClass,
   Atlas.IDE.Editor.ExtractInterface,

@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Settings.JsonText,
   Atlas.Core.Rules.Table,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,

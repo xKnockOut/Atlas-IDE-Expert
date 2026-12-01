@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Forms.Designer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   // Projektweit über viele Units; deutlich länger als eine Hover-Anfrage.

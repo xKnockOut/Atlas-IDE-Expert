@@ -29,7 +29,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.UI.Tests.Strings,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 { TAtlasIdeCoveredByList }
 

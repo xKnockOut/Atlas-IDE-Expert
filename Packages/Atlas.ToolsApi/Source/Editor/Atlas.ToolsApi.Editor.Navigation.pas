@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.Navigation;
+﻿unit Atlas.ToolsApi.Editor.Navigation;
 
 // Zu einer Stelle springen (#400, #588): Datei öffnen, Editor zeigen, Cursor setzen. Foundation des Plugins
 //: bis dahin TAtlasEditorHover.GoToLocation; Ergebnisfenster, Umbenennen, Vervollständigung, Befehle

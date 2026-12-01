@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Tests.FromDebugStop,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.UI.Tests.FromDebugStop,
