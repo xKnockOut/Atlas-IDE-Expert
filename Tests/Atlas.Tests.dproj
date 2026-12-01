@@ -2536,9 +2536,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Answer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Providers.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Unwrap\Atlas.IDE.Editor.Unwrap.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Unwrap.Answer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Answer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.ExpressionType.Answer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Format\Atlas.IDE.Editor.Format.Log.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Format.Log.Tests.pas"/>
@@ -2554,6 +2556,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.RoutineNesting.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.CodeInsightKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Selection\Atlas.IDE.Editor.Selection.JumpToMatch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Selection\Atlas.IDE.Editor.Selection.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Selection.JumpToMatch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineChanges.Tests.pas"/>
@@ -4185,9 +4188,11 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GuideStroke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Keys.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.LinkedEditing.Keys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.CaretSteps.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.TabOrder.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Editor.TabOrder.Tests.pas"/>
@@ -4208,6 +4213,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Ghost.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Learned.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.GhostKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.ViewerImage.pas"/>

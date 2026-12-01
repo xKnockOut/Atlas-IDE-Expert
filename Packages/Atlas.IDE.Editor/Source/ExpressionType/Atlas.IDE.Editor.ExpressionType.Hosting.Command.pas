@@ -104,7 +104,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -218,7 +218,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      FMessage.Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExpressionTypeFailed, [E.Message]));
+      FMessage.Say(TAtlasExpressionTypeUiTexts.Fmt(TAtlasExpressionTypeUiTextId.ExpressionTypeFailed, [E.Message]));
     end;
   end;
 end;

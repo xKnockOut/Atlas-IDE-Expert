@@ -149,7 +149,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -692,8 +692,8 @@ begin
   FWasModified := FSession.Surface.IsModified;
   if Assigned(FStatus) then
   begin
-    FStatus(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MultiCursorStatus, [FSession.Count]),
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.MultiCursorStatusHint));
+    FStatus(TAtlasMultiCursorUiTexts.Fmt(TAtlasMultiCursorUiTextId.MultiCursorStatus, [FSession.Count]),
+      TAtlasMultiCursorUiTexts.Text(TAtlasMultiCursorUiTextId.MultiCursorStatusHint));
   end;
   // Nach jedem Schritt sichtbar, dann wieder im Takt.
   FBlink := True;

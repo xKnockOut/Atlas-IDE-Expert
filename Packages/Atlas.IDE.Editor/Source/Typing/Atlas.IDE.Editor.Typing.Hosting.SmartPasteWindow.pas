@@ -73,7 +73,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.Vcl.Popup.Accessibility;
 
 const
@@ -88,7 +88,7 @@ constructor TAtlasSmartPasteWindow.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   GuardFeature := TAtlasFeature.SmartPaste;
-  SetAccessible(cUiaToolTipControlType, TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteName));
+  SetAccessible(cUiaToolTipControlType, TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.SmartPasteName));
 end;
 
 function TAtlasSmartPasteWindow.Title: string;
@@ -102,15 +102,15 @@ begin
   end;
   if Length(mUnits) = 0 then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteNone);
+    Result := TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.SmartPasteNone);
   end
   else if Length(mUnits) = 1 then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SmartPasteOne, [mUnits[0]]);
+    Result := TAtlasTypingUiTexts.Fmt(TAtlasTypingUiTextId.SmartPasteOne, [mUnits[0]]);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SmartPasteTitle, [Length(mUnits),
+    Result := TAtlasTypingUiTexts.Fmt(TAtlasTypingUiTextId.SmartPasteTitle, [Length(mUnits),
       FRules.Named(mUnits)]);
   end;
 end;
@@ -233,7 +233,7 @@ begin
   mRects := nil;
   for mOption := -1 to High(mChoice.Units) do
   begin
-    mText := TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteNoUnit);
+    mText := TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.SmartPasteNoUnit);
     if mOption >= 0 then
     begin
       PutRun(ADraw, Result, AY, cSeparator, Colors.Muted);
@@ -261,8 +261,8 @@ function TAtlasSmartPasteWindow.LayoutFooter(ADraw: Boolean; AY, ATextHeight: In
 var
   mAccept, mCancel: string;
 begin
-  mAccept := TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteAccept);
-  mCancel := TAtlasEditorStrings.Text(TAtlasEditorTextId.SmartPasteCancel);
+  mAccept := TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.SmartPasteAccept);
+  mCancel := TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.SmartPasteCancel);
   Result := Scale(cPad);
   FAcceptRect := Rect(Result, AY, Result + Canvas.TextWidth(mAccept), AY + ATextHeight);
   PutRun(ADraw, Result, AY, mAccept, Colors.Accent);

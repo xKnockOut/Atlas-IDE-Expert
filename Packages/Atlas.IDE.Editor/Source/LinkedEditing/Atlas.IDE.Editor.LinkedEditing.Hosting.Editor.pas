@@ -129,7 +129,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -554,9 +554,10 @@ function TAtlasIdeLinkedEditing.ProblemText: string;
 begin
   case FSession.Problem of
     TAtlasLinkedProblem.Reserved:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.LinkedEditingReserved, [FSession.PrimaryName]);
+      Result := TAtlasLinkedEditingUiTexts.Fmt(TAtlasLinkedEditingUiTextId.LinkedEditingReserved,
+        [FSession.PrimaryName]);
     TAtlasLinkedProblem.Visible:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.LinkedEditingVisible, [FSession.Detail]);
+      Result := TAtlasLinkedEditingUiTexts.Fmt(TAtlasLinkedEditingUiTextId.LinkedEditingVisible, [FSession.Detail]);
   else
     Result := '';
   end;
@@ -567,7 +568,7 @@ begin
   Result := ProblemText;
   if Result = '' then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.LinkedEditingCount, [Length(FSession.Ranges)]);
+    Result := TAtlasLinkedEditingUiTexts.Fmt(TAtlasLinkedEditingUiTextId.LinkedEditingCount, [Length(FSession.Ranges)]);
   end;
 end;
 
@@ -584,7 +585,7 @@ begin
     mHint := '';
     if ProblemText <> '' then
     begin
-      mHint := TAtlasEditorStrings.Text(TAtlasEditorTextId.LinkedEditingRestoreHint);
+      mHint := TAtlasLinkedEditingUiTexts.Text(TAtlasLinkedEditingUiTextId.LinkedEditingRestoreHint);
     end;
     FStatus(Caption, mHint);
   end;

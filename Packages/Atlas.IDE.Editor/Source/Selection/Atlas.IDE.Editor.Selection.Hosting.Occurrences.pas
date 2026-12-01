@@ -106,7 +106,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Selection.Hosting.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -326,19 +326,19 @@ function TAtlasIdeSelectionMatches.CountText: string;
 begin
   if FVisibleOnly then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SelectionMatchesVisible, [FMatches.Count]);
+    Result := TAtlasSelectionUiTexts.Fmt(TAtlasSelectionUiTextId.SelectionMatchesVisible, [FMatches.Count]);
   end
   else if FMatches.Truncated then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SelectionMatchesMore, [FMatches.Count]);
+    Result := TAtlasSelectionUiTexts.Fmt(TAtlasSelectionUiTextId.SelectionMatchesMore, [FMatches.Count]);
   end
   else if FMatches.Count = 1 then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.SelectionMatchesOne);
+    Result := TAtlasSelectionUiTexts.Text(TAtlasSelectionUiTextId.SelectionMatchesOne);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SelectionMatchesCount, [FMatches.Count]);
+    Result := TAtlasSelectionUiTexts.Fmt(TAtlasSelectionUiTextId.SelectionMatchesCount, [FMatches.Count]);
   end;
 end;
 

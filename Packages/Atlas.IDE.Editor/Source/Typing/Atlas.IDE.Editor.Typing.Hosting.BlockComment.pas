@@ -42,7 +42,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -185,7 +185,7 @@ begin
   begin
     if Assigned(FMessage) then
     begin
-      FMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.ToggleBlockCommentRefused));
+      FMessage(TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.ToggleBlockCommentRefused));
     end;
   end
   else if mToggled.Kind <> TAtlasBlockCommentKind.None then

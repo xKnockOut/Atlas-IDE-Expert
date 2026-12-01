@@ -104,7 +104,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Unwrap.Hosting.Texts,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
@@ -255,12 +255,12 @@ begin
     Result := Length(AEntries) > 0;
     if not Result then
     begin
-      FMessage.Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapNothing));
+      FMessage.Say(TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapNothing));
     end;
   except
     on E: ELspClientError do
     begin
-      FMessage.Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapFailed, [E.Message]));
+      FMessage.Say(TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapFailed, [E.Message]));
     end;
   end;
 end;
@@ -346,7 +346,7 @@ begin
   if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
     (TAtlasEditorBuffer.Text(mView.Buffer) <> FText) then
   begin
-    FMessage.Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapChanged));
+    FMessage.Say(TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapChanged));
     Exit;
   end;
   FWriting := True;
@@ -361,7 +361,7 @@ begin
     FMessage.Say(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
     Exit;
   end;
-  FMessage.Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapDone, [TAtlasUnwrapWindow.EntryCaption(mEntry)]));
+  FMessage.Say(TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapDone, [TAtlasUnwrapWindow.EntryCaption(mEntry)]));
 end;
 
 procedure TAtlasIdeUnwrap.Close;

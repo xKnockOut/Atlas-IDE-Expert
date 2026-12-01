@@ -84,7 +84,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Unwrap.Hosting.Texts,
   Atlas.Vcl.Popup.Accessibility;
 
 const
@@ -107,21 +107,21 @@ end;
 type
   TKindText = record
     Kind: string;
-    Text: TAtlasEditorTextId;
+    Text: TAtlasUnwrapUiTextId;
   end;
 
 const
   cKindTexts: array[0..9] of TKindText = (
-    (Kind: 'beginEnd'; Text: TAtlasEditorTextId.UnwrapBeginEnd),
-    (Kind: 'tryFinally'; Text: TAtlasEditorTextId.UnwrapTryFinally),
-    (Kind: 'tryExcept'; Text: TAtlasEditorTextId.UnwrapTryExcept),
-    (Kind: 'ifThen'; Text: TAtlasEditorTextId.UnwrapIfThen),
-    (Kind: 'withDo'; Text: TAtlasEditorTextId.UnwrapWith),
-    (Kind: 'forDo'; Text: TAtlasEditorTextId.UnwrapFor),
-    (Kind: 'whileDo'; Text: TAtlasEditorTextId.UnwrapWhile),
-    (Kind: 'repeatUntil'; Text: TAtlasEditorTextId.UnwrapRepeat),
-    (Kind: 'ifdef'; Text: TAtlasEditorTextId.UnwrapIfDef),
-    (Kind: 'region'; Text: TAtlasEditorTextId.UnwrapRegion));
+    (Kind: 'beginEnd'; Text: TAtlasUnwrapUiTextId.UnwrapBeginEnd),
+    (Kind: 'tryFinally'; Text: TAtlasUnwrapUiTextId.UnwrapTryFinally),
+    (Kind: 'tryExcept'; Text: TAtlasUnwrapUiTextId.UnwrapTryExcept),
+    (Kind: 'ifThen'; Text: TAtlasUnwrapUiTextId.UnwrapIfThen),
+    (Kind: 'withDo'; Text: TAtlasUnwrapUiTextId.UnwrapWith),
+    (Kind: 'forDo'; Text: TAtlasUnwrapUiTextId.UnwrapFor),
+    (Kind: 'whileDo'; Text: TAtlasUnwrapUiTextId.UnwrapWhile),
+    (Kind: 'repeatUntil'; Text: TAtlasUnwrapUiTextId.UnwrapRepeat),
+    (Kind: 'ifdef'; Text: TAtlasUnwrapUiTextId.UnwrapIfDef),
+    (Kind: 'region'; Text: TAtlasUnwrapUiTextId.UnwrapRegion));
 
 /// <summary>„try … finally … end“ usw.; unbekannte Arten stehen, wie sie heißen.</summary>
 function KindCaption(const AEntry: TAtlasUnwrapEntry): string;
@@ -130,13 +130,13 @@ var
 begin
   if (AEntry.Kind = 'ifThen') and (AEntry.VariantCount > 1) then
   begin
-    Exit(TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapIfElse));
+    Exit(TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapIfElse));
   end;
   for mItem in cKindTexts do
   begin
     if mItem.Kind = AEntry.Kind then
     begin
-      Exit(TAtlasEditorStrings.Text(mItem.Text));
+      Exit(TAtlasUnwrapUiTexts.Text(mItem.Text));
     end;
   end;
   Result := AEntry.Kind;
@@ -144,16 +144,16 @@ end;
 
 /// <summary>Welcher Zweig einer Bedingung bleibt: AFirst (then bzw. erster Zweig, nur bei mehreren Varianten) oder
 /// AElse; '' sonst.</summary>
-function BranchSuffix(const AEntry: TAtlasUnwrapEntry; AFirst, AElse: TAtlasEditorTextId): string;
+function BranchSuffix(const AEntry: TAtlasUnwrapEntry; AFirst, AElse: TAtlasUnwrapUiTextId): string;
 begin
   Result := '';
   if (AEntry.VariantCount > 1) and (AEntry.VariantKind = 'then') then
   begin
-    Result := TAtlasEditorStrings.Text(AFirst);
+    Result := TAtlasUnwrapUiTexts.Text(AFirst);
   end
   else if AEntry.VariantKind = 'else' then
   begin
-    Result := TAtlasEditorStrings.Text(AElse);
+    Result := TAtlasUnwrapUiTexts.Text(AElse);
   end;
 end;
 
@@ -162,19 +162,19 @@ function VariantSuffix(const AEntry: TAtlasUnwrapEntry): string;
 begin
   if AEntry.VariantKind = 'keepFinally' then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapKeepFinally);
+    Result := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapKeepFinally);
   end
   else if AEntry.VariantKind = 'dropFinally' then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapDropFinally);
+    Result := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapDropFinally);
   end
   else if AEntry.Kind = 'ifThen' then
   begin
-    Result := BranchSuffix(AEntry, TAtlasEditorTextId.UnwrapKeepThen, TAtlasEditorTextId.UnwrapKeepElse);
+    Result := BranchSuffix(AEntry, TAtlasUnwrapUiTextId.UnwrapKeepThen, TAtlasUnwrapUiTextId.UnwrapKeepElse);
   end
   else if AEntry.Kind = 'ifdef' then
   begin
-    Result := BranchSuffix(AEntry, TAtlasEditorTextId.UnwrapKeepFirst, TAtlasEditorTextId.UnwrapKeepIfDefElse);
+    Result := BranchSuffix(AEntry, TAtlasUnwrapUiTextId.UnwrapKeepFirst, TAtlasUnwrapUiTextId.UnwrapKeepIfDefElse);
   end
   else
   begin
@@ -182,7 +182,7 @@ begin
   end;
   if (Result = '') and (AEntry.VariantKind = 'branch') then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapKeepBranch, [AEntry.Branch + 1]);
+    Result := TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapKeepBranch, [AEntry.Branch + 1]);
   end;
 end;
 
@@ -319,7 +319,7 @@ begin
   end;
   PutText(ADraw, mX, AY, mText, mColor);
   Inc(mX, Canvas.TextWidth(mText));
-  mLine := cSeparator + TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapLine, [mEntry.Line + 1]);
+  mLine := cSeparator + TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapLine, [mEntry.Line + 1]);
   PutText(ADraw, mX, AY, mLine, Colors.Muted);
   Inc(mX, Canvas.TextWidth(mLine));
   AWidth := Max(AWidth, mX);
@@ -360,8 +360,8 @@ var
   mColor: TAtlasColor;
 begin
   mX := Scale(cPad);
-  mAccept := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapAccept);
-  mCancel := TAtlasEditorStrings.Text(TAtlasEditorTextId.UnwrapCancel);
+  mAccept := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapAccept);
+  mCancel := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapCancel);
   FAcceptRect := Rect(mX, AY, mX + Canvas.TextWidth(mAccept), AY + ATextHeight);
   mColor := Colors.Muted;
   if FRow >= 0 then
@@ -392,15 +392,15 @@ class function TAtlasUnwrapWindow.EntryNote(const AEntry: TAtlasUnwrapEntry): st
 begin
   if AEntry.Note = 'multipleRaise' then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapRaiseNote, [AEntry.NoteText]);
+    Result := TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapRaiseNote, [AEntry.NoteText]);
   end
   else if AEntry.Note = 'loopVariable' then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapLoopNote, [AEntry.NoteText]);
+    Result := TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapLoopNote, [AEntry.NoteText]);
   end
   else if AEntry.Note = 'withUnresolved' then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnwrapWithNote, [AEntry.NoteText]);
+    Result := TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapWithNote, [AEntry.NoteText]);
   end
   else
   begin

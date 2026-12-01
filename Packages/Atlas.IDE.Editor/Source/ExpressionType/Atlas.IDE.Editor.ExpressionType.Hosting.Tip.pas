@@ -63,7 +63,7 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.Vcl.Popup.Accessibility;
 
 const
@@ -192,20 +192,20 @@ end;
 class function TAtlasExpressionTypeTip.Texts(const AKey: string): TAtlasExpressionTypeTexts;
 begin
   Result := Default(TAtlasExpressionTypeTexts);
-  Result.Value := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeValue);
-  Result.Widen := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeWiden);
-  Result.Convert := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeConvert);
-  Result.Overload := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeOverload);
-  Result.NoExpression := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeNoExpression);
-  Result.UnknownName := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeUnknownName);
-  Result.OperatorMismatch := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeOperator);
-  Result.OperatorUnary := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeOperatorUnary);
-  Result.NoResult := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeNoResult);
-  Result.Unknown := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExpressionTypeUnknown);
+  Result.Value := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeValue);
+  Result.Widen := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeWiden);
+  Result.Convert := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeConvert);
+  Result.Overload := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeOverload);
+  Result.NoExpression := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeNoExpression);
+  Result.UnknownName := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeUnknownName);
+  Result.OperatorMismatch := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeOperator);
+  Result.OperatorUnary := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeOperatorUnary);
+  Result.NoResult := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeNoResult);
+  Result.Unknown := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeUnknown);
   Result.Expand := '';
   if AKey <> '' then
   begin
-    Result.Expand := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExpressionTypeExpand, [AKey]);
+    Result.Expand := TAtlasExpressionTypeUiTexts.Fmt(TAtlasExpressionTypeUiTextId.ExpressionTypeExpand, [AKey]);
   end;
 end;
 
