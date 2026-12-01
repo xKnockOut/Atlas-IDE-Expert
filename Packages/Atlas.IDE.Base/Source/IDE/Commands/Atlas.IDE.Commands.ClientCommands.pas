@@ -43,7 +43,7 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.UI.Commands.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,

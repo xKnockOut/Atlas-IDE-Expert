@@ -125,7 +125,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,

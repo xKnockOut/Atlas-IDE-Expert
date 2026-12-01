@@ -33,7 +33,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Problems.BulkFix,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

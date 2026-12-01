@@ -89,7 +89,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Foundation.Settings,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.Plugin.Notifications.MessageSink;
 

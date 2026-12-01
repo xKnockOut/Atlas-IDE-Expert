@@ -59,7 +59,7 @@ uses
   Vcl.ActnList,
   Vcl.Dialogs,
   Vcl.Menus,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,

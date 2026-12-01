@@ -17,7 +17,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Editor.WorkspaceEdit;
 
 type

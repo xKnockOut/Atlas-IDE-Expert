@@ -132,7 +132,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.VersionControl.LineChangesPlan,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Localization.Strings,

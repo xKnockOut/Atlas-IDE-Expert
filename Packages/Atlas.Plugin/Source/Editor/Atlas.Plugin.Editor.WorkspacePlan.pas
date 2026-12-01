@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.WorkspacePlan;
+﻿unit Atlas.Plugin.Editor.WorkspacePlan;
 
 // Planung eines WorkspaceEdits (#397, #721, #274) ohne IDE: Dateioperationen (anlegen, umbenennen, löschen)
 // zusammenführen, Änderungen an neuen Dateien in deren Inhalt rechnen und festlegen, welche vorhandenen
@@ -17,7 +17,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Undo.Contract,
+  Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -602,6 +602,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Core.Editor.WorkspacePlan', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Editor.WorkspacePlan', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

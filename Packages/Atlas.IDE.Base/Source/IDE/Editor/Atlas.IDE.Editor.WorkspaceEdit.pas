@@ -35,7 +35,7 @@
 // (#721, TAtlasIdeUndo) mit dem Inhalt vorher und nachher und der Kodierung
 // der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
 // auf einmal zurück. Die Aktion beschreibt AAction.
-// Geplant wird ohne IDE in Atlas.Core.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
+// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
 // Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
 // Nur im Hauptthread aufrufen.
 
@@ -46,7 +46,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Undo.Contract,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Contract;
 
 type

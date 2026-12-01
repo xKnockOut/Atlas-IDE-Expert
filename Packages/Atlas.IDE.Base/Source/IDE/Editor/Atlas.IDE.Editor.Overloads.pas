@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Core.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan;
 
 type
   /// <summary>Platzhalter-Modus starten: ABefore = Puffertext vor der Änderung, AOffset = 0, Offsets der Vorlage

@@ -77,7 +77,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.Core.UnitSearch.Plan,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Search.Strings,
   Atlas.ToolsApi.Editor.Buffer,

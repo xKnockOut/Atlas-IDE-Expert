@@ -44,7 +44,7 @@ uses
   System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Rules.CustomLayer,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,

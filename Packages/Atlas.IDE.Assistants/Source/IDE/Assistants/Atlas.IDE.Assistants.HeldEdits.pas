@@ -82,7 +82,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Files.TextDiff,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Assistants.EditPlan,
   Atlas.Core.Assistants.EditChange,
   Atlas.IDE.Foundation.Host,

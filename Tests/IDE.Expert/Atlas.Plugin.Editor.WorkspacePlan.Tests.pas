@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.WorkspacePlan.Tests;
+﻿unit Atlas.Plugin.Editor.WorkspacePlan.Tests;
 
 // Planung von WorkspaceEdits ohne IDE (S-03b, #397, #721, #274): Dateioperationen, neue Dateien,
 // ersetzte Ziele und die Fehlerpfade. Die Umgebung ist ein Fake mit Dateien im Speicher.
@@ -56,8 +56,8 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Undo.Contract,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Undo.Contract,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Contract;
 
 type

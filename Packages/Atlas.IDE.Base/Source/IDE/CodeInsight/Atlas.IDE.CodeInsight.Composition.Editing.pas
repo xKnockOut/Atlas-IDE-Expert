@@ -20,7 +20,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.BlockComment,
