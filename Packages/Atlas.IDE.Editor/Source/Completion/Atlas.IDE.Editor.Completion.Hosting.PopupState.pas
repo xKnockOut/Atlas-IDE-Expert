@@ -16,7 +16,7 @@ uses
   System.Types,
   Vcl.ExtCtrls,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Width,
+  Atlas.Plugin.Completion.Width,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Vcl.Popup.Window,

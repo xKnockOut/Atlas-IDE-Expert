@@ -14,25 +14,16 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets;
 
 type
-  TAtlasPlaceholderField = record
-    Number: Integer;
-    Start: Integer;
-    Length: Integer;
-    function Stop: Integer;
-  end;
+  TAtlasPlaceholderField = Atlas.Plugin.Completion.Contract.TAtlasPlaceholderField;
 
-  /// <summary>Ersetzt Start bis Stop (Offsets im Text vor der Änderung) durch Text.</summary>
-  TAtlasPlaceholderEdit = record
-    Start: Integer;
-    Stop: Integer;
-    Text: string;
-  end;
+  TAtlasPlaceholderEdit = Atlas.Plugin.Completion.Contract.TAtlasPlaceholderEdit;
 
-  TAtlasPlaceholderEdits = TArray<TAtlasPlaceholderEdit>;
+  TAtlasPlaceholderEdits = Atlas.Plugin.Completion.Contract.TAtlasPlaceholderEdits;
 
   TAtlasPlaceholderSession = class
   private
@@ -76,8 +67,6 @@ type
     /// <summary>Die Änderungen aus MirrorEdits sind geschrieben.</summary>
     procedure Applied(const AEdits: TAtlasPlaceholderEdits);
     function FieldText(const AField: TAtlasPlaceholderField): string;
-    /// <summary>Zeile und Zeichen (0-basiert) zum Offset AOffset in AText; Zeilen enden mit #10.</summary>
-    class procedure Locate(const AText: string; AOffset: Integer; out ALine, ACharacter: Integer); static;
     property Text: string read FText;
   end;
 
@@ -186,13 +175,6 @@ begin
     end;
   end;
   Result := -1;
-end;
-
-{ TAtlasPlaceholderField }
-
-function TAtlasPlaceholderField.Stop: Integer;
-begin
-  Result := Start + Length;
 end;
 
 { TAtlasPlaceholderSession }
@@ -420,28 +402,6 @@ end;
 function TAtlasPlaceholderSession.FieldText(const AField: TAtlasPlaceholderField): string;
 begin
   Result := Copy(FText, AField.Start + 1, AField.Length);
-end;
-
-class procedure TAtlasPlaceholderSession.Locate(const AText: string; AOffset: Integer; out ALine,
-  ACharacter: Integer);
-var
-  mIndex, mLineStart: Integer;
-begin
-  ALine := 0;
-  mLineStart := 0;
-  if AOffset > Length(AText) then
-  begin
-    AOffset := Length(AText);
-  end;
-  for mIndex := 1 to AOffset do
-  begin
-    if AText[mIndex] = #10 then
-    begin
-      Inc(ALine);
-      mLineStart := mIndex;
-    end;
-  end;
-  ACharacter := AOffset - mLineStart;
 end;
 
 end.

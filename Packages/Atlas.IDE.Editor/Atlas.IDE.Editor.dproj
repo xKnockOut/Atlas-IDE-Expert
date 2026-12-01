@@ -126,7 +126,6 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.MultiCursorSession.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.NewLine.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.PatternContinuation.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.PlaceholderPlan.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Reassigned.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Recursion.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.RegionFolds.pas"/>
@@ -142,16 +141,10 @@
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Fixed.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.CommitPlan.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Composite.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Controller.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.EditorPlan.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Parentheses.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Placeholders.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Preview.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.ServerPlaceholders.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Sets.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Width.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Expression.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Server.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Snippets.pas"/>

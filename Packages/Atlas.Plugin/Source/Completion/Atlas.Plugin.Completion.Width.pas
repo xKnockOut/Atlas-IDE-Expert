@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Width;
+﻿unit Atlas.Plugin.Completion.Width;
 
 // Breite des Vervollständigungs-Popups (#416) ohne Fenster: Die Liste wird so
 // breit wie ihr breitester sichtbarer Eintrag, innerhalb fester Grenzen. Sie

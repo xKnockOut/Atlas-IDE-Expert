@@ -315,6 +315,27 @@ type
 
   TAtlasChipCounts = array[TAtlasChip] of Integer;
 
+  /// <summary>Taste, die die offene Liste der Vervollständigung bedient.</summary>
+  TAtlasNavigationKey = (Up, Down, PageUp, PageDown, First, Last, Accept, Cancel, Toggle);
+
+  /// <summary>Platzhalter einer Vorlage (#51): Nummer ($1, $2 …; 0 = Endposition), Anfang und Länge als
+  /// 0-basierte Offsets in UTF-16-Einheiten im ganzen Text.</summary>
+  TAtlasPlaceholderField = record
+    Number: Integer;
+    Start: Integer;
+    Length: Integer;
+    function Stop: Integer;
+  end;
+
+  /// <summary>Ersetzt Start bis Stop (Offsets im Text vor der Änderung) durch Text.</summary>
+  TAtlasPlaceholderEdit = record
+    Start: Integer;
+    Stop: Integer;
+    Text: string;
+  end;
+
+  TAtlasPlaceholderEdits = TArray<TAtlasPlaceholderEdit>;
+
   TAtlasDocEntry = record
     /// <summary>Parametername bzw. Exception-Klasse.</summary>
     Name: string;
@@ -375,6 +396,13 @@ type
   end;
 
 implementation
+
+{ TAtlasPlaceholderField }
+
+function TAtlasPlaceholderField.Stop: Integer;
+begin
+  Result := Start + Length;
+end;
 
 { TAtlasCompletionItem }
 

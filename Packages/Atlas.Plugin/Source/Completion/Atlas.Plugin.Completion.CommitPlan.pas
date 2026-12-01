@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.CommitPlan;
+﻿unit Atlas.Plugin.Completion.CommitPlan;
 
 // Übernehmen eines Eintrags der Vervollständigung (Atlas.IDE.Editor.Completion.Hosting.EditorCommit), ohne Open Tools API:
 //   - Text, der eingesetzt wird: InsertText bzw. Name, Schreibweise wie getippt (FixCase), TextEdit des Servers,
@@ -15,8 +15,7 @@ interface
 uses
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Completion.Placeholders;
+  Atlas.Plugin.Completion.Snippets;
 
 type
   /// <summary>Eine Änderung im Puffer: Start bis Stop in UTF-8-Bytes (Stand vor allen Änderungen) durch Text.
@@ -133,7 +132,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Plugin.Completion.Matching,
-  Atlas.IDE.Editor.Completion.Parentheses,
+  Atlas.Plugin.Completion.Parentheses,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Editor.TextOffsets;
 

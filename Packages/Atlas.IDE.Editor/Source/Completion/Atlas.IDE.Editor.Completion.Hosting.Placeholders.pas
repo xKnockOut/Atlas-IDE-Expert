@@ -108,7 +108,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Style.Palette,
   Atlas.Text.Columns,
-  Atlas.IDE.Editor.Completion.PlaceholderPlan,
+  Atlas.Plugin.Completion.PlaceholderPlan,
   Atlas.Plugin.Editor.TextOffsets,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -312,7 +312,7 @@ function TAtlasEditorPlaceholders.EditPos(const AText: string; AOffset: Integer)
 var
   mLine, mCharacter: Integer;
 begin
-  TAtlasPlaceholderSession.Locate(AText, AOffset, mLine, mCharacter);
+  TAtlasPlaceholderPlan.Locate(AText, AOffset, mLine, mCharacter);
   Result.Line := mLine + 1;
   Result.Col := TLspSession.IndexToColumn(TAtlasTextOffsets.LineOf(AText, mLine), mCharacter,
     TAtlasEditorBuffer.TabWidth(FView.Buffer));

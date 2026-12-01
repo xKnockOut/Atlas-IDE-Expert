@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Sets;
+﻿unit Atlas.Plugin.Completion.Sets;
 
 // Mengenmodus der Vervollständigung (#448), ohne Fenster: In einem Mengenkonstruktor
 // ("Anchors := [akLeft, ") liefert der Server alle Werte des Elementtyps mit SetOf,

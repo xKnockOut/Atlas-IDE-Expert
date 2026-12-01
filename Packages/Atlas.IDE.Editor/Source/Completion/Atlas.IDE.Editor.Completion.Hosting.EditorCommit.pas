@@ -11,7 +11,7 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.CommitPlan,
+  Atlas.Plugin.Completion.CommitPlan,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Lsp.Session,
@@ -68,7 +68,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Editor.Completion.Parentheses,
+  Atlas.Plugin.Completion.Parentheses,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,

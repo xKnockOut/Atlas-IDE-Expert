@@ -124,6 +124,7 @@ uses
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,
   Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.Plugin.Completion.PlaceholderPlan,
   Atlas.IDE.Editor.Completion.Providers.Snippets,
   Atlas.Tests.SourceText;
 
@@ -459,13 +460,13 @@ procedure TAtlasPlaceholderSessionTests.LocatesOffsets;
 var
   mLine, mCharacter: Integer;
 begin
-  TAtlasPlaceholderSession.Locate('ab'#13#10'cde'#10'f', 0, mLine, mCharacter);
+  TAtlasPlaceholderPlan.Locate('ab'#13#10'cde'#10'f', 0, mLine, mCharacter);
   Assert.AreEqual(0, mLine);
   Assert.AreEqual(0, mCharacter);
-  TAtlasPlaceholderSession.Locate('ab'#13#10'cde'#10'f', 6, mLine, mCharacter);
+  TAtlasPlaceholderPlan.Locate('ab'#13#10'cde'#10'f', 6, mLine, mCharacter);
   Assert.AreEqual(1, mLine);
   Assert.AreEqual(2, mCharacter);
-  TAtlasPlaceholderSession.Locate('ab'#13#10'cde'#10'f', 99, mLine, mCharacter);
+  TAtlasPlaceholderPlan.Locate('ab'#13#10'cde'#10'f', 99, mLine, mCharacter);
   Assert.AreEqual(2, mLine);
   Assert.AreEqual(1, mCharacter);
 end;

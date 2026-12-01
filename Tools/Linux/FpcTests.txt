@@ -918,9 +918,12 @@ Atlas.Core.Tests.Log.Tests
 Atlas.Core.InlayHints.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.Core.Editor.InlayPlan.Tests
-Atlas.IDE.Editor.Completion.PlaceholderPlan.Tests
+Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
-Atlas.IDE.Editor.Completion.CommitPlan.Tests
+Atlas.Plugin.Completion.CommitPlan.Tests
+Atlas.Plugin.Completion.EditorPlan.Tests
+Atlas.Plugin.Completion.Parentheses.Tests
+Atlas.Plugin.Completion.Width.Tests
 Atlas.Core.Debug.EvaluateRows.Tests
 Atlas.Core.Debug.EvalSlices.Tests
 Atlas.Core.Debug.DialogInput.Tests

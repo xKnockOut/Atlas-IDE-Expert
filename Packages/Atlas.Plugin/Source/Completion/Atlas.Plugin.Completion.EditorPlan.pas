@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.EditorPlan;
+﻿unit Atlas.Plugin.Completion.EditorPlan;
 
 // Entscheidungen der Vervollständigung im Editor (Atlas.IDE.Editor.Completion.Hosting.Editor), ohne VCL und Open Tools API:
 // welche Taste die Liste nimmt (Navigation, Kürzel Strg+Q/D/C, Alt+↑/↓, Alt+1…6, Strg+Leertaste), ob ein getipptes
@@ -11,8 +11,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller;
+  Atlas.Plugin.Completion.Contract;
 
 type
   /// <summary>Kürzel in der offenen Liste.</summary>

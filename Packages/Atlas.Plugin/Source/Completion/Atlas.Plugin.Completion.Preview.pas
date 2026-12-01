@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Preview;
+﻿unit Atlas.Plugin.Completion.Preview;
 
 // Vorschau im Editor (#434): Welcher Rest des gewählten Eintrags gedämpft
 // hinter dem Cursor steht. Nur wenn der Name mit dem Getippten beginnt und

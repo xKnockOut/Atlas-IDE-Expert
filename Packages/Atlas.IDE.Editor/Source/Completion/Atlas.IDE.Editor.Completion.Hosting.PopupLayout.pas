@@ -81,9 +81,9 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  Atlas.IDE.Editor.Completion.Width,
+  Atlas.Plugin.Completion.Width,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.IDE.Editor.Completion.Sets,
+  Atlas.Plugin.Completion.Sets,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Popup.Draw,
   Atlas.IDE.Editor.Completion.Hosting.Texts,

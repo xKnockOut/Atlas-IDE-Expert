@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Editor.Completion.PlaceholderPlan.Tests;
+﻿unit Atlas.Plugin.Completion.PlaceholderPlan.Tests;
 
-// Entscheidungen des Platzhalter-Modus (Atlas.IDE.Editor.Completion.PlaceholderPlan): Tasten, Cursor nach Angleichungen,
+// Entscheidungen des Platzhalter-Modus (Atlas.Plugin.Completion.PlaceholderPlan): Tasten, Cursor nach Angleichungen,
 // Undo-Schritt, Rahmen und Fußzeile.
 
 interface
@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TPlaceholderPlanTests = class
   public
     [Test]
@@ -36,7 +35,7 @@ implementation
 uses
   System.Classes,
   Atlas.IDE.Editor.Completion.Placeholders,
-  Atlas.IDE.Editor.Completion.PlaceholderPlan;
+  Atlas.Plugin.Completion.PlaceholderPlan;
 
 function Field(ANumber, AStart, ALength: Integer): TAtlasPlaceholderField;
 begin

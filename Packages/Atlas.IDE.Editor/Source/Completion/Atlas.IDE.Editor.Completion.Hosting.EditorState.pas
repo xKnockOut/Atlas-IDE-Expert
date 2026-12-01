@@ -18,7 +18,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Composite,
   Atlas.IDE.Editor.Completion.Controller,
-  Atlas.IDE.Editor.Completion.Parentheses,
+  Atlas.Plugin.Completion.Parentheses,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.CloseRules,

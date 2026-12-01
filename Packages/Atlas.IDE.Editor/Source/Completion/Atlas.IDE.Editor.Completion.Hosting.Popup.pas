@@ -135,7 +135,7 @@ uses
   Winapi.Windows,
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Editor.Completion.Width,
+  Atlas.Plugin.Completion.Width,
   Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Editor.Completion.Hosting.Texts,

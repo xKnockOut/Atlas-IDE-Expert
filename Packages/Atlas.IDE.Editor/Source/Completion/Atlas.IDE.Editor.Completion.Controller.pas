@@ -67,7 +67,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasNavigationKey = (Up, Down, PageUp, PageDown, First, Last, Accept, Cancel, Toggle);
+  TAtlasNavigationKey = Atlas.Plugin.Completion.Contract.TAtlasNavigationKey;
 
   TAtlasCommitEvent = reference to procedure(const AItem: TAtlasCompletionItem);
 
@@ -278,7 +278,7 @@ uses
   System.Math,
   Atlas.Plugin.Completion.Matching,
   Atlas.Plugin.Completion.Presentation,
-  Atlas.IDE.Editor.Completion.Sets;
+  Atlas.Plugin.Completion.Sets;
 
 /// <summary>Art des Kontexts für den Diagnosemodus (#479); nie Text aus dem Editor.</summary>
 function TimingKind(const AContext: TAtlasContext): string;

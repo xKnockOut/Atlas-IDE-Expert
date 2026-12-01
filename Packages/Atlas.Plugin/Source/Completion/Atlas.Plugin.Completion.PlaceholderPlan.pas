@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.PlaceholderPlan;
+﻿unit Atlas.Plugin.Completion.PlaceholderPlan;
 
 // Entscheidungen des Platzhalter-Modus im Editor (#51, Atlas.IDE.Editor.Completion.Hosting.Placeholders), ohne VCL und Open Tools
 // API: welche Taste der Modus nimmt und was sie tut, die Verschiebung des Cursors durch angeglichene Platzhalter,
@@ -11,7 +11,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.Completion.Placeholders;
+  Atlas.Plugin.Completion.Contract;
 
 type
   /// <summary>Taste im Platzhalter-Modus.</summary>
@@ -76,6 +76,8 @@ type
       static;
     /// <summary>Editorspalte (1-basiert) der Fußzeile hinter ALineText.</summary>
     class function FooterColumn(const ALineText: string; ATabWidth: Integer): Integer; static;
+    /// <summary>Zeile und Zeichen (0-basiert) zum Offset AOffset in AText; Zeilen enden mit #10.</summary>
+    class procedure Locate(const AText: string; AOffset: Integer; out ALine, ACharacter: Integer); static;
   end;
 
 implementation
@@ -162,8 +164,8 @@ class function TAtlasPlaceholderPlan.SpanOn(const AText: string; const AField: T
 var
   mStartLine, mEndLine: Integer;
 begin
-  TAtlasPlaceholderSession.Locate(AText, AField.Start, mStartLine, ASpan.Start);
-  TAtlasPlaceholderSession.Locate(AText, AField.Stop, mEndLine, ASpan.Stop);
+  Locate(AText, AField.Start, mStartLine, ASpan.Start);
+  Locate(AText, AField.Stop, mEndLine, ASpan.Stop);
   Result := mStartLine = ALine;
   if Result and (mEndLine <> ALine) then
   begin
@@ -176,13 +178,35 @@ class function TAtlasPlaceholderPlan.FooterOn(const AText: string; const ACurren
 var
   mLine, mCharacter: Integer;
 begin
-  TAtlasPlaceholderSession.Locate(AText, ACurrent.Start, mLine, mCharacter);
+  Locate(AText, ACurrent.Start, mLine, mCharacter);
   Result := mLine = ALine;
 end;
 
 class function TAtlasPlaceholderPlan.FooterColumn(const ALineText: string; ATabWidth: Integer): Integer;
 begin
   Result := Length(TTextColumns.DisplayLine(ALineText, ATabWidth)) + 1 + cFooterGap;
+end;
+
+class procedure TAtlasPlaceholderPlan.Locate(const AText: string; AOffset: Integer; out ALine,
+  ACharacter: Integer);
+var
+  mIndex, mLineStart: Integer;
+begin
+  ALine := 0;
+  mLineStart := 0;
+  if AOffset > Length(AText) then
+  begin
+    AOffset := Length(AText);
+  end;
+  for mIndex := 1 to AOffset do
+  begin
+    if AText[mIndex] = #10 then
+    begin
+      Inc(ALine);
+      mLineStart := mIndex;
+    end;
+  end;
+  ACharacter := AOffset - mLineStart;
 end;
 
 end.

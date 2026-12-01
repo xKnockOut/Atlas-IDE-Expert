@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Parentheses;
+﻿unit Atlas.Plugin.Completion.Parentheses;
 
 // Klammern beim Übernehmen (#430): Nach "Add(|)" verfolgt Atlas die
 // automatisch eingefügte schließende Klammer in ihrer Zeile. Tippt man ")"

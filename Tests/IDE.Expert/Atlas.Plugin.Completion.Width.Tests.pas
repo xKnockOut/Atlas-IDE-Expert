@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Width.Tests;
+﻿unit Atlas.Plugin.Completion.Width.Tests;
 
 // Tests für die Breite des Vervollständigungs-Popups (#416, #415): Grenzen,
 // nur wachsen, gezogene Breite vor der Automatik, Grenzen des Panels.
@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TAtlasPopupWidthTests = class
   public
     [Test]
@@ -28,7 +27,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Completion.Width;
+  Atlas.Plugin.Completion.Width;
 
 { TAtlasPopupWidthTests }
 

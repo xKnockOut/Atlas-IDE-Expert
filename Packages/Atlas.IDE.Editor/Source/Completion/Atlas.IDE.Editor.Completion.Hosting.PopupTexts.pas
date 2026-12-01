@@ -90,7 +90,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.IDE.Editor.Completion.Sets,
+  Atlas.Plugin.Completion.Sets,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Completion.Hosting.Texts;
 

@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Editor.Completion.CommitPlan.Tests;
+﻿unit Atlas.Plugin.Completion.CommitPlan.Tests;
 
-// Übernehmen eines Eintrags (Atlas.IDE.Editor.Completion.CommitPlan): eingesetzter Text, Änderungen in Bytes, Schreibmarke,
+// Übernehmen eines Eintrags (Atlas.Plugin.Completion.CommitPlan): eingesetzter Text, Änderungen in Bytes, Schreibmarke,
 // Code-Vorlagen mit weiteren Änderungen, Wächter und Auffüllen.
 
 interface
@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TCompletionCommitPlanTests = class
   public
     [Test]
@@ -48,7 +47,7 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Editor.Completion.Placeholders,
-  Atlas.IDE.Editor.Completion.CommitPlan;
+  Atlas.Plugin.Completion.CommitPlan;
 
 function Context(const AText, ALineText: string; ALine, AWordStart, ACharacter: Integer): TAtlasCommitContext;
 begin

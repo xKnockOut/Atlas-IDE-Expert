@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Sets.Tests;
+﻿unit Atlas.Plugin.Completion.Sets.Tests;
 
 // Tests für Aufzählungen und Mengen in der Vervollständigung (#448): Rangfolge, Mengenmodus im Controller,
 // neuer Klammerinhalt und die Felder aus der Antwort des Servers. Dazu „Alle Werte einfügen“ für case (#449) und
@@ -11,7 +11,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TAtlasCompletionSetsTests = class
   public
     [Test]
@@ -48,7 +47,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.IDE.Editor.Completion.Sets,
+  Atlas.Plugin.Completion.Sets,
   Atlas.Plugin.Completion.Presentation,
   Atlas.IDE.Editor.Completion.Providers.Fixed,
   Atlas.IDE.Editor.Completion.Providers.Server,

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Parentheses.Tests;
+﻿unit Atlas.Plugin.Completion.Parentheses.Tests;
 
 // Tests für Klammern beim Übernehmen (#430) und die Vorschau im Editor (#434).
 
@@ -9,7 +9,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TAtlasParenthesesTests = class
   public
     [Test]
@@ -28,7 +27,6 @@ type
   end;
 
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TAtlasPreviewTests = class
   public
     [Test]
@@ -40,8 +38,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Completion.Parentheses,
-  Atlas.IDE.Editor.Completion.Preview;
+  Atlas.Plugin.Completion.Parentheses,
+  Atlas.Plugin.Completion.Preview;
 
 { TAtlasParenthesesTests }
 

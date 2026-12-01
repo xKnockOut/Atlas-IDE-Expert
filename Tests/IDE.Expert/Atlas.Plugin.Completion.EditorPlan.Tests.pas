@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Editor.Completion.EditorPlan.Tests;
+﻿unit Atlas.Plugin.Completion.EditorPlan.Tests;
 
-// Entscheidungen der Vervollständigung im Editor (Atlas.IDE.Editor.Completion.EditorPlan): Navigationstasten, Kürzel,
+// Entscheidungen der Vervollständigung im Editor (Atlas.Plugin.Completion.EditorPlan): Navigationstasten, Kürzel,
 // Commit-Zeichen, Präfix, Details und Überladungen.
 
 interface
@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TCompletionEditorPlanTests = class
   public
     [Test]
@@ -46,8 +45,7 @@ implementation
 uses
   System.Classes,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller,
-  Atlas.IDE.Editor.Completion.EditorPlan;
+  Atlas.Plugin.Completion.EditorPlan;
 
 function FullState: TAtlasCompletionCommandState;
 begin
