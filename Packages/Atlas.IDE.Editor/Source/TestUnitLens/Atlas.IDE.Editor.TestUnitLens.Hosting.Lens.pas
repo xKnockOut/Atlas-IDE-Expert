@@ -260,9 +260,9 @@ function TAtlasEditorTestUnitLens.Caption: string;
 begin
   case FInfo.Lens of
     TAtlasTestUnitLens.ToTest:
-      Result := TAtlasTestUnitLensStrings.Fmt(TAtlasTestUnitLensTextId.TestUnitLensTest, [FInfo.Counterpart]);
+      Result := TAtlasTestUnitLensTexts.Fmt(TAtlasTestUnitLensTextId.TestUnitLensTest, [FInfo.Counterpart]);
     TAtlasTestUnitLens.ToUnit:
-      Result := TAtlasTestUnitLensStrings.Fmt(TAtlasTestUnitLensTextId.TestUnitLensUnit, [FInfo.Counterpart]);
+      Result := TAtlasTestUnitLensTexts.Fmt(TAtlasTestUnitLensTextId.TestUnitLensUnit, [FInfo.Counterpart]);
     TAtlasTestUnitLens.CreateTest:
       Result := TAtlasStrings.Fmt(TAtlasTextId.TestUnitLensCreate, [FInfo.Counterpart]);
   else

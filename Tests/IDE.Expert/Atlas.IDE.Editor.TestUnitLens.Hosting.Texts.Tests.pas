@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
-  TAtlasTestUnitLensStringsTests = class
+  TAtlasTestUnitLensTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -25,9 +25,9 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.TestUnitLens.Hosting.Texts;
 
-{ TAtlasTestUnitLensStringsTests }
+{ TAtlasTestUnitLensTextsTests }
 
-procedure TAtlasTestUnitLensStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasTestUnitLensTextsTests.EveryTextExistsInBothLanguages;
 var
   mId: TAtlasTestUnitLensTextId;
   mGerman: string;
@@ -40,9 +40,9 @@ begin
     for mId := Low(TAtlasTestUnitLensTextId) to High(TAtlasTestUnitLensTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasTestUnitLensStrings.Text(mId);
+      mGerman := TAtlasTestUnitLensTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasTestUnitLensStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasTestUnitLensTexts.Text(mId), Ord(mId));
       Inc(mCount);
     end;
   finally
@@ -51,7 +51,7 @@ begin
   Assert.AreEqual(Ord(High(TAtlasTestUnitLensTextId)) + 1, mCount, 'jede Id geprüft');
 end;
 
-procedure TAtlasTestUnitLensStringsTests.FollowsLanguageOfBase;
+procedure TAtlasTestUnitLensTextsTests.FollowsLanguageOfBase;
 var
   mId: TAtlasTestUnitLensTextId;
   mGerman: string;
@@ -65,9 +65,9 @@ begin
     for mId := Low(TAtlasTestUnitLensTextId) to High(TAtlasTestUnitLensTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasTestUnitLensStrings.Text(mId);
+      mGerman := TAtlasTestUnitLensTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasTestUnitLensStrings.Text(mId) then
+      if mGerman <> TAtlasTestUnitLensTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -79,6 +79,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasTestUnitLensStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasTestUnitLensTextsTests);
 
 end.

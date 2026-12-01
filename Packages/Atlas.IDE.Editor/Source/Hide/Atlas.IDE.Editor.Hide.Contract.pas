@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  System.Types,
-  Atlas.Plugin.Settings.HiddenPlaces;
+  System.Types;
 
 type
 {$SCOPEDENUMS ON}
@@ -24,12 +23,13 @@ type
     /// <summary>Ordner der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); AFileName ist
     /// der Pfad der Datei. Ohne Projekt beide leer.</summary>
     function Folder(out AFileName: string): string;
-    /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit dem Grund in AFailure, bei
-    /// WriteFailed mit der Meldung in AError.</summary>
-    function Add(const APlace: TAtlasHiddenPlace; out AFileName: string; out AFailure: TAtlasHideTeamFileFailure;
-      out AError: string): Boolean;
-    /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
-    function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
+    /// <summary>Trägt die Stelle ein (Einstellung, Pfad relativ zur .atlas, Anker; '' = ganze Datei); AFileName
+    /// ist die geschriebene Datei. False mit dem Grund in AFailure, bei WriteFailed mit der Meldung in AError.
+    /// </summary>
+    function Add(const ASetting, APlaceFile, AAnchor: string; out AFileName: string;
+      out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
+    /// <summary>Nimmt die Stelle aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
+    function Remove(const AFileName, ASetting, APlaceFile, AAnchor: string): Boolean;
   end;
 
   /// <summary>Befehle des Features; leer (Default), solange das Feature nicht läuft.</summary>

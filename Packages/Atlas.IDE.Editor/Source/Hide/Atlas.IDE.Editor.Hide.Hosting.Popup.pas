@@ -176,7 +176,7 @@ begin
   mChoice.Target := ATarget;
   mChoice.Scope := TAtlasHideScope.Everywhere;
   mChoice.Settings := True;
-  AddChoice(AParent, TAtlasHideStrings.Text(TAtlasHideTextId.HideSettings), mChoice);
+  AddChoice(AParent, TAtlasHideTexts.Text(TAtlasHideTextId.HideSettings), mChoice);
 end;
 
 procedure TAtlasHideMenu.Build(const ATargets: TArray<TAtlasHideTarget>);
@@ -282,11 +282,11 @@ const
 begin
   if APlural then
   begin
-    Result := TAtlasHideStrings.Text(cPlural[AElement]);
+    Result := TAtlasHideTexts.Text(cPlural[AElement]);
   end
   else
   begin
-    Result := TAtlasHideStrings.Text(cSingular[AElement]);
+    Result := TAtlasHideTexts.Text(cSingular[AElement]);
   end;
 end;
 
@@ -294,11 +294,11 @@ class function TAtlasHideMenu.ScopeCaption(AElement: TAtlasDrawnElement; AScope:
 begin
   case AScope of
     TAtlasHideScope.Here:
-      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideHere);
+      Result := TAtlasHideTexts.Text(TAtlasHideTextId.HideHere);
     TAtlasHideScope.InFile:
-      Result := TAtlasHideStrings.Text(TAtlasHideTextId.HideInFile);
+      Result := TAtlasHideTexts.Text(TAtlasHideTextId.HideInFile);
   else
-    Result := TAtlasHideStrings.Fmt(TAtlasHideTextId.HideEverywhere, [ElementName(AElement, True)]);
+    Result := TAtlasHideTexts.Fmt(TAtlasHideTextId.HideEverywhere, [ElementName(AElement, True)]);
   end;
 end;
 
@@ -308,7 +308,7 @@ constructor TAtlasHideNoticeWindow.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   GuardFeature := TAtlasFeature.Hide;
-  SetAccessible(cUiaToolTipControlType, TAtlasHideStrings.Text(TAtlasHideTextId.HideNotice));
+  SetAccessible(cUiaToolTipControlType, TAtlasHideTexts.Text(TAtlasHideTextId.HideNotice));
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := cVisibleMs;
@@ -412,7 +412,7 @@ begin
   begin
     Exit;
   end;
-  mUndo := TAtlasHideStrings.Text(TAtlasHideTextId.HideUndo);
+  mUndo := TAtlasHideTexts.Text(TAtlasHideTextId.HideUndo);
   PutRun(ADraw, AX, AY, '  ·  ', Colors.Muted);
   FUndoRect := Rect(AX, AY, AX + Canvas.TextWidth(mUndo), AY + ATextHeight);
   if ADraw and FUndoHot then

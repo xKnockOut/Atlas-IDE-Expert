@@ -201,8 +201,8 @@ var
   mCalls: TArray<TAtlasRecursionCall>;
 begin
   mCalls := CallsAt(AFileName, ALine);
-  TAtlasRecursionMarks.TipText(mCalls, TAtlasGutterStrings.Text(TAtlasGutterTextId.RecursionTipDirect),
-    TAtlasGutterStrings.Text(TAtlasGutterTextId.RecursionTipChain), ATitle, AText);
+  TAtlasRecursionMarks.TipText(mCalls, TAtlasGutterTexts.Text(TAtlasGutterTextId.RecursionTipDirect),
+    TAtlasGutterTexts.Text(TAtlasGutterTextId.RecursionTipChain), ATitle, AText);
   Result := Length(mCalls) > 0;
 end;
 

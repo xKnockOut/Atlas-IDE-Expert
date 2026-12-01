@@ -14,7 +14,7 @@ type
     GutterAllActions, GutterNoFix, GutterOverridesTitle, GutterOverriddenTitle, GutterActionTitle, GutterActionText,
     GutterFixesFailed);
 
-  TAtlasGutterStrings = class
+  TAtlasGutterTexts = class
   public
     class function Text(AId: TAtlasGutterTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -54,14 +54,14 @@ const
      'Click opens the code actions for this line.',
      'Fixes not available: %s'));
 
-{ TAtlasGutterStrings }
+{ TAtlasGutterTexts }
 
-class function TAtlasGutterStrings.Text(AId: TAtlasGutterTextId): string;
+class function TAtlasGutterTexts.Text(AId: TAtlasGutterTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasGutterStrings.Fmt(AId: TAtlasGutterTextId; const AArgs: array of const): string;
+class function TAtlasGutterTexts.Fmt(AId: TAtlasGutterTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
 end;

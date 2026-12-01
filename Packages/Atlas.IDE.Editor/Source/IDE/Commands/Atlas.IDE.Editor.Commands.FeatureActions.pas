@@ -24,8 +24,17 @@ type
     class property Hide: TAtlasHideActions read FHide write FHide;
     /// <summary>Gliederungsfenster (#537).</summary>
     class property Outline: TAtlasOutlineActions read FOutline write FOutline;
+    /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
+    class procedure FoldsViewActivated; static;
   end;
 
 implementation
+
+{ TAtlasEditorFeatureActions }
+
+class procedure TAtlasEditorFeatureActions.FoldsViewActivated;
+begin
+  TAtlasRegionFoldActions.Run(FFolds.ViewActivated);
+end;
 
 end.

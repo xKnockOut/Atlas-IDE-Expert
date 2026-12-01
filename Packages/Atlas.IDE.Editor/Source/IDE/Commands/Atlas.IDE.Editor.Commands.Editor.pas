@@ -107,7 +107,6 @@ uses
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.EditorMenu;
 
@@ -223,11 +222,7 @@ begin
       TAtlasIdeMethodPlacement.Dismiss;
     end);
   // Regionen beim Öffnen (#1814): eine frisch geöffnete Datei bei ihrer ersten Anzeige falten.
-  TAtlasGuard.Run(TAtlasFeature.RegionFolds,
-    procedure
-    begin
-      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ViewActivated);
-    end);
+  TAtlasGuard.Run(TAtlasFeature.RegionFolds, TAtlasEditorFeatureActions.FoldsViewActivated);
 end;
 
 procedure TEditorNotifier.EditorViewModified(const EditWindow: INTAEditWindow; const EditView: IOTAEditView);

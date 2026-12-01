@@ -31,7 +31,7 @@ type
     ElementOwnershipHints, ElementOwnershipHintsPlural, ElementMutationResults, ElementMutationResultsPlural,
     ElementMovableUses, ElementMovableUsesPlural, ElementAssistantEdits, ElementAssistantEditsPlural);
 
-  TAtlasHideStrings = class
+  TAtlasHideTexts = class
   public
     class function Text(AId: TAtlasHideTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -229,14 +229,14 @@ const
      'AI change mark',
      'AI change marks'));
 
-{ TAtlasHideStrings }
+{ TAtlasHideTexts }
 
-class function TAtlasHideStrings.Text(AId: TAtlasHideTextId): string;
+class function TAtlasHideTexts.Text(AId: TAtlasHideTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasHideStrings.Fmt(AId: TAtlasHideTextId; const AArgs: array of const): string;
+class function TAtlasHideTexts.Fmt(AId: TAtlasHideTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
 end;

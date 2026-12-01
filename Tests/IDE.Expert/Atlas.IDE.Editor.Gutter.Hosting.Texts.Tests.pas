@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
-  TAtlasGutterStringsTests = class
+  TAtlasGutterTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -25,9 +25,9 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.Gutter.Hosting.Texts;
 
-{ TAtlasGutterStringsTests }
+{ TAtlasGutterTextsTests }
 
-procedure TAtlasGutterStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasGutterTextsTests.EveryTextExistsInBothLanguages;
 var
   mId: TAtlasGutterTextId;
   mGerman: string;
@@ -40,9 +40,9 @@ begin
     for mId := Low(TAtlasGutterTextId) to High(TAtlasGutterTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasGutterStrings.Text(mId);
+      mGerman := TAtlasGutterTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasGutterStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasGutterTexts.Text(mId), Ord(mId));
       Inc(mCount);
     end;
   finally
@@ -51,7 +51,7 @@ begin
   Assert.AreEqual(Ord(High(TAtlasGutterTextId)) + 1, mCount, 'jede Id geprüft');
 end;
 
-procedure TAtlasGutterStringsTests.FollowsLanguageOfBase;
+procedure TAtlasGutterTextsTests.FollowsLanguageOfBase;
 var
   mId: TAtlasGutterTextId;
   mGerman: string;
@@ -65,9 +65,9 @@ begin
     for mId := Low(TAtlasGutterTextId) to High(TAtlasGutterTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasGutterStrings.Text(mId);
+      mGerman := TAtlasGutterTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasGutterStrings.Text(mId) then
+      if mGerman <> TAtlasGutterTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -79,6 +79,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasGutterStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasGutterTextsTests);
 
 end.

@@ -40,9 +40,7 @@ uses
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Folds.Composition,
-  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
@@ -168,7 +166,6 @@ begin
   TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
   TAtlasFoldsComposition.Install;
-  TAtlasEditorFeatureActions.Folds := TAtlasFoldsComposition.Actions;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
   // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
@@ -184,7 +181,6 @@ begin
   TAtlasIdeExpressionType.Uninstall;
   TAtlasIdeMethodPlacement.Uninstall;
   TAtlasIdeBlockFolds.Uninstall;
-  TAtlasEditorFeatureActions.Folds := Default(TAtlasRegionFoldActions);
   TAtlasFoldsComposition.Uninstall;
   TAtlasIdeSmartPaste.Uninstall;
   TAtlasIdeWrapSelection.Uninstall;

@@ -12,7 +12,7 @@ type
   TAtlasTestUnitLensTextId = (
     TestUnitLensTest, TestUnitLensUnit);
 
-  TAtlasTestUnitLensStrings = class
+  TAtlasTestUnitLensTexts = class
   public
     class function Text(AId: TAtlasTestUnitLensTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -32,14 +32,14 @@ const
     ('→ Test unit %s',
      '→ Unit %s'));
 
-{ TAtlasTestUnitLensStrings }
+{ TAtlasTestUnitLensTexts }
 
-class function TAtlasTestUnitLensStrings.Text(AId: TAtlasTestUnitLensTextId): string;
+class function TAtlasTestUnitLensTexts.Text(AId: TAtlasTestUnitLensTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasTestUnitLensStrings.Fmt(AId: TAtlasTestUnitLensTextId; const AArgs: array of const): string;
+class function TAtlasTestUnitLensTexts.Fmt(AId: TAtlasTestUnitLensTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
 end;

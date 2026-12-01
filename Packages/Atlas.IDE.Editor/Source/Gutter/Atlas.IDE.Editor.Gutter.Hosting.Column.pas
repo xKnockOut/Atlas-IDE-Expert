@@ -293,11 +293,11 @@ function SeverityText(ASeverity: TAtlasProblemSeverity): string;
 begin
   case ASeverity of
     TAtlasProblemSeverity.Error:
-      Result := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterSeverityError);
+      Result := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterSeverityError);
     TAtlasProblemSeverity.Warning:
-      Result := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterSeverityWarning);
+      Result := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterSeverityWarning);
   else
-    Result := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterSeverityHint);
+    Result := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterSeverityHint);
   end;
 end;
 
@@ -338,7 +338,7 @@ var
 begin
   if AError <> '' then
   begin
-    APanel.AddLine(TAtlasGutterStrings.Fmt(TAtlasGutterTextId.GutterFixesFailed, [AError]));
+    APanel.AddLine(TAtlasGutterTexts.Fmt(TAtlasGutterTextId.GutterFixesFailed, [AError]));
   end;
   for mFix in AFixes do
   begin
@@ -349,7 +349,7 @@ begin
   end;
   if Length(APanel.Captions) = 0 then
   begin
-    APanel.AddLine(TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterNoFix));
+    APanel.AddLine(TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterNoFix));
   end;
 end;
 
@@ -728,8 +728,8 @@ begin
       mShown := ProblemPanel(ARow, AFetchFixes, mPanel);
     TAtlasGutterPanelKind.Action:
       begin
-        mPanel.Title := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterActionTitle);
-        mPanel.Text := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterActionText);
+        mPanel.Title := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterActionTitle);
+        mPanel.Text := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterActionText);
         mShown := True;
       end;
     TAtlasGutterPanelKind.Overrides:
@@ -772,7 +772,7 @@ begin
     mFixes := FState.Fixes(ARow.FileName, mProblems[0], mError);
     AddFixes(APanel, mFixes, mError, FApply);
   end;
-  APanel.AddLink(TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterAllActions), ActionsAction(ARow));
+  APanel.AddLink(TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterAllActions), ActionsAction(ARow));
 end;
 
 function TAtlasIdeGutterColumn.OverridesPanel(const ARow: TRow; var APanel: TPanel): Boolean;
@@ -787,17 +787,17 @@ begin
   end;
   if ARow.Symbol = TAtlasGutterSymbol.Overrides then
   begin
-    APanel.Title := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterOverridesTitle);
+    APanel.Title := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterOverridesTitle);
   end
   else
   begin
-    APanel.Title := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterOverriddenTitle);
+    APanel.Title := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterOverriddenTitle);
   end;
   // Beide Richtungen: Pfeile vor den Zielen und im Text.
   if TAtlasGutterPanel.Arrows(mEntry, mUp, mDown) then
   begin
-    APanel.Text := TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterOverridesTitle) + ' ↑ · ' +
-      TAtlasGutterStrings.Text(TAtlasGutterTextId.GutterOverriddenTitle) + ' ↓';
+    APanel.Text := TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterOverridesTitle) + ' ↑ · ' +
+      TAtlasGutterTexts.Text(TAtlasGutterTextId.GutterOverriddenTitle) + ' ↓';
   end;
   AddTargets(APanel, mEntry.Overrides, mUp);
   AddTargets(APanel, mEntry.Overridden, mDown);

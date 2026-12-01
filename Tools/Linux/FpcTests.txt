@@ -830,6 +830,9 @@ Atlas.UI.Editor.Strings.Tests
 Atlas.IDE.Editor.Hide.Hosting.Texts.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests
 Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
+Atlas.IDE.Editor.Folds.Texts.Tests
+Atlas.IDE.Editor.Folds.Regions.Tests
+Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.UI.EditorToolbar.Strings.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
