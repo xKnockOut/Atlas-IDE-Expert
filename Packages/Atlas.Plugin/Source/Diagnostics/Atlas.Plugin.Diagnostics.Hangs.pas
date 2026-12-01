@@ -23,7 +23,8 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.Plugin.Diagnostics.StartTimes;
+  Atlas.Plugin.Diagnostics.StartTimes,
+  Atlas.Plugin.Diagnostics.PluginTimings;
 
 type
   TAtlasActivity = class
@@ -102,6 +103,9 @@ type
   end;
 
   TAtlasHangMonitor = class
+  public const
+    /// <summary>So viele Atlas-Rahmen je Hänger nennt der Diagnosebericht.</summary>
+    cReportFrames = 8;
   private
     FThresholdMs: Integer;
     FCount: Integer;
@@ -117,6 +121,9 @@ type
     function Summary: string;
     /// <summary>Atlas beteiligt: laufende Aktion oder ein Rahmen aus einem Atlas-Modul.</summary>
     class function InvolvesAtlas(const AHang: TAtlasHang): Boolean; static;
+    /// <summary>Atlas-Teil des Stapels für den Diagnosebericht (#3291): die Atlas-Rahmen aus Frames (höchstens
+    /// cReportFrames), ohne einen darin AtlasFrame, und die Zahl der Rahmen anderer Module darüber.</summary>
+    class function AtlasPart(const AHang: TAtlasHang): TAtlasHangFrames; static;
     property ThresholdMs: Integer read FThresholdMs write FThresholdMs;
     property Count: Integer read FCount;
     property WithAtlas: Integer read FWithAtlas;
@@ -125,8 +132,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.PluginTimings;
+  Atlas.Plugin.Diagnostics.Guard;
 
 type
   TActivityScope = class(TInterfacedObject)
@@ -421,7 +427,7 @@ begin
     Inc(FWithAtlas);
   end;
   // Diagnose-Fenster, Reiter „Hänger“.
-  TAtlasPluginTimings.NoteHang(AHang.At, AHang.DurationMs, AHang.Activity, InvolvesAtlas(AHang));
+  TAtlasPluginTimings.NoteHang(AHang.At, AHang.DurationMs, AHang.Activity, InvolvesAtlas(AHang), AtlasPart(AHang));
   mLines := TStringBuilder.Create;
   try
     mLines.AppendFormat(cHangLine, [AHang.DurationMs, FormatDateTime('hh":"nn":"ss', AHang.At)]);
@@ -453,6 +459,41 @@ begin
     Result := mLines.ToString;
   finally
     mLines.Free;
+  end;
+end;
+
+function IsAtlasFrame(const AFrame: string): Boolean;
+begin
+  Result := AFrame.StartsWith('Atlas', True);
+end;
+
+class function TAtlasHangMonitor.AtlasPart(const AHang: TAtlasHang): TAtlasHangFrames;
+var
+  mFrame: string;
+begin
+  Result := Default(TAtlasHangFrames);
+  for mFrame in AHang.Frames do
+  begin
+    if not IsAtlasFrame(mFrame) then
+    begin
+      if Result.Frames = nil then
+      begin
+        Inc(Result.ForeignAbove);
+      end;
+    end
+    else if Length(Result.Frames) < cReportFrames then
+    begin
+      Result.Frames := Result.Frames + [mFrame];
+    end;
+  end;
+  if (Result.Frames = nil) and (AHang.AtlasFrame <> '') then
+  begin
+    Result.Frames := [AHang.AtlasFrame];
+    Result.Deeper := True;
+  end
+  else if Result.Frames = nil then
+  begin
+    Result.ForeignAbove := 0;
   end;
 end;
 
