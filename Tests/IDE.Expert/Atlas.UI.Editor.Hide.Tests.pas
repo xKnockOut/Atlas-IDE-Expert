@@ -63,7 +63,7 @@ uses
   Atlas.UI.Analysis.SettingsSection,
   Atlas.UI.Tests.SettingsSection,
   Atlas.UI.Bookmarks.SettingsSection,
-  Atlas.UI.Debug.SettingsSection,
+  Atlas.IDE.Debugger.Shell.SettingsSection,
   Atlas.UI.Rules.SettingsSection,
   Atlas.UI.Assistants.SettingsSection,
   Atlas.Plugin.Registration.Contract;

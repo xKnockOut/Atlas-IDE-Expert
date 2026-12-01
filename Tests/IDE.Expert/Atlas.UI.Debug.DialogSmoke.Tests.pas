@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Core.Debug.EditValue;
+  Atlas.IDE.Debugger.Debug.EditValue;
 
 type
   [TestFixture]
@@ -36,13 +36,13 @@ type
 implementation
 
 uses
-  Atlas.Core.Debug.LaunchGroups,
-  Atlas.Core.Debug.Reattach,
-  Atlas.UI.Debug.EditValueDialog,
-  Atlas.UI.Debug.LaunchGroupsDialog,
-  Atlas.UI.Debug.LogpointDialog,
-  Atlas.UI.Debug.ProcessChoice,
-  Atlas.UI.Debug.Viewer,
+  Atlas.IDE.Debugger.Debug.LaunchGroups,
+  Atlas.IDE.Debugger.Debug.Reattach,
+  Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
+  Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
+  Atlas.IDE.Debugger.Debug.Hosting.Viewer,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasDebuggerDialogSmokeTests }

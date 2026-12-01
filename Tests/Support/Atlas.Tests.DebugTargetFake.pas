@@ -11,8 +11,8 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Core.Debug.Contract,
-  Atlas.Core.Debug.Phases;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Phases;
 
 type
   /// <summary>Fehler, den ein Zuhörer im Test absichtlich wirft; Run fängt nur ihn.</summary>

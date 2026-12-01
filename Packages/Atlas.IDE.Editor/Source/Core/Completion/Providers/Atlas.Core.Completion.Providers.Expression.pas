@@ -6,7 +6,7 @@
 // FileName ist die Datei der Bezugszeile. Die IDE-Schicht gleicht diese Datei
 // vorher im Hauptthread ab; Fetch fragt atlas/expressionCompletion im
 // Hintergrund. Mit Trigger = TAtlasTriggers.cHistory kommt statt der
-// Anfrage der Verlauf (Atlas.Core.Debug.DialogCompletion). Die LSP-Einträge
+// Anfrage der Verlauf (Atlas.IDE.Debugger.Debug.DialogCompletion). Die LSP-Einträge
 // übersetzt AItemsOf, das die Komposition mit der Übersetzung der Quelle
 // Server belegt (Rollenmatrix: keine Providers untereinander).
 
