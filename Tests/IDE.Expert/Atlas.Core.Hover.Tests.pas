@@ -307,6 +307,7 @@ end;
 procedure TAtlasHoverTests.ReadsReassigned;
 var
   mData: TAtlasHoverData;
+  mBefore, mAfter: string;
 begin
   mData := Parse('{"contents": "x", "atlas": {"declaration": "Summe: Integer", "kind": "variable",' +
     '"reassigned": {"target": "locals", "writes": 3, "lines": [4, 6, 8]}}}');
@@ -322,10 +323,15 @@ begin
   mData.ReassignedWrites := 7;
   mData.ReassignedLines := TArray<Integer>.Create(0, 1, 2, 3, 4, 5, 6);
   Assert.AreEqual('7 x 1, 2, 3, 4, 5, ' + #$2026, mData.ReassignedText('eins %s', '%d x %s'));
+  // Für Verweise (#3331): Text vor und nach der Zeilenliste.
+  Assert.IsTrue(mData.ReassignedSplit('eins (Zeile %s)', '%d x (Zeilen %s)', mBefore, mAfter));
+  Assert.AreEqual('7 x (Zeilen ', mBefore);
+  Assert.AreEqual(')', mAfter);
   // Ausgeblendet (Einstellung aus oder Art nicht gewaehlt).
   mData.ClearReassigned;
   Assert.AreEqual('', mData.ReassignedTarget);
   Assert.AreEqual('', mData.ReassignedText('eins %s', '%d x %s'));
+  Assert.IsFalse(mData.ReassignedSplit('eins %s', '%d x %s', mBefore, mAfter));
   // Ohne Angabe nichts.
   mData := Parse(cHoverJson);
   Assert.AreEqual('', mData.ReassignedTarget);
