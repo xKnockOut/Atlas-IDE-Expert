@@ -52,8 +52,7 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Plugin.Settings.JsonText,
-  Atlas.Text.Json,
-  Atlas.Text.Arrays;
+  Atlas.Text.Json;
 
 const
   // Zeile einer Zuordnung: [Teilsystem, interface, implementation(, zählt)]; das vierte Feld fehlt bei älteren

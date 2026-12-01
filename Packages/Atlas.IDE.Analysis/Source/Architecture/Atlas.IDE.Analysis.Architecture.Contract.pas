@@ -277,8 +277,7 @@ type
 implementation
 
 uses
-  System.Math,
-  Atlas.Text.Arrays;
+  System.Math;
 
 { TAtlasArchResolution }
 
@@ -377,12 +376,17 @@ begin
 end;
 
 function TAtlasArchitectureModel.IndexOf(const AName: string): Integer;
+var
+  mIndex: Integer;
 begin
-  Result := TTextArrays.IndexOfText<TAtlasArchUnit>(Units, AName,
-    function(AUnit: TAtlasArchUnit): string
+  Result := -1;
+  for mIndex := 0 to High(Units) do
+  begin
+    if SameText(Units[mIndex].Name, AName) then
     begin
-      Result := AUnit.Name;
-    end);
+      Exit(mIndex);
+    end;
+  end;
 end;
 
 function TAtlasArchComparison.ResolutionDiffers: Boolean;

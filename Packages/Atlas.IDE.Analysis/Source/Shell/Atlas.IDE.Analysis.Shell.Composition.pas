@@ -20,14 +20,19 @@
 // TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 // gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
 // angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-// (Core.SymbolPath.Model, UI.SymbolPath.Chain) liegt in Base, weil das
-// Ergebnisfenster sie zeigt. Die Werte der Metrik-Lens holt Base
+// (Atlas.UI.SymbolPath.Chain) liegt in Base, weil das Ergebnisfenster sie
+// zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
 // (Atlas.IDE.EditorServices.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 // liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
 // Base über die Befehls-Id Atlas.UnitDependencies.
 // Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 // Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Modulklasse, Befehle und Menüeinträge stehen in Atlas.IDE.Analysis.Adapters.Module.
+// Die Modulklasse steht in Atlas.IDE.Analysis.Adapters.Module, Befehle und
+// Menüeinträge in Atlas.IDE.Analysis.Shell.Commands. Die Features sehen Base
+// nur über Foundation und Platform; was sie sonst von Base brauchen
+// (Ergebnisfenster, Statusfeld, Abruf der Metriken, settings.json, neue
+// Units), reicht diese Unit als Dienste herein und löst es beim Abmelden
+// (#3093).
 
 interface
 
@@ -66,7 +71,14 @@ uses
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Analysis.MetricsLens.Caption,
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens,
-  Atlas.IDE.Analysis.Adapters.Module;
+  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Generate.NewFile,
+  Atlas.IDE.Analysis.RoleUnit.Contract,
+  Atlas.IDE.Analysis.RoleUnit.Providers.Rules,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Command,
+  Atlas.IDE.Analysis.Adapters.Module,
+  Atlas.IDE.Analysis.Shell.Commands;
 
 const
   /// <summary>Kennung der Metrik-Lens beim Abruf von Base.</summary>
@@ -76,6 +88,7 @@ const
 
 var
   GScope: IAtlasModuleScope;
+  GModule: TAtlasAnalysisModule;
   GArchitectureStarted: Boolean;
   GUnitRelationsStarted: Boolean;
   GHotspotsStarted: Boolean;
@@ -436,6 +449,63 @@ begin
       StopMetricsLens)];
 end;
 
+{ Unit nach Architekturrolle (#1821) }
+
+/// <summary>JSON-Text von "rules" aus atlas.json des aktiven Projekts; '' ohne.</summary>
+function ProjectRules: string;
+var
+  mRoot: TJSONObject;
+  mRules: TJSONValue;
+begin
+  Result := '';
+  mRoot := TAtlasProjectSettings.ReadProject;
+  try
+    if mRoot <> nil then
+    begin
+      mRules := mRoot.GetValue('rules');
+      if mRules <> nil then
+      begin
+        Result := mRules.ToJSON;
+      end;
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+function GroupFiles: TArray<string>;
+var
+  mKey: string;
+begin
+  Result := TAtlasIdeProblemFiles.GroupFiles(mKey);
+end;
+
+procedure HostMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+function CreateUnit(const AFileName, AText: string; out AError: string): Boolean;
+begin
+  Result := TAtlasIdeNewFile.CreateUnit(AFileName, AText, AError);
+end;
+
+/// <summary>Regeln und Dienste des Assistenten ab der Anmeldung: Er steht in Datei › Neu › Weitere, auch ohne
+/// laufende Teile.</summary>
+procedure UseRoleUnit;
+var
+  mRules: IAtlasRoleUnitRules;
+  mServices: TAtlasRoleUnitServices;
+begin
+  mRules := TAtlasRoleUnitRules.Create;
+  mServices := Default(TAtlasRoleUnitServices);
+  mServices.ProjectRules := ProjectRules;
+  mServices.GroupFiles := GroupFiles;
+  mServices.Message := HostMessage;
+  mServices.CreateUnit := CreateUnit;
+  TAtlasIdeRoleUnit.Use(mRules, mServices);
+end;
+
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
@@ -469,7 +539,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasAnalysisModule.Create(ApplyLensSettings);
+  mModule := TAtlasAnalysisModule.Create(AnalysisModuleParts(ApplyLensSettings));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do
@@ -481,12 +551,26 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   ProvideSettingsSections;
+  UseRoleUnit;
+  GModule := mModule;
   Result := True;
+end;
+
+/// <summary>Nach dem Abmelden erreicht nichts mehr das Modul (Regel 3): Dienste des Assistenten und Teile der
+/// Modulklasse lösen.</summary>
+procedure ReleaseModule;
+begin
+  TAtlasIdeRoleUnit.Use(nil, Default(TAtlasRoleUnitServices));
+  if GModule <> nil then
+  begin
+    GModule.ReleaseParts;
+    GModule := nil;
+  end;
 end;
 
 procedure UnregisterModule;
 begin
-  TAtlasModuleHost.Unregister(GScope, TAtlasAnalysisModule.cModuleId, HInstance, nil);
+  TAtlasModuleHost.Unregister(GScope, TAtlasAnalysisModule.cModuleId, HInstance, ReleaseModule);
 end;
 
 initialization
