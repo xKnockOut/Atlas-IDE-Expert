@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Completion.Favorites;
+﻿unit Atlas.Plugin.Completion.SavedFavorites;
 
 // Angeheftete Favoriten (#458) für die IDE: eine Instanz für das ganze Plugin, gelesen aus
 // %APPDATA%\Atlas\favorites.json beim ersten Zugriff (neben usage.json der lernenden Gewichtung, #418) und

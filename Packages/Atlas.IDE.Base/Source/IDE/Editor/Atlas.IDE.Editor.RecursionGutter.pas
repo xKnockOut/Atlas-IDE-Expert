@@ -92,7 +92,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Editor.LensSession,
+  Atlas.ToolsApi.EditorLines.LensSession,
   Atlas.ToolsApi.Editor.Snapshot;
 
 { TAtlasIdeRecursionGutter }

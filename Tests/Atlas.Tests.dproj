@@ -1237,7 +1237,9 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Usage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Ranking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Favorites.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.SavedFavorites.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Favorites.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.SavedFavorites.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\UI\BuildPipeline\Atlas.UI.BuildPipeline.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\UI\Welcome\Atlas.UI.Welcome.Strings.pas"/>

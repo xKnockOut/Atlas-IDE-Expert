@@ -51,7 +51,7 @@ uses
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Completion.History,
-  Atlas.IDE.Completion.Favorites,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

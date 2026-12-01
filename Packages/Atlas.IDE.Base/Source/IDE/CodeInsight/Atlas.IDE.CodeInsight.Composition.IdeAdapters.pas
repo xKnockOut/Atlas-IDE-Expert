@@ -57,7 +57,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Editor.WorkspaceEdit,
-  Atlas.IDE.Editor.Surfaces,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.Adapters.EditEnvironment,
   Atlas.IDE.Editor.Adapters.EditSurface,
   Atlas.IDE.Commands.Adapters.PaletteRegistry,

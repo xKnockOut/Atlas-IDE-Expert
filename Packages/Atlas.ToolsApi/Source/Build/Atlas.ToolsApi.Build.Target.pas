@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Target;
+﻿unit Atlas.ToolsApi.Build.Target;
 
 // Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den
 // Server (#615). Der Problem-Controller ruft Tick etwa einmal je Sekunde im

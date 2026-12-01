@@ -3,7 +3,7 @@
 // Bezeichner live mitziehen (#658, experimentell) im Editor. Was eine Taste
 // aus dem Namen macht und wie er in alle Vorkommen kommt, rechnet
 // Atlas.Core.Editor.LinkedEditing; den Ablauf der Sitzung im Puffer führt
-// Atlas.Core.Editor.LinkedSession über Atlas.IDE.Editor.Surfaces. Hier
+// Atlas.Core.Editor.LinkedSession über Atlas.ToolsApi.Editor.Surfaces. Hier
 // bleiben Anfrage, Tasten, Takt, Statusfeld und Zeichnen.
 // - Ruht der Cursor auf einem Bezeichner, fragt Atlas im Hintergrund den
 //   Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Nur
@@ -134,8 +134,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Editor.Surfaces,
-  Atlas.IDE.Editor.PaintedLine,
+  Atlas.ToolsApi.Editor.Surfaces,
+  Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Keys.Hook;
 
 /// <summary>Antwort an die laufende Instanz; nach dem Abbau verworfen.</summary>

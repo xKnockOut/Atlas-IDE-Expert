@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Foundation.LineTracker,
+  Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.CodeInsight.Manager.Queries,
   Atlas.IDE.CodeInsight.Sources,

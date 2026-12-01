@@ -25,7 +25,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.PluginSettings,
-  Atlas.IDE.Completion.Favorites,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.EditorContributions,

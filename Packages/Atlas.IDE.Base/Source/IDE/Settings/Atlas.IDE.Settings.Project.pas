@@ -83,7 +83,7 @@ uses
   Atlas.Plugin.Settings.Validation,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Build.Target,
-  Atlas.IDE.Build.Target,
+  Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.ProjectDialog,

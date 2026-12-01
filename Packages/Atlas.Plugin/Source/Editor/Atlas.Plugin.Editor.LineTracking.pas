@@ -19,7 +19,7 @@
 //   zum Dateiende endet eine Zeile hinter der letzten). Das ist eine von drei
 //   Vorkehrungen gegen eine Zugriffsverletzung beim Vergrößern der Zeilentabelle
 //   des Editors (die anderen: nicht beim Zeichnen anmelden, veraltete Tracker
-//   nicht anfassen, siehe Atlas.IDE.Foundation.LineTracker). Welche davon die
+//   nicht anfassen, siehe Atlas.ToolsApi.EditorLines.Tracker). Welche davon die
 //   Ursache trifft, ist nicht eingegrenzt; jede gilt vorsorglich.
 //   Untracked setzt einen Stand ohne Verfolgung: jede Zeile ist sie selbst, und
 //   bis zum nächsten Stand meldet niemand neu an.

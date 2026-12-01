@@ -12,7 +12,7 @@
 // fertig sind (Collect) bzw. bis WaitStopped auf sie wartet. Der Manager
 // schließt dazwischen die Verbindung, damit laufende Anfragen sofort
 // zurückkehren. Nebenbei meldet UpdateTarget Konfiguration, Plattform und
-// Defines der IDE an den Server (Atlas.IDE.Build.Target).
+// Defines der IDE an den Server (Atlas.ToolsApi.Build.Target).
 // Nur die Kompositionswurzel legt den Adapter an
 // (Atlas.IDE.CodeInsight.Composition.IdeAdapters).
 
@@ -24,7 +24,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Problems.Contract.Sync,
-  Atlas.IDE.Build.Target,
+  Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Problems.Controller;
 
 type
