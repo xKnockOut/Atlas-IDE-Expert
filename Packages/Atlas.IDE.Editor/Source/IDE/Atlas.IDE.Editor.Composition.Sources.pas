@@ -29,7 +29,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Signature.Editor,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,

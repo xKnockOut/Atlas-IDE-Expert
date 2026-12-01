@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.PatternContinuation,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Completion.Preview;
+  Atlas.IDE.Editor.Completion.Hosting.Preview;
 
 type
   TAtlasIdePatternContinuation = class

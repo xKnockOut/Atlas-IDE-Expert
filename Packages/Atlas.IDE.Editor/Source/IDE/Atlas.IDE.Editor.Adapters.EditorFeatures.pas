@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Signature.Editor,
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.InlayHints.Editor,

@@ -123,8 +123,8 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,
-  Atlas.Core.Completion.Placeholders,
-  Atlas.Core.Completion.Providers.Snippets,
+  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Snippets,
   Atlas.Tests.SourceText;
 
 const

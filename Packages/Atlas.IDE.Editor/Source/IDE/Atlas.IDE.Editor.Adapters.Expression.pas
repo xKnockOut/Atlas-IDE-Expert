@@ -11,9 +11,9 @@ uses
   System.SysUtils,
   System.SyncObjs,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract,
-  Atlas.Core.Completion.Controller,
-  Atlas.UI.Completion.Popup,
+  Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 type

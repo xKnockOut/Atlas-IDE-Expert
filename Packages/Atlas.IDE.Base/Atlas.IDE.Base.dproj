@@ -240,11 +240,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.WorkspaceEdits.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas"/>
-        <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Snippets.pas"/>
-        <DCCReference Include="Source\Core\Completion\Internals\Atlas.Core.Completion.Internals.Async.pas"/>
-        <DCCReference Include="Source\Core\Completion\Providers\Atlas.Core.Completion.Providers.Fixed.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.Contract.DebugValue.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.DebugValue.pas"/>

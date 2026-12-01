@@ -36,7 +36,7 @@ uses
   Atlas.Core.Editor.LearnedSuggestions,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Completion.Preview;
+  Atlas.IDE.Editor.Completion.Hosting.Preview;
 
 type
   /// <summary>Feld im Statusfeld setzen; leerer Text entfernt es.</summary>

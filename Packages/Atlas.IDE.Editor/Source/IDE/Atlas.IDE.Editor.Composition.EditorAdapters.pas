@@ -11,10 +11,10 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Completion.Editor;
+  Atlas.IDE.Editor.Completion.Hosting.Editor;
 
 /// <summary>Fabriken der Fenster-Adapter einsetzen (TAtlasCompletionViews, TAtlasSignatureViews,
 /// TAtlasHoverMeasures).</summary>
@@ -39,14 +39,14 @@ uses
   Atlas.Vcl.Popup.Styled,
   Atlas.Core.Hover.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Core.Completion.Providers.Server,
-  Atlas.Core.Completion.Providers.Snippets,
-  Atlas.Core.Completion.Providers.XmlDoc,
-  Atlas.Core.Completion.Providers.Expression,
+  Atlas.IDE.Editor.Completion.Providers.Server,
+  Atlas.IDE.Editor.Completion.Providers.Snippets,
+  Atlas.IDE.Editor.Completion.Providers.XmlDoc,
+  Atlas.IDE.Editor.Completion.Providers.Expression,
   Atlas.Core.Signature.Providers.Server,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.UI.Completion.Popup,
-  Atlas.UI.Completion.Adapters.PopupView,
+  Atlas.IDE.Editor.Completion.Hosting.Popup,
+  Atlas.IDE.Editor.Completion.Hosting.PopupView,
   Atlas.UI.Signature.Hint,
   Atlas.UI.Signature.Adapters.HintView,
   Atlas.UI.Hover.Tip,

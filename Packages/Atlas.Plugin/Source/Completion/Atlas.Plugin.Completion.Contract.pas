@@ -5,7 +5,7 @@
 // damit Matching und Darstellung (Atlas.Plugin.Completion.Matching,
 // .Presentation) und andere Module (Watch-Fenster des Debuggers, Suche) sie
 // ohne die Vervollständigung selbst nutzen. Quellen, Senken und Ansichten
-// stehen im Contract des Features (Atlas.Core.Completion.Contract).
+// stehen im Contract des Features (Atlas.IDE.Editor.Completion.Contract).
 
 interface
 

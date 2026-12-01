@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Signature.Editor;
 
 type

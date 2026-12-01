@@ -816,7 +816,7 @@ Atlas.UI.Build.Strings.Tests
 Atlas.UI.BuildPipeline.Strings.Tests
 Atlas.UI.CodeInsight.Strings.Tests
 Atlas.UI.Commands.Strings.Tests
-Atlas.UI.Completion.Strings.Tests
+Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.UI.Debug.Strings.Tests
 Atlas.UI.Debug.Memory.Strings.Tests
 Atlas.UI.Debug.Profile.Strings.Tests
@@ -918,9 +918,9 @@ Atlas.Core.Tests.Log.Tests
 Atlas.Core.InlayHints.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.Core.Editor.InlayPlan.Tests
-Atlas.Core.Editor.PlaceholderPlan.Tests
+Atlas.IDE.Editor.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
-Atlas.Core.Completion.CommitPlan.Tests
+Atlas.IDE.Editor.Completion.CommitPlan.Tests
 Atlas.Core.Debug.EvaluateRows.Tests
 Atlas.Core.Debug.EvalSlices.Tests
 Atlas.Core.Debug.DialogInput.Tests
