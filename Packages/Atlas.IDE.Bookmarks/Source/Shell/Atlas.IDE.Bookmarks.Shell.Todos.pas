@@ -25,9 +25,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Results.Model,
-  Atlas.Core.Projects.Todos,
+  Atlas.Plugin.Projects.Todos,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Strings;
@@ -114,7 +114,7 @@ var
   mFilter: TAtlasTodoFilter;
 begin
   // Abgeschaltet: auch über Tastenkürzel oder „Ausprobieren“ nichts tun.
-  if (AScope = nil) or not TAtlasIdeSettings.Current.TodoList then
+  if (AScope = nil) or not TAtlasSettings.Current.TodoList then
   begin
     Exit;
   end;
@@ -150,7 +150,7 @@ procedure FilterProjectTodos(const AScope: IAtlasModuleScope);
 var
   mFilter: TAtlasTodoFilter;
 begin
-  if not TAtlasIdeSettings.Current.TodoList then
+  if not TAtlasSettings.Current.TodoList then
   begin
     Exit;
   end;

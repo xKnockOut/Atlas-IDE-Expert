@@ -158,7 +158,7 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Host;
 
@@ -178,7 +178,7 @@ end;
 
 function Enabled(AReport: Boolean): Boolean;
 begin
-  Result := (TAtlasIdeBookmarks.FState.Lists <> nil) and TAtlasIdeSettings.Current.BookmarksNamed;
+  Result := (TAtlasIdeBookmarks.FState.Lists <> nil) and TAtlasSettings.Current.BookmarksNamed;
   if not Result and AReport and (TAtlasIdeBookmarks.FState.Lists <> nil) then
   begin
     TAtlasIdeBookmarks.Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDisabled));
@@ -188,7 +188,7 @@ end;
 function Available(AReport: Boolean): Boolean;
 begin
   Result := (TAtlasIdeBookmarks.FState.Lists <> nil) and
-    TAtlasBookmarksPlan.Available(TAtlasIdeSettings.Current.BookmarksNamed, TAtlasIdeSettings.Current.QuickBookmarks);
+    TAtlasBookmarksPlan.Available(TAtlasSettings.Current.BookmarksNamed, TAtlasSettings.Current.QuickBookmarks);
   if not Result and AReport and (TAtlasIdeBookmarks.FState.Lists <> nil) then
   begin
     TAtlasIdeBookmarks.Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.BookmarksDisabled));
@@ -199,10 +199,10 @@ procedure CheckStorage;
 begin
   // Ablage umgeschaltet: Listen aus der jeweils gültigen Datei neu lesen.
   if (TAtlasIdeBookmarks.FState.Lists <> nil) and
-    (TAtlasIdeBookmarks.FState.Shared <> TAtlasIdeSettings.Current.BookmarksShared) then
+    (TAtlasIdeBookmarks.FState.Shared <> TAtlasSettings.Current.BookmarksShared) then
   begin
     TAtlasIdeBookmarks.FState.Lists.Clear;
-    TAtlasIdeBookmarks.FState.Shared := TAtlasIdeSettings.Current.BookmarksShared;
+    TAtlasIdeBookmarks.FState.Shared := TAtlasSettings.Current.BookmarksShared;
   end;
 end;
 
@@ -334,7 +334,7 @@ begin
   if FState.Lists = nil then
   begin
     FState.Lists := TDictionary<string, TAtlasBookmarkList>.Create;
-    FState.Shared := TAtlasIdeSettings.Current.BookmarksShared;
+    FState.Shared := TAtlasSettings.Current.BookmarksShared;
   end;
   if FState.ProjectOf = nil then
   begin
@@ -395,7 +395,7 @@ begin
       FState.Status('');
     end;
   end;
-  if FState.Shared <> TAtlasIdeSettings.Current.BookmarksShared then
+  if FState.Shared <> TAtlasSettings.Current.BookmarksShared then
   begin
     CheckStorage;
     FState.ProjectOf.Clear;
@@ -697,7 +697,7 @@ end;
 
 class function TAtlasIdeBookmarks.QuickOn(AReport: Boolean): Boolean;
 begin
-  Result := (FState.Lists <> nil) and TAtlasIdeSettings.Current.QuickBookmarks;
+  Result := (FState.Lists <> nil) and TAtlasSettings.Current.QuickBookmarks;
   if not Result and AReport and (FState.Lists <> nil) then
   begin
     Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.QuickBookmarkDisabled));
@@ -707,8 +707,8 @@ end;
 class function TAtlasIdeBookmarks.ColumnShown: Boolean;
 begin
   // Nicht allein die Einstellung: Fehlt die Spalte, blieben Marker sonst ganz unsichtbar (#1281).
-  Result := TAtlasBookmarksPlan.ColumnShown(FState.ColumnPainted, TAtlasIdeSettings.Current.QuickBookmarks,
-    TAtlasIdeSettings.Current.QuickBookmarksGutter);
+  Result := TAtlasBookmarksPlan.ColumnShown(FState.ColumnPainted, TAtlasSettings.Current.QuickBookmarks,
+    TAtlasSettings.Current.QuickBookmarksGutter);
 end;
 
 class function TAtlasIdeBookmarks.PrepareFile(const AFileName: string; out AProject, AText: string;

@@ -27,6 +27,9 @@ function SummaryTimeOf(const AText: string): TDateTime;
 /// <summary>Schlüssel eines Projektpfads: getrimmt, „/“ als „\“, a–z groß (Pfade unter Windows ohne Rücksicht
 /// auf Groß- und Kleinschreibung).</summary>
 function SummaryNormalizedPath(const AProject: string): string;
+/// <summary>Kurzer, stabiler Dateiname zu einem Projektpfad: FNV-1a (64 Bit) über den normalisierten Pfad
+/// (SummaryNormalizedPath) als UTF-16, 16 Hex-Ziffern, klein.</summary>
+function SummaryKeyOf(const AProject: string): string;
 
 implementation
 
@@ -123,5 +126,31 @@ begin
     end;
   end;
 end;
+
+// FNV-1a rechnet modulo 2^64: die Überlaufprüfung ist nur hier aus, danach wie vorher (#972).
+{$IFOPT Q+}{$DEFINE ATLAS_HASH_UEBERLAUF}{$Q-}{$ENDIF}
+function SummaryKeyOf(const AProject: string): string;
+const
+  cOffset: UInt64 = $CBF29CE484222325;
+  cPrime: UInt64 = $00000100000001B3;
+var
+  mText: string;
+  mHash: UInt64;
+  mIndex: Integer;
+  mUnit_: Word;
+begin
+  mText := SummaryNormalizedPath(AProject);
+  mHash := cOffset;
+  for mIndex := 1 to Length(mText) do
+  begin
+    // UTF-16-Einheit als zwei Bytes, das niedrige zuerst.
+    mUnit_ := Ord(mText[mIndex]);
+    mHash := (mHash xor Lo(mUnit_)) * cPrime;
+    mHash := (mHash xor Hi(mUnit_)) * cPrime;
+  end;
+  // Alle Stellen, klein geschrieben.
+  Result := LowerCase(IntToHex(mHash, SizeOf(mHash) * 2));
+end;
+{$IFDEF ATLAS_HASH_UEBERLAUF}{$Q+}{$UNDEF ATLAS_HASH_UEBERLAUF}{$ENDIF}
 
 end.

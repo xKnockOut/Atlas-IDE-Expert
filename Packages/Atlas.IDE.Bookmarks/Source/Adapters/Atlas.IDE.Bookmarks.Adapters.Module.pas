@@ -55,8 +55,8 @@ uses
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Plan,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteService,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
@@ -76,46 +76,46 @@ end;
 
 function NotesVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Notes;
+  Result := TAtlasSettings.Current.Notes;
 end;
 function BookmarksNamedVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.BookmarksNamed;
+  Result := TAtlasSettings.Current.BookmarksNamed;
 end;
 function QuickBookmarksVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.QuickBookmarks;
+  Result := TAtlasSettings.Current.QuickBookmarks;
 end;
 function BookmarksWindowVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.BookmarksNamed or TAtlasIdeSettings.Current.QuickBookmarks;
+  Result := TAtlasSettings.Current.BookmarksNamed or TAtlasSettings.Current.QuickBookmarks;
 end;
 function TodoListVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TodoList;
+  Result := TAtlasSettings.Current.TodoList;
 end;
 /// <summary>Taste von „Lesezeichen setzen…“ (#622); 0, solange bookmarks.named aus ist.</summary>
 function BookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasIdeSettings.Current.BookmarksNamed,
-    TAtlasIdeSettings.Current.BookmarkKey);
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
+    TAtlasSettings.Current.BookmarkKey);
 end;
 /// <summary>Akkord der schnellen Lesezeichen (#1104); 0, solange sie aus sind oder die Wartezeit 0 ist (dann bleibt
 /// Strg+Umschalt+K bei der IDE).</summary>
 function QuickBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.ChordKey(TAtlasIdeSettings.Current.QuickBookmarks,
-    TAtlasIdeSettings.Current.QuickBookmarkChordWait, TAtlasIdeSettings.Current.QuickBookmarkKey);
+  Result := TAtlasBookmarksPlan.ChordKey(TAtlasSettings.Current.QuickBookmarks,
+    TAtlasSettings.Current.QuickBookmarkChordWait, TAtlasSettings.Current.QuickBookmarkKey);
 end;
 function NextBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasIdeSettings.Current.QuickBookmarks,
-    TAtlasIdeSettings.Current.NextBookmarkKey);
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
+    TAtlasSettings.Current.NextBookmarkKey);
 end;
 function PreviousBookmarkKey: Integer;
 begin
-  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasIdeSettings.Current.QuickBookmarks,
-    TAtlasIdeSettings.Current.PreviousBookmarkKey);
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
+    TAtlasSettings.Current.PreviousBookmarkKey);
 end;
 
 { Befehle }
@@ -324,7 +324,7 @@ var
   mChord: TAtlasModuleKey;
 begin
   Result := nil;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   // Benannte Lesezeichen (#622): aus = keine Taste, die IDE-Lesezeichen bleiben unberührt.
   if mSettings.BookmarksNamed then
   begin
@@ -367,7 +367,7 @@ begin
   // bookmarks.named und bookmarks.shared (#622).
   TAtlasIdeBookmarks.ApplySettings;
   // bookmarks.quick aus: ein halb gedrückter Akkord gehört wieder der IDE (#1104).
-  if not TAtlasIdeSettings.Current.QuickBookmarks then
+  if not TAtlasSettings.Current.QuickBookmarks then
   begin
     TAtlasIdeQuickChord.Release;
   end;

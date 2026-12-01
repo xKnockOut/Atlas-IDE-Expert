@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 const
   // Band: drei Viertel der Symbolbreite, mindestens 4 Pixel; Kerbe ein Viertel der Höhe.
@@ -74,7 +74,7 @@ end;
 
 function TAtlasIdeBookmarksGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.BookmarksNamed;
+  Result := TAtlasSettings.Current.BookmarksNamed;
 end;
 
 procedure TAtlasIdeBookmarksGutter.Track(const AFileName, AText: string; AOpened: Boolean);

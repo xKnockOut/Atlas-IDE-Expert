@@ -51,7 +51,7 @@ uses
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteService,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 const
   // Umgeknickte Ecke ein Drittel der Breite, Textzeilen im Abstand eines Viertels der Höhe.
@@ -75,7 +75,7 @@ end;
 
 function TAtlasIdeNotesGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Notes;
+  Result := TAtlasSettings.Current.Notes;
 end;
 
 procedure TAtlasIdeNotesGutter.Track(const AFileName, AText: string; AOpened: Boolean);

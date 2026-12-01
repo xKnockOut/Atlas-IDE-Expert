@@ -74,7 +74,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service;
 
@@ -313,7 +313,7 @@ begin
     mFileName := mView.Buffer.FileName;
   end;
   mScope := TAtlasQuickScope.Project;
-  if SameText(TAtlasIdeSettings.Current.QuickBookmarksScope, 'file') then
+  if SameText(TAtlasSettings.Current.QuickBookmarksScope, 'file') then
   begin
     mScope := TAtlasQuickScope.CurrentFile;
   end;
@@ -344,7 +344,7 @@ var
   mProject, mText: string;
   mCurrent: TAtlasBookmarkList;
 begin
-  if not TAtlasIdeBookmarks.QuickOn(True) or not TAtlasIdeSettings.Current.QuickBookmarksGutterClick or
+  if not TAtlasIdeBookmarks.QuickOn(True) or not TAtlasSettings.Current.QuickBookmarksGutterClick or
     not TAtlasIdeBookmarks.PrepareFile(AFileName, mProject, mText, mCurrent) then
   begin
     Exit;
@@ -516,7 +516,7 @@ var
 begin
   // Nur, wenn die Spalte wirklich zeichnet: Die IDE-Lesezeichen werden dort entfernt, ohne Spalte wären die
   // übernommenen nirgends mehr zu sehen (#1281).
-  if not TAtlasIdeBookmarks.QuickOn(False) or not TAtlasIdeSettings.Current.QuickBookmarksImportIde or
+  if not TAtlasIdeBookmarks.QuickOn(False) or not TAtlasSettings.Current.QuickBookmarksImportIde or
     not TAtlasIdeBookmarks.ColumnShown or (AFileName = '') then
   begin
     Exit;

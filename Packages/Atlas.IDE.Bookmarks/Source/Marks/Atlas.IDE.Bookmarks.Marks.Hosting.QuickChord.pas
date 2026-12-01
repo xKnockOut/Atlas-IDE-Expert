@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
   Atlas.IDE.Foundation.Host;
 
@@ -109,7 +109,7 @@ begin
   begin
     Exit;
   end;
-  case TAtlasQuickBookmarks.Chord(TAtlasIdeSettings.Current.QuickBookmarkChordWait,
+  case TAtlasQuickBookmarks.Chord(TAtlasSettings.Current.QuickBookmarkChordWait,
     Integer(TThread.GetTickCount64 - FStarted), AKey) of
     TAtlasChordAction.PassOn:
       begin
@@ -152,7 +152,7 @@ begin
       Exit;
     end;
     mElapsed := Integer(TThread.GetTickCount64 - FStarted);
-    if TAtlasQuickBookmarks.Chord(TAtlasIdeSettings.Current.QuickBookmarkChordWait, mElapsed, 0) =
+    if TAtlasQuickBookmarks.Chord(TAtlasSettings.Current.QuickBookmarkChordWait, mElapsed, 0) =
       TAtlasChordAction.Toggle then
     begin
       Finish;
@@ -207,7 +207,7 @@ var
 begin
   mInputs := nil;
   mPressed := nil;
-  mBase := Word(TAtlasIdeSettings.Current.QuickBookmarkKey);
+  mBase := Word(TAtlasSettings.Current.QuickBookmarkKey);
   // Umschalttasten des ersten Teils, die der Nutzer nicht mehr hält, kurz selbst drücken.
   if ((mBase and scCtrl) <> 0) and (GetKeyState(VK_CONTROL) >= 0) then
   begin
@@ -244,7 +244,7 @@ end;
 
 procedure TChordState.Start;
 begin
-  FBaseKey := Word(TAtlasIdeSettings.Current.QuickBookmarkKey) and $00FF;
+  FBaseKey := Word(TAtlasSettings.Current.QuickBookmarkKey) and $00FF;
   FStarted := TThread.GetTickCount64;
   FWaiting := True;
   if not TAtlasKeyHook.Contains(Self) then
@@ -272,7 +272,7 @@ begin
   end;
   State.FPassAt := 0;
   Result := True;
-  mWait := TAtlasIdeSettings.Current.QuickBookmarkChordWait;
+  mWait := TAtlasSettings.Current.QuickBookmarkChordWait;
   if mWait <= 0 then
   begin
     State.Toggle;

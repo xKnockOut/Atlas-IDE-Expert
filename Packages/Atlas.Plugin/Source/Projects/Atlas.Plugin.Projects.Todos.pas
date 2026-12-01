@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Projects.Todos;
+﻿unit Atlas.Plugin.Projects.Todos;
 
 // TODO-Liste des Projekts (#68), ohne VCL und Open Tools API: liest die
 // Antwort von atlas.server.todos im Modus "json" und macht daraus Einträge

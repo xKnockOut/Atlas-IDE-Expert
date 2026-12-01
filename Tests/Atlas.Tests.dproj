@@ -1798,8 +1798,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Tests.LeakSetup.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineAnchor.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.MethodAnchor.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.MethodAnchor.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.MethodAnchor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineTracking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
@@ -1887,8 +1887,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.Metrics.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.LineItems.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.LineItems.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.Todos.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Projects.Todos.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Todos.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Todos.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.UnitRename.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Projects.UnitRename.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.Baseline.pas"/>

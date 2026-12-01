@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorServices.MethodAnchor;
+﻿unit Atlas.Plugin.Editor.MethodAnchor;
 
 // Verankerung einer Zeile an ihrer Methode, ohne VCL und Open Tools API;
 // gemeinsam für benannte Lesezeichen (#622), Haltepunkt-Sätze (#586) und

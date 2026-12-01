@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Summary.Json;
 
 const
   cMsPerDay = 86400000;
@@ -41,7 +41,7 @@ const
 
 class function TAtlasMarkIds.SameFile(const A, B: string): Boolean;
 begin
-  Result := TAtlasProjectSummaries.NormalizedPath(A) = TAtlasProjectSummaries.NormalizedPath(B);
+  Result := SummaryNormalizedPath(A) = SummaryNormalizedPath(B);
 end;
 
 class function TAtlasMarkIds.NewId: string;

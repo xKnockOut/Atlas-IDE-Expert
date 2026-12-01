@@ -202,7 +202,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Gutter.Columns,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
   Atlas.ToolsApi.Editor.Refresh;
@@ -432,7 +432,7 @@ end;
 /// <summary>Zeigt die Zeile ARow den blassen Vorschlag (überfahren, Klick setzt ein Lesezeichen)?</summary>
 function HoverShowsFree(const AHover: TAtlasIdeQuickColumn.THover; const ARow: TAtlasIdeQuickColumn.TRow): Boolean;
 begin
-  Result := AHover.Hovering and TAtlasIdeSettings.Current.QuickBookmarksGutterClick and
+  Result := AHover.Hovering and TAtlasSettings.Current.QuickBookmarksGutterClick and
     TAtlasQuickColumnPlan.SameRow(AHover.Row.Wnd, AHover.Row.Line, AHover.Row.FileName, ARow.Wnd, ARow.Line,
     ARow.FileName);
 end;
@@ -628,12 +628,12 @@ end;
 function TAtlasIdeQuickColumn.Active: Boolean;
 begin
   Result := (FIndex >= 0) and not TAtlasGuard.Disabled(TAtlasFeature.QuickBookmarks) and
-    TAtlasIdeSettings.Current.QuickBookmarks;
+    TAtlasSettings.Current.QuickBookmarks;
 end;
 
 function TAtlasIdeQuickColumn.Shown: Boolean;
 begin
-  Result := Active and TAtlasIdeSettings.Current.QuickBookmarksGutter and (FSlot.Column >= 0);
+  Result := Active and TAtlasSettings.Current.QuickBookmarksGutter and (FSlot.Column >= 0);
 end;
 
 procedure TAtlasIdeQuickColumn.EnsureColumn;
@@ -704,7 +704,7 @@ begin
       Exit;
     end;
     Track;
-    if TAtlasIdeSettings.Current.QuickBookmarksGutter then
+    if TAtlasSettings.Current.QuickBookmarksGutter then
     begin
       EnsureColumn;
       CheckPainted;
@@ -890,7 +890,7 @@ begin
       Exit;
     end;
     // Nur, wenn OnMessage den Klick nicht schon genommen hat (dann käme er hier gar nicht an).
-    if not Shown or not TAtlasIdeSettings.Current.QuickBookmarksGutterClick or
+    if not Shown or not TAtlasSettings.Current.QuickBookmarksGutterClick or
       TAtlasQuickColumnPlan.RecentlyTaken(FLog.ClickedAt, TThread.GetTickCount64) or
       not RowAt(Editor.Handle, X, Y, mRow) then
     begin
@@ -1050,7 +1050,7 @@ begin
     Exit;
   end;
   // Linksklick nur mit bookmarks.quick.gutterClick; sonst bekommt ihn die IDE wie bisher.
-  if not TAtlasIdeSettings.Current.QuickBookmarksGutterClick then
+  if not TAtlasSettings.Current.QuickBookmarksGutterClick then
   begin
     Exit;
   end;

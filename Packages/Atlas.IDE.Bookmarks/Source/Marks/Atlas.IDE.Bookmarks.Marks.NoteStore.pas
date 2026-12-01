@@ -146,7 +146,6 @@ uses
   System.JSON,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Projects.Summary,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Bookmarks.Marks.Ids,
@@ -495,8 +494,8 @@ begin
   ANote.Anchor.Text := TJsonRead.Text(AObject, 'lineText');
   ANote.Anchor.Before := TextsOf(AObject, 'before');
   ANote.Anchor.After := TextsOf(AObject, 'after');
-  ANote.Created := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(AObject, 'created'));
-  ANote.Changed := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(AObject, 'changed'));
+  ANote.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
+  ANote.Changed := SummaryTimeOf(TJsonRead.Text(AObject, 'changed'));
   ANote.Orphaned := TJsonRead.Flag(AObject, 'orphaned');
   ANote.Extra := ExtraOf(AObject);
 end;
@@ -515,11 +514,11 @@ begin
   Result.AddPair('after', TJsonBuild.Strings(ANote.Anchor.After));
   if ANote.Created > 0 then
   begin
-    Result.AddPair('created', TAtlasProjectSummaries.TimeText(ANote.Created));
+    Result.AddPair('created', SummaryTimeText(ANote.Created));
   end;
   if ANote.Changed > 0 then
   begin
-    Result.AddPair('changed', TAtlasProjectSummaries.TimeText(ANote.Changed));
+    Result.AddPair('changed', SummaryTimeText(ANote.Changed));
   end;
   if ANote.Orphaned then
   begin
@@ -549,7 +548,7 @@ end;
 
 class function TAtlasNotes.FileFor(const AFolder, AProject: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(AFolder) + TAtlasProjectSummaries.KeyOf(AProject) + '.json';
+  Result := IncludeTrailingPathDelimiter(AFolder) + SummaryKeyOf(AProject) + '.json';
 end;
 
 class function TAtlasNotes.Parse(const AJson: string; out ABook: TAtlasNoteBook): Boolean;

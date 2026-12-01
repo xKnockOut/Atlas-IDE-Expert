@@ -68,7 +68,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Hosting.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickService,
@@ -113,14 +113,14 @@ var
   mJumpKey: Word;
 begin
   mJumpKey := 0;
-  if TAtlasIdeSettings.Current.QuickBookmarksNumberedKeys then
+  if TAtlasSettings.Current.QuickBookmarksNumberedKeys then
   begin
-    mJumpKey := Word(TAtlasIdeSettings.Current.QuickBookmarkJumpKey);
+    mJumpKey := Word(TAtlasSettings.Current.QuickBookmarkJumpKey);
   end;
   TipText(AMarks, mJumpKey, mTitle, mText);
   if Length(AMarks) = 0 then
   begin
-    if not TAtlasIdeSettings.Current.QuickBookmarksGutterClick then
+    if not TAtlasSettings.Current.QuickBookmarksGutterClick then
     begin
       Exit;
     end;

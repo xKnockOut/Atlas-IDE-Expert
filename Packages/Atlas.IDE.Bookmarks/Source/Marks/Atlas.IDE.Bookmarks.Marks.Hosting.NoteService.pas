@@ -91,7 +91,7 @@ uses
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Calls.Optional;
@@ -184,7 +184,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasIdeSettings.Current.Notes then
+  if not TAtlasSettings.Current.Notes then
   begin
     Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDisabled));
     Exit;
@@ -456,7 +456,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasIdeSettings.Current.Notes then
+  if not TAtlasSettings.Current.Notes then
   begin
     Say(TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.NotesDisabled));
     Exit;

@@ -26,11 +26,11 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.SavedPlaces,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.Service;
 
 function LoadNotes: TArray<TAtlasNoteBook>;
@@ -68,12 +68,12 @@ var
   mList: TAtlasBookmarkList;
 begin
   Result := nil;
-  mShared := TAtlasIdeSettings.Current.BookmarksShared;
+  mShared := TAtlasSettings.Current.BookmarksShared;
   mSeen := TDictionary<string, Boolean>.Create;
   try
     for mProject in AProjects do
     begin
-      mKey := TAtlasProjectSummaries.NormalizedPath(mProject);
+      mKey := SummaryNormalizedPath(mProject);
       if not SameText(ExtractFileExt(mProject), '.groupproj') and not mSeen.ContainsKey(mKey) then
       begin
         mSeen.Add(mKey, True);
@@ -98,7 +98,7 @@ end;
 
 function TAtlasIdeSavedPlaces.OpenBookmark(const AProject, AId: string): Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.BookmarksNamed;
+  Result := TAtlasSettings.Current.BookmarksNamed;
   if Result then
   begin
     TAtlasIdeBookmarks.OpenBookmark(AProject, AId);

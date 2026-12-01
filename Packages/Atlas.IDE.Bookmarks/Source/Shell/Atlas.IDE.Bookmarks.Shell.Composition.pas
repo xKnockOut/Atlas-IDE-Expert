@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteService,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter,
@@ -143,7 +143,7 @@ begin
     TAtlasFeaturePart.When('QuickBookmarks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, TAtlasIdeSettings.Current.QuickBookmarks);
+        Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, TAtlasSettings.Current.QuickBookmarks);
       end, QuickColumnStarted, StartQuickColumn, StopQuickColumn)];
 end;
 
