@@ -1,7 +1,7 @@
 ﻿unit Atlas.Core.Tracker.Contract.Files;
 
 // Datei- und Prozesszugriff des Tracker-Moduls (#1455 Paket 2d), ohne VCL und
-// Open Tools API. Die Units in Core/Tracker (Meldungen, Board, Issue-Cache,
+// Open Tools API. Die Units in Core (Meldungen, Board, Issue-Cache,
 // Zeiterfassung, Commit-Hook, Anhänge) und die Oberfläche des Trackers
 // erreichen Platte, Umgebung und Shell nur über diese Schnittstellen:
 // - IAtlasTrackerFiles: Dateien und Ordner lesen, schreiben, auflisten und
