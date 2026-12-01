@@ -2,8 +2,8 @@
 
 // „Unit nicht gefunden“: Suchpfad ergänzen (#550). Der Server bietet die Code-
 // Aktionen auf F2613 und F1026 des letzten Compilerlaufs an
-// (refactoring.missingUnit); die Projektoptionen ändert das Plugin über die
-// Open Tools API, damit die IDE sie gleich kennt (#396):
+// (refactoring.missingUnit); die Projektoptionen ändert das Plugin in der
+// IDE (IAtlasRefactoringProjects), damit sie sie gleich kennt (#396):
 //   - atlas.addSearchPath: Ordner vorn in DCC_UnitSearchPath der genannten
 //     Konfiguration bzw. der Basis; das Projekt gilt danach als geändert.
 //   - atlas.addUnitToProject: Datei ins Projekt aufnehmen.
@@ -34,40 +34,14 @@ type
 implementation
 
 uses
-  System.UITypes,
-  Vcl.Dialogs,
-  ToolsAPI,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Editor.Refactoring.MissingUnit,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services;
 
-/// <summary>Konfiguration AName des Projekts; '' = Basis. nil, wenn es sie nicht gibt.</summary>
-function ConfigurationOf(const AProject: IOTAProject; const AName: string): IOTABuildConfiguration;
-var
-  mConfigurations: IOTAProjectOptionsConfigurations;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if not Supports(AProject.ProjectOptions, IOTAProjectOptionsConfigurations, mConfigurations) then
-  begin
-    Exit;
-  end;
-  if AName = '' then
-  begin
-    Exit(mConfigurations.BaseConfiguration);
-  end;
-  for mIndex := 0 to mConfigurations.ConfigurationCount - 1 do
-  begin
-    if SameText(mConfigurations.Configurations[mIndex].Name, AName) then
-    begin
-      Exit(mConfigurations.Configurations[mIndex]);
-    end;
-  end;
-end;
-
-/// <summary>Trägt den Ordner von ARequest in AConfiguration ein; False mit Meldung, wenn er schon (auch geerbt)
-/// drinsteht oder die IDE ablehnt. ALabel: Name der Konfiguration für die Meldung.</summary>
-function WriteSearchPath(const AProject: IOTAProject; const AConfiguration: IOTABuildConfiguration;
+/// <summary>Trägt den Ordner von ARequest in die Konfiguration AConfiguration ein; False mit Meldung, wenn er schon
+/// (auch geerbt) drinsteht oder die IDE ablehnt. ALabel: Name der Konfiguration für die Meldung.</summary>
+function WriteSearchPath(const AProjects: IAtlasRefactoringProjects; const AProject: string;
   const ARequest: TAtlasSearchPathRequest; const ALabel: string; const AMessage: TProc<string>): Boolean;
 var
   mRaw: string;
@@ -75,22 +49,33 @@ begin
   Result := False;
   try
     // Mit Geerbtem: Steht der Ordner schon in der Basis, braucht ihn die Konfiguration nicht noch einmal.
-    if TAtlasSearchPaths.Contains(AConfiguration.GetValue(TAtlasSearchPaths.cOptionName, True), ARequest.Folder) then
+    if TAtlasSearchPaths.Contains(AProjects.OptionValue(AProject, ARequest.Config, TAtlasSearchPaths.cOptionName,
+      True), ARequest.Folder) then
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitSearchPathPresent, [ARequest.Folder, ALabel,
-        ExtractFileName(AProject.FileName)]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitSearchPathPresent, [ARequest.Folder,
+        ALabel, ExtractFileName(AProject)]));
       Exit;
     end;
-    mRaw := AConfiguration.GetValue(TAtlasSearchPaths.cOptionName, False);
-    AConfiguration.SetValue(TAtlasSearchPaths.cOptionName,
+    mRaw := AProjects.OptionValue(AProject, ARequest.Config, TAtlasSearchPaths.cOptionName, False);
+    AProjects.SetOption(AProject, ARequest.Config, TAtlasSearchPaths.cOptionName,
       TAtlasSearchPaths.WithFolder(mRaw, ARequest.Folder, ARequest.Config = ''));
-    AProject.MarkModified;
     Result := True;
   except
     on E: Exception do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitSearchPathFailed, [E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitSearchPathFailed, [E.Message]));
     end;
+  end;
+end;
+
+/// <summary>Projekte der IDE, wenn AProject zur Gruppe gehört; sonst nil mit Meldung.</summary>
+function ProjectsWith(const AProject: string; const AMessage: TProc<string>): IAtlasRefactoringProjects;
+begin
+  Result := TAtlasRefactoringHost.Services.Projects;
+  if (Result <> nil) and not Result.HasProject(AProject) then
+  begin
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitNoProject, [ExtractFileName(AProject)]));
+    Result := nil;
   end;
 end;
 
@@ -99,79 +84,74 @@ end;
 class procedure TAtlasIdeMissingUnit.AddSearchPath(const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mRequest: TAtlasSearchPathRequest;
-  mProject: IOTAProject;
-  mConfiguration: IOTABuildConfiguration;
-  mLabel_: string;
+  mProjects: IAtlasRefactoringProjects;
+  mLabel: string;
 begin
   if not TAtlasSearchPathRequest.TryParse(AArgumentsJson, mRequest) then
   begin
     Exit;
   end;
-  mProject := TAtlasIdeFiles.GroupProject(mRequest.ProjectFile);
-  if mProject = nil then
+  mProjects := ProjectsWith(mRequest.ProjectFile, AMessage);
+  if mProjects = nil then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitNoProject, [ExtractFileName(mRequest.ProjectFile)]));
     Exit;
   end;
-  mLabel_ := mRequest.Config;
-  if mLabel_ = '' then
+  mLabel := mRequest.Config;
+  if mLabel = '' then
   begin
-    mLabel_ := TAtlasEditorStrings.Text(TAtlasEditorTextId.MissingUnitAllConfigs);
+    mLabel := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MissingUnitAllConfigs);
   end;
-  mConfiguration := ConfigurationOf(mProject, mRequest.Config);
-  if mConfiguration = nil then
+  if not mProjects.HasConfiguration(mRequest.ProjectFile, mRequest.Config) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitConfigNotFound, [mRequest.Config,
-      ExtractFileName(mProject.FileName)]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitConfigNotFound, [mRequest.Config,
+      ExtractFileName(mRequest.ProjectFile)]));
     Exit;
   end;
-  if WriteSearchPath(mProject, mConfiguration, mRequest, mLabel_, AMessage) then
+  if WriteSearchPath(mProjects, mRequest.ProjectFile, mRequest, mLabel, AMessage) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitSearchPathDone, [mLabel_,
-      ExtractFileName(mProject.FileName),
-      mRequest.Folder]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitSearchPathDone, [mLabel,
+      ExtractFileName(mRequest.ProjectFile), mRequest.Folder]));
   end;
 end;
 
 class procedure TAtlasIdeMissingUnit.AddUnit(const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mRequest: TAtlasAddUnitRequest;
-  mProject: IOTAProject;
+  mProjects: IAtlasRefactoringProjects;
 begin
   if not TAtlasAddUnitRequest.TryParse(AArgumentsJson, mRequest) then
   begin
     Exit;
   end;
-  mProject := TAtlasIdeFiles.GroupProject(mRequest.ProjectFile);
-  if mProject = nil then
+  mProjects := ProjectsWith(mRequest.ProjectFile, AMessage);
+  if mProjects = nil then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitNoProject, [ExtractFileName(mRequest.ProjectFile)]));
     Exit;
   end;
-  if mProject.FindModuleInfo(mRequest.FileName) <> nil then
+  if mProjects.ContainsFile(mRequest.ProjectFile, mRequest.FileName) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitAlreadyInProject,
-      [ExtractFileName(mRequest.FileName),
-      ExtractFileName(mProject.FileName)]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitAlreadyInProject,
+      [ExtractFileName(mRequest.FileName), ExtractFileName(mRequest.ProjectFile)]));
     Exit;
   end;
   try
-    mProject.AddFile(mRequest.FileName, True);
+    mProjects.AddFile(mRequest.ProjectFile, mRequest.FileName);
   except
     on E: Exception do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitAddFailed, [ExtractFileName(mRequest.FileName),
-        E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitAddFailed,
+        [ExtractFileName(mRequest.FileName), E.Message]));
       Exit;
     end;
   end;
-  AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MissingUnitAdded, [ExtractFileName(mRequest.FileName),
-    ExtractFileName(mProject.FileName)]));
+  AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitAdded, [ExtractFileName(mRequest.FileName),
+    ExtractFileName(mRequest.ProjectFile)]));
 end;
 
 class procedure TAtlasIdeMissingUnit.ShowInfo(const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mText: string;
+  mDialogs: IAtlasRefactoringDialogs;
 begin
   if not TAtlasSearchPaths.TryParseInfo(AArgumentsJson, mText) then
   begin
@@ -179,7 +159,11 @@ begin
   end;
   AMessage(mText);
   // Die Liste der durchsuchten Orte ist zu lang für die Meldungsansicht allein.
-  MessageDlg(StringReplace(mText, '; ', sLineBreak, [rfReplaceAll]), mtInformation, [mbOK], 0);
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  if mDialogs <> nil then
+  begin
+    mDialogs.Inform(StringReplace(mText, '; ', sLineBreak, [rfReplaceAll]));
+  end;
 end;
 
 end.

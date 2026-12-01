@@ -10,15 +10,18 @@ uses
   DUnitX.TestFramework,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Editor.Refactoring.ChangeSignature;
+  Atlas.IDE.Editor.Refactoring.ChangeSignature,
+  Atlas.IDE.Editor.Refactoring.Contract.Signature;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
   TSignatureModelTests = class
   private
-    FModel: TAtlasSignatureModel;
-    function Prepared(const AJson: string): TAtlasSignatureModel;
+    FModel: IAtlasSignatureModel;
+    /// <summary>Dasselbe Modell als Klasse für das, was nur sie bietet; FModel hält es.</summary>
+    FObject: TAtlasSignatureModel;
+    function Prepared(const AJson: string): IAtlasSignatureModel;
   public
     [TearDown]
     procedure TearDown;
@@ -68,13 +71,14 @@ const
 
 { TSignatureModelTests }
 
-function TSignatureModelTests.Prepared(const AJson: string): TAtlasSignatureModel;
+function TSignatureModelTests.Prepared(const AJson: string): IAtlasSignatureModel;
 var
   mValue: TJSONValue;
 begin
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
-    FModel := TAtlasSignatureModel.Create(mValue as TJSONObject);
+    FObject := TAtlasSignatureModel.Create(mValue as TJSONObject);
+    FModel := FObject;
   finally
     mValue.Free;
   end;
@@ -83,12 +87,13 @@ end;
 
 procedure TSignatureModelTests.TearDown;
 begin
-  FreeAndNil(FModel);
+  FObject := nil;
+  FModel := nil;
 end;
 
 procedure TSignatureModelTests.LoadsParametersAndSettings;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   Assert.AreEqual(2, Integer(mModel.Count));
@@ -98,8 +103,8 @@ begin
   Assert.AreEqual(1, mModel[1].Origin);
   Assert.IsTrue(mModel.UseOverload);
   Assert.IsTrue(mModel.OverloadPossible);
-  Assert.AreEqual(3, mModel.Members);
-  Assert.AreEqual(1, Integer(Length(mModel.Warnings)));
+  Assert.AreEqual(3, FObject.Members);
+  Assert.AreEqual(1, Integer(Length(FObject.Warnings)));
 end;
 
 procedure TSignatureModelTests.UnchangedIsNotChanged;
@@ -110,7 +115,7 @@ end;
 
 procedure TSignatureModelTests.AddInsertsAfterSelection;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   Assert.AreEqual(1, mModel.Add(0, 'B', 'Integer', '', '0'));
@@ -120,12 +125,12 @@ begin
   Assert.AreEqual(0, mModel.Add(-1, 'C', 'Integer', '', '1'));
   Assert.AreEqual('C', mModel[0].Name);
   Assert.IsTrue(mModel.Changed);
-  Assert.IsTrue(mModel.AddsParameters);
+  Assert.IsTrue(FObject.AddsParameters);
 end;
 
 procedure TSignatureModelTests.AddedParameterNeedsTypeAndValue;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mSubject: string;
 begin
   mModel := Prepared(cBasis);
@@ -140,7 +145,7 @@ end;
 
 procedure TSignatureModelTests.RejectsReservedAndDuplicateNames;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mSubject: string;
 begin
   mModel := Prepared(cBasis);
@@ -157,7 +162,7 @@ end;
 
 procedure TSignatureModelTests.RejectsNewParameterAfterDefault;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   // Hinter einem Standardwert darf kein Parameter ohne stehen; Atlas erzeugt selbst keinen.
   mModel := Prepared(cBasis);
@@ -169,7 +174,7 @@ end;
 
 procedure TSignatureModelTests.MoveRowSwapsAndStopsAtEdge;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   Assert.IsFalse(mModel.MoveRow(0, -1));
@@ -182,7 +187,7 @@ end;
 
 procedure TSignatureModelTests.RenameKeepsTypeOfExisting;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   mModel.Rename(0, ' Anzahl ');
@@ -193,7 +198,7 @@ end;
 
 procedure TSignatureModelTests.ChangeOnlyForNewParameters;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   mModel.Change(0, 'Int64', 'var', '1');
@@ -208,7 +213,7 @@ end;
 
 procedure TSignatureModelTests.PreviewShowsNewSignature;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
 begin
   mModel := Prepared(cBasis);
   mModel.Add(0, 'B', 'Int64', 'const', '0');
@@ -222,14 +227,14 @@ end;
 
 procedure TSignatureModelTests.InterfaceMethodForcesUpdateCallers;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mRequest: TJSONObject;
 begin
   mModel := Prepared(StringReplace(cBasis, '"overloadPossible":true', '"overloadPossible":false', []));
   Assert.IsFalse(mModel.OverloadPossible);
   Assert.IsFalse(mModel.UseOverload);
   mModel.UseOverload := True;
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('updateCallers', mRequest.GetValue<string>('newParameter'));
   finally
@@ -239,12 +244,12 @@ end;
 
 procedure TSignatureModelTests.FixedEventAllowsOnlyRename;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mSubject: string;
 begin
   mModel := Prepared(cEvent);
-  Assert.IsTrue(mModel.EventFixed);
-  Assert.AreEqual('TNotifyEvent', mModel.BoundEvent);
+  Assert.IsTrue(FObject.EventFixed);
+  Assert.AreEqual('TNotifyEvent', FObject.BoundEvent);
   mModel.Rename(0, 'AOrigin');
   Assert.AreEqual<TAtlasSignatureProblem>(TAtlasSignatureProblem.None, mModel.Validate);
   mModel.Add(0, 'B', 'Integer', '', '0');
@@ -254,7 +259,7 @@ end;
 
 procedure TSignatureModelTests.RequestJsonCarriesOriginsAndMode;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mRequest: TJSONObject;
   mItems: TJSONArray;
 begin
@@ -262,7 +267,7 @@ begin
   mModel.MoveRow(0, 1);
   mModel.Add(1, 'B', 'Integer', 'var', 'Wert');
   mModel.VirtualOverload := True;
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     mItems := mRequest.GetValue('parameters') as TJSONArray;
     Assert.AreEqual(3, Integer(mItems.Count));

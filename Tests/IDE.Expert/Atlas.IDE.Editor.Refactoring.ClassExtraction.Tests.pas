@@ -12,15 +12,18 @@ uses
   DUnitX.TestFramework,
   System.Generics.Collections,
   System.JSON,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction;
+  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
   TClassExtractionModelTests = class
   private
-    FModel: TAtlasClassExtractionModel;
-    function Prepared(const AJson: string): TAtlasClassExtractionModel;
+    FModel: IAtlasClassExtractionModel;
+    /// <summary>Dasselbe Modell als Klasse für das, was nur sie bietet; FModel hält es.</summary>
+    FObject: TAtlasClassExtractionModel;
+    function Prepared(const AJson: string): IAtlasClassExtractionModel;
   public
     [TearDown]
     procedure TearDown;
@@ -109,13 +112,14 @@ const
 
 { TClassExtractionModelTests }
 
-function TClassExtractionModelTests.Prepared(const AJson: string): TAtlasClassExtractionModel;
+function TClassExtractionModelTests.Prepared(const AJson: string): IAtlasClassExtractionModel;
 var
   mValue: TJSONValue;
 begin
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
-    FModel := TAtlasClassExtractionModel.Create(mValue as TJSONObject);
+    FObject := TAtlasClassExtractionModel.Create(mValue as TJSONObject);
+    FModel := FObject;
   finally
     mValue.Free;
   end;
@@ -124,12 +128,13 @@ end;
 
 procedure TClassExtractionModelTests.TearDown;
 begin
-  FreeAndNil(FModel);
+  FObject := nil;
+  FModel := nil;
 end;
 
 procedure TClassExtractionModelTests.LoadsCandidatesNotesAndUnits;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cBasis);
   Assert.AreEqual('TKunde', mModel.Source.SourceClass);
@@ -148,7 +153,7 @@ end;
 
 procedure TClassExtractionModelTests.DisabledStaysUnchecked;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cBasis);
   // Gesperrt und vom Server angehakt: bleibt trotzdem aus.
@@ -159,24 +164,24 @@ begin
   Assert.IsFalse(mModel[0].Checked);
   mModel.SetChecked(-1, True);
   mModel.SetChecked(99, True);
-  Assert.AreEqual(1, mModel.CheckedCount);
+  Assert.AreEqual(1, FObject.CheckedCount);
 end;
 
 procedure TClassExtractionModelTests.CheckAllSkipsDisabled;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cBasis);
   mModel.CheckAll(True);
-  Assert.AreEqual(3, mModel.CheckedCount);
+  Assert.AreEqual(3, FObject.CheckedCount);
   Assert.IsFalse(mModel[2].Checked);
   mModel.CheckAll(False);
-  Assert.AreEqual(0, mModel.CheckedCount);
+  Assert.AreEqual(0, FObject.CheckedCount);
 end;
 
 procedure TClassExtractionModelTests.RejectsBadAndReservedNames;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mSubject: string;
 begin
   mModel := Prepared(cBasis);
@@ -225,7 +230,7 @@ begin
   Prepared(cBasis).SetChecked(3, True);
   FModel.Name := ' IKundeDaten ';
   FModel.TargetUnit := 'Kunden.Schnittstellen';
-  mRequest := FModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('{"name":"IKundeDaten","unit":"Kunden.Schnittstellen","members":[2,3,7]}', mRequest.ToJSON);
   finally
@@ -235,7 +240,8 @@ end;
 
 procedure TClassExtractionModelTests.EmptyAnswerGivesEmptyModel;
 begin
-  FModel := TAtlasClassExtractionModel.Create(nil);
+  FObject := TAtlasClassExtractionModel.Create(nil);
+  FModel := FObject;
   Assert.AreEqual(0, Integer(FModel.Count));
   Assert.AreEqual('', FModel.Name);
   Assert.AreEqual<TAtlasExtractionProblem>(TAtlasExtractionProblem.BadName, FModel.Validate);
@@ -247,7 +253,7 @@ var
 begin
   Prepared(cBasis).TargetUnit := 'kunden';
   Assert.AreEqual('', FModel.Target);
-  mRequest := FModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('', mRequest.GetValue('unit').Value);
   finally
@@ -257,7 +263,7 @@ end;
 
 procedure TClassExtractionModelTests.LoadsSuperclassModesAndTarget;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cSuper);
   Assert.AreEqual('ExportBase', mModel.TargetUnit);
@@ -274,7 +280,7 @@ end;
 
 procedure TClassExtractionModelTests.AbstractOnlyWhereAllowed;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cSuper);
   mModel.SetAbstract(3, True);
@@ -289,7 +295,7 @@ end;
 
 procedure TClassExtractionModelTests.ReportsMissingDependency;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mSubject, mMember, mNeeded: string;
 begin
   mModel := Prepared(cSuper);
@@ -307,7 +313,7 @@ end;
 
 procedure TClassExtractionModelTests.AbstractMethodNeedsNothing;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cSuper);
   // Run wandert nur abstrakt: Helper muss nicht mit.
@@ -319,7 +325,7 @@ end;
 
 procedure TClassExtractionModelTests.TakesDependenciesTransitively;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
 begin
   mModel := Prepared(cSuper);
   mModel.SetChecked(2, True);
@@ -333,11 +339,11 @@ end;
 
 procedure TClassExtractionModelTests.RequestJsonCarriesAbstractIds;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mRequest: TJSONObject;
 begin
   mModel := Prepared(cSuper);
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     // Nichts angehakt: kein abstract.
     Assert.IsNull(mRequest.GetValue('abstract'));
@@ -346,7 +352,7 @@ begin
   end;
   mModel.SetChecked(2, True);
   mModel.SetChecked(3, True);
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('{"name":"TExportBase","unit":"ExportBase","members":[3,4],"abstract":[3]}', mRequest.ToJSON);
   finally
@@ -356,7 +362,7 @@ end;
 
 procedure TClassExtractionModelTests.MoveUpPicksOneTarget;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mRequest: TJSONObject;
   mSubject: string;
 begin
@@ -374,10 +380,10 @@ begin
   Assert.AreEqual(Ord(TAtlasExtractionProblem.None), Ord(mModel.Validate));
   // Nur ein Vorfahr waehlbar.
   mModel.SetTargetChecked(1, True);
-  Assert.AreEqual(1, Integer(Length(mModel.CheckedTargets)));
-  Assert.AreEqual('TRoot', mModel.CheckedTargets[0]);
+  Assert.AreEqual(1, Integer(Length(FObject.CheckedTargets)));
+  Assert.AreEqual('TRoot', FObject.CheckedTargets[0]);
   mModel.Option := False;
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('{"members":[0,2],"targets":["TRoot"],"option":false}', mRequest.ToJSON);
   finally
@@ -387,7 +393,7 @@ end;
 
 procedure TClassExtractionModelTests.MoveDownTakesSeveralTargets;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mRequest: TJSONObject;
 begin
   mModel := Prepared(cMoveDown);
@@ -396,12 +402,12 @@ begin
   // Show benutzt FData, das oben bleiben darf.
   Assert.AreEqual(Ord(TAtlasExtractionProblem.None), Ord(mModel.Validate));
   mModel.SetTargetChecked(1, False);
-  Assert.AreEqual(1, Integer(Length(mModel.CheckedTargets)));
+  Assert.AreEqual(1, Integer(Length(FObject.CheckedTargets)));
   mModel.SetTargetChecked(0, False);
   Assert.AreEqual(Ord(TAtlasExtractionProblem.NoTarget), Ord(mModel.Validate));
   mModel.SetTargetChecked(1, True);
   mModel.Option := True;
-  mRequest := mModel.RequestJson;
+  mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('{"members":[1],"targets":["TOther"],"option":true}', mRequest.ToJSON);
   finally

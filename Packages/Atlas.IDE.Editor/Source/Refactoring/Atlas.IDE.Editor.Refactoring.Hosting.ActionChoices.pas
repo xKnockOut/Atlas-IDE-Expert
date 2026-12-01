@@ -40,7 +40,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Controls,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel;
 
 const
@@ -62,21 +62,22 @@ begin
   FHint.Parent := Self;
   FHint.AutoSize := False;
   FHint.SetBounds(ScaleValue(cGap), ScaleValue(cGap), ScaleValue(cWidth - 2 * cGap), ScaleValue(cHintHeight));
-  FHint.Caption := AHint + sLineBreak + sLineBreak + TAtlasEditorStrings.Text(TAtlasEditorTextId.ChoicesText);
+  FHint.Caption := AHint + sLineBreak + sLineBreak +
+    TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ChoicesText);
   FList := TCheckListBox.Create(Self);
   FList.Parent := Self;
   FList.SetBounds(ScaleValue(cGap), FHint.Top + FHint.Height + ScaleValue(cGap), ScaleValue(cWidth - 2 * cGap),
     ScaleValue(cListHeight));
   FCancel := TButton.Create(Self);
   FCancel.Parent := Self;
-  FCancel.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.ChoicesCancel);
+  FCancel.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ChoicesCancel);
   FCancel.ModalResult := mrCancel;
   FCancel.Cancel := True;
   FCancel.SetBounds(ClientWidth - ScaleValue(cGap + cButtonWidth), FList.Top + FList.Height + ScaleValue(cGap),
     ScaleValue(cButtonWidth), ScaleValue(cButtonHeight));
   FApply := TButton.Create(Self);
   FApply.Parent := Self;
-  FApply.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.ChoicesApply);
+  FApply.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ChoicesApply);
   FApply.ModalResult := mrOk;
   FApply.Default := True;
   FApply.SetBounds(FCancel.Left - ScaleValue(cGap + cButtonWidth), FCancel.Top, ScaleValue(cButtonWidth),

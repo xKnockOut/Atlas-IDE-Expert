@@ -34,10 +34,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -50,6 +50,14 @@ const
   cApplyCommand = 'atlas.server.extractSuperclass';
   // Namen für die neue Unit auflösen dauert; wie beim Umbenennen.
   cTimeoutMs = 60000;
+
+/// <summary>Hinweis der Vorschau: Name, Zahl der Änderungen und Dateien, Hinweise des Servers.</summary>
+function PreviewHint(const AName: string; const AReply: TAtlasServerEditReply): string;
+begin
+  Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractSuperPreviewHint, [AName,
+    AReply.Edit.EditCount, Length(AReply.Edit.Files)]) +
+    TAtlasIdeServerEdit.WarningLines(AReply, TAtlasRefactoringTextId.ExtractIntfWarning);
+end;
 
 { TAtlasIdeExtractSuperclass }
 
@@ -68,10 +76,10 @@ begin
     Exit;
   end;
   if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasEditorTextId.ExtractSuperFailed),
-    function(AModel: TAtlasClassExtractionModel): string
+    cTimeoutMs, TAtlasRefactoringTextId.ExtractSuperFailed),
+    function(const AModel: IAtlasClassExtractionModel): string
     begin
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractSuperTitle, [AModel.Source.SourceClass]);
+      Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractSuperTitle, [AModel.Source.SourceClass]);
     end, AMessage, mChoice) then
   begin
     Exit;
@@ -80,7 +88,7 @@ begin
   mMoved := 0;
   mTargetLine := 0;
   if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mChoice.ApplyArguments,
-    cTimeoutMs, TAtlasEditorTextId.ExtractSuperFailed),
+    cTimeoutMs, TAtlasRefactoringTextId.ExtractSuperFailed),
     procedure(const AReply: TJSONObject)
     begin
       mTargetFile := TJsonRead.Text(AReply, 'file');
@@ -96,18 +104,18 @@ begin
   end;
   if mReply.Edit.IsEmpty or (mMoved = 0) then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractSuperNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractSuperNothing));
     Exit;
   end;
   // Vorschau wie beim Umbenennen (#400); Hinweise (gehobene Sichtbarkeit, aufgeteilte Konstruktoren) im Hinweis.
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractSuperPreviewHint, [mChoice.Name, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.ExtractIntfWarning);
-  mApply := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractIntfApply);
+  mHint := PreviewHint(mChoice.Name, mReply);
+  mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractIntfApply);
   if TAtlasIdeServerEdit.Confirm(mChoice.Title, mHint, mApply, mReply.Edit) and
     TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mDone) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractSuperDone, [mChoice.Name, mDone.Edits, mDone.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mDone, TAtlasEditorTextId.ExtractIntfWarning, AMessage);
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractSuperDone, [mChoice.Name, mDone.Edits,
+      mDone.Files]));
+    TAtlasIdeServerEdit.ReportAfter(mReply, mDone, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
     if mTargetFile <> '' then
     begin
       TAtlasIdeNavigation.GoToLocation(mTargetFile, mTargetLine, 0);

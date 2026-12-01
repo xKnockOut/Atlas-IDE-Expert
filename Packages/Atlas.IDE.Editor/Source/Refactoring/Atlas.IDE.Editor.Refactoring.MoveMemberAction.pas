@@ -36,10 +36,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -54,15 +54,15 @@ const
   cTimeoutMs = 60000;
 
 /// <summary>„… in Vorfahr verschieben“ bzw. „… in Nachfahren verschieben“ je nach Richtung von AModel.</summary>
-function TitleOf(AModel: TAtlasClassExtractionModel): string;
+function TitleOf(const AModel: IAtlasClassExtractionModel): string;
 begin
   if AModel.Source.Direction = 'down' then
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveDownTitle, [AModel.Source.MemberName]);
+    Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveDownTitle, [AModel.Source.MemberName]);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveUpTitle, [AModel.Source.MemberName]);
+    Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveUpTitle, [AModel.Source.MemberName]);
   end;
 end;
 
@@ -83,11 +83,7 @@ begin
     Exit;
   end;
   if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasEditorTextId.MoveMemberFailed),
-    function(AModel: TAtlasClassExtractionModel): string
-    begin
-      Result := TitleOf(AModel);
-    end, AMessage, mChoice) then
+    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed), TitleOf, AMessage, mChoice) then
   begin
     Exit;
   end;
@@ -95,7 +91,7 @@ begin
   mMoved := 0;
   mTargetLine := 0;
   if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mChoice.ApplyArguments,
-    cTimeoutMs, TAtlasEditorTextId.MoveMemberFailed),
+    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed),
     procedure(const AReply: TJSONObject)
     begin
       mTargetFile := TJsonRead.Text(AReply, 'file');
@@ -111,18 +107,19 @@ begin
   end;
   if mReply.Edit.IsEmpty or (mMoved = 0) then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveMemberNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveMemberNothing));
     Exit;
   end;
   // Vorschau wie beim Umbenennen (#400); Hinweise (gehobene Sichtbarkeit, override, uses) im Hinweis.
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveMemberPreviewHint, [mMoved, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.ExtractIntfWarning);
-  mApply := TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveMemberApply);
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveMemberPreviewHint, [mMoved, mReply.Edit.EditCount,
+    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.ExtractIntfWarning);
+  mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveMemberApply);
   if TAtlasIdeServerEdit.Confirm(mChoice.Title, mHint, mApply, mReply.Edit) and
     TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveMemberDone, [mMoved, mOutcome.Edits, mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.ExtractIntfWarning, AMessage);
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveMemberDone, [mMoved, mOutcome.Edits,
+      mOutcome.Files]));
+    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
     if mTargetFile <> '' then
     begin
       TAtlasIdeNavigation.GoToLocation(mTargetFile, mTargetLine, 0);

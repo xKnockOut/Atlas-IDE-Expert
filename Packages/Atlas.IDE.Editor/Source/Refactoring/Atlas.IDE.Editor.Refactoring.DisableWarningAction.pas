@@ -10,7 +10,8 @@
 //   - atlas.disableWarningProject: nach Rückfrage DCC_<Bezeichner> = false in
 //     die Basiskonfiguration des Projekts der Datei; das Projekt gilt danach
 //     als geändert.
-// Argumente in Atlas.IDE.Editor.Refactoring.DisableWarning. Nur im Hauptthread.
+// Argumente in Atlas.IDE.Editor.Refactoring.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt über
+// IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.
 
 interface
 
@@ -36,18 +37,16 @@ type
 implementation
 
 uses
-  System.UITypes,
   System.JSON,
-  Vcl.Dialogs,
-  ToolsAPI,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Refactoring.DisableWarning,
-  Atlas.IDE.CodeEdits.Access,
-  Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.IDE.Editor.Refactoring.ServerEdit,
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 const
   cApplyCommand = 'atlas.server.disableWarning';
@@ -55,10 +54,14 @@ const
 
 /// <summary>Fragt nach dem Grund, wenn ARequest es verlangt; False bei Abbruch.</summary>
 function AskReason(const ARequest: TAtlasDisableWarningRequest; out AReason: string): Boolean;
+var
+  mDialogs: IAtlasRefactoringDialogs;
 begin
   AReason := '';
-  Result := not ARequest.AskReason or InputQuery(TAtlasEditorStrings.Text(TAtlasEditorTextId.DisableWarningTitle),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.DisableWarningReasonPrompt), AReason);
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  Result := not ARequest.AskReason or ((mDialogs <> nil) and
+    mDialogs.AskText(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningTitle),
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningReasonPrompt), AReason));
 end;
 
 /// <summary>Lässt den Server die Änderung berechnen; False, wenn er scheitert (Meldung über AMessage) oder
@@ -71,7 +74,7 @@ begin
   Result := False;
   AEdit := TLspWorkspaceEdit.FromJson(nil);
   AAllWarnings := False;
-  TAtlasCodeEdits.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(cApplyCommand, ARequest.ApplyArguments(AReason), cTimeoutMs);
     try
@@ -86,7 +89,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningFailed, [E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningFailed, [E.Message]));
       Exit;
     end;
   end;
@@ -102,11 +105,11 @@ begin
     AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]));
     Exit;
   end;
-  AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningDone, [ARequest.Code,
+  AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningDone, [ARequest.Code,
     ExtractFileName(TLspSession.UriToPath(ARequest.Uri))]));
   if AAllWarnings then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningAllWarnings, [ARequest.Code]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningAllWarnings, [ARequest.Code]));
   end;
   if AOutcome.Written > 0 then
   begin
@@ -115,38 +118,29 @@ begin
 end;
 
 /// <summary>Fragt, ob die Warnung im ganzen Projekt AProject aus sein soll.</summary>
-function ConfirmProject(const ARequest: TAtlasDisableWarningProject; const AProject: IOTAProject): Boolean;
-begin
-  Result := MessageDlg(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningProjectConfirm, [ARequest.Code,
-    ARequest.Identifier, ExtractFileName(AProject.FileName), ARequest.OptionName]), mtConfirmation, [mbYes, mbNo],
-    0) = mrYes;
-end;
-
-/// <summary>Basiskonfiguration von AProject oder nil.</summary>
-function BaseConfiguration(const AProject: IOTAProject): IOTABuildConfiguration;
+function ConfirmProject(const ARequest: TAtlasDisableWarningProject; const AProject: string): Boolean;
 var
-  mConfigurations: IOTAProjectOptionsConfigurations;
+  mDialogs: IAtlasRefactoringDialogs;
 begin
-  Result := nil;
-  if Supports(AProject.ProjectOptions, IOTAProjectOptionsConfigurations, mConfigurations) then
-  begin
-    Result := mConfigurations.BaseConfiguration;
-  end;
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  Result := (mDialogs <> nil) and mDialogs.Confirm(TAtlasRefactoringStrings.Fmt(
+    TAtlasRefactoringTextId.DisableWarningProjectConfirm, [ARequest.Code, ARequest.Identifier,
+    ExtractFileName(AProject), ARequest.OptionName]));
 end;
 
-/// <summary>Schaltet die Warnung in ABase ab; False mit Meldung, wenn die IDE das ablehnt.</summary>
-function SwitchOff(const ABase: IOTABuildConfiguration; const AProject: IOTAProject;
+/// <summary>Schaltet die Warnung in der Basis von AProject ab; False mit Meldung, wenn die IDE das ablehnt.</summary>
+function SwitchOff(const AProjects: IAtlasRefactoringProjects; const AProject: string;
   const ARequest: TAtlasDisableWarningProject; const AMessage: TProc<string>): Boolean;
 begin
   Result := False;
   try
-    ABase.SetValue(ARequest.OptionName, cAtlasWarningOptionOff);
-    AProject.MarkModified;
+    AProjects.SetOption(AProject, '', ARequest.OptionName, cAtlasWarningOptionOff);
     Result := True;
   except
     on E: Exception do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningProjectFailed, [ARequest.Code, E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningProjectFailed, [ARequest.Code,
+        E.Message]));
     end;
   end;
 end;
@@ -177,44 +171,44 @@ begin
   if FetchEdit(ASession, mRequest, mReason, AMessage, mEdit, mAllWarnings) then
   begin
     // Ein Rückgängig-Schritt: beide Schalter in einer Änderung der Datei.
-    ReportOutcome(mRequest, TAtlasCodeEdits.Apply(mEdit, APolicy,
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.DisableWarningTitle)), mAllWarnings, AMessage);
+    ReportOutcome(mRequest, TAtlasIdeServerEdit.ApplyEdit(mEdit, APolicy,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.DisableWarningTitle)), mAllWarnings, AMessage);
   end;
 end;
 
 class procedure TAtlasIdeDisableWarning.ExecuteProject(const AArgumentsJson: string; const AMessage: TProc<string>);
 var
   mRequest: TAtlasDisableWarningProject;
-  mFileName: string;
-  mProject: IOTAProject;
-  mBase: IOTABuildConfiguration;
+  mFileName, mProject: string;
+  mProjects: IAtlasRefactoringProjects;
 begin
-  if not TAtlasDisableWarningProject.TryParse(AArgumentsJson, mRequest) then
+  mProjects := TAtlasRefactoringHost.Services.Projects;
+  if (mProjects = nil) or not TAtlasDisableWarningProject.TryParse(AArgumentsJson, mRequest) then
   begin
     Exit;
   end;
   mFileName := TLspSession.UriToPath(mRequest.Uri);
-  mProject := TAtlasIdeFiles.GroupProject(TAtlasIdeFiles.ProjectOfFile(mFileName));
-  if mProject = nil then
+  mProject := mProjects.ProjectOf(mFileName);
+  if mProject = '' then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningNoProject, [ExtractFileName(mFileName)]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningNoProject,
+      [ExtractFileName(mFileName)]));
     Exit;
   end;
   if not ConfirmProject(mRequest, mProject) then
   begin
     Exit;
   end;
-  mBase := BaseConfiguration(mProject);
-  if mBase = nil then
+  if not mProjects.HasConfiguration(mProject, '') then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningProjectFailed, [mRequest.Code,
-      ExtractFileName(mProject.FileName)]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningProjectFailed, [mRequest.Code,
+      ExtractFileName(mProject)]));
     Exit;
   end;
-  if SwitchOff(mBase, mProject, mRequest, AMessage) then
+  if SwitchOff(mProjects, mProject, mRequest, AMessage) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.DisableWarningProjectDone, [mRequest.Code,
-      ExtractFileName(mProject.FileName), mRequest.OptionName]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.DisableWarningProjectDone, [mRequest.Code,
+      ExtractFileName(mProject), mRequest.OptionName]));
   end;
 end;
 

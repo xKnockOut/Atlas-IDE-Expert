@@ -3,7 +3,8 @@
 // Methodenrümpfe in Deklarationsreihenfolge (#660) im Editor. Ordnen und
 // Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente,
 // Antwort und die eine Änderung Atlas.IDE.Editor.Refactoring.MethodPlacement; hier
-// bleiben Puffer, Zeitgeber, Vorschau und Schreiben.
+// bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer, Zeitgeber und
+// Vorschau selbst kommen über TAtlasRefactoringHost.Services.
 // - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
 //   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
 //   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie
@@ -25,11 +26,10 @@ interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
-  ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Editor.Refactoring.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.Plugin.Notifications.MessageSink;
 
 type
@@ -46,25 +46,25 @@ type
     FSession: TAtlasMethodPlacementSessionFunc;
     FMessage: TAtlasMessageSink;
     FPolicy: TFunc<TAtlasUnopenedPolicy>;
-    FTimer: TTimer;
+    FTimer: IAtlasRefactoringTimer;
     // Letzter Stand der aktiven Datei, gegen den neue Rümpfe zählen.
     FFileName: string;
     FText: string;
     FWriting: Boolean;
-    procedure TimerTick(Sender: TObject);
+    procedure TimerTick;
     procedure Snapshot;
-    procedure Place(const AView: IOTAEditView; const ABefore, AAfter: string);
-    /// <summary>Schreibt AFinal (Stand nach dem Ordnen) in den Puffer von AView, möglichst als ein Schritt mit der
-    /// Vervollständigung, und setzt den Cursor mit der verschobenen Methode.</summary>
-    procedure WritePlaced(const AView: IOTAEditView; const ABefore, AAfter, AFinal: string;
-      const AReply: TAtlasMethodPlacementReply);
+    procedure Restart;
+    procedure Place(const AFileName, ABefore, AAfter: string);
+    /// <summary>Schreibt AFinal (Stand nach dem Ordnen) in den Puffer der aktiven Ansicht, möglichst als ein Schritt
+    /// mit der Vervollständigung, und setzt den Cursor mit der verschobenen Methode.</summary>
+    procedure WritePlaced(const ABefore, AAfter, AFinal: string; const AReply: TAtlasMethodPlacementReply);
     procedure Arrange;
     /// <summary>Übernimmt die Änderungen von AReply an AFileName und meldet das Ergebnis.</summary>
     procedure ApplyArranged(const AFileName: string; const AReply: TAtlasMethodPlacementReply);
     function CurrentSession: TLspSession;
     class function Mode: string; static;
     class function Texts: TAtlasMethodPlacementTexts; static;
-    class procedure WriteBuffer(const ABuffer: IOTAEditBuffer; const AText, ANewText: string); static;
+    class procedure WriteBuffer(const AEditor: IAtlasRefactoringEditor; const AText, ANewText: string); static;
   public
     constructor Create(const ASession: TAtlasMethodPlacementSessionFunc; const AMessage: TProc<string>;
       const APolicy: TFunc<TAtlasUnopenedPolicy>);
@@ -87,138 +87,139 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.SourceFiles,
+  Atlas.IDE.Editor.Refactoring.Services,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
-  Atlas.UI.Results.View,
-  Atlas.UI.Results.RenamePreview,
-  Atlas.IDE.EditorSettings.Reader,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
-/// <summary>Aktive Ansicht einer Pascal-Datei; nil ohne.</summary>
-function PascalView: IOTAEditView;
+/// <summary>Datei und Text der aktiven Pascal-Ansicht; False ohne.</summary>
+function ActiveText(out AFileName, AText: string): Boolean;
+var
+  mEditor: IAtlasRefactoringEditor;
 begin
-  Result := TAtlasEditorBuffer.ActiveView;
-  if (Result <> nil) and ((Result.Buffer = nil) or not TAtlasSourceFiles.IsPascal(Result.Buffer.FileName)) then
-  begin
-    Result := nil;
-  end;
+  AFileName := '';
+  AText := '';
+  mEditor := TAtlasRefactoringHost.Services.Editor;
+  Result := (mEditor <> nil) and mEditor.ActiveText(AFileName, AText);
 end;
 
 { TAtlasIdeMethodPlacement }
 
 constructor TAtlasIdeMethodPlacement.Create(const ASession: TAtlasMethodPlacementSessionFunc;
   const AMessage: TProc<string>; const APolicy: TFunc<TAtlasUnopenedPolicy>);
+var
+  mNewTimer: TAtlasRefactoringTimerFactory;
 begin
   inherited Create;
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FPolicy := APolicy;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := TAtlasMethodPlacement.cDelayMs;
-  FTimer.OnTimer := TimerTick;
+  mNewTimer := TAtlasRefactoringHost.Services.NewTimer;
+  if Assigned(mNewTimer) then
+  begin
+    FTimer := mNewTimer(TAtlasMethodPlacement.cDelayMs, TimerTick);
+  end;
   Snapshot;
 end;
 
 destructor TAtlasIdeMethodPlacement.Destroy;
 begin
-  FreeAndNil(FTimer);
+  if FTimer <> nil then
+  begin
+    FTimer.Halt;
+  end;
+  FTimer := nil;
   FFileName := '';
   FText := '';
   inherited;
 end;
 
-procedure TAtlasIdeMethodPlacement.TimerTick(Sender: TObject);
+procedure TAtlasIdeMethodPlacement.TimerTick;
 begin
-  FTimer.Enabled := False;
+  if FTimer <> nil then
+  begin
+    FTimer.Halt;
+  end;
   TAtlasGuard.Run(TAtlasFeature.MethodPlacement,
     procedure
     var
-      View: IOTAEditView;
-      Text, Before: string;
+      mFileName, mText, mBefore: string;
     begin
-      if not Enabled then
+      if not Enabled or not ActiveText(mFileName, mText) then
       begin
         Exit;
       end;
-      View := PascalView;
-      if View = nil then
-      begin
-        Exit;
-      end;
-      Text := TAtlasEditorBuffer.Text(View.Buffer);
-      Before := FText;
+      mBefore := FText;
       // Andere Datei als beim letzten Stand: erst der neue Ausgangsstand.
-      if SameText(View.Buffer.FileName, FFileName) and TAtlasMethodPlacement.NewHeaders(Before, Text) then
+      if SameText(mFileName, FFileName) and TAtlasMethodPlacement.NewHeaders(mBefore, mText) then
       begin
-        Place(View, Before, Text);
+        Place(mFileName, mBefore, mText);
       end;
       Snapshot;
     end);
 end;
 
 procedure TAtlasIdeMethodPlacement.Snapshot;
-var
-  mView: IOTAEditView;
 begin
-  FFileName := '';
-  FText := '';
-  mView := PascalView;
-  if mView = nil then
+  if not ActiveText(FFileName, FText) then
+  begin
+    FFileName := '';
+    FText := '';
+  end;
+end;
+
+procedure TAtlasIdeMethodPlacement.Restart;
+begin
+  if FTimer <> nil then
+  begin
+    FTimer.Restart;
+  end;
+end;
+
+procedure TAtlasIdeMethodPlacement.WritePlaced(const ABefore, AAfter, AFinal: string;
+  const AReply: TAtlasMethodPlacementReply);
+var
+  mEditor: IAtlasRefactoringEditor;
+  mCaret, mLine: Integer;
+begin
+  mEditor := TAtlasRefactoringHost.Services.Editor;
+  if mEditor = nil then
   begin
     Exit;
   end;
-  FFileName := mView.Buffer.FileName;
-  FText := TAtlasEditorBuffer.Text(mView.Buffer);
-end;
-
-procedure TAtlasIdeMethodPlacement.WritePlaced(const AView: IOTAEditView; const ABefore, AAfter, AFinal: string;
-  const AReply: TAtlasMethodPlacementReply);
-var
-  mBuffer: IOTAEditBuffer;
-  mCaret: TOTAEditPos;
-  mLine: Integer;
-begin
-  mBuffer := AView.Buffer;
-  mCaret := AView.CursorPos;
+  mCaret := mEditor.CaretLine;
   FWriting := True;
   try
     // Ein Schritt mit der Vervollständigung, wenn sich genau sie zurücknehmen lässt.
-    if mBuffer.Undo and (TAtlasEditorBuffer.Text(mBuffer) = ABefore) then
+    if mEditor.Undo and (mEditor.BufferText = ABefore) then
     begin
-      WriteBuffer(mBuffer, ABefore, AFinal);
+      WriteBuffer(mEditor, ABefore, AFinal);
     end
     else
     begin
-      if TAtlasEditorBuffer.Text(mBuffer) <> AAfter then
+      if mEditor.BufferText <> AAfter then
       begin
-        mBuffer.Redo;
+        mEditor.Redo;
       end;
       // Lässt sich der Stand nicht wiederherstellen, lieber nichts ändern.
-      if TAtlasEditorBuffer.Text(mBuffer) <> AAfter then
+      if mEditor.BufferText <> AAfter then
       begin
         Exit;
       end;
-      WriteBuffer(mBuffer, AAfter, AFinal);
+      WriteBuffer(mEditor, AAfter, AFinal);
     end;
-    if TAtlasMethodPlacement.CaretLine(AReply.Moves, mCaret.Line - 1, mLine) then
+    if (mCaret >= 0) and TAtlasMethodPlacement.CaretLine(AReply.Moves, mCaret, mLine) then
     begin
-      mCaret.Line := mLine + 1;
-      AView.CursorPos := mCaret;
-      AView.MoveViewToCursor;
+      mEditor.MoveCaret(mLine);
     end;
-    AView.Paint;
+    mEditor.Paint;
   finally
     FWriting := False;
   end;
@@ -237,8 +238,8 @@ begin
   mEdit.Files := [mFiles];
   FWriting := True;
   try
-    mOutcome := TAtlasCodeEdits.Apply(mEdit, FPolicy(),
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderTitle));
+    mOutcome := TAtlasIdeServerEdit.ApplyEdit(mEdit, FPolicy(),
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderTitle));
   finally
     FWriting := False;
   end;
@@ -249,7 +250,7 @@ begin
   end
   else
   begin
-    FMessage.Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MethodOrderDone, [AReply.Moved]));
+    FMessage.Say(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MethodOrderDone, [AReply.Moved]));
   end;
 end;
 
@@ -260,28 +261,28 @@ end;
 
 class function TAtlasIdeMethodPlacement.Mode: string;
 begin
-  Result := TAtlasEditorSettings.Current.MethodPlacement;
+  Result := TAtlasSettings.Current.MethodPlacement;
 end;
 
 class function TAtlasIdeMethodPlacement.Texts: TAtlasMethodPlacementTexts;
 begin
   Result := Default(TAtlasMethodPlacementTexts);
-  Result.Up := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderUp);
-  Result.Down := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderDown);
-  Result.Stays := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderStays);
-  Result.Region := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderRegion);
-  Result.Conditional := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderConditional);
-  Result.SharedLine := TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderSharedLine);
+  Result.Up := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderUp);
+  Result.Down := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderDown);
+  Result.Stays := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderStays);
+  Result.Region := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderRegion);
+  Result.Conditional := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderConditional);
+  Result.SharedLine := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderSharedLine);
 end;
 
-class procedure TAtlasIdeMethodPlacement.WriteBuffer(const ABuffer: IOTAEditBuffer; const AText, ANewText: string);
+class procedure TAtlasIdeMethodPlacement.WriteBuffer(const AEditor: IAtlasRefactoringEditor;
+  const AText, ANewText: string);
 var
   mRange: TLspTextRange;
 begin
   if TAtlasMethodPlacement.Difference(AText, ANewText, mRange) then
   begin
-    TAtlasEditorSnapshots.ReplaceText(ABuffer, AText, mRange.StartOffset, mRange.EndOffset - mRange.StartOffset,
-      mRange.NewText);
+    AEditor.Replace(AText, mRange.StartOffset, mRange.EndOffset - mRange.StartOffset, mRange.NewText);
   end;
 end;
 
@@ -303,7 +304,7 @@ class function TAtlasIdeMethodPlacement.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasEditorSettings.Current;
+  mSettings := TAtlasSettings.Current;
   Result := mSettings.Enabled and not SameText(mSettings.MethodPlacement, 'off');
 end;
 
@@ -315,7 +316,7 @@ begin
   end;
   if not Enabled then
   begin
-    FInstance.FMessage.Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderOff));
+    FInstance.FMessage.Say(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderOff));
     Exit;
   end;
   FInstance.Arrange;
@@ -338,24 +339,21 @@ end;
 
 /// <summary>Je verschobene Methode eine Zeile der Vorschau.</summary>
 function PreviewOf(const AFileName: string; const AReply: TAtlasMethodPlacementReply;
-  const ATexts: TAtlasMethodPlacementTexts): TArray<TAtlasResultEntry>;
+  const ATexts: TAtlasMethodPlacementTexts): TArray<TAtlasRefactoringEntry>;
 var
   mMove: TAtlasMethodMove;
-  mEntry: TAtlasResultEntry;
 begin
   Result := nil;
   for mMove in AReply.Moves do
   begin
-    mEntry := TAtlasResultEntry.Create(AFileName, mMove.Line, 0);
-    mEntry.Text := TAtlasMethodPlacement.MoveText(mMove, ATexts);
-    Result := Result + [mEntry];
+    Result := Result + [TAtlasRefactoringEntry.Create(AFileName, mMove.Line, 0,
+      TAtlasMethodPlacement.MoveText(mMove, ATexts))];
   end;
 end;
 
-procedure TAtlasIdeMethodPlacement.Place(const AView: IOTAEditView; const ABefore, AAfter: string);
+procedure TAtlasIdeMethodPlacement.Place(const AFileName, ABefore, AAfter: string);
 var
   mSession: TLspSession;
-  mFileName: string;
   mReply: TAtlasMethodPlacementReply;
 begin
   mSession := CurrentSession;
@@ -363,10 +361,9 @@ begin
   begin
     Exit;
   end;
-  mFileName := AView.Buffer.FileName;
   try
-    mReply := RequestPlacement(mSession, mFileName, AAfter, TAtlasMethodPlacement.Arguments(
-      TLspSession.PathToUri(mFileName), Mode, False, ABefore), cPlaceTimeoutMs);
+    mReply := RequestPlacement(mSession, AFileName, AAfter, TAtlasMethodPlacement.Arguments(
+      TLspSession.PathToUri(AFileName), Mode, False, ABefore), cPlaceTimeoutMs);
   except
     // Ohne Antwort bleibt der Rumpf, wo die IDE ihn hingesetzt hat.
     on ELspClientError do
@@ -377,54 +374,48 @@ begin
   end;
   if (mReply.Edits <> nil) and (mReply.Moved > 0) then
   begin
-    WritePlaced(AView, ABefore, AAfter, TLspEdits.Apply(AAfter, mReply.Edits), mReply);
+    WritePlaced(ABefore, AAfter, TLspEdits.Apply(AAfter, mReply.Edits), mReply);
   end;
 end;
 
 procedure TAtlasIdeMethodPlacement.Arrange;
 var
-  mView: IOTAEditView;
   mSession: TLspSession;
-  mFileName: string;
+  mFileName, mText: string;
   mReply: TAtlasMethodPlacementReply;
-  mOpen: TAtlasResultsOpen;
+  mPreview: TAtlasRefactoringPreview;
+  mActive: Boolean;
 begin
-  mView := PascalView;
+  mActive := ActiveText(mFileName, mText);
   mSession := CurrentSession;
-  if (mView <> nil) and (mSession = nil) then
+  if mActive and (mSession = nil) then
   begin
     FMessage.Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
   end;
-  if (mView = nil) or (mSession = nil) then
+  mPreview := TAtlasRefactoringHost.Services.Preview;
+  if not mActive or (mSession = nil) or not Assigned(mPreview) then
   begin
     Exit;
   end;
-  mFileName := mView.Buffer.FileName;
   try
-    mReply := RequestPlacement(mSession, mFileName, TAtlasEditorBuffer.Text(mView.Buffer),
+    mReply := RequestPlacement(mSession, mFileName, mText,
       TAtlasMethodPlacement.Arguments(TLspSession.PathToUri(mFileName), Mode, True, ''), cArrangeTimeoutMs);
   except
     on E: ELspClientError do
     begin
-      FMessage.Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MethodOrderFailed, [E.Message]));
+      FMessage.Say(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MethodOrderFailed, [E.Message]));
       Exit;
     end;
   end;
   if (mReply.Edits = nil) or (mReply.Moved = 0) then
   begin
-    FMessage.Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderNothing));
+    FMessage.Say(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderNothing));
     Exit;
   end;
-  mOpen :=
-    procedure(const AFileName: string; ALine, ACharacter: Integer)
-    begin
-      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
-    end;
-  if TAtlasRenamePreview.Execute(TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderTitle),
-    TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MethodOrderHint, [mReply.Moved, Length(mReply.Moves) - mReply.Moved]),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.MethodOrderApply), TAtlasResults.Group(PreviewOf(mFileName, mReply,
-    Texts)),
-    mOpen) then
+  if mPreview(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderTitle),
+    TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MethodOrderHint,
+    [mReply.Moved, Length(mReply.Moves) - mReply.Moved]),
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MethodOrderApply), PreviewOf(mFileName, mReply, Texts)) then
   begin
     ApplyArranged(mFileName, mReply);
   end;
@@ -437,8 +428,7 @@ begin
   begin
     FInstance.FFileName := '';
     FInstance.FText := '';
-    FInstance.FTimer.Enabled := False;
-    FInstance.FTimer.Enabled := True;
+    FInstance.Restart;
   end;
 end;
 
@@ -448,8 +438,7 @@ begin
   begin
     Exit;
   end;
-  FInstance.FTimer.Enabled := False;
-  FInstance.FTimer.Enabled := True;
+  FInstance.Restart;
 end;
 
 end.

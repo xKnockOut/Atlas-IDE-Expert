@@ -33,7 +33,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -62,7 +62,8 @@ begin
   // Die Argumente der Code-Aktion gehen unverändert an den Server.
   mAccessors := 0;
   if not TAtlasIdeServerEdit.Fetch(ASession,
-    TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson, cTimeoutMs, TAtlasEditorTextId.InlineAccessorFailed),
+    TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson, cTimeoutMs,
+      TAtlasRefactoringTextId.InlineAccessorFailed),
     procedure(const AReply: TJSONObject)
     begin
       mAccessors := TJsonRead.Int(AReply, 'accessors');
@@ -72,20 +73,23 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.InlineAccessorNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.InlineAccessorNothing));
     Exit;
   end;
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.InlineAccessorPreviewHint, [mAccessors, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.InlineAccessorWarning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasEditorStrings.Text(TAtlasEditorTextId.InlineAccessorTitle), mHint,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.InlineAccessorApply), mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(TAtlasEditorTextId.InlineAccessorTitle),
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.InlineAccessorPreviewHint, [mAccessors,
+    mReply.Edit.EditCount,
+    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply,
+      TAtlasRefactoringTextId.InlineAccessorWarning);
+  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.InlineAccessorTitle), mHint,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.InlineAccessorApply), mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.InlineAccessorTitle),
     AMessage,
     mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.InlineAccessorDone, [mAccessors, mOutcome.Edits,
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.InlineAccessorDone, [mAccessors, mOutcome.Edits,
       mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.InlineAccessorWarning, AMessage);
+    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.InlineAccessorWarning, AMessage);
   end;
 end;
 

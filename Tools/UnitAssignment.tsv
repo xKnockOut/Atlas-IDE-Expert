@@ -1180,6 +1180,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorPalette	IDE/Atlas.IDE.Editor
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorTools	IDE/Atlas.IDE.Editor.Composition.EditorTools.pas	Teil „EditorTools“ der Editor-Funktionen in der Feature-Tabelle
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Navigation	IDE/Atlas.IDE.Editor.Composition.Navigation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.PaletteEditing	IDE/Atlas.IDE.Editor.Composition.PaletteEditing.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Refactoring	IDE/Atlas.IDE.Editor.Composition.Refactoring.pas	Dienste der Refactorings beim Start des Moduls setzen, #3093
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Sources	IDE/Atlas.IDE.Editor.Composition.Sources.pas	Vervollständigung und Parameter-Hint als Quellen des Managers anmelden
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Start	IDE/Atlas.IDE.Editor.Composition.Start.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.EnterWatch	IDE/Atlas.IDE.Editor.EnterWatch.pas	Ordner `IDE`
@@ -1204,37 +1205,47 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `I
 Atlas.IDE.Editor	Atlas.IDE.Editor.PatternContinuation	IDE/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned	IDE/Atlas.IDE.Editor.Reassigned.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.RecursionGutter	IDE/Atlas.IDE.Editor.RecursionGutter.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.AnonymousMethodAction	Refactoring/Atlas.IDE.Editor.Refactoring.AnonymousMethodAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignature	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignature.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignatureAction	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignatureAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtraction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtraction.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtractionAction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtractionAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarning	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarning.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarningAction	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarningAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.EnumTablesAction	Refactoring/Atlas.IDE.Editor.Refactoring.EnumTablesAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InlineAccessorAction	Refactoring/Atlas.IDE.Editor.Refactoring.InlineAccessorAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InvertBooleanAction	Refactoring/Atlas.IDE.Editor.Refactoring.InvertBooleanAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodKindAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodKindAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacement	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacement.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacementAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacementAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnit	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnit.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnitAction	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnitAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveClassAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveClassAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveMemberAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveMemberAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.NamedAction	Refactoring/Atlas.IDE.Editor.Refactoring.NamedAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.OverloadsAction	Refactoring/Atlas.IDE.Editor.Refactoring.OverloadsAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PromoteVariableAction	Refactoring/Atlas.IDE.Editor.Refactoring.PromoteVariableAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction	Refactoring/Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDelete	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDelete.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDeleteAction	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDeleteAction.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerEdit	Refactoring/Atlas.IDE.Editor.Refactoring.ServerEdit.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerPlaceholders	Refactoring/Atlas.IDE.Editor.Refactoring.ServerPlaceholders.pas	Ordner `Core/Completion`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.TypeAliasAction	Refactoring/Atlas.IDE.Editor.Refactoring.TypeAliasAction.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.AnonymousMethodAction	Refactoring/Atlas.IDE.Editor.Refactoring.AnonymousMethodAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignature	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignature.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignatureAction	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignatureAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtraction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtraction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtractionAction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtractionAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Composition	Refactoring/Atlas.IDE.Editor.Refactoring.Composition.pas	Feature Refactoring, Rolle Composition, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract.Extraction	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.Extraction.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract.Signature	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.Signature.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarning	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarning.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarningAction	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarningAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.EnumTablesAction	Refactoring/Atlas.IDE.Editor.Refactoring.EnumTablesAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Dialogs	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Dialogs.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Editor	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Editor.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Projects	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Projects.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Texts	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Texts.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InlineAccessorAction	Refactoring/Atlas.IDE.Editor.Refactoring.InlineAccessorAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InvertBooleanAction	Refactoring/Atlas.IDE.Editor.Refactoring.InvertBooleanAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodKindAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodKindAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacement	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacement.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacementAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacementAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnit	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnit.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnitAction	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnitAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveClassAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveClassAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveMemberAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveMemberAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.NamedAction	Refactoring/Atlas.IDE.Editor.Refactoring.NamedAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.OverloadsAction	Refactoring/Atlas.IDE.Editor.Refactoring.OverloadsAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PromoteVariableAction	Refactoring/Atlas.IDE.Editor.Refactoring.PromoteVariableAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction	Refactoring/Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDelete	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDelete.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDeleteAction	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDeleteAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerEdit	Refactoring/Atlas.IDE.Editor.Refactoring.ServerEdit.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerPlaceholders	Refactoring/Atlas.IDE.Editor.Refactoring.ServerPlaceholders.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Services	Refactoring/Atlas.IDE.Editor.Refactoring.Services.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Texts	Refactoring/Atlas.IDE.Editor.Refactoring.Texts.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.TypeAliasAction	Refactoring/Atlas.IDE.Editor.Refactoring.TypeAliasAction.pas	Feature Refactoring, Rolle Root, #3093
 Atlas.IDE.Editor	Atlas.IDE.Editor.RegionFolds	IDE/Atlas.IDE.Editor.RegionFolds.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SelectionMatches	IDE/Atlas.IDE.Editor.SelectionMatches.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartIndent	IDE/Atlas.IDE.Editor.SmartIndent.pas	Ordner `IDE`

@@ -234,6 +234,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.EditorTools.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Navigation.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.PaletteEditing.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Refactoring.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Sources.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.LearnedGhost.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.AnonymousMethodAction.pas"/>
@@ -282,6 +283,16 @@
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDeleteAction.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SelectionMatches.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ServerEdit.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Services.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Composition.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.Editor.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.Projects.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.Dialogs.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Texts.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Contract.Signature.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Contract.Extraction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Contract.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SmartIndent.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SmartPaste.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.StatementCompletion.pas"/>

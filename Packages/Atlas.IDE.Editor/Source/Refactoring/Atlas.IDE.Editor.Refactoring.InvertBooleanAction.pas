@@ -31,7 +31,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.invertBoolean';
@@ -43,14 +43,14 @@ class procedure TAtlasIdeInvertBoolean.Execute(ASession: TLspSession; const AArg
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.InvertBooleanTitle;
-  mTexts.Prompt := TAtlasEditorTextId.InvertBooleanPrompt;
-  mTexts.Failed := TAtlasEditorTextId.InvertBooleanFailed;
-  mTexts.Nothing := TAtlasEditorTextId.InvertBooleanNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.InvertBooleanPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.InvertBooleanApply;
-  mTexts.Done := TAtlasEditorTextId.InvertBooleanDone;
-  mTexts.Warning := TAtlasEditorTextId.InvertBooleanWarning;
+  mTexts.Title := TAtlasRefactoringTextId.InvertBooleanTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.InvertBooleanPrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.InvertBooleanFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.InvertBooleanNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.InvertBooleanPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.InvertBooleanApply;
+  mTexts.Done := TAtlasRefactoringTextId.InvertBooleanDone;
+  mTexts.Warning := TAtlasRefactoringTextId.InvertBooleanWarning;
   TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 

@@ -13,12 +13,12 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   Atlas.IDE.Editor.Refactoring.ServerEdit;
 
 type
   /// <summary>Titel des Dialogs (und der Vorschau) zum Modell AModel.</summary>
-  TAtlasClassExtractionTitle = reference to function(AModel: TAtlasClassExtractionModel): string;
+  TAtlasClassExtractionTitle = reference to function(const AModel: IAtlasClassExtractionModel): string;
 
   /// <summary>Was nach dem Dialog für die Anwendung gebraucht wird.</summary>
   TAtlasClassExtractionChoice = record
@@ -43,15 +43,17 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Refactoring.ClassExtraction,
   System.JSON,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog,
-  Atlas.IDE.CodeEdits.Access,
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services,
   Atlas.Text.Json;
 
-/// <summary>Modell aus der Antwort auf APrepare; False mit Meldung, wenn der Server scheitert.</summary>
+/// <summary>Modell aus der Antwort auf APrepare (gezählte Referenz: gleich einem Interface zuweisen); False mit
+/// Meldung, wenn der Server scheitert.</summary>
 function FetchModel(ASession: TLspSession; const APrepare: TAtlasServerEditCommand; const AMessage: TProc<string>;
   out AModel: TAtlasClassExtractionModel): Boolean;
 var
@@ -59,7 +61,7 @@ var
 begin
   Result := False;
   AModel := nil;
-  TAtlasCodeEdits.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(APrepare.Command, APrepare.Arguments, APrepare.TimeoutMs);
     try
@@ -71,7 +73,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(APrepare.Failed, [E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(APrepare.Failed, [E.Message]));
     end;
   end;
 end;
@@ -82,23 +84,23 @@ class function TAtlasIdeClassExtraction.Choose(ASession: TLspSession; const APre
   const ATitle: TAtlasClassExtractionTitle; const AMessage: TProc<string>;
   out AChoice: TAtlasClassExtractionChoice): Boolean;
 var
-  mModel: TAtlasClassExtractionModel;
+  mObject: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
+  mDialogs: IAtlasRefactoringDialogs;
 begin
   AChoice := Default(TAtlasClassExtractionChoice);
-  Result := FetchModel(ASession, APrepare, AMessage, mModel);
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  Result := (mDialogs <> nil) and FetchModel(ASession, APrepare, AMessage, mObject);
   if not Result then
   begin
     Exit;
   end;
-  try
-    AChoice.Title := ATitle(mModel);
-    AChoice.SourceClass := mModel.Source.SourceClass;
-    Result := TAtlasExtractMembersDialog.Execute(mModel, AChoice.Title) and
-      TAtlasServerEdits.Appended(APrepare.Arguments, mModel.RequestJson, AChoice.ApplyArguments);
-    AChoice.Name := Trim(mModel.Name);
-  finally
-    mModel.Free;
-  end;
+  mModel := mObject;
+  AChoice.Title := ATitle(mModel);
+  AChoice.SourceClass := mModel.Source.SourceClass;
+  Result := mDialogs.ExtractMembers(mModel, AChoice.Title) and
+    TAtlasServerEdits.Appended(APrepare.Arguments, mObject.RequestJson, AChoice.ApplyArguments);
+  AChoice.Name := Trim(mModel.Name);
 end;
 
 end.

@@ -19,63 +19,11 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Erster Fehler der Eingabe.</summary>
-  TAtlasExtractionProblem = (None, BadName, SameName, NoMembers, BadUnit, MissingDependency, NoTarget);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasExtractionMember = record
-    /// <summary>Kennung für den Server (Stelle des Mitglieds in der Klasse).</summary>
-    Id: Integer;
-    Name: string;
-    /// <summary>'field', 'method' oder 'property'.</summary>
-    Kind: string;
-    /// <summary>Deklaration zur Anzeige.</summary>
-    Display: string;
-    Visibility: string;
-    Checked: Boolean;
-    Enabled: Boolean;
-    /// <summary>Warum gesperrt bzw. was beim Herauslösen geschieht; '' ohne.</summary>
-    Reason: string;
-    /// <summary>Darf als abstrakte Methode nach oben (#713).</summary>
-    CanAbstract: Boolean;
-    /// <summary>Nur die Deklaration wandert als abstrakt nach oben, der Rumpf bleibt.</summary>
-    Abstract: Boolean;
-    /// <summary>Kennungen der Mitglieder, die dieses benutzt (#713).</summary>
-    Needs: TArray<Integer>;
-  end;
-
-  /// <summary>Ziel von „Mitglied verschieben“: Klasse und ihre Unit.</summary>
-  TAtlasExtractionTarget = record
-    Name: string;
-    UnitName: string;
-    Checked: Boolean;
-  end;
-
-  /// <summary>Was prepare über die Klasse und den Aufruf meldet; ändert sich in der Maske nicht.</summary>
-  TAtlasExtractionSource = record
-    SourceClass: string;
-    /// <summary>Unit der Klasse.</summary>
-    OwnUnit: string;
-    /// <summary>Units des Projekts für die Auswahl.</summary>
-    Units: TArray<string>;
-    Notes: TArray<string>;
-    /// <summary>Mitglied an der Stelle der Code-Aktion (#675); '' sonst.</summary>
-    MemberName: string;
-    /// <summary>'up' oder 'down' (#675); '' sonst.</summary>
-    Direction: string;
-    /// <summary>Mehrere Ziele wählbar (Nachfahren).</summary>
-    MultiTarget: Boolean;
-    /// <summary>Fehlende Abhängigkeiten sperren das Absenden.</summary>
-    NeedsRequired: Boolean;
-    /// <summary>'overrideSiblings', 'keepAbstract' oder '' ohne Wahl.</summary>
-    OptionKind: string;
-  end;
-
-  TAtlasClassExtractionModel = class
+  TAtlasClassExtractionModel = class(TInterfacedObject, IAtlasClassExtractionModel)
   private
     FSource: TAtlasExtractionSource;
     FName: string;
@@ -88,23 +36,29 @@ type
     function IndexOfId(AId: Integer): Integer;
     function GetTarget(AIndex: Integer): TAtlasExtractionTarget;
     function GetTargetCount: Integer;
+    function GetSource: TAtlasExtractionSource;
+    function GetName: string;
+    procedure SetName(const AValue: string);
+    function GetTargetUnit: string;
+    procedure SetTargetUnit(const AValue: string);
+    function GetOption: Boolean;
+    procedure SetOption(AValue: Boolean);
   public
     /// <summary>Aus der Antwort von prepare ({className, ownUnit, name, candidates, notes, units}).</summary>
     constructor Create(const APrepared: TJSONObject);
-    /// <summary>Häkchen setzen; gesperrte Einträge bleiben, wie sie sind.</summary>
+    /// <inheritdoc/>
     procedure SetChecked(AIndex: Integer; AChecked: Boolean);
-    /// <summary>Alle wählbaren Einträge an- bzw. abhaken.</summary>
+    /// <inheritdoc/>
     procedure CheckAll(AChecked: Boolean);
     function CheckedCount: Integer;
     /// <summary>Methode nur abstrakt nach oben bzw. ganz verschieben; ohne Wirkung, wenn sie nicht abstrakt sein
     /// darf.</summary>
     procedure SetAbstract(AIndex: Integer; AAbstract: Boolean);
-    /// <summary>Hat ein Kandidat die Wahl „abstrakt“?</summary>
+    /// <inheritdoc/>
     function HasModes: Boolean;
-    /// <summary>Hat ein Kandidat Abhängigkeiten?</summary>
+    /// <inheritdoc/>
     function HasNeeds: Boolean;
-    /// <summary>Erstes gewähltes, ganz wanderndes Mitglied AMember, das ANeeded benutzt, ohne dass ANeeded
-    /// mitwandert; False ohne solches.</summary>
+    /// <inheritdoc/>
     function MissingDependency(out AMember, ANeeded: string): Boolean;
     /// <summary>Hakt alles an, was die gewählten, ganz wandernden Mitglieder benutzen (auch über mehrere
     /// Stufen); liefert die Zahl neu angehakter Einträge.</summary>
@@ -118,34 +72,24 @@ type
     function RequestJson: TJSONObject;
     /// <summary>Ziel-Unit für den Server; '' = die Unit der Klasse (auch wenn ihr Name eingetragen ist).</summary>
     function Target: string;
-    /// <summary>„Mitglied verschieben“: Ziele statt Name und Unit.</summary>
+    /// <inheritdoc/>
     function IsMove: Boolean;
-    /// <summary>Ziel an- bzw. abhaken; mit nur einem Ziel wählt es dieses allein.</summary>
+    /// <inheritdoc/>
     procedure SetTargetChecked(AIndex: Integer; AChecked: Boolean);
     /// <summary>Namen der gewählten Ziele.</summary>
     function CheckedTargets: TArray<string>;
-    /// <summary>Klasse, Units, Hinweise und Art des Aufrufs aus prepare.</summary>
-    property Source: TAtlasExtractionSource read FSource;
-    property Name: string read FName write FName;
-    /// <summary>Ziel-Unit; '' = die Unit der Klasse. Vorbelegt aus prepare (unit).</summary>
-    property TargetUnit: string read FTargetUnit write FTargetUnit;
-    property Members[AIndex: Integer]: TAtlasExtractionMember read GetMember; default;
-    property Count: Integer read GetCount;
-    property Targets[AIndex: Integer]: TAtlasExtractionTarget read GetTarget;
-    property TargetCount: Integer read GetTargetCount;
-    property Option: Boolean read FOption write FOption;
   end;
 
 implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Core.Editor.LinkedEditing,
+  Atlas.Text.Names,
   Atlas.Text.Json;
 
 function IsName(const AName: string): Boolean;
 begin
-  Result := IsValidIdent(AName) and not TAtlasLinkedEditing.IsReserved(AName);
+  Result := IsValidIdent(AName) and not TTextNames.IsReservedWord(AName);
 end;
 
 /// <summary>Unit-Name mit Punkten, jeder Teil ein Bezeichner.</summary>
@@ -313,6 +257,41 @@ begin
   FOption := TJsonRead.FlagOr(OptionOf(APrepared), 'value', False);
   FTargets := ReadTargets(APrepared);
   FMembers := ReadMembers(APrepared);
+end;
+
+function TAtlasClassExtractionModel.GetSource: TAtlasExtractionSource;
+begin
+  Result := FSource;
+end;
+
+function TAtlasClassExtractionModel.GetName: string;
+begin
+  Result := FName;
+end;
+
+procedure TAtlasClassExtractionModel.SetName(const AValue: string);
+begin
+  FName := AValue;
+end;
+
+function TAtlasClassExtractionModel.GetTargetUnit: string;
+begin
+  Result := FTargetUnit;
+end;
+
+procedure TAtlasClassExtractionModel.SetTargetUnit(const AValue: string);
+begin
+  FTargetUnit := AValue;
+end;
+
+function TAtlasClassExtractionModel.GetOption: Boolean;
+begin
+  Result := FOption;
+end;
+
+procedure TAtlasClassExtractionModel.SetOption(AValue: Boolean);
+begin
+  FOption := AValue;
 end;
 
 function TAtlasClassExtractionModel.GetMember(AIndex: Integer): TAtlasExtractionMember;

@@ -12,28 +12,11 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Editor.Refactoring.Contract.Signature;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Erster Fehler der neuen Liste.</summary>
-  TAtlasSignatureProblem = (None, BadName, Duplicate, MissingType, MissingValue, AfterDefault, TypesFixed);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasSignatureRow = record
-    /// <summary>Stelle in der alten Liste; -1 = neu.</summary>
-    Origin: Integer;
-    Name: string;
-    TypeName: string;
-    Modifier: string;
-    /// <summary>Standardwert aus der alten Deklaration; neue Parameter haben keinen.</summary>
-    DefaultValue: string;
-    /// <summary>Neue Parameter: Wert für die bisherigen Aufrufer.</summary>
-    Value: string;
-    function IsNew: Boolean;
-  end;
-
-  TAtlasSignatureModel = class
+  TAtlasSignatureModel = class(TInterfacedObject, IAtlasSignatureModel)
   private
     FName: string;
     FContainer: string;
@@ -48,42 +31,39 @@ type
     FEventFixed: Boolean;
     FMembers: Integer;
     FWarnings: TArray<string>;
+    function GetName: string;
     function GetRow(AIndex: Integer): TAtlasSignatureRow;
     function GetCount: Integer;
+    function GetUseOverload: Boolean;
+    procedure SetUseOverload(AValue: Boolean);
+    function GetOverloadPossible: Boolean;
+    function GetVirtualOverload: Boolean;
+    procedure SetVirtualOverload(AValue: Boolean);
   public
     /// <summary>Aus der Antwort von atlas.server.changeSignature.prepare.</summary>
     constructor Create(const APrepared: TJSONObject);
-    /// <summary>Neuer Parameter hinter AIndex (-1 = am Anfang); Index der neuen Zeile.</summary>
+    /// <inheritdoc/>
     function Add(AIndex: Integer; const AName, ATypeName, AModifier, AValue: string): Integer;
     procedure Remove(AIndex: Integer);
-    /// <summary>Um ADelta Stellen verschieben; False am Rand.</summary>
+    /// <inheritdoc/>
     function MoveRow(AIndex, ADelta: Integer): Boolean;
     procedure Rename(AIndex: Integer; const AName: string);
-    /// <summary>Typ, Modifizierer und Wert; nur bei neuen Parametern.</summary>
+    /// <inheritdoc/>
     procedure Change(AIndex: Integer; const ATypeName, AModifier, AValue: string);
-    /// <summary>Wie die Deklaration danach aussieht, ohne Standardwerte neuer Parameter.</summary>
+    /// <inheritdoc/>
     function Preview: string;
     /// <summary>Erster Fehler (Namen, Typen, Werte, Standardwerte, fester Ereignistyp); AName: betroffener
     /// Parameter.</summary>
     function Validate(out AName: string): TAtlasSignatureProblem; overload;
     function Validate: TAtlasSignatureProblem; overload;
-    /// <summary>Hat sich etwas geändert?</summary>
+    /// <inheritdoc/>
     function Changed: Boolean;
+    /// <inheritdoc/>
+    function Notes: string;
     /// <summary>Werden Parameter hinzugefügt?</summary>
     function AddsParameters: Boolean;
     /// <summary>Argument für atlas.server.changeSignature. Der Aufrufer übernimmt das Objekt.</summary>
     function RequestJson: TJSONObject;
-    property Name: string read FName;
-    property Container: string read FContainer;
-    property Kind: string read FKind;
-    property ResultType: string read FResultType;
-    property Rows[AIndex: Integer]: TAtlasSignatureRow read GetRow; default;
-    property Count: Integer read GetCount;
-    /// <summary>Neue Parameter als Überladung (True) oder alle Aufrufer ändern.</summary>
-    property UseOverload: Boolean read FOverload write FOverload;
-    /// <summary>False bei Interface-Methoden und gebundenen Handlern.</summary>
-    property OverloadPossible: Boolean read FOverloadPossible;
-    property VirtualOverload: Boolean read FVirtualOverload write FVirtualOverload;
     property BoundEvent: string read FBoundEvent;
     /// <summary>Ereignistyp aus einer Bibliothek: nur Umbenennen.</summary>
     property EventFixed: Boolean read FEventFixed;
@@ -96,18 +76,12 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
-  Atlas.Core.Editor.LinkedEditing;
+  Atlas.Text.Names,
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 function IsName(const AName: string): Boolean;
 begin
-  Result := IsValidIdent(AName) and not TAtlasLinkedEditing.IsReserved(AName);
-end;
-
-{ TAtlasSignatureRow }
-
-function TAtlasSignatureRow.IsNew: Boolean;
-begin
-  Result := Origin < 0;
+  Result := IsValidIdent(AName) and not TTextNames.IsReservedWord(AName);
 end;
 
 { TAtlasSignatureModel }
@@ -164,6 +138,55 @@ begin
     begin
       FWarnings := FWarnings + [mItem.Value];
     end;
+  end;
+end;
+
+function TAtlasSignatureModel.GetName: string;
+begin
+  Result := FName;
+end;
+
+function TAtlasSignatureModel.GetUseOverload: Boolean;
+begin
+  Result := FOverload;
+end;
+
+procedure TAtlasSignatureModel.SetUseOverload(AValue: Boolean);
+begin
+  FOverload := AValue;
+end;
+
+function TAtlasSignatureModel.GetOverloadPossible: Boolean;
+begin
+  Result := FOverloadPossible;
+end;
+
+function TAtlasSignatureModel.GetVirtualOverload: Boolean;
+begin
+  Result := FVirtualOverload;
+end;
+
+procedure TAtlasSignatureModel.SetVirtualOverload(AValue: Boolean);
+begin
+  FVirtualOverload := AValue;
+end;
+
+function TAtlasSignatureModel.Notes: string;
+var
+  mWarning: string;
+begin
+  Result := '';
+  if FEventFixed then
+  begin
+    Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigEventFixed, [FBoundEvent]);
+  end;
+  for mWarning in FWarnings do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + sLineBreak;
+    end;
+    Result := Result + TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigWarning, [mWarning]);
   end;
 end;
 

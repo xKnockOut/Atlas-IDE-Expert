@@ -33,10 +33,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -67,10 +67,10 @@ begin
     Exit;
   end;
   if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasEditorTextId.ExtractIntfFailed),
-    function(AModel: TAtlasClassExtractionModel): string
+    cTimeoutMs, TAtlasRefactoringTextId.ExtractIntfFailed),
+    function(const AModel: IAtlasClassExtractionModel): string
     begin
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractIntfTitle, [AModel.Source.SourceClass]);
+      Result := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractIntfTitle, [AModel.Source.SourceClass]);
     end, AMessage, mChoice) then
   begin
     Exit;
@@ -78,7 +78,7 @@ begin
   mTargetFile := '';
   mMethods := 0;
   if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mChoice.ApplyArguments,
-    cTimeoutMs, TAtlasEditorTextId.ExtractIntfFailed),
+    cTimeoutMs, TAtlasRefactoringTextId.ExtractIntfFailed),
     procedure(const AReply: TJSONObject)
     begin
       mTargetFile := TJsonRead.Text(AReply, 'file');
@@ -93,19 +93,20 @@ begin
   end;
   if mReply.Edit.IsEmpty or (mMethods = 0) then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractIntfNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractIntfNothing));
     Exit;
   end;
   // Vorschau wie beim Umbenennen (#400); Hinweise (Basisklasse, Zugriffsmethoden, Sichtbarkeit) im Hinweis.
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractIntfPreviewHint, [mChoice.Name, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.ExtractIntfWarning);
-  mApply := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractIntfApply);
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractIntfPreviewHint, [mChoice.Name,
+    mReply.Edit.EditCount,
+    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.ExtractIntfWarning);
+  mApply := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.ExtractIntfApply);
   if TAtlasIdeServerEdit.Confirm(mChoice.Title, mHint, mApply, mReply.Edit) and
     TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, mApply, AMessage, mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractIntfDone,
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.ExtractIntfDone,
       [mChoice.Name, mOutcome.Edits, mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.ExtractIntfWarning, AMessage);
+    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.ExtractIntfWarning, AMessage);
     if mTargetFile <> '' then
     begin
       TAtlasIdeNavigation.GoToLocation(mTargetFile, 0, 0);

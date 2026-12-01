@@ -19,7 +19,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan;
 
@@ -27,14 +27,14 @@ type
   /// <summary>Texte einer Aktion: Titel, Frage nach dem Namen, Fehler (%s), nichts zu tun, Hinweis der Vorschau
   /// (%d Stellen, %d Dateien), Knopf, Ergebnis (%d Änderungen, %d Dateien), Warnung (%s).</summary>
   TAtlasNamedRefactoringTexts = record
-    Title: TAtlasEditorTextId;
-    Prompt: TAtlasEditorTextId;
-    Failed: TAtlasEditorTextId;
-    Nothing: TAtlasEditorTextId;
-    PreviewHint: TAtlasEditorTextId;
-    Apply: TAtlasEditorTextId;
-    Done: TAtlasEditorTextId;
-    Warning: TAtlasEditorTextId;
+    Title: TAtlasRefactoringTextId;
+    Prompt: TAtlasRefactoringTextId;
+    Failed: TAtlasRefactoringTextId;
+    Nothing: TAtlasRefactoringTextId;
+    PreviewHint: TAtlasRefactoringTextId;
+    Apply: TAtlasRefactoringTextId;
+    Done: TAtlasRefactoringTextId;
+    Warning: TAtlasRefactoringTextId;
   end;
 
   TAtlasIdeNamedRefactoring = class
@@ -97,20 +97,20 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(ATexts.Nothing));
+    AMessage(TAtlasRefactoringStrings.Text(ATexts.Nothing));
     Exit;
   end;
-  mHint := TAtlasEditorStrings.Fmt(ATexts.PreviewHint, [mPlaces, mFiles]);
+  mHint := TAtlasRefactoringStrings.Fmt(ATexts.PreviewHint, [mPlaces, mFiles]);
   if mExplanation <> '' then
   begin
     mHint := mHint + sLineBreak + mExplanation;
   end;
   mHint := mHint + TAtlasIdeServerEdit.WarningLines(mReply, ATexts.Warning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasEditorStrings.Text(ATexts.Title), mHint, TAtlasEditorStrings.Text(ATexts.Apply),
-    mReply.Edit) and TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(ATexts.Title), AMessage,
-    mOutcome) then
+  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(ATexts.Title), mHint,
+    TAtlasRefactoringStrings.Text(ATexts.Apply), mReply.Edit) and TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+    TAtlasRefactoringStrings.Text(ATexts.Title), AMessage, mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(ATexts.Done, [mOutcome.Edits, mOutcome.Files]));
+    AMessage(TAtlasRefactoringStrings.Fmt(ATexts.Done, [mOutcome.Edits, mOutcome.Files]));
     TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, ATexts.Warning, AMessage);
   end;
 end;

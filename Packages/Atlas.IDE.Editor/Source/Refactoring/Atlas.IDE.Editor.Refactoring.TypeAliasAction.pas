@@ -37,7 +37,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.typeAlias';
@@ -50,14 +50,14 @@ class procedure TAtlasIdeTypeAlias.Execute(ASession: TLspSession; const AArgumen
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.TypeAliasTitle;
-  mTexts.Prompt := TAtlasEditorTextId.TypeAliasPrompt;
-  mTexts.Failed := TAtlasEditorTextId.TypeAliasFailed;
-  mTexts.Nothing := TAtlasEditorTextId.TypeAliasNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.TypeAliasPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.TypeAliasApply;
-  mTexts.Done := TAtlasEditorTextId.TypeAliasDone;
-  mTexts.Warning := TAtlasEditorTextId.TypeAliasWarning;
+  mTexts.Title := TAtlasRefactoringTextId.TypeAliasTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.TypeAliasPrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.TypeAliasFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.TypeAliasNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.TypeAliasPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.TypeAliasApply;
+  mTexts.Done := TAtlasRefactoringTextId.TypeAliasDone;
+  mTexts.Warning := TAtlasRefactoringTextId.TypeAliasWarning;
   TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 
@@ -66,14 +66,14 @@ class procedure TAtlasIdeTypeAlias.ExecuteInline(ASession: TLspSession; const AA
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.InlineTypeAliasTitle;
-  mTexts.Prompt := TAtlasEditorTextId.InlineTypeAliasTitle;
-  mTexts.Failed := TAtlasEditorTextId.InlineTypeAliasFailed;
-  mTexts.Nothing := TAtlasEditorTextId.InlineTypeAliasNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.TypeAliasPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.InlineTypeAliasApply;
-  mTexts.Done := TAtlasEditorTextId.InlineTypeAliasDone;
-  mTexts.Warning := TAtlasEditorTextId.TypeAliasWarning;
+  mTexts.Title := TAtlasRefactoringTextId.InlineTypeAliasTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.InlineTypeAliasTitle;
+  mTexts.Failed := TAtlasRefactoringTextId.InlineTypeAliasFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.InlineTypeAliasNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.TypeAliasPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.InlineTypeAliasApply;
+  mTexts.Done := TAtlasRefactoringTextId.InlineTypeAliasDone;
+  mTexts.Warning := TAtlasRefactoringTextId.TypeAliasWarning;
   TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cInlineApplyCommand, mTexts, APolicy,
     AMessage);
 end;

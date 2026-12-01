@@ -13,7 +13,7 @@
 // Nachfahren zum Ankreuzen) und die Wahl des Servers („andere Nachfahren
 // überschreiben“ bzw. „abstrakt im Vorfahren lassen“). Fehler zeigt die Zeile über den
 // Knöpfen; „Vorschau …“ geht erst ohne Fehler. Reine VCL; das Modell ist
-// TAtlasClassExtractionModel.
+// IAtlasClassExtractionModel.
 // Thema, Schrift und Fehlerfarbe kommen über TAtlasDialog. Spalten der Liste
 // richten sich nach dem Inhalt (der Grund füllt den Rest), Beschriftungen und
 // Knöpfe nach ihrem Text; das Fenster wächst beim ersten Zeigen bis zum
@@ -30,14 +30,14 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.CheckLst,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 
 type
   TAtlasExtractMembersDialog = class(TAtlasDialog)
   private
-    FModel: TAtlasClassExtractionModel;
+    FModel: IAtlasClassExtractionModel;
     FName: TEdit;
     FUnit: TComboBox;
     FList: TAtlasListView;
@@ -85,10 +85,10 @@ type
     procedure DoShow; override;
     procedure ThemeChanged; override;
   public
-    constructor CreateDialog(AOwner: TComponent; AModel: TAtlasClassExtractionModel; const ATitle: string);
+    constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasClassExtractionModel; const ATitle: string);
     /// <summary>True, wenn der Benutzer „Vorschau …“ gewählt hat; das Modell enthält dann Name, Ziel und
     /// Auswahl.</summary>
-    class function Execute(AModel: TAtlasClassExtractionModel; const ATitle: string): Boolean; static;
+    class function Execute(const AModel: IAtlasClassExtractionModel; const ATitle: string): Boolean; static;
   end;
 
 implementation
@@ -99,7 +99,7 @@ uses
   System.Math,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Hosting.Texts,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel;
 
@@ -139,19 +139,20 @@ const
   /// <summary>Anfangs so viele Zeilen der Liste sichtbar.</summary>
   cInitialRows = 16;
 
-function OwnUnitCaption(AModel: TAtlasClassExtractionModel): string;
+function OwnUnitCaption(const AModel: IAtlasClassExtractionModel): string;
 begin
-  Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractMembersOwnUnit, [AModel.Source.OwnUnit]);
+  Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersOwnUnit, [AModel.Source.OwnUnit]);
 end;
 
-function TargetCaption(AModel: TAtlasClassExtractionModel; AIndex: Integer): string;
+function TargetCaption(const AModel: IAtlasClassExtractionModel; AIndex: Integer): string;
 begin
-  Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractMembersTargetItem, [AModel.Targets[AIndex].Name,
+  Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersTargetItem,
+    [AModel.Targets[AIndex].Name,
     AModel.Targets[AIndex].UnitName]);
 end;
 
 /// <summary>Hinweise des Servers, eine je Zeile.</summary>
-function NotesText(AModel: TAtlasClassExtractionModel): string;
+function NotesText(const AModel: IAtlasClassExtractionModel): string;
 var
   mNote: string;
 begin
@@ -170,43 +171,43 @@ function KindText(const AMember: TAtlasExtractionMember): string;
 begin
   if AMember.Kind = 'property' then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersProperty);
+    Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersProperty);
   end
   else if AMember.Kind = 'field' then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersField);
+    Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersField);
   end
   else if AMember.Abstract then
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersAbstractMethod);
+    Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersAbstractMethod);
   end
   else
   begin
-    Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersMethod);
+    Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersMethod);
   end;
 end;
 
 /// <summary>Meldung zum Fehler der Eingabe in der Sprache der Oberfläche; '' ohne Fehler.</summary>
-function ProblemText(AModel: TAtlasClassExtractionModel; AProblem: TAtlasExtractionProblem;
+function ProblemText(const AModel: IAtlasClassExtractionModel; AProblem: TAtlasExtractionProblem;
   const ASubject: string): string;
 var
   mMember, mNeeded: string;
 begin
   case AProblem of
     TAtlasExtractionProblem.BadName:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractMembersBadName, [ASubject]);
+      Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersBadName, [ASubject]);
     TAtlasExtractionProblem.SameName:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersSameName);
+      Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersSameName);
     TAtlasExtractionProblem.NoMembers:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersNoMembers);
+      Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersNoMembers);
     TAtlasExtractionProblem.BadUnit:
-      Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractMembersBadUnit, [ASubject]);
+      Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersBadUnit, [ASubject]);
     TAtlasExtractionProblem.NoTarget:
-      Result := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersNoTarget);
+      Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersNoTarget);
     TAtlasExtractionProblem.MissingDependency:
       begin
         AModel.MissingDependency(mMember, mNeeded);
-        Result := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.ExtractMembersMissing, [mMember, mNeeded]);
+        Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersMissing, [mMember, mNeeded]);
       end;
   else
     Result := '';
@@ -214,7 +215,7 @@ begin
 end;
 
 /// <summary>Nachfahren zum Ankreuzen.</summary>
-procedure FillTargetList(AList: TCheckListBox; AModel: TAtlasClassExtractionModel);
+procedure FillTargetList(AList: TCheckListBox; const AModel: IAtlasClassExtractionModel);
 var
   mIndex: Integer;
 begin
@@ -231,7 +232,7 @@ begin
 end;
 
 /// <summary>Vorfahren zur Auswahl, der gewählte vorgewählt.</summary>
-procedure FillTargetBox(ABox: TComboBox; AModel: TAtlasClassExtractionModel);
+procedure FillTargetBox(ABox: TComboBox; const AModel: IAtlasClassExtractionModel);
 var
   mIndex: Integer;
 begin
@@ -252,7 +253,7 @@ end;
 
 /// <summary>Unit der Klasse, die übrigen Units und das Ziel des Servers (refactoring.extractSuperclassTarget)
 /// vorgewählt.</summary>
-procedure FillUnits(ABox: TComboBox; AModel: TAtlasClassExtractionModel);
+procedure FillUnits(ABox: TComboBox; const AModel: IAtlasClassExtractionModel);
 var
   mName: string;
   mIndex: Integer;
@@ -296,7 +297,7 @@ end;
 
 { TAtlasExtractMembersDialog }
 
-constructor TAtlasExtractMembersDialog.CreateDialog(AOwner: TComponent; AModel: TAtlasClassExtractionModel;
+constructor TAtlasExtractMembersDialog.CreateDialog(AOwner: TComponent; const AModel: IAtlasClassExtractionModel;
   const ATitle: string);
 begin
   inherited CreateDialog(AOwner, ATitle, cDialogWidth);
@@ -440,8 +441,9 @@ begin
   mButtons.Align := alBottom;
   mButtons.FlowStyle := fsRightLeftTopBottom;
   mButtons.Margins.SetBounds(ScaleValue(cGap), ScaleValue(cGap), ScaleValue(cGap), ScaleValue(cGap div 2));
-  mButtons.AddButton(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersCancel), TAtlasButtonKind.Cancel);
-  FOk := mButtons.AddButton(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersPreview),
+  mButtons.AddButton(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersCancel),
+    TAtlasButtonKind.Cancel);
+  FOk := mButtons.AddButton(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersPreview),
     TAtlasButtonKind.Default);
   FOk.OnClick := OkClick;
   // Hinweise des Servers und Fehler über den Knöpfen.
@@ -470,10 +472,11 @@ begin
   mHeader.BevelOuter := bvNone;
   mHeader.Caption := '';
   // Beschriftungen so breit wie die längste, damit auch längere Übersetzungen nicht abgeschnitten werden.
-  FFieldLeft := Max(Max(TextWidth(Font, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersName)),
-    TextWidth(Font, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersUnit))),
-    Max(TextWidth(Font, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersTargets)),
-    TextWidth(Font, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersTarget)))) + ScaleValue(2 * cGap);
+  FFieldLeft := Max(Max(TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersName)),
+    TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersUnit))),
+    Max(TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTargets)),
+    TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTarget))))
+    + ScaleValue(2 * cGap);
   mRow := ScaleValue(cGap);
   if FModel.IsMove then
   begin
@@ -482,8 +485,9 @@ begin
   end;
   FName := TEdit.Create(Self);
   FUnit := TComboBox.Create(Self);
-  mRow := AddLabeled(mHeader, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersName), mRow, FName);
-  AddLabeled(mHeader, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersUnit), mRow, FUnit);
+  mRow := AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersName), mRow,
+    FName);
+  AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersUnit), mRow, FUnit);
   FName.Text := FModel.Name;
   FName.OnChange := NameChange;
   // Eingabe erlaubt: Ein neuer Unit-Name legt die Unit an.
@@ -497,8 +501,8 @@ begin
   if FModel.Source.MultiTarget then
   begin
     FTargetList := TCheckListBox.Create(Self);
-    Result := AddLabeled(AHeader, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersTargets), Result,
-      FTargetList);
+    Result := AddLabeled(AHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTargets),
+      Result, FTargetList);
     FTargetList.Height := ScaleValue(cTargetListHeight);
     Result := Result + FTargetList.Height - ScaleValue(cRowHeight);
     FTargetList.OnClickCheck := TargetClickCheck;
@@ -506,7 +510,8 @@ begin
   else
   begin
     FTarget := TComboBox.Create(Self);
-    Result := AddLabeled(AHeader, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersTarget), Result, FTarget);
+    Result := AddLabeled(AHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTarget),
+      Result, FTarget);
     FTarget.Style := csDropDownList;
     FTarget.OnChange := TargetChange;
   end;
@@ -516,10 +521,10 @@ begin
   end;
   FOptionBox := TCheckBox.Create(Self);
   FOptionBox.Parent := AHeader;
-  FOptionBox.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersOverrideSiblings);
+  FOptionBox.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersOverrideSiblings);
   if FModel.Source.OptionKind = 'keepAbstract' then
   begin
-    FOptionBox.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersKeepAbstract);
+    FOptionBox.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersKeepAbstract);
   end;
   FOptionBox.SetBounds(FFieldLeft, Result, ClientWidth - FFieldLeft - ScaleValue(cGap), ScaleValue(cRowHeight));
   FOptionBox.Anchors := [akLeft, akTop, akRight];
@@ -539,13 +544,16 @@ begin
   mRight.Align := alRight;
   mRight.BevelOuter := bvNone;
   mRight.Caption := '';
-  mAll := AddButton(mRight, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersAll), CheckAllClick);
+  mAll := AddButton(mRight, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersAll),
+    CheckAllClick);
   mAll.Tag := 1;
-  mNone := AddButton(mRight, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersNone), CheckAllClick);
-  mNeeds := AddButton(mRight, TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersTakeNeeds), NeedsClick);
+  mNone := AddButton(mRight, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersNone),
+    CheckAllClick);
+  mNeeds := AddButton(mRight, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTakeNeeds),
+    NeedsClick);
   FAbstract := TCheckBox.Create(Self);
   FAbstract.Parent := mRight;
-  FAbstract.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersAbstract);
+  FAbstract.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersAbstract);
   FAbstract.Height := ScaleValue(cRowHeight);
   FAbstract.OnClick := AbstractClick;
   // So breit wie der breiteste Knopf bzw. das Kästchen samt Text, mit Rand links und rechts.
@@ -581,10 +589,11 @@ begin
   FList.OnItemChecked := ListChecked;
   FList.OnSelectItem := ListSelect;
   FList.OnCustomDrawItem := ListCustomDraw;
-  FList.AddColumn(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersColMember), cMemberWidth);
-  FList.AddColumn(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersColKind), cKindWidth);
-  FList.AddColumn(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersColVisibility), cVisibilityWidth);
-  FList.AddColumn(TAtlasEditorStrings.Text(TAtlasEditorTextId.ExtractMembersColReason), cReasonWidth);
+  FList.AddColumn(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersColMember), cMemberWidth);
+  FList.AddColumn(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersColKind), cKindWidth);
+  FList.AddColumn(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersColVisibility),
+    cVisibilityWidth);
+  FList.AddColumn(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersColReason), cReasonWidth);
 end;
 
 procedure TAtlasExtractMembersDialog.FillList;
@@ -787,7 +796,8 @@ begin
   end;
 end;
 
-class function TAtlasExtractMembersDialog.Execute(AModel: TAtlasClassExtractionModel; const ATitle: string): Boolean;
+class function TAtlasExtractMembersDialog.Execute(const AModel: IAtlasClassExtractionModel;
+  const ATitle: string): Boolean;
 var
   mDialog: TAtlasExtractMembersDialog;
 begin

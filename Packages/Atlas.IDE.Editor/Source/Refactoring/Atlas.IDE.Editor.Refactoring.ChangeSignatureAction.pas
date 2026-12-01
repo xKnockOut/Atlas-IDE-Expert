@@ -34,11 +34,12 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.Plugin.Lsp.Client,
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services,
+  Atlas.IDE.Editor.Refactoring.Contract.Signature,
   Atlas.IDE.Editor.Refactoring.ChangeSignature,
-  Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog,
-  Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -50,7 +51,8 @@ const
   // Alle Aufrufer im Projekt suchen dauert; wie beim Umbenennen.
   cTimeoutMs = 60000;
 
-/// <summary>Modell der Signatur vom Server; False mit Meldung, wenn er scheitert.</summary>
+/// <summary>Modell der Signatur vom Server (gezählte Referenz: gleich einem Interface zuweisen); False mit Meldung,
+/// wenn er scheitert.</summary>
 function FetchModel(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
   out AModel: TAtlasSignatureModel): Boolean;
 var
@@ -58,7 +60,7 @@ var
 begin
   Result := False;
   AModel := nil;
-  TAtlasCodeEdits.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try
@@ -70,7 +72,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SigFailed, [E.Message]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigFailed, [E.Message]));
     end;
   end;
 end;
@@ -80,26 +82,26 @@ end;
 function ChooseSignature(ASession: TLspSession; const AArgumentsJson: string; const AMessage: TProc<string>;
   out AApplyArguments: string): Boolean;
 var
-  mModel: TAtlasSignatureModel;
+  mObject: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
+  mDialogs: IAtlasRefactoringDialogs;
 begin
   AApplyArguments := '';
-  Result := FetchModel(ASession, AArgumentsJson, AMessage, mModel);
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  Result := (mDialogs <> nil) and FetchModel(ASession, AArgumentsJson, AMessage, mObject);
   if not Result then
   begin
     Exit;
   end;
-  try
-    Result := TAtlasChangeSignatureDialog.Execute(mModel);
-    if Result and not mModel.Changed then
-    begin
-      AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.SigNothing));
-      Result := False;
-    end;
-    // Argumente der Aktion um die neue Liste ergänzen.
-    Result := Result and TAtlasServerEdits.Appended(AArgumentsJson, mModel.RequestJson, AApplyArguments);
-  finally
-    mModel.Free;
+  mModel := mObject;
+  Result := mDialogs.ChangeSignature(mModel);
+  if Result and not mModel.Changed then
+  begin
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigNothing));
+    Result := False;
   end;
+  // Argumente der Aktion um die neue Liste ergänzen.
+  Result := Result and TAtlasServerEdits.Appended(AArgumentsJson, mObject.RequestJson, AApplyArguments);
 end;
 
 { TAtlasIdeChangeSignature }
@@ -118,32 +120,33 @@ begin
   end;
   if not ChooseSignature(ASession, AArgumentsJson, AMessage, mApplyArguments) or
     not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments, cTimeoutMs,
-    TAtlasEditorTextId.SigFailed), nil, AMessage, mReply) then
+    TAtlasRefactoringTextId.SigFailed), nil, AMessage, mReply) then
   begin
     Exit;
   end;
   if mReply.Edit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.SigNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigNothing));
     Exit;
   end;
   // Vorschau wie beim Umbenennen (#400); Warnungen (Methodenzeiger, schreibgeschützte Aufrufer) im Hinweis.
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SigPreviewHint, [mReply.Edit.EditCount,
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigPreviewHint, [mReply.Edit.EditCount,
     Length(mReply.Edit.Files)]) +
-    TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.SigWarning);
-  if not TAtlasIdeServerEdit.Confirm(TAtlasEditorStrings.Text(TAtlasEditorTextId.SigPreviewTitle), mHint,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.SigPreviewApply), mReply.Edit) then
+    TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.SigWarning);
+  if not TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewTitle), mHint,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewApply), mReply.Edit) then
   begin
     Exit;
   end;
   // Warnungen auch dann, wenn das Übernehmen scheitert.
-  if TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(TAtlasEditorTextId.SigPreviewTitle),
+  if TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.SigPreviewTitle),
     AMessage,
     mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SigDone, [mOutcome.Edits, mOutcome.Files]));
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigDone, [mOutcome.Edits, mOutcome.Files]));
   end;
-  TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.SigWarning, AMessage);
+  TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.SigWarning, AMessage);
 end;
 
 end.

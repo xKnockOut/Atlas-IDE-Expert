@@ -33,7 +33,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -60,15 +60,15 @@ begin
     Exit;
   end;
   // Name abfragen und das dritte Argument ersetzen.
-  if not TAtlasIdeServerEdit.AskName(AArgumentsJson, TAtlasEditorTextId.MoveClassTitle,
-    TAtlasEditorTextId.MoveClassPrompt, mName,
+  if not TAtlasIdeServerEdit.AskName(AArgumentsJson, TAtlasRefactoringTextId.MoveClassTitle,
+    TAtlasRefactoringTextId.MoveClassPrompt, mName,
     mApplyArguments) then
   begin
     Exit;
   end;
   mNewFile := '';
   if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, mApplyArguments, cTimeoutMs,
-    TAtlasEditorTextId.MoveClassFailed),
+    TAtlasRefactoringTextId.MoveClassFailed),
     procedure(const AReply: TJSONObject)
     begin
       mNewFile := TJsonRead.Text(AReply, 'file');
@@ -78,19 +78,21 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveClassNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassNothing));
     Exit;
   end;
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveClassPreviewHint, [mName, mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.MoveClassWarning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveClassTitle), mHint,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveClassApply), mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveClassTitle),
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveClassPreviewHint, [mName, mReply.Edit.EditCount,
+    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasRefactoringTextId.MoveClassWarning);
+  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassTitle), mHint,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassApply), mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.MoveClassTitle),
       AMessage,
     mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.MoveClassDone, [mName, mOutcome.Edits, mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.MoveClassWarning, AMessage);
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveClassDone, [mName, mOutcome.Edits,
+      mOutcome.Files]));
+    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.MoveClassWarning, AMessage);
     if mNewFile <> '' then
     begin
       TAtlasIdeNavigation.GoToLocation(TLspSession.UriToPath(mNewFile), 0, 0);

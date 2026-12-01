@@ -33,7 +33,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -64,7 +64,7 @@ begin
   mCalls := 0;
   if not TAtlasIdeServerEdit.Fetch(ASession,
     TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson, cTimeoutMs,
-      TAtlasEditorTextId.PropertyAccessorsFailed),
+      TAtlasRefactoringTextId.PropertyAccessorsFailed),
     procedure(const AReply: TJSONObject)
     begin
       mProperties := TJsonRead.Int(AReply, 'properties');
@@ -75,20 +75,23 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.PropertyAccessorsNothing));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsNothing));
     Exit;
   end;
-  mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.PropertyAccessorsPreviewHint, [mProperties, mCalls,
+  mHint := TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.PropertyAccessorsPreviewHint, [mProperties, mCalls,
     mReply.Edit.EditCount,
-    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply, TAtlasEditorTextId.PropertyAccessorsWarning);
-  if TAtlasIdeServerEdit.Confirm(TAtlasEditorStrings.Text(TAtlasEditorTextId.PropertyAccessorsTitle), mHint,
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.PropertyAccessorsApply), mReply.Edit) and
-    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(TAtlasEditorTextId.PropertyAccessorsTitle),
+    Length(mReply.Edit.Files)]) + TAtlasIdeServerEdit.WarningLines(mReply,
+      TAtlasRefactoringTextId.PropertyAccessorsWarning);
+  if TAtlasIdeServerEdit.Confirm(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsTitle), mHint,
+    TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsApply), mReply.Edit) and
+    TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.PropertyAccessorsTitle),
     AMessage, mOutcome) then
   begin
-    AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.PropertyAccessorsDone, [mProperties, mCalls, mOutcome.Edits,
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.PropertyAccessorsDone, [mProperties, mCalls,
+      mOutcome.Edits,
       mOutcome.Files]));
-    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasEditorTextId.PropertyAccessorsWarning, AMessage);
+    TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.PropertyAccessorsWarning, AMessage);
   end;
 end;
 

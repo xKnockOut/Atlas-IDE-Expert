@@ -38,7 +38,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.enumTable';
@@ -51,14 +51,14 @@ class procedure TAtlasIdeEnumTables.Execute(ASession: TLspSession; const AArgume
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.EnumTableTitle;
-  mTexts.Prompt := TAtlasEditorTextId.EnumTablePrompt;
-  mTexts.Failed := TAtlasEditorTextId.EnumTableFailed;
-  mTexts.Nothing := TAtlasEditorTextId.EnumTableNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.EnumTablesPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.EnumTableApply;
-  mTexts.Done := TAtlasEditorTextId.EnumTableDone;
-  mTexts.Warning := TAtlasEditorTextId.EnumTablesWarning;
+  mTexts.Title := TAtlasRefactoringTextId.EnumTableTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.EnumTablePrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.EnumTableFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.EnumTableNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.EnumTablesPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.EnumTableApply;
+  mTexts.Done := TAtlasRefactoringTextId.EnumTableDone;
+  mTexts.Warning := TAtlasRefactoringTextId.EnumTablesWarning;
   TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 
@@ -67,14 +67,14 @@ class procedure TAtlasIdeEnumTables.ExecuteSync(ASession: TLspSession; const AAr
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.EnumTablesSyncTitle;
-  mTexts.Prompt := TAtlasEditorTextId.EnumTablesSyncTitle;
-  mTexts.Failed := TAtlasEditorTextId.EnumTablesSyncFailed;
-  mTexts.Nothing := TAtlasEditorTextId.EnumTablesSyncNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.EnumTablesPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.EnumTablesSyncApply;
-  mTexts.Done := TAtlasEditorTextId.EnumTablesSyncDone;
-  mTexts.Warning := TAtlasEditorTextId.EnumTablesWarning;
+  mTexts.Title := TAtlasRefactoringTextId.EnumTablesSyncTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.EnumTablesSyncTitle;
+  mTexts.Failed := TAtlasRefactoringTextId.EnumTablesSyncFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.EnumTablesSyncNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.EnumTablesPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.EnumTablesSyncApply;
+  mTexts.Done := TAtlasRefactoringTextId.EnumTablesSyncDone;
+  mTexts.Warning := TAtlasRefactoringTextId.EnumTablesWarning;
   TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cSyncApplyCommand, mTexts, APolicy,
     AMessage);
 end;

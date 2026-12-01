@@ -31,7 +31,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.promoteVariable';
@@ -43,14 +43,14 @@ class procedure TAtlasIdePromoteVariable.Execute(ASession: TLspSession; const AA
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.PromoteVariableTitle;
-  mTexts.Prompt := TAtlasEditorTextId.PromoteVariablePrompt;
-  mTexts.Failed := TAtlasEditorTextId.PromoteVariableFailed;
-  mTexts.Nothing := TAtlasEditorTextId.PromoteVariableNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.PromoteVariablePreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.PromoteVariableApply;
-  mTexts.Done := TAtlasEditorTextId.PromoteVariableDone;
-  mTexts.Warning := TAtlasEditorTextId.PromoteVariableWarning;
+  mTexts.Title := TAtlasRefactoringTextId.PromoteVariableTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.PromoteVariablePrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.PromoteVariableFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.PromoteVariableNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.PromoteVariablePreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.PromoteVariableApply;
+  mTexts.Done := TAtlasRefactoringTextId.PromoteVariableDone;
+  mTexts.Warning := TAtlasRefactoringTextId.PromoteVariableWarning;
   TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 

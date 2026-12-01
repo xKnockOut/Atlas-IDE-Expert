@@ -15,17 +15,16 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Editor.WorkspacePlan;
 
 type
-  /// <summary>Platzhalter-Modus starten: ABefore = Puffertext vor der Änderung, AOffset = 0, Offsets der Vorlage
-  /// im ganzen Text.</summary>
-  TAtlasOverloadPlaceholdersProc = reference to procedure(const AView: IOTAEditView; const ABefore: string;
-    AOffset: Integer; const AExpansion: TAtlasSnippetExpansion);
+  /// <summary>Platzhalter-Modus in der aktiven Ansicht der Datei AFileName starten: ABefore = Puffertext vor der
+  /// Änderung, AOffset = 0, Offsets der Vorlage im ganzen Text.</summary>
+  TAtlasOverloadPlaceholdersProc = reference to procedure(const AFileName, ABefore: string; AOffset: Integer;
+    const AExpansion: TAtlasSnippetExpansion);
 
   TAtlasIdeOverloads = class
   public const
@@ -45,9 +44,10 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Refactoring.ServerPlaceholders,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
-  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits;
 
@@ -55,22 +55,29 @@ const
   cApplyCommand = 'atlas.server.createOverload';
   cTimeoutMs = 15000;
 
-/// <summary>Startet den Platzhalter-Modus, wenn AEdit nur die Datei von AView geändert hat.</summary>
-procedure StartPlaceholders(const AView: IOTAEditView; const ABefore: string; const AEdit: TLspWorkspaceEdit;
+/// <summary>Startet den Platzhalter-Modus, wenn AEdit nur die Datei AFileName der aktiven Ansicht geändert hat.
+/// </summary>
+procedure StartPlaceholders(const AFileName, ABefore: string; const AEdit: TLspWorkspaceEdit;
   APlaceholders: TJSONValue; const AProc: TAtlasOverloadPlaceholdersProc);
 var
+  mEditor: IAtlasRefactoringEditor;
+  mFileName, mText: string;
   mExpansion: TAtlasSnippetExpansion;
 begin
   // Platzhalter nur in der Ansicht der geänderten Datei.
-  if (AView = nil) or (AView.Buffer = nil) or (Length(AEdit.Files) <> 1) or
-    not SameText(AEdit.Files[0].FileName, AView.Buffer.FileName) then
+  if (AFileName = '') or (Length(AEdit.Files) <> 1) or not SameText(AEdit.Files[0].FileName, AFileName) then
   begin
     Exit;
   end;
-  mExpansion := TAtlasServerPlaceholders.Expansion(APlaceholders, TAtlasEditorBuffer.Text(AView.Buffer));
+  mEditor := TAtlasRefactoringHost.Services.Editor;
+  if (mEditor = nil) or not mEditor.ActiveText(mFileName, mText) or not SameText(mFileName, AFileName) then
+  begin
+    Exit;
+  end;
+  mExpansion := TAtlasServerPlaceholders.Expansion(APlaceholders, mText);
   if mExpansion.HasPlaceholders and Assigned(AProc) then
   begin
-    AProc(AView, ABefore, 0, mExpansion);
+    AProc(AFileName, ABefore, 0, mExpansion);
   end;
 end;
 
@@ -79,8 +86,8 @@ end;
 class procedure TAtlasIdeOverloads.Execute(ASession: TLspSession; const AArgumentsJson: string;
   APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>; const APlaceholders: TAtlasOverloadPlaceholdersProc);
 var
-  mView: IOTAEditView;
-  mBefore, mWarning: string;
+  mEditor: IAtlasRefactoringEditor;
+  mFileName, mBefore, mWarning: string;
   mPlaceholders: TJSONValue;
   mReply: TAtlasServerEditReply;
   mOutcome: TAtlasWorkspaceEditResult;
@@ -90,16 +97,18 @@ begin
     AMessage(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
-  mView := TAtlasEditorBuffer.ActiveView;
+  mFileName := '';
   mBefore := '';
-  if (mView <> nil) and (mView.Buffer <> nil) then
+  mEditor := TAtlasRefactoringHost.Services.Editor;
+  if (mEditor = nil) or not mEditor.ActiveText(mFileName, mBefore) then
   begin
-    mBefore := TAtlasEditorBuffer.Text(mView.Buffer);
+    mFileName := '';
+    mBefore := '';
   end;
   mPlaceholders := nil;
   try
     if not TAtlasIdeServerEdit.Fetch(ASession, TAtlasServerEditCommand.Create(cApplyCommand, AArgumentsJson,
-      cTimeoutMs, TAtlasEditorTextId.OverloadFailed),
+      cTimeoutMs, TAtlasRefactoringTextId.OverloadFailed),
       procedure(const AReply: TJSONObject)
       begin
         if AReply.GetValue('placeholders') is TJSONArray then
@@ -112,21 +121,20 @@ begin
     end;
     if mReply.Edit.IsEmpty then
     begin
-      AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.OverloadNothing));
+      AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.OverloadNothing));
       Exit;
     end;
-    if not TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy, TAtlasEditorStrings.Text(TAtlasEditorTextId.OverloadTitle),
-      AMessage,
-      mOutcome) then
+    if not TAtlasIdeServerEdit.Apply(mReply.Edit, APolicy,
+      TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.OverloadTitle), AMessage, mOutcome) then
     begin
       Exit;
     end;
-    AMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.OverloadDone));
+    AMessage(TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId.OverloadDone));
     for mWarning in mReply.Warnings do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.OverloadNote, [mWarning]));
+      AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.OverloadNote, [mWarning]));
     end;
-    StartPlaceholders(mView, mBefore, mReply.Edit, mPlaceholders, APlaceholders);
+    StartPlaceholders(mFileName, mBefore, mReply.Edit, mPlaceholders, APlaceholders);
   finally
     mPlaceholders.Free;
   end;

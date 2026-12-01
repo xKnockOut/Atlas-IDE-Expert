@@ -32,7 +32,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.methodKind';
@@ -44,14 +44,14 @@ class procedure TAtlasIdeMethodKind.Execute(ASession: TLspSession; const AArgume
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.MethodKindTitle;
-  mTexts.Prompt := TAtlasEditorTextId.MethodKindTitle;
-  mTexts.Failed := TAtlasEditorTextId.MethodKindFailed;
-  mTexts.Nothing := TAtlasEditorTextId.MethodKindNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.MethodKindPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.MethodKindApply;
-  mTexts.Done := TAtlasEditorTextId.MethodKindDone;
-  mTexts.Warning := TAtlasEditorTextId.MethodKindWarning;
+  mTexts.Title := TAtlasRefactoringTextId.MethodKindTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.MethodKindTitle;
+  mTexts.Failed := TAtlasRefactoringTextId.MethodKindFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.MethodKindNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.MethodKindPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.MethodKindApply;
+  mTexts.Done := TAtlasRefactoringTextId.MethodKindDone;
+  mTexts.Warning := TAtlasRefactoringTextId.MethodKindWarning;
   TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 

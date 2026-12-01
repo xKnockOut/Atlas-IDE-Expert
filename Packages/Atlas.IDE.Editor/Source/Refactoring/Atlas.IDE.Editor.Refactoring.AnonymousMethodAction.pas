@@ -33,7 +33,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Refactoring.NamedAction,
-  Atlas.UI.Editor.Strings;
+  Atlas.IDE.Editor.Refactoring.Texts;
 
 const
   cApplyCommand = 'atlas.server.anonymousMethod';
@@ -45,14 +45,14 @@ class procedure TAtlasIdeAnonymousMethod.Execute(ASession: TLspSession; const AA
 var
   mTexts: TAtlasNamedRefactoringTexts;
 begin
-  mTexts.Title := TAtlasEditorTextId.AnonymousMethodTitle;
-  mTexts.Prompt := TAtlasEditorTextId.AnonymousMethodPrompt;
-  mTexts.Failed := TAtlasEditorTextId.AnonymousMethodFailed;
-  mTexts.Nothing := TAtlasEditorTextId.AnonymousMethodNothing;
-  mTexts.PreviewHint := TAtlasEditorTextId.AnonymousMethodPreviewHint;
-  mTexts.Apply := TAtlasEditorTextId.AnonymousMethodApply;
-  mTexts.Done := TAtlasEditorTextId.AnonymousMethodDone;
-  mTexts.Warning := TAtlasEditorTextId.AnonymousMethodWarning;
+  mTexts.Title := TAtlasRefactoringTextId.AnonymousMethodTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.AnonymousMethodPrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.AnonymousMethodFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.AnonymousMethodNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.AnonymousMethodPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.AnonymousMethodApply;
+  mTexts.Done := TAtlasRefactoringTextId.AnonymousMethodDone;
+  mTexts.Warning := TAtlasRefactoringTextId.AnonymousMethodWarning;
   TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
 end;
 
