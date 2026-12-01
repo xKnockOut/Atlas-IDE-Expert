@@ -31,6 +31,16 @@ type
     class function Stored: TAtlasPluginSettings; static;
     /// <summary>Übernimmt und speichert ASettings (gespeicherte Werte, ohne Sitzungswerte).</summary>
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
+    /// <summary>Sitzungswert des Schnellschalters AKey (#604); ohne Quelle oder Sitzungswert False.</summary>
+    class function SessionValue(const AKey: string; out AValue: Boolean): Boolean; static;
+    /// <summary>Setzt den Sitzungswert des Schnellschalters AKey; ohne Quelle nichts.</summary>
+    class procedure PutSessionValue(const AKey: string; AValue: Boolean); static;
+    /// <summary>Nimmt den Sitzungswert des Schnellschalters AKey zurück; ohne Quelle nichts.</summary>
+    class procedure DropSessionValue(const AKey: string); static;
+    /// <summary>Beschriftung des Schnellschalters AKey; '' ohne Quelle, Schalter oder Beschriftung.</summary>
+    class function ToggleCaption(const AKey: string): string; static;
+    /// <summary>Nach geänderten Schaltern die Strukturhervorhebung der IDE abgleichen; ohne Quelle nichts.</summary>
+    class procedure SyncIde; static;
     /// <summary>Wirksame Werte ohne erneute Kopie, solange sich die Revision der Quelle nicht ändert; nur lesen,
     /// nur im Hauptthread.</summary>
     class function CurrentRef: PAtlasPluginSettings; static;
@@ -107,6 +117,45 @@ begin
   if FSource <> nil then
   begin
     FSource.Update(ASettings);
+  end;
+end;
+
+class function TAtlasEditorSettings.SessionValue(const AKey: string; out AValue: Boolean): Boolean;
+begin
+  AValue := False;
+  Result := (FSource <> nil) and FSource.SessionValue(AKey, AValue);
+end;
+
+class procedure TAtlasEditorSettings.PutSessionValue(const AKey: string; AValue: Boolean);
+begin
+  if FSource <> nil then
+  begin
+    FSource.PutSessionValue(AKey, AValue);
+  end;
+end;
+
+class procedure TAtlasEditorSettings.DropSessionValue(const AKey: string);
+begin
+  if FSource <> nil then
+  begin
+    FSource.DropSessionValue(AKey);
+  end;
+end;
+
+class function TAtlasEditorSettings.ToggleCaption(const AKey: string): string;
+begin
+  Result := '';
+  if FSource <> nil then
+  begin
+    Result := FSource.ToggleCaption(AKey);
+  end;
+end;
+
+class procedure TAtlasEditorSettings.SyncIde;
+begin
+  if FSource <> nil then
+  begin
+    FSource.SyncIde;
   end;
 end;
 

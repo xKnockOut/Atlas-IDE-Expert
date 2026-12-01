@@ -1026,3 +1026,5 @@ Atlas.Plugin.Settings.Memory.Tests
 Atlas.Plugin.Editor.Hide.Tests
 Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
+Atlas.Plugin.Editor.RoutineNesting.Tests
+Atlas.IDE.EditorSettings.Reader.Tests

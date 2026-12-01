@@ -104,20 +104,18 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.QuickToggles,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.StructureSwitch,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.IDE.Editor.HideTeamFile;
 
@@ -320,16 +318,14 @@ end;
 class function TAtlasIdeHide.RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean;
 var
   mStored: TAtlasPluginSettings;
-  mSession: TAtlasToggleSession;
   mValue: Boolean;
 begin
   mValue := False;
   AStep := Default(TStep);
   AStep.Kind := TAtlasHideKind.Setting;
   AStep.Key := AKey;
-  mStored := TAtlasIdeSettings.Stored;
-  mSession := TAtlasIdeSettings.Session;
-  AStep.HadSession := mSession.TryGet(AKey, mValue) and mValue;
+  mStored := TAtlasEditorSettings.Stored;
+  AStep.HadSession := TAtlasEditorSettings.SessionValue(AKey, mValue) and mValue;
   AStep.SessionValue := mValue;
   AStep.Changed := TAtlasHide.SwitchOff(mStored, AKey, AStep.OldValue);
   if not AStep.Changed and not AStep.HadSession then
@@ -339,13 +335,12 @@ begin
   end;
   if AStep.Changed then
   begin
-    TAtlasIdeSettings.Update(mStored);
+    TAtlasEditorSettings.Update(mStored);
   end;
   // Ein Schnellschalter „an für diese Sitzung“ hielte das Element sonst sichtbar.
   if AStep.HadSession then
   begin
-    mSession.Drop(AKey);
-    TAtlasIdeSettings.SetSession(mSession);
+    TAtlasEditorSettings.DropSessionValue(AKey);
   end;
   Applied;
   AStep.Valid := True;
@@ -366,14 +361,9 @@ begin
 end;
 
 class function TAtlasIdeHide.SettingCaption(const AKey: string): string;
-var
-  mToggle: TAtlasQuickToggle;
 begin
-  if TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) and (mToggle.Caption <> '') then
-  begin
-    Result := mToggle.Caption;
-  end
-  else
+  Result := TAtlasEditorSettings.ToggleCaption(AKey);
+  if Result = '' then
   begin
     Result := AKey;
   end;
@@ -382,7 +372,7 @@ end;
 class procedure TAtlasIdeHide.Applied;
 begin
   // Wie die Schnellschalter: Strukturhervorhebung der IDE abgleichen, Treffer vergessen, neu zeichnen.
-  TAtlasIdeStructureSwitch.Sync;
+  TAtlasEditorSettings.SyncIde;
   TAtlasEditorElements.Reset;
 end;
 
@@ -449,7 +439,6 @@ var
   mText, mReverted: string;
   mOffset: Integer;
   mStored: TAtlasPluginSettings;
-  mSession: TAtlasToggleSession;
 begin
   Result := False;
   case AStep.Kind of
@@ -479,15 +468,13 @@ begin
     begin
       if AStep.Changed then
       begin
-        mStored := TAtlasIdeSettings.Stored;
+        mStored := TAtlasEditorSettings.Stored;
         TAtlasHide.Restore(mStored, AStep.Key, AStep.OldValue);
-        TAtlasIdeSettings.Update(mStored);
+        TAtlasEditorSettings.Update(mStored);
       end;
       if AStep.HadSession then
       begin
-        mSession := TAtlasIdeSettings.Session;
-        mSession.Put(AStep.Key, AStep.SessionValue);
-        TAtlasIdeSettings.SetSession(mSession);
+        TAtlasEditorSettings.PutSessionValue(AStep.Key, AStep.SessionValue);
       end;
     end;
   end;

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.RoutineNesting;
+﻿unit Atlas.Plugin.Editor.RoutineNesting;
 
 // Lokale Routinen in Paarfarben und Blocklinien abheben (#1788). Die Tiefe eines Blocks zählt nur offene
 // Blöcke; zwischen den Routinen ist keiner offen, also hätten lokale und äußere Routine dieselbe Farbe. Die
@@ -14,7 +14,7 @@ interface
 uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Pairs;
 
 type

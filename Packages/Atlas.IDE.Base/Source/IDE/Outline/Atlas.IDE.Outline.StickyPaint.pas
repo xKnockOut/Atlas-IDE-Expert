@@ -21,7 +21,7 @@ uses
   Atlas.Core.Outline.StickyScroll,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
-  Atlas.Core.Editor.RoutineNesting;
+  Atlas.Plugin.Editor.RoutineNesting;
 
 type
   /// <summary>Darstellung eines Elements aus dem Farbschema des Editors.</summary>

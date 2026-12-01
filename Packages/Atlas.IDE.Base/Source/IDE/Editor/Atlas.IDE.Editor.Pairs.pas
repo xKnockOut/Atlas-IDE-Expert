@@ -54,7 +54,7 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Core.Editor.RoutineNesting,
+  Atlas.Plugin.Editor.RoutineNesting,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Settings.Values;
 
