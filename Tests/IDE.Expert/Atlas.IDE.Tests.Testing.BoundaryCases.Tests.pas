@@ -39,7 +39,8 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.BoundaryCases,
-  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 const
   cAnswer = '{"uri":"file:///C:/P/Rabatt.pas","routine":"Rabatt","resultType":"Integer","line":3,' +

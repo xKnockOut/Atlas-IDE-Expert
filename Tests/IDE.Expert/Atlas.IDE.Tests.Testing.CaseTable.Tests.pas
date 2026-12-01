@@ -33,7 +33,8 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Tests.Testing.CaseTable;
+  Atlas.IDE.Tests.Testing.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 const
   cAnswer = '{"uri":"file:///C:/P/T.pas","fixture":"TFallTests","method":"Pruefe","methodLine":10,' +
@@ -71,7 +72,7 @@ begin
   Assert.AreEqual('', mTable.Rows[0].Value(2));
   Assert.AreEqual('Keine Ganzzahl', mTable.Rows[1].CellProblem(0));
   Assert.AreEqual('3 Werte', mTable.Rows[1].Problem);
-  Assert.IsTrue(TAtlasTestCaseTables.HasProblems(mTable.Rows));
+  Assert.IsTrue(TAtlasTestCaseRows.HasProblems(mTable.Rows));
 end;
 
 procedure TAtlasTestCaseTableTests.NullIsNoTable;
@@ -91,7 +92,7 @@ var
 begin
   Assert.AreEqual('["file:///C:/P/T.pas",8]', TAtlasTestCaseTables.RequestJson('file:///C:/P/T.pas', 8));
   mRows := Copy(Table.Rows);
-  TAtlasTestCaseTables.Move(mRows, 1, -1);
+  TAtlasTestCaseRows.Move(mRows, 1, -1);
   mValue := TJSONObject.ParseJSONValue(TAtlasTestCaseTables.ProposalJson('file:///C:/P/T.pas', 8, mRows));
   try
     mArguments := mValue as TJSONArray;
@@ -116,7 +117,7 @@ begin
     mProposal));
   Assert.Contains(mProposal.EditJson, 'changes');
   mRows := Copy(Table.Rows);
-  TAtlasTestCaseTables.TakeProblems(mRows, mProposal);
+  TAtlasTestCaseRows.TakeProblems(mRows, mProposal);
   Assert.AreEqual('', mRows[1].Problem);
   Assert.AreEqual('', mRows[1].CellProblem(0));
   Assert.AreEqual('Kein Wert', mRows[1].CellProblem(1));
@@ -133,20 +134,20 @@ var
 begin
   mTable := Table;
   mRows := Copy(mTable.Rows);
-  mRow := TAtlasTestCaseTables.NewRow(mTable);
+  mRow := TAtlasTestCaseRows.NewRow(mTable);
   Assert.AreEqual(-1, mRow.From);
   Assert.AreEqual(2, Integer(Length(mRow.Values)));
-  TAtlasTestCaseTables.SetValue(mRow, 3, 'z');
+  TAtlasTestCaseRows.SetValue(mRow, 3, 'z');
   Assert.AreEqual(4, Integer(Length(mRow.Values)));
   Assert.AreEqual('z', mRow.Value(3));
   mRows := mRows + [mRow];
-  Assert.IsFalse(TAtlasTestCaseTables.Move(mRows, 0, -1), 'nach oben aus der Tabelle');
-  Assert.IsTrue(TAtlasTestCaseTables.Move(mRows, 2, -2));
+  Assert.IsFalse(TAtlasTestCaseRows.Move(mRows, 0, -1), 'nach oben aus der Tabelle');
+  Assert.IsTrue(TAtlasTestCaseRows.Move(mRows, 2, -2));
   Assert.AreEqual(-1, mRows[0].From);
   Assert.AreEqual('Eins', mRows[1].Name);
-  Assert.IsTrue(TAtlasTestCaseTables.Delete(mRows, 0));
-  Assert.IsTrue(TAtlasTestCaseTables.Delete(mRows, 0));
-  Assert.IsFalse(TAtlasTestCaseTables.Delete(mRows, 0), 'die letzte Zeile bleibt');
+  Assert.IsTrue(TAtlasTestCaseRows.Delete(mRows, 0));
+  Assert.IsTrue(TAtlasTestCaseRows.Delete(mRows, 0));
+  Assert.IsFalse(TAtlasTestCaseRows.Delete(mRows, 0), 'die letzte Zeile bleibt');
   Assert.AreEqual('Zwei', mRows[0].Name);
 end;
 
@@ -157,12 +158,12 @@ var
 begin
   mTable := Table;
   mRows := Copy(mTable.Rows);
-  Assert.IsFalse(TAtlasTestCaseTables.Changed(mTable, mRows));
-  TAtlasTestCaseTables.SetValue(mRows[0], 0, '2');
-  Assert.IsTrue(TAtlasTestCaseTables.Changed(mTable, mRows), 'Wert');
+  Assert.IsFalse(TAtlasTestCaseRows.Changed(mTable, mRows));
+  TAtlasTestCaseRows.SetValue(mRows[0], 0, '2');
+  Assert.IsTrue(TAtlasTestCaseRows.Changed(mTable, mRows), 'Wert');
   mRows := Copy(mTable.Rows);
-  TAtlasTestCaseTables.Move(mRows, 0, 1);
-  Assert.IsTrue(TAtlasTestCaseTables.Changed(mTable, mRows), 'Reihenfolge');
+  TAtlasTestCaseRows.Move(mRows, 0, 1);
+  Assert.IsTrue(TAtlasTestCaseRows.Changed(mTable, mRows), 'Reihenfolge');
 end;
 
 end.

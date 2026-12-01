@@ -205,6 +205,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

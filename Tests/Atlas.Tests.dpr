@@ -1109,6 +1109,7 @@ uses
   Atlas.UI.Signature.FormatText in '..\Packages\Atlas.IDE.Editor\Source\UI\Signature\Atlas.UI.Signature.FormatText.pas',
   Atlas.UI.BuildPipeline.Strings in '..\Packages\Atlas.IDE.BuildPipeline\Source\UI\Atlas.UI.BuildPipeline.Strings.pas',
   Atlas.UI.Welcome.Strings in '..\Packages\Atlas.IDE.Welcome\Source\UI\Atlas.UI.Welcome.Strings.pas',
+  Atlas.IDE.Tests.Testing.Contract.CaseTable in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas',
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas',
   Atlas.IDE.Tests.Testing.Contract.LeakSetup in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas',
   Atlas.IDE.Tests.Testing.Contract.Durations in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas',

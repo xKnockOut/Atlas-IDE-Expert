@@ -15,7 +15,8 @@ uses
   System.SysUtils,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.CaseTable,
-  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 type
   /// <summary>Antwort von atlas.server.boundaryTests.</summary>
@@ -312,7 +313,7 @@ begin
   begin
     if AOpen[mIndex - mFirst] and ActualOf(ARun, ATable.Method, Result[mIndex].Name, mActual) then
     begin
-      TAtlasTestCaseTables.SetValue(Result[mIndex], mColumn, mActual);
+      TAtlasTestCaseRows.SetValue(Result[mIndex], mColumn, mActual);
       Inc(AFilled);
     end;
   end;

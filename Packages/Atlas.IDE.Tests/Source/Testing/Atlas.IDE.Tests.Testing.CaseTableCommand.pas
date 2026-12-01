@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog;
+  Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 type
   TAtlasIdeTestCaseTable = class

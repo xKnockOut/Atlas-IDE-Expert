@@ -145,6 +145,7 @@ contains
   Atlas.IDE.Tests.Testing.Contract.Compare in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Compare.pas',
   Atlas.IDE.Tests.Testing.Contract.Durations in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.Durations.pas',
   Atlas.IDE.Tests.Testing.Contract.LeakSetup in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas',
-  Atlas.IDE.Tests.Testing.Contract.BoundaryCases in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas';
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas',
+  Atlas.IDE.Tests.Testing.Contract.CaseTable in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas';
 
 end.

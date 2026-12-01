@@ -7,8 +7,8 @@
 //   Null    | 1          | x          | fehlgeschlagen        (x rot umrandet, Tooltip „Keine Ganzzahl“)
 //   [Zeile hinzufügen] [Zeile löschen] [Nach oben] [Nach unten] [Diesen Fall ausführen] [Im Debugger ausführen]
 //   Hinweis bzw. Fehler                                                         [Übernehmen] [Schließen]
-// Die Daten (Atlas.IDE.Tests.Testing.CaseTable) und alle Wege nach außen kommen über THooks: Prüfen und Schreiben fragen
-// den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen und Letzter Lauf gehen an
+// Die Daten (Atlas.IDE.Tests.Testing.Contract.CaseTable) und alle Wege nach außen kommen über THooks: Prüfen und
+// Schreiben fragen den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen und Letzter Lauf gehen an
 // den Läufer. Geprüft wird nach einer Tipp-Pause; jede Prüfung trägt eine Nummer, ältere Antworten verfallen.
 // Im Debugger ausführen schließt das Fenster (ModalResult mrRetry, DebugRow nennt die Zeile), damit der Debugger
 // nicht hinter einem modalen Fenster startet.
@@ -23,7 +23,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
-  Atlas.IDE.Tests.Testing.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -274,7 +274,7 @@ begin
   mCanRun := (mRow >= 0) and (FRows[mRow].From >= 0) and Assigned(FHooks.Run);
   FButtons[taRun].Enabled := mCanRun;
   FButtons[taDebug].Enabled := mCanRun;
-  FButtons[taApply].Enabled := FTable.Editable and not FApplying and TAtlasTestCaseTables.Changed(FTable, FRows);
+  FButtons[taApply].Enabled := FTable.Editable and not FApplying and TAtlasTestCaseRows.Changed(FTable, FRows);
 end;
 
 procedure TAtlasTestsCaseTableDialog.ShowNote;
@@ -356,7 +356,7 @@ begin
   end
   else
   begin
-    TAtlasTestCaseTables.SetValue(FRows[mRow], ACol - 1, Value);
+    TAtlasTestCaseRows.SetValue(FRows[mRow], ACol - 1, Value);
   end;
   Edited;
 end;
@@ -445,22 +445,22 @@ begin
   case AAction of
     taAdd:
       begin
-        FRows := FRows + [TAtlasTestCaseTables.NewRow(FTable)];
+        FRows := FRows + [TAtlasTestCaseRows.NewRow(FTable)];
         mDone := True;
         mSelect := High(FRows);
       end;
     taDelete:
       begin
-        mDone := TAtlasTestCaseTables.Delete(FRows, ARow);
+        mDone := TAtlasTestCaseRows.Delete(FRows, ARow);
         mSelect := Min(ARow, High(FRows));
       end;
     taUp:
       begin
-        mDone := TAtlasTestCaseTables.Move(FRows, ARow, -1);
+        mDone := TAtlasTestCaseRows.Move(FRows, ARow, -1);
         mSelect := ARow - 1;
       end;
   else
-    mDone := TAtlasTestCaseTables.Move(FRows, ARow, 1);
+    mDone := TAtlasTestCaseRows.Move(FRows, ARow, 1);
     mSelect := ARow + 1;
   end;
   if mDone then
@@ -520,7 +520,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasTestCaseTables.TakeProblems(FRows, AProposal);
+  TAtlasTestCaseRows.TakeProblems(FRows, AProposal);
   FGrid.Invalidate;
   FHintCell := Point(-1, -1);
   if (AProposal.EditJson = '') and (AProposal.Reason <> '') then

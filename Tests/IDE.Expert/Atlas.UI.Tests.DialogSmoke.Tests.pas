@@ -50,7 +50,8 @@ uses
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
-  Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 { TAtlasTestsDialogSmokeTests }
 
