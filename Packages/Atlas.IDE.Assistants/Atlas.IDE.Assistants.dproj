@@ -133,6 +133,18 @@
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.TextSource.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.IdeBridge.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Texts.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.DebugBar.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.Log.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.Questions.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.DebugBarSource.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkMenu.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogActions.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Services.pas"/>
+        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Texts.pas"/>
+        <DCCReference Include="Source\Instructions\Atlas.IDE.Assistants.Instructions.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas">
             <Form>AtlasAssistantsIdePluginFrame</Form>
@@ -174,6 +186,9 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Assistants.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Debug.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Marks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.IdeAccess.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Texts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Ticks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

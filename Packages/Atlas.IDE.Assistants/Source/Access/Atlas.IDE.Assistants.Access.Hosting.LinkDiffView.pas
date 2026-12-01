@@ -74,7 +74,7 @@ implementation
 
 uses
   Atlas.Text.Diff,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 const
   cViewWidth = 860;
@@ -105,11 +105,11 @@ begin
   mBottom.Align := alBottom;
   mBottom.BevelOuter := bvNone;
   mBottom.Height := ScaleValue(cBottomHeight);
-  FAccept := AddButton(mBottom, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDiffAccept), 0, AcceptClick);
+  FAccept := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffAccept), 0, AcceptClick);
   FAccept.Default := True;
-  FReject := AddButton(mBottom, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDiffReject), 1, RejectClick);
+  FReject := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffReject), 1, RejectClick);
   FReject.Cancel := True;
-  FEdit := AddButton(mBottom, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDiffEdit), 2, EditClick);
+  FEdit := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffEdit), 2, EditClick);
   FLines := TMemo.Create(Self);
   FLines.Parent := Self;
   FLines.Align := alClient;
@@ -155,7 +155,7 @@ begin
     cContextLines);
   if Length(Result) = 0 then
   begin
-    Result := [TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDiffSame)];
+    Result := [TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffSame)];
   end;
 end;
 
@@ -213,7 +213,7 @@ begin
   inherited Create;
   FFileName := ExtractFileName(AFileName);
   FView := TAtlasLinkDiffView.CreateView(nil, AId,
-    TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffTitle, [FFileName]),
+    TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LinkDiffTitle, [FFileName]),
     TAtlasLinkDiffView.DiffLines(FFileName, AOld, ANew));
   FView.OnDecide := AOnDecide;
 end;

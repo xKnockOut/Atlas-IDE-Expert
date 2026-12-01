@@ -93,7 +93,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 const
   // Maße in logischen Pixeln (96 dpi).
@@ -115,12 +115,12 @@ begin
   // Die Knöpfe entstehen einmal; der Inhalt darüber wechselt je Frage.
   FButtons := AddButtonRow;
   FButtons.Align := alBottom;
-  FAnswer := FButtons.AddButton(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionAnswer),
+  FAnswer := FButtons.AddButton(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.QuestionAnswer),
     TAtlasButtonKind.Default);
   FAnswer.OnClick := AnswerClick;
-  FLater := FButtons.AddButton(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionLater));
+  FLater := FButtons.AddButton(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.QuestionLater));
   FLater.OnClick := LaterClick;
-  FCancel := FButtons.AddButton(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionCancel),
+  FCancel := FButtons.AddButton(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.QuestionCancel),
     TAtlasButtonKind.Cancel);
   // Nicht modal: Abbrechen schließt nicht über ModalResult, sondern lehnt ab.
   FCancel.ModalResult := mrNone;
@@ -169,7 +169,7 @@ begin
   begin
     if FQuestion.Options <> nil then
     begin
-      FOwn := AddRadio(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.QuestionOwnAnswer), mTop);
+      FOwn := AddRadio(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.QuestionOwnAnswer), mTop);
     end;
     FEdit := TEdit.Create(FBody);
     FEdit.Parent := FBody;
@@ -209,7 +209,7 @@ begin
   FMore.Caption := '';
   if AWaiting > 0 then
   begin
-    FMore.Caption := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.QuestionMore, [AWaiting]);
+    FMore.Caption := TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.QuestionMore, [AWaiting]);
   end;
 end;
 

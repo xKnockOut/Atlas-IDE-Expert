@@ -67,7 +67,8 @@ uses
   Atlas.IDE.Settings.OptionsDialog,
   Atlas.IDE.Settings.ModuleNodes,
   Atlas.UI.Settings.Strings,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Ai.Hosting.Texts,
+  Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
   Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
@@ -293,10 +294,10 @@ begin
   GIdeEngine := TAtlasIdeAiEngine.Create(IdeReplied);
   GIdeEngineRef := GIdeEngine;
   GIdeText := TAtlasIdeAiTextRequests.Create(GIdeEngineRef, IdeTextOptions,
-    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.IdeRefused));
+    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.IdeRefused));
   GIdeTextRef := GIdeText;
   GSource := TAtlasAiTextSource.Create(GAiTextRef, GIdeTextRef, SourceOptions,
-    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.TextExcluded));
+    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.TextExcluded));
   GSourceRef := GSource;
   Result := GSourceRef;
 end;
@@ -346,7 +347,7 @@ begin
   mLimit := TAtlasSettings.Current.AssistantsDailyLimit;
   if not TAtlasIdeAiDailyCount.TryTake(mLimit) then
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.BridgeLimit, [mLimit]);
+    Result := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.BridgeLimit, [mLimit]);
   end;
 end;
 
@@ -422,8 +423,8 @@ var
   mHooks: TAtlasIdeAiPluginHooks;
 begin
   mTexts := Default(TAtlasIdeAiBridgeTexts);
-  mTexts.NotReady := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.BridgeNotReady);
-  mTexts.NoModels := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.BridgeNoModels);
+  mTexts.NotReady := TAtlasAiViewStrings.Text(TAtlasAiViewTextId.BridgeNotReady);
+  mTexts.NoModels := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.BridgeNoModels);
   mHooks := Default(TAtlasIdeAiPluginHooks);
   mHooks.View := PluginView;
   mHooks.OpenAtlas := OpenAtlasPage(ASwitch);

@@ -14,7 +14,8 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Sessions;
+  Atlas.IDE.Assistants.Access.Sessions,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 type
   /// <summary>Angewendete Änderung eines Assistenten an AFileName von ABefore nach AAfter; ASaved: der Eingang hat
@@ -145,7 +146,7 @@ begin
   begin
     Exit;
   end;
-  mChange := TAtlasEditChange.Between(AState.Text, ANewText);
+  mChange := TAtlasEditChanges.Between(AState.Text, ANewText);
   AState.Text := ANewText;
   if mChange.IsEmpty or (AState.Marks.Count = 0) then
   begin
@@ -220,7 +221,7 @@ var
   mChange: TAtlasEditChange;
   mMark: TAtlasEditMark;
 begin
-  mChange := TAtlasEditChange.Between(ABefore, AAfter);
+  mChange := TAtlasEditChanges.Between(ABefore, AAfter);
   mState := StateOf(AFileName);
   if mState = nil then
   begin

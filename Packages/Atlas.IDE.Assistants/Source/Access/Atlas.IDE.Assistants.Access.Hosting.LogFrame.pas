@@ -127,7 +127,7 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.Vcl.Theme.Service;
 
@@ -145,8 +145,8 @@ const
   cAssistantColumn = 2;
   cPlaceWidth = 360;
   cResultWidth = 260;
-  cButtonTexts: array[TAtlasLogButton] of TAtlasAssistantsTextId = (TAtlasAssistantsTextId.LogDiff,
-    TAtlasAssistantsTextId.LogRevert, TAtlasAssistantsTextId.LogSession, TAtlasAssistantsTextId.LogClear);
+  cButtonTexts: array[TAtlasLogButton] of TAtlasAssistantsViewTextId = (TAtlasAssistantsViewTextId.LogDiff,
+    TAtlasAssistantsViewTextId.LogRevert, TAtlasAssistantsViewTextId.LogSession, TAtlasAssistantsViewTextId.LogClear);
 
 { TAtlasLogAssistantBox }
 
@@ -189,11 +189,11 @@ begin
   Items.BeginUpdate;
   try
     Items.Clear;
-    Items.Add(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogFilterAll));
+    Items.Add(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogFilterAll));
     for mIndex := 0 to High(FAssistants) do
     begin
       mOrigin := FAssistants[mIndex];
-      Items.Add(TAtlasAssistantsStrings.Assistant(mOrigin));
+      Items.Add(TAtlasAssistantsViewStrings.Assistant(mOrigin));
       if FFiltering and mOrigin.SameAs(FFilter) then
       begin
         mKeep := mIndex + 1;
@@ -245,7 +245,7 @@ begin
   FEmpty.AlignWithMargins := True;
   FEmpty.ShowAccelChar := False;
   TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
-  FEmpty.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogEmpty);
+  FEmpty.Caption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogEmpty);
   FEmpty.Visible := False;
 end;
 
@@ -301,7 +301,7 @@ begin
   mBar.ParentBackground := True;
   for mButton := Low(TAtlasLogButton) to High(TAtlasLogButton) do
   begin
-    AddButton(mBar, TAtlasAssistantsStrings.Text(cButtonTexts[mButton]), mButton);
+    AddButton(mBar, TAtlasAssistantsViewStrings.Text(cButtonTexts[mButton]), mButton);
   end;
   // Filter je Assistent rechts; gefüllt erst mit Fenster (FillAssistants).
   FAssistantBox := TAtlasLogAssistantBox.Create(Self);
@@ -310,7 +310,7 @@ begin
   FAssistantBox.AlignWithMargins := True;
   FAssistantBox.Parent := mBar;
   FAssistantBox.Style := csDropDownList;
-  FAssistantBox.Hint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogFilterHint);
+  FAssistantBox.Hint := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogFilterHint);
   FAssistantBox.ShowHint := True;
   FAssistantBox.OnFilter :=
     procedure
@@ -338,12 +338,12 @@ begin
   FList.ReadOnly := True;
   FList.MultiSelect := False;
   FList.ColumnClick := False;
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogColumnTime), cTimeWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogColumnKind), cKindWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogColumnAssistant),
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnTime), cTimeWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnKind), cKindWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnAssistant),
     cAssistantWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogColumnPlace), cPlaceWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogColumnResult), cResultWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnPlace), cPlaceWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnResult), cResultWidth);
   FList.OnData := ListData;
   FList.OnCustomDrawSubItem := ListCustomDrawSubItem;
   FList.OnDblClick := ListDblClick;

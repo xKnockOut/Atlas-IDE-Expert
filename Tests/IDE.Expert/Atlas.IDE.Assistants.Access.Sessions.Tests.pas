@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Access.Sessions.Tests;
 
 // Assistenten dieser IDE-Sitzung (#2616): Nummern in der Reihenfolge des Auftretens, gleiche Sitzung gleiche Nummer,
-// Farben je Sitzung, unbekannte Herkunft ohne Nummer.
+// unbekannte Herkunft ohne Nummer. Die Farben je Nummer prüft Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests.
 
 interface
 
@@ -20,17 +20,12 @@ type
     [Test]
     procedure UnknownOriginHasNoNumber;
     [Test]
-    procedure ColorsRepeatAfterThePalette;
-    [Test]
     procedure KnownDoesNotAdd;
-    [Test]
-    procedure ColorsComeFromThePalette;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Style.Palette,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Sessions;
 
@@ -77,18 +72,9 @@ begin
   try
     Assert.AreEqual(-1, mSessions.IndexOf(Default(TAtlasAssistantOrigin)));
     Assert.AreEqual(0, mSessions.Count);
-    Assert.AreEqual(-1, TAtlasAssistantSessions.ColorIndex(-1, 6));
   finally
     mSessions.Free;
   end;
-end;
-
-procedure TAtlasAssistantSessionsTests.ColorsRepeatAfterThePalette;
-begin
-  Assert.AreEqual(0, TAtlasAssistantSessions.ColorIndex(0, 6));
-  Assert.AreEqual(5, TAtlasAssistantSessions.ColorIndex(5, 6));
-  Assert.AreEqual(0, TAtlasAssistantSessions.ColorIndex(6, 6));
-  Assert.AreEqual(-1, TAtlasAssistantSessions.ColorIndex(3, 0));
 end;
 
 procedure TAtlasAssistantSessionsTests.KnownDoesNotAdd;
@@ -104,20 +90,6 @@ begin
   finally
     mSessions.Free;
   end;
-end;
-
-procedure TAtlasAssistantSessionsTests.ColorsComeFromThePalette;
-var
-  mColors: TAtlasColors;
-begin
-  mColors := TAtlasColors.Light;
-  Assert.AreEqual(Cardinal(mColors.Muted), Cardinal(TAtlasAssistantSessions.ColorOf(-1, mColors)));
-  Assert.AreEqual(Cardinal(mColors.Placeholders[0]), Cardinal(TAtlasAssistantSessions.ColorOf(0, mColors)));
-  Assert.AreEqual(Cardinal(mColors.Placeholders[1]), Cardinal(TAtlasAssistantSessions.ColorOf(1, mColors)));
-  Assert.AreNotEqual(Cardinal(TAtlasAssistantSessions.ColorOf(0, mColors)),
-    Cardinal(TAtlasAssistantSessions.ColorOf(1, mColors)));
-  Assert.AreEqual(Cardinal(mColors.Placeholders[0]),
-    Cardinal(TAtlasAssistantSessions.ColorOf(Length(mColors.Placeholders), mColors)));
 end;
 
 initialization

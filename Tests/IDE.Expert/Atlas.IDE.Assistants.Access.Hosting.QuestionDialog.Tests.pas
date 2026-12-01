@@ -62,10 +62,13 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Assistants.Access.Log,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogFrame,
+  Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.IDE.Assistants.Access.Questions,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin,
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.IDE.Assistants.Access.Contract.Questions;
 
 /// <summary>Assistent ohne Sitzung bzw. unbekannt mit ''.</summary>
 function Who(const AClient: string): TAtlasAssistantOrigin;
@@ -121,9 +124,9 @@ end;
 
 procedure TAtlasQuestionDialogTests.ShowsOptionsAndOwnAnswer;
 begin
-  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.Core.Tests.Run'), True), 2);
-  Assert.AreEqual(TAtlasQuestionDialog.CaptionFor('Assistent A'), FDialog.Caption);
-  Assert.Contains(FDialog.Caption, 'Assistent A');
+  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.Core.Tests.Run'), True),
+    'Assistent A fragt', 2);
+  Assert.AreEqual('Assistent A fragt', FDialog.Caption);
   Assert.AreEqual('Welche Unit soll die Methode bekommen?', FDialog.TextLabel.Caption);
   Assert.AreEqual(2, Integer(Length(FDialog.Options)));
   Assert.AreEqual('Atlas.Core.Tests.Run', FDialog.Options[1].Caption);
@@ -134,7 +137,7 @@ end;
 
 procedure TAtlasQuestionDialogTests.AnswerNeedsAChoice;
 begin
-  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('A', 'B'), False), 0);
+  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('A', 'B'), False), '', 0);
   Assert.IsFalse(FDialog.AnswerButton.Enabled, 'ohne Auswahl keine Antwort');
   Assert.IsNull(FDialog.OwnAnswer, 'keine eigene Antwort');
   FDialog.Options[1].Checked := True;
@@ -146,7 +149,7 @@ end;
 
 procedure TAtlasQuestionDialogTests.TypingChoosesOwnAnswer;
 begin
-  FDialog.ShowQuestion(Sample('q2', TArray<string>.Create('A'), True), 0);
+  FDialog.ShowQuestion(Sample('q2', TArray<string>.Create('A'), True), '', 0);
   FDialog.AnswerEdit.Text := 'Atlas.UI.Tests.Run';
   Assert.IsTrue(FDialog.OwnAnswer.Checked, 'Tippen wählt die eigene Antwort');
   FDialog.AnswerButton.Click;
@@ -155,7 +158,7 @@ end;
 
 procedure TAtlasQuestionDialogTests.WithoutOptionsOnlyText;
 begin
-  FDialog.ShowQuestion(Sample('q3', nil, True), 0);
+  FDialog.ShowQuestion(Sample('q3', nil, True), '', 0);
   Assert.AreEqual(0, Integer(Length(FDialog.Options)));
   Assert.IsNull(FDialog.OwnAnswer);
   Assert.IsFalse(FDialog.AnswerButton.Enabled);
@@ -167,7 +170,7 @@ end;
 
 procedure TAtlasQuestionDialogTests.LaterAndCancelReachTheInbox;
 begin
-  FDialog.ShowQuestion(Sample('q4', TArray<string>.Create('A'), False), 0);
+  FDialog.ShowQuestion(Sample('q4', TArray<string>.Create('A'), False), '', 0);
   FDialog.LaterButton.Click;
   Assert.AreEqual('q4', FLater);
   FDialog.CancelButton.Click;
@@ -177,8 +180,8 @@ end;
 
 procedure TAtlasQuestionDialogTests.NextQuestionReplacesContent;
 begin
-  FDialog.ShowQuestion(Sample('q5', TArray<string>.Create('A', 'B', 'C'), True), 1);
-  FDialog.ShowQuestion(Sample('q6', TArray<string>.Create('X'), False), 0);
+  FDialog.ShowQuestion(Sample('q5', TArray<string>.Create('A', 'B', 'C'), True), '', 1);
+  FDialog.ShowQuestion(Sample('q6', TArray<string>.Create('X'), False), '', 0);
   Assert.AreEqual('q6', FDialog.Question.Id);
   Assert.AreEqual(1, Integer(Length(FDialog.Options)));
   Assert.IsNull(FDialog.AnswerEdit);
@@ -206,9 +209,9 @@ begin
   Assert.AreEqual('10:41:12', mCells[0]);
   Assert.AreEqual(TAtlasAssistantsLogTexts.KindCaption(TAtlasAssistantsLogKind.Edited), mCells[1]);
   Assert.AreEqual('', mCells[2], 'älterer Server: kein Assistent');
-  Assert.AreEqual('Atlas.UI.Tracker.Strings.pas · ' + TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogLines,
+  Assert.AreEqual('Atlas.UI.Tracker.Strings.pas · ' + TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLines,
     [3, 5]) + ' · TStrings.Load', mCells[3]);
-  Assert.AreEqual(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogPlusMinus, [3, 1]), mCells[4]);
+  Assert.AreEqual(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogPlusMinus, [3, 1]), mCells[4]);
 end;
 
 procedure TAtlasAssistantsLogFrameTests.CellsOfABuildAndAQuestion;
@@ -241,13 +244,13 @@ begin
   mCounts.Refused := 1;
   mText := TAtlasAssistantsLogTexts.HeaderText(mCounts, EncodeTime(10, 38, 0, 0));
   Assert.Contains(mText, '10:38');
-  Assert.AreEqual(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogHeader, ['10:38', 3, 1, 1]), mText);
+  Assert.AreEqual(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogHeader, ['10:38', 3, 1, 1]), mText);
 end;
 
 procedure TAtlasAssistantsLogFrameTests.BlockTextsSayWhy;
 begin
   Assert.AreEqual('', TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.None));
-  Assert.AreEqual(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertChanged),
+  Assert.AreEqual(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogRevertChanged),
     TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.ChangedSince));
   Assert.IsNotEmpty(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.TooLarge));
   Assert.IsNotEmpty(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.AlreadyReverted));
@@ -269,7 +272,7 @@ begin
     mFrame.SetRevertState(TAtlasLogRevertBlock.ChangedSince);
     Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Revert].Enabled);
     Assert.AreEqual(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.ChangedSince), mFrame.Note.Caption);
-    mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), 0);
+    mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), '', 0);
     Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Clear].Enabled);
   finally
     mFrame.Free;

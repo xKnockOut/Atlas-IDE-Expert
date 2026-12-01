@@ -176,7 +176,8 @@ uses
   System.Types,
   Vcl.Dialogs,
   Atlas.Plugin.Settings.Values.Assistants,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Ai.Texts,
+  Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Ai.IdeProviders;
 
 const
@@ -232,9 +233,9 @@ begin
 end;
 
 /// <summary>Text des Moduls.</summary>
-function T(AId: TAtlasAssistantsTextId): string;
+function T(AId: TAtlasAssistantsShellTextId): string;
 begin
-  Result := TAtlasAssistantsStrings.Text(AId);
+  Result := TAtlasAssistantsShellStrings.Text(AId);
 end;
 
 { TAtlasAssistantsSettingsSection }
@@ -251,41 +252,41 @@ begin
   FLink := TSectionLink.Create(Self);
   ModuleSwitch('assistants.enabled');
   // Änderungen an offenen Dateien (#397) und Builds über diese IDE (#261, build_project).
-  Switch('assistants.edit', T(TAtlasAssistantsTextId.SettingsEdit));
+  Switch('assistants.edit', T(TAtlasAssistantsShellTextId.SettingsEdit));
   // Änderungen an ungespeicherten Dateien zurückhalten statt ablehnen (#2605).
-  Switch('assistants.editHoldModified', T(TAtlasAssistantsTextId.SettingsEditHold));
-  Switch('assistants.editMarks', T(TAtlasAssistantsTextId.SettingsEditMarks));
-  Switch('compiler.mcpBuild', T(TAtlasAssistantsTextId.SettingsMcpBuild));
+  Switch('assistants.editHoldModified', T(TAtlasAssistantsShellTextId.SettingsEditHold));
+  Switch('assistants.editMarks', T(TAtlasAssistantsShellTextId.SettingsEditMarks));
+  Switch('compiler.mcpBuild', T(TAtlasAssistantsShellTextId.SettingsMcpBuild));
   // Debuggen durch KI-Assistenten (#1874): Rechte und Leiste.
-  Switch('debug.mcp', T(TAtlasAssistantsTextId.SettingsDebugMcp));
-  Switch('debug.mcp.sideEffects', T(TAtlasAssistantsTextId.SettingsDebugSideEffects));
-  Switch('debug.mcp.modify', T(TAtlasAssistantsTextId.SettingsDebugModify));
-  Switch('debug.mcp.attach', T(TAtlasAssistantsTextId.SettingsDebugAttach));
-  Switch('debug.mcp.banner', T(TAtlasAssistantsTextId.SettingsDebugBanner));
+  Switch('debug.mcp', T(TAtlasAssistantsShellTextId.SettingsDebugMcp));
+  Switch('debug.mcp.sideEffects', T(TAtlasAssistantsShellTextId.SettingsDebugSideEffects));
+  Switch('debug.mcp.modify', T(TAtlasAssistantsShellTextId.SettingsDebugModify));
+  Switch('debug.mcp.attach', T(TAtlasAssistantsShellTextId.SettingsDebugAttach));
+  Switch('debug.mcp.banner', T(TAtlasAssistantsShellTextId.SettingsDebugBanner));
   // Anzeige „KI-Assistent aktiv“ mit Pause (#1906).
-  Switch('assistants.banner', T(TAtlasAssistantsTextId.SettingsBanner));
+  Switch('assistants.banner', T(TAtlasAssistantsShellTextId.SettingsBanner));
   // IDE-Zustand (#2050): wo der Entwickler gerade ist, samt Auswahl bis zur Grenze.
-  Switch('assistants.context', T(TAtlasAssistantsTextId.SettingsContext));
-  Switch('assistants.context.selection', T(TAtlasAssistantsTextId.SettingsContextSelection));
+  Switch('assistants.context', T(TAtlasAssistantsShellTextId.SettingsContext));
+  Switch('assistants.context.selection', T(TAtlasAssistantsShellTextId.SettingsContextSelection));
   Number('assistants.context.selectionMax',
-    T(TAtlasAssistantsTextId.SettingsContextSelectionMax));
+    T(TAtlasAssistantsShellTextId.SettingsContextSelectionMax));
   // Hinweis auf veraltete Anweisungsdateien für KI-Assistenten (#2615).
-  Switch('assistants.instructionsHint', T(TAtlasAssistantsTextId.SettingsInstructionsHint));
+  Switch('assistants.instructionsHint', T(TAtlasAssistantsShellTextId.SettingsInstructionsHint));
   // Verbundene IDE für Kommandozeilen-Assistenten (#2377).
-  Switch('assistants.link', T(TAtlasAssistantsTextId.SettingsLink));
-  Switch('assistants.link.shareSelection', T(TAtlasAssistantsTextId.SettingsLinkShareSelection));
-  Switch('assistants.link.diffPreview', T(TAtlasAssistantsTextId.SettingsLinkDiffPreview));
-  Key('assistants.link.mentionKey', T(TAtlasAssistantsTextId.SettingsLinkMentionKey));
+  Switch('assistants.link', T(TAtlasAssistantsShellTextId.SettingsLink));
+  Switch('assistants.link.shareSelection', T(TAtlasAssistantsShellTextId.SettingsLinkShareSelection));
+  Switch('assistants.link.diffPreview', T(TAtlasAssistantsShellTextId.SettingsLinkDiffPreview));
+  Key('assistants.link.mentionKey', T(TAtlasAssistantsShellTextId.SettingsLinkMentionKey));
   // Rückfragen in der IDE (#2620) und KI-Protokoll (#2049).
-  Switch('assistants.questionsInIde', T(TAtlasAssistantsTextId.SettingsQuestions));
-  Switch('assistants.log', T(TAtlasAssistantsTextId.SettingsLog));
-  Number('assistants.log.max', T(TAtlasAssistantsTextId.SettingsLogMax));
+  Switch('assistants.questionsInIde', T(TAtlasAssistantsShellTextId.SettingsQuestions));
+  Switch('assistants.log', T(TAtlasAssistantsShellTextId.SettingsLog));
+  Number('assistants.log.max', T(TAtlasAssistantsShellTextId.SettingsLogMax));
   // KI-Schattentext (#1922).
-  Switch('assistants.inlineSuggestions', T(TAtlasAssistantsTextId.SettingsInline));
-  Host.AddHint(T(TAtlasAssistantsTextId.SettingsPrivacy), cPrivacyHeight);
-  FProvider := Choice('assistants.provider', T(TAtlasAssistantsTextId.SettingsProvider),
-    TArray<string>.Create(T(TAtlasAssistantsTextId.ProviderNone), T(TAtlasAssistantsTextId.ProviderAnthropic),
-    T(TAtlasAssistantsTextId.ProviderOpenAi)),
+  Switch('assistants.inlineSuggestions', T(TAtlasAssistantsShellTextId.SettingsInline));
+  Host.AddHint(T(TAtlasAssistantsShellTextId.SettingsPrivacy), cPrivacyHeight);
+  FProvider := Choice('assistants.provider', T(TAtlasAssistantsShellTextId.SettingsProvider),
+    TArray<string>.Create(T(TAtlasAssistantsShellTextId.ProviderNone), TAtlasAiStrings.Text(TAtlasAiTextId.ProviderAnthropic),
+    TAtlasAiStrings.Text(TAtlasAiTextId.ProviderOpenAi)),
     TArray<string>.Create(cAssistantsProviderNames[0], cAssistantsProviderNames[1], cAssistantsProviderNames[2]));
   // Anbieterwechsel gibt Schlüsselknöpfe und Felder sofort frei, nicht erst nach Speichern und neuem Öffnen.
   FProviderChanged := FProvider.OnChange;
@@ -293,12 +294,12 @@ begin
   FKeys := TAtlasAssistantsKeyRows.Create(FControls);
   FKeys.Build(Host, FProvider, ProviderId, FKeyHooks);
   ShowKeyState;
-  FModel := Line('assistants.model', T(TAtlasAssistantsTextId.SettingsModel));
+  FModel := Line('assistants.model', T(TAtlasAssistantsShellTextId.SettingsModel));
   AddOpenAiRows;
   AddProbeRow;
-  Number('assistants.contextLines', T(TAtlasAssistantsTextId.SettingsContextLines));
-  Line('assistants.exclude', T(TAtlasAssistantsTextId.SettingsExclude));
-  Number('assistants.dailyLimit', T(TAtlasAssistantsTextId.SettingsDailyLimit));
+  Number('assistants.contextLines', T(TAtlasAssistantsShellTextId.SettingsContextLines));
+  Line('assistants.exclude', T(TAtlasAssistantsShellTextId.SettingsExclude));
+  Number('assistants.dailyLimit', T(TAtlasAssistantsShellTextId.SettingsDailyLimit));
   // Anbieter der IDE (#2744, #2745).
   FIde := TAtlasAssistantsIdeRows.Create(FControls);
   FIde.Build(Host, FKeyHooks.IdeProviders, FKeyHooks.OpenIdeOptions);
@@ -322,15 +323,15 @@ begin
       end;
   end;
   FOpenOptions := AOpenOptions;
-  mSource := FHost.AddChoice('assistants.textSource', T(TAtlasAssistantsTextId.SettingsTextSource),
-    TArray<string>.Create(T(TAtlasAssistantsTextId.TextSourceIde), T(TAtlasAssistantsTextId.TextSourceOwn),
-    T(TAtlasAssistantsTextId.TextSourceNone)),
+  mSource := FHost.AddChoice('assistants.textSource', T(TAtlasAssistantsShellTextId.SettingsTextSource),
+    TArray<string>.Create(T(TAtlasAssistantsShellTextId.TextSourceIde), T(TAtlasAssistantsShellTextId.TextSourceOwn),
+    T(TAtlasAssistantsShellTextId.TextSourceNone)),
     TArray<string>.Create(cAssistantsTextSources[0], cAssistantsTextSources[1], cAssistantsTextSources[2]));
-  FHost.AddSwitch('assistants.ideProvider', T(TAtlasAssistantsTextId.SettingsIdeProvider));
-  FName := FHost.AddText('assistants.ideProvider.name', T(TAtlasAssistantsTextId.SettingsIdeProviderName)) as TEdit;
+  FHost.AddSwitch('assistants.ideProvider', T(TAtlasAssistantsShellTextId.SettingsIdeProvider));
+  FName := FHost.AddText('assistants.ideProvider.name', T(TAtlasAssistantsShellTextId.SettingsIdeProviderName)) as TEdit;
   AddButtons(Assigned(AProviders));
   AddList(mSource);
-  FHost.AddSwitch('assistants.registerInIde', T(TAtlasAssistantsTextId.SettingsRegisterInIde));
+  FHost.AddSwitch('assistants.registerInIde', T(TAtlasAssistantsShellTextId.SettingsRegisterInIde));
 end;
 
 procedure TAtlasAssistantsIdeRows.AddButtons(ACanList: Boolean);
@@ -342,13 +343,13 @@ begin
   FHost.Attach(mRow, FName);
   FButton := TButton.Create(Self);
   FButton.Parent := mRow;
-  FButton.Caption := T(TAtlasAssistantsTextId.IdeProvidersButton);
+  FButton.Caption := T(TAtlasAssistantsShellTextId.IdeProvidersButton);
   PlaceScaled(FButton, 0, 1, cButtonWidth, cButtonHeight);
   FButton.OnClick := ButtonClick;
   FButton.Enabled := ACanList;
   mOptions := TButton.Create(Self);
   mOptions.Parent := mRow;
-  mOptions.Caption := T(TAtlasAssistantsTextId.IdeOptionsButton);
+  mOptions.Caption := T(TAtlasAssistantsShellTextId.IdeOptionsButton);
   PlaceScaled(mOptions, cButtonGap, 1, cButtonWidth, cButtonHeight);
   mOptions.OnClick := OptionsClick;
   mOptions.Enabled := Assigned(FOpenOptions);
@@ -376,15 +377,15 @@ begin
   mParts := nil;
   if TAtlasIdeAiFeature.Chat in AFeatures then
   begin
-    mParts := mParts + [T(TAtlasAssistantsTextId.FeatureChat)];
+    mParts := mParts + [T(TAtlasAssistantsShellTextId.FeatureChat)];
   end;
   if TAtlasIdeAiFeature.Instruction in AFeatures then
   begin
-    mParts := mParts + [T(TAtlasAssistantsTextId.FeatureInstruction)];
+    mParts := mParts + [T(TAtlasAssistantsShellTextId.FeatureInstruction)];
   end;
   if TAtlasIdeAiFeature.ListModels in AFeatures then
   begin
-    mParts := mParts + [T(TAtlasAssistantsTextId.FeatureModels)];
+    mParts := mParts + [T(TAtlasAssistantsShellTextId.FeatureModels)];
   end;
   Result := string.Join(', ', mParts);
 end;
@@ -397,20 +398,20 @@ var
 begin
   if Length(AProviders) = 0 then
   begin
-    Exit(T(TAtlasAssistantsTextId.IdeProvidersNone));
+    Exit(T(TAtlasAssistantsShellTextId.IdeProvidersNone));
   end;
   mLines := nil;
   for mProvider in AProviders do
   begin
     if mProvider.Enabled then
     begin
-      mState := T(TAtlasAssistantsTextId.IdeProviderActive);
+      mState := T(TAtlasAssistantsShellTextId.IdeProviderActive);
     end
     else
     begin
-      mState := T(TAtlasAssistantsTextId.IdeProviderOff);
+      mState := T(TAtlasAssistantsShellTextId.IdeProviderOff);
     end;
-    mLines := mLines + [TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.IdeProviderLine,
+    mLines := mLines + [TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.IdeProviderLine,
       [mProvider.Name, mState, FeaturesText(mProvider.Features)])];
   end;
   Result := string.Join(sLineBreak, mLines);
@@ -467,7 +468,7 @@ procedure TAtlasAssistantsIdeRows.OptionsClick(Sender: TObject);
 begin
   if not FOpenOptions() then
   begin
-    ShowMessage(T(TAtlasAssistantsTextId.IdeOptionsMissing));
+    ShowMessage(T(TAtlasAssistantsShellTextId.IdeOptionsMissing));
   end;
 end;
 
@@ -475,18 +476,18 @@ procedure TAtlasAssistantsSettingsSection.AddOpenAiRows;
 var
   mRow: TWinControl;
 begin
-  FOpenAiUrl := Line('assistants.openaiCompatible.url', T(TAtlasAssistantsTextId.SettingsOpenAiUrl));
-  FOpenAiModel := Line('assistants.openaiCompatible.model', T(TAtlasAssistantsTextId.SettingsOpenAiModel));
+  FOpenAiUrl := Line('assistants.openaiCompatible.url', T(TAtlasAssistantsShellTextId.SettingsOpenAiUrl));
+  FOpenAiModel := Line('assistants.openaiCompatible.model', T(TAtlasAssistantsShellTextId.SettingsOpenAiModel));
   mRow := Host.AddRow(cRowHeight, nil);
   Host.Attach(mRow, FOpenAiModel);
   FModelsButton := TButton.Create(FControls);
   FModelsButton.Parent := mRow;
-  FModelsButton.Caption := T(TAtlasAssistantsTextId.ModelsButton);
+  FModelsButton.Caption := T(TAtlasAssistantsShellTextId.ModelsButton);
   PlaceScaled(FModelsButton, 0, 1, cButtonWidth, cButtonHeight);
   FModelsButton.OnClick := ModelsClick;
   FModelsButton.Enabled := Assigned(FKeyHooks.Models);
   FModelsMenu := TPopupMenu.Create(FControls);
-  FOpenAiTimeout := Number('assistants.openaiCompatible.timeoutMs', T(TAtlasAssistantsTextId.SettingsOpenAiTimeout));
+  FOpenAiTimeout := Number('assistants.openaiCompatible.timeoutMs', T(TAtlasAssistantsShellTextId.SettingsOpenAiTimeout));
 end;
 
 procedure TAtlasAssistantsSettingsSection.AddProbeRow;
@@ -497,7 +498,7 @@ begin
   Host.Attach(mRow, FProvider);
   FProbeButton := TButton.Create(FControls);
   FProbeButton.Parent := mRow;
-  FProbeButton.Caption := T(TAtlasAssistantsTextId.ProbeButton);
+  FProbeButton.Caption := T(TAtlasAssistantsShellTextId.ProbeButton);
   PlaceScaled(FProbeButton, 0, 1, cButtonWidth, cButtonHeight);
   FProbeButton.OnClick := ProbeClick;
   FProbeButton.Enabled := Assigned(FKeyHooks.Probe);
@@ -556,10 +557,10 @@ procedure TAtlasAssistantsSettingsSection.ProbeClick(Sender: TObject);
 begin
   if ProviderId = cAssistantsProviderNames[0] then
   begin
-    ShowProbe(T(TAtlasAssistantsTextId.KeyNoProvider));
+    ShowProbe(TAtlasAiStrings.Text(TAtlasAiTextId.KeyNoProvider));
     Exit;
   end;
-  ShowProbe(T(TAtlasAssistantsTextId.ProbeRunning));
+  ShowProbe(T(TAtlasAssistantsShellTextId.ProbeRunning));
   FProbeButton.Enabled := False;
   FKeyHooks.Probe(ProbeInput, ProbeDoneFor(FLink));
 end;
@@ -582,7 +583,7 @@ begin
   mInput.ProviderId := cAssistantsProviderNames[2];
   mInput.Url := Trim(FOpenAiUrl.Text);
   mInput.TimeoutMs := StrToIntDef(Trim(FOpenAiTimeout.Text), cDefaultAssistantsOpenAiTimeoutMs);
-  ShowProbe(T(TAtlasAssistantsTextId.ModelsRunning));
+  ShowProbe(T(TAtlasAssistantsShellTextId.ModelsRunning));
   FModelsButton.Enabled := False;
   FKeyHooks.Models(mInput, ModelsDoneFor(FLink));
 end;
@@ -718,12 +719,12 @@ begin
   FHost.Attach(mRow, AProvider);
   FStore := TButton.Create(Self);
   FStore.Parent := mRow;
-  FStore.Caption := T(TAtlasAssistantsTextId.KeyStore);
+  FStore.Caption := T(TAtlasAssistantsShellTextId.KeyStore);
   PlaceScaled(FStore, 0, 1, cButtonWidth, cButtonHeight);
   FStore.OnClick := StoreClick;
   FDelete := TButton.Create(Self);
   FDelete.Parent := mRow;
-  FDelete.Caption := T(TAtlasAssistantsTextId.KeyDelete);
+  FDelete.Caption := T(TAtlasAssistantsShellTextId.KeyDelete);
   PlaceScaled(FDelete, cButtonGap, 1, cButtonWidth, cButtonHeight);
   FDelete.OnClick := DeleteClick;
 end;
@@ -737,15 +738,15 @@ begin
   mKnown := mId <> cAssistantsProviderNames[0];
   if not mKnown then
   begin
-    FState.Caption := T(TAtlasAssistantsTextId.KeyNoProvider);
+    FState.Caption := TAtlasAiStrings.Text(TAtlasAiTextId.KeyNoProvider);
   end
   else if Assigned(FHooks.Has) and FHooks.Has(mId) then
   begin
-    FState.Caption := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.KeyPresent, [mId]);
+    FState.Caption := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyPresent, [mId]);
   end
   else
   begin
-    FState.Caption := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.KeyMissing, [mId]);
+    FState.Caption := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyMissing, [mId]);
   end;
   // Über Host.Allow statt Enabled: Die Sperre des Hauptschalters (SetLocked beim Laden der Seite) setzt Enabled
   // aller Elemente der Zeile neu und gäbe die Knöpfe sonst ohne Anbieter wieder frei.
@@ -762,13 +763,13 @@ begin
   mKey := '';
   if Assigned(FHooks.Ask) then
   begin
-    mOk := FHooks.Ask(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.KeyPromptTitle, [mId]),
-      T(TAtlasAssistantsTextId.KeyPromptLabel), mKey);
+    mOk := FHooks.Ask(TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyPromptTitle, [mId]),
+      T(TAtlasAssistantsShellTextId.KeyPromptLabel), mKey);
   end
   else
   begin
-    mOk := AskHidden(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.KeyPromptTitle, [mId]),
-      T(TAtlasAssistantsTextId.KeyPromptLabel), mKey);
+    mOk := AskHidden(TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyPromptTitle, [mId]),
+      T(TAtlasAssistantsShellTextId.KeyPromptLabel), mKey);
   end;
   // Leerzeichen um einen eingefügten Schlüssel gehören nicht dazu, egal woher die Abfrage kommt.
   mKey := Trim(mKey);

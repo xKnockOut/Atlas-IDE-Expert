@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Assistants.Instructions.Protocol,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Instructions.Texts;
 
 /// <summary>Meldet eine Datei nach dem Schreiben: geschrieben mit Vergleich, aktuell oder Fehler.</summary>
 procedure ReportWritten(const AFile: TAtlasInstructionsFile; const ASay: TProc<string>);
@@ -66,12 +66,12 @@ var
 begin
   if AFile.Error <> '' then
   begin
-    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsFailed,
+    ASay(TAtlasInstructionsStrings.Fmt(TAtlasInstructionsTextId.InstructionsFailed,
       [AFile.FileName, AFile.Error]));
   end
   else if AFile.Written then
   begin
-    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsWritten, [AFile.FileName]));
+    ASay(TAtlasInstructionsStrings.Fmt(TAtlasInstructionsTextId.InstructionsWritten, [AFile.FileName]));
     for mLine in TAtlasInstructions.Diff(AFile.OldSection, AFile.NewSection) do
     begin
       ASay('  ' + mLine);
@@ -79,7 +79,7 @@ begin
   end
   else
   begin
-    ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsCurrent, [AFile.FileName]));
+    ASay(TAtlasInstructionsStrings.Fmt(TAtlasInstructionsTextId.InstructionsCurrent, [AFile.FileName]));
   end;
 end;
 
@@ -105,11 +105,11 @@ begin
       end;
       if AWrite and (AText = '') then
       begin
-        ASay(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
+        ASay(TAtlasInstructionsStrings.Text(TAtlasInstructionsTextId.InstructionsNoAnswer));
       end
       else if AWrite and (mFiles = nil) then
       begin
-        ASay(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoFiles));
+        ASay(TAtlasInstructionsStrings.Text(TAtlasInstructionsTextId.InstructionsNoFiles));
       end;
       for mFile in mFiles do
       begin
@@ -119,7 +119,7 @@ begin
         end
         else if mFile.Outdated then
         begin
-          ASay(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.InstructionsStale,
+          ASay(TAtlasInstructionsStrings.Fmt(TAtlasInstructionsTextId.InstructionsStale,
             [mFile.FileName]));
         end;
       end;
@@ -160,7 +160,7 @@ begin
   if not FServices.RunCommand(mScope, TAtlasInstructions.cCommand, TAtlasInstructions.Arguments(AUri, AWrite),
     cTimeoutMs, AnswerHandler(AWrite, FServices.Message)) and AWrite then
   begin
-    FServices.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsNoAnswer));
+    FServices.Message(TAtlasInstructionsStrings.Text(TAtlasInstructionsTextId.InstructionsNoAnswer));
   end;
 end;
 
@@ -185,7 +185,7 @@ var
 begin
   mCommand := Default(TAtlasModuleCommand);
   mCommand.Id := cCommandId;
-  mCommand.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.InstructionsCommand);
+  mCommand.Caption := TAtlasInstructionsStrings.Text(TAtlasInstructionsTextId.InstructionsCommand);
   mCommand.Run := WriteAction(Self);
   Result := [mCommand];
 end;

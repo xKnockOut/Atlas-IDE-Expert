@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Ai.Errors,
   Atlas.IDE.Assistants.Ai.DailyCount,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Ai.Texts,
   Atlas.IDE.Assistants.Ai.Ghost;
 
 const
@@ -285,7 +285,7 @@ begin
     Exit;
   end;
   Include(FReported, mError);
-  FMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.GhostFailed, [TAtlasAiErrorTexts.Text(mError)]));
+  FMessage(TAtlasAiStrings.Fmt(TAtlasAiTextId.GhostFailed, [TAtlasAiErrorTexts.Text(mError)]));
 end;
 
 procedure TAtlasIdeAiGhost.Cancel;
@@ -322,7 +322,7 @@ begin
     if not (TAtlasAiError.NoKey in FReported) then
     begin
       Include(FReported, TAtlasAiError.NoKey);
-      FMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.GhostNoKey, [mSettings.AssistantsProvider]));
+      FMessage(TAtlasAiStrings.Fmt(TAtlasAiTextId.GhostNoKey, [mSettings.AssistantsProvider]));
     end;
     Exit;
   end;
@@ -332,7 +332,7 @@ begin
     if FLimitDay <> mDay then
     begin
       FLimitDay := mDay;
-      FMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.GhostLimit, [mSettings.AssistantsDailyLimit]));
+      FMessage(TAtlasAiStrings.Fmt(TAtlasAiTextId.GhostLimit, [mSettings.AssistantsDailyLimit]));
     end;
     Exit;
   end;
@@ -374,8 +374,8 @@ begin
   begin
     mJob.TimeoutMs := mProvider.TimeoutMs;
   end;
-  mJob.Status := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.GhostStatus);
-  mJob.Hint := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.GhostHint,
+  mJob.Status := TAtlasAiStrings.Text(TAtlasAiTextId.GhostStatus);
+  mJob.Hint := TAtlasAiStrings.Fmt(TAtlasAiTextId.GhostHint,
     [mProvider.Model, TAtlasIdeAiDailyCount.Today]);
   Result := WorkOf(Self, mJob);
 end;

@@ -90,7 +90,8 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Forms.DiffView,
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 /// <summary>Assistent der Änderung (Client und Sitzung).</summary>
 function OriginOf(const AEdit: TAtlasHeldEdit): TAtlasAssistantOrigin;

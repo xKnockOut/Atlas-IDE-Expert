@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 { TAtlasLinkStatusMenu }
 
@@ -37,7 +37,7 @@ begin
   inherited Create;
   FMenu := TPopupMenu.Create(nil);
   mItem := TMenuItem.Create(FMenu);
-  mItem.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkDisconnect);
+  mItem.Caption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDisconnect);
   mItem.OnClick := DisconnectClicked;
   FMenu.Items.Add(mItem);
 end;

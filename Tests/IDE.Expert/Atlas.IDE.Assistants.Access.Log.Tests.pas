@@ -54,7 +54,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Assistants.Access.Sessions,
-  Atlas.Text.AssistantOrigin;
+  Atlas.Text.AssistantOrigin,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 /// <summary>Assistent ohne Sitzung (ältere Server) bzw. unbekannt mit ''.</summary>
 function Who(const AClient: string): TAtlasAssistantOrigin;
@@ -223,7 +224,6 @@ procedure TAtlasAssistantsLogTests.EntriesNameTheirAssistant;
 var
   mSessions: TAtlasAssistantSessions;
   mEntries: TArray<TAtlasAssistantsLogEntry>;
-  mAssistants: TArray<TAtlasAssistantOrigin>;
 begin
   mSessions := TAtlasAssistantSessions.Create;
   try
@@ -242,15 +242,7 @@ begin
     Assert.AreEqual(1, mEntries[1].Assistant);
     Assert.AreEqual(0, mEntries[2].Assistant, 'gleicher Assistent, gleiche Farbe');
     Assert.AreEqual(-1, mEntries[3].Assistant, 'unbekannt: grau');
-    mAssistants := FLog.Assistants;
-    Assert.AreEqual(3, Integer(Length(mAssistants)));
-    Assert.AreEqual('Assistent A', mAssistants[0].Client);
-    Assert.AreEqual('a91b', mAssistants[1].Session);
-    Assert.IsFalse(mAssistants[2].IsKnown);
-    // Filter je Assistent (#2616).
-    Assert.AreEqual(2, Integer(Length(TAtlasAssistantsLog.OfAssistant(mEntries, mAssistants[0]))));
-    Assert.AreEqual('P.dproj', TAtlasAssistantsLog.OfAssistant(mEntries, mAssistants[1])[0].FileName);
-    Assert.AreEqual('C.pas', TAtlasAssistantsLog.OfAssistant(mEntries, mAssistants[2])[0].FileName);
+    Assert.AreEqual('Assistent B', mEntries[1].Client);
   finally
     FLog.Sessions := nil;
     mSessions.Free;

@@ -812,6 +812,12 @@ Atlas.UI.Debug.ParallelStacks.Tests
 Atlas.UI.Analysis.FormLayout.Tests
 Atlas.UI.Analysis.Strings.Tests
 Atlas.IDE.Assistants.Access.Texts.Tests
+Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests
+Atlas.IDE.Assistants.Access.Hosting.Texts.Tests
+Atlas.IDE.Assistants.Ai.Hosting.Texts.Tests
+Atlas.IDE.Assistants.Ai.Texts.Tests
+Atlas.IDE.Assistants.Instructions.Texts.Tests
+Atlas.IDE.Assistants.Shell.Texts.Tests
 Atlas.UI.Bookmarks.Strings.Tests
 Atlas.UI.Build.Strings.Tests
 Atlas.UI.BuildPipeline.Strings.Tests

@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Assistants.Access.Contract.Questions,
   Atlas.IDE.Assistants.Access.Questions;
 
 type
@@ -196,14 +197,14 @@ var
 begin
   mQuestion := Default(TAtlasQuestion);
   mQuestion.Options := TArray<string>.Create('A', 'B');
-  Assert.IsTrue(TAtlasQuestionInbox.Chosen(mQuestion, 1, '', mAnswer));
+  Assert.IsTrue(mQuestion.Chosen(1, '', mAnswer));
   Assert.AreEqual('B', mAnswer);
-  Assert.IsFalse(TAtlasQuestionInbox.Chosen(mQuestion, -1, 'frei', mAnswer), 'eigene Antwort nicht erlaubt');
-  Assert.IsFalse(TAtlasQuestionInbox.Chosen(mQuestion, 5, '', mAnswer), 'nichts gewählt');
+  Assert.IsFalse(mQuestion.Chosen(-1, 'frei', mAnswer), 'eigene Antwort nicht erlaubt');
+  Assert.IsFalse(mQuestion.Chosen(5, '', mAnswer), 'nichts gewählt');
   mQuestion.AllowText := True;
-  Assert.IsTrue(TAtlasQuestionInbox.Chosen(mQuestion, -1, '  frei  ', mAnswer));
+  Assert.IsTrue(mQuestion.Chosen(-1, '  frei  ', mAnswer));
   Assert.AreEqual('frei', mAnswer);
-  Assert.IsFalse(TAtlasQuestionInbox.Chosen(mQuestion, -1, '   ', mAnswer), 'leer');
+  Assert.IsFalse(mQuestion.Chosen(-1, '   ', mAnswer), 'leer');
 end;
 
 initialization

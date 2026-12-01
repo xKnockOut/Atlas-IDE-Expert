@@ -50,19 +50,19 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 const
-  cKindTexts: array[TAtlasAssistantsLogKind] of TAtlasAssistantsTextId = (TAtlasAssistantsTextId.LogKindEdited,
-    TAtlasAssistantsTextId.LogKindRefused, TAtlasAssistantsTextId.LogKindHeld, TAtlasAssistantsTextId.LogKindDiscarded,
-    TAtlasAssistantsTextId.LogKindBuild, TAtlasAssistantsTextId.LogKindQuestion,
-    TAtlasAssistantsTextId.LogKindReverted);
+  cKindTexts: array[TAtlasAssistantsLogKind] of TAtlasAssistantsViewTextId = (TAtlasAssistantsViewTextId.LogKindEdited,
+    TAtlasAssistantsViewTextId.LogKindRefused, TAtlasAssistantsViewTextId.LogKindHeld, TAtlasAssistantsViewTextId.LogKindDiscarded,
+    TAtlasAssistantsViewTextId.LogKindBuild, TAtlasAssistantsViewTextId.LogKindQuestion,
+    TAtlasAssistantsViewTextId.LogKindReverted);
 
 { TAtlasAssistantsLogTexts }
 
 class function TAtlasAssistantsLogTexts.KindCaption(AKind: TAtlasAssistantsLogKind): string;
 begin
-  Result := TAtlasAssistantsStrings.Text(cKindTexts[AKind]);
+  Result := TAtlasAssistantsViewStrings.Text(cKindTexts[AKind]);
 end;
 
 class function TAtlasAssistantsLogTexts.Cells(const AEntry: TAtlasAssistantsLogEntry): TArray<string>;
@@ -75,19 +75,19 @@ begin
   begin
     if AEntry.Change.LastLine > AEntry.Change.FirstLine then
     begin
-      mPlace := mPlace + ' · ' + TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogLines,
+      mPlace := mPlace + ' · ' + TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLines,
         [AEntry.Change.FirstLine, AEntry.Change.LastLine]);
     end
     else
     begin
-      mPlace := mPlace + ' · ' + TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogLine,
+      mPlace := mPlace + ' · ' + TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLine,
         [AEntry.Change.FirstLine]);
     end;
     if AEntry.Method <> '' then
     begin
       mPlace := mPlace + ' · ' + AEntry.Method;
     end;
-    mResult := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogPlusMinus, [AEntry.Change.Added,
+    mResult := TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogPlusMinus, [AEntry.Change.Added,
       AEntry.Change.Removed]);
   end;
   if AEntry.Reverted then
@@ -95,7 +95,7 @@ begin
     mResult := mResult + ' · ' + KindCaption(TAtlasAssistantsLogKind.Reverted);
   end;
   Result := TArray<string>.Create(FormatDateTime('hh:nn:ss', AEntry.Time, FormatSettings), KindCaption(AEntry.Kind),
-    TAtlasAssistantsStrings.Display(TAtlasLogFilter.OriginOf(AEntry)), mPlace, mResult);
+    TAtlasAssistantsViewStrings.Display(TAtlasLogFilter.OriginOf(AEntry)), mPlace, mResult);
 end;
 
 class function TAtlasAssistantsLogTexts.HeaderText(const ACounts: TAtlasAssistantsLogCounts;
@@ -104,7 +104,7 @@ begin
   Result := '';
   if ASince <> 0 then
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogHeader,
+    Result := TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogHeader,
       [FormatDateTime('hh:nn', ASince, FormatSettings), ACounts.Edits, ACounts.Builds, ACounts.Refused]);
   end;
 end;
@@ -113,11 +113,11 @@ class function TAtlasAssistantsLogTexts.BlockText(ABlock: TAtlasLogRevertBlock):
 begin
   case ABlock of
     TAtlasLogRevertBlock.ChangedSince:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertChanged);
+      Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogRevertChanged);
     TAtlasLogRevertBlock.TooLarge:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertTooLarge);
+      Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogRevertTooLarge);
     TAtlasLogRevertBlock.AlreadyReverted:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertAlready);
+      Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogRevertAlready);
   else
     Result := '';
   end;

@@ -77,7 +77,7 @@ uses
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 type
   TLogDock = class(TInterfacedObject, INTACustomDockableForm)
@@ -106,7 +106,7 @@ var
 
 function TLogDock.GetCaption: string;
 begin
-  Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCaption);
+  Result := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogCaption);
 end;
 
 function TLogDock.GetIdentifier: string;
@@ -356,14 +356,14 @@ procedure TAtlasIdeAssistantsLogView.Diff(const AEntry: TAtlasAssistantsLogEntry
 begin
   if AEntry.HasChange and AEntry.Change.Kept then
   begin
-    TAtlasUndoDiffView.Execute(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LogDiffTitle,
+    TAtlasUndoDiffView.Execute(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogDiffTitle,
       [ExtractFileName(AEntry.FileName)]), FLog.EntryDiffLines(AEntry));
   end;
 end;
 
 procedure TAtlasIdeAssistantsLogView.SessionDiff;
 begin
-  TAtlasUndoDiffView.Execute(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogSessionTitle),
+  TAtlasUndoDiffView.Execute(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogSessionTitle),
     FLog.SessionDiffLines);
 end;
 

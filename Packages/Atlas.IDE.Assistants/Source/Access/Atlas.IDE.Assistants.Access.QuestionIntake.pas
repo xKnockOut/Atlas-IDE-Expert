@@ -80,7 +80,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Assistants.Access.HeldOffers,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 var
   /// <summary>Ordner dieses Prozesses schon einmal aufgeräumt?</summary>

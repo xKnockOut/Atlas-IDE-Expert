@@ -78,7 +78,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Assistants.Access.BuildInbox,
   Atlas.IDE.Assistants.Access.Inbox,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 var
   /// <summary>Ordner dieses Prozesses schon einmal aufgeräumt?</summary>

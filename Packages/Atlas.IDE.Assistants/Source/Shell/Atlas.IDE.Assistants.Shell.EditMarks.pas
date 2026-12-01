@@ -61,7 +61,8 @@ uses
   System.Math,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Shell.Texts;
 
 { TAtlasIdeEditMarks }
 
@@ -133,16 +134,16 @@ class procedure TAtlasIdeEditMarks.TipOf(const AMark: TAtlasEditMark; out ATitle
 var
   mTime: string;
 begin
-  ATitle := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.MarkTipTitle,
+  ATitle := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.MarkTipTitle,
     [TAtlasAssistantsStrings.Assistant(AMark.Origin)]);
   mTime := FormatDateTime('hh:nn:ss', AMark.At, FormatSettings);
   if AMark.Removed > 0 then
   begin
-    AText := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.MarkTipRemoved, [mTime, AMark.Removed]);
+    AText := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.MarkTipRemoved, [mTime, AMark.Removed]);
   end
   else
   begin
-    AText := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.MarkTipText, [mTime]);
+    AText := TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.MarkTipText, [mTime]);
   end;
 end;
 

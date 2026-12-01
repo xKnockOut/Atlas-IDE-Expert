@@ -16,7 +16,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Assistants.Access.EditChange,
-  Atlas.IDE.Assistants.Access.Queue;
+  Atlas.IDE.Assistants.Access.Queue,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 type
   TAtlasHeldEdit = record
@@ -73,7 +74,7 @@ uses
 
 function TAtlasHeldEdit.Change: TAtlasEditChange;
 begin
-  Result := TAtlasEditChange.Between(Expected, Text);
+  Result := TAtlasEditChanges.Between(Expected, Text);
 end;
 
 { TAtlasHeldEdits }

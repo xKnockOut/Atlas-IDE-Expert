@@ -48,7 +48,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Ai.Hosting.Texts;
 
 {$R *.dfm}
 
@@ -84,10 +84,10 @@ begin
   FProvider := NewLabel(Self, cLeft);
   FToday := NewLabel(Self, cLeft + cLineHeight);
   FHint := NewLabel(Self, cLeft + 2 * cLineHeight);
-  FHint.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.FrameHint);
+  FHint.Caption := TAtlasAiViewStrings.Text(TAtlasAiViewTextId.FrameHint);
   FOpen := TButton.Create(Self);
   FOpen.Parent := Self;
-  FOpen.Caption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.FrameOpenAtlas);
+  FOpen.Caption := TAtlasAiViewStrings.Text(TAtlasAiViewTextId.FrameOpenAtlas);
   PlaceScaled(FOpen, cLeft, cButtonTop, cButtonWidth, cButtonHeight);
   FOpen.OnClick := OpenClick;
 end;
@@ -96,14 +96,14 @@ class function TAtlasAssistantsIdePluginFrame.ProviderText(const AView: TAtlasId
 begin
   if AView.Provider = '' then
   begin
-    Exit(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.BridgeNotReady));
+    Exit(TAtlasAiViewStrings.Text(TAtlasAiViewTextId.BridgeNotReady));
   end;
-  Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.FrameProvider, [AView.Provider]);
+  Result := TAtlasAiViewStrings.Fmt(TAtlasAiViewTextId.FrameProvider, [AView.Provider]);
 end;
 
 class function TAtlasAssistantsIdePluginFrame.TodayText(const AView: TAtlasIdePluginFrameView): string;
 begin
-  Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.FrameToday, [AView.Today, AView.Limit]);
+  Result := TAtlasAiViewStrings.Fmt(TAtlasAiViewTextId.FrameToday, [AView.Today, AView.Limit]);
 end;
 
 procedure TAtlasAssistantsIdePluginFrame.ShowView(const AView: TAtlasIdePluginFrameView);

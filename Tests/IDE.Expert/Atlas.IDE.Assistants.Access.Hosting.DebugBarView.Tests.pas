@@ -37,7 +37,8 @@ implementation
 uses
   System.SysUtils,
   System.Types,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.IDE.Assistants.Access.Contract.DebugBar;
 
 function Sample(ACanTakeOver: Boolean): TAtlasAssistantDebugView;
 begin

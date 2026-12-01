@@ -77,6 +77,18 @@ contains
   Atlas.IDE.Assistants.Ai.Adapters.TextSource in 'Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.TextSource.pas',
   Atlas.IDE.Assistants.Ai.IdeBridge in 'Source\Ai\Atlas.IDE.Assistants.Ai.IdeBridge.pas',
   Atlas.IDE.Assistants.Access.Texts in 'Source\Access\Atlas.IDE.Assistants.Access.Texts.pas',
+  Atlas.IDE.Assistants.Access.Contract.DebugBar in 'Source\Access\Atlas.IDE.Assistants.Access.Contract.DebugBar.pas',
+  Atlas.IDE.Assistants.Access.Contract.Log in 'Source\Access\Atlas.IDE.Assistants.Access.Contract.Log.pas',
+  Atlas.IDE.Assistants.Access.Contract.Questions in 'Source\Access\Atlas.IDE.Assistants.Access.Contract.Questions.pas',
+  Atlas.IDE.Assistants.Access.DebugBarSource in 'Source\Access\Atlas.IDE.Assistants.Access.DebugBarSource.pas',
+  Atlas.IDE.Assistants.Access.Hosting.LinkMenu in 'Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkMenu.pas',
+  Atlas.IDE.Assistants.Access.Hosting.LogModel in 'Source\Access\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas',
+  Atlas.IDE.Assistants.Access.Hosting.Texts in 'Source\Access\Atlas.IDE.Assistants.Access.Hosting.Texts.pas',
+  Atlas.IDE.Assistants.Access.LogActions in 'Source\Access\Atlas.IDE.Assistants.Access.LogActions.pas',
+  Atlas.IDE.Assistants.Access.Services in 'Source\Access\Atlas.IDE.Assistants.Access.Services.pas',
+  Atlas.IDE.Assistants.Ai.Hosting.Texts in 'Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas',
+  Atlas.IDE.Assistants.Ai.Texts in 'Source\Ai\Atlas.IDE.Assistants.Ai.Texts.pas',
+  Atlas.IDE.Assistants.Instructions.Texts in 'Source\Instructions\Atlas.IDE.Assistants.Instructions.Texts.pas',
   Atlas.IDE.Assistants.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas',
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame in 'Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas' {AtlasAssistantsIdePluginFrame: TFrame},
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog in 'Source\Access\Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.pas',
@@ -110,6 +122,9 @@ contains
   Atlas.IDE.Assistants.Adapters.Module in 'Source\Adapters\Atlas.IDE.Assistants.Adapters.Module.pas',
   Atlas.IDE.Assistants.Shell.Debug in 'Source\Shell\Atlas.IDE.Assistants.Shell.Debug.pas',
   Atlas.IDE.Assistants.Shell.Marks in 'Source\Shell\Atlas.IDE.Assistants.Shell.Marks.pas',
+  Atlas.IDE.Assistants.Shell.IdeAccess in 'Source\Shell\Atlas.IDE.Assistants.Shell.IdeAccess.pas',
+  Atlas.IDE.Assistants.Shell.Texts in 'Source\Shell\Atlas.IDE.Assistants.Shell.Texts.pas',
+  Atlas.IDE.Assistants.Shell.Ticks in 'Source\Shell\Atlas.IDE.Assistants.Shell.Ticks.pas',
   Atlas.IDE.Assistants.Shell.Composition in 'Source\Shell\Atlas.IDE.Assistants.Shell.Composition.pas';
 
 end.

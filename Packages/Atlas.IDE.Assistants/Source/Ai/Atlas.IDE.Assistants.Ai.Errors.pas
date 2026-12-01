@@ -18,7 +18,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Ai.Texts;
 
 { TAtlasAiErrorTexts }
 
@@ -26,27 +26,27 @@ class function TAtlasAiErrorTexts.Text(AError: TAtlasAiError): string;
 begin
   case AError of
     TAtlasAiError.NoKey:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorNoKey);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorNoKey);
     TAtlasAiError.Unreachable:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorUnreachable);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorUnreachable);
     TAtlasAiError.Timeout:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorTimeout);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorTimeout);
     TAtlasAiError.Unauthorized:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorUnauthorized);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorUnauthorized);
     TAtlasAiError.ModelMissing:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorModelMissing);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorModelMissing);
     TAtlasAiError.RateLimited:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorRateLimited);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorRateLimited);
     TAtlasAiError.ServerError:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorServerError);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorServerError);
     TAtlasAiError.BadAnswer:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorBadAnswer);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorBadAnswer);
     TAtlasAiError.Cancelled:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorCancelled);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorCancelled);
     TAtlasAiError.Refused:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorRefused);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorRefused);
     TAtlasAiError.Rejected:
-      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.AiErrorRejected);
+      Result := TAtlasAiStrings.Text(TAtlasAiTextId.AiErrorRejected);
   else
     Result := '';
   end;

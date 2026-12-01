@@ -83,7 +83,8 @@ uses
   Atlas.IDE.Assistants.Access.EditPlan,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.LogEntries,
-  Atlas.Plugin.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 { TAtlasIdeEditInbox }
 

@@ -39,6 +39,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.EditChange;
 
 const
@@ -53,7 +54,7 @@ procedure TAtlasEditChangeTests.BetweenFindsTheChangedLines;
 var
   mChange: TAtlasEditChange;
 begin
-  mChange := TAtlasEditChange.Between(cBefore, cAfter);
+  mChange := TAtlasEditChanges.Between(cBefore, cAfter);
   Assert.AreEqual(7, mChange.FirstLine);
   Assert.AreEqual(8, mChange.LastLine);
   Assert.AreEqual(1, mChange.Removed);
@@ -71,7 +72,7 @@ procedure TAtlasEditChangeTests.InsertionCountsOnlyAddedLines;
 var
   mChange: TAtlasEditChange;
 begin
-  mChange := TAtlasEditChange.Between('a'#10'b'#10, 'a'#10'x'#10'y'#10'b'#10);
+  mChange := TAtlasEditChanges.Between('a'#10'b'#10, 'a'#10'x'#10'y'#10'b'#10);
   Assert.AreEqual(2, mChange.FirstLine);
   Assert.AreEqual(0, mChange.Removed);
   Assert.AreEqual(2, mChange.Added);
@@ -83,16 +84,16 @@ var
   mChange: TAtlasEditChange;
   mText: string;
 begin
-  mChange := TAtlasEditChange.Between(cBefore, cBefore);
+  mChange := TAtlasEditChanges.Between(cBefore, cBefore);
   Assert.IsTrue(mChange.IsEmpty);
-  Assert.IsFalse(mChange.RevertIn(cBefore, mText), 'nichts zurückzunehmen');
+  Assert.IsFalse(TAtlasEditChanges.RevertIn(mChange, cBefore, mText), 'nichts zurückzunehmen');
 end;
 
 procedure TAtlasEditChangeTests.RevertRestoresTheOldBlock;
 var
   mText: string;
 begin
-  Assert.IsTrue(TAtlasEditChange.Between(cBefore, cAfter).RevertIn(cAfter, mText));
+  Assert.IsTrue(TAtlasEditChanges.RevertIn(TAtlasEditChanges.Between(cBefore, cAfter), cAfter, mText));
   Assert.AreEqual(cBefore, mText);
 end;
 
@@ -101,7 +102,8 @@ var
   mText: string;
 begin
   // Der Benutzer hat oben eine Zeile eingefügt: Die Stelle verschiebt sich, bleibt aber eindeutig.
-  Assert.IsTrue(TAtlasEditChange.Between(cBefore, cAfter).RevertIn('// neu'#13#10 + cAfter, mText));
+  Assert.IsTrue(TAtlasEditChanges.RevertIn(TAtlasEditChanges.Between(cBefore, cAfter), '// neu'#13#10 + cAfter,
+    mText));
   Assert.AreEqual('// neu'#13#10 + cBefore, mText);
 end;
 
@@ -109,7 +111,8 @@ procedure TAtlasEditChangeTests.RevertRefusesChangedPlace;
 var
   mText: string;
 begin
-  Assert.IsFalse(TAtlasEditChange.Between(cBefore, cAfter).RevertIn(cAfter.Replace('Y := 3', 'Y := 4'), mText));
+  Assert.IsFalse(TAtlasEditChanges.RevertIn(TAtlasEditChanges.Between(cBefore, cAfter),
+    cAfter.Replace('Y := 3', 'Y := 4'), mText));
   Assert.AreEqual('', mText);
 end;
 
@@ -118,9 +121,10 @@ var
   mChange: TAtlasEditChange;
   mText: string;
 begin
-  mChange := TAtlasEditChange.Between('a'#10'b'#10'c'#10'd'#10'e'#10'f'#10, 'a'#10'b'#10'c'#10'X'#10'e'#10'f'#10);
+  mChange := TAtlasEditChanges.Between('a'#10'b'#10'c'#10'd'#10'e'#10'f'#10, 'a'#10'b'#10'c'#10'X'#10'e'#10'f'#10);
   // Derselbe Block mit Umgebung steht zweimal da: nicht raten.
-  Assert.IsFalse(mChange.RevertIn('b'#10'c'#10'X'#10'e'#10'f'#10'b'#10'c'#10'X'#10'e'#10'f'#10, mText));
+  Assert.IsFalse(TAtlasEditChanges.RevertIn(mChange, 'b'#10'c'#10'X'#10'e'#10'f'#10'b'#10'c'#10'X'#10'e'#10'f'#10,
+    mText));
 end;
 
 procedure TAtlasEditChangeTests.RevertAtFileStartStaysAnchored;
@@ -128,12 +132,12 @@ var
   mChange: TAtlasEditChange;
   mText: string;
 begin
-  mChange := TAtlasEditChange.Between('alt'#10'b'#10, 'neu'#10'b'#10);
+  mChange := TAtlasEditChanges.Between('alt'#10'b'#10, 'neu'#10'b'#10);
   Assert.IsTrue(mChange.AtStart);
-  Assert.IsTrue(mChange.RevertIn('neu'#10'b'#10, mText));
+  Assert.IsTrue(TAtlasEditChanges.RevertIn(mChange, 'neu'#10'b'#10, mText));
   Assert.AreEqual('alt'#10'b'#10, mText);
   // Davor eingefügt: Der Block steht nicht mehr am Anfang, also ist die Stelle seither geändert.
-  Assert.IsFalse(mChange.RevertIn('x'#10'neu'#10'b'#10, mText));
+  Assert.IsFalse(TAtlasEditChanges.RevertIn(mChange, 'x'#10'neu'#10'b'#10, mText));
 end;
 
 procedure TAtlasEditChangeTests.LargeChangeKeepsNoTexts;
@@ -141,17 +145,17 @@ var
   mChange: TAtlasEditChange;
   mText: string;
 begin
-  mChange := TAtlasEditChange.Between('a', StringOfChar('x', TAtlasEditChange.cMaxKeptChars + 1));
+  mChange := TAtlasEditChanges.Between('a', StringOfChar('x', TAtlasEditChange.cMaxKeptChars + 1));
   Assert.IsFalse(mChange.Kept);
   Assert.AreEqual('', mChange.NewText);
-  Assert.IsFalse(mChange.RevertIn(StringOfChar('x', TAtlasEditChange.cMaxKeptChars + 1), mText));
+  Assert.IsFalse(TAtlasEditChanges.RevertIn(mChange, StringOfChar('x', TAtlasEditChange.cMaxKeptChars + 1), mText));
 end;
 
 procedure TAtlasEditChangeTests.DiffLinesShowOldAndNew;
 var
   mLines: TArray<string>;
 begin
-  mLines := TAtlasEditChange.Between(cBefore, cAfter).DiffLines;
+  mLines := TAtlasEditChanges.DiffLines(TAtlasEditChanges.Between(cBefore, cAfter));
   Assert.AreEqual(3, Integer(Length(mLines)));
   Assert.AreEqual('-   X := 1;', mLines[0]);
   Assert.AreEqual('+   X := 2;', mLines[1]);

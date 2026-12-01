@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Ai.Errors,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Ai.Texts;
 
 { TAtlasIdeAiProbe }
 
@@ -101,17 +101,17 @@ var
 begin
   if not AResult.Answer.Ok then
   begin
-    Exit(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ProbeFailed, [FailureText(AResult.Answer)]));
+    Exit(TAtlasAiStrings.Fmt(TAtlasAiTextId.ProbeFailed, [FailureText(AResult.Answer)]));
   end;
   mSeconds := FormatFloat('0.0', AResult.Ms / 1000, FormatSettings);
   if AResult.Ms > ADelayMs then
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ProbeSlow, [mSeconds, AResult.Answer.Model,
+    Result := TAtlasAiStrings.Fmt(TAtlasAiTextId.ProbeSlow, [mSeconds, AResult.Answer.Model,
       ADelayMs]);
   end
   else
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ProbeOk, [mSeconds, AResult.Answer.Model]);
+    Result := TAtlasAiStrings.Fmt(TAtlasAiTextId.ProbeOk, [mSeconds, AResult.Answer.Model]);
   end;
 end;
 
@@ -119,11 +119,11 @@ class function TAtlasIdeAiProbe.ModelsText(const AAnswer: TAtlasAiAnswer; ACount
 begin
   if AAnswer.Ok and (ACount > 0) then
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ModelsFound, [ACount]);
+    Result := TAtlasAiStrings.Fmt(TAtlasAiTextId.ModelsFound, [ACount]);
   end
   else
   begin
-    Result := TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ModelsFailed, [FailureText(AAnswer)]);
+    Result := TAtlasAiStrings.Fmt(TAtlasAiTextId.ModelsFailed, [FailureText(AAnswer)]);
   end;
 end;
 
@@ -173,7 +173,7 @@ begin
   mProvider := ProviderOf(AInput);
   if mProvider = nil then
   begin
-    ADone(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.KeyNoProvider));
+    ADone(TAtlasAiStrings.Text(TAtlasAiTextId.KeyNoProvider));
     Exit;
   end;
   mThread := ProbeThread(mProvider, TAtlasSettings.Current.SuggestionsDelayMs, ADone);
@@ -187,7 +187,7 @@ var
 begin
   if not Supports(ProviderOf(AInput), IAtlasAiModels, mModels) then
   begin
-    ADone(nil, TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.ModelsFailed,
+    ADone(nil, TAtlasAiStrings.Fmt(TAtlasAiTextId.ModelsFailed,
       [TAtlasAiErrorTexts.Text(TAtlasAiError.BadAnswer)]));
     Exit;
   end;

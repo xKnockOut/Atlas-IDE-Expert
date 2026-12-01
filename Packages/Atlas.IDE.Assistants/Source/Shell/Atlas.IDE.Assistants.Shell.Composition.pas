@@ -94,7 +94,8 @@ uses
   Atlas.IDE.Assistants.Shell.HostAdapters,
   Atlas.IDE.Assistants.Shell.Debug,
   Atlas.IDE.Assistants.Access.Banner,
-  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Access.Hosting.Texts,
+  Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Access.ContextExport,
   Atlas.IDE.Assistants.Access.Link,
   Atlas.IDE.Assistants.Instructions.Adapters.Command,
@@ -235,8 +236,8 @@ procedure StartLog;
 begin
   ApplyLogSettings;
   GLogView := TAtlasIdeAssistantsLogView.Create(TAtlasAssistantsLogActions.Create(GLog,
-    TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.UndoActionRevert),
-    TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogRevertDone)));
+    TAtlasAssistantsIdeAccess.Services, TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.UndoActionRevert),
+    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogRevertDone)));
 end;
 
 procedure StopLog;
@@ -256,7 +257,7 @@ procedure ShowLog;
 begin
   if GLogView = nil then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogOff));
+    TAtlasIdeHost.Message(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogOff));
     Exit;
   end;
   GLogView.ShowWindow;
@@ -268,11 +269,11 @@ begin
   GActivity.Paused := not GActivity.Paused;
   if GActivity.Paused then
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseOn));
+    TAtlasIdeHost.Message(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseOn));
   end
   else
   begin
-    TAtlasIdeHost.Message(TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseOff));
+    TAtlasIdeHost.Message(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseOff));
   end;
   if GBanner <> nil then
   begin
@@ -479,13 +480,13 @@ end;
 function ModuleTexts: TAtlasAssistantsModuleTexts;
 begin
   Result := Default(TAtlasAssistantsModuleTexts);
-  Result.PauseOn := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOn);
-  Result.PauseOff := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandOff);
-  Result.PauseHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.PauseCommandHint);
-  Result.MentionCommand := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionCommand);
-  Result.MentionHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LinkMentionHint);
-  Result.LogCaption := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCaption);
-  Result.LogHint := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.LogCommandHint);
+  Result.PauseOn := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseCommandOn);
+  Result.PauseOff := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseCommandOff);
+  Result.PauseHint := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.PauseCommandHint);
+  Result.MentionCommand := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LinkMentionCommand);
+  Result.MentionHint := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LinkMentionHint);
+  Result.LogCaption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogCaption);
+  Result.LogHint := TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.LogCommandHint);
 end;
 
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>

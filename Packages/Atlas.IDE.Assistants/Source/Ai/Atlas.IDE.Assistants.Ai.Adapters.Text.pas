@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Assistants.Ai.OpenAiCompatible,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Ai.Errors,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Ai.Texts;
 
 const
   /// <summary>Zeitlimit einer Anfrage, wenn der Anbieter keins aus den Einstellungen hat.</summary>
@@ -154,11 +154,11 @@ begin
   mSettings := CurrentSettings;
   if SameText(mSettings.Id, TAtlasOpenAiApi.cId) then
   begin
-    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.ProviderOpenAi);
+    Result := TAtlasAiStrings.Text(TAtlasAiTextId.ProviderOpenAi);
   end
   else
   begin
-    Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.ProviderAnthropic);
+    Result := TAtlasAiStrings.Text(TAtlasAiTextId.ProviderAnthropic);
   end;
   if mSettings.Model <> '' then
   begin

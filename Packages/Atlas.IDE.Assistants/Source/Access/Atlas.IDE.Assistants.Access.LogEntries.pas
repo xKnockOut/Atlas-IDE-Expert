@@ -8,7 +8,8 @@ interface
 
 uses
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Log;
+  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 type
   TAtlasIdeLogEntries = class
