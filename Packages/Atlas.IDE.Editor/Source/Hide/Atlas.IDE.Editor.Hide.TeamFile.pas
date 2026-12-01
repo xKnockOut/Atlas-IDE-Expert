@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Editor.HideTeamFile;
+﻿unit Atlas.IDE.Editor.Hide.TeamFile;
 
 // Einträge "hidden" der Teamdatei .atlas für „Ausblenden“ (#628), aus
-// Atlas.IDE.Editor.Hide gelöst: Ort der Datei, Eintrag hinzufügen und
+// Atlas.IDE.Editor.Hide.Hosting.Service gelöst: Ort der Datei, Eintrag hinzufügen und
 // zurücknehmen. Eine neue Datei entsteht wie bei „Projektdatei öffnen“
 // (UTF-8 ohne BOM, mit Gerüst).
 // Nur im Hauptthread verwenden.

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hide;
+﻿unit Atlas.IDE.Editor.Hide.Hosting.Service;
 
 // „Ausblenden“ direkt am Element (#628) in der IDE.
 // - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
@@ -31,7 +31,7 @@ uses
   System.Classes,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
-  Atlas.UI.Editor.Hide;
+  Atlas.IDE.Editor.Hide.Hosting.Popup;
 
 type
   TAtlasIdeHide = class
@@ -117,7 +117,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.IDE.Editor.HideTeamFile;
+  Atlas.IDE.Editor.Hide.TeamFile;
 
 { TAtlasIdeHide }
 

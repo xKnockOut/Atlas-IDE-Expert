@@ -18,7 +18,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.MultiCursor,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Hosting.Regions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.LearnedSuggestions;
 

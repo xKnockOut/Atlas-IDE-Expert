@@ -17,7 +17,7 @@ uses
   Atlas.IDE.Signature.Editor,
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.InlayHints.Editor,
-  Atlas.IDE.Editor.TestUnitLens,
+  Atlas.IDE.Editor.TestUnitLens.Hosting.Lens,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type

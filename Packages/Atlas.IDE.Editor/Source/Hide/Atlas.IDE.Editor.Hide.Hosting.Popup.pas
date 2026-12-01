@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.Hide;
+﻿unit Atlas.IDE.Editor.Hide.Hosting.Popup;
 
 // „Ausblenden“ direkt am Element (#628), Fensterteil (nur VCL):
 // - TAtlasHideMenu baut das Menü zum Element: „Nur hier ausblenden“, „In

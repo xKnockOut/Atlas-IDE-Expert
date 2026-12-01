@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.RegionFolds;
+﻿unit Atlas.IDE.Editor.Folds.Regions;
 
 // Regionen ({$REGION} … {$ENDREGION}) beim Öffnen einer Datei auf- oder
 // zuklappen (editor.regionFolds), ohne Open Tools API: Werte der Einstellung,

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.BlockFolds;
+﻿unit Atlas.IDE.Editor.Folds.Blocks;
 
 // Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), ohne Open Tools API.
 // Der Delphi-Editor faltet keine Anweisungsblöcke und die ToolsAPI kann keine

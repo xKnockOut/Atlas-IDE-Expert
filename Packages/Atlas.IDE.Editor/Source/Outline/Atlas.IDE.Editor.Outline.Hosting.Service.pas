@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Outline.Service;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Service;
 
 // Gliederungsfenster (#537) in der IDE:
 // - Ein Zeitgeber folgt, solange das Fenster sichtbar ist, der aktiven
@@ -41,13 +41,13 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Settings.Values,
-  Atlas.UI.Outline.WindowStrings,
-  Atlas.UI.Outline.Frame,
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
+  Atlas.IDE.Editor.Outline.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Outline.Window;
+  Atlas.IDE.Editor.Outline.Hosting.Window;
 
 const
   cTickMs = 200;

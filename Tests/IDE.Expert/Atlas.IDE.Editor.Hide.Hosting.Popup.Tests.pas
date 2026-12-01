@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.Hide.Tests;
+﻿unit Atlas.IDE.Editor.Hide.Hosting.Popup.Tests;
 
 // Ausblenden am Element (#628), Fensterteil: Menü mit den Bereichen, die das
 // Element anbietet (dazu „In dieser Datei“), Untermenüs
@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
-  Atlas.UI.Editor.Hide,
+  Atlas.IDE.Editor.Hide.Hosting.Popup,
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
   Atlas.UI.Analysis.SettingsSection,

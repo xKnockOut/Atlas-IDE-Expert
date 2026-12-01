@@ -107,7 +107,7 @@ uses
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Hosting.Regions,
   Atlas.IDE.Editor.Commands.EditorMenu;
 
 const

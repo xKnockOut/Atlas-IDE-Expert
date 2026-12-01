@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.GutterColumnState;
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
 // Stand der Atlas-Spalte (#768): oberer Editor und Tipp-Pause, die
 // Überschreibungen vom Server (atlas.server.overrideMarks, je Datei und
@@ -125,7 +125,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Editor.Recursion,
+  Atlas.IDE.Editor.Gutter.Recursion,
   Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,

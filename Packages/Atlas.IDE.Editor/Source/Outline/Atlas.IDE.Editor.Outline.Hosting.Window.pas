@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Outline.Window;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Window;
 
 // Andockbares Seitenfenster „Gliederung“ (#537): verankerbar wie das
 // Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
@@ -14,7 +14,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.UI.Outline.Frame;
+  Atlas.IDE.Editor.Outline.Hosting.Frame;
 
 type
   TAtlasIdeOutlineWindow = class
@@ -46,7 +46,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.UI.Outline.WindowStrings,
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 

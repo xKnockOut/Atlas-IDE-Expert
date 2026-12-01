@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.Frame.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Tests;
 
 // Gliederungsfenster (#537), Fensterinhalt: Zeilen aus der Gliederung,
 // Filter nach Sichtbarkeit und Art über die Menüs, Auf- und Zuklappen,
@@ -10,7 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.UI.Outline.Frame;
+  Atlas.IDE.Editor.Outline.Hosting.Frame;
 
 type
   [TestFixture]
@@ -50,7 +50,7 @@ uses
   System.Generics.Collections,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.UI.Outline.WindowStrings,
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,

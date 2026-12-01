@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.TestUnitLens;
+﻿unit Atlas.IDE.Editor.TestUnitLens.Hosting.Lens;
 
 // Code Lens „→ Testunit …“ über der Zeile „unit …;“ (#189).
 // - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt

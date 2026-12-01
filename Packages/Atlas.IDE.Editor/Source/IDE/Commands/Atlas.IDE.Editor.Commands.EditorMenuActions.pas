@@ -31,12 +31,12 @@ uses
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Hosting.Regions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Outline.Service;
+  Atlas.IDE.Editor.Outline.Hosting.Service;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Befehl.

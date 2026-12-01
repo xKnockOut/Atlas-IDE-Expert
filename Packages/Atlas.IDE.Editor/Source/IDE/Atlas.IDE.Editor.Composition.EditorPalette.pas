@@ -20,9 +20,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Outline.Service,
+  Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.EditorToolbar.Service,
-  Atlas.IDE.Editor.Hide,
+  Atlas.IDE.Editor.Hide.Hosting.Service,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Composition.PaletteEditing;
 

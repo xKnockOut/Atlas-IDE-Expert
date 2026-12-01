@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.RecursionGutter;
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.Recursion;
 
 // Rekursionssymbole im Editorrand (#623) als Schicht der gemeinsamen
 // Zeichenschicht TAtlasIdeGutterMarks:
@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Recursion,
+  Atlas.IDE.Editor.Gutter.Recursion,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.EditorLines.Lens;

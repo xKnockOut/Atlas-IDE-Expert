@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.BlockFolds.Tests;
+﻿unit Atlas.IDE.Editor.Folds.Blocks.Tests;
 
 // Tests für das Einklappen großer Blöcke (#2795): Antwort des Servers lesen,
 // Blöcke wählen, Marken in derselben Zeile setzen, wiederfinden und entfernen.
@@ -42,7 +42,7 @@ uses
   System.JSON,
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.Contract,
-  Atlas.Core.Editor.BlockFolds;
+  Atlas.IDE.Editor.Folds.Blocks;
 
 const
   cIfElse =

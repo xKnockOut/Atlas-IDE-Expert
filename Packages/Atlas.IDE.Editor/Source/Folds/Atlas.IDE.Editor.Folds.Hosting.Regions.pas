@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Editor.RegionFolds;
+﻿unit Atlas.IDE.Editor.Folds.Hosting.Regions;
 
 // Regionen ({$REGION} … {$ENDREGION}) beim Öffnen auf- oder zuklappen (#1814, editor.regionFolds) und die Befehle
 // „Alle Regionen zuklappen“ / „Alle Regionen aufklappen“. Welche Regionen in welcher Reihenfolge, rechnet
-// Atlas.Core.Editor.RegionFolds; hier bleiben Notifier, Zeitgeber und die Open Tools API.
+// Atlas.IDE.Editor.Folds.Regions; hier bleiben Notifier, Zeitgeber und die Open Tools API.
 // - Die ToolsAPI kennt nur „nächsten Block zu-/aufklappen“ an der Schreibmarke (IOTAElideActions an der
 //   Editoransicht). Atlas setzt die Marke deshalb nacheinander auf die Kopfzeile jeder Region, klappt dort und
 //   stellt Marke und sichtbaren Ausschnitt danach wieder her.
@@ -19,7 +19,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Editor.RegionFolds;
+  Atlas.IDE.Editor.Folds.Regions;
 
 type
   TAtlasIdeRegionFolds = class

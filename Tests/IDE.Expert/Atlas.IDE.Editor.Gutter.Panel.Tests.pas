@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.GutterPanel.Tests;
+﻿unit Atlas.IDE.Editor.Gutter.Panel.Tests;
 
 // Tafel und Klick der Atlas-Spalte (#768): Klick je Symbol, Zeilen der Problemtafel, Korrekturen, Pfeile, Farben.
 
@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.GutterColumn,
-  Atlas.Core.Editor.GutterPanel;
+  Atlas.IDE.Editor.Gutter.Panel;
 
 function Problem(const ACode, AMessage: string): TAtlasProblem;
 begin

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.WindowStrings.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Texts.Tests;
 
 // Texte des Gliederungsfensters: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -23,7 +23,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.Outline.WindowStrings;
+  Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 { TAtlasOutlineWindowStringsTests }
 

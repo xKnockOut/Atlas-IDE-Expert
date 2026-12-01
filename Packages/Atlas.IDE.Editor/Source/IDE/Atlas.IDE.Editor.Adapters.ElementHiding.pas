@@ -18,7 +18,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Hide;
+  Atlas.IDE.Editor.Hide.Hosting.Service;
 
 function TAtlasElementHidingAdapter.HideSetting(const AKey: string; const APoint: TPoint): Boolean;
 begin

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.Frame;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame;
 
 // Inhalt des Seitenfensters „Gliederung“ (#537), reine VCL: oben das
 // Suchfeld (unscharf wie die Vervollständigung) und die Knöpfe
@@ -171,7 +171,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.UI.Outline.WindowStrings,
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,

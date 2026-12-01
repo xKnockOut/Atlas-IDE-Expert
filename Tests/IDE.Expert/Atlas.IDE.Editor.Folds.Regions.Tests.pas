@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.RegionFolds.Tests;
+﻿unit Atlas.IDE.Editor.Folds.Regions.Tests;
 
 // Tests für Regionen beim Öffnen (editor.regionFolds): Werte der Einstellung,
 // Regionen im Text und die Reihenfolge, in der die IDE-Seite sie zu- bzw.
@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Core.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Regions,
   Atlas.Tests.RecordText;
 
 const

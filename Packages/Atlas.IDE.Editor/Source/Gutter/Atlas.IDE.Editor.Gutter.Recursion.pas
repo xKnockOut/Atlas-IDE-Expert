@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Recursion;
+﻿unit Atlas.IDE.Editor.Gutter.Recursion;
 
 // Rekursionssymbole im Editorrand (#623), ohne VCL und Open Tools API:
 // - FromJson liest die Antwort von atlas.server.recursion

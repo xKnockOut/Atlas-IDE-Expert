@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.GutterColumn;
+﻿unit Atlas.IDE.Editor.Gutter.Hosting.Column;
 
 // Atlas-Spalte in der Zeilenleiste (#768): eine eigene Spalte der Rinne über
 // INTACodeEditorServices280.RequestGutterColumn rechts neben den
@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
-  Atlas.IDE.Editor.GutterColumnState;
+  Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
 type
   /// <summary>Code-Aktion anwenden; kommt von der Komposition, damit Editor nicht von Commands abhängt.</summary>
@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.GutterPanel,
+  Atlas.IDE.Editor.Gutter.Panel,
   Atlas.UI.Editor.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

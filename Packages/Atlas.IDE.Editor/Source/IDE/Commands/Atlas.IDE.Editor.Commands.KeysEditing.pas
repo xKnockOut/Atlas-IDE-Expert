@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Editor.Hide,
+  Atlas.IDE.Editor.Hide.Hosting.Service,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove,

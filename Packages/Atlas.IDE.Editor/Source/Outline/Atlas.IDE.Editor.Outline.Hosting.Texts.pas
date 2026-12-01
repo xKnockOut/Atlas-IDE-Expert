@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.WindowStrings;
+﻿unit Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 // Oberflächentexte des Gliederungsfensters (#537) auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Getrennt von Atlas.UI.Outline.Strings, weil das Fenster mit

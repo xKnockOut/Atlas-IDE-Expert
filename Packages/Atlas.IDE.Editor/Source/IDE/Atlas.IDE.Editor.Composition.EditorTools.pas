@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Outline.Service,
+  Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.OverviewRuler,
