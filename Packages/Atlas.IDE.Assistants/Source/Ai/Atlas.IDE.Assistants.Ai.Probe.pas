@@ -16,8 +16,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Assistants.Ai.Contract,
-  Atlas.IDE.Assistants.Ai.Catalog,
-  Atlas.IDE.Assistants.Shell.SettingsSection;
+  Atlas.IDE.Assistants.Ai.Catalog;
 
 type
   TAtlasIdeAiProbe = class

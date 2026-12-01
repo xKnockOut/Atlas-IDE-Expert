@@ -51,27 +51,18 @@ type
     procedure Cancel(const AName: string);
     /// <summary>Anbieter der IDE ohne laufende Anfragen (Einstellungsseite).</summary>
     class function List: TArray<TAtlasIdeAiProvider>; static;
-    /// <summary>Seite „Smart CodeInsight“ der IDE-Optionen zeigen; False, wenn es nicht ging.</summary>
-    class function OpenOptions: Boolean; static;
   end;
 
 implementation
 
 uses
   System.Classes,
-  Vcl.Forms,
-  Vcl.ComCtrls,
   ToolsAPI,
 {$IFDEF ATLAS_TOOLSAPI_AI}
   ToolsAPI.AI,
 {$ENDIF}
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Settings.OptionsDialog;
-
-const
-  /// <summary>Beschriftung der Seite in Tools › Optionen.</summary>
-  cOptionsPage = 'Smart CodeInsight';
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   TReplyLink = class(TInterfacedObject, IAtlasIdeAiReplyLink)
@@ -388,54 +379,6 @@ begin
   end;
 {$ENDIF}
   FListening.Clear;
-end;
-
-type
-  /// <summary>Zugriff auf Items des Baums im Optionsdialog (protected in TCustomTreeView).</summary>
-  TTreeAccess = class(TCustomTreeView);
-
-/// <summary>Im offenen Optionsdialog den Knoten ACaption wählen, gleich in welcher Tiefe.</summary>
-function SelectInOpenDialog(const ACaption: string): Boolean;
-var
-  mForm: TCustomForm;
-  mTree: TCustomTreeView;
-  mIndex: Integer;
-  mNode: TTreeNode;
-begin
-  Result := False;
-  mForm := Screen.ActiveCustomForm;
-  if mForm = nil then
-  begin
-    Exit;
-  end;
-  mTree := TAtlasOptionsSelector.FindTree(mForm);
-  if mTree = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to TTreeAccess(mTree).Items.Count - 1 do
-  begin
-    mNode := TTreeAccess(mTree).Items[mIndex];
-    if SameText(mNode.Text, ACaption) then
-    begin
-      mNode.MakeVisible;
-      mNode.Selected := True;
-      Exit(True);
-    end;
-  end;
-end;
-
-class function TAtlasIdeAiEngine.OpenOptions: Boolean;
-var
-  mForm: TCustomForm;
-begin
-  // Aus dem offenen Optionsdialog (Seite Atlas) nur den Knoten wählen: ein zweiter Dialog darüber ginge nicht.
-  mForm := Screen.ActiveCustomForm;
-  if (mForm <> nil) and (TAtlasOptionsSelector.FindTree(mForm) <> nil) then
-  begin
-    Exit(SelectInOpenDialog(cOptionsPage));
-  end;
-  Result := TAtlasIdeOptionsDialog.Open(cOptionsPage);
 end;
 
 end.

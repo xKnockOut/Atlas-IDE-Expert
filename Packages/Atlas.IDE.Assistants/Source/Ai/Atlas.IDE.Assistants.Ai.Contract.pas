@@ -96,6 +96,23 @@ type
     class function Target(const AProviderId: string): string; static;
   end;
 
+  /// <summary>Werte der Optionsseite für eine Probe oder die Modellliste (#2056), auch ungespeichert.</summary>
+  TAtlasAssistantsProbeInput = record
+    ProviderId: string;
+    Model: string;
+    Url: string;
+    TimeoutMs: Integer;
+  end;
+
+  /// <summary>Ergebnis im Hauptthread: Text für die Zeile unter den Knöpfen.</summary>
+  TAtlasAssistantsProbeDone = reference to procedure(const AText: string);
+  /// <summary>Ergebnis im Hauptthread: Modelle (nil bei Fehler) und Text.</summary>
+  TAtlasAssistantsModelsDone = reference to procedure(const AModels: TArray<string>; const AText: string);
+  TAtlasAssistantsProbe = reference to procedure(const AInput: TAtlasAssistantsProbeInput;
+    const ADone: TAtlasAssistantsProbeDone);
+  TAtlasAssistantsModels = reference to procedure(const AInput: TAtlasAssistantsProbeInput;
+    const ADone: TAtlasAssistantsModelsDone);
+
 const
   /// <summary>Benutzername und Kommentar der Einträge im Anmeldespeicher.</summary>
   cAiKeyUser = 'Atlas';

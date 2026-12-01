@@ -50,7 +50,7 @@ type
     NoModels: string;
   end;
 
-  TAtlasIdeAiBridge = class
+  TAtlasIdeAiBridge = class(TInterfacedObject, IAtlasIdeAiBridge)
   private
     FText: IAtlasAiText;
     FTake: TAtlasIdeAiTake;

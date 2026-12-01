@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Ai.Hosting.IdePlugin;
 
 // Adapter über ToolsAPI.AI (#2745): meldet den eigenen KI-Anbieter von Atlas als „Atlas (…)“ bei Smart CodeInsight
-// der IDE an (AIEngineService.RegisterPlugin) und reicht die Aufrufe der IDE an TAtlasIdeAiBridge weiter.
+// der IDE an (AIEngineService.RegisterPlugin) und reicht die Aufrufe der IDE an die Brücke (IAtlasIdeAiBridge) weiter.
 // - Funktionen: Chat, Anweisung und, wenn der Anbieter es kann, Modelle. Bild, Sprache und Moderation lehnt der
 //   Eintrag ab (leere Kennung); die IDE bietet sie ohnehin nicht an, weil AvailableFeatures sie nicht nennt.
 // - Die Notifier der IDE bekommt die Brücke als IAtlasIdeAiAnswers; Kennungen gehen als TGUID zurück.
@@ -19,7 +19,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Assistants.Ai.IdeBridge,
+  Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;
 
 type
@@ -28,22 +28,24 @@ type
     View: TFunc<TAtlasIdePluginFrameView>;
     /// <summary>„In Atlas einrichten …“</summary>
     OpenAtlas: TProc;
+    /// <summary>Name des Eintrags, solange keine Brücke antwortet.</summary>
+    DefaultName: string;
   end;
 
   /// <summary>Meldet die Brücke bei der IDE an (Create) und ab (Destroy); besitzt die Brücke.</summary>
   TAtlasIdeAiPluginHost = class
   private
-    FBridge: TAtlasIdeAiBridge;
+    FBridge: IAtlasIdeAiBridge;
     FPlugin: IInterface;
     /// <summary>Trennt den angemeldeten Eintrag von der Brücke.</summary>
     FCut: TProc;
     FIndex: Integer;
   public
-    constructor Create(ABridge: TAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
+    constructor Create(const ABridge: IAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
     destructor Destroy; override;
     /// <summary>Die IDE hat den Eintrag angenommen.</summary>
     function Registered: Boolean;
-    property Bridge: TAtlasIdeAiBridge read FBridge;
+    property Bridge: IAtlasIdeAiBridge read FBridge;
   end;
 
 implementation
@@ -54,9 +56,7 @@ uses
   ToolsAPI,
   ToolsAPI.AI,
 {$ENDIF}
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Assistants.Ai.Contract.IdeAi,
-  Atlas.IDE.Assistants.Ai.IdeProviders;
+  Atlas.Plugin.Diagnostics.Guard;
 
 {$IFDEF ATLAS_TOOLSAPI_AI}
 type
@@ -85,11 +85,11 @@ type
   /// <summary>Der Eintrag „Atlas (…)“ in der Anbieterliste der IDE.</summary>
   TAtlasIdeAiPlugin = class(TInterfacedObject, IOTAAIPlugin)
   private
-    FBridge: TAtlasIdeAiBridge;
+    FBridge: IAtlasIdeAiBridge;
     FHooks: TAtlasIdeAiPluginHooks;
     function GuidOf(const AId: string): TGUID;
   public
-    constructor Create(ABridge: TAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
+    constructor Create(const ABridge: IAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
     /// <summary>Von der Brücke trennen; danach antwortet der Eintrag mit nichts.</summary>
     procedure Cut;
     function Chat(const AQuestion: string): TGUID;
@@ -164,7 +164,7 @@ end;
 
 { TAtlasIdeAiPlugin }
 
-constructor TAtlasIdeAiPlugin.Create(ABridge: TAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
+constructor TAtlasIdeAiPlugin.Create(const ABridge: IAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
 begin
   inherited Create;
   FBridge := ABridge;
@@ -174,7 +174,9 @@ end;
 procedure TAtlasIdeAiPlugin.Cut;
 begin
   FBridge := nil;
-  FHooks := Default(TAtlasIdeAiPluginHooks);
+  // Der Name bleibt: Die IDE fragt ihn auch nach dem Abmelden noch ab.
+  FHooks.View := nil;
+  FHooks.OpenAtlas := nil;
 end;
 
 function TAtlasIdeAiPlugin.GuidOf(const AId: string): TGUID;
@@ -247,7 +249,7 @@ end;
 
 function TAtlasIdeAiPlugin.GetName: string;
 begin
-  Result := TAtlasIdeAiProviders.OwnName('');
+  Result := FHooks.DefaultName;
   if FBridge <> nil then
   begin
     Result := FBridge.Name;
@@ -321,7 +323,7 @@ end;
 
 { TAtlasIdeAiPluginHost }
 
-constructor TAtlasIdeAiPluginHost.Create(ABridge: TAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
+constructor TAtlasIdeAiPluginHost.Create(const ABridge: IAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
 {$IFDEF ATLAS_TOOLSAPI_AI}
 var
   mService: IOTAAIEngineService;
@@ -367,7 +369,7 @@ begin
   begin
     FBridge.Stop;
   end;
-  FreeAndNil(FBridge);
+  FBridge := nil;
   inherited Destroy;
 end;
 

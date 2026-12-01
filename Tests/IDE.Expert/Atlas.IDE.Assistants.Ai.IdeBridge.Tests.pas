@@ -33,7 +33,7 @@ type
   private
     FText: TAtlasFakeAiText;
     FTextRef: IAtlasAiText;
-    FBridge: TAtlasIdeAiBridge;
+    FBridge: IAtlasIdeAiBridge;
     FLog: TList<string>;
     FPosted: TList<TThreadProcedure>;
     FLimitReached: Boolean;
@@ -117,7 +117,7 @@ begin
   begin
     FBridge.RemoveNotifier(FNotifier);
   end;
-  FreeAndNil(FBridge);
+  FBridge := nil;
   FTextRef := nil;
   FText := nil;
   FModels := nil;
@@ -186,7 +186,7 @@ begin
   Assert.AreEqual('Atlas (lokal, llama3.1)', FBridge.Name);
   Assert.IsTrue(FBridge.Enabled);
   Assert.AreEqual<TAtlasIdeAiFeatures>([TAtlasIdeAiFeature.Chat, TAtlasIdeAiFeature.Instruction], FBridge.Features);
-  FreeAndNil(FBridge);
+  FBridge := nil;
   CreateBridge(True);
   Assert.IsTrue(TAtlasIdeAiFeature.ListModels in FBridge.Features);
 end;

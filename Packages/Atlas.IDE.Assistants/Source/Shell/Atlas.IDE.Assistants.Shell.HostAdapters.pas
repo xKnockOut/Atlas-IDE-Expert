@@ -43,12 +43,15 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.Forms,
+  Vcl.ComCtrls,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.Core.Credentials.Contract,
   Atlas.Core.Credentials.Providers.Windows,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Assistants.Ai.Adapters.Ghost,
   Atlas.IDE.Assistants.Ai.Probe,
   Atlas.IDE.Assistants.Ai.Adapters.Text,
@@ -59,6 +62,7 @@ uses
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
   Atlas.IDE.Assistants.Ai.IdeBridge,
+  Atlas.IDE.Assistants.Ai.IdeProviders,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Settings.OptionsDialog,
   Atlas.IDE.Settings.ModuleNodes,
@@ -137,6 +141,59 @@ begin
   end;
 end;
 
+const
+  /// <summary>Beschriftung der Seite der KI-Anbieter in Tools › Optionen.</summary>
+  cIdeAiOptionsPage = 'Smart CodeInsight';
+
+type
+  /// <summary>Zugriff auf Items des Baums im Optionsdialog (protected in TCustomTreeView).</summary>
+  TTreeAccess = class(TCustomTreeView);
+
+/// <summary>Im offenen Optionsdialog den Knoten ACaption wählen, gleich in welcher Tiefe.</summary>
+function SelectInOpenDialog(const ACaption: string): Boolean;
+var
+  mForm: TCustomForm;
+  mTree: TCustomTreeView;
+  mIndex: Integer;
+  mNode: TTreeNode;
+begin
+  Result := False;
+  mForm := Screen.ActiveCustomForm;
+  if mForm = nil then
+  begin
+    Exit;
+  end;
+  mTree := TAtlasOptionsSelector.FindTree(mForm);
+  if mTree = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to TTreeAccess(mTree).Items.Count - 1 do
+  begin
+    mNode := TTreeAccess(mTree).Items[mIndex];
+    if SameText(mNode.Text, ACaption) then
+    begin
+      mNode.MakeVisible;
+      mNode.Selected := True;
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Seite „Smart CodeInsight“ der IDE-Optionen zeigen; False, wenn es nicht ging.</summary>
+function OpenIdeAiOptions: Boolean;
+var
+  mForm: TCustomForm;
+begin
+  // Aus dem offenen Optionsdialog (Seite Atlas) nur den Knoten wählen: ein zweiter Dialog darüber ginge nicht.
+  mForm := Screen.ActiveCustomForm;
+  if (mForm <> nil) and (TAtlasOptionsSelector.FindTree(mForm) <> nil) then
+  begin
+    Exit(SelectInOpenDialog(cIdeAiOptionsPage));
+  end;
+  Result := TAtlasIdeOptionsDialog.Open(cIdeAiOptionsPage);
+end;
+
 function AiKeyHooks: TAtlasAssistantsKeyHooks;
 begin
   Result := Default(TAtlasAssistantsKeyHooks);
@@ -146,7 +203,7 @@ begin
   Result.Probe := ProbeAi;
   Result.Models := ListAiModels;
   Result.IdeProviders := TAtlasIdeAiEngine.List;
-  Result.OpenIdeOptions := TAtlasIdeAiEngine.OpenOptions;
+  Result.OpenIdeOptions := OpenIdeAiOptions;
 end;
 
 procedure StartAiProbe;
@@ -167,10 +224,17 @@ begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasAiHttpClient.Create, ReadAiKey,
     TAtlasIdeHost.Warnings());
+  TAtlasGhostProviders.Add(GAiGhost.Provider);
 end;
 
 procedure StopAiGhost;
 begin
+  if GAiGhost <> nil then
+  begin
+    // Erst die laufende Anfrage abbrechen, dann abmelden: Base wartet die Arbeit ab (Regel 3).
+    GAiGhost.Cancel;
+    TAtlasGhostProviders.Remove(GAiGhost.Provider);
+  end;
   FreeAndNil(GAiGhost);
 end;
 
@@ -363,6 +427,7 @@ begin
   mHooks := Default(TAtlasIdeAiPluginHooks);
   mHooks.View := PluginView;
   mHooks.OpenAtlas := OpenAtlasPage(ASwitch);
+  mHooks.DefaultName := TAtlasIdeAiProviders.OwnName('');
   GIdePlugin := TAtlasIdeAiPluginHost.Create(TAtlasIdeAiBridge.Create(GAiTextRef, TakeIdeRequest, ModelLister(),
     PostToMainThread, mTexts, nil), mHooks);
 end;

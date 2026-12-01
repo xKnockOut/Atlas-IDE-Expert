@@ -29,28 +29,12 @@ uses
   Atlas.UI.Settings.Contract,
   Atlas.UI.Settings.Section,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi;
 
 type
   /// <summary>Verdeckte Abfrage: Titel, Beschriftung, Schlüssel; False bei Abbruch.</summary>
   TAtlasKeyAsk = reference to function(const ATitle, ALabel: string; var AKey: string): Boolean;
-
-  /// <summary>Werte der Seite für eine Probe oder die Modellliste, auch ungespeichert.</summary>
-  TAtlasAssistantsProbeInput = record
-    ProviderId: string;
-    Model: string;
-    Url: string;
-    TimeoutMs: Integer;
-  end;
-
-  /// <summary>Ergebnis im Hauptthread: Text für die Zeile unter den Knöpfen.</summary>
-  TAtlasAssistantsProbeDone = reference to procedure(const AText: string);
-  /// <summary>Ergebnis im Hauptthread: Modelle (nil bei Fehler) und Text.</summary>
-  TAtlasAssistantsModelsDone = reference to procedure(const AModels: TArray<string>; const AText: string);
-  TAtlasAssistantsProbe = reference to procedure(const AInput: TAtlasAssistantsProbeInput;
-    const ADone: TAtlasAssistantsProbeDone);
-  TAtlasAssistantsModels = reference to procedure(const AInput: TAtlasAssistantsProbeInput;
-    const ADone: TAtlasAssistantsModelsDone);
 
   /// <summary>Schlüssel je Anbieter (Wert von assistants.provider); nicht gesetzte Haken sperren die Knöpfe.
   /// </summary>

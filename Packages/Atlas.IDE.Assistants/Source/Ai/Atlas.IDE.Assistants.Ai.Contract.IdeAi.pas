@@ -5,6 +5,8 @@
 //   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders setzt sie über ToolsAPI.AI um, Tests fälschen sie.
 // - IAtlasIdeAiAnswers: ein Notifier der IDE, wie die Brücke Atlas.IDE.Assistants.Ai.IdeBridge ihn sieht (#2745); der
 //   Adapter Atlas.IDE.Assistants.Ai.Hosting.IdePlugin reicht die Rückmeldungen an IOTAAIServicesNotifier weiter.
+// - IAtlasIdeAiBridge: der eigene Anbieter als Anbieter der IDE (#2745), wie der Adapter ihn sieht; die Brücke
+//   setzt ihn um, die Composition reicht ihn dem Adapter.
 // Nur Records und Interfaces.
 
 interface
@@ -48,6 +50,27 @@ type
     procedure Answer(const AText, AId: string);
     procedure Error(const AText, AId: string);
     procedure Models(const AModels: TArray<string>; const AId: string);
+  end;
+
+  /// <summary>Der eigene Anbieter als Anbieter der IDE (#2745). Jede Anfrage liefert sofort eine Kennung, die
+  /// Antwort geht später an alle Notifier. Alle Aufrufe im Hauptthread.</summary>
+  IAtlasIdeAiBridge = interface
+    ['{8A722486-4FE1-40DE-A89C-5A7FA671A9B3}']
+    /// <summary>„Atlas (<Anbieter, Modell>)“.</summary>
+    function Name: string;
+    function Enabled: Boolean;
+    function Features: TAtlasIdeAiFeatures;
+    function Chat(const AQuestion: string): string;
+    function Instruction(const AInput, AInstruction: string): string;
+    function LoadModels: string;
+    /// <summary>Bricht alle laufenden Anfragen ab.</summary>
+    procedure Cancel;
+    function AddNotifier(const ANotifier: IAtlasIdeAiAnswers): Integer;
+    procedure RemoveNotifier(AIndex: Integer);
+    /// <summary>Bricht ab und trennt die Notifier: Danach erreicht nichts mehr die IDE (Regel 3).</summary>
+    procedure Stop;
+    /// <summary>Anfragen ohne Antwort.</summary>
+    function OpenCount: Integer;
   end;
 
 implementation

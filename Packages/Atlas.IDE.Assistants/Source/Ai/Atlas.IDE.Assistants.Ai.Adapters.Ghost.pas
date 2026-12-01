@@ -16,7 +16,7 @@
 //   Antwort verweigert) meldet das nächste Prepare im Hauptthread, je Art
 //   einmal je Sitzung.
 // - Tageszähler gemeinsam mit den Anfragen der IDE (TAtlasIdeAiDailyCount, #2745).
-// - Destroy bricht laufende Anfragen ab und meldet den Anbieter bei Base ab;
+// - Provider ist der Anbieter für Base; die Composition meldet ihn an und vor dem Freigeben nach Cancel ab,
 //   Base wartet dabei die laufende Arbeit ab (Regel 3).
 
 interface
@@ -52,8 +52,12 @@ type
     constructor Create(const ASessionOf: TFunc<TLspSession>; const AHttp: IAtlasAiHttp;
       const AKeys: TAtlasAiKeyReader; const AMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Bricht die laufende Anfrage ab; vor dem Abmelden bei Base (Regel 3).</summary>
+    procedure Cancel;
     function Enabled: Boolean;
     function Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
+    /// <summary>Der Anbieter für Base; die Composition meldet ihn an und vor dem Freigeben ab.</summary>
+    property Provider: IAtlasGhostProvider read FProvider;
   end;
 
 implementation
@@ -68,7 +72,6 @@ uses
   Atlas.IDE.Assistants.Ai.Catalog,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Assistants.Ai.Errors,
   Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Access.Texts,
@@ -251,21 +254,12 @@ begin
   FKeys := AKeys;
   FMessage := AMessage;
   FProvider := TAiGhostProvider.Create(Self);
-  TAtlasGhostProviders.Add(FProvider);
 end;
 
 destructor TAtlasIdeAiGhost.Destroy;
 begin
-  // Erst die laufende Anfrage abbrechen, dann abmelden: Base wartet die Arbeit ab (Regel 3).
-  if FHttp <> nil then
-  begin
-    FHttp.Cancel;
-  end;
-  if FProvider <> nil then
-  begin
-    TAtlasGhostProviders.Remove(FProvider);
-    FProvider := nil;
-  end;
+  Cancel;
+  FProvider := nil;
   FHttp := nil;
   FKeys := nil;
   FSessionOf := nil;
@@ -292,6 +286,14 @@ begin
   end;
   Include(FReported, mError);
   FMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.GhostFailed, [TAtlasAiErrorTexts.Text(mError)]));
+end;
+
+procedure TAtlasIdeAiGhost.Cancel;
+begin
+  if FHttp <> nil then
+  begin
+    FHttp.Cancel;
+  end;
 end;
 
 function TAtlasIdeAiGhost.Enabled: Boolean;
