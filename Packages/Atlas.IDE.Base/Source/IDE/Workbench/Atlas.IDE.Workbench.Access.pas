@@ -3,7 +3,8 @@
 // Befehle von Base für die Editor-Funktionen (#2929): Rückgängig/Wiederholen (IAtlasUndoCommands), Suchen im
 // Ergebnisfenster (IAtlasResultsCommands), das Fenster „Atlas-Prüfung“ (IAtlasProblemsCommands) und die Befunde
 // der Dateien (IAtlasProblemStore), Sprünge im Verlauf und zwischen Austrittspunkten (IAtlasNavigationCommands) und
-// die Debugwerte im Hover (IAtlasDebugValueLookup).
+// die Debugwerte im Hover (IAtlasDebugValueLookup), Fenster zum Navigieren (IAtlasNavigationWindows) und die
+// Änderungsmarken (IAtlasLineChangesLookup).
 // Atlas.IDE.CodeInsight.Composition.Editor setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
 // Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.
 
@@ -12,11 +13,13 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
-  Atlas.IDE.Base.Foundation.DebugValues;
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 type
   TAtlasUndoCommands = class
@@ -130,6 +133,41 @@ type
     class function Stopped: Boolean; static;
     /// <summary>Ergänzungen des Debuggers zum Wert im Hover; False ohne Quelle oder Modul.</summary>
     class function Details(out ADetails: IAtlasDebugValueDetails): Boolean; static;
+  end;
+
+  TAtlasNavigationWindows = class
+  private class var
+    FSource: IAtlasNavigationWindows;
+  public
+    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
+    class procedure Use(const ASource: IAtlasNavigationWindows); static;
+    /// <summary>Schnellöffnen.</summary>
+    class procedure ShowQuickOpen; static;
+    /// <summary>Vorschau der Deklaration am Cursor.</summary>
+    class procedure PeekDefinition; static;
+    /// <summary>Vorschau der Verwendungen am Cursor.</summary>
+    class procedure PeekReferences; static;
+    /// <summary>Liste der Meldungen.</summary>
+    class procedure ShowNotifications; static;
+    /// <summary>Brotkrumenleiste fokussieren.</summary>
+    class procedure FocusBreadcrumbs; static;
+    /// <summary>Neue Zeile am Ende des Abschnitts am Cursor.</summary>
+    class procedure AppendSectionLine; static;
+  end;
+
+  TAtlasEditorLineChanges = class
+  private class var
+    FSource: IAtlasLineChangesLookup;
+  public
+    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
+    class procedure Use(const ASource: IAtlasLineChangesLookup); static;
+    /// <summary>Sind die Änderungsmarken eingeschaltet? Ohne Quelle False.</summary>
+    class function Enabled: Boolean; static;
+    /// <summary>Cursor auf die nächste (AForward) bzw. vorige Änderung.</summary>
+    class procedure GoToChange(AForward: Boolean); static;
+    /// <summary>Letzter Vergleich für AFileName; False ohne Quelle oder Vergleich.</summary>
+    class function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
+      out ALineCount: Integer): Boolean; static;
   end;
 
 implementation
@@ -410,6 +448,89 @@ class function TAtlasDebugValues.Details(out ADetails: IAtlasDebugValueDetails):
 begin
   ADetails := nil;
   Result := (FSource <> nil) and FSource.Details(ADetails);
+end;
+
+{ TAtlasNavigationWindows }
+
+class procedure TAtlasNavigationWindows.Use(const ASource: IAtlasNavigationWindows);
+begin
+  FSource := ASource;
+end;
+
+class procedure TAtlasNavigationWindows.ShowQuickOpen;
+begin
+  if FSource <> nil then
+  begin
+    FSource.ShowQuickOpen;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.PeekDefinition;
+begin
+  if FSource <> nil then
+  begin
+    FSource.PeekDefinition;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.PeekReferences;
+begin
+  if FSource <> nil then
+  begin
+    FSource.PeekReferences;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.ShowNotifications;
+begin
+  if FSource <> nil then
+  begin
+    FSource.ShowNotifications;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.FocusBreadcrumbs;
+begin
+  if FSource <> nil then
+  begin
+    FSource.FocusBreadcrumbs;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.AppendSectionLine;
+begin
+  if FSource <> nil then
+  begin
+    FSource.AppendSectionLine;
+  end;
+end;
+
+{ TAtlasEditorLineChanges }
+
+class procedure TAtlasEditorLineChanges.Use(const ASource: IAtlasLineChangesLookup);
+begin
+  FSource := ASource;
+end;
+
+class function TAtlasEditorLineChanges.Enabled: Boolean;
+begin
+  Result := (FSource <> nil) and FSource.Current.Enabled;
+end;
+
+class procedure TAtlasEditorLineChanges.GoToChange(AForward: Boolean);
+begin
+  if FSource <> nil then
+  begin
+    FSource.Current.GoToChange(AForward);
+  end;
+end;
+
+class function TAtlasEditorLineChanges.Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
+  out ALineCount: Integer): Boolean;
+begin
+  AChanges := nil;
+  ALineCount := 0;
+  Result := (FSource <> nil) and FSource.Current.Snapshot(AFileName, AChanges, ALineCount);
 end;
 
 end.

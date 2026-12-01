@@ -7,6 +7,7 @@
 // Null-Objekt: keine Marken, Tasten ohne Wirkung. Der Tracker ergänzt die Zeilenhistorie um Issues (#1275): Er
 // legt seine Haken mit SetBlameHooks bei Base ab (Default beim Stoppen, Regel 3); das Modul holt sie über
 // BlameHooks, sobald es läuft oder BlameHooksChanged kommt. So kennen sich Tracker und Versionsverwaltung nicht.
+// Die Editor-Funktionen fragen die Marken über IAtlasLineChangesLookup, das Base bereitstellt (#2929).
 // Nur Interfaces, Records und Methodenreferenzen; alle Aufrufe im Hauptthread.
 
 interface
@@ -67,6 +68,13 @@ type
     procedure HideBlameTip;
     /// <summary>Die Haken bei Base haben sich geändert (TAtlasLineChangeMarks.BlameHooks neu lesen).</summary>
     procedure BlameHooksChanged;
+  end;
+
+  /// <summary>Stellt Base bereit (#2929): die gerade angemeldeten Marken, ohne Modul ein Null-Objekt. Der Aufrufer
+  /// hält das Ergebnis nicht über den Aufruf hinaus.</summary>
+  IAtlasLineChangesLookup = interface
+    ['{1E635F8F-F6E7-4200-85C8-94B00FA5EAD5}']
+    function Current: IAtlasLineChanges;
   end;
 
 implementation

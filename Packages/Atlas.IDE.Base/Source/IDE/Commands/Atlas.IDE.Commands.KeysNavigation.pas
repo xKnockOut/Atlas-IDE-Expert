@@ -31,14 +31,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Editor,
-  Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Results.Peek,
-  Atlas.IDE.Generate.Commands,
-  Atlas.IDE.Notifications.Service,
-  Atlas.IDE.Outline.Breadcrumbs,
-  Atlas.IDE.Outline.SectionEdit,
-  Atlas.IDE.Base.Core.LineChanges;
+  Atlas.IDE.Generate.Commands;
 
 function Text(AId: TAtlasTextId): string;
 begin
@@ -61,7 +55,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasLineChangeMarks.Current.GoToChange(AForward);
+      TAtlasEditorLineChanges.GoToChange(AForward);
     end;
 end;
 
@@ -80,7 +74,7 @@ begin
   if ASettings.QuickOpen then
   begin
     AKeys.AddKey(TAtlasFeature.Palette, ASettings.QuickOpenKey, Text(TAtlasTextId.QuickOpenTitle),
-      TAtlasIdeQuickOpen.Show);
+      TAtlasNavigationWindows.ShowQuickOpen);
   end;
   // Navigationsverlauf (#504): aus = Alt+Links/Rechts bleiben Zurück/Vor der IDE.
   if ASettings.NavHistory then
@@ -96,9 +90,9 @@ begin
   if ASettings.Peek then
   begin
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.PeekDefinitionKey, Text(TAtlasTextId.PeekDefinitionCommand),
-      TAtlasIdePeek.PeekDefinition);
+      TAtlasNavigationWindows.PeekDefinition);
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.PeekReferencesKey, Text(TAtlasTextId.PeekReferencesCommand),
-      TAtlasIdePeek.PeekReferences);
+      TAtlasNavigationWindows.PeekReferences);
   end;
 end;
 
@@ -115,7 +109,7 @@ begin
   if ASettings.Notifications then
   begin
     AKeys.AddKey(TAtlasFeature.Notifications, ASettings.NotificationsKey, Text(TAtlasTextId.NotificationsCommand),
-      TAtlasIdeNotifications.ShowList);
+      TAtlasNavigationWindows.ShowNotifications);
   end;
   // Sprung zum Gegenstück (#635): aus = Strg+Ü und Strg+Umschalt+Ü bleiben frei.
   if ASettings.JumpToMatch then
@@ -129,13 +123,13 @@ begin
   if ASettings.Breadcrumbs then
   begin
     AKeys.AddKey(TAtlasFeature.Breadcrumbs, ASettings.BreadcrumbsKey, Text(TAtlasTextId.BreadcrumbsCommand),
-      TAtlasIdeBreadcrumbs.Focus);
+      TAtlasNavigationWindows.FocusBreadcrumbs);
   end;
   // Neue Zeile am Ende des Abschnitts (#1768): ohne Vorgabe, aus = Taste frei.
   if ASettings.Breadcrumbs and ASettings.BreadcrumbsSectionAppend then
   begin
     AKeys.AddKey(TAtlasFeature.Breadcrumbs, ASettings.SectionAppendKey, Text(TAtlasTextId.SectionAppendCommand),
-      TAtlasIdeSectionEdit.AppendAtCursor);
+      TAtlasNavigationWindows.AppendSectionLine);
   end;
   // Nächste/vorherige Änderung (#507): aus = beide Tasten bleiben frei.
   if ASettings.GitGutter then

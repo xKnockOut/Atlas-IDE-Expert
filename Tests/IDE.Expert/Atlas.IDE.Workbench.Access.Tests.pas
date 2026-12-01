@@ -34,6 +34,10 @@ type
     procedure WithoutLookupNoDebugValues;
     [Test]
     procedure DebugValuesComeFromLookup;
+    [Test]
+    procedure WithoutWindowsNothingHappens;
+    [Test]
+    procedure WindowsAndChangesGoToSource;
   end;
 
 implementation
@@ -42,11 +46,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Workbench.Access;
 
 type
@@ -106,6 +112,26 @@ type
       const ARefresh: TProc): TAtlasDebugValue;
     procedure Row(const AValue: TAtlasDebugValue; ARow: Integer);
     function SideEffectsAllowed: Boolean;
+  end;
+
+  /// <summary>Navigationsfenster und Änderungsmarken: schreibt jeden Aufruf als Zeile mit.</summary>
+  TFakeWindows = class(TInterfacedObject, IAtlasNavigationWindows, IAtlasLineChangesLookup, IAtlasLineChanges)
+  public
+    Calls: string;
+    procedure ShowQuickOpen;
+    procedure PeekDefinition;
+    procedure PeekReferences;
+    procedure ShowNotifications;
+    procedure FocusBreadcrumbs;
+    procedure AppendSectionLine;
+    function Current: IAtlasLineChanges;
+    function Enabled: Boolean;
+    procedure GoToChange(AForward: Boolean);
+    function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
+    function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    procedure RefreshBlameTip;
+    procedure HideBlameTip;
+    procedure BlameHooksChanged;
   end;
 
 /// <summary>Ein Befund mit der Meldung „AFileName AMessage“.</summary>
@@ -351,6 +377,83 @@ begin
   Result := True;
 end;
 
+{ TFakeWindows }
+
+procedure TFakeWindows.ShowQuickOpen;
+begin
+  Calls := Calls + 'quick;';
+end;
+
+procedure TFakeWindows.PeekDefinition;
+begin
+  Calls := Calls + 'definition;';
+end;
+
+procedure TFakeWindows.PeekReferences;
+begin
+  Calls := Calls + 'references;';
+end;
+
+procedure TFakeWindows.ShowNotifications;
+begin
+  Calls := Calls + 'notifications;';
+end;
+
+procedure TFakeWindows.FocusBreadcrumbs;
+begin
+  Calls := Calls + 'breadcrumbs;';
+end;
+
+procedure TFakeWindows.AppendSectionLine;
+begin
+  Calls := Calls + 'section;';
+end;
+
+function TFakeWindows.Current: IAtlasLineChanges;
+begin
+  Result := Self;
+end;
+
+function TFakeWindows.Enabled: Boolean;
+begin
+  Result := True;
+end;
+
+procedure TFakeWindows.GoToChange(AForward: Boolean);
+begin
+  Calls := Calls + Format('change %s;', [BoolToStr(AForward, True)]);
+end;
+
+function TFakeWindows.Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
+  out ALineCount: Integer): Boolean;
+begin
+  Calls := Calls + Format('snapshot %s;', [AFileName]);
+  AChanges := nil;
+  ALineCount := 5;
+  Result := True;
+end;
+
+function TFakeWindows.BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+begin
+  ACommit := Default(TAtlasBlameCommit);
+  Result := False;
+end;
+
+procedure TFakeWindows.RefreshBlameTip;
+begin
+  Calls := Calls + 'refresh;';
+end;
+
+procedure TFakeWindows.HideBlameTip;
+begin
+  Calls := Calls + 'hide;';
+end;
+
+procedure TFakeWindows.BlameHooksChanged;
+begin
+  Calls := Calls + 'hooks;';
+end;
+
 { TAtlasWorkbenchAccessTests }
 
 procedure TAtlasWorkbenchAccessTests.TearDown;
@@ -361,6 +464,8 @@ begin
   TAtlasEditorProblems.Use(nil);
   TAtlasNavigationCommands.Use(nil);
   TAtlasDebugValues.Use(nil);
+  TAtlasNavigationWindows.Use(nil);
+  TAtlasEditorLineChanges.Use(nil);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutSourcesNothingHappens;
@@ -529,6 +634,52 @@ begin
   mDetails := nil;
   // Jeder Aufruf fragt die Quelle neu, die Fassade hält nichts davon fest.
   Assert.AreEqual('source;source;details;', mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.WithoutWindowsNothingHappens;
+var
+  mChanges: TAtlasLineChangeList;
+  mLines: Integer;
+begin
+  TAtlasNavigationWindows.ShowQuickOpen;
+  TAtlasNavigationWindows.PeekDefinition;
+  TAtlasNavigationWindows.PeekReferences;
+  TAtlasNavigationWindows.ShowNotifications;
+  TAtlasNavigationWindows.FocusBreadcrumbs;
+  TAtlasNavigationWindows.AppendSectionLine;
+  TAtlasEditorLineChanges.GoToChange(True);
+  Assert.IsFalse(TAtlasEditorLineChanges.Enabled);
+  mLines := 5;
+  Assert.IsFalse(TAtlasEditorLineChanges.Snapshot('a.pas', mChanges, mLines));
+  Assert.AreEqual(0, mLines);
+  Assert.AreEqual(0, Integer(Length(mChanges)));
+end;
+
+procedure TAtlasWorkbenchAccessTests.WindowsAndChangesGoToSource;
+var
+  mFake: TFakeWindows;
+  mWindows: IAtlasNavigationWindows;
+  mLookup: IAtlasLineChangesLookup;
+  mChanges: TAtlasLineChangeList;
+  mLines: Integer;
+begin
+  mFake := TFakeWindows.Create;
+  mWindows := mFake;
+  mLookup := mFake;
+  TAtlasNavigationWindows.Use(mWindows);
+  TAtlasEditorLineChanges.Use(mLookup);
+  TAtlasNavigationWindows.ShowQuickOpen;
+  TAtlasNavigationWindows.PeekDefinition;
+  TAtlasNavigationWindows.PeekReferences;
+  TAtlasNavigationWindows.ShowNotifications;
+  TAtlasNavigationWindows.FocusBreadcrumbs;
+  TAtlasNavigationWindows.AppendSectionLine;
+  TAtlasEditorLineChanges.GoToChange(False);
+  Assert.IsTrue(TAtlasEditorLineChanges.Enabled);
+  Assert.IsTrue(TAtlasEditorLineChanges.Snapshot('a.pas', mChanges, mLines));
+  Assert.AreEqual(5, mLines);
+  Assert.AreEqual('quick;definition;references;notifications;breadcrumbs;section;change False;snapshot a.pas;',
+    mFake.Calls);
 end;
 
 initialization

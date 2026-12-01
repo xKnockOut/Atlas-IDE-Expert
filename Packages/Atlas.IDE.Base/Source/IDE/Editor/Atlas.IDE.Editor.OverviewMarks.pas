@@ -2,7 +2,7 @@
 
 // Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
 // IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
-// TAtlasLineChangeMarks (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
+// IAtlasLineChangesLookup (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
 // #1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit, damit Atlas.IDE.Editor.OverviewRuler nur
 // Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
 
@@ -31,7 +31,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Base.Core.LineChanges,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Editor.Contract;
 
@@ -91,7 +90,7 @@ var
   mChangeLines: Integer;
 begin
   Result := nil;
-  if TAtlasLineChangeMarks.Current.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
+  if TAtlasEditorLineChanges.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
   begin
     for mChange in mChanges do
     begin
