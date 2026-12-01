@@ -1839,7 +1839,7 @@ begin
   DesignerNameSuggestRenameHandlers := True;
   DesignerNameSuggestPrefixes := '';
   DesignerStructure := False;
-  DesignerStructureHideOnForm := True;
+  DesignerStructureHideOnForm := False;
   DesignerDataBindings := False;
   DesignerExtractFrame := True;
   DesignerEventMap := True;

@@ -644,6 +644,7 @@ Atlas.IDE.Base	Atlas.UI.Editor.MinimapLayers	UI/Editor/Atlas.UI.Editor.MinimapLa
 Atlas.IDE.Base	Atlas.UI.Editor.OverviewRuler	UI/Editor/Atlas.UI.Editor.OverviewRuler.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.Peek	UI/Editor/Atlas.UI.Editor.Peek.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.RegionFolds	UI/Editor/Atlas.UI.Editor.RegionFolds.pas	Ordner `UI/Editor`
+Atlas.IDE.Base	Atlas.UI.Editor.ServiceStrings	UI/Editor/Atlas.UI.Editor.ServiceStrings.pas	Texte der Editor-Dienste von Base, #2929
 Atlas.IDE.Base	Atlas.UI.Editor.SmartPaste	UI/Editor/Atlas.UI.Editor.SmartPaste.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.Strings	UI/Editor/Atlas.UI.Editor.Strings.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.Editor.Unwrap	UI/Editor/Atlas.UI.Editor.Unwrap.pas	Ordner `UI/Editor`

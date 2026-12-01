@@ -157,13 +157,13 @@ uses
   System.Math,
   Winapi.Windows,
   ToolsAPI,
-  Atlas.UI.Commands.Strings,
   Atlas.Core.Commands.MenuContext,
   Atlas.IDE.Commands.ContextSubmenus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Commands.KeyStroke,
-  Atlas.IDE.Workbench.Access;
+  Atlas.IDE.Workbench.Access,
+  Atlas.Plugin.Localization.Strings;
 
 { TAtlasIdeContextMenu }
 
@@ -373,7 +373,7 @@ begin
   mRoot := TAction.Create(FActions);
   mRoot.ActionList := FActions;
   mRoot.Category := cCategory;
-  mRoot.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuAtlas);
+  mRoot.Caption := TAtlasStrings.Text(TAtlasTextId.MenuAtlas);
   mRoot.OnExecute := RootExecute;
   FRoot := mRoot;
   for mIndex := 0 to High(FEntries) do
