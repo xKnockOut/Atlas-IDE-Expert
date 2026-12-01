@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.IdleGate;
+﻿unit Atlas.IDE.Compile.IdleGate;
 
 // Anbindung von TAtlasBuildIdleGate an die IDE: ein eigener
 // IOTACompileNotifier (unabhängig vom Feature „Compile“, das abgeschaltet sein
@@ -64,7 +64,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Build.CheckOnSave;
+  Atlas.IDE.Compile.CheckOnSave;
 
 { TAtlasIdeBuildIdleGate.TNotifier }
 

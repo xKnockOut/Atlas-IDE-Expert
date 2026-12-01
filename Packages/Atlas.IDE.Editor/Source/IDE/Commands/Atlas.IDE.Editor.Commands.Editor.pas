@@ -99,6 +99,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.EnterWatch,
+  Atlas.IDE.Editor.SmartIndent,
   Atlas.IDE.Editor.PatternContinuation,
   Atlas.IDE.Editor.GhostSuggestions,
   Atlas.IDE.Editor.MultiCursor,
@@ -242,6 +243,12 @@ begin
     begin
       TAtlasIdePatternContinuation.EditorModified;
       TAtlasEnterWatch.EditorModified(mView);
+    end);
+  // begin beim Tippen zurückrücken (#3322).
+  TAtlasGuard.Run(TAtlasFeature.SmartIndent,
+    procedure
+    begin
+      TAtlasIdeSmartIndent.EditorModified(mView);
     end);
   TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
     procedure

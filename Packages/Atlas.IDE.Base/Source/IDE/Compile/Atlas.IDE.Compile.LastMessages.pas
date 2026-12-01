@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.LastMessages;
+﻿unit Atlas.IDE.Compile.LastMessages;
 
 // Compilermeldungen des letzten Builds je Projekt (#530, #1455): Base merkt
 // sie sich nach jedem Build des Benutzers mit lesbaren Meldungen, auch ohne
