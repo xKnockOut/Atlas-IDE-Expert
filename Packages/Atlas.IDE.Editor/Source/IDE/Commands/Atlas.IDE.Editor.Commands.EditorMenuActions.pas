@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.Folds.Hosting.Regions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.IDE.Editor.Folds.Hosting.Texts,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.Outline.Hosting.Service;

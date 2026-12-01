@@ -103,7 +103,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Editor.Folds.Hosting.Texts,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;

@@ -18,7 +18,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Folds.Hosting.Texts,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,

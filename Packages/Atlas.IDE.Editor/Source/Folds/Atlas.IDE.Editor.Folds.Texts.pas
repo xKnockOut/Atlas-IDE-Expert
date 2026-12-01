@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Folds.Hosting.Texts;
+﻿unit Atlas.IDE.Editor.Folds.Texts;
 
 // Texte zu „Regionen beim Öffnen“ (#1814, editor.regionFolds): Befehle zum Zu- und Aufklappen aller Regionen,
 // deutsch und englisch. Dazu „Große Blöcke einklappen“ (#2795, editor.blockFolds): Befehle und Meldungen. Die Texte
@@ -41,7 +41,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Folds.Hosting.Texts', cTexts[TAtlasLanguage.German],
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Folds.Texts', cTexts[TAtlasLanguage.German],
     cTexts[TAtlasLanguage.English]);
 
 end.

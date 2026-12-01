@@ -130,7 +130,7 @@ contains
   Atlas.UI.Editor.Minimap in 'Source\UI\Atlas.UI.Editor.Minimap.pas',
   Atlas.UI.Editor.MinimapLayers in 'Source\UI\Atlas.UI.Editor.MinimapLayers.pas',
   Atlas.UI.Editor.OverviewRuler in 'Source\UI\Atlas.UI.Editor.OverviewRuler.pas',
-  Atlas.IDE.Editor.Folds.Hosting.Texts in 'Source\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.pas',
+  Atlas.IDE.Editor.Folds.Texts in 'Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas',
   Atlas.UI.Editor.SmartPaste in 'Source\UI\Atlas.UI.Editor.SmartPaste.pas',
   Atlas.UI.Editor.Strings in 'Source\UI\Atlas.UI.Editor.Strings.pas',
   Atlas.UI.Editor.Unwrap in 'Source\UI\Atlas.UI.Editor.Unwrap.pas',

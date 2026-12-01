@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.Folds.Hosting.Regions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.IDE.Editor.Folds.Hosting.Texts,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.LearnedSuggestions,
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.IDE.EditorToolbar.Service,

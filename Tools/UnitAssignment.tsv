@@ -1196,8 +1196,8 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.ExtractInterface	IDE/Atlas.IDE.Editor.ExtractI
 Atlas.IDE.Editor	Atlas.IDE.Editor.ExtractSuperclass	IDE/Atlas.IDE.Editor.ExtractSuperclass.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Blocks	Folds/Atlas.IDE.Editor.Folds.Blocks.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Hosting.Regions	Folds/Atlas.IDE.Editor.Folds.Hosting.Regions.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Hosting.Texts	Folds/Atlas.IDE.Editor.Folds.Hosting.Texts.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Regions	Folds/Atlas.IDE.Editor.Folds.Regions.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Texts	Folds/Atlas.IDE.Editor.Folds.Texts.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.GhostSuggestions	IDE/Atlas.IDE.Editor.GhostSuggestions.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Column	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Column.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.ColumnState	Gutter/Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas	Ordner `IDE`

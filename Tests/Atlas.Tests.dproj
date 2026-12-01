@@ -2296,8 +2296,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Outline\Atlas.UI.Outline.NavigationToolbar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Outline.NavigationToolbar.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hide.Hosting.Popup.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Folds.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Folds.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.EditorTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\UI\Atlas.UI.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Editor.LearnedSuggestions.Tests.pas"/>
