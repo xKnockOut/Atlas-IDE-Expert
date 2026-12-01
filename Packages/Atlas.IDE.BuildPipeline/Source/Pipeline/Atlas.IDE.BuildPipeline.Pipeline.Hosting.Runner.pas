@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Runner;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner;
 
 // Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und
 // meldet Ergebnis und Compilermeldungen. Genutzt vom Eingang für KI-Assistenten (MCP)
@@ -14,7 +14,7 @@
 //   (kein Hintergrund), damit get_last_build ihn zeigt.
 // - Der Compiler läuft modal im Hauptthread. Schlägt der Build fehl, wartet
 //   der Fortschrittsdialog auf OK; nur während des eigenen Builds drückt der
-//   Läufer dort OK (wie TAtlasIdeCheckOnSave, nie Abbrechen).
+//   Läufer dort OK (wie die Prüfung beim Speichern, nie Abbrechen).
 // - Die Meldungen liest der Leser des Meldungsfensters (#528) kurz nach dem
 //   Ende; Base reicht sie über IAtlasCompilerMessagesListener (MessagesRead) weiter. Kommen
 //   sie nicht binnen cMessagesWaitMs, meldet der Läufer das Ergebnis ohne sie.
@@ -31,10 +31,24 @@ uses
   ToolsAPI,
   PlatformAPI,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
-  Atlas.Plugin.Build.Contract.Requests;
+  Atlas.Plugin.Build.Messages,
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner;
 
 type
+  /// <summary>Grund, aus dem kein Auftrag gebaut wird (Entscheidung der Root).</summary>
+  TAtlasBuildRefusalFunc = reference to function(ABusy, AForeignBuild, ADebugging: Boolean;
+    AKind: TAtlasCompileKind): TAtlasBuildRefusal;
+
+  /// <summary>Was der Läufer von außen braucht; die Shell reicht es herein.</summary>
+  TAtlasIdeBuildRunnerHooks = record
+    Refusal: TAtlasBuildRefusalFunc;
+    /// <summary>Läuft die Compilerprüfung beim Speichern (#548) oder ihr Fortschrittsdialog?</summary>
+    CompilerBusy: TFunc<Boolean>;
+    /// <summary>OK im Fortschrittsdialog des Compilers drücken (nie Abbrechen).</summary>
+    PressProgressOk: TProc;
+  end;
+
   // TAtlasBuildDoneProc steht in Atlas.Plugin.Build.Contract.Requests (ein Typ, sonst E2010 unter Delphi 12).
   TAtlasIdeBuildRunner = class
   public const
@@ -52,6 +66,7 @@ type
     end;
   private
     FEvents: TAtlasCompileEvents;
+    FHooks: TAtlasIdeBuildRunnerHooks;
     FWatcher: TWatcher;
     FTimer: TTimer;
     /// <summary>Ein Auftrag läuft (Build oder Warten auf die Meldungen).</summary>
@@ -84,7 +99,7 @@ type
   public
     /// <summary>AEvents gehört dem Aufrufer und muss länger leben; der Wächter wird dort an- und in Destroy
     /// abgemeldet.</summary>
-    constructor Create(AEvents: TAtlasCompileEvents);
+    constructor Create(AEvents: TAtlasCompileEvents; const AHooks: TAtlasIdeBuildRunnerHooks);
     destructor Destroy; override;
     /// <summary>Hauptthread: baut ARequest.Project. False mit Grund in AReason, wenn nicht gebaut wird; sonst kommt
     /// das Ergebnis über AOnDone (auch bei einem Fehler unterwegs).</summary>
@@ -101,11 +116,9 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Core.BuildPipeline.Plan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Build.CheckOnSave,
-  Atlas.UI.BuildPipeline.Strings;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 const
   // Takt, in dem der Lauf den Fortschritt bestätigt und auf die Meldungen wartet.
@@ -160,16 +173,17 @@ begin
   FOwner.FCancelReason := AReason;
   if FOwner.FCancelReason = '' then
   begin
-    FOwner.FCancelReason := TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedCancelled);
+    FOwner.FCancelReason := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedCancelled);
   end;
 end;
 
 { TAtlasIdeBuildRunner }
 
-constructor TAtlasIdeBuildRunner.Create(AEvents: TAtlasCompileEvents);
+constructor TAtlasIdeBuildRunner.Create(AEvents: TAtlasCompileEvents; const AHooks: TAtlasIdeBuildRunnerHooks);
 begin
   inherited Create;
   FEvents := AEvents;
+  FHooks := AHooks;
   FWatcher := TWatcher.Create;
   FWatcher.FOwner := Self;
   // Die Ereignisse halten den Wächter; Destroy meldet ihn ab und gibt ihn so frei (Regel 3).
@@ -190,7 +204,7 @@ begin
   // Offener Auftrag: ohne Ergebnis abschließen, damit der Auftraggeber nicht wartet.
   if FBusy and Assigned(FOnDone) then
     try
-      FOnDone(FReport, TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedShutdown));
+      FOnDone(FReport, TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedShutdown));
     except
       on E: Exception do
         TAtlasGuard.Log('Build-Pipeline: Abschluss beim Beenden: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
@@ -204,7 +218,7 @@ begin
     // Läuft auch in der modalen Schleife des Compilers weiter.
     if FBuilding then
     begin
-      TAtlasIdeCheckOnSave.PressProgressOk;
+      FHooks.PressProgressOk();
       Exit;
     end;
     if FBusy and (NowMs - FWaitStarted >= cMessagesWaitMs) then
@@ -263,20 +277,20 @@ begin
   if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) or
     not Supports(mServices.FindModule(ARequest.Project), IOTAProject, AProject) or (AProject.ProjectBuilder = nil) then
   begin
-    Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.McpRefusedProjectClosed,
+    Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.McpRefusedProjectClosed,
       [ExtractFileName(ARequest.Project)]);
   end
   else if (ARequest.Configuration <> '') and
     (not Supports(AProject.ProjectOptions, IOTAProjectOptionsConfigurations, AConfigurations) or
     not ConfigurationKnown(AConfigurations, ARequest.Configuration)) then
   begin
-    Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.McpRefusedConfiguration,
+    Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.McpRefusedConfiguration,
       [ARequest.Configuration]);
   end
   else if (ARequest.Platform <> '') and
     (not Supports(AProject, IOTAProjectPlatforms, APlatforms) or not APlatforms.Enabled[ARequest.Platform]) then
   begin
-    Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.McpRefusedPlatform, [ARequest.Platform]);
+    Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.McpRefusedPlatform, [ARequest.Platform]);
   end;
 end;
 
@@ -292,16 +306,16 @@ function TAtlasIdeBuildRunner.StateRefusal(const ARequest: TAtlasBuildRequest): 
 begin
   // Ein offener Fortschrittsdialog bzw. modaler Dialog zählt als fremder Build: Die Anfrage käme sonst in dessen
   // Nachrichtenschleife an, also mitten im laufenden Compileraufruf der IDE.
-  case TAtlasBuildPipelinePlan.Refusal(FBusy, FForeignBuild or FEvents.Background or TAtlasIdeCheckOnSave.CompilerBusy,
-    Debugging, ARequest.Kind) of
+  case FHooks.Refusal(FBusy, FForeignBuild or FEvents.Background or FHooks.CompilerBusy(), Debugging,
+    ARequest.Kind) of
     TAtlasBuildRefusal.Busy:
-      Result := TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedBusy);
+      Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedBusy);
     TAtlasBuildRefusal.ForeignBuild:
-      Result := TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedForeignBuild);
+      Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedForeignBuild);
     TAtlasBuildRefusal.Debugging:
-      Result := TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedDebugging);
+      Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedDebugging);
     TAtlasBuildRefusal.Kind:
-      Result := TAtlasBuildPipelineStrings.Text(TAtlasBuildPipelineTextId.McpRefusedKind);
+      Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedKind);
   else
     Result := '';
   end;
@@ -427,7 +441,7 @@ begin
     on E: Exception do
     begin
       TAtlasGuard.Report(TAtlasFeature.Build, E);
-      EndRequest(TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.McpBuildException, [E.Message]));
+      EndRequest(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.McpBuildException, [E.Message]));
       Exit(True);
     end;
   end;

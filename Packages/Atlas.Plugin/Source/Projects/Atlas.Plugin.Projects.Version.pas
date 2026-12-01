@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Versions.Project;
+﻿unit Atlas.Plugin.Projects.Version;
 
 // Versionsnummer eines Projekts aus seinen Versionsinformationen (#533, #1455),
 // ohne IDE: FileVersion aus VerInfo_Keys, sonst Major.Minor.Release.Build.

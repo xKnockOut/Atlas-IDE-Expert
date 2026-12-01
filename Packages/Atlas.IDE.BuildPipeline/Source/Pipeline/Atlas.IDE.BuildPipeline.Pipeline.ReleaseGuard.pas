@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.BuildPipeline.ReleaseGuard;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 // Release-Build-Wächter (#533), ohne VCL und Open Tools API: Vor einem Build
 // in einer Release-Konfiguration prüft Atlas typische Fehlgriffe in den
@@ -50,17 +50,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Build.PipelineSettings;
+  Atlas.Plugin.Build.PipelineSettings,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Art eines Verstoßes; bestimmt Text und Hinweis, wo die Option zu ändern ist.</summary>
-  TAtlasReleaseIssue = (DebugDefine, DebugInfo, DebugInfoInExe, StackFrames, Assertions, RangeChecks, OverflowChecks,
-    MemoryLeaks, VersionMissing, VersionUnchanged, OutputFolder);
-  /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
-  TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
-{$SCOPEDENUMS OFF}
-
   /// <summary>Einstellungen des Wächters, aus den Plugin-Einstellungen zusammengesetzt.</summary>
   TAtlasReleaseSettings = record
     /// <summary>build.releaseGuard: aus = keine Prüfung, kein Befehl.</summary>
@@ -75,73 +68,10 @@ type
     function IsRelease(const AConfiguration: string): Boolean;
   end;
 
-  /// <summary>Projektoptionen, wie die IDE sie für den Build verwendet (Rohwerte mit Erbe; '' = nicht gesetzt).
-  /// </summary>
-  TAtlasReleaseOptions = record
-    /// <summary>Absoluter Pfad der .dproj.</summary>
-    Project: string;
-    Configuration: string;
-    Platform: string;
-    /// <summary>Bedingte Symbole (DCC_Define) mit geerbten Werten.</summary>
-    Defines: TArray<string>;
-    /// <summary>DCC_DebugInformation: 0/false = aus, 1 (begrenzt), 2/true = an.</summary>
-    DebugInformation: string;
-    /// <summary>DCC_DebugInfoInExe („Mit Debug-Informationen linken“).</summary>
-    DebugInfoInExe: string;
-    /// <summary>DCC_GenerateStackFrames.</summary>
-    StackFrames: string;
-    /// <summary>DCC_AssertionsAtRuntime.</summary>
-    Assertions: string;
-    /// <summary>DCC_RangeChecking.</summary>
-    RangeChecks: string;
-    /// <summary>DCC_IntegerOverflowCheck.</summary>
-    OverflowChecks: string;
-    /// <summary>VerInfo_IncludeVerInfo.</summary>
-    IncludeVersionInfo: string;
-    /// <summary>VerInfo_AutoGenVersion bzw. VerInfo_AutoIncVersion (Build-Nummer automatisch erhöhen).</summary>
-    AutoIncrementVersion: string;
-    /// <summary>VerInfo_Keys („FileVersion=1.2.0.0;…“).</summary>
-    VersionKeys: string;
-    /// <summary>VerInfo_MajorVer, VerInfo_MinorVer, VerInfo_Release, VerInfo_Build.</summary>
-    MajorVersion: string;
-    MinorVersion: string;
-    ReleaseVersion: string;
-    BuildVersion: string;
-    /// <summary>DCC_ExeOutput der geprüften Konfiguration.</summary>
-    OutputFolder: string;
-    /// <summary>Gibt es die Konfiguration Debug? Nur dann gilt DebugOutputFolder.</summary>
-    HasDebugConfiguration: Boolean;
-    /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>
-    DebugOutputFolder: string;
-    /// <summary>Package (.dpk): ohne memoryLeaks und outputFolder.</summary>
-    IsPackage: Boolean;
-    /// <summary>Projektquelltext (.dpr) und sein Text, auch ungespeichert; '' = unbekannt.</summary>
-    SourceFile: string;
-    Source: string;
-    /// <summary>Version des letzten erfolgreichen Release-Builds derselben Konfiguration und Plattform; '' = keiner.
-    /// </summary>
-    LastVersion: string;
-  end;
-
-  TAtlasReleaseFinding = record
-    Issue: TAtlasReleaseIssue;
-    Check: TAtlasReleaseCheck;
-    /// <summary>Gefundener Wert (Symbol, Option, Version, Ordner); '' ohne.</summary>
-    Value: string;
-    /// <summary>Sollwert der Compileroption (nur für Optionen mit Sollwert).</summary>
-    Expected: Boolean;
-    /// <summary>Fundstelle im Projektquelltext (memoryLeaks); Zeile ab 1, sonst 0.</summary>
-    FileName: string;
-    Line: Integer;
-  end;
-
-  TAtlasReleaseFindings = TArray<TAtlasReleaseFinding>;
-
   TAtlasReleaseGuard = class
   public const
     /// <summary>Zweiter Build mit denselben Verstößen in dieser Zeit läuft trotz block (wie #529).</summary>
     cOverrideMs = 10000;
-    cDebugConfiguration = 'Debug';
     cRuleIds: array[TAtlasReleaseCheck] of string = ('release-debug-define', 'release-debug-info',
       'release-stack-frames', 'release-assertions', 'release-range-checks', 'release-overflow-checks',
       'release-memory-leaks', 'release-version-info', 'release-output-folder');
@@ -223,7 +153,7 @@ implementation
 
 uses
   Atlas.Text.Chars,
-  Atlas.Core.Versions.Project;
+  Atlas.Plugin.Projects.Version;
 
 const
   cCurrentFolder = '.\';
@@ -638,7 +568,7 @@ function Finding(AIssue: TAtlasReleaseIssue; ACheck: TAtlasReleaseCheck; const A
 begin
   Result := Default(TAtlasReleaseFinding);
   Result.Issue := AIssue;
-  Result.Check := ACheck;
+  Result.Rule := TAtlasReleaseGuard.cRuleIds[ACheck];
   Result.Value := AValue;
   Result.Expected := AExpected;
 end;
@@ -723,7 +653,8 @@ var
     mOutput: string;
   begin
     mOutput := ResolveFolder(AOptions.OutputFolder, AOptions.Configuration, AOptions.Platform);
-    if SameText(mOutput, ResolveFolder(AOptions.DebugOutputFolder, cDebugConfiguration, AOptions.Platform)) then
+    if SameText(mOutput, ResolveFolder(AOptions.DebugOutputFolder, TAtlasReleaseOptions.cDebugConfiguration,
+      AOptions.Platform)) then
     begin
       mFindings := mFindings + [Finding(TAtlasReleaseIssue.OutputFolder, TAtlasReleaseCheck.OutputFolder, mOutput,
         False)];
@@ -757,7 +688,7 @@ begin
     CheckVersion;
   end;
   if Enabled(TAtlasReleaseCheck.OutputFolder) and not AOptions.IsPackage and AOptions.HasDebugConfiguration and
-    not SameText(AOptions.Configuration, cDebugConfiguration) then
+    not SameText(AOptions.Configuration, TAtlasReleaseOptions.cDebugConfiguration) then
   begin
     CheckOutput;
   end;

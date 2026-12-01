@@ -1,6 +1,6 @@
-﻿unit Atlas.UI.BuildPipeline.Strings.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests;
 
-// Texte des Moduls Build-Pipeline (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
+// Ansichtstexte des Moduls Build-Pipeline (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
 interface
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
-  TAtlasBuildPipelineStringsTests = class
+  TAtlasBuildPipelineTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -23,11 +23,11 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.BuildPipeline.Strings;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
-{ TAtlasBuildPipelineStringsTests }
+{ TAtlasBuildPipelineTextsTests }
 
-procedure TAtlasBuildPipelineStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasBuildPipelineTextsTests.EveryTextExistsInBothLanguages;
 var
   mId: TAtlasBuildPipelineTextId;
   mGerman: string;
@@ -38,16 +38,16 @@ begin
     for mId := Low(TAtlasBuildPipelineTextId) to High(TAtlasBuildPipelineTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasBuildPipelineStrings.Text(mId);
+      mGerman := TAtlasBuildPipelineTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasBuildPipelineStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasBuildPipelineTexts.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasBuildPipelineStringsTests.FollowsLanguageOfBase;
+procedure TAtlasBuildPipelineTextsTests.FollowsLanguageOfBase;
 var
   mId: TAtlasBuildPipelineTextId;
   mGerman: string;
@@ -61,9 +61,9 @@ begin
     for mId := Low(TAtlasBuildPipelineTextId) to High(TAtlasBuildPipelineTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasBuildPipelineStrings.Text(mId);
+      mGerman := TAtlasBuildPipelineTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasBuildPipelineStrings.Text(mId) then
+      if mGerman <> TAtlasBuildPipelineTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +75,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasBuildPipelineStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasBuildPipelineTextsTests);
 
 end.

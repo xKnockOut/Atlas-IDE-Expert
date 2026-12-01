@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.BuildPipeline.ReleaseGuard.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests;
 
 // Tests für den Release-Build-Wächter (#533) mit gefälschten Projektoptionen,
 // ohne IDE: Textform der Prüfungen, Release-Konfigurationen, jede Prüfung,
@@ -60,7 +60,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.Core.BuildPipeline.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 const
   cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
@@ -195,7 +196,7 @@ begin
   mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
   Assert.AreEqual('DCC_Define', Issues(mFindings));
   Assert.AreEqual('DEBUG', mFindings[0].Value);
-  Assert.AreEqual('release-debug-define', TAtlasReleaseGuard.cRuleIds[mFindings[0].Check]);
+  Assert.AreEqual('release-debug-define', mFindings[0].Rule);
 end;
 
 procedure TAtlasReleaseGuardTests.DisabledCheckReportsNothing;

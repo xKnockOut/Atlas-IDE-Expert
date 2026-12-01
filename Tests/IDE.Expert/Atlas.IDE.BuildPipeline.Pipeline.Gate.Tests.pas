@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.BuildPipeline.Gate.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests;
 
 // Tests für die Prüfung vor dem Kompilieren (#529) ohne IDE: wann geprüft
 // wird, welche Units als geändert gelten, welche Treffer zählen, die Modi warn
@@ -58,7 +58,8 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.Core.BuildPipeline.Gate;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 const
   cProjectFile = 'C:\P\Kasse.dproj';

@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages;
+  Atlas.Plugin.Build.Messages;
 
 type
   TAtlasMessageView = class

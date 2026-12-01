@@ -56,7 +56,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.VersionControl.Repository.Contract,

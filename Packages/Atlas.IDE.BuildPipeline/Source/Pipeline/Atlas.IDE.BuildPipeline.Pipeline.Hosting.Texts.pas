@@ -1,8 +1,8 @@
-﻿unit Atlas.UI.BuildPipeline.Strings;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
-// Oberflächentexte des Moduls Build-Pipeline auf Deutsch und Englisch (#1455). Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+// Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch (#1455): Meldungen von Läufer,
+// Prüfung vor dem Kompilieren, Release-Wächter und Zusammenfassung. Die Sprache bestimmt Base
+// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
 
 interface
 
@@ -10,23 +10,17 @@ interface
 
 type
   TAtlasBuildPipelineTextId = (
-    ReleaseCheckCommand, ReleaseNoProject, ReleaseNoConfiguration, ReleaseUnreadable, ReleaseClean, ReleaseFindings,
-    ReleaseBlocked, ReleaseOverridden, ReleaseBlockReason, ReleaseOn, ReleaseOff, ReleaseIssueDebugDefine,
-    ReleaseIssueDebugInfo, ReleaseIssueDebugInfoInExe, ReleaseIssueStackFrames, ReleaseIssueAssertions,
-    ReleaseIssueRangeChecks, ReleaseIssueOverflowChecks, ReleaseIssueMemoryLeaks, ReleaseIssueVersionMissing,
-    ReleaseIssueVersionUnchanged, ReleaseIssueOutputFolder, GateFindings, GateBlocked, GateOverridden, GateTimedOut,
-    GateBlockReason, BuildSummaryClean, BuildSummaryCounts, BuildSummaryRejected, BuildSummaryRejectedCodes,
-    BuildSummaryFailed, BuildSummaryBaselined, SettingsBuildZeroHints, SettingsReleaseGuard,
-    SettingsBuildGate, SettingsBuildGateOff, SettingsBuildGateWarn, SettingsBuildGateBlock, SettingsReleaseConfigs,
-    SettingsReleaseChecksTitle, SettingsReleaseCheckDebugDefine, SettingsReleaseCheckDebugInfo,
-    SettingsReleaseCheckStackFrames, SettingsReleaseCheckAssertions, SettingsReleaseCheckRangeChecks,
-    SettingsReleaseCheckOverflowChecks, SettingsReleaseCheckMemoryLeaks, SettingsReleaseCheckVersionInfo,
-    SettingsReleaseCheckOutputFolder, SettingsReleaseNotChecked, SettingsReleaseExpectOff, SettingsReleaseExpectOn,
-    SettingsBuildGateTimeout, SettingsBuildSummary, SettingsBuildWarningsAsErrors, McpRefusedCancelled,
-    McpRefusedShutdown, McpRefusedBusy, McpRefusedForeignBuild, McpRefusedDebugging, McpRefusedKind,
-    McpRefusedProjectClosed, McpRefusedConfiguration, McpRefusedPlatform, McpBuildException);
+    ReleaseNoProject, ReleaseNoConfiguration, ReleaseUnreadable, ReleaseClean, ReleaseFindings, ReleaseBlocked,
+    ReleaseOverridden, ReleaseBlockReason, ReleaseOn, ReleaseOff, ReleaseIssueDebugDefine, ReleaseIssueDebugInfo,
+    ReleaseIssueDebugInfoInExe, ReleaseIssueStackFrames, ReleaseIssueAssertions, ReleaseIssueRangeChecks,
+    ReleaseIssueOverflowChecks, ReleaseIssueMemoryLeaks, ReleaseIssueVersionMissing, ReleaseIssueVersionUnchanged,
+    ReleaseIssueOutputFolder, GateFindings, GateBlocked, GateOverridden, GateTimedOut, GateBlockReason,
+    BuildSummaryClean, BuildSummaryCounts, BuildSummaryRejected, BuildSummaryRejectedCodes, BuildSummaryFailed,
+    BuildSummaryBaselined, McpRefusedCancelled, McpRefusedShutdown, McpRefusedBusy, McpRefusedForeignBuild,
+    McpRefusedDebugging, McpRefusedKind, McpRefusedProjectClosed, McpRefusedConfiguration, McpRefusedPlatform,
+    McpBuildException);
 
-  TAtlasBuildPipelineStrings = class
+  TAtlasBuildPipelineTexts = class
   public
     class function Text(AId: TAtlasBuildPipelineTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -41,8 +35,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasBuildPipelineTextId] of string = (
-    ('Release-Build prüfen',
-     'Release-Build prüfen: Kein Projekt geöffnet.',
+    ('Release-Build prüfen: Kein Projekt geöffnet.',
      'Release-Build prüfen: %s hat keine Release-Konfiguration („Release“ oder build.releaseConfigs).',
      'Release-Wächter: Die Optionen von %s sind in der IDE nicht lesbar.',
      'Release-Wächter: %s (%s, %s) ohne Befund.',
@@ -74,29 +67,6 @@ const
      'Build %s gilt als gescheitert: %s; %s zählt als Fehler (build.warningsAsErrors)',
      'Build %s fehlgeschlagen: %d Fehler',
      ' (%d weitere in der Basislinie)',
-     'Build nur ohne Warnungen und Hinweise als erfolgreich werten (build.zeroHints)',
-     'Release-Build-Wächter: vor make und build in einer Release-Konfiguration die Projektoptionen prüfen (build.releaseGuard)',
-     'Prüfung vor dem Compile und Release-Wächter (build.gate)',
-     'keine Prüfung vor dem Compile, Release-Wächter meldet nur (off)',
-     'melden (warn)',
-     'Build abbrechen (block)',
-     'Release-Konfigurationen, durch Komma getrennt; „Release“ gilt immer (build.releaseConfigs)',
-     'Prüfungen (build.releaseChecks)',
-     'Symbol DEBUG definiert',
-     'Debug-Informationen',
-     'Stack-Frames',
-     'Assertions',
-     'Bereichsprüfung',
-     'Überlaufprüfung',
-     'ReportMemoryLeaksOnShutdown := True ohne {$IFDEF DEBUG}',
-     'Versionsinformationen fehlen oder unverändert seit dem letzten Release-Build',
-     'Ausgabeordner gleich dem der Konfiguration Debug',
-     'nicht prüfen',
-     'prüfen, Soll: aus',
-     'prüfen, Soll: an',
-     'Zeitlimit der Prüfung vor dem Compile in ms (build.gateTimeoutMs)',
-     'Zusammenfassung nach jedem Build (build.summary)',
-     'Codes, die als Fehler zählen (build.warningsAsErrors, z. B. W1035, H2164)',
      'Ein Teilnehmer hat den Build abgebrochen',
      'Atlas wurde in der IDE beendet',
      'Atlas baut in der IDE schon ein Projekt',
@@ -107,8 +77,7 @@ const
      'Das Projekt kennt die Konfiguration %s nicht',
      'Die Plattform %s ist im Projekt nicht aktiviert',
      'Build in der IDE fehlgeschlagen: %s'),
-    ('Check release build',
-     'Check release build: No project is open.',
+    ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
      'Release guard: %s (%s, %s) has no findings.',
@@ -140,29 +109,6 @@ const
      'Build %s counts as failed: %s; %s counts as an error (build.warningsAsErrors)',
      'Build %s failed: %d error(s)',
      ' (%d more in the baseline)',
-     'Count a build as successful only without warnings and hints (build.zeroHints)',
-     'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
-     'Check before compiling and release guard (build.gate)',
-     'no check before compiling, release guard only reports (off)',
-     'report (warn)',
-     'cancel the build (block)',
-     'Release configurations, separated by commas; “Release” always counts (build.releaseConfigs)',
-     'Checks (build.releaseChecks)',
-     'Symbol DEBUG defined',
-     'Debug information',
-     'Stack frames',
-     'Assertions',
-     'Range checking',
-     'Overflow checking',
-     'ReportMemoryLeaksOnShutdown := True without {$IFDEF DEBUG}',
-     'Version information missing or unchanged since the last release build',
-     'Output folder same as in the Debug configuration',
-     'do not check',
-     'check, expected: off',
-     'check, expected: on',
-     'Time limit of the check before compiling in ms (build.gateTimeoutMs)',
-     'Summary after every build (build.summary)',
-     'Codes that count as errors (build.warningsAsErrors, e.g. W1035, H2164)',
      'A participant cancelled the build',
      'Atlas was shut down in the IDE',
      'Atlas is already building a project in the IDE',
@@ -174,14 +120,14 @@ const
      'The platform %s is not enabled in the project',
      'Build in the IDE failed: %s'));
 
-{ TAtlasBuildPipelineStrings }
+{ TAtlasBuildPipelineTexts }
 
-class function TAtlasBuildPipelineStrings.Text(AId: TAtlasBuildPipelineTextId): string;
+class function TAtlasBuildPipelineTexts.Text(AId: TAtlasBuildPipelineTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasBuildPipelineStrings.Fmt(AId: TAtlasBuildPipelineTextId; const AArgs: array of const): string;
+class function TAtlasBuildPipelineTexts.Fmt(AId: TAtlasBuildPipelineTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
