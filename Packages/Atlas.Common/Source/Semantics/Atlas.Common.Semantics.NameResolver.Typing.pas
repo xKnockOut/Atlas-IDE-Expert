@@ -72,9 +72,6 @@ type
     function ClassRefTargetOf(const AType: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
     /// <summary>Ist AType AAncestor oder stammt davon ab?</summary>
     function DescendsFrom(const AType, AAncestor: TResolvedSymbol): Boolean;
-    /// <summary>Implementiert die Klasse AType (selbst oder über einen Vorfahren) das Interface AInterface bzw.
-    /// ein davon abgeleitetes? Folgt allen Vorfahren-Einträgen, nicht nur dem ersten (#3233).</summary>
-    function Implements(const AType, AInterface: TResolvedSymbol): Boolean;
     /// <summary>Ist ASymbol (Mitglied von AOwner aus AOwnerUnit) an der Stelle sichtbar? ALocalChain: Ein Typ
     /// zwischen dem Empfänger und AOwner ist in der aktuellen Unit deklariert; dann sind protected-Mitglieder
     /// sichtbar wie in der Unit von AOwner (TKlasse(Control).Click, #1008).</summary>
@@ -445,36 +442,6 @@ begin
       SameText(mCurrent.UnitName, AAncestor.UnitName) then
     begin
       Exit(True);
-    end;
-    if not AncestorOf(mCurrent, mNext) then
-    begin
-      Exit(False);
-    end;
-    mCurrent := mNext;
-  end;
-  Result := False;
-end;
-
-function TResolverTyping.Implements(const AType, AInterface: TResolvedSymbol): Boolean;
-var
-  mCurrent, mNext, mListed: TResolvedSymbol;
-  mUnit: TUnitIndex;
-  mDepth, mIndex: Integer;
-begin
-  mCurrent := AType;
-  for mDepth := 0 to cMaxDepth do
-  begin
-    // Ab dem zweiten Eintrag stehen bei Klassen die Interfaces (class(TBasis, IFoo)).
-    if FUnits.UnitOf(mCurrent, mUnit) then
-    begin
-      for mIndex := 1 to High(mCurrent.Ancestors) do
-      begin
-        if FLookup.ResolveTypeText(TResolverText.Substitute(mCurrent.AncestorText(mIndex), mCurrent.Bindings), mUnit,
-          FPlace.IsCurrentFile(mUnit.FileName), mListed) and DescendsFrom(mListed, AInterface) then
-        begin
-          Exit(True);
-        end;
-      end;
     end;
     if not AncestorOf(mCurrent, mNext) then
     begin
