@@ -73,9 +73,8 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -92,7 +91,7 @@ end;
 
 function TAtlasIdeTestCaseTable.Ask(const AArgumentsJson: string; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(FScope,
+  Result := (TAtlasTestsHost.ActiveSession <> nil) and TAtlasTestsHost.RunServerCommandAsync(FScope,
     TAtlasFeature.Build, TAtlasTestCaseTables.cCommand, AArgumentsJson, cTimeoutMs, ADone);
 end;
 
@@ -105,7 +104,7 @@ begin
   begin
     Exit;
   end;
-  FFound := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasIdeWorkspaceEdit.CurrentText(FFileName)));
+  FFound := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasTestsHost.CurrentText(FFileName)));
   if not FFound.Find(ATable.Fixture, ATable.Method, FFixtureIndex, FTestIndex) then
   begin
     FTestIndex := -1;
@@ -187,7 +186,7 @@ begin
   finally
     mValue.Free;
   end;
-  mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mOutcome := TAtlasTestsHost.ApplyEdit(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableEditAction));
   if mOutcome.Error <> '' then
   begin
@@ -278,7 +277,7 @@ end;
 
 class function TAtlasIdeTestCaseTable.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.TestsCaseTable;
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsCaseTable;
 end;
 
 procedure TAtlasIdeTestCaseTable.OpenAt(const AFileName: string; ALine: Integer);

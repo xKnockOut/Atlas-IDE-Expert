@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tests.Testing.Run;

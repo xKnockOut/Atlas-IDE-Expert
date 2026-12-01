@@ -7,7 +7,7 @@
 //   3. Einfügungen in den Hauptquelltext mit Vorschau wie beim Umbenennen
 //      (rückgängig im Editor), Symbole über die Projektoptionen der IDE in die
 //      Konfiguration Debug (nie in Release), DLL nur nach Rückfrage kopieren.
-// Nur im Hauptthread; die Antworten des Servers kommen über TAtlasIdeHost. Fehler darin meldet die Sicherung
+// Nur im Hauptthread; die Antworten des Servers kommen über TAtlasTestsHost. Fehler darin meldet die Sicherung
 // wie bei jedem Befehl des Benutzers sofort in der Meldungsansicht (die Antwort läuft als dieser Befehl).
 
 interface
@@ -34,26 +34,21 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Commands.ProjectSelection,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Tests.Testing.LeakSetup,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.EditorServices.Rename,
+  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
   Atlas.IDE.Tests.Testing.Texts;
 
 /// <summary>Projekt der Auswahl in der Projektverwaltung, sonst das aktive; '' ohne.</summary>
 function TargetProject: string;
 begin
-  Result := '';
-  if TAtlasProjectContext.Active then
-  begin
-    Result := TAtlasProjectContext.Current.ProjectFile;
-  end;
+  Result := TAtlasTestsHost.SelectedProject;
   if Result = '' then
   begin
     Result := TAtlasIdeFiles.ActiveProjectFile;
@@ -62,9 +57,9 @@ end;
 
 procedure Report(AId: TAtlasTestsTextId; const AArgs: array of const);
 begin
-  TAtlasIdeHost.Message(TAtlasTestsStrings.Fmt(AId, AArgs));
+  TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(AId, AArgs));
   // Der Befehl hat keinen eigenen Rückkanal: ohne geöffnete Meldungsansicht sah man weder Ergebnis noch Grund.
-  TAtlasIdeHost.ShowMessages;
+  TAtlasTestsHost.ShowMessages;
 end;
 
 { Symbole }
@@ -147,12 +142,21 @@ end;
 
 { Plan }
 
+/// <summary>Ergebnis einer Änderung: True ohne Fehler, sonst eine Meldung.</summary>
+function Applied(const AOutcome: TAtlasWorkspaceEditResult): Boolean;
+begin
+  Result := AOutcome.Error = '';
+  if not Result then
+  begin
+    TAtlasTestsHost.Message(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]));
+  end;
+end;
+
 /// <summary>Einfügungen mit Vorschau übernehmen; False, wenn der Benutzer abbricht oder es scheitert.</summary>
 function ApplyEdit(const AEditJson: string): Boolean;
 var
   mValue: TJSONValue;
   mEdit: TLspWorkspaceEdit;
-  mOutcome: TAtlasWorkspaceEditResult;
 begin
   mValue := TJSONObject.ParseJSONValue(AEditJson);
   try
@@ -164,15 +168,11 @@ begin
   begin
     Exit(True);
   end;
-  Result := TAtlasIdeRename.Confirm(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewTitle),
+  Result := TAtlasTestsHost.ConfirmEdit(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewTitle),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewHint),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakPreviewApply), mEdit) and
-    TAtlasIdeRename.ApplyEdit(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakEditAction),
-    procedure(AText: string)
-    begin
-      TAtlasIdeHost.Message(AText);
-    end, mOutcome);
+    Applied(TAtlasTestsHost.ApplyEdit(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
+    TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakEditAction)));
 end;
 
 procedure ApplyPlan(const AInfo: TAtlasLeakSetupInfo; const APlan: TAtlasLeakSetupPlan);
@@ -216,7 +216,7 @@ end;
 procedure RequestPlan(const AScope: IAtlasModuleScope; const AInfo: TAtlasLeakSetupInfo;
   AChoice: TAtlasLeakChoice; AFileReport: Boolean);
 begin
-  if not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Build, TAtlasLeakSetup.cCommand,
+  if not TAtlasTestsHost.RunServerCommandAsync(AScope, TAtlasFeature.Build, TAtlasLeakSetup.cCommand,
     TAtlasLeakSetup.ArgumentsJson(AInfo.Project, True, AChoice, AFileReport), TAtlasIdeLeakSetup.cTimeoutMs,
     PlanAnswer(AInfo)) then
   begin
@@ -258,7 +258,7 @@ begin
     Report(TAtlasTestsTextId.LeakSetupNoProject, []);
     Exit;
   end;
-  if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Build,
+  if (TAtlasTestsHost.ActiveSession = nil) or not TAtlasTestsHost.RunServerCommandAsync(AScope, TAtlasFeature.Build,
     TAtlasLeakSetup.cCommand, TAtlasLeakSetup.ArgumentsJson(mProject, False, TAtlasLeakChoice.Simple, False),
     cTimeoutMs, StateAnswer(AScope)) then
   begin

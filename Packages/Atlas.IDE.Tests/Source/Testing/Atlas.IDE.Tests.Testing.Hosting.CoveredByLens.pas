@@ -33,7 +33,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tests.Testing.Run,
@@ -143,7 +143,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Tests.Testing.Hosting.Lens;
 
@@ -258,7 +258,7 @@ var
   mText: string;
 begin
   try
-    mSettings := TAtlasIdeSettings.Current;
+    mSettings := TAtlasSettings.Current;
     if not Wanted(mSettings) then
     begin
       Inc(FState.Generation);
@@ -539,7 +539,7 @@ begin
   ALine := '';
   Result := -1;
   mLineState := AContext.LineState;
-  if not TAtlasCoveredBy.Wanted(TAtlasIdeSettings.Current) or not SameText(AContext.FileName, FShownFile) or
+  if not TAtlasCoveredBy.Wanted(TAtlasSettings.Current) or not SameText(AContext.FileName, FShownFile) or
     (mLineState = nil) or (AContext.EditView = nil) or (AContext.EditView.Buffer = nil) then
   begin
     Exit;
@@ -632,7 +632,7 @@ var
   mHit: Integer;
 begin
   if (Button <> mbLeft) or (Shift * [ssShift, ssAlt] <> []) or not FShowing or
-    not Wanted(TAtlasIdeSettings.Current) then
+    not Wanted(TAtlasSettings.Current) then
   begin
     Exit;
   end;
@@ -642,7 +642,7 @@ begin
     Exit;
   end;
   mHit := -1;
-  if TAtlasCoveredBy.Wanted(TAtlasIdeSettings.Current) then
+  if TAtlasCoveredBy.Wanted(TAtlasSettings.Current) then
   begin
     mHit := HitIn(FPainted, X, Y);
   end;

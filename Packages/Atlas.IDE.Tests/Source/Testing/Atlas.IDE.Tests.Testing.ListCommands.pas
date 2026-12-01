@@ -119,7 +119,7 @@ uses
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Tests.Testing.ListFile,
   Atlas.IDE.Tests.Testing.ListView,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
@@ -569,7 +569,7 @@ end;
 
 class function TAtlasIdeTestLists.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.TestsLists;
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsLists;
 end;
 
 procedure TAtlasIdeTestLists.Connect(const ASource: TAtlasTestListSourceFunc; const AOnChanged: TProc);

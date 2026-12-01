@@ -80,9 +80,8 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
@@ -101,7 +100,7 @@ end;
 
 function TAtlasIdeBoundaryCases.Ask(const ACommand, AArgumentsJson: string; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(FScope,
+  Result := (TAtlasTestsHost.ActiveSession <> nil) and TAtlasTestsHost.RunServerCommandAsync(FScope,
     TAtlasFeature.Build, ACommand, AArgumentsJson, cTimeoutMs, ADone);
 end;
 
@@ -212,7 +211,7 @@ begin
   finally
     mValue.Free;
   end;
-  mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mOutcome := TAtlasTestsHost.ApplyEdit(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryEditAction));
   Result := mOutcome.Error = '';
   if not Result then
@@ -254,7 +253,7 @@ end;
 
 class function TAtlasIdeBoundaryCases.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.TestsBoundaryCases;
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsBoundaryCases;
 end;
 
 procedure TAtlasIdeBoundaryCases.OpenAtCursor;
@@ -281,7 +280,7 @@ function FindMethod(const AFileName, AMethod: string; out AUnit: TDUnitXUnit;
 var
   mIndex: Integer;
 begin
-  AUnit := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasIdeWorkspaceEdit.CurrentText(AFileName)));
+  AUnit := TDUnitXSource.Scan(TTextLines.SplitLines(TAtlasTestsHost.CurrentText(AFileName)));
   for mIndex := 0 to High(AUnit.Fixtures) do
   begin
     if AUnit.Find(AUnit.Fixtures[mIndex].Name, AMethod, AFixtureIndex, ATestIndex) then
@@ -355,7 +354,7 @@ begin
   FLine := ALine;
   mSelf := Self;
   if not Ask(TAtlasBoundaryCases.cCommand,
-    TAtlasBoundaryCases.RequestJson(FUri, ALine, TAtlasIdeSettings.Current.TestsBoundaryMax),
+    TAtlasBoundaryCases.RequestJson(FUri, ALine, TAtlasSettings.Current.TestsBoundaryMax),
     procedure(AAnswer: string)
     var
       mSuggestion: TAtlasBoundarySuggestion;

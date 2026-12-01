@@ -74,12 +74,13 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Debug, // TAtlasTestCompareHooks
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.OnSaveRuns,
   Atlas.IDE.Tests.Shell.Hooks,
+  Atlas.IDE.Tests.Shell.Services,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.Hosting.Lens,
   Atlas.IDE.Tests.Testing.Hosting.CoveredByLens,
@@ -111,7 +112,7 @@ var
 
 function TestsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and (GTests <> nil);
+  Result := TAtlasSettings.Current.TestRun and (GTests <> nil);
 end;
 
 function AffectedTestsVisible: Boolean;
@@ -426,7 +427,7 @@ end;
 
 function LeakSetupVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestsLeakSetup;
+  Result := TAtlasSettings.Current.TestsLeakSetup;
 end;
 
 procedure RunLeakSetup;
@@ -580,7 +581,7 @@ begin
     TAtlasFeaturePart.When('Tests',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.TestRun;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.TestRun;
       end, TestsStarted, StartTests, StopTests),
     // Testabdeckung (#275): liest nur einen Bericht, baut und startet nichts; unabhängig von tests.run.
     CoveragePart];
@@ -612,6 +613,7 @@ begin
   begin
     Exit;
   end;
+  TAtlasTestsShellServices.Use;
   mModule := TAtlasTestsModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -638,9 +640,15 @@ begin
   Result := True;
 end;
 
+/// <summary>Dienste von Base lösen (Regel 3).</summary>
+procedure ReleaseModule;
+begin
+  TAtlasTestsShellServices.Release;
+end;
+
 procedure UnregisterModule;
 begin
-  TAtlasModuleHost.Unregister(GScope, TAtlasTestsModule.cModuleId, HInstance, nil);
+  TAtlasModuleHost.Unregister(GScope, TAtlasTestsModule.cModuleId, HInstance, ReleaseModule);
 end;
 
 initialization

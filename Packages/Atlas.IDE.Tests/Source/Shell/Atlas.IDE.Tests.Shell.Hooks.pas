@@ -59,7 +59,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildPipeline,
@@ -174,7 +174,7 @@ end;
 
 function DebugWanted: Boolean;
 begin
-  Result := TAtlasTestDebug.DebugWanted(TAtlasIdeSettings.Current);
+  Result := TAtlasTestDebug.DebugWanted(TAtlasSettings.Current);
 end;
 
 /// <summary>Ende eines Laufs in die Projekt-Zusammenfassung (#69, Karte Tests) und an jeden IAtlasTestsListener

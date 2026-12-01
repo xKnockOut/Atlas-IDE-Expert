@@ -34,13 +34,9 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Tests.Testing.UnitMatch,
-  Atlas.Core.Commands.ProjectSelection,
   Atlas.Text.DUnitX,
-  Atlas.IDE.Problems.Files,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Texts;
@@ -57,7 +53,7 @@ begin
   begin
     for mCandidate in TAtlasTestUnitMatch.Candidates(mUnit, AFiles) do
     begin
-      mNames := TAtlasTestUnitMatch.Names(TDUnitXSource.Scan(TAtlasIdeProblemFiles.DiskLines(mCandidate)));
+      mNames := TAtlasTestUnitMatch.Names(TDUnitXSource.Scan(TAtlasTestsHost.DiskLines(mCandidate)));
       if Length(mNames) > 0 then
       begin
         Result := Result + [mCandidate];
@@ -71,25 +67,24 @@ end;
 
 class function TAtlasIdeTestUnitCommands.HasProjectUnits: Boolean;
 begin
-  Result := TAtlasProjectContext.Active and TAtlasProjectContext.Current.HasUnits;
+  Result := Length(TAtlasTestsHost.SelectedUnits) > 0;
 end;
 
 class procedure TAtlasIdeTestUnitCommands.RunProjectUnits(ATests: TAtlasIdeTests);
 var
-  mSelection: TAtlasProjectSelection;
-  mKey: string;
+  mSelected: TArray<string>;
   mTestUnits, mNames: TArray<string>;
 begin
-  mSelection := TAtlasProjectContext.Current;
-  if (ATests = nil) or not mSelection.HasUnits then
+  mSelected := TAtlasTestsHost.SelectedUnits;
+  if (ATests = nil) or (Length(mSelected) = 0) then
   begin
     Exit;
   end;
-  mTestUnits := FindUnitTests(mSelection.Units, TAtlasIdeProblemFiles.GroupFiles(mKey), mNames);
+  mTestUnits := FindUnitTests(mSelected, TAtlasTestsHost.GroupFiles, mNames);
   if Length(mTestUnits) = 0 then
   begin
-    TAtlasIdeHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsProjectNoTestUnit,
-      [ExtractFileName(mSelection.Units[0])]));
+    TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsProjectNoTestUnit,
+      [ExtractFileName(mSelected[0])]));
     Exit;
   end;
   // Das Testprojekt bestimmt die erste Testunit; die Namen gelten für alle gefundenen.
@@ -98,7 +93,7 @@ end;
 
 class procedure TAtlasIdeTestUnitCommands.NewTestUnitFor;
 var
-  mKey, mActive: string;
+  mActive: string;
   mUnits, mNames: TArray<string>;
   mUnit: string;
   mIndex: Integer;
@@ -106,14 +101,14 @@ var
   mCommands: IAtlasEditorCommands;
 begin
   // Anlegen und Öffnen übernehmen die Editor-Funktionen; ohne sie gibt es nichts zu wählen.
-  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) then
+  if not TAtlasTestsHost.FirstContribution(IAtlasEditorCommands, mCommands) then
   begin
     Exit;
   end;
-  mUnits := TAtlasTestUnitMatch.Units(TAtlasIdeProblemFiles.GroupFiles(mKey));
+  mUnits := TAtlasTestUnitMatch.Units(TAtlasTestsHost.GroupFiles);
   if Length(mUnits) = 0 then
   begin
-    TAtlasIdeHost.Message(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryNoUnits));
+    TAtlasTestsHost.Message(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryNoUnits));
     Exit;
   end;
   mNames := nil;

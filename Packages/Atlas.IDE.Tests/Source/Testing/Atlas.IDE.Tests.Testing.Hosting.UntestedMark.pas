@@ -16,7 +16,7 @@ uses
   System.Types,
   Vcl.Menus,
   ToolsAPI.Editor,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.CoveredBy;
 
 type
@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Tests.Testing.Untested,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Hosting.Lens,
@@ -126,7 +126,7 @@ begin
     mText := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoveredByIncomplete, [mText]);
   end;
   mTone := mColors.Muted;
-  if TAtlasUntested.Warn(mTested, mTotal, TAtlasIdeSettings.Current.TestsUntestedWarnPercent) then
+  if TAtlasUntested.Warn(mTested, mTotal, TAtlasSettings.Current.TestsUntestedWarnPercent) then
   begin
     mTone := mColors.Warn;
   end;
@@ -237,7 +237,7 @@ var
   mContext: INTACodeEditorPaintContext;
 begin
   if (FLine < 0) or (AContext.LogicalLineNum - 1 <> FLine) or not SameText(AContext.FileName, FFileName) or
-    not TAtlasUntested.Wanted(TAtlasIdeSettings.Current) or
+    not TAtlasUntested.Wanted(TAtlasSettings.Current) or
     not TAtlasUntested.Shown(FUnit.HasTestUnit, Length(FUnit.Methods)) then
   begin
     Exit;
@@ -278,7 +278,7 @@ var
 begin
   // Nur, wenn die Marke noch dort steht: gleiche Datei, nicht gescrollt.
   Result := not FRect.IsEmpty and PtInRect(FRect, Point(AX, AY)) and
-    TAtlasUntested.Wanted(TAtlasIdeSettings.Current) and StillShown;
+    TAtlasUntested.Wanted(TAtlasSettings.Current) and StillShown;
   if not Result then
   begin
     Exit;

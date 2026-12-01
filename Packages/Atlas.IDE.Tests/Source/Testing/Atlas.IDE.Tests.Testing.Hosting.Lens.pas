@@ -61,7 +61,7 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Run,
@@ -200,7 +200,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Elements,
   Atlas.Text.Lines,
   Atlas.ToolsApi.Editor.Refresh,
@@ -285,7 +285,7 @@ var
   mText: string;
 begin
   try
-    if not Wanted(TAtlasIdeSettings.Current) then
+    if not Wanted(TAtlasSettings.Current) then
     begin
       Clear;
       Exit;
@@ -433,7 +433,7 @@ var
   mSlowMs: Integer;
 begin
   ASlow := False;
-  if not TAtlasIdeSettings.Current.TestsShowDuration or (AStatus = TAtlasTestStatus.Unknown) then
+  if not TAtlasSettings.Current.TestsShowDuration or (AStatus = TAtlasTestStatus.Unknown) then
   begin
     Exit(ACaption);
   end;
@@ -441,7 +441,7 @@ begin
   mTexts.Duration := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDuration);
   mTexts.Slow := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensSlow);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
-  mSlowMs := TAtlasTestLens.SlowLimit(AStatus, ATally.IsStale, TAtlasIdeSettings.Current.TestsSlowMs);
+  mSlowMs := TAtlasTestLens.SlowLimit(AStatus, ATally.IsStale, TAtlasSettings.Current.TestsSlowMs);
   Result := ATally.WithDuration(ACaption, mSlowMs, mTexts, ASlow);
 end;
 
@@ -638,7 +638,7 @@ begin
   ALine := '';
   Result := -1;
   mLineState := AContext.LineState;
-  if not Wanted(TAtlasIdeSettings.Current) or not SameText(AContext.FileName, FScannedFile) or
+  if not Wanted(TAtlasSettings.Current) or not SameText(AContext.FileName, FScannedFile) or
     (mLineState = nil) or (AContext.EditView = nil) or (AContext.EditView.Buffer = nil) then
   begin
     Exit;
@@ -757,7 +757,7 @@ begin
   end;
   mAccent := TAtlasColors.ForBackground(ABack).Accent;
   mLeft := ALeft;
-  if TAtlasTestDebug.LensDebugWanted(TAtlasIdeSettings.Current) then
+  if TAtlasTestDebug.LensDebugWanted(TAtlasSettings.Current) then
   begin
     FItems[AIndex].Rects[TAtlasTestLensButton.Debug] := TAtlasIdeLensPill.Draw(AContext.Canvas, ARow,
       TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDebug), mAccent, ABack, mLeft);
@@ -772,7 +772,7 @@ begin
   end;
   // „Tabelle“ (#1879) an einer Methode mit [TestCase].
   mText := '';
-  if Assigned(FOnTable) and TAtlasIdeSettings.Current.TestsCaseTable then
+  if Assigned(FOnTable) and TAtlasSettings.Current.TestsCaseTable then
   begin
     mText := CasesCaption(FTests, FUnitName, FItems[AIndex].Mark.Selection, FItems[AIndex].Mark.Expected);
   end;
@@ -874,7 +874,7 @@ var
   mButton: TAtlasTestLensButton;
 begin
   if (Button <> mbLeft) or (Shift * [ssShift, ssCtrl, ssAlt] <> []) or not FShowing or (FUnitName = '') or
-    not Wanted(TAtlasIdeSettings.Current) then
+    not Wanted(TAtlasSettings.Current) then
   begin
     Exit;
   end;

@@ -46,10 +46,10 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.Access;
 
 const
   // Der Server begrenzt sich auf 60 s; etwas Luft für Index und Antwort.
@@ -190,13 +190,13 @@ begin
     FOutput.ShowView;
     Exit;
   end;
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   mSelf := Self;
   mState := FStateRef;
-  FState.Busy := Assigned(FScopeOf) and TAtlasIdeHost.RunRequestAsync(FScopeOf(), TAtlasFeature.Build,
-    TAtlasServerRequest.Create(TAtlasUntested.cProjectMethod,
+  FState.Busy := Assigned(FScopeOf) and TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.Build,
+    TAtlasUntested.cProjectMethod,
     TAtlasUntested.ProjectParams(TLspSessionJson.PathToUri(mFileName), mSettings.TestsCoveredByDepth,
-    mSettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState)),
+    mSettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState),
     procedure(AJson: string)
     begin
       // Der Befehl kann vor der Antwort gehen (Tests ausführen aus): dann nichts mehr anfassen (Regel 3).

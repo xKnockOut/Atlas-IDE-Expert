@@ -60,7 +60,7 @@ uses
   Winapi.Windows,
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.ExplorerController,
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
@@ -133,7 +133,7 @@ end;
 
 function ExplorerVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeTestExplorer.Wanted and (GExplorer <> nil);
+  Result := TAtlasSettings.Current.TestRun and TAtlasIdeTestExplorer.Wanted and (GExplorer <> nil);
 end;
 
 procedure ShowExplorer;
@@ -146,7 +146,7 @@ end;
 
 function FlakyVisible: Boolean;
 begin
-  Result := ExplorerVisible and TAtlasIdeSettings.Current.TestsFlaky;
+  Result := ExplorerVisible and TAtlasSettings.Current.TestsFlaky;
 end;
 
 procedure ShowFlaky;
@@ -186,7 +186,7 @@ var
 begin
   Result := nil;
   // Die Testlisten leben mit dem Läufer; dazu tests.run.
-  if (GLists = nil) or not TAtlasIdeSettings.Current.TestRun then
+  if (GLists = nil) or not TAtlasSettings.Current.TestRun then
   begin
     Exit;
   end;
@@ -208,14 +208,14 @@ var
 begin
   Result := nil;
   // Zuletzt benutzte Testliste (#2167): ohne Liste geht die Taste an die IDE weiter.
-  if not TAtlasIdeTestLists.Wanted or (TAtlasIdeSettings.Current.TestsListsRunKey = 0) then
+  if not TAtlasIdeTestLists.Wanted or (TAtlasSettings.Current.TestsListsRunKey = 0) then
   begin
     Exit;
   end;
   mKey := Default(TAtlasModuleKey);
   mKey.Id := 'Atlas.RunLastTestList';
   mKey.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsRunLast);
-  mKey.Key := TAtlasIdeSettings.Current.TestsListsRunKey;
+  mKey.Key := TAtlasSettings.Current.TestsListsRunKey;
   mKey.Attempt := RunLastList;
   Result := [mKey];
 end;

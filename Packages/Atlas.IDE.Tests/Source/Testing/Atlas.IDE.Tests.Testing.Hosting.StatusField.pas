@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service;
@@ -330,8 +330,8 @@ end;
 
 class function TAtlasIdeTestStatusField.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.EditorStatusBar and
-    TAtlasIdeSettings.Current.EditorStatusBarTests;
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.EditorStatusBar and
+    TAtlasSettings.Current.EditorStatusBarTests;
 end;
 
 procedure TAtlasIdeTestStatusField.ApplySettings;

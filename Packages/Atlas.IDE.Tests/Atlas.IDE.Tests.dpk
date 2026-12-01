@@ -136,6 +136,8 @@ contains
   Atlas.IDE.Tests.Shell.Results in 'Source\Shell\Atlas.IDE.Tests.Shell.Results.pas',
   Atlas.IDE.Tests.Shell.Explorer in 'Source\Shell\Atlas.IDE.Tests.Shell.Explorer.pas',
   Atlas.IDE.Tests.Testing.LeakSetupCommand in 'Source\Testing\Atlas.IDE.Tests.Testing.LeakSetupCommand.pas',
-  Atlas.IDE.Tests.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas';
+  Atlas.IDE.Tests.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas',
+  Atlas.IDE.Tests.Testing.Host in 'Source\Testing\Atlas.IDE.Tests.Testing.Host.pas',
+  Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas';
 
 end.

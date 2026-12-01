@@ -43,13 +43,10 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tests.Testing.FromDebugStop,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -69,22 +66,13 @@ type
 
 /// <summary>Quelle des Halts aus der Registry; nil ohne Modul.</summary>
 function StopSource: IAtlasDebugStopSource;
-var
-  mFound: IInterface;
 begin
-  Result := nil;
-  for mFound in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasDebugStopSource) do
-  begin
-    if Supports(mFound, IAtlasDebugStopSource, Result) then
-    begin
-      Exit;
-    end;
-  end;
+  TAtlasTestsHost.FirstContribution(IAtlasDebugStopSource, Result);
 end;
 
 procedure Fail(const AReason: string);
 begin
-  TAtlasIdeHost.Warning(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugFailed, [AReason]));
+  TAtlasTestsHost.Warning(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugFailed, [AReason]));
 end;
 
 function NoAnswer: string;
@@ -95,11 +83,11 @@ end;
 /// <summary>Befehl des Servers im Hintergrund; ADone im Hauptthread, solange der Scope offen ist.</summary>
 procedure Ask(const ARun: TStopRun; const AMode: string; const ADone: TProc<string>);
 begin
-  if not TAtlasIdeHost.RunServerCommandAsync(ARun.Scope, TAtlasFeature.Generate,
+  if not TAtlasTestsHost.RunServerCommandAsync(ARun.Scope, TAtlasFeature.Generate,
     TAtlasTestFromDebugStop.cServerCommand, TAtlasTestFromDebugStop.Arguments(ARun.Uri, ARun.Line, AMode,
     ARun.Description, ARun.Choice), cTimeoutMs, ADone) then
   begin
-    TAtlasIdeHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugBusy));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugBusy));
   end;
 end;
 
@@ -119,12 +107,12 @@ begin
   end;
   for mIndex := 0 to High(ARun.Description.Rows) do
   begin
-    if ARun.Description.Rows[mIndex].Field and not TAtlasIdeSettings.Current.TestsFromDebugStopFields then
+    if ARun.Description.Rows[mIndex].Field and not TAtlasSettings.Current.TestsFromDebugStopFields then
     begin
       Continue;
     end;
     if mSource.Evaluate(TAtlasTestFromDebugStop.Expression(ARun.Description.Rows[mIndex]),
-      TAtlasIdeSettings.Current.TestsFromDebugStopProperties, mText) then
+      TAtlasSettings.Current.TestsFromDebugStopProperties, mText) then
     begin
       ARun.Description.Rows[mIndex].Text := mText;
     end;
@@ -138,9 +126,9 @@ var
   mLine: Integer;
 begin
   mFileName := TLspSession.UriToPath(ACreated.Uri);
-  mLine := TAtlasTestFromDebugStop.TestLine(TAtlasIdeWorkspaceEdit.CurrentText(mFileName), ACreated.Fixture,
+  mLine := TAtlasTestFromDebugStop.TestLine(TAtlasTestsHost.CurrentText(mFileName), ACreated.Fixture,
     ACreated.TestName);
-  TAtlasIdeHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugCreated, [ACreated.TestName,
+  TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugCreated, [ACreated.TestName,
     ExtractFileName(mFileName)]));
   if mLine >= 0 then
   begin
@@ -168,7 +156,7 @@ begin
   finally
     mValue.Free;
   end;
-  mError := TAtlasIdeWorkspaceEdit.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mError := TAtlasTestsHost.ApplyEdit(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugTitle)).Error;
   if mError <> '' then
   begin
@@ -238,7 +226,7 @@ end;
 
 class function TAtlasIdeTestFromDebug.Visible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestsFromDebugStop and (StopSource <> nil);
+  Result := TAtlasSettings.Current.TestsFromDebugStop and (StopSource <> nil);
 end;
 
 class procedure TAtlasIdeTestFromDebug.Run(const AScope: IAtlasModuleScope);
@@ -249,16 +237,16 @@ begin
   mSource := StopSource;
   if mSource = nil then
   begin
-    TAtlasIdeHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugNoSource));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugNoSource));
     Exit;
   end;
   mRun := Default(TStopRun);
   if not mSource.StopFrame(mRun.Frame) then
   begin
-    TAtlasIdeHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugNotStopped));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugNotStopped));
     Exit;
   end;
-  if TAtlasIdeHost.ActiveSession = nil then
+  if TAtlasTestsHost.ActiveSession = nil then
   begin
     Fail(NoAnswer);
     Exit;
@@ -268,7 +256,7 @@ begin
   mRun.Line := mRun.Frame.Line - 1;
   mRun.Choice.ExceptionClass := mRun.Frame.ExceptionClass;
   mRun.Choice.Raises := mRun.Frame.ExceptionClass <> '';
-  mRun.Choice.MaxArray := TAtlasIdeSettings.Current.TestsFromDebugStopMaxArray;
+  mRun.Choice.MaxArray := TAtlasSettings.Current.TestsFromDebugStopMaxArray;
   mRun.Choice.StoppedAt := FormatDateTime('yyyy-mm-dd hh:nn', Now, TFormatSettings.Invariant);
   Ask(mRun, TAtlasTestFromDebugStop.cModeDescribe, Located(mRun));
 end;

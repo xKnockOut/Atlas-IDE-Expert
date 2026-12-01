@@ -51,10 +51,10 @@ uses
   System.DateUtils,
   Atlas.Text.TestRunFile,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Log,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects;
 
 /// <summary>Fundstellen der roten Tests in ARun.</summary>
@@ -64,7 +64,7 @@ var
 begin
   Result := nil;
   for mFailure in TAtlasTestRun.Failures(ARun, TAtlasIdeTestProjects.UnitFiles(ATarget.Project),
-    TAtlasIdeFiles.LineReader(), TAtlasIdeSettings.Current.TestsFailureAtAssert) do
+    TAtlasIdeFiles.LineReader(), TAtlasSettings.Current.TestsFailureAtAssert) do
   begin
     Result := Result + [TAtlasTestPlace.Make(mFailure.Test.FullName, mFailure.FileName, mFailure.Line)];
   end;
@@ -108,7 +108,7 @@ end;
 
 class function TAtlasIdeTestLastRun.FileOf(const AProject: string): string;
 begin
-  Result := TPath.Combine(Folder, TAtlasProjectSummaries.KeyOf(AProject) + '.json');
+  Result := TPath.Combine(Folder, TAtlasTestsHost.ProjectKey(AProject) + '.json');
 end;
 
 procedure TAtlasIdeTestLastRun.Save(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -124,9 +124,9 @@ begin
   mParts.Run := ARun;
   mParts.Places := PlacesOf(ATarget, ARun);
   mParts.Units := UnitsOf(ATarget, ARun);
-  if TAtlasIdeSettings.Current.TestsLog then
+  if TAtlasSettings.Current.TestsLog then
   begin
-    mParts.Log := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasIdeSettings.Current.TestsLogMaxLines);
+    mParts.Log := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasSettings.Current.TestsLogMaxLines);
   end;
   mParts.FinishedAtUtc := TTimeZone.Local.ToUniversalTime(Now);
   if Assigned(FFlakyFor) then
@@ -144,7 +144,7 @@ end;
 
 procedure TAtlasIdeTestLastRun.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
 begin
-  if TAtlasIdeSettings.Current.TestsLastRun and (ATarget.Project <> '') then
+  if TAtlasSettings.Current.TestsLastRun and (ATarget.Project <> '') then
   begin
     try
       Save(ATarget, ARun);

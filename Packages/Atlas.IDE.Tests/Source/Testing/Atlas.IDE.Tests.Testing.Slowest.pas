@@ -45,8 +45,8 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Tests.Testing.Durations,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Results.Commands,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
   Atlas.IDE.Tests.Testing.Texts;
@@ -78,7 +78,7 @@ begin
     Exit;
   end;
   // LocateByName zählt ab 1, der Editor ab 0.
-  TAtlasIdeResults.Open(mFileName, Max(mLine - 1, 0), 0);
+  TAtlasIdeNavigation.GoToLocation(mFileName, Max(mLine - 1, 0), 0);
 end;
 
 procedure TAtlasIdeTestSlowest.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -100,11 +100,11 @@ var
   mRows: TArray<TAtlasTestSlowRow>;
   mSlowMs, mChosen: Integer;
 begin
-  if not TAtlasIdeSettings.Current.TestsShowDuration then
+  if not TAtlasSettings.Current.TestsShowDuration then
   begin
     Exit;
   end;
-  mSlowMs := TAtlasIdeSettings.Current.TestsSlowMs;
+  mSlowMs := TAtlasSettings.Current.TestsSlowMs;
   mRows := TAtlasTestDurations.Rows(FCases, mSlowMs, FormatSettings.DecimalSeparator);
   if Length(mRows) = 0 then
   begin

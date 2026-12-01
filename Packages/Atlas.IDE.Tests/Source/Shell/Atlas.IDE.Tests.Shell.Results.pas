@@ -42,7 +42,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.StaleTracker,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Slowest,
@@ -97,12 +97,12 @@ end;
 /// <summary>Läufer gestartet (die Kette lebt mit ihm) und Einstellung tests.run an.</summary>
 function ResultsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and (GStale <> nil);
+  Result := TAtlasSettings.Current.TestRun and (GStale <> nil);
 end;
 
 function StaleTestsVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasIdeSettings.Current.TestsStale;
+  Result := ResultsVisible and TAtlasSettings.Current.TestsStale;
 end;
 
 procedure RunStale;
@@ -115,7 +115,7 @@ end;
 
 function CompareVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasIdeSettings.Current.TestsCompare;
+  Result := ResultsVisible and TAtlasSettings.Current.TestsCompare;
 end;
 
 procedure CompareValues;
@@ -128,7 +128,7 @@ end;
 
 function SlowestVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasIdeSettings.Current.TestsShowDuration;
+  Result := ResultsVisible and TAtlasSettings.Current.TestsShowDuration;
 end;
 
 procedure ShowSlowest;
@@ -141,7 +141,7 @@ end;
 
 function ApprovalFilesVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasIdeSettings.Current.TestsApprovalFiles;
+  Result := ResultsVisible and TAtlasSettings.Current.TestsApprovalFiles;
 end;
 
 procedure CleanApprovalFiles;

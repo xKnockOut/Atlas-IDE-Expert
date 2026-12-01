@@ -80,7 +80,7 @@ uses
   ToolsAPI,
   Atlas.Text.Coverage,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasIdeTestCoverage }
@@ -97,7 +97,7 @@ end;
 
 function TAtlasIdeTestCoverage.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestCoverage and Loaded;
+  Result := TAtlasSettings.Current.TestCoverage and Loaded;
 end;
 
 procedure TAtlasIdeTestCoverage.Track(const AFileName, AText: string; AOpened: Boolean);

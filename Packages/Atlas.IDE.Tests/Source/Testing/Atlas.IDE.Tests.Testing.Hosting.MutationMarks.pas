@@ -68,7 +68,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Lines,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -86,7 +86,7 @@ end;
 
 function TAtlasIdeMutationMarks.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestsMutation and TAtlasIdeSettings.Current.TestsMutationMarks and
+  Result := TAtlasSettings.Current.TestsMutation and TAtlasSettings.Current.TestsMutationMarks and
     (TAtlasIdeMutationRun.Current <> nil);
 end;
 

@@ -47,7 +47,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Tests.Testing.MutationPlan,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Shell.Hooks,
   Atlas.IDE.Tests.Testing.Hosting.CoverageMarks,
   Atlas.IDE.Tests.Testing.Contract,
@@ -66,7 +66,7 @@ begin
   Result := TAtlasFeaturePart.When('TestCoverage',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.TestCoverage;
+      Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.TestCoverage;
     end, TAtlasIdeTestCoverage.Started, TAtlasIdeTestCoverage.Start, TAtlasIdeTestCoverage.Stop);
 end;
 
@@ -78,7 +78,7 @@ end;
 
 function CoverageVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestCoverage and TAtlasIdeTestCoverage.Started;
+  Result := TAtlasSettings.Current.TestCoverage and TAtlasIdeTestCoverage.Started;
 end;
 
 function CoverageClearVisible: Boolean;
@@ -123,7 +123,7 @@ end;
 /// <summary>Mutationslauf gewünscht: tests.mutation, tests.run und ein Lauf angelegt (mit dem Läufer).</summary>
 function MutationVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.TestsMutation and (GMutation <> nil);
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsMutation and (GMutation <> nil);
 end;
 
 function MutationIdle: Boolean;

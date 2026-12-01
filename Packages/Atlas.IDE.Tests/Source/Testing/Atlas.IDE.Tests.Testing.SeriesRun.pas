@@ -101,9 +101,9 @@ uses
   System.Math,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Texts,
@@ -194,7 +194,7 @@ var
   mAlive: TAlive;
   mKeep: IInterface;
 begin
-  if not TAtlasTestDebug.RunWanted(TAtlasIdeSettings.Current) then
+  if not TAtlasTestDebug.RunWanted(TAtlasSettings.Current) then
   begin
     FTests.Say(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
     Exit;
@@ -421,7 +421,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTestsSeriesMenu.AskCount(TAtlasIdeSettings.Current.TestsRepeatCount,
+  if not TAtlasTestsSeriesMenu.AskCount(TAtlasSettings.Current.TestsRepeatCount,
     TAtlasPluginSettings.cMinTestsRepeatCount, TAtlasPluginSettings.cMaxTestsRepeatCount, mText) then
   begin
     Exit;

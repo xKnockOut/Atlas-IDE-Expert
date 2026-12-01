@@ -120,9 +120,9 @@ uses
   Atlas.IDE.Tests.Testing.MutationShadow,
   Atlas.IDE.Tests.Testing.Mutants,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Tests.Testing.Projects;
 
@@ -270,8 +270,8 @@ begin
   FState.Active := True;
   FAlive.Cancelled := False;
   Inc(FVersion);
-  mOperators := TAtlasMutationPlan.OperatorsOf(TAtlasIdeSettings.Current.TestsMutationOperators);
-  if not TAtlasIdeHost.RunServerCommandAsync(FScope, TAtlasFeature.Build, TAtlasMutationPlan.cCommand,
+  mOperators := TAtlasMutationPlan.OperatorsOf(TAtlasSettings.Current.TestsMutationOperators);
+  if not TAtlasTestsHost.RunServerCommandAsync(FScope, TAtlasFeature.Build, TAtlasMutationPlan.cCommand,
     TAtlasMutationPlan.RequestJson(TLspSessionJson.PathToUri(FState.FileName), mOperators), cServerTimeoutMs,
     AnswerProc(Self, FAlive, FAliveRef)) then
   begin
@@ -450,7 +450,7 @@ begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationNoUnit));
     Exit;
   end;
-  if TAtlasIdeHost.ActiveSession = nil then
+  if TAtlasTestsHost.ActiveSession = nil then
   begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationNoServer));
     Exit;

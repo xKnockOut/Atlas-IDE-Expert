@@ -6,7 +6,7 @@
 //   Testunit (Puffer der IDE, sonst Platte) an den Verlauf des Testprojekts
 //   (Atlas.IDE.Tests.Testing.Flaky) und schreibt ihn in
 //   %LOCALAPPDATA%\Atlas\projects\tests-history\<Schlüssel>.json (Schlüssel
-//   wie die Projekt-Zusammenfassung, TAtlasProjectSummaries.KeyOf). Den Lauf
+//   wie die Projekt-Zusammenfassung, TAtlasTestsHost.ProjectKey). Den Lauf
 //   reicht es danach an ANext weiter.
 // - Ist ein Test, der beim Lauf davor rot war, jetzt grün, wackelt aber
 //   (etwa nach „Fehlgeschlagene erneut ausführen“), steht in der
@@ -81,10 +81,10 @@ uses
   System.DateUtils,
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Projects.Summary,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -118,7 +118,7 @@ begin
   end;
   mHistory := TAtlasTestHistory.Create;
   FHistories.Add(mKey, mHistory);
-  mHistory.MaxRuns := TAtlasIdeSettings.Current.TestsFlakyRuns;
+  mHistory.MaxRuns := TAtlasSettings.Current.TestsFlakyRuns;
   // Fehlt die Datei oder ist sie unbrauchbar, beginnt der Verlauf leer; eine gesperrte bleibt unangetastet.
   if not TAtlasDataFile.Writable(TAtlasDataFile.Load(FileOf(AProject), cKind,
     function(const AText: string): Boolean
@@ -147,8 +147,8 @@ end;
 
 class function TAtlasIdeFlakyTests.FileOf(const AProject: string): string;
 begin
-  Result := TAtlasProjectSummaries.FileFor(TPath.Combine(TAtlasProjectSummaries.DefaultFolder, cFolderName),
-    AProject);
+  Result := TPath.Combine(TPath.Combine(TAtlasTestsHost.SummaryFolder, cFolderName),
+    TAtlasTestsHost.ProjectKey(AProject) + '.json');
 end;
 
 /// <summary>Kurzer Name eines Tests (Fixture.Methode) aus ACases zum Schlüssel AKey; sonst der Schlüssel.</summary>
@@ -190,10 +190,10 @@ var
   mFileName: string;
   mNow: TDateTime;
 begin
-  if TAtlasIdeSettings.Current.TestsFlaky and (ATarget.Project <> '') and (Length(ARun.Cases) > 0) then
+  if TAtlasSettings.Current.TestsFlaky and (ATarget.Project <> '') and (Length(ARun.Cases) > 0) then
   begin
     mHistory := HistoryOf(ATarget.Project);
-    mHistory.MaxRuns := TAtlasIdeSettings.Current.TestsFlakyRuns;
+    mHistory.MaxRuns := TAtlasSettings.Current.TestsFlakyRuns;
     mNow := TTimeZone.Local.ToUniversalTime(Now);
     mDone := nil;
     mKeys := nil;
@@ -231,7 +231,7 @@ var
   mKeys: TArray<string>;
 begin
   Result := nil;
-  if not TAtlasIdeSettings.Current.TestsFlaky or (Length(AUnit.Fixtures) = 0) then
+  if not TAtlasSettings.Current.TestsFlaky or (Length(AUnit.Fixtures) = 0) then
   begin
     Exit;
   end;
@@ -270,7 +270,7 @@ var
 begin
   AFailed := 0;
   ARuns := 0;
-  if not TAtlasIdeSettings.Current.TestsFlaky or (AProject = '') then
+  if not TAtlasSettings.Current.TestsFlaky or (AProject = '') then
   begin
     Exit(False);
   end;

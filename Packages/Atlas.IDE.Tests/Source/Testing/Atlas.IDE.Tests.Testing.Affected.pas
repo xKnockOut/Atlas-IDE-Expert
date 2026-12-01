@@ -80,7 +80,6 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -89,9 +88,8 @@ uses
   Atlas.IDE.Tests.Testing.AffectedHook,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service;
 
 { TAtlasIdeAffectedTests }
@@ -123,12 +121,12 @@ begin
   end;
   if AError <> '' then
   begin
-    TAtlasIdeResults.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsAffectedFailed, [AError]));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsAffectedFailed, [AError]));
     Exit;
   end;
   for mLine in Lines(AFound) do
   begin
-    TAtlasIdeResults.Say(mLine);
+    TAtlasTestsHost.Warning(mLine);
   end;
   if AFound.All then
   begin
@@ -153,7 +151,7 @@ begin
       mBranching: IAtlasVcsBranching;
       mHooks, mGitDir: string;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(AFolder);
+      mVcs := TAtlasTestsHost.VcsForFolder(AFolder);
       if Supports(mVcs, IAtlasVcsBranching, mBranching) and
         (mBranching.HookFolders(mHooks, mGitDir) = TAtlasVcsOutcome.Ok) and
         (TAtlasAffectedHook.State(mHooks) = TAtlasAffectedHookState.Own) then
@@ -175,7 +173,7 @@ begin
     end;
   end;
   FReported := FReported + [AHooksDir];
-  TAtlasIdeResults.Say(AText);
+  TAtlasTestsHost.Warning(AText);
 end;
 
 class procedure TAtlasIdeAffectedTests.Install(const AHooks: TAtlasAffectedTestsHooks);
@@ -195,7 +193,7 @@ end;
 
 class function TAtlasIdeAffectedTests.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestsAffected and TAtlasIdeSettings.Current.TestRun;
+  Result := TAtlasSettings.Current.TestsAffected and TAtlasSettings.Current.TestRun;
 end;
 
 class procedure TAtlasIdeAffectedTests.Run;
@@ -206,26 +204,26 @@ var
 begin
   if not Enabled then
   begin
-    TAtlasIdeResults.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedOff));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedOff));
     Exit;
   end;
-  mSession := TAtlasIdeResults.Session;
+  mSession := TAtlasTestsHost.ActiveSession;
   if mSession = nil then
   begin
-    TAtlasIdeResults.Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
+    TAtlasTestsHost.Warning(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
   end;
   mFileName := TAtlasIdeFiles.ActiveProjectFile;
   if mFileName = '' then
   begin
-    TAtlasIdeResults.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedNoProject));
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedNoProject));
     Exit;
   end;
   // git bzw. svn vergleichen die gespeicherten Dateien; der Server liest sie für die Zuordnung ebenfalls von der
   // Platte. Ungespeicherte Änderungen zählen erst nach dem Speichern.
   Inc(FRequest);
   mRequest := FRequest;
-  TAtlasIdeResults.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedRunning));
+  TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedRunning));
   Spawn(
     procedure
     var
@@ -257,7 +255,7 @@ var
   mFiles: TArray<string>;
   mDone: TAtlasAffectedDone;
 begin
-  mSession := TAtlasIdeResults.Session;
+  mSession := TAtlasTestsHost.ActiveSession;
   Result := (mSession <> nil) and (Length(AFiles) > 0);
   if not Result then
   begin
@@ -325,7 +323,7 @@ begin
       mBranching: IAtlasVcsBranching;
       mHooks, mGitDir, mText: string;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mFolder);
+      mVcs := TAtlasTestsHost.VcsForFolder(mFolder);
       // SVN hat keine Hooks auf dem Client: Nur Git kennt HookFolders.
       if not Supports(mVcs, IAtlasVcsBranching, mBranching) or
         (mBranching.HookFolders(mHooks, mGitDir) <> TAtlasVcsOutcome.Ok) then
@@ -362,7 +360,7 @@ class procedure TAtlasIdeAffectedTests.ApplySettings;
 var
   mProject: string;
 begin
-  if TAtlasIdeSettings.Current.TestsAffectedBeforeCommit and Enabled then
+  if TAtlasSettings.Current.TestsAffectedBeforeCommit and Enabled then
   begin
     if Assigned(FHooks.ResolveTarget) then
     begin

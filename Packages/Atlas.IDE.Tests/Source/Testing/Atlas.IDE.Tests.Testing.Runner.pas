@@ -59,7 +59,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Projects,
@@ -196,7 +196,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX.CommandLine,
   Atlas.IDE.Tests.Testing.Debug,
@@ -381,7 +381,7 @@ begin
   // Abgebrochen oder Zeitgrenze: kein Bericht zu lesen.
   if (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
   begin
-    mRun := TAtlasTestLeaks.Shown(TTestResults.Parse(AExe.Xml), TAtlasIdeSettings.Current.TestsLeaks);
+    mRun := TAtlasTestLeaks.Shown(TTestResults.Parse(AExe.Xml), TAtlasSettings.Current.TestsLeaks);
   end;
   case TAtlasTestRun.FinishOf(AOutcome, mRun.Valid) of
     TAtlasTestFinish.Cancelled:
@@ -413,20 +413,20 @@ end;
 
 procedure TAtlasIdeTests.RunAll;
 begin
-  if not TAtlasIdeSettings.Current.TestRun then
+  if not TAtlasSettings.Current.TestRun then
   begin
     Exit;
   end;
   ResolveProject('',
     procedure(const AProject: IOTAProject)
     begin
-      Start(AProject, nil, TAtlasIdeSettings.Current.TestsBuildFirst);
+      Start(AProject, nil, TAtlasSettings.Current.TestsBuildFirst);
     end);
 end;
 
 procedure TAtlasIdeTests.RunFailed;
 begin
-  if not TAtlasIdeSettings.Current.TestRun then
+  if not TAtlasSettings.Current.TestRun then
   begin
     Exit;
   end;
@@ -444,7 +444,7 @@ begin
         Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoFailed, [ProjectName(AProject.FileName)]));
         Exit;
       end;
-      Start(AProject, Tests, TAtlasIdeSettings.Current.TestsBuildFirst);
+      Start(AProject, Tests, TAtlasSettings.Current.TestsBuildFirst);
     end);
 end;
 
@@ -453,12 +453,12 @@ var
   mTests: TArray<string>;
   mBuildFirst: Boolean;
 begin
-  if not TAtlasIdeSettings.Current.TestRun then
+  if not TAtlasSettings.Current.TestRun then
   begin
     Exit;
   end;
   mTests := ATests;
-  mBuildFirst := AAlwaysBuild or TAtlasIdeSettings.Current.TestsBuildFirst;
+  mBuildFirst := AAlwaysBuild or TAtlasSettings.Current.TestsBuildFirst;
   ResolveProject(AFileName,
     procedure(const AProject: IOTAProject)
     begin
@@ -472,7 +472,7 @@ var
 begin
   Result := False;
   AReason := '';
-  if not TAtlasIdeSettings.Current.TestRun then
+  if not TAtlasSettings.Current.TestRun then
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonTestsOff);
     Exit;
@@ -522,7 +522,7 @@ begin
   begin
     // Das Ende meldet die Ausgabe, auch wenn Start sofort abbricht (Plattform, Build abgelehnt).
     FOutput.BeginQuiet;
-    Start(mProject, ATests, ABuildFirst and TAtlasIdeSettings.Current.TestsBuildFirst);
+    Start(mProject, ATests, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst);
     Result := True;
   end;
 end;
@@ -536,7 +536,7 @@ begin
     Exit;
   end;
   mProject := ProjectByFile(AProject.FileName);
-  if not TAtlasTestRun.ShouldRunAfterBuild(TAtlasIdeSettings.Current, ASucceeded, AProject.Background,
+  if not TAtlasTestRun.ShouldRunAfterBuild(TAtlasSettings.Current, ASucceeded, AProject.Background,
     AProject.RequestedBy, mProject <> nil) then
   begin
     Exit;
@@ -744,7 +744,7 @@ begin
   mFactory := FNewRunner;
   mAlive := FAlive;
   mKeep := FAliveRef;
-  mLog := TAtlasIdeSettings.Current.TestsLog;
+  mLog := TAtlasSettings.Current.TestsLog;
   FBusy := True;
   Inc(FVersion);
   FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsStarted, [ProjectName(mTarget.Project),
@@ -804,7 +804,7 @@ begin
       TAtlasTestLeaks.TotalBytes(mLeaked)]));
   end;
   // Lecks am Programmende (#1774): keinem Test zuzuordnen, nur mit tests.leaks.
-  if (ALeakText = '') or not TAtlasIdeSettings.Current.TestsLeaks then
+  if (ALeakText = '') or not TAtlasSettings.Current.TestsLeaks then
   begin
     Exit;
   end;
@@ -825,9 +825,9 @@ var
   mUnitFiles: TAtlasTestUnitFile;
 begin
   // Fehlschlag an der Assert-Zeile, dahinter „erwartet …, erhalten …“ (#1771).
-  mAtAssert := TAtlasIdeSettings.Current.TestsFailureAtAssert;
+  mAtAssert := TAtlasSettings.Current.TestsFailureAtAssert;
   mInline := '';
-  if mAtAssert and TAtlasIdeSettings.Current.TestsFailureInline then
+  if mAtAssert and TAtlasSettings.Current.TestsFailureInline then
   begin
     mInline := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsInlineValues);
   end;

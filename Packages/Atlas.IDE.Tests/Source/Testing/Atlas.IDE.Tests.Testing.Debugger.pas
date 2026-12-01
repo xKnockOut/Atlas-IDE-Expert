@@ -113,7 +113,7 @@ uses
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
@@ -326,7 +326,7 @@ begin
   mXmlFile := TPath.Combine(TPath.GetTempPath, 'atlas-debug-' +
     TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '') + '.xml');
   FXmlFile := mXmlFile;
-  if TAtlasTestDebug.BreakWanted(TAtlasIdeSettings.Current, FSelection) then
+  if TAtlasTestDebug.BreakWanted(TAtlasSettings.Current, FSelection) then
   begin
     SetBreakpoint;
   end;
@@ -530,7 +530,7 @@ var
   mAlive: TAlive;
   mKeep: IInterface;
 begin
-  if not TAtlasTestDebug.DebugWanted(TAtlasIdeSettings.Current) or (Length(ASelection.Names) = 0) then
+  if not TAtlasTestDebug.DebugWanted(TAtlasSettings.Current) or (Length(ASelection.Names) = 0) then
   begin
     Exit;
   end;
@@ -571,7 +571,7 @@ end;
 
 procedure TAtlasIdeTestDebugger.Run(const AFileName: string; const ASelection: TAtlasTestSelection);
 begin
-  if not TAtlasTestDebug.RunWanted(TAtlasIdeSettings.Current) or (Length(ASelection.Names) = 0) then
+  if not TAtlasTestDebug.RunWanted(TAtlasSettings.Current) or (Length(ASelection.Names) = 0) then
   begin
     Exit;
   end;
@@ -583,7 +583,7 @@ var
   mFileName: string;
   mSelection: TAtlasTestSelection;
 begin
-  if not TAtlasTestDebug.DebugWanted(TAtlasIdeSettings.Current) then
+  if not TAtlasTestDebug.DebugWanted(TAtlasSettings.Current) then
   begin
     Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsDebugOff));
     Exit;
@@ -599,7 +599,7 @@ var
   mFileName: string;
   mSelection: TAtlasTestSelection;
 begin
-  if not TAtlasTestDebug.RunWanted(TAtlasIdeSettings.Current) then
+  if not TAtlasTestDebug.RunWanted(TAtlasSettings.Current) then
   begin
     Say(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
     Exit;
@@ -619,7 +619,7 @@ var
 begin
   AReason := '';
   Result := False;
-  if not TAtlasTestDebug.DebugWanted(TAtlasIdeSettings.Current) then
+  if not TAtlasTestDebug.DebugWanted(TAtlasSettings.Current) then
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsDebugOff);
     Exit;

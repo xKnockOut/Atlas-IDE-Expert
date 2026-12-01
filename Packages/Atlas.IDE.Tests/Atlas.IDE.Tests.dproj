@@ -196,6 +196,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Hooks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Host.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Services.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

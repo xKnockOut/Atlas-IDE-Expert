@@ -61,7 +61,7 @@ uses
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Tests.Testing.Host;
 
 /// <summary>Je Datei ein Eintrag der Palette; Id ist der Index.</summary>
 function ProjectCommands(const AFiles: TArray<string>): TArray<TAtlasCommand>;
@@ -228,7 +228,7 @@ begin
           Apply(mFiles, mChosen, mSay, mThen);
         end);
     end;
-  mWindow.ShowOver(TAtlasIdeHost.PopupArea);
+  mWindow.ShowOver(TAtlasTestsHost.PopupArea);
 end;
 
 class function TAtlasIdeTestProjects.Known(const AFileName: string): IOTAProject;

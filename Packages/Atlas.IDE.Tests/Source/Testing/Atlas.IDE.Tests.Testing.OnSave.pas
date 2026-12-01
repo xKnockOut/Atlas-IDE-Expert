@@ -15,7 +15,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.Values;
 
 type
 {$SCOPEDENUMS ON}

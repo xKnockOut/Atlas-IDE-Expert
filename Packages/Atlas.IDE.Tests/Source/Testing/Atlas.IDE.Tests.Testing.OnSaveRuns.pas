@@ -66,8 +66,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Affected;
 
 /// <summary>Läuft eine Debug-Sitzung?</summary>
@@ -81,7 +81,7 @@ end;
 /// <summary>Läuft ein Build des Benutzers oder auf Auftrag?</summary>
 function Building: Boolean;
 begin
-  Result := (TAtlasIdeHost.CompileEvents <> nil) and TAtlasIdeHost.CompileEvents.Compiling;
+  Result := (TAtlasTestsHost.CompileEvents <> nil) and TAtlasTestsHost.CompileEvents.Compiling;
 end;
 
 /// <summary>Kurzer Name der ersten Datei für Meldungen.</summary>
@@ -125,7 +125,7 @@ var
   mText: TAtlasTestsTextId;
 begin
   mFiles := FQueue.Take;
-  mBlock := TAtlasTestsOnSave.Block(TAtlasIdeSettings.Current, Situation);
+  mBlock := TAtlasTestsOnSave.Block(TAtlasSettings.Current, Situation);
   if mBlock <> TAtlasOnSaveBlock.None then
   begin
     // Kein Folgelauf für gesperrte Speicherungen: Das nächste Speichern versucht es neu.
@@ -167,7 +167,7 @@ var
   mReason: string;
 begin
   // Inzwischen ausgeschaltet: still beenden.
-  if not TAtlasIdeSettings.Current.TestsOnSave then
+  if not TAtlasSettings.Current.TestsOnSave then
   begin
     Done;
     Exit;
@@ -180,13 +180,13 @@ begin
     Exit;
   end;
   FCount := Length(AFound.Tests);
-  case TAtlasTestsOnSave.Verdict(FCount, AFound.All, TAtlasIdeSettings.Current.TestsOnSaveMax) of
+  case TAtlasTestsOnSave.Verdict(FCount, AFound.All, TAtlasSettings.Current.TestsOnSaveMax) of
     TAtlasOnSaveVerdict.NoTests:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveNone, [FirstName(AFiles)]), TAtlasStatusState.Green,
         '');
     TAtlasOnSaveVerdict.TooMany:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveTooMany, [FCount,
-        TAtlasIdeSettings.Current.TestsOnSaveMax]), TAtlasStatusState.Yellow,
+        TAtlasSettings.Current.TestsOnSaveMax]), TAtlasStatusState.Yellow,
         TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsOnSaveSummarySkipped));
     TAtlasOnSaveVerdict.AllNeeded:
       Show(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsOnSaveAll, [AFound.AllReason]), TAtlasStatusState.Yellow,
@@ -254,7 +254,7 @@ end;
 
 procedure TAtlasIdeTestsOnSave.FileSaved(const AFileName: string);
 begin
-  if not TAtlasIdeSettings.Current.TestsOnSave or not TAtlasTestsOnSave.Counts(AFileName) then
+  if not TAtlasSettings.Current.TestsOnSave or not TAtlasTestsOnSave.Counts(AFileName) then
   begin
     Exit;
   end;
@@ -266,7 +266,7 @@ end;
 
 procedure TAtlasIdeTestsOnSave.ApplySettings;
 begin
-  if TAtlasIdeSettings.Current.TestsOnSave then
+  if TAtlasSettings.Current.TestsOnSave then
   begin
     Exit;
   end;

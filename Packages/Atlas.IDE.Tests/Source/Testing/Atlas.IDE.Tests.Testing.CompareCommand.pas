@@ -99,8 +99,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Results.Commands,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.ApprovalFiles,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
@@ -178,7 +178,7 @@ begin
   else
   begin
     TAtlasTestsCompareDialog.Execute(TAtlasTestRun.ShortName(ACase), ACase.Expected, ACase.Actual,
-      TAtlasIdeSettings.Current.TestsCompareFormat);
+      TAtlasSettings.Current.TestsCompareFormat);
   end;
 end;
 
@@ -189,7 +189,7 @@ begin
   mKey := KeyOf(ACase.UnitName, ACase.Fixture, ACase.Method, ACase.CaseName);
   case TAtlasTestsCompareDialog.ExecuteApproval(TAtlasTestRun.ShortName(ACase),
     TAtlasTestApproval.ReadSide(AHit.Approved), TAtlasTestApproval.ReadSide(AHit.Received),
-    TAtlasIdeSettings.Current.TestsCompareFormat) of
+    TAtlasSettings.Current.TestsCompareFormat) of
     TAtlasTestsCompareChoice.Close:
       ;
     TAtlasTestsCompareChoice.Accept:
@@ -229,7 +229,7 @@ begin
     Exit;
   end;
   // LocateByName zählt ab 1, der Editor ab 0.
-  TAtlasIdeResults.Open(mFileName, Max(mLine - 1, 0), 0);
+  TAtlasIdeNavigation.GoToLocation(mFileName, Max(mLine - 1, 0), 0);
 end;
 
 class function TAtlasIdeTestCompare.Comparable(const ACase: TTestCaseResult): Boolean;
@@ -242,7 +242,7 @@ end;
 class function TAtlasIdeTestCompare.ApprovalOf(const ACase: TTestCaseResult; out AHit: TAtlasApprovalHit): Boolean;
 begin
   AHit := Default(TAtlasApprovalHit);
-  Result := TAtlasIdeSettings.Current.TestsApprovalFiles and TAtlasTestApproval.Parse(ACase.Message, AHit);
+  Result := TAtlasSettings.Current.TestsApprovalFiles and TAtlasTestApproval.Parse(ACase.Message, AHit);
 end;
 
 procedure TAtlasIdeTestCompare.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -291,7 +291,7 @@ var
   mLine: Integer;
   mCase: TTestCaseResult;
 begin
-  if not TAtlasIdeSettings.Current.TestsCompare then
+  if not TAtlasSettings.Current.TestsCompare then
   begin
     Exit;
   end;
@@ -313,7 +313,7 @@ var
   mCase: TTestCaseResult;
 begin
   // Comparable: Vergleichsdateien können inzwischen ausgeschaltet sein.
-  Result := TAtlasIdeSettings.Current.TestsCompare and Find(ASelection, mCase) and Comparable(mCase);
+  Result := TAtlasSettings.Current.TestsCompare and Find(ASelection, mCase) and Comparable(mCase);
 end;
 
 procedure TAtlasIdeTestCompare.Show(const ASelection: TAtlasTestSelection);
@@ -330,14 +330,14 @@ function TAtlasIdeTestCompare.HasValuesAt(ALine: Integer): Boolean;
 var
   mCase: TTestCaseResult;
 begin
-  Result := TAtlasIdeSettings.Current.TestsCompare and AtLine(ALine, mCase) and Comparable(mCase);
+  Result := TAtlasSettings.Current.TestsCompare and AtLine(ALine, mCase) and Comparable(mCase);
 end;
 
 procedure TAtlasIdeTestCompare.CompareAt(ALine: Integer);
 var
   mCase: TTestCaseResult;
 begin
-  if TAtlasIdeSettings.Current.TestsCompare and AtLine(ALine, mCase) and Comparable(mCase) then
+  if TAtlasSettings.Current.TestsCompare and AtLine(ALine, mCase) and Comparable(mCase) then
   begin
     Open(mCase);
   end;
@@ -347,7 +347,7 @@ function TAtlasIdeTestCompare.HasValues(const AFullName: string): Boolean;
 var
   mCase: TTestCaseResult;
 begin
-  Result := TAtlasIdeSettings.Current.TestsCompare and FFailures.TryGetValue(AnsiLowerCase(AFullName), mCase) and
+  Result := TAtlasSettings.Current.TestsCompare and FFailures.TryGetValue(AnsiLowerCase(AFullName), mCase) and
     Comparable(mCase);
 end;
 
@@ -356,7 +356,7 @@ var
   mCase: TTestCaseResult;
 begin
   // Schlüssel wie KeyOf: der volle Name ist Unit.Fixture.Methode[.Fall].
-  if TAtlasIdeSettings.Current.TestsCompare and FFailures.TryGetValue(AnsiLowerCase(AFullName), mCase) and
+  if TAtlasSettings.Current.TestsCompare and FFailures.TryGetValue(AnsiLowerCase(AFullName), mCase) and
     Comparable(mCase) then
   begin
     Open(mCase);

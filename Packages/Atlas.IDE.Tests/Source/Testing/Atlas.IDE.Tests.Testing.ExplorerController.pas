@@ -149,8 +149,8 @@ uses
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Results.Commands,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
@@ -178,7 +178,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeResults.Open(AFileName, ALine, 0);
+      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, 0);
     end);
 end;
 
@@ -474,7 +474,7 @@ begin
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
-    TAtlasIdeSettings.Current.TestsSlowMs);
+    TAtlasSettings.Current.TestsSlowMs);
   if Lists <> nil then
   begin
     // Im Reiter einer Testliste (#2167) nur deren Tests.
@@ -584,7 +584,7 @@ end;
 
 class function TAtlasIdeTestExplorer.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TestRun and TAtlasIdeSettings.Current.TestsWindow;
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsWindow;
 end;
 
 procedure TAtlasIdeTestExplorer.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -652,7 +652,7 @@ begin
     Exit;
   end;
   mName := TAtlasTestExplorerChoice.DetailName(FNodes, ANode);
-  mFrame.SetLog(FLogs.Lines(FProject, mName, FRefs, mCount), mCount, TAtlasIdeSettings.Current.TestsLog);
+  mFrame.SetLog(FLogs.Lines(FProject, mName, FRefs, mCount), mCount, TAtlasSettings.Current.TestsLog);
   if mName = '' then
   begin
     mFrame.SetDetails(nil);
@@ -735,7 +735,7 @@ end;
 
 procedure TAtlasIdeTestExplorer.ShowFailedRun(const AProject: string);
 begin
-  if not TAtlasIdeSettings.Current.TestsWindowOnFailure or not Wanted then
+  if not TAtlasSettings.Current.TestsWindowOnFailure or not Wanted then
   begin
     Exit;
   end;

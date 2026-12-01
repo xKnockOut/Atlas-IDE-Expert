@@ -46,7 +46,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects;
 
 { TAtlasIdeStaleTests }
@@ -72,7 +72,7 @@ var
   mLines: TArray<string>;
   mUnits: TArray<TAtlasUnitStamp>;
 begin
-  if not TAtlasIdeSettings.Current.TestsStale then
+  if not TAtlasSettings.Current.TestsStale then
   begin
     Exit;
   end;
@@ -91,7 +91,7 @@ begin
       Continue;
     end;
     mUnits := nil;
-    if TAtlasIdeSettings.Current.TestsStaleUnits then
+    if TAtlasSettings.Current.TestsStaleUnits then
     begin
       mUnits := TAtlasTestStamps.UnitStamps(mLines, TAtlasIdeTestProjects.UnitFiles(ATarget.Project),
         TAtlasIdeFiles.LineReader());
@@ -103,9 +103,9 @@ end;
 function TAtlasIdeStaleTests.StaleIn(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TArray<string>;
 begin
   Result := nil;
-  if TAtlasIdeSettings.Current.TestsStale and (FStamps.Count > 0) then
+  if TAtlasSettings.Current.TestsStale and (FStamps.Count > 0) then
   begin
-    Result := FStamps.StaleIn(AUnit, ALines, TAtlasIdeSettings.Current.TestsStaleUnits, TAtlasIdeFiles.LineReader());
+    Result := FStamps.StaleIn(AUnit, ALines, TAtlasSettings.Current.TestsStaleUnits, TAtlasIdeFiles.LineReader());
   end;
 end;
 
@@ -115,11 +115,11 @@ var
   mActive: IOTAProject;
   mIndex, mChosen: Integer;
 begin
-  if not TAtlasIdeSettings.Current.TestRun or not TAtlasIdeSettings.Current.TestsStale then
+  if not TAtlasSettings.Current.TestRun or not TAtlasSettings.Current.TestsStale then
   begin
     Exit;
   end;
-  mRuns := FStamps.StaleRuns(TAtlasIdeSettings.Current.TestsStaleUnits, TAtlasIdeFiles.LineReader());
+  mRuns := FStamps.StaleRuns(TAtlasSettings.Current.TestsStaleUnits, TAtlasIdeFiles.LineReader());
   if Length(mRuns) = 0 then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoStale));
