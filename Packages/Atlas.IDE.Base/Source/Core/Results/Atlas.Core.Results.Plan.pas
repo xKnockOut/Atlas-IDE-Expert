@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Commands.Palette;
+  Atlas.Plugin.Commands.Palette;
 
 type
   TAtlasResultsSpot = record

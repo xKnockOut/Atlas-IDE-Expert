@@ -97,7 +97,7 @@ uses
   Atlas.IDE.Tracker.IssueState,
   Atlas.IDE.Tracker.WorkingCopies,
   Atlas.Core.Tracker.Contract.CommentAssist,
-  Atlas.Core.Commands.Palette;
+  Atlas.Plugin.Commands.Palette;
 
 type
   /// <summary>Was die Hooks der Dienste einfangen: den Besitzer (hält ihn bis Stop), Kontext und Dienste.

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.Breadcrumbs;
+﻿unit Atlas.Vcl.Outline.Breadcrumbs;
 
 // Brotkrumenleiste (#590), Darstellung: eine Zeile über dem Editor mit den
 // Gliedern des Pfads, je Glied Badge in den Farben der Vervollständigung

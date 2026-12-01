@@ -30,7 +30,7 @@ uses
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Settings.Experimental,
   Atlas.IDE.Settings.Transfer,
-  Atlas.IDE.Completion.History,
+  Atlas.Plugin.Completion.History,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
   Atlas.IDE.CodeInsight.Composition.Editor,
   Atlas.IDE.CodeInsight.Composition.Session,

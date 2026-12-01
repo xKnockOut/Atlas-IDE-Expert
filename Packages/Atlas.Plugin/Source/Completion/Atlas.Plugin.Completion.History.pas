@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Completion.History;
+﻿unit Atlas.Plugin.Completion.History;
 
 // Verlauf der lernenden Gewichtung (#418) für die IDE: eine Instanz für das
 // ganze Plugin, gelesen aus %APPDATA%\Atlas\usage.json beim ersten Zugriff,

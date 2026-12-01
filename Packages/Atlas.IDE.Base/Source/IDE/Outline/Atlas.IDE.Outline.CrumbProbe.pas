@@ -13,7 +13,7 @@ interface
 
 uses
   Winapi.Windows,
-  Atlas.UI.Outline.Breadcrumbs;
+  Atlas.Vcl.Outline.Breadcrumbs;
 
 type
   TAtlasIdeCrumbProbe = class

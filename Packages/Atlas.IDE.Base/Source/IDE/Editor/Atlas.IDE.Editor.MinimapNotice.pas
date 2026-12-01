@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   Vcl.Controls,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeMinimapNotice = class

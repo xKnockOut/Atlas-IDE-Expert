@@ -26,9 +26,9 @@ uses
   System.Generics.Collections,
   Vcl.Menus,
   ToolsAPI,
-  Atlas.Core.Commands.Palette,
-  Atlas.UI.Commands.Palette,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Palette,
+  Atlas.Vcl.Commands.Palette,
+  Atlas.Plugin.Commands.Contract;
 
 type
   /// <summary>Die Composition gibt die Palette frei; als IAtlasCommandRegistry reicht sie

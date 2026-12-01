@@ -24,7 +24,7 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.UI.Settings.QuickToggles,
   Atlas.IDE.Foundation.Keys,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasIdeQuickToggles = class(TAtlasPopupFormHolder<TAtlasQuickToggleWindow>)

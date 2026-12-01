@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.InlineHints.Tests;
+﻿unit Atlas.Plugin.Problems.InlineHints.Tests;
 
 // Tests für den Fehlertext am Zeilenende (#509): Auswahl je Zeile, Modus,
 // Kürzen, Zähler, Sprung zum nächsten Befund, Tipp-Pause und der gemeinsame
@@ -43,8 +43,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.InlineHints,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.InlineHints,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.EditorLines.Tail;
 
 function Problem(ALine, ACharacter: Integer; ASeverity: TAtlasProblemSeverity; const AMessage: string): TAtlasProblem;

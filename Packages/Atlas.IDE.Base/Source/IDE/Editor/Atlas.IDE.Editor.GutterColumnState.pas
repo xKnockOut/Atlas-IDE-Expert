@@ -125,7 +125,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Editor.Recursion,
   Atlas.IDE.Problems.Controller,
   Atlas.ToolsApi.Editor.Buffer,

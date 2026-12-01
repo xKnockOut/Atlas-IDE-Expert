@@ -51,7 +51,7 @@ uses
   Atlas.Core.Commands.KeyMap,
   Atlas.Core.Setup.Checklist,
   Atlas.UI.Commands.KeyMap,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasIdeKeyMap = class
@@ -128,7 +128,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Host,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.UI.Commands.KeyAssign;
 
 type

@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Outline.Breadcrumbs,
-  Atlas.UI.Outline.Breadcrumbs;
+  Atlas.Vcl.Outline.Breadcrumbs;
 
 /// <summary>Punkt als lParam einer Mausnachricht.</summary>
 function MousePoint(const APoint: TPoint): LPARAM;

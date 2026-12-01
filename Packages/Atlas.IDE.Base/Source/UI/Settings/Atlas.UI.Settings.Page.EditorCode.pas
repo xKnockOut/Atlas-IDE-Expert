@@ -67,7 +67,7 @@ uses
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.EditorTexts,
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Core.Problems.InlineHints;
+  Atlas.Plugin.Problems.InlineHints;
 
 const
   /// <summary>Werte von SmartPaste in der Reihenfolge der Auswahl.</summary>

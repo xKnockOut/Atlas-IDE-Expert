@@ -163,7 +163,7 @@ uses
   System.SysUtils,
   System.Math,
   System.Generics.Defaults,
-  Atlas.Core.Problems.IdeErrors;
+  Atlas.Plugin.Problems.IdeErrors;
 
 { TAtlasFindingsSource }
 

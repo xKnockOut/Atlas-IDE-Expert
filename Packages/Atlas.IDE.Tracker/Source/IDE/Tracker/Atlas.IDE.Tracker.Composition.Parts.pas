@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Core.Tracker.Contract,
   Atlas.IDE.Tracker.Access,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasTrackerParts = class

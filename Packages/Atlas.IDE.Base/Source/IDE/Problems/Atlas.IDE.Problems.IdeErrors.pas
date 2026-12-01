@@ -5,7 +5,7 @@
 // bereit (Atlas.IDE.Base.Foundation.Rules). Der Problem-Controller ruft nach jeder
 // Prüfung einer Datei nur diese Unit; sie fragt bei jedem Aufruf die laufenden
 // Module (Regel 3: das Modul kann inzwischen fort sein) und rechnet die Werte
-// der IDE in Probleme um (Atlas.Core.Problems.IdeErrors). Ohne Modul gibt es
+// der IDE in Probleme um (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es
 // keine Fehler der IDE. Nur im Hauptthread verwenden.
 
 interface
@@ -31,7 +31,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Core.Problems.IdeErrors,
+  Atlas.Plugin.Problems.IdeErrors,
   Atlas.IDE.Base.Foundation.Rules;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>

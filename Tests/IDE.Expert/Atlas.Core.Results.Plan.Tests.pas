@@ -28,7 +28,7 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Results.Plan;
 
 { TAtlasResultsPlanTests }

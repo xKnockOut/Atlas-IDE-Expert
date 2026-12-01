@@ -122,7 +122,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Problems.Strings,

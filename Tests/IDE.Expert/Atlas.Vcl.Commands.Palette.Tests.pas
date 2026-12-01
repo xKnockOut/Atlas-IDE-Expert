@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Commands.Palette.Tests;
+﻿unit Atlas.Vcl.Commands.Palette.Tests;
 
 // Fenster der Befehlspalette: Basis TAtlasPopupForm (Dialogschrift eine Stufe
 // größer, Farben folgen dem Themenwechsel).
@@ -23,7 +23,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service,
-  Atlas.UI.Commands.Palette;
+  Atlas.Vcl.Commands.Palette;
 
 { TAtlasPaletteWindowTests }
 

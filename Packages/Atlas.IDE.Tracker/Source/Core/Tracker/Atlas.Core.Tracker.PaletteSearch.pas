@@ -23,7 +23,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Tracker.Contract;
 
 type

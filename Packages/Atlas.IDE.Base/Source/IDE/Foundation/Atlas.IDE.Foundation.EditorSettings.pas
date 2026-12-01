@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.Core.Problems.InlineHints;
+  Atlas.Plugin.Problems.InlineHints;
 
 type
   TAtlasIdeEditorSettings = class

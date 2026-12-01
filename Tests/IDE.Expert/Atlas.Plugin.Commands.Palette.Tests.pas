@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.Palette.Tests;
+﻿unit Atlas.Plugin.Commands.Palette.Tests;
 
 // Tests für die Befehlspalette (#502) und ihre Zusatzgruppe (#1270): Zeilen,
 // wählbare Zeilen, Schritte über Überschrift und Status, Tasten.
@@ -51,8 +51,8 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Palette,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Palette,
+  Atlas.Plugin.Commands.Contract;
 
 function Command(const AId, ACaption: string; const APath: string): TAtlasCommand;
 begin

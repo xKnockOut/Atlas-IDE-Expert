@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin;
 
 type
@@ -262,7 +262,7 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
-  Atlas.Core.Problems.IdeErrors;
+  Atlas.Plugin.Problems.IdeErrors;
 
 const
   cCategoryNames: array[TAtlasFindingCategory] of string = ('bug', 'vulnerability', 'code-smell',

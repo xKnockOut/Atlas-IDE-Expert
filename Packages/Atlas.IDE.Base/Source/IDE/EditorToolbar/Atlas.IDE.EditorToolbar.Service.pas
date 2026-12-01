@@ -39,7 +39,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Editor.Sections,
   Atlas.UI.EditorToolbar.Customize,
   Atlas.ToolsApi.EditorBars.Host;
@@ -106,7 +106,7 @@ uses
   Atlas.Core.EditorToolbar.ReturnPoint,
   Atlas.Core.EditorToolbar.Plan,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Outline.Breadcrumbs,
+  Atlas.Vcl.Outline.Breadcrumbs,
   Atlas.UI.EditorToolbar.Bar,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,

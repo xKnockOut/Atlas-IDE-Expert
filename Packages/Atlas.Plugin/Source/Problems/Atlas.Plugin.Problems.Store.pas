@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.Store;
+﻿unit Atlas.Plugin.Problems.Store;
 
 // Probleme je Datei (#398), nur im Hauptthread benutzt. Jede Datei merkt sich
 // den Text, auf den sich die Positionen beziehen.
@@ -46,7 +46,7 @@
 // Fehler aus Error Insight einer Datei. Sie stehen nicht in ForFile (keine
 // Wellenlinie, kein Hover, keine Zähler: die IDE zeichnet ihre Fehler
 // selbst), sondern nur in WithIde für das Fenster „Atlas-Prüfung“, dort mit
-// den Atlas-Befunden abgeglichen (Atlas.Core.Problems.IdeErrors). Wie
+// den Atlas-Befunden abgeglichen (Atlas.Plugin.Problems.IdeErrors). Wie
 // Befunde von Aufgaben gelten sie für den Text, den die IDE sah: Bei Edit
 // fallen sie in der geänderten Stelle weg, dahinter verschieben sie sich.
 
@@ -231,7 +231,7 @@ uses
   System.Math,
   System.Generics.Defaults,
   Atlas.Text.Columns,
-  Atlas.Core.Problems.IdeErrors,
+  Atlas.Plugin.Problems.IdeErrors,
   Atlas.Text.Diff;
 
 { TAtlasColumnSpan }

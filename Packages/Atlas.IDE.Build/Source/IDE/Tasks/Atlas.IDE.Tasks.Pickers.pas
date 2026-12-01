@@ -29,10 +29,10 @@ implementation
 uses
   System.Types,
   Vcl.Forms,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Build.Strings,
-  Atlas.UI.Commands.Palette,
+  Atlas.Vcl.Commands.Palette,
   Atlas.UI.Tasks.Texts,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Host;

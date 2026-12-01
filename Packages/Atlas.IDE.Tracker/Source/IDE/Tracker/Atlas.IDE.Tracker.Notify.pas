@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.Notify,
-  Atlas.UI.Notifications.Notice,
+  Atlas.Vcl.Notifications.Notice,
   Atlas.IDE.Tracker.IssueContext,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Core.Tracker.Contract.MyIssues;

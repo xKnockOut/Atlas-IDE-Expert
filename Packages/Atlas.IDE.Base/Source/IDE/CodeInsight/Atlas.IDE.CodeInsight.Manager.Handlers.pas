@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,

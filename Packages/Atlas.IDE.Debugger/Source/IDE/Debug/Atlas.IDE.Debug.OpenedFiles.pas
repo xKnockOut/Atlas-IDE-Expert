@@ -30,7 +30,7 @@ uses
   Atlas.Core.Debug.Phases,
   Atlas.Core.Debug.Contract,
   Atlas.IDE.Debug.Session,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeOpenedFiles = class

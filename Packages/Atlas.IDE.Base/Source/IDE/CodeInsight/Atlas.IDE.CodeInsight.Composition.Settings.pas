@@ -34,7 +34,7 @@ uses
   Atlas.UI.Settings.Page.Sections,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Settings.Experimental,
-  Atlas.IDE.Completion.History,
+  Atlas.Plugin.Completion.History,
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.Undo.Changes,

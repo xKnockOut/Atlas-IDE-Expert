@@ -25,7 +25,7 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Menus,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.StatusState,
   Atlas.Core.Tracker.TimeLog,

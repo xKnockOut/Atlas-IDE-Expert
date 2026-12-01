@@ -11,7 +11,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Welcome.Composition.Areas,
   Atlas.IDE.Welcome.Adapters.ContinueIssues,
   Atlas.IDE.Welcome.Adapters.Listener;

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Notifications.Notice.Tests;
+﻿unit Atlas.Vcl.Notifications.Notice.Tests;
 
 // Nicht modaler Hinweis mit Aktionen (#512): Lage unten rechts im Bereich und
 // ganz im Arbeitsbereich, Aktionen als Links, Klick meldet die Nummer und
@@ -25,7 +25,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Style.Palette,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 { TAtlasNoticeWindowTests }
 

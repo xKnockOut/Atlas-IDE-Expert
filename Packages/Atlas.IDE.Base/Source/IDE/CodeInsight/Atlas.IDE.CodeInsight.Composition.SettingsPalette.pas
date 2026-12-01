@@ -1,14 +1,14 @@
-﻿unit Atlas.IDE.Settings.PaletteSearch;
+﻿unit Atlas.IDE.CodeInsight.Composition.SettingsPalette;
 
 // Einstellungen mit „@“ in der Befehlspalette (#1884, palette.settingsPrefix) in der IDE: verbindet die Quelle aus
-// Atlas.Core.Commands.SettingsPalette mit den gespeicherten Werten, den Schnellschaltern (#604), den Knoten der
-// installierten Packages (#1903) und ShowSetting (#628). Enter öffnet Tools › Optionen an der Einstellung,
-// Alt+Enter schaltet einen Schnellschalter direkt um.
+// Atlas.IDE.CodeInsight.Adapters.SettingsPalette mit den gespeicherten Werten, den Schnellschaltern (#604), den
+// Knoten der installierten Packages (#1903) und ShowSetting (#628). Enter öffnet Tools › Optionen an der
+// Einstellung, Alt+Enter schaltet einen Schnellschalter direkt um.
 
 interface
 
 uses
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasIdeSettingsPalette = class
@@ -25,7 +25,7 @@ implementation
 uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Core.Commands.SettingsPalette,
+  Atlas.IDE.CodeInsight.Adapters.SettingsPalette,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Settings.Options,

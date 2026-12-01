@@ -47,7 +47,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Editor.LineTracking,
   Atlas.Vcl.Theme.EditorFont;
 
@@ -122,7 +122,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.EditorLines.Tail,
-  Atlas.Core.Problems.InlineHints,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.Core.Problems.Marks,
   Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,

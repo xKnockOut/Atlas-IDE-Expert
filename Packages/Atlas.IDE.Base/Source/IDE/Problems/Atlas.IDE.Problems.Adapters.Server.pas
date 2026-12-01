@@ -131,7 +131,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Problems.Store;
+  Atlas.Plugin.Problems.Store;
 
 { TAtlasIdeProblemsServer.TDocumentWorker }
 

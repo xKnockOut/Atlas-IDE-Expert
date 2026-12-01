@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.Contract;
+﻿unit Atlas.Plugin.Commands.Contract;
 
 // Contract des Plugin-Features Commands (#1443): Befehle und Zusatzquellen der Befehlspalette
 // (#502, #1270), Funktionen mit Tastenkürzel (#520) und die Schnittstellen, über die Module

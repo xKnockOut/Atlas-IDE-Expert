@@ -9,7 +9,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Commands.Palette,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasPaletteCommandRegistry = class(TInterfacedObject, IAtlasCommandRegistry)

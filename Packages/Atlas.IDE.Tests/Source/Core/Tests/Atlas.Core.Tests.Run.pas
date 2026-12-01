@@ -236,7 +236,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Tests.AssertLine;
 
 { TAtlasTestTally }

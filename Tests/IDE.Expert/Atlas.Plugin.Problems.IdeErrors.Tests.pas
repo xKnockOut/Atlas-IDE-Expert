@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.IdeErrors.Tests;
+﻿unit Atlas.Plugin.Problems.IdeErrors.Tests;
 
 // Tests für Fehler der IDE neben den Atlas-Befunden (#1819): Umrechnen der
 // Werte aus Error Insight, Abgleich (gleiche Zeile, überlappender Bereich,
@@ -50,8 +50,8 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.IdeErrors,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.IdeErrors,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Problems.Findings;
 
 const

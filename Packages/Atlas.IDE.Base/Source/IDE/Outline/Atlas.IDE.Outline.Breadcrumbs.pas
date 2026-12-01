@@ -125,7 +125,7 @@ uses
   Atlas.Core.Outline.CrumbPlan,
   Atlas.Plugin.Outline.Interfaces,
   Atlas.UI.Outline.Strings,
-  Atlas.UI.Outline.Breadcrumbs,
+  Atlas.Vcl.Outline.Breadcrumbs,
   Atlas.IDE.Outline.NavigationHiding,
   Atlas.IDE.Outline.CrumbProbe,
   Atlas.IDE.Outline.CrumbLists,

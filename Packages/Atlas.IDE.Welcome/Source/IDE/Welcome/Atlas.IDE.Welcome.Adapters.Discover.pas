@@ -29,7 +29,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Commands.Tips,
   Atlas.Core.Welcome.Sections,
   Atlas.Core.Welcome.Discover,

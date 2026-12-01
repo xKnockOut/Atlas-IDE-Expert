@@ -24,7 +24,7 @@ uses
   Atlas.Core.Assistants.HeldEdits,
   Atlas.Core.Assistants.Log,
   Atlas.Core.Assistants.EditMarks,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeHeldEdits = class

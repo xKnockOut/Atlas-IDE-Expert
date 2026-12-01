@@ -169,7 +169,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.DataFile,
   Atlas.Core.Tasks.Definitions,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Tasks.Plan,
   Atlas.Core.Tasks.PreBuild,

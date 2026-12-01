@@ -35,7 +35,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Projects.UnitRename,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeUnitRename = class

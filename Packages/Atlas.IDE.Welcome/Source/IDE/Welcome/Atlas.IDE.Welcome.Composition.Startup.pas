@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Welcome.Adapters.Projects,
   Atlas.IDE.Welcome.Adapters.Tiles,
   Atlas.IDE.Welcome.Adapters.Listener,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Registration.Contract;
 
 var

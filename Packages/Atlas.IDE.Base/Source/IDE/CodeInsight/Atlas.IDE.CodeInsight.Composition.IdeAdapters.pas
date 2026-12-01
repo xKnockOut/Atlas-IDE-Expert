@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Commands.Palette,
   Atlas.IDE.Setup.Checklist,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Core.Setup.Contract,
   Atlas.Plugin.Status.Contract,
   Atlas.Core.Status.FieldFlow;

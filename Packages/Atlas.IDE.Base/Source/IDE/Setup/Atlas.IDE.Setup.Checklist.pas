@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Core.Setup.Checklist,
   Atlas.UI.Setup.Window,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Core.Setup.Contract;
 
 type

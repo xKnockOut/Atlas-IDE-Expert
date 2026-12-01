@@ -215,7 +215,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Problems.Strings,
   Atlas.UI.Problems.KindIcon,
-  Atlas.Core.Problems.IdeErrors;
+  Atlas.Plugin.Problems.IdeErrors;
 
 const
   /// <summary>Vorgabebreiten bei 96 dpi.</summary>

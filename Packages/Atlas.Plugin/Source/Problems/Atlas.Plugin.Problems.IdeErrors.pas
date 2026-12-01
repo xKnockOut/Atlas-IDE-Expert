@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.IdeErrors;
+﻿unit Atlas.Plugin.Problems.IdeErrors;
 
 // Fehler der IDE neben den Atlas-Befunden (#1819, problems.ideErrors), ohne
 // VCL und Open Tools API.

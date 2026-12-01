@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Editor.Metrics,
   Atlas.Core.Projects.Baseline,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Build.MessageView,
   Atlas.IDE.Build.LastMessages,

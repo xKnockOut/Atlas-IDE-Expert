@@ -69,7 +69,7 @@ uses
   Atlas.Core.Ci.Contract,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.Providers.GitHub,
   Atlas.Core.Tracker.Providers.YouTrack,

@@ -138,7 +138,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Problems.Findings,
   Atlas.Core.Problems.FindingsView,

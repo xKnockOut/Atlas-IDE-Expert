@@ -32,7 +32,7 @@ uses
   Atlas.Core.Projects.VcsQueries,
   Atlas.Plugin.Build.Events,
   Atlas.Core.Build.Messages,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Foundation.Projects;
 
 type
