@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Editor.LineMove.Hosting.Editor,
   Atlas.IDE.Editor.Typing.Hosting.BlockComment,
@@ -38,8 +39,15 @@ uses
   Atlas.IDE.Editor.Typing.Providers.SmartIndent,
   Atlas.IDE.Editor.Typing.Hosting.PatternContinuation,
   Atlas.IDE.Editor.Typing.Providers.PatternContinuation,
+  Atlas.IDE.Editor.Typing.Contract.Ghost,
+  Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
+  Atlas.IDE.Editor.Typing.Providers.Ghost,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Providers.Learned,
+  Atlas.IDE.Editor.Typing.Adapters.LearnedGhost,
+  Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Providers.Rules,
@@ -111,6 +119,75 @@ begin
   TAtlasIdeHost.SetStatusField('ghostSuggestion', AText, AHint, AOnClick);
 end;
 
+/// <summary>Zugang zu den Anbietern des Schattentexts aus der Liste von Base; die Hosting-Units leeren ihn beim
+/// Abmelden.</summary>
+function GhostProviders: TAtlasGhostProviderAccess;
+begin
+  Result.Add :=
+    procedure(const AProvider: IAtlasGhostProvider)
+    begin
+      TAtlasGhostProviders.Add(AProvider);
+    end;
+  Result.Remove :=
+    procedure(const AProvider: IAtlasGhostProvider)
+    begin
+      TAtlasGhostProviders.Remove(AProvider);
+    end;
+  Result.Find :=
+    function(AProvider: Pointer): IAtlasGhostProvider
+    begin
+      Result := TAtlasGhostProviders.Find(AProvider);
+    end;
+  Result.Watch :=
+    procedure(const ARemoving: TAtlasGhostRemoving)
+    begin
+      TAtlasGhostProviders.Watch(ARemoving);
+    end;
+  Result.List :=
+    function: TArray<IAtlasGhostProvider>
+    begin
+      Result := TAtlasGhostProviders.List;
+    end;
+  Result.AnyEnabled :=
+    function: Boolean
+    begin
+      Result := TAtlasGhostProviders.AnyEnabled;
+    end;
+end;
+
+/// <summary>Anbieter der gelernten Vorschläge (#1890) mit Sitzung und Lernzählern aus dem Editorteil.</summary>
+function LearnedGhostProvider: IAtlasGhostProvider;
+var
+  mHost: TAtlasLearnedGhostHost;
+begin
+  mHost.Enabled :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeLearnedSuggestions.Enabled;
+    end;
+  mHost.Session :=
+    function: TLspSession
+    begin
+      Result := TAtlasIdeLearnedSuggestions.Session;
+    end;
+  mHost.AdjustOf :=
+    function(AFromUsage: Boolean; out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean
+    begin
+      Result := TAtlasIdeLearnedSuggestions.AdjustOf(AFromUsage, AAdjust);
+    end;
+  mHost.Accepted :=
+    procedure(const AId: string)
+    begin
+      TAtlasIdeLearnedSuggestions.Accepted(AId);
+    end;
+  mHost.Rejected :=
+    procedure(const AId: string)
+    begin
+      TAtlasIdeLearnedSuggestions.Rejected(AId);
+    end;
+  Result := TAtlasLearnedGhostProvider.Create(mHost);
+end;
+
 function UnopenedPolicy: TAtlasUnopenedPolicy;
 begin
   Result := TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits);
@@ -139,8 +216,9 @@ begin
     TAtlasPatternContinuationRules.New);
   // Gelernte Vorschläge (#1890): nach dem Muster, nur wenn es nichts vorschlägt; nie neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
-  TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider);
-  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus);
+  TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider,
+    GhostProviders, TAtlasLearnedRules.New);
+  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus, GhostProviders, TAtlasGhostRules.New);
 end;
 
 /// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,

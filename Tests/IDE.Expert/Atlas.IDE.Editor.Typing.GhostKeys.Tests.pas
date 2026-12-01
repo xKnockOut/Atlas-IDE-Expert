@@ -26,7 +26,8 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.Typing.GhostKeys;
+  Atlas.IDE.Editor.Typing.GhostKeys,
+  Atlas.IDE.Editor.Typing.Contract.Ghost;
 
 { TAtlasGhostKeysTests }
 

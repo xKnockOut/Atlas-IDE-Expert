@@ -4156,6 +4156,8 @@ uses
   Atlas.IDE.Editor.Typing.Contract.SmartIndent in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartIndent.pas',
   Atlas.IDE.Editor.Typing.Contract.SmartPaste in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartPaste.pas',
   Atlas.IDE.Editor.Typing.Providers.SmartPaste in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas',
+  Atlas.IDE.Editor.Typing.Contract.Ghost in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Ghost.pas',
+  Atlas.IDE.Editor.Typing.Contract.Learned in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Learned.pas',
   Atlas.IDE.Editor.Typing.GhostKeys.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.GhostKeys.Tests.pas',
   Atlas.UI.Architecture.RoleUnitDialog in '..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas',
   Atlas.UI.Debug.ViewerImage in '..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.ViewerImage.pas',

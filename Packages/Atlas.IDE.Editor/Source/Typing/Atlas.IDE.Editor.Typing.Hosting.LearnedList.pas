@@ -23,7 +23,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Editor.Typing.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 

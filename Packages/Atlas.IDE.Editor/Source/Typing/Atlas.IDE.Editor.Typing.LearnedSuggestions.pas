@@ -17,56 +17,10 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Editor.Typing.Contract.Learned;
 
 type
-  /// <summary>Beleg eines Musters: Datei und Zeile (0-basiert).</summary>
-  TAtlasLearnedEvidence = record
-    FileName: string;
-    Line: Integer;
-  end;
-
-  /// <summary>Muster aus atlas.server.suggestNext bzw. atlas.server.learnedPatterns.</summary>
-  TAtlasLearnedPattern = record
-    Id: string;
-    Trigger: string;
-    /// <summary>Folge in einer Zeile (nur in der Liste).</summary>
-    Text: string;
-    Count: Integer;
-    Total: Integer;
-    Share: Integer;
-    /// <summary>Aus suggestions.patterns in atlas.json.</summary>
-    Team: Boolean;
-    Evidence: TArray<TAtlasLearnedEvidence>;
-  end;
-
-  /// <summary>Vorschlag für die leere Zeile Line (0-basiert).</summary>
-  TAtlasLearnedSuggestion = record
-    Pattern: TAtlasLearnedPattern;
-    Line: Integer;
-    /// <summary>Zeilen, die die leere Zeile ersetzen, mit Einrückung.</summary>
-    Lines: TArray<string>;
-    CursorLine: Integer;
-    CursorCharacter: Integer;
-  end;
-
-  /// <summary>Zuschlag je Muster aus den Lernzählern (Kennung, Punkte).</summary>
-  TAtlasLearnedAdjust = record
-    Id: string;
-    By: Integer;
-  end;
-
-  /// <summary>Anfrage an suggestNext.</summary>
-  TAtlasLearnedRequest = record
-    Uri: string;
-    /// <summary>Die neue, leere Zeile (0-basiert).</summary>
-    Line: Integer;
-    TabSize: Integer;
-    InsertSpaces: Boolean;
-    MinCount: Integer;
-    MinShare: Integer;
-    Adjust: TArray<TAtlasLearnedAdjust>;
-  end;
 
   /// <summary>Schattentext eines Blocks, der Stück für Stück geschrieben werden kann.</summary>
   TAtlasGhostText = record
@@ -91,12 +45,10 @@ type
 
   TAtlasLearnedSuggestions = class
   public const
-    cSuggestCommand = 'atlas.server.suggestNext';
-    cListCommand = 'atlas.server.learnedPatterns';
-    /// <summary>Beim Tippen: lieber kein Vorschlag als ein später.</summary>
-    cTimeoutMs = 1500;
-    /// <summary>Für die Liste darf es länger dauern.</summary>
-    cListTimeoutMs = 10000;
+    cSuggestCommand = cAtlasLearnedSuggestCommand;
+    cListCommand = cAtlasLearnedListCommand;
+    cTimeoutMs = cAtlasLearnedTimeoutMs;
+    cListTimeoutMs = cAtlasLearnedListTimeoutMs;
     /// <summary>Belege im Hinweis.</summary>
     cHintEvidence = 3;
   public

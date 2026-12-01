@@ -3,21 +3,13 @@
 // Tasten, solange ein Schattenvorschlag am Cursor steht (#1890), ohne Open Tools API: Tab übernimmt alles,
 // Strg+→ das nächste Wort, Esc verwirft. Mit anderen Umschalttasten gehört die Taste dem Editor.
 
-{$SCOPEDENUMS ON}
-
 interface
 
 uses
-  System.Classes;
+  System.Classes,
+  Atlas.IDE.Editor.Typing.Contract.Ghost;
 
 type
-  TAtlasGhostKey = (
-    /// <summary>Keine Taste des Vorschlags: Sie geht an den Editor.</summary>
-    None,
-    AcceptAll,
-    AcceptWord,
-    Reject);
-
   TAtlasGhostKeys = record
   public const
     cKeyTab = $09;

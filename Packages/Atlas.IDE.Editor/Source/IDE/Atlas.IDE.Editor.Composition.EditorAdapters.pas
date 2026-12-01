@@ -1,10 +1,9 @@
 ﻿unit Atlas.IDE.Editor.Composition.EditorAdapters;
 
-// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der
-// Controller (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung,
-// Parameter-Hint und Eingabefeld-Vervollständigung aus dem Kern sowie der Schattentext aus dem Index. Nur diese Unit
-// erzeugt sie; die Features bekommen sie über Fabriken und Parameter. Die Adapter von Base legen
-// Composition.IdeAdapters und Composition.HostAdapters an.
+// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der Controller
+// (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung, Parameter-Hint
+// und Eingabefeld-Vervollständigung aus dem Kern. Nur diese Unit erzeugt sie; die Features bekommen sie über Fabriken
+// und Parameter. Die Adapter von Base legen Composition.IdeAdapters und Composition.HostAdapters an.
 
 interface
 
@@ -13,7 +12,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Completion.Contract,
   Atlas.Core.Signature.Contract,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.IDE.Completion.Editor;
 
 /// <summary>Fabriken der Fenster-Adapter einsetzen (TAtlasCompletionViews, TAtlasSignatureViews,
@@ -28,8 +26,6 @@ function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatu
 /// den laufenden Server; ACaption beschriftet die Verlaufseinträge.</summary>
 function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaption: string):
   IAtlasCompletionProvider;
-/// <summary>Vorschläge aus dem Index des Servers für den Schattentext (#1890).</summary>
-function LearnedGhostProvider: IAtlasGhostProvider;
 
 implementation
 
@@ -51,7 +47,6 @@ uses
   Atlas.UI.Signature.Adapters.HintView,
   Atlas.UI.Hover.Tip,
   Atlas.UI.Hover.Adapters.TipMeasure,
-  Atlas.IDE.Editor.Adapters.LearnedGhost,
   Atlas.IDE.Foundation.Host;
 
 procedure InstallEditorAdapters;
@@ -131,11 +126,6 @@ begin
     end, TAtlasExpressionCompletionProvider.cDefaultTimeoutMs);
   mProvider.HistoryCaption := ACaption;
   Result := mProvider;
-end;
-
-function LearnedGhostProvider: IAtlasGhostProvider;
-begin
-  Result := TAtlasLearnedGhostProvider.Create;
 end;
 
 end.

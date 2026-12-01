@@ -235,7 +235,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Navigation.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.PaletteEditing.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Sources.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.LearnedGhost.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Adapters.LearnedGhost.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.AnonymousMethod.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.BlockComment.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.ChangeSignature.pas"/>
@@ -305,6 +305,10 @@
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.PatternContinuation.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartIndent.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Contract.Ghost.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Contract.Learned.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.Ghost.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.Learned.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.TestUnitLens.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.TypeAlias.pas"/>
         <DCCReference Include="Source\Unwrap\Atlas.IDE.Editor.Unwrap.Hosting.Command.pas"/>

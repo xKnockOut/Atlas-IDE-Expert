@@ -4206,6 +4206,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartIndent.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.SmartPaste.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Providers.SmartPaste.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Ghost.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Learned.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.GhostKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.ViewerImage.pas"/>

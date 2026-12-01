@@ -44,7 +44,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Editor.Typing.LearnedSuggestions,
-  Atlas.IDE.Editor.Typing.LearnedUsage;
+  Atlas.IDE.Editor.Typing.LearnedUsage,
+  Atlas.IDE.Editor.Typing.Contract.Learned;
 
 const
   cAnswer = '{"id": "$s := tfoo.create => try / >$| / finally / >$s.free; / end;", "trigger": "$S := TFoo.Create", ' +

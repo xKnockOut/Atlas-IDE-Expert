@@ -17,7 +17,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
-  Atlas.IDE.Editor.Typing.LearnedSuggestions;
+  Atlas.IDE.Editor.Typing.Contract.Learned;
 
 type
   TAtlasLearnedUsage = class
