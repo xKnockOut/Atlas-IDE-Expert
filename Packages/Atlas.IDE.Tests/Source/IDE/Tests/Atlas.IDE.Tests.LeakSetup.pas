@@ -35,7 +35,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Commands.ProjectSelection,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Tests.LeakSetup,
   Atlas.IDE.Foundation.Host,

@@ -76,7 +76,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Setup.Checklist,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.Rename,

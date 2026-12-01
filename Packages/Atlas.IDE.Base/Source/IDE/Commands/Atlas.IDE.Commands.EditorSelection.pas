@@ -56,7 +56,7 @@ uses
   Atlas.Core.Editor.Match,
   Atlas.Plugin.Editor.SelectionMatches,
   Atlas.Core.Editor.SafeDelete,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Problems.Contract,
   Atlas.Core.Problems.InlineHints,

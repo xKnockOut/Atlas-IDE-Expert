@@ -1849,9 +1849,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.SlashTrigger.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.Commands.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.MethodToggle.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.WorkspacePlan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.WorkspacePlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TestUnit.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.WorkspacePlan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.WorkspacePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.DisableWarning.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.DisableWarning.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.MissingUnit.pas"/>
@@ -2339,6 +2339,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Setup\Atlas.UI.Setup.Window.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Setup.Window.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Undo\Atlas.Core.Undo.Names.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Undo.Names.Tests.pas"/>

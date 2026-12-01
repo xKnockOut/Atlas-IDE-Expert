@@ -180,7 +180,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Assistants.EditPlan,
   Atlas.Core.Assistants.LinkLock,
   Atlas.Text.Product.Version,

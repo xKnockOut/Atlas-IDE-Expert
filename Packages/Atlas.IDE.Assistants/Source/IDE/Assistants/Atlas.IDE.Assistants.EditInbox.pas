@@ -80,7 +80,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Assistants.LogEntries,
-  Atlas.Core.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan;
 
 { TAtlasIdeEditInbox }
 

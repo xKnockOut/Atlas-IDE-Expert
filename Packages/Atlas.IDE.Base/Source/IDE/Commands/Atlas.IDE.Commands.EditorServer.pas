@@ -99,7 +99,7 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Core.Editor.FormatLog,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
   Atlas.ToolsApi.Editor.Buffer,

@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Tests.Run,
   Atlas.Core.Tests.Debug,
   Atlas.IDE.Foundation.Host,

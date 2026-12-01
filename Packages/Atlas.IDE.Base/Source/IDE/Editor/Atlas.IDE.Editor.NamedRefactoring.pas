@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan;
 
 type
   /// <summary>Texte einer Aktion: Titel, Frage nach dem Namen, Fehler (%s), nichts zu tun, Hinweis der Vorschau

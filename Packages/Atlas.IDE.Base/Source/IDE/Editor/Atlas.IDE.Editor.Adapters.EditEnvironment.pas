@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Adapters.EditEnvironment;
 
 // IAtlasEditEnvironment über die Open Tools API (#397, #721): Dateien, offene Puffer und Projekte für den Planer
-// der Textänderungen des Servers (Atlas.Core.Editor.WorkspacePlan); gelesen wird über das Ziel des
+// der Textänderungen des Servers (Atlas.Plugin.Editor.WorkspacePlan); gelesen wird über das Ziel des
 // Änderungsprotokolls. Erzeugt nur die Kompositionswurzel (TAtlasIdeWorkspaceEdit.EnvironmentFactory). Nur im
 // Hauptthread.
 
@@ -10,7 +10,7 @@ interface
 uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Undo.Contract,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Contract;
 
 type

@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan;
 
 type
   TAtlasIdeExtractSuperclass = class

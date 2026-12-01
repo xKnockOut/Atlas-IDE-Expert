@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Designer.NameSuggest,
   Atlas.UI.Designer.NameDialog,
   Atlas.UI.Designer.ViewStrings,

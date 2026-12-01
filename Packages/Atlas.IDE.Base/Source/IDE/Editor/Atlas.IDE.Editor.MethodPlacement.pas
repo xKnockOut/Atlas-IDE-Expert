@@ -28,7 +28,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Editor.MethodPlacement,
   Atlas.Plugin.Notifications.MessageSink;
 

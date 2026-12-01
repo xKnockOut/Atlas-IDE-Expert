@@ -47,7 +47,7 @@ uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Undo.Contract,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Adapters.ActiveEditor,
   Atlas.IDE.Foundation.Adapters.EditorFiles,

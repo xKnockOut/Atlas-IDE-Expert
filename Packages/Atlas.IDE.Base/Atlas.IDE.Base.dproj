@@ -301,7 +301,7 @@
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.LinkedKeys.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MultiCursorKeys.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SourceFiles.pas"/>
-        <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.WorkspacePlan.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.WorkspacePlan.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.DisableWarning.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MissingUnit.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.ChangeSignature.pas"/>
@@ -825,6 +825,7 @@
         <DCCReference Include="Source\IDE\Setup\Atlas.IDE.Setup.Checklist.pas"/>
         <DCCReference Include="Source\IDE\Setup\Atlas.IDE.Setup.Adapters.Environment.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.Contract.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.Contract.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.Names.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.Journal.pas"/>

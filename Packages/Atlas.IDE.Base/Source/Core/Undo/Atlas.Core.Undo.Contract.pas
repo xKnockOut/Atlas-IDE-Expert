@@ -6,91 +6,27 @@
 // und Zeilenenden (#121). Das Ziel (IAtlasUndoTarget) schreibt beim
 // Zurücknehmen und Wiederherstellen: in der IDE offene Dateien über ihren
 // Puffer, Formulare über den Designer, sonst die Platte. Der Speicher
-// (IAtlasUndoStore) sichert die Sätze über einen Neustart hinweg.
+// (IAtlasUndoStore) sichert die Sätze über einen Neustart hinweg. Die Werte (Satz, Änderung, Bericht) stehen in
+// Atlas.Plugin.Undo.Contract.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Files.Contract;
+  Atlas.Plugin.Files.Contract,
+  Atlas.Plugin.Undo.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasFileChangeKind = (Modified, Created, Deleted);
-  /// <summary>undo.multiFile.onConflict: nur die Dateien ohne Konflikt zurücknehmen oder gar nichts.</summary>
-  TAtlasUndoConflictMode = (Partial, Abort);
-  /// <summary>undo.multiFile.newFiles: neu angelegte Dateien beim Zurücknehmen.</summary>
-  TAtlasNewFilesMode = (RecycleBin, Delete, Keep);
-  TAtlasChangeSetState = (Applied, PartlyUndone, Undone);
-  /// <summary>Warum eine Datei nicht zurückgenommen bzw. wiederhergestellt wurde.</summary>
-  TAtlasUndoProblemKind = (
-    /// <summary>Die betroffenen Stellen wurden nach der Aktion geändert.</summary>
-    ChangedSince,
-    /// <summary>Die Datei gibt es (wieder), sie soll aber angelegt werden.</summary>
-    Exists,
-    /// <summary>Die Datei fehlt.</summary>
-    Missing,
-    /// <summary>Schreiben schlug fehl (Message).</summary>
-    Failed);
-{$SCOPEDENUMS OFF}
-
-  TAtlasFileChange = record
-    FileName: string;
-    Kind: TAtlasFileChangeKind;
-    /// <summary>Inhalt vor der Aktion; leer bei Created.</summary>
-    Before: TAtlasTextFileContent;
-    /// <summary>Inhalt nach der Aktion; leer bei Deleted.</summary>
-    After: TAtlasTextFileContent;
-    /// <summary>Projekt (.dproj), in das die Datei eingetragen ist bzw. war; '' = keins.</summary>
-    Project: string;
-    /// <summary>Diese Datei ist zurückgenommen.</summary>
-    Undone: Boolean;
-    class function Modified(const AFileName: string; const ABefore, AAfter: TAtlasTextFileContent):
-      TAtlasFileChange; static;
-    class function Created(const AFileName, AProject: string; const AContent: TAtlasTextFileContent):
-      TAtlasFileChange; static;
-    class function Deleted(const AFileName, AProject: string; const AContent: TAtlasTextFileContent):
-      TAtlasFileChange; static;
-  end;
-
-  TAtlasChangeSet = record
-    Id: Integer;
-    /// <summary>Was Atlas getan hat, z. B. „Umbenennen: Alt → Neu“.</summary>
-    Action: string;
-    Time: TDateTime;
-    Files: TArray<TAtlasFileChange>;
-    function State: TAtlasChangeSetState;
-    /// <summary>Ungefähre Größe im Speicher in Byte (Texte vorher und nachher).</summary>
-    function Size: Int64;
-    /// <summary>Index der Datei oder -1.</summary>
-    function IndexOf(const AFileName: string): Integer;
-  end;
-
-  TAtlasUndoProblem = record
-    FileName: string;
-    Kind: TAtlasUndoProblemKind;
-    /// <summary>Bei Failed die Fehlermeldung.</summary>
-    Message: string;
-  end;
-
-  TAtlasUndoReport = record
-    SetId: Integer;
-    Action: string;
-    /// <summary>Wiederherstellen statt Zurücknehmen.</summary>
-    Redo: Boolean;
-    /// <summary>Kein passender Satz (leeres Protokoll, unbekannte Kennung, schon zurückgenommen).</summary>
-    NotFound: Boolean;
-    /// <summary>Protokoll ausgeschaltet (undo.multiFile).</summary>
-    Disabled: Boolean;
-    /// <summary>Wegen Konflikten nichts geändert (undo.multiFile.onConflict = abort).</summary>
-    Aborted: Boolean;
-    /// <summary>Geänderte Dateien.</summary>
-    Done: TArray<string>;
-    Conflicts: TArray<TAtlasUndoProblem>;
-    Errors: TArray<TAtlasUndoProblem>;
-    /// <summary>Etwas geändert und kein Konflikt, kein Fehler.</summary>
-    function Complete: Boolean;
-  end;
+  // Aliase: Die Werte stehen in Atlas.Plugin.Undo.Contract; Aufrufer binden weiter nur diese Unit ein.
+  TAtlasFileChangeKind = Atlas.Plugin.Undo.Contract.TAtlasFileChangeKind;
+  TAtlasUndoConflictMode = Atlas.Plugin.Undo.Contract.TAtlasUndoConflictMode;
+  TAtlasNewFilesMode = Atlas.Plugin.Undo.Contract.TAtlasNewFilesMode;
+  TAtlasChangeSetState = Atlas.Plugin.Undo.Contract.TAtlasChangeSetState;
+  TAtlasUndoProblemKind = Atlas.Plugin.Undo.Contract.TAtlasUndoProblemKind;
+  TAtlasFileChange = Atlas.Plugin.Undo.Contract.TAtlasFileChange;
+  TAtlasChangeSet = Atlas.Plugin.Undo.Contract.TAtlasChangeSet;
+  TAtlasUndoProblem = Atlas.Plugin.Undo.Contract.TAtlasUndoProblem;
+  TAtlasUndoReport = Atlas.Plugin.Undo.Contract.TAtlasUndoReport;
 
   /// <summary>Schreibt Dateien beim Zurücknehmen und Wiederherstellen.
   /// Ausnahmen gelten als Fehler der Datei.</summary>
@@ -135,99 +71,5 @@ type
   TAtlasUndoStoreFactory = reference to function(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore;
 
 implementation
-
-{ TAtlasFileChange }
-
-class function TAtlasFileChange.Modified(const AFileName: string; const ABefore,
-  AAfter: TAtlasTextFileContent): TAtlasFileChange;
-begin
-  Result := Default(TAtlasFileChange);
-  Result.FileName := AFileName;
-  Result.Kind := TAtlasFileChangeKind.Modified;
-  Result.Before := ABefore;
-  Result.After := AAfter;
-end;
-
-class function TAtlasFileChange.Created(const AFileName, AProject: string;
-  const AContent: TAtlasTextFileContent): TAtlasFileChange;
-begin
-  Result := Default(TAtlasFileChange);
-  Result.FileName := AFileName;
-  Result.Kind := TAtlasFileChangeKind.Created;
-  Result.After := AContent;
-  Result.Project := AProject;
-end;
-
-class function TAtlasFileChange.Deleted(const AFileName, AProject: string;
-  const AContent: TAtlasTextFileContent): TAtlasFileChange;
-begin
-  Result := Default(TAtlasFileChange);
-  Result.FileName := AFileName;
-  Result.Kind := TAtlasFileChangeKind.Deleted;
-  Result.Before := AContent;
-  Result.Project := AProject;
-end;
-
-{ TAtlasChangeSet }
-
-function TAtlasChangeSet.State: TAtlasChangeSetState;
-var
-  mChange: TAtlasFileChange;
-  mUndone: Integer;
-begin
-  mUndone := 0;
-  for mChange in Files do
-  begin
-    if mChange.Undone then
-    begin
-      Inc(mUndone);
-    end;
-  end;
-  if mUndone = 0 then
-  begin
-    Result := TAtlasChangeSetState.Applied;
-  end
-  else if mUndone = Length(Files) then
-  begin
-    Result := TAtlasChangeSetState.Undone;
-  end
-  else
-  begin
-    Result := TAtlasChangeSetState.PartlyUndone;
-  end;
-end;
-
-function TAtlasChangeSet.Size: Int64;
-var
-  mChange: TAtlasFileChange;
-begin
-  Result := Length(Action) * SizeOf(Char);
-  for mChange in Files do
-  begin
-    Inc(Result, Int64(Length(mChange.FileName) + Length(mChange.Before.Text) + Length(mChange.After.Text)) *
-      SizeOf(Char));
-  end;
-end;
-
-function TAtlasChangeSet.IndexOf(const AFileName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Files) do
-  begin
-    if SameText(Files[mIndex].FileName, AFileName) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-{ TAtlasUndoReport }
-
-function TAtlasUndoReport.Complete: Boolean;
-begin
-  Result := (Length(Done) > 0) and (Length(Conflicts) = 0) and (Length(Errors) = 0) and not Aborted;
-end;
 
 end.

@@ -80,7 +80,7 @@ uses
   Vcl.ComCtrls,
   DesignIntf,
   ToolsAPI,
-  Atlas.Core.Editor.WorkspacePlan,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Assistants.EditPlan,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
