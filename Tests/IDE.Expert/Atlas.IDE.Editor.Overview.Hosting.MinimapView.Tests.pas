@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.Minimap.Tests;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapView.Tests;
 
 // Minimap (#873), Darstellung: Breite aus der Einstellung, Klick springt oder
 // scrollt nur, Ziehen am Schieber scrollt, Schieber nur beim Überfahren,
@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.UI.Editor.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapView;
 
 type
   [TestFixture]
@@ -53,8 +53,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Editor.Overview,
-  Atlas.Core.Editor.Minimap,
-  Atlas.UI.Editor.MinimapLayers;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 
 type
   TViewAccess = class(TAtlasMinimapView);

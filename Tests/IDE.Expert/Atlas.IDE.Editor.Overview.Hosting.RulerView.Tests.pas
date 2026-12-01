@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.OverviewRuler.Tests;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.RulerView.Tests;
 
 // Übersichtsleiste (#519), Darstellung: feste Breite, Klick auf eine Marke
 // springt zu ihrer Zeile, daneben zur Zeile an der Stelle, Überfahren meldet
@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.UI.Editor.OverviewRuler;
+  Atlas.IDE.Editor.Overview.Hosting.RulerView;
 
 type
   [TestFixture]

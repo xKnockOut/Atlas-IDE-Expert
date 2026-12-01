@@ -18,8 +18,8 @@ uses
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Editor.OverviewRuler,
-  Atlas.IDE.Editor.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.Ruler,
+  Atlas.IDE.Editor.Overview.Hosting.Minimap;
 
 procedure EditorThemeChanged;
 begin

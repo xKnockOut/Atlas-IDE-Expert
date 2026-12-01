@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.MinimapNotice;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
 
 // Hinweis „Zwei Minimaps sichtbar“ der Minimap (#873): Ist neben der
 // Atlas-Minimap ein sichtbares Steuerelement mit „Minimap“ im Klassennamen im
@@ -47,11 +47,11 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Editor.Minimap,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.UI.Editor.Minimap,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapView,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader;
 

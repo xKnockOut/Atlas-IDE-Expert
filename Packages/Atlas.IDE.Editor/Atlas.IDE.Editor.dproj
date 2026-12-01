@@ -119,7 +119,7 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.LinkedSession.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Match.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.MethodPlacement.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.Minimap.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapModel.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.MissingUnit.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.MultiCursor.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.MultiCursorKeys.pas"/>
@@ -185,9 +185,9 @@
         <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Popup.pas"/>
         <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Texts.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.LearnedSuggestions.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.Editor.Minimap.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.Editor.MinimapLayers.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.Editor.OverviewRuler.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapView.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapLayers.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.RulerView.pas"/>
         <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.SmartPaste.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.Strings.pas"/>
@@ -266,9 +266,9 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.LinkedEditingQuery.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MethodKind.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MethodPlacement.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Minimap.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MinimapFolds.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MinimapNotice.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Minimap.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapFolds.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MissingUnit.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MoveClass.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.MoveMember.pas"/>
@@ -276,8 +276,8 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.NamedRefactoring.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.NewLine.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Overloads.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.OverviewMarks.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.OverviewRuler.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Marks.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Ruler.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Pairs.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.PatternContinuation.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.PromoteVariable.pas"/>
