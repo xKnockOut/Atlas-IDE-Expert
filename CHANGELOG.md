@@ -6,6 +6,20 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.3.2] - 2026-12-01
+
+### Geändert
+- Diagnosebericht nennt je Hänger die Atlas-Rahmen des Aufrufstapels (#3291): Routine, Unit und Zeile aus Atlas-Modulen (höchstens 8) und die Zahl der Rahmen anderer Module darüber. Fenstertitel und fremde Module erscheinen nicht, der Bericht bleibt anonym und lässt sich auch aus Firmenprojekten weitergeben; bisher standen die Stapel nur im Protokoll.
+- Atlas Structure blendet die Symbole nichtvisueller Komponenten auf dem Formular nicht mehr von sich aus aus: `designer.structureHideOnForm` steht jetzt auf Vorgabe aus. Ein- und Ausblenden entscheidet der Benutzer selbst (Strg+H oder der Knopf der Designer-Leiste); wer das alte Verhalten möchte, schaltet die Einstellung ein. Wer die Einstellung schon einmal gespeichert hat, behält seinen Wert.
+
+### Behoben
+- Verschachtelte Typen in `strict private` bzw. `strict protected` einer Klasse (#3275): In Methoden eines anderen verschachtelten Typs (`TMyClass.TAccess.Reader`) löste die Namensauflösung `TReader`/`TWriter` als die Klassen aus `System.Classes` auf. Folge waren Fehlalarme wie `argument-count-mismatch` („Create erwartet 2 Argumente, übergeben sind 3“), Hover und Navigation zeigten auf die RTL. Wie bei dcc sehen Methoden verschachtelter Typen jetzt `strict private` der umgebenden Klasse und `protected`/`strict protected` von deren Vorfahren.
+- Fenster „Atlas-Prüfung“ hält die IDE nicht mehr an (#3284): Die Zeilen ungeöffneter Units für die Spalte „Zeile“ liest ein eigener Thread und hält sie je Datei und Änderungszeit; vorher las jeder Neuaufbau sie im Hauptthread von der Platte (bei großen Projekten und Netzlaufwerken Hänger von mehreren Sekunden). Im Diagnose-Fenster zählt der Takt des Fensters jetzt zu „Probleme“, das Öffnen einer Unit beim Sprung zu einem Befund zur IDE.
+- Diagnosebericht: Das Ein- und Ausblenden nicht sichtbarer Komponenten über den Knopf der Designer-Leiste und über Atlas Structure zählt nicht mehr als Zeit der Designer-Leiste bzw. von Atlas Structure. Die Arbeit dabei macht die IDE (wie bei Strg+H blendet sie in allen offenen Designern um); sie steht jetzt wie andere Arbeit der IDE unter „IDE“. Atlas löst den Befehl nur beim Klick bzw. beim Öffnen und Schließen des Fensters aus.
+- Designer: Das Fenster „Atlas-Struktur“ passt seinen Baum nach einer Änderung im Formular an, statt ihn zu leeren und neu zu füllen. Auf großen Formularen (über 1 500 Komponenten) hing die IDE bisher nach jeder Änderung spürbar; jetzt kosten nur die geänderten Zeilen Zeit, aufgeklappte Zweige und die Bildlaufposition bleiben.
+- Fenster „Atlas-Prüfung“: In der aufgeklappten Bereichsliste (Aktuelle Datei, Aktuelles Projekt, Projektgruppe) sprang die Markierung bei jedem Prüf-Takt auf den gewählten Eintrag zurück; ein anderer Eintrag ließ sich mit der Maus kaum wählen. Die Liste schreibt die Wahl jetzt nur noch, wenn sich Einträge oder Wahl geändert haben.
+- Suche über den Einstellungen findet auch die globalen Server-Einstellungen: Das Suchfeld über dem Baum (Tools › Optionen › Atlas, Base und jedes Modul) und die Übersicht „Atlas“ kannten bisher nur die Plugin-Einstellungen. Einstellungen, die nur unter Server › „Weitere globale Einstellungen …“ stehen, etwa die Einrückung beim Tippen (`smartIndent.afterEnter`), fand „Einrückung“ deshalb nicht. Ein solcher Treffer nennt jetzt Server und Seite und öffnet den Dialog an der Einstellung.
+
 ## [2.3.1] - 2026-11-30
 
 ### Behoben
