@@ -5,7 +5,7 @@
 // Schattentext aus dem Index und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die Features bekommen
 // sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als Parameter. Server und IDE für den Ablauf der
 // Probleme setzt Atlas.IDE.CodeInsight.Composition.ProblemsAdapters ein; die Adapter der Editor-Funktionen
-// Atlas.IDE.CodeInsight.Composition.EditorAdapters.
+// Atlas.IDE.Editor.Composition.EditorAdapters.
 
 interface
 
@@ -51,10 +51,10 @@ uses
   Atlas.IDE.Foundation.Adapters.ActiveEditor,
   Atlas.IDE.Foundation.Adapters.EditorFiles,
   Atlas.IDE.Foundation.Adapters.RegistryStore,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.ToolsApi.Editor.Surfaces,
-  Atlas.IDE.Editor.Adapters.EditEnvironment,
-  Atlas.IDE.Editor.Adapters.EditSurface,
+  Atlas.IDE.EditorServices.Adapters.EditEnvironment,
+  Atlas.IDE.EditorServices.Adapters.EditSurface,
   Atlas.IDE.Commands.Adapters.PaletteRegistry,
   Atlas.IDE.Setup.Adapters.Environment,
   Atlas.IDE.Status.Adapters.FieldSurface,

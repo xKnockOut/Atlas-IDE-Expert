@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasParenthesesTests = class
   public
     [Test]
@@ -27,6 +28,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasPreviewTests = class
   public
     [Test]

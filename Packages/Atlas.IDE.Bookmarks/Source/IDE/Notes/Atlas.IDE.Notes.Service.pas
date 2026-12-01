@@ -88,7 +88,7 @@ uses
   Atlas.UI.Notes.List,
   Atlas.UI.Results.Items,
   Atlas.UI.Results.Frame,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Foundation.Settings,

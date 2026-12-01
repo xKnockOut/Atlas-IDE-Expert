@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverItemsTests = class
   public
     /// <summary>Kleinere der beiden Grenzen, mindestens drei Zeilen, 0 ohne Grenze.</summary>

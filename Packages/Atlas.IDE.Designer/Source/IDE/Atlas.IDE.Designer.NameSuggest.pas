@@ -66,7 +66,7 @@ uses
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.KeptForm,
   Atlas.IDE.Designer.Model,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Foundation.Settings;

@@ -45,7 +45,7 @@ uses
   Atlas.UI.Designer.Strings,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.FitText,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Foundation.Settings;
 
 const

@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasCaretStepsTests = class
   private
     FSteps: TAtlasCaretSteps;

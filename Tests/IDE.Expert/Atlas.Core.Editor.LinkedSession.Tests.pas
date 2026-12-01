@@ -21,6 +21,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasLinkedSessionTests = class
   private
     FFake: TAtlasEditSurfaceFake;

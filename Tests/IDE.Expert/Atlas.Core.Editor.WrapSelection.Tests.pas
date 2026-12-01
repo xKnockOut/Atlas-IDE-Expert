@@ -12,6 +12,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasWrapSelectionTests = class
   private
     FResult: TAtlasWrapResult;

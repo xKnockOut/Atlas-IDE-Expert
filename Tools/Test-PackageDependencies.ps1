@@ -365,8 +365,13 @@ try {
         Set-LayerPackages (@(Get-LayerPackages) + 'Atlas.IDE.Gibtsnicht')
     }
 
-    Test-Fails 'Geplantes Modul ohne Ordner nicht mehr in layerPackages' 'nennt Atlas.IDE.Editor ohne Ordner' {
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Editor' })
+    Test-Fails 'Geplantes Modul ohne Ordner nicht mehr in layerPackages' 'nennt Atlas.IDE.Geplant ohne Ordner' {
+        # Geplantes Modul: in "domainPackages", noch ohne Ordner Packages/Atlas.IDE.Geplant und ohne "layerPackages".
+        $Json = Get-Content -Raw -Encoding UTF8 (Join-Path $CopyRoot 'atlas.json') | ConvertFrom-Json
+        foreach ($Rule in 'architecture-role-import', 'architecture-contract-content') {
+            $Json.rules.$Rule.domainPackages = @($Json.rules.$Rule.domainPackages) + 'Atlas.IDE.Geplant'
+        }
+        Set-CopyText 'atlas.json' ($Json | ConvertTo-Json -Depth 20)
     }
 
     Test-Fails 'Architekturregeln ordnen verschieden ein' '"layerPackages" von architecture-role-import' {

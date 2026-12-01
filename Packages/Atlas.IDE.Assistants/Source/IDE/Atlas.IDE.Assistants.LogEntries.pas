@@ -29,7 +29,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.Editor.Metrics,
+  Atlas.Core.EditorServices.Metrics,
   Atlas.Core.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Outline.Cache;

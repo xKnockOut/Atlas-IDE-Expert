@@ -9,6 +9,7 @@ type
   /// <summary>Plugin-Kern der gelernten Vorschläge (#1890): Argumente, Antworten, Schattentext, Lernzähler.
   /// </summary>
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasLearnedSuggestionsTests = class
   public
     [Test]

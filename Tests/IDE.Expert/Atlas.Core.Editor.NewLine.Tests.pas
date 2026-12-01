@@ -12,6 +12,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasNewLineTests = class
   private
     FOptions: TAtlasNewLineOptions;

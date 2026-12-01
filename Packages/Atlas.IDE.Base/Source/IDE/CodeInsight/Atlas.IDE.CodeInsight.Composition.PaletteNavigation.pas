@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Commands.QuickOpen,
-  Atlas.IDE.Editor.NavHistory,
+  Atlas.IDE.EditorServices.NavHistory,
   Atlas.IDE.Results.Peek,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,

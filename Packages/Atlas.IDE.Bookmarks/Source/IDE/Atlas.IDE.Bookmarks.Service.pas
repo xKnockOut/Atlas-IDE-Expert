@@ -154,7 +154,7 @@ uses
   Atlas.Vcl.Commands.Palette,
   Atlas.UI.Bookmarks.Dialog,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Bookmarks.Window,

@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasCompletionMatcherTests = class
   public
     [Test]
@@ -20,6 +21,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasCompletionControllerTests = class
   public
     [Test]
@@ -64,6 +66,7 @@ type
 
   /// <summary>Diagnosemodus (#479) über den ganzen Ablauf: Quellen, Filtern, erste Liste.</summary>
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasCompletionTimingTests = class
   public
     [TearDown]

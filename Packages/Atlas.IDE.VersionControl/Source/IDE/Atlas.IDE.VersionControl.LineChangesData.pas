@@ -139,7 +139,7 @@ uses
   Atlas.UI.VersionControl.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Core.VersionControl;
 
 const

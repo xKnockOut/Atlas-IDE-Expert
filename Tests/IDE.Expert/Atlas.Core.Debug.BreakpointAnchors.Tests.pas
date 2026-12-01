@@ -48,7 +48,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Editor.MethodAnchor;
+  Atlas.Core.EditorServices.MethodAnchor;
 
 const
   cSource =

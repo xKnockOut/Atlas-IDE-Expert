@@ -45,8 +45,8 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
-  Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.Rename,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.Navigation;
 

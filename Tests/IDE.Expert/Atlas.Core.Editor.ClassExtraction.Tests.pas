@@ -16,6 +16,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TClassExtractionModelTests = class
   private
     FModel: TAtlasClassExtractionModel;

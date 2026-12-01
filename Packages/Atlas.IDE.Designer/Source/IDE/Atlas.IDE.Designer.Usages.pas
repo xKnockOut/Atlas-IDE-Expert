@@ -84,8 +84,8 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.Rename,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Designer.Access,
   Atlas.IDE.Designer.SearchItems;
 

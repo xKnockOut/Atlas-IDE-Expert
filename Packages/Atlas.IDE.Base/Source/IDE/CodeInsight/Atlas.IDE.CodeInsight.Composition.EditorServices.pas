@@ -3,7 +3,7 @@
 // Haken des CodeInsight-Managers für die Editor-Funktionen (#2935): Zu Serverprozess und Ordnerbeobachter aus
 // Composition.HostAdapters kommen die Dienste, die der Manager ihnen über die Registry anbietet: Probleme an einer
 // Stelle (IAtlasProblemsAt) und der Sprung zur Definition (IAtlasDefinitionJump). Die Editor-Features selbst findet
-// der Manager über IAtlasEditorFeatureSource (Composition.Editor).
+// der Manager über IAtlasEditorFeatureSource (Modul Atlas.IDE.Editor).
 
 interface
 

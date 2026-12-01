@@ -20,6 +20,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasMultiCursorSessionTests = class
   private
     FFake: TAtlasEditSurfaceFake;

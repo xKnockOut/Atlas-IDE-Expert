@@ -42,7 +42,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Editor.Rename,
+  Atlas.IDE.EditorServices.Rename,
   Atlas.UI.Tests.LeakSetup,
   Atlas.UI.Tests.Strings;
 

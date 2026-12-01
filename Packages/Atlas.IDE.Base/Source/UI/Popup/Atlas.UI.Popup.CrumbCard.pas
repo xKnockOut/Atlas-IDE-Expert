@@ -12,7 +12,7 @@ interface
 uses
   System.Classes,
   System.Types,
-  Atlas.Core.Editor.CrumbCard,
+  Atlas.Core.EditorServices.CrumbCard,
   Atlas.Vcl.Popup.Window;
 
 type

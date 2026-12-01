@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverLayoutMembersTests = class
   public
     /// <summary>#110: published-Mitglieder als Tabellen mit Schaltern.</summary>

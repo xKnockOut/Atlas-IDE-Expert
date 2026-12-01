@@ -12,6 +12,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasExpressionTypeTests = class
   private
     function Texts: TAtlasExpressionTypeTexts;

@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverPlanTests = class
   public
     [Test]
@@ -45,6 +46,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   THoverKeysTests = class
   public
     [Test]

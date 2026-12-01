@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TInlayHintsPlanTests = class
   public
     [Test]
@@ -39,6 +40,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TInlayPillHitsTests = class
   public
     [Test]

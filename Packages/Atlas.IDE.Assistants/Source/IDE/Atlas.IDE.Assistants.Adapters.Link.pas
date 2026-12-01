@@ -187,7 +187,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Editor.WorkspaceEdit,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Assistants.LinkEditor,
   Atlas.UI.Assistants.Strings;
 

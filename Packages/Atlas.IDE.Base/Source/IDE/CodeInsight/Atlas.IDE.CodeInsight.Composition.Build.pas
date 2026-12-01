@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Core.Editor.Metrics,
+  Atlas.Core.EditorServices.Metrics,
   Atlas.Core.Projects.Baseline,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Foundation.Settings,
