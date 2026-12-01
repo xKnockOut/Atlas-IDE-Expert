@@ -65,7 +65,7 @@ uses
   Atlas.UI.Editor.ActionChoices,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Commands.ClientCommands,
   Atlas.IDE.Foundation.Host;

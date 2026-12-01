@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.IDE.Editor.ClassExtraction,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;
 
 const

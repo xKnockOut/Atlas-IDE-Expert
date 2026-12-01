@@ -67,7 +67,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Core.Query.Model,
   Atlas.UI.Search.Strings,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Query.Window,

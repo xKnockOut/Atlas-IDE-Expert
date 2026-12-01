@@ -183,7 +183,7 @@ uses
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Buffer;
 
 const

@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Problems.Store,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Commands.Editor,

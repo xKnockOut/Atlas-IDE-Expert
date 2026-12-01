@@ -110,7 +110,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Threads,
   Atlas.IDE.Debug.ThreadFreeze,

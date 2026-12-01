@@ -63,7 +63,7 @@ uses
   Atlas.UI.Analysis.Strings,
   Atlas.UI.Hotspots.Frame,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Hotspots.Window,
   Atlas.ToolsApi.Files.Service;

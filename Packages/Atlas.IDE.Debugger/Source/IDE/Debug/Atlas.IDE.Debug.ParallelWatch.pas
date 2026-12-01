@@ -98,7 +98,7 @@ uses
   Vcl.Forms,
   Atlas.Core.Debug.ThreadMarks,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Evaluator,

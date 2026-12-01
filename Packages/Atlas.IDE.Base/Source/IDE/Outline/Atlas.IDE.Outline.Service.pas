@@ -45,7 +45,7 @@ uses
   Atlas.UI.Outline.WindowStrings,
   Atlas.UI.Outline.Frame,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.Outline.Window;

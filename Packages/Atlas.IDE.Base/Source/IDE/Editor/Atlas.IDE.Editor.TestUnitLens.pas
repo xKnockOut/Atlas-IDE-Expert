@@ -103,7 +103,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.LensSession,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 const
   cTestUnitCommand = 'atlas.server.testUnit';

@@ -115,7 +115,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.ToolsApi.Editor.Caret,

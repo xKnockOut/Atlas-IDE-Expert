@@ -88,7 +88,7 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.UnavailableFixes,
   Atlas.UI.Debug.Session.Strings,

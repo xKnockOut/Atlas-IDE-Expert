@@ -83,7 +83,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.UI.Analysis.Strings,
   Atlas.UI.Architecture.Frame,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Architecture.Window,
   Atlas.ToolsApi.Files.Service;

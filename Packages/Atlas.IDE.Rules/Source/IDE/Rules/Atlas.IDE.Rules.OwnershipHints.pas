@@ -122,7 +122,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Problems.Controller,
   Atlas.Core.Problems.Switches,

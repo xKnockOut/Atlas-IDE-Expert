@@ -109,9 +109,9 @@ uses
   Atlas.UI.Outline.Breadcrumbs,
   Atlas.UI.EditorToolbar.Bar,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Outline.Cache,
   Atlas.IDE.EditorToolbar.FindMethod;

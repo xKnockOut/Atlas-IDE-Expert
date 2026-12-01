@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Editor.MethodToggle,
   Atlas.UI.Tracker.NewIssue.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   System.Math;
 
 /// <summary>Ersetzt Zeile ALine (ab 1) der Ansicht durch ANew; ein Rückgängig-Schritt der IDE.</summary>

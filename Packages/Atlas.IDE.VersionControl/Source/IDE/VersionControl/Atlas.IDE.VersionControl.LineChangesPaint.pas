@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.VersionControl.Strings,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 { TAtlasLineChangesPaint }
 

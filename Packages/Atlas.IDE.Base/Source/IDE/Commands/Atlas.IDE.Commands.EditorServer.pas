@@ -104,7 +104,7 @@ uses
   Atlas.UI.Commands.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.WorkspaceEdit;
 
 const

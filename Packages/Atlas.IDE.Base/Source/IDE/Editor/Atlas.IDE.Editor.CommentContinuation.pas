@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.EnterWatch,
   Atlas.Text.Lines;
 

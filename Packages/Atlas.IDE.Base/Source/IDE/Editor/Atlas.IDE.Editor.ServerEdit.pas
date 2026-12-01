@@ -80,7 +80,7 @@ uses
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.Editor.Rename,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 /// <summary>Liest Änderung und Warnungen aus AAnswer (darf nil oder kein Objekt sein), dann ARead.</summary>
 function ReadReply(const AAnswer: TJSONValue; const ARead: TAtlasServerEditRead): TAtlasServerEditReply;

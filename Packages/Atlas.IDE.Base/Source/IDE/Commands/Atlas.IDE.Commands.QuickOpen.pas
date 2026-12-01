@@ -64,7 +64,7 @@ uses
   Atlas.UI.Commands.Strings,
   Atlas.UI.Commands.Palette,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Foundation.Host,

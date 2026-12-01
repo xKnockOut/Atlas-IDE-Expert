@@ -135,7 +135,7 @@ uses
   Atlas.IDE.Problems.IdeErrors,
   Atlas.IDE.Problems.Window,
   Atlas.IDE.Problems.Files,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Settings.Project,
   Atlas.Plugin.Localization.Language;

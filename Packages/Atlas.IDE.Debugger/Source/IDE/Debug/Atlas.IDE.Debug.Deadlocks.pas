@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Debug.Threads,
   Atlas.UI.Results.Items,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Debug.Session,
   Atlas.IDE.Debug.Threads,

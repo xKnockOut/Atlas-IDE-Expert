@@ -47,7 +47,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Core.Forms.Changes,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Forms.Designer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Undo.Changes,

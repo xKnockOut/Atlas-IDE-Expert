@@ -97,7 +97,7 @@ uses
   Atlas.Core.Debug.LeakFlow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.LeaksWindow,
   Atlas.IDE.Debug.RuntimeReport,

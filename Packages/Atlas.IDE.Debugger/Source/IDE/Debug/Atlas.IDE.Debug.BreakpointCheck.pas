@@ -98,7 +98,7 @@ uses
   Atlas.UI.Debug.BreakpointCheck,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debug.Breakpoints,
   Atlas.ToolsApi.Debugger.Services;
 

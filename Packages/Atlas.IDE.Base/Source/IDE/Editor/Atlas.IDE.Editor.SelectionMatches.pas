@@ -109,7 +109,7 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,

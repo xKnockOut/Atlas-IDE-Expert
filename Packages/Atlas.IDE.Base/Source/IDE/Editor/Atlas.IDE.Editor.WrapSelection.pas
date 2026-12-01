@@ -63,7 +63,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 function EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition; ATabWidth: Integer): TOTAEditPos;
 begin

@@ -65,7 +65,7 @@ uses
   Atlas.UI.Commands.Strings,
   Atlas.IDE.Build.Target,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.SafeDelete;
 
 /// <summary>Symbole der bedingten Übersetzung des aktiven Projekts (Plattform und DCC_Define), damit der

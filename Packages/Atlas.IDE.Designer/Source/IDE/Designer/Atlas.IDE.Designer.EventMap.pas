@@ -104,7 +104,7 @@ uses
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   cTick = 1000;

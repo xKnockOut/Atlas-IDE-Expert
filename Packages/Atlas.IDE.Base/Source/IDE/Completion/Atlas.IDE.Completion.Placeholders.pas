@@ -115,7 +115,7 @@ uses
   Atlas.UI.Completion.Strings,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Editor.EditSurface,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 { TAtlasEditorPlaceholders.TEvents }
 

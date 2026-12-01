@@ -53,7 +53,7 @@ uses
   Atlas.UI.Search.Strings,
   Atlas.UI.Search.ReplaceFrame,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Search.MessageList,
   Atlas.IDE.Search.FileSearch,

@@ -46,7 +46,7 @@ uses
   Atlas.Core.Outline.SectionEdit,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Outline.Cache;
 
 type

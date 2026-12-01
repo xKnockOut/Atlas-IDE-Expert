@@ -81,7 +81,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Search.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.Plugin.Calls.Optional;

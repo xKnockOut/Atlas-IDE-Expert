@@ -2444,7 +2444,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.QuickOpenTarget.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Commands.QuickOpenTarget.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Pairs.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.SnapshotPolicy.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SnapshotPolicy.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CloseRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Guides.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.RoutineNesting.pas"/>
@@ -2610,7 +2610,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Tasks.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\UI\Search\Atlas.UI.Search.ReplaceFrame.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Search.ReplaceFrame.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.SnapshotPolicy.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.SnapshotPolicy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.StickyPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.StickyPlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Editor.CloseRules.Tests.pas"/>

@@ -52,8 +52,8 @@ uses
   Atlas.UI.Editor.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot,
-  Atlas.IDE.Foundation.Navigation;
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Editor.Navigation;
 
 function PositionOf(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
 var

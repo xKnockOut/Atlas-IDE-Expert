@@ -93,7 +93,7 @@ uses
   Atlas.UI.Notifications.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Host;
 
 { TAtlasIdeNotifications }

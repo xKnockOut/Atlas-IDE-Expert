@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.Core.Editor.Reassigned,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 

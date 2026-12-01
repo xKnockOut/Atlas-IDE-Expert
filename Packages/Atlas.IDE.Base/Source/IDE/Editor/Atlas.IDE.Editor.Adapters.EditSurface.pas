@@ -47,7 +47,7 @@ uses
   System.Math,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.EditorSnapshot;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 { TAtlasIdeEditSurface }
 

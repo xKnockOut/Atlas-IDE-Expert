@@ -111,7 +111,7 @@ uses
   Atlas.Core.Debug.CallStack,
   Atlas.Core.Debug.CallStackParams,
   Atlas.Core.Debug.CallStackFlow,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debug.Sources,
   Atlas.IDE.Debug.Evaluator,

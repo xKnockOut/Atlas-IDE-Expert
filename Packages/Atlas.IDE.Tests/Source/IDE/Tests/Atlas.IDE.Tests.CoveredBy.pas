@@ -141,7 +141,7 @@ uses
   Atlas.UI.Tests.Strings,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,

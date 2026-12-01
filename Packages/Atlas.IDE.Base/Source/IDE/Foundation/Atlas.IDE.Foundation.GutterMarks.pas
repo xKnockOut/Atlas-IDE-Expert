@@ -188,7 +188,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Foundation.EditorSnapshot,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Elements,

@@ -72,7 +72,7 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Base.Core.GhostSuggestions,
-  Atlas.IDE.Foundation.Navigation,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.UI.Editor.LearnedSuggestions;
 
 const
