@@ -3,7 +3,8 @@
 // Tests für das Fenster „Atlas-Struktur“ (#609): Art nach Klasse und
 // Vorfahren, Baum der Steuerelemente, Gruppen nach Klasse und nach Art,
 // Verknüpfungen und Befunde auf einer Fixture-DFM, Filter, freie Stelle am
-// unteren Rand, Schritte zum Ausblenden der Symbole auf der Formularfläche.
+// unteren Rand, Schritte zum Ausblenden der Symbole auf der Formularfläche,
+// Abgleich alter und neuer Zeilen für den Baum (TAtlasStructurePatch).
 
 interface
 
@@ -52,8 +53,29 @@ type
     [Test]
     procedure HideNothingWhenReached;
     [Test]
+    procedure PatchReplacesMiddleOnly;
+    [Test]
+    procedure PatchAppendsChild;
+    [Test]
+    procedure PatchInsertsBeforeSuffixSibling;
+    [Test]
+    procedure PatchMovesChildrenOfReplacedParent;
+    [Test]
+    procedure PatchKeepsIdenticalRows;
+    [Test]
+    procedure PatchRebuildsWhenMostlyNew;
+    [Test]
+    procedure PatchSeesKindAndLevel;
+    [Test]
+    procedure PatchHandlesTwoPlaces;
+    [Test]
+    procedure PatchMovesRowOutOfOrder;
+    [Test]
     [Category('Benchmark')]
     procedure ManyComponentsStayFast;
+    [Test]
+    [Category('Benchmark')]
+    procedure PatchOfManyComponentsStaysSmall;
   end;
 
 implementation
@@ -63,6 +85,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Core.Designer.FormModel,
+  Atlas.Tests.RecordText,
   Atlas.Core.Designer.Structure;
 
 const
@@ -172,6 +195,31 @@ end;
 function Fixture(AByKind: Boolean): TArray<TAtlasStructureNode>; overload;
 begin
   Result := Fixture(AByKind, '');
+end;
+
+/// <summary>Zeilen aus „Schlüssel+Ebene“, durch Leerzeichen getrennt: 'A0 B1 C1'. Ein Präfix „g:“ macht die
+/// Zeile zur Gruppe.</summary>
+function Rows(const ASpec: string): TArray<TAtlasStructureNode>;
+var
+  mPart, mText: string;
+  mNode: TAtlasStructureNode;
+begin
+  Result := nil;
+  for mPart in ASpec.Split([' '], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    mNode := Default(TAtlasStructureNode);
+    mText := mPart;
+    mNode.Kind := TAtlasStructureNodeKind.Control;
+    if mText.StartsWith('g:') then
+    begin
+      mNode.Kind := TAtlasStructureNodeKind.Group;
+      mText := mText.Substring(2);
+    end;
+    mNode.Key := mText.Substring(0, mText.Length - 1);
+    mNode.Level := StrToInt(mText.Substring(mText.Length - 1));
+    mNode.Name := mNode.Key;
+    Result := Result + [mNode];
+  end;
 end;
 
 { TAtlasStructureTests }
@@ -441,6 +489,109 @@ begin
     TAtlasStructureHide.Step(HideState(True, True, False, True, False)));
 end;
 
+procedure TAtlasStructureTests.PatchReplacesMiddleOnly;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1 E0'), Rows('A0 B1 X1 D1 E0'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,-1,3,4', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes), 'C wird gelöscht');
+  Assert.AreEqual('-1,0,0,0,-1', TRecordText.Ints(mPatch.Parents));
+  Assert.AreEqual(3, mPatch.Before[2], 'X vor D einfügen');
+end;
+
+procedure TAtlasStructureTests.PatchAppendsChild;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C0'), Rows('A0 B1 X1 C0'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,-1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
+  Assert.AreEqual(0, mPatch.Parents[2], 'X unter A');
+  Assert.AreEqual(-1, mPatch.Before[2], 'X als letztes Kind von A');
+end;
+
+procedure TAtlasStructureTests.PatchInsertsBeforeSuffixSibling;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  // Zwei neue Geschwister hintereinander: beide vor C, das erste nicht vor dem zweiten (das gibt es noch nicht).
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1'), Rows('A0 B1 M1 N1 C1 D1'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,-1,-1,2,3', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
+  Assert.AreEqual(4, mPatch.Before[2]);
+  Assert.AreEqual(4, mPatch.Before[3]);
+end;
+
+procedure TAtlasStructureTests.PatchMovesChildrenOfReplacedParent;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  // P heißt jetzt Q: c und d gab es schon, aber unter P; sie verschwinden mit P und kommen unter Q neu.
+  mPatch := TAtlasStructurePatch.Compute(Rows('R0 a1 b1 e1 f1 A0 P1 c2 d2 B0'), Rows('R0 a1 b1 e1 f1 A0 Q1 c2 d2 B0'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,2,3,4,5,-1,-1,-1,9', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('6', TRecordText.Ints(mPatch.Deletes), 'nur P, c und d gehen mit');
+  Assert.AreEqual(5, mPatch.Parents[6]);
+  Assert.AreEqual(6, mPatch.Parents[7]);
+  Assert.AreEqual(-1, mPatch.Before[6]);
+  Assert.AreEqual(-1, mPatch.Before[7]);
+end;
+
+procedure TAtlasStructureTests.PatchHandlesTwoPlaces;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  // Ein Steuerelement oben weg und seine Verknüpfung unten weg: der Rest bleibt.
+  mPatch := TAtlasStructurePatch.Compute(Rows('S0 e1 x1 f1 g1 N0 p1 l2 k2 q1'), Rows('S0 e1 f1 g1 N0 p1 l2 q1'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,3,4,5,6,7,9', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('2,8', TRecordText.Ints(mPatch.Deletes));
+end;
+
+procedure TAtlasStructureTests.PatchMovesRowOutOfOrder;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  // D springt vor B: D wird gelöscht und vor B neu eingefügt, B und C bleiben.
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1'), Rows('A0 D1 B1 C1'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,-1,1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('3', TRecordText.Ints(mPatch.Deletes));
+  Assert.AreEqual(2, mPatch.Before[1]);
+end;
+
+procedure TAtlasStructureTests.PatchKeepsIdenticalRows;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1'), Rows('A0 B1 C1'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
+end;
+
+procedure TAtlasStructureTests.PatchRebuildsWhenMostlyNew;
+begin
+  Assert.IsTrue(TAtlasStructurePatch.Compute(nil, Rows('A0 B1')).Rebuild, 'vorher leer');
+  Assert.IsTrue(TAtlasStructurePatch.Compute(Rows('A0 B1'), nil).Rebuild, 'nachher leer');
+  Assert.IsTrue(TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D0'), Rows('X0 Y1 Z1 D0')).Rebuild, 'fast alles neu');
+end;
+
+procedure TAtlasStructureTests.PatchSeesKindAndLevel;
+var
+  mPatch: TAtlasStructurePatch;
+begin
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 C2 D0 E0'));
+  Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Ebene');
+  mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 g:C1 D0 E0'));
+  Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Art');
+  Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes));
+end;
+
 /// <summary>Großes Formular: 40 Panels mit je 60 Steuerelementen (jedes mit PopupMenu), dazu je 100 Abfragen,
 /// DataSources und Popup-Menüs, die aufeinander verweisen.</summary>
 function ManyItems: TArray<TAtlasStructureItem>;
@@ -504,6 +655,30 @@ begin
     Format('Zeilen für %d Komponenten in %d ms', [Length(mItems), mWatch.ElapsedMilliseconds]));
   mItems := nil;
   mNodes := nil;
+end;
+
+procedure TAtlasStructureTests.PatchOfManyComponentsStaysSmall;
+var
+  mItems: TArray<TAtlasStructureItem>;
+  mOld, mNew: TArray<TAtlasStructureNode>;
+  mPatch: TAtlasStructurePatch;
+  mWatch: TStopwatch;
+begin
+  mItems := ManyItems;
+  mOld := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  // Ein Edit in der Mitte gelöscht.
+  Delete(mItems, 20 * 61 + 5, 1);
+  mNew := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  mWatch := TStopwatch.StartNew;
+  mPatch := TAtlasStructurePatch.Compute(mOld, mNew);
+  mWatch.Stop;
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual(2, Integer(Length(mPatch.Deletes)), 'das Edit und seine Verknüpfung unter dem Popup-Menü');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 100, Format('Abgleich in %d ms', [mWatch.ElapsedMilliseconds]));
+  mItems := nil;
+  mOld := nil;
+  mNew := nil;
+  mPatch := Default(TAtlasStructurePatch);
 end;
 
 initialization
