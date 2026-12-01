@@ -31,6 +31,16 @@
 //   läuft nur, solange ein visuelles Formular fertig im Designer steht; sonst
 //   wartet der Schritt (Wait). Hat der Benutzer selbst ausgeblendet, bleibt
 //   es dabei; hat er selbst wieder eingeblendet, gibt Atlas nichts zurück.
+// - Baum anpassen statt neu aufbauen (TAtlasStructurePatch): Bei über 1 500
+//   Komponenten kostete das Leeren und Neufüllen des Baums bei jeder Änderung
+//   spürbar Zeit. Eine Zeile bleibt stehen, wenn es sie vorher mit gleichem
+//   Schlüssel, gleicher Ebene, gleicher Art und gleicher Elternzeile gab, ihre
+//   Elternzeile bleibt und sie in der Reihenfolge der bleibenden Zeilen nicht
+//   springt (längste aufsteigende Folge der alten Positionen). Gelöscht wird
+//   nur die oberste nicht bleibende Zeile (ihre Kinder gehen mit), neue Zeilen
+//   kommen vor ihr nächstes Geschwister oder ans Ende ihrer Elternzeile.
+//   Eine Änderung trifft oft zwei Stellen (Steuerelement und Verknüpfung unter
+//   seinem Popup-Menü); beide bleiben klein.
 
 interface
 
@@ -136,6 +146,25 @@ type
     class function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint; static;
   end;
 
+  /// <summary>Abgleich der bisherigen mit den neuen Zeilen für den Baum: welche Zeilen bleiben, welche gelöscht und
+  /// wo neue eingefügt werden.</summary>
+  TAtlasStructurePatch = record
+    /// <summary>Ganz neu aufbauen: vorher oder nachher leer, oder weniger als die Hälfte der Zeilen bleibt.
+    /// </summary>
+    Rebuild: Boolean;
+    /// <summary>Bisherige Zeilen, die zu löschen sind (ihre Kinder gehen mit), aufsteigend.</summary>
+    Deletes: TArray<Integer>;
+    /// <summary>Je neue Zeile: bleibende bisherige Zeile, -1 = neu einfügen.</summary>
+    OldIndex: TArray<Integer>;
+    /// <summary>Je neue Zeile: Elternzeile (Index in der neuen Liste), -1 = oberste Ebene.</summary>
+    Parents: TArray<Integer>;
+    /// <summary>Je neue Zeile: bleibendes Geschwister (Index in der neuen Liste), vor dem sie einzufügen ist; -1
+    /// = als letztes Kind anhängen. Nur für neue Zeilen gesetzt.</summary>
+    Before: TArray<Integer>;
+    /// <summary>Abgleich von AOld nach ANew.</summary>
+    class function Compute(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch; static;
+  end;
+
   /// <summary>Stand des Formulars für das Fenster: Signatur, Namen und Lage der Symbole.</summary>
   TAtlasStructureModel = class
   public
@@ -157,6 +186,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
   System.Generics.Defaults,
   System.Generics.Collections;
 
@@ -656,6 +686,282 @@ begin
     mNode.Finding := FindingIn(AIndex, mItem.Name);
     ANodes.Add(mNode);
     AddLinks(AIndex, mItem.Name, cLinkLevel, ANodes);
+  end;
+end;
+
+{ TAtlasStructurePatch }
+
+/// <summary>Elternzeile je Zeile (vorige Zeile eine Ebene höher); -1 auf oberster Ebene.</summary>
+function ParentsOf(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+var
+  mIndex, mLevel: Integer;
+  mLast: TArray<Integer>;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANodes));
+  mLast := nil;
+  for mIndex := 0 to High(ANodes) do
+  begin
+    mLevel := Max(ANodes[mIndex].Level, 0);
+    Result[mIndex] := -1;
+    if (mLevel > 0) and (mLevel <= Length(mLast)) then
+    begin
+      Result[mIndex] := mLast[mLevel - 1];
+    end;
+    // Eine übersprungene Ebene hat keine Zeile: dort -1. Tiefere Ebenen sind mit dieser Zeile abgeschlossen.
+    while Length(mLast) < mLevel do
+    begin
+      mLast := mLast + [-1];
+    end;
+    SetLength(mLast, mLevel + 1);
+    mLast[mLevel] := mIndex;
+  end;
+end;
+
+/// <summary>Nächstes Geschwister je Zeile (gleiche Elternzeile); -1 ohne.</summary>
+function NextSiblings(const AParents: TArray<Integer>): TArray<Integer>;
+var
+  mIndex, mPrevious: Integer;
+  mLastChild: TDictionary<Integer, Integer>;
+begin
+  Result := nil;
+  SetLength(Result, Length(AParents));
+  mLastChild := TDictionary<Integer, Integer>.Create;
+  try
+    for mIndex := 0 to High(AParents) do
+    begin
+      Result[mIndex] := -1;
+      if mLastChild.TryGetValue(AParents[mIndex], mPrevious) then
+      begin
+        Result[mPrevious] := mIndex;
+      end;
+      mLastChild.AddOrSetValue(AParents[mIndex], mIndex);
+    end;
+  finally
+    mLastChild.Free;
+  end;
+end;
+
+function SameRow(const A, B: TAtlasStructureNode): Boolean;
+begin
+  Result := (A.Level = B.Level) and (A.Kind = B.Kind) and (A.Key = B.Key);
+end;
+
+/// <summary>Bisherige Zeile je neue Zeile nach Schlüssel, Ebene, Art und Elternzeile; -1 ohne. Jede bisherige
+/// Zeile höchstens einmal.</summary>
+function MatchRows(const AOld, ANew: TArray<TAtlasStructureNode>; const AOldParents,
+  ANewParents: TArray<Integer>): TArray<Integer>;
+var
+  mIndex, mOld, mParent: Integer;
+  mByKey: TDictionary<string, Integer>;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANew));
+  mByKey := TDictionary<string, Integer>.Create(Length(AOld));
+  try
+    for mIndex := 0 to High(AOld) do
+    begin
+      mByKey.TryAdd(AOld[mIndex].Key, mIndex);
+    end;
+    for mIndex := 0 to High(ANew) do
+    begin
+      Result[mIndex] := -1;
+      if not mByKey.TryGetValue(ANew[mIndex].Key, mOld) or not SameRow(AOld[mOld], ANew[mIndex]) then
+      begin
+        Continue;
+      end;
+      // Elternzeile muss dieselbe sein: die neue Elternzeile entspricht der bisherigen.
+      mParent := ANewParents[mIndex];
+      if (mParent < 0) and (AOldParents[mOld] >= 0) then
+      begin
+        Continue;
+      end;
+      if (mParent >= 0) and (Result[mParent] <> AOldParents[mOld]) then
+      begin
+        Continue;
+      end;
+      mByKey.Remove(ANew[mIndex].Key);
+      Result[mIndex] := mOld;
+    end;
+  finally
+    mByKey.Free;
+  end;
+end;
+
+/// <summary>Erste der ALength Folgen in ATails, deren letzter Wert nicht kleiner als AValue ist (binäre Suche).
+/// </summary>
+function FirstTailNotBelow(const AMatch, ATails: TArray<Integer>; ALength, AValue: Integer): Integer;
+var
+  mHigh, mMiddle: Integer;
+begin
+  Result := 0;
+  mHigh := ALength;
+  while Result < mHigh do
+  begin
+    mMiddle := (Result + mHigh) div 2;
+    if AMatch[ATails[mMiddle]] < AValue then
+    begin
+      Result := mMiddle + 1;
+    end
+    else
+    begin
+      mHigh := mMiddle;
+    end;
+  end;
+end;
+
+/// <summary>Treffer ab ALast rückwärts über APrevious behalten, alle anderen auf -1.</summary>
+procedure KeepChain(var AMatch: TArray<Integer>; const APrevious: TArray<Integer>; ALast: Integer);
+var
+  mIndex: Integer;
+  mKeep: TArray<Boolean>;
+begin
+  mKeep := nil;
+  SetLength(mKeep, Length(AMatch));
+  mIndex := ALast;
+  while mIndex >= 0 do
+  begin
+    mKeep[mIndex] := True;
+    mIndex := APrevious[mIndex];
+  end;
+  for mIndex := 0 to High(AMatch) do
+  begin
+    if not mKeep[mIndex] then
+    begin
+      AMatch[mIndex] := -1;
+    end;
+  end;
+end;
+
+/// <summary>Nur Treffer einer längsten aufsteigenden Folge der bisherigen Positionen behalten (Reihenfolge
+/// bleibt), die übrigen auf -1.</summary>
+procedure KeepIncreasing(var AMatch: TArray<Integer>);
+var
+  mIndex, mSlot, mLength, mLast: Integer;
+  mTails, mPrevious: TArray<Integer>;
+begin
+  mTails := nil;
+  SetLength(mTails, Length(AMatch));
+  mPrevious := nil;
+  SetLength(mPrevious, Length(AMatch));
+  mLength := 0;
+  for mIndex := 0 to High(AMatch) do
+  begin
+    mPrevious[mIndex] := -1;
+    if AMatch[mIndex] >= 0 then
+    begin
+      mSlot := FirstTailNotBelow(AMatch, mTails, mLength, AMatch[mIndex]);
+      if mSlot > 0 then
+      begin
+        mPrevious[mIndex] := mTails[mSlot - 1];
+      end;
+      mTails[mSlot] := mIndex;
+      mLength := Max(mLength, mSlot + 1);
+    end;
+  end;
+  mLast := -1;
+  if mLength > 0 then
+  begin
+    mLast := mTails[mLength - 1];
+  end;
+  KeepChain(AMatch, mPrevious, mLast);
+end;
+
+/// <summary>Treffer ohne bleibende Elternzeile verwerfen; Elternzeilen stehen vorn, ein Durchlauf genügt.
+/// Ergebnis: Zahl der bleibenden Zeilen.</summary>
+function DropOrphans(var AOldIndex: TArray<Integer>; const AParents: TArray<Integer>): Integer;
+var
+  mIndex, mParent: Integer;
+begin
+  Result := 0;
+  for mIndex := 0 to High(AOldIndex) do
+  begin
+    mParent := AParents[mIndex];
+    if (mParent >= 0) and (AOldIndex[mParent] < 0) then
+    begin
+      AOldIndex[mIndex] := -1;
+    end;
+    if AOldIndex[mIndex] >= 0 then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+/// <summary>Oberste nicht bleibende bisherige Zeilen, aufsteigend; Elternzeilen bleibender Zeilen bleiben selbst.
+/// </summary>
+function DeletesOf(const AOldIndex, AOldParents: TArray<Integer>): TArray<Integer>;
+var
+  mKept: TArray<Boolean>;
+  mIndex, mParent, mCount: Integer;
+begin
+  mKept := nil;
+  SetLength(mKept, Length(AOldParents));
+  for mIndex in AOldIndex do
+  begin
+    if mIndex >= 0 then
+    begin
+      mKept[mIndex] := True;
+    end;
+  end;
+  Result := nil;
+  SetLength(Result, Length(AOldParents));
+  mCount := 0;
+  for mIndex := 0 to High(AOldParents) do
+  begin
+    mParent := AOldParents[mIndex];
+    if not mKept[mIndex] and ((mParent < 0) or mKept[mParent]) then
+    begin
+      Result[mCount] := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+/// <summary>Je neue Zeile das bleibende Geschwister, vor das sie kommt; -1 = anhängen.</summary>
+function BeforeOf(const AOldIndex, AParents: TArray<Integer>): TArray<Integer>;
+var
+  mNext: TArray<Integer>;
+  mIndex: Integer;
+begin
+  mNext := NextSiblings(AParents);
+  Result := nil;
+  SetLength(Result, Length(AOldIndex));
+  // Von hinten: Ein neues Geschwister wird selbst vor dem nächsten bleibenden eingefügt.
+  for mIndex := High(AOldIndex) downto 0 do
+  begin
+    Result[mIndex] := -1;
+    if (AOldIndex[mIndex] < 0) and (mNext[mIndex] >= 0) then
+    begin
+      if AOldIndex[mNext[mIndex]] < 0 then
+      begin
+        Result[mIndex] := Result[mNext[mIndex]];
+      end
+      else
+      begin
+        Result[mIndex] := mNext[mIndex];
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasStructurePatch.Compute(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
+var
+  mOldParents: TArray<Integer>;
+  mCount: Integer;
+begin
+  Result := Default(TAtlasStructurePatch);
+  mOldParents := ParentsOf(AOld);
+  Result.Parents := ParentsOf(ANew);
+  Result.OldIndex := MatchRows(AOld, ANew, mOldParents, Result.Parents);
+  KeepIncreasing(Result.OldIndex);
+  mCount := DropOrphans(Result.OldIndex, Result.Parents);
+  Result.Rebuild := (Length(AOld) = 0) or (Length(ANew) = 0) or (2 * mCount < Length(ANew));
+  if not Result.Rebuild then
+  begin
+    Result.Deletes := DeletesOf(Result.OldIndex, mOldParents);
+    Result.Before := BeforeOf(Result.OldIndex, Result.Parents);
   end;
 end;
 
