@@ -10,7 +10,12 @@
 // - Die Anfrage läuft im Hintergrund (TAtlasBackgroundRequest), die IDE wartet
 //   nicht. Hat sich bis zur Antwort etwas geändert, verfällt sie.
 // - Atlas schreibt die Änderungen als eigenen Schreiber (CreateUndoableWriter):
-//   Strg+Z nimmt nur die Einrückung zurück, der Zeilenumbruch bleibt.
+//   Strg+Z nimmt nur die Einrückung zurück, der Zeilenumbruch bleibt (#3325).
+// - Shift+Enter (#3327): Atlas fragt nicht, die IDE rückt wie ohne Atlas ein.
+// - begin getippt (#3322): EditorModified sieht eine Zeile mit nur begin und
+//   der Schreibmarke dahinter und fragt im Modus "begin"; der Server rückt es
+//   auf die Spalte von if/else/for/while/with, außer die Datei rückt solche
+//   begin sonst ein.
 // - Schalter: smartIndent.* in den globalen Einstellungen, ausgewertet vom
 //   Server; ist alles aus, antwortet er mit null.
 // - ColumnAt fragt für das Einfügen (#1832, editor.smartPaste) die Spalte der
@@ -30,6 +35,8 @@ type
   TAtlasIdeSmartIndent = class
   private class var
     FRequest: TAtlasBackgroundRequest;
+    /// <summary>Eigene Anfrage für "begin getippt": Ein Enter direkt danach wartet nicht auf sie.</summary>
+    FTypedRequest: TAtlasBackgroundRequest;
     FSessionOf: TFunc<TLspSession>;
     FBusy: TFunc<Boolean>;
   private
@@ -42,10 +49,23 @@ type
     class function Run(const AView: IOTAEditView): Boolean; static;
     class procedure Answered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
       const AAnswer: TAtlasSmartIndentAnswer); static;
+    /// <summary>Fragt den Server mit AArguments im Hintergrund; die Antwort geht an TypedAnswered (ATyped, eigene
+    /// Anfrage) bzw. Answered.</summary>
+    class procedure Ask(const ASession: TLspSession; const AArguments: string; const AView: IOTAEditView;
+      const AAsked: TAtlasSmartIndentAsked; ATyped: Boolean); static;
+    /// <summary>Änderungen und Schreibmarke von AAnswer in AView.</summary>
+    class procedure Apply(const AView: IOTAEditView; const AAnswer: TAtlasSmartIndentAnswer); static;
+    /// <summary>Nach einer Änderung: begin eben getippt (#3322)?</summary>
+    class procedure CheckTypedBegin(const AView: IOTAEditView); static;
+    class procedure TypedAnswered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
+      const AAnswer: TAtlasSmartIndentAnswer); static;
   public
     /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const ABusy: TFunc<Boolean>); static;
     class procedure Uninstall; static;
+    /// <summary>Aus EditorViewModified: Steht in der Zeile der Schreibmarke nur begin, fragt Atlas danach, ob es
+    /// zurückrückt (#3322).</summary>
+    class procedure EditorModified(const AView: IOTAEditView); static;
     /// <summary>Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Spalte einer Anweisung am Anfang der Zeile ALine (0-basiert) von ABuffer mit Text AText; False
@@ -59,6 +79,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -134,13 +155,11 @@ class function TAtlasIdeSmartIndent.Run(const AView: IOTAEditView): Boolean;
 var
   mSession: TLspSession;
   mAsked: TAtlasSmartIndentAsked;
-  mArguments: string;
-  mAnswer: TAtlasSmartIndentAnswer;
-  mView: IOTAEditView;
 begin
   Result := False;
   mSession := Session;
-  if (mSession = nil) or not Idle or AView.Buffer.IsReadOnly or
+  // Shift+Enter: ohne Einrückung durch Atlas (#3327).
+  if (mSession = nil) or TAtlasEnterWatch.Shifted or not Idle or AView.Buffer.IsReadOnly or
     not TAtlasSmartIndent.IsSource(AView.Buffer.FileName) then
   begin
     Exit;
@@ -150,13 +169,33 @@ begin
   begin
     Exit;
   end;
+  Ask(mSession, TAtlasSmartIndent.Arguments(TLspSession.PathToUri(mAsked.FileName), mAsked.Line,
+    TAtlasEditorBuffer.BlockIndent(AView.Buffer), True, False), AView, mAsked, False);
+end;
+
+class procedure TAtlasIdeSmartIndent.Ask(const ASession: TLspSession; const AArguments: string;
+  const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked; ATyped: Boolean);
+var
+  mSession: TLspSession;
+  mArguments: string;
+  mAsked: TAtlasSmartIndentAsked;
+  mAnswer: TAtlasSmartIndentAnswer;
+  mView: IOTAEditView;
+  mRequest: TAtlasBackgroundRequest;
+begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-  mSession.Sync(mAsked.FileName, TAtlasEditorBuffer.Text(AView.Buffer));
-  mArguments := TAtlasSmartIndent.Arguments(TLspSession.PathToUri(mAsked.FileName), mAsked.Line,
-    TAtlasEditorBuffer.BlockIndent(AView.Buffer), True, False);
+  ASession.Sync(AAsked.FileName, TAtlasEditorBuffer.Text(AView.Buffer));
+  mSession := ASession;
+  mArguments := AArguments;
+  mAsked := AAsked;
   mView := AView;
   mAnswer := Default(TAtlasSmartIndentAnswer);
-  FRequest.Start(
+  mRequest := FRequest;
+  if ATyped then
+  begin
+    mRequest := FTypedRequest;
+  end;
+  mRequest.Start(
     procedure
     var
       mValue: TJSONValue;
@@ -170,11 +209,31 @@ begin
     end,
     procedure(AOk: Boolean; const AError: string)
     begin
-      if AOk then
+      if AOk and ATyped then
+      begin
+        TypedAnswered(mView, mAsked, mAnswer);
+      end
+      else if AOk then
       begin
         Answered(mView, mAsked, mAnswer);
       end;
     end);
+end;
+
+class procedure TAtlasIdeSmartIndent.Apply(const AView: IOTAEditView; const AAnswer: TAtlasSmartIndentAnswer);
+var
+  mCursor: TOTAEditPos;
+begin
+  if Length(AAnswer.Edits) > 0 then
+  begin
+    WriteEdits(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer), Sorted(AAnswer.Edits));
+  end;
+  mCursor.Line := AAnswer.Cursor.Line + 1;
+  mCursor.Col := TLspSession.IndexToColumn(TAtlasEditorBuffer.LineText(AView, mCursor.Line), AAnswer.Cursor.Character,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer));
+  AView.CursorPos := mCursor;
+  AView.MoveViewToCursor;
+  AView.Paint;
 end;
 
 class procedure TAtlasIdeSmartIndent.Answered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
@@ -192,21 +251,81 @@ begin
   mNow := AskedOf(AView, AAsked.Line);
   mTabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
   mCursor := AView.CursorPos;
-  if not TAtlasSmartIndent.StillValid(AAsked, mNow, mCursor.Line - 1,
+  if TAtlasSmartIndent.StillValid(AAsked, mNow, mCursor.Line - 1,
     TLspSession.ColumnToIndex(mNow.LineText, mCursor.Col, mTabWidth)) then
+  begin
+    Apply(AView, AAnswer);
+  end;
+end;
+
+class procedure TAtlasIdeSmartIndent.EditorModified(const AView: IOTAEditView);
+var
+  mView: IOTAEditView;
+begin
+  // Billige Vorprüfung im Notifier; der Rest erst, wenn die IDE die Schreibmarke gesetzt hat.
+  if (FTypedRequest = nil) or (AView = nil) or (AView.Buffer = nil) or not Enabled or
+    not SameText(Trim(TAtlasEditorBuffer.LineText(AView, AView.CursorPos.Line)), 'begin') then
   begin
     Exit;
   end;
-  if Length(AAnswer.Edits) > 0 then
+  mView := AView;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.SmartIndent,
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.SmartIndent,
+        procedure
+        begin
+          CheckTypedBegin(mView);
+        end);
+    end);
+end;
+
+class procedure TAtlasIdeSmartIndent.CheckTypedBegin(const AView: IOTAEditView);
+var
+  mSession: TLspSession;
+  mAsked: TAtlasSmartIndentAsked;
+  mCursor: TOTAEditPos;
+begin
+  mSession := Session;
+  if (FTypedRequest = nil) or FTypedRequest.Busy or (mSession = nil) or not Idle or
+    (AView <> TAtlasEditorBuffer.ActiveView) or
+    (AView.Buffer = nil) or AView.Buffer.IsReadOnly or not TAtlasSmartIndent.IsSource(AView.Buffer.FileName) then
   begin
-    WriteEdits(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer), Sorted(AAnswer.Edits));
+    Exit;
   end;
-  mCursor.Line := AAnswer.Cursor.Line + 1;
-  mCursor.Col := TLspSession.IndexToColumn(TAtlasEditorBuffer.LineText(AView, mCursor.Line), AAnswer.Cursor.Character,
-    mTabWidth);
-  AView.CursorPos := mCursor;
-  AView.MoveViewToCursor;
-  AView.Paint;
+  mCursor := AView.CursorPos;
+  if mCursor.Line < 2 then
+  begin
+    Exit;
+  end;
+  mAsked := AskedOf(AView, mCursor.Line - 1);
+  if not TAtlasSmartIndent.TypedBegin(mAsked.LineText, TLspSession.ColumnToIndex(mAsked.LineText, mCursor.Col,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer))) then
+  begin
+    Exit;
+  end;
+  Ask(mSession, TAtlasSmartIndent.Arguments(TLspSession.PathToUri(mAsked.FileName), mAsked.Line,
+    TAtlasEditorBuffer.BlockIndent(AView.Buffer), True, TAtlasSmartIndent.cBeginMode), AView, mAsked, True);
+end;
+
+class procedure TAtlasIdeSmartIndent.TypedAnswered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
+  const AAnswer: TAtlasSmartIndentAnswer);
+var
+  mNow: TAtlasSmartIndentAsked;
+  mCursor: TOTAEditPos;
+begin
+  if (AView = nil) or (AView.Buffer = nil) or (AView <> TAtlasEditorBuffer.ActiveView) or
+    (AAnswer.Cursor.Line <> AAsked.Line) then
+  begin
+    Exit;
+  end;
+  mNow := AskedOf(AView, AAsked.Line);
+  mCursor := AView.CursorPos;
+  if TAtlasSmartIndent.StillTyped(AAsked, mNow, mCursor.Line - 1, TLspSession.ColumnToIndex(mNow.LineText,
+    mCursor.Col, TAtlasEditorBuffer.TabWidth(AView.Buffer))) then
+  begin
+    Apply(AView, AAnswer);
+  end;
 end;
 
 class procedure TAtlasIdeSmartIndent.Install(const ASessionOf: TFunc<TLspSession>; const ABusy: TFunc<Boolean>);
@@ -216,6 +335,10 @@ begin
   if FRequest = nil then
   begin
     FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.SmartIndent);
+  end;
+  if FTypedRequest = nil then
+  begin
+    FTypedRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.SmartIndent);
   end;
   TAtlasEnterWatch.Add(cHandlerName,
     function: Boolean
@@ -233,6 +356,7 @@ begin
   TAtlasEnterWatch.Remove(cHandlerName);
   // Wartet die laufende Anfrage ab und verwirft ihre Antwort.
   FreeAndNil(FRequest);
+  FreeAndNil(FTypedRequest);
   FSessionOf := nil;
   FBusy := nil;
 end;
