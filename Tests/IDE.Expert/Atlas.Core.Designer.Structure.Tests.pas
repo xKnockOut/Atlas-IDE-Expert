@@ -85,6 +85,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Core.Designer.FormModel,
+  Atlas.Tests.RecordText,
   Atlas.Core.Designer.Structure;
 
 const
@@ -218,21 +219,6 @@ begin
     mNode.Level := StrToInt(mText.Substring(mText.Length - 1));
     mNode.Name := mNode.Key;
     Result := Result + [mNode];
-  end;
-end;
-
-function Ints(const AValues: TArray<Integer>): string;
-var
-  mValue: Integer;
-begin
-  Result := '';
-  for mValue in AValues do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + IntToStr(mValue);
   end;
 end;
 
@@ -509,9 +495,9 @@ var
 begin
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1 E0'), Rows('A0 B1 X1 D1 E0'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,-1,3,4', Ints(mPatch.OldIndex));
-  Assert.AreEqual('2', Ints(mPatch.Deletes), 'C wird gelöscht');
-  Assert.AreEqual('-1,0,0,0,-1', Ints(mPatch.Parents));
+  Assert.AreEqual('0,1,-1,3,4', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes), 'C wird gelöscht');
+  Assert.AreEqual('-1,0,0,0,-1', TRecordText.Ints(mPatch.Parents));
   Assert.AreEqual(3, mPatch.Before[2], 'X vor D einfügen');
 end;
 
@@ -521,8 +507,8 @@ var
 begin
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C0'), Rows('A0 B1 X1 C0'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,-1,2', Ints(mPatch.OldIndex));
-  Assert.AreEqual('', Ints(mPatch.Deletes));
+  Assert.AreEqual('0,1,-1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
   Assert.AreEqual(0, mPatch.Parents[2], 'X unter A');
   Assert.AreEqual(-1, mPatch.Before[2], 'X als letztes Kind von A');
 end;
@@ -534,8 +520,8 @@ begin
   // Zwei neue Geschwister hintereinander: beide vor C, das erste nicht vor dem zweiten (das gibt es noch nicht).
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1'), Rows('A0 B1 M1 N1 C1 D1'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,-1,-1,2,3', Ints(mPatch.OldIndex));
-  Assert.AreEqual('', Ints(mPatch.Deletes));
+  Assert.AreEqual('0,1,-1,-1,2,3', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
   Assert.AreEqual(4, mPatch.Before[2]);
   Assert.AreEqual(4, mPatch.Before[3]);
 end;
@@ -547,8 +533,8 @@ begin
   // P heißt jetzt Q: c und d gab es schon, aber unter P; sie verschwinden mit P und kommen unter Q neu.
   mPatch := TAtlasStructurePatch.Compute(Rows('R0 a1 b1 e1 f1 A0 P1 c2 d2 B0'), Rows('R0 a1 b1 e1 f1 A0 Q1 c2 d2 B0'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,2,3,4,5,-1,-1,-1,9', Ints(mPatch.OldIndex));
-  Assert.AreEqual('6', Ints(mPatch.Deletes), 'nur P, c und d gehen mit');
+  Assert.AreEqual('0,1,2,3,4,5,-1,-1,-1,9', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('6', TRecordText.Ints(mPatch.Deletes), 'nur P, c und d gehen mit');
   Assert.AreEqual(5, mPatch.Parents[6]);
   Assert.AreEqual(6, mPatch.Parents[7]);
   Assert.AreEqual(-1, mPatch.Before[6]);
@@ -562,8 +548,8 @@ begin
   // Ein Steuerelement oben weg und seine Verknüpfung unten weg: der Rest bleibt.
   mPatch := TAtlasStructurePatch.Compute(Rows('S0 e1 x1 f1 g1 N0 p1 l2 k2 q1'), Rows('S0 e1 f1 g1 N0 p1 l2 q1'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,3,4,5,6,7,9', Ints(mPatch.OldIndex));
-  Assert.AreEqual('2,8', Ints(mPatch.Deletes));
+  Assert.AreEqual('0,1,3,4,5,6,7,9', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('2,8', TRecordText.Ints(mPatch.Deletes));
 end;
 
 procedure TAtlasStructureTests.PatchMovesRowOutOfOrder;
@@ -573,8 +559,8 @@ begin
   // D springt vor B: D wird gelöscht und vor B neu eingefügt, B und C bleiben.
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D1'), Rows('A0 D1 B1 C1'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,-1,1,2', Ints(mPatch.OldIndex));
-  Assert.AreEqual('3', Ints(mPatch.Deletes));
+  Assert.AreEqual('0,-1,1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('3', TRecordText.Ints(mPatch.Deletes));
   Assert.AreEqual(2, mPatch.Before[1]);
 end;
 
@@ -584,8 +570,8 @@ var
 begin
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1'), Rows('A0 B1 C1'));
   Assert.IsFalse(mPatch.Rebuild);
-  Assert.AreEqual('0,1,2', Ints(mPatch.OldIndex));
-  Assert.AreEqual('', Ints(mPatch.Deletes));
+  Assert.AreEqual('0,1,2', TRecordText.Ints(mPatch.OldIndex));
+  Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
 end;
 
 procedure TAtlasStructureTests.PatchRebuildsWhenMostlyNew;
@@ -603,7 +589,7 @@ begin
   Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Ebene');
   mPatch := TAtlasStructurePatch.Compute(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 g:C1 D0 E0'));
   Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Art');
-  Assert.AreEqual('2', Ints(mPatch.Deletes));
+  Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes));
 end;
 
 /// <summary>Großes Formular: 40 Panels mit je 60 Steuerelementen (jedes mit PopupMenu), dazu je 100 Abfragen,
