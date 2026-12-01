@@ -26,11 +26,11 @@ implementation
 
 uses
   Vcl.Graphics,
-  Atlas.Core.Tracker.PathSuggestions,
-  Atlas.Core.Tracker.TimeLog,
-  Atlas.UI.Tracker.IssueBoxes,
-  Atlas.UI.Tracker.SuggestDialog,
-  Atlas.UI.Tracker.TimeList,
+  Atlas.IDE.Tracker.Issues.PathSuggestions,
+  Atlas.IDE.Tracker.Issues.TimeLog,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasTrackerDialogSmokeTests }

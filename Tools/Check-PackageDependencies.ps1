@@ -342,7 +342,7 @@ $AllowedLocal = @{
     'Atlas.Common.History.Commits:IsWordChar'                           = 'Issue-Kennungen in Commit-Nachrichten: Buchstaben ab #128 gehören zum Wort, Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Atlas.Common.Dfm.DataFieldNames:IsWordChar'                    = 'SQL-Bezeichner mit $, @ und #, keine Pascal-Regel'
     'Atlas.Core.Query.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
-    'Atlas.Core.Tracker.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
+    'Atlas.IDE.Tracker.Issues.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Rules.Builtin.Unused:IsWordChar'                      = 'verschachtelt mit Index; folgt mit Block Rules'
     'Atlas.Core.InlayHints.Store:TAtlasInlayHintStore.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.IsUtf8'                 = 'Fassade, leitet an TTextEncodingProbe weiter'
@@ -363,7 +363,7 @@ $JsonLockNames = @('TextOf', 'TextIn', 'StringOf', 'NumberOf', 'NumberIn', 'IntO
 $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:TSnapshotReader.ArrayOf' = 'falscher Typ ist ein Fehler im Stand (EArchitectureSnapshot), keine Vorgabe'
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
-    'Atlas.Core.Tracker.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
+    'Atlas.IDE.Tracker.Issues.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
     'Atlas.Core.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.Core.Editor.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
@@ -519,9 +519,9 @@ $PluginLock = @(
         Folder  = 'Packages/Atlas.IDE.Tracker'
         Home    = 'TAtlasMessageSink.Say in Atlas.Plugin.Notifications.MessageSink'
         Allowed = @{
-            'Atlas.IDE.Tracker.IssuesServices:Report'                   = 'Methodendeklaration von TAtlasIssuesLink'
-            'Atlas.IDE.Tracker.IssuesServices:TAtlasIssuesLink.Report'  = 'meldet nur, solange der Kontext lebt (Keep)'
-            'Atlas.IDE.Tracker.LinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
+            'Atlas.IDE.Tracker.Issues.IssuesServices:Report'                   = 'Methodendeklaration von TAtlasIssuesLink'
+            'Atlas.IDE.Tracker.Issues.IssuesServices:TAtlasIssuesLink.Report'  = 'meldet nur, solange der Kontext lebt (Keep)'
+            'Atlas.IDE.Tracker.Issues.IdeLinkedStart:TAtlasIdeLinkedStart.Report' = 'baut den Text einer Meldung, meldet nicht selbst'
         }
     }
     [pscustomobject]@{

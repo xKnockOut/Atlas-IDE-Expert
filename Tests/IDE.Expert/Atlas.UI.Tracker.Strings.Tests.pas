@@ -26,19 +26,19 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.Tracker.Issue.Strings,
-  Atlas.UI.Tracker.Development.Strings,
-  Atlas.UI.Tracker.Board.Strings,
-  Atlas.UI.Tracker.Commands.Strings,
-  Atlas.UI.Tracker.Flow.Strings,
-  Atlas.UI.Tracker.Workflow.Strings,
-  Atlas.UI.Tracker.Time.Strings,
-  Atlas.UI.Tracker.Attach.Strings,
-  Atlas.UI.Tracker.NewIssue.Strings,
-  Atlas.UI.Tracker.Settings.Strings,
-  Atlas.UI.Tracker.MyIssues.Strings,
-  Atlas.UI.Tracker.Sprint.Strings,
-  Atlas.UI.Tracker.TestResults.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Development.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Flow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings;
 
 /// <summary>Texttabellen der Issue-Ansichten (Issue bis Anhänge).</summary>
 function IssueTables: TArray<TAtlasTextTable>;

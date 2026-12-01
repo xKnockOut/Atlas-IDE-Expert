@@ -57,13 +57,13 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Core.Welcome.QuickActions,
-  Atlas.Core.Tracker.Naming,
-  Atlas.Core.Tracker.MyIssues,
+  Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.Scopes,
   Atlas.Core.Settings.TestSupport,
   Atlas.Core.Settings.Contract,
-  Atlas.Core.Tracker.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 { TAtlasIssueSettingsTests }
 

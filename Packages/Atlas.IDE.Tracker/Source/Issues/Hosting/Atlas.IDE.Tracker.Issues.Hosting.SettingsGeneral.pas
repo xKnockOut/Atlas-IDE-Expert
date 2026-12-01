@@ -1,0 +1,244 @@
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral;
+
+// Übrige Schalter der Seite Issue-Tracker: Anbieter, „Beginnen“, Muster für
+// Branch und Commit, Vorschau, Verweise im Code, Zeiterfassung (#1267),
+// Checklisten, Board, Sprint, Meldungen und Anhänge. Alle hängen an ihrem
+// Schlüssel; die Seite liest und schreibt sie selbst. Nur das Muster des
+// Commits schreibt Save ungekürzt nach (das Leerzeichen am Ende trennt
+// Kennung und Nachricht).
+
+interface
+
+uses
+  Vcl.StdCtrls,
+  Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+
+type
+  /// <summary>Gebundene Schalter, Zahlen, Textzeilen und Auswahlen.</summary>
+  TAtlasTrackerGeneralView = record
+    Tracker: TAtlasChoiceBox;
+    Login: TCheckBox;
+    Preview: TCheckBox;
+    PreviewComments: TCheckBox;
+    CodeLinks: TCheckBox;
+    BlameLinks: TCheckBox;
+    BlameMaxRevisions: TEdit;
+    PaletteSearch: TCheckBox;
+    CommentEditor: TCheckBox;
+    TimeTracking: TCheckBox;
+    IdleMinutes: TEdit;
+    TimeRounding: TEdit;
+    PreviewChecklists: TCheckBox;
+    ChecklistStatus: TCheckBox;
+    ShareWithAssistants: TCheckBox;
+    DebugKnownErrors: TCheckBox;
+    StatusState: TCheckBox;
+    PreviewLinks: TCheckBox;
+    WarnBlocked: TCheckBox;
+    SprintOnStart: TAtlasChoiceBox;
+    Board: TCheckBox;
+    BoardConfirmMove: TCheckBox;
+    BoardOnlyMine: TCheckBox;
+    IdeColors: TCheckBox;
+    FlowMap: TCheckBox;
+    FlowMapDays: TEdit;
+    FlowMapStuckDays: TEdit;
+    SprintBurndown: TCheckBox;
+    SprintCompare: TCheckBox;
+    PreviewDevelopment: TCheckBox;
+    Notify: TCheckBox;
+    NotifyInterval: TEdit;
+    NotifyScope: TAtlasChoiceBox;
+    Attach: TCheckBox;
+    AttachLogFiles: TEdit;
+    AttachMaxImageWidth: TEdit;
+    AttachRaiseProgram: TCheckBox;
+  end;
+
+  TAtlasTrackerGeneralPart = class
+  private
+    FRows: TAtlasTrackerSettingsRows;
+    FView: TAtlasTrackerGeneralView;
+    procedure BuildTracker;
+    procedure BuildPatterns;
+    procedure BuildPreview;
+    procedure BuildChecklists;
+    procedure BuildBoard;
+    procedure BuildNotify;
+    procedure BuildAttach;
+    function Check(const AKey: string; AText: TAtlasOptionsTextId): TCheckBox;
+    function Number(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
+    function Line(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
+  public
+    constructor Create(ARows: TAtlasTrackerSettingsRows);
+    /// <summary>Anbieter bis Kommentar-Editor (unter den Abfragen).</summary>
+    procedure BuildStart;
+    /// <summary>Zeiterfassung (#1267) mit eigenem Titel.</summary>
+    procedure BuildTime;
+    /// <summary>Checklisten bis Anhänge (unter den Textbausteinen).</summary>
+    procedure BuildMore;
+    property View: TAtlasTrackerGeneralView read FView;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.Core.Settings.Plugin;
+
+const
+  cGitHubCaption = 'GitHub';
+  cYouTrackCaption = 'YouTrack';
+
+{ TAtlasTrackerGeneralPart }
+
+constructor TAtlasTrackerGeneralPart.Create(ARows: TAtlasTrackerSettingsRows);
+begin
+  inherited Create;
+  FRows := ARows;
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildTracker;
+begin
+  // Anbieter (Vorgabe aus der .atlas). „Beginnen“ und die Muster stehen als Beitrag bei der Versionsverwaltung
+  // (#1903, Atlas.IDE.Tracker.SettingsBranches).
+  FView.Tracker := FRows.AddChoice('issues.tracker',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTracker),
+    TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTrackerTeam), cGitHubCaption,
+    cYouTrackCaption), TArray<string>.Create('', TAtlasTrackerTarget.cGitHub, TAtlasTrackerTarget.cYouTrack));
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildPatterns;
+begin
+  FView.Login := Check('issues.login', TAtlasOptionsTextId.SettingsTrackerLogin);
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildPreview;
+begin
+  // Issue-Vorschau (#1264): Hauptschalter, Kommentare darunter.
+  FView.Preview := Check('issues.preview', TAtlasOptionsTextId.SettingsIssuesPreview);
+  FView.PreviewComments := Check('issues.preview.comments', TAtlasOptionsTextId.SettingsIssuesPreviewComments);
+  FView.CodeLinks := Check('issues.codeLinks', TAtlasOptionsTextId.SettingsIssuesCodeLinks);
+  // Issues in der Zeilenhistorie (#1275): Schalter, darunter die Grenze für „Issues zu dieser Methode“.
+  FView.BlameLinks := Check('issues.blameLinks', TAtlasOptionsTextId.SettingsIssuesBlameLinks);
+  FView.BlameMaxRevisions := Number('issues.blameLinks.maxRevisions',
+    TAtlasOptionsTextId.SettingsIssuesBlameMaxRevisions);
+  // Issues in der Befehlspalette (#1270) und Kommentar-Editor (#1278).
+  FView.PaletteSearch := Check('issues.paletteSearch', TAtlasOptionsTextId.SettingsIssuesPaletteSearch);
+  FView.CommentEditor := Check('issues.commentEditor', TAtlasOptionsTextId.SettingsIssuesCommentEditor);
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildChecklists;
+begin
+  // Checklisten (#1273): in der Vorschau unter deren Hauptschalter, das Statusfeld eigenständig.
+  FView.PreviewChecklists := Check('issues.preview.checklists', TAtlasOptionsTextId.SettingsIssuesPreviewChecklists);
+  FView.ChecklistStatus := Check('issues.checklistStatus', TAtlasOptionsTextId.SettingsIssuesChecklistStatus);
+  // Zustand des aktuellen Issues im Statusfeld (#2124).
+  FView.StatusState := Check('issues.statusState', TAtlasOptionsTextId.SettingsIssuesStatusState);
+  // Begonnenes Issue für KI-Assistenten (#2051).
+  FView.ShareWithAssistants := Check('issues.shareWithAssistants',
+    TAtlasOptionsTextId.SettingsIssuesShareWithAssistants);
+  // Bekannte Fehler beim Exception-Halt (#2460).
+  FView.DebugKnownErrors := Check('issues.debugKnownErrors', TAtlasOptionsTextId.SettingsIssuesDebugKnownErrors);
+  // Abhängigkeiten und Unteraufgaben (#1279): Baum in der Vorschau, Warnung beim Beginnen.
+  FView.PreviewLinks := Check('issues.preview.links', TAtlasOptionsTextId.SettingsIssuesPreviewLinks);
+  FView.WarnBlocked := Check('issues.warnBlocked', TAtlasOptionsTextId.SettingsIssuesWarnBlocked);
+  // Beim Beginnen in den laufenden Sprint aufnehmen (#2128).
+  FView.SprintOnStart := FRows.AddChoice('issues.sprintOnStart',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintOnStart),
+    TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintAsk),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintAlways),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintNever)),
+    TArray<string>.Create(TAtlasPluginSettings.cIssuesSprintAsk, TAtlasPluginSettings.cIssuesSprintAlways,
+    TAtlasPluginSettings.cIssuesSprintNever));
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildBoard;
+begin
+  // Board (#1272): Hauptschalter, Rückfrage beim Ziehen, Filter beim Öffnen.
+  FView.Board := Check('issues.board', TAtlasOptionsTextId.SettingsIssuesBoard);
+  FView.BoardConfirmMove := Check('issues.board.confirmMove', TAtlasOptionsTextId.SettingsIssuesBoardConfirmMove);
+  FView.BoardOnlyMine := Check('issues.board.onlyMine', TAtlasOptionsTextId.SettingsIssuesBoardOnlyMine);
+  // Farben des IDE-Themas für Issue-Fenster und Board (#2131).
+  FView.IdeColors := Check('issues.ideColors', TAtlasOptionsTextId.SettingsIssuesIdeColors);
+  // Ablauf-Karte (#2125): Hauptschalter, Zeitraum und Grenze „liegt lange“ darunter.
+  FView.FlowMap := Check('issues.flowMap', TAtlasOptionsTextId.SettingsIssuesFlowMap);
+  FView.FlowMapDays := Number('issues.flowMap.days', TAtlasOptionsTextId.SettingsIssuesFlowMapDays);
+  FView.FlowMapStuckDays := Number('issues.flowMap.stuckDays', TAtlasOptionsTextId.SettingsIssuesFlowMapStuckDays);
+  // Sprint-Kachel (#1277): Burndown-Linie, Vergleich mit dem Vorsprint und Velocity.
+  FView.SprintBurndown := Check('issues.sprint.burndown', TAtlasOptionsTextId.SettingsIssuesSprintBurndown);
+  FView.SprintCompare := Check('issues.sprint.compare', TAtlasOptionsTextId.SettingsIssuesSprintCompare);
+  // Reiter „Entwicklung“ der Vorschau (#1269).
+  FView.PreviewDevelopment := Check('issues.preview.development',
+    TAtlasOptionsTextId.SettingsIssuesPreviewDevelopment);
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildNotify;
+begin
+  // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand und Umfang darunter.
+  FView.Notify := Check('issues.notify', TAtlasOptionsTextId.SettingsIssuesNotify);
+  FView.NotifyInterval := Number('issues.notify.intervalMinutes', TAtlasOptionsTextId.SettingsIssuesNotifyInterval);
+  // Reihenfolge wie TAtlasTrackerNotifyScope.
+  FView.NotifyScope := FRows.AddChoice('issues.notify.scope',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScope),
+    TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeAssigned),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeCreated),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeWatched)),
+    TArray<string>.Create(TAtlasPluginSettings.cIssuesNotifyAssigned,
+    TAtlasPluginSettings.cIssuesNotifyAssignedOrCreated,
+    TAtlasPluginSettings.cIssuesNotifyWatched));
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildAttach;
+begin
+  // An Issue anhängen (#1276): Hauptschalter, Logdateien und Bildbreite darunter.
+  FView.Attach := Check('issues.attach', TAtlasOptionsTextId.SettingsIssuesAttach);
+  FView.AttachLogFiles := Line('issues.attach.logFiles', TAtlasOptionsTextId.SettingsIssuesAttachLogFiles);
+  FView.AttachMaxImageWidth := Number('issues.attach.maxImageWidth',
+    TAtlasOptionsTextId.SettingsIssuesAttachMaxImageWidth);
+  FView.AttachRaiseProgram := Check('issues.attach.raiseProgram',
+    TAtlasOptionsTextId.SettingsIssuesAttachRaiseProgram);
+end;
+
+function TAtlasTrackerGeneralPart.Check(const AKey: string; AText: TAtlasOptionsTextId): TCheckBox;
+begin
+  Result := FRows.AddCheck(AKey, TAtlasOptionsStrings.Text(AText));
+end;
+
+function TAtlasTrackerGeneralPart.Number(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
+begin
+  Result := FRows.AddNumber(AKey, TAtlasOptionsStrings.Text(AText));
+end;
+
+function TAtlasTrackerGeneralPart.Line(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
+begin
+  Result := FRows.AddText(AKey, TAtlasOptionsStrings.Text(AText));
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildStart;
+begin
+  BuildTracker;
+  BuildPatterns;
+  BuildPreview;
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildTime;
+begin
+  // Hauptschalter, Leerlauf und Rundung (x-parent issues.timeTracking).
+  FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTimeTitle));
+  FView.TimeTracking := Check('issues.timeTracking', TAtlasOptionsTextId.SettingsIssuesTimeTracking);
+  FView.IdleMinutes := Number('issues.idleMinutes', TAtlasOptionsTextId.SettingsIssuesIdleMinutes);
+  FView.TimeRounding := Number('issues.timeRounding', TAtlasOptionsTextId.SettingsIssuesTimeRounding);
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildMore;
+begin
+  BuildChecklists;
+  BuildBoard;
+  BuildNotify;
+  BuildAttach;
+end;
+
+end.

@@ -256,7 +256,7 @@ var
   mSource, mFixed: string;
   mFound: TArray<TRuleFinding>;
 begin
-  // Fundstelle aus Atlas.Core.Tracker.Internals.FormYaml (#2309): Zeichenliteral und Char in TSysCharSet.
+  // Fundstelle aus Atlas.IDE.Tracker.Issues.Internals.FormYaml (#2309): Zeichenliteral und Char in TSysCharSet.
   mSource := 'unit Texte;'#10'interface'#10'implementation'#10'uses'#10'  System.SysUtils;'#10 +
     'function Stopp(const AStops: TSysCharSet; C: Char): Boolean;'#10'begin'#10 +
     '  Result := (''}'' in AStops) or (C in AStops) or CharInSet(C, AStops);'#10'end;'#10'end.';

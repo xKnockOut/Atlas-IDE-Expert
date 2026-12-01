@@ -91,7 +91,6 @@
         "Atlas.IDE.Rules",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
         "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"
       ],
@@ -120,7 +119,6 @@
         "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
         "Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
-        "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
         "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
         "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Composition"
@@ -204,7 +202,6 @@
         "Atlas.IDE.Rules",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
         "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"
       ],

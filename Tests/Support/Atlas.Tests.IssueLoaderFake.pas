@@ -1,7 +1,7 @@
 ﻿unit Atlas.Tests.IssueLoaderFake;
 
 // Fälschung für den Lader der Issue-Vorschau (TAtlasIssueLoader,
-// Atlas.Core.Tracker.PreviewLoad): startet keine Abfrage, sondern schreibt
+// Atlas.IDE.Tracker.Issues.PreviewLoad): startet keine Abfrage, sondern schreibt
 // mit, was der Ablauf verlangt („start:<Kennung>:<Generation>“, „cancel“,
 // „ended“, „arrived:<Kennung>:<Schritt>“). Die Antworten gibt der Test selbst
 // über TAtlasIssueLoadFlow.Finished. Mit Refuse startet keine Abfrage (kein
@@ -12,8 +12,8 @@ interface
 uses
   System.Classes,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Tracker.Preview,
-  Atlas.Core.Tracker.PreviewLoad;
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.PreviewLoad;
 
 type
   /// <summary>Lader, der seine Aufrufe als Text mitschreibt ("start:A:1", "cancel", "ended", "arrived:A:Show").
