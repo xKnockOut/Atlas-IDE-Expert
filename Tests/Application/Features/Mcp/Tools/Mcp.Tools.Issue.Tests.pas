@@ -1,7 +1,8 @@
 ﻿unit Mcp.Tools.Issue.Tests;
 
-// Tests von get_current_issue (#2051): Anmeldung, <gitdir> über dem Projektordner, Lesen mit BOM, Meldungen ohne
-// Git bzw. ohne begonnenes Issue, Text und JSON, falsche Argumente.
+// Tests von get_current_issue (#2051): Anmeldung, <gitdir> über dem Projektordner, Meldungen ohne Git bzw. ohne
+// begonnenes Issue, Text und JSON, falsche Argumente. Das Lesen der Datei prüft
+// Atlas.VersionControl.GitDir.Files.Tests.
 
 interface
 
@@ -23,8 +24,6 @@ type
     [Test]
     procedure FindsGitDirAboveFolder;
     [Test]
-    procedure ReadsFileWithoutBom;
-    [Test]
     procedure WithoutGitOrIssueSaysWhy;
     [Test]
     procedure ShowsTextAndJson;
@@ -41,7 +40,7 @@ uses
   System.JSON,
   Mcp.Server,
   Atlas.Common.Localization.Texts,
-  Atlas.Core.Tracker.CurrentIssue,
+  Atlas.VersionControl.GitDir.CurrentIssue,
   Mcp.Tools.Context,
   Mcp.Tools.Issue,
   Shell.Mcp.Services,
@@ -136,15 +135,6 @@ begin
   mSub := TPath.Combine(TPath.Combine(FDir, 'Src'), 'Tief');
   TDirectory.CreateDirectory(mSub);
   Assert.AreEqual(TPath.Combine(FDir, '.git'), GitDirAbove(TMcpServices.HostAdapters.GitDir, mSub));
-end;
-
-procedure TMcpIssueToolsTests.ReadsFileWithoutBom;
-begin
-  TFile.WriteAllText(TPath.Combine(FDir, 'a.txt'), 'ATL-1 ', TEncoding.UTF8);
-  Assert.AreEqual('ATL-1 ', ReadGitDirFile(FDir, 'a.txt', 100), 'BOM übergangen, Leerzeichen bleibt');
-  Assert.AreEqual('', ReadGitDirFile(FDir, 'a.txt', 3), 'zu groß');
-  Assert.AreEqual('', ReadGitDirFile(FDir, 'fehlt.txt', 100));
-  Assert.AreEqual('', ReadGitDirFile('', 'a.txt', 100));
 end;
 
 procedure TMcpIssueToolsTests.WithoutGitOrIssueSaysWhy;

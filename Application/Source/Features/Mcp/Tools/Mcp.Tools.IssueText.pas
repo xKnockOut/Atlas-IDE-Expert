@@ -1,14 +1,14 @@
 ﻿unit Mcp.Tools.IssueText;
 
 // Ausgabe von get_current_issue (#2051) als lesbarer Text oder als JSON des
-// gewählten Abschnitts. Die Datei selbst (Atlas.Core.Tracker.CurrentIssue) liegt
-// im Tracker-Modul; die zweisprachigen Texte hier, weil das Modul ohne
-// Atlas.Common auskommen muss.
+// gewählten Abschnitts. Das Format der Datei (Atlas.VersionControl.GitDir.CurrentIssue)
+// liegt im Platform-Package Atlas.VersionControl, das auch das Plugin mitübersetzt; die
+// zweisprachigen Texte hier, weil das Package ohne Atlas.Common auskommen muss.
 
 interface
 
 uses
-  Atlas.Core.Tracker.CurrentIssue;
+  Atlas.VersionControl.GitDir.CurrentIssue;
 
 type
   /// <summary>Ausgabe von get_current_issue.</summary>

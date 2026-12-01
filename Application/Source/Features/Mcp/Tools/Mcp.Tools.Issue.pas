@@ -2,9 +2,9 @@
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), das begonnene Tracker-Issue für KI-Assistenten (#2051):
 // get_current_issue liest <gitdir>/atlas-current-issue.json, die das Plugin neben atlas-commit-prefix schreibt
-// (Atlas.Core.Tracker.CurrentIssue), und gibt sie als Text oder JSON aus. Nur lesend; der Server fragt den Tracker
-// nie selbst (keine Zugangsdaten im Server-Prozess). <gitdir> findet er wie prepare_commit: die Arbeitskopie über
-// dem Projektordner, bei Worktrees deren eigener Ordner.
+// (Format in Atlas.VersionControl.GitDir.CurrentIssue), und gibt sie als Text oder JSON aus. Nur lesend; der Server
+// fragt den Tracker nie selbst (keine Zugangsdaten im Server-Prozess). <gitdir> findet er wie prepare_commit: die
+// Arbeitskopie über dem Projektordner, bei Worktrees deren eigener Ordner.
 
 interface
 
@@ -17,8 +17,6 @@ uses
 procedure RegisterIssueTools(const AContext: TMcpToolContext);
 /// <summary>&lt;gitdir&gt; der Git-Arbeitskopie, in der AFolder liegt (AGitDir prüft je Ordner); '' ohne.</summary>
 function GitDirAbove(const AGitDir: TFunc<string, string>; const AFolder: string): string;
-/// <summary>Datei AName aus AGitDir als UTF-8 (BOM übergangen), höchstens AMaxBytes; '' ohne bzw. zu groß.</summary>
-function ReadGitDirFile(const AGitDir, AName: string; AMaxBytes: Integer): string;
 /// <summary>Antwort von get_current_issue für den Projektordner ARoot; ANow (UTC) für „vor 5 Min.“. Wirft
 /// EMcpToolError bei falschen Argumenten oder kaputter Datei.</summary>
 function CurrentIssueOf(const AGitDir: TFunc<string, string>; const ARoot: string; const AArguments: TJSONObject;
@@ -27,11 +25,11 @@ function CurrentIssueOf(const AGitDir: TFunc<string, string>; const ARoot: strin
 implementation
 
 uses
-  System.Classes,
   System.DateUtils,
   Mcp.Server,
   Atlas.Common.Localization.Texts,
-  Atlas.Core.Tracker.CurrentIssue,
+  Atlas.VersionControl.GitDir.Files,
+  Atlas.VersionControl.GitDir.CurrentIssue,
   Mcp.Tools.IssueText,
   Atlas.Common.Localization.RequestTexts;
 
@@ -65,8 +63,6 @@ const
     'plugin setting issues.shareWithAssistants must be on.'),
     (De: '%s ist nicht lesbar oder hat eine andere Version.'; En: '%s is not readable or has another version.'));
 
-  /// <summary>So groß wird die Datei höchstens (Beschreibung bis 100 000 Zeichen, fünf Kommentare).</summary>
-  cMaxFileBytes = 4 * 1024 * 1024;
   cMaxDepth = 32;
 
 function GitDirAbove(const AGitDir: TFunc<string, string>; const AFolder: string): string;
@@ -94,49 +90,6 @@ begin
     end;
     mFolder := mParent;
   end;
-end;
-
-function ReadGitDirFile(const AGitDir, AName: string; AMaxBytes: Integer): string;
-var
-  mFile: string;
-  mStream: TFileStream;
-  mBytes: TBytes;
-  mStart: Integer;
-begin
-  Result := '';
-  mFile := IncludeTrailingPathDelimiter(AGitDir) + AName;
-  if (AGitDir = '') or not FileExists(mFile) then
-  begin
-    Exit;
-  end;
-  try
-    mStream := TFileStream.Create(mFile, fmOpenRead or fmShareDenyNone);
-    try
-      if mStream.Size > AMaxBytes then
-      begin
-        Exit;
-      end;
-      SetLength(mBytes, mStream.Size);
-      if Length(mBytes) > 0 then
-      begin
-        mStream.ReadBuffer(mBytes[0], Length(mBytes));
-      end;
-    finally
-      mStream.Free;
-    end;
-  except
-    // Gesperrt oder gerade ersetzt: wie ohne Datei.
-    on EStreamError do
-      Exit;
-    on EOSError do
-      Exit;
-  end;
-  mStart := 0;
-  if (Length(mBytes) >= 3) and (mBytes[0] = $EF) and (mBytes[1] = $BB) and (mBytes[2] = $BF) then
-  begin
-    mStart := 3;
-  end;
-  Result := TEncoding.UTF8.GetString(mBytes, mStart, Length(mBytes) - mStart);
 end;
 
 /// <summary>Argumente section und format; EMcpToolError bei anderem Text.</summary>
@@ -170,7 +123,7 @@ begin
   begin
     Exit(cTexts[TMcpIssueText.NoGit].Fmt([ARoot, TAtlasCurrentIssue.cFileName]));
   end;
-  mText := ReadGitDirFile(mGitDir, TAtlasCurrentIssue.cFileName, cMaxFileBytes);
+  mText := TAtlasGitDirFiles.Read(mGitDir, TAtlasCurrentIssue.cFileName, TAtlasCurrentIssue.cMaxBytes);
   if Trim(mText) = '' then
   begin
     Exit(cTexts[TMcpIssueText.NoIssue].Text);

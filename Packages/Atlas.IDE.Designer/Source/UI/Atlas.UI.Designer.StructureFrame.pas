@@ -17,6 +17,10 @@
 //   Steuerelemente sind anfangs offen, die Verknüpfungen einer Komponente
 //   zu. Was der Benutzer auf- oder zuklappt, bleibt über ShowNodes hinweg
 //   erhalten (nach dem Schlüssel der Zeile).
+// - ShowNodes passt den Baum an, statt ihn zu leeren und neu zu füllen
+//   (TAtlasStructurePatch): bleibende Zeilen behalten ihren Knoten, nur
+//   gelöschte und neue Zeilen kosten Arbeit. Bei über 1 500 Komponenten war
+//   das Neufüllen bei jeder Änderung spürbar.
 // - Befunde (leerer Pflichtverweis, unbenutzt) rot, Verknüpfungen grau.
 // - Klick auf eine Komponente meldet OnSelect mit ihrem Namen, auf eine
 //   Verknüpfung mit dem Ziel; Doppelklick OnOpen, Rechtsklick OnMenu (mit
@@ -71,6 +75,9 @@ type
     /// <summary>Baum anlegen und seine Ereignisse verdrahten.</summary>
     procedure CreateTree;
     procedure RestoreOpen;
+    procedure RestoreOpenOf(ATreeNode: TTreeNode);
+    procedure FillAll(const ANodes: TArray<TAtlasStructureNode>;
+      const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
     procedure Changed(Sender: TObject);
     procedure ExpandClick(Sender: TObject);
     procedure ImagesClick(Sender: TObject);
@@ -208,6 +215,131 @@ begin
   Result := ANode.Kind <> TAtlasStructureNodeKind.Component;
 end;
 
+procedure SetNodeImage(ATreeNode: TTreeNode; const ANode: TAtlasStructureNode;
+  const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
+var
+  mImage: Integer;
+begin
+  mImage := -1;
+  if Assigned(AImageIndex) then
+  begin
+    mImage := AImageIndex(ANode);
+  end;
+  if ATreeNode.ImageIndex <> mImage then
+  begin
+    ATreeNode.ImageIndex := mImage;
+  end;
+  if ATreeNode.SelectedIndex <> mImage then
+  begin
+    ATreeNode.SelectedIndex := mImage;
+  end;
+end;
+
+/// <summary>Die ersten ACount Knoten in Baumreihenfolge (Reihenfolge der Zeilen). Über GetNext statt
+/// Items[Index], das bei tausenden Zeilen quadratisch wird.</summary>
+function NodesInOrder(AItems: TTreeNodes; ACount: Integer): TArray<TTreeNode>;
+var
+  mNode: TTreeNode;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  mCount := 0;
+  mNode := AItems.GetFirstNode;
+  while (mNode <> nil) and (mCount < ACount) do
+  begin
+    Result[mCount] := mNode;
+    Inc(mCount);
+    mNode := mNode.GetNext;
+  end;
+end;
+
+/// <summary>Neue Zeile AIndex einfügen: vor ihr bleibendes Geschwister (dessen Knoten steht in AOld), sonst als
+/// letztes Kind der Elternzeile bzw. ganz unten.</summary>
+function InsertRow(AItems: TTreeNodes; const APatch: TAtlasStructurePatch; const AOld, ANew: TArray<TTreeNode>;
+  AIndex: Integer; const AText: string): TTreeNode;
+var
+  mData: Pointer;
+begin
+  mData := Pointer(NativeInt(AIndex));
+  if APatch.Before[AIndex] >= 0 then
+  begin
+    Result := AItems.InsertObject(AOld[APatch.OldIndex[APatch.Before[AIndex]]], AText, mData);
+  end
+  else if APatch.Parents[AIndex] >= 0 then
+  begin
+    Result := AItems.AddChildObject(ANew[APatch.Parents[AIndex]], AText, mData);
+  end
+  else
+  begin
+    Result := AItems.AddObject(nil, AText, mData);
+  end;
+end;
+
+/// <summary>Baum mit AOldCount Zeilen nach APatch auf ANodes bringen; Ergebnis: Knoten je neue Zeile.</summary>
+function PatchTree(AItems: TTreeNodes; AOldCount: Integer; const ANodes: TArray<TAtlasStructureNode>;
+  const APatch: TAtlasStructurePatch; const AImageIndex: TFunc<TAtlasStructureNode, Integer>): TArray<TTreeNode>;
+var
+  mOld: TArray<TTreeNode>;
+  mNode: TTreeNode;
+  mIndex: Integer;
+  mText: string;
+begin
+  mOld := NodesInOrder(AItems, AOldCount);
+  // Gelöschte Zeilen samt Kindern; deren Einträge in mOld werden danach nicht mehr gelesen.
+  for mIndex := High(APatch.Deletes) downto 0 do
+  begin
+    mOld[APatch.Deletes[mIndex]].Delete;
+  end;
+  Result := nil;
+  SetLength(Result, Length(ANodes));
+  for mIndex := 0 to High(ANodes) do
+  begin
+    mText := TextOf(ANodes[mIndex]);
+    if APatch.OldIndex[mIndex] < 0 then
+    begin
+      mNode := InsertRow(AItems, APatch, mOld, Result, mIndex, mText);
+    end
+    else
+    begin
+      mNode := mOld[APatch.OldIndex[mIndex]];
+      // Zahl in der Überschrift („TPopupMenu (3)“) oder Befund kann sich geändert haben.
+      if mNode.Text <> mText then
+      begin
+        mNode.Text := mText;
+      end;
+      mNode.Data := Pointer(NativeInt(mIndex));
+    end;
+    SetNodeImage(mNode, ANodes[mIndex], AImageIndex);
+    Result[mIndex] := mNode;
+  end;
+end;
+
+/// <summary>Knoten, deren Auf- und Zuklappen neu zu setzen ist: neue Zeilen und ihre Elternzeilen (bekam eine
+/// das erste Kind, ist sie sonst zu).</summary>
+function AddedAndParents(const ANew: TArray<TTreeNode>; const APatch: TAtlasStructurePatch): TArray<TTreeNode>;
+var
+  mIndex, mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, 2 * Length(ANew));
+  mCount := 0;
+  for mIndex := 0 to High(ANew) do
+  begin
+    if APatch.OldIndex[mIndex] < 0 then
+    begin
+      if APatch.Parents[mIndex] >= 0 then
+      begin
+        Result[mCount] := ANew[APatch.Parents[mIndex]];
+        Inc(mCount);
+      end;
+      Result[mCount] := ANew[mIndex];
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
 { TAtlasStructureFrame }
 
 constructor TAtlasStructureFrame.Create(AOwner: TComponent);
@@ -339,24 +471,33 @@ end;
 procedure TAtlasStructureFrame.RestoreOpen;
 var
   mNode: TTreeNode;
-  mIndex: Integer;
-  mOpen: Boolean;
 begin
   // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
   // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
   mNode := FTree.Items.GetFirstNode;
   while mNode <> nil do
   begin
-    mIndex := NodeOf(mNode);
-    if (mIndex >= 0) and mNode.HasChildren then
-    begin
-      if not FOpen.TryGetValue(FNodes[mIndex].Key, mOpen) then
-      begin
-        mOpen := DefaultOpen(FNodes[mIndex]);
-      end;
-      mNode.Expanded := mOpen;
-    end;
+    RestoreOpenOf(mNode);
     mNode := mNode.GetNext;
+  end;
+end;
+
+procedure TAtlasStructureFrame.RestoreOpenOf(ATreeNode: TTreeNode);
+var
+  mIndex: Integer;
+  mOpen: Boolean;
+begin
+  mIndex := NodeOf(ATreeNode);
+  if (mIndex >= 0) and ATreeNode.HasChildren then
+  begin
+    if not FOpen.TryGetValue(FNodes[mIndex].Key, mOpen) then
+    begin
+      mOpen := DefaultOpen(FNodes[mIndex]);
+    end;
+    if ATreeNode.Expanded <> mOpen then
+    begin
+      ATreeNode.Expanded := mOpen;
+    end;
   end;
 end;
 
@@ -490,13 +631,36 @@ begin
   end;
 end;
 
+procedure TAtlasStructureFrame.FillAll(const ANodes: TArray<TAtlasStructureNode>;
+  const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
+var
+  mParents: TArray<TTreeNode>;
+  mIndex: Integer;
+  mNode: TTreeNode;
+begin
+  FTree.Items.Clear;
+  FNodes := ANodes;
+  mParents := nil;
+  SetLength(mParents, 1);
+  mParents[0] := nil;
+  for mIndex := 0 to High(ANodes) do
+  begin
+    SetLength(mParents, ANodes[mIndex].Level + 2);
+    mNode := FTree.Items.AddChildObject(mParents[ANodes[mIndex].Level], TextOf(ANodes[mIndex]),
+      Pointer(NativeInt(mIndex)));
+    SetNodeImage(mNode, ANodes[mIndex], AImageIndex);
+    mParents[ANodes[mIndex].Level + 1] := mNode;
+  end;
+  RestoreOpen;
+end;
+
 procedure TAtlasStructureFrame.ShowNodes(const ANodes: TArray<TAtlasStructureNode>;
   const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
 var
   mSelected: string;
-  mParents: TArray<TTreeNode>;
-  mIndex: Integer;
+  mPatch: TAtlasStructurePatch;
   mNode: TTreeNode;
+  mNodes: TArray<TTreeNode>;
 begin
   mSelected := NameOf(FTree.Selected);
   // Bildliste bei jedem Füllen nach dem Häkchen setzen: SetImages kann vor dem Häkchen kommen, dann blieb der
@@ -505,27 +669,24 @@ begin
   begin
     FTree.Images := FImages;
   end;
+  mPatch := TAtlasStructurePatch.Compute(FNodes, ANodes);
   FUpdating := True;
   FTree.Items.BeginUpdate;
   try
-    FTree.Items.Clear;
-    FNodes := ANodes;
-    SetLength(mParents, 1);
-    mParents[0] := nil;
-    for mIndex := 0 to High(ANodes) do
+    // Ohne Fenster zählt der Baum keine Knoten; dann und bei großen Änderungen neu füllen.
+    if mPatch.Rebuild or (FTree.Items.Count <> Length(FNodes)) then
     begin
-      SetLength(mParents, ANodes[mIndex].Level + 2);
-      mNode := FTree.Items.AddChildObject(mParents[ANodes[mIndex].Level], TextOf(ANodes[mIndex]),
-        Pointer(NativeInt(mIndex)));
-      mNode.ImageIndex := -1;
-      if Assigned(AImageIndex) then
+      FillAll(ANodes, AImageIndex);
+    end
+    else
+    begin
+      mNodes := PatchTree(FTree.Items, Length(FNodes), ANodes, mPatch, AImageIndex);
+      FNodes := ANodes;
+      for mNode in AddedAndParents(mNodes, mPatch) do
       begin
-        mNode.ImageIndex := AImageIndex(ANodes[mIndex]);
+        RestoreOpenOf(mNode);
       end;
-      mNode.SelectedIndex := mNode.ImageIndex;
-      mParents[ANodes[mIndex].Level + 1] := mNode;
     end;
-    RestoreOpen;
   finally
     FTree.Items.EndUpdate;
     FUpdating := False;

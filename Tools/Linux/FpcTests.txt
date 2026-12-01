@@ -764,7 +764,9 @@ Atlas.Core.Designer.DuplicateRow.Tests
 Atlas.Core.Designer.Magnifier.Tests
 Atlas.Core.Designer.SelectionSets.Tests
 Atlas.Core.Tracker.IssueWork.Tests
-Atlas.Core.Tracker.CurrentIssue.Tests
+Atlas.VersionControl.GitDir.Files.Tests
+Atlas.VersionControl.GitDir.CommitPrefix.Tests
+Atlas.VersionControl.GitDir.CurrentIssue.Tests
 Atlas.Core.Tracker.CurrentIssuePlan.Tests
 Atlas.Core.Tracker.AiSummary.Tests
 Atlas.Core.Tracker.KnownErrors.Tests

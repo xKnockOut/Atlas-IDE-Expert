@@ -191,8 +191,6 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure ScriptHasMarkerAndUnixLineEnds;
     /// <summary>Ein fremder Hook wird nie überschrieben oder entfernt.</summary>
     [Test]
     procedure InstallKeepsForeignHook;
@@ -216,6 +214,7 @@ uses
   Atlas.Core.Tracker.Providers.GitHub,
   Atlas.Core.Tracker.Providers.YouTrack,
   Atlas.Core.Tracker.CommitHook,
+  Atlas.VersionControl.GitDir.CommitPrefix,
   Atlas.Core.Tracker.Files,
   Atlas.Core.Tracker.Providers.LocalFiles,
   Atlas.Core.Tracker.Internals.GitHubApi,
@@ -638,21 +637,6 @@ begin
   TTestTempFolder.Remove(FDir);
 end;
 
-procedure TAtlasCommitHookTests.ScriptHasMarkerAndUnixLineEnds;
-var
-  mScript: string;
-begin
-  mScript := TAtlasCommitHook.Script(False);
-  Assert.IsTrue(mScript.StartsWith('#!/bin/sh' + #10 + TAtlasCommitHook.cMarker + #10));
-  Assert.IsTrue(Pos('# Von Atlas angelegt', mScript) > 0, 'Kommentar deutsch');
-  Assert.IsTrue(Pos('# Created by Atlas', TAtlasCommitHook.Script(True)) > 0, 'Kommentar englisch');
-  Assert.IsTrue(TAtlasCommitHook.IsOwn(TAtlasCommitHook.Script(True)), 'englischer Hook ist auch der eigene');
-  Assert.AreEqual(0, Pos(#13, mScript), 'sh verträgt kein CR');
-  Assert.IsTrue(Pos('merge|squash|commit) exit 0', mScript) > 0, 'Merge, Squash und Amend bleiben');
-  Assert.IsTrue(TAtlasCommitHook.IsOwn(mScript));
-  Assert.IsFalse(TAtlasCommitHook.IsOwn('#!/bin/sh' + #10 + 'npx husky'));
-end;
-
 procedure TAtlasCommitHookTests.InstallKeepsForeignHook;
 var
   mHooks: string;
@@ -664,11 +648,11 @@ begin
   Assert.IsTrue(TAtlasCommitHook.Install(mHooks, True), 'eigener wird ersetzt');
   Assert.IsTrue(TAtlasCommitHook.Uninstall(mHooks));
   Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Missing, TAtlasCommitHook.State(mHooks));
-  TFile.WriteAllText(TAtlasCommitHook.HookFile(mHooks), '#!/bin/sh' + #10 + 'echo fremd' + #10);
+  TFile.WriteAllText(TAtlasCommitPrefix.HookFile(mHooks), '#!/bin/sh' + #10 + 'echo fremd' + #10);
   Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Foreign, TAtlasCommitHook.State(mHooks));
   Assert.IsFalse(TAtlasCommitHook.Install(mHooks, False), 'fremder Hook bleibt');
   Assert.IsTrue(TAtlasCommitHook.Uninstall(mHooks));
-  Assert.IsTrue(Pos('echo fremd', TFile.ReadAllText(TAtlasCommitHook.HookFile(mHooks), TEncoding.UTF8)) > 0);
+  Assert.IsTrue(Pos('echo fremd', TFile.ReadAllText(TAtlasCommitPrefix.HookFile(mHooks), TEncoding.UTF8)) > 0);
   Assert.IsFalse(TAtlasCommitHook.Install('', False));
 end;
 
@@ -677,8 +661,14 @@ begin
   Assert.AreEqual('', TAtlasCommitHook.ReadPrefix(FDir));
   Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, 'ATL-123 '));
   Assert.AreEqual('ATL-123 ', TAtlasCommitHook.ReadPrefix(FDir), 'ohne Zeilenende, Leerzeichen bleibt');
+  Assert.AreEqual(Integer(Length('ATL-123 ')), Integer(Length(TFile.ReadAllBytes(TAtlasCommitPrefix.FileOf(FDir)))),
+    'ohne BOM');
+  TFile.WriteAllText(TAtlasCommitPrefix.FileOf(FDir), 'ATL-7 ', TEncoding.UTF8);
+  Assert.AreNotEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'BOM eines Editors zählt mit: neu schreiben');
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, 'ATL-7 '));
+  Assert.AreEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'neu geschrieben ohne BOM');
   Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''));
-  Assert.IsFalse(FileExists(TAtlasCommitHook.PrefixFileOf(FDir)));
+  Assert.IsFalse(FileExists(TAtlasCommitPrefix.FileOf(FDir)));
   Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''), 'ohne Datei ebenso');
   Assert.IsFalse(TAtlasCommitHook.WritePrefix('', 'x'));
 end;

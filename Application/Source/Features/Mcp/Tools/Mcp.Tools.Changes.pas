@@ -28,8 +28,8 @@ implementation
 uses
   Mcp.Server,
   System.StrUtils,
-  Atlas.Core.Tracker.CommitHook,
-  Mcp.Tools.Issue,
+  Atlas.VersionControl.GitDir.Files,
+  Atlas.VersionControl.GitDir.CommitPrefix,
   Mcp.Contract.Vcs,
   Atlas.Common.Findings.Contract,
   Mcp.Contract.TextChecks,
@@ -41,8 +41,6 @@ type
 {$SCOPEDENUMS OFF}
 
 const
-  /// <summary>Längster Commit-Präfix, den prepare_commit übernimmt.</summary>
-  cMaxPrefixBytes = 1024;
   cTexts: array[TMcpChangesText] of TAtlasText = (
     (De: 'Unit "%s" ist nicht im Index'; En: 'Unit "%s" is not in the index'));
 
@@ -128,9 +126,8 @@ begin
   end;
   if mVcs.Git then
   begin
-    // Direkt gelesen: Der Dateizugriff des Tracker-Moduls (TAtlasTrackerFiles) ist im Server nicht angemeldet.
-    Result.CommitPrefix := ReadGitDirFile(AAdapters.GitDir(mVcs.RepoRoot), TAtlasCommitHook.cPrefixFile,
-      cMaxPrefixBytes);
+    Result.CommitPrefix := TAtlasGitDirFiles.Read(AAdapters.GitDir(mVcs.RepoRoot), TAtlasCommitPrefix.cFileName,
+      TAtlasCommitPrefix.cMaxBytes);
   end;
 end;
 

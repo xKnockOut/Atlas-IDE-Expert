@@ -5,7 +5,7 @@
   "Packages/Atlas.IDE.Designer/Source/Core/Atlas.Core.Designer.Magnifier.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Rules/Source/UI/Rules/Atlas.UI.Rules.Editor.pas": {
+  "Packages/Atlas.IDE.Rules/Source/UI/Atlas.UI.Rules.Editor.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Tracker/Source/UI/Tracker/Atlas.UI.Tracker.SettingsRows.pas": {

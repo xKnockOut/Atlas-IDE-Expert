@@ -1,7 +1,7 @@
-﻿unit Atlas.Core.Tracker.CurrentIssue.Tests;
+﻿unit Atlas.VersionControl.GitDir.CurrentIssue.Tests;
 
-// Tests der Datei atlas-current-issue.json (#2051) ohne VCL: Hin und zurück über JSON, fremde Version und fehlende
-// Kennung, Felder je Abschnitt. Die Textausgabe prüft Mcp.Tools.IssueText.Tests.
+// Tests der Datei atlas-current-issue.json (#2051) ohne VCL: Hin und zurück über JSON, fremde Version und
+// fehlende Kennung, Felder je Abschnitt. Die Textausgabe prüft Mcp.Tools.IssueText.Tests.
 
 interface
 
@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Tracker')]
   TAtlasCurrentIssueTests = class
   public
     [Test]
@@ -30,7 +29,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.JSON,
-  Atlas.Core.Tracker.CurrentIssue;
+  Atlas.VersionControl.GitDir.CurrentIssue;
 
 const
   cNow = 46000.5;

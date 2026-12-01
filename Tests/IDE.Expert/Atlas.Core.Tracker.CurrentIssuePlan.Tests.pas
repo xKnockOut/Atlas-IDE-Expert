@@ -50,7 +50,7 @@ uses
   Atlas.Core.Tracker.Contract,
   Atlas.Core.Tracker.Files,
   Atlas.Core.Tracker.Files.TestSupport,
-  Atlas.Core.Tracker.CurrentIssue,
+  Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.Core.Tracker.CurrentIssuePlan,
   Atlas.Tests.TempFolder;
 

@@ -119,7 +119,6 @@
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.CommentEditor.pas"/>
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.Contract.CommentAssist.pas"/>
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.CommitHook.pas"/>
-        <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.CurrentIssue.pas"/>
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.CurrentIssuePlan.pas"/>
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.KnownErrors.pas"/>
         <DCCReference Include="Source\Core\Tracker\Atlas.Core.Tracker.Connections.pas"/>
