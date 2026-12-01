@@ -158,6 +158,22 @@ begin
     end);
 end;
 
+/// <summary>Datei in der IDE öffnen. Das ist Arbeit der IDE (Lesen, Formular-Designer), nicht des Aufrufers: Im
+/// Diagnose-Fenster zählte sie sonst als eigene Zeit der Funktion, die springt (etwa „Probleme“ beim Doppelklick auf
+/// einen Befund in einer ungeöffneten Unit), und ein Hänger dabei stand bei ihr statt bei der IDE.</summary>
+function OpenFile(const AActions: IOTAActionServices; const AFileName: string): Boolean;
+var
+  mOpened: Boolean;
+begin
+  mOpened := False;
+  TAtlasGuard.RunIde(
+    procedure
+    begin
+      mOpened := AActions.OpenFile(AFileName);
+    end);
+  Result := mOpened;
+end;
+
 /// <summary>Modul von AFileName; öffnet die Datei nur, wenn sie noch nicht offen ist. OpenFile öffnete sie sonst
 /// jedes Mal neu (Doppelklick in „Atlas-Prüfung“), bei Formular-Units samt Designer. nil, wenn das scheitert.
 /// </summary>
@@ -173,7 +189,7 @@ begin
   end;
   Result := mModules.FindModule(AFileName);
   if (Result = nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) and
-    mActions.OpenFile(AFileName) then
+    OpenFile(mActions, AFileName) then
   begin
     Result := mModules.FindModule(AFileName);
   end;

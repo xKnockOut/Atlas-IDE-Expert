@@ -115,6 +115,26 @@ type
     [Test]
     [Category('Benchmark')]
     procedure CacheWithManyFindingsIsFast;
+    [Test]
+    procedure CacheForgetRebuildsTheFiles;
+  end;
+
+  /// <summary>Zeilen ungeöffneter Dateien aus dem Thread des Laders (Hänger im Fenster „Atlas-Prüfung“).</summary>
+  [TestFixture]
+  TAtlasFindingLinesTests = class
+  public
+    [Test]
+    procedure FirstAskReturnsNilAndLoadsInBackground;
+    [Test]
+    procedure SameStampIsNotReadAgain;
+    [Test]
+    procedure NewStampIsReadAgain;
+    [Test]
+    procedure ArrivalIsReportedOncePerBatch;
+    [Test]
+    procedure ReadErrorLeavesLinesEmpty;
+    [Test]
+    procedure TrimKeepsLinesNotYetTaken;
   end;
 
   [TestFixture]
@@ -136,7 +156,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   System.Diagnostics,
+  System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.Core.Settings.Plugin,
@@ -1411,6 +1433,281 @@ begin
   end;
 end;
 
+procedure TAtlasFindingsTierTests.CacheForgetRebuildsTheFiles;
+var
+  mStore: TAtlasProblemStore;
+  mCache: TAtlasFindingsCache;
+  mCounter: TReadCounter;
+  mItems: TArray<TAtlasFinding>;
+  mChanged: Boolean;
+begin
+  mStore := nil;
+  mCache := nil;
+  mCounter := nil;
+  try
+    mStore := TAtlasProblemStore.Create;
+    mCache := TAtlasFindingsCache.Create;
+    mCounter := TReadCounter.Create;
+    mStore.Update('C:\P\A.pas', '', False, ManyProblems(3), '', True);
+    mStore.Update('C:\P\B.pas', '', False, ManyProblems(2), '', True);
+    mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
+    Assert.AreEqual(2, mCounter.Count);
+    // Zeilen von B sind angekommen: nur B neu, und der Build meldet eine Änderung, obwohl der Speicher gleich ist.
+    mCache.Forget(['c:\p\b.pas']);
+    mItems := mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
+    Assert.IsTrue(mChanged);
+    Assert.AreEqual(5, Integer(Length(mItems)));
+    Assert.AreEqual(3, mCounter.Count);
+    mItems := mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
+    Assert.IsFalse(mChanged);
+    Assert.AreEqual(3, mCounter.Count);
+  finally
+    mItems := nil;
+    mCounter.Free;
+    mCache.Free;
+    mStore.Free;
+  end;
+end;
+
+type
+  /// <summary>Platte für TAtlasFindingLines: Zeitstempel je Datei, zählt Lesen und Meldungen. Geändert wird nur,
+  /// solange der Lader ruht (nach WaitIdle).</summary>
+  TFakeDisk = class
+  public
+    Stamps: TDictionary<string, Int64>;
+    Reads: Integer;
+    Arrivals: Integer;
+    Fail: Boolean;
+    LineCount: Integer;
+    constructor Create;
+    destructor Destroy; override;
+    function Lines(AMaxChars: Int64): TAtlasFindingLines;
+  end;
+
+constructor TFakeDisk.Create;
+begin
+  inherited Create;
+  Stamps := TDictionary<string, Int64>.Create;
+  LineCount := 10;
+end;
+
+destructor TFakeDisk.Destroy;
+begin
+  Stamps.Free;
+  inherited Destroy;
+end;
+
+function TFakeDisk.Lines(AMaxChars: Int64): TAtlasFindingLines;
+var
+  mStamp: TAtlasFindingLinesStamp;
+  mLoad: TAtlasFindingLinesLoad;
+  mArrived: TProc;
+begin
+  mStamp :=
+    function(const AFileName: string; out AStamp: Int64): Boolean
+    begin
+      Result := Stamps.TryGetValue(AFileName, AStamp);
+    end;
+  mLoad :=
+    function(const AFileName: string): TArray<string>
+    var
+      mIndex: Integer;
+    begin
+      TInterlocked.Increment(Reads);
+      if Fail then
+      begin
+        raise EInOutError.Create('locked');
+      end;
+      SetLength(Result, LineCount);
+      for mIndex := 0 to High(Result) do
+      begin
+        Result[mIndex] := Format('%s %d', [ExtractFileName(AFileName), mIndex]);
+      end;
+    end;
+  mArrived :=
+    procedure
+    begin
+      TInterlocked.Increment(Arrivals);
+    end;
+  Result := TAtlasFindingLines.Create(mStamp, mLoad, mArrived, AMaxChars);
+end;
+
+{ TAtlasFindingLinesTests }
+
+procedure TAtlasFindingLinesTests.FirstAskReturnsNilAndLoadsInBackground;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+  mText: TArray<string>;
+  mLoaded: TArray<string>;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    mDisk.Stamps.Add('C:\P\A.pas', 1);
+    mLines := mDisk.Lines(TAtlasFindingLines.cDefaultMaxChars);
+    // Der Hauptthread wartet nie auf die Platte.
+    Assert.AreEqual(0, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    mLoaded := mLines.TakeLoaded;
+    Assert.AreEqual(1, Integer(Length(mLoaded)));
+    Assert.AreEqual('C:\P\A.pas', mLoaded[0]);
+    mText := mLines.Lines('C:\P\A.pas');
+    Assert.AreEqual(10, Integer(Length(mText)));
+    Assert.AreEqual('A.pas 3', mText[3]);
+    Assert.IsTrue(mLines.WaitIdle(5000));
+  finally
+    mText := nil;
+    mLoaded := nil;
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
+procedure TAtlasFindingLinesTests.SameStampIsNotReadAgain;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    mDisk.Stamps.Add('C:\P\A.pas', 1);
+    mLines := mDisk.Lines(TAtlasFindingLines.cDefaultMaxChars);
+    mLines.Lines('C:\P\A.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    mLines.TakeLoaded;
+    mLines.Lines('C:\P\A.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(1, mDisk.Reads);
+    Assert.AreEqual(0, Integer(Length(mLines.TakeLoaded)));
+  finally
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
+procedure TAtlasFindingLinesTests.NewStampIsReadAgain;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    mDisk.Stamps.Add('C:\P\A.pas', 1);
+    mLines := mDisk.Lines(TAtlasFindingLines.cDefaultMaxChars);
+    mLines.Lines('C:\P\A.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    mLines.TakeLoaded;
+    // Gespeichert: Bis der neue Text da ist, gilt der alte.
+    mDisk.Stamps['C:\P\A.pas'] := 2;
+    mDisk.LineCount := 12;
+    Assert.AreEqual(10, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(2, mDisk.Reads);
+    Assert.AreEqual(1, Integer(Length(mLines.TakeLoaded)));
+    Assert.AreEqual(12, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+  finally
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
+procedure TAtlasFindingLinesTests.ArrivalIsReportedOncePerBatch;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+  mIndex: Integer;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    for mIndex := 0 to 19 do
+    begin
+      mDisk.Stamps.Add(Format('C:\P\U%d.pas', [mIndex]), 1);
+    end;
+    mLines := mDisk.Lines(TAtlasFindingLines.cDefaultMaxChars);
+    for mIndex := 0 to 19 do
+    begin
+      mLines.Lines(Format('C:\P\U%d.pas', [mIndex]));
+    end;
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    // Eine Meldung reiht einen Neuaufbau im Hauptthread ein; der holt alle Dateien zusammen ab.
+    Assert.AreEqual(1, mDisk.Arrivals);
+    Assert.AreEqual(20, Integer(Length(mLines.TakeLoaded)));
+    mDisk.Stamps['C:\P\U3.pas'] := 2;
+    mLines.Lines('C:\P\U3.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(2, mDisk.Arrivals);
+  finally
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
+procedure TAtlasFindingLinesTests.ReadErrorLeavesLinesEmpty;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    mDisk.Stamps.Add('C:\P\A.pas', 1);
+    mDisk.Fail := True;
+    mLines := mDisk.Lines(TAtlasFindingLines.cDefaultMaxChars);
+    mLines.Lines('C:\P\A.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(1, Integer(Length(mLines.TakeLoaded)));
+    Assert.AreEqual(0, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    // Erst ein neuer Zeitstempel versucht es wieder; fehlt die Datei, wird nichts gelesen.
+    Assert.AreEqual(1, mDisk.Reads);
+    mLines.Lines('C:\P\Fehlt.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(1, mDisk.Reads);
+  finally
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
+procedure TAtlasFindingLinesTests.TrimKeepsLinesNotYetTaken;
+var
+  mDisk: TFakeDisk;
+  mLines: TAtlasFindingLines;
+begin
+  mDisk := TFakeDisk.Create;
+  mLines := nil;
+  try
+    mDisk.Stamps.Add('C:\P\A.pas', 1);
+    mDisk.Stamps.Add('C:\P\B.pas', 1);
+    mDisk.Stamps.Add('C:\P\C.pas', 1);
+    // Zehn Zeilen „X.pas n“ = 80 Zeichen je Datei: Platz für knapp zwei.
+    mLines := mDisk.Lines(170);
+    mLines.Lines('C:\P\A.pas');
+    mLines.Lines('C:\P\B.pas');
+    mLines.Lines('C:\P\C.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    // Noch nicht abgeholt: Alle drei bleiben, auch über der Grenze.
+    Assert.AreEqual(10, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.AreEqual(10, Integer(Length(mLines.Lines('C:\P\C.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(3, Integer(Length(mLines.TakeLoaded)));
+    // Abgeholt: Der nächste gelesene Text verdrängt die am längsten nicht gefragten.
+    mDisk.Stamps['C:\P\C.pas'] := 2;
+    mLines.Lines('C:\P\C.pas');
+    Assert.IsTrue(mLines.WaitIdle(5000));
+    Assert.AreEqual(0, Integer(Length(mLines.Lines('C:\P\A.pas'))));
+    Assert.IsTrue(mLines.WaitIdle(5000));
+  finally
+    mLines.Free;
+    mDisk.Free;
+  end;
+end;
+
 { TAtlasFindingsWindowTests }
 
 procedure TAtlasFindingsWindowTests.ShownFilesForCurrentFileScope;
@@ -1489,6 +1786,7 @@ end;
 initialization
   TDUnitX.RegisterTestFixture(TAtlasFindingsTests);
   TDUnitX.RegisterTestFixture(TAtlasFindingsTierTests);
+  TDUnitX.RegisterTestFixture(TAtlasFindingLinesTests);
   TDUnitX.RegisterTestFixture(TAtlasFindingsWindowTests);
 
 

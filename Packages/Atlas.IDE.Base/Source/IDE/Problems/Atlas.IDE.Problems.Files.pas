@@ -7,7 +7,8 @@
 // Doppelte (nicht jeder Befund im Speicher, auch nicht von Units außerhalb
 // der Gruppe). Die Dateien der Gruppe bleiben 2 s im Zwischenspeicher, weil
 // der Takt des Fensters alle 250 ms fragt; ändert sich die Gruppe, gilt der
-// Speicher sofort nicht mehr. Nur im Hauptthread verwenden.
+// Speicher sofort nicht mehr. Nur im Hauptthread verwenden; DiskStamp und
+// DiskLines laufen im Lader der Zeilen (TAtlasFindingLines) in dessen Thread.
 
 interface
 
@@ -28,8 +29,10 @@ type
     /// Projekt nil (dann gelten alle Dateien im Speicher).</summary>
     class function GroupFiles(out AKey: string): TArray<string>; static;
     /// <summary>Zeilen einer ungeöffneten Datei von der Platte; nil, wenn sie fehlt oder sich nicht lesen lässt.
-    /// </summary>
+    /// Aus jedem Thread.</summary>
     class function DiskLines(const AFileName: string): TArray<string>; static;
+    /// <summary>Änderungszeit von AFileName in ms; False, wenn sie fehlt. Aus jedem Thread.</summary>
+    class function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean; static;
     /// <summary>Zwischenspeicher freigeben (Entladen).</summary>
     class procedure Release; static;
   end;
@@ -211,6 +214,20 @@ begin
       end;
       Result := nil;
     end;
+  end;
+end;
+
+class function TAtlasIdeProblemFiles.DiskStamp(const AFileName: string; out AStamp: Int64): Boolean;
+const
+  cMsPerDay = 24 * 60 * 60 * 1000;
+var
+  mAge: TDateTime;
+begin
+  AStamp := 0;
+  Result := FileAge(AFileName, mAge);
+  if Result then
+  begin
+    AStamp := Round(mAge * cMsPerDay);
   end;
 end;
 
