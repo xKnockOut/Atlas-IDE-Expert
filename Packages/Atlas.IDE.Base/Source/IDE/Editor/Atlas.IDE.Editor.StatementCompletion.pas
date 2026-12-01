@@ -58,7 +58,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Vcl.Popup.Area;
 
 const
   // Wie ClassBodiesTag und CaseCompleteTag des Servers (Editing.CodeActions).
@@ -192,7 +192,7 @@ begin
           end;
         end);
     end;
-  mWindow.ShowOver(TAtlasIdeHost.PopupArea);
+  mWindow.ShowOver(TAtlasPopupArea.Area);
 end;
 
 /// <summary>Cursor auf Zeile ALine (ab 0), Zeichen ACharacter in ALines; nichts, wenn es die Zeile nicht gibt.

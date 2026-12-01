@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Core.Editor.ChangeSignature,
   Atlas.UI.Editor.ChangeSignature,
-  Atlas.IDE.Editor.Rename,
+  Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
@@ -58,7 +58,7 @@ var
 begin
   Result := False;
   AModel := nil;
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  TAtlasCodeEdits.SyncOpenBuffers(ASession);
   try
     mAnswer := ASession.RunCommand(cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try

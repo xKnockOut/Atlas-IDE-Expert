@@ -194,6 +194,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Tip.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.TitledTip.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Window.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Area.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Canvas.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.EditorFont.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
@@ -221,6 +222,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Progress.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Crashes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.CrashCases.pas"/>
