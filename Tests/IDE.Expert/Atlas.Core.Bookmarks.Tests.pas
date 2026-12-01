@@ -129,7 +129,7 @@ uses
   System.JSON,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Bookmarks.Store,
   Atlas.Core.Marks.Ids,
   Atlas.Text.Json,

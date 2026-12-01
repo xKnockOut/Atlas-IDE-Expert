@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Commands.Palette;
 
 /// <summary>Befehlspalette; nil ohne.</summary>
@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Settings.PaletteSearch,
+  Atlas.IDE.CodeInsight.Composition.SettingsPalette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Foundation.Settings,
@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Settings.Transfer,
   Atlas.IDE.Settings.Project,
-  Atlas.IDE.Completion.History,
+  Atlas.Plugin.Completion.History,
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Status.ServerWindow,
@@ -52,7 +52,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.Tools,
   Atlas.IDE.CodeInsight.Composition.PaletteNavigation,
   Atlas.IDE.CodeInsight.Composition.IdeAdapters,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 var
   PaletteInstance: TAtlasIdePalette;

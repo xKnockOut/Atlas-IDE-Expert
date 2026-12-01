@@ -13,7 +13,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Edition,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeEdition = class

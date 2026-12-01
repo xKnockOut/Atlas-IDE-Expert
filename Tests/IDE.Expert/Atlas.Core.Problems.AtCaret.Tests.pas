@@ -28,7 +28,7 @@ implementation
 uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Files.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Problems.AtCaret,
   Atlas.Tests.EditorFilesFake;
 

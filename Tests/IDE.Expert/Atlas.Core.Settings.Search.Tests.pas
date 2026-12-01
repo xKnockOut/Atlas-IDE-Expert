@@ -83,11 +83,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.Search,
-  Atlas.Core.Commands.SettingsPalette,
-  Atlas.Core.Commands.Contract;
+  Atlas.IDE.CodeInsight.Adapters.SettingsPalette,
+  Atlas.Plugin.Commands.Contract;
 
 { TAtlasSettingsSearchTests }
 

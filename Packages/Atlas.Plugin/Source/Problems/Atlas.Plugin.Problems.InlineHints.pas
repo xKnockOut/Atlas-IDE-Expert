@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Problems.InlineHints;
+﻿unit Atlas.Plugin.Problems.InlineHints;
 
 // Fehlertext am Zeilenende (#509), ohne VCL und Open Tools API:
 // - Mode: editor.inlineDiagnostics (off, errors, errorsAndWarnings, all).
@@ -78,7 +78,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Problems.Store;
+  Atlas.Plugin.Problems.Store;
 
 function Rank(ASeverity: TAtlasProblemSeverity): Integer;
 begin

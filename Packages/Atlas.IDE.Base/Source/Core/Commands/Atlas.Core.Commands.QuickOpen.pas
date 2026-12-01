@@ -23,7 +23,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type

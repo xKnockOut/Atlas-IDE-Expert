@@ -34,7 +34,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   System.SyncObjs,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Commands.QuickOpen;
 
 function Names(const AFiles: TAtlasQuickOpenFiles; const AOrder: TArray<Integer>): string;

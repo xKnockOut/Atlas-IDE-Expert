@@ -89,7 +89,7 @@ uses
   Atlas.IDE.CodeInsight.Composition.Status,
   Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Foundation.Host,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Core.Setup.Contract;
 
 const

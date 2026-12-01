@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Commands.Palette;
+﻿unit Atlas.Vcl.Commands.Palette;
 
 // Fenster der Befehlspalette (#502) im Stil der Atlas-Popups: oben das
 // Eingabefeld, darunter die Treffer mit hervorgehobenen Zeichen, Menüpfad
@@ -39,7 +39,7 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Vcl.Forms.Dialog;
 
 type

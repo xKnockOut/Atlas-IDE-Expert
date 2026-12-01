@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Tracker.IssueContext,
   Atlas.IDE.Tracker.PaletteSearchFetch,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   /// <summary>Tracker des aktiven Projekts; nil ohne Anbieter bzw. Server.</summary>

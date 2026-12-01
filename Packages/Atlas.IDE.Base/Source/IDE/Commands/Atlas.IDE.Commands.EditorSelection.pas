@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.InlineHints,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.Text.Defines,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,

@@ -39,7 +39,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Core.StartProfiles.Store,
   Atlas.Core.StartProfiles.Flow,
@@ -115,7 +115,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.UI.Commands.Palette;
+  Atlas.Vcl.Commands.Palette;
 
 const
   cCheckMs = 1000;

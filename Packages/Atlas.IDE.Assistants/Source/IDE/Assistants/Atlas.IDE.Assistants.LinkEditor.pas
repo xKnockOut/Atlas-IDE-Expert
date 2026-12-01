@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Assistants.LinkState,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Buffer,

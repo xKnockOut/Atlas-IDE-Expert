@@ -121,7 +121,7 @@ uses
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
-  Atlas.IDE.Completion.History,
+  Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Signature.Editor,
   Atlas.UI.Completion.Strings,

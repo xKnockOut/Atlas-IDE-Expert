@@ -41,9 +41,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Core.Problems.Contract.Sync,
-  Atlas.Core.Problems.Store,
-  Atlas.Core.Problems.IdeErrors,
-  Atlas.Core.Problems.InlineHints,
+  Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Problems.IdeErrors,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.Deadline;
 

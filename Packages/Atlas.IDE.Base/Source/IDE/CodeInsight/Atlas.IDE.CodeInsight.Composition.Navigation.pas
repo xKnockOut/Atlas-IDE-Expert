@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Results.Commands,

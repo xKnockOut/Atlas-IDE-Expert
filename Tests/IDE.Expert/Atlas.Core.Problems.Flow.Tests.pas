@@ -92,7 +92,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Core.Problems.Refresh,
-  Atlas.Core.Problems.InlineHints;
+  Atlas.Plugin.Problems.InlineHints;
 
 const
   cFileA = 'C:\p\A.pas';

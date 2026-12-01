@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Outline.Interfaces,
-  Atlas.UI.Outline.Breadcrumbs;
+  Atlas.Vcl.Outline.Breadcrumbs;
 
 type
   /// <summary>Stand der Datei, aus dem die Menüs springen: Datei, Gliederung, Zeilen und Caret (0-basiert).
@@ -58,13 +58,13 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
   Atlas.Plugin.Outline.Overloads,
   Atlas.Core.Outline.CrumbPlan,
   Atlas.UI.Outline.Strings,
-  Atlas.UI.Commands.Palette,
+  Atlas.Vcl.Commands.Palette,
   Atlas.IDE.Outline.SectionEdit,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,

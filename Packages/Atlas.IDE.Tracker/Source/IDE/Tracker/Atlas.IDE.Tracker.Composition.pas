@@ -27,7 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.ModuleHost,

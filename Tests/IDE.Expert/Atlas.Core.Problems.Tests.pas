@@ -81,7 +81,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Colors,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Lsp.Session.Json,
   System.Generics.Collections;
 

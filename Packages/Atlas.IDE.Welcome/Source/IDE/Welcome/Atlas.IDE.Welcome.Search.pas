@@ -26,7 +26,7 @@ uses
   Vcl.AppEvnts,
   Winapi.Windows,
   Winapi.Messages,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Welcome.IndexFiles,
   Atlas.Core.Welcome.Search,
   Atlas.UI.Welcome.Search;

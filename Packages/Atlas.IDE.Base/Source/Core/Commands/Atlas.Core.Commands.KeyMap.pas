@@ -37,7 +37,7 @@ uses
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Commands.KeyConflicts,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   {$SCOPEDENUMS ON}
@@ -53,7 +53,7 @@ type
     NoneActive);
   {$SCOPEDENUMS OFF}
 
-  TAtlasTakenAction = Atlas.Core.Commands.Contract.TAtlasTakenAction;
+  TAtlasTakenAction = Atlas.Plugin.Commands.Contract.TAtlasTakenAction;
 
   /// <summary>Wem eine Belegung gehört und woher sie stammt (für TAtlasKeyItem.Create).</summary>
   TAtlasKeyProvenance = record

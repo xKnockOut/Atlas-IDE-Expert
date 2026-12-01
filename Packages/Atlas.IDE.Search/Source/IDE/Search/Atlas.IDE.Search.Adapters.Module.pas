@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasSearchModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,

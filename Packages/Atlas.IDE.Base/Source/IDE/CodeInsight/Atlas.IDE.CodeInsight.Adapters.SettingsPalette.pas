@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.SettingsPalette;
+﻿unit Atlas.IDE.CodeInsight.Adapters.SettingsPalette;
 
 // Einstellungen in der Befehlspalette (#1884, palette.settingsPrefix), ohne VCL und ohne Open Tools API.
 // - TAtlasSettingsPaletteSource: Beginnt die Eingabe mit „@“, zeigt sie die passenden Einstellungen als Gruppe
@@ -17,7 +17,7 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.Core.Settings.Groups,
   Atlas.Core.Settings.Search,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   TAtlasSettingsPaletteSource = class(TInterfacedObject, IAtlasPaletteSource)
@@ -349,7 +349,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Core.Commands.SettingsPalette', cTexts[TAtlasLanguage.German],
+  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Adapters.SettingsPalette', cTexts[TAtlasLanguage.German],
     cTexts[TAtlasLanguage.English]);
 
 end.

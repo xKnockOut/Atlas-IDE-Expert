@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Plugin.Files.Contract,
-  Atlas.Core.Problems.Store;
+  Atlas.Plugin.Problems.Store;
 
 type
   TAtlasProblemAtCaret = class

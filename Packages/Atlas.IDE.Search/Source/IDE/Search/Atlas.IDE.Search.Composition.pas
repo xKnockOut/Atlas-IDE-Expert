@@ -27,7 +27,7 @@ uses
   Atlas.UI.Search.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Commands.Contract,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,

@@ -12,7 +12,7 @@ interface
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Problems.InlineHints;
+  Atlas.Plugin.Problems.InlineHints;
 
 type
   TAtlasProblemSwitches = class

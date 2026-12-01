@@ -15,7 +15,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Settings.RuleChecksNotice,
-  Atlas.UI.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice;
 
 type
   TAtlasIdeRuleChecksNotice = class

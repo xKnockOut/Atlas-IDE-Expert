@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Files.Contract;

@@ -46,7 +46,7 @@ uses
   Atlas.Core.Build.Messages,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Store,
+  Atlas.Plugin.Problems.Store,
   Atlas.Core.Projects.Recording,
   Atlas.Core.Welcome.Projects,
   Atlas.Core.Projects.TestSupport;

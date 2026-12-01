@@ -14,7 +14,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   /// <summary>Ziele der Ereignisse; ein nicht gesetzter Haken lässt das Ereignis fallen.</summary>

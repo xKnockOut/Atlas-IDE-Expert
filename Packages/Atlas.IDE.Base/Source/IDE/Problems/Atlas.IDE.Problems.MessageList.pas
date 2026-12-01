@@ -11,7 +11,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Problems.Store;
+  Atlas.Plugin.Problems.Store;
 
 type
   TAtlasProblemsList = class

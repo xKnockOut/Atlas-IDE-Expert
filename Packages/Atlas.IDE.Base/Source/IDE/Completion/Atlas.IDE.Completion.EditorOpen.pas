@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Completion.Ranking,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Completion.History,
+  Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,

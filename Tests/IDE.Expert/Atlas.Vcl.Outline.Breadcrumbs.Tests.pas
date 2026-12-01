@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Outline.Breadcrumbs.Tests;
+﻿unit Atlas.Vcl.Outline.Breadcrumbs.Tests;
 
 // Brotkrumenleiste (#590), Darstellung: feste Höhe, Hinweis ohne Glieder,
 // Trefferprüfung, Menü nur für Glieder mit Geschwistern, Tastatur (←/→/↓/
@@ -11,7 +11,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.UI.Outline.Breadcrumbs;
+  Atlas.Vcl.Outline.Breadcrumbs;
 
 type
   [TestFixture]

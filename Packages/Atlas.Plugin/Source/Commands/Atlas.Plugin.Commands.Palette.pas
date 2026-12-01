@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.Palette;
+﻿unit Atlas.Plugin.Commands.Palette;
 
 // Befehlspalette (#502), Teil ohne Open Tools API: Befehle aus IDE-Aktionen
 // und Atlas, Verlauf je Benutzer und Rangfolge. Ausgewählt wird wie in der
@@ -25,12 +25,12 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
-  TAtlasCommand = Atlas.Core.Commands.Contract.TAtlasCommand;
-  TAtlasPaletteAction = Atlas.Core.Commands.Contract.TAtlasPaletteAction;
-  TAtlasPaletteGroup = Atlas.Core.Commands.Contract.TAtlasPaletteGroup;
+  TAtlasCommand = Atlas.Plugin.Commands.Contract.TAtlasCommand;
+  TAtlasPaletteAction = Atlas.Plugin.Commands.Contract.TAtlasPaletteAction;
+  TAtlasPaletteGroup = Atlas.Plugin.Commands.Contract.TAtlasPaletteGroup;
 
   /// <summary>Art einer Zeile: Befehl, Überschrift und Status der Zusatzgruppe, Eintrag der Gruppe.</summary>
 {$SCOPEDENUMS ON}

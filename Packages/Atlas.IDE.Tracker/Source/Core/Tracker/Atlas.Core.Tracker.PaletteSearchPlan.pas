@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Tracker.Contract;
 
 type

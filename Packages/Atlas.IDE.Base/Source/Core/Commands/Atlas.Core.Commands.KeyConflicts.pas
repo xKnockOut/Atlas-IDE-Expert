@@ -32,11 +32,11 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 type
   {$SCOPEDENUMS ON}
-  TAtlasKeyFunction = Atlas.Core.Commands.Contract.TAtlasKeyFunction;
+  TAtlasKeyFunction = Atlas.Plugin.Commands.Contract.TAtlasKeyFunction;
   TAtlasKeyChoice = (UseAtlas, LeaveOther, OtherKey);
   /// <summary>NoKey: keine Taste; IdeKey: Taste der IDE über Code Insight, Atlas belegt nichts selbst;
   /// Free: Atlas belegt die freie Taste; AtlasWins: belegt, Atlas hat Vorrang; Left: belegt, Atlas

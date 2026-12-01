@@ -95,7 +95,7 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Core.Commands.KeyMap,
-  Atlas.Core.Commands.Palette,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Core.Commands.ShortcutTips,
   Atlas.UI.Commands.KeyMap,
   Atlas.IDE.Foundation.Settings,

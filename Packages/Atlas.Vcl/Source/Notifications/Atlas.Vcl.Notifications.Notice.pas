@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Notifications.Notice;
+﻿unit Atlas.Vcl.Notifications.Notice;
 
 // Nicht modaler Hinweis mit Aktionen (zuerst für #512 „uses nachziehen“): ein
 // kleines Fenster unten rechts im IDE-Fenster mit Überschrift (fett), Text

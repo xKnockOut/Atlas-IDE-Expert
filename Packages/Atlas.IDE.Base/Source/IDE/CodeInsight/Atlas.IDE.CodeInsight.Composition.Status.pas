@@ -76,7 +76,7 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Problems.InlineHints,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.IDE.Problems.RuleActions,
   Atlas.IDE.Status.ServerWindow,
   Atlas.IDE.StatusBar.Service,

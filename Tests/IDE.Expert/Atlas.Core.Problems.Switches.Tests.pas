@@ -31,7 +31,7 @@ implementation
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Problems.InlineHints,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.Core.Problems.Switches;
 
 function CounterSettings: TAtlasPluginSettings;
