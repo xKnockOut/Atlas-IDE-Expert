@@ -72,6 +72,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion.Lists,
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   System.Generics.Collections,
   System.JSON,
@@ -1145,6 +1146,7 @@ begin
     mTree.Free;
   end;
 end;
+
 procedure TLspCompletionProposalTests.CollectWithOuterPinSameItems;
 var
   mText, mPlain: string;

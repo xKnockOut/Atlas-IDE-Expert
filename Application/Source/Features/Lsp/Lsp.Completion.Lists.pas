@@ -158,9 +158,8 @@ var
 begin
   // Typargument (#450): nur Typen, gefiltert nach den Constraints. Nicht gestaffelt, weil erst die ganze
   // Liste gefiltert wird.
-  if not FContext.Generic or not FRequest.Settings.GenericConstraints then
+  if not FContext.Generic then
   begin
-    FContext.Generic := False;
     Exit;
   end;
   FContext.Generic := False;
@@ -168,6 +167,12 @@ begin
   begin
     if mCandidate.IsType and (mCandidate.TypeParams <> '') then
     begin
+      // Typargument auch ohne die Einstellung: Typ-Einträge dort ohne .Create (#3233).
+      FContext.TypeArgument := True;
+      if not FRequest.Settings.GenericConstraints then
+      begin
+        Exit;
+      end;
       FGenericOwner := mCandidate;
       FContext.Generic := True;
       FContext.Filter := TCompletionFilter.Types;
@@ -280,6 +285,8 @@ begin
     FCollector.SetNameFilter(False);
   end;
   FCollector.AddCandidates(FCandidates);
+  // Objekte, deren Mitglieder den erwarteten Typ enthalten (#3233).
+  FCollector.AddContained(FCandidates);
   FCollector.MarkUsedShadows;
   FCollector.SendStage;
   FCollector.SetNameFilter(True);
@@ -314,6 +321,11 @@ begin
   begin
     // Gängige Exception-Klassen schon nach "raise " bzw. "on E: " mit uses-Eintrag (#483).
     FCollector.AddFromOtherUnits(ExceptionImportNames(FRequest, FContext));
+  end
+  else
+  begin
+    // Nachfahren des erwarteten Typs schon ohne Eingabe ("L := ", Handtest 2.3.1).
+    FCollector.AddDescendantImports;
   end;
   FCollector.AddUnavailable;
   FCollector.AddKeywords(KeywordsAt(FContext));

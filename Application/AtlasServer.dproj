@@ -668,6 +668,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Guard.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Details.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Postfix.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.Completion.TypeFit.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.InheritedCalls.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Directives.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.HiddenMembers.pas"/>

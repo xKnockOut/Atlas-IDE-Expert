@@ -270,6 +270,7 @@ Atlas.Common.Pascal.TypeConversions.Tests
 Lsp.Completion.ProjectFrequency.Tests
 Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
+Lsp.Completion.TypeFit.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
