@@ -57,6 +57,19 @@ type
     procedure StateTextNamesTeamPath;
     [Test]
     procedure CatalogReadsKeywordsAndQuickToggle;
+    /// <summary>Globale Server-Einstellungen (smartIndent.afterEnter) nur mit WithGlobal, mit Ort im Dialog.</summary>
+    [Test]
+    procedure GlobalSettingsOnlyWithHook;
+    /// <summary>„Einrückung“ findet die Einrückung beim Tippen über die Beschreibung des Objekts.</summary>
+    [Test]
+    procedure IndentationFindsSmartIndent;
+    /// <summary>Pfade, die die IDE selbst bestimmt (delphiVersion), fehlen wie im Dialog.</summary>
+    [Test]
+    procedure IdeManagedPathIsHidden;
+    /// <summary>Jede Einstellung, die die Suche findet, hat einen sichtbaren Ort: Plugin-Einstellungen einen Bereich
+    /// der Optionsseite, globale ein Feld auf einer Seite des Dialogs „Weitere globale Einstellungen“.</summary>
+    [Test]
+    procedure EverySettingHasVisiblePlace;
   end;
 
   [Category('Atlas.IDE.Base')]
@@ -83,6 +96,11 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
+  Atlas.Plugin.Settings.Schema,
+  Atlas.Plugin.Settings.SchemaData,
+  Atlas.Plugin.Settings.PageNames,
+  Atlas.Core.Settings.Scopes,
   Atlas.Core.Commands.Palette,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.Search,
@@ -335,6 +353,125 @@ begin
   Assert.AreNotEqual('', mEntry.Description);
   Assert.IsTrue(TAtlasPluginSettings.Defaults.SettingsSearch);
   Assert.IsTrue(TAtlasPluginSettings.Defaults.PaletteSettingsPrefix);
+end;
+
+/// <summary>Haken für die Suche über die Optionen: alle Module, mit globalen Server-Einstellungen.</summary>
+function GlobalHooks: TAtlasSettingsSearchHooks;
+begin
+  Result := TAtlasSettingsSearchHooks.Create(nil, nil);
+  Result.WithGlobal := True;
+end;
+
+/// <summary>Treffer mit Schlüssel AKey in AHits; -1 ohne.</summary>
+function IndexOfKey(const AHits: TArray<TAtlasSettingHit>; const AKey: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AHits) do
+  begin
+    if SameText(AHits[mIndex].Key, AKey) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+/// <summary>Ist APath von der IDE verwaltet (Reiter der Optionsseite oder die IDE selbst)?</summary>
+function IsIdeManaged(const APath: string): Boolean;
+var
+  mPath: string;
+begin
+  Result := False;
+  for mPath in TAtlasSettingsScopes.IdeManagedPaths do
+  begin
+    if SameText(APath, mPath) or StartsText(mPath + '.', APath) or StartsText(APath + '.', mPath) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure TAtlasSettingsSearchTests.GlobalSettingsOnlyWithHook;
+var
+  mHits: TArray<TAtlasSettingHit>;
+  mIndex: Integer;
+begin
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'smartIndent', False, 1000);
+  Assert.AreEqual(-1, IndexOfKey(mHits, 'smartIndent.afterEnter'), 'ohne WithGlobal nur Plugin-Einstellungen');
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'smartIndent', False, 1000, GlobalHooks);
+  mIndex := IndexOfKey(mHits, 'smartIndent.afterEnter');
+  Assert.IsTrue(mIndex >= 0, 'mit WithGlobal');
+  Assert.IsTrue(mHits[mIndex].Global);
+  Assert.AreEqual('smartIndent.afterEnter', mHits[mIndex].Name);
+  Assert.AreEqual('Eingabehilfen', mHits[mIndex].Page);
+  Assert.AreEqual('', mHits[mIndex].Module, 'kein Modulknoten');
+  Assert.IsFalse(mHits[mIndex].QuickToggle);
+  Assert.AreEqual('Server › Weitere globale Einstellungen › Eingabehilfen', mHits[mIndex].Path);
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'smartIndent', True, 1000, GlobalHooks);
+  mIndex := IndexOfKey(mHits, 'smartIndent.afterEnter');
+  Assert.IsTrue(mIndex >= 0, 'englisch');
+  Assert.AreEqual('Server › More global settings › Typing aids', mHits[mIndex].Path);
+end;
+
+procedure TAtlasSettingsSearchTests.IndentationFindsSmartIndent;
+var
+  mHits: TArray<TAtlasSettingHit>;
+begin
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'Einrückung', False, 1000, GlobalHooks);
+  Assert.IsTrue(IndexOfKey(mHits, 'smartIndent.enabled') >= 0, 'Hauptschalter');
+  Assert.IsTrue(IndexOfKey(mHits, 'smartIndent.afterEnter') >= 0, 'nach Enter einrücken');
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, 'indentation typing', True, 1000, GlobalHooks);
+  Assert.IsTrue(IndexOfKey(mHits, 'smartIndent.afterEnter') >= 0, 'englisch');
+end;
+
+procedure TAtlasSettingsSearchTests.IdeManagedPathIsHidden;
+var
+  mHits: TArray<TAtlasSettingHit>;
+  mHit: TAtlasSettingHit;
+begin
+  mHits := TAtlasSettingsSearch.Find(FCatalog, FGroups, TAtlasSettingsScopes.cDelphiVersionPath, False, 1000,
+    GlobalHooks);
+  for mHit in mHits do
+  begin
+    Assert.IsFalse(mHit.Global and IsIdeManaged(mHit.Key), mHit.Key);
+  end;
+end;
+
+procedure TAtlasSettingsSearchTests.EverySettingHasVisiblePlace;
+var
+  mFields: TArray<TAtlasSettingField>;
+  mField: TAtlasSettingField;
+  mEntry: TAtlasCatalogEntry;
+  mIndex, mGlobals: Integer;
+  mFound: Boolean;
+begin
+  // Dieselben Felder wie der Dialog „Weitere globale Einstellungen“ (TAtlasSettingsFileEdit.Fields).
+  mFields := TAtlasSettingsSchema.ForScope(TAtlasSettingsSchema.Fields(AtlasSchemaJson), True,
+    TAtlasSettingsScopes.IdeManagedPaths);
+  mGlobals := 0;
+  for mIndex := 0 to FCatalog.Count - 1 do
+  begin
+    mEntry := FCatalog[mIndex];
+    if mEntry.State or (mEntry.Source <> asGlobal) or IsIdeManaged(mEntry.Name) then
+    begin
+      Continue;
+    end;
+    Inc(mGlobals);
+    Assert.AreNotEqual('', mEntry.Page, mEntry.Name + ': ohne Seite');
+    Assert.IsTrue(TAtlasSettingsPageNames.Known(mEntry.Page), mEntry.Name + ': Seite ' + mEntry.Page);
+    mFound := False;
+    for mField in mFields do
+    begin
+      if SameText(mField.Path, mEntry.Name) or StartsText(mField.Path + '.', mEntry.Name) then
+      begin
+        mFound := mField.Page <> '';
+        Break;
+      end;
+    end;
+    Assert.IsTrue(mFound, mEntry.Name + ': kein Feld im Dialog');
+  end;
+  Assert.IsTrue(mGlobals > 20, 'globale Einstellungen im Katalog');
 end;
 
 { TAtlasSettingsPaletteSearchTests }
