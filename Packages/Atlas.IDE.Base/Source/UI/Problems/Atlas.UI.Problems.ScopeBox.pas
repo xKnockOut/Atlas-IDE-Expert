@@ -40,9 +40,10 @@ type
     FChoice: TAtlasScopeChoice;
     /// <summary>Kennung der gefüllten Einträge; '' = noch nicht gefüllt.</summary>
     FFilledKey: string;
-    /// <summary>Zuletzt in die Liste geschriebener Eintrag (-2 = noch keiner). Fill schreibt nur, wenn sich das
-    /// Ziel geändert hat: Der Prüf-Timer ruft Fill bei jedem Tick, und die aufgeklappte Liste meldet den Eintrag
-    /// unter der Maus als gewählt; ein erneutes ItemIndex setzte die Markierung dann ständig zurück.</summary>
+    /// <summary>Zuletzt in die Liste geschriebener Eintrag (cNothingShown = noch keiner). Fill schreibt nur,
+    /// wenn sich das Ziel geändert hat: Der Prüf-Timer ruft Fill bei jedem Tick, und die aufgeklappte Liste meldet
+    /// den Eintrag unter der Maus als gewählt; ein erneutes ItemIndex setzte die Markierung ständig zurück.
+    /// </summary>
     FShownIndex: Integer;
     procedure DrawItem(AControl: TWinControl; AIndex: Integer; ARect: TRect; AState: TOwnerDrawState);
     /// <summary>Text des Eintrags AIndex der Liste.</summary>
@@ -92,6 +93,8 @@ const
   cDropExtra = 24;
   /// <summary>Bildschirmauflösung, für die die Maße oben gelten.</summary>
   cDesignPpi = 96;
+  /// <summary>FShownIndex vor dem ersten Schreiben (-1 ist „kein Eintrag“).</summary>
+  cNothingShown = -2;
 
 { TAtlasProblemsScopeBox }
 
@@ -101,7 +104,7 @@ begin
   FHost := AHost;
   FCombo := ACombo;
   FFixedTexts := AFixedTexts;
-  FShownIndex := -2;
+  FShownIndex := cNothingShown;
   FShowProjects := True;
   FChoice := TAtlasScopeChoice.Create(TAtlasFindingScope.Group, '');
   FList := TAtlasScopeList.Create(nil, FShowProjects);
