@@ -33,18 +33,18 @@ type
 implementation
 
 uses
-  Atlas.Core.Tests.FromDebugStop,
-  Atlas.Core.Tests.BoundaryCases,
-  Atlas.Core.Tests.CaseTable,
-  Atlas.Core.Tests.Lists,
-  Atlas.Core.Tests.ListText,
-  Atlas.Core.Tests.Durations,
-  Atlas.UI.Tests.FromDebugStop,
-  Atlas.UI.Tests.BoundaryCases,
-  Atlas.UI.Tests.CaseTable,
-  Atlas.UI.Tests.Compare,
-  Atlas.UI.Tests.ListDialog,
-  Atlas.UI.Tests.Slowest,
+  Atlas.IDE.Tests.Testing.FromDebugStop,
+  Atlas.IDE.Tests.Testing.BoundaryCases,
+  Atlas.IDE.Tests.Testing.CaseTable,
+  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.IDE.Tests.Testing.ListText,
+  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,
+  Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
+  Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
+  Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
+  Atlas.IDE.Tests.Testing.Hosting.ListDialog,
+  Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasTestsDialogSmokeTests }
