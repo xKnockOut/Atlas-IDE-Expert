@@ -17,6 +17,7 @@
 //     #1755). Ohne Modul steht "rules" als JSON-Text da wie die übrigen Werte.
 //   - Übrige Werte (profiles, overrides, dfmPropertyRules, profile als Objekt)
 //     als JSON-Text.
+// SelectField zeigt eine Einstellung (Suche über die Optionen): ihre Seite, beim Aktivieren ins Bild gerollt.
 // Vor dem Schließen mit OK prüft OnValidate den neuen Text (beim Server, sonst
 // nur die Syntax). Geschrieben wird nicht hier: Der Aufrufer schreibt
 // Model.ResultText.
@@ -134,6 +135,11 @@ type
   /// <summary>Felder einer Seite mit Zustand und „Auf Standard zurücksetzen“ und ihre Prüfung vor OK.</summary>
   TAtlasSettingsDialogFields = class(TAtlasSettingsDialogPages)
   private
+    /// <summary>SelectField wartet darauf, das Feld FRevealIndex ins Bild zu rollen; FRevealTop: seine Oberkante,
+    /// sobald die Seite gebaut ist, sonst -1.</summary>
+    FRevealing: Boolean;
+    FRevealIndex: Integer;
+    FRevealTop: Integer;
     FOnChoices: TAtlasSettingChoicesFunc;
     FOnValidate: TAtlasSettingsCheckFunc;
     function RawProblem(AIndex: Integer): string;
@@ -148,6 +154,8 @@ type
     procedure BrowseClick(Sender: TObject);
     procedure ResetClick(Sender: TObject);
     procedure SetProjectHint(const AValue: string);
+    /// <summary>Feld FRevealIndex ins Bild rollen, sobald Seite und Fenster da sind.</summary>
+    procedure RevealField;
   protected
     // Getippter Text der Zahlen- und JSON-Felder; ungültige Eingaben verhindern OK.
     FRaw: TArray<string>;
@@ -163,6 +171,7 @@ type
     procedure ClearBox; virtual;
     procedure ShowPage(APage: Integer); override;
     procedure UpdateState(AIndex: Integer);
+    procedure Activate; override;
     /// <summary>Wert von AIndex auf den Standard zurücksetzen.</summary>
     procedure ResetValue(AIndex: Integer); virtual;
     /// <summary>"rules" mit eigenem Editor (Modul Prüfregeln); sonst als JSON-Text.</summary>
@@ -173,6 +182,9 @@ type
   public
     /// <summary>Text des Zustands eines Felds auf der gezeigten Seite; '' wenn nicht gezeigt.</summary>
     function StateText(const APath: string): string;
+    /// <summary>Seite der Einstellung APath zeigen und das Feld ins Bild rollen (ohne Fenster beim Aktivieren); ein
+    /// Glied eines Objekts, das als Ganzes bearbeitet wird, zeigt das Objekt. False ohne das Feld.</summary>
+    function SelectField(const APath: string): Boolean;
     function Validate: Boolean; override;
     /// <summary>Vor dem ersten Anzeigen einer Seite setzen.</summary>
     property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write FOnChoices;
@@ -208,6 +220,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
+  System.StrUtils,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.PageNames,
   Atlas.Plugin.Localization.Strings,
@@ -995,10 +1008,62 @@ begin
   begin
     if SameText(FModel.Fields[mIndex].Page, FPages[APage]) then
     begin
+      if FRevealing and (mIndex = FRevealIndex) then
+      begin
+        FRevealTop := mTop;
+      end;
       mRow := Default(TSettingsFieldRow);
       mTop := mRow.Build(Self, mIndex, mTop);
     end;
   end;
+end;
+
+function TAtlasSettingsDialogFields.SelectField(const APath: string): Boolean;
+var
+  mIndex, mFound: Integer;
+begin
+  mFound := -1;
+  for mIndex := 0 to FModel.Count - 1 do
+  begin
+    if SameText(FModel.Fields[mIndex].Path, APath) then
+    begin
+      mFound := mIndex;
+      Break;
+    end;
+    if (mFound < 0) and StartsText(FModel.Fields[mIndex].Path + '.', APath) then
+    begin
+      mFound := mIndex;
+    end;
+  end;
+  Result := mFound >= 0;
+  if not Result then
+  begin
+    Exit;
+  end;
+  FRevealing := True;
+  FRevealIndex := mFound;
+  FRevealTop := -1;
+  Result := SelectPage(FModel.Fields[mFound].Page);
+  if Showing then
+  begin
+    RevealField;
+  end;
+end;
+
+procedure TAtlasSettingsDialogFields.RevealField;
+begin
+  if not FRevealing or (FRevealTop < 0) or not FBox.HandleAllocated then
+  begin
+    Exit;
+  end;
+  FBox.VertScrollBar.Position := Max(0, FRevealTop - FBox.ScaleValue(cGap));
+  FRevealing := False;
+end;
+
+procedure TAtlasSettingsDialogFields.Activate;
+begin
+  inherited Activate;
+  RevealField;
 end;
 
 function TAtlasSettingsDialogFields.Validate: Boolean;

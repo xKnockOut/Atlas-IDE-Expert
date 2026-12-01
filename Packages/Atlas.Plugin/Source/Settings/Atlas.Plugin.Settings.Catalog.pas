@@ -87,7 +87,8 @@ type
     Module: string;
     /// <summary>x-offValue als JSON-Text: Wert für „aus“ einer nicht booleschen Einstellung; '' ohne.</summary>
     OffJson: string;
-    /// <summary>Beschreibung aus "description" (Plugin) in voller Länge; '' ohne. Für die Suche (#1884).</summary>
+    /// <summary>Beschreibung aus "description" in voller Länge; '' ohne. Für die Suche (#1884). Bei globalen
+    /// Server-Einstellungen beide Sprachen und der erste Satz des Objekts darüber.</summary>
     Description: string;
     /// <summary>Synonyme aus x-keywords (#1884), z. B. „Tooltip“ an der Hover-Einstellung; gelten abgeschwächt
     /// auch für die Unteroptionen.</summary>
@@ -354,6 +355,12 @@ begin
   Result.FormerKeys := TJsonRead.Strings(ASchema, 'x-formerKeys');
   Result.SchemaJson := ASchema.ToJSON;
   Result.Experimental := TJsonRead.Flag(ASchema, 'x-experimental');
+  // Für die Suche über die Einstellungen (#1884): beide Beschreibungen, dazu der erste Satz des Objekts darüber,
+  // damit „Einrückung“ auch smartIndent.afterEnter findet; Synonyme des Glieds und des Objekts.
+  Result.Description := TJsonRead.Text(ASchema, 'description') + ' ' + TJsonRead.Text(ASchema, 'x-description-en') +
+    ' ' + FirstSentence(TJsonRead.Text(AParent, 'description')) + ' ' +
+    FirstSentence(TJsonRead.Text(AParent, 'x-description-en'));
+  Result.Keywords := TJsonRead.Strings(ASchema, 'x-keywords') + TJsonRead.Strings(AParent, 'x-keywords');
 end;
 
 /// <summary>AKey ist ein früherer Schlüssel eines Eintrags in AEntries.</summary>

@@ -13,6 +13,10 @@
 // bis 5 Zeichen einer, sonst zwei).
 // Bei Gleichstand gilt die Reihenfolge des Katalogs. Einstellungen nicht installierter Module (AInstalled)
 // fehlen; Zustände (x-state) ebenso.
+// Mit WithGlobal kommen die globalen Server-Einstellungen (settings.json, z. B. smartIndent.afterEnter) dazu, die nur
+// der Dialog „Weitere globale Einstellungen“ zeigt: Ihr Treffer trägt Global und die Seite des Dialogs; ohne sie
+// fand die Suche über den Optionen solche Einstellungen nie. Pfade, die die Optionsseite selbst zeigt (index.usages)
+// oder die IDE bestimmt (delphiVersion), fehlen wie im Dialog.
 // Annotate ergänzt den Zustand je Treffer nach den aktuellen Werten: geändert, gesperrt mit Grund, Modul aus.
 // StateText fasst ihn mit der Quelle (.atlas, atlas.json) für die Trefferliste zusammen.
 
@@ -55,6 +59,11 @@ type
     LockMaster: string;
     /// <summary>Nach Annotate: Der Modulschalter des Moduls ist aus.</summary>
     ModuleOff: Boolean;
+    /// <summary>Globale Server-Einstellung in settings.json (Key = Pfad): Sie steht im Dialog „Weitere globale
+    /// Einstellungen“ auf der Seite Page, nicht auf der Optionsseite.</summary>
+    Global: Boolean;
+    /// <summary>Seite (x-page) im Dialog der globalen Einstellungen; nur mit Global.</summary>
+    Page: string;
     /// <summary>Bereich › Unterpunkt.</summary>
     function Path: string;
   end;
@@ -70,6 +79,8 @@ type
     Installed: TAtlasModuleInstalled;
     /// <summary>nil = nur Katalogtexte.</summary>
     LabelOf: TAtlasSettingLabel;
+    /// <summary>True: auch globale Server-Einstellungen (settings.json) finden; Create setzt False.</summary>
+    WithGlobal: Boolean;
     class function Create(const AInstalled: TAtlasModuleInstalled;
       const ALabelOf: TAtlasSettingLabel): TAtlasSettingsSearchHooks; static;
   end;
@@ -104,6 +115,10 @@ type
       const AName: string): TArray<string>; static;
     class function HitOf(ACatalog: TAtlasSettingsCatalog; AGroups: TAtlasSettingsGroups;
       const AEntry: TAtlasCatalogEntry; AEnglish: Boolean; const ALabel: string): TAtlasSettingHit; static;
+    /// <summary>Gehört AEntry in die Treffer? Plugin-Einstellungen immer, globale nur mit AWithGlobal und ohne die
+    /// Pfade in AManaged (TAtlasSettingsScopes.IdeManagedPaths, wie im Dialog); Zustände nie.</summary>
+    class function Searchable(const AEntry: TAtlasCatalogEntry; AWithGlobal: Boolean;
+      const AManaged: TArray<string>): Boolean; static;
     class procedure SortHits(var AHits: TArray<TAtlasSettingHit>); static;
   public
     /// <summary>Wörter der Eingabe in Kleinbuchstaben; Trennzeichen sind Leerzeichen.</summary>
@@ -144,21 +159,26 @@ uses
   Atlas.Core.Settings.Transfer,
   Atlas.Core.Settings.Experimental,
   Atlas.Core.Settings.ModuleSwitches,
+  Atlas.Core.Settings.Scopes,
+  Atlas.Plugin.Settings.PageNames,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TSearchText = (Modified, Experimental, LockedBy, LockedExperimental, ModuleOff, Team, Project, Separator);
+  TSearchText = (Modified, Experimental, LockedBy, LockedExperimental, ModuleOff, Team, Project, Separator,
+    GlobalPlace);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TAtlasLanguage, TSearchText] of string = (
     ('● geändert', 'experimentell', 'gesperrt: %s ist aus', 'gesperrt: experimentelle Funktionen aus',
-      'Modul aus', 'auch im Projekt (.atlas: %s)', 'auch im Projekt (atlas.json: %s)', ' · '),
+      'Modul aus', 'auch im Projekt (.atlas: %s)', 'auch im Projekt (atlas.json: %s)', ' · ',
+      'Server › Weitere globale Einstellungen'),
     ('● modified', 'experimental', 'locked: %s is off', 'locked: experimental features off',
-      'module off', 'also in the project (.atlas: %s)', 'also in the project (atlas.json: %s)', ' · '));
+      'module off', 'also in the project (.atlas: %s)', 'also in the project (atlas.json: %s)', ' · ',
+      'Server › More global settings'));
 
   /// <summary>Synonyme jedes Tastenkürzels (x-format shortcut).</summary>
   cShortcutKeywords: array[0..4] of string = ('shortcut', 'hotkey', 'taste', 'tastenkürzel', 'key'); // german-ok Suchwort
@@ -207,6 +227,7 @@ class function TAtlasSettingsSearchHooks.Create(const AInstalled: TAtlasModuleIn
 begin
   Result.Installed := AInstalled;
   Result.LabelOf := ALabelOf;
+  Result.WithGlobal := False;
 end;
 
 { TAtlasSettingsSearch }
@@ -344,6 +365,43 @@ begin
   Result.QuickToggle := AEntry.QuickToggle and (AEntry.Kind = akBoolean);
   Result.TeamPath := AEntry.TeamPath;
   Result.ProjectPath := AEntry.ProjectPath;
+  if AEntry.Source = asGlobal then
+  begin
+    // Ort im Dialog „Weitere globale Einstellungen“ statt Bereich und Unterpunkt der Optionsseite.
+    Result.Global := True;
+    Result.Module := '';
+    Result.Page := AEntry.Page;
+    Result.AreaCaption := TAtlasTextLanguage.Pick(cTexts[TAtlasLanguage.German, TSearchText.GlobalPlace],
+      cTexts[TAtlasLanguage.English, TSearchText.GlobalPlace], AEnglish);
+    Result.NodeCaption := TAtlasSettingsPageNames.Caption(AEntry.Page, AEnglish);
+    Result.QuickToggle := False;
+  end;
+end;
+
+class function TAtlasSettingsSearch.Searchable(const AEntry: TAtlasCatalogEntry; AWithGlobal: Boolean;
+  const AManaged: TArray<string>): Boolean;
+var
+  mPath: string;
+begin
+  Result := not AEntry.State;
+  if not Result or (AEntry.Source = asPlugin) then
+  begin
+    Exit;
+  end;
+  Result := AWithGlobal;
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mPath in AManaged do
+  begin
+    // Wie TAtlasSettingsSchema.ForScope: auch ein Objekt mit einem solchen Glied (vcs.git mit vcs.git.path) fehlt.
+    if SameText(AEntry.Name, mPath) or StartsText(mPath + '.', AEntry.Name) or
+      StartsText(AEntry.Name + '.', mPath) then
+    begin
+      Exit(False);
+    end;
+  end;
 end;
 
 /// <summary>Unterscheiden sich AWord und APart (ohne Groß-/Kleinschreibung) nur durch zwei vertauschte
@@ -528,16 +586,22 @@ var
   mEntry: TAtlasCatalogEntry;
   mHit: TAtlasSettingHit;
   mLabel: string;
+  mManaged: TArray<string>;
 begin
   Result := nil;
   if Length(Words(AText)) = 0 then
   begin
     Exit;
   end;
+  mManaged := nil;
+  if AHooks.WithGlobal then
+  begin
+    mManaged := TAtlasSettingsScopes.IdeManagedPaths;
+  end;
   for mIndex := 0 to ACatalog.Count - 1 do
   begin
     mEntry := ACatalog[mIndex];
-    if (mEntry.Source <> asPlugin) or mEntry.State then
+    if not Searchable(mEntry, AHooks.WithGlobal, mManaged) then
     begin
       Continue;
     end;
@@ -588,6 +652,11 @@ begin
   mExperimentalOn := mStore.ReadInteger(TAtlasExperimental.cMasterName, 0) <> 0;
   for mIndex := 0 to High(AHits) do
   begin
+    // Globale Server-Einstellungen: Wert und Sperre kennt nur der Dialog der globalen Einstellungen.
+    if AHits[mIndex].Global then
+    begin
+      Continue;
+    end;
     AHits[mIndex].Modified := MatchText(AHits[mIndex].Name, mModified);
     AHits[mIndex].ModuleOff := (AHits[mIndex].Module <> '') and
       not TAtlasModuleSwitches.IsOn(ASettings, mSwitches, AHits[mIndex].Module);
