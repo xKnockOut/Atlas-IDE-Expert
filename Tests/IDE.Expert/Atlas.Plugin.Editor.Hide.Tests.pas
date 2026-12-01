@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Hide.Tests;
+﻿unit Atlas.Plugin.Editor.Hide.Tests;
 
 // Ausblenden am Element (#628): „Nur hier“, „In dieser Datei“ und „Überall“
 // als Kernlogik. Unterdrückungskommentare werden mit dem Lexer und
@@ -52,7 +52,7 @@ uses
   Atlas.Common.Findings.Suppressions,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.TeamFile;

@@ -28,7 +28,7 @@ uses
   Vcl.Menus,
   Vcl.ExtCtrls,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Vcl.Popup.Window;
 
 type

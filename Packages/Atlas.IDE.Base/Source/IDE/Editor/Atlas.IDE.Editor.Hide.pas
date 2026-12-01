@@ -9,7 +9,7 @@
 //   Rechtsklicks. Strg+. (Einstellung HideElementKey) öffnet das Menü für die
 //   Elemente der Zeile mit der Schreibmarke; ohne Element geht die Taste an
 //   die IDE weiter (IDE Insight).
-// - Ausführen (Plan aus Atlas.Core.Editor.Hide): Unterdrückungskommentar in den
+// - Ausführen (Plan aus Atlas.Plugin.Editor.Hide): Unterdrückungskommentar in den
 //   Puffer (ein Rückgängig-Schritt der IDE), Eintrag "hidden" in .atlas
 //   (angelegt mit Gerüst, wenn es noch keine gibt) oder die Einstellung aus
 //   (gespeichert; ein Sitzungswert der Schnellschalter fällt dabei weg).
@@ -29,7 +29,7 @@ uses
   System.SysUtils,
   System.Types,
   System.Classes,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.UI.Editor.Hide;
 

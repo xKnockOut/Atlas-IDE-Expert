@@ -124,7 +124,7 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Core.Problems.InlineHints,
   Atlas.Core.Problems.Marks,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.EditorLines.Tracker;
 

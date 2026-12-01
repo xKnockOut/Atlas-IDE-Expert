@@ -37,7 +37,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Editor.Hide,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces;
 
 type
