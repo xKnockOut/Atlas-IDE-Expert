@@ -265,11 +265,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundat
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
-Atlas.IDE.Base	Atlas.IDE.Build.CheckOnSave	IDE/Build/Atlas.IDE.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
-Atlas.IDE.Base	Atlas.IDE.Build.IdleGate	IDE/Build/Atlas.IDE.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
-Atlas.IDE.Base	Atlas.IDE.Build.LastMessages	IDE/Build/Atlas.IDE.Build.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
-Atlas.IDE.Base	Atlas.IDE.Build.MessageView	IDE/Build/Atlas.IDE.Build.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
-Atlas.IDE.Base	Atlas.IDE.Build.Notifier	IDE/Build/Atlas.IDE.Build.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
@@ -326,6 +321,11 @@ Atlas.IDE.Base	Atlas.IDE.Commands.QuickOpen	IDE/Commands/Atlas.IDE.Commands.Quic
 Atlas.IDE.Base	Atlas.IDE.Commands.ShortcutKeys	IDE/Commands/Atlas.IDE.Commands.ShortcutKeys.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.ShortcutTips	IDE/Commands/Atlas.IDE.Commands.ShortcutTips.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.Usage	IDE/Commands/Atlas.IDE.Commands.Usage.pas	Ordner `IDE/Commands`
+Atlas.IDE.Base	Atlas.IDE.Compile.CheckOnSave	IDE/Compile/Atlas.IDE.Compile.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
+Atlas.IDE.Base	Atlas.IDE.Compile.IdleGate	IDE/Compile/Atlas.IDE.Compile.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
+Atlas.IDE.Base	Atlas.IDE.Compile.LastMessages	IDE/Compile/Atlas.IDE.Compile.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
+Atlas.IDE.Base	Atlas.IDE.Compile.MessageView	IDE/Compile/Atlas.IDE.Compile.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
+Atlas.IDE.Base	Atlas.IDE.Compile.Notifier	IDE/Compile/Atlas.IDE.Compile.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
 Atlas.IDE.Base	Atlas.IDE.Diagnostics.AddressSpace	IDE/Diagnostics/Atlas.IDE.Diagnostics.AddressSpace.pas	Ordner `IDE/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Diagnostics.BugReport	IDE/Diagnostics/Atlas.IDE.Diagnostics.BugReport.pas	Ordner `IDE/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Diagnostics.Edition	IDE/Diagnostics/Atlas.IDE.Diagnostics.Edition.pas	Ordner `IDE/Diagnostics`
