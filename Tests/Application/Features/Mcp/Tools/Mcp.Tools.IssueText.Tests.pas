@@ -32,7 +32,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Common.Localization.Texts,
-  Atlas.Core.Tracker.CurrentIssue,
+  Atlas.VersionControl.GitDir.CurrentIssue,
   Mcp.Tools.IssueText;
 
 const

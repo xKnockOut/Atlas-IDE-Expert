@@ -29,6 +29,8 @@ type
     [Test]
     procedure BomDetection;
     [Test]
+    procedure DecodeUtf8SkipsBom;
+    [Test]
     procedure ParseCodePageVariants;
     [Test]
     procedure BinaryFormWithResourceHeader;
@@ -115,6 +117,14 @@ begin
   Assert.AreEqual<Integer>(3, TTextEncodingProbe.BomLength(TTextBom.Utf8));
   Assert.AreEqual<Integer>(2, TTextEncodingProbe.BomLength(TTextBom.Utf16BE));
   Assert.AreEqual<Integer>(0, TTextEncodingProbe.BomLength(TTextBom.None));
+end;
+
+procedure TTextEncodingProbeTests.DecodeUtf8SkipsBom;
+begin
+  Assert.AreEqual('', TTextEncodingProbe.DecodeUtf8(nil));
+  Assert.AreEqual('', TTextEncodingProbe.DecodeUtf8(TBytes.Create($EF, $BB, $BF)), 'nur BOM');
+  Assert.AreEqual('ä ', TTextEncodingProbe.DecodeUtf8(TBytes.Create($C3, $A4, $20)), 'ohne BOM');
+  Assert.AreEqual('ä ', TTextEncodingProbe.DecodeUtf8(TBytes.Create($EF, $BB, $BF, $C3, $A4, $20)), 'BOM übergangen');
 end;
 
 procedure TTextEncodingProbeTests.ParseCodePageVariants;

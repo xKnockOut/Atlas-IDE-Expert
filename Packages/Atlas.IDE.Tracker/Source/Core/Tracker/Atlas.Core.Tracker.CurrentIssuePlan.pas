@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Tracker.Contract,
-  Atlas.Core.Tracker.CurrentIssue;
+  Atlas.VersionControl.GitDir.CurrentIssue;
 
 type
 {$SCOPEDENUMS ON}

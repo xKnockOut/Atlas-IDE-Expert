@@ -1479,7 +1479,6 @@ Atlas.IDE.Tracker	Atlas.Core.Tracker.Contract.Files	Core/Tracker/Atlas.Core.Trac
 Atlas.IDE.Tracker	Atlas.Core.Tracker.Contract.MyIssues	Core/Tracker/Atlas.Core.Tracker.Contract.MyIssues.pas	Ordner `Core/Tracker`; Vertrag des Bereichs „Meine Issues“ (#1443)
 Atlas.IDE.Tracker	Atlas.Core.Tracker.Contract.Sprint	Core/Tracker/Atlas.Core.Tracker.Contract.Sprint.pas	Ordner `Core/Tracker`; Vertrag der Sprint-Kachel (#1443)
 Atlas.IDE.Tracker	Atlas.Core.Tracker.Contract.TestResults	Core/Tracker/Atlas.Core.Tracker.Contract.TestResults.pas	Ordner `Core/Tracker`; Vertrag der Kachel „Testergebnisse“ (#1443)
-Atlas.IDE.Tracker	Atlas.Core.Tracker.CurrentIssue	Core/Tracker/Atlas.Core.Tracker.CurrentIssue.pas	Ordner `Core/Tracker`, begonnenes Issue für KI-Assistenten, #2051
 Atlas.IDE.Tracker	Atlas.Core.Tracker.CurrentIssuePlan	Core/Tracker/Atlas.Core.Tracker.CurrentIssuePlan.pas	Ordner `Core/Tracker`, Aufbau und Ablage von atlas-current-issue.json, #2051
 Atlas.IDE.Tracker	Atlas.Core.Tracker.Development	Core/Tracker/Atlas.Core.Tracker.Development.pas	Ordner `Core/Tracker`
 Atlas.IDE.Tracker	Atlas.Core.Tracker.DevelopmentPlan	Core/Tracker/Atlas.Core.Tracker.DevelopmentPlan.pas	Ordner `Core/Tracker`; Entscheidungen des Reiters Entwicklung

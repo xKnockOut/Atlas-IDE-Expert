@@ -130,19 +130,6 @@ begin
   LogOnce('k:' + AKind, Format('Datendatei %s: %s; sie bleibt in dieser Sitzung unverändert', [AKind, AReason]));
 end;
 
-function TextOf(const ABytes: TBytes): string;
-var
-  mStart: Integer;
-begin
-  // Mit oder ohne BOM.
-  mStart := 0;
-  if TTextEncodingProbe.BomOf(ABytes) = TTextBom.Utf8 then
-  begin
-    mStart := TTextEncodingProbe.BomLength(TTextBom.Utf8);
-  end;
-  Result := TEncoding.UTF8.GetString(ABytes, mStart, Length(ABytes) - mStart);
-end;
-
 { TAtlasDataFile }
 
 class function TAtlasDataFile.Load(const AFileName, AKind: string; const AParse: TAtlasDataParse): TAtlasDataLoad;
@@ -223,7 +210,7 @@ begin
   Result := TAtlasTextFile.TryReadAllBytes(AFileName, mBytes);
   if Result then
   begin
-    AText := TextOf(mBytes);
+    AText := TTextEncodingProbe.DecodeUtf8(mBytes);
   end;
 end;
 

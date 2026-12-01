@@ -1,19 +1,22 @@
-﻿unit Atlas.Core.Tracker.CurrentIssue;
+﻿unit Atlas.VersionControl.GitDir.CurrentIssue;
 
-// Das begonnene Issue für KI-Assistenten (#2051), ohne VCL und Open Tools API:
-// - Das Plugin schreibt <gitdir>/atlas-current-issue.json neben
-//   atlas-commit-prefix (bei Worktrees der eigene Ordner des Worktrees), beim
-//   Beginnen, beim Wechsel des aktiven Issues und sobald der Zwischenspeicher
-//   der Issue-Vorschau einen neueren Stand hat. Ohne aktives Issue oder mit
-//   issues.shareWithAssistants aus fehlt die Datei.
+// Das begonnene Issue für KI-Assistenten (#2051, #3092), ohne VCL, Open Tools
+// API und Plattenzugriff:
+// - Das Plugin (Modul Tracker, Atlas.Core.Tracker.CurrentIssuePlan) schreibt
+//   <gitdir>/atlas-current-issue.json neben atlas-commit-prefix (bei Worktrees
+//   der eigene Ordner des Worktrees), beim Beginnen, beim Wechsel des aktiven
+//   Issues und sobald der Zwischenspeicher der Issue-Vorschau einen neueren
+//   Stand hat. Ohne aktives Issue oder mit issues.shareWithAssistants aus
+//   fehlt die Datei.
 // - Inhalt: Kennung, Titel, Tracker und Projekt, Zustand, Meilenstein, Seite,
 //   Branch, begonnen am, Beschreibung (Markdown), Checkliste mit Erledigt-Stand,
 //   Codeverweise (Datei, Zeile, Symbol), die letzten cMaxComments Kommentare
-//   und der Stand der Abfrage. Nie ein Token: Die Daten kommen aus
-//   TAtlasTrackerDetails, das keins hat; Anhänge und ihre (signierten)
-//   Adressen kommen nicht hinein.
+//   und der Stand der Abfrage. Nie ein Token: Die Daten kommen aus den Details
+//   des Trackers, die keins haben; Anhänge und ihre (signierten) Adressen
+//   kommen nicht hinein.
 // - Der MCP-Server liest die Datei für get_current_issue und gibt sie als Text
-//   oder JSON aus (Mcp.Tools.IssueText).
+//   oder JSON aus (Mcp.Tools.IssueText). Das Format liegt deshalb hier im
+//   Platform-Package und nicht im Modul.
 
 interface
 
@@ -58,6 +61,9 @@ type
     cMaxComments = 5;
     /// <summary>Höchstens so viele Codeverweise.</summary>
     cMaxCodeRefs = 20;
+    /// <summary>So groß wird die Datei höchstens (Beschreibung bis 100 000 Zeichen, fünf Kommentare); eine
+    /// größere gilt beim Lesen als fehlend.</summary>
+    cMaxBytes = 4 * 1024 * 1024;
   public
     Key: string;
     Title: string;
@@ -97,12 +103,12 @@ type
     class function FileOf(const AGitDir: string): string; static;
   end;
 
-
 implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.VersionControl.GitDir.Files;
 
 { Hilfen für JSON }
 
@@ -343,7 +349,7 @@ end;
 
 class function TAtlasCurrentIssue.FileOf(const AGitDir: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(AGitDir) + cFileName;
+  Result := TAtlasGitDirFiles.FileOf(AGitDir, cFileName);
 end;
 
 end.

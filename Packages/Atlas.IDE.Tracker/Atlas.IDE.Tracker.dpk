@@ -116,7 +116,6 @@ contains
   Atlas.Core.Tracker.YouTrackParse in 'Source\Core\Tracker\Atlas.Core.Tracker.YouTrackParse.pas',
   Atlas.Core.Tracker.YouTrackBoards in 'Source\Core\Tracker\Atlas.Core.Tracker.YouTrackBoards.pas',
   Atlas.Core.Tracker.CommitHook in 'Source\Core\Tracker\Atlas.Core.Tracker.CommitHook.pas',
-  Atlas.Core.Tracker.CurrentIssue in 'Source\Core\Tracker\Atlas.Core.Tracker.CurrentIssue.pas',
   Atlas.Core.Tracker.CurrentIssuePlan in 'Source\Core\Tracker\Atlas.Core.Tracker.CurrentIssuePlan.pas',
   Atlas.Core.Tracker.KnownErrors in 'Source\Core\Tracker\Atlas.Core.Tracker.KnownErrors.pas',
   Atlas.Core.Tracker.Markdown in 'Source\Core\Tracker\Atlas.Core.Tracker.Markdown.pas',

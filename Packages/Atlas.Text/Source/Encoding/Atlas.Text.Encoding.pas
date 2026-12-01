@@ -59,6 +59,8 @@ type
     class function ParseCodePage(const AText: string; out ACodePage: Integer): Boolean; static;
     /// <summary>Bekannte Codepage mit einem Byte je Zeichen, als Vorgabe erlaubt.</summary>
     class function IsSingleByteCodePage(ACodePage: Integer): Boolean; static;
+    /// <summary>Bytes als UTF-8; ein UTF-8-BOM am Anfang wird übergangen.</summary>
+    class function DecodeUtf8(const ABytes: TBytes): string; static;
     /// <summary>Windows-1252 ab AStart ohne Systemabhängigkeit.</summary>
     class function DecodeCp1252(const ABytes: TBytes; AStart: Integer): string; static;
     /// <summary>Windows-1252; unbekannte Zeichen werden zu '?'.</summary>
@@ -351,6 +353,18 @@ begin
     end;
   end;
   Result := False;
+end;
+
+class function TTextEncodingProbe.DecodeUtf8(const ABytes: TBytes): string;
+var
+  mStart: Integer;
+begin
+  mStart := 0;
+  if BomOf(ABytes) = TTextBom.Utf8 then
+  begin
+    mStart := BomLength(TTextBom.Utf8);
+  end;
+  Result := TEncoding.UTF8.GetString(ABytes, mStart, Length(ABytes) - mStart);
 end;
 
 class function TTextEncodingProbe.DecodeCp1252(const ABytes: TBytes; AStart: Integer): string;
