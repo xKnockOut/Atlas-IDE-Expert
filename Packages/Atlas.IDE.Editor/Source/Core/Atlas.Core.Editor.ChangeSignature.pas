@@ -96,7 +96,7 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
-  Atlas.Core.Editor.LinkedEditing;
+  Atlas.IDE.Editor.LinkedEditing.Ranges;
 
 function IsName(const AName: string): Boolean;
 begin

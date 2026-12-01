@@ -49,14 +49,14 @@ uses
   Atlas.IDE.Editor.Hide,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.Plugin.Editor.LineMove,
-  Atlas.IDE.Editor.LineMove,
-  Atlas.IDE.Editor.StatementCompletion,
-  Atlas.IDE.Editor.MultiCursor,
-  Atlas.IDE.Editor.BlockComment,
-  Atlas.Core.Editor.NewLine,
-  Atlas.IDE.Editor.NewLine,
-  Atlas.IDE.Editor.Unwrap,
-  Atlas.IDE.Editor.ExpressionType;
+  Atlas.IDE.Editor.LineMove.Hosting.Editor,
+  Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
+  Atlas.IDE.Editor.Typing.Hosting.BlockComment,
+  Atlas.IDE.Editor.Typing.NewLine,
+  Atlas.IDE.Editor.Typing.Hosting.NewLine,
+  Atlas.IDE.Editor.Unwrap.Hosting.Command,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Command;
 
 function Text(AId: TAtlasTextId): string;
 begin

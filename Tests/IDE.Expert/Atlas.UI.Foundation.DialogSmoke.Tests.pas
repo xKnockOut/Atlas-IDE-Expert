@@ -35,7 +35,7 @@ uses
   Atlas.UI.Editor.ActionChoices,
   Atlas.UI.Editor.ChangeSignature,
   Atlas.UI.Editor.ExtractMembers,
-  Atlas.UI.Editor.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.Vcl.Forms.Choice,
   Atlas.UI.Settings.Transfer,
   Atlas.Tests.DialogSmoke;

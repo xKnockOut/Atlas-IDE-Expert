@@ -8,7 +8,7 @@
 // - highlight.reassigned.style: dotted, solid oder wavy.
 // - highlight.reassigned.color: theme (Akzentfarbe des Themas) oder #RRGGBB.
 // Liegt bei den Einstellungen, damit der Parser ohne den Editor-Kern auskommt;
-// Antwort und Zeichnen rechnet Atlas.Core.Editor.Reassigned.
+// Antwort und Zeichnen rechnet Atlas.IDE.Editor.Reassigned.Marks.
 
 interface
 

@@ -350,7 +350,7 @@ $AllowedLocal = @{
     'Atlas.Plugin.Files.TextFile:TAtlasTextFile.IsUtf8'                  = 'Fassade, leitet an TTextEncodingProbe weiter'
     'Atlas.Core.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
     'Atlas.Plugin.Completion.SnippetFormat:TAtlasSnippets.IndentOf'    = 'öffentliche Weiterleitung an TTextLines.IndentOf'
-    'Atlas.Core.Editor.MultiCursor:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
+    'Atlas.IDE.Editor.MultiCursor.Carets:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
     'Atlas.Plugin.Outline.Overloads:Collapse'                          = 'TTextLines.CollapseSpace und dazu kein Leerraum innen an Klammern'
     'Atlas.Common.Testing.AffectedTests:TAffectedTests.Collapse'       = 'fasst Tests zusammen, kein Leerraum'
 }

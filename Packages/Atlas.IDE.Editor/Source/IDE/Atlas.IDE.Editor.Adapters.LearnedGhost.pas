@@ -3,7 +3,7 @@
 // Gelernte Vorschläge (#1890) als Anbieter des Schattentexts (IAtlasGhostProvider aus
 // Atlas.IDE.Base.Foundation.GhostSuggestions): schickt Puffer, Schwellen und Zuschläge aus den Lernzählern an
 // den Server (atlas.server.suggestNext) und meldet angenommene und abgelehnte Vorschläge an die Lernzähler. Sitzung und
-// Lernzähler hält Atlas.IDE.Editor.LearnedSuggestions; erzeugt nur die Kompositionswurzel. Prepare im
+// Lernzähler hält Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions; erzeugt nur die Kompositionswurzel. Prepare im
 // Hauptthread, die Arbeit danach im Hintergrund.
 
 interface
@@ -30,9 +30,9 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
-  Atlas.Core.Editor.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.LearnedSuggestions,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Editor.LearnedSuggestions;
+  Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 { TAtlasLearnedGhostProvider }
 

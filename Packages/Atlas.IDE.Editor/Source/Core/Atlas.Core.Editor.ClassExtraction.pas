@@ -140,7 +140,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Core.Editor.LinkedEditing,
+  Atlas.IDE.Editor.LinkedEditing.Ranges,
   Atlas.Text.Json;
 
 function IsName(const AName: string): Boolean;
