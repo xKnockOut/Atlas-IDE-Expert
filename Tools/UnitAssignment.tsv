@@ -514,33 +514,6 @@ Atlas.IDE.Base	Atlas.UI.Updates.Offer	UI/Updates/Atlas.UI.Updates.Offer.pas	Ordn
 Atlas.IDE.Base	Atlas.UI.Updates.Selection	UI/Updates/Atlas.UI.Updates.Selection.pas	Ordner `UI/Updates`
 Atlas.IDE.Base	Atlas.UI.Updates.Strings	UI/Updates/Atlas.UI.Updates.Strings.pas	Ordner `UI/Updates`
 Atlas.IDE.Base	Atlas.UI.Updates.Texts	UI/Updates/Atlas.UI.Updates.Texts.pas	Ordner `UI/Updates`
-Atlas.IDE.Bookmarks	Atlas.Core.Bookmarks.ColumnPlan	Core/Atlas.Core.Bookmarks.ColumnPlan.pas	Ordner `Core`
-Atlas.IDE.Bookmarks	Atlas.Core.Bookmarks.Plan	Core/Atlas.Core.Bookmarks.Plan.pas	Ordner `Core`
-Atlas.IDE.Bookmarks	Atlas.Core.Bookmarks.Quick	Core/Atlas.Core.Bookmarks.Quick.pas	Ordner `Core`
-Atlas.IDE.Bookmarks	Atlas.Core.Bookmarks.SavedPlaces	Core/Atlas.Core.Bookmarks.SavedPlaces.pas	Notizen und Lesezeichen als gemerkte Stellen (Vertrag SavedPlaces), #1456
-Atlas.IDE.Bookmarks	Atlas.Core.Bookmarks.Store	Core/Atlas.Core.Bookmarks.Store.pas	Ordner `Core`
-Atlas.IDE.Bookmarks	Atlas.Core.Marks.Ids	Core/Marks/Atlas.Core.Marks.Ids.pas	Ordner `Core/Marks`
-Atlas.IDE.Bookmarks	Atlas.Core.Notes.Store	Core/Notes/Atlas.Core.Notes.Store.pas	Ordner `Core/Notes`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Adapters.Module	IDE/Atlas.IDE.Bookmarks.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehle, Menü und Tasten der Notizen und Lesezeichen, Lesezeichen der Übersichtsleiste
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Adapters.SavedPlaces	IDE/Atlas.IDE.Bookmarks.Adapters.SavedPlaces.pas	IAtlasSavedPlacesSource für den Reiter „Gemerkt“ der Willkommensseite, #1456
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Composition	IDE/Atlas.IDE.Bookmarks.Composition.pas	Anmeldung des Moduls `atlas.bookmarks`, #1455
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Composition.Todos	IDE/Atlas.IDE.Bookmarks.Composition.Todos.pas	TODO-Liste des Projekts (#68), von der Composition aufgerufen
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Gutter	IDE/Atlas.IDE.Bookmarks.Gutter.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.QuickChord	IDE/Atlas.IDE.Bookmarks.QuickChord.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.QuickColumn	IDE/Atlas.IDE.Bookmarks.QuickColumn.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.QuickPopups	IDE/Atlas.IDE.Bookmarks.QuickPopups.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.QuickService	IDE/Atlas.IDE.Bookmarks.QuickService.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Service	IDE/Atlas.IDE.Bookmarks.Service.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Bookmarks.Window	IDE/Atlas.IDE.Bookmarks.Window.pas	Ordner `IDE`
-Atlas.IDE.Bookmarks	Atlas.IDE.Notes.Gutter	IDE/Notes/Atlas.IDE.Notes.Gutter.pas	Ordner `IDE/Notes`
-Atlas.IDE.Bookmarks	Atlas.IDE.Notes.Service	IDE/Notes/Atlas.IDE.Notes.Service.pas	Ordner `IDE/Notes`
-Atlas.IDE.Bookmarks	Atlas.UI.Bookmarks.Dialog	UI/Atlas.UI.Bookmarks.Dialog.pas	Ordner `UI`
-Atlas.IDE.Bookmarks	Atlas.UI.Bookmarks.Frame	UI/Atlas.UI.Bookmarks.Frame.pas	Ordner `UI`
-Atlas.IDE.Bookmarks	Atlas.UI.Bookmarks.SettingsSection	UI/Atlas.UI.Bookmarks.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Bookmarks	Atlas.UI.Bookmarks.Strings	UI/Atlas.UI.Bookmarks.Strings.pas	Texte des Moduls (Lesezeichen und Notizen), Sprache von Base, #1455
-Atlas.IDE.Bookmarks	Atlas.UI.Notes.Dialog	UI/Notes/Atlas.UI.Notes.Dialog.pas	Ordner `UI/Notes`
-Atlas.IDE.Bookmarks	Atlas.UI.Notes.List	UI/Notes/Atlas.UI.Notes.List.pas	Notizen als Einträge der Ergebnisliste, #1455
-Atlas.IDE.Bookmarks	Atlas.UI.Todos.Dialog	UI/Todos/Atlas.UI.Todos.Dialog.pas	Ordner `UI/Todos`
 Atlas.IDE.Build	Atlas.Core.Build.CompilerSwitches	Core/Atlas.Core.Build.CompilerSwitches.pas	Ordner `Core`
 Atlas.IDE.Build	Atlas.Core.Build.OpenBuild	Core/Atlas.Core.Build.OpenBuild.pas	Ordner `Core`
 Atlas.IDE.Build	Atlas.Core.Build.RunningProgram	Core/Atlas.Core.Build.RunningProgram.pas	Ordner `Core`; laufendes Programm vor dem Build beenden (#551)

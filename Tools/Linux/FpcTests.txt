@@ -811,7 +811,7 @@ Atlas.UI.Debug.ParallelStacks.Tests
 Atlas.UI.Analysis.FormLayout.Tests
 Atlas.UI.Analysis.Strings.Tests
 Atlas.UI.Assistants.Strings.Tests
-Atlas.UI.Bookmarks.Strings.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.Strings.Tests
 Atlas.UI.Build.Strings.Tests
 Atlas.UI.BuildPipeline.Strings.Tests
 Atlas.UI.CodeInsight.Strings.Tests
@@ -933,8 +933,8 @@ Atlas.Core.Tasks.Plan.Tests
 Atlas.Core.Tasks.RunFlow.Tests
 Atlas.Core.StartProfiles.Picker.Tests
 Atlas.Core.Build.OpenBuild.Tests
-Atlas.Core.Bookmarks.ColumnPlan.Tests
-Atlas.Core.Bookmarks.Plan.Tests
+Atlas.IDE.Bookmarks.Marks.ColumnPlan.Tests
+Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.Core.VersionControl.LineChangesPlan.Tests
 Atlas.Core.VersionControl.Plan.Tests
 Atlas.Core.UnitRelations.Plan.Tests

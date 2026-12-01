@@ -31,7 +31,7 @@
 {$LIBSUFFIX AUTO}
 
 // Modul Lesezeichen (#1456): benannte Lesezeichen, Notizen und Vertrag „Gemerkt“.
-// Meldet sich in der Unit-Initialisierung von Atlas.IDE.Bookmarks.Composition über die Registry
+// Meldet sich in der Unit-Initialisierung von Atlas.IDE.Bookmarks.Shell.Composition über die Registry
 // des Kern-Packages Atlas.IDE.Base an und lässt sich ohne Neustart der IDE laden und entladen
 // (Regeln 1 bis 4). Requiret nur das Kern-Package
 // (mit den Verträgen zwischen Modulen), kein anderes Modul (Regel 9).
@@ -44,32 +44,32 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.UI.Bookmarks.Strings in 'Source\UI\Atlas.UI.Bookmarks.Strings.pas',
-  Atlas.Core.Notes.Store in 'Source\Core\Notes\Atlas.Core.Notes.Store.pas',
-  Atlas.UI.Notes.Dialog in 'Source\UI\Notes\Atlas.UI.Notes.Dialog.pas',
-  Atlas.UI.Notes.List in 'Source\UI\Notes\Atlas.UI.Notes.List.pas',
-  Atlas.IDE.Notes.Service in 'Source\IDE\Notes\Atlas.IDE.Notes.Service.pas',
-  Atlas.IDE.Notes.Gutter in 'Source\IDE\Notes\Atlas.IDE.Notes.Gutter.pas',
-  Atlas.Core.Bookmarks.Store in 'Source\Core\Atlas.Core.Bookmarks.Store.pas',
-  Atlas.Core.Marks.Ids in 'Source\Core\Marks\Atlas.Core.Marks.Ids.pas',
-  Atlas.Core.Bookmarks.SavedPlaces in 'Source\Core\Atlas.Core.Bookmarks.SavedPlaces.pas',
-  Atlas.Core.Bookmarks.Quick in 'Source\Core\Atlas.Core.Bookmarks.Quick.pas',
-  Atlas.Core.Bookmarks.ColumnPlan in 'Source\Core\Atlas.Core.Bookmarks.ColumnPlan.pas',
-  Atlas.Core.Bookmarks.Plan in 'Source\Core\Atlas.Core.Bookmarks.Plan.pas',
-  Atlas.UI.Bookmarks.Dialog in 'Source\UI\Atlas.UI.Bookmarks.Dialog.pas',
-  Atlas.UI.Todos.Dialog in 'Source\UI\Todos\Atlas.UI.Todos.Dialog.pas',
-  Atlas.UI.Bookmarks.Frame in 'Source\UI\Atlas.UI.Bookmarks.Frame.pas' {AtlasBookmarksFrame: TFrame},
-  Atlas.IDE.Bookmarks.Window in 'Source\IDE\Atlas.IDE.Bookmarks.Window.pas',
-  Atlas.IDE.Bookmarks.Service in 'Source\IDE\Atlas.IDE.Bookmarks.Service.pas',
-  Atlas.IDE.Bookmarks.QuickService in 'Source\IDE\Atlas.IDE.Bookmarks.QuickService.pas',
-  Atlas.IDE.Bookmarks.Adapters.SavedPlaces in 'Source\IDE\Atlas.IDE.Bookmarks.Adapters.SavedPlaces.pas',
-  Atlas.IDE.Bookmarks.Adapters.Module in 'Source\IDE\Atlas.IDE.Bookmarks.Adapters.Module.pas',
-  Atlas.IDE.Bookmarks.Composition in 'Source\IDE\Atlas.IDE.Bookmarks.Composition.pas',
-  Atlas.IDE.Bookmarks.Composition.Todos in 'Source\IDE\Atlas.IDE.Bookmarks.Composition.Todos.pas',
-  Atlas.IDE.Bookmarks.Gutter in 'Source\IDE\Atlas.IDE.Bookmarks.Gutter.pas',
-  Atlas.IDE.Bookmarks.QuickColumn in 'Source\IDE\Atlas.IDE.Bookmarks.QuickColumn.pas',
-  Atlas.IDE.Bookmarks.QuickPopups in 'Source\IDE\Atlas.IDE.Bookmarks.QuickPopups.pas',
-  Atlas.IDE.Bookmarks.QuickChord in 'Source\IDE\Atlas.IDE.Bookmarks.QuickChord.pas',
-  Atlas.UI.Bookmarks.SettingsSection in 'Source\UI\Atlas.UI.Bookmarks.SettingsSection.pas';
+  Atlas.IDE.Bookmarks.Marks.Hosting.Strings in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Strings.pas',
+  Atlas.IDE.Bookmarks.Marks.NoteStore in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.NoteList in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.NoteList.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.NoteService in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.NoteService.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter.pas',
+  Atlas.IDE.Bookmarks.Marks.Store in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Store.pas',
+  Atlas.IDE.Bookmarks.Marks.Ids in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Ids.pas',
+  Atlas.IDE.Bookmarks.Marks.SavedPlaces in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.SavedPlaces.pas',
+  Atlas.IDE.Bookmarks.Marks.Quick in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Quick.pas',
+  Atlas.IDE.Bookmarks.Marks.ColumnPlan in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.ColumnPlan.pas',
+  Atlas.IDE.Bookmarks.Marks.Plan in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Plan.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.Dialog in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas',
+  Atlas.IDE.Bookmarks.Todos.Hosting.Dialog in 'Source\Todos\Atlas.IDE.Bookmarks.Todos.Hosting.Dialog.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.Frame in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas' {AtlasBookmarksFrame: TFrame},
+  Atlas.IDE.Bookmarks.Marks.Hosting.Window in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Window.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.Service in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Service.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickService in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.QuickService.pas',
+  Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces.pas',
+  Atlas.IDE.Bookmarks.Adapters.Module in 'Source\Adapters\Atlas.IDE.Bookmarks.Adapters.Module.pas',
+  Atlas.IDE.Bookmarks.Shell.Composition in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Composition.pas',
+  Atlas.IDE.Bookmarks.Shell.Todos in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Todos.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.Gutter in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Gutter.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord.pas',
+  Atlas.IDE.Bookmarks.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.SettingsSection.pas';
 
 end.
