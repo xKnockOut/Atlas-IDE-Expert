@@ -80,7 +80,8 @@ uses
   Atlas.IDE.Analysis.Architecture.Model,
   Atlas.IDE.Analysis.Architecture.Resolution,
   Atlas.IDE.Analysis.Architecture.Commands,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame,
   Atlas.ToolsApi.Editor.Navigation,
@@ -147,7 +148,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Architecture);
+  Result := TAtlasSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Architecture);
 end;
 
 { TArchitectureState }
@@ -157,8 +158,8 @@ begin
   inherited Create;
   FRun := ARun;
   FCompare := True;
-  FScope := TAtlasIdeSettings.Current.ArchitectureScope;
-  FIncludeLibrary := TAtlasIdeSettings.Current.ArchitectureIncludeLibraryUnits;
+  FScope := TAtlasSettings.Current.ArchitectureScope;
+  FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
   ReadGrouping;
   TAtlasIdeArchitectureWindow.OnFrame :=
     procedure(AFrame: TAtlasArchitectureFrame)
@@ -368,9 +369,9 @@ var
   mNext: TAtlasPluginSettings;
 begin
   FScope := AScope;
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.ArchitectureScope := AScope;
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
   Refresh;
 end;
 
@@ -379,9 +380,9 @@ var
   mNext: TAtlasPluginSettings;
 begin
   FIncludeLibrary := AValue;
-  mNext := TAtlasIdeSettings.Stored;
+  mNext := TAtlasSettings.Stored;
   mNext.ArchitectureIncludeLibraryUnits := AValue;
-  TAtlasIdeSettings.Update(mNext);
+  TAtlasSettings.Update(mNext);
   Refresh;
 end;
 
@@ -535,12 +536,12 @@ var
   mFrame: TAtlasArchitectureFrame;
   mChanged: Boolean;
 begin
-  mChanged := (FScope <> TAtlasIdeSettings.Current.ArchitectureScope) or
-    (FIncludeLibrary <> TAtlasIdeSettings.Current.ArchitectureIncludeLibraryUnits);
+  mChanged := (FScope <> TAtlasSettings.Current.ArchitectureScope) or
+    (FIncludeLibrary <> TAtlasSettings.Current.ArchitectureIncludeLibraryUnits);
   // Feinheit und Regler (#1366) stehen in settings.json (Dialog der globalen Einstellungen).
   mChanged := ReadGrouping or mChanged;
-  FScope := TAtlasIdeSettings.Current.ArchitectureScope;
-  FIncludeLibrary := TAtlasIdeSettings.Current.ArchitectureIncludeLibraryUnits;
+  FScope := TAtlasSettings.Current.ArchitectureScope;
+  FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
   mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
   if mFrame = nil then
   begin

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.SymbolPath.Model.Tests;
+﻿unit Atlas.Plugin.SymbolPath.Model.Tests;
 
 // Weg zwischen Symbolen (#1117), Kern des Plugins: Antwort von
 // atlas.symbolPath lesen (von Hand und aus dem echten Server), Units eines
@@ -41,7 +41,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Lsp.SymbolPath,
-  Atlas.Core.SymbolPath.Model;
+  Atlas.Plugin.SymbolPath.Model;
 
 function SampleSymbolPathAnswer: string;
 begin

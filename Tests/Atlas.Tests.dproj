@@ -2265,8 +2265,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.MetricsLens.Caption.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\SymbolPath\Atlas.Core.SymbolPath.Model.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.SymbolPath.Model.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\SymbolPath\Atlas.Plugin.SymbolPath.Model.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.SymbolPath.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions.pas"/>

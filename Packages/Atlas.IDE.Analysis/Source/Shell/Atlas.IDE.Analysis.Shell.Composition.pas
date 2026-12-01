@@ -46,6 +46,8 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Results.Impact,
+  Atlas.Plugin.SymbolPath.Model,
+  Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
@@ -231,16 +233,57 @@ end;
 
 { Weg zwischen Symbolen (#1117) }
 
+function SymbolPathRun(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := RunCommand(TAtlasFeature.SymbolPath)(ACommand, AArgumentsJson, ATimeoutMs, ADone);
+end;
+
+procedure ShowSymbolPathMessage(ATitle, AText: string);
+begin
+  TAtlasIdeResultsWindow.ShowSymbolPathMessage(ATitle, AText);
+end;
+
+procedure ShowSymbolPath(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer; AShowRoute: Boolean);
+begin
+  TAtlasIdeResultsWindow.ShowSymbolPath(ATitle, AAnswer, AShowRoute);
+end;
+
+function ArchitectureEnabled: Boolean;
+begin
+  Result := TAtlasIdeArchitecture.Enabled;
+end;
+
+/// <summary>„In Architekturkarte zeigen“ im Ergebnisfenster (#1118).</summary>
+procedure ShowRoute(const AUnits: TArray<string>);
+begin
+  TAtlasGuard.Run(TAtlasFeature.SymbolPath,
+    procedure
+    begin
+      TAtlasIdeArchitecture.ShowRoute(AUnits);
+    end);
+end;
+
 procedure StartSymbolPath;
+var
+  mServices: TAtlasSymbolPathServices;
 begin
   // Suche über den Hintergrundbefehl, Vorschläge aus der Symbolsuche.
-  TAtlasIdeSymbolPath.Install(RunCommand(TAtlasFeature.SymbolPath), ActiveSession);
+  mServices := Default(TAtlasSymbolPathServices);
+  mServices.Run := SymbolPathRun;
+  mServices.SessionOf := ActiveSession;
+  mServices.ShowMessage := ShowSymbolPathMessage;
+  mServices.ShowPath := ShowSymbolPath;
+  mServices.ArchitectureEnabled := ArchitectureEnabled;
+  TAtlasIdeSymbolPath.Install(mServices);
+  TAtlasIdeResultsWindow.OnShowRoute := ShowRoute;
   GSymbolPathStarted := True;
 end;
 
 procedure StopSymbolPath;
 begin
   GSymbolPathStarted := False;
+  TAtlasIdeResultsWindow.OnShowRoute := nil;
   TAtlasIdeSymbolPath.Uninstall;
 end;
 

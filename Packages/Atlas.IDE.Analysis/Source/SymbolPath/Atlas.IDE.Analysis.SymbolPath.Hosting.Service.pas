@@ -13,7 +13,9 @@
 //   im Hauptthread im Ergebnisfenster als gezeichnete Kette. Eine ältere
 //   Antwort nach einer neueren Anfrage fällt weg.
 // - „In Architekturkarte zeigen“ öffnet das Fenster „Atlas-Architektur“
-//   (#1118) mit den Units des Wegs markiert.
+//   (#1118) mit den Units des Wegs markiert; das verbindet die Shell.
+// - Befehl, Sitzung, Ergebnisfenster und ob die Architekturkarte läuft,
+//   reicht die Shell als TAtlasSymbolPathServices herein (#3093).
 // - navigation.symbolPath aus (oder die Absturzsicherung „Weg zwischen
 //   Symbolen“): Enabled = False, Menü, Palette und Kontextmenü blenden den
 //   Befehl aus; ein Aufruf tut nichts.
@@ -24,14 +26,34 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog,
-  Atlas.IDE.Analysis.Architecture.Hosting.Service;
+  Atlas.Plugin.SymbolPath.Model,
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog;
 
 type
+  /// <summary>Befehl im Hintergrund; ADone bekommt die Antwort ('' ohne); False, wenn er nicht abging.</summary>
+  TAtlasSymbolPathRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
+
+  /// <summary>Weg AAnswer mit Titel ATitle im Ergebnisfenster; AShowRoute: „In Architekturkarte zeigen“ anbieten.
+  /// </summary>
+  TAtlasSymbolPathShowPath = reference to procedure(const ATitle: string; const AAnswer: TAtlasSymbolPathAnswer;
+    AShowRoute: Boolean);
+
+  /// <summary>Dienste, die die Shell füllt.</summary>
+  TAtlasSymbolPathServices = record
+    Run: TAtlasSymbolPathRun;
+    /// <summary>Laufende Sitzung für die Vorschläge oder nil.</summary>
+    SessionOf: TFunc<TLspSession>;
+    /// <summary>Meldung (zweites Argument) mit Titel (erstes) im Ergebnisfenster.</summary>
+    ShowMessage: TProc<string, string>;
+    ShowPath: TAtlasSymbolPathShowPath;
+    /// <summary>Läuft das Fenster „Atlas-Architektur“?</summary>
+    ArchitectureEnabled: TFunc<Boolean>;
+  end;
+
   TAtlasIdeSymbolPath = class
   private class var
-    FRun: TAtlasArchitectureRun;
-    FSessionOf: TFunc<TLspSession>;
+    FServices: TAtlasSymbolPathServices;
     FLast: TAtlasSymbolPathRequestInput;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
@@ -39,9 +61,9 @@ type
   private
     class procedure Search(const AInput: TAtlasSymbolPathRequestInput); static;
     class function Suggestions(const APattern: string): TArray<string>; static;
+    class procedure ShowMessage(const ATitle, AText: string); static;
   public
-    /// <summary>ARun: Befehl im Hintergrund; ASessionOf: laufende Sitzung für die Vorschläge oder nil.</summary>
-    class procedure Install(const ARun: TAtlasArchitectureRun; const ASessionOf: TFunc<TLspSession>); static;
+    class procedure Install(const AServices: TAtlasSymbolPathServices); static;
     class procedure Uninstall; static;
     /// <summary>navigation.symbolPath an und die Sicherung nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;
@@ -58,9 +80,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Core.SymbolPath.Model,
+  Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;
 
@@ -83,16 +105,16 @@ begin
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.FileName = '') then
   begin
-    TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
+    ShowMessage(mTitle,
       TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoProject));
     Exit;
   end;
   Inc(FRequest);
   mRequest := FRequest;
-  TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
+  ShowMessage(mTitle,
     TAtlasSymbolPathStrings.Fmt(TAtlasSymbolPathTextId.SymbolPathSearching,
     [AInput.From, AInput.To_]));
-  if not Assigned(FRun) or not FRun(TAtlasSymbolPathCommands.cCommand,
+  if not Assigned(FServices.Run) or not FServices.Run(TAtlasSymbolPathCommands.cCommand,
     TAtlasSymbolPathCommands.Arguments(TLspSession.PathToUri(mProject.FileName), AInput.From, AInput.To_,
       AInput.MaxSteps, AInput.All), cTimeoutMs,
     procedure(AAnswer: string)
@@ -110,22 +132,26 @@ begin
           end;
           if not Parsed then
           begin
-            TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
+            ShowMessage(mTitle,
               TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFailed));
           end
           else if not Answer.Enabled then
           begin
-            TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
+            ShowMessage(mTitle,
               TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathDisabled));
           end
           else
           begin
-            TAtlasIdeResultsWindow.ShowSymbolPath(mTitle, Answer, TAtlasIdeArchitecture.Enabled);
+            if Assigned(FServices.ShowPath) then
+            begin
+              FServices.ShowPath(mTitle, Answer, Assigned(FServices.ArchitectureEnabled) and
+                FServices.ArchitectureEnabled());
+            end;
           end;
         end);
     end) then
   begin
-    TAtlasIdeResultsWindow.ShowSymbolPathMessage(mTitle,
+    ShowMessage(mTitle,
       TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoServer));
   end;
 end;
@@ -138,9 +164,9 @@ var
 begin
   Result := nil;
   mSession := nil;
-  if Assigned(FSessionOf) then
+  if Assigned(FServices.SessionOf) then
   begin
-    mSession := FSessionOf();
+    mSession := FServices.SessionOf();
   end;
   if mSession = nil then
   begin
@@ -158,23 +184,20 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSymbolPath.Install(const ARun: TAtlasArchitectureRun;
-  const ASessionOf: TFunc<TLspSession>);
+class procedure TAtlasIdeSymbolPath.ShowMessage(const ATitle, AText: string);
 begin
-  FRun := ARun;
-  FSessionOf := ASessionOf;
+  if Assigned(FServices.ShowMessage) then
+  begin
+    FServices.ShowMessage(ATitle, AText);
+  end;
+end;
+
+class procedure TAtlasIdeSymbolPath.Install(const AServices: TAtlasSymbolPathServices);
+begin
+  FServices := AServices;
   FLast := Default(TAtlasSymbolPathRequestInput);
   FLast.MaxSteps := TAtlasSymbolPathCommands.cDefaultSteps;
   FInstalled := True;
-  TAtlasIdeResultsWindow.OnShowRoute :=
-    procedure(const AUnits: TArray<string>)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.SymbolPath,
-        procedure
-        begin
-          TAtlasIdeArchitecture.ShowRoute(AUnits);
-        end);
-    end;
 end;
 
 class procedure TAtlasIdeSymbolPath.Uninstall;
@@ -182,14 +205,12 @@ begin
   // Antworten, die noch unterwegs sind, fallen weg.
   Inc(FRequest);
   FInstalled := False;
-  FRun := nil;
-  FSessionOf := nil;
-  TAtlasIdeResultsWindow.OnShowRoute := nil;
+  FServices := Default(TAtlasSymbolPathServices);
 end;
 
 class function TAtlasIdeSymbolPath.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.SymbolPath and not TAtlasGuard.Disabled(TAtlasFeature.SymbolPath);
+  Result := TAtlasSettings.Current.SymbolPath and not TAtlasGuard.Disabled(TAtlasFeature.SymbolPath);
 end;
 
 class procedure TAtlasIdeSymbolPath.ShowDialog;

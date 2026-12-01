@@ -103,7 +103,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Window,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -200,7 +200,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.UnitRelations);
+  Result := TAtlasSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.UnitRelations);
 end;
 
 
@@ -233,7 +233,7 @@ var
   mText, mUnits: string;
   mMore: Integer;
 begin
-  if not TAtlasInterfaceCostModel.Visible(TAtlasIdeSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
+  if not TAtlasInterfaceCostModel.Visible(TAtlasSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
     FCost) then
   begin
     SetText('', '');
@@ -360,7 +360,7 @@ var
   mView: IOTAEditView;
 begin
   mView := nil;
-  if Assigned(FShow) and TAtlasIdeSettings.Current.ShowInterfaceCost then
+  if Assigned(FShow) and TAtlasSettings.Current.ShowInterfaceCost then
   begin
     mView := TAtlasEditorBuffer.ActiveView;
   end;

@@ -50,8 +50,8 @@ uses
   ToolsAPI,
   Atlas.IDE.Analysis.Architecture.Hosting.Strings,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -182,11 +182,11 @@ var
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasIdeSettings.Stored.ArchitectureWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.ArchitectureWindowPlaced) then
   begin
-    mNext := TAtlasIdeSettings.Stored;
+    mNext := TAtlasSettings.Stored;
     mNext.ArchitectureWindowPlaced := True;
-    TAtlasIdeSettings.Update(mNext);
+    TAtlasSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

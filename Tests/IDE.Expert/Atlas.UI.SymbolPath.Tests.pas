@@ -49,8 +49,8 @@ uses
   Vcl.Controls,
   Atlas.UI.SymbolPath.Strings,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Strings,
-  Atlas.Core.SymbolPath.Model,
-  Atlas.Core.SymbolPath.Model.Tests,
+  Atlas.Plugin.SymbolPath.Model,
+  Atlas.Plugin.SymbolPath.Model.Tests,
   Atlas.UI.SymbolPath.Chain,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog,
   Atlas.UI.Results.Frame;

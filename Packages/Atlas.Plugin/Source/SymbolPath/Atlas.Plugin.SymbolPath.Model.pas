@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.SymbolPath.Model;
+﻿unit Atlas.Plugin.SymbolPath.Model;
 
 // Weg zwischen Symbolen (#1117) im Plugin, Kern ohne VCL und OTA:
 // - TAtlasSymbolPathAnswer.Parse liest die Antwort des Befehls

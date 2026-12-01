@@ -164,7 +164,6 @@ Atlas.IDE.Base	Atlas.Core.Status.FieldFlow	Core/Status/Atlas.Core.Status.FieldFl
 Atlas.IDE.Base	Atlas.Core.Status.FieldPlan	Core/Status/Atlas.Core.Status.FieldPlan.pas	Ordner `Core/Status`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Content	Core/StatusBar/Atlas.Core.StatusBar.Content.pas	Ordner `Core/StatusBar`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Layout	Core/StatusBar/Atlas.Core.StatusBar.Layout.pas	Ordner `Core/StatusBar`
-Atlas.IDE.Base	Atlas.Core.SymbolPath.Model	Core/SymbolPath/Atlas.Core.SymbolPath.Model.pas	Darstellung eines Wegs zwischen Symbolen im Ergebnisfenster von Base (#1117); das Modul Analyse sucht den Weg, #1455
 Atlas.IDE.Base	Atlas.Core.Undo.Contract	Core/Undo/Atlas.Core.Undo.Contract.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.Core.Undo.Journal	Core/Undo/Atlas.Core.Undo.Journal.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.Core.Undo.LinePatch	Core/Undo/Atlas.Core.Undo.LinePatch.pas	Ordner `Core/Undo`

@@ -64,7 +64,7 @@ uses
   Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Analysis.Hotspots.Hosting.Window,
   Atlas.ToolsApi.Files.Service;
 
@@ -120,7 +120,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.HotspotsEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Hotspots);
+  Result := TAtlasSettings.Current.HotspotsEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Hotspots);
 end;
 
 { THotspotsState }
@@ -129,8 +129,8 @@ constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun);
 begin
   inherited Create;
   FRun := ARun;
-  FMonths := TAtlasIdeSettings.Current.HotspotsMonths;
-  FMinCommits := TAtlasIdeSettings.Current.HotspotsCouplingMinCommits;
+  FMonths := TAtlasSettings.Current.HotspotsMonths;
+  FMinCommits := TAtlasSettings.Current.HotspotsCouplingMinCommits;
   FPoll := TTimer.Create(nil);
   FPoll.Enabled := False;
   FPoll.Interval := cPollMs;
@@ -247,8 +247,8 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   FPending := True;
-  FMonths := TAtlasIdeSettings.Current.HotspotsMonths;
-  FMinCommits := TAtlasIdeSettings.Current.HotspotsCouplingMinCommits;
+  FMonths := TAtlasSettings.Current.HotspotsMonths;
+  FMinCommits := TAtlasSettings.Current.HotspotsCouplingMinCommits;
   mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLoading), True);
   if not FRun(TAtlasHotspotCommands.cCommand, TAtlasHotspotCommands.Arguments(mUri, cRequestLevel, ARefresh),
     cTimeoutMs, AnswerHandler(mRequest)) then
@@ -427,8 +427,8 @@ procedure THotspotsState.ApplySettings;
 var
   mChanged: Boolean;
 begin
-  mChanged := (FMonths <> TAtlasIdeSettings.Current.HotspotsMonths) or
-    (FMinCommits <> TAtlasIdeSettings.Current.HotspotsCouplingMinCommits);
+  mChanged := (FMonths <> TAtlasSettings.Current.HotspotsMonths) or
+    (FMinCommits <> TAtlasSettings.Current.HotspotsCouplingMinCommits);
   // Zeitraum oder Kopplung auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist.
   if mChanged and TAtlasIdeHotspotsWindow.Visible then
   begin

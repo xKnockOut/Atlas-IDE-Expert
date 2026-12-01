@@ -830,7 +830,7 @@
         <DCCReference Include="Source\IDE\Results\Atlas.IDE.Results.Peek.pas"/>
         <DCCReference Include="Source\IDE\Results\Atlas.IDE.Results.Impact.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
-        <DCCReference Include="Source\Core\SymbolPath\Atlas.Core.SymbolPath.Model.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\SymbolPath\Atlas.Plugin.SymbolPath.Model.pas"/>
         <DCCReference Include="Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Outline\Atlas.ToolsApi.Outline.Cache.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.SectionEdit.pas"/>
