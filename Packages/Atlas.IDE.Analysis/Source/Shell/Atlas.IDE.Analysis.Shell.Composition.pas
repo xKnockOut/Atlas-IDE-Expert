@@ -49,7 +49,11 @@ uses
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
+  Atlas.Plugin.Results.Model,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
+  Atlas.IDE.Analysis.UnitRelations.Providers.Rules,
+  Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Providers.Protocol,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
@@ -176,9 +180,33 @@ begin
   end;
 end;
 
-procedure StartUnitRelations;
+procedure ShowResultEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
 begin
-  TAtlasIdeUnitRelations.Install(UnitRelationsRun);
+  TAtlasIdeResultsWindow.ShowEntries(ATitle, AEntries);
+end;
+
+/// <summary>Änderungen am Code von Base (IAtlasCodeEdits); nil, wenn Base sie nicht anbietet.</summary>
+function CodeEdits: IAtlasCodeEdits;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasCodeEdits) do
+  begin
+    Result := mItem as IAtlasCodeEdits;
+  end;
+end;
+
+procedure StartUnitRelations;
+var
+  mServices: TAtlasUnitRelationsServices;
+begin
+  mServices := Default(TAtlasUnitRelationsServices);
+  mServices.Run := UnitRelationsRun;
+  mServices.Rules := TAtlasUnitRelationsRules.Create;
+  mServices.CodeEdits := CodeEdits;
+  mServices.ShowEntries := ShowResultEntries;
+  TAtlasIdeUnitRelations.Install(mServices);
   TAtlasIdeUnitRelations.SetCostHandler(ShowInterfaceCost);
   GUnitRelationsStarted := True;
 end;
@@ -214,8 +242,11 @@ begin
 end;
 
 procedure StartHotspots;
+var
+  mProtocol: IAtlasHotspotsProtocol;
 begin
-  TAtlasIdeHotspots.Install(HotspotsRun, TAtlasHotspotsProtocol.Create);
+  mProtocol := TAtlasHotspotsProtocol.Create;
+  TAtlasIdeHotspots.Install(HotspotsRun, mProtocol);
   TAtlasIdeHotspots.OnImpact := ShowImpactAtCursor;
   GHotspotsStarted := True;
 end;

@@ -37,6 +37,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.UnitRelations.Contract,
   System.SysUtils,
   Atlas.Plugin.Editor.Sections,
   Atlas.IDE.Analysis.UnitRelations.InterfaceCost;

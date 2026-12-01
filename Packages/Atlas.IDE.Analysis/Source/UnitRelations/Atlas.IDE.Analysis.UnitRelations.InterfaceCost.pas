@@ -22,25 +22,13 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.Sections;
+  Atlas.Plugin.Editor.Sections,
+  Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type
-  TAtlasInterfaceCost = record
-    Found: Boolean;
-    UnitName: string;
-    FileName: string;
-    /// <summary>Units, die nach einer Änderung im interface neu übersetzt werden.</summary>
-    RecompileCount: Integer;
-    /// <summary>Die ersten davon nach Name.</summary>
-    Units: TArray<string>;
-    Generation: Int64;
-    /// <summary>Der Server rechnet noch (Uses-Graph im Aufbau, #3075); die übrigen Felder sind leer.</summary>
-    Pending: Boolean;
-  end;
-
   TAtlasInterfaceCostModel = class
   public const
-    cCommand = 'atlas.interfaceCost';
+    cCommand = cAtlasInterfaceCostCommand;
   public
     /// <summary>[uri] für atlas.interfaceCost.</summary>
     class function Arguments(const AUri: string): string; static;
@@ -48,6 +36,10 @@ type
     class function Parse(const AJson: string; out ACost: TAtlasInterfaceCost): Boolean; static;
     /// <summary>Steht die Stelle ALine/ACharacter (0-basiert) im interface-Teil einer Unit?</summary>
     class function InInterfacePart(const ASections: TAtlasUnitSections; ALine, ACharacter: Integer): Boolean;
+      overload; static;
+    /// <summary>Dieselbe Frage mit den Antworten auf die Teilfragen: Unit, hinter Beginn interface, hinter Beginn
+    /// implementation.</summary>
+    class function InInterfacePart(AIsUnit, APastInterface, APastImplementation: Boolean): Boolean; overload;
       static;
     /// <summary>Feld in der Statusleiste zeigen?</summary>
     class function Visible(AEnabled, AInInterface: Boolean; const ACost: TAtlasInterfaceCost): Boolean; static;
@@ -128,8 +120,14 @@ end;
 class function TAtlasInterfaceCostModel.InInterfacePart(const ASections: TAtlasUnitSections; ALine,
   ACharacter: Integer): Boolean;
 begin
-  Result := (ASections.Kind = TAtlasSourceKind.Unit_) and ASections.InterfacePart.Before(ALine, ACharacter) and
-    not ASections.ImplementationPart.Before(ALine, ACharacter);
+  Result := InInterfacePart(ASections.Kind = TAtlasSourceKind.Unit_, ASections.InterfacePart.Before(ALine,
+    ACharacter), ASections.ImplementationPart.Before(ALine, ACharacter));
+end;
+
+class function TAtlasInterfaceCostModel.InInterfacePart(AIsUnit, APastInterface, APastImplementation: Boolean):
+  Boolean;
+begin
+  Result := AIsUnit and APastInterface and not APastImplementation;
 end;
 
 class function TAtlasInterfaceCostModel.Visible(AEnabled, AInInterface: Boolean;
@@ -149,3 +147,4 @@ begin
 end;
 
 end.
+

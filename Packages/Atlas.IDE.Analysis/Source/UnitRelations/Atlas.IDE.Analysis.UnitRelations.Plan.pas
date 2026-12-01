@@ -14,20 +14,9 @@
 interface
 
 uses
-  Atlas.IDE.Analysis.UnitRelations.Model;
+  Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type
-  /// <summary>Was das Fenster beim Takt tut.</summary>
-  TAtlasUnitRelationsStep = (
-    /// <summary>Nichts (Antwort unterwegs oder Wartezeit läuft).</summary>
-    Idle,
-    /// <summary>Keine Unit im Editor: Meldung zeigen.</summary>
-    NoFile,
-    /// <summary>Andere Unit: gemerkten Stand zeigen und fragen.</summary>
-    NewFile,
-    /// <summary>Gleiche Unit: wieder nachfragen.</summary>
-    Refresh);
-
   TAtlasUnitRelationsPlan = record
   public const
     /// <summary>Nachfragen, solange das Fenster offen ist.</summary>
@@ -35,7 +24,7 @@ type
     /// <summary>Nach einer Änderung aus dem Fenster so bald wieder nachfragen.</summary>
     cAfterChangeMs = 500;
     /// <summary>Kosten nachfragen, solange die Einfügemarke im interface steht (#554).</summary>
-    cCostRefreshMs = 5000;
+    cCostRefreshMs = cAtlasInterfaceCostRefreshMs;
     /// <summary>Rechnet der Server noch (Uses-Graph im Aufbau, #3075), so bald wieder nachfragen.</summary>
     cCostPendingMs = 1000;
   public
@@ -149,3 +138,4 @@ begin
 end;
 
 end.
+

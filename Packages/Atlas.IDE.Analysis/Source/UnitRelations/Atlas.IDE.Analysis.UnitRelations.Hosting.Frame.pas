@@ -44,7 +44,7 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Vcl.ExtCtrls,
-  Atlas.IDE.Analysis.UnitRelations.Model,
+  Atlas.IDE.Analysis.UnitRelations.Contract,
   Atlas.Vcl.Images.Symbol;
 
 type
@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Lists,
   System.UITypes,
   Winapi.Windows,
   Vcl.Clipbrd,
@@ -350,7 +351,7 @@ begin
   begin
     Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile, [ARelations.RecompileCount]);
   end;
-  mMovable := TAtlasUnitRelationsModel.Movable(ARelations.Uses_);
+  mMovable := TAtlasUnitRelationLists.Movable(ARelations.Uses_);
   if mMovable > 0 then
   begin
     Result := Result + ' · ' + TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsMovable, [mMovable]);
@@ -401,7 +402,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasUnitRelationsModel.SplitLibrary(AItems, mProject, mLibrary);
+  TAtlasUnitRelationLists.SplitLibrary(AItems, mProject, mLibrary);
   mGroup := AddNode(AFrame, ASection, TAtlasUnitRelationsStrings.Fmt(AText, [Length(AItems)]),
     GroupData(TNodeKind.SectionGroup, True, AKey));
   AddEntries(AFrame, mGroup, mProject, True, True, 'uses');
@@ -419,10 +420,10 @@ var
   mUses, mInterface, mImplementation: TAtlasUnitRelationList;
   mSection: TTreeNode;
 begin
-  mUses := TAtlasUnitRelationsModel.Filter(AFrame.FState.Relations.Uses_, AFrame.FParts.Filter.Text);
+  mUses := TAtlasUnitRelationLists.Filter(AFrame.FState.Relations.Uses_, AFrame.FParts.Filter.Text);
   mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUses,
     [Length(mUses)]), GroupData(TNodeKind.Section, True, 'uses'));
-  TAtlasUnitRelationsModel.SplitUsedBy(mUses, mInterface, mImplementation);
+  TAtlasUnitRelationLists.SplitUsedBy(mUses, mInterface, mImplementation);
   AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesInterface, mInterface, 'uses/#interface');
   AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesImplementation, mImplementation,
     'uses/#implementation');
@@ -449,10 +450,10 @@ var
   mUsedBy, mByInterface, mByImplementation: TAtlasUnitRelationList;
   mSection: TTreeNode;
 begin
-  mUsedBy := TAtlasUnitRelationsModel.Filter(AFrame.FState.Relations.UsedBy, AFrame.FParts.Filter.Text);
+  mUsedBy := TAtlasUnitRelationLists.Filter(AFrame.FState.Relations.UsedBy, AFrame.FParts.Filter.Text);
   mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedBy,
     [Length(mUsedBy)]), GroupData(TNodeKind.Section, False, 'usedBy'));
-  TAtlasUnitRelationsModel.SplitUsedBy(mUsedBy, mByInterface, mByImplementation);
+  TAtlasUnitRelationLists.SplitUsedBy(mUsedBy, mByInterface, mByImplementation);
   AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByInterface, mByInterface,
     'usedBy/#interface');
   AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByImplementation, mByImplementation,

@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.UnitRelations.Contract,
   Atlas.IDE.Analysis.UnitRelations.Model,
   Atlas.IDE.Analysis.UnitRelations.Plan;
 

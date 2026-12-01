@@ -13,7 +13,7 @@
 //   bestimmte Unit, bis der Editor eine andere Datei zeigt.
 // - „In implementation/interface verschieben“ und „Eintrag entfernen“ gehen
 //   an atlas.server.moveUses bzw. atlas.server.removeUses; das WorkspaceEdit
-//   des Servers übernimmt TAtlasIdeWorkspaceEdit (ein Rückgängig-Schritt).
+//   des Servers übernimmt IAtlasCodeEdits von Base (ein Rückgängig-Schritt).
 // - Doppelklick öffnet die Unit, Strg+Doppelklick springt zum uses-Eintrag.
 // - ShowDependents (#1817, „Abhängige Units“ in der Projektverwaltung) zeigt
 //   die Verwender einer Unit im Ergebnisfenster; CachedDependents liefert ihre
@@ -41,7 +41,10 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Plugin.Results.Model,
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type
   /// <summary>Befehl des Servers im Hintergrund (wie TAtlasCodeInsightManager.RunServerCommandAsync); ADone im
@@ -52,12 +55,26 @@ type
   /// <summary>Feld der Statusleiste für die Kosten einer interface-Änderung (#554); AText = '' nimmt es weg.
   /// </summary>
   TAtlasInterfaceCostShow = reference to procedure(const AText, AHint: string);
+  /// <summary>Einträge mit Titel ATitle im Ergebnisfenster.</summary>
+  TAtlasUnitRelationsShowEntries = reference to procedure(const ATitle: string;
+    const AEntries: TArray<TAtlasResultEntry>);
+
+  /// <summary>Dienste, die die Shell füllt (#3093).</summary>
+  TAtlasUnitRelationsServices = record
+    Run: TAtlasUnitRelationsRun;
+    /// <summary>Argumente, Antworten und Entscheidungen.</summary>
+    Rules: IAtlasUnitRelationsRules;
+    /// <summary>Änderungen des Servers übernehmen (ein Rückgängig-Schritt).</summary>
+    CodeEdits: IAtlasCodeEdits;
+    ShowEntries: TAtlasUnitRelationsShowEntries;
+  end;
 
   TAtlasIdeUnitRelations = class
   private class var
     FState: TObject;
+    FServices: TAtlasUnitRelationsServices;
   public
-    class procedure Install(const ARun: TAtlasUnitRelationsRun); static;
+    class procedure Install(const AServices: TAtlasUnitRelationsServices); static;
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -89,22 +106,15 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Analysis.UnitRelations.Model,
-  Atlas.IDE.Analysis.UnitRelations.InterfaceCost,
-  Atlas.IDE.Analysis.UnitRelations.Plan,
   Atlas.Plugin.Editor.Sections,
-  Atlas.Plugin.Results.Model,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Window,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.ToolsApi.Editor.CodeView;
@@ -112,6 +122,20 @@ uses
 const
   cTickMs = 250;
   cTimeoutMs = 15000;
+
+/// <summary>Logik des Fensters, solange es eingerichtet ist (TAtlasIdeUnitRelations.Install).</summary>
+function Rules: IAtlasUnitRelationsRules;
+begin
+  Result := TAtlasIdeUnitRelations.FServices.Rules;
+end;
+
+procedure ShowEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
+begin
+  if Assigned(TAtlasIdeUnitRelations.FServices.ShowEntries) then
+  begin
+    TAtlasIdeUnitRelations.FServices.ShowEntries(ATitle, AEntries);
+  end;
+end;
 
 type
   /// <summary>Kosten einer interface-Änderung (#554) für das Feld der Statusleiste.</summary>
@@ -154,7 +178,7 @@ type
   private
     FRun: TAtlasUnitRelationsRun;
     FTimer: TTimer;
-    FCache: TAtlasUnitRelationsCache;
+    FCache: IAtlasUnitRelationsCache;
     /// <summary>Gezeigte Datei; '' = Meldung.</summary>
     FFileName: string;
     /// <summary>Von ShowFor gewählt, gilt solange der Editor FPinnedEditor zeigt.</summary>
@@ -233,7 +257,7 @@ var
   mText, mUnits: string;
   mMore: Integer;
 begin
-  if not TAtlasInterfaceCostModel.Visible(TAtlasSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
+  if not Rules.CostVisible(TAtlasSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
     FCost) then
   begin
     SetText('', '');
@@ -253,7 +277,7 @@ begin
   begin
     mText := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostStatus, [FCost.RecompileCount]);
   end;
-  mUnits := TAtlasInterfaceCostModel.UnitList(FCost, mMore);
+  mUnits := Rules.CostUnitList(FCost, mMore);
   if mMore > 0 then
   begin
     mUnits := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostMore, [mUnits, mMore]);
@@ -266,7 +290,7 @@ begin
   Inc(FRequest);
   FPending := True;
   FAsked := TAtlasTicks.Now;
-  if not FRun(TAtlasInterfaceCostModel.cCommand, TAtlasInterfaceCostModel.Arguments(TLspSession.PathToUri(FFile)),
+  if not FRun(cAtlasInterfaceCostCommand, Rules.CostArguments(TLspSession.PathToUri(FFile)),
     cTimeoutMs, AnswerHandler(FRequest)) then
   begin
     // Kein Server: in CostRefreshMs noch einmal.
@@ -291,12 +315,12 @@ begin
       end;
       FPending := False;
       FAsked := TAtlasTicks.Now;
-      if (AAnswer <> nil) and TAtlasInterfaceCostModel.Parse(AAnswer.ToJSON, mCost) then
+      if (AAnswer <> nil) and Rules.ParseCost(AAnswer.ToJSON, mCost) then
       begin
         if mCost.Pending then
         begin
           // Graph im Aufbau (#3075): bald wieder fragen; ein bekannter Wert dieser Datei bleibt so lange stehen.
-          FAsked := TAtlasUnitRelationsPlan.CostAskedWhilePending(TAtlasTicks.Now);
+          FAsked := Rules.CostAskedWhilePending(TAtlasTicks.Now);
         end;
         if not (mCost.Pending and FKnown) then
         begin
@@ -323,7 +347,9 @@ begin
     FSectionsFile := mFileName;
   end;
   mCursor := AView.CursorPos;
-  FInInterface := TAtlasInterfaceCostModel.InInterfacePart(FSections, mCursor.Line - 1, mCursor.Col - 1);
+  FInInterface := Rules.InInterfacePart(FSections.Kind = TAtlasSourceKind.Unit_,
+    FSections.InterfacePart.Before(mCursor.Line - 1, mCursor.Col - 1),
+    FSections.ImplementationPart.Before(mCursor.Line - 1, mCursor.Col - 1));
   if not SameText(mFileName, FFile) then
   begin
     // Dateiwechsel: alter Wert gilt nicht mehr, laufende Antworten fallen weg.
@@ -332,7 +358,7 @@ begin
     FCost := Default(TAtlasInterfaceCost);
     FKnown := False;
     FPending := False;
-    FAsked := TAtlasTicks.Now - TAtlasUnitRelationsPlan.cCostRefreshMs;
+    FAsked := TAtlasTicks.Now - cAtlasInterfaceCostRefreshMs;
   end;
 end;
 
@@ -365,7 +391,7 @@ begin
     mView := TAtlasEditorBuffer.ActiveView;
   end;
   // Nur Units haben einen interface-Teil.
-  if (mView = nil) or (mView.Buffer = nil) or not TAtlasUnitRelationsPlan.HasInterfaceCost(mView.Buffer.FileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not Rules.HasInterfaceCost(mView.Buffer.FileName) then
   begin
     Hide;
     Exit;
@@ -373,7 +399,7 @@ begin
   Locate(mView);
   // Gefragt wird nur, solange die Marke im interface steht; im implementation-Teil braucht niemand den Wert.
   // Im Designer und auf der Willkommensseite ist der Code nicht zu sehen: keine Anfragen an den Server.
-  if TAtlasUnitRelationsPlan.CostDue(FInInterface, FPending, TAtlasTicks.Since(FAsked), TAtlasIdeCodeView.InFront) then
+  if Rules.CostDue(FInInterface, FPending, TAtlasTicks.Since(FAsked), TAtlasIdeCodeView.InFront) then
   begin
     Request;
   end;
@@ -386,7 +412,7 @@ constructor TUnitRelationsState.Create(const ARun: TAtlasUnitRelationsRun);
 begin
   inherited Create;
   FRun := ARun;
-  FCache := TAtlasUnitRelationsCache.Create;
+  FCache := Rules.NewCache;
   FCost := TInterfaceCostState.Create(ARun, Self);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -432,7 +458,7 @@ begin
     mFrame.OnRemove := nil;
     mFrame.OnDepthChanged := nil;
   end;
-  FCache.Free;
+  FCache := nil;
   FCost.Free;
   inherited Destroy;
 end;
@@ -485,7 +511,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.UnitRelations,
         procedure
         begin
-          Change(TAtlasUnitRelationsCommands.cMoveCommand, TAtlasUnitRelationsCommands.MoveArguments(
+          Change(cAtlasUnitRelationsMoveCommand, Rules.MoveArguments(
             TLspSession.PathToUri(FFileName), AUnit, AToInterface));
         end);
     end;
@@ -495,7 +521,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.UnitRelations,
         procedure
         begin
-          Change(TAtlasUnitRelationsCommands.cRemoveCommand, TAtlasUnitRelationsCommands.RemoveArguments(
+          Change(cAtlasUnitRelationsRemoveCommand, Rules.RemoveArguments(
             TLspSession.PathToUri(FFileName), AUnit));
         end);
     end;
@@ -517,7 +543,7 @@ var
 begin
   Result := '';
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) and TAtlasUnitRelationsPlan.IsPascalFile(mView.Buffer.FileName) then
+  if (mView <> nil) and (mView.Buffer <> nil) and Rules.IsPascalFile(mView.Buffer.FileName) then
   begin
     Result := mView.Buffer.FileName;
   end;
@@ -528,7 +554,7 @@ var
   mEditor: string;
 begin
   mEditor := EditorFile;
-  if TAtlasUnitRelationsPlan.PinHolds(FPinned, mEditor, FPinnedEditor) then
+  if Rules.PinHolds(FPinned, mEditor, FPinnedEditor) then
   begin
     Exit(FPinned);
   end;
@@ -544,7 +570,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasUnitRelationsModel.Parse(AJson, mRelations) then
+  if not Rules.Parse(AJson, mRelations) then
   begin
     if not AFrame.HasRelations then
     begin
@@ -587,8 +613,8 @@ begin
   mAllLevels := FAllLevels;
   FPending := True;
   FAsked := TAtlasTicks.Now;
-  if not FRun(TAtlasUnitRelationsCommands.cCommand,
-    TAtlasUnitRelationsCommands.Arguments(TLspSession.PathToUri(mFileName), mAllLevels), cTimeoutMs,
+  if not FRun(cAtlasUnitRelationsCommand,
+    Rules.Arguments(TLspSession.PathToUri(mFileName), mAllLevels), cTimeoutMs,
     AnswerHandler(mNumber, mFileName, mAllLevels)) then
   begin
     FPending := False;
@@ -698,7 +724,11 @@ begin
         end;
         Exit;
       end;
-      Outcome := TAtlasIdeWorkspaceEdit.Apply(Edit, TAtlasUnopenedPolicy.OpenInEditor,
+      if TAtlasIdeUnitRelations.FServices.CodeEdits = nil then
+      begin
+        Exit;
+      end;
+      Outcome := TAtlasIdeUnitRelations.FServices.CodeEdits.Apply(Edit, TAtlasUnopenedPolicy.OpenInEditor,
         TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditAction));
       if (Outcome.Error <> '') and (Current <> nil) then
       begin
@@ -706,7 +736,7 @@ begin
           [Outcome.Error]);
       end;
       // Bald neu fragen: Der Server sieht den geänderten Text mit dem nächsten Abgleich des Puffers.
-      FAsked := TAtlasUnitRelationsPlan.AskedAfterChange(TAtlasTicks.Now);
+      FAsked := Rules.AskedAfterChange(TAtlasTicks.Now);
     end) then
   begin
     mFrame.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsNoServer);
@@ -750,7 +780,7 @@ begin
     Exit;
   end;
   mFileName := Target;
-  case TAtlasUnitRelationsPlan.Step(mFileName, FFileName, FShownMessage, FPending, TAtlasTicks.Since(FAsked)) of
+  case Rules.Step(mFileName, FFileName, FShownMessage, FPending, TAtlasTicks.Since(FAsked)) of
     TAtlasUnitRelationsStep.NoFile:
       begin
         FFileName := '';
@@ -799,16 +829,18 @@ end;
 
 { TAtlasIdeUnitRelations }
 
-class procedure TAtlasIdeUnitRelations.Install(const ARun: TAtlasUnitRelationsRun);
+class procedure TAtlasIdeUnitRelations.Install(const AServices: TAtlasUnitRelationsServices);
 begin
   FreeAndNil(FState);
-  FState := TUnitRelationsState.Create(ARun);
+  FServices := AServices;
+  FState := TUnitRelationsState.Create(AServices.Run);
 end;
 
 class procedure TAtlasIdeUnitRelations.Uninstall;
 begin
   FreeAndNil(FState);
   TAtlasIdeUnitRelationsWindow.Release;
+  FServices := Default(TAtlasUnitRelationsServices);
 end;
 
 class procedure TAtlasIdeUnitRelations.ShowWindow;
@@ -860,7 +892,7 @@ var
 begin
   ACount := 0;
   Result := (FState <> nil) and Active and TUnitRelationsState(FState).FCache.TryGet(AFileName, False, mJson) and
-    TAtlasUnitRelationsModel.Parse(mJson, mRelations) and mRelations.Found;
+    Rules.Parse(mJson, mRelations) and mRelations.Found;
   if Result then
   begin
     ACount := Length(mRelations.UsedBy);
@@ -887,7 +919,7 @@ begin
   Result := nil;
   for mRelation in AUsedBy do
   begin
-    if TAtlasUnitRelationsPlan.DependentTarget(mRelation, mFileName, mLine, mCharacter) then
+    if Rules.DependentTarget(mRelation, mFileName, mLine, mCharacter) then
     begin
       mEntry := TAtlasResultEntry.Create(mFileName, mLine, mCharacter);
       mEntry.Text := mRelation.Name;
@@ -910,12 +942,12 @@ begin
         Exit;
       end;
       mJson := AAnswer.ToJSON;
-      if not TAtlasUnitRelationsModel.Parse(mJson, mRelations) then
+      if not Rules.Parse(mJson, mRelations) then
       begin
         Exit;
       end;
       TUnitRelationsState(AState).FCache.Put(AFileName, False, mJson);
-      TAtlasIdeResultsWindow.ShowEntries(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.DependentsTitle,
+      ShowEntries(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.DependentsTitle,
         [ChangeFileExt(ExtractFileName(AFileName), ''), Length(mRelations.UsedBy)]),
         DependentEntries(mRelations.UsedBy));
     end;
@@ -930,11 +962,11 @@ begin
     Exit;
   end;
   mState := TUnitRelationsState(FState);
-  if not mState.FRun(TAtlasUnitRelationsCommands.cCommand,
-    TAtlasUnitRelationsCommands.Arguments(TLspSession.PathToUri(AFileName), False), cTimeoutMs,
+  if not mState.FRun(cAtlasUnitRelationsCommand,
+    Rules.Arguments(TLspSession.PathToUri(AFileName), False), cTimeoutMs,
     DependentsHandler(mState, AFileName)) then
   begin
-    TAtlasIdeResultsWindow.ShowEntries(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.DependentsNoServer), nil);
+    ShowEntries(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.DependentsNoServer), nil);
   end;
 end;
 

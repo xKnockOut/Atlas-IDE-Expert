@@ -5,17 +5,8 @@
 //   TUnitRelationsBuilder.ToJson samt "generation" und "depth") in
 //   Datensätze. Zeilen und Spalten bleiben 0-basiert wie im LSP, -1 = keine
 //   Fundstelle.
-// - Filter behält Einträge, deren Name den Text enthält, und die Vorfahren
-//   solcher Einträge (im Baum über alle Ebenen); Groß-/Kleinschreibung zählt
-//   nicht.
-// - SplitLibrary trennt „Verwendet“ in Projekt- und Bibliotheks-Units (RTL,
-//   VCL, Fremdkomponenten): Das Fenster zeigt die Bibliothek abgeblendet in
-//   einer eingeklappten Gruppe.
-// - SplitUsedBy trennt „Wird verwendet von“ nach dem Abschnitt des Eintrags
-//   in der verwendenden Unit (#554): Verwender über interface-uses geben
-//   eine Änderung weiter, solche über implementation-uses nicht.
-// - Movable zählt die interface-Einträge, die nur im implementation-Teil
-//   gebraucht werden (#554, „ins implementation-uses verschieben“).
+// Die Daten stehen in Atlas.IDE.Analysis.UnitRelations.Contract, Filter und
+// Aufteilen der Listen in Atlas.IDE.Analysis.UnitRelations.Hosting.Lists.
 // - TAtlasUnitRelationsCommands baut die Argumente von atlas.unitRelations,
 //   atlas.server.moveUses und atlas.server.removeUses.
 // - TAtlasUnitRelationsCache merkt sich die letzten Antworten je Datei und
@@ -25,75 +16,21 @@
 interface
 
 uses
-  System.SysUtils,
-  System.JSON,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type
-  TAtlasUnitRelation = record
-    Name: string;
-    /// <summary>Datei der Unit; '' bei Units, die der Index nicht kennt.</summary>
-    FileName: string;
-    /// <summary>Eintrag im interface-uses (bei „Wird verwendet von“: in der verwendenden Unit).</summary>
-    InInterface: Boolean;
-    Library_: Boolean;
-    /// <summary>Teil eines Zyklus über interface-uses (Compilerfehler F2047).</summary>
-    Cycle: Boolean;
-    CyclePath: string;
-    Unused: Boolean;
-    /// <summary>Steht im interface-uses, gebraucht wird die Unit nur im implementation-Teil (#554).</summary>
-    OnlyImplementation: Boolean;
-    /// <summary>Steht im Baum schon weiter oben und wird hier nicht aufgeklappt.</summary>
-    Repeated: Boolean;
-    /// <summary>Fundstelle des uses-Eintrags; Line = -1 ohne.</summary>
-    LocationFile: string;
-    Line: Integer;
-    Character: Integer;
-    Children: TArray<TAtlasUnitRelation>;
-  end;
-
-  TAtlasUnitRelationList = TArray<TAtlasUnitRelation>;
-
-  TAtlasUnitRelations = record
-    /// <summary>Die Unit steht im Index (sonst nur „Verwendet“ aus dem Text).</summary>
-    Found: Boolean;
-    UnitName: string;
-    FileName: string;
-    RecompileCount: Integer;
-    DependencyCount: Integer;
-    DependentCount: Integer;
-    InCycle: Boolean;
-    CyclePath: string;
-    Uses_: TAtlasUnitRelationList;
-    UsedBy: TAtlasUnitRelationList;
-    Generation: Int64;
-    /// <summary>1 = direkt, 0 = alle Ebenen.</summary>
-    Depth: Integer;
-  end;
-
   TAtlasUnitRelationsModel = class
   public
     /// <summary>Antwort von atlas.unitRelations; False bei leerer oder unlesbarer Antwort.</summary>
     class function Parse(const AJson: string; out ARelations: TAtlasUnitRelations): Boolean; static;
-    /// <summary>Einträge, deren Name AText enthält, samt ihren Vorfahren; AText = '' gibt alles zurück.</summary>
-    class function Filter(const AItems: TAtlasUnitRelationList; const AText: string): TAtlasUnitRelationList;
-      static;
-    /// <summary>Teilt AItems in Projekt- und Bibliotheks-Units, Reihenfolge bleibt.</summary>
-    class procedure SplitLibrary(const AItems: TAtlasUnitRelationList; out AProject,
-      ALibrary: TAtlasUnitRelationList); static;
-    /// <summary>Teilt AItems nach dem Abschnitt des Eintrags (interface/implementation), Reihenfolge bleibt.
-    /// </summary>
-    class procedure SplitUsedBy(const AItems: TAtlasUnitRelationList; out AInterface,
-      AImplementation: TAtlasUnitRelationList); static;
-    /// <summary>Einträge in AItems (ohne Kinder), die sich ins implementation-uses verschieben lassen.</summary>
-    class function Movable(const AItems: TAtlasUnitRelationList): Integer; static;
   end;
 
   TAtlasUnitRelationsCommands = class
   public const
-    cCommand = 'atlas.unitRelations';
-    cMoveCommand = 'atlas.server.moveUses';
-    cRemoveCommand = 'atlas.server.removeUses';
+    cCommand = cAtlasUnitRelationsCommand;
+    cMoveCommand = cAtlasUnitRelationsMoveCommand;
+    cRemoveCommand = cAtlasUnitRelationsRemoveCommand;
   public
     /// <summary>[uri, {"depth": 1 | 0}] für atlas.unitRelations.</summary>
     class function Arguments(const AUri: string; AAllLevels: Boolean): string; static;
@@ -123,6 +60,8 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  System.JSON,
   Atlas.Text.Json;
 
 function RelationsOf(AValue: TJSONValue): TAtlasUnitRelationList; forward;
@@ -215,84 +154,6 @@ begin
     Result := True;
   finally
     mValue.Free;
-  end;
-end;
-
-class function TAtlasUnitRelationsModel.Filter(const AItems: TAtlasUnitRelationList;
-  const AText: string): TAtlasUnitRelationList;
-var
-  mIndex: Integer;
-  mItem: TAtlasUnitRelation;
-  mNeedle: string;
-begin
-  mNeedle := LowerCase(Trim(AText));
-  if mNeedle = '' then
-  begin
-    Exit(AItems);
-  end;
-  Result := nil;
-  for mIndex := 0 to High(AItems) do
-  begin
-    mItem := AItems[mIndex];
-    mItem.Children := Filter(mItem.Children, mNeedle);
-    if (Pos(mNeedle, LowerCase(mItem.Name)) > 0) or (mItem.Children <> nil) then
-    begin
-      Result := Result + [mItem];
-    end;
-  end;
-end;
-
-class procedure TAtlasUnitRelationsModel.SplitLibrary(const AItems: TAtlasUnitRelationList; out AProject,
-  ALibrary: TAtlasUnitRelationList);
-var
-  mItem: TAtlasUnitRelation;
-begin
-  AProject := nil;
-  ALibrary := nil;
-  for mItem in AItems do
-  begin
-    if mItem.Library_ then
-    begin
-      ALibrary := ALibrary + [mItem];
-    end
-    else
-    begin
-      AProject := AProject + [mItem];
-    end;
-  end;
-end;
-
-class procedure TAtlasUnitRelationsModel.SplitUsedBy(const AItems: TAtlasUnitRelationList; out AInterface,
-  AImplementation: TAtlasUnitRelationList);
-var
-  mItem: TAtlasUnitRelation;
-begin
-  AInterface := nil;
-  AImplementation := nil;
-  for mItem in AItems do
-  begin
-    if mItem.InInterface then
-    begin
-      AInterface := AInterface + [mItem];
-    end
-    else
-    begin
-      AImplementation := AImplementation + [mItem];
-    end;
-  end;
-end;
-
-class function TAtlasUnitRelationsModel.Movable(const AItems: TAtlasUnitRelationList): Integer;
-var
-  mItem: TAtlasUnitRelation;
-begin
-  Result := 0;
-  for mItem in AItems do
-  begin
-    if mItem.OnlyImplementation and mItem.InInterface then
-    begin
-      Inc(Result);
-    end;
   end;
 end;
 

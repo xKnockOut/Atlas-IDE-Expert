@@ -40,6 +40,8 @@ function SampleAnswer: string;
 implementation
 
 uses
+  Atlas.IDE.Analysis.UnitRelations.Contract,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Lists,
   System.SysUtils,
   Atlas.IDE.Analysis.UnitRelations.Model;
 
@@ -129,11 +131,11 @@ var
   mRelations: TAtlasUnitRelations;
 begin
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(cAnswer, mRelations));
-  Assert.AreEqual('C(Daten)', Names(TAtlasUnitRelationsModel.Filter(mRelations.Uses_, 'dat')),
+  Assert.AreEqual('C(Daten)', Names(TAtlasUnitRelationLists.Filter(mRelations.Uses_, 'dat')),
     'C bleibt als Vorfahre von Daten');
-  Assert.AreEqual('System', Names(TAtlasUnitRelationsModel.Filter(mRelations.Uses_, ' SYS ')));
-  Assert.AreEqual('B(A),System,C(Daten)', Names(TAtlasUnitRelationsModel.Filter(mRelations.Uses_, '')));
-  Assert.AreEqual('', Names(TAtlasUnitRelationsModel.Filter(mRelations.Uses_, 'xyz')));
+  Assert.AreEqual('System', Names(TAtlasUnitRelationLists.Filter(mRelations.Uses_, ' SYS ')));
+  Assert.AreEqual('B(A),System,C(Daten)', Names(TAtlasUnitRelationLists.Filter(mRelations.Uses_, '')));
+  Assert.AreEqual('', Names(TAtlasUnitRelationLists.Filter(mRelations.Uses_, 'xyz')));
   // Das Original bleibt unverändert.
   Assert.AreEqual('B(A),System,C(Daten)', Names(mRelations.Uses_));
 end;
@@ -144,7 +146,7 @@ var
   mProject, mLibrary_: TAtlasUnitRelationList;
 begin
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(cAnswer, mRelations));
-  TAtlasUnitRelationsModel.SplitLibrary(mRelations.Uses_, mProject, mLibrary_);
+  TAtlasUnitRelationLists.SplitLibrary(mRelations.Uses_, mProject, mLibrary_);
   Assert.AreEqual('B(A),C(Daten)', Names(mProject));
   Assert.AreEqual('System', Names(mLibrary_));
 end;
@@ -200,10 +202,10 @@ var
   mInterface_, mImplementation_: TAtlasUnitRelationList;
 begin
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(cAnswer, mRelations));
-  TAtlasUnitRelationsModel.SplitUsedBy(mRelations.UsedBy, mInterface_, mImplementation_);
+  TAtlasUnitRelationLists.SplitUsedBy(mRelations.UsedBy, mInterface_, mImplementation_);
   Assert.AreEqual('E', Names(mInterface_));
   Assert.AreEqual('F', Names(mImplementation_));
-  TAtlasUnitRelationsModel.SplitUsedBy(nil, mInterface_, mImplementation_);
+  TAtlasUnitRelationLists.SplitUsedBy(nil, mInterface_, mImplementation_);
   Assert.IsNull(mInterface_);
   Assert.IsNull(mImplementation_);
 end;
@@ -218,9 +220,9 @@ begin
     '{"name":"D","section":"implementation","onlyImplementation":true}],"usedBy":[]}', mRelations));
   Assert.IsTrue(mRelations.Uses_[0].OnlyImplementation);
   Assert.IsFalse(mRelations.Uses_[1].OnlyImplementation);
-  Assert.AreEqual(1, TAtlasUnitRelationsModel.Movable(mRelations.Uses_), 'nur interface-Einträge');
+  Assert.AreEqual(1, TAtlasUnitRelationLists.Movable(mRelations.Uses_), 'nur interface-Einträge');
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(cAnswer, mRelations));
-  Assert.AreEqual(0, TAtlasUnitRelationsModel.Movable(mRelations.Uses_));
+  Assert.AreEqual(0, TAtlasUnitRelationLists.Movable(mRelations.Uses_));
 end;
 
 initialization

@@ -946,6 +946,7 @@ Atlas.Core.VersionControl.LineChangesPlan.Tests
 Atlas.Core.VersionControl.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.InterfaceCost.Tests
+Atlas.IDE.Analysis.UnitRelations.Model.Tests
 Atlas.Core.Debug.VariablesFlow.Tests
 Atlas.Core.Debug.WatchScopes.Tests
 Atlas.Core.Debug.WatchStore.Tests
