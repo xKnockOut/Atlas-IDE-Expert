@@ -48,7 +48,7 @@ contains
   Atlas.IDE.Analysis.Shell.Strings in 'Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas',
   Atlas.IDE.Analysis.RoleUnit.Contract in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas',
   Atlas.IDE.Analysis.SymbolPath.Hosting.Strings in 'Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas',
-  Atlas.IDE.Analysis.MetricsLens.Hosting.Strings in 'Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas',
+  Atlas.IDE.Analysis.MetricsLens.Strings in 'Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Strings.pas',
   Atlas.IDE.Analysis.RoleUnit.Hosting.Strings in 'Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas',
   Atlas.IDE.Analysis.UnitRelations.Hosting.Strings in 'Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.pas',
   Atlas.IDE.Analysis.Hotspots.Hosting.Strings in 'Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.pas',

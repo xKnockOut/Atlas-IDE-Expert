@@ -4,11 +4,14 @@
 // Base): Länge, Verschachtelungstiefe, zyklomatische und kognitive
 // Komplexität und Parameteranzahl je Methode, dazu die Kennzahlen des Aufbaus
 // (#939, #980).
-// - Werte: Base holt sie je Datei und Textstand für alle Leser
-//   (Atlas.IDE.EditorServices.MetricsSource; die Atlas-Statusleiste liest denselben
-//   Abruf). Die Lens meldet dort Bedarf „zeigen“ an, solange sie läuft und
+// - Werte: Base holt sie je Datei und Textstand für alle Leser (die
+//   Atlas-Statusleiste liest denselben Abruf). Die Lens meldet über
+//   TAtlasMetricsLensParts.Want Bedarf „zeigen“ an, solange sie läuft und
 //   codeLens.metrics an ist; dann zeichnet der Abruf nach jeder Antwort den
 //   Editor neu. Ändert sich der Stand (Version), liest die Lens die Werte neu.
+// - Abruf, Beschriftung und gezeichnete Elemente reicht die Shell als
+//   TAtlasMetricsLensParts herein (#3093); die Unit selbst kennt nur das
+//   Zeichnen.
 // - Zeichnen: hinter dem Ende der Kopfzeile jeder implementierten Methode
 //   (plsEndPaint) eine Marke mit den Werten; ein Wert über dem Grenzwert ist
 //   markiert und die Marke in der Warnfarbe. Die IDE kann keine eigene Zeile
@@ -27,11 +30,33 @@ interface
 
 uses
   System.Types,
+  System.SysUtils,
   ToolsAPI.Editor,
   Atlas.Plugin.Metrics.Values,
-  Atlas.IDE.Analysis.MetricsLens.Caption;
+  Atlas.IDE.Base.Foundation.EditorElements;
 
 type
+  /// <summary>Zuletzt abgerufene Werte: Datei und Kennzahlen; False ohne.</summary>
+  TAtlasMetricsLensFetch = reference to function(out AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean;
+
+  /// <summary>Beschriftung der Lens in Zeile ALine (0-basiert): Name des Elements, Text und ob ein Wert über dem
+  /// Grenzwert liegt; False ohne Lens.</summary>
+  TAtlasMetricsLensAt = reference to function(const AMetrics: TAtlasFileMetrics; ALine: Integer;
+    out AName, AText: string; out AOver: Boolean): Boolean;
+
+  /// <summary>Teile der Lens, die die Shell füllt.</summary>
+  TAtlasMetricsLensParts = record
+    /// <summary>Bedarf beim Abruf: True zeigen, False keiner.</summary>
+    Want: TProc<Boolean>;
+    /// <summary>Stand des Abrufs; ändert er sich, liest die Lens die Werte neu.</summary>
+    Version: TFunc<Cardinal>;
+    Fetched: TAtlasMetricsLensFetch;
+    LensAt: TAtlasMetricsLensAt;
+    /// <summary>Trägt die Zeile (erstes Argument) noch den Namen (zweites)?</summary>
+    LineMatches: TFunc<string, string, Boolean>;
+    Elements: IAtlasEditorElements;
+  end;
+
   TAtlasAnalysisMetricsLens = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -39,10 +64,8 @@ type
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  public const
-    /// <summary>Kennung beim Abruf von Base.</summary>
-    cClient = 'atlas.analysis.metricsLens';
   private
+    FParts: TAtlasMetricsLensParts;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -51,18 +74,15 @@ type
     FVersion: Cardinal;
     FFileName: string;
     FMetrics: TAtlasFileMetrics;
-    FFormats: TAtlasMetricFormats;
-    FStructureFormats: TAtlasStructureFormats;
     procedure Refresh;
     function Showing: Boolean;
+    function Hidden(const AFileName, AName: string): Boolean;
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     procedure PaintPill(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const ALine, AName,
       AText: string; AOver: Boolean);
-    class function Formats: TAtlasMetricFormats; static;
-    class function StructureFormats: TAtlasStructureFormats; static;
   public
-    constructor Create;
+    constructor Create(const AParts: TAtlasMetricsLensParts);
     destructor Destroy; override;
     /// <summary>Bedarf beim Abruf nach codeLens.metrics; beim Ausschalten verschwinden die Marken sofort.</summary>
     procedure ApplySettings;
@@ -71,18 +91,15 @@ type
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Analysis.MetricsLens.Hosting.Strings,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.EditorLines.Lens,
-  Atlas.IDE.EditorServices.MetricsSource,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Elements,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style;
 
@@ -108,11 +125,12 @@ end;
 
 { TAtlasAnalysisMetricsLens }
 
-constructor TAtlasAnalysisMetricsLens.Create;
+constructor TAtlasAnalysisMetricsLens.Create(const AParts: TAtlasMetricsLensParts);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FParts := AParts;
   FIndex := -1;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
@@ -129,7 +147,7 @@ var
   mServices: INTACodeEditorServices;
 begin
   // Base hält danach keinen Bedarf des Moduls mehr (Regel 3).
-  TAtlasEditorMetricsSource.Want(cClient, TAtlasMetricsDemand.None);
+  FParts.Want(False);
   // Erst abmelden, dann freigeben (#493).
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
@@ -141,23 +159,22 @@ begin
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
   end;
+  FParts := Default(TAtlasMetricsLensParts);
   inherited Destroy;
 end;
 
 /// <summary>Werte neu lesen, wenn der Abruf einen neuen Stand hat.</summary>
 procedure TAtlasAnalysisMetricsLens.Refresh;
 begin
-  if FVersion = TAtlasEditorMetricsSource.Version then
+  if FVersion = FParts.Version() then
   begin
     Exit;
   end;
-  FVersion := TAtlasEditorMetricsSource.Version;
-  if not TAtlasEditorMetricsSource.Fetched(FFileName, FMetrics) then
+  FVersion := FParts.Version();
+  if not FParts.Fetched(FFileName, FMetrics) then
   begin
     FFileName := '';
   end;
-  FFormats := Formats;
-  FStructureFormats := StructureFormats;
 end;
 
 function TAtlasAnalysisMetricsLens.Showing: Boolean;
@@ -187,79 +204,16 @@ begin
   mPill := TAtlasLensPill.Paint(AContext.Canvas, ARect, mSlot.Left, AText,
     TAtlasLensPillStyle.Create(mTone, mBack, cPillBorder, cPillFill, []));
   mSlot.Done(mPill.Right);
-  TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.CodeLensMetrics, AContext.FileName,
-    AContext.LogicalLineNum - 1, AName), mPill, AContext.EditView.TopRow, ARect.Height);
+  if FParts.Elements <> nil then
+  begin
+    FParts.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.CodeLensMetrics, AContext.FileName,
+      AContext.LogicalLineNum - 1, AName), mPill, AContext.EditView.TopRow, ARect.Height);
+  end;
 end;
 
-class function TAtlasAnalysisMetricsLens.Formats: TAtlasMetricFormats;
+function TAtlasAnalysisMetricsLens.Hidden(const AFileName, AName: string): Boolean;
 begin
-  Result[TAtlasMetric.MethodLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
-  Result[TAtlasMetric.Nesting] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensDepth);
-  Result[TAtlasMetric.Cyclomatic] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCyclomatic);
-  Result[TAtlasMetric.Cognitive] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCognitive);
-  Result[TAtlasMetric.Parameters] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensParameters);
-  Result[TAtlasMetric.Operands] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensOperands);
-  Result[TAtlasMetric.Locals] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLocals);
-  Result[TAtlasMetric.Exits] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensExits);
-end;
-
-class function TAtlasAnalysisMetricsLens.StructureFormats: TAtlasStructureFormats;
-begin
-  Result[TAtlasStructureMetric.ClassSize] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensMembers);
-  Result[TAtlasStructureMetric.UnitLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
-  Result[TAtlasStructureMetric.UsesCount] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensUses);
-  Result[TAtlasStructureMetric.InheritanceDepth] :=
-    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritance);
-end;
-
-/// <summary>Lens der Methode, deren Kopf in Zeile ALine steht; False ohne.</summary>
-function MethodLens(const AMetrics: TAtlasFileMetrics; const AFormats: TAtlasMetricFormats; ALine: Integer;
-  out AName, AText: string; out AOver: Boolean): Boolean;
-var
-  mIndex: Integer;
-  mMethod: TAtlasMethodMetrics;
-begin
-  mIndex := AMetrics.IndexAt(ALine);
-  Result := mIndex >= 0;
-  AOver := False;
-  if not Result then
-  begin
-    Exit;
-  end;
-  mMethod := AMetrics.Methods[mIndex];
-  AName := mMethod.Name;
-  AText := TAtlasMetricsLens.Caption(mMethod, AMetrics.Limits, AFormats,
-    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
-  AOver := TAtlasMetricsLens.Exceeds(mMethod, AMetrics.Limits);
-end;
-
-/// <summary>Lens des Aufbaus in Zeile ALine (#939): Member und Vererbungstiefe (#980) über der Klasse, Zeilen über
-/// dem Unit-Namen, Units im uses über uses; False ohne.</summary>
-function StructureLens(const AMetrics: TAtlasFileMetrics; const AFormats: TAtlasStructureFormats; ALine: Integer;
-  out AName, AText: string; out AOver: Boolean): Boolean;
-var
-  mStructures: TArray<TAtlasStructureItem>;
-  mStructure: TAtlasStructureItem;
-begin
-  mStructures := AMetrics.StructuresAt(ALine);
-  Result := mStructures <> nil;
-  AOver := False;
-  if not Result then
-  begin
-    Exit;
-  end;
-  AName := mStructures[0].Name;
-  if mStructures[0].Kind = TAtlasStructureMetric.UsesCount then
-  begin
-    AName := 'uses';
-  end;
-  AText := TAtlasMetricsLens.StructureCaption(mStructures, AFormats,
-    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritanceAtLeast),
-    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
-  for mStructure in mStructures do
-  begin
-    AOver := AOver or (mStructure.Value > mStructure.Limit);
-  end;
+  Result := (FParts.Elements <> nil) and FParts.Elements.Hidden(TAtlasDrawnElement.CodeLensMetrics, AFileName, AName);
 end;
 
 procedure TAtlasAnalysisMetricsLens.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
@@ -281,10 +235,8 @@ begin
     end;
     mLine := Context.LineState.Text;
     // Nur, wenn die Zeile noch den Namen trägt (Text kann seit dem Abruf verschoben sein).
-    if not (MethodLens(FMetrics, FFormats, Context.LogicalLineNum - 1, mName, mText, mOver) or
-      StructureLens(FMetrics, FStructureFormats, Context.LogicalLineNum - 1, mName, mText, mOver)) or
-      not TAtlasMetricsLens.LineMatches(mLine, mName) or
-      TAtlasIdeElements.Hidden(TAtlasDrawnElement.CodeLensMetrics, Context.FileName, mName) then
+    if not FParts.LensAt(FMetrics, Context.LogicalLineNum - 1, mName, mText, mOver) or
+      not FParts.LineMatches(mLine, mName) or Hidden(Context.FileName, mName) then
     begin
       Exit;
     end;
@@ -300,20 +252,13 @@ procedure TAtlasAnalysisMetricsLens.ApplySettings;
 var
   mWanted: Boolean;
 begin
-  mWanted := Wanted(TAtlasIdeSettings.Current);
+  mWanted := Wanted(TAtlasSettings.Current);
   if mWanted = FWanted then
   begin
     Exit;
   end;
   FWanted := mWanted;
-  if mWanted then
-  begin
-    TAtlasEditorMetricsSource.Want(cClient, TAtlasMetricsDemand.Paint);
-  end
-  else
-  begin
-    TAtlasEditorMetricsSource.Want(cClient, TAtlasMetricsDemand.None);
-  end;
+  FParts.Want(mWanted);
   TAtlasIdeEditorRefresh.RepaintTop;
 end;
 

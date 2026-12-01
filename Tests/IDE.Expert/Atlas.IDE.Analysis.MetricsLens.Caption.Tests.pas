@@ -24,6 +24,8 @@ type
     procedure MissingLimitsNeverExceed;
     [Test]
     procedure LineMatchesMethodName;
+    [Test]
+    procedure LensAtMethodAndStructure;
   end;
 
 implementation
@@ -130,6 +132,27 @@ begin
   Assert.IsTrue(TAtlasMetricsLens.LineMatches('Run', 'Run'), 'ganze Zeile');
   Assert.IsFalse(TAtlasMetricsLens.LineMatches('begin', 'Run'));
   Assert.IsFalse(TAtlasMetricsLens.LineMatches('procedure Run;', ''));
+end;
+
+procedure TAtlasAnalysisMetricsLensTests.LensAtMethodAndStructure;
+var
+  mMetrics: TAtlasFileMetrics;
+  mName, mText: string;
+  mOver: Boolean;
+begin
+  mMetrics := Parse('{"limits": {"cyclomatic": 15}, "structure": [{"kind": "usesCount", "name": "Main", ' +
+    '"line": 3, "value": 12, "limit": 30}], "methods": [{"name": "TFoo.Run", "line": 12, ' +
+    '"values": {"length": 7, "cyclomatic": 17}}]}');
+  Assert.IsTrue(TAtlasMetricsLens.LensAt(mMetrics, 11, mName, mText, mOver));
+  Assert.AreEqual('TFoo.Run', mName);
+  Assert.IsTrue(mOver, 'zyklomatisch über dem Grenzwert');
+  Assert.IsTrue(mText <> '');
+  Assert.IsTrue(TAtlasMetricsLens.LensAt(mMetrics, 2, mName, mText, mOver));
+  Assert.AreEqual('uses', mName, 'Anker der uses-Zeile');
+  Assert.IsFalse(mOver);
+  Assert.IsFalse(TAtlasMetricsLens.LensAt(mMetrics, 5, mName, mText, mOver), 'Zeile ohne Lens');
+  mName := '';
+  mText := '';
 end;
 
 initialization

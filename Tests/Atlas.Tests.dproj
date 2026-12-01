@@ -1259,7 +1259,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Shell\Atlas.IDE.Analysis.Shell.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.pas"/>
@@ -1347,7 +1347,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Bookmarks.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Shell.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.SymbolPath.Hosting.Strings.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.MetricsLens.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.RoleUnit.Hosting.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitRelations.Hosting.Strings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Hosting.Strings.Tests.pas"/>

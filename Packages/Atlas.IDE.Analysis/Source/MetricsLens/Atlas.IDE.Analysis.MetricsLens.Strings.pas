@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Hosting.Strings;
+﻿unit Atlas.IDE.Analysis.MetricsLens.Strings;
 
 // Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Code Lens mit Code-Metriken (#66, #1756).
 // Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher

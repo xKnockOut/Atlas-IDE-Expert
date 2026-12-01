@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Hosting.Strings.Tests;
+﻿unit Atlas.IDE.Analysis.MetricsLens.Strings.Tests;
 
 // Texte des Moduls Analyse (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -23,7 +23,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Analysis.MetricsLens.Hosting.Strings;
+  Atlas.IDE.Analysis.MetricsLens.Strings;
 
 { TAtlasMetricsLensStringsTests }
 

@@ -36,6 +36,15 @@ type
     /// <summary>True, wenn ALine den letzten Teil von AName als Bezeichner enthält (die Lens steht noch an
     /// ihrer Methode, auch wenn der Text seit dem Abruf verschoben ist).</summary>
     class function LineMatches(const ALine, AName: string): Boolean; static;
+    /// <summary>Formate in der Sprache der IDE (TAtlasMetricsLensStrings).</summary>
+    class function Formats: TAtlasMetricFormats; static;
+    class function StructureFormats: TAtlasStructureFormats; static;
+    /// <summary>Lens in Zeile ALine (0-basiert): die Methode, deren Kopf dort steht, sonst die Kennzahlen des
+    /// Aufbaus (#939; Member und Vererbungstiefe über der Klasse, Zeilen über dem Unit-Namen, Units im uses über
+    /// uses). AName ist der Anker (Name der Methode, Klasse, Unit bzw. „uses“), AOver: ein Wert über dem
+    /// Grenzwert. False ohne Lens in der Zeile.</summary>
+    class function LensAt(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
+      out AOver: Boolean): Boolean; static;
   end;
 
 implementation
@@ -43,7 +52,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Chars,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.IDE.Analysis.MetricsLens.Strings;
 
 { TAtlasMetricsLens }
 
@@ -144,6 +154,82 @@ begin
     end;
     mStart := Pos(mName, mLine, mStart + 1);
   end;
+end;
+
+class function TAtlasMetricsLens.Formats: TAtlasMetricFormats;
+begin
+  Result[TAtlasMetric.MethodLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
+  Result[TAtlasMetric.Nesting] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensDepth);
+  Result[TAtlasMetric.Cyclomatic] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCyclomatic);
+  Result[TAtlasMetric.Cognitive] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensCognitive);
+  Result[TAtlasMetric.Parameters] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensParameters);
+  Result[TAtlasMetric.Operands] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensOperands);
+  Result[TAtlasMetric.Locals] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLocals);
+  Result[TAtlasMetric.Exits] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensExits);
+end;
+
+class function TAtlasMetricsLens.StructureFormats: TAtlasStructureFormats;
+begin
+  Result[TAtlasStructureMetric.ClassSize] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensMembers);
+  Result[TAtlasStructureMetric.UnitLength] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLines);
+  Result[TAtlasStructureMetric.UsesCount] := TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensUses);
+  Result[TAtlasStructureMetric.InheritanceDepth] :=
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritance);
+end;
+
+/// <summary>Lens der Methode, deren Kopf in Zeile ALine steht; False ohne.</summary>
+function MethodLens(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
+  out AOver: Boolean): Boolean;
+var
+  mIndex: Integer;
+  mMethod: TAtlasMethodMetrics;
+begin
+  mIndex := AMetrics.IndexAt(ALine);
+  Result := mIndex >= 0;
+  AOver := False;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mMethod := AMetrics.Methods[mIndex];
+  AName := mMethod.Name;
+  AText := TAtlasMetricsLens.Caption(mMethod, AMetrics.Limits, TAtlasMetricsLens.Formats,
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
+  AOver := TAtlasMetricsLens.Exceeds(mMethod, AMetrics.Limits);
+end;
+
+/// <summary>Lens des Aufbaus in Zeile ALine (#939, #980); False ohne.</summary>
+function StructureLens(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
+  out AOver: Boolean): Boolean;
+var
+  mStructures: TArray<TAtlasStructureItem>;
+  mStructure: TAtlasStructureItem;
+begin
+  mStructures := AMetrics.StructuresAt(ALine);
+  Result := mStructures <> nil;
+  AOver := False;
+  if not Result then
+  begin
+    Exit;
+  end;
+  AName := mStructures[0].Name;
+  if mStructures[0].Kind = TAtlasStructureMetric.UsesCount then
+  begin
+    AName := 'uses';
+  end;
+  AText := TAtlasMetricsLens.StructureCaption(mStructures, TAtlasMetricsLens.StructureFormats,
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensInheritanceAtLeast),
+    TAtlasMetricsLensStrings.Text(TAtlasMetricsLensTextId.MetricsLensLimit));
+  for mStructure in mStructures do
+  begin
+    AOver := AOver or (mStructure.Value > mStructure.Limit);
+  end;
+end;
+
+class function TAtlasMetricsLens.LensAt(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName,
+  AText: string; out AOver: Boolean): Boolean;
+begin
+  Result := MethodLens(AMetrics, ALine, AName, AText, AOver) or StructureLens(AMetrics, ALine, AName, AText, AOver);
 end;
 
 end.

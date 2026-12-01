@@ -50,10 +50,17 @@ uses
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
+  Atlas.Plugin.Metrics.Values,
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.EditorServices.MetricsSource,
+  Atlas.IDE.Analysis.MetricsLens.Caption,
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens,
   Atlas.IDE.Analysis.Adapters.Module;
 
 const
+  /// <summary>Kennung der Metrik-Lens beim Abruf von Base.</summary>
+  cMetricsLensClient = 'atlas.analysis.metricsLens';
   /// <summary>Feld im Atlas-Statusfeld für die Kosten einer interface-Änderung (#554).</summary>
   cInterfaceCostField = 'interfaceCost';
 
@@ -244,9 +251,65 @@ end;
 
 { Code Lens mit Code-Metriken (#66, #1756) }
 
+procedure WantMetrics(AShow: Boolean);
+begin
+  if AShow then
+  begin
+    TAtlasEditorMetricsSource.Want(cMetricsLensClient, TAtlasMetricsDemand.Paint);
+  end
+  else
+  begin
+    TAtlasEditorMetricsSource.Want(cMetricsLensClient, TAtlasMetricsDemand.None);
+  end;
+end;
+
+function MetricsVersion: Cardinal;
+begin
+  Result := TAtlasEditorMetricsSource.Version;
+end;
+
+function FetchedMetrics(out AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean;
+begin
+  Result := TAtlasEditorMetricsSource.Fetched(AFileName, AMetrics);
+end;
+
+function MetricsLensAt(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
+  out AOver: Boolean): Boolean;
+begin
+  Result := TAtlasMetricsLens.LensAt(AMetrics, ALine, AName, AText, AOver);
+end;
+
+function MetricsLineMatches(ALine, AName: string): Boolean;
+begin
+  Result := TAtlasMetricsLens.LineMatches(ALine, AName);
+end;
+
+/// <summary>Gezeichnete Elemente von Base (#628); nil, wenn Base sie nicht anbietet.</summary>
+function EditorElements: IAtlasEditorElements;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorElements) do
+  begin
+    Result := mItem as IAtlasEditorElements;
+  end;
+end;
+
+function MetricsLensParts: TAtlasMetricsLensParts;
+begin
+  Result := Default(TAtlasMetricsLensParts);
+  Result.Want := WantMetrics;
+  Result.Version := MetricsVersion;
+  Result.Fetched := FetchedMetrics;
+  Result.LensAt := MetricsLensAt;
+  Result.LineMatches := MetricsLineMatches;
+  Result.Elements := EditorElements;
+end;
+
 procedure StartMetricsLens;
 begin
-  GMetricsLens := TAtlasAnalysisMetricsLens.Create;
+  GMetricsLens := TAtlasAnalysisMetricsLens.Create(MetricsLensParts);
 end;
 
 procedure StopMetricsLens;
