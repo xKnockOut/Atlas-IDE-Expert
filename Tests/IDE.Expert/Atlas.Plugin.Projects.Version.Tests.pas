@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Versions.Project.Tests;
+﻿unit Atlas.Plugin.Projects.Version.Tests;
 
 // Tests für die Versionsnummer eines Projekts (#533, #1455).
 
@@ -24,7 +24,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Versions.Project;
+  Atlas.Plugin.Projects.Version;
 
 { TAtlasProjectVersionTests }
 

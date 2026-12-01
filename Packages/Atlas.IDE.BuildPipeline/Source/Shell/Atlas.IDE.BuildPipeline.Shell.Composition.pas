@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Composition;
+﻿unit Atlas.IDE.BuildPipeline.Shell.Composition;
 
 // Modul Build-Pipeline (#1455):
 // einzige Unit, die den Läufer der Builds auf Auftrag (#261), die Prüfung vor dem Kompilieren (#529), den
@@ -20,7 +20,9 @@
 // nach dem Abmelden nicht mehr an (Regel 3). Abmelden in der Finalisierung,
 // solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht,
 // meldet sich das Modul nicht an (Regel 7).
-// Modulklasse, Befehl, Builds auf Auftrag und Bewertung stehen in Atlas.IDE.BuildPipeline.Adapters.Module.
+// Die Modulklasse (Atlas.IDE.BuildPipeline.Adapters.Module) bekommt ihre Teile als Methodenreferenzen:
+// Prüfung und Wächter aus Atlas.IDE.BuildPipeline.Shell.Checks, Builds auf Auftrag und Bewertung aus
+// Atlas.IDE.BuildPipeline.Shell.Builds.
 
 interface
 
@@ -28,45 +30,24 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.UI.BuildPipeline.SettingsSection,
   Atlas.Text.Product.Version,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Build.Contract,
-  Atlas.Core.BuildPipeline.Gate,
-  Atlas.Core.BuildPipeline.ReleaseGuard,
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.Plugin.Build.Events,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.BuildPipeline.Runner,
-  Atlas.IDE.BuildPipeline.Gate,
-  Atlas.IDE.BuildPipeline.ReleaseGuard,
-  Atlas.Plugin.Build.Events,
+  Atlas.IDE.BuildPipeline.Shell.Texts,
+  Atlas.IDE.BuildPipeline.Shell.Checks,
+  Atlas.IDE.BuildPipeline.Shell.Builds,
+  Atlas.IDE.BuildPipeline.Shell.SettingsSection,
   Atlas.IDE.BuildPipeline.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
-  /// <summary>Läufer der Builds auf Auftrag (#261); lebt mit dem Teil BuildPipeline.</summary>
-  GRunner: TAtlasIdeBuildRunner;
-  /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529); beim Stoppen abgemeldet.</summary>
-  GReleaseGuard: TAtlasCompileParticipant;
-  GGate: TAtlasCompileParticipant;
-
-{ Einstellungen }
-
-/// <summary>Einstellungen der Prüfung vor dem Kompilieren (#529) aus den aktuellen Plugin-Einstellungen.</summary>
-function GateSettings: TAtlasGateSettings;
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasIdeSettings.Current;
-  Result := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
-end;
 
 { Teil BuildPipeline }
 
@@ -79,48 +60,20 @@ begin
   begin
     Exit;
   end;
-  // Release-Build-Wächter (#533): prüft vor make und build in einer Release-Konfiguration, auch für Aufträge des
-  // Läufers (#261, #764); mit build.gate = block bricht er ab.
-  GReleaseGuard := TAtlasIdeReleaseGuard.CreateParticipant(TAtlasIdeProjectSummaries.Folder,
-    function: TAtlasReleaseSettings
-    begin
-      Result := TAtlasBuildPipelineModule.ReleaseSettings();
-    end);
-  mEvents.Add(GReleaseGuard);
-  // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
-  GGate := TAtlasIdeBuildGate.CreateParticipant(
-    function: TAtlasGateSettings
-    begin
-      Result := GateSettings();
-    end,
-    function: TLspSession
-    begin
-      Result := TAtlasIdeHost.RunningSession;
-    end);
-  mEvents.Add(GGate);
-  GRunner := TAtlasIdeBuildRunner.Create(mEvents);
+  TAtlasPipelineChecks.Start(mEvents);
+  TAtlasPipelineBuilds.Start(mEvents);
 end;
 
 procedure StopPipeline;
-var
-  mEvents: TAtlasCompileEvents;
 begin
   // Der Eingang hält den Läufer: zuerst gehen.
-  FreeAndNil(GRunner);
-  mEvents := TAtlasIdeHost.CompileEvents;
-  if mEvents <> nil then
-  begin
-    // Remove gibt die Teilnehmer frei.
-    mEvents.Remove(GGate);
-    mEvents.Remove(GReleaseGuard);
-  end;
-  GGate := nil;
-  GReleaseGuard := nil;
+  TAtlasPipelineBuilds.Stop;
+  TAtlasPipelineChecks.Stop(TAtlasIdeHost.CompileEvents);
 end;
 
 function PipelineStarted: Boolean;
 begin
-  Result := GRunner <> nil;
+  Result := TAtlasPipelineBuilds.Started;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -142,22 +95,59 @@ begin
   TAtlasBuildPipelineReleaseSection.ProvideIn(GScope);
 end;
 
-function CurrentRunner: TAtlasIdeBuildRunner;
+/// <summary>Builds auf Auftrag und Meldungen für die Modulklasse.</summary>
+procedure AddBuildHooks(var AHooks: TAtlasBuildPipelineModuleHooks);
 begin
-  Result := GRunner;
+  AHooks.StartJob :=
+    function(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone; out AReason: string): Boolean
+    begin
+      Result := TAtlasPipelineBuilds.StartJob(AJob, ADone, AReason);
+    end;
+  AHooks.StartRequest :=
+    function(const ARequest: TAtlasBuildRequest; const ARequestedBy: string; const AOnDone: TAtlasBuildDoneProc;
+      out AReason: string): Boolean
+    begin
+      Result := TAtlasPipelineBuilds.StartRequest(ARequest, ARequestedBy, AOnDone, AReason);
+    end;
+  AHooks.Forget :=
+    procedure(const ARequestedBy: string)
+    begin
+      TAtlasPipelineBuilds.Forget(ARequestedBy);
+    end;
+  AHooks.Busy :=
+    function: Boolean
+    begin
+      Result := TAtlasPipelineBuilds.Busy;
+    end;
+  AHooks.MessagesRead :=
+    procedure(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject)
+    begin
+      TAtlasPipelineBuilds.MessagesRead(AMessages, AProject);
+    end;
+  AHooks.Evaluate :=
+    function(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean): Boolean
+    begin
+      Result := TAtlasPipelineBuilds.Evaluate(GScope, AMessages, AProject, ASucceeded);
+    end;
 end;
 
-function ModuleScope: IAtlasModuleScope;
-begin
-  Result := GScope;
-end;
-
-/// <summary>Was die Modulklasse von der Composition braucht.</summary>
+/// <summary>Was die Modulklasse von der Shell braucht.</summary>
 function ModuleHooks: TAtlasBuildPipelineModuleHooks;
 begin
   Result := Default(TAtlasBuildPipelineModuleHooks);
-  Result.Runner := CurrentRunner;
-  Result.Scope := ModuleScope;
+  AddBuildHooks(Result);
+  Result.CheckRelease :=
+    procedure
+    begin
+      TAtlasPipelineChecks.CheckRelease;
+    end;
+  Result.CheckReleaseVisible :=
+    function: Boolean
+    begin
+      Result := TAtlasPipelineChecks.CheckReleaseVisible;
+    end;
+  Result.CheckReleaseCaption := TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.ReleaseCheckCommand);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Messages;
+﻿unit Atlas.Plugin.Build.Messages;
 
 // Compilermeldungen der IDE (#528), ohne Open Tools API: Modell, Zerlegung
 // von "E2003 Undeklarierter Bezeichner …" in Code und Text, Schweregrad aus

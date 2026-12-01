@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.BuildPipeline.Plan.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests;
 
 // Tests für die Entscheidungen der Build-Pipeline in der IDE (#528, #533):
 // Ablehnung eines Auftrags, Quelltextdateien, Regel-IDs und Konfiguration
@@ -33,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.BuildPipeline.Plan;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
+  Atlas.IDE.BuildPipeline.Pipeline.Plan;
 
 function IsFinal(AName: string): Boolean;
 begin

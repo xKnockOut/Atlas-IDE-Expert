@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.BuildPipeline.Gate;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 // Prüfung vor dem Kompilieren (#529), ohne VCL und Open Tools API: Vor jedem
 // make bzw. build, den der Benutzer startet, prüft Atlas die Units, die sich
@@ -34,14 +34,10 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.Core.BuildPipeline.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Ergebnis der Prüfung vor dem Compile.</summary>
-  TAtlasGateOutcome = (Passed, Reported, Blocked, Overridden, TimedOut);
-{$SCOPEDENUMS OFF}
-
   /// <summary>Einstellungen der Prüfung, aus den Plugin-Einstellungen zusammengesetzt.</summary>
   TAtlasGateSettings = record
     Gate: TAtlasBuildGate;
@@ -49,18 +45,6 @@ type
     TimeoutMs: Integer;
     class function Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings; static;
   end;
-
-  /// <summary>Unit des Projekts mit ihrem Stand, wie die IDE sie kennt.</summary>
-  TAtlasGateUnit = record
-    FileName: string;
-    /// <summary>Stand der Unit: Prüfsumme des ungespeicherten Puffers bzw. Zeitstempel der Datei; gleicher Text,
-    /// gleicher Stand.</summary>
-    Stamp: string;
-    /// <summary>Änderungszeit (Datei bzw. jetzt bei ungespeichertem Puffer); 0 = unbekannt.</summary>
-    ModifiedAt: TDateTime;
-  end;
-
-  TAtlasGateUnits = TArray<TAtlasGateUnit>;
 
   /// <summary>Units eines Projekts zum Zeitpunkt des Compiles; AOutputTime = Änderungszeit der Ausgabedatei, 0 ohne.
   /// False, wenn das Projekt nicht lesbar ist (dann keine Prüfung).</summary>
@@ -70,14 +54,6 @@ type
   /// erreichbar (dann gilt die Unit als nicht geprüft).</summary>
   TAtlasGateCheckFunc = reference to function(const AFileName: string; ATimeoutMs: Integer;
     out AProblems: TArray<TAtlasProblem>): Boolean;
-
-  /// <summary>Treffer der Prüfung mit Datei.</summary>
-  TAtlasGateFinding = record
-    FileName: string;
-    Problem: TAtlasProblem;
-  end;
-
-  TAtlasGateFindings = TArray<TAtlasGateFinding>;
 
   /// <summary>Meldet das Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch.
   /// ACheckedUnits = Zahl der geprüften Units, ANotifyTimeout = Zeitlimit zum ersten Mal in dieser Sitzung.</summary>

@@ -107,7 +107,6 @@ Atlas.IDE.Assistants	Atlas.UI.Assistants.SettingsSection	UI/Atlas.UI.Assistants.
 Atlas.IDE.Assistants	Atlas.UI.Assistants.Strings	UI/Atlas.UI.Assistants.Strings.pas	Ordner `UI`
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
-Atlas.IDE.Base	Atlas.Core.Build.Messages	Core/Build/Atlas.Core.Build.Messages.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
@@ -214,7 +213,6 @@ Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pa
 Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
-Atlas.IDE.Base	Atlas.Core.Versions.Project	Core/Versions/Atlas.Core.Versions.Project.pas	Versionsnummer eines Projekts; Release-Wächter und Modul Tracker lesen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
@@ -577,17 +575,6 @@ Atlas.IDE.Build	Atlas.UI.Build.SettingsSection	UI/Atlas.UI.Build.SettingsSection
 Atlas.IDE.Build	Atlas.UI.Build.Strings	UI/Atlas.UI.Build.Strings.pas	Texte des Moduls (Build-Werkzeuge), Sprache von Base, #1455
 Atlas.IDE.Build	Atlas.UI.Build.SwitchesFrame	UI/Atlas.UI.Build.SwitchesFrame.pas	Ordner `UI`
 Atlas.IDE.Build	Atlas.UI.Tasks.Texts	UI/Tasks/Atlas.UI.Tasks.Texts.pas	Ordner `UI/Tasks`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.Gate	Core/Atlas.Core.BuildPipeline.Gate.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.Plan	Core/Atlas.Core.BuildPipeline.Plan.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.ReleaseGuard	Core/Atlas.Core.BuildPipeline.ReleaseGuard.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Adapters.Module	IDE/Atlas.IDE.BuildPipeline.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehl „Release-Build prüfen“, Builds auf Auftrag (`IAtlasBuildJobs`, `IAtlasBuildRequests`), Bewertung der Builds für Base
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Composition	IDE/Atlas.IDE.BuildPipeline.Composition.pas	Anmeldung des Moduls `atlas.buildpipeline`, #1455
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Gate	IDE/Atlas.IDE.BuildPipeline.Gate.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.ReleaseGuard	IDE/Atlas.IDE.BuildPipeline.ReleaseGuard.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Runner	IDE/Atlas.IDE.BuildPipeline.Runner.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Summary	IDE/Atlas.IDE.BuildPipeline.Summary.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.UI.BuildPipeline.SettingsSection	UI/Atlas.UI.BuildPipeline.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.BuildPipeline	Atlas.UI.BuildPipeline.Strings	UI/Atlas.UI.BuildPipeline.Strings.pas	Texte des Moduls (Build-Pipeline), Sprache von Base, #1455
 Atlas.IDE.Debugger	Atlas.Core.Debug.AccessViolation	Core/Atlas.Core.Debug.AccessViolation.pas	Ordner `Core`
 Atlas.IDE.Debugger	Atlas.Core.Debug.AssistantControl	Core/Atlas.Core.Debug.AssistantControl.pas	Ordner `Core`
 Atlas.IDE.Debugger	Atlas.Core.Debug.AsyncOrigin	Core/Atlas.Core.Debug.AsyncOrigin.pas	Ordner `Core`

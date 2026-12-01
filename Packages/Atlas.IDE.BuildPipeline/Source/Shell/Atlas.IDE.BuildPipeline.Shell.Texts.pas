@@ -1,0 +1,89 @@
+﻿unit Atlas.IDE.BuildPipeline.Shell.Texts;
+
+// Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (#1455): Optionsseite und Befehlsnamen.
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasBuildPipelineShellTextId = (
+    ReleaseCheckCommand, SettingsBuildZeroHints, SettingsReleaseGuard, SettingsBuildGate, SettingsBuildGateOff,
+    SettingsBuildGateWarn, SettingsBuildGateBlock, SettingsReleaseConfigs, SettingsReleaseChecksTitle,
+    SettingsReleaseCheckDebugDefine, SettingsReleaseCheckDebugInfo, SettingsReleaseCheckStackFrames,
+    SettingsReleaseCheckAssertions, SettingsReleaseCheckRangeChecks, SettingsReleaseCheckOverflowChecks,
+    SettingsReleaseCheckMemoryLeaks, SettingsReleaseCheckVersionInfo, SettingsReleaseCheckOutputFolder,
+    SettingsReleaseNotChecked, SettingsReleaseExpectOff, SettingsReleaseExpectOn, SettingsBuildGateTimeout,
+    SettingsBuildSummary, SettingsBuildWarningsAsErrors);
+
+  TAtlasBuildPipelineShellTexts = class
+  public
+    class function Text(AId: TAtlasBuildPipelineShellTextId): string; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasBuildPipelineShellTextId] of string = (
+    ('Release-Build prüfen',
+     'Build nur ohne Warnungen und Hinweise als erfolgreich werten (build.zeroHints)',
+     'Release-Build-Wächter: vor make und build in einer Release-Konfiguration die Projektoptionen prüfen (build.releaseGuard)',
+     'Prüfung vor dem Compile und Release-Wächter (build.gate)',
+     'keine Prüfung vor dem Compile, Release-Wächter meldet nur (off)',
+     'melden (warn)',
+     'Build abbrechen (block)',
+     'Release-Konfigurationen, durch Komma getrennt; „Release“ gilt immer (build.releaseConfigs)',
+     'Prüfungen (build.releaseChecks)',
+     'Symbol DEBUG definiert',
+     'Debug-Informationen',
+     'Stack-Frames',
+     'Assertions',
+     'Bereichsprüfung',
+     'Überlaufprüfung',
+     'ReportMemoryLeaksOnShutdown := True ohne {$IFDEF DEBUG}',
+     'Versionsinformationen fehlen oder unverändert seit dem letzten Release-Build',
+     'Ausgabeordner gleich dem der Konfiguration Debug',
+     'nicht prüfen',
+     'prüfen, Soll: aus',
+     'prüfen, Soll: an',
+     'Zeitlimit der Prüfung vor dem Compile in ms (build.gateTimeoutMs)',
+     'Zusammenfassung nach jedem Build (build.summary)',
+     'Codes, die als Fehler zählen (build.warningsAsErrors, z. B. W1035, H2164)'),
+    ('Check release build',
+     'Count a build as successful only without warnings and hints (build.zeroHints)',
+     'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
+     'Check before compiling and release guard (build.gate)',
+     'no check before compiling, release guard only reports (off)',
+     'report (warn)',
+     'cancel the build (block)',
+     'Release configurations, separated by commas; “Release” always counts (build.releaseConfigs)',
+     'Checks (build.releaseChecks)',
+     'Symbol DEBUG defined',
+     'Debug information',
+     'Stack frames',
+     'Assertions',
+     'Range checking',
+     'Overflow checking',
+     'ReportMemoryLeaksOnShutdown := True without {$IFDEF DEBUG}',
+     'Version information missing or unchanged since the last release build',
+     'Output folder same as in the Debug configuration',
+     'do not check',
+     'check, expected: off',
+     'check, expected: on',
+     'Time limit of the check before compiling in ms (build.gateTimeoutMs)',
+     'Summary after every build (build.summary)',
+     'Codes that count as errors (build.warningsAsErrors, e.g. W1035, H2164)'));
+
+{ TAtlasBuildPipelineShellTexts }
+
+class function TAtlasBuildPipelineShellTexts.Text(AId: TAtlasBuildPipelineShellTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+
+end.

@@ -44,7 +44,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Text.AssistantOrigin,
   Atlas.Core.Assistants.BuildInbox,
   Atlas.Core.Assistants.Inbox;

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Messages.Tests;
+﻿unit Atlas.Plugin.Build.Messages.Tests;
 
 // Tests für die Compilermeldungen der IDE (#528), mit aufgezeichneten Werten
 // aus dem Meldungsfenster von RAD Studio 13 (deutsch).
@@ -29,7 +29,7 @@ uses
   System.IOUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Core.Build.Messages;
+  Atlas.Plugin.Build.Messages;
 
 { TAtlasCompilerMessagesTests }
 

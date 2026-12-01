@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.BuildPipeline.SettingsSection.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Shell.SettingsSection.Tests;
 
 // Abschnitte des Moduls Build-Pipeline (#1456): Compiler (#261, #529, #530) und Reiter „Release-Build“ (#533);
 // Laden und Speichern über die Seite.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.UI.Settings.Contract,
-  Atlas.UI.BuildPipeline.SettingsSection,
+  Atlas.IDE.BuildPipeline.Shell.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type

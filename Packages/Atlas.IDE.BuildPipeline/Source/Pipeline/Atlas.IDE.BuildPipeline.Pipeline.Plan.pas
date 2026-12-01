@@ -1,8 +1,8 @@
-﻿unit Atlas.Core.BuildPipeline.Plan;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Plan;
 
 // Entscheidungen der Build-Pipeline in der IDE (#528, #533), ohne VCL und
-// Open Tools API. Atlas.IDE.BuildPipeline.Runner, .Gate und .ReleaseGuard
-// fragen hier:
+// Open Tools API. Die Shell reicht sie an Läufer, Prüfung und Wächter
+// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.*) weiter:
 // - Ob ein Auftrag von außen abgelehnt wird (eigener Build läuft, fremder
 //   Build, Debugger, Art des Builds) und warum.
 // - Welche Dateien der Wächter als Quelltext zählt.
@@ -15,22 +15,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Events;
+  Atlas.Plugin.Build.Events,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner;
 
 type
-  /// <summary>Grund, aus dem ein Auftrag nicht gebaut wird.</summary>
-  TAtlasBuildRefusal = (
-    /// <summary>Kein Grund: bauen.</summary>
-    None,
-    /// <summary>Ein eigener Auftrag läuft.</summary>
-    Busy,
-    /// <summary>Die IDE baut gerade selbst (auch im Hintergrund).</summary>
-    ForeignBuild,
-    /// <summary>Ein Programm läuft im Debugger.</summary>
-    Debugging,
-    /// <summary>Art des Builds nicht erlaubt (nur Make, Build, Check).</summary>
-    Kind);
-
   TAtlasBuildPipelinePlan = record
   public
     /// <summary>Grund der Ablehnung in dieser Reihenfolge: eigener Auftrag, fremder Build, Debugger, Art.</summary>

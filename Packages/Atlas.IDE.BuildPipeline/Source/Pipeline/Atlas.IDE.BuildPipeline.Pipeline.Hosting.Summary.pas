@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Summary;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 // Schranke für Hinweise und Warnungen in der IDE (#530); die Bewertung steht
 // in Atlas.Plugin.Build.Verdict.
@@ -17,7 +17,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Verdict;
 
@@ -38,7 +38,7 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.BuildPipeline.Strings;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 { TAtlasIdeBuildSummary }
 
@@ -50,25 +50,25 @@ begin
   mCounts := TAtlasStrings.BuildCounts(AVerdict.Warnings, AVerdict.Hints);
   case AVerdict.Reason of
     TAtlasBuildVerdictReason.CompilerFailed:
-      Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryFailed, [mName, AVerdict.Errors]);
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryFailed, [mName, AVerdict.Errors]);
     TAtlasBuildVerdictReason.WarningsAsErrors:
-      Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryRejectedCodes,
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryRejectedCodes,
         [mName, mCounts, AVerdict.PromotedCode]);
     TAtlasBuildVerdictReason.ZeroHints:
-      Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryRejected, [mName, mCounts]);
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryRejected, [mName, mCounts]);
   else
     if mCounts = '' then
     begin
-      Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryClean, [mName]);
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryClean, [mName]);
     end
     else
     begin
-      Result := TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryCounts, [mName, mCounts]);
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryCounts, [mName, mCounts]);
     end;
   end;
   if AVerdict.Baselined > 0 then
   begin
-    Result := Result + TAtlasBuildPipelineStrings.Fmt(TAtlasBuildPipelineTextId.BuildSummaryBaselined,
+    Result := Result + TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.BuildSummaryBaselined,
       [AVerdict.Baselined]);
   end;
 end;
