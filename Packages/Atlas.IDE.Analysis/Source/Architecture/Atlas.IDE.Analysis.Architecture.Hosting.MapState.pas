@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.MapState;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapState;
 
 // Zustand der Karte im Fenster „Atlas-Architektur“ (#1118) ohne VCL: Daten,
 // gewählte Unit und Unit unter dem Mauszeiger, Filter, Schalter (Namen,
@@ -19,8 +19,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.MapMarks;
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapMarks;
 
 type
 {$SCOPEDENUMS ON}
@@ -150,11 +151,6 @@ begin
   end;
 end;
 
-function ValidUnit(const AModel: TAtlasArchitectureModel; AUnit: Integer): Boolean;
-begin
-  Result := (AUnit >= 0) and (AUnit <= High(AModel.Units));
-end;
-
 /// <summary>Alle Units und Kanten des festen Wegs gibt es in AModel, und es ist mindestens eine Unit.</summary>
 function ValidRoute(const AModel: TAtlasArchitectureModel; const AUnits, AEdges: TArray<Integer>): Boolean;
 var
@@ -163,7 +159,7 @@ begin
   Result := False;
   for mUnit in AUnits do
   begin
-    if not ValidUnit(AModel, mUnit) then
+    if not AModel.ValidUnit(mUnit) then
     begin
       Exit;
     end;
@@ -337,7 +333,7 @@ var
   mHadPath: Boolean;
 begin
   mSelectedName := '';
-  if ValidUnit(FModel, FSelected) then
+  if FModel.ValidUnit(FSelected) then
   begin
     mSelectedName := FModel.Units[FSelected].Name;
   end;
@@ -362,7 +358,7 @@ end;
 
 procedure TAtlasArchitectureMapState.SelectUnit(AUnit: Integer);
 begin
-  if not ValidUnit(FModel, AUnit) then
+  if not FModel.ValidUnit(AUnit) then
   begin
     AUnit := -1;
   end;
@@ -412,7 +408,7 @@ end;
 
 function TAtlasArchitectureMapState.ShowPath(AFrom, ATo: Integer): Boolean;
 begin
-  if not ValidUnit(FModel, AFrom) or not ValidUnit(FModel, ATo) then
+  if not FModel.ValidUnit(AFrom) or not FModel.ValidUnit(ATo) then
   begin
     ClearPath;
     Exit(False);

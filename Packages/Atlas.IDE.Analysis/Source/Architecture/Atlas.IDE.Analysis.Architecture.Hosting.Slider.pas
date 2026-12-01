@@ -69,7 +69,7 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 const
   /// <summary>Halbe Breite des Griffs in logischen Pixeln (96 dpi).</summary>

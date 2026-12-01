@@ -41,13 +41,26 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   /// <summary>Befehl des Servers im Hintergrund (wie TAtlasCodeInsightManager.RunCommandAsync); ADone bekommt
   /// die Antwort ('' bei Fehler oder Zeitlimit). False = nicht gestartet (kein Server).</summary>
   TAtlasArchitectureRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
+  /// <summary>architecture.grouping aus settings.json: Feinheit und ob der Regler sichtbar ist (#1366).</summary>
+  TAtlasArchitectureGroupingRead = reference to procedure(out AResolution: Double; out AShowSlider: Boolean);
+
+  /// <summary>Dienste, die die Shell füllt (#3093).</summary>
+  TAtlasArchitectureServices = record
+    Run: TAtlasArchitectureRun;
+    /// <summary>Argumente und Antworten der Befehle.</summary>
+    Protocol: IAtlasArchitectureProtocol;
+    ReadGrouping: TAtlasArchitectureGroupingRead;
+    /// <summary>Feinheit nach settings.json schreiben; eine unlesbare Datei bleibt unangetastet.</summary>
+    SaveResolution: TProc<Double>;
+  end;
 
   TAtlasIdeArchitecture = class
   private class var
@@ -56,7 +69,7 @@ type
     /// <summary>Strg+Doppelklick auf eine Unit (#593); setzt die Zusammensetzung des Plugins.</summary>
     OnUnitRelations: TProc<string>;
   public
-    class procedure Install(const ARun: TAtlasArchitectureRun); static;
+    class procedure Install(const AServices: TAtlasArchitectureServices); static;
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -77,15 +90,12 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.Resolution,
-  Atlas.IDE.Analysis.Architecture.Commands,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Analysis.Architecture.Hosting.Window,
   Atlas.ToolsApi.Files.Service;
 
@@ -97,6 +107,7 @@ type
   TArchitectureState = class
   private
     FRun: TAtlasArchitectureRun;
+    FServices: TAtlasArchitectureServices;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
     /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
@@ -133,7 +144,7 @@ type
     procedure ClearComparison;
     procedure RenameSubsystems;
   public
-    constructor Create(const ARun: TAtlasArchitectureRun);
+    constructor Create(const AServices: TAtlasArchitectureServices);
     destructor Destroy; override;
     procedure Refresh;
     /// <summary>Rechnen, wenn das Fenster noch nichts zeigt und keine Anfrage läuft.</summary>
@@ -153,10 +164,11 @@ end;
 
 { TArchitectureState }
 
-constructor TArchitectureState.Create(const ARun: TAtlasArchitectureRun);
+constructor TArchitectureState.Create(const AServices: TAtlasArchitectureServices);
 begin
   inherited Create;
-  FRun := ARun;
+  FServices := AServices;
+  FRun := AServices.Run;
   FCompare := True;
   FScope := TAtlasSettings.Current.ArchitectureScope;
   FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
@@ -347,7 +359,11 @@ begin
 end;
 
 function TArchitectureState.AnswerHandler(ARequest: Integer): TProc<string>;
+var
+  mProtocol: IAtlasArchitectureProtocol;
 begin
+  // Die Antwort kommt im Hintergrund, auch nach dem Abmelden: das Protokoll festhalten, nicht Self.
+  mProtocol := FServices.Protocol;
   Result :=
     procedure(AAnswer: string)
     var
@@ -355,7 +371,7 @@ begin
       mEnabled, mParsed: Boolean;
     begin
       // Im Hintergrund lesen: Bei einigen tausend Units dauert das spürbar.
-      mParsed := TAtlasArchitectureModel.Parse(AAnswer, mModel, mEnabled);
+      mParsed := mProtocol.Parse(AAnswer, mModel, mEnabled);
       TAtlasMainThread.Queue(TAtlasFeature.Architecture,
         procedure
         begin
@@ -391,8 +407,10 @@ begin
   FResolution := TAtlasArchResolution.Clamp(AValue);
   // Benutzereinstellung wie der Server (settings.json): Bericht, --architecture und get_architecture nehmen
   // denselben Wert. Eine unlesbare Datei bleibt unangetastet; der Wert gilt dann für diese Sitzung.
-  TAtlasIdeSettings.SaveGlobalText(TAtlasArchitectureGroupingSettings.WithResolution(TAtlasIdeSettings.GlobalText,
-    FResolution));
+  if Assigned(FServices.SaveResolution) then
+  begin
+    FServices.SaveResolution(FResolution);
+  end;
   Refresh;
 end;
 
@@ -400,7 +418,12 @@ function TArchitectureState.ReadGrouping: Boolean;
 var
   mResolution: Double;
 begin
-  TAtlasArchitectureGroupingSettings.Read(TAtlasIdeSettings.GlobalText, mResolution, FShowResolution);
+  mResolution := 1;
+  FShowResolution := True;
+  if Assigned(FServices.ReadGrouping) then
+  begin
+    FServices.ReadGrouping(mResolution, FShowResolution);
+  end;
   Result := not TAtlasArchResolution.Same(mResolution, FResolution);
   FResolution := mResolution;
 end;
@@ -458,10 +481,10 @@ begin
   mRequest := FRequest;
   FPending := True;
   mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), True);
-  mArguments := TAtlasArchitectureCommands.Arguments(mUri, Options);
+  mArguments := FServices.Protocol.Arguments(mUri, Options);
   // Neu benennen gilt einmal; der Server legt das Ergebnis als vorigen Stand ab (#1367).
   FRename := False;
-  if not FRun(TAtlasArchitectureCommands.cCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
+  if not FRun(cAtlasArchitectureCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
     mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoServer), True);
@@ -483,6 +506,7 @@ procedure TArchitectureState.Save(const AFileName: string);
 var
   mFrame: TAtlasArchitectureFrame;
   mUri: string;
+  mProtocol: IAtlasArchitectureProtocol;
 begin
   mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
   if (mFrame = nil) or (AFileName = '') then
@@ -494,14 +518,14 @@ begin
     mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoProject), True);
     Exit;
   end;
-  if not FRun(TAtlasArchitectureCommands.cSaveCommand,
-    TAtlasArchitectureCommands.SaveArguments(mUri, AFileName, Options),
+  mProtocol := FServices.Protocol;
+  if not FRun(cAtlasArchitectureSaveCommand, mProtocol.SaveArguments(mUri, AFileName, Options),
     cTimeoutMs,
     procedure(AAnswer: string)
     var
       Saved: string;
     begin
-      Saved := TAtlasArchitectureCommands.SavedFile(AAnswer);
+      Saved := mProtocol.SavedFile(AAnswer);
       TAtlasMainThread.Queue(TAtlasFeature.Architecture,
         procedure
         var
@@ -589,10 +613,10 @@ end;
 
 { TAtlasIdeArchitecture }
 
-class procedure TAtlasIdeArchitecture.Install(const ARun: TAtlasArchitectureRun);
+class procedure TAtlasIdeArchitecture.Install(const AServices: TAtlasArchitectureServices);
 begin
   FreeAndNil(FState);
-  FState := TArchitectureState.Create(ARun);
+  FState := TArchitectureState.Create(AServices);
 end;
 
 class procedure TAtlasIdeArchitecture.Uninstall;

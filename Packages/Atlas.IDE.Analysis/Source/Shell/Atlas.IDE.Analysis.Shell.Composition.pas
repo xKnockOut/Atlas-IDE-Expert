@@ -48,7 +48,10 @@ uses
   Atlas.IDE.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
+  Atlas.IDE.Analysis.Architecture.Providers.Protocol,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
@@ -104,9 +107,30 @@ begin
   TAtlasIdeUnitRelations.ShowFor(AFileName);
 end;
 
-procedure StartArchitecture;
+/// <summary>architecture.grouping aus settings.json (#1366).</summary>
+procedure ReadArchitectureGrouping(out AResolution: Double; out AShowSlider: Boolean);
 begin
-  TAtlasIdeArchitecture.Install(RunCommand(TAtlasFeature.Architecture));
+  TAtlasArchitectureGroupingSettings.Read(TAtlasIdeSettings.GlobalText, AResolution, AShowSlider);
+end;
+
+/// <summary>Feinheit wie der Server in settings.json: Bericht, --architecture und get_architecture nehmen denselben
+/// Wert.</summary>
+procedure SaveArchitectureResolution(AValue: Double);
+begin
+  TAtlasIdeSettings.SaveGlobalText(TAtlasArchitectureGroupingSettings.WithResolution(TAtlasIdeSettings.GlobalText,
+    AValue));
+end;
+
+procedure StartArchitecture;
+var
+  mServices: TAtlasArchitectureServices;
+begin
+  mServices := Default(TAtlasArchitectureServices);
+  mServices.Run := RunCommand(TAtlasFeature.Architecture);
+  mServices.Protocol := TAtlasArchitectureProtocol.Create;
+  mServices.ReadGrouping := ReadArchitectureGrouping;
+  mServices.SaveResolution := SaveArchitectureResolution;
+  TAtlasIdeArchitecture.Install(mServices);
   // Strg+Doppelklick in der Architekturkarte zeigt die Unit dort.
   TAtlasIdeArchitecture.OnUnitRelations := ShowUnitRelationsOf;
   GArchitectureStarted := True;

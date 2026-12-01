@@ -106,11 +106,13 @@ uses
   Atlas.Common.Architecture.Overview.Tests,
   Atlas.Common.Architecture.Alignment,
   Atlas.Common.Architecture.Alignment.Tests,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.Resolution,
-  Atlas.IDE.Analysis.Architecture.Palette,
+  Atlas.IDE.Analysis.Architecture.Grouping,
+  Atlas.IDE.Analysis.Architecture.Hosting.Palette,
   Atlas.IDE.Analysis.Architecture.Commands,
-  Atlas.IDE.Analysis.Architecture.View;
+  Atlas.IDE.Analysis.Architecture.Hosting.View;
 
 /// <summary>Kleines Projekt; AOlder: der frühere Stand (siehe SampleComparisonAnswer).</summary>
 function SampleOverview(AOlder: Boolean): TArchitectureOverview; overload; forward;
@@ -270,7 +272,7 @@ var
   mSubsystem: TAtlasArchSubsystem;
   mCount: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsTrue(mEnabled);
   Assert.AreEqual('App', mModel.Title);
   Assert.AreEqual('C:\Projekt', mModel.Root);
@@ -302,15 +304,15 @@ var
   mModel: TAtlasArchitectureModel;
   mEnabled: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse('{"enabled":false}', mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse('{"enabled":false}', mModel, mEnabled));
   Assert.IsFalse(mEnabled);
   Assert.AreEqual(0, Integer(Length(mModel.Units)));
-  Assert.IsFalse(TAtlasArchitectureModel.Parse('', mModel, mEnabled));
-  Assert.IsFalse(TAtlasArchitectureModel.Parse('[]', mModel, mEnabled));
-  Assert.IsFalse(TAtlasArchitectureModel.Parse('{"enabled":true,"data":{"format":2}}', mModel, mEnabled),
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse('', mModel, mEnabled));
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse('[]', mModel, mEnabled));
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse('{"enabled":true,"data":{"format":2}}', mModel, mEnabled),
     'fremdes Format');
   // Verweis auf eine Unit, die es nicht gibt: lieber nichts zeigen als abstürzen.
-  Assert.IsFalse(TAtlasArchitectureModel.Parse('{"enabled":true,"data":{"format":1,"units":[],' +
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse('{"enabled":true,"data":{"format":1,"units":[],' +
     '"edges":[[0,1,"i"]],"subsystems":[]}}', mModel, mEnabled));
   Assert.AreEqual(0, Integer(Length(mModel.Edges)));
 end;
@@ -322,7 +324,7 @@ var
   mAll, mSorted: TArray<Integer>;
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mAll := nil;
   for mIndex := 0 to High(mModel.Units) do
   begin
@@ -358,7 +360,7 @@ var
   mPath: string;
   mParts: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mPath := mModel.FullPath('App/Data/Db.pas');
   Assert.AreEqual(IncludeTrailingPathDelimiter('C:\Projekt') + 'App' + PathDelim + 'Data' + PathDelim + 'Db.pas', mPath);
   Assert.AreEqual('D:' + PathDelim + 'X.pas', mModel.FullPath('D:/X.pas'), 'absolut bleibt');
@@ -392,7 +394,7 @@ var
   mDb: Integer;
   mHidden: TArray<Boolean>;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mView := Default(TAtlasArchitectureView);
   mView.Fit(mModel, 800, 600);
   Assert.IsTrue(mView.Scale > 0);
@@ -460,7 +462,7 @@ var
   mHidden: TArray<Boolean>;
   mMain, mCache, mDb: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mMain := mModel.IndexOf('App.Main');
   mCache := mModel.IndexOf('App.Data.Cache');
   mDb := mModel.IndexOf('App.Data.Db');
@@ -491,7 +493,7 @@ var
   mEdge: Integer;
   mNames: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleComparisonAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleComparisonAnswer, mModel, mEnabled));
   Assert.IsTrue(mModel.Comparison.Present);
   Assert.AreEqual('C:\Projekt\stand.json', mModel.Comparison.Baseline);
   Assert.AreEqual('App', mModel.Comparison.BaselineTitle);
@@ -531,14 +533,14 @@ var
   mEnabled: Boolean;
   mAnswer: string;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.Comparison.Present);
   Assert.AreEqual('', mModel.Comparison.Error);
   Assert.AreEqual(0, mModel.Comparison.Count);
   // Unlesbarer Stand: die Übersicht kommt trotzdem, dazu die Meldung.
   mAnswer := SampleAnswer;
   mAnswer := Copy(mAnswer, 1, Length(mAnswer) - 1) + ',"comparisonError":"Architekturstand ist beschädigt"}';
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(mAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(mAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.Comparison.Present);
   Assert.AreEqual('Architekturstand ist beschädigt', mModel.Comparison.Error);
   Assert.AreEqual(6, Integer(Length(mModel.Units)));
@@ -596,7 +598,7 @@ var
 begin
   // Weg aus „Weg zwischen Symbolen“ (#1117): Wiederholungen und Units außerhalb des Umfangs fallen weg,
   // Data → Cache hat keine direkte Kante und wird über Db überbrückt.
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsTrue(mModel.RouteOf(TArray<string>.Create('App.Main', 'app.main', 'App.Data', 'System.SysUtils',
     'App.Data.Cache'), mUnits, mEdges));
   Assert.AreEqual('App.Main → App.Data → App.Data.Db → App.Data.Cache', mModel.RouteText(mUnits));
@@ -675,17 +677,17 @@ var
   mEnabled: Boolean;
   mAnswer: string;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.AreEqual(Double(1), mModel.Resolution, 1E-9);
   Assert.AreEqual(Integer(Length(mModel.Subsystems)), mModel.SubsystemCount);
   // Stand mit γ 1,0, aktueller mit 2,0: Hinweis im Vergleich.
   mAnswer := SampleResolutionAnswer;
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(mAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(mAnswer, mModel, mEnabled));
   Assert.AreEqual(Double(2), mModel.Resolution, 1E-9);
   Assert.AreEqual(Double(1), mModel.Comparison.BaselineResolution, 1E-9);
   Assert.AreEqual(Double(2), mModel.Comparison.Resolution, 1E-9);
   Assert.IsTrue(mModel.Comparison.ResolutionDiffers);
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleComparisonAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleComparisonAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.Comparison.ResolutionDiffers);
 end;
 
@@ -735,7 +737,7 @@ var
   mLast, mIndex: Integer;
   mOrder: TArray<Integer>;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleSplitAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleSplitAnswer, mModel, mEnabled));
   mLast := High(mModel.Subsystems);
   Assert.IsTrue(mLast >= 2, 'mindestens drei Teilsysteme');
   Assert.AreEqual('App', mModel.Subsystems[0].Parent);
@@ -753,7 +755,7 @@ begin
   Assert.AreEqual(mLast, mOrder[1]);
   Assert.AreEqual(1, mOrder[2]);
   // Ohne Nachteilung: Reihenfolge und Farben wie vor #1364.
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mOrder := mModel.LegendOrder;
   for mIndex := 0 to High(mOrder) do
   begin
@@ -784,9 +786,9 @@ var
   mEdge: TAtlasArchEdge;
   mInside, mOutside: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.HasFoundation);
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleFoundationAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleFoundationAnswer, mModel, mEnabled));
   Assert.IsTrue(mModel.HasFoundation);
   Assert.IsTrue(mModel.Subsystems[0].Foundation);
   Assert.IsFalse(mModel.Subsystems[1].Foundation);
@@ -819,7 +821,7 @@ var
   mMid: Integer;
   mUnit: TAtlasArchUnit;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAssignmentAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAssignmentAnswer, mModel, mEnabled));
   Assert.IsTrue(mModel.HasAssignment);
   Assert.StartsWith('Atlas bildet die Teilsysteme', mModel.Explanation);
   Assert.AreEqual(Double(0.25), mModel.MaxShare, 1E-9);
@@ -843,7 +845,7 @@ begin
   Assert.AreEqual(-1, mModel.RivalRow(mModel.IndexOf('Z.Own.U1')));
   Assert.AreEqual(-1, mModel.OwnRow(-1));
   // Ohne explainAssignment (wie SampleAnswer aus einer Anfrage ohne den Schalter): nichts.
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.HasAssignment);
   Assert.AreEqual('', mModel.Explanation);
 end;
@@ -866,7 +868,7 @@ var
   mRow: TAtlasArchAssignmentRow;
   mFound: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAssignmentFoundationAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAssignmentFoundationAnswer, mModel, mEnabled));
   Assert.AreEqual(Double(0), mModel.MaxShare, 1E-9);
   Assert.AreEqual(Double(0), mModel.MinCohesion, 1E-9);
   mU2 := mModel.IndexOf('App.Ui.U2');
@@ -882,11 +884,11 @@ begin
   Assert.IsTrue(mFound);
   Assert.AreEqual(-1, mModel.RivalRow(mU2));
   // Teilsystem außerhalb und falscher Aufbau: Antwort ungültig.
-  Assert.IsFalse(TAtlasArchitectureModel.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
     '"assignment":[[99,0,0],[', []), mModel, mEnabled));
-  Assert.IsFalse(TAtlasArchitectureModel.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
     '"assignment":[["a",0,0],[', []), mModel, mEnabled));
-  Assert.IsFalse(TAtlasArchitectureModel.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
+  Assert.IsFalse(TAtlasArchitectureAnswer.Parse(StringReplace(SampleAssignmentAnswer, '"assignment":[[',
     '"assignment":[[0,0],[', []), mModel, mEnabled));
 end;
 
@@ -899,14 +901,14 @@ var
   mItem: TJSONObject;
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAlignedAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAlignedAnswer, mModel, mEnabled));
   Assert.AreEqual('baseline', mModel.AlignedSource);
   Assert.AreEqual('2026-10-29 14:23', mModel.AlignedText);
   Assert.AreEqual(3, mModel.AlignedKept);
   // Farben aus "color": Index.B* behält die 1, obwohl es jetzt vorn steht.
   mIndex := mModel.Subsystems[mModel.Units[mModel.IndexOf('Index.B1')].Subsystem].ColorSlot;
   Assert.AreEqual(1, mIndex);
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.AreEqual('', mModel.AlignedSource);
   Assert.AreEqual('', mModel.AlignedText);
   mOptions := TAtlasArchitectureOptions.Create('project', True);

@@ -805,6 +805,8 @@ Atlas.Core.Processes.OutputLines.Tests
 Atlas.Core.Settings.BuildDebug.Tests
 Atlas.Plugin.Settings.KeyCodes.Tests
 Atlas.IDE.Analysis.Architecture.Model.Tests
+Atlas.IDE.Analysis.Architecture.Hosting.MapMarks.Tests
+Atlas.IDE.Analysis.Architecture.Hosting.MapState.Tests
 Atlas.IDE.Analysis.Hotspots.Model.Tests
 Atlas.UI.Debug.Deadlocks.Tests
 Atlas.UI.Debug.ParallelStacks.Tests

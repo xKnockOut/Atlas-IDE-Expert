@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Palette;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Palette;
 
 // Farben der Teilsysteme im Fenster „Atlas-Architektur“ wie in der HTML-Karte, je für helle und dunkle Themen,
 // ohne VCL und OTA: die Teile eines nachgeteilten Teilsystems (#1364) teilen eine Farbe in helleren und dunkleren

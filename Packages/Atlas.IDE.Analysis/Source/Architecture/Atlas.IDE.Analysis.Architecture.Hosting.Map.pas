@@ -29,9 +29,10 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.View,
-  Atlas.IDE.Analysis.Architecture.MapState,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
+  Atlas.IDE.Analysis.Architecture.Hosting.View,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapState,
   Atlas.Vcl.Controls.ZoomView;
 
 type

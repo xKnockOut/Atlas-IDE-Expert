@@ -43,9 +43,10 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Analysis.Architecture.MapState,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapState,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.Resolution,
   Atlas.IDE.Analysis.Architecture.Model.Tests,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment;
@@ -58,7 +59,7 @@ function ModelOf(const AAnswer: string): TAtlasArchitectureModel;
 var
   mEnabled: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(AAnswer, Result, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(AAnswer, Result, mEnabled));
 end;
 
 { TAtlasArchitectureAssignmentTests }

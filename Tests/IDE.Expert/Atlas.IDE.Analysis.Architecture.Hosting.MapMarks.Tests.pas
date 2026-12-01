@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.MapMarks.Tests;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapMarks.Tests;
 
 // Markierungen der Architekturkarte (#1118): zentrale Units, Kanten auf einem
 // Zyklus und neue Kanten gegenüber dem gespeicherten Stand (#1121).
@@ -24,15 +24,17 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.MapMarks,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapMarks,
   Atlas.IDE.Analysis.Architecture.Model.Tests;
 
 function ModelOf(const AAnswer: string): TAtlasArchitectureModel;
 var
   mEnabled: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(AAnswer, Result, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(AAnswer, Result, mEnabled));
 end;
 
 procedure TAtlasArchitectureMapMarksTests.MarksCentralUnitsAndCycleEdges;

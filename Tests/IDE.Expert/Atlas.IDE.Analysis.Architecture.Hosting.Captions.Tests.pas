@@ -33,7 +33,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.Architecture.Model,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.Captions;
 
 /// <summary>Modell mit den Units App.Main und App.Data.</summary>

@@ -7,7 +7,8 @@
 interface
 
 uses
-  Atlas.IDE.Analysis.Architecture.Model;
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 type
   /// <summary>Texte der Architekturansicht aus dem Modell, ohne Steuerelemente.</summary>
@@ -37,8 +38,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
-  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 
 { TAtlasArchitectureTexts }
 

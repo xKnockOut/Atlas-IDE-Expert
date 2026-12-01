@@ -18,7 +18,8 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Analysis.Architecture.Model;
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 type
   TAtlasArchitectureAssignment = class
@@ -60,8 +61,7 @@ uses
   System.UITypes,
   Winapi.Windows,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 
 { TAtlasArchitectureAssignment }
 

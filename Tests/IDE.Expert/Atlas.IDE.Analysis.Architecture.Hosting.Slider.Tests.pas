@@ -45,7 +45,7 @@ uses
   System.Classes,
   Winapi.Windows,
   Vcl.Controls,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   /// <summary>Zugang zu den geschützten Maus- und Tastenmethoden.</summary>

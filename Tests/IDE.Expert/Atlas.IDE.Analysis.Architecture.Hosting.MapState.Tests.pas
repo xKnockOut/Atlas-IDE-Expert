@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.MapState.Tests;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapState.Tests;
 
 // Zustand der Architekturkarte (#1118) ohne VCL: Weg über uses und fester Weg
 // (#1117), Neusuche beim Ausblenden und beim Schalter implementation-uses,
@@ -30,8 +30,10 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.MapState,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapState,
   Atlas.IDE.Analysis.Architecture.Model.Tests;
 
 type
@@ -46,7 +48,7 @@ function SampleModel: TAtlasArchitectureModel;
 var
   mEnabled: Boolean;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAnswer, Result, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, Result, mEnabled));
 end;
 
 function CountChange(ACounter: TCounter): TProc;

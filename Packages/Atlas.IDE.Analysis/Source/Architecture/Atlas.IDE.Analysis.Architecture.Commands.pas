@@ -8,28 +8,14 @@
 
 interface
 
-type
-  /// <summary>Optionen der Befehle atlas.architecture und atlas.architecture.saveReport.</summary>
-  TAtlasArchitectureOptions = record
-    /// <summary>"projectGroup" oder "project".</summary>
-    Scope: string;
-    IncludeLibrary: Boolean;
-    /// <summary>Pfad eines gespeicherten Stands (#1121); '' = architecture.baseline bzw. keiner.</summary>
-    CompareWith: string;
-    /// <summary>False: auch nicht mit architecture.baseline vergleichen.</summary>
-    Compare: Boolean;
-    /// <summary>Feinheit γ für diesen Aufruf (#1366); 0 = architecture.grouping.resolution des Servers.</summary>
-    Resolution: Double;
-    /// <summary>Einmal ohne Angleichung an den vorigen Stand rechnen (#1367, „Teilsysteme neu benennen“).</summary>
-    RenameSubsystems: Boolean;
-    /// <summary>Umfang und Bibliotheks-Units, Vergleich mit architecture.baseline, Feinheit des Servers.</summary>
-    class function Create(const AScope: string; AIncludeLibrary: Boolean): TAtlasArchitectureOptions; static;
-  end;
+uses
+  Atlas.IDE.Analysis.Architecture.Contract;
 
+type
   TAtlasArchitectureCommands = class
   public const
-    cCommand = 'atlas.architecture';
-    cSaveCommand = 'atlas.architecture.saveReport';
+    cCommand = cAtlasArchitectureCommand;
+    cSaveCommand = cAtlasArchitectureSaveCommand;
   public
     /// <summary>[uri, {"scope", "includeLibraryUnits", "format": "json"}] für atlas.architecture.</summary>
     class function Arguments(const AProjectUri, AScope: string; AIncludeLibrary: Boolean): string; overload; static;
@@ -58,22 +44,8 @@ type
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  System.JSON,
-  Atlas.IDE.Analysis.Architecture.Resolution;
-
-{ TAtlasArchitectureOptions }
-
-class function TAtlasArchitectureOptions.Create(const AScope: string;
-  AIncludeLibrary: Boolean): TAtlasArchitectureOptions;
-begin
-  Result.Scope := AScope;
-  Result.IncludeLibrary := AIncludeLibrary;
-  Result.CompareWith := '';
-  Result.Compare := True;
-  Result.Resolution := 0;
-  Result.RenameSubsystems := False;
-end;
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443),
+  System.JSON;
 
 { TAtlasArchitectureCommands }
 
@@ -185,3 +157,4 @@ begin
 end;
 
 end.
+

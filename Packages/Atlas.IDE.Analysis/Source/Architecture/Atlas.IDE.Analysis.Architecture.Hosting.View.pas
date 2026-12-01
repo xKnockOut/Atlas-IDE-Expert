@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.View;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.View;
 
 // Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureView rechnet die
 // Karte zwischen Lage (Koordinaten des Servers, TAtlasArchitectureModel) und
@@ -8,7 +8,8 @@
 interface
 
 uses
-  Atlas.IDE.Analysis.Architecture.Model;
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 type
   TAtlasArchitectureView = record

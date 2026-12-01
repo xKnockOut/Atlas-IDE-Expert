@@ -54,7 +54,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Vcl.Menus,
-  Atlas.IDE.Analysis.Architecture.Model,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
   Atlas.IDE.Analysis.Architecture.Hosting.Slider;
 
@@ -255,7 +256,7 @@ uses
   System.Math,
   System.Types,
   Vcl.Dialogs,
-  Atlas.IDE.Analysis.Architecture.MapState,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapState,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
   Atlas.IDE.Analysis.Architecture.Hosting.Captions,
@@ -265,8 +266,7 @@ uses
   Atlas.Vcl.Theme.Scaling,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Menus,
-  Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Analysis.Architecture.Resolution;
+  Atlas.Vcl.Controls.Helpers;
 
 {$R *.dfm}
 

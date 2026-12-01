@@ -77,9 +77,10 @@ uses
   Vcl.Controls,
   Vcl.Menus,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.IDE.Analysis.Architecture.MapState,
+  Atlas.IDE.Analysis.Architecture.Hosting.MapState,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.Resolution,
   Atlas.IDE.Analysis.Architecture.Model.Tests,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment;
 
@@ -113,7 +114,7 @@ begin
       FOpened := AFileName;
       FLine := ALine;
     end;
-  TAtlasArchitectureModel.Parse(SampleAnswer, mModel, mEnabled);
+  TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled);
   FFrame.SetModel(mModel);
 end;
 
@@ -318,7 +319,7 @@ var
   mText: string;
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleComparisonAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleComparisonAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   mText := Joined(FFrame.ListText(TAtlasArchFrameList.Comparison));
   Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeNewCycles, [1]), mText) > 0,
@@ -384,7 +385,7 @@ begin
   // Unlesbarer Stand: Meldung im Reiter und in der Statuszeile, die Übersicht bleibt.
   mAnswer := SampleAnswer;
   mAnswer := Copy(mAnswer, 1, Length(mAnswer) - 1) + ',"comparisonError":"Architekturstand ist beschädigt"}';
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(mAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(mAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   Assert.IsTrue(Pos('beschädigt', FFrame.Parts.CompareInfo.Caption) > 0);
   Assert.IsTrue(Pos('beschädigt', FFrame.Parts.Status.Caption) > 0);
@@ -481,10 +482,10 @@ var
 begin
   mNote := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureComparisonResolution,
     [TAtlasArchResolution.Text(1, FormatSettings), TAtlasArchResolution.Text(2, FormatSettings)]);
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleResolutionAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleResolutionAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   Assert.IsTrue(ContainsStr(FFrame.Parts.CompareInfo.Caption, mNote), FFrame.Parts.CompareInfo.Caption);
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleComparisonAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleComparisonAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   Assert.IsFalse(ContainsStr(FFrame.Parts.CompareInfo.Caption, mNote), FFrame.Parts.CompareInfo.Caption);
 end;
@@ -497,7 +498,7 @@ var
   mFirst, mLine: string;
   mLines: TArray<string>;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleSplitAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleSplitAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   mLast := High(mModel.Subsystems);
   // Menü: Überschrift „App (nachgeteilt in 2 Teile)“, darunter die beiden Teile eingerückt.
@@ -535,7 +536,7 @@ var
   mToggle: TMenuItem;
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleFoundationAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleFoundationAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   // Reiter: „Fundament (n Units, übergreifende Fundamente)“, darunter zuerst die Regel.
   Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureFoundationLine, ['Fundament',
@@ -567,7 +568,7 @@ var
   mEnabled: Boolean;
   mMid: Integer;
 begin
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAssignmentAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAssignmentAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   mMid := FFrame.Model.IndexOf('Z.Own.Mid');
   // Reiter „Teilsysteme“: knappe Unit markiert, Fragezeichen mit Erklärung.
@@ -611,7 +612,7 @@ var
 begin
   // Ohne Angleichung kein Zusatz.
   Assert.AreEqual(0, Pos('angeglichen', FFrame.Parts.Status.Caption));
-  Assert.IsTrue(TAtlasArchitectureModel.Parse(SampleAlignedAnswer, mModel, mEnabled));
+  Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAlignedAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusAlignedBaseline,
     ['2026-10-29 14:23']),

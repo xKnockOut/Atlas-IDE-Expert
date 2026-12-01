@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.Architecture.MapMarks;
+﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapMarks;
 
 // Aus den Daten der Architekturkarte (#1118) abgeleitete Markierungen, ohne
 // VCL: zentrale Units, Kanten auf einem Zyklus und Kanten, die gegenüber dem
@@ -10,7 +10,8 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Analysis.Architecture.Model;
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 type
   TAtlasArchitectureMapMarks = class
