@@ -2,7 +2,7 @@
 
 // Datentypen der Willkommensseite als Vertrag (#1443): Was die Quellen der Bereiche (Atlas.UI.Welcome.Contract) in
 // ihren Signaturen tragen, und der Zugriff auf die Registry für die Sicherung des Layouts. Die bisherigen Units
-// unter Core/Welcome führen die Namen als Alias weiter und behalten die Logik (Berechnung, JSON).
+// unter Core führen die Namen als Alias weiter und behalten die Logik (Berechnung, JSON).
 
 interface
 

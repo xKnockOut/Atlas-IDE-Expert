@@ -118,7 +118,13 @@ Packages/
     Source/<Feature>/              Versionsverwaltung (Git, SVN), Quelltext in Atlas.IDE.Base und AtlasServer
   Atlas.IDE.Base/
     Atlas.IDE.Base.dpk/.dproj
-    Source/Core/  Source/UI/  Source/IDE/   (Schichten des Plugins, #406)
+    Source/Core/  Source/UI/  Source/IDE/   (Schichten des Plugins, #406), darunter ein Ordner je Feature
+    Source/Foundation/             Verträge zwischen Modulen
+  Atlas.IDE.<Modul>/
+    Atlas.IDE.<Modul>.dpk/.dproj
+    Source/Core/  Source/UI/  Source/IDE/   Units des Hauptfeatures direkt in der Schicht (kein Ordner, der das
+                                   Modul wiederholt); weitere Features des Moduls je in einem Unterordner
+                                   (z. B. Atlas.IDE.Search: Source/IDE/Query, Source/IDE/UnitSearch)
 Application/
   AtlasServer.dpr/.dproj
   Source/
