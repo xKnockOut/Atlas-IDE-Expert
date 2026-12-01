@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches.Tests;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsBranches.Tests;
 
 // Unterpunkt „Versionsverwaltung“ des Issue-Trackers (#1903): gehört dem Tracker, nur mit Versionsverwaltung.
 
@@ -25,7 +25,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.UI.Settings.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches;
+  Atlas.IDE.Tracker.Shell.SettingsBranches;
 
 { TAtlasTrackerBranchSectionTests }
 

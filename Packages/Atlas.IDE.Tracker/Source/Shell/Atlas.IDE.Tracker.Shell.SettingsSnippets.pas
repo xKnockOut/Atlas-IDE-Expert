@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsSnippets;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsSnippets;
 
 // Textbausteine des Kommentar-Editors (#1278) auf der Seite Issue-Tracker:
 // Tabelle mit Name und Text, darunter die gewählte Zeile und die Knöpfe
@@ -13,7 +13,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Issues.SettingsTables,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows;
 
 type
   /// <summary>Steuerelemente der Textbausteine.</summary>
@@ -56,7 +56,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 const

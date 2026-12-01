@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsWorkflow;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsWorkflow;
 
 // Zustand im Tracker (#1266) auf der Seite Issue-Tracker: Schalter, Felder
 // und Zustände mit Werten vom Tracker (Klapplisten), Vorlagen der Kommentare
@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows;
 
 type
   /// <summary>Steuerelemente des Zustands im Tracker.</summary>
@@ -97,7 +97,7 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.Vcl.Theme.Service;
 
 const

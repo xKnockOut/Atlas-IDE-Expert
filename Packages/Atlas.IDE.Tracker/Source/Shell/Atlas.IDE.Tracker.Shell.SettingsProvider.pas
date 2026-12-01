@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Adapters.Settings;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsProvider;
 
 // Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
 // (#1455), Rolle Adapters für IAtlasSettingsSectionProvider aus
@@ -67,10 +67,10 @@ uses
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches,
+  Atlas.IDE.Tracker.Shell.QueryDialog,
+  Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const

@@ -1,15 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
+﻿unit Atlas.IDE.Tracker.Shell.Texts;
 
-// Oberflächentexte des Trackers für Tracker-Seiten der Einstellungen und Abfrage-Dialog, auf Deutsch und
-// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+// Texte der Shell des Trackers: Optionsseiten „Issue-Tracker“ und Befehlsnamen, auf Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
 
 interface
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasOptionsTextId = (
-    SettingsIssuesTracker, SettingsIssuesTrackerTeam, SettingsIssuesQuery, SettingsIssuesStart,
+  TAtlasOptionsTextId = (SettingsIssuesTracker, SettingsIssuesTrackerTeam, SettingsIssuesQuery, SettingsIssuesStart,
     SettingsIssuesStartBranch, SettingsIssuesStartRemember, SettingsIssuesBranchPattern, SettingsIssuesBranchBase,
     SettingsIssuesCommitPattern, SettingsTrackerLogin, SettingsIssuesConnections, SettingsIssuesConnectionName,
     SettingsIssuesConnectionProvider, SettingsIssuesConnectionUrl, SettingsIssuesConnectionToken,
@@ -20,18 +19,17 @@ type
     SettingsIssuesConnectionRemoveToken, TrackerTokenMissing, TrackerTokenSaved, TrackerTokenVerified,
     TrackerTokenRejected, TrackerTokenUnreachable, TrackerTokenUnexpected, TrackerTokenUnexpectedStatus,
     TrackerTokenChecking, SettingsIssuesPreview, SettingsIssuesPreviewComments, SettingsIssuesProjects,
-    SettingsIssuesProjectConnection, SettingsIssuesProjectProject, SettingsIssuesProjectCoveredHint,
-    SettingsIssuesProjectsHint, SettingsIssuesProjectNoConnection, SettingsIssuesProjectConnectionMissing,
-    SettingsIssuesQueries, SettingsIssuesQueryName, SettingsIssuesQueryNew, SettingsIssuesQueryAny,
-    SettingsIssuesQueriesHint, SettingsIssuesQueryNameTaken, SettingsIssuesQueryEmpty, SettingsIssuesQueryPicker,
-    SettingsIssuesQueriesNone, SettingsIssuesQueryEdit, QueryDialogTitle, QueryDialogTemplate,
-    QueryDialogTemplatePick, QueryDialogTest, QueryDialogTesting, QueryDialogOk, QueryDialogCancel, QueryTestFound,
-    QueryTestFoundMore, QueryTestEmpty, QueryTestTipGerman, QueryTestNoToken, QueryTestNotConfigured,
-    QueryTestRejected, QueryTestProjectUnknown, QueryTestQueryRejected, QueryTestUnreadable, QueryTestServerError,
-    QueryTestUnreachable, QueryTestSent, TrackerTemplateCurrentSprint, TrackerTemplateCreatedByMe,
-    TrackerTemplateRecentlyChanged, TrackerLanguageGerman, TrackerLanguageEnglish, SettingsIssuesCreate,
-    SettingsIssuesCreateIncludeCode, SettingsIssuesCreateTemplates, SettingsIssuesGitHubTemplateFields,
-    SettingsIssuesCodeLinks, SettingsIssuesBlameLinks,
+    SettingsIssuesProjectCoveredHint, SettingsIssuesProjectsHint, SettingsIssuesProjectNoConnection,
+    SettingsIssuesProjectConnectionMissing, SettingsIssuesQueries, SettingsIssuesQueryName, SettingsIssuesQueryNew,
+    SettingsIssuesQueryAny, SettingsIssuesQueriesHint, SettingsIssuesQueryNameTaken, SettingsIssuesQueryEmpty,
+    SettingsIssuesQueryPicker, SettingsIssuesQueriesNone, SettingsIssuesQueryEdit, QueryDialogTitle,
+    QueryDialogTemplate, QueryDialogTemplatePick, QueryDialogTest, QueryDialogTesting, QueryDialogOk,
+    QueryDialogCancel, QueryTestFound, QueryTestFoundMore, QueryTestEmpty, QueryTestTipGerman, QueryTestNoToken,
+    QueryTestNotConfigured, QueryTestRejected, QueryTestProjectUnknown, QueryTestQueryRejected, QueryTestUnreadable,
+    QueryTestServerError, QueryTestUnreachable, QueryTestSent, TrackerTemplateCurrentSprint,
+    TrackerTemplateCreatedByMe, TrackerTemplateRecentlyChanged, TrackerLanguageGerman, TrackerLanguageEnglish,
+    SettingsIssuesCreate, SettingsIssuesCreateIncludeCode, SettingsIssuesCreateTemplates,
+    SettingsIssuesGitHubTemplateFields, SettingsIssuesCodeLinks, SettingsIssuesBlameLinks,
     SettingsIssuesBlameMaxRevisions, SettingsIssuesPreviewChecklists, SettingsIssuesChecklistStatus,
     SettingsIssuesPreviewLinks, SettingsIssuesWarnBlocked, SettingsIssuesBoard, SettingsIssuesBoardConfirmMove,
     SettingsIssuesBoardOnlyMine, SettingsIssuesSprintBurndown, SettingsIssuesSprintCompare,
@@ -48,21 +46,28 @@ type
     SettingsIssuesNotifyScopeAssigned, SettingsIssuesNotifyScopeCreated, SettingsIssuesNotifyScopeWatched,
     SettingsIssuesAttach, SettingsIssuesAttachLogFiles, SettingsIssuesAttachMaxImageWidth,
     SettingsIssuesAttachRaiseProgram, SettingsIssuesProjectPicker, SettingsIssuesAllProjects,
-    SettingsIssuesAllProjectsPerGroup, SettingsIssuesSuggestPaths, SettingsIssuesPaths,
-    SettingsIssuesPathsOwnFolder, SettingsIssuesPathsMore, SettingsIssuesPathsAdd, SettingsIssuesPathsCheck,
-    SettingsIssuesPathsSuggest, SettingsIssuesPathsChecking, SettingsIssuesPathsFound, SettingsIssuesPathsNone,
-    SettingsIssuesPathsHint, SettingsIssuesEndFields, SettingsIssuesEndTime, SettingsIssuesConnectionEndFields,
-    SettingsIssuesReopened, SettingsIssuesReviewStates, SettingsIssuesConnectionReviewStates,
-    SettingsIssuesReviewBuild, SettingsIssuesReviewComment, SettingsIssuesIdeColors, SettingsIssuesStatusState,
-    SettingsIssuesSprintOnStart, SettingsIssuesSprintAsk, SettingsIssuesSprintAlways, SettingsIssuesSprintNever,
-    SettingsIssuesFlowMap, SettingsIssuesFlowMapDays, SettingsIssuesFlowMapStuckDays,
-    SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors);
+    SettingsIssuesAllProjectsPerGroup, SettingsIssuesSuggestPaths, SettingsIssuesPaths, SettingsIssuesPathsOwnFolder,
+    SettingsIssuesPathsMore, SettingsIssuesPathsAdd, SettingsIssuesPathsCheck, SettingsIssuesPathsSuggest,
+    SettingsIssuesPathsChecking, SettingsIssuesPathsHint, SettingsIssuesEndFields, SettingsIssuesEndTime,
+    SettingsIssuesConnectionEndFields, SettingsIssuesReopened, SettingsIssuesReviewStates,
+    SettingsIssuesConnectionReviewStates, SettingsIssuesReviewBuild, SettingsIssuesReviewComment,
+    SettingsIssuesIdeColors, SettingsIssuesStatusState, SettingsIssuesSprintOnStart, SettingsIssuesSprintAsk,
+    SettingsIssuesSprintAlways, SettingsIssuesSprintNever, SettingsIssuesFlowMap, SettingsIssuesFlowMapDays,
+    SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors);
 
   TAtlasOptionsStrings = class
   public
     class function Text(AId: TAtlasOptionsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOptionsTextId; const AArgs: array of const): string; static;
+  end;
+
+  TAtlasCommandsTextId = (AttachCommand, BoardCommand, BoardViewMenu, FlowCommand, FlowViewMenu, BlameIssuesCommand,
+    IssuePreviewCommand, TimeOpenCommand, MenuGroupTracker);
+
+  TAtlasCommandsStrings = class
+  public
+    class function Text(AId: TAtlasCommandsTextId): string; static;
   end;
 
 implementation
@@ -72,7 +77,7 @@ uses
   Atlas.Plugin.Localization.Strings;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasOptionsTextId] of string = (
+  cOptionsTexts: array[TAtlasLanguage, TAtlasOptionsTextId] of string = (
     ('Anbieter:',
      'wie in der .atlas',
      'Abfrage',
@@ -113,8 +118,6 @@ const
      'Klick auf ein Issue öffnet die Vorschau „Atlas-Issue“ (Strg+Klick: Browser)',
      'Kommentare in der Vorschau laden',
      'Projekte',
-     'Verbindung',
-     'Tracker-Projekt',
      'Das Projekt hat eine .atlas mit tracker; sie gilt vor dieser Zeile.',
      'Für Projekte ohne tracker in der .atlas: Es gilt die Zeile für genau diese .dproj, sonst die für die ' +
      'geöffnete .groupproj, sonst der längste passende Ordner.',
@@ -227,8 +230,6 @@ const
      'Prüfen',
      'Vorschlagen …',
      'Prüfe die Arbeitskopien …',
-     '%s: %s, %s',
-     '%s: keine Arbeitskopie',
      'Eine je Zeile; die erste ist die Haupt-Arbeitskopie („Beginnen“ legt dort den Branch an), weitere gehen mit vcs.externals.branch mit. Leer = Ordner aus „Gilt für“.',
      'Felder im Beenden-Dialog (mit Komma getrennt):',
      'Erfasste Zeit im Beenden-Dialog buchen',
@@ -289,8 +290,6 @@ const
      'Clicking an issue opens the “Atlas issue” preview (Ctrl+click: browser)',
      'Load comments in the preview',
      'Projects',
-     'Connection',
-     'Tracker project',
      'The project has an .atlas with tracker; it applies before this row.',
      'For projects without tracker in the .atlas: the row for exactly this .dproj applies, otherwise the one ' +
      'for the open .groupproj, otherwise the longest matching folder.',
@@ -403,8 +402,6 @@ const
      'Check',
      'Suggest…',
      'Checking the working copies…',
-     '%s: %s, %s',
-     '%s: no working copy',
      'One per line; the first is the main working copy (“Start” creates the branch there), further ones follow with vcs.externals.branch. Empty = folder from “Applies to”.',
      'Fields in the finish dialog (comma-separated):',
      'Book tracked time in the finish dialog',
@@ -430,12 +427,40 @@ const
 
 class function TAtlasOptionsStrings.Text(AId: TAtlasOptionsTextId): string;
 begin
-  Result := cTexts[TAtlasStrings.Language, AId];
+  Result := cOptionsTexts[TAtlasStrings.Language, AId];
 end;
 
 class function TAtlasOptionsStrings.Fmt(AId: TAtlasOptionsTextId; const AArgs: array of const): string;
 begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+  Result := Format(cOptionsTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cCommandsTexts: array[TAtlasLanguage, TAtlasCommandsTextId] of string = (
+    ('An Issue anhängen …',
+     'Board',
+     'Board',
+     'Ablauf-Karte',
+     'Ablauf',
+     'Issues zu dieser Methode',
+     'Issue anzeigen …',
+     'Offene Zeitbuchungen …',
+     'Issue-Tracker'),
+    ('Attach to issue …',
+     'Board',
+     'Board',
+     'Flow map',
+     'Flow',
+     'Issues for this method',
+     'Show issue…',
+     'Pending time entries …',
+     'Issue tracker'));
+
+{ TAtlasCommandsStrings }
+
+class function TAtlasCommandsStrings.Text(AId: TAtlasCommandsTextId): string;
+begin
+  Result := cCommandsTexts[TAtlasStrings.Language, AId];
 end;
 
 end.

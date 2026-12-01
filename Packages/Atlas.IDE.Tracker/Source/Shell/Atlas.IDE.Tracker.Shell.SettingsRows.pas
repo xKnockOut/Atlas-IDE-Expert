@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsRows;
 
 // Bausteine für den Abschnitt Issue-Tracker im Optionsdialog (#1455):
 // - TAtlasTrackerSettingsRows legt Zeilen über IAtlasSettingsSectionHost an
@@ -6,7 +6,7 @@
 //   Hinweise). Eigene Steuerelemente gehören einem Besitzer, den Detach
 //   freigibt; danach legt nichts mehr Zeilen an.
 // - TAtlasTrackerSettingsHooks: Haken zur IDE (Token, Prüfung, Projekt, Werte
-//   vom Tracker …). Atlas.IDE.Tracker.Adapters.Settings setzt sie; ohne Haken keine
+//   vom Tracker …). Atlas.IDE.Tracker.Shell.SettingsProvider setzt sie; ohne Haken keine
 //   Prüfung, kein Token. Der Abschnitt gibt sie in Close frei (Regel 3).
 
 interface
@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
+  Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type

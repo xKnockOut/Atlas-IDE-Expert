@@ -1,11 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsBranches;
 
 // Unterpunkt „Versionsverwaltung“ des Issue-Trackers im Optionsdialog (#1903): „Beginnen“, Branch-Muster, Basis des
 // Branchs und Commit-Präfix (issues.*, x-node issues.vcs). Sie gehören zur Arbeit an einem Issue, wirken aber nur
 // mit der Versionsverwaltung. Fehlt sie, legt der Anbieter keinen Abschnitt an: Der Unterpunkt fällt weg, die
 // Werte bleiben gespeichert. Ob sie da ist, fragt Available; das setzt die Composition über den Vertrag der
 // Versionsverwaltung (Atlas.UI.* bindet keine Atlas.IDE-Units ein). Den Namen des Moduls kennt der Tracker nicht.
-// Angemeldet wird der Abschnitt über TAtlasIdeTrackerBranchSettings (Atlas.IDE.Tracker.Adapters.Settings).
+// Angemeldet wird der Abschnitt über TAtlasIdeTrackerBranchSettings (Atlas.IDE.Tracker.Shell.SettingsProvider).
 
 interface
 
@@ -40,7 +40,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
+  Atlas.IDE.Tracker.Shell.Texts;
 
 { TAtlasTrackerBranchSection }
 

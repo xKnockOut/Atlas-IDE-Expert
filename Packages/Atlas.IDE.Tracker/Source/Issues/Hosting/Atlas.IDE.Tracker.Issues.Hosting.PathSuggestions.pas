@@ -48,8 +48,8 @@ uses
   Atlas.VersionControl.Repository.WorkingCopies,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cGitEntry = '.git';
@@ -85,7 +85,7 @@ begin
   mVcs := VcsOf(AFolder);
   if mVcs = nil then
   begin
-    Exit(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesPathsNone, [AFolder]));
+    Exit(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsNone, [AFolder]));
   end;
   mBranch := '';
   if mVcs.Head(mHead) = TAtlasVcsOutcome.Ok then
@@ -96,7 +96,7 @@ begin
       mBranch := mHead.ShortRevision(mVcs.Kind);
     end;
   end;
-  Result := TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesPathsFound,
+  Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsFound,
     [AFolder, AtlasVcsKindName(mVcs.Kind), mBranch]);
 end;
 
@@ -309,7 +309,7 @@ begin
     // Ohne Versionsverwaltung: jeder Ordner ohne Arbeitskopie.
     for mMissing in mFolders do
     begin
-      mLines := mLines + [TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesPathsNone, [mMissing])];
+      mLines := mLines + [TAtlasIssueStrings.Fmt(TAtlasIssueTextId.SettingsIssuesPathsNone, [mMissing])];
     end;
     ADone(mLines);
   end;

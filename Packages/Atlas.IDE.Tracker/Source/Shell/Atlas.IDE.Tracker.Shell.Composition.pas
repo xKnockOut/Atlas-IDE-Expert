@@ -8,7 +8,7 @@
 //   Palette (Atlas.IDE.Tracker.Shell.Parts),
 // - den Zugang zum Tracker (IAtlasTrackerAccess) ab der Anmeldung, auch
 //   ausgeschaltet für den Abschnitt „Issue-Tracker“ im Optionsdialog
-//   (Atlas.IDE.Tracker.Adapters.Settings, damit man es einstellen kann).
+//   (Atlas.IDE.Tracker.Shell.SettingsProvider, damit man es einstellen kann).
 // Rollen (#1455, #1443): Anmeldespeicher (TAtlasCiCredentialStore),
 // HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (YouTrack, GitHub,
 // Jenkins) entstehen nur in dieser Unit und gehen als Schnittstellen an
@@ -46,8 +46,8 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Tracker.Issues.Access,
   Atlas.IDE.Tracker.Shell.Parts,
-  Atlas.IDE.Tracker.Adapters.Settings,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches,
+  Atlas.IDE.Tracker.Shell.SettingsProvider,
+  Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.UI.Settings.Contract,
   Atlas.IDE.Tracker.Adapters.Access,

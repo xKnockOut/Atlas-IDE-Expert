@@ -8,7 +8,7 @@
 // - Teile der Oberfläche: Verbindungen (#1260), Projekte (#1261), Abfragen
 //   (#1262), Allgemein, Zustand im Tracker (#1266), Textbausteine (#1278).
 // - TAtlasTrackerSettingsHooks: Netz, Anmeldespeicher und Projekt der IDE;
-//   sie setzt Atlas.IDE.Tracker.Adapters.Settings. Ohne Haken: keine Prüfung, kein
+//   sie setzt Atlas.IDE.Tracker.Shell.SettingsProvider. Ohne Haken: keine Prüfung, kein
 //   Token.
 // Close gibt Teile, Steuerelemente und Haken frei; danach erreicht den
 // Abschnitt nichts mehr (Regel 3).
@@ -22,13 +22,13 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.SettingsTables,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsConnections,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsProjects,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsQueries,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsSnippets,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsWorkflow,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Shell.SettingsConnections,
+  Atlas.IDE.Tracker.Shell.SettingsProjects,
+  Atlas.IDE.Tracker.Shell.SettingsQueries,
+  Atlas.IDE.Tracker.Shell.SettingsSnippets,
+  Atlas.IDE.Tracker.Shell.SettingsWorkflow,
+  Atlas.IDE.Tracker.Shell.SettingsGeneral;
 
 type
   TAtlasTrackerSettingsSection = class(TAtlasSettingsSection)

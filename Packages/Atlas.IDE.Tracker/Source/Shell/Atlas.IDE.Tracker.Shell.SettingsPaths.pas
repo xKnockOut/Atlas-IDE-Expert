@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsPaths;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsPaths;
 
 // Feld „Arbeitskopien“ der Tabelle Projekte auf der Seite Issue-Tracker
 // (#1926): ein Ordner je Zeile, der erste ist die
@@ -15,7 +15,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
+  Atlas.IDE.Tracker.Shell.SettingsRows,
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
 
 type
@@ -69,7 +69,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
+  Atlas.IDE.Tracker.Shell.Texts;
 
 const
   cLineBreak = #13#10;

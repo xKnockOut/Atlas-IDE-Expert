@@ -27,8 +27,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Texttabellen der Issue-Ansichten (Issue bis Anhänge).</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsGeneral;
 
 // Übrige Schalter der Seite Issue-Tracker: Anbieter, „Beginnen“, Muster für
 // Branch und Commit, Vorschau, Verweise im Code, Zeiterfassung (#1267),
@@ -12,8 +12,8 @@ interface
 uses
   Vcl.StdCtrls,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Shell.SettingsRows;
 
 type
   /// <summary>Gebundene Schalter, Zahlen, Textzeilen und Auswahlen.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsConnections;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsConnections;
 
 // Tabelle Verbindungen der Seite Issue-Tracker (#1260): Name,
 // Anbieter, Adresse und Zustand des Tokens, darunter die gewählte Zeile mit
@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows;
 
 type
   /// <summary>Steuerelemente der Tabelle Verbindungen.</summary>
@@ -93,7 +93,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings;
+  Atlas.IDE.Tracker.Shell.Texts;
 
 const
   cNameColumn = 110;

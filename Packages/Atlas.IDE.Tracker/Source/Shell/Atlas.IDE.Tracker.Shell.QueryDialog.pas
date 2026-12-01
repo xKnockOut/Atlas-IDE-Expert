@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.QueryDialog;
+﻿unit Atlas.IDE.Tracker.Shell.QueryDialog;
 
 // Dialog „Abfrage bearbeiten“ (#1263) aus der Tabelle „Abfragen“ der Seite
 // Issue-Tracker (#1262): Name, Verbindung, Tracker-Projekt, Abfrage, Vorlagen
@@ -126,7 +126,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
@@ -195,9 +195,9 @@ begin
   FView.Name := TEdit.Create(Self);
   AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryName), FView.Name);
   FView.Connection := TAtlasChoiceBox.Create(Self);
-  AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectConnection), FView.Connection);
+  AddRow(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectConnection), FView.Connection);
   FView.Project := TEdit.Create(Self);
-  AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectProject), FView.Project);
+  AddRow(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject), FView.Project);
   FView.Template := TAtlasChoiceBox.Create(Self);
   AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.QueryDialogTemplate), FView.Template);
   FView.Query := TEdit.Create(Self);

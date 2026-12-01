@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Tests;
+﻿unit Atlas.IDE.Tracker.Shell.QueryDialog.Tests;
 
 // Tests des Dialogs „Abfrage bearbeiten“ (#1263) ohne Netz: Felder, Vorlagen
 // je Verbindung und Sprache, „Testen“ über einen Haken mit fester Antwort,
@@ -36,9 +36,9 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.QueryTest,
   Atlas.IDE.Tracker.Issues.Templates,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
+  Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 function Connections: TArray<TAtlasTrackerConnection>;

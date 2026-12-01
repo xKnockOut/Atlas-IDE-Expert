@@ -8,7 +8,7 @@
   "Packages/Atlas.IDE.Rules/Source/UI/Atlas.UI.Rules.Editor.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.SettingsRows.pas": {
+  "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.VersionControl/Source/UI/Atlas.UI.VersionControl.SettingsBranch.pas": {

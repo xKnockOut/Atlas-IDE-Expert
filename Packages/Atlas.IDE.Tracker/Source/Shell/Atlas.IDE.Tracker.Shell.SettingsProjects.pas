@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsProjects;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsProjects;
 
 // Tabelle Projekte der Seite Issue-Tracker (#1261): Zuordnung
 // Delphi-Projekt → Tracker-Projekt. Zeilen aus der .atlas sind
@@ -18,8 +18,8 @@ uses
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsPaths,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsPaths,
+  Atlas.IDE.Tracker.Shell.SettingsRows;
 
 type
   /// <summary>Steuerelemente der Tabelle Projekte.</summary>
@@ -84,8 +84,9 @@ uses
   Vcl.Graphics,
   Vcl.Dialogs,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.Vcl.Theme.Service;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cMatchColumn = 230;
@@ -140,9 +141,9 @@ begin
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FView.List.OnCustomDrawItem := DrawItem;
   FRows.AddColumn(FView.List, TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectMatch), cMatchColumn);
-  FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectConnection),
+  FRows.AddColumn(FView.List, TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectConnection),
     cConnectionColumn);
-  FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectProject),
+  FRows.AddColumn(FView.List, TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     cProjectColumn);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesPaths), cPathsColumn);
   FRows.AddColumn(FView.List, TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectSource), cSourceColumn);
@@ -155,10 +156,10 @@ begin
     TRows.cWideWidth), FAnchor);
   FView.Connection := TAtlasChoiceBox.Create(FRows.Owner);
   FView.Connection.OnChange := ConnectionChange;
-  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectConnection),
+  FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectConnection),
     FView.Connection, TRows.cFieldWidth), FAnchor);
   FView.Project := FRows.NewEdit(ProjectChange);
-  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectProject),
+  FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     FView.Project, TRows.cFieldWidth), FAnchor);
   // Arbeitskopien (#1926).
   FPaths := TAtlasTrackerPathsPart.Create(FRows, FHooks, FAnchor,

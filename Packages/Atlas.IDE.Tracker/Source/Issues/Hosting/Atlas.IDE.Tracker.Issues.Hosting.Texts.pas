@@ -43,7 +43,8 @@ type
     IssueSummaryStatus, IssueSummaryQuestions, IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits,
     IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryUnreadable,
     IssueSummaryAsComment, IssueSummaryFooter, IssueSummaryConsent, KnownErrorsAgain, KnownErrorsLocation,
-    KnownErrorsStack, KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed);
+    KnownErrorsStack, KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound,
+    SettingsIssuesPathsNone, SettingsIssuesProjectConnection, SettingsIssuesProjectProject);
 
   TAtlasIssueStrings = class
   public
@@ -199,7 +200,8 @@ type
     IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore, IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty,
     IssuesGroupQuerying, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
     WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
-    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, WelcomeIssuesContinueBranchGone);
+    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, WelcomeIssuesContinueBranchGone,
+    TrackerLoginCommand);
 
   TAtlasMyIssuesStrings = class
   public
@@ -235,7 +237,7 @@ type
     WelcomeTestsHintLocal, WelcomeTestsHintJob, WelcomeTestsHintAttempt, WelcomeTestsHintClick,
     WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser, CiLoginToken,
     WelcomeTestsCiTimeout, WelcomeTestsCiServerError, WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried,
-    WelcomeTestsCiUnreachable, WelcomeTestsStale, WelcomeTestsSlowest);
+    WelcomeTestsCiUnreachable, WelcomeTestsStale, WelcomeTestsSlowest, CiLoginCommand);
 
   TAtlasTestResultsStrings = class
   public
@@ -413,7 +415,11 @@ const
      'Aufrufstapel (eigener Code)',
      'Branch',
      '%s: Exception als Kommentar angehängt',
-     '%s: Kommentar nicht geschrieben'),
+     '%s: Kommentar nicht geschrieben',
+     '%s: %s, %s',
+     '%s: keine Arbeitskopie',
+     'Verbindung',
+     'Tracker-Projekt'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -574,7 +580,11 @@ const
      'Call stack (own code)',
      'Branch',
      '%s: exception attached as a comment',
-     '%s: comment not written'));
+     '%s: comment not written',
+     '%s: %s, %s',
+     '%s: no working copy',
+     'Connection',
+     'Tracker project'));
 
 { TAtlasIssueStrings }
 
@@ -1468,7 +1478,8 @@ const
      'Wechselt auf den Branch, auf dem du %s beendet hast, und öffnet die gemerkten Reiter wieder; der Zustand bleibt',
      'Marke „wieder offen“ entfernen',
      'Klick: in der Vorschau an diesem Kommentar öffnen',
-     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?'),
+     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
+     'Zugang zum Issue-Tracker hinterlegen …'),
     ('They carry a dot in “My issues” until you open them.',
      'Open',
      'My issues',
@@ -1554,7 +1565,8 @@ const
      'Switches to the branch you finished %s on and reopens the remembered tabs; the state stays',
      'Remove the “reopened” mark',
      'Click: open the preview at this comment',
-     'The branch %s no longer exists (merged or deleted). Create it again from the base?'));
+     'The branch %s no longer exists (merged or deleted). Create it again from the base?',
+     'Store issue tracker access …'));
 
 { TAtlasMyIssuesStrings }
 
@@ -1699,7 +1711,8 @@ const
      'noch nicht abgefragt',
      'nicht erreichbar',
      'Stand vom %s',
-     'Langsamste Tests'),
+     'Langsamste Tests',
+     'Zugang zum Build-Server hinterlegen …'),
     ('Project not found: %s',
      'Query build server now',
      'Open project',
@@ -1746,7 +1759,8 @@ const
      'not queried yet',
      'not reachable',
      'as of %s',
-     'Slowest tests'));
+     'Slowest tests',
+     'Store build server access …'));
 
 { TAtlasTestResultsStrings }
 

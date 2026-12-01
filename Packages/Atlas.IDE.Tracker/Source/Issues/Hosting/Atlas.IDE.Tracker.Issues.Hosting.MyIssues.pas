@@ -275,7 +275,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -917,7 +916,7 @@ begin
   mLine.Caption := cMenuLine;
   FMenu.Items.Add(mLine);
   FQueryItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueryNow), QueryClick);
-  FCredentialsItem := AddItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.TrackerLoginCommand), CredentialsClick);
+  FCredentialsItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginCommand), CredentialsClick);
   FEndItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesEnd), EndClick);
 end;
 

@@ -270,7 +270,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.TestResults,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Vcl.Theme.Service;
@@ -1212,7 +1211,7 @@ begin
   FMenu := TPopupMenu.Create(AOwner);
   FMenu.OnPopup := MenuPopup;
   FQueryItem := AddItem(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsQueryNow), QueryClick);
-  FCredentialsItem := AddItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.CiLoginCommand), CredentialsClick);
+  FCredentialsItem := AddItem(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginCommand), CredentialsClick);
   FOpenItem := AddItem(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsOpenProject), OpenClick);
 end;
 

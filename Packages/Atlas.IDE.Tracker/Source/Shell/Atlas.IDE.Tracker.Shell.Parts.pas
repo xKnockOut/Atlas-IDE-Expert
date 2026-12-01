@@ -71,13 +71,14 @@ uses
   Atlas.IDE.Tracker.Issues.IdeTestResults,
   Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
+  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -605,7 +606,7 @@ begin
   mCreate.Key := CreateIssueKey;
   Result := [
     // Zugang zum Issue-Tracker (#765): für die .atlas des aktiven Projekts; sichtbar mit TrackerLogin.
-    Command('Atlas.TrackerLogin', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.TrackerLoginCommand),
+    Command('Atlas.TrackerLogin', TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginCommand),
       EnterCredentials, TrackerLoginVisible),
     mCreate,
     // Issue-Vorschau (#1264): Kennung abfragen und das Issue in „Atlas-Issue“ zeigen; sichtbar mit issues.preview.
@@ -626,7 +627,7 @@ begin
     Command('Atlas.IssueAttach', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.AttachCommand), AttachPrompt,
       AttachVisible),
     // Zugang zum Build-Server (#763): für die .atlas des aktiven Projekts; sichtbar mit ci.login und der Kachel.
-    Command('Atlas.CiLogin', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.CiLoginCommand), EnterCiCredentials,
+    Command('Atlas.CiLogin', TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginCommand), EnterCiCredentials,
       CiLoginVisible)];
 end;
 

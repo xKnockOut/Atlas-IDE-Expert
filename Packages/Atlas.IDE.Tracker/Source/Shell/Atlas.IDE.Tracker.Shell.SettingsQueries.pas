@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsQueries;
+﻿unit Atlas.IDE.Tracker.Shell.SettingsQueries;
 
 // Tabelle Abfragen der Seite Issue-Tracker (#1262): benannte
 // Abfragen mit Verbindung und Tracker-Projekt, „Bearbeiten …“ öffnet den
-// Dialog mit Vorlagen und „Testen“ (#1263, Atlas.IDE.Tracker.Issues.Hosting.QueryDialog).
+// Dialog mit Vorlagen und „Testen“ (#1263, Atlas.IDE.Tracker.Shell.QueryDialog).
 // Darunter die Schalter der Klappliste und von „Issue anlegen …“ (#1268).
 // Die Zeilen und alle Prüfungen hält TAtlasTrackerQueryTable.
 
@@ -15,7 +15,7 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
+  Atlas.IDE.Tracker.Shell.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -75,8 +75,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryDialog;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Shell.QueryDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cNameColumn = 130;
@@ -108,9 +109,9 @@ begin
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryName), cNameColumn);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQuery), cQueryColumn);
-  FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectConnection),
+  FRows.AddColumn(FView.List, TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectConnection),
     cConnectionColumn);
-  FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectProject),
+  FRows.AddColumn(FView.List, TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     cProjectColumn);
 end;
 
@@ -124,10 +125,10 @@ begin
     TRows.cWideWidth), FAnchor);
   FView.Connection := TAtlasChoiceBox.Create(FRows.Owner);
   FView.Connection.OnChange := ConnectionChange;
-  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectConnection),
+  FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectConnection),
     FView.Connection, TRows.cFieldWidth), FAnchor);
   FView.Project := FRows.NewEdit(ProjectChange);
-  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectProject),
+  FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     FView.Project, TRows.cFieldWidth), FAnchor);
   // Grund, warum eine Zeile nicht gespeichert wird (Name doppelt, Abfrage fehlt), bzw. die Vorgabe ohne Zeilen;
   // in der Farbe des Textes, weil „keine Zeilen“ kein Fehler ist.

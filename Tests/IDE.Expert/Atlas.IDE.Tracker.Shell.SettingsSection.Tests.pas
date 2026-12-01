@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.UI.Settings.Page,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.UI.Settings.Page.TestSupport;
