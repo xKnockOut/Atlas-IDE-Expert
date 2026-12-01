@@ -263,7 +263,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.Vcl.Theme.Service;
 

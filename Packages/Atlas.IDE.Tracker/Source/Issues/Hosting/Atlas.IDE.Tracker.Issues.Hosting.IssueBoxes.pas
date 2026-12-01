@@ -177,7 +177,7 @@ uses
   System.Math,
   System.DateUtils,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
 const

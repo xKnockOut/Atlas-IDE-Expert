@@ -54,7 +54,7 @@ uses
   System.DateUtils,
   System.UITypes,
   Vcl.Controls,
-  Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 { TAtlasTrackerSprintDialog }
 

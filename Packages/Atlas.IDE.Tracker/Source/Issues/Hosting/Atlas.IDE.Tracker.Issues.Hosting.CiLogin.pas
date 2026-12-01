@@ -26,7 +26,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Dialogs,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   // Ein Steuerzeichen am Anfang der Beschriftung lässt InputQuery das Feld verdecken.

@@ -44,7 +44,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 

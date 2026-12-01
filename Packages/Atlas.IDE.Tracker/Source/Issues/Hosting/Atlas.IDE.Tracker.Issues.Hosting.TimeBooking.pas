@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.Plugin.Settings.Access,

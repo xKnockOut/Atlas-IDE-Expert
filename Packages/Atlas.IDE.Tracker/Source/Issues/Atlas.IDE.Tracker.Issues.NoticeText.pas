@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasTrackerNoticeText }
 

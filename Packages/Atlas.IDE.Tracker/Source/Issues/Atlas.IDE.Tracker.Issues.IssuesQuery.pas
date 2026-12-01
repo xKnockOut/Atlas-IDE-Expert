@@ -84,7 +84,7 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cLogAborted = 'Meine Issues: Abfrage beim Tracker mit %s abgebrochen';

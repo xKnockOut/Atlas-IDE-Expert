@@ -61,8 +61,8 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.IssueMessages;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIssueTip }
 

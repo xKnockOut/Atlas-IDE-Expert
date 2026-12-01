@@ -162,7 +162,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 { TAtlasIdeCommentService }
 

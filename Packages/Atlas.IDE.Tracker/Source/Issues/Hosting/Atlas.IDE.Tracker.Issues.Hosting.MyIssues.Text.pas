@@ -90,9 +90,7 @@ uses
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
 const

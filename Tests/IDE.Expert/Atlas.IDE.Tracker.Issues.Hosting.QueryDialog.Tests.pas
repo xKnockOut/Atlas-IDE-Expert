@@ -37,7 +37,7 @@ uses
   Atlas.IDE.Tracker.Issues.QueryTest,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 

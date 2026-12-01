@@ -101,7 +101,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.IssueMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
 var

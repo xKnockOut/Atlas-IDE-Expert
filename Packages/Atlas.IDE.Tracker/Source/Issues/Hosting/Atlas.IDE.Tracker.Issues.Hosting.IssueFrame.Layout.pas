@@ -20,7 +20,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
 
 type

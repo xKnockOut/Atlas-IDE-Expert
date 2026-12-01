@@ -112,11 +112,10 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.IssueMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIdeIssueSearch }
 

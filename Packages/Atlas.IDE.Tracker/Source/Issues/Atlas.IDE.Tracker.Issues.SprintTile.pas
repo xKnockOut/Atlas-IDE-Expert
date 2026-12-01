@@ -133,7 +133,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile,
-  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cStopWaitMs = 1000;

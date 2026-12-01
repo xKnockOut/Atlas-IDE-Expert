@@ -84,7 +84,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 /// <summary>Bis zu AJob.Queries beim Tracker suchen; bricht beim ersten Fehler ab und behält, was es hat.</summary>
 function SearchAll(const AJob: TAtlasTrackerKnownErrors.TJob): TArray<TArray<TAtlasTrackerIssue>>;

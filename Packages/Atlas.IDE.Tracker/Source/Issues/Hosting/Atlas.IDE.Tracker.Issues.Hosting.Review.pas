@@ -121,7 +121,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 const

@@ -95,7 +95,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.BoardMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   /// <summary>So lange wartet Stop höchstens auf eine laufende Abfrage.</summary>

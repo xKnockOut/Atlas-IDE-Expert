@@ -201,13 +201,13 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.WorkflowMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   /// <summary>So lange wartet Stop höchstens auf ein laufendes Schreiben.</summary>

@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Results.Model,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Vcl.Forms.DiffView,
   Atlas.Plugin.Settings.Access,

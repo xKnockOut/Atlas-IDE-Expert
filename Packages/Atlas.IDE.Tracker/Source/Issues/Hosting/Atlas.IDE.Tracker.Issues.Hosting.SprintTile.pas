@@ -110,9 +110,9 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
-  Atlas.IDE.Tracker.Issues.IssueMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cFullPercent = 100;

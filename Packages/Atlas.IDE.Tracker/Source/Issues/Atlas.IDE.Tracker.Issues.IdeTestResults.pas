@@ -143,13 +143,13 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
   Atlas.Core.Projects.Summary,
   Atlas.IDE.Tracker.Issues.TestResults,
-  Atlas.IDE.Tracker.Issues.TestResultsMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cLogFetched = 'Testergebnisse: %s-Build %s, Tests %d/%d/%d';

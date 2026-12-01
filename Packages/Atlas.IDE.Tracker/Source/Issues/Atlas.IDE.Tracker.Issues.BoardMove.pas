@@ -79,8 +79,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Tracker.Issues.BoardMessages,
-  Atlas.IDE.Tracker.Issues.WorkflowMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIdeBoardMove }
 

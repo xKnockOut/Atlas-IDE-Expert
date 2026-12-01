@@ -330,14 +330,13 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Transitions,
   Atlas.IDE.Tracker.Issues.TimeLog,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.WorkflowMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cGap = 8;

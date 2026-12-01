@@ -48,7 +48,7 @@ uses
   System.UITypes,
   Vcl.Controls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cDialogWidth = 480;

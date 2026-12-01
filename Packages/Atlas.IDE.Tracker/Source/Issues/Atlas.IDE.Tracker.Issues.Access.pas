@@ -72,7 +72,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Hosting.CiLogin,
-  Atlas.IDE.Tracker.Issues.TestResultsMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 procedure WipeToken(var AToken: string);
 begin

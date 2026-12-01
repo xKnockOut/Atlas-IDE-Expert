@@ -88,8 +88,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
-  Atlas.IDE.Tracker.Issues.FlowMessages,
-  Atlas.IDE.Tracker.Issues.IssueMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.

@@ -125,7 +125,7 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,

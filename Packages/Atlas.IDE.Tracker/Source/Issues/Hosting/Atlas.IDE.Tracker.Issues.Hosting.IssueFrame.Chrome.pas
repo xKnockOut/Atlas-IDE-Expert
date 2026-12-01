@@ -23,7 +23,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
 
 type

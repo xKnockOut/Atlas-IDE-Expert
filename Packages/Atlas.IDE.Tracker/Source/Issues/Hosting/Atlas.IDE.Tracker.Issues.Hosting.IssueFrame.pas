@@ -158,7 +158,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.IDE.Tracker.Issues.AiSummary,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.Plugin.Calls.Optional;
 

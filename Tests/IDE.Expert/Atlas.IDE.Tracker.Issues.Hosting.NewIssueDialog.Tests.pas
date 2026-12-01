@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.Tests.SourceText;
 

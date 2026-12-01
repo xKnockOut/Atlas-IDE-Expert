@@ -181,7 +181,7 @@ uses
   System.Math,
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Tracker.Issues.Hosting.Flow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.Helpers;

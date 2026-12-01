@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.NoticeText,
-  Atlas.IDE.Tracker.Issues.MyIssuesMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function Notice(const AKey: string): TAtlasTrackerNotice;
 begin

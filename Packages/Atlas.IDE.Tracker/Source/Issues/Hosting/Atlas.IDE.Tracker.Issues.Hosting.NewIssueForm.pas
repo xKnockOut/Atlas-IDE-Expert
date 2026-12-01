@@ -100,7 +100,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cGap = 8;

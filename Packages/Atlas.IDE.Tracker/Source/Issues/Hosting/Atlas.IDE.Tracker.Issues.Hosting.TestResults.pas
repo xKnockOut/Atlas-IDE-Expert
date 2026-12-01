@@ -271,7 +271,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Vcl.Theme.Service;
 

@@ -107,7 +107,7 @@ uses
   Vcl.Graphics,
   Vcl.Dialogs,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const

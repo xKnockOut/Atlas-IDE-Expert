@@ -42,14 +42,10 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
-  TAtlasBoardCardEvent = reference to procedure(ACard: Integer);
-  TAtlasBoardMoveEvent = reference to procedure(ACard, AColumn: Integer);
-
   /// <summary>Ereignisse der Zeichenfläche; nil = nichts.</summary>
   TAtlasBoardViewEvents = record
     Open: TAtlasBoardCardEvent;
@@ -80,6 +76,9 @@ type
     FDragPoint: TPoint;
     FDropColumn: Integer;
     FEvents: TAtlasBoardViewEvents;
+    FRules: IAtlasBoardRules;
+    /// <summary>Die Spalte unter der gezogenen Karte nimmt sie an (Regeln des Trackers).</summary>
+    FDropAllowed: Boolean;
     function Metrics: TAtlasBoardMetrics;
     procedure CancelDrag;
     procedure CMMouseLeave(var AMessage: TMessage); message CM_MOUSELEAVE;
@@ -106,25 +105,8 @@ type
     property ActiveKey: string read FActiveKey write FActiveKey;
     property CanDrag: Boolean read FCanDrag write FCanDrag;
     property Events: TAtlasBoardViewEvents read FEvents write FEvents;
-  end;
-
-  /// <summary>Ereignisse des Frames; nil = nichts.</summary>
-  TAtlasBoardFrameEvents = record
-    Open: TAtlasBoardCardEvent;
-    Start: TAtlasBoardCardEvent;
-    /// <summary>„Prüfen …“ (#2126).</summary>
-    Review: TAtlasBoardCardEvent;
-    Browse: TAtlasBoardCardEvent;
-    Assign: TAtlasBoardCardEvent;
-    Move: TAtlasBoardMoveEvent;
-    Refresh: TProc;
-    /// <summary>Anderes Board gewählt (ID).</summary>
-    Board: TProc<string>;
-    /// <summary>Anderer Sprint gewählt (ID).</summary>
-    Sprint: TProc<string>;
-    OnlyMine: TProc<Boolean>;
-    /// <summary>Fenster geschlossen bzw. versteckt.</summary>
-    Hidden: TProc;
+    /// <summary>Regeln für Ziehen und Ablegen; nil = nichts lässt sich verschieben.</summary>
+    property Rules: IAtlasBoardRules read FRules write FRules;
   end;
 
   /// <summary>Steuerelemente des Frames; sie gehören dem Frame.</summary>
@@ -180,8 +162,9 @@ type
     property Menu: TPopupMenu read FMenu;
   end;
 
-  TAtlasBoardFrame = class(TFrame)
+  TAtlasBoardFrame = class(TFrame, IAtlasBoardView)
   private
+    FRules: IAtlasBoardRules;
     FParts: TAtlasBoardFrameParts;
     FChoices: TAtlasBoardChoices;
     FCardMenu: TAtlasBoardCardMenu;
@@ -229,6 +212,14 @@ type
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <summary>Beschriftung der Spalte AColumn (-1 = „Ohne Spalte“; GitHub ohne Projekt übersetzt).</summary>
     function ColumnCaption(AColumn: Integer): string;
+    { IAtlasBoardView }
+    procedure SetRules(const ARules: IAtlasBoardRules);
+    procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
+    procedure UseIdeColors(AEnabled: Boolean);
+    function GetSnapshot: TAtlasBoardSnapshot;
+    function GetHasSnapshot: Boolean;
+    /// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
+    class function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>; static;
     property Snapshot: TAtlasBoardSnapshot read FSnapshot;
     property HasSnapshot: Boolean read FHasSnapshot;
     property OnlyMine: Boolean read FOnlyMine;
@@ -246,10 +237,10 @@ uses
   Vcl.Graphics,
   Vcl.Clipbrd,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
   Atlas.Vcl.Theme.Scaling,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.Vcl.Controls.Helpers;
 
 {$R *.dfm}
@@ -290,6 +281,7 @@ begin
   FFolds := TAtlasBoardFolds.Create;
   FPressCard := -1;
   FDropColumn := TAtlasBoardLayout.cNoColumn;
+  FDropAllowed := False;
 end;
 
 destructor TAtlasBoardView.Destroy;
@@ -357,7 +349,8 @@ begin
     FDragPoint := Point(X, Y);
     FDropColumn := FLayout.ColumnAt(FDragPoint);
     // Spalten, die der Workflow des Trackers sicher nicht zulässt, nehmen nichts an (Grund beim Loslassen).
-    if TAtlasBoardTransitions.Allowed(FSnapshot, FPressCard, FDropColumn) then
+    FDropAllowed := (FRules <> nil) and FRules.Allowed(FSnapshot, FPressCard, FDropColumn);
+    if FDropAllowed then
     begin
       Cursor := crDrag;
     end
@@ -389,7 +382,7 @@ begin
   end;
   if mDragging then
   begin
-    if TAtlasTrackerBoard.CanMove(FSnapshot, mCard, mColumn) and Assigned(FEvents.Move) then
+    if (FRules <> nil) and FRules.CanMove(FSnapshot, mCard, mColumn) and Assigned(FEvents.Move) then
     begin
       FEvents.Move(mCard, mColumn);
     end;
@@ -475,6 +468,7 @@ begin
   mInput.Drag.Dragging := FDragging;
   mInput.Drag.Card := FPressCard;
   mInput.Drag.DropColumn := FDropColumn;
+  mInput.Drag.DropAllowed := FDropAllowed;
   mInput.Drag.Offset := Point(FDragPoint.X - FPressPoint.X, FDragPoint.Y - FPressPoint.Y);
   mInput.PixelsPerInch := CurrentPPI;
   mInput.Gap := Metrics.Gap;
@@ -495,6 +489,7 @@ begin
   FDragging := False;
   FPressCard := -1;
   FDropColumn := TAtlasBoardLayout.cNoColumn;
+  FDropAllowed := False;
   Cursor := crDefault;
   Invalidate;
 end;
@@ -891,6 +886,43 @@ begin
   end;
 end;
 
+procedure TAtlasBoardFrame.SetRules(const ARules: IAtlasBoardRules);
+begin
+  FRules := ARules;
+  FParts.View.Rules := ARules;
+end;
+
+procedure TAtlasBoardFrame.SetEvents(const AEvents: TAtlasBoardFrameEvents);
+begin
+  FEvents := AEvents;
+end;
+
+procedure TAtlasBoardFrame.UseIdeColors(AEnabled: Boolean);
+begin
+  ApplyColors(TAtlasIdeStyle.WindowColorsIf(AEnabled));
+end;
+
+function TAtlasBoardFrame.GetSnapshot: TAtlasBoardSnapshot;
+begin
+  Result := FSnapshot;
+end;
+
+function TAtlasBoardFrame.GetHasSnapshot: Boolean;
+begin
+  Result := FHasSnapshot;
+end;
+
+class function TAtlasBoardFrame.AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(ASnapshot.Cards));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := mIndex;
+  end;
+end;
+
 procedure TAtlasBoardFrame.ApplyColors(const AColors: TAtlasColors);
 begin
   FColors := AColors;
@@ -1045,7 +1077,12 @@ end;
 
 function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
 begin
-  Result := TAtlasTrackerBoard.Visible(FSnapshot, FOnlyMine, FParts.Search.Text);
+  if FRules = nil then
+  begin
+    Result := TAtlasBoardFrame.AllCards(FSnapshot);
+    Exit;
+  end;
+  Result := FRules.Visible(FSnapshot, FOnlyMine, FParts.Search.Text);
 end;
 
 function TAtlasBoardFrame.StatusText: string;

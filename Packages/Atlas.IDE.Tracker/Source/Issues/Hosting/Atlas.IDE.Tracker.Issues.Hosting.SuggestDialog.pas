@@ -90,8 +90,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const

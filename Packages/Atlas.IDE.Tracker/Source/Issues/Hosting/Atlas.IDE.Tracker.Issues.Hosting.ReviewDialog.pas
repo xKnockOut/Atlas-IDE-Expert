@@ -131,7 +131,7 @@ implementation
 uses
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Tracker.Issues.Transitions,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const

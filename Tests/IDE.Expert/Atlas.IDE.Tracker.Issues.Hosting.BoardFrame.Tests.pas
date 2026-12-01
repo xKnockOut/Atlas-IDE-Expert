@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,

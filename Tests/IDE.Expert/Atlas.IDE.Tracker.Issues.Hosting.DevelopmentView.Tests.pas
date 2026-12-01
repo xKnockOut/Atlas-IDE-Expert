@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.Development.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   Vcl.Forms,
   Atlas.IDE.Tracker.Issues.Contract,

@@ -46,7 +46,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   System.Classes,
   System.IOUtils,

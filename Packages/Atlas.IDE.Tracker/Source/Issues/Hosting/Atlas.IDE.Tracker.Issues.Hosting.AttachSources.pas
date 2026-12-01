@@ -140,7 +140,7 @@ implementation
 uses
   System.Types,
   Vcl.Dialogs,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ImageMarkup,
   Atlas.Vcl.Theme.Scaling;
 

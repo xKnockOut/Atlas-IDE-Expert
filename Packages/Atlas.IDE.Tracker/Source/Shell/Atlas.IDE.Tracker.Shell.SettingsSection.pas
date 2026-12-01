@@ -86,7 +86,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 { TAtlasTrackerSettingsSection }
 

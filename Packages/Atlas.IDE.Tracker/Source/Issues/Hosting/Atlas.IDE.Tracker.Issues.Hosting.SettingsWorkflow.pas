@@ -96,7 +96,7 @@ uses
   Atlas.IDE.Tracker.Issues.Review,
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
   Atlas.Vcl.Theme.Service;
 

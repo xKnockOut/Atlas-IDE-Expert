@@ -119,8 +119,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling;
 

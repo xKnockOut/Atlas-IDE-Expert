@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,

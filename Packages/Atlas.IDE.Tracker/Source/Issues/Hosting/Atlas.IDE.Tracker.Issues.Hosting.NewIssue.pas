@@ -82,7 +82,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,

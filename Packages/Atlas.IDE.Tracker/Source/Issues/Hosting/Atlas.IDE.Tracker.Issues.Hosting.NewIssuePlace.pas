@@ -37,7 +37,7 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.MethodToggle,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   System.Math;

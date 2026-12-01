@@ -127,7 +127,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cGap = 8;

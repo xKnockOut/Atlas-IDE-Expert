@@ -69,7 +69,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.Attach,

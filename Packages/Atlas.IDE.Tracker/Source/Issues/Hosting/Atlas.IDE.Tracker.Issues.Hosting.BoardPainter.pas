@@ -21,7 +21,6 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
@@ -31,6 +30,8 @@ type
     Dragging: Boolean;
     Card: Integer;
     DropColumn: Integer;
+    /// <summary>DropColumn nimmt die Karte an (Regeln des Trackers).</summary>
+    DropAllowed: Boolean;
     Offset: TPoint;
   end;
 
@@ -78,7 +79,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 const
@@ -303,8 +304,7 @@ begin
   mColumn := FInput.Layout.Columns[AIndex];
   // Fläche der Spalte; Ziel beim Ziehen hervorgehoben.
   FCanvas.Brush.Color := ToColor(FInput.Colors.Gutter);
-  if FInput.Drag.Dragging and (mColumn = FInput.Drag.DropColumn) and
-    TAtlasBoardTransitions.Allowed(FInput.Snapshot, FInput.Drag.Card, mColumn) then
+  if FInput.Drag.Dragging and (mColumn = FInput.Drag.DropColumn) and FInput.Drag.DropAllowed then
   begin
     FCanvas.Brush.Color := ToColor(FInput.Colors.Selection);
   end;

@@ -196,6 +196,97 @@ type
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
   end;
 
+  /// <summary>Klick auf eine Karte (Nummer im Stand).</summary>
+  TAtlasBoardCardEvent = reference to procedure(ACard: Integer);
+  /// <summary>Karte ACard in die Spalte AColumn gezogen.</summary>
+  TAtlasBoardMoveEvent = reference to procedure(ACard, AColumn: Integer);
+
+  /// <summary>Ereignisse des Fensters „Atlas-Board“; nil = nichts.</summary>
+  TAtlasBoardFrameEvents = record
+    Open: TAtlasBoardCardEvent;
+    Start: TAtlasBoardCardEvent;
+    /// <summary>„Prüfen …“ (#2126).</summary>
+    Review: TAtlasBoardCardEvent;
+    Browse: TAtlasBoardCardEvent;
+    Assign: TAtlasBoardCardEvent;
+    Move: TAtlasBoardMoveEvent;
+    Refresh: TProc;
+    /// <summary>Anderes Board gewählt (ID).</summary>
+    Board: TProc<string>;
+    /// <summary>Anderer Sprint gewählt (ID).</summary>
+    Sprint: TProc<string>;
+    OnlyMine: TProc<Boolean>;
+    /// <summary>Fenster geschlossen bzw. versteckt.</summary>
+    Hidden: TProc;
+  end;
+
+  /// <summary>Regeln des Boards, die das Fenster beim Filtern und Ziehen fragt; die Logik liegt in
+  /// Atlas.IDE.Tracker.Issues.Board.</summary>
+  IAtlasBoardRules = interface
+    ['{E63BDD48-DD16-49B8-905F-29AB840977DD}']
+    /// <summary>Nummern der Karten, die nach „Nur meine“ und Suche sichtbar sind.</summary>
+    function Visible(const ASnapshot: TAtlasBoardSnapshot; AOnlyMine: Boolean;
+      const ASearch: string): TArray<Integer>;
+    /// <summary>Karte ACard darf nach AColumn (andere Spalte mit Wert bzw. Option).</summary>
+    function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+    /// <summary>Wie CanMove und nach dem Workflow des Trackers erreichbar.</summary>
+    function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+  end;
+
+  /// <summary>Inhalt des Fensters „Atlas-Board“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.IdeBoard) sieht.
+  /// </summary>
+  IAtlasBoardView = interface
+    ['{5FB1CEC5-2739-43CA-B84F-B33C719CEFA9}']
+    procedure SetRules(const ARules: IAtlasBoardRules);
+    procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
+    /// <summary>Farben des IDE-Themas (issues.ideColors) oder die eigenen.</summary>
+    procedure UseIdeColors(AEnabled: Boolean);
+    /// <summary>Stand zeigen; AStatus: Zeile über den Karten ("Stand vom …", Fehler), '' = keine.</summary>
+    procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
+    /// <summary>Kein Board zu zeigen (kein Tracker, kein Board): Text in der Mitte.</summary>
+    procedure ShowNotice(const AText: string);
+    procedure SetStatus(const AText: string);
+    procedure SetLoading(AValue: Boolean);
+    /// <summary>Karte ACard steht sofort in Spalte AColumn (vor dem Schreiben); liefert den alten Wert.</summary>
+    function MoveCard(ACard, AColumn: Integer): string;
+    /// <summary>Karte AKey springt zurück auf den Wert AState.</summary>
+    procedure RevertMove(const AKey, AState: string);
+    /// <summary>Kennung des aktuellen Issues (#765): Rahmen in Akzentfarbe.</summary>
+    procedure SetActiveKey(const AKey: string);
+    /// <summary>Ziehen erlaubt (Verbindung und Schreibweg da).</summary>
+    procedure SetCanDrag(AValue: Boolean);
+    /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
+    procedure SetOnlyMine(AValue: Boolean);
+    function Card(AIndex: Integer): TAtlasBoardCard;
+    /// <summary>Beschriftung der Spalte AColumn (-1 = „Ohne Spalte“; GitHub ohne Projekt übersetzt).</summary>
+    function ColumnCaption(AColumn: Integer): string;
+    function GetSnapshot: TAtlasBoardSnapshot;
+    function GetHasSnapshot: Boolean;
+    property Snapshot: TAtlasBoardSnapshot read GetSnapshot;
+    property HasSnapshot: Boolean read GetHasSnapshot;
+  end;
+
+  /// <summary>Ein neuer Inhalt des Fensters ist entstanden (auch beim Laden des Desktops).</summary>
+  TAtlasBoardViewCreated = reference to procedure(const AView: IAtlasBoardView);
+
+  /// <summary>Fenster „Atlas-Board“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
+  IAtlasBoardWindow = interface
+    ['{9AA2C4FA-4763-4F90-BCD4-3E82E2C8859F}']
+    procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
+    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
+    function Show: IAtlasBoardView;
+    /// <summary>Inhalt, falls das Fenster existiert; legt nichts an.</summary>
+    function View: IAtlasBoardView;
+    function Visible: Boolean;
+    procedure Hide;
+    procedure ApplyTheme;
+    /// <summary>Früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt (#879).</summary>
+    procedure Prepare;
+    procedure Release;
+    /// <summary>Rückfrage vor dem Verschieben von AKey nach AColumn mit Kommentar und „Nicht mehr fragen“.</summary>
+    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+  end;
+
 implementation
 
 class function TAtlasBoardRequest.Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;

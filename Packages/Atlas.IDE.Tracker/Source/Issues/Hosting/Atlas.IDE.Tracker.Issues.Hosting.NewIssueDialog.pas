@@ -271,7 +271,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel;
 
 const

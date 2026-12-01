@@ -83,7 +83,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Problems.Files,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cCacheFile = 'summaries.json';

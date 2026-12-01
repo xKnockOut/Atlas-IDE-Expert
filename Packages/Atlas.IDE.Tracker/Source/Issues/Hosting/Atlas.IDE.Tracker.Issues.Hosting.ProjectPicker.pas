@@ -59,7 +59,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;

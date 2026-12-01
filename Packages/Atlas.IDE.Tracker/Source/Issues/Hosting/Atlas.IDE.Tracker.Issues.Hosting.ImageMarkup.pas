@@ -97,7 +97,7 @@ implementation
 uses
   System.Math,
   System.UITypes,
-  Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
+  Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const

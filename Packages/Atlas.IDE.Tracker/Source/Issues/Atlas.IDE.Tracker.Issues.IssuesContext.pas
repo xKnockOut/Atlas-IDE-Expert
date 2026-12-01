@@ -253,7 +253,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,

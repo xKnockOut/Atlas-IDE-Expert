@@ -26,25 +26,10 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Tracker.Issues.Hosting.Issue.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Development.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Board.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Commands.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Flow.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Workflow.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Settings.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Sprint.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults.Strings,
-  Atlas.IDE.Tracker.Issues.BoardMessages,
-  Atlas.IDE.Tracker.Issues.FlowMessages,
-  Atlas.IDE.Tracker.Issues.IssueMessages,
-  Atlas.IDE.Tracker.Issues.WorkflowMessages,
-  Atlas.IDE.Tracker.Issues.MyIssuesMessages,
-  Atlas.IDE.Tracker.Issues.TestResultsMessages;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Texttabellen der Issue-Ansichten (Issue bis Anhänge).</summary>
 function IssueTables: TArray<TAtlasTextTable>;

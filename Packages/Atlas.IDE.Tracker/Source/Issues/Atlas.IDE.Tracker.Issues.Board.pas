@@ -101,6 +101,15 @@ type
     class function Names(const ACard: TAtlasBoardCard): string; static;
   end;
 
+  /// <summary>Regeln für das Fenster (IAtlasBoardRules) über TAtlasTrackerBoard und TAtlasBoardTransitions.</summary>
+  TAtlasBoardRules = class(TInterfacedObject, IAtlasBoardRules)
+  public
+    function Visible(const ASnapshot: TAtlasBoardSnapshot; AOnlyMine: Boolean;
+      const ASearch: string): TArray<Integer>;
+    function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+    function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+  end;
+
 implementation
 
 uses
@@ -681,6 +690,25 @@ end;
 class function TAtlasTrackerBoard.TimeValue(const AText: string): TDateTime;
 begin
   Result := TTextTimestamp.IsoOrZero(AText, True);
+end;
+
+
+{ TAtlasBoardRules }
+
+function TAtlasBoardRules.Visible(const ASnapshot: TAtlasBoardSnapshot; AOnlyMine: Boolean;
+  const ASearch: string): TArray<Integer>;
+begin
+  Result := TAtlasTrackerBoard.Visible(ASnapshot, AOnlyMine, ASearch);
+end;
+
+function TAtlasBoardRules.CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+begin
+  Result := TAtlasTrackerBoard.CanMove(ASnapshot, ACard, AColumn);
+end;
+
+function TAtlasBoardRules.Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+begin
+  Result := TAtlasBoardTransitions.Allowed(ASnapshot, ACard, AColumn);
 end;
 
 end.

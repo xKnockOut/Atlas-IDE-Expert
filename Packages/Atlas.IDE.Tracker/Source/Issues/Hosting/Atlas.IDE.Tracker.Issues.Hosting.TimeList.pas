@@ -65,7 +65,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Tracker.Issues.Hosting.Time.Strings,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const
