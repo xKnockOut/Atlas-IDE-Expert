@@ -15,7 +15,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
   Atlas.IDE.Tracker.Issues.Hosting.Notify,
   Atlas.IDE.Tracker.Issues.IdeBoard,

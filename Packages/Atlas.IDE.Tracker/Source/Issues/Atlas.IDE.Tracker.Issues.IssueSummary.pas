@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueSummary;
+﻿unit Atlas.IDE.Tracker.Issues.IssueSummary;
 
 // „Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462): fragt den KI-Anbieter des
 // Moduls KI-Assistenten über den Vertrag Atlas.IDE.Base.Foundation.AiText; der
@@ -24,10 +24,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Base.Foundation.AiText,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIdeIssueSummary = class
@@ -59,9 +58,9 @@ type
     /// </summary>
     class function AiText: IAtlasAiText; static;
     /// <summary>Zusammenfassen und Unit öffnen in AEvents eintragen.</summary>
-    procedure AddEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Nach ShowDetails: Knopf, Menüeintrag und Karte aus dem Zwischenspeicher.</summary>
-    procedure Shown(AFrame: TAtlasIssueFrame; const ADetails: TAtlasTrackerDetails);
+    procedure Shown(AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails);
     /// <summary>Gezeigtes Issue zusammenfassen (Knopf, Kontextmenü, „Neu zusammenfassen“).</summary>
     procedure Summarize;
     procedure OpenUnit(const APath: string);
@@ -74,16 +73,13 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  System.UITypes,
-  Vcl.Dialogs,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Problems.Files,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Services;
 
 const
   cCacheFile = 'summaries.json';
@@ -112,17 +108,27 @@ end;
 
 class function TAtlasIdeIssueSummary.AiText: IAtlasAiText;
 var
-  mItem: IInterface;
+  mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasAiText) do
+  mServices := TAtlasTrackerViews.Services;
+  if Assigned(mServices.AiText) then
   begin
-    if Supports(mItem, IAtlasAiText, Result) and Result.Ready then
-    begin
-      Exit;
-    end;
+    Result := mServices.AiText();
   end;
+end;
+
+/// <summary>Dateien der Projektgruppe; leer ohne Dienst.</summary>
+function GroupFiles: TArray<string>;
+var
+  mServices: TAtlasTrackerServices;
+begin
   Result := nil;
+  mServices := TAtlasTrackerViews.Services;
+  if Assigned(mServices.GroupFiles) then
+  begin
+    Result := mServices.GroupFiles();
+  end;
 end;
 
 procedure TAtlasIdeIssueSummary.Load;
@@ -165,7 +171,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueSummary.AddEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssueSummary.AddEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueSummary;
@@ -192,8 +198,6 @@ end;
 
 function TAtlasIdeIssueSummary.ShownFromCache(const AEntry: TAtlasIssueHistoryEntry;
   const ADetails: TAtlasTrackerDetails): TAtlasIssueSummaryShown;
-var
-  mFilesKey: string;
 begin
   Result := Default(TAtlasIssueSummaryShown);
   Result.Key := ADetails.Key;
@@ -211,18 +215,18 @@ begin
     Result.Summary, Result.Stale) then
   begin
     Result.Kind := TAtlasIssueSummaryKind.Ready;
-    Result.Units := TAtlasIssueSummaries.KnownUnits(Result.Summary.Units, TAtlasIdeProblemFiles.GroupFiles(mFilesKey));
+    Result.Units := TAtlasIssueSummaries.KnownUnits(Result.Summary.Units, GroupFiles);
   end;
 end;
 
-procedure TAtlasIdeIssueSummary.Shown(AFrame: TAtlasIssueFrame; const ADetails: TAtlasTrackerDetails);
+procedure TAtlasIdeIssueSummary.Shown(AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails);
 var
   mCan: Boolean;
   mShown: TAtlasIssueSummaryShown;
 begin
   mCan := TAtlasSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
-  AFrame.SetFlag(TAtlasIssueFlag.CanSummarize, mCan);
-  AFrame.SetFlag(TAtlasIssueFlag.SummaryButton, mCan and TAtlasIssueSummaries.ShowButton(Length(ADetails.Comments),
+  AView.SetFlag(TAtlasIssueFlag.CanSummarize, mCan);
+  AView.SetFlag(TAtlasIssueFlag.SummaryButton, mCan and TAtlasIssueSummaries.ShowButton(Length(ADetails.Comments),
     TAtlasSettings.Current.IssuesAiSummaryMinComments));
   mShown := Default(TAtlasIssueSummaryShown);
   if mCan or (FTicket > 0) then
@@ -231,9 +235,9 @@ begin
     mShown := ShownFromCache(FContext.Current, ADetails);
   end;
   // Neu bauen nur, wenn sich an der Karte etwas ändert.
-  if (mShown.Kind <> TAtlasIssueSummaryKind.None) or (AFrame.State.Summary.Kind <> TAtlasIssueSummaryKind.None) then
+  if (mShown.Kind <> TAtlasIssueSummaryKind.None) or (AView.State.Summary.Kind <> TAtlasIssueSummaryKind.None) then
   begin
-    AFrame.ShowSummary(mShown);
+    AView.ShowSummary(mShown);
   end;
 end;
 
@@ -245,8 +249,8 @@ begin
   begin
     Exit;
   end;
-  Result := MessageDlg(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueSummaryConsent, [AProvider,
-    sLineBreak + sLineBreak]), mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+  Result := TAtlasTrackerViews.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSummaryConsent,
+    [AProvider, sLineBreak + sLineBreak]));
   if Result then
   begin
     FCache.Acknowledge(ATarget.Key);
@@ -266,21 +270,21 @@ end;
 
 procedure TAtlasIdeIssueSummary.Summarize;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mAi: IAtlasAiText;
   mRequest: TAtlasAiTextRequest;
   mShown: TAtlasIssueSummaryShown;
   mOwner: TAtlasIdeIssueSummary;
   mDetails: TAtlasTrackerDetails;
 begin
-  mFrame := FContext.Frame;
+  mView := FContext.View;
   mAi := AiText;
-  if (mFrame = nil) or not mFrame.State.HasDetails or not FContext.HasCurrent or (mAi = nil) or
+  if (mView = nil) or not mView.State.HasDetails or not FContext.HasCurrent or (mAi = nil) or
     not TAtlasSettings.Current.IssuesAiSummary then
   begin
     Exit;
   end;
-  mDetails := mFrame.State.Details;
+  mDetails := mView.State.Details;
   if not Consent(FContext.Current.Target, mAi.ProviderName) then
   begin
     Exit;
@@ -297,7 +301,7 @@ begin
   mShown.Kind := TAtlasIssueSummaryKind.Running;
   mShown.Key := mDetails.Key;
   mShown.Text := mAi.ProviderName;
-  mFrame.ShowSummary(mShown);
+  mView.ShowSummary(mShown);
   mOwner := Self;
   // Ask kann ADone sofort rufen (nicht bereit, Ticket 0): Done setzt FTicket dann selbst zurück.
   FTicket := mAi.Ask(mRequest,
@@ -310,7 +314,6 @@ end;
 procedure TAtlasIdeIssueSummary.Done(const AResult: TAtlasAiTextResult);
 var
   mShown: TAtlasIssueSummaryShown;
-  mFilesKey: string;
 begin
   FTicket := 0;
   FAi := nil;
@@ -325,12 +328,12 @@ begin
           Save;
           mShown.Kind := TAtlasIssueSummaryKind.Ready;
           mShown.Units := TAtlasIssueSummaries.KnownUnits(mShown.Summary.Units,
-            TAtlasIdeProblemFiles.GroupFiles(mFilesKey));
+            GroupFiles);
         end
         else
         begin
           mShown.Kind := TAtlasIssueSummaryKind.Failed;
-          mShown.Text := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryUnreadable);
+          mShown.Text := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueSummaryUnreadable);
         end;
       end;
     TAtlasAiTextStatus.Failed:
@@ -349,12 +352,12 @@ end;
 /// <summary>AShown zeigen, wenn das Fenster noch das Issue der Anfrage zeigt.</summary>
 procedure TAtlasIdeIssueSummary.Show(const AShown: TAtlasIssueSummaryShown);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
-  mFrame := FContext.Frame;
-  if (mFrame <> nil) and FContext.HasCurrent and FContext.Current.SameAs(FEntry) then
+  mView := FContext.View;
+  if (mView <> nil) and FContext.HasCurrent and FContext.Current.SameAs(FEntry) then
   begin
-    mFrame.ShowSummary(AShown);
+    mView.ShowSummary(AShown);
   end;
 end;
 

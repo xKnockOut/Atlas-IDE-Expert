@@ -8,7 +8,7 @@
 //   dort.
 // - Heads: Branch und Art dort, wenn die Zeile eigene Arbeitskopien nennt
 //   (sonst gilt der Stand aus der Projekt-Zusammenfassung wie bisher). Im
-//   Hintergrund abgefragt (TAtlasIdeVcs.Run), eine Minute gemerkt; danach
+//   Hintergrund abgefragt (TAtlasTrackerVcs.Run), eine Minute gemerkt; danach
 //   meldet der Haken Changed. Nur im Hauptthread aufrufen.
 
 interface
@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl;
+  Atlas.IDE.Tracker.Issues.Vcs;
 
 type
   TAtlasTrackerWorkingHeads = class(TInterfacedObject, IAtlasTrackerWorkingHeads)
@@ -207,13 +207,13 @@ begin
   mFolder := AFolder;
   mKey := AKey;
   mHead := Default(TAtlasTrackerWorkingHead);
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mVcsHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mFolder, TAtlasIdeTrackerWorkingCopies.cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeTrackerWorkingCopies.cVcsTimeoutMs);
       if mVcs = nil then
       begin
         Exit;
