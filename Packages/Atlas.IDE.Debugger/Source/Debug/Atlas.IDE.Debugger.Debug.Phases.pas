@@ -1,11 +1,10 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Phases;
 
-// Phasen einer Debug-Sitzung ohne Open Tools API (#517 und folgende): Prozesse zählen, Halt, Weiterlaufen,
-// Ende, verzögert gemeldeter Halt, Filter für Halte, Zuhörer benachrichtigen. Die IDE-Schicht
+// Phasen einer Debug-Sitzung ohne Open Tools API (#517 und folgende): Prozesse zählen, Halt, Weiterlaufen, Ende,
+// verzögert gemeldeter Halt, Filter für Halte, Zuhörer benachrichtigen. Die IDE-Schicht
 // (Atlas.IDE.Debugger.Debug.Hosting.Session) übersetzt den Notifier des Debuggers in die Ereignisse ProcessCreated,
-// ProcessDestroyed und StateChanged und gibt über IAtlasDebugTarget (Atlas.IDE.Debugger.Debug.Contract) Auskunft über den
-// Debugger. Tests
-// ersetzen ihn durch eine Fälschung.
+// ProcessDestroyed und StateChanged und gibt über IAtlasDebugTarget (Atlas.IDE.Debugger.Debug.Contract) Auskunft über
+// den Debugger. Tests ersetzen ihn durch eine Fälschung.
 //   - Gestartet: erster Prozess angelegt.
 //   - Angehalten: StateChanged mit Stopped (Haltepunkt, Schritt, Pause), Exception (Sprach-Exception) bzw.
 //     Fault (Exception des Betriebssystems). Gemeldet wird erst beim nächsten Tick nach der Benachrichtigung
@@ -82,43 +81,43 @@ type
     destructor Destroy; override;
     class function IsStop(AState: TAtlasDebugProcessState): Boolean; static;
     class function StopOf(AState: TAtlasDebugProcessState): TAtlasDebugStop; static;
-    /// <summary>Stand des Debuggers übernehmen (Notifier gerade angemeldet).</summary>
+    /// <inheritdoc/>
     procedure Attach;
-    /// <summary>Zuhörer vergessen, Zähler zurück (Notifier abgemeldet); Filter und StopCount bleiben.</summary>
+    /// <inheritdoc/>
     procedure Reset;
     procedure AddListener(const AListener: IAtlasDebugListener);
     procedure RemoveListener(const AListener: IAtlasDebugListener);
     function ListenerCount: Integer;
-    /// <summary>Kopie der Zuhörer; ein Zuhörer darf sich beim Ereignis ab- oder einen anderen anmelden.</summary>
+    /// <inheritdoc/>
     function Listeners: TArray<IAtlasDebugListener>;
-    /// <summary>AEvent für jeden noch angemeldeten Zuhörer, jeder einzeln über IAtlasDebugTarget.Run.</summary>
+    /// <inheritdoc/>
     procedure Notify(const AEvent: TProc<IAtlasDebugListener>);
-    /// <summary>Filter für Halte ohne Namen (nil = keiner); wie SetNamedStopFilter('', AFilter).</summary>
+    /// <inheritdoc/>
     procedure SetStopFilter(const AFilter: TAtlasDebugStopFilter);
-    /// <summary>Filter für Halte unter AName setzen bzw. ersetzen; nil entfernt ihn.</summary>
+    /// <inheritdoc/>
     procedure SetNamedStopFilter(const AName: string; const AFilter: TAtlasDebugStopFilter);
-    /// <summary>Anzahl der gesetzten Filter.</summary>
+    /// <inheritdoc/>
     function StopFilterCount: Integer;
     { Ereignisse des Debuggers }
     procedure ProcessCreated;
     procedure ProcessDestroyed;
     procedure StateChanged(AState: TAtlasDebugProcessState);
-    /// <summary>Nach RequestTick: einen noch gültigen Halt melden.</summary>
+    /// <inheritdoc/>
     procedure Tick;
     { Eigene Auswertungen }
     procedure BeginInternal;
     procedure EndInternal;
     { Zustand }
-    /// <summary>Läuft eine Debug-Sitzung (mindestens ein Prozess)?</summary>
+    /// <inheritdoc/>
     function Active: Boolean;
-    /// <summary>Angehalten nach dem zuletzt gezählten Halt?</summary>
+    /// <inheritdoc/>
     function Stopped: Boolean;
-    /// <summary>Halt Nummer n der Sitzung (zählt jeden Halt); 0 vor dem ersten.</summary>
+    /// <inheritdoc/>
     function StopCount: Integer;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579): seit dem vorigen gemeldeten Halt
     /// bzw. dem Start, ohne angehaltene Zeit und ohne eigene Auswertungen; 0 ohne Uhr.</summary>
     function RunTimeBeforeStop: Int64;
-    /// <summary>Uhr für die Laufzeit; nil = keine Messung.</summary>
+    /// <inheritdoc/>
     property Clock: TAtlasDebugClock read GetClock write SetClock;
   end;
 

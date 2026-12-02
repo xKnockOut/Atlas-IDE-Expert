@@ -46,30 +46,27 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Neue Sitzung; AOpenFiles waren schon offen.</summary>
+    /// <inheritdoc/>
     procedure BeginSession(const AOpenFiles: TArray<string>);
-    /// <summary>Sitzung zu Ende: weitere Meldungen zählen nicht mehr, die Liste bleibt bis zur nächsten.</summary>
+    /// <inheritdoc/>
     procedure EndSession;
-    /// <summary>AFileName ist zur Zeit ATick (ms) aufgegangen, AAtStop: Programm angehalten und AFileName ist die
-    /// Stelle des Halts. True, wenn sie damit als vom Debugger geöffnet zählt.</summary>
+    /// <inheritdoc/>
     function Opened(const AFileName: string; AAtStop: Boolean; ATick: UInt64): Boolean;
     /// <summary>Halt in AFileName zur Zeit ATick: Ging sie höchstens cStopWindowMs vorher auf, zählt sie als vom
     /// Debugger geöffnet (True).</summary>
     function Stopped(const AFileName: string; ATick: UInt64): Boolean;
-    /// <summary>AFileName wurde geschlossen.</summary>
+    /// <inheritdoc/>
     procedure Closed(const AFileName: string);
-    /// <summary>AFileName bleibt offen, egal was kommt.</summary>
+    /// <inheritdoc/>
     procedure Pin(const AFileName: string);
     function IsPinned(const AFileName: string): Boolean;
-    /// <summary>Vom Debugger geöffnet und noch offen?</summary>
+    /// <inheritdoc/>
     function IsOpenedByDebugger(const AFileName: string): Boolean;
-    /// <summary>Vorschau: ANew hat der Debugger gerade geöffnet; Ergebnis ist die vorige so geöffnete Datei, die
-    /// nicht fest ist und nicht AKeep erfüllt ('' ohne). ANew wird die neue Vorschau.</summary>
+    /// <inheritdoc/>
     function PreviewToClose(const ANew: string; const AKeep: TAtlasOpenedFileKeep): string;
-    /// <summary>Was nach der Sitzung zu schließen ist: vom Debugger geöffnet, noch offen, nicht fest und nicht AKeep,
-    /// in der Reihenfolge des Öffnens.</summary>
+    /// <inheritdoc/>
     function ToClose(const AKeep: TAtlasOpenedFileKeep): TArray<string>;
-    /// <summary>Vom Debugger geöffnete, noch offene Dateien.</summary>
+    /// <inheritdoc/>
     function Count: Integer;
     /// <summary>Wert von debug.closeOpenedFiles; Unbekanntes gilt als Ask (Vorgabe).</summary>
     class function ModeOf(const AText: string): TAtlasCloseOpenedFiles; static;

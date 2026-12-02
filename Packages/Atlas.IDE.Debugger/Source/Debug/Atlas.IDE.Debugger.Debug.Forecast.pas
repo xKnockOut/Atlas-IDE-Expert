@@ -67,19 +67,19 @@ type
     /// format 1 bzw. bei leerem oder kaputtem Text.</summary>
     class function ReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks;
       out ABranches: TArray<TAtlasForecastBranches>): Boolean; static;
-    /// <summary>Neuer Halt in AFileName.</summary>
+    /// <inheritdoc/>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks;
       const ABranches: TArray<TAtlasForecastBranches>);
     procedure Clear;
     function Active: Boolean;
-    /// <summary>Nächster Teil zum Auswerten, nie ein Aufruf; False, wenn nichts mehr aussteht.</summary>
+    /// <inheritdoc/>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
-    /// <summary>Index des Zweigs, der drankommt, oder cUnknown bzw. cNone.</summary>
+    /// <inheritdoc/>
     function Taken(ABlock: Integer): Integer;
-    /// <summary>Text am Ende der Zeile ALine (ab 0); '' ohne Vorhersage dort.</summary>
+    /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasForecastTexts): string;
-    /// <summary>Liegt ALine nur in Zweigen, die nach der Vorhersage übersprungen werden?</summary>
+    /// <inheritdoc/>
     function Dimmed(const AFileName: string; ALine: Integer): Boolean;
     property Why: TAtlasWhyHere read FWhy;
   end;

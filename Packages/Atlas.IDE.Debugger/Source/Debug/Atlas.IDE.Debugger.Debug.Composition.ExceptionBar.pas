@@ -24,74 +24,85 @@ uses
   Atlas.IDE.Debugger.Debug.ExceptionBarFlow,
   Atlas.IDE.Debugger.Debug.KnownErrors;
 
-function ExceptionBarLogic: TAtlasDebugExceptionBarLogic;
+procedure FillExceptionBarLogicPart1(var ALogic: TAtlasDebugExceptionBarLogic);
 begin
-  Result.KnownFromResult :=
+  ALogic.KnownFromResult :=
     function(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown
     begin
       Result := TAtlasDebugBannerKnown.FromResult(AResult);
     end;
-  Result.KnownIdeVersion :=
+  ALogic.KnownIdeVersion :=
     function(ACompilerVersion: Double): Boolean
     begin
       Result := TAtlasDebugBannerRules.KnownIdeVersion(ACompilerVersion);
     end;
-  Result.BannerMode :=
+  ALogic.BannerMode :=
     function(AEnabled, AKnownVersion, AIdeDialog: Boolean; const ADialog: TAtlasDebugDialogScan): TAtlasDebugBannerMode
     begin
       Result := TAtlasDebugBannerRules.Mode(AEnabled, AKnownVersion, AIdeDialog, ADialog);
     end;
-  Result.AutoContinue :=
+  ALogic.AutoContinue :=
     function(AClassIgnored, ALocationIgnored, AIgnoreAtLocation: Boolean): TAtlasDebugAutoContinue
     begin
       Result := TAtlasDebugBannerRules.AutoContinue(AClassIgnored, ALocationIgnored, AIgnoreAtLocation);
     end;
-  Result.WithRule :=
+  ALogic.WithRule :=
     function(AAuto: TAtlasDebugAutoContinue; AMatched: Boolean; AAction: TAtlasExceptionAction): TAtlasDebugAutoContinue
     begin
       Result := TAtlasDebugBannerRules.WithRule(AAuto, AMatched, AAction);
     end;
-  Result.BannerInfo :=
+  ALogic.BannerInfo :=
     function(const AException: TAtlasDebugException; AJustMyCode: Boolean; const AProject, AMainLabel: string;
       AIgnoreAtLocation: Boolean): TAtlasDebugBannerInfo
     begin
       Result := TAtlasDebugBannerRules.Info(AException, AJustMyCode, AProject, AMainLabel, AIgnoreAtLocation);
     end;
-  Result.WaitStep :=
+  ALogic.WaitStep :=
     function(AStillStopped: Boolean; AElapsedMs, ALimitMs: UInt64; AModal: Boolean; var AQuiet: Integer): TAtlasBarWait
     begin
       Result := TAtlasExceptionBarFlow.WaitStep(AStillStopped, AElapsedMs, ALimitMs, AModal, AQuiet);
     end;
-  Result.BarKeyOf :=
+  ALogic.BarKeyOf :=
     function(AKey: Word): TAtlasBarKey
     begin
       Result := TAtlasExceptionBarFlow.KeyOf(AKey);
     end;
-  Result.Covers :=
+end;
+
+procedure FillExceptionBarLogicPart2(var ALogic: TAtlasDebugExceptionBarLogic);
+begin
+  ALogic.Covers :=
     function(AVisible: Boolean; AShownStop: Integer; APending: Boolean; APendingStop, AStop: Integer): Boolean
     begin
       Result := TAtlasExceptionBarFlow.Covers(AVisible, AShownStop, APending, APendingStop, AStop);
     end;
-  Result.BarCanIgnoreLocation :=
+  ALogic.BarCanIgnoreLocation :=
     function(AEnabled: Boolean; const AProject: string; AHasLocation: Boolean): Boolean
     begin
       Result := TAtlasExceptionBarFlow.CanIgnoreLocation(AEnabled, AProject, AHasLocation);
     end;
-  Result.KnownReportOf :=
+  ALogic.KnownReportOf :=
     function(const AException: TAtlasDebugException; const AProject: string): TAtlasDebugExceptionReport
     begin
       Result := TAtlasDebugKnownErrors.ReportOf(AException, AProject);
     end;
-  Result.KnownActionOf :=
+  ALogic.KnownActionOf :=
     function(AAction: TAtlasDebugBarAction; out AKnownAction: TAtlasKnownErrorAction): Boolean
     begin
       Result := TAtlasDebugKnownErrors.ActionOf(AAction, AKnownAction);
     end;
-  Result.KnownKeyOf :=
+  ALogic.KnownKeyOf :=
     function(AAction: TAtlasDebugBarAction; const AKnown: TAtlasDebugBannerKnown): string
     begin
       Result := TAtlasDebugKnownErrors.KeyOf(AAction, AKnown);
     end;
+end;
+
+function ExceptionBarLogic: TAtlasDebugExceptionBarLogic;
+begin
+  Result := Default(TAtlasDebugExceptionBarLogic);
+  FillExceptionBarLogicPart1(Result);
+  FillExceptionBarLogicPart2(Result);
 end;
 
 procedure UseExceptionBarLogic;

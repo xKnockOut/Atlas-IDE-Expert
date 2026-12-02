@@ -24,79 +24,90 @@ uses
   Atlas.IDE.Debugger.Debug.NoSource,
   Atlas.IDE.Debugger.Debug.NoSourceFlow;
 
-function NoSourceLogic: TAtlasDebugNoSourceLogic;
+procedure FillNoSourceLogicPart1(var ALogic: TAtlasDebugNoSourceLogic);
 begin
-  Result.ParsePlace :=
+  ALogic.ParsePlace :=
     function(const AHeader: string): TAtlasNoSourcePlace
     begin
       Result := TAtlasNoSourcePlace.Parse(AHeader);
     end;
-  Result.Decide :=
+  ALogic.Decide :=
     function(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason
     begin
       Result := TAtlasNoSource.Decide(AFacts);
     end;
-  Result.WaysFor :=
+  ALogic.WaysFor :=
     function(AReason: TAtlasNoSourceReason; AHasOwnFrame, ADebugConfiguration: Boolean): TAtlasNoSourceWays
     begin
       Result := TAtlasNoSource.Ways(AReason, AHasOwnFrame, ADebugConfiguration);
     end;
-  Result.DebugInfoOff :=
+  ALogic.DebugInfoOff :=
     function(const ASource: string): Boolean
     begin
       Result := TAtlasNoSource.DebugInfoOff(ASource);
     end;
-  Result.Locate :=
+  ALogic.Locate :=
     procedure(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>; const AExists: TFunc<string, Boolean>;
       var AFacts: TAtlasNoSourceFacts)
     begin
       TAtlasNoSource.Locate(APlace, AFolders, AExists, AFacts);
     end;
-  Result.IsUnder :=
+  ALogic.IsUnder :=
     function(const AFileName: string; const AFolders: TArray<string>): Boolean
     begin
       Result := TAtlasNoSource.IsUnder(AFileName, AFolders);
     end;
-  Result.AddIgnored :=
+  ALogic.AddIgnored :=
     function(const AList, AUnit: string): string
     begin
       Result := TAtlasNoSource.AddIgnored(AList, AUnit);
     end;
-  Result.Watches :=
+  ALogic.Watches :=
     function(AEnabled, AReturning, APaused, AJustMyCode: Boolean): Boolean
     begin
       Result := TAtlasNoSourceFlow.Watches(AEnabled, AReturning, APaused, AJustMyCode);
     end;
-  Result.HasOwnFrame :=
+end;
+
+procedure FillNoSourceLogicPart2(var ALogic: TAtlasDebugNoSourceLogic);
+begin
+  ALogic.HasOwnFrame :=
     function(const AFrames: TAtlasDebugFrames): Boolean
     begin
       Result := TAtlasNoSourceFlow.HasOwnFrame(AFrames);
     end;
-  Result.KeepsReturning :=
+  ALogic.KeepsReturning :=
     function(const AFrames: TAtlasDebugFrames; AReturns, AMax: Integer): Boolean
     begin
       Result := TAtlasNoSourceFlow.KeepsReturning(AFrames, AReturns, AMax);
     end;
-  Result.Ignored :=
+  ALogic.Ignored :=
     function(const AFacts: TAtlasNoSourceFacts; const AIgnored: string): Boolean
     begin
       Result := TAtlasNoSourceFlow.Ignored(AFacts, AIgnored);
     end;
-  Result.IgnoreName :=
+  ALogic.IgnoreName :=
     function(const AFacts: TAtlasNoSourceFacts): string
     begin
       Result := TAtlasNoSourceFlow.IgnoreName(AFacts);
     end;
-  Result.SourceName :=
+  ALogic.SourceName :=
     function(const AFacts: TAtlasNoSourceFacts): string
     begin
       Result := TAtlasNoSourceFlow.SourceName(AFacts);
     end;
-  Result.OrUnknown :=
+  ALogic.OrUnknown :=
     function(const AValue, AUnknown: string): string
     begin
       Result := TAtlasNoSourceFlow.OrUnknown(AValue, AUnknown);
     end;
+end;
+
+function NoSourceLogic: TAtlasDebugNoSourceLogic;
+begin
+  Result := Default(TAtlasDebugNoSourceLogic);
+  FillNoSourceLogicPart1(Result);
+  FillNoSourceLogicPart2(Result);
 end;
 
 procedure UseNoSourceLogic;

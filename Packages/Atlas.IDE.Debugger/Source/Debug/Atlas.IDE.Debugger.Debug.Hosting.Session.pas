@@ -126,9 +126,9 @@ type
     class function AllowLaunch(const AProject: IOTAProject): Boolean; static;
   public
     /// <summary>Adapter der Sitzung; setzt die Komposition des Moduls bei der Anmeldung, vor jedem Teil, und beim
-    /// Abmelden mit nil: ATarget ist der Debugger der IDE für die Phasen (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter),
-    /// ANewEvaluator die Fabrik der Auswertungen im angehaltenen Thread (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter).
-    /// </summary>
+    /// Abmelden mit nil: ATarget ist der Debugger der IDE für die Phasen
+    /// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter), ANewEvaluator die Fabrik der Auswertungen im
+    /// angehaltenen Thread (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter).</summary>
     class procedure UseAdapters(ATarget: IAtlasDebugTarget; const ANewEvaluator: TAtlasDebugEvaluatorFactory);
       static;
     /// <summary>Neue Auswertung im angehaltenen Thread über die Fabrik.</summary>

@@ -1,11 +1,11 @@
 ﻿unit Atlas.IDE.Debugger.Adapters.Module;
 
 // Modulklasse des Debuggers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Debugger.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge (Atlas-Menü, Ansicht ›
-// Atlas › Debuggen, Kontextmenü des Editors) und Tasten von „Gezielt hineinspringen“ (#836), Schrittfilter (#850),
-// Exception-Verlauf (#517), Exception-Leiste (#783) und „Nur eigener Code“ (#578), Einstellungen und Thema, die
-// Ansicht des Editors und Werte im Tooltip (#835, #854). Was die Teile der Composition beitragen (Werte, Threads,
-// Lauf, Haltepunkte, Speicher), reicht sie als TAtlasDebugModuleHooks herein.
+// (Atlas.IDE.Debugger.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge (Atlas-Menü,
+// Ansicht › Atlas › Debuggen, Kontextmenü des Editors) und Tasten von „Gezielt hineinspringen“ (#836), Schrittfilter
+// (#850), Exception-Verlauf (#517), Exception-Leiste (#783) und „Nur eigener Code“ (#578), Einstellungen und Thema, die
+// Ansicht des Editors und Werte im Tooltip (#835, #854). Was die Teile der Composition beitragen (Werte, Threads, Lauf,
+// Haltepunkte, Speicher), reicht sie als TAtlasDebugModuleHooks herein.
 
 interface
 

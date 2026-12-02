@@ -7,7 +7,6 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
@@ -38,6 +37,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.ThreadMarks;
 
 { TAtlasThreadsInSourceFlow }
 

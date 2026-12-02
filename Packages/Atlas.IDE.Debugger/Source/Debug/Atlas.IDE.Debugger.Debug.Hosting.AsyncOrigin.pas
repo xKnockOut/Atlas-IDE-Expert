@@ -3,8 +3,8 @@
 // Herkunft eingereihter Methoden (#859, experimentell): woher eine anonyme Methode kam, die über TThread.Queue,
 // Synchronize, ForceQueue, TTask.Run, TTask.Create oder TParallel.For gestartet wurde.
 //   - Beim Start der Sitzung (oder beim Einschalten während einer) sucht Atlas in den Units des gestarteten Projekts
-//     die Aufrufstellen (Atlas.IDE.Debugger.Debug.AsyncOrigin) und setzt auf jede einen Haltepunkt der Gruppe Atlas.Herkunft.
-//     Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist.
+//     die Aufrufstellen (Atlas.IDE.Debugger.Debug.AsyncOrigin) und setzt auf jede einen Haltepunkt der Gruppe
+//     Atlas.Herkunft. Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist.
 //   - Hält das Programm an einer Aufrufstelle, merkt Atlas Thread und Aufrufstapel und setzt sofort fort; die übrigen
 //     Funktionen des Debuggers erfahren davon nichts (Filter in TAtlasIdeDebugSession). Am Haltepunkt des Benutzers
 //     merkt Atlas ebenso, hält aber.

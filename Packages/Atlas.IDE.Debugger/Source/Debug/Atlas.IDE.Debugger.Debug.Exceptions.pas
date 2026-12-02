@@ -19,7 +19,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
@@ -64,7 +63,7 @@ type
     constructor Create; overload;
     /// <summary>Für Tests: eigene Höchstzahl.</summary>
     constructor Create(AMaxEntries: Integer); overload;
-    /// <summary>Neue Debug-Sitzung: Liste leeren, Sitzungszähler weiter.</summary>
+    /// <inheritdoc/>
     procedure StartSession;
     procedure Clear;
     /// <summary>Exception aufnehmen; gleiche (Key) zählt hoch, übernimmt Uhrzeit, Meldung und Thread des letzten
@@ -74,13 +73,13 @@ type
     /// Klassen, sonst genau diese Klasse (ohne Groß/klein). AText: Jedes Wort muss in Klasse, Meldung, Ort,
     /// Routine oder Thread vorkommen.</summary>
     function Filter(const AClass, AText: string): TArray<Integer>;
-    /// <summary>Klassen im Verlauf, sortiert, ohne Doppel.</summary>
+    /// <inheritdoc/>
     function Classes: TArray<string>;
-    /// <summary>Anzahl aller Auftreten (Summe der Zähler).</summary>
+    /// <inheritdoc/>
     function Total: Integer;
-    /// <summary>Eintrag zum Schlüssel; False, wenn es ihn nicht gibt.</summary>
+    /// <inheritdoc/>
     function TryFind(const AKey: string; out AException: TAtlasDebugException): Boolean;
-    /// <summary>Seit dem letzten Aufruf geändert? Setzt den Merker zurück.</summary>
+    /// <inheritdoc/>
     function TakeChanged: Boolean;
     property Count: Integer read GetCount;
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
@@ -102,7 +101,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   System.Math,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasDebugExceptionHistory }
 

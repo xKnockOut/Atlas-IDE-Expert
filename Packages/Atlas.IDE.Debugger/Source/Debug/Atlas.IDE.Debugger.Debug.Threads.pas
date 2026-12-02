@@ -14,7 +14,6 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
@@ -53,7 +52,8 @@ implementation
 uses
   System.SysUtils,
   System.TypInfo,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cRoutines: array[0..27] of string = (

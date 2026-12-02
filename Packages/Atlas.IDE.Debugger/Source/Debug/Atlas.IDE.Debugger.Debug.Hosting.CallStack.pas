@@ -28,7 +28,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Serverbefehl im Hintergrund; ADone im Hauptthread mit der Antwort als JSON-Text ('' bei Fehler).
@@ -114,8 +115,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts;
 
 /// <summary>Fenster, falls es sichtbar ist; sonst nil.</summary>
 function ShownFrame: TAtlasDebugCallStackFrame;

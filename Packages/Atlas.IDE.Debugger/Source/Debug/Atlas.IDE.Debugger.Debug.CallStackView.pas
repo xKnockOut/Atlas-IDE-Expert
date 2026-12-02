@@ -18,8 +18,6 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.IDE.Debugger.Debug.CallStackParams,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
@@ -85,7 +83,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Stapel zu seiner Stelle merken; ohne Stelle nichts.</summary>
+    /// <inheritdoc/>
     procedure Remember(const AStack: TAtlasDebugStackView);
     function Previous(const AKey: string; out AStack: TAtlasDebugStackView): Boolean;
     procedure Clear;
@@ -97,7 +95,9 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.CallStackParams;
 
 /// <summary>Vergleichswert eines Parameters: der ausgewertete Wert, wenn beide einen haben, sonst der der IDE.
 /// </summary>

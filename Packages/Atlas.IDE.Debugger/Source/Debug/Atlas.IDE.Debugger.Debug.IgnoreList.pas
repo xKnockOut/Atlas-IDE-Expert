@@ -23,7 +23,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
@@ -70,7 +69,8 @@ uses
   System.Generics.Collections,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Debugger.Debug.ExceptionRules;
 
 const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
