@@ -51,7 +51,6 @@ uses
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Core.Setup.Checklist,
   Atlas.IDE.Base.Commands.Hosting.KeyMapForm,
-  Atlas.Plugin.Commands.KeyCaptions,
   Atlas.Plugin.Commands.Contract;
 
 type
@@ -116,6 +115,7 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Plugin.Commands.KeyCaptions,
   Atlas.Plugin.Commands.KeyScan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
