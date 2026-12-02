@@ -17,6 +17,11 @@
 //   (Klassen, Konstanten, Modul-Handles). Zählen dürfen nur Adressen im Code
 //   eines Moduls (CodeStart/CodeSize); sonst hieß „Atlas im Aufrufstapel“ oft
 //   nur, dass ein Zeiger in die Daten von Atlas auf dem Stapel lag.
+// - Das Protokoll muss sich weitergeben lassen: Vom Vordergrundfenster steht
+//   nur die Art darin (TAtlasHangWindow), nie der Titel; der nannte Projekt-
+//   und Formularnamen oder den Titel eines fremden Programms. Module außerhalb
+//   von IDE und Windows (Packages aus Nutzerprojekten, Fremdkomponenten)
+//   heißen in Rahmen cOtherModule (TAtlasStackScan.PublicName).
 
 interface
 
@@ -74,7 +79,14 @@ type
   end;
 
   TAtlasStackScan = class
+  public const
+    /// <summary>Name eines Moduls außerhalb von IDE und Windows in Rahmen.</summary>
+    cOtherModule = '<modul>';
   public
+    /// <summary>Name des Moduls APath für Rahmen: Atlas-Module sowie Module unter AIdeRoot (Installation der
+    /// IDE) oder AWindowsRoot mit Dateinamen, alle anderen cOtherModule; ihr Name könnte ein Projekt oder eine
+    /// Firma nennen.</summary>
+    class function PublicName(const APath, AIdeRoot, AWindowsRoot: string): string; static;
     /// <summary>Adressen, die im Code eines Moduls liegen, als "Modul+Offset" (hex); höchstens AMax,
     /// gleiche Einträge direkt hintereinander nur einmal.</summary>
     class function Frames(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
@@ -92,6 +104,7 @@ type
     DurationMs: Int64;
     At: TDateTime;
     Activity: string;
+    /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), nie sein Titel.</summary>
     Window: string;
     Frames: TArray<string>;
     /// <summary>Oberster Rahmen aus einem Atlas-Modul im ganzen Abzug, auch unterhalb von Frames; '' ohne.
@@ -100,6 +113,22 @@ type
     /// <summary>Code-Insight-Kompilierungen bisher (#527).</summary>
     CodeInsightCount: Integer;
     CodeInsightMs: Int64;
+  end;
+
+  /// <summary>Art des Vordergrundfensters für das Protokoll: Der Titel nennt Projekt-, Unit- und Formularnamen
+  /// bzw. was ein fremdes Programm zeigt und bleibt deshalb draußen.</summary>
+  TAtlasHangWindow = class
+  public const
+    cForeign = 'fremdes Programm';
+    cMain = 'IDE-Hauptfenster';
+    cEditor = 'Editorfenster';
+    cSystemDialog = 'Systemdialog';
+    cOther = 'anderes IDE-Fenster';
+  public
+    /// <summary>Art eines Fensters der Klasse AClassName; AOwnProcess: gehört es zur IDE? Fenster von Atlas
+    /// (Klasse TAtlas…) behalten ihre Klasse, die übrigen Klassen der IDE nicht: Ein Formular im Designer hat
+    /// die Klasse aus dem Nutzerprojekt.</summary>
+    class function Kind(const AClassName: string; AOwnProcess: Boolean): string; static;
   end;
 
   TAtlasHangMonitor = class
@@ -365,6 +394,58 @@ begin
         Exit(Format('%s+%x', [mModule.Name, mAddress - mModule.Base]));
       end;
     end;
+  end;
+end;
+
+class function TAtlasStackScan.PublicName(const APath, AIdeRoot, AWindowsRoot: string): string;
+
+  function Under(const ARoot: string): Boolean;
+  var
+    mRoot: string;
+  begin
+    mRoot := ARoot;
+    if (mRoot <> '') and not CharInSet(mRoot[Length(mRoot)], ['\', '/']) then
+    begin
+      mRoot := mRoot + '\';
+    end;
+    Result := (mRoot <> '') and APath.StartsWith(mRoot, True);
+  end;
+
+begin
+  Result := Copy(APath, LastDelimiter('\/:', APath) + 1, MaxInt);
+  if not Result.StartsWith('Atlas', True) and not Under(AIdeRoot) and not Under(AWindowsRoot) then
+  begin
+    Result := cOtherModule;
+  end;
+end;
+
+{ TAtlasHangWindow }
+
+class function TAtlasHangWindow.Kind(const AClassName: string; AOwnProcess: Boolean): string;
+begin
+  if not AOwnProcess then
+  begin
+    Result := cForeign;
+  end
+  else if SameText(AClassName, 'TAppBuilder') then
+  begin
+    Result := cMain;
+  end
+  else if SameText(AClassName, 'TEditWindow') then
+  begin
+    Result := cEditor;
+  end
+  else if AClassName = '#32770' then
+  begin
+    Result := cSystemDialog;
+  end
+  else if AClassName.StartsWith('TAtlas', True) then
+  begin
+    Result := AClassName;
+  end
+  else
+  begin
+    Result := cOther;
   end;
 end;
 
