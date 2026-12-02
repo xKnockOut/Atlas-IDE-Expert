@@ -42,7 +42,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.ShortcutTips;
 
 const

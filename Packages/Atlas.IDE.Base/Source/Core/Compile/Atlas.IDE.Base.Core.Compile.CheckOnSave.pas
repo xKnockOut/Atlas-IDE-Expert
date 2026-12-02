@@ -32,6 +32,19 @@ uses
   Atlas.Plugin.Build.CheckOnSave;
 
 type
+  /// <summary>Ob die Taste der Prüfung gilt (Konflikt mit anderen Belegungen, Vorrang); False = nicht belegen.
+  /// </summary>
+  TAtlasCheckKeyDecide = reference to function(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
+  TAtlasCheckKeyBind = reference to procedure(const ABinding: IOTAKeyboardBinding; var AIndex: Integer);
+  TAtlasCheckKeyUnbind = reference to procedure(var AIndex: Integer);
+
+  /// <summary>Tastenbelegung der IDE, von der Shell hereingereicht (AIndex -1 = nicht angemeldet).</summary>
+  TAtlasCheckOnSaveKeys = record
+    Decide: TAtlasCheckKeyDecide;
+    Bind: TAtlasCheckKeyBind;
+    Unbind: TAtlasCheckKeyUnbind;
+  end;
+
   TAtlasIdeCheckOnSave = class
   private type
     TWatcher = class(TAtlasCompileParticipant)
@@ -68,12 +81,14 @@ type
     FBindingRef: IOTAKeyboardBinding;
     FBindingIndex: Integer;
     FKey: Word;
+    FKeys: TAtlasCheckOnSaveKeys;
     procedure Tick(Sender: TObject);
     procedure Run(const AProject: string; AManual: Boolean);
     class function Debugging: Boolean; static;
   public
     /// <summary>AEvents gehört dem Aufrufer und muss länger leben; der Wächter wird dort angemeldet.</summary>
-    constructor Create(AEvents: TAtlasCompileEvents; const AReport: TProc<string>);
+    constructor Create(AEvents: TAtlasCompileEvents; const AReport: TProc<string>;
+      const AKeys: TAtlasCheckOnSaveKeys);
     destructor Destroy; override;
     /// <summary>Tastenkürzel nach den Einstellungen (neu) belegen; bei Konflikt ohne Vorrang keins (#494).</summary>
     procedure Rebind;
@@ -86,7 +101,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Keys,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   Vcl.Controls,
@@ -207,7 +221,8 @@ end;
 
 { TAtlasIdeCheckOnSave }
 
-constructor TAtlasIdeCheckOnSave.Create(AEvents: TAtlasCompileEvents; const AReport: TProc<string>);
+constructor TAtlasIdeCheckOnSave.Create(AEvents: TAtlasCompileEvents; const AReport: TProc<string>;
+  const AKeys: TAtlasCheckOnSaveKeys);
 const
   cTickMs = 250;
 var
@@ -216,6 +231,7 @@ begin
   inherited Create;
   FEvents := AEvents;
   FReport := AReport;
+  FKeys := AKeys;
   FCore := TAtlasCheckOnSave.Create;
   FWatcher := TWatcher.Create;
   FWatcher.FOwner := Self;
@@ -345,12 +361,12 @@ procedure TAtlasIdeCheckOnSave.Rebind;
 var
   mKey: Word;
 begin
-  if FBinding = nil then
+  if (FBinding = nil) or not Assigned(FKeys.Decide) or not Assigned(FKeys.Bind) or not Assigned(FKeys.Unbind) then
   begin
     Exit;
   end;
   mKey := Word(TAtlasSettings.Current.CheckKey);
-  if not TAtlasIdeKeys.Decide(mKey, TAtlasSettings.Current.CheckKeyPriority,
+  if not FKeys.Decide(mKey, TAtlasSettings.Current.CheckKeyPriority,
     TAtlasStrings.Text(TAtlasTextId.SettingsCheckKey)) then
   begin
     mKey := 0;
@@ -362,11 +378,11 @@ begin
   FKey := mKey;
   if FKey = 0 then
   begin
-    TAtlasIdeKeys.Unbind(FBindingIndex);
+    FKeys.Unbind(FBindingIndex);
   end
   else
   begin
-    TAtlasIdeKeys.Bind(FBinding, FBindingIndex);
+    FKeys.Bind(FBinding, FBindingIndex);
   end;
 end;
 

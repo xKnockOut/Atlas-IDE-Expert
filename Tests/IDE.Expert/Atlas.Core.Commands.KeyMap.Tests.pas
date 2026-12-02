@@ -77,7 +77,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.Core.Settings.Contract,
   Atlas.Core.Settings.TestSupport;

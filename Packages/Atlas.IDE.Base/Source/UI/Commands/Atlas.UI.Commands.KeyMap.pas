@@ -31,7 +31,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;

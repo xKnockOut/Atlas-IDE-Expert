@@ -136,7 +136,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Settings.Values,
   Atlas.Core.Updates.Check,
   Atlas.Plugin.Localization.Strings,

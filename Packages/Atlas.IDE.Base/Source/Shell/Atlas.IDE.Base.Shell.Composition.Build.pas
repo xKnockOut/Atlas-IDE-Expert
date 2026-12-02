@@ -19,7 +19,7 @@ procedure RegisterCompileEvents;
 /// <summary>Bewertung abmelden, Compile-Ereignisse und letzte Meldungen freigeben.</summary>
 procedure UnregisterCompileEvents;
 function CompileStarted: Boolean;
-procedure StartCheckOnSave;
+procedure StartCheckOnSave(const AKeys: TAtlasCheckOnSaveKeys);
 procedure StopCheckOnSave;
 function CheckOnSaveStarted: Boolean;
 /// <summary>Projekt-Zusammenfassungen (#592, #1455): schreibt Base, auch ohne Willkommensseite.</summary>
@@ -439,9 +439,9 @@ begin
   Result := CompileInstance <> nil;
 end;
 
-procedure StartCheckOnSave;
+procedure StartCheckOnSave(const AKeys: TAtlasCheckOnSaveKeys);
 begin
-  CheckOnSaveInstance := TAtlasIdeCheckOnSave.Create(CompileInstance.Events, Reports());
+  CheckOnSaveInstance := TAtlasIdeCheckOnSave.Create(CompileInstance.Events, Reports(), AKeys);
 end;
 
 procedure StopCheckOnSave;

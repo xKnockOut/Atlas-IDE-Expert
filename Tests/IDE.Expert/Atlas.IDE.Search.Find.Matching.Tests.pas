@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Search.Find.Results,
   Atlas.Text.Lines,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.IDE.Search.Find.TestSupport,
   Atlas.IDE.Search.Find.Contract;

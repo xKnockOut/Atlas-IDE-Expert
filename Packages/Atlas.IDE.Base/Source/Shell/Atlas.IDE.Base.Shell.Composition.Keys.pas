@@ -5,6 +5,9 @@
 
 interface
 
+uses
+  Atlas.IDE.Base.Core.Compile.CheckOnSave;
+
 /// <summary>Alle Tasten von Atlas nach den Einstellungen neu belegen; bei Konflikt nur mit Vorrang (#494).</summary>
 procedure RebindKeys;
 procedure StartEditorKeys;
@@ -16,6 +19,8 @@ function CompletionKeyStarted: Boolean;
 procedure StartSignatureKey;
 procedure StopSignatureKey;
 function SignatureKeyStarted: Boolean;
+/// <summary>Tastenbelegung der IDE für die Prüfung beim Speichern (Core.Compile.CheckOnSave).</summary>
+function CheckOnSaveKeys: TAtlasCheckOnSaveKeys;
 /// <summary>Paketbeobachtung und Meldung fremder Vervollständigung (#494).</summary>
 procedure WatchKeys;
 procedure UnwatchKeys;
@@ -25,6 +30,7 @@ implementation
 
 uses
   System.SysUtils,
+  ToolsAPI,
   Atlas.Plugin.Localization.Strings,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Diagnostics.Guard,
@@ -176,6 +182,25 @@ end;
 function SignatureKeyStarted: Boolean;
 begin
   Result := SignatureKey <> nil;
+end;
+
+function CheckOnSaveKeys: TAtlasCheckOnSaveKeys;
+begin
+  Result.Decide :=
+    function(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean
+    begin
+      Result := TAtlasIdeKeys.Decide(AShortCut, APriority, AWhat);
+    end;
+  Result.Bind :=
+    procedure(const ABinding: IOTAKeyboardBinding; var AIndex: Integer)
+    begin
+      TAtlasIdeKeys.Bind(ABinding, AIndex);
+    end;
+  Result.Unbind :=
+    procedure(var AIndex: Integer)
+    begin
+      TAtlasIdeKeys.Unbind(AIndex);
+    end;
 end;
 
 procedure ReportForeignCompletion;
