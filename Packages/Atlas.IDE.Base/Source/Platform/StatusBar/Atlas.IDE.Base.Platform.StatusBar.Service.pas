@@ -51,7 +51,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Status.FieldFlow,
+  Atlas.Plugin.Status.FieldFlow,
   Atlas.IDE.Base.Platform.StatusBar.View,
   Atlas.ToolsApi.EditorBars.Host;
 
@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.IDE.Status.ServerWindow,
+  Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.Plugin.Notifications.MessageSink;
 
 const

@@ -216,7 +216,7 @@ uses
   Atlas.IDE.Settings.Project,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Settings.QuickToggles,
-  Atlas.IDE.Diagnostics.Export,
+  Atlas.IDE.Base.Platform.Diagnostics.Export,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Core.Modules.Registry,

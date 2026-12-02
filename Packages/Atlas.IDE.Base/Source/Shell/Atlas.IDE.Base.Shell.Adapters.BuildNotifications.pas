@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Notifications.Service;
+  Atlas.IDE.Base.Platform.Notifications.Service;
 
 type
   TAtlasNotificationsVerdictListener = class(TInterfacedObject, IAtlasBuildVerdictListener)

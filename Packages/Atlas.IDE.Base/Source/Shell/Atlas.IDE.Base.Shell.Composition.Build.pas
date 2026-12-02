@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Compile.MessageView,
   Atlas.IDE.Compile.LastMessages,
-  Atlas.IDE.Diagnostics.AddressSpace,
+  Atlas.IDE.Base.Platform.Diagnostics.AddressSpace,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Shell.Adapters.BuildNotifications,

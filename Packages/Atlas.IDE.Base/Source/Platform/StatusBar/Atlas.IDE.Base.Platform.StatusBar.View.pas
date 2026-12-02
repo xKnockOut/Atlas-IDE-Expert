@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.StatusBar.Content,
   Atlas.IDE.Base.Platform.StatusBar.Bar,
-  Atlas.Core.Status.FieldFlow;
+  Atlas.Plugin.Status.FieldFlow;
 
 type
   /// <summary>Letzte Metriken der Datei; False ohne.</summary>
@@ -62,7 +62,7 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.IDE.Status.ServerWindow;
+  Atlas.IDE.Base.Platform.Status.ServerWindow;
 
 function LiveTexts: TAtlasStatusLiveTexts;
 begin
