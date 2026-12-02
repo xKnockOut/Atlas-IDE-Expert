@@ -26,6 +26,9 @@ type
     procedure ShowsSuggestionAndButtons;
     [Test]
     procedure EmptyNameCannotBeSet;
+    /// <summary>„Gehe zu Zeile …“ (#3331): nur Zeilen 1..Zeilenzahl, Knopf „Springen“.</summary>
+    [Test]
+    procedure LineInputAcceptsOnlyLinesInRange;
   end;
 
   [TestFixture]
@@ -141,6 +144,31 @@ begin
     Assert.IsTrue(mDialog.OkButton.Enabled);
     mDialog.CancelButton.Click;
     Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasBookmarkDialogTests.LineInputAcceptsOnlyLinesInRange;
+var
+  mDialog: TAtlasBookmarkDialog;
+begin
+  mDialog := TAtlasBookmarkDialog.CreateDialog(nil, 'Gehe zu Zeile', '12');
+  try
+    mDialog.UseForLine(40);
+    Assert.AreEqual('Zeilennummer (1–40):', mDialog.Prompt.Caption);
+    Assert.AreEqual('Springen', mDialog.OkButton.Caption);
+    Assert.IsTrue(mDialog.OkButton.Enabled, 'Vorschlag gültig');
+    mDialog.Edit.Text := '41';
+    Assert.IsFalse(mDialog.OkButton.Enabled, 'hinter dem Ende');
+    mDialog.OkButton.Click;
+    Assert.AreEqual(Integer(mrNone), Integer(mDialog.ModalResult));
+    mDialog.Edit.Text := '0';
+    Assert.IsFalse(mDialog.OkButton.Enabled, 'Zeile 0');
+    mDialog.Edit.Text := '40';
+    Assert.IsTrue(mDialog.OkButton.Enabled);
+    mDialog.OkButton.Click;
+    Assert.AreEqual(Integer(mrOk), Integer(mDialog.ModalResult));
   finally
     mDialog.Free;
   end;

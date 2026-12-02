@@ -100,7 +100,7 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.BlockComment.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.BlockFolds.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Blocks.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.CaretSteps.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.ChangeSignature.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.ClassExtraction.pas"/>
@@ -110,7 +110,7 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.FormatLog.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.GhostKeys.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.GuideStroke.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.GutterPanel.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Panel.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.InlayPlan.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.LearnedUsage.pas"/>
@@ -127,8 +127,9 @@
         <DCCReference Include="Source\Core\Atlas.Core.Editor.NewLine.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.PatternContinuation.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Reassigned.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.Recursion.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.RegionFolds.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Regions.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Contract.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.SafeDelete.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.Selection.pas"/>
         <DCCReference Include="Source\Core\Atlas.Core.Editor.SlashTrigger.pas"/>
@@ -178,12 +179,13 @@
         <DCCReference Include="Source\UI\Atlas.UI.Editor.ChangeSignature.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.ExpressionType.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.ExtractMembers.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.Editor.Hide.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Popup.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Texts.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.LearnedSuggestions.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.Minimap.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.MinimapLayers.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.OverviewRuler.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.Editor.RegionFolds.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.SmartPaste.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.Strings.pas"/>
         <DCCReference Include="Source\UI\Atlas.UI.Editor.Unwrap.pas"/>
@@ -201,12 +203,12 @@
         <DCCReference Include="Source\UI\Hover\Atlas.UI.Hover.Adapters.TipMeasure.pas"/>
         <DCCReference Include="Source\UI\Hover\Atlas.UI.Hover.Strings.pas"/>
         <DCCReference Include="Source\UI\Hover\Atlas.UI.Hover.Tip.pas"/>
-        <DCCReference Include="Source\UI\Outline\Atlas.UI.Outline.Frame.pas">
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Frame.pas">
             <Form>AtlasOutlineFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\Outline\Atlas.UI.Outline.WindowStrings.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas"/>
         <DCCReference Include="Source\UI\Signature\Atlas.UI.Signature.Adapters.HintView.pas"/>
         <DCCReference Include="Source\UI\Signature\Atlas.UI.Signature.FormatText.pas"/>
         <DCCReference Include="Source\UI\Signature\Atlas.UI.Signature.Hint.pas"/>
@@ -244,10 +246,14 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.ExtractInterface.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.ExtractSuperclass.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.GhostSuggestions.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.GutterColumn.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.GutterColumnState.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Hide.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.HideTeamFile.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Column.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Composition.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Providers.TeamFile.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.TeamFile.pas"/>
+        <DCCReference Include="Source\Hide\Atlas.IDE.Editor.Hide.Contract.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.InlineAccessor.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.InvertBoolean.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.LearnedSuggestions.pas"/>
@@ -273,15 +279,19 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.PromoteVariable.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.PropertyFromAccessors.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Reassigned.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.RecursionGutter.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.RegionFolds.pas"/>
+        <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Hosting.Regions.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Composition.pas"/>
+        <DCCReference Include="Source\Folds\Atlas.IDE.Editor.Folds.Providers.Regions.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SafeDelete.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SelectionMatches.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.ServerEdit.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SmartIndent.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.SmartPaste.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.StatementCompletion.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.TestUnitLens.pas"/>
+        <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas"/>
+        <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Composition.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.TypeAlias.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Unwrap.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.WrapSelection.pas"/>
@@ -295,6 +305,7 @@
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.EditorContext.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.EditorMenu.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.EditorMenuActions.pas"/>
+        <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.FeatureActions.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.EditorSelection.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.EditorServer.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Editor.Commands.KeysEditing.pas"/>
@@ -316,10 +327,12 @@
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.EditorContent.pas"/>
         <DCCReference Include="Source\IDE\Hover\Atlas.IDE.Hover.IdeHelpInsight.pas"/>
         <DCCReference Include="Source\IDE\InlayHints\Atlas.IDE.InlayHints.Editor.pas"/>
-        <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Service.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Composition.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Contract.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.StickyPaint.pas"/>
         <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.StickyScroll.pas"/>
-        <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.Window.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Window.pas"/>
         <DCCReference Include="Source\IDE\Signature\Atlas.IDE.Signature.Editor.pas"/>
         <DCCReference Include="Source\IDE\Signature\Atlas.IDE.Signature.FormatMarks.pas"/>
         <DCCReference Include="Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas"/>

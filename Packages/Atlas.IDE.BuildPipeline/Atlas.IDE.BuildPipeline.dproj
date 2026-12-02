@@ -99,17 +99,23 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
-        <DCCReference Include="Source\Core\Atlas.Core.BuildPipeline.Gate.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.BuildPipeline.ReleaseGuard.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.BuildPipeline.Plan.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.Gate.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.ReleaseGuard.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.Runner.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.Summary.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.Adapters.Module.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.BuildPipeline.Composition.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.BuildPipeline.Strings.pas"/>
-        <DCCReference Include="Source\UI\Atlas.UI.BuildPipeline.SettingsSection.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.BuildPipeline.Adapters.Module.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Texts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
