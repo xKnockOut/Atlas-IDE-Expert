@@ -14,10 +14,13 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.NoSource,
+  Atlas.IDE.Debugger.Debug.Contract.Note,
   Atlas.IDE.Debugger.Debug.Contract.Session,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
@@ -63,6 +66,15 @@ type
 
   /// <summary>Logik: NoSource.</summary>
   TAtlasDebugNoSourceSlot = TAtlasDebugLogic<TAtlasDebugNoSourceLogic>;
+
+  /// <summary>Logik: StopProgress.</summary>
+  TAtlasDebugStopProgressSlot = TAtlasDebugLogic<TAtlasDebugStopProgressLogic>;
+
+  /// <summary>Logik: Elapsed.</summary>
+  TAtlasDebugElapsedSlot = TAtlasDebugLogic<TAtlasDebugElapsedLogic>;
+
+  /// <summary>Logik: Note.</summary>
+  TAtlasDebugNoteSlot = TAtlasDebugLogic<TAtlasDebugNoteLogic>;
 
 implementation
 

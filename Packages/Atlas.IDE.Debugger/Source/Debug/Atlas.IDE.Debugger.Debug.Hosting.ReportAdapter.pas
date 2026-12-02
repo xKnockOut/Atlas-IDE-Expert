@@ -23,12 +23,13 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Note,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 { TAtlasIdeDebugReportSource }
 
@@ -58,7 +59,7 @@ begin
   Result := TAtlasIdeDebugReport.NoteData(mData);
   if Result then
   begin
-    AMarkdown := TAtlasDebugNote.Markdown(mData, TAtlasIdeDebugReport.NoteTexts);
+    AMarkdown := TAtlasDebugNoteSlot.Get.NoteMarkdown(mData, TAtlasIdeDebugReport.NoteTexts);
     AFileName := TAtlasIdeDebugReport.NoteFileName(mData.Time);
   end;
 end;
@@ -88,7 +89,7 @@ begin
     end;
     mItems := mItems + [mHistory[mIndex]];
   end;
-  Result := TAtlasDebugNote.HistoryText(mItems, AMax);
+  Result := TAtlasDebugNoteSlot.Get.NoteHistoryText(mItems, AMax);
 end;
 
 end.

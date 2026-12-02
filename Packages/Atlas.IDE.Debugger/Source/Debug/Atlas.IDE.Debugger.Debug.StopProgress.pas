@@ -7,25 +7,22 @@
 
 interface
 
+uses
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
+
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasStopPhase = (Idle, Location, Request, Evaluate);
+  TAtlasStopPhase = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopPhase;
 
-  /// <summary>Ausführungspunkt lesen: aufgeben, später noch einmal, Datei und Zeile da.</summary>
-  TAtlasStopLocation = (GiveUp, Retry, Ready);
+  TAtlasStopLocation = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopLocation;
 
-  /// <summary>Was ein Takt tut: Takt anhalten, Takt anhalten und den Ausführungspunkt lesen, ein Stück
-  /// auswerten (der Takt läuft weiter).</summary>
-  TAtlasStopTick = (Pause, Locate, Evaluate);
+  TAtlasStopTick = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopTick;
 
-  TAtlasStopProgress = record
-    Phase: TAtlasStopPhase;
-    /// <summary>Halt Nummer, für den die Anzeige gilt.</summary>
-    Stop: Integer;
-    /// <summary>Nummer der jüngsten Anfrage an den Server.</summary>
-    Request: Integer;
-    Retries: Integer;
+  TAtlasStopProgress = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopProgress;
+
+  /// <summary>Logik zu TAtlasStopProgress (der Record steht im Vertrag).</summary>
+  TAtlasStopProgressHelper = record helper for TAtlasStopProgress
     /// <summary>Neuer Halt AStop: zuerst Datei und Zeile lesen.</summary>
     procedure Restart(AStop: Integer);
     /// <summary>Laufende Anfragen verwerfen, nichts mehr tun.</summary>
@@ -51,26 +48,28 @@ implementation
 
 { TAtlasStopProgress }
 
-procedure TAtlasStopProgress.Restart(AStop: Integer);
+{ TAtlasStopProgressHelper }
+
+procedure TAtlasStopProgressHelper.Restart(AStop: Integer);
 begin
   Stop := AStop;
   Retries := 0;
   Phase := TAtlasStopPhase.Location;
 end;
 
-procedure TAtlasStopProgress.Discard;
+procedure TAtlasStopProgressHelper.Discard;
 begin
   Inc(Request);
   Phase := TAtlasStopPhase.Idle;
 end;
 
-function TAtlasStopProgress.NextRequest: Integer;
+function TAtlasStopProgressHelper.NextRequest: Integer;
 begin
   Inc(Request);
   Result := Request;
 end;
 
-function TAtlasStopProgress.Locate(AStackGone, AWithoutSource, AHasBuffer: Boolean;
+function TAtlasStopProgressHelper.Locate(AStackGone, AWithoutSource, AHasBuffer: Boolean;
   AMaxRetries: Integer): TAtlasStopLocation;
 begin
   if AStackGone or AWithoutSource then
@@ -95,22 +94,22 @@ begin
   Phase := TAtlasStopPhase.Idle;
 end;
 
-function TAtlasStopProgress.IsNewest(ARequest: Integer): Boolean;
+function TAtlasStopProgressHelper.IsNewest(ARequest: Integer): Boolean;
 begin
   Result := ARequest = Request;
 end;
 
-function TAtlasStopProgress.Accepts(ARequest: Integer): Boolean;
+function TAtlasStopProgressHelper.Accepts(ARequest: Integer): Boolean;
 begin
   Result := IsNewest(ARequest) and (Phase = TAtlasStopPhase.Request);
 end;
 
-function TAtlasStopProgress.StillAt(AStopCount: Integer; AHasThread: Boolean): Boolean;
+function TAtlasStopProgressHelper.StillAt(AStopCount: Integer; AHasThread: Boolean): Boolean;
 begin
   Result := (AStopCount = Stop) and AHasThread;
 end;
 
-function TAtlasStopProgress.Next(AStillAtStop: Boolean): TAtlasStopTick;
+function TAtlasStopProgressHelper.Next(AStillAtStop: Boolean): TAtlasStopTick;
 begin
   case Phase of
     TAtlasStopPhase.Location:

@@ -16,10 +16,10 @@ interface
 
 uses
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 type
   TAtlasIdeDebugStopView = class abstract
@@ -73,7 +73,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeDebugStopView.TListener }
 
@@ -191,7 +192,7 @@ end;
 
 procedure TAtlasIdeDebugStopView.Advance;
 begin
-  case FProgress.Next(StillAtStop) of
+  case TAtlasDebugStopProgressSlot.Get.StopNext(FProgress, StillAtStop) of
     TAtlasStopTick.Locate:
       begin
         FTimer.Enabled := False;
@@ -209,7 +210,7 @@ end;
 
 function TAtlasIdeDebugStopView.StillAtStop: Boolean;
 begin
-  Result := FProgress.StillAt(TAtlasIdeDebugSession.StopCount, TAtlasIdeDebugSession.StoppedThread <> nil);
+  Result := TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount, TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
 function TAtlasIdeDebugStopView.ReadLocation: Boolean;

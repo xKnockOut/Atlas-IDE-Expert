@@ -101,7 +101,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.StepInto,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -109,7 +108,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Text von AFileName aus dem Editor bzw. von der Platte; False ohne.</summary>
 function SourceOf(const AFileName: string; out AText: string): Boolean;
@@ -170,7 +171,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   ResetPrepared;
   ForgetHit;
   mHad := NoteShown;
@@ -211,7 +212,7 @@ begin
   begin
     Exit;
   end;
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -262,7 +263,7 @@ var
   mHas: Boolean;
 begin
   mHas := CurrentStop(mStop);
-  case FProgress.Locate(TAtlasIdeDebugSession.StoppedThread = nil, mHas and not IsOwn(mStop.FileName),
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, TAtlasIdeDebugSession.StoppedThread = nil, mHas and not IsOwn(mStop.FileName),
     mHas and (mStop.Depth >= 0), cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
@@ -302,7 +303,7 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FPrepared.Stop.FileName, FPrepared.Text);
-  mRequest := FProgress.NextRequest;
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   FRun(TAtlasStepInto.cCommand, TAtlasStepInto.Arguments(TLspSession.PathToUri(FPrepared.Stop.FileName),
     FPrepared.Stop.Line), cRequestTimeoutMs,
     procedure(AAnswer: string)
@@ -319,7 +320,7 @@ var
   mJson: TJSONValue;
   mAnswer: TAtlasStepAnswer;
 begin
-  if not FProgress.IsNewest(ARequest) or (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (AAnswer = '') then
+  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (AAnswer = '') then
   begin
     Exit;
   end;

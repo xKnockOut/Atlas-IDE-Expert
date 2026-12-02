@@ -16,12 +16,15 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
+  Atlas.IDE.Debugger.Debug.Composition.Elapsed,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Composition.Exceptions,
   Atlas.IDE.Debugger.Debug.Composition.Modules,
   Atlas.IDE.Debugger.Debug.Composition.NoSource,
+  Atlas.IDE.Debugger.Debug.Composition.Note,
   Atlas.IDE.Debugger.Debug.Composition.Session,
+  Atlas.IDE.Debugger.Debug.Composition.StopProgress,
   Atlas.IDE.Debugger.Debug.Composition.Threads;
 
 procedure UseDebugLogic;
@@ -35,10 +38,16 @@ begin
   UseModulesLogic;
   UseAsyncOriginLogic;
   UseNoSourceLogic;
+  UseStopProgressLogic;
+  UseElapsedLogic;
+  UseNoteLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseNoteLogic;
+  ReleaseElapsedLogic;
+  ReleaseStopProgressLogic;
   ReleaseNoSourceLogic;
   ReleaseAsyncOriginLogic;
   ReleaseModulesLogic;

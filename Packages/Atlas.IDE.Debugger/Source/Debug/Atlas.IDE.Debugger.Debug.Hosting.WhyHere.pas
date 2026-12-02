@@ -34,7 +34,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
-
   Atlas.IDE.Debugger.Debug.Hosting.Forecast,
   Atlas.IDE.Debugger.Debug.ValueRequest,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
@@ -103,7 +102,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   System.UITypes,
   Vcl.Dialogs,
   ToolsAPI,
@@ -119,7 +117,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cSliceMs = 30;
@@ -214,7 +214,7 @@ begin
   end;
   FValues.Cancel;
   // Antworten noch laufender Anfragen verwerfen.
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   FWhy.Clear;
   FForecast.Clear;
   FHits.Clear;
@@ -239,7 +239,7 @@ begin
   begin
     Exit;
   end;
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -275,7 +275,7 @@ begin
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
   // LLDB liefert den Stapel bzw. die IDE öffnet die Datei erst gleich danach.
-  case FProgress.Locate(mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cLocationTicks;
@@ -298,7 +298,7 @@ var
   mStarted: Boolean;
 begin
   // Nur die jüngste Antwort (Drop zählt die Anfragen weiter), und nur, solange derselbe Halt besteht.
-  if not FProgress.IsNewest(ARequest) or not StillAtStop or not Enabled then
+  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or not StillAtStop or not Enabled then
   begin
     Exit;
   end;
@@ -402,7 +402,7 @@ begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FFileName, FText);
   mUri := TLspSession.PathToUri(FFileName);
-  mRequest := FProgress.NextRequest;
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   mAsked := False;
   if TAtlasSettings.Current.DebugWhyHere then
   begin

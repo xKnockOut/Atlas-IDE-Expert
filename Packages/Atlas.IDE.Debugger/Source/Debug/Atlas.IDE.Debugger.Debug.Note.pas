@@ -25,77 +25,33 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 type
-  TAtlasDebugNoteTexts = record
-    Title: string;
-    Project: string;
-    Configuration: string;
-    TargetPlatform: string;
-    Time: string;
-    Thread: string;
-    Location: string;
-    CallStack: string;
-    LastException: string;
-    /// <summary>„%d x an dieser Stelle“.</summary>
-    Count: string;
-    /// <summary>„Kein Halt mit Quelltext.“</summary>
-    NoLocation: string;
-    Locals: string;
-    Watches: string;
-    Events: string;
-    /// <summary>Wert eines Ausdrucks, der sich nicht auswerten ließ.</summary>
-    Unavailable: string;
-    /// <summary>Wert, der bis zum Erstellen der Notiz nicht kam.</summary>
-    Pending: string;
-  end;
+  TAtlasDebugNoteTexts = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteTexts;
 
-  /// <summary>Eine Zeile unter „Lokale Variablen“ bzw. „Überwachte Ausdrücke“.</summary>
-  TAtlasDebugNoteValue = record
-    Name: string;
-    Value: string;
-    /// <summary>0 = Variable bzw. Ausdruck, 1 = Teil eines strukturierten Werts.</summary>
-    Level: Integer;
-    /// <summary>Name einer Variablen bzw. des umgebenden Werts sieht nach einem Geheimnis aus.</summary>
-    Secret: Boolean;
+  TAtlasDebugNoteValue = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteValue;
+
+  /// <summary>Logik zu TAtlasDebugNoteValue (der Record steht im Vertrag).</summary>
+  TAtlasDebugNoteValueHelper = record helper for TAtlasDebugNoteValue
     class function Create(const AName, AValue: string; ALevel: Integer; ASecret: Boolean): TAtlasDebugNoteValue;
       static;
   end;
 
-  TAtlasDebugNoteValues = TArray<TAtlasDebugNoteValue>;
+  TAtlasDebugNoteValues = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteValues;
 
-  TAtlasDebugNoteData = record
-    Project: string;
-    Configuration: string;
-    TargetPlatform: string;
-    /// <summary>Ortszeit des Halts.</summary>
-    Time: TDateTime;
-    /// <summary>„Hauptthread 1234“ bzw. „Name (1234)“; '' = unbekannt.</summary>
-    Thread: string;
-    /// <summary>Ort des Halts; '' ohne Quelltext.</summary>
-    FileName: string;
-    Line: Integer;
-    Routine: string;
-    /// <summary>Zeilen der Datei (oder ein Ausschnitt ab SourceFirstLine); leer = ohne Ausschnitt.</summary>
-    Source: TArray<string>;
-    /// <summary>Zeilennummer von Source[0], 1-basiert.</summary>
-    SourceFirstLine: Integer;
-    Frames: TAtlasDebugFrames;
-    HasException: Boolean;
-    Exception: TAtlasDebugException;
-    /// <summary>Lokale Variablen bzw. überwachte Ausdrücke des Halts; leer = Abschnitt fehlt.</summary>
-    Locals: TAtlasDebugNoteValues;
-    Watches: TAtlasDebugNoteValues;
-    /// <summary>Zeilen des Ereignisprotokolls, älteste zuerst; die Notiz nimmt die letzten cMaxEvents.</summary>
-    Events: TArray<string>;
+  TAtlasDebugNoteData = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteData;
+
+  /// <summary>Logik zu TAtlasDebugNoteData (der Record steht im Vertrag).</summary>
+  TAtlasDebugNoteDataHelper = record helper for TAtlasDebugNoteData
     class function Empty: TAtlasDebugNoteData; static;
   end;
 
   TAtlasDebugNote = record
   public const
     cContextLines = 5;
-    cMaxFrames = 30;
+    cMaxFrames = cAtlasDebugNoteMaxFrames;
     /// <summary>Längere Codezeilen bzw. Meldungen werden gekürzt.</summary>
     cMaxLineLength = 300;
     /// <summary>Längere Werte von Variablen werden gekürzt.</summary>
@@ -103,7 +59,7 @@ type
     /// <summary>Höchstens so viele Variablen bzw. Ausdrücke je Abschnitt und Teile je Wert.</summary>
     cMaxValues = 50;
     cMaxParts = 20;
-    cMaxEvents = 20;
+    cMaxEvents = cAtlasDebugNoteMaxEvents;
     cMask = '***';
   public
     /// <summary>Notiz als Markdown.</summary>
@@ -148,26 +104,7 @@ const
 
 { TAtlasDebugNoteValue }
 
-class function TAtlasDebugNoteValue.Create(const AName, AValue: string; ALevel: Integer;
-  ASecret: Boolean): TAtlasDebugNoteValue;
-begin
-  Result.Name := AName;
-  Result.Value := AValue;
-  Result.Level := ALevel;
-  Result.Secret := ASecret;
-end;
-
 { TAtlasDebugNoteData }
-
-class function TAtlasDebugNoteData.Empty: TAtlasDebugNoteData;
-begin
-  Result := Default(TAtlasDebugNoteData);
-  Result.Source := nil;
-  Result.Frames := nil;
-  Result.Locals := nil;
-  Result.Watches := nil;
-  Result.Events := nil;
-end;
 
 { TAtlasDebugNote }
 
@@ -636,6 +573,29 @@ begin
   finally
     mLines.Free;
   end;
+end;
+
+{ TAtlasDebugNoteValueHelper }
+
+class function TAtlasDebugNoteValueHelper.Create(const AName, AValue: string; ALevel: Integer;
+  ASecret: Boolean): TAtlasDebugNoteValue;
+begin
+  Result.Name := AName;
+  Result.Value := AValue;
+  Result.Level := ALevel;
+  Result.Secret := ASecret;
+end;
+
+{ TAtlasDebugNoteDataHelper }
+
+class function TAtlasDebugNoteDataHelper.Empty: TAtlasDebugNoteData;
+begin
+  Result := Default(TAtlasDebugNoteData);
+  Result.Source := nil;
+  Result.Frames := nil;
+  Result.Locals := nil;
+  Result.Watches := nil;
+  Result.Events := nil;
 end;
 
 end.

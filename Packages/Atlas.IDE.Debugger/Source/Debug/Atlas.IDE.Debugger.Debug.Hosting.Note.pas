@@ -16,9 +16,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Note,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
-  Atlas.IDE.Debugger.Debug.Hosting.NoteValues;
+  Atlas.IDE.Debugger.Debug.Hosting.NoteValues,
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 type
   /// <summary>Dienste von Base (gesetzt von der Komposition).</summary>
@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.IOUtils,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
@@ -139,7 +140,7 @@ begin
     var
       mMarkdown, mFile: string;
     begin
-      mMarkdown := TAtlasDebugNote.Markdown(mData, TAtlasIdeDebugReport.NoteTexts);
+      mMarkdown := TAtlasDebugNoteSlot.Get.NoteMarkdown(mData, TAtlasIdeDebugReport.NoteTexts);
       Clipboard.AsText := mMarkdown;
       if not TAtlasSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
       begin

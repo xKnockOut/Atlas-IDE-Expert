@@ -8,13 +8,13 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 type
   TAtlasIdeDebugReport = class
   public const
     /// <summary>Zeilen des Ereignisprotokolls in der Notiz.</summary>
-    cNoteEvents = TAtlasDebugNote.cMaxEvents;
+    cNoteEvents = cAtlasDebugNoteMaxEvents;
   public
     /// <summary>Überschriften der Notiz in der Sprache der Oberfläche.</summary>
     class function NoteTexts: TAtlasDebugNoteTexts; static;
@@ -68,7 +68,7 @@ end;
 
 class function TAtlasIdeDebugReport.NoteFileName(ATime: TDateTime): string;
 begin
-  Result := TAtlasDebugNote.FileName(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
+  Result := TAtlasDebugNoteSlot.Get.NoteFileName(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
 end;
 
 /// <summary>Aufrufstapel des Halts mit eigenem Code markiert, dazu die Routine des obersten Rahmens.</summary>
@@ -76,7 +76,7 @@ procedure AddFrames(var AData: TAtlasDebugNoteData; const AThread: IOTAThread);
 var
   mFrames: TAtlasDebugFrames;
 begin
-  if TAtlasIdeDebugSession.ReadStack(AThread, TAtlasDebugNote.cMaxFrames, mFrames) <> TAtlasDebugStackRead.Ready then
+  if TAtlasIdeDebugSession.ReadStack(AThread, cAtlasDebugNoteMaxFrames, mFrames) <> TAtlasDebugStackRead.Ready then
   begin
     Exit;
   end;
@@ -139,7 +139,7 @@ class function TAtlasIdeDebugReport.NoteData(out AData: TAtlasDebugNoteData): Bo
 var
   mThread: IOTAThread;
 begin
-  AData := TAtlasDebugNoteData.Empty;
+  AData := TAtlasDebugNoteSlot.Get.EmptyNoteData();
   mThread := TAtlasIdeDebugSession.StoppedThread;
   if mThread = nil then
   begin

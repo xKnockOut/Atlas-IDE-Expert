@@ -12,7 +12,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Modules,
+  Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 

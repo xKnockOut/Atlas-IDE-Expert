@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesLists,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesStore,
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 type
   /// <summary>Werte des Halts sind gesammelt.</summary>
@@ -68,13 +69,14 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.Variables,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.WatchScopes,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Hosting.Report;
+  Atlas.IDE.Debugger.Debug.Hosting.Report,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Alle Ausdrücke der Überwachung als Text, ohne Rücksicht auf ihre Bindung: Die Notiz hält jeden fest.
 /// </summary>
@@ -145,7 +147,7 @@ begin
   FFileName := AFileName;
   FLine := ALine - 1;
   FStarted := GetTickCount64;
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   FLists.Cancel;
   FLists.BeginStop;
   FLists[TAtlasVariablesTab.Autos].Replace(nil);
@@ -167,7 +169,7 @@ var
   mText: string;
   mRequest: Integer;
 begin
-  mRequest := FProgress.NextRequest;
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   FProgress.Phase := TAtlasStopPhase.Request;
   mSession := nil;
   if Assigned(FSession) then
@@ -194,7 +196,7 @@ procedure TAtlasIdeDebugNoteValues.Accept(ARequest: Integer; const AAnswer: stri
 var
   mAnswer: TAtlasVariablesAnswer;
 begin
-  if not Busy or not FProgress.Accepts(ARequest) then
+  if not Busy or not TAtlasDebugStopProgressSlot.Get.StopAccepts(FProgress, ARequest) then
   begin
     Exit;
   end;
@@ -254,7 +256,7 @@ var
   mTexts: TAtlasDebugNoteTexts;
 begin
   FTimer.Enabled := False;
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   FLists.Cancel;
   mDone := FDone;
   FDone := nil;

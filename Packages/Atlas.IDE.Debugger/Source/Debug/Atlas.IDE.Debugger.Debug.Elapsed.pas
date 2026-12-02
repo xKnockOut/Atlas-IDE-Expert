@@ -8,19 +8,13 @@
 
 interface
 
-type
-  /// <summary>Eine Messung: Laufzeit in Mikrosekunden vom Halt in FromFile/FromLine bis zum Halt in
-  /// ToFile/ToLine (Zeilen ab 0); FromFile '' = seit dem Start des Programms.</summary>
-  TAtlasElapsedEntry = record
-    Micros: Int64;
-    FromFile: string;
-    FromLine: Integer;
-    ToFile: string;
-    ToLine: Integer;
-    AtBreakpoint: Boolean;
-  end;
+uses
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
-  TAtlasElapsed = class
+type
+  TAtlasElapsedEntry = Atlas.IDE.Debugger.Debug.Contract.Elapsed.TAtlasElapsedEntry;
+
+  TAtlasElapsed = class(TInterfacedObject, IAtlasElapsed)
   public const
     /// <summary>So viele Messungen bleiben im Verlauf.</summary>
     cMaxEntries = 20;
