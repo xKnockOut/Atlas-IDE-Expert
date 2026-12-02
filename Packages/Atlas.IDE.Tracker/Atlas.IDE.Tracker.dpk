@@ -237,6 +237,7 @@ contains
   Atlas.IDE.Tracker.Issues.Contract.TestResults in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.TestResults.pas',
   Atlas.IDE.Tracker.Issues.Contract.Welcome in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Welcome.pas',
   Atlas.IDE.Tracker.Issues.MyIssues in 'Source\Issues\Atlas.IDE.Tracker.Issues.MyIssues.pas',
+  Atlas.IDE.Tracker.Issues.MyIssuesRules in 'Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesRules.pas',
   Atlas.IDE.Tracker.Issues.Contract.MyIssues in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.MyIssues.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TestResults in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestResults.pas',
   Atlas.IDE.Tracker.Issues.Contract.TestResultsView in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.TestResultsView.pas',

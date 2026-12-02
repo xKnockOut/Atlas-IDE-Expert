@@ -9,7 +9,8 @@ interface
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 {$SCOPEDENUMS ON}
 
@@ -91,13 +92,23 @@ type
     IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
-    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone);
+    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, WelcomeIssuesTitle,
+    WelcomeIssuesTitleProject, WelcomeIssuesStatusTile);
 
   TAtlasMyIssuesMessages = class
+  public const
+    /// <summary>Vor dem Titel der Kachel, solange ein Issue neue Änderungen hat (#1271).</summary>
+    cUnseenMark = '● ';
   public
     class function Text(AId: TAtlasMyIssuesMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMyIssuesMessageId; const AArgs: array of const): string; static;
+    /// <summary>Titel der Kachel: „Meine Issues · Projekt“, ohne Projekt „Meine Issues“; mit Punkt davor, wenn
+    /// AUnseen.</summary>
+    class function TitleText(const AProjectName: string; AUnseen: Boolean): string; static;
+    /// <summary>Kurztext „ATL-123 · 3 offen“ (Statusfeld); ohne aktuelles Issue „3 offen“ mit dem Anbieter.
+    /// </summary>
+    class function TileText(const AView: TAtlasIssuesView): string; static;
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
@@ -169,14 +180,6 @@ type
     class function Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string; static;
   end;
 
-  TAtlasSprintMessageId = (WelcomeSprintTitle);
-
-  TAtlasSprintMessages = class
-  public
-    class function Text(AId: TAtlasSprintMessageId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasSprintMessageId; const AArgs: array of const): string; static;
-  end;
 
 implementation
 
@@ -476,7 +479,10 @@ const
      'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
      'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
      '%s beendet.',
-     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?'),
+     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
+     'Meine Issues',
+     'Meine Issues · %s',
+     '%s · %d offen'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -513,7 +519,10 @@ const
      'My issues: the Git hook prepare-commit-msg could not be installed.',
      'End the current issue %s? Commit messages get no prefix afterwards.',
      '%s ended.',
-     'The branch %s no longer exists (merged or deleted). Create it again from the base?'));
+     'The branch %s no longer exists (merged or deleted). Create it again from the base?',
+     'My issues',
+     'My issues · %s',
+     '%s · %d open'));
 
 { TAtlasMyIssuesMessages }
 
@@ -525,6 +534,38 @@ end;
 class function TAtlasMyIssuesMessages.Fmt(AId: TAtlasMyIssuesMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cMyIssuesMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasMyIssuesMessages.TitleText(const AProjectName: string; AUnseen: Boolean): string;
+begin
+  if AProjectName = '' then
+  begin
+    Result := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
+  end
+  else
+  begin
+    Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesTitleProject, [AProjectName]);
+  end;
+  if AUnseen then
+  begin
+    Result := cUnseenMark + Result;
+  end;
+end;
+
+class function TAtlasMyIssuesMessages.TileText(const AView: TAtlasIssuesView): string;
+var
+  mHead: string;
+begin
+  mHead := AView.Active.Key;
+  if mHead = '' then
+  begin
+    mHead := AView.Tracker;
+  end;
+  if mHead = '' then
+  begin
+    mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
+  end;
+  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
 end;
 
 const
@@ -1043,23 +1084,6 @@ end;
 class function TAtlasAttachMessages.Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cAttachMessages[TAtlasStrings.Language, AId], AArgs);
-end;
-
-const
-  cSprintMessages: array[TAtlasLanguage, TAtlasSprintMessageId] of string = (
-    ('Sprint'),
-    ('Sprint'));
-
-{ TAtlasSprintMessages }
-
-class function TAtlasSprintMessages.Text(AId: TAtlasSprintMessageId): string;
-begin
-  Result := cSprintMessages[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasSprintMessages.Fmt(AId: TAtlasSprintMessageId; const AArgs: array of const): string;
-begin
-  Result := Format(cSprintMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

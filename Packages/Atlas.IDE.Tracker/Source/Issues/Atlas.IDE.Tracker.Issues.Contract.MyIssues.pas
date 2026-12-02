@@ -13,6 +13,10 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract;
 
+const
+  /// <summary>Höchstens so viele Issues fragt und zeigt „Meine Issues“ je Abfrage.</summary>
+  cAtlasIssuesMaxItems = 10;
+
 type
   /// <summary>Eine Abfrage aus issues.queries (#1262).</summary>
   TAtlasTrackerQuery = record

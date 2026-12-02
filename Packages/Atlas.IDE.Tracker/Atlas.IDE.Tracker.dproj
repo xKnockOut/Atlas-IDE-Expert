@@ -148,6 +148,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MyIssues.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesRules.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.MyIssues.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Naming.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssue.pas"/>

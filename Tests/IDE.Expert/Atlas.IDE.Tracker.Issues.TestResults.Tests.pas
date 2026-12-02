@@ -77,7 +77,7 @@ uses
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Core.Settings.Contract,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
@@ -403,6 +403,7 @@ begin
   mView := TAtlasTestResults.View([Project(cTestProject, GreenRun, Job, mState)], '', 5, True);
   Assert.IsTrue(mView.SelectedRow(mRow));
   Assert.IsTrue(mRow.HasCi);
+  Assert.AreEqual('Jenkins', mRow.ProviderCaption);
   Assert.AreEqual(482, mRow.Ci.Build.Number);
   Assert.AreEqual<TAtlasTestLevel>(TAtlasTestLevel.Passed, mRow.LocalLevel);
   Assert.AreEqual<TAtlasTestLevel>(TAtlasTestLevel.Failed, mRow.CiLevel);

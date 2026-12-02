@@ -10,7 +10,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -68,10 +68,13 @@ type
     /// <summary>Kurztext „ATL-123 · 3 offen“ (Zustandskachel und Statusfeld); ohne aktuelles Issue „3 offen“
     /// mit dem Anbieter.</summary>
     class function TileText(const AView: TAtlasIssuesView): string; static;
-    /// <summary>Hinweis auf „Beginnen“: Branch nach Muster bzw. „Merkt … als aktuelles Issue“.</summary>
-    class function StartHint(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string; static;
+    /// <summary>Hinweis auf „Beginnen“: Branch nach Muster bzw. „Merkt … als aktuelles Issue“; ARules aus der
+    /// Quelle.</summary>
+    class function StartHint(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+      const AIssue: TAtlasTrackerIssue): string; static;
     /// <summary>Hinweis an der Stelle AHit; '' ohne.</summary>
-    class function HintAt(const AView: TAtlasIssuesView; const AHit: TAtlasIssuesHit): string; static;
+    class function HintAt(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+      const AHit: TAtlasIssuesHit): string; static;
     /// <summary>Titel des Bereichs: „Meine Issues · Projekt“; ohne Projekt „Meine Issues“.</summary>
     class function TitleText(const AProjectName: string): string; overload; static;
     /// <summary>Wie oben, mit Punkt davor, wenn AUnseen (#1271: neue Änderungen an einem Issue).</summary>
@@ -89,7 +92,6 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
@@ -269,9 +271,9 @@ begin
   begin
     Result := AName;
   end
-  else if ACount >= TAtlasMyIssues.cMaxItems then
+  else if ACount >= cAtlasIssuesMaxItems then
   begin
-    Result := Format(cQueryCaptionMore, [AName, TAtlasMyIssues.cMaxItems], TFormatSettings.Invariant);
+    Result := Format(cQueryCaptionMore, [AName, cAtlasIssuesMaxItems], TFormatSettings.Invariant);
   end
   else
   begin
@@ -399,20 +401,24 @@ begin
   Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
 end;
 
-class function TAtlasTrackerIssuesText.StartHint(const AView: TAtlasIssuesView;
+class function TAtlasTrackerIssuesText.StartHint(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
   const AIssue: TAtlasTrackerIssue): string;
 var
-  mPlan: TAtlasIssueStartPlan;
+  mBranch: string;
 begin
   // Im Prüfzustand (#2126) steht dort „Prüfen …“.
-  if TAtlasTrackerReview.Reviews(AView, AIssue) then
+  if (ARules <> nil) and ARules.Reviews(AView, AIssue) then
   begin
     Exit(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewHint));
   end;
-  mPlan := TAtlasMyIssues.PlanStart(AView.VcsKind, AView.Options, AIssue);
-  if (mPlan.Mode = TAtlasIssueStart.Branch) and mPlan.Valid then
+  mBranch := '';
+  if ARules <> nil then
   begin
-    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesHintStart, [mPlan.Branch]);
+    mBranch := ARules.StartBranch(AView, AIssue);
+  end;
+  if mBranch <> '' then
+  begin
+    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesHintStart, [mBranch]);
   end
   else
   begin
@@ -420,7 +426,8 @@ begin
   end;
 end;
 
-class function TAtlasTrackerIssuesText.HintAt(const AView: TAtlasIssuesView; const AHit: TAtlasIssuesHit): string;
+class function TAtlasTrackerIssuesText.HintAt(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+  const AHit: TAtlasIssuesHit): string;
 begin
   case AHit.Kind of
     TAtlasIssuesHitKind.Key:
@@ -435,7 +442,7 @@ begin
     TAtlasIssuesHitKind.PullRequest:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintPullRequest);
     TAtlasIssuesHitKind.Start:
-      Result := StartHint(AView, AView.Items[AHit.Index]);
+      Result := StartHint(ARules, AView, AView.Items[AHit.Index]);
     TAtlasIssuesHitKind.Row:
       begin
         Result := AView.Items[AHit.Index].Key + ' ' + AView.Items[AHit.Index].Title;

@@ -143,6 +143,7 @@ type
     FQuery: TAtlasIdeIssuesQuery;
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
+    FRules: IAtlasMyIssuesRules;
     /// <summary>Bei „Alle“: das Projekt der Gruppe mit AIssue gilt für die folgende Aktion.</summary>
     procedure FocusIssue(const AIssue: TAtlasTrackerIssue);
   public
@@ -166,6 +167,8 @@ type
     function ViewOf(const AProject: string): TAtlasIssuesView;
     { Für die Kachel (IAtlasIssuesSource über Atlas.IDE.Tracker.Adapters.MyIssues) }
     function View: TAtlasIssuesView;
+    /// <summary>Regeln für die Ansicht (IAtlasIssuesSource.Rules).</summary>
+    function Rules: IAtlasMyIssuesRules;
     procedure Shown;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart); overload;
     procedure Browse(const AIssue: TAtlasTrackerIssue);
@@ -196,7 +199,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Templates,
@@ -204,7 +206,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.MyIssues;
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssuesRules,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cRowActions: array[TAtlasIssueAction] of TAtlasIssueRowAction = (TAtlasIssueRowAction.Continue,
@@ -236,6 +240,12 @@ begin
   FQuery := TAtlasIdeIssuesQuery.Create(FContext, FServices, FStatus);
   FStarter := TAtlasIdeIssueStart.Create(FContext, FServices, FStatus);
   FTitle := TAtlasIdeIssuesTitle.Create(FContext, FServices);
+  FRules := TAtlasMyIssuesRules.Create;
+end;
+
+function TAtlasIdeIssues.Rules: IAtlasMyIssuesRules;
+begin
+  Result := FRules;
 end;
 
 destructor TAtlasIdeIssues.Destroy;
@@ -440,7 +450,7 @@ begin
   end;
   FContext.Selection.AddChoices(Result);
   // Anderes Projekt oder Punkt (#1271): Titel „Meine Issues · <Projekt>“ nachziehen, nicht mitten im Zeichnen.
-  if TAtlasTrackerIssuesText.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then
+  if TAtlasMyIssuesMessages.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then
   begin
     FTitle.Queue;
   end;

@@ -31,7 +31,8 @@ uses
   Atlas.IDE.Tracker.Issues.SprintLoad,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
-  Atlas.IDE.Tracker.Issues.Contract.SprintView;
+  Atlas.IDE.Tracker.Issues.Contract.SprintView,
+  Atlas.Plugin.Localization.Strings;
 
 type
   TAtlasSprintProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -71,7 +72,9 @@ type
     FHooks: TAtlasSprintHooks;
     FCacheFolder: string;
     FStarted: Boolean;
-    FTitle: string;
+    /// <summary>Titel schon gemeldet, in der Sprache FTitleLanguage.</summary>
+    FTitleShown: Boolean;
+    FTitleLanguage: TAtlasLanguage;
     FActive: Boolean;
     FWorker: TAtlasBackgroundJobs;
     FCancel: IAtlasCiCancel;
@@ -180,18 +183,17 @@ begin
 end;
 
 procedure TAtlasIdeSprint.UpdateTileInfo;
-var
-  mTitle: string;
 begin
   if not FStarted then
   begin
     Exit;
   end;
-  mTitle := TAtlasSprintMessages.Text(TAtlasSprintMessageId.WelcomeSprintTitle);
-  // Nur beim ersten Mal, nach einem Sprachwechsel bzw. mit umgeschaltetem welcomePage.sprint.
-  if (mTitle <> FTitle) or (FActive <> Active) then
+  // Den Titel bildet die Ansicht; er hängt nur an der Sprache. Nur beim ersten Mal, nach einem Sprachwechsel
+  // bzw. mit umgeschaltetem welcomePage.sprint.
+  if not FTitleShown or (TAtlasStrings.Language <> FTitleLanguage) or (FActive <> Active) then
   begin
-    FTitle := mTitle;
+    FTitleShown := True;
+    FTitleLanguage := TAtlasStrings.Language;
     FActive := Active;
     if FHooks.Welcome <> nil then
     begin
@@ -399,7 +401,7 @@ begin
     Exit;
   end;
   FStarted := True;
-  FTitle := '';
+  FTitleShown := False;
   UpdateTileInfo;
 end;
 
