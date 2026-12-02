@@ -621,6 +621,17 @@ function TAtlasSvnVersionControl.SwitchBranch(const AName: string;
 var
   mPath: string;
 begin
+  // Nie die Wurzel des Repositorys umschalten (#3410): In einem Gesamt-Checkout (trunk, branches und tags in
+  // einer Arbeitskopie) stellte switch sonst alles auf den Branch. RepositoryPath scheitert an der Wurzel; ein
+  // Muster mit Projektwurzel fragt ihn in BranchLocation ohnehin.
+  if not TAtlasSvnLayout.NeedsRoot(AOptions.Location) then
+  begin
+    Result := RepositoryPath(mPath);
+    if Result <> TAtlasVcsOutcome.Ok then
+    begin
+      Exit;
+    end;
+  end;
   Result := BranchLocation(AName, AOptions, mPath);
   if Result <> TAtlasVcsOutcome.Ok then
   begin

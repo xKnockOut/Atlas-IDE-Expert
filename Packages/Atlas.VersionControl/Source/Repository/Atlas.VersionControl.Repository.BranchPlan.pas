@@ -316,6 +316,11 @@ TAtlasVcsBranchBase = record
     /// <summary>SVN (#1290): Nachricht für svn copy aus ASvn.Message mit Kennung und Titel aus ASvn; ohne
     /// Kennung "Branch &lt;Name&gt;".</summary>
     class function SvnMessage(const ASvn: TAtlasVcsSvnBranchOptions; const AName: string): string; static;
+    /// <summary>SVN (#3410): Ort (ohne "^/") und Ordner zum Auschecken eines vorhandenen Branchs AName der
+    /// Arbeitskopie ABranching (Wurzel ARoot) nach ASvn, wie beim Anlegen; die Projektwurzel wird nur gefragt,
+    /// wenn das Muster sie braucht. False ohne Ort oder Ordner.</summary>
+    class function SvnCheckoutTarget(const ABranching: IAtlasVcsBranching; const ARoot: string;
+      const ASvn: TAtlasVcsSvnBranchOptions; const AName: string; out APath, AFolder: string): Boolean; static;
     /// <summary>SVN (#1290): Ort, Danach und Ordner aus ASvn in ARequest (Name schon gesetzt); False (Ort '')
     /// ohne auflösbaren Ort. Git: nichts zu tun, True.</summary>
     class function ApplySvn(var ARequest: TAtlasVcsBranchRequest; const AFacts: TAtlasVcsBranchFacts;
@@ -1140,6 +1145,25 @@ begin
   Result := TAtlasSvnLayout.MessageText(ASvn.Message, ASvn.Key, ASvn.Title, AName);
 end;
 
+class function TAtlasVcsBranchPlan.SvnCheckoutTarget(const ABranching: IAtlasVcsBranching; const ARoot: string;
+  const ASvn: TAtlasVcsSvnBranchOptions; const AName: string; out APath, AFolder: string): Boolean;
+var
+  mUrl: string;
+begin
+  APath := '';
+  mUrl := '';
+  AFolder := TAtlasSvnLayout.CheckoutFolder(ASvn.CheckoutFolder, ARoot, ASvn.Project, AName, ASvn.Key);
+  if (ABranching = nil) or (AFolder = '') then
+  begin
+    Exit(False);
+  end;
+  if TAtlasSvnLayout.NeedsRoot(ASvn.Location) and (ABranching.RepositoryPath(mUrl) <> TAtlasVcsOutcome.Ok) then
+  begin
+    Exit(False);
+  end;
+  Result := TAtlasSvnLayout.Resolve(ASvn, mUrl, AName, APath);
+end;
+
 class function TAtlasVcsBranchPlan.ApplySvn(var ARequest: TAtlasVcsBranchRequest;
   const AFacts: TAtlasVcsBranchFacts; const ASvn: TAtlasVcsSvnBranchOptions): Boolean;
 var
@@ -1153,6 +1177,12 @@ begin
   Result := SvnLocation(AFacts, ASvn, ARequest.Name, mPath);
   ARequest.Location := mPath;
   ARequest.After := ASvn.After;
+  // Gesamt-Checkout (#3410): Die Arbeitskopie ist die Wurzel des Repositorys (kein Pfad, kein Layout); switch
+  // stellte trunk, branches und tags zusammen auf den Branch. Dann nur anlegen.
+  if (ARequest.After = TAtlasVcsSvnAfter.Switch) and not AFacts.LayoutKnown and (AFacts.Current = '') then
+  begin
+    ARequest.After := TAtlasVcsSvnAfter.None;
+  end;
   ARequest.CheckoutFolder := '';
   if ASvn.After = TAtlasVcsSvnAfter.Checkout then
   begin

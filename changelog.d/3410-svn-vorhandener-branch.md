@@ -1,0 +1,3 @@
+### Behoben
+
+- SVN „Beginnen“ (#3410): Gibt es den Branch schon, schaltet Atlas mit `vcs.branch.svn.after = checkout` nicht mehr die Haupt-Arbeitskopie um, sondern checkt ihn in den Ordner aus `vcs.branch.svn.checkoutFolder` aus (eine Arbeitskopie dort wird übernommen, ein anderer Ordner dort bricht ab); mit `after = none` wird nur gemerkt. Eine Arbeitskopie an der Wurzel des Repositorys (trunk, branches und tags in einem Checkout) wird nie mehr umgeschaltet. Die Tabelle „Server“ zeigt für einen Ordner ohne Arbeitskopie „keine Arbeitskopie im Ordner“ statt „kein Server“. Der Hilfetext zu den Arbeitskopien eines Tracker-Projekts verspricht nicht mehr, dass weitere Arbeitskopien den Branch mitbekommen.
