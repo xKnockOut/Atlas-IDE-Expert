@@ -175,7 +175,6 @@ Atlas.IDE.Base	Atlas.Core.Projects.Todos	Core/Projects/Atlas.Core.Projects.Todos
 Atlas.IDE.Base	Atlas.Core.Projects.Trends	Core/Projects/Atlas.Core.Projects.Trends.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.UnitRename	Core/Projects/Atlas.Core.Projects.UnitRename.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.VcsQueries	Core/Projects/Atlas.Core.Projects.VcsQueries.pas	Ordner `Core/Projects`
-Atlas.IDE.Base	Atlas.Core.Projects.VcsSettings	Core/Projects/Atlas.Core.Projects.VcsSettings.pas	Ordner `Core/Projects`: vcs.* aus den Einstellungen für das Plugin, ohne IDE testbar (#1967)
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagram	Core/Results/Atlas.Core.Results.CallDiagram.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagramTemplate	Core/Results/Atlas.Core.Results.CallDiagramTemplate.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.DataFlow	Core/Results/Atlas.Core.Results.DataFlow.pas	Ordner `Core/Results`
@@ -1632,31 +1631,6 @@ Atlas.IDE.Tracker	Atlas.UI.Tracker.TimeDialog	UI/Atlas.UI.Tracker.TimeDialog.pas
 Atlas.IDE.Tracker	Atlas.UI.Tracker.TimeList	UI/Atlas.UI.Tracker.TimeList.pas	Ordner `UI`
 Atlas.IDE.Tracker	Atlas.UI.Tracker.ValueBox	UI/Atlas.UI.Tracker.ValueBox.pas	Ordner `UI`
 Atlas.IDE.Tracker	Atlas.UI.Tracker.Workflow.Strings	UI/Atlas.UI.Tracker.Workflow.Strings.pas	Texte des Features Workflow (Tracker)
-Atlas.IDE.VersionControl	Atlas.Core.VersionControl.LineChangesPlan	Core/Atlas.Core.VersionControl.LineChangesPlan.pas	Ordner `Core`
-Atlas.IDE.VersionControl	Atlas.Core.VersionControl.Plan	Core/Atlas.Core.VersionControl.Plan.pas	Ordner `Core`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Commands	IDE/Atlas.IDE.VersionControl.Adapters.Commands.pas	Befehle „Branch anlegen …“ und „Arbeitskopien“ (#1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Dialogs	IDE/Atlas.IDE.VersionControl.Adapters.Dialogs.pas	IAtlasVcsDialogs über Branch-Dialog und Arbeitskopien
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.LineChanges	IDE/Atlas.IDE.VersionControl.Adapters.LineChanges.pas	Änderungsmarken für Base und Tracker (`IAtlasLineChanges`, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Module	IDE/Atlas.IDE.VersionControl.Adapters.Module.pas	Modulklasse der Versionsverwaltung: IAtlasModule, Einstellungen und Thema übernehmen
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Service	IDE/Atlas.IDE.VersionControl.Adapters.Service.pas	IAtlasVcsService über TAtlasIdeVcsCore
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Settings	IDE/Atlas.IDE.VersionControl.Adapters.Settings.pas	Anbieter und Haken des Abschnitts Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Branching	IDE/Atlas.IDE.VersionControl.Branching.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Composition	IDE/Atlas.IDE.VersionControl.Composition.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChanges	IDE/Atlas.IDE.VersionControl.LineChanges.pas	Änderungsmarken und Zeilenhistorie (#507, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChangesData	IDE/Atlas.IDE.VersionControl.LineChangesData.pas	Daten der Änderungsmarken (#507, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChangesPaint	IDE/Atlas.IDE.VersionControl.LineChangesPaint.pas	Zeichnen und Hilfen der Änderungsmarken (#507)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Service	IDE/Atlas.IDE.VersionControl.Service.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.WorkingCopies	IDE/Atlas.IDE.VersionControl.WorkingCopies.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.BranchDialog	UI/Atlas.UI.VersionControl.BranchDialog.pas	Ordner `UI`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsBranch	UI/Atlas.UI.VersionControl.SettingsBranch.pas	Branches, SVN, Externals, Git (#1288–#1292, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsKind	UI/Atlas.UI.VersionControl.SettingsKind.pas	Art und Links (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsPart	UI/Atlas.UI.VersionControl.SettingsPart.pas	Bausteine der Seite Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsProject	UI/Atlas.UI.VersionControl.SettingsProject.pas	Zeitlimit und aktuelles Projekt (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsProjects	UI/Atlas.UI.VersionControl.SettingsProjects.pas	Tabellen Projekte und Server (#1286, #1287, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsSection	UI/Atlas.UI.VersionControl.SettingsSection.pas	Ordner `UI`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsTools	UI/Atlas.UI.VersionControl.SettingsTools.pas	Programme git und svn (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.Strings	UI/Atlas.UI.VersionControl.Strings.pas	Texte des Moduls Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.WorkingCopies	UI/Atlas.UI.VersionControl.WorkingCopies.pas	Ordner `UI`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.AccountName	Core/Atlas.Core.Welcome.AccountName.pas	Ordner `Core`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.Backup	Core/Atlas.Core.Welcome.Backup.pas	Ordner `Core`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.Continue	Core/Atlas.Core.Welcome.Continue.pas	Ordner `Core`
