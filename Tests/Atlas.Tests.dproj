@@ -4597,6 +4597,15 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.Overview.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Keys.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Keys.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Wheel\Atlas.IDE.Editor.Wheel.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Wheel\Atlas.IDE.Editor.Wheel.Steps.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Steps.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Providers.Rules.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Wheel.Steps.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.TextUndo.Steps.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Keys.pas"/>
