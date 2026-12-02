@@ -57,7 +57,7 @@ implementation
 uses
   System.UITypes,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 { TAtlasTestsSlowestDialog }
 
@@ -67,7 +67,8 @@ var
   mRow: TPanel;
   mButtons: TAtlasButtonRow;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestTitle), cDialogWidth);
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestTitle),
+    cDialogWidth);
   FRows := ARows;
   FChosen := -1;
   mRow := AddRow(cListHeight);
@@ -76,15 +77,15 @@ begin
   FList.Align := alClient;
   FList.ReadOnly := True;
   FList.RowSelect := True;
-  FList.AddColumn(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestDuration), cDurationWidth);
-  FList.AddColumn(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestTest), cTestWidth);
+  FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestDuration), cDurationWidth);
+  FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestTest), cTestWidth);
   FList.FillColumn(1, cTestWidth);
   FList.OnDblClick := ListDblClick;
   FList.OnKeyDown := ListKeyDown;
-  AddNote(cNoteHeight).ShowNote(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestHint, [ASlowMs]),
+  AddNote(cNoteHeight).ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsSlowestHint, [ASlowMs]),
     TAtlasSignalKind.Info);
   mButtons := AddButtonRow;
-  FClose := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareClose),
+  FClose := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareClose),
     TAtlasButtonKind.Cancel);
   ActiveControl := FList;
   FitHeight;
@@ -101,19 +102,13 @@ procedure TAtlasTestsSlowestDialog.Fill;
 var
   mRow: TAtlasTestSlowRow;
   mItem: TListItem;
-  mDuration: string;
 begin
   FList.Items.BeginUpdate;
   try
     for mRow in FRows do
     begin
       mItem := FList.Items.Add;
-      mDuration := mRow.DurationText;
-      if mRow.Slow then
-      begin
-        mDuration := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensSlow, [mDuration]);
-      end;
-      mItem.Caption := mDuration;
+      mItem.Caption := mRow.Caption;
       mItem.SubItems.Add(mRow.Test);
     end;
   finally

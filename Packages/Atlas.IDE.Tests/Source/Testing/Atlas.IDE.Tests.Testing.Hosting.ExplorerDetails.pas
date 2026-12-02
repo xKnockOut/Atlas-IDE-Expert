@@ -67,7 +67,7 @@ implementation
 uses
   Vcl.Clipbrd,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 const
   cBasePpi = 96;
@@ -97,7 +97,7 @@ begin
   mStrip.Align := alBottom;
   mStrip.Parent := FPanel;
   FCopy := TButton.Create(FFrame);
-  FCopy.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerLogCopy);
+  FCopy.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerLogCopy);
   FCopy.SetBounds(Scaled96(cGap), Scaled96(cGap) div 2, Scaled96(cCopyWidth), Scaled96(cCopyHeight));
   FCopy.OnClick := CopyClick;
   FCopy.Visible := False;
@@ -141,10 +141,10 @@ begin
   FTabs.Tabs.BeginUpdate;
   try
     FTabs.Tabs.Clear;
-    FTabs.Tabs.Add(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailsTab));
+    FTabs.Tabs.Add(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerDetailsTab));
     if FLogEnabled then
     begin
-      FTabs.Tabs.Add(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerLogTab, [FLogCount]));
+      FTabs.Tabs.Add(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.ExplorerLogTab, [FLogCount]));
     end;
   finally
     FTabs.Tabs.EndUpdate;

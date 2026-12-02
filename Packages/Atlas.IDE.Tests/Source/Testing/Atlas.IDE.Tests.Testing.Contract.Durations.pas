@@ -23,6 +23,8 @@ type
     DurationText: string;
     /// <summary>Über der Grenze tests.slowMs.</summary>
     Slow: Boolean;
+    /// <summary>Angezeigte Dauer: DurationText, bei langsamen Tests mit Marke („1,2 s · langsam“).</summary>
+    Caption: string;
   end;
 
 implementation

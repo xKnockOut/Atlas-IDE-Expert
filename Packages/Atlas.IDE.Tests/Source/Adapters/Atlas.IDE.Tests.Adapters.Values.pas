@@ -2,22 +2,35 @@
 
 // Erwartet und erhalten eines Fehlschlags für Base und die Willkommensseite (#1779): TAtlasTestsValues erfüllt
 // IAtlasTestValues (Atlas.IDE.Base.Foundation.Tests) für „Vergleichen“ im Befund-Hover und auf der Kachel
-// „Testergebnisse“. Den Vergleich des letzten Laufs liefert die Composition (Atlas.IDE.Tests.Shell.Composition) über
-// ACompare; nil, solange der Teil Tests nicht läuft.
+// „Testergebnisse“. Den Vergleich des letzten Laufs reicht die Shell (Atlas.IDE.Tests.Shell.Results) als
+// Methodenreferenzen in TAtlasTestsValuesHooks herein; der Adapter kennt keine Unit des Features.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Tests.Testing.CompareCommand;
+  Atlas.IDE.Base.Foundation.Tests;
 
 type
+  /// <summary>Werte an einer Zeile bzw. eines Tests.</summary>
+  TAtlasTestsHasValuesAtFunc = reference to function(ALine: Integer): Boolean;
+  TAtlasTestsLineProc = reference to procedure(ALine: Integer);
+  TAtlasTestsHasValuesFunc = reference to function(const AFullName: string): Boolean;
+  TAtlasTestsNameProc = reference to procedure(const AFullName: string);
+
+  /// <summary>Was „Vergleichen“ aus der Shell braucht; jede Referenz ist gesetzt.</summary>
+  TAtlasTestsValuesHooks = record
+    HasValuesAt: TAtlasTestsHasValuesAtFunc;
+    CompareAt: TAtlasTestsLineProc;
+    HasValues: TAtlasTestsHasValuesFunc;
+    Compare: TAtlasTestsNameProc;
+  end;
+
   TAtlasTestsValues = class(TInterfacedObject, IAtlasTestValues)
   private
-    FCompare: TFunc<TAtlasIdeTestCompare>;
+    FHooks: TAtlasTestsValuesHooks;
   public
-    constructor Create(const ACompare: TFunc<TAtlasIdeTestCompare>);
+    constructor Create(const AHooks: TAtlasTestsValuesHooks);
     function HasValuesAt(ALine: Integer): Boolean;
     procedure CompareAt(ALine: Integer);
     function HasValues(const AFullName: string): Boolean;
@@ -28,48 +41,30 @@ implementation
 
 { TAtlasTestsValues }
 
-constructor TAtlasTestsValues.Create(const ACompare: TFunc<TAtlasIdeTestCompare>);
+constructor TAtlasTestsValues.Create(const AHooks: TAtlasTestsValuesHooks);
 begin
   inherited Create;
-  FCompare := ACompare;
+  FHooks := AHooks;
 end;
 
 function TAtlasTestsValues.HasValuesAt(ALine: Integer): Boolean;
-var
-  mCompare: TAtlasIdeTestCompare;
 begin
-  mCompare := FCompare();
-  Result := (mCompare <> nil) and mCompare.HasValuesAt(ALine);
+  Result := FHooks.HasValuesAt(ALine);
 end;
 
 procedure TAtlasTestsValues.CompareAt(ALine: Integer);
-var
-  mCompare: TAtlasIdeTestCompare;
 begin
-  mCompare := FCompare();
-  if mCompare <> nil then
-  begin
-    mCompare.CompareAt(ALine);
-  end;
+  FHooks.CompareAt(ALine);
 end;
 
 function TAtlasTestsValues.HasValues(const AFullName: string): Boolean;
-var
-  mCompare: TAtlasIdeTestCompare;
 begin
-  mCompare := FCompare();
-  Result := (mCompare <> nil) and mCompare.HasValues(AFullName);
+  Result := FHooks.HasValues(AFullName);
 end;
 
 procedure TAtlasTestsValues.Compare(const AFullName: string);
-var
-  mCompare: TAtlasIdeTestCompare;
 begin
-  mCompare := FCompare();
-  if mCompare <> nil then
-  begin
-    mCompare.CompareTest(AFullName);
-  end;
+  FHooks.Compare(AFullName);
 end;
 
 end.

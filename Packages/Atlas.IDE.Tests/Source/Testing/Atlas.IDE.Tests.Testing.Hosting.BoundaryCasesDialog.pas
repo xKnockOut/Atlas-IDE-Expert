@@ -73,7 +73,7 @@ uses
   System.UITypes,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 /// <summary>Wert des Parameters AIndex im Fall ACase; '' ohne.</summary>
 function ValueAt(const ACase: TAtlasBoundaryCase; AIndex: Integer): string;
@@ -93,7 +93,7 @@ var
   mRow: TPanel;
   mButtons: TAtlasButtonRow;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsBoundaryTitle,
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryTitle,
     [ASuggestion.Routine]), cDialogWidth);
   FSuggestion := ASuggestion;
   FSuggestion.Cases := Copy(ASuggestion.Cases);
@@ -110,14 +110,15 @@ begin
   FGrid.OnKeyPress := GridKeyPress;
   FNote := AddNote(cNoteHeight);
   mButtons := AddButtonRow;
-  FApply := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryApply),
+  FApply := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryApply),
     TAtlasButtonKind.Default);
   FApply.ModalResult := mrNone;
   FApply.OnClick := ButtonClick;
-  FToday := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryToday));
+  FToday := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryToday));
   FToday.ModalResult := mrNone;
   FToday.OnClick := ButtonClick;
-  mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryClose), TAtlasButtonKind.Cancel);
+  mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryClose),
+    TAtlasButtonKind.Cancel);
   Fill;
   UpdateState;
   ActiveControl := FGrid;
@@ -153,7 +154,7 @@ begin
   Result := ACase.Reason;
   if not ACase.TestCase then
   begin
-    Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNotFitting) + ' · ' + Result;
+    Result := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryNotFitting) + ' · ' + Result;
   end;
 end;
 
@@ -167,9 +168,9 @@ begin
     FGrid.ColCount := ReasonColumn + 1;
     FGrid.RowCount := Max(2, Length(FSuggestion.Cases) + 1);
     FGrid.FixedRows := 1;
-    FGrid.Cells[0, 0] := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryUse);
+    FGrid.Cells[0, 0] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryUse);
     FGrid.ColWidths[0] := cUseWidth;
-    FGrid.Cells[1, 0] := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryName);
+    FGrid.Cells[1, 0] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryName);
     FGrid.ColWidths[1] := cNameWidth;
     for mCol := 0 to High(FSuggestion.Parameters) do
     begin
@@ -178,11 +179,11 @@ begin
     end;
     if FSuggestion.HasResult then
     begin
-      FGrid.Cells[ExpectedColumn, 0] := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsBoundaryExpected,
+      FGrid.Cells[ExpectedColumn, 0] := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryExpected,
         [FSuggestion.ResultType]);
       FGrid.ColWidths[ExpectedColumn] := cValueWidth;
     end;
-    FGrid.Cells[ReasonColumn, 0] := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryReason);
+    FGrid.Cells[ReasonColumn, 0] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryReason);
     FGrid.ColWidths[ReasonColumn] := cReasonWidth;
     for mRow := 0 to High(FSuggestion.Cases) do
     begin
@@ -263,7 +264,7 @@ begin
   mKind := TAtlasSignalKind.Info;
   if not FSuggestion.HasResult then
   begin
-    mNote := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryHintProcedure);
+    mNote := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryHintProcedure);
   end
   else if FTodayLock <> '' then
   begin
@@ -272,15 +273,16 @@ begin
   end
   else if mChosen and MissingExpected then
   begin
-    mNote := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNoExpected);
+    mNote := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryNoExpected);
   end
   else
   begin
-    mNote := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryHint);
+    mNote := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryHint);
   end;
   if FSuggestion.Truncated then
   begin
-    mNote := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsBoundaryTruncated, [Length(FSuggestion.Cases)]) + ' ' +
+    mNote := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryTruncated,
+      [Length(FSuggestion.Cases)]) + ' ' +
       mNote;
   end;
   FNote.ShowNote(mNote, mKind);

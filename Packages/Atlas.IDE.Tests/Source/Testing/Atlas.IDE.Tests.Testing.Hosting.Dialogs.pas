@@ -56,7 +56,7 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Vcl.Forms.Choice,
-  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
@@ -160,7 +160,7 @@ begin
   mLock := '';
   if ATodayLocked then
   begin
-    mLock := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNoTestProject);
+    mLock := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsBoundaryNoTestProject);
   end;
   mDialog := TAtlasTestsBoundaryDialog.CreateDialog(nil, ASuggestion, mLock);
   try
@@ -198,8 +198,8 @@ end;
 
 function TAtlasTestsDialogWindows.ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
 begin
-  Result := TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), ANames, AIndex);
+  Result := TAtlasChoiceDialog.Execute(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsGalleryTestUnit),
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsGalleryChooseUnit), ANames, AIndex);
 end;
 
 /// <summary>Ordner des aktiven Projekts; '' ohne.</summary>
@@ -226,8 +226,8 @@ begin
   APath := '';
   mDialog := TOpenDialog.Create(nil);
   try
-    mDialog.Title := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageLoadCommand);
-    mDialog.Filter := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageFilter);
+    mDialog.Title := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.CoverageLoadCommand);
+    mDialog.Filter := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.CoverageFilter);
     mDialog.Options := mDialog.Options + [ofFileMustExist];
     if ALoaded <> '' then
     begin

@@ -43,34 +43,34 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 const
   cOkMark = #$2713;
   cMissingMark = #$2717;
 
 type
-  TLeakTexts = array[Boolean] of TAtlasTestsTextId;
+  TLeakTexts = array[Boolean] of TAtlasTestsHostingTextId;
 
 const
   // Je Zeilenart: [nicht erfüllt, erfüllt].
   cStatusTexts: array[TAtlasLeakLine] of TLeakTexts = (
-    (TAtlasTestsTextId.LeakPackage, TAtlasTestsTextId.LeakPackage),
-    (TAtlasTestsTextId.LeakSource4Missing, TAtlasTestsTextId.LeakSource4Found),
-    (TAtlasTestsTextId.LeakSource5Missing, TAtlasTestsTextId.LeakSource5Found),
-    (TAtlasTestsTextId.LeakUsesMissing, TAtlasTestsTextId.LeakUsesFound),
-    (TAtlasTestsTextId.LeakUsesNotFirst, TAtlasTestsTextId.LeakUsesNotFirst),
-    (TAtlasTestsTextId.LeakUsesNotDebug, TAtlasTestsTextId.LeakUsesNotDebug),
-    (TAtlasTestsTextId.LeakReportMissing, TAtlasTestsTextId.LeakReportFound),
-    (TAtlasTestsTextId.LeakReportNotDebug, TAtlasTestsTextId.LeakReportNotDebug),
-    (TAtlasTestsTextId.LeakDefineMissing, TAtlasTestsTextId.LeakDefineFound),
-    (TAtlasTestsTextId.LeakFileReportOff, TAtlasTestsTextId.LeakFileReportOn),
-    (TAtlasTestsTextId.LeakDllMissing, TAtlasTestsTextId.LeakDllFound),
-    (TAtlasTestsTextId.LeakMonitorMissing, TAtlasTestsTextId.LeakMonitorFound),
-    (TAtlasTestsTextId.LeakMonitorMissing, TAtlasTestsTextId.LeakMonitorFound));
+    (TAtlasTestsHostingTextId.LeakPackage, TAtlasTestsHostingTextId.LeakPackage),
+    (TAtlasTestsHostingTextId.LeakSource4Missing, TAtlasTestsHostingTextId.LeakSource4Found),
+    (TAtlasTestsHostingTextId.LeakSource5Missing, TAtlasTestsHostingTextId.LeakSource5Found),
+    (TAtlasTestsHostingTextId.LeakUsesMissing, TAtlasTestsHostingTextId.LeakUsesFound),
+    (TAtlasTestsHostingTextId.LeakUsesNotFirst, TAtlasTestsHostingTextId.LeakUsesNotFirst),
+    (TAtlasTestsHostingTextId.LeakUsesNotDebug, TAtlasTestsHostingTextId.LeakUsesNotDebug),
+    (TAtlasTestsHostingTextId.LeakReportMissing, TAtlasTestsHostingTextId.LeakReportFound),
+    (TAtlasTestsHostingTextId.LeakReportNotDebug, TAtlasTestsHostingTextId.LeakReportNotDebug),
+    (TAtlasTestsHostingTextId.LeakDefineMissing, TAtlasTestsHostingTextId.LeakDefineFound),
+    (TAtlasTestsHostingTextId.LeakFileReportOff, TAtlasTestsHostingTextId.LeakFileReportOn),
+    (TAtlasTestsHostingTextId.LeakDllMissing, TAtlasTestsHostingTextId.LeakDllFound),
+    (TAtlasTestsHostingTextId.LeakMonitorMissing, TAtlasTestsHostingTextId.LeakMonitorFound),
+    (TAtlasTestsHostingTextId.LeakMonitorMissing, TAtlasTestsHostingTextId.LeakMonitorFound));
 
-  cChoiceTexts: array[TAtlasLeakChoice] of TAtlasTestsTextId = (TAtlasTestsTextId.LeakChoiceSimple,
-    TAtlasTestsTextId.LeakChoiceFastMM4, TAtlasTestsTextId.LeakChoiceFastMM5);
+  cChoiceTexts: array[TAtlasLeakChoice] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.LeakChoiceSimple,
+    TAtlasTestsHostingTextId.LeakChoiceFastMM4, TAtlasTestsHostingTextId.LeakChoiceFastMM5);
 
 { TAtlasLeakSetupDialog }
 
@@ -79,15 +79,15 @@ var
   mRow: TAtlasButtonRow;
   mClose: TButton;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.LeakSetupTitle,
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakSetupTitle,
     [ExtractFileName(AInfo.Project)]), cWidth);
   AddStatus(AInfo);
   AddChoices(AInfo);
   mRow := AddButtonRow;
-  FSetUp := mRow.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakSetupButton),
+  FSetUp := mRow.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakSetupButton),
     TAtlasButtonKind.Default);
   FSetUp.ModalResult := mrOk;
-  mClose := mRow.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakCloseButton),
+  mClose := mRow.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakCloseButton),
     TAtlasButtonKind.Cancel);
   mClose.ModalResult := mrCancel;
   ChoiceClick(nil);
@@ -99,7 +99,7 @@ var
   mStatus: TAtlasLeakStatus;
   mLabel: TLabel;
 begin
-  AddLabel(AddRow(cLineHeight), TAtlasTestsStrings.Fmt(TAtlasTestsTextId.LeakStatusCaption,
+  AddLabel(AddRow(cLineHeight), TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakStatusCaption,
     [ExtractFileName(AInfo.MainSource), AInfo.Platform]));
   for mStatus in AInfo.Status do
   begin
@@ -124,10 +124,10 @@ begin
   mGroup := AddRow(cLineHeight * (Ord(High(TAtlasLeakChoice)) + 1));
   for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
   begin
-    mCaption := TAtlasTestsStrings.Text(cChoiceTexts[mChoice]);
+    mCaption := TAtlasTestsHostingTexts.Text(cChoiceTexts[mChoice]);
     if not AInfo.Available(mChoice) then
     begin
-      mCaption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.LeakChoiceUnavailable, [mCaption]);
+      mCaption := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakChoiceUnavailable, [mCaption]);
     end;
     FChoices[mChoice] := TRadioButton.Create(Self);
     // Lage vor Align und Parent: alTop ordnet nach der vorläufigen Lage.
@@ -151,12 +151,12 @@ begin
   if (AInfo.Sources[TAtlasLeakChoice.FastMM4].FileName = '') or
     (AInfo.Sources[TAtlasLeakChoice.FastMM5].FileName = '') then
   begin
-    AddLabel(AddRow(cLineHeight), TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakDownloadHint));
+    AddLabel(AddRow(cLineHeight), TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakDownloadHint));
   end;
   FFileReport := TCheckBox.Create(Self);
   FFileReport.Parent := AddRow(cLineHeight);
   FFileReport.Align := alClient;
-  FFileReport.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakFileReportOption);
+  FFileReport.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakFileReportOption);
   FFileReport.Checked := AInfo.FileReport;
 end;
 
@@ -221,7 +221,7 @@ begin
   begin
     mMark := cMissingMark;
   end;
-  Result := mMark + ' ' + TAtlasTestsStrings.Fmt(cStatusTexts[AStatus.Line][AStatus.Ok], [AStatus.Value]);
+  Result := mMark + ' ' + TAtlasTestsHostingTexts.Fmt(cStatusTexts[AStatus.Line][AStatus.Ok], [AStatus.Value]);
 end;
 
 end.

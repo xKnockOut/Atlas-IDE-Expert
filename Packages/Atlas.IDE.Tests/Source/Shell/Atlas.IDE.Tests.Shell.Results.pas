@@ -4,7 +4,7 @@
 // langsamste Tests (#1772) → Erwartet und erhalten (#1779) → letzter Testlauf für KI-Assistenten (#2409) →
 // Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete Tests ausführen“, „Erwartet und erhalten
 // vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene .received-Dateien löschen“ (#1881) sowie die
-// Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (über Atlas.IDE.Tests.Adapters.Values).
+// Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für Atlas.IDE.Tests.Adapters.Values).
 
 interface
 
@@ -12,7 +12,8 @@ uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.CompareCommand;
+  Atlas.IDE.Tests.Testing.CompareCommand,
+  Atlas.IDE.Tests.Adapters.Values;
 
 /// <summary>Kette der Auswertungen für ATests anlegen (ATests lebt länger); nach den wackelnden Tests, deren
 /// Verlauf der letzte Testlauf abfragt.</summary>
@@ -33,9 +34,8 @@ function SlowestVisible: Boolean;
 procedure ShowSlowest;
 function ApprovalFilesVisible: Boolean;
 procedure CleanApprovalFiles;
-/// <summary>Erwartet und erhalten der Fehlschläge (#1779) für IAtlasTestValues; nil, solange die Kette fehlt.
-/// </summary>
-function ResultCompare: TAtlasIdeTestCompare;
+/// <summary>Erwartet und erhalten der Fehlschläge (#1779) für IAtlasTestValues; ohne Kette keine Werte.</summary>
+function ValuesHooks: TAtlasTestsValuesHooks;
 
 implementation
 
@@ -152,9 +152,36 @@ begin
   end;
 end;
 
-function ResultCompare: TAtlasIdeTestCompare;
+function ValuesHooks: TAtlasTestsValuesHooks;
 begin
-  Result := GCompare;
+  // GCompare erst beim Aufruf lesen: Die Kette entsteht und vergeht mit dem Teil Tests.
+  Result := Default(TAtlasTestsValuesHooks);
+  Result.HasValuesAt :=
+    function(ALine: Integer): Boolean
+    begin
+      Result := (GCompare <> nil) and GCompare.HasValuesAt(ALine);
+    end;
+  Result.CompareAt :=
+    procedure(ALine: Integer)
+    begin
+      if GCompare <> nil then
+      begin
+        GCompare.CompareAt(ALine);
+      end;
+    end;
+  Result.HasValues :=
+    function(const AFullName: string): Boolean
+    begin
+      Result := (GCompare <> nil) and GCompare.HasValues(AFullName);
+    end;
+  Result.Compare :=
+    procedure(const AFullName: string)
+    begin
+      if GCompare <> nil then
+      begin
+        GCompare.CompareTest(AFullName);
+      end;
+    end;
 end;
 
 end.

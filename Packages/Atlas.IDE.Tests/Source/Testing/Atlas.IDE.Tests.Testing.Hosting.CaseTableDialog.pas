@@ -103,7 +103,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 /// <summary>Gitter der Fälle in AParent; bearbeitbar mit AEditable, sonst nur Zeilen wählen.</summary>
 function NewGrid(AOwner: TComponent; AParent: TWinControl; AEditable: Boolean): TStringGrid;
@@ -125,15 +125,16 @@ end;
 constructor TAtlasTestsCaseTableDialog.CreateDialog(AOwner: TComponent; const ATable: TAtlasTestCaseTable;
   const AHooks: TAtlasTestCaseTableHooks);
 const
-  cCaptions: array[taAdd..taDebug] of TAtlasTestsTextId = (TAtlasTestsTextId.TestsCaseTableAddRow,
-    TAtlasTestsTextId.TestsCaseTableDeleteRow, TAtlasTestsTextId.TestsCaseTableUp, TAtlasTestsTextId.TestsCaseTableDown,
-    TAtlasTestsTextId.TestsCaseTableRun, TAtlasTestsTextId.TestsCaseTableDebug);
+  cCaptions: array[taAdd..taDebug] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.TestsCaseTableAddRow,
+    TAtlasTestsHostingTextId.TestsCaseTableDeleteRow, TAtlasTestsHostingTextId.TestsCaseTableUp,
+    TAtlasTestsHostingTextId.TestsCaseTableDown,
+    TAtlasTestsHostingTextId.TestsCaseTableRun, TAtlasTestsHostingTextId.TestsCaseTableDebug);
 var
   mRow: TPanel;
   mTools, mButtons: TAtlasButtonRow;
   mAction: TTableAction;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCaseTableTitle,
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCaseTableTitle,
     [ATable.Fixture, ATable.Method]), cDialogWidth);
   FTable := ATable;
   FRows := Copy(ATable.Rows);
@@ -150,11 +151,11 @@ begin
   mTools := AddButtonRow;
   for mAction := taAdd to taDebug do
   begin
-    FButtons[mAction] := mTools.AddButton(TAtlasTestsStrings.Text(cCaptions[mAction]));
+    FButtons[mAction] := mTools.AddButton(TAtlasTestsHostingTexts.Text(cCaptions[mAction]));
   end;
   FNote := AddNote(cNoteHeight);
   mButtons := AddButtonRow;
-  FButtons[taApply] := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableApply),
+  FButtons[taApply] := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableApply),
     TAtlasButtonKind.Default);
   FButtons[taApply].ModalResult := mrNone;
   for mAction := Low(TTableAction) to High(TTableAction) do
@@ -162,7 +163,8 @@ begin
     FButtons[mAction].Tag := Ord(mAction);
     FButtons[mAction].OnClick := ButtonClick;
   end;
-  mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableClose), TAtlasButtonKind.Cancel);
+  mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableClose),
+    TAtlasButtonKind.Cancel);
   Fill;
   ShowNote;
   UpdateButtons;
@@ -199,14 +201,14 @@ begin
     FGrid.ColCount := LastColumn + 1;
     FGrid.RowCount := Max(2, Length(FRows) + 1);
     FGrid.FixedRows := 1;
-    FGrid.Cells[0, 0] := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableName);
+    FGrid.Cells[0, 0] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableName);
     FGrid.ColWidths[0] := cNameWidth;
     for mCol := 0 to FTable.ValueColumns - 1 do
     begin
       FGrid.Cells[mCol + 1, 0] := FTable.Header(mCol);
       FGrid.ColWidths[mCol + 1] := cValueWidth;
     end;
-    FGrid.Cells[LastColumn, 0] := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableLastRun);
+    FGrid.Cells[LastColumn, 0] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableLastRun);
     FGrid.ColWidths[LastColumn] := cLastRunWidth;
     for mRow := 0 to FGrid.RowCount - 2 do
     begin
@@ -270,18 +272,18 @@ var
 begin
   if not FTable.Editable then
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCaseTableReadOnly, [FTable.Reason]),
+    FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCaseTableReadOnly, [FTable.Reason]),
       TAtlasSignalKind.Warn);
     Exit;
   end;
   mRow := CurrentRow;
   if (mRow >= 0) and (FRows[mRow].From < 0) then
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableNewCase), TAtlasSignalKind.Info);
+    FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableNewCase), TAtlasSignalKind.Info);
   end
   else
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCaseTableHint), TAtlasSignalKind.Info);
+    FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCaseTableHint), TAtlasSignalKind.Info);
   end;
 end;
 
@@ -512,7 +514,7 @@ begin
   FHintCell := Point(-1, -1);
   if (AProposal.EditJson = '') and (AProposal.Reason <> '') then
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCaseTableRefused, [AProposal.Reason]),
+    FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCaseTableRefused, [AProposal.Reason]),
       TAtlasSignalKind.Warn);
   end
   else if not FApplying then
@@ -524,7 +526,7 @@ end;
 procedure TAtlasTestsCaseTableDialog.ShowRefused(const AReason: string);
 begin
   FApplying := False;
-  FNote.ShowNote(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCaseTableRefused, [AReason]),
+  FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCaseTableRefused, [AReason]),
     TAtlasSignalKind.Error);
   UpdateButtons;
 end;

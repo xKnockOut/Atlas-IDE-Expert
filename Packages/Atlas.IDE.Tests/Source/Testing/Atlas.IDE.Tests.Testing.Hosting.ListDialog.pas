@@ -80,38 +80,40 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 { TAtlasTestsListDialog }
 
 constructor TAtlasTestsListDialog.CreateFor(AOwner: TComponent; const AList: TAtlasTestList; ANew: Boolean;
   const ATaken, ACategories: TArray<string>; const ATexts: TAtlasTestListTexts);
 const
-  cTitles: array[Boolean] of TAtlasTestsTextId = (TAtlasTestsTextId.ListDialogEdit, TAtlasTestsTextId.ListDialogNew);
+  cTitles: array[Boolean] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ListDialogEdit,
+    TAtlasTestsHostingTextId.ListDialogNew);
 var
   mButtons: TAtlasButtonRow;
   mOk, mCancel: TButton;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Text(cTitles[ANew]), cWidth);
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Text(cTitles[ANew]), cWidth);
   FList := AList;
   FTaken := ATaken;
   FCategories := ACategories;
   FTexts := ATexts;
   FName := TEdit.Create(Self);
-  FName.Parent := AddField(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogName));
+  FName.Parent := AddField(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogName));
   FName.SetBounds(ScaleValue(cLabelWidth), 0, ScaleValue(cWidth - cLabelWidth - 2 * cRowGap), FName.Height);
   FName.Text := AList.Name;
   FStore := TComboBox.Create(Self);
-  FStore.Parent := AddField(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogStore));
+  FStore.Parent := AddField(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogStore));
   FStore.Style := csDropDownList;
   FStore.SetBounds(ScaleValue(cLabelWidth), 0, ScaleValue(cWidth - cLabelWidth - 2 * cRowGap), FStore.Height);
   AddKinds(ANew);
   AddRuleRows;
   FNote := AddNote(cNoteHeight);
   mButtons := AddButtonRow;
-  mOk := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogOk), TAtlasButtonKind.Default);
+  mOk := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogOk),
+    TAtlasButtonKind.Default);
   mOk.OnClick := OkClick;
-  mCancel := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogCancel),
+  mCancel := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogCancel),
     TAtlasButtonKind.Cancel);
   mCancel.ModalResult := mrCancel;
   FitHeight;
@@ -125,15 +127,15 @@ begin
     Exit;
   end;
   FFilled := True;
-  FStore.Items.Text := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogStoreProject) + sLineBreak +
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogStorePersonal);
+  FStore.Items.Text := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogStoreProject) + sLineBreak +
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogStorePersonal);
   FStore.ItemIndex := Ord(FList.Store);
-  FKind.Items.Text := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogRuleCategory) + sLineBreak +
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogRulePattern) + sLineBreak +
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogRuleState);
+  FKind.Items.Text := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogRuleCategory) + sLineBreak +
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogRulePattern) + sLineBreak +
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogRuleState);
   FKind.ItemIndex := 0;
-  FMode.Items.Text := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogIs) + sLineBreak +
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogIsNot);
+  FMode.Items.Text := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogIs) + sLineBreak +
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogIsNot);
   FMode.ItemIndex := 0;
   FillValues;
   FillRules;
@@ -151,13 +153,13 @@ begin
   FFixed := TRadioButton.Create(Self);
   FFixed.Parent := AddRow(cLineHeight);
   FFixed.Align := alClient;
-  FFixed.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogFixed);
+  FFixed.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogFixed);
   FFixed.Checked := not FList.IsDynamic and not ANew;
   FFixed.OnClick := KindOfListClick;
   FDynamic := TRadioButton.Create(Self);
   FDynamic.Parent := AddRow(cLineHeight);
   FDynamic.Align := alClient;
-  FDynamic.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogDynamic);
+  FDynamic.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogDynamic);
   // Neue Listen sind zuerst dynamisch; eine feste entsteht meist über „Zu Liste hinzufügen“.
   FDynamic.Checked := FList.IsDynamic or ANew;
   FDynamic.OnClick := KindOfListClick;
@@ -188,17 +190,17 @@ begin
   Inc(mLeft, FMode.Width + ScaleValue(cRowGap));
   FValue := TComboBox.Create(Self);
   FValue.Parent := mRow;
-  FValue.TextHint := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogValueHint);
+  FValue.TextHint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogValueHint);
   FValue.SetBounds(mLeft, 0, ScaleValue(cWidth - 2 * cRowGap) - mLeft, FValue.Height);
   mRow := AddRow(cLineHeight);
   FAddRule := TButton.Create(Self);
   FAddRule.Parent := mRow;
-  FAddRule.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogAddRule);
+  FAddRule.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogAddRule);
   FAddRule.SetBounds(0, 0, ScaleValue(cModeWidth), ScaleValue(cLineHeight - 2));
   FAddRule.OnClick := AddRuleClick;
   FRemoveRule := TButton.Create(Self);
   FRemoveRule.Parent := mRow;
-  FRemoveRule.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogRemoveRule);
+  FRemoveRule.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogRemoveRule);
   FRemoveRule.SetBounds(FAddRule.Width + ScaleValue(cRowGap), 0, ScaleValue(cModeWidth),
     ScaleValue(cLineHeight - 2));
   FRemoveRule.OnClick := RemoveRuleClick;
@@ -281,14 +283,16 @@ begin
     mState := FValue.Items.IndexOf(mValue);
     if mState < 0 then
     begin
-      FNote.ShowNote(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogValueMissing), TAtlasSignalKind.Error);
+      FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogValueMissing),
+        TAtlasSignalKind.Error);
       Exit;
     end;
     FList.Rules := FList.Rules + [TAtlasTestListRule.OfState(TAtlasTestListState(mState), mExclude)];
   end
   else if mValue = '' then
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListDialogValueMissing), TAtlasSignalKind.Error);
+    FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogValueMissing),
+      TAtlasSignalKind.Error);
     Exit;
   end
   else if mKind = TAtlasTestListRuleKind.Category then
@@ -319,9 +323,9 @@ end;
 
 procedure TAtlasTestsListDialog.OkClick(Sender: TObject);
 const
-  cProblems: array[TAtlasTestListProblem] of TAtlasTestsTextId = (TAtlasTestsTextId.ListDialogOk,
-    TAtlasTestsTextId.ListDialogNameMissing, TAtlasTestsTextId.ListDialogNameTaken,
-    TAtlasTestsTextId.ListDialogNoRule);
+  cProblems: array[TAtlasTestListProblem] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ListDialogOk,
+    TAtlasTestsHostingTextId.ListDialogNameMissing, TAtlasTestsHostingTextId.ListDialogNameTaken,
+    TAtlasTestsHostingTextId.ListDialogNoRule);
 var
   mProblem: TAtlasTestListProblem;
 begin
@@ -334,7 +338,7 @@ begin
   mProblem := TAtlasTestListText.Problem(FList, Dynamic, FTaken);
   if mProblem <> TAtlasTestListProblem.None then
   begin
-    FNote.ShowNote(TAtlasTestsStrings.Fmt(cProblems[mProblem], [FList.Name]), TAtlasSignalKind.Error);
+    FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(cProblems[mProblem], [FList.Name]), TAtlasSignalKind.Error);
     Exit;
   end;
   ModalResult := mrOk;

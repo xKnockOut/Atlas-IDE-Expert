@@ -99,7 +99,7 @@ end;
 procedure TAtlasIdeTestSlowest.Run;
 var
   mRows: TArray<TAtlasTestSlowRow>;
-  mSlowMs, mChosen: Integer;
+  mSlowMs, mChosen, mIndex: Integer;
 begin
   if not TAtlasSettings.Current.TestsShowDuration then
   begin
@@ -111,6 +111,14 @@ begin
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestNone));
     Exit;
+  end;
+  for mIndex := 0 to High(mRows) do
+  begin
+    mRows[mIndex].Caption := mRows[mIndex].DurationText;
+    if mRows[mIndex].Slow then
+    begin
+      mRows[mIndex].Caption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensSlow, [mRows[mIndex].DurationText]);
+    end;
   end;
   mChosen := TAtlasTestsHost.Dialogs.Slowest(mRows, mSlowMs);
   if (mChosen >= 0) and (mChosen <= High(mRows)) then

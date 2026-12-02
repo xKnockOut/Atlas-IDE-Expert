@@ -76,7 +76,7 @@ uses
   Vcl.Graphics, // fsBold
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 const
   cDialogWidth = 520;
@@ -96,17 +96,19 @@ constructor TAtlasTestFromDebugDialog.CreateDialog(AOwner: TComponent; const ADe
 var
   mButtons: TAtlasButtonRow;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugTitle), cDialogWidth);
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugTitle),
+    cDialogWidth);
   FDescription := ADescription;
   FChoice := AChoice;
   CreateValues(ALocation);
   CreateKind;
   CreateNameAndUnit;
   mButtons := AddButtonRow;
-  FCreate := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugCreate),
+  FCreate := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugCreate),
     TAtlasButtonKind.Default);
   FCreate.ModalResult := mrOk;
-  mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugCancel), TAtlasButtonKind.Cancel);
+  mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugCancel),
+    TAtlasButtonKind.Cancel);
   FitHeight;
   AllowResize(FValues);
   KindClick(nil);
@@ -125,10 +127,10 @@ var
   mRow: TPanel;
 begin
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugTarget, [FDescription.Target,
+  AddLabel(mRow, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsFromDebugTarget, [FDescription.Target,
     ALocation])).Font.Style := [fsBold];
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugValues));
+  AddLabel(mRow, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugValues));
   FValues := TCheckListBox.Create(Self);
   // Lage vor Align und Parent wie bei AddRow.
   FValues.Top := NextTop;
@@ -147,14 +149,15 @@ begin
   mRow := AddRow(cRowHeight);
   FWorks := TRadioButton.Create(Self);
   FWorks.Parent := mRow;
-  FWorks.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugWorks);
+  FWorks.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugWorks);
   FWorks.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowLabelTop), ScaleValue(cLabelWidth),
     ScaleValue(cRadioHeight));
   FWorks.Checked := not FChoice.Raises;
   FWorks.OnClick := KindClick;
   FRaises := TRadioButton.Create(Self);
   FRaises.Parent := mRow;
-  FRaises.Caption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugRaises, [FChoice.ExceptionClass]);
+  FRaises.Caption := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsFromDebugRaises,
+    [FChoice.ExceptionClass]);
   FRaises.SetBounds(ScaleValue(cRaisesLeft), ScaleValue(cRowLabelTop), ScaleValue(cDialogWidth - cRaisesLeft),
     ScaleValue(cRadioHeight));
   FRaises.Checked := FChoice.Raises;
@@ -167,7 +170,8 @@ begin
     Exit;
   end;
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugExpected, [FDescription.ResultType]));
+  AddLabel(mRow, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsFromDebugExpected,
+    [FDescription.ResultType]));
   mRow := AddRow(cRowHeight);
   FExpected.Parent := mRow;
   FExpected.SetBounds(ScaleValue(cRowGap), 0, ScaleValue(cDialogWidth - 2 * cRowGap), ScaleValue(cEditHeight));
@@ -179,23 +183,23 @@ end;
 procedure TAtlasTestFromDebugDialog.CreateNameAndUnit;
 var
   mRow: TPanel;
-  mUnit: TAtlasTestsTextId;
+  mUnit: TAtlasTestsHostingTextId;
 begin
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugName));
+  AddLabel(mRow, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugName));
   FName := TEdit.Create(Self);
   FName.Parent := mRow;
   FName.SetBounds(ScaleValue(cLabelWidth), 0, ScaleValue(cDialogWidth - cLabelWidth - cRowGap),
     ScaleValue(cEditHeight));
   FName.Text := FDescription.TestName;
   FitRight(FName);
-  mUnit := TAtlasTestsTextId.TestsFromDebugNewUnit;
+  mUnit := TAtlasTestsHostingTextId.TestsFromDebugNewUnit;
   if FDescription.TestUnitExists then
   begin
-    mUnit := TAtlasTestsTextId.TestsFromDebugUnit;
+    mUnit := TAtlasTestsHostingTextId.TestsFromDebugUnit;
   end;
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsStrings.Fmt(mUnit, [FDescription.TestUnit]));
+  AddLabel(mRow, TAtlasTestsHostingTexts.Fmt(mUnit, [FDescription.TestUnit]));
 end;
 
 procedure TAtlasTestFromDebugDialog.KindClick(Sender: TObject);
@@ -256,15 +260,15 @@ begin
   Result := ARow.Name;
   if ARow.Field then
   begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsFromDebugField, [ARow.Name]);
+    Result := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsFromDebugField, [ARow.Name]);
   end;
   if ARow.Text = '' then
   begin
-    mValue := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugUnread);
+    mValue := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugUnread);
   end
   else if ARow.Todo then
   begin
-    mValue := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugTodo);
+    mValue := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugTodo);
   end
   else if ARow.Literal <> '' then
   begin

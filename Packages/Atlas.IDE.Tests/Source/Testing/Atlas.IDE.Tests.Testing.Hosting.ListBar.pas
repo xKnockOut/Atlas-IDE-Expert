@@ -79,7 +79,7 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 const
   cBasePpi = 96;
@@ -165,7 +165,7 @@ begin
   FHeader.Visible := False;
   FHeader.Parent := FFrame;
   FRun := TButton.Create(FFrame);
-  FRun.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsRun);
+  FRun.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsRun);
   FRun.Width := Scaled96(cRunWidth);
   FRun.AlignWithMargins := True;
   FRun.Align := alRight;
@@ -185,14 +185,17 @@ end;
 procedure TAtlasTestsListBar.BuildMenus;
 begin
   FTabMenu := TPopupMenu.Create(FFrame);
-  NewItem(FTabMenu, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsRename), cRename).OnClick := TabMenuClick;
-  FEditRules := NewItem(FTabMenu, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsEditRules), cEditRules);
+  NewItem(FTabMenu, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsRename),
+    cRename).OnClick := TabMenuClick;
+  FEditRules := NewItem(FTabMenu, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsEditRules), cEditRules);
   FEditRules.OnClick := TabMenuClick;
-  NewItem(FTabMenu, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsDuplicate), cDuplicate).OnClick := TabMenuClick;
-  NewItem(FTabMenu, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsDelete), cDelete).OnClick := TabMenuClick;
+  NewItem(FTabMenu, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsDuplicate),
+    cDuplicate).OnClick := TabMenuClick;
+  NewItem(FTabMenu, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsDelete),
+    cDelete).OnClick := TabMenuClick;
   FTreeMenu := TPopupMenu.Create(FFrame);
   FTreeMenu.OnPopup := TreeMenuPopup;
-  FAddTo := NewItem(FTreeMenu, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAddTo), 0);
+  FAddTo := NewItem(FTreeMenu, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsAddTo), 0);
   FRemove := NewItem(FTreeMenu, '', 0);
   FRemove.OnClick := RemoveClick;
   FTree.PopupMenu := FTreeMenu;
@@ -281,13 +284,14 @@ begin
   begin
     FAddTo.NewBottomLine;
   end;
-  mItem := NewItem(FAddTo, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAddToNew), -1);
+  mItem := NewItem(FAddTo, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsAddToNew), -1);
   mItem.OnClick := AddToClick;
   FAddTo.Add(mItem);
   FRemove.Visible := (FCurrent >= 0) and (FCurrent <= High(FLists)) and FLists[FCurrent].Fixed;
   if FRemove.Visible then
   begin
-    FRemove.Caption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsRemoveFrom, [FLists[FCurrent].Caption]);
+    FRemove.Caption := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.ListsRemoveFrom,
+      [FLists[FCurrent].Caption]);
   end;
 end;
 
@@ -333,7 +337,7 @@ begin
   begin
     Exit;
   end;
-  mCaptions := TArray<string>.Create(TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAll));
+  mCaptions := TArray<string>.Create(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsAll));
   for mIndex := 0 to High(FLists) do
   begin
     mCaptions := mCaptions + [TabCaption(mIndex)];

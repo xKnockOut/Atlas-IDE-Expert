@@ -154,6 +154,10 @@ contains
   Atlas.IDE.Tests.Testing.LensMarks in 'Source\Testing\Atlas.IDE.Tests.Testing.LensMarks.pas',
   Atlas.IDE.Tests.Testing.CoveredByMarks in 'Source\Testing\Atlas.IDE.Tests.Testing.CoveredByMarks.pas',
   Atlas.IDE.Tests.Testing.Hosting.LensLayout in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.LensLayout.pas',
-  Atlas.IDE.Tests.Shell.Lenses in 'Source\Shell\Atlas.IDE.Tests.Shell.Lenses.pas';
+  Atlas.IDE.Tests.Shell.Lenses in 'Source\Shell\Atlas.IDE.Tests.Shell.Lenses.pas',
+  Atlas.IDE.Tests.Shell.Runs in 'Source\Shell\Atlas.IDE.Tests.Shell.Runs.pas',
+  Atlas.IDE.Tests.Shell.Menus in 'Source\Shell\Atlas.IDE.Tests.Shell.Menus.pas',
+  Atlas.IDE.Tests.Testing.Hosting.Texts in 'Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Texts.pas',
+  Atlas.IDE.Tests.Shell.Texts in 'Source\Shell\Atlas.IDE.Tests.Shell.Texts.pas';
 
 end.

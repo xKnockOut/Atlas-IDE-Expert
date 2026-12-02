@@ -53,7 +53,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 { TAtlasTestListText }
 
@@ -115,28 +115,33 @@ end;
 class function TAtlasTestListText.Texts: TAtlasTestListTexts;
 begin
   Result := Default(TAtlasTestListTexts);
-  Result.Rules[TAtlasTestListRuleKind.Category, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIs);
+  Result.Rules[TAtlasTestListRuleKind.Category, False] :=
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsCategoryIs);
   Result.Rules[TAtlasTestListRuleKind.Category, True] :=
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsCategoryIsNot);
-  Result.Rules[TAtlasTestListRuleKind.Pattern, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatches);
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsCategoryIsNot);
+  Result.Rules[TAtlasTestListRuleKind.Pattern, False] :=
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsUnitMatches);
   Result.Rules[TAtlasTestListRuleKind.Pattern, True] :=
-    TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsUnitMatchesNot);
-  Result.Rules[TAtlasTestListRuleKind.State, False] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIs);
-  Result.Rules[TAtlasTestListRuleKind.State, True] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateIsNot);
-  Result.States[TAtlasTestListState.Failed] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateFailed);
-  Result.States[TAtlasTestListState.NotRun] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateNotRun);
-  Result.States[TAtlasTestListState.Stale] := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsStateStale);
-  Result.AndText := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsAnd);
-  Result.Fixed := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsFixed);
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsUnitMatchesNot);
+  Result.Rules[TAtlasTestListRuleKind.State, False] :=
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsStateIs);
+  Result.Rules[TAtlasTestListRuleKind.State, True] :=
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsStateIsNot);
+  Result.States[TAtlasTestListState.Failed] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsStateFailed);
+  Result.States[TAtlasTestListState.NotRun] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsStateNotRun);
+  Result.States[TAtlasTestListState.Stale] := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsStateStale);
+  Result.AndText := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsAnd);
+  Result.Fixed := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListsFixed);
 end;
 
 class function TAtlasTestListText.Header(const AList: TAtlasTestList; AInList, ATotal: Integer): string;
 const
-  cStores: array[TAtlasTestListStore] of TAtlasTestsTextId = (TAtlasTestsTextId.ListsStoreProject,
-    TAtlasTestsTextId.ListsStorePersonal);
+  cStores: array[TAtlasTestListStore] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ListsStoreProject,
+    TAtlasTestsHostingTextId.ListsStorePersonal);
 begin
-  Result := Describe(AList, Texts) + ' · ' + TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsCount, [AInList, ATotal]) +
-    ' · ' + TAtlasTestsStrings.Text(cStores[AList.Store]);
+  Result := Describe(AList, Texts) + ' · ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.ListsCount,
+    [AInList, ATotal]) +
+    ' · ' + TAtlasTestsHostingTexts.Text(cStores[AList.Store]);
 end;
 
 end.

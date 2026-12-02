@@ -112,6 +112,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.EditorLines.Lens,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style;
@@ -133,24 +134,12 @@ begin
   end;
 end;
 
-/// <summary>Oberer Editor; nil ohne.</summary>
-function TopView: IOTAEditView;
-var
-  mEditors: IOTAEditorServices;
-begin
-  Result := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-  begin
-    Result := mEditors.TopView;
-  end;
-end;
-
 /// <summary>Zeigt der obere Editor noch AFileName ab der obersten Zeile ATopRow (Marke nicht verschoben)?</summary>
 function ShownAt(const AFileName: string; ATopRow: Integer): Boolean;
 var
   mView: IOTAEditView;
 begin
-  mView := TopView;
+  mView := TAtlasEditorBuffer.TopView;
   Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName) and
     (mView.TopRow = ATopRow);
 end;
@@ -320,7 +309,7 @@ begin
   try
     mFileName := '';
     mText := '';
-    mView := TopView;
+    mView := TAtlasEditorBuffer.TopView;
     if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
     begin
       mFileName := mView.Buffer.FileName;

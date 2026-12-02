@@ -191,6 +191,7 @@ begin
   mRow.DurationMs := 1200;
   mRow.DurationText := '1,2 s';
   mRow.Slow := True;
+  mRow.Caption := '1,2 s · langsam';
   mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, TArray<TAtlasTestSlowRow>.Create(mRow), 500);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);

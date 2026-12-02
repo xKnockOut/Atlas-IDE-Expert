@@ -60,7 +60,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
 
@@ -96,7 +96,7 @@ end;
 
 function TExplorerDock.GetCaption: string;
 begin
-  Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerCommand);
+  Result := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerCommand);
 end;
 
 function TExplorerDock.GetIdentifier: string;

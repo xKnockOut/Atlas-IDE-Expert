@@ -854,6 +854,8 @@ Atlas.Plugin.Localization.Strings.Tests
 Atlas.UI.Signature.FormatText.Tests
 Atlas.UI.SymbolPath.Strings.Tests
 Atlas.IDE.Tests.Testing.Texts.Tests
+Atlas.IDE.Tests.Testing.Hosting.Texts.Tests
+Atlas.IDE.Tests.Shell.Texts.Tests
 Atlas.UI.Tracker.Strings.Tests
 Atlas.UI.Tracker.GitHubStrings.Tests
 Atlas.UI.Undo.Strings.Tests

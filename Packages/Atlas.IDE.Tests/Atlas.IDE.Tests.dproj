@@ -214,6 +214,10 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CoveredByMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.LensLayout.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Lenses.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Runs.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Menus.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Texts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

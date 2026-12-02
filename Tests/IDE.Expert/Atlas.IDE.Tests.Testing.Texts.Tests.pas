@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tests.Testing.Texts.Tests;
 
-// Texte des Moduls Tests (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
+// Texte der Root des Moduls Tests (#1455): jede Id in beiden Sprachen, gleiche Platzhalter.
 
 interface
 

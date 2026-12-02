@@ -163,7 +163,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.IDE.Tests.Testing.Hosting.ListText,
   Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
   Atlas.Vcl.Controls.WrapLabel,
@@ -287,7 +287,7 @@ var
 begin
   FProjectBar := NewPanel(0, Scaled96(cBarHeight));
   mLabel := TLabel.Create(FFrame);
-  mLabel.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerProject);
+  mLabel.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerProject);
   mLabel.SetBounds(Scaled96(cGap), Scaled96(cGap) + Scaled96(cGap) div 2, Scaled96(cLabelWidth),
     Scaled96(cBarHeight - 2 * cGap));
   mLabel.Parent := FProjectBar;
@@ -308,21 +308,22 @@ var
 begin
   mBar := NewFlow(ATop);
   mLeft := Scaled96(cGap);
-  FRunAll := NewButton(mBar, mLeft, TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerRunAll));
+  FRunAll := NewButton(mBar, mLeft, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerRunAll));
   Inc(mLeft, FRunAll.Width + Scaled96(cGap));
-  FRunSelected := NewButton(mBar, mLeft, TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerRunSelected));
+  FRunSelected := NewButton(mBar, mLeft, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerRunSelected));
   Inc(mLeft, FRunSelected.Width + Scaled96(cGap));
-  FDebugSelected := NewButton(mBar, mLeft, TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDebugSelected));
+  FDebugSelected := NewButton(mBar, mLeft,
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerDebugSelected));
   Inc(mLeft, FDebugSelected.Width + Scaled96(cGap));
-  FRefresh := NewButton(mBar, mLeft, TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerRefresh));
+  FRefresh := NewButton(mBar, mLeft, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerRefresh));
   Result := mBar.Top + mBar.Height;
 end;
 
 function TAtlasTestsExplorerBar.BuildFilterRow(ATop: Integer): Integer;
 const
-  cFilterTexts: array[TAtlasTestFilter] of TAtlasTestsTextId = (TAtlasTestsTextId.ExplorerFilterFailed,
-    TAtlasTestsTextId.ExplorerFilterNotRun, TAtlasTestsTextId.ExplorerFilterStale,
-    TAtlasTestsTextId.ExplorerFilterSlow, TAtlasTestsTextId.ExplorerFilterFlaky);
+  cFilterTexts: array[TAtlasTestFilter] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ExplorerFilterFailed,
+    TAtlasTestsHostingTextId.ExplorerFilterNotRun, TAtlasTestsHostingTextId.ExplorerFilterStale,
+    TAtlasTestsHostingTextId.ExplorerFilterSlow, TAtlasTestsHostingTextId.ExplorerFilterFlaky);
 var
   mBar: TFlowPanel;
   mLeft: Integer;
@@ -333,7 +334,7 @@ begin
   for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
   begin
     FFilterChecks[mFilter] := TCheckBox.Create(FFrame);
-    FFilterChecks[mFilter].Caption := TAtlasTestsStrings.Text(cFilterTexts[mFilter]);
+    FFilterChecks[mFilter].Caption := TAtlasTestsHostingTexts.Text(cFilterTexts[mFilter]);
     // Breite nach dem Text, sonst läuft „Nicht gelaufen“ in den nächsten Filter.
     FFilterChecks[mFilter].AlignWithMargins := True;
     FFilterChecks[mFilter].SetBounds(mLeft, Scaled96(cGap) div 2,
@@ -343,7 +344,7 @@ begin
     Inc(mLeft, Scaled96(cCheckWidth));
   end;
   FSearch := TEdit.Create(FFrame);
-  FSearch.TextHint := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerSearchHint);
+  FSearch.TextHint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerSearchHint);
   FSearch.AlignWithMargins := True;
   FSearch.SetBounds(mLeft, Scaled96(cGap) div 2, Scaled96(cSearchWidth), Scaled96(cBarHeight - cGap));
   FSearch.OnChange := FilterChange;
@@ -511,7 +512,7 @@ begin
   FTreeArea.Align := alClient;
   FTreeArea.Parent := Self;
   FFooter := TAtlasWrapLabel.Create(Self);
-  FFooter.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFooter);
+  FFooter.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFooter);
   FFooter.AlignWithMargins := True;
   mGap := FramePixels(Self, cGap);
   FFooter.Margins.SetBounds(mGap, mGap div 2, mGap, mGap div 2);

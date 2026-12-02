@@ -43,7 +43,7 @@ uses
   Vcl.StdCtrls,
   Atlas.IDE.Tests.Testing.Contract.LeakSetup,
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 type
   /// <summary>Zugriff auf den geschützten Text eines Steuerelements.</summary>
@@ -88,18 +88,20 @@ end;
 
 function SetUpButton(ADialog: TAtlasLeakSetupDialog): TButton;
 begin
-  Result := FindByCaption(ADialog, TButton, TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakSetupButton)) as TButton;
+  Result := FindByCaption(ADialog, TButton,
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakSetupButton)) as TButton;
 end;
 
 function FileReportBox(ADialog: TAtlasLeakSetupDialog): TCheckBox;
 begin
-  Result := FindByCaption(ADialog, TCheckBox, TAtlasTestsStrings.Text(TAtlasTestsTextId.LeakFileReportOption)) as
+  Result := FindByCaption(ADialog, TCheckBox,
+    TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakFileReportOption)) as
     TCheckBox;
 end;
 
-function ChoiceButton(ADialog: TAtlasLeakSetupDialog; AText: TAtlasTestsTextId): TRadioButton;
+function ChoiceButton(ADialog: TAtlasLeakSetupDialog; AText: TAtlasTestsHostingTextId): TRadioButton;
 begin
-  Result := FindByCaption(ADialog, TRadioButton, TAtlasTestsStrings.Text(AText)) as TRadioButton;
+  Result := FindByCaption(ADialog, TRadioButton, TAtlasTestsHostingTexts.Text(AText)) as TRadioButton;
 end;
 
 { TAtlasLeakSetupDialogTests }
@@ -125,7 +127,7 @@ begin
   mDialog := TAtlasLeakSetupDialog.CreateFor(nil, mInfo);
   try
     mDialog.HandleNeeded;
-    Assert.IsTrue(ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceFastMM5).Checked, 'Vorauswahl FastMM5');
+    Assert.IsTrue(ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceFastMM5).Checked, 'Vorauswahl FastMM5');
     Assert.IsTrue(FileReportBox(mDialog).Enabled, 'Bericht als Datei mit FastMM');
     Assert.IsTrue(SetUpButton(mDialog).Enabled);
   finally
@@ -140,7 +142,7 @@ begin
   mDialog := TAtlasLeakSetupDialog.CreateFor(nil, Info);
   try
     mDialog.HandleNeeded;
-    Assert.IsTrue(ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceSimple).Checked, 'Vorauswahl Einfach');
+    Assert.IsTrue(ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceSimple).Checked, 'Vorauswahl Einfach');
     Assert.IsFalse(FileReportBox(mDialog).Enabled, 'Speichermanager der RTL meldet nur im Fenster');
     Assert.IsTrue(SetUpButton(mDialog).Enabled);
   finally
@@ -176,7 +178,7 @@ begin
   try
     mDialog.HandleNeeded;
     Assert.IsTrue(FileReportBox(mDialog).Enabled, 'Vorauswahl FastMM4');
-    ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceSimple).Checked := True;
+    ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceSimple).Checked := True;
     Assert.IsFalse(FileReportBox(mDialog).Enabled, 'nach Klick auf Einfach');
     Assert.IsTrue(SetUpButton(mDialog).Enabled);
   finally
@@ -196,9 +198,9 @@ begin
   mDialog := TAtlasLeakSetupDialog.CreateFor(nil, mInfo);
   try
     mDialog.HandleNeeded;
-    mSimple := ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceSimple);
-    mFastMM4 := ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceFastMM4);
-    mFastMM5 := ChoiceButton(mDialog, TAtlasTestsTextId.LeakChoiceFastMM5);
+    mSimple := ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceSimple);
+    mFastMM4 := ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceFastMM4);
+    mFastMM5 := ChoiceButton(mDialog, TAtlasTestsHostingTextId.LeakChoiceFastMM5);
     Assert.AreSame(mSimple.Parent, mFastMM4.Parent, 'ein Feld für alle Varianten');
     Assert.AreSame(mSimple.Parent, mFastMM5.Parent, 'ein Feld für alle Varianten');
     // Die Pfeiltasten wechseln unter den Geschwistern im selben Feld; andere Steuerelemente stehen dort nicht.

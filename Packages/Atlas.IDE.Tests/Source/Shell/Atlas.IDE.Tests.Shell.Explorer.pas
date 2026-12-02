@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.StatusItem,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Shell.Texts;
 
 var
   GFlaky: TAtlasIdeFlakyTests;
@@ -164,8 +164,8 @@ function ListCommand(const AName: string): TAtlasModuleCommand;
 begin
   Result := Default(TAtlasModuleCommand);
   Result.Id := 'Atlas.RunTestList:' + AName;
-  Result.Caption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsRunCommand, [AName]);
-  Result.Description := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsRunCommandHint);
+  Result.Caption := TAtlasTestsShellTexts.Fmt(TAtlasTestsShellTextId.ListsRunCommand, [AName]);
+  Result.Description := TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.ListsRunCommandHint);
   Result.Run :=
     procedure
     begin
@@ -214,7 +214,7 @@ begin
   end;
   mKey := Default(TAtlasModuleKey);
   mKey.Id := 'Atlas.RunLastTestList';
-  mKey.Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsRunLast);
+  mKey.Caption := TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.ListsRunLast);
   mKey.Key := TAtlasSettings.Current.TestsListsRunKey;
   mKey.Attempt := RunLastList;
   Result := [mKey];

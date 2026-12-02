@@ -49,7 +49,7 @@ implementation
 
 uses
   Vcl.Dialogs,
-  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.Plugin.Calls.Optional;
 
 const
@@ -129,10 +129,10 @@ begin
   mMenu := TAtlasTestsSeriesMenu.Create(ATree);
   mMenu.FHandlers := AHandlers;
   mMenu.FLine := mMenu.NewItem(cLineCaption);
-  mMenu.FRepeat := mMenu.NewItem(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesMenuRepeat));
-  mMenu.FShuffle := mMenu.NewItem(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesMenuShuffle));
-  mMenu.FAgain := mMenu.NewItem(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesShuffleAgainCommand));
-  mMenu.FCancel := mMenu.NewItem(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesCancelCommand));
+  mMenu.FRepeat := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuRepeat));
+  mMenu.FShuffle := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuShuffle));
+  mMenu.FAgain := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand));
+  mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;
 
@@ -154,8 +154,8 @@ end;
 class function TAtlasTestsSeriesMenu.AskCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
 begin
   AText := IntToStr(ADefault);
-  Result := InputQuery(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesAskTitle),
-    TAtlasTestsStrings.Fmt(TAtlasTestsTextId.SeriesAskPrompt, [AMin, AMax]), AText);
+  Result := InputQuery(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesAskTitle),
+    TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.SeriesAskPrompt, [AMin, AMax]), AText);
 end;
 
 end.

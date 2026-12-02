@@ -106,7 +106,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 const
   // Mindestbreite einer Spalte in Zeichen.
@@ -265,26 +265,26 @@ end;
 { TAtlasTestsCompareDialog }
 
 /// <summary>Spaltenkopf: „Erwartet“ bzw. „Erhalten“, gekürzt mit Zusatz.</summary>
-function SideCaption(AId: TAtlasTestsTextId; ATruncated: Boolean): string;
+function SideCaption(AId: TAtlasTestsHostingTextId; ATruncated: Boolean): string;
 begin
-  Result := TAtlasTestsStrings.Text(AId);
+  Result := TAtlasTestsHostingTexts.Text(AId);
   if ATruncated then
   begin
-    Result := Result + ' ' + TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareTruncated);
+    Result := Result + ' ' + TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareTruncated);
   end;
 end;
 
 /// <summary>Zeile über dem Vergleich: Zahl der abweichenden Zeilen und ob eingerückt wurde.</summary>
 function SummaryOf(const AResult: TAtlasCompareResult): string;
 begin
-  Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCompareSummary, [AResult.Differences]);
+  Result := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCompareSummary, [AResult.Differences]);
   case AResult.Format of
     TAtlasCompareFormat.Plain:
       ;
     TAtlasCompareFormat.Json:
-      Result := Result + ' ' + TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareJson);
+      Result := Result + ' ' + TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareJson);
     TAtlasCompareFormat.Xml:
-      Result := Result + ' ' + TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareXml);
+      Result := Result + ' ' + TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareXml);
   end;
 end;
 
@@ -303,15 +303,17 @@ var
   mRow, mHeader: TPanel;
   mButtons: TAtlasButtonRow;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsCompareTitle, [ATest]), cDialogWidth);
+  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsCompareTitle, [ATest]),
+    cDialogWidth);
   KeyPreview := True;
   FActual := AActual;
   mResult := AResult;
 
   FSummary := AddLabel(AddRow(cHeaderHeight), SummaryOf(mResult));
   mHeader := AddRow(cHeaderHeight);
-  FExpectedLabel := AddLabel(mHeader, SideCaption(TAtlasTestsTextId.TestsCompareExpected, mResult.ExpectedTruncated));
-  FActualLabel := AddLabel(mHeader, SideCaption(TAtlasTestsTextId.TestsCompareActual, mResult.ActualTruncated));
+  FExpectedLabel := AddLabel(mHeader, SideCaption(TAtlasTestsHostingTextId.TestsCompareExpected,
+    mResult.ExpectedTruncated));
+  FActualLabel := AddLabel(mHeader, SideCaption(TAtlasTestsHostingTextId.TestsCompareActual, mResult.ActualTruncated));
   FActualLabel.Left := ScaleValue(cDialogWidth div 2);
 
   mRow := AddRow(cViewHeight);
@@ -329,9 +331,9 @@ begin
   begin
     AddApprovalButtons(mButtons);
   end;
-  FCopy := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareCopyActual));
+  FCopy := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareCopyActual));
   FCopy.OnClick := CopyClick;
-  FClose := mButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsCompareClose),
+  FClose := mButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsCompareClose),
     TAtlasButtonKind.Cancel);
   ActiveControl := FClose;
   FitHeight;
@@ -352,9 +354,9 @@ end;
 
 procedure TAtlasTestsCompareDialog.AddApprovalButtons(AButtons: TAtlasButtonRow);
 begin
-  FAccept := AButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsApprovalAccept));
+  FAccept := AButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsApprovalAccept));
   FAccept.ModalResult := mrYes;
-  FGoTo := AButtons.AddButton(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsApprovalGoTo));
+  FGoTo := AButtons.AddButton(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsApprovalGoTo));
   FGoTo.ModalResult := mrRetry;
 end;
 

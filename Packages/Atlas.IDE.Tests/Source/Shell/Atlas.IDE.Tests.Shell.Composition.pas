@@ -92,7 +92,10 @@ uses
   Atlas.IDE.Tests.Adapters.Module,
   Atlas.IDE.Tests.Adapters.Runs,
   Atlas.IDE.Tests.Adapters.Values,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Shell.Runs,
+  Atlas.IDE.Tests.Shell.Menus,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
+  Atlas.IDE.Tests.Shell.Texts;
 
 var
   GScope: IAtlasModuleScope;
@@ -311,14 +314,27 @@ end;
 
 { Befehle }
 
-function Command(const AId: string; ACaption: TAtlasTestsTextId; const ARun: TProc;
+function CaptionedCommand(const AId, ACaption: string; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
   Result := Default(TAtlasModuleCommand);
   Result.Id := AId;
-  Result.Caption := TAtlasTestsStrings.Text(ACaption);
+  Result.Caption := ACaption;
   Result.Run := ARun;
   Result.Visible := AVisible;
+end;
+
+function Command(const AId: string; ACaption: TAtlasTestsShellTextId; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+begin
+  Result := CaptionedCommand(AId, TAtlasTestsShellTexts.Text(ACaption), ARun, AVisible);
+end;
+
+/// <summary>Befehl, dessen Name auch eine Ansicht zeigt (Fenster, Kontextmenü der Serie).</summary>
+function ViewCommand(const AId: string; ACaption: TAtlasTestsHostingTextId; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+begin
+  Result := CaptionedCommand(AId, TAtlasTestsHostingTexts.Text(ACaption), ARun, AVisible);
 end;
 
 procedure RunAll;
@@ -429,10 +445,10 @@ begin
   SetUpLeakCheck(GScope);
 end;
 
-function Described(const ACommand: TAtlasModuleCommand; ADescription: TAtlasTestsTextId): TAtlasModuleCommand;
+function Described(const ACommand: TAtlasModuleCommand; ADescription: TAtlasTestsShellTextId): TAtlasModuleCommand;
 begin
   Result := ACommand;
-  Result.Description := TAtlasTestsStrings.Text(ADescription);
+  Result.Description := TAtlasTestsShellTexts.Text(ADescription);
 end;
 
 /// <summary>Befehle des Moduls (Palette, Menüs, Kontextmenüs).</summary>
@@ -440,69 +456,71 @@ function ModuleCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     // Betroffene Tests (#1353): sichtbar mit tests.affected und tests.run.
-    Command('Atlas.RunAffectedTests', TAtlasTestsTextId.TestsAffectedCommand,
+    Command('Atlas.RunAffectedTests', TAtlasTestsShellTextId.TestsAffectedCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasIdeAffectedTests.Run), AffectedTestsVisible),
     // Fenster „Atlas-Tests“ (#1776): sichtbar mit tests.window.
-    Described(Command('Atlas.TestExplorer', TAtlasTestsTextId.ExplorerCommand, ShowExplorer, ExplorerVisible),
-      TAtlasTestsTextId.ExplorerHint),
+    Described(ViewCommand('Atlas.TestExplorer', TAtlasTestsHostingTextId.ExplorerCommand, ShowExplorer,
+      ExplorerVisible),
+      TAtlasTestsShellTextId.ExplorerHint),
     // DUnitX-Tests (#69): sichtbar, solange TestRun an ist und der Läufer läuft.
-    Command('Atlas.RunTests', TAtlasTestsTextId.TestsRunCommand, RunAll, TestsVisible),
-    Command('Atlas.RunFailedTests', TAtlasTestsTextId.TestsRunFailedCommand, RunFailed, TestsVisible),
+    Command('Atlas.RunTests', TAtlasTestsShellTextId.TestsRunCommand, RunAll, TestsVisible),
+    Command('Atlas.RunFailedTests', TAtlasTestsShellTextId.TestsRunFailedCommand, RunFailed, TestsVisible),
     // Veraltete Ergebnisse (#1770): sichtbar mit tests.stale.
-    Command('Atlas.RunStaleTests', TAtlasTestsTextId.TestsRunStaleCommand, RunStale, StaleTestsVisible),
+    Command('Atlas.RunStaleTests', TAtlasTestsShellTextId.TestsRunStaleCommand, RunStale, StaleTestsVisible),
     // Erwartet und erhalten eines Fehlschlags (#1779): sichtbar mit tests.compare.
-    Command('Atlas.CompareTestValues', TAtlasTestsTextId.TestsCompareCommand, CompareValues, CompareVisible),
+    Command('Atlas.CompareTestValues', TAtlasTestsShellTextId.TestsCompareCommand, CompareValues, CompareVisible),
     // Wackelnde Tests (#1773): Fenster „Atlas-Tests“ mit dem Filter „wackelt“; sichtbar mit tests.flaky.
-    Described(Command('Atlas.ShowFlakyTests', TAtlasTestsTextId.TestsFlakyCommand, ShowFlaky, FlakyVisible),
-      TAtlasTestsTextId.TestsFlakyHint),
+    Described(Command('Atlas.ShowFlakyTests', TAtlasTestsShellTextId.TestsFlakyCommand, ShowFlaky, FlakyVisible),
+      TAtlasTestsShellTextId.TestsFlakyHint),
     // Langsamste Tests (#1772): sichtbar mit tests.showDuration.
-    Command('Atlas.ShowSlowestTests', TAtlasTestsTextId.TestsSlowestCommand, ShowSlowest, SlowestVisible),
+    Command('Atlas.ShowSlowestTests', TAtlasTestsShellTextId.TestsSlowestCommand, ShowSlowest, SlowestVisible),
     // [TestCase]-Fälle als Tabelle (#1879): sichtbar mit tests.testCaseTable.
-    Command('Atlas.EditTestCases', TAtlasTestsTextId.TestsCaseTableCommand, EditCaseTable, CaseTableVisible),
+    Command('Atlas.EditTestCases', TAtlasTestsShellTextId.TestsCaseTableCommand, EditCaseTable, CaseTableVisible),
     // Grenzfälle als Testfälle (#2173): sichtbar mit tests.boundaryCases.
-    Command('Atlas.SuggestBoundaryCases', TAtlasTestsTextId.TestsBoundaryCommand, SuggestBoundaryCases,
+    Command('Atlas.SuggestBoundaryCases', TAtlasTestsShellTextId.TestsBoundaryCommand, SuggestBoundaryCases,
       BoundaryCasesVisible),
     // Vergleichsdateien (#1881): sichtbar mit tests.approvalFiles.
-    Command('Atlas.CleanApprovalFiles', TAtlasTestsTextId.TestsApprovalCleanCommand,
+    Command('Atlas.CleanApprovalFiles', TAtlasTestsShellTextId.TestsApprovalCleanCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, CleanApprovalFiles), ApprovalFilesVisible),
     // Ungetestete Methoden des Projekts (#1783): sichtbar mit TestRun.
-    Described(Command('Atlas.ListUntestedMethods', TAtlasTestsTextId.UntestedProjectCommand, ListUntested,
-      TestsVisible), TAtlasTestsTextId.UntestedProjectHint),
+    Described(Command('Atlas.ListUntestedMethods', TAtlasTestsShellTextId.UntestedProjectCommand, ListUntested,
+      TestsVisible), TAtlasTestsShellTextId.UntestedProjectHint),
     // Einzelner Test am Cursor (#585): ausführen (mit TestRun) und im Debugger (mit TestDebug).
-    Command('Atlas.RunTest', TAtlasTestsTextId.TestsRunHereCommand, RunAtCursor, TestsVisible),
-    Command('Atlas.DebugTest', TAtlasTestsTextId.TestsDebugCommand, DebugAtCursor, TestDebugVisible),
+    Command('Atlas.RunTest', TAtlasTestsShellTextId.TestsRunHereCommand, RunAtCursor, TestsVisible),
+    Command('Atlas.DebugTest', TAtlasTestsShellTextId.TestsDebugCommand, DebugAtCursor, TestDebugVisible),
     // Serien (#1782): N-mal, zufällige Reihenfolge, gleiche Reihenfolge erneut, abbrechen.
-    Command('Atlas.RepeatTest', TAtlasTestsTextId.SeriesRepeatCommand, RepeatTest, SeriesVisible),
-    Command('Atlas.ShuffleTests', TAtlasTestsTextId.SeriesShuffleCommand, ShuffleTests, SeriesVisible),
-    Command('Atlas.ShuffleTestsAgain', TAtlasTestsTextId.SeriesShuffleAgainCommand, ShuffleTestsAgain,
+    Command('Atlas.RepeatTest', TAtlasTestsShellTextId.SeriesRepeatCommand, RepeatTest, SeriesVisible),
+    Command('Atlas.ShuffleTests', TAtlasTestsShellTextId.SeriesShuffleCommand, ShuffleTests, SeriesVisible),
+    ViewCommand('Atlas.ShuffleTestsAgain', TAtlasTestsHostingTextId.SeriesShuffleAgainCommand, ShuffleTestsAgain,
       ShuffleAgainVisible),
-    Command('Atlas.CancelTestSeries', TAtlasTestsTextId.SeriesCancelCommand, CancelSeries, CancelSeriesVisible),
+    ViewCommand('Atlas.CancelTestSeries', TAtlasTestsHostingTextId.SeriesCancelCommand, CancelSeries,
+      CancelSeriesVisible),
     // Kontextmenü der Projektverwaltung (#1817); außerhalb unsichtbar.
-    Command('Atlas.ProjectRunUnitTests', TAtlasTestsTextId.TestsProjectRunUnit,
+    Command('Atlas.ProjectRunUnitTests', TAtlasTestsShellTextId.TestsProjectRunUnit,
       TAtlasGuard.Wrap(TAtlasFeature.Build, RunProjectUnitTests), ProjectUnitTestsVisible),
     // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
-    Described(Command('Atlas.NewTestUnitFor', TAtlasTestsTextId.TestsGalleryTestUnit,
+    Described(ViewCommand('Atlas.NewTestUnitFor', TAtlasTestsHostingTextId.TestsGalleryTestUnit,
       TAtlasGuard.Wrap(TAtlasFeature.Generate, NewTestUnitFor), nil),
-      TAtlasTestsTextId.TestsGalleryTestUnitHint),
+      TAtlasTestsShellTextId.TestsGalleryTestUnitHint),
     // Test aus dem Debug-Halt (#1873): sichtbar mit tests.fromDebugStop und einem Modul, das den Halt liefert.
-    Command(TestFromDebugCommand, TAtlasTestsTextId.TestsFromDebugCommand,
+    Command(TestFromDebugCommand, TAtlasTestsShellTextId.TestsFromDebugCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Generate, TestFromDebugStop), TestFromDebugVisible),
     // Leckprüfung einrichten (#1880): Projektverwaltung und Palette, mit tests.leakSetup.
-    Described(Command('Atlas.LeakSetup', TAtlasTestsTextId.LeakSetupCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, RunLeakSetup), LeakSetupVisible), TAtlasTestsTextId.LeakSetupHint),
+    Described(Command('Atlas.LeakSetup', TAtlasTestsShellTextId.LeakSetupCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, RunLeakSetup), LeakSetupVisible), TAtlasTestsShellTextId.LeakSetupHint),
     // Testabdeckung (#275): sichtbar mit tests.coverage; ausblenden nur mit geladenem Bericht.
-    Command('Atlas.LoadTestCoverage', TAtlasTestsTextId.CoverageLoadCommand,
+    ViewCommand('Atlas.LoadTestCoverage', TAtlasTestsHostingTextId.CoverageLoadCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, LoadCoverage), CoverageVisible),
-    Command('Atlas.ClearTestCoverage', TAtlasTestsTextId.CoverageClearCommand,
+    Command('Atlas.ClearTestCoverage', TAtlasTestsShellTextId.CoverageClearCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, ClearCoverage), CoverageClearVisible),
     // Mutationslauf (#1460): sichtbar mit tests.mutation und tests.run; abbrechen nur, solange er läuft.
-    Command('Atlas.MutateMethod', TAtlasTestsTextId.MutationMethodCommand,
+    Command('Atlas.MutateMethod', TAtlasTestsShellTextId.MutationMethodCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, MutateMethod), MutationIdle),
-    Command('Atlas.MutateUnit', TAtlasTestsTextId.MutationUnitCommand,
+    Command('Atlas.MutateUnit', TAtlasTestsShellTextId.MutationUnitCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, MutateUnit), MutationIdle),
-    Command('Atlas.MutateChanged', TAtlasTestsTextId.MutationChangedCommand,
+    Command('Atlas.MutateChanged', TAtlasTestsShellTextId.MutationChangedCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, MutateChanged), MutationIdle),
-    Command('Atlas.CancelMutation', TAtlasTestsTextId.MutationCancelCommand,
+    Command('Atlas.CancelMutation', TAtlasTestsShellTextId.MutationCancelCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, CancelMutation), MutationRunning)];
   // Testlisten (#2167): je Liste ein Befehl, mit tests.lists.
   Result := Result + ListCommands;
@@ -533,6 +551,7 @@ function ModuleHooks: TAtlasTestsModuleHooks;
 begin
   Result := Default(TAtlasTestsModuleHooks);
   Result.Commands := ModuleCommands;
+  Result.MenuEntries := TestsMenuEntries;
   Result.Keys := ListKeys;
   Result.ApplySettings := ApplyModuleSettings;
   Result.ThemeChanged := ModuleThemeChanged;
@@ -556,14 +575,17 @@ begin
 end;
 
 function RunsHooks: TAtlasTestsRunsHooks;
+var
+  mParts: TAtlasTestsRunParts;
 begin
-  Result := Default(TAtlasTestsRunsHooks);
-  Result.Tests := CurrentTests;
-  Result.Debugger := CurrentDebugger;
-  Result.OnSave := CurrentOnSave;
-  Result.MutationBusy := MutationBusy;
-  Result.WarnTestsOff := WarnTestsOff;
-  Result.ExplorerFileSaved := ExplorerFileSaved;
+  mParts := Default(TAtlasTestsRunParts);
+  mParts.Tests := CurrentTests;
+  mParts.Debugger := CurrentDebugger;
+  mParts.OnSave := CurrentOnSave;
+  mParts.MutationBusy := MutationBusy;
+  mParts.WarnTestsOff := WarnTestsOff;
+  mParts.ExplorerFileSaved := ExplorerFileSaved;
+  Result := TAtlasTestsShellRuns.Hooks(mParts);
 end;
 
 { Anmeldung }
@@ -627,7 +649,7 @@ begin
   // Vertrag zwischen Modulen: Karte Tests (#763) und Schnellaktionen (#764) der Willkommensseite.
   GScope.Provide(IAtlasTestsSource, mRuns);
   // „Vergleichen“ (#1779) im Befund-Hover und auf der Kachel „Testergebnisse“.
-  GScope.Provide(IAtlasTestValues, TAtlasTestsValues.Create(ResultCompare) as IAtlasTestValues);
+  GScope.Provide(IAtlasTestValues, TAtlasTestsValues.Create(ValuesHooks) as IAtlasTestValues);
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope);
   ProvideSettingsSections;
