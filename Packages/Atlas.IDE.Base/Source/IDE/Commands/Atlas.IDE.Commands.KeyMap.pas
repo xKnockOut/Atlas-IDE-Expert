@@ -49,7 +49,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
-  Atlas.Core.Setup.Checklist,
+  Atlas.Plugin.Setup.Checklist,
   Atlas.UI.Commands.KeyMap,
   Atlas.Plugin.Commands.Contract;
 

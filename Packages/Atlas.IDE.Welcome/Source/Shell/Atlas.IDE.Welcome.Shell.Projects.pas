@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Base.Foundation.Projects,

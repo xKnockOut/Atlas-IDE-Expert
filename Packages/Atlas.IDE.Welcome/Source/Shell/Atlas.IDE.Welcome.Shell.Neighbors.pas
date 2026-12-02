@@ -74,9 +74,9 @@ type
 implementation
 
 uses
-  Atlas.Core.Generate.FileTemplates,
+  Atlas.Plugin.GenerateMenu.FileTemplates,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Generate.NewFile,
+  Atlas.IDE.Base.Platform.Generate.NewFile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Welcome.Page.QuickActions,

@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.UI.Diagnostics.ProcessesDialog,
-  Atlas.IDE.Files.DirtyExport,
+  Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Undo.Changes,

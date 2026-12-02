@@ -10,7 +10,7 @@
 //   dann holt Atlas die Gruppe auch nach vorn, sonst bleibt der Reiter „Build“
 //   der IDE vorn.
 // Die Meldungen des letzten Builds je Projekt merkt sich Base
-// (Atlas.IDE.Compile.LastMessages, #1455).
+// (Atlas.Plugin.Build.LastMessages, #1455).
 // Nur im Hauptthread.
 
 interface

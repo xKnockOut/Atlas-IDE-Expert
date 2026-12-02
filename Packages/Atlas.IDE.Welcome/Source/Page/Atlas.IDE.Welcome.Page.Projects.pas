@@ -11,7 +11,7 @@
 //   Build Fehler fand; gelb „N geändert“ bei offenen Änderungen; grau „↑N ↓M“
 //   gegenüber dem Upstream; gelb „N neue Treffer“ gegenüber der Baseline.
 // - Versionsverwaltung und Regeltreffer schreibt der Kern in die Zusammenfassung
-//   (Atlas.Core.Projects.Recording, #1455). Keine Arbeitskopie oder vcs.provider
+//   (Atlas.IDE.Base.Core.Projects.Recording, #1455). Keine Arbeitskopie oder vcs.provider
 //   = off ergibt „none“ (kein Branch, keine Marke, kein Fehler); andere Fehler
 //   lassen den gespeicherten Stand stehen („Stand vom …“).
 // - Ohne Projekt (#1114): Ist das letzte Projekt geschlossen, öffnet sich das

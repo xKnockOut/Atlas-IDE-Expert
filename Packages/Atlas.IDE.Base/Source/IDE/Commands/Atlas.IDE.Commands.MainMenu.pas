@@ -227,7 +227,7 @@ uses
   Atlas.IDE.Commands.MenuActions,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Foundation.Settings,
-  Atlas.Core.Setup.Checklist,
+  Atlas.Plugin.Setup.Checklist,
   Atlas.Plugin.Lsp.Progress;
 
 const

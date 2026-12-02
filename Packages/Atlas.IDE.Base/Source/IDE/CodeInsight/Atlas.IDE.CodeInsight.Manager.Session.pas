@@ -113,7 +113,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Base.Core.Projects.Context,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.CodeInsight.Manager.Handlers,

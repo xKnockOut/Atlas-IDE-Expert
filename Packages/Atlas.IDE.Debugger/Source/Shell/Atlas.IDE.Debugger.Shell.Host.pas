@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Base.Core.Projects.Context,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 

@@ -64,7 +64,7 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.Core.Settings.Contract,
-  Atlas.Core.Projects.TestSupport;
+  Atlas.Plugin.Projects.TestSupport;
 
 function Entry(const ASummary: TAtlasProjectSummary): TAtlasProjectEntry;
 begin

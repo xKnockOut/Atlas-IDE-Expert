@@ -82,7 +82,7 @@ uses
   Atlas.Core.Settings.Contract,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.Core.Settings.TestSupport,
-  Atlas.Core.Projects.TestSupport;
+  Atlas.Plugin.Projects.TestSupport;
 
 const
   cTestProject = 'C:\Projekte\Atlas\Atlas.Tests.dproj';

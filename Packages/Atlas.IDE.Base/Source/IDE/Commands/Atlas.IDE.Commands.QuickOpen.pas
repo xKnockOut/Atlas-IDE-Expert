@@ -66,7 +66,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Base.Core.Projects.Context,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Buffer;
 

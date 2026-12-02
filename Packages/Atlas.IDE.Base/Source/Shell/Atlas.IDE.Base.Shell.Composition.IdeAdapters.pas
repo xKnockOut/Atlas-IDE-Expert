@@ -11,12 +11,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Setup.Checklist,
+  Atlas.Plugin.Setup.Checklist,
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Commands.Palette,
-  Atlas.IDE.Setup.Checklist,
+  Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.Plugin.Commands.Contract,
-  Atlas.Core.Setup.Contract,
+  Atlas.Plugin.Setup.Contract,
   Atlas.Plugin.Status.Contract,
   Atlas.Core.Status.FieldFlow;
 
@@ -56,7 +56,9 @@ uses
   Atlas.IDE.EditorServices.Adapters.EditEnvironment,
   Atlas.IDE.EditorServices.Adapters.EditSurface,
   Atlas.IDE.Commands.Adapters.PaletteRegistry,
-  Atlas.IDE.Setup.Adapters.Environment,
+  Atlas.IDE.Base.Setup.Hosting.Environment,
+  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Status.Adapters.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
@@ -136,12 +138,41 @@ begin
     end;
 end;
 
+/// <summary>Was die Einrichtung aus anderen Features von Base braucht: Tastenbelegung (Commands) und Error Insight
+/// (Strukturansicht).</summary>
+procedure AddIdeHooks(var AHooks: TAtlasSetupHooks);
+begin
+  AHooks.Keys :=
+    function: TArray<TAtlasSetupKey>
+    begin
+      Result := TAtlasIdeKeyMap.SetupKeys;
+    end;
+  AHooks.ErrorInsight :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeStructureSwitch.ErrorInsight;
+    end;
+  AHooks.ErrorInsightChanged :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeStructureSwitch.ErrorInsightChanged;
+    end;
+  AHooks.SetErrorInsight :=
+    function(AEnabled: Boolean): Boolean
+    begin
+      Result := TAtlasIdeStructureSwitch.SetErrorInsight(AEnabled);
+    end;
+end;
+
 function SetupEnvironment(const AHooks: TAtlasSetupHooks; out AForgetKeys: TProc;
   out ASnapshot: TAtlasSetupSnapshot): IAtlasSetupEnvironment;
 var
+  mHooks: TAtlasSetupHooks;
   mEnvironment: TAtlasIdeSetupEnvironment;
 begin
-  mEnvironment := TAtlasIdeSetupEnvironment.Create(AHooks);
+  mHooks := AHooks;
+  AddIdeHooks(mHooks);
+  mEnvironment := TAtlasIdeSetupEnvironment.Create(mHooks);
   Result := mEnvironment;
   AForgetKeys := ForgetKeysOf(mEnvironment);
   ASnapshot := SnapshotOf(mEnvironment);

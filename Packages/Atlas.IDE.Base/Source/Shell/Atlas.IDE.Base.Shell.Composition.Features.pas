@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Diagnostics.KnownPackages,
   Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Generate.Gallery,
+  Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,

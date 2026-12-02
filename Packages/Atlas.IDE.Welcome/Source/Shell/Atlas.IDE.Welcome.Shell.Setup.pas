@@ -28,7 +28,7 @@
 //   ("setup.dismissed") und gilt dauerhaft; der Befehl „Projekt für Atlas
 //   einrichten“ (Atlas.ProjectSetup) hebt es auf.
 // - „Neu mit Atlas“: die Komposition reicht das Erzeugen-Menü mit den
-//   Dateivorlagen herein (Atlas.IDE.Generate.NewFile).
+//   Dateivorlagen herein (Atlas.IDE.Base.Platform.Generate.NewFile).
 // - welcomePage.projectSetup aus: kein Bereich, kein Befehl; mit
 //   welcomePage.newFromTemplate aus fehlen nur die Knöpfe „Neu mit Atlas“.
 // Jeder Schritt läuft nur auf Klick. Meldungen mit Pfaden nur in die
@@ -42,7 +42,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Welcome.Page.Sections,
-  Atlas.Core.Generate.FileTemplates,
+  Atlas.Plugin.GenerateMenu.FileTemplates,
   Atlas.IDE.Welcome.Page.Setup,
   Atlas.IDE.Welcome.Shell.Setup.Paths,
   Atlas.IDE.Welcome.Shell.Setup.ProjectEvents,
@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.Core.Projects.Baseline,
+  Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
@@ -147,7 +147,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Welcome.Page.Hosting.Setup;

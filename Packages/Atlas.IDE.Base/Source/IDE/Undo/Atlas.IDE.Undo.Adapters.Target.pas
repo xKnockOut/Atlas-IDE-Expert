@@ -45,10 +45,10 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Core.Forms.Changes,
+  Atlas.Plugin.Forms.Changes,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Forms.Designer,
+  Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Undo.Changes,
   Atlas.Plugin.Localization.Language;

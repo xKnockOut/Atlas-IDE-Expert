@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.Foundation.Keys,
-  Atlas.IDE.Compile.IdleGate,
+  Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.IDE.Diagnostics.PluginTimings,
   Atlas.UI.Diagnostics.PluginFrame,
   Atlas.Plugin.Commands.Contract;

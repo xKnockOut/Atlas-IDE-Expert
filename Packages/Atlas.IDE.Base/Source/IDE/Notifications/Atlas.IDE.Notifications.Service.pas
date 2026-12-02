@@ -29,7 +29,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Core.Build.Notices,
+  Atlas.Plugin.Build.Notices,
   Atlas.Vcl.Forms.Dialog,
   Atlas.UI.Notifications.Window;
 

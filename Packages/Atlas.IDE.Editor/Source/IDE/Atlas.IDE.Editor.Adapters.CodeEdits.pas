@@ -38,6 +38,9 @@ type
     /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter (ohne
     /// Quelle wie hier: Apply meldet cNotAvailable).</summary>
     class function Proxy: IAtlasCodeEdits; static;
+    /// <summary>Wendet AEdit an, nicht geöffnete Dateien auf die Platte; Fehler oder '' (Erzeugen-Menü, #719).
+    /// </summary>
+    class function ApplyToDisk(const AEdit: TLspWorkspaceEdit; const AAction: string): string; static;
   end;
 
 implementation
@@ -76,6 +79,11 @@ begin
 end;
 
 { TAtlasCodeEdits }
+
+class function TAtlasCodeEdits.ApplyToDisk(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
+begin
+  Result := Apply(AEdit, TAtlasUnopenedPolicy.WriteToDisk, AAction).Error;
+end;
 
 class function TAtlasCodeEdits.Proxy: IAtlasCodeEdits;
 begin
