@@ -91,7 +91,6 @@ Atlas.IDE.Base	Atlas.Core.Problems.Prompt	Core/Problems/Atlas.Core.Problems.Prom
 Atlas.IDE.Base	Atlas.Core.Problems.Refresh	Core/Problems/Atlas.Core.Problems.Refresh.pas	Ordner `Core/Problems`
 Atlas.IDE.Base	Atlas.Core.Problems.ScopeProjects	Core/Problems/Atlas.Core.Problems.ScopeProjects.pas	Ordner `Core/Problems`
 Atlas.IDE.Base	Atlas.Core.Problems.Switches	Core/Problems/Atlas.Core.Problems.Switches.pas	Ordner `Core/Problems`
-Atlas.IDE.Base	Atlas.Core.Processes.OutputLines	Core/Processes/Atlas.Core.Processes.OutputLines.pas	Zeilen aus der Ausgabe eines Prozesses für die Projektaufgaben (Modul Build) und die Konsolenausgabe (Modul Debugger), #581
 Atlas.IDE.Base	Atlas.Core.Projects.Baseline	Core/Projects/Atlas.Core.Projects.Baseline.pas	Stand der Baseline-Datei; Build-Zusammenfassung, Projektverlauf und Modul Prüfregeln lesen ihn, #1455
 Atlas.IDE.Base	Atlas.Core.Projects.Recording	Core/Projects/Atlas.Core.Projects.Recording.pas	Build, Versionsverwaltung und Regeltreffer in die Projekt-Zusammenfassung, #1455
 Atlas.IDE.Base	Atlas.Core.Projects.Summary	Core/Projects/Atlas.Core.Projects.Summary.pas	Ordner `Core/Projects`
@@ -121,7 +120,6 @@ Atlas.IDE.Base	Atlas.Core.Settings.StoreValues	Core/Settings/Atlas.Core.Settings
 Atlas.IDE.Base	Atlas.Core.Settings.Transfer	Core/Settings/Atlas.Core.Settings.Transfer.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Setup.Checklist	Core/Setup/Atlas.Core.Setup.Checklist.pas	Ordner `Core/Setup`
 Atlas.IDE.Base	Atlas.Core.Setup.Contract	Core/Setup/Atlas.Core.Setup.Contract.pas	Contract des Features Setup, Umgebung der Prüfliste, #1443
-Atlas.IDE.Base	Atlas.Core.StartProfiles.Store	Core/StartProfiles/Atlas.Core.StartProfiles.Store.pas	Lokale Datei der Startoptionen; Base liest und schreibt darin die vorübergehenden Startparameter, #1455
 Atlas.IDE.Base	Atlas.Core.Status.FieldFlow	Core/Status/Atlas.Core.Status.FieldFlow.pas	Ordner `Core/Status`
 Atlas.IDE.Base	Atlas.Core.Status.FieldPlan	Core/Status/Atlas.Core.Status.FieldPlan.pas	Ordner `Core/Status`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Content	Core/StatusBar/Atlas.Core.StatusBar.Content.pas	Ordner `Core/StatusBar`
@@ -469,42 +467,6 @@ Atlas.IDE.Bookmarks	Atlas.UI.Bookmarks.Strings	UI/Atlas.UI.Bookmarks.Strings.pas
 Atlas.IDE.Bookmarks	Atlas.UI.Notes.Dialog	UI/Notes/Atlas.UI.Notes.Dialog.pas	Ordner `UI/Notes`
 Atlas.IDE.Bookmarks	Atlas.UI.Notes.List	UI/Notes/Atlas.UI.Notes.List.pas	Notizen als Einträge der Ergebnisliste, #1455
 Atlas.IDE.Bookmarks	Atlas.UI.Todos.Dialog	UI/Todos/Atlas.UI.Todos.Dialog.pas	Ordner `UI/Todos`
-Atlas.IDE.Build	Atlas.Core.Build.CompilerSwitches	Core/Atlas.Core.Build.CompilerSwitches.pas	Ordner `Core`
-Atlas.IDE.Build	Atlas.Core.Build.OpenBuild	Core/Atlas.Core.Build.OpenBuild.pas	Ordner `Core`
-Atlas.IDE.Build	Atlas.Core.Build.RunningProgram	Core/Atlas.Core.Build.RunningProgram.pas	Ordner `Core`; laufendes Programm vor dem Build beenden (#551)
-Atlas.IDE.Build	Atlas.Core.StartProfiles.Flow	Core/StartProfiles/Atlas.Core.StartProfiles.Flow.pas	Ablauf der Startprofile ohne IDE (setzen, zurücksetzen, speichern, Statusfeld), #575
-Atlas.IDE.Build	Atlas.Core.StartProfiles.Picker	Core/StartProfiles/Atlas.Core.StartProfiles.Picker.pas	Ordner `Core/StartProfiles`
-Atlas.IDE.Build	Atlas.Core.Tasks.Commands	Core/Tasks/Atlas.Core.Tasks.Commands.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.Contract	Core/Tasks/Atlas.Core.Tasks.Contract.pas	Verträge der Projektaufgaben: Aufgabe, Prozess (IAtlasTaskProcess), Starter (IAtlasTaskLauncher), #1443
-Atlas.IDE.Build	Atlas.Core.Tasks.Definitions	Core/Tasks/Atlas.Core.Tasks.Definitions.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.Matchers	Core/Tasks/Atlas.Core.Tasks.Matchers.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.OutputGroup	Core/Tasks/Atlas.Core.Tasks.OutputGroup.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.Plan	Core/Tasks/Atlas.Core.Tasks.Plan.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.PreBuild	Core/Tasks/Atlas.Core.Tasks.PreBuild.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.Providers.Process	Core/Tasks/Atlas.Core.Tasks.Providers.Process.pas	Ordner `Core/Tasks`; Prozess einer Aufgabe (IAtlasTaskProcess)
-Atlas.IDE.Build	Atlas.Core.Tasks.Reports	Core/Tasks/Atlas.Core.Tasks.Reports.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.Core.Tasks.RunFlow	Core/Tasks/Atlas.Core.Tasks.RunFlow.pas	Ordner `Core/Tasks`; Ablauf der Läufe und Reihen hinter `IAtlasTaskLauncher`
-Atlas.IDE.Build	Atlas.Core.Tasks.Runs	Core/Tasks/Atlas.Core.Tasks.Runs.pas	Ordner `Core/Tasks`
-Atlas.IDE.Build	Atlas.IDE.Build.CompilerSwitches	IDE/Atlas.IDE.Build.CompilerSwitches.pas	Ordner `IDE`
-Atlas.IDE.Build	Atlas.IDE.Build.OpenBuild	IDE/Atlas.IDE.Build.OpenBuild.pas	Ordner `IDE`
-Atlas.IDE.Build	Atlas.IDE.Build.RunningProcesses	IDE/Atlas.IDE.Build.RunningProcesses.pas	Ordner `IDE`; Prozesse für #551 (Windows)
-Atlas.IDE.Build	Atlas.IDE.Build.RunningProgram	IDE/Atlas.IDE.Build.RunningProgram.pas	Ordner `IDE`; Teilnehmer an den Compile-Ereignissen (#551)
-Atlas.IDE.Build	Atlas.IDE.Build.SwitchesWindow	IDE/Atlas.IDE.Build.SwitchesWindow.pas	Ordner `IDE`
-Atlas.IDE.Build	Atlas.IDE.BuildTools.Adapters.Module	IDE/BuildTools/Atlas.IDE.BuildTools.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehle und Menü der Build-Werkzeuge, Startprofile und Projektaufgaben für andere Module (`IAtlasBuildToolsSource`)
-Atlas.IDE.Build	Atlas.IDE.BuildTools.Adapters.TaskLauncher	IDE/BuildTools/Atlas.IDE.BuildTools.Adapters.TaskLauncher.pas	IAtlasTaskLauncher der IDE: ein Thread je Lauf, #1443
-Atlas.IDE.Build	Atlas.IDE.BuildTools.Composition	IDE/BuildTools/Atlas.IDE.BuildTools.Composition.pas	Anmeldung des Moduls `atlas.build`, #1455
-Atlas.IDE.Build	Atlas.IDE.StartProfiles.Service	IDE/StartProfiles/Atlas.IDE.StartProfiles.Service.pas	Ordner `IDE/StartProfiles`
-Atlas.IDE.Build	Atlas.IDE.Tasks.Launcher	IDE/Tasks/Atlas.IDE.Tasks.Launcher.pas	Ordner `IDE/Tasks`; Ende eines Laufs und Fabrik des Starters der Projektaufgaben
-Atlas.IDE.Build	Atlas.IDE.Tasks.Output	IDE/Tasks/Atlas.IDE.Tasks.Output.pas	Ordner `IDE/Tasks`
-Atlas.IDE.Build	Atlas.IDE.Tasks.Pickers	IDE/Tasks/Atlas.IDE.Tasks.Pickers.pas	Ordner `IDE/Tasks`
-Atlas.IDE.Build	Atlas.IDE.Tasks.Projects	IDE/Tasks/Atlas.IDE.Tasks.Projects.pas	Ordner `IDE/Tasks`
-Atlas.IDE.Build	Atlas.IDE.Tasks.Runner	IDE/Tasks/Atlas.IDE.Tasks.Runner.pas	Ordner `IDE/Tasks`
-Atlas.IDE.Build	Atlas.IDE.Tasks.Shortcuts	IDE/Tasks/Atlas.IDE.Tasks.Shortcuts.pas	Ordner `IDE/Tasks`
-Atlas.IDE.Build	Atlas.UI.Build.RunningPrompt	UI/Atlas.UI.Build.RunningPrompt.pas	Ordner `UI`; Rückfrage vor dem Build (#551)
-Atlas.IDE.Build	Atlas.UI.Build.SettingsSection	UI/Atlas.UI.Build.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Build	Atlas.UI.Build.Strings	UI/Atlas.UI.Build.Strings.pas	Texte des Moduls (Build-Werkzeuge), Sprache von Base, #1455
-Atlas.IDE.Build	Atlas.UI.Build.SwitchesFrame	UI/Atlas.UI.Build.SwitchesFrame.pas	Ordner `UI`
-Atlas.IDE.Build	Atlas.UI.Tasks.Texts	UI/Tasks/Atlas.UI.Tasks.Texts.pas	Ordner `UI/Tasks`
 Atlas.IDE.Debugger	Atlas.Core.Debug.AccessViolation	Core/Atlas.Core.Debug.AccessViolation.pas	Ordner `Core`
 Atlas.IDE.Debugger	Atlas.Core.Debug.AssistantControl	Core/Atlas.Core.Debug.AssistantControl.pas	Ordner `Core`
 Atlas.IDE.Debugger	Atlas.Core.Debug.AsyncOrigin	Core/Atlas.Core.Debug.AsyncOrigin.pas	Ordner `Core`
