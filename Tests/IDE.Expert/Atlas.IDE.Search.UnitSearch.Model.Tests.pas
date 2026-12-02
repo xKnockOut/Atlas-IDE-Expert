@@ -82,7 +82,7 @@ const
     '{"name":"Atlas.Common.Dfm.BinaryForm","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Packages\\Atlas.Common\\Source\\Dfm\\Atlas.Common.Dfm.BinaryForm.pas","origin":"project","kind":"unit","projects":["Atlas.Common"]},' +
     '{"name":"Atlas.Common.Dfm.BinaryForm.Tests","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Tests\\Common\\Dfm\\Atlas.Common.Dfm.BinaryForm.Tests.pas","origin":"project","kind":"test","projects":["Atlas.Tests"]},' +
     '{"name":"Atlas.UI.Settings.Page","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Packages\\Atlas.IDE.Expert\\Source\\UI\\Settings\\Atlas.UI.Settings.Page.pas","origin":"project","kind":"frame","projects":["Atlas.IDE.Expert"]},' +
-    '{"name":"Atlas.UI.Results.Frame","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Packages\\Atlas.IDE.Expert\\Source\\UI\\Results\\Atlas.UI.Results.Frame.pas","origin":"project","kind":"form","projects":["Atlas.IDE.Expert"]},' +
+    '{"name":"Atlas.IDE.Base.Platform.Results.Frame","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Packages\\Atlas.IDE.Expert\\Source\\UI\\Results\\Atlas.IDE.Base.Platform.Results.Frame.pas","origin":"project","kind":"form","projects":["Atlas.IDE.Expert"]},' +
     '{"name":"Atlas.Core.Settings.Tests","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Tests\\IDE.Expert\\Atlas.Core.Settings.Tests.pas","origin":"project","kind":"test","projects":["Atlas.Tests"]},' +
     '{"name":"Atlas.Core.Settings.Plugin","uri":"C:\\Arbeit\\Atlas-IDE-Expert-claude-project-thread-j9xhhv\\Packages\\Atlas.IDE.Expert\\Source\\Core\\Settings\\Atlas.Core.Settings.Plugin.pas","origin":"project","kind":"unit","projects":["Atlas.IDE.Expert","Atlas.Tests"]},' +
     '{"name":"Hilfe","uri":"C:\\Lib\\Hilfe.pas","origin":"searchPath","kind":"unit","projects":[]},' +
@@ -238,7 +238,7 @@ begin
   Assert.AreEqual('Atlas.Core.Settings.Plugin,Atlas.UI.Settings.Page',
     Names(mList, TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('-t:test sett', True), mAll, [])));
   // "p:ide t:form" zeigt nur Formulare aus Atlas.IDE.Expert.
-  Assert.AreEqual('Atlas.UI.Results.Frame',
+  Assert.AreEqual('Atlas.IDE.Base.Platform.Results.Frame',
     Names(mList, TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('p:ide t:form', True), mAll, [])));
   // Chips: nur Tests, nur Projekt-Units.
   Assert.AreEqual('Atlas.Common.Dfm.BinaryForm.Tests,Atlas.Core.Settings.Tests',

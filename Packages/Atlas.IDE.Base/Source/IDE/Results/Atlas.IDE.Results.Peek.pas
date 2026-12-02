@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.EditorServices.Peek,
   Atlas.Core.EditorServices.PeekPlan,
-  Atlas.UI.Results.Strings,
+  Atlas.Plugin.Results.Strings,
   Atlas.Vcl.Popup.Window,
   Atlas.UI.EditorServices.Peek,
   Atlas.ToolsApi.Keys.Hook,
@@ -61,7 +61,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.Text.Files,
   Atlas.Plugin.Files.Contract;

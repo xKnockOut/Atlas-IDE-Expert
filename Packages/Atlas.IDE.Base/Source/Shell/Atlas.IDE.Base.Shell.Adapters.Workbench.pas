@@ -109,9 +109,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Undo.Changes,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Results.Impact,
+  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,

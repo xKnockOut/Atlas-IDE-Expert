@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Undo.Contract,
+  Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.CodeEdits;
@@ -82,7 +82,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Forms.Designer,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
