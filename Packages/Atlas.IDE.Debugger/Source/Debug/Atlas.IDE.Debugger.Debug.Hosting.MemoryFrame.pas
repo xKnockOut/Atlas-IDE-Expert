@@ -94,7 +94,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 {$R *.dfm}
 

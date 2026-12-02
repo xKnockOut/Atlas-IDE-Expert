@@ -21,7 +21,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint;
 
 function InstanceBreakpointLogic: TAtlasInstanceBreakpointLogic;

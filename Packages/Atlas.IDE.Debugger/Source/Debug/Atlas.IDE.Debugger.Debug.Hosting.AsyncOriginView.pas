@@ -32,7 +32,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 { TAtlasAsyncOriginTexts }
 

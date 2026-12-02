@@ -136,7 +136,7 @@ uses
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.Helpers,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 {$R *.dfm}
 

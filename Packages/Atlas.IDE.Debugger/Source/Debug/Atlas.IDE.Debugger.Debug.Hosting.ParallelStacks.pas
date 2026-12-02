@@ -76,7 +76,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,

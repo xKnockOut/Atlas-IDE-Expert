@@ -42,7 +42,7 @@ uses
   System.Math,
   Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 { TAtlasDebugMemoryChart }
 

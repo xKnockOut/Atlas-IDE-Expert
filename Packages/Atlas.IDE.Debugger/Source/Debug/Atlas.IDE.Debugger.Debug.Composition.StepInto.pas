@@ -18,7 +18,7 @@ procedure ReleaseStepIntoLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   System.JSON,
   Atlas.IDE.Debugger.Debug.StepInto,
   Atlas.IDE.Debugger.Debug.StepIntoJump;

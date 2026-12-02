@@ -117,7 +117,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
   cSliceMs = 30;

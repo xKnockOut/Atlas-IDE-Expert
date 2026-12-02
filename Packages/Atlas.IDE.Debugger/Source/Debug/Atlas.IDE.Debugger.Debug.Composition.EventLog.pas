@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.EventLogFlow;
 

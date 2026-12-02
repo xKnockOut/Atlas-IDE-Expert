@@ -117,7 +117,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Processes,

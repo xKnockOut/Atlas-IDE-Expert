@@ -154,7 +154,7 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 

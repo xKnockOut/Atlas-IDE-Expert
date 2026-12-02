@@ -18,7 +18,7 @@ procedure ReleaseStepFilterLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   System.JSON,
   Atlas.IDE.Debugger.Debug.StepFilter,
   Atlas.IDE.Debugger.Debug.StepFilterEdit;

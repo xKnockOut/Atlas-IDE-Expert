@@ -94,7 +94,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 /// <summary>Ort für Meldung und Titel: "Unit1.pas:12".</summary>
 function PlaceOf(const AFileName: string; ALine: Integer): string;

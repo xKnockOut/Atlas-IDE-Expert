@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
   /// <summary>Zahlen ab hier zeigt das Zeichen als „9+“.</summary>

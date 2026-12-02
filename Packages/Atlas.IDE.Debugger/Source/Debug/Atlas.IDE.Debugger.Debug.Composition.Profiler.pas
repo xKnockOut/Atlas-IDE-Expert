@@ -18,7 +18,7 @@ procedure ReleaseProfilerLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   System.SysUtils,
   Atlas.Text.Profile.Contract,
   Atlas.IDE.Debugger.Debug.Profiler,

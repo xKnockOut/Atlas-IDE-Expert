@@ -147,7 +147,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cDialogWidth = 640;

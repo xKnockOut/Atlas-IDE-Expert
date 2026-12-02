@@ -48,7 +48,7 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cFormDetail = ' form %s (%s)';

@@ -118,7 +118,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
 
 const

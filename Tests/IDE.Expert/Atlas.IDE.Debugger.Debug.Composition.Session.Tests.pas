@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Note,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Composition;
 
 procedure TAtlasDebugCompositionSessionTests.Setup;

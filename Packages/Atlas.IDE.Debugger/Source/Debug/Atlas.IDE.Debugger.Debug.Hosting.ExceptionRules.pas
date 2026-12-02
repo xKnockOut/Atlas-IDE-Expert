@@ -86,7 +86,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,

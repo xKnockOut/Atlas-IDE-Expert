@@ -151,7 +151,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Status.Registry,
   Winapi.Windows,
   Vcl.Forms,

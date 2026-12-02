@@ -113,7 +113,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Clipbrd,

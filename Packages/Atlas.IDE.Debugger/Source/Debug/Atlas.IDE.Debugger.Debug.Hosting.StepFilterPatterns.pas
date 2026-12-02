@@ -71,7 +71,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
 
 const

@@ -128,7 +128,7 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cMenuItemName = 'AtlasBreakOnNextEventItem';

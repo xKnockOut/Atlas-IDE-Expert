@@ -29,7 +29,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.Leaks,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Composition;
 
 procedure TAtlasDebugCompositionLeaksTests.TearDown;

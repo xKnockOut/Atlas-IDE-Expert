@@ -18,7 +18,7 @@ procedure ReleaseThreadsLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Deadlocks,
   Atlas.IDE.Debugger.Debug.ParallelStacks,
   Atlas.IDE.Debugger.Debug.ThreadMarks,

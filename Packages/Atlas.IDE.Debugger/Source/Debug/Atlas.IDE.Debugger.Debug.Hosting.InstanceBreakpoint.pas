@@ -82,7 +82,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 { TAtlasIdeInstanceBreakpoint.TListener }
 

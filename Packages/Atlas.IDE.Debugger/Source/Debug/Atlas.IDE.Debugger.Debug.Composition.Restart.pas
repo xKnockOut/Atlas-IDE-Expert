@@ -18,7 +18,7 @@ procedure ReleaseRestartLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Restart;
 
 function RestartLogic: TAtlasDebugRestartLogic;

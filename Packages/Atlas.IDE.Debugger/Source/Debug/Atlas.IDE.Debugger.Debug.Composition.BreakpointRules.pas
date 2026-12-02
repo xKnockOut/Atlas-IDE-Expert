@@ -20,7 +20,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.BreakpointRules;
 
 function BreakpointRulesLogic: TAtlasBreakpointRulesLogic;

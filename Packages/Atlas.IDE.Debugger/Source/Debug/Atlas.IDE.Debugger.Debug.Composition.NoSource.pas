@@ -20,7 +20,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.NoSource,
   Atlas.IDE.Debugger.Debug.NoSourceFlow;
 
