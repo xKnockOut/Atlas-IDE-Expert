@@ -2,8 +2,8 @@
 
 // Entscheidungen von „kein Zugriff auf Wert“ (#840) rund um den Hinweis, ohne IDE prüfbar (#1967): ob ein Wert
 // erklärt wird, ob Atlas dafür den Server fragt, welche Projektoption und welcher Ursprung zur Ursache gehören,
-// welche Korrektur ein Klick meint und ob sie zur letzten Erklärung passt. Atlas.IDE.Debugger.Debug.Hosting.Unavailable fragt
-// Debugger, Editor und Server und schreibt die Texte.
+// welche Korrektur ein Klick meint und ob sie zur letzten Erklärung passt. Atlas.IDE.Debugger.Debug.Hosting.Unavailable
+// fragt Debugger, Editor und Server und schreibt die Texte.
 
 interface
 

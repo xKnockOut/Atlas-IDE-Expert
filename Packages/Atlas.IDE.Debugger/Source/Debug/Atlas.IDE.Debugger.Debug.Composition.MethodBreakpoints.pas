@@ -25,6 +25,31 @@ uses
   Atlas.IDE.Debugger.Debug.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.MethodGroupFlow;
 
+/// <summary>Entscheidungen der Gruppe (TAtlasMethodGroupFlow) in ALogic.</summary>
+procedure AddGroupFlow(var ALogic: TAtlasMethodBreakpointsLogic);
+begin
+  ALogic.StartGroup :=
+    function(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup
+    begin
+      Result := TAtlasMethodGroupFlow.StartGroup(ALast, AStart);
+    end;
+  ALogic.MergeKnown :=
+    procedure(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>)
+    begin
+      TAtlasMethodGroupFlow.MergeKnown(AGroup, AKnown);
+    end;
+  ALogic.ToggleTo :=
+    function(const AEnabled: TArray<Boolean>): Boolean
+    begin
+      Result := TAtlasMethodGroupFlow.ToggleTo(AEnabled);
+    end;
+  ALogic.HitNames :=
+    function(const AHits: TAtlasMethodHits): string
+    begin
+      Result := TAtlasMethodGroupFlow.HitNames(AHits);
+    end;
+end;
+
 function MethodBreakpointsLogic: TAtlasMethodBreakpointsLogic;
 begin
   Result.Arguments :=
@@ -67,26 +92,7 @@ begin
     begin
       Result := TAtlasMethodGroupStore.Create;
     end;
-  Result.StartGroup :=
-    function(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup
-    begin
-      Result := TAtlasMethodGroupFlow.StartGroup(ALast, AStart);
-    end;
-  Result.MergeKnown :=
-    procedure(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>)
-    begin
-      TAtlasMethodGroupFlow.MergeKnown(AGroup, AKnown);
-    end;
-  Result.ToggleTo :=
-    function(const AEnabled: TArray<Boolean>): Boolean
-    begin
-      Result := TAtlasMethodGroupFlow.ToggleTo(AEnabled);
-    end;
-  Result.HitNames :=
-    function(const AHits: TAtlasMethodHits): string
-    begin
-      Result := TAtlasMethodGroupFlow.HitNames(AHits);
-    end;
+  AddGroupFlow(Result);
 end;
 
 procedure UseMethodBreakpointsLogic;

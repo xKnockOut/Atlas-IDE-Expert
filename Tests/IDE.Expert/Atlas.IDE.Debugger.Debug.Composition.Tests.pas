@@ -373,7 +373,7 @@ begin
   mChanges.BeginStop('T1');
   Assert.AreEqual('', mChanges.Observe('X', '1'));
   mTree := TAtlasDebugHoverTreeSlot.Get.NewTree(mChanges);
-  mTree.MaxChildren := 5;
+  mTree.SetMaxChildren(5);
   mTree.Bind('K', '(FA: 1)');
   Assert.AreEqual(0, Integer(Length(mTree.Rows)));
   Assert.AreEqual(0, Integer(Length(TAtlasDebugHoverTreeSlot.Get.PropertiesOf(''))));

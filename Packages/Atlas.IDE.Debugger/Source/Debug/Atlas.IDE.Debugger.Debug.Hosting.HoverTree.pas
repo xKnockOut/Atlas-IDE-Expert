@@ -115,7 +115,7 @@ begin
   mTexts.Evaluate := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeEvaluate);
   mTexts.Pending := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreePending);
   mTexts.More := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeMore);
-  FTree.Texts := mTexts;
+  FTree.SetTexts(mTexts);
   ApplySettings;
 end;
 
@@ -139,8 +139,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  FTree.MaxChildren := mSettings.DebugHoverMaxChildren;
-  FTree.ShowChanges := mSettings.DebugHoverChanges;
+  FTree.SetMaxChildren(mSettings.DebugHoverMaxChildren);
+  FTree.SetShowChanges(mSettings.DebugHoverChanges);
 end;
 
 procedure TAtlasIdeDebugHoverTree.SessionStopped;
@@ -370,7 +370,7 @@ begin
   if mSettings.DebugHoverExpand then
   begin
     // Ein Wert mit Aufruf kommt nur mit Erlaubnis in den Hover; seine Kinder brauchen dieselbe (#3110).
-    FInstance.FTree.AllowCalls := TAtlasDebugExpression.HasCall(AValue.Expression);
+    FInstance.FTree.SetAllowCalls(TAtlasDebugExpression.HasCall(AValue.Expression));
     FInstance.FTree.Bind(AValue.Expression, AValue.Text);
     // Erst auswerten: Sofortige Antworten stehen so gleich in den Zeilen.
     FInstance.Pump;

@@ -67,8 +67,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Text.Numbers,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.Vcl.Theme.Service;
 
 const
   /// <summary>Maße in logischen Pixeln.</summary>

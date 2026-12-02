@@ -4,7 +4,8 @@
 // „Threads ohne eigenen Code zeigen“, darunter die Tabelle (Zeilen = Threads, Spalten = Thread, Ort, Ausdrücke),
 // unten die Zustandszeile. Klick auf einen Spaltenkopf sortiert (noch einmal: absteigend); das Kontextmenü wirkt auf
 // die Spalte unter der Maus: Ausdruck ändern, entfernen, „Nur Zeilen mit …“, Filter aufheben. Doppelklick oder Enter
-// meldet den Thread (OnOpen). Welche Zeilen in welcher Reihenfolge stehen, rechnet Atlas.IDE.Debugger.Debug.ParallelWatch.
+// meldet den Thread (OnOpen). Welche Zeilen in welcher Reihenfolge stehen, rechnet
+// Atlas.IDE.Debugger.Debug.ParallelWatch.
 // Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).
 
 interface
@@ -215,7 +216,8 @@ begin
   Fill;
 end;
 
-/// <summary>Titel der Spalte AColumn (siehe Atlas.IDE.Debugger.Debug.ParallelWatch); Ausdrücke aus AExpressions.</summary>
+/// <summary>Titel der Spalte AColumn (siehe Atlas.IDE.Debugger.Debug.ParallelWatch); Ausdrücke aus AExpressions.
+/// </summary>
 function ColumnTitle(const AExpressions: TArray<string>; AColumn: Integer): string;
 begin
   case AColumn of

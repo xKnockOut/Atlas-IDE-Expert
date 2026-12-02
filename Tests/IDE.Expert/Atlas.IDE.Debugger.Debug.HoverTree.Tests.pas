@@ -105,7 +105,7 @@ begin
   mTexts.Evaluate := 'auswerten';
   mTexts.Pending := '…';
   mTexts.More := 'weitere %d …';
-  FTree.Texts := mTexts;
+  FTree.SetTexts(mTexts);
 end;
 
 procedure TAtlasHoverTreeTests.TearDown;
@@ -230,7 +230,7 @@ begin
   Assert.IsTrue(FTree.Click(200));
   Assert.AreEqual(250, Integer(Length(FTree.Rows)));
   // Eigene Grenze.
-  FTree.MaxChildren := 10;
+  FTree.SetMaxChildren(10);
   FTree.Bind('Liste', '(' + mItems + ', 250)');
   // Bleibt aufgeklappt (gleicher Ausdruck).
   Answer('Liste,r', '(' + mItems + ')');
@@ -346,7 +346,7 @@ var
   mValue: TAtlasDebugValue;
 begin
   // debug.hoverChanges aus: kein alter Wert.
-  FTree.ShowChanges := False;
+  FTree.SetShowChanges(False);
   FChanges.BeginStop('1:R');
   FTree.Bind('I', '1');
   FChanges.BeginStop('1:R');
@@ -391,7 +391,7 @@ begin
   Assert.AreEqual('Liste.Get(0),r', mRequest.Expression);
   Assert.IsFalse(mRequest.SideEffects);
   // Mit Erlaubnis: Ausdrücke mit Aufruf werten mit Nebenwirkungen aus.
-  FTree.AllowCalls := True;
+  FTree.SetAllowCalls(True);
   Assert.IsTrue(FTree.NextRequest(mRequest));
   Assert.IsTrue(mRequest.SideEffects);
   // Ein Ausdruck ohne Aufruf braucht keine.

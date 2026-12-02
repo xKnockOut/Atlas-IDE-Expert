@@ -138,10 +138,6 @@ type
     /// <summary>Zeile ohne Knoten („…“, „weitere …“) unter ANode.</summary>
     class function PlainRow(ANode: TAtlasHoverTreeNode; const AText: string): TAtlasDebugValueRow; static;
     function RowOf(ANode: TAtlasHoverTreeNode): TAtlasDebugValueRow;
-    procedure SetMaxChildren(AValue: Integer);
-    procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
-    procedure SetShowChanges(AValue: Boolean);
-    procedure SetAllowCalls(AValue: Boolean);
   public
     /// <summary>AChanges vergleicht mit früheren Halten (nil = ohne).</summary>
     constructor Create(const AChanges: IAtlasValueChanges);
@@ -158,6 +154,14 @@ type
     function NextRequest(out ARequest: TAtlasHoverTreeRequest): Boolean;
     /// <inheritdoc/>
     procedure SetResult(const AKey: string; AOk: Boolean; const AText: string);
+    /// <inheritdoc/>
+    procedure SetMaxChildren(AValue: Integer);
+    /// <inheritdoc/>
+    procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
+    /// <inheritdoc/>
+    procedure SetShowChanges(AValue: Boolean);
+    /// <inheritdoc/>
+    procedure SetAllowCalls(AValue: Boolean);
     /// <inheritdoc/>
     procedure SetProperties(const AKey: string; const ANames: TArray<string>);
     /// <inheritdoc/>

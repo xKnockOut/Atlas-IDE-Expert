@@ -66,16 +66,14 @@ type
     procedure Reset;
     /// <summary>Baum und aufgeklappte Ausdrücke verwerfen (Ende der Sitzung).</summary>
     procedure Clear;
+    /// <summary>Höchstens so viele Kinder je Ebene, dann „weitere N …“.</summary>
     procedure SetMaxChildren(AValue: Integer);
+    /// <summary>Texte der Zeilen (übersetzt).</summary>
     procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
-    procedure SetShowChanges(AValue: Boolean);
-    procedure SetAllowCalls(AValue: Boolean);
-    property MaxChildren: Integer write SetMaxChildren;
-    property Texts: TAtlasHoverTreeTexts write SetTexts;
     /// <summary>Alte Werte zeigen (debug.hoverChanges).</summary>
-    property ShowChanges: Boolean write SetShowChanges;
+    procedure SetShowChanges(AValue: Boolean);
     /// <summary>Ausdrücke mit Aufruf („(“) mit Nebenwirkungen auswerten (#3110).</summary>
-    property AllowCalls: Boolean write SetAllowCalls;
+    procedure SetAllowCalls(AValue: Boolean);
   end;
 
   /// <summary>Neue, leere Ablage früherer Werte.</summary>
