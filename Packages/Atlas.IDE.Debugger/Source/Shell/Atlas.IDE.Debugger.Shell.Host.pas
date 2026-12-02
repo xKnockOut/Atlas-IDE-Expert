@@ -34,7 +34,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Foundation.Host,
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Foundation.StartOptions,
@@ -59,7 +60,7 @@ begin
   AHost.MessageGroup :=
     function(const AMessages: IOTAMessageServices; const AName: string): IOTAMessageGroup
     begin
-      Result := TAtlasIdeHost.MessageGroup(AMessages, AName);
+      Result := TAtlasIdeMessages.Group(AMessages, AName);
     end;
   AHost.ShowMessages :=
     procedure

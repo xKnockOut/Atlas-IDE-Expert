@@ -10,6 +10,11 @@ interface
 procedure InstallHost;
 /// <summary>Dienste abmelden; erst nach den Modulen.</summary>
 procedure UninstallHost;
+/// <summary>Meldungsansicht und Registrierungsschlüssel der IDE für TAtlasIdeHost; ab der Unit-Initialisierung.
+/// </summary>
+procedure InstallHostIde;
+/// <summary>Zugang zur IDE zurücknehmen; zuletzt beim Entladen.</summary>
+procedure UninstallHostIde;
 
 implementation
 
@@ -22,7 +27,9 @@ uses
   Atlas.IDE.Snippets.Collection,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.ToolsApi.Environment.Registry,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -189,6 +196,26 @@ end;
 procedure UninstallHost;
 begin
   TAtlasIdeHost.Uninstall;
+end;
+
+/// <summary>Zugang der Host-Rolle Core zur IDE: Meldungsansicht und Registrierungsschlüssel.</summary>
+procedure InstallHostIde;
+var
+  mIde: TAtlasHostIde;
+begin
+  mIde := Default(TAtlasHostIde);
+  mIde.Message := TAtlasIdeMessages.Sink();
+  mIde.RegistryKey :=
+    function: string
+    begin
+      Result := TAtlasIdeRegistry.BaseKey;
+    end;
+  TAtlasHostIdeAccess.Use(mIde);
+end;
+
+procedure UninstallHostIde;
+begin
+  TAtlasHostIdeAccess.Use(Default(TAtlasHostIde));
 end;
 
 end.

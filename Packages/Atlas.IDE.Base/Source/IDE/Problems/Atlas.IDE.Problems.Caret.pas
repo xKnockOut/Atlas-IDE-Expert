@@ -18,7 +18,7 @@ implementation
 uses
   Atlas.Plugin.Files.Contract,
   Atlas.Core.Problems.AtCaret,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Problems.Controller;
 
 { TAtlasIdeProblemAtCaret }

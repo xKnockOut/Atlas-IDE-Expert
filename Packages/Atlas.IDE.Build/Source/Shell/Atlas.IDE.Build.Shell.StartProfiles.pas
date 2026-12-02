@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Build.StartProfiles.Hosting.Service,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Base.Platform.TeamFile;

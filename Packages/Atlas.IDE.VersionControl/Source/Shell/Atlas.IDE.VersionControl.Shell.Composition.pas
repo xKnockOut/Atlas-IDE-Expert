@@ -33,7 +33,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,

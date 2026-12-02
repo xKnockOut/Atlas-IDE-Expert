@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Build.RunningProgram.Plan,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Plan,

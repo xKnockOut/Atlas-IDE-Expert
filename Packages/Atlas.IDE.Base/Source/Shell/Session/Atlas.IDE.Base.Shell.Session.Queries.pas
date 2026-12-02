@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Queries;
+﻿unit Atlas.IDE.Base.Shell.Session.Queries;
 
 // Fragen des Code Insight-Managers an den Editor: Welche Code Insight löst eine Taste aus (Vervollständigung nach
 // ".", Parameterhilfe nach "(", XMLDoc-Tags nach "<" in ///-Zeilen #435, Mengen nach "[" #448, try…finally nach ";"
@@ -50,10 +50,11 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Lsp.IdeMembers,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Hover.DebugSource;
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions;
 
 { TAtlasCodeInsightQueries }
 
@@ -198,12 +199,13 @@ var
   mSource: IAtlasDebugValueSource;
 begin
   Result := AHover;
-  if not TAtlasIdeSettings.Current.DebugHoverValues then
+  if not TAtlasSettings.Current.DebugHoverValues then
   begin
     Exit;
   end;
-  mSource := TAtlasHoverDebugSource.Current;
-  if (mSource = nil) or not mSource.Stopped then
+  // Quelle bei jedem Aufruf frisch aus der Registry, kein Verweis über den Aufruf hinaus (Modulregel 3).
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasDebugValueSource, mSource) or
+    not mSource.Stopped then
   begin
     Exit;
   end;

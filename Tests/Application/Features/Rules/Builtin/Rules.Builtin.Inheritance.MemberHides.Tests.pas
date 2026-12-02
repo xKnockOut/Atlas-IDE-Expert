@@ -48,7 +48,7 @@ begin
     'implementation'#10'end.'#10);
 end;
 
-/// <summary>QueryInterface über TInterfacedObject (Atlas.IDE.CodeInsight.Manager) und eine Methode eines eigenen
+/// <summary>QueryInterface über TInterfacedObject (Atlas.IDE.Base.Shell.Session.Manager) und eine Methode eines eigenen
 /// Interfaces verdecken gewollt; ohne Interface in der Liste bleibt die Meldung.</summary>
 procedure TInheritanceMemberHidesTests.InterfaceMethodIsSilent;
 const

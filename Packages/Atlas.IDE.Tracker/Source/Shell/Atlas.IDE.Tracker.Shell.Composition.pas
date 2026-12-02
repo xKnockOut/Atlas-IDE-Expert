@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.Shell,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Tracker.Issues.Access,
   Atlas.IDE.Tracker.Shell.Parts,
   Atlas.IDE.Tracker.Shell.SettingsProvider,

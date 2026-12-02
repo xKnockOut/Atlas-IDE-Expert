@@ -101,7 +101,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Files.OpenWatch;

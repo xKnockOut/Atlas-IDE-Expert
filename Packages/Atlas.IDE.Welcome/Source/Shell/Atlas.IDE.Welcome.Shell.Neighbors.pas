@@ -75,7 +75,7 @@ implementation
 
 uses
   Atlas.Plugin.GenerateMenu.FileTemplates,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Generate.NewFile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,

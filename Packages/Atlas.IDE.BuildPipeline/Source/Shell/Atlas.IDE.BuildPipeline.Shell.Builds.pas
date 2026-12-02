@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Compile.Progress,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,

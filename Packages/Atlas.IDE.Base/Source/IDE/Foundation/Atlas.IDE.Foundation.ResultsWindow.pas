@@ -113,7 +113,7 @@ uses
   DesignIntf,
   ToolsAPI,
   Vcl.Graphics,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.UI.Results.CallDiagram,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;

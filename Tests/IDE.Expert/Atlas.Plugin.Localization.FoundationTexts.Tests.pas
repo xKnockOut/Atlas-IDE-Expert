@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Foundation.Strings.Tests;
+﻿unit Atlas.Plugin.Localization.FoundationTexts.Tests;
 
 // Texte des Features IDE-Grundlagen: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -22,7 +22,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.Foundation.Strings;
+  Atlas.Plugin.Localization.FoundationTexts;
 
 { TAtlasFoundationStringsTests }
 

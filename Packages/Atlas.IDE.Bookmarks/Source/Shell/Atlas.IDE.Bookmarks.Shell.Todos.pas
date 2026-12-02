@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Results.Todos,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog,

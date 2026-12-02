@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Settings.QuickToggles,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Base.Platform.Compile.IdleGate,
