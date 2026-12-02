@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.SymbolPath.Tests;
+﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Tests;
 
 // Weg zwischen Symbolen (#1117), Oberfläche: gezeichnete Kette (Texte,
 // Kantenarten, erschlossen, Auswahl, Sprung), Statuszeile, Eingabedialog
@@ -217,7 +217,8 @@ begin
   try
     // Ohne beide Angaben bleibt der Dialog offen und sagt, was fehlt.
     Assert.IsFalse(mDialog.Validate);
-    Assert.AreEqual(TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMissing), mDialog.MessageLabel.Caption);
+    Assert.AreEqual(TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMissing),
+      mDialog.MessageLabel.Caption);
     mInput := Default(TAtlasSymbolPathRequestInput);
     mInput.From := 'TKundenForm';
     mInput.MaxSteps := 40;

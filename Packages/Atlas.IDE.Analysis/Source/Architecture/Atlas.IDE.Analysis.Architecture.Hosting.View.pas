@@ -8,8 +8,7 @@
 interface
 
 uses
-  Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   TAtlasArchitectureView = record
@@ -44,6 +43,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   System.Math;
 
 { TAtlasArchitectureView }

@@ -2279,7 +2279,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.SymbolPath.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.SymbolPath.Hosting.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Breadcrumbs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Breadcrumbs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Outline\Atlas.Core.Outline.CrumbPlan.pas"/>
@@ -4251,7 +4251,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Tests.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Tracker.DialogSmoke.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Architecture.DialogSmoke.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Rules.DialogSmoke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\UI\Atlas.UI.Assistants.LinkDiffView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Assistants.DialogSmoke.Tests.pas"/>

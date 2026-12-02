@@ -7,8 +7,7 @@
 interface
 
 uses
-  Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   /// <summary>Texte der Architekturansicht aus dem Modell, ohne Steuerelemente.</summary>
@@ -36,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   System.SysUtils,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts;
@@ -176,7 +176,8 @@ begin
       end
       else
       begin
-        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation) + ': ' + Result;
+        Result := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureCycleImplementation) +
+          ': ' + Result;
       end;
     TAtlasArchChangeKind.Growth:
       Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureGrowthLine,

@@ -62,6 +62,8 @@ type
     class procedure Search(const AInput: TAtlasSymbolPathRequestInput); static;
     class function Suggestions(const APattern: string): TArray<string>; static;
     class procedure ShowMessage(const ATitle, AText: string); static;
+    /// <summary>Antwort der Suche zeigen: Weg, Fehler oder abgeschaltet.</summary>
+    class procedure ShowAnswer(const ATitle: string; AParsed: Boolean; const AAnswer: TAtlasSymbolPathAnswer); static;
   public
     class procedure Install(const AServices: TAtlasSymbolPathServices); static;
     class procedure Uninstall; static;
@@ -124,33 +126,32 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.SymbolPath,
         procedure
         begin
-          if not FInstalled or (mRequest <> FRequest) then
+          if FInstalled and (mRequest = FRequest) then
           begin
-            Exit;
-          end;
-          if not Parsed then
-          begin
-            ShowMessage(mTitle,
-              TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFailed));
-          end
-          else if not Answer.Enabled then
-          begin
-            ShowMessage(mTitle,
-              TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathDisabled));
-          end
-          else
-          begin
-            if Assigned(FServices.ShowPath) then
-            begin
-              FServices.ShowPath(mTitle, Answer, Assigned(FServices.ArchitectureEnabled) and
-                FServices.ArchitectureEnabled());
-            end;
+            ShowAnswer(mTitle, Parsed, Answer);
           end;
         end);
     end) then
   begin
     ShowMessage(mTitle,
       TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoServer));
+  end;
+end;
+
+class procedure TAtlasIdeSymbolPath.ShowAnswer(const ATitle: string; AParsed: Boolean;
+  const AAnswer: TAtlasSymbolPathAnswer);
+begin
+  if not AParsed then
+  begin
+    ShowMessage(ATitle, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFailed));
+  end
+  else if not AAnswer.Enabled then
+  begin
+    ShowMessage(ATitle, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathDisabled));
+  end
+  else if Assigned(FServices.ShowPath) then
+  begin
+    FServices.ShowPath(ATitle, AAnswer, Assigned(FServices.ArchitectureEnabled) and FServices.ArchitectureEnabled());
   end;
 end;
 

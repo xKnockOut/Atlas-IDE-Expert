@@ -97,6 +97,7 @@ contains
   Atlas.IDE.Analysis.Adapters.Module in 'Source\Adapters\Atlas.IDE.Analysis.Adapters.Module.pas',
   Atlas.IDE.Analysis.Shell.Composition in 'Source\Shell\Atlas.IDE.Analysis.Shell.Composition.pas',
   Atlas.IDE.Analysis.Shell.Commands in 'Source\Shell\Atlas.IDE.Analysis.Shell.Commands.pas',
+  Atlas.IDE.Analysis.Shell.EditorServices in 'Source\Shell\Atlas.IDE.Analysis.Shell.EditorServices.pas',
   Atlas.IDE.Analysis.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Analysis.Shell.SettingsSection.pas',
   Atlas.IDE.Analysis.MetricsLens.Caption in 'Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Caption.pas',
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens in 'Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Lens.pas';

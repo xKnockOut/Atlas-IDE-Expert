@@ -362,7 +362,8 @@ var
 begin
   Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   mPath := mModel.FullPath('App/Data/Db.pas');
-  Assert.AreEqual(IncludeTrailingPathDelimiter('C:\Projekt') + 'App' + PathDelim + 'Data' + PathDelim + 'Db.pas', mPath);
+  Assert.AreEqual(IncludeTrailingPathDelimiter('C:\Projekt') + 'App' + PathDelim + 'Data' + PathDelim + 'Db.pas',
+    mPath);
   Assert.AreEqual('D:' + PathDelim + 'X.pas', mModel.FullPath('D:/X.pas'), 'absolut bleibt');
   mModel.Root := '';
   Assert.AreEqual('X.pas', mModel.FullPath('X.pas'));
@@ -571,7 +572,8 @@ begin
     mValue.Free;
   end;
   // Vorgabe: Server vergleicht mit architecture.baseline, keine Angabe nötig.
-  mValue := TJSONObject.ParseJSONValue(TAtlasArchitectureCommands.Arguments('file:///C:/P/App.dproj', 'project', False));
+  mValue := TJSONObject.ParseJSONValue(TAtlasArchitectureCommands.Arguments('file:///C:/P/App.dproj', 'project',
+    False));
   try
     mOptions := (mValue as TJSONArray).Items[1] as TJSONObject;
     Assert.IsNull(mOptions.GetValue('compareWith'));

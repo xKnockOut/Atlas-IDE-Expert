@@ -20,7 +20,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.MapMarks;
 
 type
@@ -134,6 +133,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 procedure Changed(AState: TAtlasArchitectureMapState);
 begin

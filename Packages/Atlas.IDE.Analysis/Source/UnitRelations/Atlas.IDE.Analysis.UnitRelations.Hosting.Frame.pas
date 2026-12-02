@@ -349,12 +349,14 @@ begin
   end
   else
   begin
-    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile, [ARelations.RecompileCount]);
+    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile,
+      [ARelations.RecompileCount]);
   end;
   mMovable := TAtlasUnitRelationLists.Movable(ARelations.Uses_);
   if mMovable > 0 then
   begin
-    Result := Result + ' · ' + TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsMovable, [mMovable]);
+    Result := Result + ' · ' + TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsMovable,
+      [mMovable]);
   end;
   if ARelations.InCycle then
   begin
@@ -408,7 +410,8 @@ begin
   AddEntries(AFrame, mGroup, mProject, True, True, 'uses');
   if mLibrary <> nil then
   begin
-    mLibraryGroup := AddNode(AFrame, mGroup, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsLibrary,
+    mLibraryGroup := AddNode(AFrame, mGroup,
+      TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsLibrary,
       [Length(mLibrary)]), GroupData(TNodeKind.LibraryGroup, True, AKey + '/#library'));
     AddEntries(AFrame, mLibraryGroup, mLibrary, True, True, 'uses/#library');
   end;
@@ -890,7 +893,8 @@ begin
   end
   else if mRelation.OnlyImplementation and mRelation.InInterface and not mRelation.Unused then
   begin
-    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementationHint, [mRelation.Name]);
+    Result := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementationHint,
+      [mRelation.Name]);
   end
   else
   begin

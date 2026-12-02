@@ -214,7 +214,8 @@ var
   mLibrary_: Boolean;
 begin
   FFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), True);
-  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading), FFrame.Parts.Status.Caption);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureLoading),
+    FFrame.Parts.Status.Caption);
   Assert.IsTrue(FFrame.HasModel, 'bisherige Daten bleiben');
   FFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoProject), False);
   Assert.IsFalse(FFrame.HasModel);
@@ -280,7 +281,8 @@ begin
   Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitecturePath, [3,
     'App.Main → App.Data → App.Data.Db → App.Data.Cache']), FFrame.Parts.Info.Caption);
   Assert.IsFalse(FFrame.Map.State.ShowPath(mCache, mMain));
-  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureNoPath, ['App.Data.Cache', 'App.Main']),
+  Assert.AreEqual(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureNoPath,
+    ['App.Data.Cache', 'App.Main']),
     FFrame.Parts.Info.Caption);
   // Ohne implementation-uses gibt es Cache → Db nicht mehr; der Weg wird neu gesucht.
   Assert.IsTrue(FFrame.Map.State.ShowPath(mCache, mDb));
@@ -292,7 +294,8 @@ begin
   // Esc hebt den Weg auf, danach wieder der Hinweis.
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(-1, FFrame.Map.State.Path.From);
-  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint),
+    FFrame.Parts.Info.Caption);
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(-1, FFrame.Map.State.Path.To_, 'zweimal aufheben schadet nicht');
   // Zyklen markieren.
@@ -322,13 +325,16 @@ begin
   Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleComparisonAnswer, mModel, mEnabled));
   FFrame.SetModel(mModel);
   mText := Joined(FFrame.ListText(TAtlasArchFrameList.Comparison));
-  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeNewCycles, [1]), mText) > 0,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeNewCycles, [1]),
+    mText) > 0,
     mText);
-  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedUnits, [1]), mText) > 0,
+  Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedUnits, [1]),
+    mText) > 0,
     mText);
   Assert.IsTrue(Pos('App.Old', mText) > 0);
   // Leere Abschnitte stehen nicht da.
-  Assert.AreEqual(0, Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedCycles, [0]), mText));
+  Assert.AreEqual(0, Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureChangeRemovedCycles, [0]),
+    mText));
   Assert.IsTrue(Pos('stand.json', FFrame.Parts.CompareInfo.Caption) > 0, FFrame.Parts.CompareInfo.Caption);
   Assert.IsTrue(Pos('newCycle', FFrame.Parts.CompareInfo.Caption) > 0, 'verletzte Art aus failOn');
   Assert.IsTrue(Pos(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureStatusComparison,
@@ -419,7 +425,8 @@ begin
   FFrame.Map.State.ShowRoute(mUnits, mEdges);
   FFrame.Map.State.ClearPath;
   Assert.AreEqual(0, Integer(Length(FFrame.Map.State.Path.Route)));
-  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint), FFrame.Parts.Info.Caption);
+  Assert.AreEqual(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureMapHint),
+    FFrame.Parts.Info.Caption);
   // Ungültige Nummern: kein Weg.
   FFrame.Map.State.ShowRoute(TArray<Integer>.Create(999), nil);
   Assert.AreEqual(-1, FFrame.Map.State.Path.From);
@@ -548,7 +555,8 @@ begin
   mToggle := nil;
   for mIndex := 0 to FFrame.Parts.SubsystemsMenu.Items.Count - 1 do
   begin
-    if FFrame.Parts.SubsystemsMenu.Items[mIndex].Caption = TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationEdges) then
+    if FFrame.Parts.SubsystemsMenu.Items[mIndex].Caption = TAtlasArchitectureStrings.Text(
+      TAtlasArchitectureTextId.ArchitectureFoundationEdges) then
     begin
       mToggle := FFrame.Parts.SubsystemsMenu.Items[mIndex];
     end;

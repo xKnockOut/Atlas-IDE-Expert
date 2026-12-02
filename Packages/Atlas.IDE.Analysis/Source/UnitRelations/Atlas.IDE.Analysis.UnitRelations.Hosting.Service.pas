@@ -209,6 +209,8 @@ type
     procedure TakeAnswer(const AFileName: string; AAllLevels: Boolean; AAnswer: TJSONValue);
     procedure ChangeDepth(AAllLevels: Boolean);
     procedure Change(const ACommand, AArgumentsJson: string);
+    /// <summary>Antwort auf Change: Bearbeitung anwenden oder Ablehnung zeigen.</summary>
+    procedure Changed(AAnswer: TJSONValue);
     procedure Open(const AFileName: string; ALine, ACharacter: Integer);
   public
     constructor Create(const ARun: TAtlasUnitRelationsRun);
@@ -690,6 +692,41 @@ begin
   Request;
 end;
 
+procedure TUnitRelationsState.Changed(AAnswer: TJSONValue);
+var
+  mEdit: TLspWorkspaceEdit;
+  mOutcome: TAtlasWorkspaceEditResult;
+  mCurrent: TAtlasUnitRelationsFrame;
+begin
+  mCurrent := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mEdit := TLspWorkspaceEdit.FromJson(nil);
+  if AAnswer is TJSONObject then
+  begin
+    mEdit := TLspWorkspaceEdit.FromJson(TJSONObject(AAnswer).GetValue('edit'));
+  end;
+  if mEdit.IsEmpty then
+  begin
+    if mCurrent <> nil then
+    begin
+      mCurrent.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditRefused);
+    end;
+    Exit;
+  end;
+  if TAtlasIdeUnitRelations.FServices.CodeEdits = nil then
+  begin
+    Exit;
+  end;
+  mOutcome := TAtlasIdeUnitRelations.FServices.CodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+    TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditAction));
+  if (mOutcome.Error <> '') and (mCurrent <> nil) then
+  begin
+    mCurrent.Info.Caption := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsEditFailed,
+      [mOutcome.Error]);
+  end;
+  // Bald neu fragen: Der Server sieht den geänderten Text mit dem nächsten Abgleich des Puffers.
+  FAsked := Rules.AskedAfterChange(TAtlasTicks.Now);
+end;
+
 procedure TUnitRelationsState.Change(const ACommand, AArgumentsJson: string);
 var
   mFrame: TAtlasUnitRelationsFrame;
@@ -701,42 +738,11 @@ begin
   end;
   if not FRun(ACommand, AArgumentsJson, cTimeoutMs,
     procedure(AAnswer: TJSONValue)
-    var
-      Edit: TLspWorkspaceEdit;
-      Outcome: TAtlasWorkspaceEditResult;
-      Current: TAtlasUnitRelationsFrame;
     begin
-      if TAtlasIdeUnitRelations.FState <> Self then
+      if TAtlasIdeUnitRelations.FState = Self then
       begin
-        Exit;
+        Changed(AAnswer);
       end;
-      Current := TAtlasIdeUnitRelationsWindow.ExistingFrame;
-      Edit := TLspWorkspaceEdit.FromJson(nil);
-      if AAnswer is TJSONObject then
-      begin
-        Edit := TLspWorkspaceEdit.FromJson(TJSONObject(AAnswer).GetValue('edit'));
-      end;
-      if Edit.IsEmpty then
-      begin
-        if Current <> nil then
-        begin
-          Current.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditRefused);
-        end;
-        Exit;
-      end;
-      if TAtlasIdeUnitRelations.FServices.CodeEdits = nil then
-      begin
-        Exit;
-      end;
-      Outcome := TAtlasIdeUnitRelations.FServices.CodeEdits.Apply(Edit, TAtlasUnopenedPolicy.OpenInEditor,
-        TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditAction));
-      if (Outcome.Error <> '') and (Current <> nil) then
-      begin
-        Current.Info.Caption := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsEditFailed,
-          [Outcome.Error]);
-      end;
-      // Bald neu fragen: Der Server sieht den geänderten Text mit dem nächsten Abgleich des Puffers.
-      FAsked := Rules.AskedAfterChange(TAtlasTicks.Now);
     end) then
   begin
     mFrame.Info.Caption := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsNoServer);

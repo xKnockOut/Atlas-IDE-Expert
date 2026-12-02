@@ -124,6 +124,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Analysis.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Commands.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.EditorServices.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Service.pas"/>
         <DCCReference Include="Source\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Hosting.Command.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Window.pas"/>

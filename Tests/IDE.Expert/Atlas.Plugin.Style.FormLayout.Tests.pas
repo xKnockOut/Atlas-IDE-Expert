@@ -10,7 +10,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Analysis')]
   TAtlasFormLayoutTests = class
   public
     [Test]

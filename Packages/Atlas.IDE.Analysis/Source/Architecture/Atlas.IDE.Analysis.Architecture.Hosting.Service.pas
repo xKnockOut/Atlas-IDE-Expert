@@ -542,7 +542,8 @@ begin
           end;
           if Saved <> '' then
           begin
-            Current.SetMessage(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSaved, [Saved]), True);
+            Current.SetMessage(TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSaved, [Saved]),
+              True);
           end
           else
           begin

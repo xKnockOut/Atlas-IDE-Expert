@@ -18,8 +18,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   TAtlasArchitectureAssignment = class
@@ -57,6 +56,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   System.Math,
   System.UITypes,
   Winapi.Windows,
@@ -113,7 +113,8 @@ begin
   end;
   Result := TArray<string>.Create(AModel.SubsystemName(mRow.Subsystem),
     TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentInterface, [mRow.Interfaces]),
-    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentImplementation, [mRow.Implementations]),
+    TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureAssignmentImplementation,
+      [mRow.Implementations]),
       mLast);
 end;
 
@@ -181,7 +182,8 @@ var
 begin
   if AModel.MaxShare > 0 then
   begin
-    mShare := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSplitShare, [Round(AModel.MaxShare * 100)]);
+    mShare := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSplitShare,
+      [Round(AModel.MaxShare * 100)]);
   end
   else
   begin

@@ -125,7 +125,8 @@ var
   mCard: TAtlasCrumbCard;
 begin
   mNodes := Nodes;
-  mCard := TAtlasCrumbCards.Build(mNodes, Lines, TOutlineTest.NodeAt(mNodes, 'Speichern', 4), False, Default(TAtlasFileMetrics));
+  mCard := TAtlasCrumbCards.Build(mNodes, Lines, TOutlineTest.NodeAt(mNodes, 'Speichern', 4), False,
+    Default(TAtlasFileMetrics));
   Assert.IsFalse(mCard.Available);
   Assert.AreNotEqual('', mCard.Title);
   Assert.AreEqual(0, Integer(Length(mCard.Rows)));

@@ -326,7 +326,8 @@ end;
 
 function LinkChange(const AModel: TAtlasArchitectureModel; const AItem: TJSONObject): TAtlasArchChange;
 begin
-  Result := ChangeOf(AModel, TJsonRead.Text(AItem, 'source') + ' → ' + TJsonRead.Text(AItem, 'target'), TJsonRead.Text(AItem, 'source'));
+  Result := ChangeOf(AModel, TJsonRead.Text(AItem, 'source') + ' → ' + TJsonRead.Text(AItem, 'target'),
+    TJsonRead.Text(AItem, 'source'));
   Result.From := TJsonRead.Text(AItem, 'from');
   Result.To_ := TJsonRead.Text(AItem, 'to');
   Result.Section := TJsonRead.Text(AItem, 'section');

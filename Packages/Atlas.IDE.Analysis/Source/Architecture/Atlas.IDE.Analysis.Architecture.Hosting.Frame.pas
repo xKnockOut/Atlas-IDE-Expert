@@ -55,7 +55,6 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
   Atlas.IDE.Analysis.Architecture.Hosting.Slider;
 
@@ -252,6 +251,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Winapi.Windows,
   System.Math,
   System.Types,
@@ -449,12 +449,14 @@ begin
   mText := TAtlasArchResolution.Text(AValue, FormatSettings);
   if AFrame.FState.HasModel and TAtlasArchResolution.Same(AFrame.FState.Model.Resolution, AValue) then
   begin
-    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionInfo,
+    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(
+      TAtlasArchitectureTextId.ArchitectureResolutionInfo,
       [mText, AFrame.FState.Model.SubsystemCount]);
   end
   else
   begin
-    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureResolutionValue, [mText]);
+    AFrame.FParts.ResolutionInfo.Caption := TAtlasArchitectureStrings.Fmt(
+      TAtlasArchitectureTextId.ArchitectureResolutionValue, [mText]);
   end;
 end;
 
@@ -583,7 +585,8 @@ begin
     TAtlasArchitectureTextId.ArchitectureImplementation, cImplementationWidth, TAtlasArchMapFlag.ShowImplementation);
   AFrame.FParts.MarkCycles := NewFlagCheck(AFrame, AFrame.FParts.ImplementationUses,
     TAtlasArchitectureTextId.ArchitectureMarkCycles, cMarkCyclesWidth, TAtlasArchMapFlag.MarkCycles);
-  AFrame.FParts.Changes := NewFlagCheck(AFrame, AFrame.FParts.MarkCycles, TAtlasArchitectureTextId.ArchitectureShowChanges,
+  AFrame.FParts.Changes := NewFlagCheck(AFrame, AFrame.FParts.MarkCycles,
+    TAtlasArchitectureTextId.ArchitectureShowChanges,
     cShowChangesWidth, TAtlasArchMapFlag.ShowChanges);
   AFrame.FParts.Changes.Enabled := False;
   AFrame.FParts.SubsystemsButton := NewButton(AFrame, mBar, AFrame.FParts.Changes,
@@ -707,7 +710,8 @@ begin
   AFrame.FParts.CompareInfo := NewLabel(AFrame, AFrame.FParts.CompareBar, alClient);
   AFrame.FParts.CompareInfo.Layout := tlCenter;
   AFrame.FParts.CompareInfo.EllipsisPosition := epEndEllipsis;
-  AFrame.FParts.CompareInfo.Caption := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoComparison);
+  AFrame.FParts.CompareInfo.Caption := TAtlasArchitectureStrings.Text(
+    TAtlasArchitectureTextId.ArchitectureNoComparison);
   AFrame.FParts.Comparison := NewTree(AFrame, mSheet);
 end;
 
@@ -822,14 +826,16 @@ begin
   mLine := TArchTexts.SubsystemCaption(AFrame.FState.Model, ASubsystem);
   if mSubsystem.Parent <> '' then
   begin
-    mLine := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemPart, [mLine, mSubsystem.Parent]);
+    mLine := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemPart,
+      [mLine, mSubsystem.Parent]);
   end;
   mGroup := mItems.Add(nil, mLine);
   mGroup.Data := nil;
   // Regel des Fundaments (#1365) als erste Zeile.
   if mSubsystem.Foundation then
   begin
-    mItems.AddChild(mGroup, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationRule)).Data := nil;
+    mItems.AddChild(mGroup,
+      TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationRule)).Data := nil;
   end;
   for mMember in AFrame.FState.Model.Sorted(AMembers, TAtlasArchColumn.Total, True) do
   begin
@@ -980,7 +986,8 @@ end;
 
 procedure AddChangeSection(AFrame: TArchFrame; const ASection: TAtlasArchChangeSection);
 const
-  cTitles: array[TAtlasArchChangeKind] of TAtlasArchitectureTextId = (TAtlasArchitectureTextId.ArchitectureChangeNewCycles,
+  cTitles: array[TAtlasArchChangeKind] of TAtlasArchitectureTextId = (
+    TAtlasArchitectureTextId.ArchitectureChangeNewCycles,
     TAtlasArchitectureTextId.ArchitectureChangeRemovedCycles, TAtlasArchitectureTextId.ArchitectureChangeNewCrossLinks,
     TAtlasArchitectureTextId.ArchitectureChangeRemovedCrossLinks, TAtlasArchitectureTextId.ArchitectureChangeNewEdges,
     TAtlasArchitectureTextId.ArchitectureChangeRemovedEdges, TAtlasArchitectureTextId.ArchitectureChangeMoves,
@@ -1254,12 +1261,14 @@ begin
     TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFoundationEdges), -1,
       mEvents.FoundationEdgesClick).Checked := AFrame.FParts.Map.State.Has(TAtlasArchMapFlag.ShowFoundationEdges);
   end;
-  TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureShowAll), 0, mEvents.ShowAllClick);
+  TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureShowAll), 0,
+    mEvents.ShowAllClick);
   // Farben und Namen neu vergeben (#1367), nur wenn der Dienst es anbietet.
   if Assigned(AFrame.FHandlers.OnRenameSubsystems) then
   begin
     TAtlasMenus.Add(mMenu, TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRenameSubsystems), -1,
-      mEvents.RenameSubsystemsClick).Hint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureRenameHint);
+      mEvents.RenameSubsystemsClick).Hint := TAtlasArchitectureStrings.Text(
+        TAtlasArchitectureTextId.ArchitectureRenameHint);
   end;
 end;
 
@@ -1277,7 +1286,8 @@ begin
 end;
 
 /// <summary>Speicherdialog; True mit gewählter Datei.</summary>
-function ChooseTarget(AFilter: TAtlasArchitectureTextId; const AExtension, ATitle: string; out AFileName: string): Boolean;
+function ChooseTarget(AFilter: TAtlasArchitectureTextId; const AExtension,
+  ATitle: string; out AFileName: string): Boolean;
 var
   mDialog: TSaveDialog;
 begin

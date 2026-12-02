@@ -48,7 +48,8 @@ begin
   Choice('architecture.scope', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureScope),
     [TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeGroup),
     TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeProject)], ['projectGroup', 'project']);
-  Switch('architecture.includeLibraryUnits', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureLibrary));
+  Switch('architecture.includeLibraryUnits',
+    TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureLibrary));
   Number('architecture.centralUnits', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsArchitectureCentral));
   // Hotspots (#1354).
   Switch('hotspots.enabled', TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.SettingsHotspots));

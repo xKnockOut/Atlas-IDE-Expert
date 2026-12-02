@@ -136,14 +136,16 @@ begin
   mImplementation := mUses_.Item[1];
   Assert.IsTrue(FFrame.IsSectionGroup(mInterface));
   Assert.IsTrue(FFrame.IsSectionGroup(mImplementation));
-  Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsesInterface, [2]), mInterface.Text);
+  Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsesInterface, [2]),
+    mInterface.Text);
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsesImplementation, [1]),
     mImplementation.Text);
   Assert.IsTrue(mInterface.Expanded);
   Assert.IsTrue(mImplementation.Expanded);
   // Projekt-Units zuerst, die Bibliothek als eingeklappte Gruppe dahinter; ohne intf/impl hinter dem Namen.
   Assert.AreEqual(2, mInterface.Count, 'B, Bibliothek');
-  Assert.AreEqual('B  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle), mInterface.Item[0].Text);
+  Assert.AreEqual('B  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle),
+    mInterface.Item[0].Text);
   mLibrary_ := mInterface.Item[1];
   Assert.IsTrue(FFrame.IsLibraryGroup(mLibrary_));
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsLibrary, [1]), mLibrary_.Text);
@@ -178,8 +180,10 @@ var
 begin
   Load;
   Assert.AreEqual('A', FFrame.Title.Caption);
-  Assert.IsTrue(string(FFrame.Info.Caption).StartsWith(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile, [4])));
-  Assert.IsTrue(string(FFrame.Info.Caption).EndsWith(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle)));
+  Assert.IsTrue(string(FFrame.Info.Caption).StartsWith(TAtlasUnitRelationsStrings.Fmt(
+    TAtlasUnitRelationsTextId.UnitRelationsRecompile, [4])));
+  Assert.IsTrue(string(FFrame.Info.Caption).EndsWith(TAtlasUnitRelationsStrings.Text(
+    TAtlasUnitRelationsTextId.UnitRelationsCycle)));
   Assert.AreEqual('A - B - A', FFrame.Info.Hint);
   B := FFrame.FindEntry('B', True);
   Assert.IsNotNull(B);
@@ -207,7 +211,8 @@ begin
     mUses_.Item[0].Text);
   Assert.AreEqual('C', mUses_.Item[0].Item[0].Text);
   Assert.IsTrue(mUses_.Item[0].Item[0].Expanded, 'mit Filter aufgeklappt');
-  Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedBy, [0]), mUses_.GetNextSibling.Text);
+  Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedBy, [0]),
+    mUses_.GetNextSibling.Text);
   FFrame.Filter.Text := '';
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUses, [3]),
     FFrame.Tree.Items.GetFirstNode.Text);
@@ -315,7 +320,8 @@ begin
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsRecompile, [2]) + ' · ' +
     TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsMovable, [1]), FFrame.Info.Caption);
   B := FFrame.FindEntry('B', True);
-  Assert.AreEqual('B  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementation), B.Text);
+  Assert.AreEqual('B  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementation),
+    B.Text);
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementationHint, ['B']),
     FFrame.HintOf(B));
   Assert.AreEqual('C', FFrame.FindEntry('C', True).Text);

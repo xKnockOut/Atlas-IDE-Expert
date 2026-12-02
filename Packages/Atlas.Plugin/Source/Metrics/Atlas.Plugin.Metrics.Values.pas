@@ -81,8 +81,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Plugin.Editor.LineItems,
-  Atlas.Text.Json;
+  Atlas.Plugin.Editor.LineItems;
 
 { TAtlasFileMetrics }
 

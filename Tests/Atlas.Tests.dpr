@@ -2132,7 +2132,7 @@ uses
   Atlas.UI.SymbolPath.Chain in '..\Packages\Atlas.IDE.Base\Source\UI\SymbolPath\Atlas.UI.SymbolPath.Chain.pas',
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog in '..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog.pas',
   Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions in '..\Packages\Atlas.IDE.Analysis\Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions.pas',
-  Atlas.UI.SymbolPath.Tests in 'IDE.Expert\Atlas.UI.SymbolPath.Tests.pas',
+  Atlas.IDE.Analysis.SymbolPath.Hosting.Tests in 'IDE.Expert\Atlas.IDE.Analysis.SymbolPath.Hosting.Tests.pas',
   Atlas.Plugin.Outline.Breadcrumbs in '..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Breadcrumbs.pas',
   Atlas.Plugin.Outline.Breadcrumbs.Tests in 'IDE.Expert\Atlas.Plugin.Outline.Breadcrumbs.Tests.pas',
   Atlas.Core.Outline.CrumbPlan in '..\Packages\Atlas.IDE.Base\Source\Core\Outline\Atlas.Core.Outline.CrumbPlan.pas',
@@ -4201,7 +4201,7 @@ uses
   Atlas.UI.Designer.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Designer.DialogSmoke.Tests.pas',
   Atlas.UI.Tests.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Tests.DialogSmoke.Tests.pas',
   Atlas.UI.Tracker.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Tracker.DialogSmoke.Tests.pas',
-  Atlas.UI.Architecture.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Architecture.DialogSmoke.Tests.pas',
+  Atlas.IDE.Analysis.DialogSmoke.Tests in 'IDE.Expert\Atlas.IDE.Analysis.DialogSmoke.Tests.pas',
   Atlas.UI.Rules.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Rules.DialogSmoke.Tests.pas',
   Atlas.UI.Assistants.LinkDiffView in '..\Packages\Atlas.IDE.Assistants\Source\UI\Atlas.UI.Assistants.LinkDiffView.pas',
   Atlas.UI.Assistants.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Assistants.DialogSmoke.Tests.pas';

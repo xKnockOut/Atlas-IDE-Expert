@@ -10,8 +10,7 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
+  Atlas.IDE.Analysis.Architecture.Contract;
 
 type
   TAtlasArchitectureMapMarks = class

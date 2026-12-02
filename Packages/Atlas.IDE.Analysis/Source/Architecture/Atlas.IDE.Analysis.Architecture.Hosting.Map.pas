@@ -30,7 +30,6 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.IDE.Analysis.Architecture.Contract,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.View,
   Atlas.IDE.Analysis.Architecture.Hosting.MapState,
   Atlas.Vcl.Controls.ZoomView;
@@ -87,6 +86,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Winapi.Windows,
   System.Math,
   Atlas.Plugin.Style.Color,

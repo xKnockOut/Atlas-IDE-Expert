@@ -384,7 +384,8 @@ begin
   end;
 end;
 
-function TAtlasArchitectureModelView.RouteOf(const ANames: TArray<string>; out AUnits, AEdges: TArray<Integer>): Boolean;
+function TAtlasArchitectureModelView.RouteOf(const ANames: TArray<string>; out AUnits,
+  AEdges: TArray<Integer>): Boolean;
 var
   mName: string;
   mUnit: Integer;
