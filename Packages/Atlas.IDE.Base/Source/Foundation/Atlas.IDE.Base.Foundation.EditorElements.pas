@@ -9,13 +9,11 @@ interface
 
 uses
   System.Types,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.Plugin.Editor.Hide;
+  Atlas.Plugin.Editor.Contract;
 
 type
-  /// <summary>Rechtsklick auf überlagerte Elemente (Code Lens, Inlay-Hint, Blockende-Beschriftung): die Elemente
-  /// und die Mausposition (Bildschirm).</summary>
-  TAtlasOverlayMenuProc = reference to procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint);
+  /// <summary>Menü „Ausblenden“ über Overlay-Elementen (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasOverlayMenuProc = Atlas.Plugin.Editor.Contract.TAtlasOverlayMenuProc;
 
   /// <summary>Stellt Base bereit: gezeichnete Elemente des Editors und ihr Ausblenden per .atlas. Nur im
   /// Hauptthread.</summary>

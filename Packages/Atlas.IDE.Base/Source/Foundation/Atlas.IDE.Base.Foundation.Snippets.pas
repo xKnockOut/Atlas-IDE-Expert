@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.Plugin.Completion.Snippets;
+  Atlas.Plugin.Completion.Contract;
 
 type
   /// <summary>Vorlagen im oberen Editor einsetzen; zeigt er nicht die Datei AFileName, geschieht nichts. Alle

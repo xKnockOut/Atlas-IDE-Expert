@@ -19,87 +19,13 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Editor.Contract;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Gezeichnetes Element. Neue Elemente hinten anhängen; der Wächtertest prüft, dass jedes einen
-  /// Schlüssel im Einstellungskatalog hat.</summary>
-  TAtlasDrawnElement = (
-    /// <summary>Code Lens mit Kennzahlen der Methode (#66).</summary>
-    CodeLensMetrics,
-    /// <summary>Code Lens „Test ausführen“/„Debuggen“ (#69, #585).</summary>
-    CodeLensTests,
-    /// <summary>Code Lens „Testunit“/„Unit“ hinter unit … (#189).</summary>
-    CodeLensTestUnit,
-    /// <summary>Beschriftung hinter end (#620).</summary>
-    BlockEndLabels,
-    /// <summary>Parameternamen vor Literal-Argumenten (#401).</summary>
-    InlayHints,
-    /// <summary>Unterstreichung eines Befunds (#398).</summary>
-    Problems,
-    /// <summary>Symbol einer Notiz in der Rinne (#545).</summary>
-    Notes,
-    /// <summary>Band eines benannten Lesezeichens in der Rinne (#622).</summary>
-    Bookmarks,
-    /// <summary>Klammerfarben (#514).</summary>
-    PairColors,
-    /// <summary>Blocklinien (#514).</summary>
-    PairGuides,
-    /// <summary>Schlüsselwörter in der Farbe ihres Blocks (#653).</summary>
-    PairOwners,
-    /// <summary>Abgeblendete inaktive {$IFDEF}-Zweige (#615).</summary>
-    InactiveDim,
-    /// <summary>Vorschau des gewählten Vorschlags im Editor (#434).</summary>
-    CompletionPreview,
-    /// <summary>Abgeblendete ungenutzte uses-Einträge (#621).</summary>
-    UnusedUses,
-    /// <summary>Rekursionssymbol in der Rinne (#623).</summary>
-    Recursion,
-    /// <summary>Fehlertext am Zeilenende (#509).</summary>
-    InlineDiagnostics,
-    /// <summary>Abgeleiteter Typ von Inline-Variablen (#453).</summary>
-    InlayTypeHints,
-    /// <summary>Änderungsmarke gegenüber dem Repository in der Rinne (#507).</summary>
-    GitGutter,
-    /// <summary>Zeilenhistorie (blame) am Ende der Cursorzeile (#507).</summary>
-    GitBlame,
-    /// <summary>Vorgeschlagene nächste Zeile eines Musters (#671).</summary>
-    PatternPreview,
-    /// <summary>Symbol der Atlas-Spalte in der Zeilenleiste (#768).</summary>
-    GutterColumn,
-    /// <summary>Hervorhebung gleichen Texts wie die Markierung samt Anzahl (#709).</summary>
-    SelectionMatches,
-    /// <summary>Symbole aus Include-Dateien hinter {$I} (#860).</summary>
-    InlayDefineHints,
-    /// <summary>Codes von Steuerzeichen wie ^C (#862).</summary>
-    InlayCharHints,
-    /// <summary>Marker der schnellen Lesezeichen links der Zeilennummern (#1104).</summary>
-    QuickBookmarks,
-    /// <summary>Marke „braucht kein Self“ hinter Methoden, die Self nicht brauchen (#686).</summary>
-    InlayMethodHints,
-    /// <summary>Hervorgehobene Austrittspunkte samt Marke am Routinenkopf (#698).</summary>
-    ExitPoints,
-    /// <summary>Unterstreichung neu zugewiesener Variablen (#712).</summary>
-    Reassigned,
-    /// <summary>Gelernter Vorschlag als Schattentext (#1890).</summary>
-    LearnedSuggestions,
-    /// <summary>Marke „getestet von“ an Methoden normaler Units (#1778).</summary>
-    CodeLensCoveredBy,
-    /// <summary>Zeichen der anderen Threads in der Rinne beim Halt (#852).</summary>
-    ThreadsInSource,
-    /// <summary>Marke „n von m Methoden getestet“ an der unit-Zeile (#1783).</summary>
-    CodeLensUntested,
-    /// <summary>Balken der Testabdeckung in der Rinne (#275).</summary>
-    TestCoverage,
-    /// <summary>Marke „Wer gibt das frei?“ hinter jedem T.Create(…) (#1877).</summary>
-    OwnershipHints,
-    /// <summary>Symbole des Mutationslaufs in der Rinne (#1460).</summary>
-    MutationResults,
-    /// <summary>uses-Einträge in Hinweisfarbe, die nur die implementation braucht (#2465).</summary>
-    MovableUses,
-    /// <summary>Marke an Zeilen, die ein KI-Assistent geändert hat, bis zum Speichern (#2616).</summary>
-    AssistantEdits);
+  /// <summary>Gezeichnetes Element (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasDrawnElement = Atlas.Plugin.Editor.Contract.TAtlasDrawnElement;
   TAtlasHideScope = (Here, InFile, Everywhere);
 {$SCOPEDENUMS OFF}
   TAtlasHideScopes = set of TAtlasHideScope;
