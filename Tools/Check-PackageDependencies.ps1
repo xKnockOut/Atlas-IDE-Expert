@@ -348,7 +348,7 @@ $AllowedLocal = @{
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.IsUtf8'                 = 'Fassade, leitet an TTextEncodingProbe weiter'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.LineBreakOf'            = 'Fassade mit eigenem Typ TAtlasLineBreak'
     'Atlas.Plugin.Files.TextFile:TAtlasTextFile.IsUtf8'                  = 'Fassade, leitet an TTextEncodingProbe weiter'
-    'Atlas.Core.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
+    'Atlas.Plugin.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
     'Atlas.Plugin.Completion.SnippetFormat:TAtlasSnippets.IndentOf'    = 'öffentliche Weiterleitung an TTextLines.IndentOf'
     'Atlas.Core.Editor.MultiCursor:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
     'Atlas.Plugin.Outline.Overloads:Collapse'                          = 'TTextLines.CollapseSpace und dazu kein Leerraum innen an Klammern'
@@ -536,9 +536,9 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'Pending'
         Folder  = 'Packages/Atlas.IDE.Assistants'
-        Home    = 'TAtlasFileInbox.Pending in Atlas.Core.Assistants.Inbox'
+        Home    = 'TAtlasFileInbox.Pending in Atlas.IDE.Assistants.Access.Inbox'
         Allowed = @{
-            'Atlas.Core.Assistants.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
+            'Atlas.IDE.Assistants.Access.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
         }
     }
     # Dateiname für die Namensauflösung der Prüfregeln: nur TRuleContext.ResolverFileName.

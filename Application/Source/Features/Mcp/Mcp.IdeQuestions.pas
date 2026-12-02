@@ -1,7 +1,7 @@
 ﻿unit Mcp.IdeQuestions;
 
 // Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user): Der MCP-Server legt die
-// Frage in den Eingang des Plugins und wartet auf die Antwort (Protokoll: Atlas.Core.Assistants.Questions im Plugin,
+// Frage in den Eingang des Plugins und wartet auf die Antwort (Protokoll: Atlas.IDE.Assistants.Access.Questions im Plugin,
 // Austausch über TMcpIdeInbox):
 //   %LOCALAPPDATA%\Atlas\ide-questions\<pid>\<id>.json
 //   {"question": …, "options": […], "allowText": …, "timeoutSeconds": n, "client": …}
