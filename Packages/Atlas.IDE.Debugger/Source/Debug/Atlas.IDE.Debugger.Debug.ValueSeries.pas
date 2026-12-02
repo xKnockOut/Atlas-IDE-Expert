@@ -11,6 +11,7 @@
 //   und Zeile, höchstens Limit Treffer (Ring: die ältesten fallen heraus),
 //   dazu Threads, Kennzahlen und CSV je Thread.
 // - TAtlasValueSeriesSet hält die Reihen der Sitzung je Ort.
+// Treffer, Kennzahlen und die Interfaces stehen in Atlas.IDE.Debugger.Debug.Contract.ValueSeries.
 
 interface
 
@@ -18,7 +19,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Settings.Values.Debug,
-  Atlas.IDE.Debugger.Debug.Logpoint;
+  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 
 type
   TAtlasLogpointNumber = record
@@ -38,34 +40,13 @@ type
       out AValue: string): Boolean; static;
     /// <summary>Hat ATemplate genau einen Platzhalter (Voraussetzung für „Zahl aufzeichnen“)?</summary>
     class function CanRecord(const ATemplate: TAtlasLogpointTemplate): Boolean; static;
-  end;
-
-  TAtlasValuePoint = record
-    /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
-    AtMs: Int64;
-    Thread: string;
-    Value: Double;
-    /// <summary>Keine Zahl: Lücke in der Linie.</summary>
-    IsGap: Boolean;
-    /// <summary>Zeile im Ereignisprotokoll (zum Springen).</summary>
-    Line: string;
     /// <summary>Treffer aus der Zeile AMessage (ohne Präfix und Ort) zu ATemplate; ohne Zahl eine Lücke. False,
     /// wenn die Zeile nicht zur Vorlage passt.</summary>
-    class function TryOf(const ATemplate: TAtlasLogpointTemplate; const AMessage: string; AAtMs: Int64;
+    class function PointOf(const ATemplate: TAtlasLogpointTemplate; const AMessage: string; AAtMs: Int64;
       const AThread, ALine: string; out APoint: TAtlasValuePoint): Boolean; static;
   end;
 
-  TAtlasValueStats = record
-    /// <summary>Treffer samt Lücken.</summary>
-    Count: Integer;
-    /// <summary>Treffer mit Zahl.</summary>
-    Numbers: Integer;
-    Min: Double;
-    Max: Double;
-    Last: Double;
-  end;
-
-  TAtlasValueSeries = class
+  TAtlasValueSeries = class(TInterfacedObject, IAtlasValueSeries)
   public const
     /// <summary>Wie debug.logpoints.recordLimit.</summary>
     cDefaultLimit = cDefaultLogpointRecordLimit;
@@ -77,9 +58,10 @@ type
     FItems: TArray<TAtlasValuePoint>;
     FStart: Integer;
     FCount: Integer;
-    function GetPoint(AIndex: Integer): TAtlasValuePoint;
   public
     constructor Create(const AName, APlace: string; ALimit: Integer);
+    /// <inheritdoc/>
+    function GetPoint(AIndex: Integer): TAtlasValuePoint;
     procedure Add(const APoint: TAtlasValuePoint);
     /// <summary>Höchstzahl ändern; bei weniger fallen die ältesten heraus.</summary>
     procedure SetLimit(ALimit: Integer);
@@ -92,27 +74,37 @@ type
     /// <summary>„Zeit_s,Thread,Wert“ je Treffer von AThread ('' = alle), Punkt als Dezimaltrenner; Lücken leer.
     /// </summary>
     function ToCsv(const AThread: string): string;
+    /// <inheritdoc/>
+    function GetName: string;
+    /// <inheritdoc/>
+    procedure SetName(const AName: string);
+    /// <inheritdoc/>
+    function GetPlace: string;
+    /// <inheritdoc/>
+    function GetCount: Integer;
     property Name: string read FName write FName;
     property Place: string read FPlace;
     property Count: Integer read FCount;
     property Points[AIndex: Integer]: TAtlasValuePoint read GetPoint; default;
   end;
 
-  TAtlasValueSeriesSet = class
+  TAtlasValueSeriesSet = class(TInterfacedObject, IAtlasValueSeriesSet)
   private
-    FItems: TObjectList<TAtlasValueSeries>;
-    function GetItem(AIndex: Integer): TAtlasValueSeries;
-    function GetCount: Integer;
+    FItems: TList<IAtlasValueSeries>;
   public
     constructor Create;
     destructor Destroy; override;
     procedure Clear;
     /// <summary>Reihe zu APlace; nil ohne.</summary>
-    function Find(const APlace: string): TAtlasValueSeries;
+    function Find(const APlace: string): IAtlasValueSeries;
     /// <summary>Reihe zu APlace, neu mit AName und ALimit, wenn es keine gibt; der Name wird übernommen.</summary>
-    function Ensure(const APlace, AName: string; ALimit: Integer): TAtlasValueSeries;
+    function Ensure(const APlace, AName: string; ALimit: Integer): IAtlasValueSeries;
+    /// <inheritdoc/>
+    function GetCount: Integer;
+    /// <inheritdoc/>
+    function GetItem(AIndex: Integer): IAtlasValueSeries;
     property Count: Integer read GetCount;
-    property Items[AIndex: Integer]: TAtlasValueSeries read GetItem; default;
+    property Items[AIndex: Integer]: IAtlasValueSeries read GetItem; default;
   end;
 
   /// <summary>Kurzer Text eines Werts: ganze Zahlen ohne Nachkommastellen, sonst bis zu 4 Stellen.</summary>
@@ -267,9 +259,7 @@ begin
   end;
 end;
 
-{ TAtlasValuePoint }
-
-class function TAtlasValuePoint.TryOf(const ATemplate: TAtlasLogpointTemplate; const AMessage: string;
+class function TAtlasLogpointValue.PointOf(const ATemplate: TAtlasLogpointTemplate; const AMessage: string;
   AAtMs: Int64; const AThread, ALine: string; out APoint: TAtlasValuePoint): Boolean;
 var
   mValue: string;
@@ -443,12 +433,32 @@ begin
   end;
 end;
 
+function TAtlasValueSeries.GetName: string;
+begin
+  Result := FName;
+end;
+
+procedure TAtlasValueSeries.SetName(const AName: string);
+begin
+  FName := AName;
+end;
+
+function TAtlasValueSeries.GetPlace: string;
+begin
+  Result := FPlace;
+end;
+
+function TAtlasValueSeries.GetCount: Integer;
+begin
+  Result := FCount;
+end;
+
 { TAtlasValueSeriesSet }
 
 constructor TAtlasValueSeriesSet.Create;
 begin
   inherited Create;
-  FItems := TObjectList<TAtlasValueSeries>.Create(True);
+  FItems := TList<IAtlasValueSeries>.Create;
 end;
 
 destructor TAtlasValueSeriesSet.Destroy;
@@ -467,26 +477,27 @@ begin
   Result := FItems.Count;
 end;
 
-function TAtlasValueSeriesSet.GetItem(AIndex: Integer): TAtlasValueSeries;
+function TAtlasValueSeriesSet.GetItem(AIndex: Integer): IAtlasValueSeries;
 begin
   Result := FItems[AIndex];
 end;
 
-function TAtlasValueSeriesSet.Find(const APlace: string): TAtlasValueSeries;
+function TAtlasValueSeriesSet.Find(const APlace: string): IAtlasValueSeries;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
 begin
   for mSeries in FItems do
   begin
     if SameText(mSeries.Place, APlace) then
     begin
-      Exit(mSeries);
+      Result := mSeries;
+      Exit;
     end;
   end;
   Result := nil;
 end;
 
-function TAtlasValueSeriesSet.Ensure(const APlace, AName: string; ALimit: Integer): TAtlasValueSeries;
+function TAtlasValueSeriesSet.Ensure(const APlace, AName: string; ALimit: Integer): IAtlasValueSeries;
 begin
   Result := Find(APlace);
   if Result = nil then

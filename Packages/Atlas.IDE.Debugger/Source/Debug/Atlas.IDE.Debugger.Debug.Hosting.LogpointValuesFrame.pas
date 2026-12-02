@@ -18,7 +18,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Hosting.TimeChart;
 
 type
@@ -56,14 +56,14 @@ type
     end;
   private
     FControls: TControls;
-    FSet: TAtlasValueSeriesSet;
+    FSet: IAtlasValueSeriesSet;
     FPlaces: TArray<string>;
     FThreads: TArray<string>;
     FOnCopyCsv: TAtlasValuesCsvEvent;
     FOnPoint: TAtlasValuesPointEvent;
     procedure BuildTopBar;
     function AddBottomText(AOrder: Integer): TLabel;
-    function Current: TAtlasValueSeries;
+    function Current: IAtlasValueSeries;
     function CurrentThread: string;
     procedure FillSeries;
     procedure FillThreads;
@@ -77,7 +77,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Reihen zeigen (nicht im Besitz; nil = leer).</summary>
-    procedure SetSeries(ASet: TAtlasValueSeriesSet);
+    procedure SetSeries(ASet: IAtlasValueSeriesSet);
     /// <summary>Neue Treffer oder Reihen: Auswahl, Linie und Zahlen neu.</summary>
     procedure Refresh;
     property Chart: TAtlasDebugValueChart read FControls.Chart;
@@ -95,6 +95,7 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.IDE.Debugger.Debug.TimeChart,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
@@ -166,7 +167,7 @@ end;
 
 function TAtlasDebugValueChart.ValueText(AValue: Double): string;
 begin
-  Result := TAtlasValueText.Text(AValue, FormatSettings);
+  Result := TAtlasDebugValueSeriesSlot.Get.ValueText(AValue, FormatSettings);
 end;
 
 class function TAtlasDebugValueChart.PointText(const APoint: TAtlasValuePoint): string;
@@ -176,7 +177,7 @@ begin
   mValue := TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesGap);
   if not APoint.IsGap then
   begin
-    mValue := TAtlasValueText.Text(APoint.Value, FormatSettings);
+    mValue := TAtlasDebugValueSeriesSlot.Get.ValueText(APoint.Value, FormatSettings);
   end;
   Result := TAtlasLogpointsStrings.Fmt(TAtlasLogpointsTextId.ValuesPoint, [Seconds(APoint.AtMs), APoint.Thread,
     mValue]);
@@ -263,7 +264,7 @@ begin
   Refresh;
 end;
 
-function TAtlasDebugLogpointValuesFrame.Current: TAtlasValueSeries;
+function TAtlasDebugLogpointValuesFrame.Current: IAtlasValueSeries;
 var
   mIndex: Integer;
 begin
@@ -341,7 +342,7 @@ end;
 
 procedure TAtlasDebugLogpointValuesFrame.FillThreads;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
   mThreads: TArray<string>;
   mKept: string;
   mThread: string;
@@ -383,7 +384,7 @@ end;
 
 procedure TAtlasDebugLogpointValuesFrame.ShowCurrent;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
   mStats: TAtlasValueStats;
 begin
   mSeries := Current;
@@ -400,8 +401,9 @@ begin
   if mStats.Numbers > 0 then
   begin
     FControls.StatsLabel.Caption := TAtlasLogpointsStrings.Fmt(TAtlasLogpointsTextId.ValuesStats, [mStats.Count,
-      TAtlasValueText.Text(mStats.Min, FormatSettings), TAtlasValueText.Text(mStats.Max, FormatSettings),
-      TAtlasValueText.Text(mStats.Last, FormatSettings)]);
+      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Min, FormatSettings),
+      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Max, FormatSettings),
+      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Last, FormatSettings)]);
   end
   else if mStats.Count > 0 then
   begin
@@ -410,7 +412,7 @@ begin
   end;
 end;
 
-procedure TAtlasDebugLogpointValuesFrame.SetSeries(ASet: TAtlasValueSeriesSet);
+procedure TAtlasDebugLogpointValuesFrame.SetSeries(ASet: IAtlasValueSeriesSet);
 begin
   FSet := ASet;
   FPlaces := nil;
@@ -445,7 +447,7 @@ end;
 
 procedure TAtlasDebugLogpointValuesFrame.CopyCsvClick(Sender: TObject);
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
 begin
   mSeries := Current;
   if (mSeries <> nil) and Assigned(FOnCopyCsv) then

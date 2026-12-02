@@ -49,6 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.ValueSeries;
 
 function Point(AAtMs: Int64; const AThread, AText: string): TAtlasValuePoint;
@@ -141,21 +142,21 @@ var
   mPoint: TAtlasValuePoint;
 begin
   mTemplate := TAtlasLogpointTemplate.Parse('Offen: {FOffen.Count}');
-  Assert.IsTrue(TAtlasValuePoint.TryOf(mTemplate, 'Offen: 1.234,5', 1500, '7', 'Zeile', mPoint));
+  Assert.IsTrue(TAtlasLogpointValue.PointOf(mTemplate, 'Offen: 1.234,5', 1500, '7', 'Zeile', mPoint));
   Assert.IsFalse(mPoint.IsGap);
   Assert.AreEqual(Double(1234.5), mPoint.Value, 1E-9);
   Assert.AreEqual(Int64(1500), mPoint.AtMs);
   Assert.AreEqual('7', mPoint.Thread);
   Assert.AreEqual('Zeile', mPoint.Line);
   // Ein Text-Wert ist ein Treffer, aber eine Lücke.
-  Assert.IsTrue(TAtlasValuePoint.TryOf(mTemplate, 'Offen: nil', 1600, '7', 'Zeile', mPoint));
+  Assert.IsTrue(TAtlasLogpointValue.PointOf(mTemplate, 'Offen: nil', 1600, '7', 'Zeile', mPoint));
   Assert.IsTrue(mPoint.IsGap);
-  Assert.IsFalse(TAtlasValuePoint.TryOf(mTemplate, 'Zu: 3', 1700, '7', 'Zeile', mPoint));
+  Assert.IsFalse(TAtlasLogpointValue.PointOf(mTemplate, 'Zu: 3', 1700, '7', 'Zeile', mPoint));
 end;
 
 procedure TAtlasValueSeriesTests.LimitDropsOldest;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
   mIndex: Integer;
 begin
   mSeries := TAtlasValueSeries.Create('Offen', 'A.pas:1', TAtlasValueSeries.cMinLimit);
@@ -169,13 +170,13 @@ begin
     Assert.AreEqual(Double(25), mSeries[mSeries.Count - 1].Value, 1E-9);
     Assert.AreEqual(Int64(1600), mSeries[0].AtMs);
   finally
-    mSeries.Free;
+    mSeries := nil;
   end;
 end;
 
 procedure TAtlasValueSeriesTests.SmallerLimitKeepsNewest;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
   mIndex: Integer;
 begin
   mSeries := TAtlasValueSeries.Create('Offen', 'A.pas:1', 20);
@@ -191,13 +192,13 @@ begin
     Assert.AreEqual(Double(7), mSeries[0].Value, 1E-9);
     Assert.AreEqual(Double(16), mSeries[TAtlasValueSeries.cMinLimit - 1].Value, 1E-9);
   finally
-    mSeries.Free;
+    mSeries := nil;
   end;
 end;
 
 procedure TAtlasValueSeriesTests.ThreadsStatsAndGaps;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
   mStats: TAtlasValueStats;
   mThreads: TArray<string>;
 begin
@@ -221,13 +222,13 @@ begin
     Assert.AreEqual(Double(-2), mStats.Last, 1E-9);
     Assert.AreEqual(Double(10), mSeries.Stats('').Max, 1E-9);
   finally
-    mSeries.Free;
+    mSeries := nil;
   end;
 end;
 
 procedure TAtlasValueSeriesTests.CsvHasTimeThreadValue;
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
 begin
   mSeries := TAtlasValueSeries.Create('Offen', 'A.pas:1', 100);
   try
@@ -237,14 +238,14 @@ begin
       sLineBreak, mSeries.ToCsv(''));
     Assert.AreEqual('time_s,thread,value' + sLineBreak + '1.500,7,3.5' + sLineBreak, mSeries.ToCsv('7'));
   finally
-    mSeries.Free;
+    mSeries := nil;
   end;
 end;
 
 procedure TAtlasValueSeriesTests.SetFindsSeriesByPlace;
 var
-  mSet: TAtlasValueSeriesSet;
-  mSeries: TAtlasValueSeries;
+  mSet: IAtlasValueSeriesSet;
+  mSeries: IAtlasValueSeries;
 begin
   mSet := TAtlasValueSeriesSet.Create;
   try
@@ -257,7 +258,7 @@ begin
     mSet.Clear;
     Assert.AreEqual(0, Integer(mSet.Count));
   finally
-    mSet.Free;
+    mSet := nil;
   end;
 end;
 

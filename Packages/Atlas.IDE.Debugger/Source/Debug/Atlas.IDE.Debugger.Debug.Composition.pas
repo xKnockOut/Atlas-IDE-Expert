@@ -21,7 +21,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Visualizers,
   Atlas.IDE.Debugger.Debug.Composition.EditValue,
   Atlas.IDE.Debugger.Debug.Composition.InlineValues,
-  Atlas.IDE.Debugger.Debug.Composition.Pins;
+  Atlas.IDE.Debugger.Debug.Composition.Pins,
+  Atlas.IDE.Debugger.Debug.Composition.ValueSeries;
 
 procedure UseDebugLogic;
 begin
@@ -33,10 +34,12 @@ begin
   UseEditValueLogic;
   UseInlineValuesLogic;
   UsePinsLogic;
+  UseValueSeriesLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseValueSeriesLogic;
   ReleasePinsLogic;
   ReleaseInlineValuesLogic;
   ReleaseEditValueLogic;

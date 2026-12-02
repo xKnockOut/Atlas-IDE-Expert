@@ -64,7 +64,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
 
@@ -166,7 +166,7 @@ begin
   FSet.Enabled := (Trim(FText.Text) <> '') and mTemplate.Valid;
   if FRecord <> nil then
   begin
-    FRecord.Enabled := TAtlasLogpointValue.CanRecord(mTemplate);
+    FRecord.Enabled := TAtlasDebugValueSeriesSlot.Get.CanRecord(FText.Text);
     FSeriesName.Enabled := FRecord.Enabled and FRecord.Checked;
     if FRecord.Checked and not FRecord.Enabled and (mError = '') then
     begin

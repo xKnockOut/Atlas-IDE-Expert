@@ -32,6 +32,8 @@ type
     procedure UseSetsInlineValuesLogic;
     [Test]
     procedure UseSetsPinsLogic;
+    [Test]
+    procedure UseSetsValueSeriesLogic;
   end;
 
 implementation
@@ -42,6 +44,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.IDE.Debugger.Debug.Contract.Pins,
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
@@ -157,6 +160,21 @@ begin
   mPins := TAtlasDebugPinsSlot.Get.NewPins();
   Assert.IsTrue(mPins.Add(TAtlasDebugPin.Create('P', 'A.pas', 3, 'Count')));
   Assert.AreEqual(1, mPins.Count);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsValueSeriesLogic;
+var
+  mSet: IAtlasValueSeriesSet;
+  mPoint: TAtlasValuePoint;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugValueSeriesSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugValueSeriesSlot.Get.CanRecord('Wert {A}'));
+  Assert.IsTrue(TAtlasDebugValueSeriesSlot.Get.PointOf('Offen: {X}', 'Offen: 48', 100, '7', 'Zeile', mPoint));
+  Assert.AreEqual(Double(48), mPoint.Value, 1E-9);
+  mSet := TAtlasDebugValueSeriesSlot.Get.NewSeriesSet();
+  mSet.Ensure('A.pas:1', 'Offen', 100).Add(mPoint);
+  Assert.AreEqual(1, mSet.Count);
 end;
 
 initialization

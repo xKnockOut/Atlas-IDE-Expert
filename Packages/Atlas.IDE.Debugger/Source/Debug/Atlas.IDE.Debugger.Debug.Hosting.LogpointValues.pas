@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.EventLog,
-  Atlas.IDE.Debugger.Debug.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -47,7 +47,7 @@ type
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
-    FSet: TAtlasValueSeriesSet;
+    FSet: IAtlasValueSeriesSet;
     FMessage: TProc<string>;
     class procedure RefreshWindow; static;
     class procedure WireFrame(AFrame: TAtlasDebugLogpointValuesFrame); static;
@@ -66,14 +66,14 @@ type
     /// <summary>Fenster „Atlas: Logpunkt-Verlauf“ zeigen.</summary>
     class procedure ShowWindow; static;
     /// <summary>Reihen der Sitzung (für Tests und das Fenster); nil vor Start.</summary>
-    class function Series: TAtlasValueSeriesSet; static;
+    class function Series: IAtlasValueSeriesSet; static;
   end;
 
 implementation
 
 uses
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
@@ -106,8 +106,8 @@ var
   mPoint: TAtlasValuePoint;
   mName: string;
 begin
-  if (FSet = nil) or not TAtlasLogpointValue.Split(AEntry.Text, TAtlasSettings.Current.DebugLogpointPrefix,
-    mMessage, mPlace) then
+  if (FSet = nil) or not TAtlasDebugValueSeriesSlot.Get.Split(AEntry.Text,
+    TAtlasSettings.Current.DebugLogpointPrefix, mMessage, mPlace) then
   begin
     Exit;
   end;
@@ -115,7 +115,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasValuePoint.TryOf(TAtlasLogpointTemplate.Parse(mInput.Text), mMessage, AEntry.ElapsedMs,
+  if not TAtlasDebugValueSeriesSlot.Get.PointOf(mInput.Text, mMessage, AEntry.ElapsedMs,
     AEntry.Thread, AEntry.Text, mPoint) then
   begin
     Exit;
@@ -165,7 +165,7 @@ end;
 
 class procedure TAtlasIdeLogpointValues.CopyCsv(const APlace, AThread: string);
 var
-  mSeries: TAtlasValueSeries;
+  mSeries: IAtlasValueSeries;
 begin
   if FSet = nil then
   begin
@@ -202,7 +202,7 @@ begin
   FMessage := AMessage;
   if FSet = nil then
   begin
-    FSet := TAtlasValueSeriesSet.Create;
+    FSet := TAtlasDebugValueSeriesSlot.Get.NewSeriesSet();
   end;
   if FTimer = nil then
   begin
@@ -254,7 +254,7 @@ begin
   end;
   TAtlasIdeLogpointValuesWindow.OnFrame := nil;
   TAtlasIdeLogpointValuesWindow.Release;
-  FreeAndNil(FSet);
+  FSet := nil;
   FMessage := nil;
 end;
 
@@ -296,7 +296,7 @@ begin
   WireFrame(TAtlasIdeLogpointValuesWindow.Show);
 end;
 
-class function TAtlasIdeLogpointValues.Series: TAtlasValueSeriesSet;
+class function TAtlasIdeLogpointValues.Series: IAtlasValueSeriesSet;
 begin
   Result := FSet;
 end;
