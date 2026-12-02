@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueChecklists;
+﻿unit Atlas.IDE.Tracker.Issues.IssueChecklists;
 
 // Checklisten im Fenster „Atlas-Issue“ (#1273, issues.preview.checklists):
 // Klick auf ein Kästchen bzw. „Punkt hinzufügen …“ lädt im Hintergrund die
@@ -20,7 +20,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
@@ -46,7 +45,7 @@ type
     constructor Create(AContext: TAtlasIdeIssueContext; const AReload: TProc<TAtlasIssueHistoryEntry>);
     destructor Destroy; override;
     /// <summary>Schalter der Checkliste für AEntry am Frame setzen.</summary>
-    procedure Prepare(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry);
+    procedure Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Kästchen AIndex der gezeigten Beschreibung umschalten.</summary>
     procedure Toggle(AIndex: Integer);
     /// <summary>„Punkt hinzufügen …“: Text erfragen und anhängen.</summary>
@@ -64,8 +63,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
-  Vcl.Dialogs,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -73,8 +70,9 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 type
   {$SCOPEDENUMS ON}
@@ -108,12 +106,12 @@ begin
 end;
 
 /// <summary>Checkliste des gezeigten Issues lässt sich gerade ändern.</summary>
-function Writable(AOwner: TAtlasIdeIssueChecklists; AFrame: TAtlasIssueFrame): Boolean;
+function Writable(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView): Boolean;
 begin
-  Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and not AOwner.FWriting and (AFrame <> nil);
+  Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and not AOwner.FWriting and (AView <> nil);
   if Result then
   begin
-    Result := AFrame.State.HasDetails and not (TAtlasIssueFlag.ChecklistReadOnly in AFrame.Flags);
+    Result := AView.State.HasDetails and not (TAtlasIssueFlag.ChecklistReadOnly in AView.Flags);
   end;
 end;
 
@@ -178,28 +176,28 @@ begin
 end;
 
 /// <summary>Ergebnis im Fenster zeigen; AEntry ist das gezeigte Issue.</summary>
-procedure ShowWritten(AOwner: TAtlasIdeIssueChecklists; AFrame: TAtlasIssueFrame;
+procedure ShowWritten(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView;
   const AEntry: TAtlasIssueHistoryEntry; const AResult: TChecklistResult);
 begin
   if AResult.Applied then
   begin
-    AFrame.ReplaceDescription(AResult.Text);
+    AView.ReplaceDescription(AResult.Text);
   end
   else if AResult.Changed then
   begin
     // Nichts angewendet: neu laden, danach der Hinweis.
-    AOwner.FPendingNotice := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistChanged);
+    AOwner.FPendingNotice := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistChanged);
     AOwner.FReload(AEntry);
   end
   else if AResult.Denied then
   begin
-    AFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
-    AFrame.ShowNotice(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistDenied));
+    AView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
+    AView.ShowNotice(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistDenied));
   end
   else if AResult.Error <> TAtlasCiFetchError.Cancelled then
   begin
-    AFrame.ShowNotice(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistFailed,
-      [TAtlasIssueTip.ErrorText(AResult.Error, AEntry.Key)]));
+    AView.ShowNotice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueChecklistFailed,
+      [TAtlasIssueMessages.FetchError(AResult.Error, AEntry.Key)]));
   end;
 end;
 
@@ -207,7 +205,7 @@ end;
 procedure Written(AOwner: TAtlasIdeIssueChecklists; const AEntry: TAtlasIssueHistoryEntry;
   const AResult: TChecklistResult);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mDetails: TAtlasTrackerDetails;
   mContext: TAtlasIdeIssueContext;
 begin
@@ -230,14 +228,14 @@ begin
   begin
     AOwner.FReadOnly.Add(ReadOnlyKey(AEntry));
   end;
-  mFrame := mContext.Frame;
-  if mFrame <> nil then
+  mView := mContext.View;
+  if mView <> nil then
   begin
-    mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, False);
+    mView.SetFlag(TAtlasIssueFlag.ChecklistBusy, False);
   end;
-  if (mFrame <> nil) and mContext.HasCurrent and mContext.Current.SameAs(AEntry) then
+  if (mView <> nil) and mContext.HasCurrent and mContext.Current.SameAs(AEntry) then
   begin
-    ShowWritten(AOwner, mFrame, AEntry, AResult);
+    ShowWritten(AOwner, mView, AEntry, AResult);
   end;
 end;
 
@@ -294,7 +292,7 @@ procedure ChangeChecklist(AOwner: TAtlasIdeIssueChecklists; AChange: TChecklistC
 var
   mJob: TChecklistJob;
   mProvider: IAtlasTrackerProvider;
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   mJob := Default(TChecklistJob);
   mJob.Entry := AOwner.FContext.Current;
@@ -313,10 +311,10 @@ begin
     Exit;
   end;
   AOwner.FWriting := True;
-  mFrame := AOwner.FContext.Frame;
-  if mFrame <> nil then
+  mView := AOwner.FContext.View;
+  if mView <> nil then
   begin
-    mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, True);
+    mView.SetFlag(TAtlasIssueFlag.ChecklistBusy, True);
   end;
   AOwner.FContext.ReleaseThreads(False);
   StartWrite(AOwner, mJob);
@@ -424,25 +422,25 @@ begin
   inherited;
 end;
 
-procedure TAtlasIdeIssueChecklists.Prepare(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry);
+procedure TAtlasIdeIssueChecklists.Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
 var
   mProvider: IAtlasTrackerProvider;
 begin
-  AFrame.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
+  AView.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
   // Nur lesbar: Anbieter kann nicht schreiben, oder der Tracker hat in dieser Sitzung abgelehnt.
   mProvider := FContext.ProviderOf(AEntry.Target);
-  AFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, (mProvider = nil) or
+  AView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, (mProvider = nil) or
     not Supports(mProvider, IAtlasTrackerDescriptions) or (FReadOnly.IndexOf(ReadOnlyKey(AEntry)) >= 0));
 end;
 
 procedure TAtlasIdeIssueChecklists.Toggle(AIndex: Integer);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mItem: TAtlasChecklistItem;
 begin
-  mFrame := FContext.Frame;
+  mView := FContext.View;
   // Der Punkt, wie er angezeigt wurde; ChangeChecklist vergleicht ihn mit dem aktuellen Text.
-  if Writable(Self, mFrame) and TAtlasTrackerChecklist.Find(mFrame.State.Details.Description, AIndex, mItem) then
+  if Writable(Self, mView) and TAtlasTrackerChecklist.Find(mView.State.Details.Description, AIndex, mItem) then
   begin
     ChangeChecklist(Self, TChecklistChange.Toggle, mItem, '');
   end;
@@ -452,13 +450,13 @@ procedure TAtlasIdeIssueChecklists.AddTask;
 var
   mText: string;
 begin
-  if not Writable(Self, FContext.Frame) then
+  if not Writable(Self, FContext.View) then
   begin
     Exit;
   end;
   mText := '';
-  if not InputQuery(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd),
-    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
+  if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
+    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
   begin
     Exit;
   end;

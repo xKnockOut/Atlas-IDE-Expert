@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueMedia;
+﻿unit Atlas.IDE.Tracker.Issues.IssueMedia;
 
 // Bilder und Anhänge im Fenster „Atlas-Issue“ (#1264):
 // - Bilder: nur vom Server des Tokens (TAtlasIssuePreview.MayLoad), im
@@ -14,7 +14,8 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.IssueContext;
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIdeIssueMedia = class
@@ -42,17 +43,15 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   System.IOUtils,
   System.StrUtils,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  System.Win.ComObj,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 const
   /// <summary>Anhänge laden länger als eine Abfrage: das Zeitlimit der Vorschau mal diesen Faktor.</summary>
@@ -76,40 +75,16 @@ end;
 
 procedure ImageLoaded(AOwner: TAtlasIdeIssueMedia; AGeneration: Integer; const AUrl: string; const ABytes: TBytes);
 var
-  mFrame: TAtlasIssueFrame;
-  mStream: TBytesStream;
-  mImage: TWICImage;
+  mView: IAtlasIssueView;
 begin
-  mFrame := AOwner.FContext.Frame;
+  mView := AOwner.FContext.View;
   if not AOwner.FContext.Started or (AGeneration <> AOwner.FContext.Generation) or (Length(ABytes) = 0) or
-    (mFrame = nil) then
+    (mView = nil) then
   begin
     Exit;
   end;
-  // PNG, JPEG, GIF, BMP und TIFF über WIC; Unlesbares bleibt ein Link.
-  mImage := TWICImage.Create;
-  mStream := TBytesStream.Create(ABytes);
-  try
-    try
-      mImage.LoadFromStream(mStream);
-    except
-      // Unlesbares Bild (WIC lehnt das Format ab): bleibt ein Link.
-      on E: Exception do
-      begin
-        if not ((E is EInvalidGraphic) or (E is EOleError) or (E is EStreamError)) then
-        begin
-          raise;
-        end;
-        FreeAndNil(mImage);
-      end;
-    end;
-  finally
-    mStream.Free;
-  end;
-  if mImage <> nil then
-  begin
-    mFrame.SetImage(AUrl, mImage);
-  end;
+  // Unlesbares bleibt ein Link (die Ansicht liest PNG, JPEG, GIF, BMP und TIFF).
+  mView.SetImage(AUrl, ABytes);
 end;
 
 /// <summary>Ein Bild laden; False = abgebrochen (keine weiteren).</summary>
@@ -192,7 +167,7 @@ end;
 procedure AttachmentLoaded(AOwner: TAtlasIdeIssueMedia; const AFileName: string; ASucceeded: Boolean;
   const AName: string);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   AOwner.FContext.ReleaseThreads(False);
   if not AOwner.FContext.Started then
@@ -205,10 +180,10 @@ begin
     TAtlasIssuePreview.OpenDownloaded(AFileName);
     Exit;
   end;
-  mFrame := AOwner.FContext.Frame;
-  if mFrame <> nil then
+  mView := AOwner.FContext.View;
+  if mView <> nil then
   begin
-    mFrame.ShowError(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewAttachmentFailed, [AName]),
+    mView.ShowError(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewAttachmentFailed, [AName]),
       TAtlasIssueFix.None);
   end;
 end;

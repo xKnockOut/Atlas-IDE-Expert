@@ -74,7 +74,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 const
   /// <summary>Nachricht an den Frame: Inhalt neu bzw. verknüpftes Issue öffnen, nach dem auslösenden Klick (das
@@ -82,15 +85,15 @@ const
   cWM_ATLAS_ISSUE_DEFERRED = WM_APP + 1264;
 
 type
-  TAtlasIssueFrame = class(TFrame)
+  TAtlasIssueFrame = class(TFrame, IAtlasIssueView)
   private
     /// <summary>Teile des Frames; sie gehören ihm (TComponent) und gehen mit ihm.</summary>
     FChrome: TAtlasIssueChrome;
     FSections: TAtlasIssueSections;
     FDeferred: TAtlasIssueDeferred;
-    FState: TAtlasIssueFrameState;
+    FState: TAtlasIssueViewState;
     FFlags: TAtlasIssueFlags;
-    FEvents: TAtlasIssueFrameEvents;
+    FEvents: TAtlasIssueViewEvents;
     /// <summary>Klick auf Knopf, Label, Liste, Bild, Reiter oder Aktion (Tag: Werkzeug bzw. Teil des Inhalts).
     /// </summary>
     procedure ControlClick(Sender: TObject);
@@ -125,7 +128,7 @@ type
     /// <summary>Hinweis über dem Inhalt ohne Knopf (#1273: „Beschreibung wurde geändert …“).</summary>
     procedure ShowNotice(const AText: string);
     /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
-    procedure SetImage(const AUrl: string; AGraphic: TGraphic);
+    procedure SetImage(const AUrl: string; AGraphic: TGraphic); overload;
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Zusammenfassung zeigen bzw. ändern (#2462); Kind None nimmt sie weg. Bildlauf bleibt.</summary>
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
@@ -148,14 +151,25 @@ type
     procedure SelectTab(ADevelopment: Boolean);
     property Parts: TAtlasIssueFrameParts read GetParts;
     property Content: TAtlasIssueFrameContent read GetContent;
-    property State: TAtlasIssueFrameState read FState;
+    /// <summary>Bilddaten zu AUrl lesen (PNG, JPEG, GIF, BMP, TIFF über WIC) und zeigen; False bei Unlesbarem.
+    /// </summary>
+    function SetImage(const AUrl: string; const AData: TBytes): Boolean; overload;
+    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    function DevelopmentView: IAtlasIssueDevelopmentView;
+    function GetState: TAtlasIssueViewState;
+    function GetFlags: TAtlasIssueFlags;
+    function GetEvents: TAtlasIssueViewEvents;
+    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
+    property State: TAtlasIssueViewState read FState;
     property Flags: TAtlasIssueFlags read FFlags;
-    property Events: TAtlasIssueFrameEvents read FEvents write FEvents;
+    property Events: TAtlasIssueViewEvents read FEvents write FEvents;
   end;
 
 implementation
 
 uses
+  System.Win.ComObj,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -176,7 +190,7 @@ end;
 
 /// <summary>Kommentar senden (#1266), wenn Text da ist und AReady (Issue, Schreibrecht, nicht schon beim Senden).
 /// </summary>
-procedure SendComment(const AEvents: TAtlasIssueFrameEvents; const AText: string; AReady: Boolean);
+procedure SendComment(const AEvents: TAtlasIssueViewEvents; const AText: string; AReady: Boolean);
 begin
   if AReady and (AText <> '') and Assigned(AEvents.Comment) then
   begin
@@ -207,7 +221,7 @@ begin
     FChrome.Parts.Comment.Unbind;
   end;
   TAtlasCalls.Call(FEvents.Hidden);
-  FEvents := Default(TAtlasIssueFrameEvents);
+  FEvents := Default(TAtlasIssueViewEvents);
   inherited;
 end;
 
@@ -625,6 +639,88 @@ begin
   begin
     RunTool(TAtlasIssueTool.Pages);
   end;
+end;
+
+function TAtlasIssueFrame.SetImage(const AUrl: string; const AData: TBytes): Boolean;
+var
+  mStream: TBytesStream;
+  mImage: TWICImage;
+begin
+  Result := False;
+  if Length(AData) = 0 then
+  begin
+    Exit;
+  end;
+  mImage := TWICImage.Create;
+  try
+    mStream := TBytesStream.Create(AData);
+    try
+      try
+        mImage.LoadFromStream(mStream);
+        Result := True;
+      except
+        // Unlesbares Bild (WIC lehnt das Format ab): bleibt ein Link.
+        on E: Exception do
+        begin
+          if not ((E is EInvalidGraphic) or (E is EOleError) or (E is EStreamError)) then
+          begin
+            raise;
+          end;
+        end;
+      end;
+    finally
+      mStream.Free;
+    end;
+    if Result then
+    begin
+      // SetImage übernimmt das Bild.
+      SetImage(AUrl, mImage);
+      mImage := nil;
+    end;
+  finally
+    mImage.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrame.BindComment(const AAssist: IAtlasCommentAssist);
+var
+  mEditor: TAtlasCommentEditor;
+begin
+  mEditor := Parts.Comment;
+  // Der Entwurf des bisherigen Issues bleibt gespeichert; das Feld beginnt leer. Ohne Bindung (Editor aus)
+  // bleibt der Text wie bisher stehen.
+  if mEditor.Assist <> nil then
+  begin
+    mEditor.Unbind;
+    mEditor.SetText('');
+  end;
+  mEditor.Enhanced := AAssist <> nil;
+  mEditor.Bind(AAssist);
+end;
+
+function TAtlasIssueFrame.DevelopmentView: IAtlasIssueDevelopmentView;
+begin
+  Result := Parts.Development;
+end;
+
+function TAtlasIssueFrame.GetState: TAtlasIssueViewState;
+begin
+  Result := FState;
+end;
+
+function TAtlasIssueFrame.GetFlags: TAtlasIssueFlags;
+begin
+  Result := FFlags;
+end;
+
+function TAtlasIssueFrame.GetEvents: TAtlasIssueViewEvents;
+begin
+  Result := FEvents;
+end;
+
+procedure TAtlasIssueFrame.SetEvents(const AEvents: TAtlasIssueViewEvents);
+begin
+  FEvents := AEvents;
 end;
 
 end.

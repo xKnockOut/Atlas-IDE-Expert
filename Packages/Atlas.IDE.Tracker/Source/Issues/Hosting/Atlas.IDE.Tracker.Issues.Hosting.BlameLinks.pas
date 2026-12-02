@@ -105,7 +105,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

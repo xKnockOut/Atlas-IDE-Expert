@@ -16,9 +16,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIssuePreviewProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -47,8 +47,8 @@ type
     destructor Destroy; override;
     /// <summary>Hält den Besitzer am Leben, solange ein Rückruf ihn fängt.</summary>
     function Keep: IInterface;
-    /// <summary>Frame, falls das Fenster existiert.</summary>
-    class function Frame: TAtlasIssueFrame; static;
+    /// <summary>Inhalt des Fensters, falls es existiert; sonst nil.</summary>
+    class function View: IAtlasIssueView; static;
     function ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>Es gibt einen Transport-Hook.</summary>
     function CanTransport: Boolean;
@@ -85,7 +85,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeIssueContext }
 
@@ -118,9 +118,9 @@ begin
   Result := FOwner;
 end;
 
-class function TAtlasIdeIssueContext.Frame: TAtlasIssueFrame;
+class function TAtlasIdeIssueContext.View: IAtlasIssueView;
 begin
-  Result := TAtlasIdeIssueWindow.ExistingFrame;
+  Result := TAtlasTrackerViews.IssueView;
 end;
 
 function TAtlasIdeIssueContext.ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
