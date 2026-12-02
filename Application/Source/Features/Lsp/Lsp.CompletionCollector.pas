@@ -100,10 +100,18 @@ type
     // Deklaration links vom ":=" (0 offen, 1 keine, 2 FAssignTarget).
     FAssignTargetState: Integer;
     FAssignTarget: TResolvedSymbol;
+    FOwnRoutineState: Integer;
+    FOwnRoutine: string;
     function IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>ASymbol ist die Funktion, deren Ergebnis gerade zugewiesen wird ("Result :=" bzw. "Name :=" in
+    /// ihrem Rumpf): ein Aufruf ohne Argumente wäre Rekursion, kein passender Wert (#3435).</summary>
+    function IsOwnFunction(const ASymbol: TResolvedSymbol): Boolean;
     function DescendantKeys: TDictionary<string, Boolean>;
     function TargetAlreadyAssigned: Boolean;
     function MemberFits(const AMember: TResolvedSymbol): Boolean;
+    /// <summary>Einziger Klassen- oder Interfacetyp AName im Index (oberste Ebene); leer, wenn keiner oder mehrere.
+    /// </summary>
+    function UniqueIndexType(const AName: string): TResolvedSymbol;
     function ExpectedTarget(out ATarget: TResolvedSymbol): Boolean;
     function TypeEntryFits(const AType: TResolvedSymbol): Boolean;
     function AtValuePosition: Boolean;
@@ -316,6 +324,38 @@ begin
   end;
 end;
 
+function TCompletionCollector.UniqueIndexType(const AName: string): TResolvedSymbol;
+var
+  mLocation: TSymbolLocation;
+  mUnit: TUnitIndex;
+  mFound: Boolean;
+begin
+  Result := TResolvedSymbol.Empty;
+  if (FRequest.Index = nil) or (Pos('.', AName) > 0) then
+  begin
+    Exit;
+  end;
+  mFound := False;
+  for mLocation in FRequest.Index.FindSymbols(AName) do
+  begin
+    if not (mLocation.Symbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) or
+      (mLocation.Symbol.Container <> '') or not SameText(mLocation.Symbol.Name, AName) then
+    begin
+      Continue;
+    end;
+    // Mehrdeutig (gleicher Name in mehreren Units): keine Passung statt einer geratenen.
+    if mFound then
+    begin
+      Exit(TResolvedSymbol.Empty);
+    end;
+    if FRequest.Index.FindUnit(mLocation.UnitName, mUnit) then
+    begin
+      Result := TResolvedSymbol.FromIndex(mUnit, mLocation.Symbol);
+      mFound := True;
+    end;
+  end;
+end;
+
 function TCompletionCollector.ExpectedTarget(out ATarget: TResolvedSymbol): Boolean;
 var
   mName: string;
@@ -333,6 +373,11 @@ begin
     begin
       mSymbol := FRequest.Resolver.ResolveChain(FRequest.Tree, FRequest.FileName, mName.Split(['.']),
         FContext.Offset);
+      // Unit des erwarteten Typs nicht in uses (mList: TStrings ohne System.Classes): Typ über den Index (#3435).
+      if not mSymbol.Found then
+      begin
+        mSymbol := UniqueIndexType(mName);
+      end;
       if mSymbol.Found and (mSymbol.SymbolKind = TIndexSymbolKind.ClassType) and
         FRequest.Resolver.Queries.ClassRefTarget(mSymbol, mRef) then
       begin
@@ -527,6 +572,43 @@ begin
   // Gleiche Deklaration (Datei und Stelle), nicht nur gleicher Name: ein verdecktes globales mList bleibt passend.
   Result := (FAssignTargetState = 2) and SameText(ASymbol.FileName, FAssignTarget.FileName) and
     (TTextPosition.Compare(ASymbol.SelectionRange.StartPos, FAssignTarget.SelectionRange.StartPos) = 0);
+end;
+
+function TCompletionCollector.IsOwnFunction(const ASymbol: TResolvedSymbol): Boolean;
+var
+  mChain: TArray<string>;
+  mOffset: Integer;
+  mSymbol: TIndexSymbol;
+  mName: string;
+begin
+  if FOwnRoutineState = 0 then
+  begin
+    FOwnRoutineState := 1;
+    if (FRequest.Tree <> nil) and (FRequest.Resolver <> nil) then
+    begin
+      mChain := AssignTargetChain(FRequest.Tree.Tokens, FRequest.Position, mOffset);
+      // Innerste Funktion, in deren Rumpf die Stelle steht.
+      mName := '';
+      for mSymbol in FRequest.Resolver.ExtractedUnit(FRequest.Tree, FRequest.FileName).Symbols do
+      begin
+        if (mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine]) and (mSymbol.TypeName <> '') and
+          (mSymbol.Range.StartPos.Line < FRequest.Position.Line) and
+          (mSymbol.Range.EndPos.Line >= FRequest.Position.Line) then
+        begin
+          mName := mSymbol.Name;
+        end;
+      end;
+      mName := Copy(mName, LastDelimiter('.', mName) + 1, MaxInt);
+      if (mName <> '') and (Length(mChain) = 1) and (SameText(mChain[0], 'Result') or SameText(mChain[0], mName))
+        then
+      begin
+        FOwnRoutine := mName;
+        FOwnRoutineState := 2;
+      end;
+    end;
+  end;
+  Result := (FOwnRoutineState = 2) and (ASymbol.SymbolKind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine])
+    and SameText(ASymbol.Name, FOwnRoutine) and SameText(ASymbol.FileName, FRequest.FileName);
 end;
 
 function TCompletionCollector.TargetAlreadyAssigned: Boolean;
@@ -1112,7 +1194,7 @@ begin
   end;
   // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
   mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType) and
-    not IsAssignTarget(ASymbol);
+    not IsAssignTarget(ASymbol) and not IsOwnFunction(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;
