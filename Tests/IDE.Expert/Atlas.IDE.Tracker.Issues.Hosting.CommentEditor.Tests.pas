@@ -60,6 +60,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.IssueViewRules,
   System.SysUtils,
   System.Classes,
   System.UITypes,
@@ -75,7 +77,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 type
   /// <summary>Assist mit festen Antworten, sofort im selben Aufruf.</summary>
@@ -96,6 +99,22 @@ type
     procedure SaveDraft(const AText: string);
     procedure DeleteDraft;
   end;
+
+/// <summary>Entscheidungen der Vorschau wie im Fenster.</summary>
+function ViewRules: IAtlasIssueViewRules;
+begin
+  Result := TAtlasIssueViewRules.Create;
+end;
+
+/// <summary>Frame mit den Entscheidungen der Vorschau, wie ihn die Steuerung anbindet.</summary>
+function NewFrame(AHost: TForm): TAtlasIssueFrame;
+var
+  mRules: IAtlasIssueViewRules;
+begin
+  mRules := ViewRules;
+  Result := TAtlasIssueFrame.Create(AHost);
+  Result.SetRules(mRules);
+end;
 
 { TFakeAssist }
 
@@ -508,7 +527,7 @@ begin
   mAssist := TFakeAssist.Create;
   mRef := mAssist;
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     Assert.AreSame(mFrame.Parts.Comment.Memo, mFrame.Parts.CommentEdit);
     mFrame.Parts.Comment.Bind(mRef);

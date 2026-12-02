@@ -61,6 +61,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.EndPullRows,
@@ -256,7 +257,11 @@ type
 
   /// <summary>Beenden- und Zustandsdialog als Fenster (IAtlasWorkflowDialogs).</summary>
   TAtlasWorkflowDialogs = class(TInterfacedObject, IAtlasWorkflowDialogs)
+  private
+    FCommentRules: IAtlasCommentRules;
   public
+    /// <summary>ACommentRules: Entscheidungen der Kommentarfelder beider Dialoge.</summary>
+    constructor Create(const ACommentRules: IAtlasCommentRules);
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
@@ -1430,21 +1435,35 @@ end;
 
 { TAtlasWorkflowDialogs }
 
+constructor TAtlasWorkflowDialogs.Create(const ACommentRules: IAtlasCommentRules);
+begin
+  inherited Create;
+  FCommentRules := ACommentRules;
+end;
+
+/// <summary>Dialog vorbereiten: Regeln des Kommentarfelds, dann APrepare der Steuerung. Eigene Routine, damit die
+/// Methodenreferenz nur ihre Parameter hält.</summary>
+function EndPrepare(const ARules: IAtlasCommentRules; const APrepare: TAtlasEndPrepared):
+  TProc<TAtlasTrackerEndDialog>;
+begin
+  Result :=
+    procedure(ADialog: TAtlasTrackerEndDialog)
+    begin
+      ADialog.Parts.Editor.Rules := ARules;
+      if Assigned(APrepare) then
+      begin
+        APrepare(ADialog);
+      end;
+    end;
+end;
+
 function TAtlasWorkflowDialogs.EndIssue(const ARequest: TAtlasTrackerEndRequest;
   const AOnSend: TAtlasTrackerEndSendEvent; const APrepare: TAtlasEndPrepared;
   out AOutcome: TAtlasTrackerEndOutcome): Boolean;
 var
   mPrepare: TProc<TAtlasTrackerEndDialog>;
 begin
-  mPrepare := nil;
-  if Assigned(APrepare) then
-  begin
-    mPrepare :=
-      procedure(ADialog: TAtlasTrackerEndDialog)
-      begin
-        APrepare(ADialog);
-      end;
-  end;
+  mPrepare := EndPrepare(FCommentRules, APrepare);
   Result := TAtlasTrackerEndDialog.Execute(ARequest, AOnSend, mPrepare, AOutcome);
 end;
 
@@ -1457,6 +1476,7 @@ begin
   AComment := '';
   mDialog := TAtlasTrackerStateDialog.CreateDialog(nil, AKey, ACaptions, -1);
   try
+    mDialog.Editor.Rules := FCommentRules;
     mDialog.Editor.Enhanced := AAssist <> nil;
     mDialog.Editor.Bind(AAssist);
     Result := mDialog.ShowModal = mrOk;

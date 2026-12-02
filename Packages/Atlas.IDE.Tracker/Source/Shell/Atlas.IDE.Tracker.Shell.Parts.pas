@@ -101,6 +101,8 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Contract.Services;
 
 const
@@ -731,14 +733,17 @@ end;
 
 /// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
 function Windows: TAtlasTrackerWindows;
+var
+  mCommentRules: IAtlasCommentRules;
 begin
+  mCommentRules := TAtlasCommentRules.Create;
   Result := Default(TAtlasTrackerWindows);
   Result.Board := TAtlasBoardWindowView.Create;
   Result.Flow := TAtlasFlowWindowView.Create;
   Result.Prompts := TAtlasTrackerPrompts.Create;
   Result.Host := TAtlasTrackerHost.Create;
   Result.Time := TAtlasTimeDialogs.Create;
-  Result.Workflow := TAtlasWorkflowDialogs.Create;
+  Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);

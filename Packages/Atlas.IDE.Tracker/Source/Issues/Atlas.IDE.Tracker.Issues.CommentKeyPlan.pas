@@ -12,15 +12,10 @@
 interface
 
 uses
-  System.Classes;
+  System.Classes,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 type
-  /// <summary>Was eine Taste im Feld auslöst.</summary>
-  {$SCOPEDENUMS ON}
-  TAtlasCommentKey = (None, Send, Cancel, Up, Down, PageUp, PageDown, Accept, CloseList, Snippets, Bold, Italic,
-    Code, LeaveWord);
-  {$SCOPEDENUMS OFF}
-
   TAtlasCommentKeyPlan = record
   public const
     // Virtuelle Tastencodes wie in Windows (VK_…); System.UITypes von FPC kennt sie nicht.

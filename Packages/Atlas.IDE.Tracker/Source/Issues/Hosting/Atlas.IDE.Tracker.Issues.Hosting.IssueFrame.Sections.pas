@@ -19,8 +19,6 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
@@ -39,6 +37,7 @@ type
     /// <summary>Zustand und Schalter des laufenden bzw. letzten Build.</summary>
     FState: TAtlasIssueViewState;
     FFlags: TAtlasIssueFlags;
+    FRules: IAtlasIssueViewRules;
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
     procedure PrepareTasks(ADoc: TAtlasIssueDocBox);
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
@@ -89,6 +88,8 @@ type
     function ScrollToTasks: Boolean;
     property Content: TAtlasIssueFrameContent read FContent;
     property Layout: TAtlasIssueLayout read FLayout;
+    /// <summary>Entscheidungen der Ansicht; ohne baut Build keinen Inhalt.</summary>
+    property Rules: IAtlasIssueViewRules read FRules write FRules;
   end;
 
 implementation
@@ -99,7 +100,6 @@ uses
   Winapi.Windows,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
@@ -201,6 +201,7 @@ begin
   FContent.Docs.Free;
   FLayout.Free;
   FOnLink := nil;
+  FRules := nil;
   inherited;
 end;
 
@@ -227,6 +228,7 @@ begin
   FLayout.Place(Result);
   Result.SetDoc(ASegment.Doc, FLayout.ContentColors, FLayout.Mono);
   Result.OnLink := FOnLink;
+  Result.Rules := FRules;
   FContent.Docs.Add(Result);
 end;
 
@@ -258,7 +260,7 @@ var
 begin
   mImage := TAtlasIssueImageBox.Create(FLayout.Owner);
   FLayout.Place(mImage);
-  mImage.Url := TAtlasIssuePreview.ImageUrl(FState.Details, ASegment.Image.Url);
+  mImage.Url := FRules.ImageUrl(FState.Details, ASegment.Image.Url);
   mImage.Alt := ASegment.Image.Text;
   if mImage.Alt = '' then
   begin
@@ -275,7 +277,7 @@ var
   mSegment: TAtlasMarkdownSegment;
   mDoc: TAtlasIssueDocBox;
 begin
-  for mSegment in TAtlasTrackerMarkdown.Segments(AText, ATasks) do
+  for mSegment in FRules.Segments(AText, ATasks) do
   begin
     if mSegment.Kind <> TAtlasMarkdownSegmentKind.Doc then
     begin
@@ -300,7 +302,7 @@ var
 begin
   mTexts := nil;
   mHints := nil;
-  for mBadge in TAtlasIssuePreview.Badges(FState.Details) do
+  for mBadge in FRules.Badges(FState.Details) do
   begin
     BadgeText(mBadge, FState.Now, mText, mHint);
     mTexts := mTexts + [mText];
@@ -508,14 +510,14 @@ begin
     Exit;
   end;
   FLayout.AddSection(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewComments, [Length(mComments)]));
-  mAnchor := TAtlasIssuePreview.CommentAt(mComments, FState.Anchor);
+  mAnchor := FRules.CommentAt(mComments, FState.Anchor);
   // Der neue Kommentar einer Meldung liegt bei den eingeklappten: aufklappen.
   if (mAnchor >= 0) and
-    (mAnchor < TAtlasIssuePreview.CollapsedComments(Length(mComments), FState.CommentsExpanded)) then
+    (mAnchor < FRules.CollapsedComments(Length(mComments), FState.CommentsExpanded)) then
   begin
     FState.CommentsExpanded := True;
   end;
-  mCollapsed := TAtlasIssuePreview.CollapsedComments(Length(mComments), FState.CommentsExpanded);
+  mCollapsed := FRules.CollapsedComments(Length(mComments), FState.CommentsExpanded);
   AddOlder(mCollapsed);
   for mIndex := mCollapsed to High(mComments) do
   begin
@@ -639,7 +641,7 @@ var
   mTree: TTreeView;
   mWrite: Boolean;
 begin
-  mHasGroups := TAtlasIssueLinkText.HasGroups(FState.Details.Links);
+  mHasGroups := TAtlasIssueLinkText.HasGroups(FRules, FState.Details.Links);
   mWrite := TAtlasIssueFlag.CanWriteLinks in FFlags;
   if not mHasGroups and not mWrite then
   begin
@@ -663,7 +665,7 @@ begin
   mTree.Color := TColor(FLayout.Colors.Surface);
   mTree.Font.Color := TColor(FLayout.Colors.Text);
   FContent.LinkTree := mTree;
-  TAtlasIssueLinkText.FillTree(mTree, FState.Details.Links, FContent.TreeLinks);
+  TAtlasIssueLinkText.FillTree(FRules, mTree, FState.Details.Links, FContent.TreeLinks);
   mTree.Tag := cAtlasIssuePartTag + Ord(TAtlasIssuePart.LinkTree);
   mTree.OnClick := FLayout.OnClick;
   mTree.OnKeyDown := ListKeyDown;
@@ -694,7 +696,7 @@ begin
   FLayout.BeginUpdate;
   try
     ClearContent;
-    if FState.HasDetails then
+    if FState.HasDetails and (FRules <> nil) then
     begin
       BuildDetails;
     end;
@@ -712,7 +714,7 @@ begin
   mProgress := TAtlasChecklistProgress.Create(0, 0);
   if TAtlasIssueFlag.Checklists in FFlags then
   begin
-    mProgress := TAtlasTrackerChecklist.Progress(FState.Details.Description);
+    mProgress := FRules.ChecklistProgress(FState.Details.Description);
   end;
   AddHeader(mProgress);
   AddSummary;
@@ -849,8 +851,7 @@ begin
     Exit;
   end;
   FLayout.ScrollTo(FContent.AnchorLabel);
-  Result := FState.Details.Comments[FContent.AnchorComment].Created >=
-    FState.Anchor - TAtlasIssuePreview.cAnchorSlackMs / MSecsPerDay;
+  Result := FRules.IsNew(FState.Details.Comments[FContent.AnchorComment], FState.Anchor);
 end;
 
 function TAtlasIssueSections.ScrollToTasks: Boolean;
