@@ -92,7 +92,7 @@
   "Packages/Atlas.IDE.Editor/Source/IDE/Signature/Atlas.IDE.Signature.Editor.pas": 1,
   "Packages/Atlas.IDE.Search/Source/IDE/Atlas.IDE.Search.Commands.pas": 3,
   "Packages/Atlas.IDE.Search/Source/IDE/UnitSearch/Atlas.IDE.UnitSearch.Commands.pas": 2,
-  "Packages/Atlas.IDE.Tests/Source/Core/Atlas.Core.Tests.ProjectChoice.pas": 1,
+  "Packages/Atlas.IDE.Tests/Source/Testing/Atlas.IDE.Tests.Testing.ProjectChoice.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Core/Atlas.Core.Tracker.CommentEditor.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Core/Atlas.Core.Tracker.GitHubBoards.pas": 2,
   "Packages/Atlas.IDE.Tracker/Source/Core/Atlas.Core.Tracker.Links.pas": 21,

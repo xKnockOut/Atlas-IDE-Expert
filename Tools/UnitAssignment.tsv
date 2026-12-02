@@ -134,7 +134,6 @@ Atlas.IDE.Base	Atlas.Core.EditorServices.CrumbCard	Core/EditorServices/Atlas.Cor
 Atlas.IDE.Base	Atlas.Core.EditorServices.ExitPointAsk	Core/EditorServices/Atlas.Core.EditorServices.ExitPointAsk.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.ExitPoints	Core/EditorServices/Atlas.Core.EditorServices.ExitPoints.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.GutterMarks	Core/EditorServices/Atlas.Core.EditorServices.GutterMarks.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.EditorServices.LineItems	Core/EditorServices/Atlas.Core.EditorServices.LineItems.pas	Ordner `Core/Editor`; Eintrag einer Editorzeile finden (Metrik-Lens, Marke „getestet von“)
 Atlas.IDE.Base	Atlas.Core.EditorServices.MethodAnchor	Core/EditorServices/Atlas.Core.EditorServices.MethodAnchor.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.Metrics	Core/EditorServices/Atlas.Core.EditorServices.Metrics.pas	Ordner `Core/Editor`; Antwort von `atlas.server.metrics` für Statusleiste, Metrikbericht und Metrik-Lens (#1756)
 Atlas.IDE.Base	Atlas.Core.EditorServices.NavHistory	Core/EditorServices/Atlas.Core.EditorServices.NavHistory.pas	Ordner `Core/Editor`
@@ -1345,99 +1344,6 @@ Atlas.IDE.Search	Atlas.UI.Search.Strings	UI/Atlas.UI.Search.Strings.pas	Texte de
 Atlas.IDE.Search	Atlas.UI.UnitSearch.Data	UI/UnitSearch/Atlas.UI.UnitSearch.Data.pas	Ordner `UI/UnitSearch`
 Atlas.IDE.Search	Atlas.UI.UnitSearch.Painter	UI/UnitSearch/Atlas.UI.UnitSearch.Painter.pas	Ordner `UI/UnitSearch`
 Atlas.IDE.Search	Atlas.UI.UnitSearch.Window	UI/UnitSearch/Atlas.UI.UnitSearch.Window.pas	Ordner `UI/UnitSearch`
-Atlas.IDE.Tests	Atlas.Core.Tests.AffectedHook	Core/Atlas.Core.Tests.AffectedHook.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Approval	Core/Atlas.Core.Tests.Approval.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.AssertLine	Core/Atlas.Core.Tests.AssertLine.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.BoundaryCases	Core/Atlas.Core.Tests.BoundaryCases.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.CaseTable	Core/Atlas.Core.Tests.CaseTable.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Compare	Core/Atlas.Core.Tests.Compare.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Contract	Core/Atlas.Core.Tests.Contract.pas	Vertrag des Schattenprojekts im Mutationslauf (IAtlasMutationShadowProject), #1443
-Atlas.IDE.Tests	Atlas.Core.Tests.Coverage	Core/Atlas.Core.Tests.Coverage.pas	Ordner `Core`; Testabdeckung (#275)
-Atlas.IDE.Tests	Atlas.Core.Tests.CoveredBy	Core/Atlas.Core.Tests.CoveredBy.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Debug	Core/Atlas.Core.Tests.Debug.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Durations	Core/Atlas.Core.Tests.Durations.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Explorer	Core/Atlas.Core.Tests.Explorer.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Flaky	Core/Atlas.Core.Tests.Flaky.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.FromDebugStop	Core/Atlas.Core.Tests.FromDebugStop.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.LastRun	Core/Atlas.Core.Tests.LastRun.pas	Ordner `Core`; letzter Testlauf für KI-Assistenten ohne VCL (#2409)
-Atlas.IDE.Tests	Atlas.Core.Tests.Leaks	Core/Atlas.Core.Tests.Leaks.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.LeakSetup	Core/Atlas.Core.Tests.LeakSetup.pas	Ordner `Core`; Stand und Plan von „Leckprüfung einrichten …“ ohne VCL (#1880)
-Atlas.IDE.Tests	Atlas.Core.Tests.Lens	Core/Atlas.Core.Tests.Lens.pas	Ordner `Core`; Marken der Code Lens ohne VCL (#1967)
-Atlas.IDE.Tests	Atlas.Core.Tests.ListFile	Core/Atlas.Core.Tests.ListFile.pas	Ordner `Core`; Ablage „nur für mich“ der Testlisten (#2167)
-Atlas.IDE.Tests	Atlas.Core.Tests.Lists	Core/Atlas.Core.Tests.Lists.pas	Ordner `Core`; Testlisten: Regeln, Mitglieder, Argumente eines Laufs, JSON (#2167)
-Atlas.IDE.Tests	Atlas.Core.Tests.ListText	Core/Atlas.Core.Tests.ListText.pas	Ordner `Core`; Beschreibung und Prüfung einer Testliste (#2167)
-Atlas.IDE.Tests	Atlas.Core.Tests.ListView	Core/Atlas.Core.Tests.ListView.pas	Ordner `Core`; Testlisten im Baum des Fensters „Atlas-Tests“ (#2167)
-Atlas.IDE.Tests	Atlas.Core.Tests.Log	Core/Atlas.Core.Tests.Log.pas	Ordner `Core`; Protokoll je Test (#2168)
-Atlas.IDE.Tests	Atlas.Core.Tests.Mutants	Core/Atlas.Core.Tests.Mutants.pas	Ordner `Core`; Mutanten anwenden, Prüfsumme der Routine (#1460)
-Atlas.IDE.Tests	Atlas.Core.Tests.MutationFlow	Core/Atlas.Core.Tests.MutationFlow.pas	Ordner `Core`; Ablauf des Mutationslaufs, Vertrag `IAtlasMutationShadowProject` (#1967)
-Atlas.IDE.Tests	Atlas.Core.Tests.MutationPlan	Core/Atlas.Core.Tests.MutationPlan.pas	Ordner `Core`; Auswahl des Mutationslaufs (#1460)
-Atlas.IDE.Tests	Atlas.Core.Tests.MutationResults	Core/Atlas.Core.Tests.MutationResults.pas	Ordner `Core`; Ergebnisse des Mutationslaufs (#1460)
-Atlas.IDE.Tests	Atlas.Core.Tests.MutationShadow	Core/Atlas.Core.Tests.MutationShadow.pas	Ordner `Core`; Schattenprojekt des Mutationslaufs (#1460)
-Atlas.IDE.Tests	Atlas.Core.Tests.OnSave	Core/Atlas.Core.Tests.OnSave.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.ProjectChoice	Core/Atlas.Core.Tests.ProjectChoice.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Run	Core/Atlas.Core.Tests.Run.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.Series	Core/Atlas.Core.Tests.Series.pas	Ordner `Core`; Serien N-mal bzw. zufällige Reihenfolge (#1782)
-Atlas.IDE.Tests	Atlas.Core.Tests.Stale	Core/Atlas.Core.Tests.Stale.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.StatusField	Core/Atlas.Core.Tests.StatusField.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.UnitMatch	Core/Atlas.Core.Tests.UnitMatch.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.Core.Tests.UnitScans	Core/Atlas.Core.Tests.UnitScans.pas	Ordner `Core`; gelesene Testunits des Fensters „Atlas-Tests“ mit Zwischenspeicher je Änderungszeit
-Atlas.IDE.Tests	Atlas.Core.Tests.Untested	Core/Atlas.Core.Tests.Untested.pas	Ordner `Core`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Adapters.Module	IDE/Atlas.IDE.Tests.Adapters.Module.pas	Modulklasse der Tests: IAtlasModule, Befehle, Menüeinträge, Tasten, Einstellungen, Thema
-Atlas.IDE.Tests	Atlas.IDE.Tests.Adapters.MutationShadowProject	IDE/Atlas.IDE.Tests.Adapters.MutationShadowProject.pas	Schattenprojekt des Mutationslaufs in der IDE (IAtlasMutationShadowProject), #1443
-Atlas.IDE.Tests	Atlas.IDE.Tests.Adapters.Runs	IDE/Atlas.IDE.Tests.Adapters.Runs.pas	IAtlasTestRunner, IAtlasTestsSource, Tests nach dem Build und beim Speichern
-Atlas.IDE.Tests	Atlas.IDE.Tests.Adapters.Values	IDE/Atlas.IDE.Tests.Adapters.Values.pas	IAtlasTestValues über den Vergleich des letzten Laufs
-Atlas.IDE.Tests	Atlas.IDE.Tests.Affected	IDE/Atlas.IDE.Tests.Affected.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.ApprovalFiles	IDE/Atlas.IDE.Tests.ApprovalFiles.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.BoundaryCases	IDE/Atlas.IDE.Tests.BoundaryCases.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.CaseTable	IDE/Atlas.IDE.Tests.CaseTable.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Compare	IDE/Atlas.IDE.Tests.Compare.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition	IDE/Atlas.IDE.Tests.Composition.pas	Anmeldung des Moduls `atlas.tests`, #1455
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition.Cases	IDE/Atlas.IDE.Tests.Composition.Cases.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition.Coverage	IDE/Atlas.IDE.Tests.Composition.Coverage.pas	Ordner `IDE`; Testabdeckung und Mutationslauf, von der Composition gestartet
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition.Explorer	IDE/Atlas.IDE.Tests.Composition.Explorer.pas	Ordner `IDE`; Fenster „Atlas-Tests“, Testlisten und Teststand, von der Composition gestartet
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition.Hooks	IDE/Atlas.IDE.Tests.Composition.Hooks.pas	Haken des Testläufers (Build, Probleme, Zusammenfassung), von der Composition gesetzt
-Atlas.IDE.Tests	Atlas.IDE.Tests.Composition.Results	IDE/Atlas.IDE.Tests.Composition.Results.pas	Ordner `IDE`; Auswertungen nach dem Lauf (veraltete, letzter Lauf, Vergleich, langsamste), von der Composition gestartet
-Atlas.IDE.Tests	Atlas.IDE.Tests.Coverage	IDE/Atlas.IDE.Tests.Coverage.pas	Ordner `IDE`; Testabdeckung in der Rinne (#275)
-Atlas.IDE.Tests	Atlas.IDE.Tests.CoveredBy	IDE/Atlas.IDE.Tests.CoveredBy.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.CoveredByList	IDE/Atlas.IDE.Tests.CoveredByList.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Debug	IDE/Atlas.IDE.Tests.Debug.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Explorer	IDE/Atlas.IDE.Tests.Explorer.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.ExplorerLog	IDE/Atlas.IDE.Tests.ExplorerLog.pas	Ordner `IDE`; Protokoll je Test (#2168)
-Atlas.IDE.Tests	Atlas.IDE.Tests.ExplorerTicker	IDE/Atlas.IDE.Tests.ExplorerTicker.pas	Ordner `IDE`; Zeitgeber des Fensters „Atlas-Tests“
-Atlas.IDE.Tests	Atlas.IDE.Tests.ExplorerWindow	IDE/Atlas.IDE.Tests.ExplorerWindow.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Flaky	IDE/Atlas.IDE.Tests.Flaky.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.FromDebugStop	IDE/Atlas.IDE.Tests.FromDebugStop.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.LastRun	IDE/Atlas.IDE.Tests.LastRun.pas	Ordner `IDE`; Ablage des letzten Testlaufs (#2409)
-Atlas.IDE.Tests	Atlas.IDE.Tests.LeakSetup	IDE/Atlas.IDE.Tests.LeakSetup.pas	Ordner `IDE`; Befehl „Leckprüfung einrichten …“ (#1880)
-Atlas.IDE.Tests	Atlas.IDE.Tests.Lens	IDE/Atlas.IDE.Tests.Lens.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Lists	IDE/Atlas.IDE.Tests.Lists.pas	Ordner `IDE`; Testlisten laden, speichern, ausführen (#2167)
-Atlas.IDE.Tests	Atlas.IDE.Tests.Mutation	IDE/Atlas.IDE.Tests.Mutation.pas	Ordner `IDE`; Mutationslauf in der IDE (#1460)
-Atlas.IDE.Tests	Atlas.IDE.Tests.MutationMarks	IDE/Atlas.IDE.Tests.MutationMarks.pas	Ordner `IDE`; Ergebnisse des Mutationslaufs in der Rinne (#1460)
-Atlas.IDE.Tests	Atlas.IDE.Tests.MutationShadowProject	IDE/Atlas.IDE.Tests.MutationShadowProject.pas	Ordner `IDE`; was das Schattenprojekt des Mutationslaufs vom Lauf braucht und seine Fabrik (#1967)
-Atlas.IDE.Tests	Atlas.IDE.Tests.OnSave	IDE/Atlas.IDE.Tests.OnSave.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Output	IDE/Atlas.IDE.Tests.Output.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Projects	IDE/Atlas.IDE.Tests.Projects.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Runner	IDE/Atlas.IDE.Tests.Runner.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Series	IDE/Atlas.IDE.Tests.Series.pas	Ordner `IDE`; Befehle „N-mal ausführen …“, zufällige Reihenfolge (#1782)
-Atlas.IDE.Tests	Atlas.IDE.Tests.Slowest	IDE/Atlas.IDE.Tests.Slowest.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.Stale	IDE/Atlas.IDE.Tests.Stale.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.StatusField	IDE/Atlas.IDE.Tests.StatusField.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.UnitCommands	IDE/Atlas.IDE.Tests.UnitCommands.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.UntestedMark	IDE/Atlas.IDE.Tests.UntestedMark.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.IDE.Tests.UntestedProject	IDE/Atlas.IDE.Tests.UntestedProject.pas	Ordner `IDE`
-Atlas.IDE.Tests	Atlas.UI.Tests.BoundaryCases	UI/Atlas.UI.Tests.BoundaryCases.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.CaseTable	UI/Atlas.UI.Tests.CaseTable.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.Compare	UI/Atlas.UI.Tests.Compare.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.ExplorerDetails	UI/Atlas.UI.Tests.ExplorerDetails.pas	Ordner `UI`; Einzelheiten und Protokoll (#2168)
-Atlas.IDE.Tests	Atlas.UI.Tests.ExplorerFrame	UI/Atlas.UI.Tests.ExplorerFrame.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.FromDebugStop	UI/Atlas.UI.Tests.FromDebugStop.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.LeakSetup	UI/Atlas.UI.Tests.LeakSetup.pas	Ordner `UI`; Dialog „Leckprüfung einrichten …“ (#1880)
-Atlas.IDE.Tests	Atlas.UI.Tests.ListBar	UI/Atlas.UI.Tests.ListBar.pas	Ordner `UI`; Reiter und Menüs der Testlisten (#2167)
-Atlas.IDE.Tests	Atlas.UI.Tests.ListDialog	UI/Atlas.UI.Tests.ListDialog.pas	Ordner `UI`; Dialog einer Testliste (#2167)
-Atlas.IDE.Tests	Atlas.UI.Tests.SeriesMenu	UI/Atlas.UI.Tests.SeriesMenu.pas	Ordner `UI`; Kontextmenü und Anzahl der Serien (#1782)
-Atlas.IDE.Tests	Atlas.UI.Tests.SettingsSection	UI/Atlas.UI.Tests.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Tests	Atlas.UI.Tests.Slowest	UI/Atlas.UI.Tests.Slowest.pas	Ordner `UI`
-Atlas.IDE.Tests	Atlas.UI.Tests.Strings	UI/Atlas.UI.Tests.Strings.pas	Texte des Moduls (Tests), Sprache von Base, #1455
 Atlas.IDE.Tracker	Atlas.Core.Ci.Contract	Core/Ci/Atlas.Core.Ci.Contract.pas	Ordner `Core/Ci`
 Atlas.IDE.Tracker	Atlas.Core.Ci.Internals.Addresses	Core/Ci/Atlas.Core.Ci.Internals.Addresses.pas	Ordner `Core/Ci`
 Atlas.IDE.Tracker	Atlas.Core.Ci.Providers.Credentials	Core/Ci/Atlas.Core.Ci.Providers.Credentials.pas	Ordner `Core/Ci`, Rolle Providers: Anmeldespeicher für den eigenen Vertrag `IAtlasCiCredentialStore`, #1443
