@@ -281,8 +281,7 @@ uses
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.VersionControl.Repository.Internals.SvnLayout;
+  Atlas.VersionControl.Repository.BranchPlan;
 
 const
   cStartNames: array[TAtlasIssueStart] of string = ('branch', 'remember');
@@ -431,19 +430,12 @@ end;
 
 procedure TAtlasIssueStartRun.CheckoutExisting(const ASvn: TAtlasVcsSvnBranchOptions);
 var
-  mUrl, mPath, mFolder: string;
+  mPath, mFolder: string;
   mStep: TAtlasVcsBranchStep;
 begin
-  mUrl := '';
   Outcome.Reason := TAtlasVcsOutcome.Ok;
-  if TAtlasSvnLayout.NeedsRoot(ASvn.Location) then
-  begin
-    Outcome.Reason := Branching.RepositoryPath(mUrl);
-  end;
-  mFolder := TAtlasSvnLayout.CheckoutFolder(ASvn.CheckoutFolder, Vcs.WorkingCopy.Root, ASvn.Project, Request.Name,
-    ASvn.Key);
-  if (Outcome.Reason <> TAtlasVcsOutcome.Ok) or (mFolder = '') or
-    not TAtlasSvnLayout.Resolve(ASvn, mUrl, Request.Name, mPath) then
+  if not TAtlasVcsBranchPlan.SvnCheckoutTarget(Branching, Vcs.WorkingCopy.Root, ASvn, Request.Name, mPath,
+    mFolder) then
   begin
     Outcome.Reason := TAtlasVcsOutcome.Failed;
     Exit;
