@@ -29,7 +29,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasLearnedText = (Command, Title, Intro, Empty, NoServer, ColumnTrigger, ColumnFollow, ColumnShare, ColumnCount,
+  TAtlasLearnedText = (Title, Intro, Empty, NoServer, ColumnTrigger, ColumnFollow, ColumnShare, ColumnCount,
     ColumnOrigin, ColumnUsed, OriginProject, OriginTeam, Used, Forget, GoToExample, Close);
 {$SCOPEDENUMS OFF}
 
@@ -107,7 +107,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasLearnedText] of string = (
-    ('Gelernte Vorschläge anzeigen …', 'Gelernte Vorschläge',
+    ('Gelernte Vorschläge',
       'Was im Projekt meist auf einen Auslöser folgt. Das Kästchen schaltet ein Muster ab, „Vergessen“ löscht, wie ' +
       'oft es übernommen oder verworfen wurde.',
       'Noch keine Muster ab zwei Stellen. Atlas lernt beim Indizieren aus dem Projekt und aus suggestions.patterns ' +
@@ -115,7 +115,7 @@ const
       'Die Liste ist nicht verfügbar: Der Atlas-Server läuft nicht oder antwortet nicht.',
       'Auslöser', 'Folge', 'Anteil', 'Stellen', 'Herkunft', 'Genutzt', 'Projekt', 'atlas.json',
       '%d× übernommen, %d× verworfen', 'Vergessen', 'Zum Beleg', 'Schließen'),
-    ('Show learned suggestions …', 'Learned suggestions',
+    ('Learned suggestions',
       'What usually follows a trigger in the project. The check box turns a pattern off, "Forget" clears how often ' +
       'it was accepted or discarded.',
       'No patterns with two or more places yet. Atlas learns while indexing the project and from ' +

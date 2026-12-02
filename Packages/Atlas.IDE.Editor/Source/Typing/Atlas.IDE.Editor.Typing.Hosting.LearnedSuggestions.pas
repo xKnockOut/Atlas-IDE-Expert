@@ -2,7 +2,7 @@
 
 // Gelernte Vorschläge (#1890) in der IDE: Sitzung und Lernzähler für den Anbieter der Schattentext-
 // Vorschläge (Atlas.IDE.Editor.Typing.Adapters.LearnedGhost, angemeldet über den Anbieterzugang aus
-// Atlas.IDE.Editor.Typing.Contract.Ghost) und der Befehl „Gelernte Vorschläge anzeigen …“. Argumente, Antworten
+// Atlas.IDE.Editor.Typing.Hosting.GhostProviders) und der Befehl „Gelernte Vorschläge anzeigen …“. Argumente, Antworten
 // und Lernzähler rechnet IAtlasLearnedRules.
 // - Was folgt, rechnet der Server aus dem Index (atlas.server.suggestNext);
 //   das Plugin schickt den Puffer, die Schwellen suggestions.minCount und
@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.IDE.Editor.Typing.Contract.Ghost,
+  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 

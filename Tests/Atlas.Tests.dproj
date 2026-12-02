@@ -2307,6 +2307,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.EditorTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Hosting.LearnedList.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\StartProfiles\Atlas.Core.StartProfiles.Store.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.StartProfiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
@@ -4226,6 +4227,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Ghost.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.Learned.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.GhostKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\UI\Atlas.UI.Debug.ViewerImage.pas"/>

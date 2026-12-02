@@ -742,6 +742,7 @@ Atlas.IDE.Editor.MultiCursor.Keys.Tests
 Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
+Atlas.IDE.Editor.Typing.Texts.Tests
 Atlas.Core.EditorServices.LineItems.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Core.Build.CheckOnSave.Tests

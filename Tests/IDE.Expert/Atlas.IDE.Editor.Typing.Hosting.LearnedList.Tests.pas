@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests;
 
-// Tests für die Texte der gelernten Vorschläge (#1890): Befehl, Optionsseite und Liste in beiden Sprachen.
+// Tests für die Texte der gelernten Vorschläge (#1890): Liste in beiden Sprachen.
 
 interface
 
@@ -37,14 +37,14 @@ end;
 procedure TAtlasLearnedTextsTests.GermanTexts;
 begin
   TAtlasTextLanguage.Current := TAtlasLanguage.German;
-  Assert.AreEqual('Gelernte Vorschläge anzeigen …', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command));
+  Assert.AreEqual('Gelernte Vorschläge', TAtlasLearnedTexts.Text(TAtlasLearnedText.Title));
   Assert.AreEqual('3× übernommen, 1× verworfen', Format(TAtlasLearnedTexts.Text(TAtlasLearnedText.Used), [3, 1]));
 end;
 
 procedure TAtlasLearnedTextsTests.EnglishTexts;
 begin
   TAtlasTextLanguage.Current := TAtlasLanguage.English;
-  Assert.AreEqual('Show learned suggestions …', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command));
+  Assert.AreEqual('Learned suggestions', TAtlasLearnedTexts.Text(TAtlasLearnedText.Title));
   Assert.AreEqual('Forget', TAtlasLearnedTexts.Text(TAtlasLearnedText.Forget));
   Assert.AreEqual('atlas.json', TAtlasLearnedTexts.Text(TAtlasLearnedText.OriginTeam));
 end;

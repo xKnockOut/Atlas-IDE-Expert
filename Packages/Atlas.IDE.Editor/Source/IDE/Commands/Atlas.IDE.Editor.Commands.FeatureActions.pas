@@ -9,7 +9,13 @@ interface
 uses
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Hide.Contract,
-  Atlas.IDE.Editor.Outline.Contract;
+  Atlas.IDE.Editor.Outline.Contract,
+  Atlas.IDE.Editor.ExpressionType.Contract,
+  Atlas.IDE.Editor.LineMove.Contract,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.IDE.Editor.MultiCursor.Contract,
+  Atlas.IDE.Editor.Typing.Contract.Actions,
+  Atlas.IDE.Editor.Unwrap.Contract;
 
 type
   TAtlasEditorFeatureActions = record
@@ -17,6 +23,12 @@ type
     FFolds: TAtlasRegionFoldActions;
     FHide: TAtlasHideActions;
     FOutline: TAtlasOutlineActions;
+    FExpressionType: TAtlasExpressionTypeActions;
+    FLineMove: TAtlasLineMoveActions;
+    FLinkedEditing: TAtlasLinkedEditingActions;
+    FMultiCursor: TAtlasMultiCursorActions;
+    FTyping: TAtlasTypingActions;
+    FUnwrap: TAtlasUnwrapActions;
   public
     /// <summary>Regionen zu- und aufklappen (#1814).</summary>
     class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;
@@ -24,6 +36,19 @@ type
     class property Hide: TAtlasHideActions read FHide write FHide;
     /// <summary>Gliederungsfenster (#537).</summary>
     class property Outline: TAtlasOutlineActions read FOutline write FOutline;
+    /// <summary>Typ des Ausdrucks (#689).</summary>
+    class property ExpressionType: TAtlasExpressionTypeActions read FExpressionType write FExpressionType;
+    /// <summary>Zeilen verschieben und duplizieren (#634).</summary>
+    class property LineMove: TAtlasLineMoveActions read FLineMove write FLineMove;
+    /// <summary>Bezeichner mitziehen (#658).</summary>
+    class property LinkedEditing: TAtlasLinkedEditingActions read FLinkedEditing write FLinkedEditing;
+    /// <summary>Mehrere Einfügemarken (#589).</summary>
+    class property MultiCursor: TAtlasMultiCursorActions read FMultiCursor write FMultiCursor;
+    /// <summary>Tipphilfen: Muster, Schattentext, Einrücken, Einfügen, Blockkommentar, neue Zeile, Anweisung.
+    /// </summary>
+    class property Typing: TAtlasTypingActions read FTyping write FTyping;
+    /// <summary>Umschließung entfernen (#657).</summary>
+    class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
     /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
     class procedure FoldsViewActivated; static;
   end;

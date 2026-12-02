@@ -113,6 +113,23 @@ type
     function NewSession(const AOnRefresh, AOnFinish: TProc): IAtlasLinkedSession;
   end;
 
+  /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API
+  /// nicht).</summary>
+  TAtlasLinkedEditingViewEvent = reference to procedure(const AView: IInterface);
+
+  /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
+  /// läuft. Die Composition des Features füllt sie aus dem Hosting.</summary>
+  TAtlasLinkedEditingActions = record
+    /// <summary>Mitziehen beim Wechsel der Ansicht beenden.</summary>
+    Dismiss: TProc;
+    /// <summary>Änderungen der IDE am Namen nachziehen.</summary>
+    Modified: TAtlasLinkedEditingViewEvent;
+    /// <summary>Ruft AAction, wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
+    /// <summary>Ruft AEvent mit der Ansicht AView, wenn gesetzt.</summary>
+    class procedure RunView(const AEvent: TAtlasLinkedEditingViewEvent; const AView: IInterface); static;
+  end;
+
 implementation
 
 { TAtlasLinkedRange }
@@ -132,6 +149,24 @@ end;
 function TAtlasLinkedRange.Contains(ALine, ACharacter: Integer): Boolean;
 begin
   Result := (ALine = Line) and (ACharacter >= Character) and (ACharacter <= EndCharacter);
+end;
+
+{ TAtlasLinkedEditingActions }
+
+class procedure TAtlasLinkedEditingActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
+end;
+
+class procedure TAtlasLinkedEditingActions.RunView(const AEvent: TAtlasLinkedEditingViewEvent; const AView: IInterface);
+begin
+  if Assigned(AEvent) then
+  begin
+    AEvent(AView);
+  end;
 end;
 
 end.

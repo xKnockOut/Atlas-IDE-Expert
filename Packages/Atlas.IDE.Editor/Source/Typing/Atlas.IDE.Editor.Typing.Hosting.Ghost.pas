@@ -36,6 +36,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Editor.Typing.Contract.Ghost,
+  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Completion.Preview;

@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.PatternContinuation,
   Atlas.IDE.Editor.Typing.Providers.PatternContinuation,
   Atlas.IDE.Editor.Typing.Contract.Ghost,
+  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Editor.Typing.Contract.Learned,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
   Atlas.IDE.Editor.Typing.Providers.Ghost,
@@ -61,6 +62,19 @@ uses
   Atlas.IDE.Editor.ExpressionType.Providers.Answer,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.Folds.Composition,
+  Atlas.IDE.Editor.Commands.FeatureActions,
+  Atlas.IDE.Editor.LineMove.Contract,
+  Atlas.IDE.Editor.LineMove.Composition,
+  Atlas.IDE.Editor.MultiCursor.Contract,
+  Atlas.IDE.Editor.MultiCursor.Composition,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.IDE.Editor.LinkedEditing.Composition,
+  Atlas.IDE.Editor.Unwrap.Contract,
+  Atlas.IDE.Editor.Unwrap.Composition,
+  Atlas.IDE.Editor.ExpressionType.Contract,
+  Atlas.IDE.Editor.ExpressionType.Composition,
+  Atlas.IDE.Editor.Typing.Contract.Actions,
+  Atlas.IDE.Editor.Typing.Composition,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
@@ -264,6 +278,13 @@ begin
   TAtlasFoldsComposition.Install;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
+  // Befehle der Features für Tasten, Menü und Editor-Ereignisse; die Tasten lesen sie erst beim Drücken.
+  TAtlasEditorFeatureActions.LineMove := TAtlasLineMoveComposition.Actions;
+  TAtlasEditorFeatureActions.MultiCursor := TAtlasMultiCursorComposition.Actions;
+  TAtlasEditorFeatureActions.LinkedEditing := TAtlasLinkedEditingComposition.Actions;
+  TAtlasEditorFeatureActions.Unwrap := TAtlasUnwrapComposition.Actions;
+  TAtlasEditorFeatureActions.ExpressionType := TAtlasExpressionTypeComposition.Actions;
+  TAtlasEditorFeatureActions.Typing := TAtlasTypingComposition.Actions;
   // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
   ProvideEditorCommands(AScope);
 end;
@@ -271,6 +292,12 @@ end;
 procedure UninstallEditing;
 begin
   RevokeEditorCommands;
+  TAtlasEditorFeatureActions.Typing := Default(TAtlasTypingActions);
+  TAtlasEditorFeatureActions.ExpressionType := Default(TAtlasExpressionTypeActions);
+  TAtlasEditorFeatureActions.Unwrap := Default(TAtlasUnwrapActions);
+  TAtlasEditorFeatureActions.LinkedEditing := Default(TAtlasLinkedEditingActions);
+  TAtlasEditorFeatureActions.MultiCursor := Default(TAtlasMultiCursorActions);
+  TAtlasEditorFeatureActions.LineMove := Default(TAtlasLineMoveActions);
   TAtlasIdeLineMove.Uninstall;
   TAtlasIdeBlockComment.Uninstall;
   TAtlasIdeNewLine.Uninstall;

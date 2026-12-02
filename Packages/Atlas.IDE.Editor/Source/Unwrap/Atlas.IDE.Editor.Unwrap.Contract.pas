@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits;
@@ -66,6 +67,19 @@ type
     function Handles(const AFileName: string): Boolean;
   end;
 
+  /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
+  /// läuft. Die Composition des Features füllt sie aus dem Hosting.</summary>
+  TAtlasUnwrapActions = record
+    /// <summary>Befehl „Umschließung entfernen“.</summary>
+    Command: TProc;
+    /// <summary>Beim Wechsel der Ansicht schließen.</summary>
+    Dismiss: TProc;
+    /// <summary>Jede Änderung schließt.</summary>
+    Modified: TProc;
+    /// <summary>Ruft AAction, wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
+  end;
+
 implementation
 
 { TAtlasUnwrapEntry }
@@ -73,6 +87,16 @@ implementation
 function TAtlasUnwrapEntry.Available: Boolean;
 begin
   Result := Length(Edits) > 0;
+end;
+
+{ TAtlasUnwrapActions }
+
+class procedure TAtlasUnwrapActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
 end;
 
 end.

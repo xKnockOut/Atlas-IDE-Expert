@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.TextChanges;
 
@@ -127,6 +128,19 @@ type
     function Handles(const AFileName: string): Boolean;
   end;
 
+  /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
+  /// läuft. Die Composition des Features füllt sie aus dem Hosting.</summary>
+  TAtlasExpressionTypeActions = record
+    /// <summary>Befehl „Typ des Ausdrucks“.</summary>
+    Command: TProc;
+    /// <summary>Beim Wechsel der Ansicht schließen.</summary>
+    Dismiss: TProc;
+    /// <summary>Jede Änderung schließt.</summary>
+    Modified: TProc;
+    /// <summary>Ruft AAction, wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
+  end;
+
 implementation
 
 { TAtlasExpressionTypeInfo }
@@ -139,6 +153,16 @@ end;
 function TAtlasExpressionTypeInfo.Usable: Boolean;
 begin
   Result := (TypeName <> '') or (Error <> '');
+end;
+
+{ TAtlasExpressionTypeActions }
+
+class procedure TAtlasExpressionTypeActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
 end;
 
 end.

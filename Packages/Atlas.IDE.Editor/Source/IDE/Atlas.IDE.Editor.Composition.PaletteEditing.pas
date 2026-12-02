@@ -19,7 +19,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.Typing.Hosting.LearnedList,
+  Atlas.IDE.Editor.Typing.Texts,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
@@ -340,7 +340,7 @@ end;
 procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
 begin
   // Gelernte Vorschläge (#1890): Liste mit Schaltern und „Vergessen“.
-  AList.AddText('Atlas.LearnedSuggestions', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command),
+  AList.AddText('Atlas.LearnedSuggestions', TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand),
     TAtlasGuard.Wrap(TAtlasFeature.LearnedSuggestions, ShowLearnedSuggestions), LearnedSuggestionsVisible);
   AddLineCommands(AList);
   AddCodeCommands(AList);

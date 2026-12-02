@@ -130,6 +130,31 @@ type
       out AResult: TAtlasWrapResult): Boolean;
   end;
 
+  /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API
+  /// nicht).</summary>
+  TAtlasMultiCursorViewEvent = reference to procedure(const AView: IInterface);
+  TAtlasMultiCursorVertical = reference to function(AUp: Boolean): Boolean;
+
+  /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
+  /// läuft. Die Composition des Features füllt sie aus dem Hosting.</summary>
+  TAtlasMultiCursorActions = record
+    /// <summary>Marken beim Wechsel der Ansicht beenden.</summary>
+    Dismiss: TProc;
+    /// <summary>Fremde Änderung an der Ansicht nachziehen.</summary>
+    Modified: TAtlasMultiCursorViewEvent;
+    TryNext: TFunc<Boolean>;
+    TryLineEnds: TFunc<Boolean>;
+    TryVertical: TAtlasMultiCursorVertical;
+    /// <summary>Ruft AAction, wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
+    /// <summary>Ruft AEvent mit der Ansicht AView, wenn gesetzt.</summary>
+    class procedure RunView(const AEvent: TAtlasMultiCursorViewEvent; const AView: IInterface); static;
+    /// <summary>Ruft AAction, wenn gesetzt; sonst False.</summary>
+    class function Attempt(const AAction: TFunc<Boolean>): Boolean; static;
+    /// <summary>TryVertical, wenn gesetzt; sonst False.</summary>
+    function RunVertical(AUp: Boolean): Boolean;
+  end;
+
 implementation
 
 { TAtlasCaret }
@@ -169,6 +194,34 @@ begin
     AEndLine := AnchorLine;
     AEndCharacter := AnchorCharacter;
   end;
+end;
+
+{ TAtlasMultiCursorActions }
+
+class procedure TAtlasMultiCursorActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
+end;
+
+class procedure TAtlasMultiCursorActions.RunView(const AEvent: TAtlasMultiCursorViewEvent; const AView: IInterface);
+begin
+  if Assigned(AEvent) then
+  begin
+    AEvent(AView);
+  end;
+end;
+
+class function TAtlasMultiCursorActions.Attempt(const AAction: TFunc<Boolean>): Boolean;
+begin
+  Result := Assigned(AAction) and AAction();
+end;
+
+function TAtlasMultiCursorActions.RunVertical(AUp: Boolean): Boolean;
+begin
+  Result := Assigned(TryVertical) and TryVertical(AUp);
 end;
 
 end.
