@@ -10,7 +10,6 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
@@ -43,7 +42,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Unavailable;
+  Atlas.IDE.Debugger.Debug.Unavailable,
+  Atlas.IDE.Debugger.Debug.Evaluate;
 
 { TAtlasEvalRows }
 

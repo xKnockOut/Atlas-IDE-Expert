@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 // Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
 // und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in

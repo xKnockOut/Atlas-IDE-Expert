@@ -33,8 +33,8 @@ uses
 
 { TAtlasVariablesFlow }
 
-class function TAtlasVariablesFlow.Status(const ASearch: IAtlasVariableSearch; ATab: TAtlasVariablesTab; ACount: Integer;
-  ASearchDone, AHasServer: Boolean): TAtlasVariablesStatus;
+class function TAtlasVariablesFlow.Status(const ASearch: IAtlasVariableSearch; ATab: TAtlasVariablesTab;
+  ACount: Integer; ASearchDone, AHasServer: Boolean): TAtlasVariablesStatus;
 begin
   Result := Default(TAtlasVariablesStatus);
   Result.Count := ACount;

@@ -183,8 +183,9 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FFileName, mText);
-  if not FRun(cAtlasVariablesCommand, TAtlasDebugVariablesSlot.Get.Arguments(TLspSession.PathToUri(FFileName), FLine, -1),
-    cRequestTimeoutMs, Answered(Self, mRequest)) then
+  if not FRun(cAtlasVariablesCommand,
+    TAtlasDebugVariablesSlot.Get.Arguments(TLspSession.PathToUri(FFileName), FLine, -1), cRequestTimeoutMs,
+    Answered(Self, mRequest)) then
   begin
     Accept(mRequest, '');
   end;

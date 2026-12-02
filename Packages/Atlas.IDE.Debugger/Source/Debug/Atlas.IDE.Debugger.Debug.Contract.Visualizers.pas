@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 // Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
 // Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Visualizers,

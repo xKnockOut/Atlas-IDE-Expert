@@ -53,8 +53,8 @@ uses
   Atlas.IDE.Debugger.Debug.Note,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
-/// <summary>Überschriften wie die deutsche Oberfläche (Atlas.IDE.Debugger.Debug.Hosting.NoteTexts und .Exceptions.Strings).
-/// </summary>
+/// <summary>Überschriften wie die deutsche Oberfläche (Atlas.IDE.Debugger.Debug.Hosting.NoteTexts und
+/// .Exceptions.Strings).</summary>
 function GermanTexts: TAtlasDebugNoteTexts;
 begin
   Result.Title := 'Debug-Notiz';

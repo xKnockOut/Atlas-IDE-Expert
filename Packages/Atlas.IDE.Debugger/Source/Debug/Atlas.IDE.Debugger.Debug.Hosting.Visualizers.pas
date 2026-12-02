@@ -225,8 +225,9 @@ begin
     begin
       Exit;
     end;
-    Result := TAtlasDebugVisualizersSlot.Get.Shown(TAtlasDebugVisualizersSlot.Get.Replacement(FKind, Expression, TypeName, EvalResult,
-      mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs)), EvalResult);
+    Result := TAtlasDebugVisualizersSlot.Get.Shown(TAtlasDebugVisualizersSlot.Get.Replacement(FKind, Expression,
+      TypeName, EvalResult, mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs)),
+      EvalResult);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Debugger, E);
@@ -508,7 +509,8 @@ begin
     begin
       if TAtlasDebugVisualizersSlot.Get.Wants(True, mKind, mWanted.Kinds) then
       begin
-        Result := TAtlasDebugVisualizersSlot.Get.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted, mContext);
+        Result := TAtlasDebugVisualizersSlot.Get.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted,
+          mContext);
       end;
       Exit;
     end;

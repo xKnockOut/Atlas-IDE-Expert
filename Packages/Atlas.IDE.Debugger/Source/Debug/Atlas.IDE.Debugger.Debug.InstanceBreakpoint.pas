@@ -19,7 +19,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
@@ -95,7 +94,8 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.IDE.Debugger.Debug.Evaluate;
 
 const
   cHexDigits = ['0'..'9', 'a'..'f', 'A'..'F'];

@@ -1039,3 +1039,9 @@ Atlas.IDE.EditorSettings.Reader.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests
+Atlas.IDE.Debugger.Debug.Evaluate.Tests
+Atlas.IDE.Debugger.Debug.DialogCompletion.Tests
+Atlas.IDE.Debugger.Debug.DisplayRules.Tests
+Atlas.Plugin.Settings.VisualizerKinds.Tests
+Atlas.Text.DebugDisplay.Contract.Tests
+Atlas.Plugin.Settings.Contract.VisualizerKinds.Tests

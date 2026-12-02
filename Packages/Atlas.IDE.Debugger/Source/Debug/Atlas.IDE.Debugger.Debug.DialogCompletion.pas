@@ -67,17 +67,16 @@ type
     /// <summary>Höchstens AMax Einträge je Projekt (Fenster „Auswerten“, #784: 50).</summary>
     constructor Create(AMax: Integer); overload;
     destructor Destroy; override;
-    /// <summary>AExpression (getrimmt) zuerst; ein gleicher Eintrag rückt nach vorn. Leer bleibt weg.
-    /// True, wenn sich etwas geändert hat.</summary>
+    /// <inheritdoc/>
     function Add(const AProject, AExpression: string): Boolean;
-    /// <summary>Neuester zuerst.</summary>
+    /// <inheritdoc/>
     function Items(const AProject: string): TArray<string>;
-    /// <summary>AExpression (getrimmt) entfernen; True, wenn es ihn gab.</summary>
+    /// <inheritdoc/>
     function Remove(const AProject, AExpression: string): Boolean;
     /// <inheritdoc/>
     function GetLimit: Integer;
     procedure Clear;
-    /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
+    /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
     function ToText: string;
   end;

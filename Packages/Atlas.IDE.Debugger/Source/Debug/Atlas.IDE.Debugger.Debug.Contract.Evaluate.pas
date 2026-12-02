@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 // Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
 // Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.

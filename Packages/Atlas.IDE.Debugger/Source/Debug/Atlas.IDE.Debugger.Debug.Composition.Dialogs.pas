@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.Dialogs;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.Dialogs;
 
 // Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting (#3093): füllt TAtlasDebugDialogsLogic
 // mit TAtlasDebugDialogs, TAtlasExpressionEdit, TAtlasDialogInput und TAtlasExpressionHistory (Root) und legt sie in

@@ -25,16 +25,16 @@ type
   public
     constructor Create(ALimit: Integer);
     destructor Destroy; override;
-    /// <summary>AExpression (getrimmt) mit AScope vorn; schon da: unverändert. True, wenn er neu ist.</summary>
+    /// <inheritdoc/>
     function Add(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
-    /// <summary>True, wenn es AExpression gab.</summary>
+    /// <inheritdoc/>
     function Remove(const AProject, AExpression: string): Boolean;
-    /// <summary>Bindung von AExpression ändern; True, wenn sie sich geändert hat.</summary>
+    /// <inheritdoc/>
     function SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
-    /// <summary>Ausdrücke von AProject in der Reihenfolge des Hinzufügens (ältester zuerst).</summary>
+    /// <inheritdoc/>
     function Items(const AProject: string): TAtlasScopedWatches;
     procedure Clear;
-    /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
+    /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
     function ToText: string;
     /// <inheritdoc/>

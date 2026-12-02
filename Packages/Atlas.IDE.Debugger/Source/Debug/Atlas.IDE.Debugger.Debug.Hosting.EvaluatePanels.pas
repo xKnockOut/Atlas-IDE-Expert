@@ -261,7 +261,8 @@ begin
   if ALines <> '' then
   begin
     Result := TAtlasEvaluateStrings.Fmt(TAtlasEvaluateTextId.DebugEvaluateLinesFailed,
-      [TAtlasDebugEvaluateSlot.Get.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak + Result;
+      [TAtlasDebugEvaluateSlot.Get.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak +
+      Result;
   end;
 end;
 

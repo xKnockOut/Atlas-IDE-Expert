@@ -52,15 +52,15 @@ type
     procedure Clear;
     procedure Add(const ARule: TAtlasDisplayRule);
     procedure AddInherit(const ATypeName, AFrom: string);
-    /// <summary>Antwort von atlas.server.debugDisplayRules hinzufügen; False bei falschem Format.</summary>
+    /// <inheritdoc/>
     function LoadJson(const AJson: string): Boolean;
     function Find(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
     function FindChain(const AChain: array of string; out ARule: TAtlasDisplayRule): Boolean;
-    /// <summary>Typnamen für die Anmeldung beim Debugger: Regeln und Erben, voll und kurz, ohne doppelte.</summary>
+    /// <inheritdoc/>
     function TypeNames: TArray<string>;
     function Rules: TArray<TAtlasDisplayRule>;
     function Count: Integer;
-    /// <summary>Namen der Regeln aus der Projektdatei (für die Erben über den Server).</summary>
+    /// <inheritdoc/>
     function ProjectNames: TArray<string>;
   end;
 

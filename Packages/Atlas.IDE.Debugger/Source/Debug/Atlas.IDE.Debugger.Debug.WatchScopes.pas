@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Debugger.Debug.WatchScopes;
 
 // Überwachte Ausdrücke je Klasse oder Unit im Fenster „Variablen“ (#2550), ohne IDE:
-//   - TAtlasWatchScope (Atlas.IDE.Debugger.Debug.Contract.Variables): Bindung eines Ausdrucks: überall, an eine Klasse („class:TAuftragsLauf“) oder an eine Unit
-//     („unit:Auftrag.Lauf“); so steht sie im Feld scope der Ablage. Unbekanntes gilt als überall.
+//   - TAtlasWatchScope (Atlas.IDE.Debugger.Debug.Contract.Variables): Bindung eines Ausdrucks: überall, an eine
+//     Klasse („class:TAuftragsLauf“) oder an eine Unit („unit:Auftrag.Lauf“); so steht sie im Feld scope der Ablage.
+//     Unbekanntes gilt als überall.
 //   - TAtlasWatchPlace (ebenda): wo das Programm hält: Unit, Klasse der Methode und ihre Vorfahren. Aus der Antwort von
 //     atlas.server.debugVariables (unit, class, ancestors); ohne Server aus dem Rahmen der IDE
 //     („Auftrag.Lauf.TAuftragsLauf.LeseBericht“ in Auftrag.Lauf.pas), dann ohne Vorfahren. Eine Bindung an eine

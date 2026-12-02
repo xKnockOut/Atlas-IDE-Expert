@@ -30,8 +30,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
-  Atlas.IDE.Debugger.Debug.Visualizers.Format;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   TAtlasVisualizers = class
@@ -70,7 +69,8 @@ uses
   System.Math,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.IDE.Debugger.Debug.Visualizers.Format;
 
 const
   // Leerer Platz eines Dictionaries (EMPTY_HASH in System.Generics.Collections).

@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.Visualizers;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.Visualizers;
 
 // Logik der Visualisierer und der eigenen Wertdarstellung für das Hosting (#3093): füllt TAtlasDebugVisualizersLogic
 // mit TAtlasVisualizers, TAtlasVisualizerFormat, TAtlasVisualizerFlow, TAtlasDisplayRender und TAtlasDisplayRules

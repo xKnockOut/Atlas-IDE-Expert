@@ -1,9 +1,10 @@
-unit Atlas.IDE.Debugger.Debug.Contract.Variables;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 // Fenster „Variablen“ (#853) und an Klasse oder Unit gebundene Überwachungen (#2550) als Vertrag zwischen Logik und
 // Hosting (#3093): Reiter, Antwort des Servers, Bindungen, die Suche (IAtlasVariableSearch) und die Ablage der
 // Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Variables, .VariablesFlow, .WatchScopes und
-// .WatchStore; das Hosting erreicht diese Logik über TAtlasDebugVariablesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+// .WatchStore; das Hosting erreicht diese Logik über TAtlasDebugVariablesLogic
+// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
 
 interface
 

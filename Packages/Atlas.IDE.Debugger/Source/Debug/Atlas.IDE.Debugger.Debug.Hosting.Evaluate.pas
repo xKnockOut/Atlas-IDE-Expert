@@ -478,7 +478,8 @@ begin
   FSession := ASession;
   FPlace.Line := -1;
   FList := TAtlasDebugEvaluateSlot.Get.NewList();
-  FEvaluation := TAtlasDebugEvaluateSlot.Get.NewSlices(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
+  FEvaluation := TAtlasDebugEvaluateSlot.Get.NewSlices(TAtlasIdeDebugSession.NewEvaluator, cSliceMs,
+    cDeferredTimeoutMs);
   FEvaluation.OnArrived := RefreshFrame;
   FLines := TLines.Create;
   FThread := TAtlasIdeDebugSession.NewEvaluator;

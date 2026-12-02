@@ -21,7 +21,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables;
 
@@ -64,10 +63,9 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Neue Suche: AText (leer = keine Suche), nach Name oder Wert, mit ADeep auch in Unterelementen bis
-    /// ADepth, höchstens ALimit Auswertungen.</summary>
+    /// <inheritdoc/>
     procedure Start(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean; ADepth, ALimit: Integer);
-    /// <summary>Suche beenden; geöffnete Knoten bleiben, wie sie sind.</summary>
+    /// <inheritdoc/>
     procedure Clear;
     function Active: Boolean;
     /// <summary>Passt ANode zur Suche (Name bzw. einfacher Wert enthält den Text, ohne Groß/klein)?</summary>
@@ -79,12 +77,12 @@ type
     procedure Opened(const ANode: IAtlasEvalNode);
     /// <summary>Die Kinder eines geöffneten Knotens sind da: Felder mit Ausdruck zählen als Auswertungen.</summary>
     procedure Loaded(const ANode: IAtlasEvalNode);
-    /// <summary>Hat die Suche den Knoten mit AKey geöffnet?</summary>
+    /// <inheritdoc/>
     function Tried(const AKey: string): Boolean;
-    /// <summary>Treffer und sichtbare Knoten bestimmen, Pfade zu Treffern aufklappen; Anzahl der Treffer.</summary>
+    /// <inheritdoc/>
     function Apply(const AList: IAtlasEvalList): Integer;
     function IsHit(const ANode: IAtlasEvalNode): Boolean;
-    /// <summary>Ohne Suche immer True.</summary>
+    /// <inheritdoc/>
     function IsShown(const ANode: IAtlasEvalNode): Boolean;
     function HitCount: Integer;
     /// <inheritdoc/>
@@ -103,7 +101,8 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.IDE.Debugger.Debug.WatchScopes;
+  Atlas.IDE.Debugger.Debug.WatchScopes,
+  Atlas.IDE.Debugger.Debug.Evaluate;
 
 function StringsOf(AJson: TJSONObject; const AName: string; out AItems: TArray<string>): Boolean;
 var

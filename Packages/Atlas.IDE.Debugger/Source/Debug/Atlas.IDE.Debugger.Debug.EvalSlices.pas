@@ -24,9 +24,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.EvaluateRows;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
   /// <summary>Auswertung in Zeitscheiben (IAtlasEvalSlices).</summary>
@@ -52,17 +50,16 @@ type
   public
     constructor Create(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal);
     destructor Destroy; override;
-    /// <summary>Offene Knoten von ALists in dieser Reihenfolge auswerten; AChanged: mindestens ein Wert neu.
-    /// </summary>
+    /// <inheritdoc/>
     function Slice(const ALists: TAtlasEvalLists; const APlace: TAtlasEvalPlace;
       out AChanged: Boolean): TAtlasEvalSliceStep;
-    /// <summary>Wartet ein verzögerter Wert?</summary>
+    /// <inheritdoc/>
     function Waiting: Boolean;
     /// <summary>Wartet er länger als TimeoutMs?</summary>
     function Overdue: Boolean;
-    /// <summary>Den verzögerten Wert aufgeben: Zeitüberschreitung an seiner Zeile.</summary>
+    /// <inheritdoc/>
     procedure Expire;
-    /// <summary>Läuft die Auswertung der Zeile ARowKey von AList oder eines ihrer Felder: verwerfen.</summary>
+    /// <inheritdoc/>
     procedure Drop(const AList: IAtlasEvalList; const ARowKey: string);
     /// <summary>Laufende Auswertung verwerfen.</summary>
     procedure Cancel;
@@ -87,7 +84,9 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Deadline;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.EvaluateRows;
 
 { TAtlasEvalSlices }
 

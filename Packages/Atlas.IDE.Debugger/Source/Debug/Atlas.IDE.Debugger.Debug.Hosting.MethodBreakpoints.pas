@@ -170,8 +170,8 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasMethodBreakpoints.StartPattern(TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine,
-    mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer))), mLine);
+  Result := TAtlasMethodBreakpoints.StartPattern(TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine,
+    TLspSession.ColumnToIndex(mLine, mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer))), mLine);
 end;
 
 class function TAtlasIdeMethodBreakpoints.StoreFile: string;

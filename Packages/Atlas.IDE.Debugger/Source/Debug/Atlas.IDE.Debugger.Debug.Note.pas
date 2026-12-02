@@ -23,7 +23,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
@@ -140,7 +139,8 @@ implementation
 uses
   System.Math,
   System.StrUtils,
-  Atlas.Text.Anonymize;
+  Atlas.Text.Anonymize,
+  Atlas.IDE.Debugger.Debug.Evaluate;
 
 const
   cSecretWords: array[0..7] of string = ('password', 'passwort', 'passwd', 'pwd', 'secret', 'token', 'apikey',
