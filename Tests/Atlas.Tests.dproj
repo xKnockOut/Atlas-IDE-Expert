@@ -1852,7 +1852,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Anchors.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Pairs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Contract.Anchors.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Contract.Pairs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineAnchor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.MethodAnchor.pas"/>
