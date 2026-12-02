@@ -1297,51 +1297,6 @@ Atlas.IDE.Editor	Atlas.UI.Hover.Tip	UI/Hover/Atlas.UI.Hover.Tip.pas	Ordner `UI/H
 Atlas.IDE.Editor	Atlas.UI.Signature.Adapters.HintView	UI/Signature/Atlas.UI.Signature.Adapters.HintView.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.FormatText	UI/Signature/Atlas.UI.Signature.FormatText.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.Hint	UI/Signature/Atlas.UI.Signature.Hint.pas	Ordner `UI/Signature`
-Atlas.IDE.Search	Atlas.Core.Query.Model	Core/Query/Atlas.Core.Query.Model.pas	Ordner `Core/Query`
-Atlas.IDE.Search	Atlas.Core.Search.BarPlan	Core/Atlas.Core.Search.BarPlan.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.FileMasks	Core/Atlas.Core.Search.FileMasks.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.Files	Core/Atlas.Core.Search.Files.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.History	Core/Atlas.Core.Search.History.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.Matching	Core/Atlas.Core.Search.Matching.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.Replace	Core/Atlas.Core.Search.Replace.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.ReplaceList	Core/Atlas.Core.Search.ReplaceList.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.Results	Core/Atlas.Core.Search.Results.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.RoutineGroups	Core/Atlas.Core.Search.RoutineGroups.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.Search.Scopes	Core/Atlas.Core.Search.Scopes.pas	Ordner `Core`
-Atlas.IDE.Search	Atlas.Core.UnitSearch.Model	Core/UnitSearch/Atlas.Core.UnitSearch.Model.pas	Ordner `Core/UnitSearch`
-Atlas.IDE.Search	Atlas.Core.UnitSearch.Plan	Core/UnitSearch/Atlas.Core.UnitSearch.Plan.pas	Ordner `Core/UnitSearch`
-Atlas.IDE.Search	Atlas.Core.UnitSearch.Sections	Core/UnitSearch/Atlas.Core.UnitSearch.Sections.pas	Ordner `Core/UnitSearch`
-Atlas.IDE.Search	Atlas.Core.UnitSearch.State	Core/UnitSearch/Atlas.Core.UnitSearch.State.pas	Ordner `Core/UnitSearch`
-Atlas.IDE.Search	Atlas.Core.UnitSearch.UseUnit	Core/UnitSearch/Atlas.Core.UnitSearch.UseUnit.pas	Ordner `Core/UnitSearch`
-Atlas.IDE.Search	Atlas.IDE.Query.Service	IDE/Query/Atlas.IDE.Query.Service.pas	Ordner `IDE/Query`
-Atlas.IDE.Search	Atlas.IDE.Query.Window	IDE/Query/Atlas.IDE.Query.Window.pas	Ordner `IDE/Query`
-Atlas.IDE.Search	Atlas.IDE.Search.AcrossFiles	IDE/Atlas.IDE.Search.AcrossFiles.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Adapters.Module	IDE/Atlas.IDE.Search.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehle, Menü und Tasten der Suche, übernommene Aktion Strg+F12
-Atlas.IDE.Search	Atlas.IDE.Search.Commands	IDE/Atlas.IDE.Search.Commands.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Composition	IDE/Atlas.IDE.Search.Composition.pas	Anmeldung des Moduls `atlas.search`, #1455
-Atlas.IDE.Search	Atlas.IDE.Search.Counter	IDE/Atlas.IDE.Search.Counter.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Editor	IDE/Atlas.IDE.Search.Editor.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.FileSearch	IDE/Atlas.IDE.Search.FileSearch.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.HistoryFile	IDE/Atlas.IDE.Search.HistoryFile.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.MessageList	IDE/Atlas.IDE.Search.MessageList.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Painter	IDE/Atlas.IDE.Search.Painter.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.ReplaceWindow	IDE/Atlas.IDE.Search.ReplaceWindow.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Replacing	IDE/Atlas.IDE.Search.Replacing.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Session	IDE/Atlas.IDE.Search.Session.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.Search.Stepping	IDE/Atlas.IDE.Search.Stepping.pas	Ordner `IDE`
-Atlas.IDE.Search	Atlas.IDE.UnitSearch.Actions	IDE/UnitSearch/Atlas.IDE.UnitSearch.Actions.pas	Ordner `IDE/UnitSearch`
-Atlas.IDE.Search	Atlas.IDE.UnitSearch.Commands	IDE/UnitSearch/Atlas.IDE.UnitSearch.Commands.pas	Ordner `IDE/UnitSearch`
-Atlas.IDE.Search	Atlas.UI.Query.Frame	UI/Query/Atlas.UI.Query.Frame.pas	Ordner `UI/Query`
-Atlas.IDE.Search	Atlas.UI.Query.Parts	UI/Query/Atlas.UI.Query.Parts.pas	Ordner `UI/Query`
-Atlas.IDE.Search	Atlas.UI.Search.Bar	UI/Atlas.UI.Search.Bar.pas	Ordner `UI`
-Atlas.IDE.Search	Atlas.UI.Search.BarFields	UI/Atlas.UI.Search.BarFields.pas	Ordner `UI`
-Atlas.IDE.Search	Atlas.UI.Search.BarParts	UI/Atlas.UI.Search.BarParts.pas	Ordner `UI`
-Atlas.IDE.Search	Atlas.UI.Search.ReplaceFrame	UI/Atlas.UI.Search.ReplaceFrame.pas	Ordner `UI`
-Atlas.IDE.Search	Atlas.UI.Search.SettingsSection	UI/Atlas.UI.Search.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Search	Atlas.UI.Search.Strings	UI/Atlas.UI.Search.Strings.pas	Texte des Moduls (Suche), Sprache von Base, #1455
-Atlas.IDE.Search	Atlas.UI.UnitSearch.Data	UI/UnitSearch/Atlas.UI.UnitSearch.Data.pas	Ordner `UI/UnitSearch`
-Atlas.IDE.Search	Atlas.UI.UnitSearch.Painter	UI/UnitSearch/Atlas.UI.UnitSearch.Painter.pas	Ordner `UI/UnitSearch`
-Atlas.IDE.Search	Atlas.UI.UnitSearch.Window	UI/UnitSearch/Atlas.UI.UnitSearch.Window.pas	Ordner `UI/UnitSearch`
 Atlas.IDE.Tracker	Atlas.Core.Ci.Contract	Core/Ci/Atlas.Core.Ci.Contract.pas	Ordner `Core/Ci`
 Atlas.IDE.Tracker	Atlas.Core.Ci.Internals.Addresses	Core/Ci/Atlas.Core.Ci.Internals.Addresses.pas	Ordner `Core/Ci`
 Atlas.IDE.Tracker	Atlas.Core.Ci.Providers.Credentials	Core/Ci/Atlas.Core.Ci.Providers.Credentials.pas	Ordner `Core/Ci`, Rolle Providers: Anmeldespeicher für den eigenen Vertrag `IAtlasCiCredentialStore`, #1443
