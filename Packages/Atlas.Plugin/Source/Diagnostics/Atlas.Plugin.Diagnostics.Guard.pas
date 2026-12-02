@@ -45,7 +45,7 @@
 //   Quelle, Fehlerklasse, Meldung (eine Zeile, gekürzt) und den Stack-Trace;
 //   nie Quelltext aus dem Editor. Den Stack-Trace liefert Exception.StackTrace
 //   (falls ein Anbieter installiert ist), sonst der Haken StackOf
-//   (Atlas.IDE.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
+//   (Atlas.IDE.Base.Platform.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
 // - Schreibfehler des Protokolls: Ein Fehler beim Rotieren darf das Anhängen
 //   nicht verhindern, und kein Fehler darf still verschwinden. Ein
 //   benannter Mutex je Ordner sperrt Rotieren und Schreiben über alle IDE-Prozesse

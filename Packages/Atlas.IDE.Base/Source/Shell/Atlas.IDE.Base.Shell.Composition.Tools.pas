@@ -10,11 +10,11 @@ interface
 uses
   Atlas.IDE.Commands.MainMenu,
   Atlas.IDE.Setup.Checklist,
-  Atlas.IDE.Diagnostics.Timing,
+  Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Commands.Usage,
   Atlas.IDE.Commands.ShortcutTips,
-  Atlas.IDE.Updates.Check;
+  Atlas.IDE.Base.Platform.Updates.Service;
 
 /// <summary>Hauptmenü Atlas mit Schnellschaltern und Einstellungen; nil ohne.</summary>
 function MainMenu: TAtlasMainMenu;
@@ -71,7 +71,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Updates.Check,
+  Atlas.Plugin.Updates.Check,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Status.Registry,
@@ -87,6 +87,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Commands.Contract,
@@ -291,12 +292,13 @@ end;
 
 procedure StartDiagnosticMode;
 begin
-  DiagnosticModeInstance := TAtlasIdeDiagnosticMode.Create(TAtlasStatusRegistry.Default);
+  DiagnosticModeInstance := TAtlasIdeDiagnosticMode.Create(TAtlasStatusRegistry.Default, DiagnosticModeHost);
 end;
 
 procedure StopDiagnosticMode;
 begin
   FreeAndNil(DiagnosticModeInstance);
+  ReleaseDiagnosticModeHost;
 end;
 
 function DiagnosticModeStarted: Boolean;
@@ -381,9 +383,14 @@ begin
 end;
 
 procedure StartUpdates;
+var
+  mHost: TAtlasIdeUpdateHost;
 begin
+  mHost := UpdateHost;
+  mHost.Message := TAtlasIdeHost.Messages();
+  mHost.Log := GuardLogs();
   UpdatesInstance := TAtlasIdeUpdates.Create(nil);
-  UpdatesInstance.Start(TAtlasUpdates.StateFile, UpdateSource, TAtlasIdeHost.Messages(), GuardLogs());
+  UpdatesInstance.Start(TAtlasUpdates.StateFile, UpdateSource, mHost);
   // Zeile „Version“ im Statusfeld und in der Zustandskachel (#754).
   UpdatesInstance.ShowStatus(TAtlasStatusRegistry.Default);
 end;

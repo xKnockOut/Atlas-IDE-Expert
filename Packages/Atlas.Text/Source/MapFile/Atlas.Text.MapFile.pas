@@ -16,7 +16,7 @@
 // bereinigt und in Zeilen zerlegt belegte sie ein Vielfaches davon. In der 32-Bit-IDE fehlte dieser
 // Adressraum danach dem Compiler (interne Fehler F2084).
 // In Atlas.Text, weil Server (Atlas.Windows.Diagnostics.StackTrace) und
-// IDE-Plugin (Atlas.IDE.Diagnostics.StackCapture) dieselbe Auflösung nutzen.
+// IDE-Plugin (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) dieselbe Auflösung nutzen.
 
 interface
 
