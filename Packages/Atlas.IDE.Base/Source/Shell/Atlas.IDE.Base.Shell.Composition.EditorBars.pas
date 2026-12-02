@@ -21,7 +21,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Core.NavHistory,
+  Atlas.IDE.Base.Platform.NavHistory,
   Atlas.IDE.Base.Core.MouseButtons,
   Atlas.IDE.Base.Peek.Hosting.Commands,
   Atlas.ToolsApi.Outline.Cache,

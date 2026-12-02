@@ -130,7 +130,7 @@ uses
   Atlas.IDE.Base.Core.Elements,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine,
-  Atlas.IDE.Base.Core.EditorStrings;
+  Atlas.IDE.Base.Platform.EditorStrings;
 
 { TAtlasIdeExitPoints.TEvents }
 

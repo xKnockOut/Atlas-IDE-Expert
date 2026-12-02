@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Snippets;
+﻿unit Atlas.IDE.Base.Platform.Snippets;
 
 // Code-Vorlagen der IDE (#51) als eigenes Feature von Base (#2935): mitgelieferte, Live Templates der IDE
 // (abschaltbar, ImportIdeTemplates), eigene aus %APPDATA%\Atlas\Snippets und die des Projekts aus der Projektdatei
@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Completion.Snippets;
 
 type
@@ -19,7 +20,12 @@ type
     FAll: TAtlasSnippetList;
     FFiles: TAtlasSnippetList;
     FPostfix: TAtlasSnippetList;
+    FTeamFolder: TFunc<string>;
+    FLog: TProc<string>;
   public
+    /// <summary>Dienste von Base, setzt die Shell: Vorlagenordner der Projektdatei .atlas (#486) und
+    /// Diagnoseprotokoll; ohne sie gibt es keine Projektvorlagen und kein Protokoll.</summary>
+    class procedure Use(const ATeamFolder: TFunc<string>; const ALog: TProc<string>); static;
     /// <summary>Ordner der eigenen Code-Vorlagen: %APPDATA%\Atlas\Snippets.</summary>
     class function SnippetFolder: string; static;
     /// <summary>Live Templates der laufenden IDE; '' ohne Version.</summary>
@@ -44,21 +50,24 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   ToolsAPI,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Plugin.Settings.Access;
 
 const
   /// <summary>Kürzester Abstand zwischen zwei Blicken in die Vorlagenordner.</summary>
   cSnippetCheckMs = 3000;
 
 { TAtlasIdeSnippets }
+
+class procedure TAtlasIdeSnippets.Use(const ATeamFolder: TFunc<string>; const ALog: TProc<string>);
+begin
+  FTeamFolder := ATeamFolder;
+  FLog := ALog;
+end;
 
 class function TAtlasIdeSnippets.SnippetFolder: string;
 begin
@@ -99,7 +108,11 @@ begin
     mIdeFolder := IdeTemplateFolder;
   end;
   // Vorlagen des Projekts aus der Projektdatei .atlas (#486): gelten für alle im Team, vor den eigenen.
-  mTeamFolder := TAtlasIdeTeamFile.Current.SnippetFolder;
+  mTeamFolder := '';
+  if Assigned(FTeamFolder) then
+  begin
+    mTeamFolder := FTeamFolder();
+  end;
   mStamp := TAtlasSnippets.FolderStamp(mFolder) + '#' + TAtlasLiveTemplates.FolderStamp(mIdeFolder) + '#' +
     mTeamFolder + '#' + TAtlasSnippets.FolderStamp(mTeamFolder);
   if mStamp = FStamp then
@@ -118,12 +131,15 @@ begin
   mOwn := TAtlasSnippets.WithoutFileTemplates(mOwn);
   mIde := TAtlasLiveTemplates.LoadFolder(mIdeFolder, mStats);
   // Ohne Datei- und Ordnernamen: Das Diagnoselog nennt keine Namen (#647).
-  TAtlasIdeHost.Log(Format(
-    'Code-Vorlagen: %d eigene, %d fehlerhafte übersprungen; %d aus der IDE, %d übersprungen, ' + // german-ok: Protokoll
-    '%d Skripte entfallen; %d aus der Projektdatei, %d fehlerhafte übersprungen', // german-ok: Protokollzeile
-    [Integer(Length(mOwn)),
-    Integer(Length(mErrors)), mStats.Templates, mStats.Skipped, mStats.Scripts, Integer(Length(mTeam)),
-    Integer(Length(mTeamErrors))]));
+  if Assigned(FLog) then
+  begin
+    FLog(Format(
+      'Code-Vorlagen: %d eigene, %d fehlerhafte übersprungen; %d aus der IDE, %d übersprungen, ' + // german-ok: Protokoll
+      '%d Skripte entfallen; %d aus der Projektdatei, %d fehlerhafte übersprungen', // german-ok: Protokollzeile
+      [Integer(Length(mOwn)),
+      Integer(Length(mErrors)), mStats.Templates, mStats.Skipped, mStats.Scripts, Integer(Length(mTeam)),
+      Integer(Length(mTeamErrors))]));
+  end;
   FAll := TAtlasSnippets.Merge(TAtlasSnippets.Merge(TAtlasSnippets.BuiltIn, mIde), mOwn);
   Inc(FVersion);
 end;

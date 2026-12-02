@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StructureSwitch;
+﻿unit Atlas.IDE.Base.Platform.StructureSwitch;
 
 // Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie
 // wieder her, wenn die Atlas-Anzeige aus ist:
@@ -61,10 +61,9 @@ uses
   ToolsAPI,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Guides,
-  Atlas.IDE.Base.Core.CodeInsightKeys,
+  Atlas.IDE.Base.Platform.CodeInsightKeys,
   Atlas.UI.Foundation.Strings,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Plugin.Settings.Access;
 
 const
   cStructureKey = '\Editor\Highlight\Structural Highlighting';
@@ -189,8 +188,14 @@ end;
 
 /// <summary>Registrierungsschlüssel der IDE; '' ohne IDE.</summary>
 function BaseKey: string;
+var
+  mServices: IOTAServices;
 begin
-  Result := TAtlasIdeHost.BaseRegistryKey;
+  Result := '';
+  if Supports(BorlandIDEServices, IOTAServices, mServices) then
+  begin
+    Result := mServices.GetBaseRegistryKey;
+  end;
 end;
 
 /// <summary>Unterschlüssel von Code Insight, die AValueName schon tragen (#1246).</summary>

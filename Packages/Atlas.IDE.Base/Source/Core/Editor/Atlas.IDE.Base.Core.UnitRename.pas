@@ -130,7 +130,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.EditorStrings,
+  Atlas.IDE.Base.Platform.EditorStrings,
   Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,

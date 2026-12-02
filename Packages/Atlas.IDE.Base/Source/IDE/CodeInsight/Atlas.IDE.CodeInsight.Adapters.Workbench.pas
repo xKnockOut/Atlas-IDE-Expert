@@ -115,7 +115,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.Base.Core.NavHistory,
+  Atlas.IDE.Base.Platform.NavHistory,
   Atlas.IDE.Base.Core.ExitPoints,
   Atlas.IDE.Base.Core.DebugSource,
   Atlas.IDE.Commands.QuickOpen,

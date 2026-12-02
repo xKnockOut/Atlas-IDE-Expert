@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Results.Model,
-  Atlas.IDE.Base.Core.EditorStrings,
+  Atlas.IDE.Base.Platform.EditorStrings,
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,

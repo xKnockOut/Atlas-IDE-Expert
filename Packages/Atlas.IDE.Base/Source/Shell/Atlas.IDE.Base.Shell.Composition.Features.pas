@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Base.Core.GutterMarks,
-  Atlas.IDE.Base.Core.StructureSwitch,
+  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Diagnostics.KnownPackages,
   Atlas.IDE.Base.Core.ExitPoints,

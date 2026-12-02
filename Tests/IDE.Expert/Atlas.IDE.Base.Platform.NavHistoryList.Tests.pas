@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.NavHistoryList.Tests;
+﻿unit Atlas.IDE.Base.Platform.NavHistoryList.Tests;
 
 // Tests für den Navigationsverlauf über Dateien hinweg (#504).
 
@@ -35,7 +35,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Core.NavHistoryList;
+  Atlas.IDE.Base.Platform.NavHistoryList;
 
 function At(const AFileName: string; ALine: Integer): TAtlasNavPlace;
 begin

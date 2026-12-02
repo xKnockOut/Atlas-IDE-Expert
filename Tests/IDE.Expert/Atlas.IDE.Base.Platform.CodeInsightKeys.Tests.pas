@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.CodeInsightKeys.Tests;
+﻿unit Atlas.IDE.Base.Platform.CodeInsightKeys.Tests;
 
 // Orte der Code-Insight-Schalter je Delphi-Version und Merker je Version und
 // Ort (#1246).
@@ -28,7 +28,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Core.CodeInsightKeys;
+  Atlas.IDE.Base.Platform.CodeInsightKeys;
 
 const
   cDelphi12 = 'Software\Embarcadero\BDS\23.0';

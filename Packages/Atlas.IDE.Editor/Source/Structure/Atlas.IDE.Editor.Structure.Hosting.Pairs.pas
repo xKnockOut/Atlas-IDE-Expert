@@ -10,7 +10,7 @@
 // Blocklinien (eigene Einstellung): Nach dem Zeichnen jeder Zeile senkrechte
 // Linien der Blöcke über mehrere Zeilen in den Paarfarben, mit Haken an Öffner
 // und Schließer; die Strukturhervorhebung der IDE ist dann aus
-// (Atlas.IDE.Base.Core.StructureSwitch).
+// (Atlas.IDE.Base.Platform.StructureSwitch).
 // Inaktive {$IFDEF}-Zweige (#615): Text darin zeichnet Atlas in einer
 // Farbe zwischen Text und Hintergrund, ganze Zeilen und Teile von Zeilen
 // ({$IFDEF X} a {$ENDIF}); die Direktiven selbst bleiben normal. Die Bereiche

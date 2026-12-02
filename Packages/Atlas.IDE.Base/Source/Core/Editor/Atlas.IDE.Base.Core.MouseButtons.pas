@@ -34,7 +34,7 @@ uses
   Atlas.Plugin.Editor.MouseButtons,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.NavHistory;
+  Atlas.IDE.Base.Platform.NavHistory;
 
 type
   TMouseEvents = class(TComponent)

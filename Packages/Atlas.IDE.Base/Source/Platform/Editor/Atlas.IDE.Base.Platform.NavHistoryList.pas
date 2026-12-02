@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.NavHistoryList;
+﻿unit Atlas.IDE.Base.Platform.NavHistoryList;
 
 // Navigationsverlauf über Dateien hinweg (#504), Teil ohne VCL und Open Tools
 // API:

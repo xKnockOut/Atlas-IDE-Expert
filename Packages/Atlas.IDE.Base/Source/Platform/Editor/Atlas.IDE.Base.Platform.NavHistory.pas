@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.NavHistory;
+﻿unit Atlas.IDE.Base.Platform.NavHistory;
 
 // Navigationsverlauf über Dateien hinweg (#504) in der IDE:
 // - Sprünge: Ein Zeitgeber (150 ms) liest Datei und Cursor des aktuellen
@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Base.Core.NavHistoryList;
+  Atlas.IDE.Base.Platform.NavHistoryList;
 
 type
   TAtlasIdeNavHistory = class
@@ -56,13 +56,13 @@ uses
   DockForm,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Base.Core.EditorStrings,
+  Atlas.IDE.Base.Platform.EditorStrings,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Vcl.Popup.Area;
 
 const
   cTickMs = 150;
@@ -491,7 +491,7 @@ begin
         GoTo_(mTarget);
       end;
     end;
-  mWindow.ShowOver(TAtlasIdeHost.PopupArea);
+  mWindow.ShowOver(TAtlasPopupArea.Area);
 end;
 
 end.

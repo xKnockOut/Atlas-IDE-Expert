@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.EditorStrings;
+﻿unit Atlas.IDE.Base.Platform.EditorStrings;
 
 // Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht

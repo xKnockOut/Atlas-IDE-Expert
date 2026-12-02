@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.IDE.Editor.Hover.Hosting.View,
-  Atlas.IDE.Base.Core.Snippets,
+  Atlas.IDE.Base.Platform.Snippets,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.CodeInsight.Sources,

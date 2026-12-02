@@ -40,7 +40,7 @@ uses
   Atlas.IDE.CodeInsight.Adapters.EditorPreview,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Core.StructureSwitch,
+  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.CodeInsight.Adapters.EditorElements,
   Atlas.IDE.CodeInsight.Adapters.CodeEdits,
   Atlas.IDE.CodeInsight.Adapters.ResultsItems,

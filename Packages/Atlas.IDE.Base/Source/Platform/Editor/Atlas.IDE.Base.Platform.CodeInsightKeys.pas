@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.CodeInsightKeys;
+﻿unit Atlas.IDE.Base.Platform.CodeInsightKeys;
 
 // Orte der Code-Insight-Schalter der IDE in der Registry (#1246). Delphi 13
 // legt die Einstellungen je Code-Insight-Anbieter ab

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.EditorStrings.Tests;
+﻿unit Atlas.IDE.Base.Platform.EditorStrings.Tests;
 
 // Texte der Editor-Dienste von Base: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -22,7 +22,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Base.Core.EditorStrings;
+  Atlas.IDE.Base.Platform.EditorStrings;
 
 { TAtlasEditorServiceStringsTests }
 
