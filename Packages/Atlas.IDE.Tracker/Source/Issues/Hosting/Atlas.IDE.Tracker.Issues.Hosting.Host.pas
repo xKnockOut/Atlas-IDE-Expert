@@ -52,7 +52,7 @@ type
   // Zugriff auf ReadOnly (geschützt in TCustomEdit) für das Nachrichtenfeld des Commit-Dialogs.
   TEditAccess = class(TCustomEdit);
 
-  /// <summary>Takt bis zur Freigabe; der Timer gehört dem Takt.</summary>
+  /// <summary>Takt bis zur Freigabe, jeder Takt geschützt über TAtlasGuard; der Timer gehört dem Takt.</summary>
   TTicker = class(TInterfacedObject)
   private
     FTimer: TTimer;
@@ -84,9 +84,10 @@ end;
 
 procedure TTicker.TimerTick(Sender: TObject);
 begin
+  // Ausnahmen eines Takts melden, statt sie bei jedem Takt als Fehlerdialog der IDE zu zeigen.
   if Assigned(FOnTick) then
   begin
-    FOnTick();
+    TAtlasGuard.Run(TAtlasFeature.Tracker, FOnTick);
   end;
 end;
 
