@@ -23,6 +23,8 @@ type
     [Test]
     procedure InvalidTextCountsAsEmpty;
     [Test]
+    procedure KeyIsTheHashOfTheNormalizedPath;
+    [Test]
     procedure InFolderIgnoresCaseAndSeparators;
     [Test]
     procedure DurationAndMethodLengthHaveDecimals;
@@ -87,6 +89,13 @@ begin
   Assert.IsFalse(cSummaryTrendDecimals[TAtlasTrendSeries.Todos]);
 end;
 
+procedure TAtlasSummaryJsonTests.KeyIsTheHashOfTheNormalizedPath;
+begin
+  Assert.AreEqual('cea7b8ab83412c7a', SummaryKeyOf('C:\Projekte\Demo.dproj'));
+  Assert.AreEqual('cea7b8ab83412c7a', SummaryKeyOf(' c:/projekte/demo.dproj '));
+  // Nur ASCII-Buchstaben werden groß; Umlaute zählen wie geschrieben.
+  Assert.AreEqual('dfab3d8087a2e100', SummaryKeyOf('C:\Projekte\Über.dproj'));
+end;
 initialization
   TDUnitX.RegisterTestFixture(TAtlasSummaryJsonTests);
 
