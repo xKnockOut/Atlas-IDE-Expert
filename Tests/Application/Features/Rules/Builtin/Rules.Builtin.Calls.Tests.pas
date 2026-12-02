@@ -443,7 +443,7 @@ begin
     'constructor TFehler.Create(const AText: string);'#10'begin'#10'end;'#10 +
     'procedure Test(AKlasse: TFehlerKlasse);'#10'begin'#10'  AKlasse.Create(''x'').Free;'#10 +
     '  TFehler.Create(''y'');'#10'end;'#10'end.');
-  // #2309 (Atlas.IDE.Designer.DefaultSizes, Wrap): Umwandlung in eine Klassenreferenz, Konstruktor eines Vorfahren
+  // #2309 (Atlas.IDE.Designer.Forms.Hosting.DefaultSizes, Wrap): Umwandlung in eine Klassenreferenz, Konstruktor eines Vorfahren
   // mit Owner (TControlClass(AControl.ClassType).Create(nil)).
   Silent('unit Lokal;'#10'interface'#10'type'#10'  TObject = class'#10'    constructor Create;'#10 +
     '    function ClassType: TClass;'#10'  end;'#10'  TClass = class of TObject;'#10 +

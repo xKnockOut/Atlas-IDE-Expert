@@ -505,7 +505,7 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'SelectedControls'
         Folder  = 'Packages/Atlas.IDE.Designer'
-        Home    = 'TAtlasDesignerAccess.Siblings/SelectedSiblings in Atlas.IDE.Designer.Access'
+        Home    = 'TAtlasDesignerAccess.Siblings/SelectedSiblings in Atlas.IDE.Designer.Forms.Hosting.Access'
         Allowed = @{}
     }
     [pscustomobject]@{

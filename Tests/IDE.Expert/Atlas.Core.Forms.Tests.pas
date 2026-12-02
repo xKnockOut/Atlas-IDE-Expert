@@ -50,7 +50,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Forms.Text,
+  Atlas.Plugin.Forms.Text,
   Atlas.Core.Forms.Changes;
 
 { TTestRoot }
