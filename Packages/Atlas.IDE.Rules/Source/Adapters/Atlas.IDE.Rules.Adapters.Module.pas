@@ -30,7 +30,7 @@ type
     cModuleId = 'atlas.rules';
     cSwitch = 'ruleChecks';
     /// <summary>Befehl des Assistenten „Eigene Prüfregel“; steht auch in Datei › Neu › Weitere.</summary>
-    cNewCustomRuleId = 'Atlas.NewCustomRule';
+    cNewCustomRuleCommand = 'Atlas.NewCustomRule';
   private
     FActive: Boolean;
     FCommands: TFunc<TArray<TAtlasModuleCommand>>;
@@ -99,7 +99,7 @@ function TAtlasRulesModule.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   SetLength(Result, 1);
   Result[0] := Default(TAtlasMenuEntry);
-  Result[0].CommandId := cNewCustomRuleId;
+  Result[0].CommandId := cNewCustomRuleCommand;
   Result[0].Place := TAtlasMenuPlace.Gallery;
 end;
 

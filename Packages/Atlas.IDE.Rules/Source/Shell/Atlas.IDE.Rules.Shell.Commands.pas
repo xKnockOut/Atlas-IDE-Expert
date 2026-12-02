@@ -124,7 +124,8 @@ begin
     Command('Atlas.ApplyDfmRulesGroup', TAtlasRulesShellTextId.DfmRulesGroupCommand, ApplyDfmRulesGroup,
       DfmPropertyRulesVisible),
     // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
-    Command(TAtlasRulesModule.cNewCustomRuleId, TAtlasRulesShellTextId.RulesGalleryCustomRule, NewCustomRule, nil)];
+    Command(TAtlasRulesModule.cNewCustomRuleCommand, TAtlasRulesShellTextId.RulesGalleryCustomRule, NewCustomRule,
+      nil)];
   Result[High(Result)].Description := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesGalleryCustomRuleHint);
 end;
 
