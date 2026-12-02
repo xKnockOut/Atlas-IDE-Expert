@@ -467,6 +467,7 @@ Atlas.IDE.Base	Atlas.UI.Settings.Contract	UI/Settings/Atlas.UI.Settings.Contract
 Atlas.IDE.Base	Atlas.UI.Settings.EditorTexts	UI/Settings/Atlas.UI.Settings.EditorTexts.pas	Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935
 Atlas.IDE.Base	Atlas.UI.Settings.Keys	UI/Settings/Atlas.UI.Settings.Keys.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Marks	UI/Settings/Atlas.UI.Settings.Marks.pas	Ordner `UI/Settings`
+Atlas.IDE.Base	Atlas.UI.Settings.OptionsTree	UI/Settings/Atlas.UI.Settings.OptionsTree.pas	Ordner `UI/Settings`; Navigationsbaum von Tools › Optionen (#1903)
 Atlas.IDE.Base	Atlas.UI.Settings.Overview	UI/Settings/Atlas.UI.Settings.Overview.pas	Ordner `UI/Settings`; Übersicht „Atlas“ in den Optionen (#1903)
 Atlas.IDE.Base	Atlas.UI.Settings.Page	UI/Settings/Atlas.UI.Settings.Page.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Page.Build	UI/Settings/Atlas.UI.Settings.Page.Build.pas	Ordner `UI/Settings`
