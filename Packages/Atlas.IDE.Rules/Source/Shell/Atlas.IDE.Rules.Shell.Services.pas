@@ -1,0 +1,215 @@
+﻿unit Atlas.IDE.Rules.Shell.Services;
+
+// Dienste von Base für die Features des Moduls Prüfregeln (#3093): Die Features sehen von Base nur die Verträge
+// (Atlas.IDE.Base.Foundation.*) und Platform; was sie darüber hinaus an Einstellungsdateien, Meldungen und
+// Werkzeugen brauchen, setzt diese Unit als Records aus Methodenreferenzen zusammen. Dienste mit Befehlen an den
+// Server stehen in Atlas.IDE.Rules.Shell.ServerServices.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Rules.Baseline.Maintenance,
+  Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
+  Atlas.IDE.Rules.CustomRule.Command;
+
+type
+  TAtlasRulesServices = class
+  public
+    /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147).</summary>
+    class function Maintenance: TAtlasBaselineMaintenanceServices; static;
+    /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
+    class function RuleActions: TAtlasRuleActionServices; static;
+    /// <summary>Assistent „Eigene Prüfregel“ (#1821).</summary>
+    class function CustomRule: TAtlasCustomRuleServices; static;
+    /// <summary>Änderungen am Code von Base; nil, solange Base sie nicht anbietet.</summary>
+    class function CodeEdits: IAtlasCodeEdits; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Settings.ServerActions,
+  Atlas.IDE.Settings.ServerTool,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Files.Service;
+
+/// <summary>Wert von "rules" aus ARoot als JSON-Text; '' ohne.</summary>
+function RulesJsonOf(ARoot: TJSONObject): string;
+var
+  mRules: TJSONValue;
+begin
+  Result := '';
+  if ARoot <> nil then
+  begin
+    mRules := ARoot.GetValue('rules');
+    if mRules <> nil then
+    begin
+      Result := mRules.ToJSON;
+    end;
+  end;
+end;
+
+{ Einstellungsdateien }
+
+function ProjectFile: string;
+begin
+  Result := TAtlasProjectSettings.SettingsFile;
+end;
+
+function ProjectRules: string;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := TAtlasProjectSettings.ReadProject;
+  try
+    Result := RulesJsonOf(mRoot);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+function WriteProject(const APath, AJson: string): Boolean;
+begin
+  Result := TAtlasProjectSettings.WriteValue(APath, AJson);
+end;
+
+/// <summary>Globale Datei, wenn sie sich lesen lässt; sonst ''.</summary>
+function GlobalFile: string;
+var
+  mContent: TAtlasTextFileContent;
+begin
+  Result := TAtlasIdeSettings.GlobalFile;
+  if (Result <> '') and not TAtlasIdeSettings.LoadGlobal(mContent) then
+  begin
+    Result := '';
+  end;
+end;
+
+function GlobalRules: string;
+var
+  mContent: TAtlasTextFileContent;
+  mRoot: TJSONObject;
+begin
+  Result := '';
+  if not TAtlasIdeSettings.LoadGlobal(mContent) then
+  begin
+    Exit;
+  end;
+  mRoot := TAtlasJsonText.Parse(mContent.Text);
+  try
+    Result := RulesJsonOf(mRoot);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+/// <summary>Nur dieser Wert ändert sich; Kommentare und alle anderen Schlüssel bleiben.</summary>
+function WriteGlobal(const APath, AJson: string): Boolean;
+var
+  mContent: TAtlasTextFileContent;
+begin
+  Result := TAtlasIdeSettings.LoadGlobal(mContent);
+  if Result then
+  begin
+    TAtlasIdeSettings.SaveGlobal(mContent, TAtlasJsonText.SetValue(mContent.Text, APath, AJson));
+  end;
+end;
+
+procedure ShowRule(ARule: string);
+begin
+  TAtlasProjectSettings.ShowRule(ARule);
+end;
+
+procedure HostMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+function ProblemFixes: IAtlasProblemFixes;
+var
+  mFixes: IAtlasProblemFixes;
+begin
+  mFixes := nil;
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemFixes, mFixes) then
+  begin
+    mFixes := nil;
+  end;
+  Result := mFixes;
+end;
+
+function CurrentProject: string;
+begin
+  Result := TAtlasIdeFiles.ActiveProjectFile;
+end;
+
+function ActiveUnit: string;
+begin
+  Result := TAtlasEditorBuffer.ActiveUnitName;
+end;
+
+{ Wartung der Baseline }
+
+function RunTool(const AArguments: string; out AOutput: string): string;
+begin
+  Result := TAtlasIdeServerActions.RunTool(AArguments, TAtlasServerTool.cCheckTimeoutMs, AOutput);
+end;
+
+{ TAtlasRulesServices }
+
+class function TAtlasRulesServices.Maintenance: TAtlasBaselineMaintenanceServices;
+begin
+  Result := Default(TAtlasBaselineMaintenanceServices);
+  Result.SettingsFile := ProjectFile;
+  Result.CurrentProject := CurrentProject;
+  Result.RunTool := RunTool;
+end;
+
+class function TAtlasRulesServices.RuleActions: TAtlasRuleActionServices;
+begin
+  Result := Default(TAtlasRuleActionServices);
+  Result.ProjectFile := ProjectFile;
+  Result.ProjectRules := ProjectRules;
+  Result.WriteProject := WriteProject;
+  Result.GlobalFile := GlobalFile;
+  Result.GlobalRules := GlobalRules;
+  Result.WriteGlobal := WriteGlobal;
+  Result.ShowRule := ShowRule;
+  Result.ProblemFixes := ProblemFixes;
+  Result.Message := HostMessage;
+end;
+
+class function TAtlasRulesServices.CustomRule: TAtlasCustomRuleServices;
+begin
+  Result := Default(TAtlasCustomRuleServices);
+  Result.SettingsFile := ProjectFile;
+  Result.ProjectRules := ProjectRules;
+  Result.ActiveUnit := ActiveUnit;
+  Result.Write := WriteProject;
+  Result.ShowRule := ShowRule;
+  Result.Message := HostMessage;
+end;
+
+class function TAtlasRulesServices.CodeEdits: IAtlasCodeEdits;
+var
+  mEdits: IAtlasCodeEdits;
+begin
+  mEdits := nil;
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mEdits) then
+  begin
+    mEdits := nil;
+  end;
+  Result := mEdits;
+end;
+
+end.

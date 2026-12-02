@@ -2,6 +2,15 @@
 
 // Einfrier-Wächter (#501): Ein Hintergrund-Thread schickt alle 100 ms eine
 // Nachricht an ein Fenster des Hauptthreads und wartet auf die Antwort.
+// Die Messnachricht geht als gesendete Nachricht (SendNotifyMessage), nicht
+// über die Warteschlange: Eigene Nachrichtenschleifen wie die der
+// ActionBand-Menüs der IDE (Hauptmenü, Kontextmenüs im IDE-Stil) holen nur
+// Eingaben ab und warten sonst; eine gepostete Nachricht blieb liegen, solange
+// ein Menü offen war, und jedes offene Menü zählte als Hänger. Gesendete
+// Nachrichten arbeitet jede Schleife beim Warten ab; hängt der Hauptthread
+// wirklich (rechnet, wartet auf Platte oder Sperre), bleibt die Antwort aus.
+// Die Schwelle liest der Hauptthread über eine eigene, gepostete Nachricht in
+// seiner gewöhnlichen Schleife, nicht mitten in einer fremden.
 // Bleibt sie über die Schwelle aus, hält er den Hauptthread kurz an, kopiert
 // Register und Stapel in einen vorab angelegten Puffer (kein Speicher, keine
 // Sperren, solange der Hauptthread steht) und lässt ihn weiterlaufen. Nach
@@ -40,6 +49,9 @@ type
   private const
     cWM_ATLAS_PING = WM_APP + $4A1;
     cWM_ATLAS_STARTUP = WM_APP + $4A2;
+    cWM_ATLAS_THRESHOLD = WM_APP + $4A3;
+    /// <summary>So oft liest der Hauptthread die Schwelle neu (Änderung in den Optionen).</summary>
+    cThresholdEveryMs = 2000;
     cPeriodMs = 100;
     /// <summary>Längstens so lange gilt ein gemeldeter Compile; danach misst der Wächter wieder.</summary>
     cMaxCompileMs = 30 * 60 * 1000;
@@ -64,6 +76,8 @@ type
     FPong: Integer;
     FStarted: Integer;
     FThresholdMs: Integer;
+    // 1, solange eine Nachricht zum Lesen der Schwelle unterwegs ist; aus beiden Threads.
+    FThresholdPending: Integer;
     // Beginn des laufenden Compiles (NowMs) oder 0; aus beiden Threads gelesen.
     FCompilingSince: Int64;
     FOnHang: TAtlasHangProc;
@@ -81,6 +95,8 @@ type
     class function ForegroundWindowText: string; static;
     /// <summary>Übersetzt die IDE gerade (höchstens cMaxCompileMs lang)? Aus jedem Thread.</summary>
     function Compiling: Boolean;
+    /// <summary>Im Wächter-Thread: Schwelle neu lesen lassen, wenn keine Anfrage mehr unterwegs ist.</summary>
+    procedure RequestThreshold;
   public
     /// <summary>AThreshold liefert die Schwelle (im Hauptthread gelesen).</summary>
     constructor Create(const AThreshold: TFunc<Integer>);
@@ -119,10 +135,12 @@ var
   mSentAt: Int64;
   mCaptured: Boolean;
   mHang: TAtlasHang;
+  mThresholdAt: Int64;
 begin
   try
     NameThreadForDebugging('Atlas.Watchdog');
     mSeq := 0;
+    mThresholdAt := 0;
     while not Terminated do
     begin
       if TInterlocked.CompareExchange(FOwner.FStarted, 0, 0) = 0 then
@@ -132,7 +150,13 @@ begin
       end;
       Inc(mSeq);
       mSentAt := NowMs;
-      if not PostMessage(FOwner.FWindow, cWM_ATLAS_PING, WPARAM(mSeq), 0) then
+      if mSentAt - mThresholdAt >= cThresholdEveryMs then
+      begin
+        mThresholdAt := mSentAt;
+        FOwner.RequestThreshold;
+      end;
+      // Gesendet, nicht gepostet: Auch Schleifen, die nur Eingaben abholen (offenes Menü), antworten.
+      if not SendNotifyMessage(FOwner.FWindow, cWM_ATLAS_PING, WPARAM(mSeq), 0) then
       begin
         FOwner.FWake.WaitFor(cPeriodMs);
         Continue;
@@ -270,10 +294,13 @@ procedure TAtlasWatchdog.WndProc(var AMessage: TMessage);
 begin
   try
     case AMessage.Msg of
+      // Kommt auch mitten in fremden Schleifen an: nur die Antwort, sonst nichts.
       cWM_ATLAS_PING:
+        TInterlocked.Exchange(FPong, Integer(AMessage.WParam));
+      // Die Schwelle kann sich in den Optionen ändern; hier im Hauptthread in der gewöhnlichen Schleife lesen.
+      cWM_ATLAS_THRESHOLD:
         begin
-          TInterlocked.Exchange(FPong, Integer(AMessage.WParam));
-          // Die Schwelle kann sich in den Optionen ändern; hier im Hauptthread lesen.
+          TInterlocked.Exchange(FThresholdPending, 0);
           if Assigned(FThresholdFunc) then
           begin
             TInterlocked.Exchange(FThresholdMs, FThresholdFunc());
@@ -287,6 +314,18 @@ begin
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Watchdog, E);
+  end;
+end;
+
+procedure TAtlasWatchdog.RequestThreshold;
+begin
+  // Höchstens eine Anfrage in der Warteschlange, auch wenn ein Menü sie lange liegen lässt.
+  if TInterlocked.CompareExchange(FThresholdPending, 1, 0) = 0 then
+  begin
+    if not PostMessage(FWindow, cWM_ATLAS_THRESHOLD, 0, 0) then
+    begin
+      TInterlocked.Exchange(FThresholdPending, 0);
+    end;
   end;
 end;
 

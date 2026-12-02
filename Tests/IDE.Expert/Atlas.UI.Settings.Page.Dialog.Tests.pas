@@ -1,7 +1,7 @@
 ﻿unit Atlas.UI.Settings.Page.Dialog.Tests;
 
 // Tests der Dialoge der Einstellungsdateien ohne das Modul Prüfregeln; mit Regel-Editor in
-// Atlas.UI.Rules.SettingsDialog.Tests (#1755).
+// Atlas.IDE.Rules.Shell.SettingsDialog.Tests (#1755).
 
 interface
 

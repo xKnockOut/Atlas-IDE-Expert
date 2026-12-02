@@ -307,6 +307,7 @@ contains
   Atlas.Plugin.Settings.ProblemsUpdate in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas',
   Atlas.UI.Settings.Page in 'Source\UI\Settings\Atlas.UI.Settings.Page.pas' {AtlasSettingsPage: TFrame},
   Atlas.UI.Settings.Bindings in 'Source\UI\Settings\Atlas.UI.Settings.Bindings.pas',
+  Atlas.UI.Settings.OptionsTree in 'Source\UI\Settings\Atlas.UI.Settings.OptionsTree.pas',
   Atlas.UI.Settings.Page.Sheets in 'Source\UI\Settings\Atlas.UI.Settings.Page.Sheets.pas',
   Atlas.UI.Settings.Page.Host in 'Source\UI\Settings\Atlas.UI.Settings.Page.Host.pas',
   Atlas.UI.Settings.Page.General in 'Source\UI\Settings\Atlas.UI.Settings.Page.General.pas',

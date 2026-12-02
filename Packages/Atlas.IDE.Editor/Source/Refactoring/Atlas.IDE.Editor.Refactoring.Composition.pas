@@ -1,0 +1,53 @@
+﻿unit Atlas.IDE.Editor.Refactoring.Composition;
+
+// Komposition der Refactorings (#3093): setzt die Dienste aus dem Hosting (Fenster, Projekte, Editor, Zeitgeber)
+// und den Diensten von Base, die die Komposition des Moduls hereinreicht, und leert sie beim Abmelden.
+// Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Editor.Refactoring.Contract;
+
+type
+  TAtlasRefactoringComposition = record
+  public
+    /// <summary>Dienste setzen; ACodeEdits, AShowResults und APreview dürfen fehlen.</summary>
+    class procedure Start(const ACodeEdits: IAtlasCodeEdits; const AShowResults: TAtlasRefactoringShowResults;
+      const APreview: TAtlasRefactoringPreview); static;
+    class procedure Stop; static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Refactoring.Services,
+  Atlas.IDE.Editor.Refactoring.Hosting.Dialogs,
+  Atlas.IDE.Editor.Refactoring.Hosting.Projects,
+  Atlas.IDE.Editor.Refactoring.Hosting.Editor;
+
+{ TAtlasRefactoringComposition }
+
+class procedure TAtlasRefactoringComposition.Start(const ACodeEdits: IAtlasCodeEdits;
+  const AShowResults: TAtlasRefactoringShowResults; const APreview: TAtlasRefactoringPreview);
+var
+  mServices: TAtlasRefactoringServices;
+begin
+  mServices := Default(TAtlasRefactoringServices);
+  mServices.CodeEdits := ACodeEdits;
+  mServices.Dialogs := TAtlasRefactoringDialogsHost.New;
+  mServices.Projects := TAtlasRefactoringProjectsHost.New;
+  mServices.Editor := TAtlasRefactoringEditorHost.New;
+  mServices.NewTimer := TAtlasRefactoringEditorHost.Timers();
+  mServices.ShowResults := AShowResults;
+  mServices.Preview := APreview;
+  TAtlasRefactoringHost.Use(mServices);
+end;
+
+class procedure TAtlasRefactoringComposition.Stop;
+begin
+  TAtlasRefactoringHost.Use(Default(TAtlasRefactoringServices));
+end;
+
+end.
