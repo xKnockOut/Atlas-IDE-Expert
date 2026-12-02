@@ -1212,9 +1212,11 @@ begin
     '  G: TList<string>;'#13#10'  Memo1: TMemo;'#13#10 +
     'begin'#13#10'  ' + ALine + #13#10'end;'#13#10'end.';
   mTree := TPascalParser.Parse(mText);
-  mResolver := TNameResolver.Create(AIndex);
-  mRequest := TCompletionRequest.Create('', cHauptFile, PositionOf(mText, AMarker));
+  mResolver := nil;
+  mRequest := nil;
   try
+    mResolver := TNameResolver.Create(AIndex);
+    mRequest := TCompletionRequest.Create('', cHauptFile, PositionOf(mText, AMarker));
     mRequest.Tree := mTree;
     mRequest.Resolver := mResolver;
     mRequest.Index := AIndex;
@@ -1332,8 +1334,8 @@ begin
   Assert.IsTrue(ItemNamed(mItems, 'TFoo').Fits);
 end;
 
-procedure TLspCompletionProposalTests.AbstractShortFormFits;
 const
+  // Fälle zu #3435: abstrakte Kurzform in fremder und eigener Unit, Lage wie System.Classes.
   cKurz =
     'unit Kurz;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
     '  TKurzListe = class abstract(TListe);'#13#10 +
@@ -1368,6 +1370,8 @@ const
     '  TEigenKonkret = class(TListe);'#13#10'implementation'#13#10 +
     'procedure Teste;'#13#10'var'#13#10'  L: TListe;'#13#10'begin'#13#10'  L := TE'#13#10 +
     '  L := nil;'#13#10'  if L is TE then'#13#10'    L := nil;'#13#10'end;'#13#10'end.';
+
+procedure TLspCompletionProposalTests.AbstractShortFormFits;
 var
   mItems: TCompletionItems;
 begin
