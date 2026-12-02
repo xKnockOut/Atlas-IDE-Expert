@@ -64,7 +64,7 @@ uses
   Atlas.IDE.Tests.Testing.ExplorerController,
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
-  Atlas.IDE.Tests.Testing.Hosting.StatusField,
+  Atlas.IDE.Tests.Testing.StatusItem,
   Atlas.IDE.Tests.Testing.Texts;
 
 var

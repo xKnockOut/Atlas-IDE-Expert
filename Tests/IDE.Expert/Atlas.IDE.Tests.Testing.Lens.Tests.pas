@@ -2,7 +2,7 @@
 
 // Tests der Code Lens „Test ausführen“ (#69, #585) und der Marke „getestet von“
 // (#1778) ohne IDE: Marken einer Testunit, Art und Beschriftung, Farbe nach dem
-// Stand und Knopf unter der Maus.
+// Stand.
 
 interface
 
@@ -22,22 +22,14 @@ type
     procedure CaptionSwitches;
     [Test]
     procedure ToneFollowsStatusWarnAndStale;
-    [Test]
-    procedure HitFindsButtonUnderPoint;
-    [Test]
-    procedure RightOfTakesRightmostButton;
-    [Test]
-    procedure PillSizeAndRect;
   end;
 
 implementation
 
 uses
-  System.Types,
   System.SysUtils,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
   Atlas.Text.DUnitX,
+  Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Lens;
@@ -132,67 +124,20 @@ end;
 
 procedure TAtlasTestLensTests.ToneFollowsStatusWarnAndStale;
 const
-  cDefault = TAtlasColor(9);
-var
-  mColors: TAtlasColors;
+  cDefault = TAtlasTestLensTone.Accent;
 begin
-  mColors := Default(TAtlasColors);
-  mColors.Error := 1;
-  mColors.Add := 2;
-  mColors.Warn := 3;
-  mColors.Muted := 4;
-  Assert.AreEqual(9, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Unknown, False, False)));
-  Assert.AreEqual(1, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Failed, False, False)));
-  Assert.AreEqual(2, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Passed, False, False)));
-  Assert.AreEqual(3, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Partial, False, False)));
-  Assert.AreEqual(3, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Passed, True, False)),
-    'langsam, Leck oder wackelt');
-  Assert.AreEqual(4, Integer(TAtlasTestLens.Tone(mColors, cDefault, TAtlasTestStatus.Failed, True, True)),
-    'veraltet gewinnt');
-end;
-
-procedure TAtlasTestLensTests.HitFindsButtonUnderPoint;
-var
-  mRects: TAtlasTestLensRects;
-  mButton: TAtlasTestLensButton;
-begin
-  mRects := Default(TAtlasTestLensRects);
-  mRects[TAtlasTestLensButton.Run] := TRect.Create(0, 0, 10, 10);
-  mRects[TAtlasTestLensButton.Compare] := TRect.Create(20, 0, 30, 10);
-  Assert.IsTrue(TAtlasTestLens.Hit(mRects, TPoint.Create(5, 5), mButton));
-  Assert.AreEqual<TAtlasTestLensButton>(TAtlasTestLensButton.Run, mButton);
-  Assert.IsTrue(TAtlasTestLens.Hit(mRects, TPoint.Create(25, 5), mButton));
-  Assert.AreEqual<TAtlasTestLensButton>(TAtlasTestLensButton.Compare, mButton);
-  Assert.IsFalse(TAtlasTestLens.Hit(mRects, TPoint.Create(15, 5), mButton), 'zwischen den Knöpfen');
-end;
-
-procedure TAtlasTestLensTests.RightOfTakesRightmostButton;
-var
-  mRects: TAtlasTestLensRects;
-begin
-  mRects := Default(TAtlasTestLensRects);
-  Assert.AreEqual(40, TAtlasTestLens.RightOf(mRects, 40), 'ohne Marke der linke Rand');
-  mRects[TAtlasTestLensButton.Run] := TRect.Create(40, 0, 90, 10);
-  Assert.AreEqual(90, TAtlasTestLens.RightOf(mRects, 40));
-  // Knöpfe rechts daneben zählen mit, auch wenn einer dazwischen fehlt.
-  mRects[TAtlasTestLensButton.Compare] := TRect.Create(130, 0, 170, 10);
-  Assert.AreEqual(170, TAtlasTestLens.RightOf(mRects, 40));
-end;
-
-procedure TAtlasTestLensTests.PillSizeAndRect;
-var
-  mRect: TRect;
-begin
-  Assert.AreEqual(9, TAtlasTestLens.PillFontSize(10));
-  Assert.AreEqual(TAtlasTestLens.cMinFontSize, TAtlasTestLens.PillFontSize(TAtlasTestLens.cMinFontSize));
-  // Zeile 20 hoch, Text 10 hoch: 4 Punkte oben frei.
-  mRect := TAtlasTestLens.PillRect(TRect.Create(0, 100, 500, 120), 40, 30, 10);
-  Assert.AreEqual(40, mRect.Left);
-  Assert.AreEqual(104, mRect.Top);
-  Assert.AreEqual(80, mRect.Right);
-  Assert.AreEqual(116, mRect.Bottom);
-  // Zu niedrige Zeile: oben bündig.
-  Assert.AreEqual(100, TAtlasTestLens.PillRect(TRect.Create(0, 100, 500, 105), 0, 1, 10).Top);
+  Assert.AreEqual<TAtlasTestLensTone>(cDefault, TAtlasTestLens.Tone(cDefault, TAtlasTestStatus.Unknown, False,
+    False));
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Failed, TAtlasTestLens.Tone(cDefault,
+    TAtlasTestStatus.Failed, False, False));
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Passed, TAtlasTestLens.Tone(cDefault,
+    TAtlasTestStatus.Passed, False, False));
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Warn, TAtlasTestLens.Tone(cDefault,
+    TAtlasTestStatus.Partial, False, False));
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Warn, TAtlasTestLens.Tone(cDefault,
+    TAtlasTestStatus.Passed, True, False), 'langsam, Leck oder wackelt');
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Muted, TAtlasTestLens.Tone(cDefault,
+    TAtlasTestStatus.Failed, True, True), 'veraltet gewinnt');
 end;
 
 initialization

@@ -13,7 +13,7 @@ interface
 uses
   Atlas.IDE.Tests.Testing.Untested,
   Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.Hosting.CoveredByLens;
+  Atlas.IDE.Tests.Testing.CoveredByMarks;
 
 type
   TAtlasIdeUntestedProject = class

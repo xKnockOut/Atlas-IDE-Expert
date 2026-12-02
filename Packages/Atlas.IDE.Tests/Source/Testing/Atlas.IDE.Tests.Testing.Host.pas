@@ -237,6 +237,9 @@ type
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
     function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+    procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
+      const AChosen: TProc<Integer>);
   end;
 
   /// <summary>Fenster ohne IDE: nie angelegt, nie zu sehen.</summary>
@@ -437,6 +440,18 @@ end;
 function TAtlasTestsNoDialogs.ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
 begin
   Result := False;
+end;
+
+function TAtlasTestsNoDialogs.ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+begin
+  APath := '';
+  Result := False;
+end;
+
+procedure TAtlasTestsNoDialogs.PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>;
+  const AEnabled: TArray<Boolean>; const AChosen: TProc<Integer>);
+begin
+  // Ohne IDE kein Menü.
 end;
 
 { TAtlasTestsNoExplorerWindow }

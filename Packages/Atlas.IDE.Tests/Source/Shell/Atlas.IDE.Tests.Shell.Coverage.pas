@@ -49,10 +49,13 @@ uses
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Shell.Hooks,
-  Atlas.IDE.Tests.Testing.Hosting.CoverageMarks,
+  Atlas.Plugin.Editor.Elements,
+  Atlas.IDE.Tests.Testing.Contract.Marks,
+  Atlas.IDE.Tests.Testing.CoverageMarks,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.MutationRun,
-  Atlas.IDE.Tests.Testing.Hosting.MutationMarks,
+  Atlas.IDE.Tests.Testing.MutationMarks,
+  Atlas.IDE.Tests.Shell.GutterMarks,
   Atlas.IDE.Tests.Testing.ShadowProjectState,
   Atlas.IDE.Tests.Testing.ShadowProject;
 
@@ -67,33 +70,38 @@ begin
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.TestCoverage;
-    end, TAtlasIdeTestCoverage.Started, TAtlasIdeTestCoverage.Start, TAtlasIdeTestCoverage.Stop);
+    end, TAtlasTestsCoverageMarks.Started, TAtlasTestsCoverageMarks.Start, TAtlasTestsCoverageMarks.Stop);
 end;
 
 procedure ProvideGutterMarks(const AScope: IAtlasModuleScope);
+var
+  mCoverage, mMutation: IAtlasTestsMarks;
 begin
-  TAtlasIdeTestCoverage.ProvideIn(AScope);
-  TAtlasIdeMutationMarks.ProvideIn(AScope);
+  // Erst in Variablen: ein Objekt direkt am const-Parameter würde nie freigegeben.
+  mCoverage := TAtlasTestsCoverageMarks.Create;
+  mMutation := TAtlasTestsMutationMarks.Create;
+  TAtlasTestsGutterLayer.ProvideIn(AScope, mCoverage, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Bar);
+  TAtlasTestsGutterLayer.ProvideIn(AScope, mMutation, TAtlasDrawnElement.MutationResults, TAtlasTestsMarkShape.Dot);
 end;
 
 function CoverageVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestCoverage and TAtlasIdeTestCoverage.Started;
+  Result := TAtlasSettings.Current.TestCoverage and TAtlasTestsCoverageMarks.Started;
 end;
 
 function CoverageClearVisible: Boolean;
 begin
-  Result := CoverageVisible and TAtlasIdeTestCoverage.Loaded;
+  Result := CoverageVisible and TAtlasTestsCoverageMarks.Loaded;
 end;
 
 procedure LoadCoverage;
 begin
-  TAtlasIdeTestCoverage.Choose;
+  TAtlasTestsCoverageMarks.Choose;
 end;
 
 procedure ClearCoverage;
 begin
-  TAtlasIdeTestCoverage.Clear;
+  TAtlasTestsCoverageMarks.Clear;
 end;
 
 { Mutationslauf (#1460) }

@@ -7,6 +7,8 @@
 interface
 
 uses
+  System.SysUtils,
+  System.Types,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -59,6 +61,13 @@ type
     /// <summary>Testunit aus ANames wählen (Unitnamen), vorgewählt AIndex; True mit OK, AIndex dann die Wahl.
     /// </summary>
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    /// <summary>Bericht der Testabdeckung wählen; ALoaded ist der geladene ('' ohne, dann Ordner des aktiven
+    /// Projekts). True mit OK, APath dann die Wahl.</summary>
+    function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+    /// <summary>Kontextmenü mit ACaptions ('-' Trennlinie, '&amp;' wörtlich) an APoint (Bildschirm); AEnabled je
+    /// Eintrag (fehlt: an). AChosen bekommt den Index des gewählten Eintrags, auch nach der Rückkehr.</summary>
+    procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
+      const AChosen: TProc<Integer>);
   end;
 
 implementation

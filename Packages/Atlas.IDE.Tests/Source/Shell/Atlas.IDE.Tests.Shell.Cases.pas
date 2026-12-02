@@ -15,7 +15,7 @@ uses
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hosting.CoveredByLens;
+  Atlas.IDE.Tests.Testing.CoveredByMarks;
 
 /// <summary>Tabelle, Grenzfälle und ungetestete Methoden anlegen; nach dem Setzen der übrigen Haken von
 /// OnReported rufen. AOutput lebt länger.</summary>

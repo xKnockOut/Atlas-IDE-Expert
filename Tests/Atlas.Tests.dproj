@@ -1252,6 +1252,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\UI\Atlas.UI.Welcome.Strings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Hosting.LensLayout.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lens.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lists.pas"/>
@@ -1744,6 +1746,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CoveredBy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lens.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Untested.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Untested.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.OnSave.pas"/>

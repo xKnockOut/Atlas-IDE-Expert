@@ -7,6 +7,10 @@
 interface
 
 uses
+  System.SysUtils,
+  System.Types,
+  System.Classes,
+  Vcl.Menus,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -18,7 +22,13 @@ uses
 
 type
   TAtlasTestsDialogWindows = class(TInterfacedObject, IAtlasTestsDialogs)
+  private
+    /// <summary>Zuletzt gezeigtes Kontextmenü; lebt bis zum nächsten, die VCL meldet den Klick nach Popup.</summary>
+    FMenu: TPopupMenu;
+    FMenuChosen: TProc<Integer>;
+    procedure MenuClicked(Sender: TObject);
   public
+    destructor Destroy; override;
     procedure Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
     function CompareApproval(const ATest, AReceived: string;
       const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
@@ -34,13 +44,17 @@ type
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
     function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+    procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
+      const AChosen: TProc<Integer>);
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.UITypes,
+  Vcl.Dialogs,
+  ToolsAPI,
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
@@ -186,6 +200,94 @@ function TAtlasTestsDialogWindows.ChooseTestUnit(const ANames: TArray<string>; v
 begin
   Result := TAtlasChoiceDialog.Execute(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryTestUnit),
     TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsGalleryChooseUnit), ANames, AIndex);
+end;
+
+/// <summary>Ordner des aktiven Projekts; '' ohne.</summary>
+function ProjectFolder: string;
+var
+  mServices: IOTAModuleServices;
+  mProject: IOTAProject;
+begin
+  Result := '';
+  if Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    mProject := mServices.GetActiveProject;
+    if mProject <> nil then
+    begin
+      Result := ExtractFilePath(mProject.FileName);
+    end;
+  end;
+end;
+
+function TAtlasTestsDialogWindows.ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+var
+  mDialog: TOpenDialog;
+begin
+  APath := '';
+  mDialog := TOpenDialog.Create(nil);
+  try
+    mDialog.Title := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageLoadCommand);
+    mDialog.Filter := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageFilter);
+    mDialog.Options := mDialog.Options + [ofFileMustExist];
+    if ALoaded <> '' then
+    begin
+      mDialog.InitialDir := ExtractFilePath(ALoaded);
+      mDialog.FileName := ExtractFileName(ALoaded);
+    end
+    else
+    begin
+      mDialog.InitialDir := ProjectFolder;
+      mDialog.FileName := 'CodeCoverage_Summary.xml';
+    end;
+    Result := mDialog.Execute;
+    if Result then
+    begin
+      APath := mDialog.FileName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+destructor TAtlasTestsDialogWindows.Destroy;
+begin
+  FreeAndNil(FMenu);
+  FMenuChosen := nil;
+  inherited;
+end;
+
+procedure TAtlasTestsDialogWindows.PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>;
+  const AEnabled: TArray<Boolean>; const AChosen: TProc<Integer>);
+var
+  mIndex: Integer;
+  mItem: TMenuItem;
+begin
+  FreeAndNil(FMenu);
+  FMenuChosen := AChosen;
+  FMenu := TPopupMenu.Create(nil);
+  for mIndex := 0 to High(ACaptions) do
+  begin
+    mItem := TMenuItem.Create(FMenu);
+    // Ohne Kurzwahl über &: Namen von Methoden und Tests erscheinen wörtlich.
+    mItem.Caption := ACaptions[mIndex];
+    if mItem.Caption <> '-' then
+    begin
+      mItem.Caption := StringReplace(ACaptions[mIndex], '&', '&&', [rfReplaceAll]);
+    end;
+    mItem.Tag := mIndex;
+    mItem.Enabled := (mIndex > High(AEnabled)) or AEnabled[mIndex];
+    mItem.OnClick := MenuClicked;
+    FMenu.Items.Add(mItem);
+  end;
+  FMenu.Popup(APoint.X, APoint.Y);
+end;
+
+procedure TAtlasTestsDialogWindows.MenuClicked(Sender: TObject);
+begin
+  if Assigned(FMenuChosen) then
+  begin
+    FMenuChosen((Sender as TMenuItem).Tag);
+  end;
 end;
 
 end.

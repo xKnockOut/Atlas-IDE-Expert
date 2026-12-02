@@ -142,19 +142,16 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Debugger.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Lens.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.CoveredByLens.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.CoveredByList.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.UntestedMark.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UntestedProject.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StaleTracker.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Output.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.OnSaveRuns.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CompareCommand.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.CoverageMarks.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CoverageMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ShadowProject.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ShadowProjectState.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.MutationMarks.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ApprovalFiles.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Slowest.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FlakyRuns.pas"/>
@@ -166,7 +163,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerController.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListCommands.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.StatusField.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StatusItem.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CaseTableCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BoundaryCasesCommand.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Cases.pas"/>
@@ -210,6 +207,13 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.Lens.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.LensMarks.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CoveredByMarks.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hosting.LensLayout.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Lenses.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -21,7 +21,7 @@
 //   Schattenprojekt, merkt die Ergebnisse vollständig geprüfter Routinen in
 //   .atlas-local\mutation\results.json des Testprojekts und meldet in der
 //   Meldungsansicht Zahlen, Mutation-Score und je überlebendem Mutanten eine
-//   anklickbare Zeile. Die Rinne (Atlas.IDE.Tests.Testing.Hosting.MutationMarks) zeigt die
+//   anklickbare Zeile. Die Rinne (Atlas.IDE.Tests.Testing.MutationMarks) zeigt die
 //   Ergebnisse, solange die Routine unverändert ist.
 // Rückrufe (Server, Build, Thread) prüfen über TAtlasMutationAlive, ob der Lauf noch lebt.
 

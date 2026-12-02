@@ -1,11 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.StatusField;
+﻿unit Atlas.IDE.Tests.Testing.StatusItem;
 
 // Teststand als Feld der Atlas-Statusleiste (#1777, editor.statusBar.tests):
-// - Ein Zeitgeber (500 ms, nur mit geladenem Projekt laut TAtlasIdeOpenWatch)
+// - Ein Takt (500 ms, nur mit geladenem Projekt laut TAtlasIdeOpenWatch)
 //   bestimmt das Testprojekt der aktuellen Datei
 //   (Testunit: ihr Testprojekt; sonst wie „Tests ausführen“ das aktive bzw.
 //   das erste der Projektgruppe, ohne Rückfrage) und setzt das Zusatzfeld
-//   „Tests 41/42“ mit Ampelpunkt über TAtlasIdeHost.SetStatusItem; Text,
+//   „Tests 41/42“ mit Ampelpunkt über TAtlasTestsHost.SetStatusItem; Text,
 //   Ampel und Tooltip aus Atlas.IDE.Tests.Testing.StatusField, die Ergebnisse aus dem
 //   Fenster „Atlas-Tests“ (TAtlasIdeTestExplorer.StatusInput). Ohne
 //   Testprojekt kein Feld.
@@ -22,10 +22,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes,
   System.Types,
-  Vcl.ExtCtrls,
-  Vcl.Menus,
+  Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.StatusField,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.ExplorerController;
@@ -38,8 +36,7 @@ type
   private
     FTests: TAtlasIdeTests;
     FExplorer: TAtlasIdeTestExplorer;
-    FTimer: TTimer;
-    FMenu: TPopupMenu;
+    FTicker: IAtlasTestsTicker;
     /// <summary>Testprojekt (.dproj) des letzten Takts; '' = keins.</summary>
     FProject: string;
     /// <summary>Datei und aktives Projekt, für die FProject bestimmt wurde.</summary>
@@ -49,7 +46,8 @@ type
     FRerunFailed: Boolean;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Projekt ruht der Takt.</summary>
     FOpenHandle: Integer;
-    procedure Tick(Sender: TObject);
+    procedure Tick;
+    procedure OpenChanged;
     procedure Refresh;
     procedure ResolveProject;
     procedure Show(const AStatus: TAtlasTestStatus);
@@ -57,7 +55,7 @@ type
     // Ohne const: TProc<TPoint> nimmt keine Methode mit const-Parameter (E2010).
     procedure Clicked(APoint: TPoint);
     procedure ContextClicked(APoint: TPoint);
-    procedure MenuClicked(Sender: TObject);
+    procedure MenuClicked(AIndex: Integer);
     procedure RunAll;
     procedure RunFailed;
   public
@@ -73,13 +71,12 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Status.Contract,
   Atlas.Text.TestResults,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service;
@@ -117,48 +114,27 @@ end;
 /// <summary>Datei im obersten Editor; '' ohne.</summary>
 function TopFileName: string;
 var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
+  mLine: Integer;
 begin
-  Result := '';
-  if not Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
+  if not TAtlasTestsHost.Ide.TopEditor(Result, mLine) then
   begin
-    Exit;
-  end;
-  mView := mEditors.TopView;
-  if (mView <> nil) and (mView.Buffer <> nil) then
-  begin
-    Result := mView.Buffer.FileName;
+    Result := '';
   end;
 end;
 
 { TAtlasIdeTestStatusField }
 
 constructor TAtlasIdeTestStatusField.Create(ATests: TAtlasIdeTests; AExplorer: TAtlasIdeTestExplorer);
-var
-  mAction: TMenuAction;
-  mItem: TMenuItem;
 begin
   inherited Create;
   FTests := ATests;
   FExplorer := AExplorer;
-  FMenu := TPopupMenu.Create(nil);
-  for mAction := Low(TMenuAction) to High(TMenuAction) do
-  begin
-    mItem := TMenuItem.Create(FMenu);
-    mItem.Caption := TAtlasTestsStrings.Text(cMenuTexts[mAction]);
-    mItem.Tag := Ord(mAction);
-    mItem.OnClick := MenuClicked;
-    FMenu.Items.Add(mItem);
-  end;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
+  FTicker := TAtlasTestsHost.Ide.NewTicker(cTickMs, Tick);
   // Projekt geöffnet oder geschlossen: Takt an bzw. Feld weg (ApplySettings).
   FOpenHandle := TAtlasIdeOpenWatch.Register(
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Build, ApplySettings);
+      OpenChanged;
     end);
   ApplySettings;
 end;
@@ -167,15 +143,23 @@ destructor TAtlasIdeTestStatusField.Destroy;
 begin
   // Erst Beobachter und Zeitgeber, dann das Feld: Danach hält Base keinen Klick dieses Objekts mehr.
   TAtlasIdeOpenWatch.Unregister(FOpenHandle);
-  FreeAndNil(FTimer);
+  if FTicker <> nil then
+  begin
+    FTicker.Stop;
+  end;
+  FTicker := nil;
   Clear;
-  FreeAndNil(FMenu);
   FTests := nil;
   FExplorer := nil;
   inherited;
 end;
 
-procedure TAtlasIdeTestStatusField.Tick(Sender: TObject);
+procedure TAtlasIdeTestStatusField.OpenChanged;
+begin
+  TAtlasGuard.Run(TAtlasFeature.Build, ApplySettings);
+end;
+
+procedure TAtlasIdeTestStatusField.Tick;
 begin
   TAtlasGuard.Run(TAtlasFeature.Build, Refresh);
 end;
@@ -198,7 +182,7 @@ end;
 procedure TAtlasIdeTestStatusField.ResolveProject;
 var
   mFile, mFor: string;
-  mFound: TArray<IOTAProject>;
+  mFound: TArray<string>;
 begin
   mFile := TopFileName;
   mFor := AnsiLowerCase(mFile + '|' + TAtlasIdeFiles.ActiveProjectFile);
@@ -213,9 +197,9 @@ begin
   begin
     mFound := TAtlasIdeTestProjects.TestProjects(mFile);
   end;
-  if (Length(mFound) = 0) and TAtlasIdeTestProjects.IsTestProject(GetActiveProject) then
+  if (Length(mFound) = 0) and TAtlasIdeTestProjects.IsTestProject(TAtlasIdeFiles.ActiveProjectFile) then
   begin
-    FProject := GetActiveProject.FileName;
+    FProject := TAtlasIdeFiles.ActiveProjectFile;
     Exit;
   end;
   if Length(mFound) = 0 then
@@ -224,7 +208,7 @@ begin
   end;
   if Length(mFound) > 0 then
   begin
-    FProject := mFound[0].FileName;
+    FProject := mFound[0];
   end;
 end;
 
@@ -247,17 +231,21 @@ begin
   mExtra.State := AStatus.State;
   mExtra.OnClick := Clicked;
   mExtra.OnContext := ContextClicked;
-  TAtlasIdeHost.SetStatusItem(mExtra);
+  TAtlasTestsHost.SetStatusItem(mExtra);
 end;
 
 procedure TAtlasIdeTestStatusField.Clear;
+var
+  mExtra: TAtlasStatusExtra;
 begin
   if FShown = '' then
   begin
     Exit;
   end;
   FShown := '';
-  TAtlasIdeHost.SetStatusExtra(cId, '');
+  mExtra := Default(TAtlasStatusExtra);
+  mExtra.Id := cId;
+  TAtlasTestsHost.SetStatusItem(mExtra);
 end;
 
 procedure TAtlasIdeTestStatusField.Clicked(APoint: TPoint);
@@ -273,24 +261,38 @@ begin
 end;
 
 procedure TAtlasIdeTestStatusField.ContextClicked(APoint: TPoint);
+var
+  mAction: TMenuAction;
+  mCaptions: TArray<string>;
+  mEnabled: TArray<Boolean>;
 begin
-  FMenu.Items[Ord(TMenuAction.RunFailed)].Enabled := FRerunFailed;
-  FMenu.Popup(APoint.X, APoint.Y);
+  SetLength(mCaptions, Ord(High(TMenuAction)) + 1);
+  SetLength(mEnabled, Length(mCaptions));
+  for mAction := Low(TMenuAction) to High(TMenuAction) do
+  begin
+    mCaptions[Ord(mAction)] := TAtlasTestsStrings.Text(cMenuTexts[mAction]);
+    mEnabled[Ord(mAction)] := (mAction <> TMenuAction.RunFailed) or FRerunFailed;
+  end;
+  TAtlasTestsHost.Dialogs.PopupMenu(APoint, mCaptions, mEnabled, MenuClicked);
 end;
 
-procedure TAtlasIdeTestStatusField.MenuClicked(Sender: TObject);
+procedure TAtlasIdeTestStatusField.MenuClicked(AIndex: Integer);
 begin
-  case TMenuAction((Sender as TMenuItem).Tag) of
+  if (AIndex < 0) or (AIndex > Ord(High(TMenuAction))) then
+  begin
+    Exit;
+  end;
+  case TMenuAction(AIndex) of
     TMenuAction.RunAll:
       RunAll;
     TMenuAction.RunFailed:
       RunFailed;
     TMenuAction.Affected:
-      TAtlasIdeHost.ExecuteCommand(cCommandAffected);
+      TAtlasTestsHost.ExecuteCommand(cCommandAffected);
     TMenuAction.Window:
-      TAtlasIdeHost.ExecuteCommand(cCommandWindow);
+      TAtlasTestsHost.ExecuteCommand(cCommandWindow);
     TMenuAction.Welcome:
-      TAtlasIdeHost.ExecuteCommand(cCommandWelcome);
+      TAtlasTestsHost.ExecuteCommand(cCommandWelcome);
   end;
 end;
 
@@ -335,12 +337,15 @@ begin
 end;
 
 procedure TAtlasIdeTestStatusField.ApplySettings;
+var
+  mTicking: Boolean;
 begin
   // Ohne Projekt gibt es kein Testprojekt und kein Feld; der Takt lief sonst alle 500 ms auch auf der
   // Willkommensseite. Ohne Projekt räumt der else-Zweig das Feld ab.
-  FTimer.Enabled := Wanted and TAtlasIdeOpenWatch.ProjectOpen;
-  if FTimer.Enabled then
+  mTicking := Wanted and TAtlasIdeOpenWatch.ProjectOpen;
+  if mTicking then
   begin
+    FTicker.Start;
     // Neue Texte (Sprache) und Einstellungen sofort.
     FShown := '';
     FResolvedFor := '';
@@ -348,6 +353,7 @@ begin
   end
   else
   begin
+    FTicker.Stop;
     Clear;
   end;
 end;

@@ -14,7 +14,7 @@
 //   je gezeichneter Zeile fragt.
 // - SourceNewer: Ist die Quelldatei nach dem Bericht gespeichert worden,
 //   passen die Zeilen womöglich nicht mehr; der Tooltip sagt es dazu.
-// Texte baut die IDE-Schicht (Atlas.IDE.Tests.Testing.Hosting.CoverageMarks).
+// Texte baut die IDE-Schicht (Atlas.IDE.Tests.Testing.CoverageMarks).
 
 interface
 

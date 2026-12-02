@@ -8,16 +8,14 @@
 //   (#1879), Grenze für „langsam“ (#1772) und Leck (#1774).
 // - Farbe nach dem Stand: grün, rot, gelb (Teilstand, langsam, Leck,
 //   wackelt), grau bei veraltetem Ergebnis (#1770).
-// - Knopf unter der Maus.
+// Lage und Größe der Knöpfe bestimmt die Ansicht (Atlas.IDE.Tests.Testing.Hosting.LensLayout).
 // Zeilen sind 0-basiert.
 
 interface
 
 uses
-  System.Types,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
   Atlas.Text.DUnitX,
+  Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug;
 
@@ -35,19 +33,9 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art der Marke für ihre Beschriftung: alle Tests einer Fixture, ein Fall oder ein Test.</summary>
   TAtlasTestLensKind = (Fixture, TestCase, Test);
-  /// <summary>Knopf einer Marke: ausführen, „Debuggen“ (#585), „Vergleichen“ (#1779), „Tabelle“ (#1879).</summary>
-  TAtlasTestLensButton = (Run, Debug, Compare, Table);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Gezeichnete Rechtecke der Knöpfe einer Marke (Koordinaten des Editors, leer ohne).</summary>
-  TAtlasTestLensRects = array[TAtlasTestLensButton] of TRect;
-
   TAtlasTestLens = class
-  public const
-    /// <summary>Kleinste Schrift einer Marke.</summary>
-    cMinFontSize = 6;
-    /// <summary>Rand links und rechts vom Text einer Marke in Punkten.</summary>
-    cPillPadding = 5;
   public
     /// <summary>Marken der Testunit AFound: je Fixture, je Test und je Fall mit eigener Zeile (nicht bei [Ignore]:
     /// DUnitX führt die Fälle dann als einen Test); nur Marken mit Zeile und Namen für --run.</summary>
@@ -69,25 +57,11 @@ type
     class function Comparable(AStatus: TAtlasTestStatus; AStale: Boolean): Boolean; static;
     /// <summary>Farbe der Marke: ADefault ohne Ergebnis, sonst grün, rot oder gelb (Teilstand); AWarn gelb (langsam,
     /// Leck, wackelt), AStale grau.</summary>
-    class function Tone(const AColors: TAtlasColors; ADefault: TAtlasColor; AStatus: TAtlasTestStatus;
-      AWarn, AStale: Boolean): TAtlasColor; static;
-    /// <summary>Knopf unter APoint in ARects (in der Reihenfolge der Knöpfe); False ohne.</summary>
-    class function Hit(const ARects: TAtlasTestLensRects; const APoint: TPoint;
-      out AButton: TAtlasTestLensButton): Boolean; static;
-    /// <summary>Rechte Kante der Marke mit ihren Knöpfen (weiter zeichnet der nächste Zeichner der Zeile);
-    /// ALeft, wenn kein Rechteck gesetzt ist.</summary>
-    class function RightOf(const ARects: TAtlasTestLensRects; ALeft: Integer): Integer; static;
-    /// <summary>Schrift einer Marke: einen Punkt kleiner als ASize, nicht unter cMinFontSize.</summary>
-    class function PillFontSize(ASize: Integer): Integer; static;
-    /// <summary>Rechteck einer Marke ab ALeft in der Zeile ARow für Text der Breite AWidth und Höhe AHeight:
-    /// cPillPadding Rand links und rechts, 1 oben und unten, senkrecht mittig.</summary>
-    class function PillRect(const ARow: TRect; ALeft, AWidth, AHeight: Integer): TRect; static;
+    class function Tone(ADefault: TAtlasTestLensTone; AStatus: TAtlasTestStatus; AWarn, AStale: Boolean):
+      TAtlasTestLensTone; static;
   end;
 
 implementation
-
-uses
-  System.Math;
 
 /// <summary>Marke an ALine anhängen, wenn es die Zeile gibt und die Auswahl Namen hat.</summary>
 procedure AddMark(var AMarks: TArray<TAtlasTestLensMark>; const AFound: TDUnitXUnit;
@@ -222,76 +196,32 @@ begin
   Result := (AStatus = TAtlasTestStatus.Failed) and not AStale;
 end;
 
-class function TAtlasTestLens.Tone(const AColors: TAtlasColors; ADefault: TAtlasColor; AStatus: TAtlasTestStatus;
-  AWarn, AStale: Boolean): TAtlasColor;
+class function TAtlasTestLens.Tone(ADefault: TAtlasTestLensTone; AStatus: TAtlasTestStatus; AWarn,
+  AStale: Boolean): TAtlasTestLensTone;
 begin
   Result := ADefault;
   if AStatus = TAtlasTestStatus.Failed then
   begin
-    Result := AColors.Error;
+    Result := TAtlasTestLensTone.Failed;
   end
   else if AStatus = TAtlasTestStatus.Passed then
   begin
-    Result := AColors.Add;
+    Result := TAtlasTestLensTone.Passed;
   end
   else if AStatus = TAtlasTestStatus.Partial then
   begin
     // Erst ein Teil der Tests lief (#1762): gelb, nicht grün.
-    Result := AColors.Warn;
+    Result := TAtlasTestLensTone.Warn;
   end;
   if AWarn then
   begin
-    Result := AColors.Warn;
+    Result := TAtlasTestLensTone.Warn;
   end;
   // Veraltet (#1770): alter Stand grau.
   if AStale then
   begin
-    Result := AColors.Muted;
+    Result := TAtlasTestLensTone.Muted;
   end;
-end;
-
-class function TAtlasTestLens.Hit(const ARects: TAtlasTestLensRects; const APoint: TPoint;
-  out AButton: TAtlasTestLensButton): Boolean;
-var
-  mButton: TAtlasTestLensButton;
-begin
-  AButton := TAtlasTestLensButton.Run;
-  for mButton := Low(TAtlasTestLensButton) to High(TAtlasTestLensButton) do
-  begin
-    if not ARects[mButton].IsEmpty and ARects[mButton].Contains(APoint) then
-    begin
-      AButton := mButton;
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-class function TAtlasTestLens.RightOf(const ARects: TAtlasTestLensRects; ALeft: Integer): Integer;
-var
-  mButton: TAtlasTestLensButton;
-begin
-  Result := ALeft;
-  for mButton := Low(TAtlasTestLensButton) to High(TAtlasTestLensButton) do
-  begin
-    if not ARects[mButton].IsEmpty and (ARects[mButton].Right > Result) then
-    begin
-      Result := ARects[mButton].Right;
-    end;
-  end;
-end;
-
-class function TAtlasTestLens.PillFontSize(ASize: Integer): Integer;
-begin
-  Result := Max(cMinFontSize, ASize - 1);
-end;
-
-class function TAtlasTestLens.PillRect(const ARow: TRect; ALeft, AWidth, AHeight: Integer): TRect;
-var
-  mTop: Integer;
-begin
-  mTop := ARow.Top + Max(0, (ARow.Bottom - ARow.Top - AHeight - 2) div 2);
-  Result := TRect.Create(ALeft, mTop, ALeft + AWidth + 2 * cPillPadding, mTop + AHeight + 2);
 end;
 
 end.

@@ -11,10 +11,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Types,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run;
 
 type
@@ -123,10 +121,7 @@ type
     /// <summary>Handlung des Klicks auf eine Marke mit ATests Tests; AList: mit Strg.</summary>
     class function ClickOf(ATests: Integer; AList: Boolean): TAtlasCoveredByClick; static;
     /// <summary>Farbe der Marke nach dem Stand ATally wie an der Test-Lens; ADefault ohne Ergebnis.</summary>
-    class function ToneOf(const AColors: TAtlasColors; ADefault: TAtlasColor; const ATally: TAtlasTestTally):
-      TAtlasColor; static;
-    /// <summary>Index der ersten gezeichneten Marke in ARects unter APoint; -1 ohne.</summary>
-    class function HitIndex(const ARects: TArray<TRect>; const APoint: TPoint): Integer; static;
+    class function ToneOf(ADefault: TAtlasTestLensTone; const ATally: TAtlasTestTally): TAtlasTestLensTone; static;
   end;
 
 implementation
@@ -467,24 +462,10 @@ begin
   end;
 end;
 
-class function TAtlasCoveredBy.ToneOf(const AColors: TAtlasColors; ADefault: TAtlasColor;
-  const ATally: TAtlasTestTally): TAtlasColor;
+class function TAtlasCoveredBy.ToneOf(ADefault: TAtlasTestLensTone; const ATally: TAtlasTestTally):
+  TAtlasTestLensTone;
 begin
-  Result := TAtlasTestLens.Tone(AColors, ADefault, ATally.Shown, False, ATally.IsStale);
-end;
-
-class function TAtlasCoveredBy.HitIndex(const ARects: TArray<TRect>; const APoint: TPoint): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ARects) do
-  begin
-    if not ARects[mIndex].IsEmpty and ARects[mIndex].Contains(APoint) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
+  Result := TAtlasTestLens.Tone(ADefault, ATally.Shown, False, ATally.IsStale);
 end;
 
 end.

@@ -1,54 +1,14 @@
 ﻿unit Atlas.IDE.Tests.Testing.Hosting.Lens;
 
-// Code Lens „Test ausführen“ und „Debuggen“ an [TestFixture], [Test] und
-// [TestCase] (#69, #585).
-// - Erkennen: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause
-//   liest er Fixtures und Tests der Unit mit Atlas.Text.DUnitX (lokal, ohne
-//   Server; dieselbe Erkennung wie das MCP-Werkzeug run_tests und #154).
-// - Zeichnen: hinter dem Ende der Attributzeile ([TestFixture], [Test];
-//   ohne Attribut hinter der Deklaration) eine Marke „Test ausführen“ bzw.
-//   „Tests der Klasse ausführen“, nach einem Lauf mit dem Stand (bestanden
-//   grün, fehlgeschlagen in der Fehlerfarbe). Eine Marke über mehrere Tests
-//   (Fixture, alle Fälle einer [TestCase]-Methode) gilt erst als bestanden,
-//   wenn jeder ihrer Tests ein Ergebnis hat; lief erst ein Teil, steht dort
-//   „1/4 bestanden“ in der Warnfarbe (gelb, TAtlasTestTally); während eines Laufs (auch im
-//   Debugger) „Tests laufen …“. Wurde ein Test seit dem Lauf geändert
-//   (tests.stale, #1770), zeigt die Marke den alten Stand grau und kursiv mit
-//   „(veraltet)“; die Zählung nimmt veraltete Ergebnisse nicht als bestanden.
-//   Mit tests.showDuration (#1772) folgt nach einem Lauf die Dauer („· 12 ms“,
-//   an der Klassenmarke die Summe); liegt der langsamste Test der Marke über
-//   tests.slowMs, steht „· langsam“ dahinter und die Marke ist gelb, auch wenn
-//   er bestand (fehlgeschlagen bleibt rot, veraltet grau).
-//   Bestanden mit Leck (tests.leaks, #1774): „· Leck: 40 Bytes“ und gelb wie
-//   langsam (Atlas.IDE.Tests.Testing.Leaks).
-//   Nach „N-mal ausführen“ bzw. „In zufälliger Reihenfolge ausführen“
-//   (#1782, Atlas.IDE.Tests.Testing.SeriesRun) steht an der Marke der Serie ihr Ergebnis
-//   („20× ausgeführt · 18 bestanden, 2 rot“, gemischt gelb), während der Serie
-//   „Tests laufen … 7/20“, bis zum nächsten Lauf.
-//   Wackelt ein Test bei unverändertem Rumpf (tests.flaky, #1773),
-//   folgt „· wackelt (3 von 10 rot)“ und die Marke ist gelb; die
-//   Klassenmarke nennt die Zahl ihrer wackelnden Tests.
-//   Hat eine [TestCase]-Methode je Fall eine
-//   eigene Zeile, steht an jedem [TestCase] „Fall ausführen“ und die Marke
-//   der Methode (alle Fälle) an der Deklaration. Mit „Test debuggen“
-//   (TestDebug, #585) folgt je Marke eine zweite: „Debuggen“. Ist der Test
-//   mit erwartetem und erhaltenem Wert fehlgeschlagen (tests.compare, #1779),
-//   folgt „Vergleichen“. Die Rechtecke werden je Zeile gemerkt.
-// - Klick: Linksklick in „Test ausführen“ startet den Test, den Fall bzw. alle
-//   Tests der Fixture im Testprojekt der Unit (--run mit den Namen aus
-//   Atlas.Text.DUnitX, [TestCase] je Fall); „Debuggen“ startet ihn im
-//   Debugger (Atlas.IDE.Tests.Testing.Debugger); „Vergleichen“ zeigt erwartet und
-//   erhalten (Atlas.IDE.Tests.Testing.CompareCommand über TAtlasTestCompareHooks), bei
-//   Vergleichsdateien als „Abweichung · Vergleich“ (#1881).
-// - Ändert sich der Stand der Läufe (TAtlasIdeTests.Version), zeichnet der
-//   Zeitgeber den Editor neu.
-// Abschaltbar über „Code Lens „Test ausführen““ (codeLens.tests, Schlüssel
-// gemeinsam mit #585) und über „Tests ausführen“ (TestRun); ohne sie
-// zeichnet die Lens nichts und nimmt keinen Klick an. Die Marke „Debuggen“
-// zusätzlich über „Test debuggen“ (TestDebug). An einer Methode mit [TestCase]
-// folgt „4 Fälle · 1 rot · Tabelle“ (#1879, tests.testCaseTable); der Klick ruft
-// OnTable (TestCase-Tabelle, Atlas.IDE.Tests.Testing.CaseTableCommand). Ausblenden am Element (#628):
-// je Test über .atlas (Anker Fixture.Methode[.Fall]) oder je Datei.
+// Marken des Moduls Tests hinter dem Zeilenende im Editor (Code Lens „Test ausführen“ #69, #585, „getestet von“
+// #1778, „n von m Methoden getestet“ #1783); Stand, Beschriftung und Klick bestimmt ein IAtlasTestsLensModel:
+// - Takt: Ein Zeitgeber meldet dem Modell den oberen Editor (Datei und Text, nur .pas).
+// - Zeichnen: am Ende jeder Zeile mit einer Marke ihre Knöpfe von links nach rechts (TAtlasLineEndSlot: hinter
+//   Fehlertext und anderen Marken der Zeile), unter der Sicherung; die Rechtecke werden je Marke gemerkt und als
+//   gezeichnetes Element gemeldet (Ausblenden am Element #628, Anker vom Modell).
+// - Klick: Linksklick ohne Umschalt und Alt in einen Knopf, solange die Marke noch dort steht (gleiche Datei, nicht
+//   gescrollt), geht mit Strg als Liste an das Modell.
+// Nur im Hauptthread.
 
 interface
 
@@ -61,21 +21,14 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Contract.Durations,
-  Atlas.IDE.Tests.Testing.Lens,
-  Atlas.Text.DUnitX,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.Debugger;
+  Atlas.Plugin.Editor.Elements,
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Tests.Testing.Contract.Lens,
+  Atlas.IDE.Tests.Testing.Hosting.LensLayout;
 
 type
-  /// <summary>Tabelle der Testmethode an ALine (0-basiert) von AFileName öffnen (#1879).</summary>
-  TAtlasTestsLensTableProc = reference to procedure(const AFileName: string; ALine: Integer);
-
-  /// <summary>Zeichnen der Marken hinter dem Zeilenende (Test-Lens und „getestet von“, #1778).</summary>
+  /// <summary>Zeichnen der Knöpfe hinter dem Zeilenende.</summary>
   TAtlasIdeLensPill = class
   private const
     /// <summary>Anteil der Farbe des Stands an Schrift, Rahmen und Fläche der Marke.</summary>
@@ -110,442 +63,103 @@ type
       function AllowedLineStages: TPaintLineStages; override;
     end;
 
-    /// <summary>Eine Marke (Atlas.IDE.Tests.Testing.Lens), die gezeichneten Rechtecke ihrer Knöpfe und die oberste
-    /// sichtbare Zeile dabei.</summary>
-    TItem = record
-      Mark: TAtlasTestLensMark;
+    /// <summary>Gezeichnete Rechtecke der Knöpfe einer Marke und die oberste sichtbare Zeile dabei.</summary>
+    TPainted = record
       Rects: TAtlasTestLensRects;
       TopRow: Integer;
     end;
-    /// <summary>Lebt, solange die Lens lebt; ein eingereihter Klick prüft es.</summary>
-    TAlive = class(TInterfacedObject)
-    public
-      Alive: Boolean;
-    end;
   private const
-    cQuietMs = 400;
-    /// <summary>Abstand zwischen zwei Knöpfen einer Marke (Pixel).</summary>
-    cPillGap = 6;
+    // Takt, in dem die Anzeige dem aktiven Editor folgt.
+    cTickMs = 250;
   private
-    FTests: TAtlasIdeTests;
-    FDebugger: TAtlasIdeTestDebugger;
-    FCompare: TAtlasTestCompareHooks;
-    FAlive: TAlive;
-    FAliveRef: IInterface;
+    FModel: IAtlasTestsLensModel;
+    FElements: IAtlasEditorElements;
+    FElement: TAtlasDrawnElement;
     FTimer: TTimer;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
-    FFileName: string;
-    FText: string;
-    FChangedAt: UInt64;
-    /// <summary>Stand, zu dem FItems gehört.</summary>
-    FScannedFile: string;
-    FScannedText: string;
-    FUnitName: string;
-    /// <summary>Fixtures und Tests des gelesenen Stands, Abfragen und Stand der Tests: veraltet (#1770), wackelt
-    /// (#1773).</summary>
-    FFound: TDUnitXUnit;
-    FQueries: TAtlasTestStateQueries;
-    FState: TAtlasTestUnitState;
-    FItems: TArray<TItem>;
-    FVersion: Integer;
-    FShowing: Boolean;
-    FOnTable: TAtlasTestsLensTableProc;
+    FPainted: TArray<TPainted>;
+    /// <summary>Datei, zu der FPainted gehört.</summary>
+    FPaintedFile: string;
     procedure Tick(Sender: TObject);
-    procedure Scan;
-    /// <summary>Veraltete (#1770) und wackelnde Tests (#1773) des gelesenen Stands neu bestimmen.</summary>
-    procedure UpdateStale;
-    procedure Clear;
-    function ItemAt(ALine: Integer): Integer;
-    /// <summary>Beschriftung der Marke und Stand ihrer Tests (Farbe); AWarn: gelb (langsam oder Leck).</summary>
-    function Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus; out AStale,
-      AWarn: Boolean): string;
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-    /// <summary>Marke der Zeile von AContext, -1 ohne (Lens aus, andere Datei, Leerzeile, ausgeblendet).</summary>
-    function LineItem(const AContext: INTACodeEditorPaintContext; out ALine: string): Integer;
-    procedure PaintMarks(AIndex: Integer; const ARow: TRect; const AContext: INTACodeEditorPaintContext;
-      ALeft: Integer; ABack: TAtlasColor);
+    /// <summary>Marke der Zeile von AContext, -1 ohne (aus, andere Datei, verschoben, ausgeblendet).</summary>
+    function LineItem(const AContext: INTACodeEditorPaintContext; out ALine: string;
+      out AItem: TAtlasTestLensItem): Integer;
+    /// <summary>Knöpfe AItem der Marke AIndex ab ALeft; liefert die rechte Kante.</summary>
+    function PaintItem(AIndex: Integer; const AItem: TAtlasTestLensItem; const ARow: TRect;
+      const AContext: INTACodeEditorPaintContext; ALeft: Integer): Integer;
+    /// <summary>Gemerkte Rechtecke passend zu den Marken des Modells (neue Datei oder Zahl: leer).</summary>
+    procedure SyncPainted;
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Marke unter (X, Y) und ihr Knopf AButton. -1 ohne.</summary>
     function HitAt(AX, AY: Integer; out AButton: TAtlasTestLensButton): Integer;
-    /// <summary>„Debuggen“ (#585), an einer fehlgeschlagenen Marke (AFailed) „Vergleichen“ (#1779) und an einer
-    /// Methode mit [TestCase] „Tabelle“ (#1879) rechts von ALeft.</summary>
-    procedure PaintButtons(AIndex: Integer; const ARow: TRect; const AContext: INTACodeEditorPaintContext;
-      ALeft: Integer; ABack: TAtlasColor; AFailed: Boolean);
-    /// <summary>Gezeichnetes Rechteck ARect der Marke AIndex für das Ausblenden am Element (#628) melden.</summary>
-    procedure Painted(AIndex: Integer; const AContext: INTACodeEditorPaintContext; const ARect: TRect;
-      ARowHeight: Integer);
-    procedure QueueClick(AIndex: Integer; AButton: TAtlasTestLensButton);
+    function Hidden(const AFileName, AAnchor: string): Boolean;
   public
-    /// <summary>ATests und ADebugger gehören dem Aufrufer und leben länger als die Lens; AQueries nennt die Tests
-    /// mit veraltetem Ergebnis (#1770) und die wackelnden (#1773, je nil = keine), ACompare den Knopf
-    /// „Vergleichen“ (#1779, leer = keiner).</summary>
-    constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AQueries: TAtlasTestStateQueries;
-      const ACompare: TAtlasTestCompareHooks);
+    /// <summary>AModel bestimmt die Marken, AElements meldet gezeichnete Elemente (nil = keins), AElement ist ihre
+    /// Art für das Ausblenden.</summary>
+    constructor Create(const AModel: IAtlasTestsLensModel; const AElements: IAtlasEditorElements;
+      AElement: TAtlasDrawnElement);
     destructor Destroy; override;
-    /// <summary>Lens zeichnen? Einstellungen codeLens.tests und TestRun.</summary>
-    class function Wanted(const ASettings: TAtlasPluginSettings): Boolean; static;
-    /// <summary>Klick auf „Tabelle“ (#1879): Datei und Zeile der Marke; nil = keine Marke „Tabelle“.</summary>
-    property OnTable: TAtlasTestsLensTableProc read FOnTable write FOnTable;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tests.Testing.Texts,
-  Atlas.Plugin.Editor.Elements,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.Elements,
-  Atlas.Text.Lines,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.ToolsApi.Theme.Style;
 
-const
-  // Takt, in dem die Anzeige dem aktiven Editor folgt.
-  cTickMs = 250;
-
-{ TAtlasIdeTestsLens.TEvents }
-
-function TAtlasIdeTestsLens.TEvents.AllowedEvents: TCodeEditorEvents;
+/// <summary>Farbe zur Farbe ATone des Modells.</summary>
+function ColorOf(const AColors: TAtlasColors; ATone: TAtlasTestLensTone): TAtlasColor;
 begin
-  Result := [cevPaintLineEvents, cevMouseEvents];
-end;
-
-function TAtlasIdeTestsLens.TEvents.AllowedLineStages: TPaintLineStages;
-begin
-  Result := [plsEndPaint];
-end;
-
-{ TAtlasIdeTestsLens }
-
-constructor TAtlasIdeTestsLens.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  const AQueries: TAtlasTestStateQueries; const ACompare: TAtlasTestCompareHooks);
-var
-  mServices: INTACodeEditorServices;
-begin
-  inherited Create;
-  FTests := ATests;
-  FDebugger := ADebugger;
-  FQueries := AQueries;
-  FCompare := ACompare;
-  FAlive := TAlive.Create;
-  FAlive.Alive := True;
-  FAliveRef := FAlive;
-  FIndex := -1;
-  FVersion := -1;
-  FEvents := TEvents.Create;
-  FEventsRef := FEvents;
-  FEvents.OnEditorPaintLine := PaintLine;
-  FEvents.OnEditorMouseDown := EditorMouseDown;
-  if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
-  begin
-    FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
+  case ATone of
+    TAtlasTestLensTone.Muted:
+      Result := AColors.Muted;
+    TAtlasTestLensTone.Passed:
+      Result := AColors.Add;
+    TAtlasTestLensTone.Failed:
+      Result := AColors.Error;
+    TAtlasTestLensTone.Warn:
+      Result := AColors.Warn;
+  else
+    Result := AColors.Accent;
   end;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := Tick;
-  FTimer.Enabled := True;
 end;
 
-destructor TAtlasIdeTestsLens.Destroy;
-var
-  mServices: INTACodeEditorServices;
-begin
-  FAlive.Alive := False;
-  FAliveRef := nil;
-  FTimer.Free;
-  // Erst abmelden, dann freigeben (#493).
-  if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
-  begin
-    mServices.RemoveEditorEventsNotifier(FIndex);
-  end;
-  FEvents.OnEditorPaintLine := nil;
-  FEvents.OnEditorMouseDown := nil;
-  FEventsRef := nil;
-  FCompare := Default(TAtlasTestCompareHooks);
-  FQueries := Default(TAtlasTestStateQueries);
-  if FShowing then
-  begin
-    TAtlasIdeEditorRefresh.RepaintTop;
-  end;
-  inherited Destroy;
-end;
-
-procedure TAtlasIdeTestsLens.Tick(Sender: TObject);
+/// <summary>Oberer Editor; nil ohne.</summary>
+function TopView: IOTAEditView;
 var
   mEditors: IOTAEditorServices;
+begin
+  Result := nil;
+  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
+  begin
+    Result := mEditors.TopView;
+  end;
+end;
+
+/// <summary>Zeigt der obere Editor noch AFileName ab der obersten Zeile ATopRow (Marke nicht verschoben)?</summary>
+function ShownAt(const AFileName: string; ATopRow: Integer): Boolean;
+var
   mView: IOTAEditView;
-  mText: string;
 begin
-  try
-    if not Wanted(TAtlasSettings.Current) then
-    begin
-      Clear;
-      Exit;
-    end;
-    mView := nil;
-    if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-    begin
-      mView := mEditors.TopView;
-    end;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
-    begin
-      Exit;
-    end;
-    mText := TAtlasEditorSnapshots.Get(mView).Text;
-    if not SameText(FFileName, mView.Buffer.FileName) or (FText <> mText) then
-    begin
-      FFileName := mView.Buffer.FileName;
-      FText := mText;
-      FChangedAt := TAtlasTicks.Now;
-    end
-    else if (TAtlasTicks.Since(FChangedAt) >= cQuietMs) and
-      (not SameText(FScannedFile, FFileName) or (FScannedText <> FText)) then
-    begin
-      Scan;
-    end;
-    // Lauf begonnen oder beendet: Stand neu zeichnen.
-    if FShowing and (FTests.Version <> FVersion) then
-    begin
-      FVersion := FTests.Version;
-      UpdateStale;
-      TAtlasIdeEditorRefresh.RepaintTop;
-    end;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.CodeLens, E);
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.UpdateStale;
-begin
-  FState := Default(TAtlasTestUnitState);
-  if (Length(FItems) > 0) and not FTests.Busy then
-  begin
-    FState := FQueries.StateOf(FFound, TTextLines.SplitLines(FScannedText));
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.Clear;
-begin
-  FItems := nil;
-  FUnitName := '';
-  FFound := Default(TDUnitXUnit);
-  FState := Default(TAtlasTestUnitState);
-  FScannedFile := '';
-  FScannedText := '';
-  if FShowing then
-  begin
-    FShowing := False;
-    TAtlasIdeEditorRefresh.RepaintTop;
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.Scan;
-var
-  mFound: TDUnitXUnit;
-  mMarks: TArray<TAtlasTestLensMark>;
-  mItems: TArray<TItem>;
-  mIndex: Integer;
-begin
-  mFound := TDUnitXSource.Scan(TTextLines.SplitLines(FText));
-  mMarks := TAtlasTestLens.Marks(mFound);
-  SetLength(mItems, Length(mMarks));
-  for mIndex := 0 to High(mMarks) do
-  begin
-    mItems[mIndex] := Default(TItem);
-    mItems[mIndex].Mark := mMarks[mIndex];
-  end;
-  FScannedFile := FFileName;
-  FScannedText := FText;
-  FUnitName := mFound.UnitName;
-  FFound := mFound;
-  if (Length(mItems) = 0) and (Length(FItems) = 0) then
-  begin
-    Exit;
-  end;
-  FItems := mItems;
-  UpdateStale;
-  FShowing := Length(mItems) > 0;
-  FVersion := FTests.Version;
-  TAtlasIdeEditorRefresh.RepaintTop;
-end;
-
-function TAtlasIdeTestsLens.ItemAt(ALine: Integer): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(FItems) do
-  begin
-    if FItems[mIndex].Mark.Line = ALine then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-procedure TAtlasIdeTestsLens.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
-  const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-var
-  mLine: string;
-  mIndex: Integer;
-  mRow: TRect;
-  mContext: INTACodeEditorPaintContext;
-begin
-  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or not FShowing then
-  begin
-    Exit;
-  end;
-  // Unter dem mitlaufenden Kopf nicht: Er deckt die Zeile ab, und wer nach ihm zeichnet, läge darüber.
-  if TAtlasIdeEditorCover.Covers(Rect, Context) then
-  begin
-    Exit;
-  end;
-  mIndex := LineItem(Context, mLine);
-  if mIndex < 0 then
-  begin
-    Exit;
-  end;
-  mRow := Rect;
-  mContext := Context;
-  TAtlasIdeLensPill.PaintAtLineEnd(Self, Context, Rect, mLine,
-    function(ALeft: Integer): Integer
-    begin
-      PaintMarks(mIndex, mRow, mContext, ALeft, TAtlasIdeLensPill.BackgroundAt(mContext.Canvas, ALeft, mRow.Top + 1));
-      Result := TAtlasTestLens.RightOf(FItems[mIndex].Rects, ALeft);
-    end);
-end;
-
-/// <summary>Dauer und „langsam“ an der Beschriftung ACaption (#1772, tests.showDuration, tests.slowMs);
-/// fehlgeschlagen und veraltet ist nie langsam.</summary>
-function DurationCaption(const ACaption: string; const ATally: TAtlasTestTally; AStatus: TAtlasTestStatus;
-  out ASlow: Boolean): string;
-var
-  mTexts: TAtlasTestDurationTexts;
-  mSlowMs: Integer;
-begin
-  ASlow := False;
-  if not TAtlasSettings.Current.TestsShowDuration or (AStatus = TAtlasTestStatus.Unknown) then
-  begin
-    Exit(ACaption);
-  end;
-  mTexts := Default(TAtlasTestDurationTexts);
-  mTexts.Duration := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDuration);
-  mTexts.Slow := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensSlow);
-  mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
-  mSlowMs := TAtlasTestLens.SlowLimit(AStatus, ATally.IsStale, TAtlasSettings.Current.TestsSlowMs);
-  Result := ATally.WithDuration(ACaption, mSlowMs, mTexts, ASlow);
-end;
-
-/// <summary>Ergebnis einer Serie an der Marke (#1782, Haken Series): Beschriftung und Stand (gemischt gelb wie
-/// Partial); False ohne Serie für diese Marke.</summary>
-function SeriesCaption(const AHooks: TAtlasTestCompareHooks; const ASelection: TAtlasTestSelection;
-  out ACaption: string; out AStatus: TAtlasTestStatus): Boolean;
-var
-  mMark: TAtlasTestSeriesMark;
-begin
-  AStatus := TAtlasTestStatus.Unknown;
-  mMark := Default(TAtlasTestSeriesMark);
-  Result := Assigned(AHooks.Series) and AHooks.Series(ASelection, mMark);
-  ACaption := mMark.Caption;
-  if Result then
-  begin
-    AStatus := TAtlasTestLens.SeriesStatus(mMark);
-  end;
-end;
-
-/// <summary>„wackelt (3 von 10 rot)“ bzw. an der Klassenmarke „2 wackeln“ an ACaption (#1773); AWarn wird gelb.
-/// Ohne wackelnden Test bleibt ACaption.</summary>
-function FlakyCaption(const ACaption: string; const AState: TAtlasTestUnitState; const AUnitName: string;
-  const ASelection: TAtlasTestSelection; var AWarn: Boolean): string;
-var
-  mCount, mFailed, mRuns: Integer;
-begin
-  Result := ACaption;
-  mCount := AState.FlakyCount(AUnitName, ASelection.Fixture, ASelection.Method, mFailed, mRuns);
-  if mCount = 0 then
-  begin
-    Exit;
-  end;
-  AWarn := True;
-  if ASelection.Method <> '' then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensFlaky, [ACaption, mFailed, mRuns]);
-  end
-  else
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensFlakyFixture, [ACaption, mCount]);
-  end;
-end;
-
-function TAtlasIdeTestsLens.Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus;
-  out AStale, AWarn: Boolean): string;
-const
-  cRunTexts: array[TAtlasTestLensKind] of TAtlasTestsTextId = (TAtlasTestsTextId.TestsLensRunFixture,
-    TAtlasTestsTextId.TestsLensRunCase, TAtlasTestsTextId.TestsLensRun);
-var
-  mTally: TAtlasTestTally;
-begin
-  AStatus := TAtlasTestStatus.Unknown;
-  AStale := False;
-  AWarn := False;
-  // Serie (#1782): während und nach ihr steht ihr Ergebnis an der Marke, bis zum nächsten Lauf.
-  if SeriesCaption(FCompare, AMark.Selection, Result, AStatus) then
-  begin
-    Exit;
-  end;
-  if FTests.Busy then
-  begin
-    Exit(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensRunning));
-  end;
-  Result := TAtlasTestsStrings.Text(cRunTexts[TAtlasTestLens.KindOf(AMark.Selection)]);
-  // Nur der Stand der Tests dieser Marke: Ein einzelner Test macht die Fixture nicht „bestanden“.
-  // Veraltete Ergebnisse (#1770) zählen nicht als bestanden; der alte Stand bleibt mit „(veraltet)“ sichtbar.
-  mTally := FTests.TallyOf(FUnitName, AMark.Selection.Fixture, AMark.Expected,
-    TAtlasTestRun.StaleOf(FState.StaleKeys, FUnitName, AMark.Selection.Fixture));
-  AStatus := mTally.Shown;
-  AStale := mTally.IsStale;
-  if AStatus = TAtlasTestStatus.Failed then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensFailed, [Result]);
-  end
-  else if AStatus = TAtlasTestStatus.Passed then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensPassed, [Result]);
-  end
-  else if AStatus = TAtlasTestStatus.Partial then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensPartial, [Result, mTally.FreshPassed, mTally.Total]);
-  end;
-  Result := DurationCaption(Result, mTally, AStatus, AWarn);
-  if TAtlasTestLens.ShowsLeak(mTally.Leaked, AStatus) then
-  begin
-    // Bestanden mit Leck (#1774): gelb wie langsam.
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensLeak, [Result, mTally.LeakBytes]);
-    AWarn := True;
-  end;
-  // Wackelt (#1773): gelb, auch wenn der letzte Lauf rot oder grün war.
-  Result := FlakyCaption(Result, FState, FUnitName, AMark.Selection, AWarn);
-  if AStale then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensStale, [Result]);
-  end;
+  mView := TopView;
+  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName) and
+    (mView.TopRow = ATopRow);
 end;
 
 { TAtlasIdeLensPill }
 
 class procedure TAtlasIdeLensPill.Prepare(ACanvas: TCanvas; AItalic: Boolean);
 begin
-  ACanvas.Font.Size := TAtlasTestLens.PillFontSize(ACanvas.Font.Size);
+  ACanvas.Font.Size := TAtlasTestLensLayout.PillFontSize(ACanvas.Font.Size);
   ACanvas.Font.Style := [fsUnderline];
   if AItalic then
   begin
@@ -559,11 +173,11 @@ begin
   ACanvas.Font.Color := TColor(TAtlasColorMath.Mix(ATone, ABack, cTextMix));
   ACanvas.Pen.Color := TColor(TAtlasColorMath.Mix(ATone, ABack, cPenMix));
   ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(ATone, ABack, cBrushMix));
-  Result := TAtlasTestLens.PillRect(ARow, ALeft, ACanvas.TextWidth(ACaption), ACanvas.TextHeight('Xg'));
+  Result := TAtlasTestLensLayout.PillRect(ARow, ALeft, ACanvas.TextWidth(ACaption), ACanvas.TextHeight('Xg'));
   ACanvas.Brush.Style := bsSolid;
   ACanvas.RoundRect(Result.Left, Result.Top, Result.Right, Result.Bottom, cCorner, cCorner);
   ACanvas.Brush.Style := bsClear;
-  ACanvas.TextOut(Result.Left + TAtlasTestLens.cPillPadding, Result.Top + 1, ACaption);
+  ACanvas.TextOut(Result.Left + TAtlasTestLensLayout.cPillPadding, Result.Top + 1, ACaption);
 end;
 
 class function TAtlasIdeLensPill.BackgroundAt(ACanvas: TCanvas; AX, AY: Integer): TAtlasColor;
@@ -632,96 +246,211 @@ begin
     end);
 end;
 
-function TAtlasIdeTestsLens.LineItem(const AContext: INTACodeEditorPaintContext; out ALine: string): Integer;
+{ TAtlasIdeTestsLens.TEvents }
+
+function TAtlasIdeTestsLens.TEvents.AllowedEvents: TCodeEditorEvents;
+begin
+  Result := [cevPaintLineEvents, cevMouseEvents];
+end;
+
+function TAtlasIdeTestsLens.TEvents.AllowedLineStages: TPaintLineStages;
+begin
+  Result := [plsEndPaint];
+end;
+
+{ TAtlasIdeTestsLens }
+
+constructor TAtlasIdeTestsLens.Create(const AModel: IAtlasTestsLensModel; const AElements: IAtlasEditorElements;
+  AElement: TAtlasDrawnElement);
+var
+  mServices: INTACodeEditorServices;
+begin
+  inherited Create;
+  FModel := AModel;
+  FElements := AElements;
+  FElement := AElement;
+  FIndex := -1;
+  FEvents := TEvents.Create;
+  FEventsRef := FEvents;
+  FEvents.OnEditorPaintLine := PaintLine;
+  FEvents.OnEditorMouseDown := EditorMouseDown;
+  if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
+  begin
+    FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
+  end;
+  FTimer := TTimer.Create(nil);
+  FTimer.Interval := cTickMs;
+  FTimer.OnTimer := Tick;
+  FTimer.Enabled := True;
+end;
+
+destructor TAtlasIdeTestsLens.Destroy;
+var
+  mServices: INTACodeEditorServices;
+  mShowing: Boolean;
+begin
+  FTimer.Free;
+  // Erst abmelden, dann freigeben (#493).
+  if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
+  begin
+    mServices.RemoveEditorEventsNotifier(FIndex);
+  end;
+  if FEvents <> nil then
+  begin
+    FEvents.OnEditorPaintLine := nil;
+    FEvents.OnEditorMouseDown := nil;
+  end;
+  FEventsRef := nil;
+  mShowing := (FModel <> nil) and FModel.Showing;
+  FModel := nil;
+  FElements := nil;
+  FPainted := nil;
+  if mShowing then
+  begin
+    TAtlasIdeEditorRefresh.RepaintTop;
+  end;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeTestsLens.Tick(Sender: TObject);
+var
+  mView: IOTAEditView;
+  mFileName, mText: string;
+begin
+  try
+    mFileName := '';
+    mText := '';
+    mView := TopView;
+    if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
+    begin
+      mFileName := mView.Buffer.FileName;
+      mText := TAtlasEditorSnapshots.Get(mView).Text;
+    end;
+    FModel.Tick(mFileName, mText);
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.CodeLens, E);
+  end;
+end;
+
+function TAtlasIdeTestsLens.Hidden(const AFileName, AAnchor: string): Boolean;
+begin
+  Result := (FElements <> nil) and FElements.Hidden(FElement, AFileName, AAnchor);
+end;
+
+procedure TAtlasIdeTestsLens.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
+  const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+var
+  mLine: string;
+  mIndex: Integer;
+  mItem: TAtlasTestLensItem;
+  mRow: TRect;
+  mContext: INTACodeEditorPaintContext;
+begin
+  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or not FModel.Showing then
+  begin
+    Exit;
+  end;
+  // Unter dem mitlaufenden Kopf nicht: Er deckt die Zeile ab, und wer nach ihm zeichnet, läge darüber.
+  if TAtlasIdeEditorCover.Covers(Rect, Context) then
+  begin
+    Exit;
+  end;
+  try
+    mIndex := LineItem(Context, mLine, mItem);
+    if mIndex < 0 then
+    begin
+      Exit;
+    end;
+    mRow := Rect;
+    mContext := Context;
+    TAtlasIdeLensPill.PaintAtLineEnd(Self, Context, Rect, mLine,
+      function(ALeft: Integer): Integer
+      begin
+        Result := PaintItem(mIndex, mItem, mRow, mContext, ALeft);
+      end);
+  except
+    // Zeichnen darf die IDE nie stören.
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.CodeLens, E);
+  end;
+end;
+
+procedure TAtlasIdeTestsLens.SyncPainted;
+begin
+  if (Length(FPainted) <> FModel.Count) or not SameText(FPaintedFile, FModel.FileName) then
+  begin
+    FPainted := nil;
+    SetLength(FPainted, FModel.Count);
+    FPaintedFile := FModel.FileName;
+  end;
+end;
+
+function TAtlasIdeTestsLens.LineItem(const AContext: INTACodeEditorPaintContext; out ALine: string;
+  out AItem: TAtlasTestLensItem): Integer;
 var
   mLineState: INTACodeEditorLineState;
 begin
   ALine := '';
+  AItem := Default(TAtlasTestLensItem);
   Result := -1;
   mLineState := AContext.LineState;
-  if not Wanted(TAtlasSettings.Current) or not SameText(AContext.FileName, FScannedFile) or
-    (mLineState = nil) or (AContext.EditView = nil) or (AContext.EditView.Buffer = nil) then
+  if not FModel.Wanted or not SameText(AContext.FileName, FModel.FileName) or (mLineState = nil) or
+    (AContext.EditView = nil) or (AContext.EditView.Buffer = nil) then
   begin
     Exit;
   end;
+  SyncPainted;
   ALine := mLineState.Text;
-  // Text seit dem Lesen verschoben: keine Marke an einer Leerzeile.
-  if Trim(ALine) = '' then
+  Result := FModel.ItemAt(AContext.LogicalLineNum - 1, ALine);
+  if (Result < 0) or (Result > High(FPainted)) then
   begin
-    Exit;
+    Exit(-1);
   end;
-  Result := ItemAt(AContext.LogicalLineNum - 1);
-  // Ausgeblendet am Element (#628): Anker ist Fixture.Methode[.Fall].
-  if (Result >= 0) and TAtlasIdeElements.Hidden(TAtlasDrawnElement.CodeLensTests, AContext.FileName,
-    FItems[Result].Mark.Selection.Caption) then
+  AItem := FModel.Item(Result);
+  // Ausgeblendet am Element (#628): Anker vom Modell.
+  if Hidden(AContext.FileName, AItem.Anchor) then
   begin
-    FItems[Result].Rects := Default(TAtlasTestLensRects);
+    FPainted[Result].Rects := Default(TAtlasTestLensRects);
     Result := -1;
   end;
 end;
 
-/// <summary>Beschriftung „4 Fälle · 1 rot · Tabelle“ der Marke einer Methode mit [TestCase] (#1879); '' an
-/// Fixture, Fall oder Methode ohne Fälle.</summary>
-function CasesCaption(ATests: TAtlasIdeTests; const AUnitName: string; const ASelection: TAtlasTestSelection;
-  const AExpected: TArray<TAtlasTestKey>): string;
-var
-  mCases, mFailed: Integer;
-begin
-  Result := '';
-  mCases := TAtlasTestLens.CaseCount(ASelection, AExpected);
-  if mCases = 0 then
-  begin
-    Exit;
-  end;
-  Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensCases, [mCases]);
-  mFailed := ATests.TallyOf(AUnitName, ASelection.Fixture, AExpected, nil).Failed;
-  if mFailed > 0 then
-  begin
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensCasesFailed, [Result, mFailed]);
-  end;
-  Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensTable, [Result]);
-end;
-
-/// <summary>Text des Knopfs „Vergleichen“ zu ASelection (Vergleichsdateien #1881 mit eigenem Text).</summary>
-function CompareCaption(const AHooks: TAtlasTestCompareHooks; const ASelection: TAtlasTestSelection): string;
-begin
-  if Assigned(AHooks.Caption) then
-  begin
-    Result := AHooks.Caption(ASelection);
-  end
-  else
-  begin
-    Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensCompare);
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.PaintMarks(AIndex: Integer; const ARow: TRect;
-  const AContext: INTACodeEditorPaintContext; ALeft: Integer; ABack: TAtlasColor);
+function TAtlasIdeTestsLens.PaintItem(AIndex: Integer; const AItem: TAtlasTestLensItem; const ARow: TRect;
+  const AContext: INTACodeEditorPaintContext; ALeft: Integer): Integer;
 var
   mCanvas: TCanvas;
+  mBack: TAtlasColor;
   mColors: TAtlasColors;
-  mTone: TAtlasColor;
-  mText: string;
-  mStatus: TAtlasTestStatus;
-  mStale, mWarn: Boolean;
-  mPill: TRect;
+  mButton: TAtlasTestLensButton;
+  mLeft: Integer;
+  mRect: TRect;
 begin
   mCanvas := AContext.Canvas;
-  mText := Caption(FItems[AIndex].Mark, mStatus, mStale, mWarn);
-  mColors := TAtlasColors.ForBackground(ABack);
-  // Langsam (#1772) oder Leck (#1774) gelb, auch wenn bestanden; Caption meldet es nie für Fehlschläge.
-  mTone := TAtlasTestLens.Tone(mColors, mColors.Accent, mStatus, mWarn, mStale);
-  // Veraltet (#1770): alter Stand grau und kursiv.
-  TAtlasIdeLensPill.Prepare(mCanvas, mStale);
-  mPill := TAtlasIdeLensPill.Draw(mCanvas, ARow, mText, mTone, ABack, ALeft);
-  FItems[AIndex].Rects[TAtlasTestLensButton.Run] := mPill;
-  // „Debuggen“ (#585) und „Vergleichen“ (#1779, nur fehlgeschlagen und nicht veraltet) rechts daneben.
-  PaintButtons(AIndex, ARow, AContext, mPill.Right + cPillGap, ABack, TAtlasTestLens.Comparable(mStatus, mStale));
-  FItems[AIndex].TopRow := AContext.EditView.TopRow;
-  Painted(AIndex, AContext, mPill, ARow.Height);
-  Painted(AIndex, AContext, FItems[AIndex].Rects[TAtlasTestLensButton.Debug], ARow.Height);
-  Painted(AIndex, AContext, FItems[AIndex].Rects[TAtlasTestLensButton.Compare], ARow.Height);
-  Painted(AIndex, AContext, FItems[AIndex].Rects[TAtlasTestLensButton.Table], ARow.Height);
+  mBack := TAtlasIdeLensPill.BackgroundAt(mCanvas, ALeft, ARow.Top + 1);
+  mColors := TAtlasColors.ForBackground(mBack);
+  FPainted[AIndex].Rects := Default(TAtlasTestLensRects);
+  FPainted[AIndex].TopRow := AContext.EditView.TopRow;
+  // Veraltet (#1770): alter Stand kursiv.
+  TAtlasIdeLensPill.Prepare(mCanvas, AItem.Italic);
+  mLeft := ALeft;
+  for mButton := Low(TAtlasTestLensButton) to High(TAtlasTestLensButton) do
+  begin
+    if AItem.Pills[mButton].Caption = '' then
+    begin
+      Continue;
+    end;
+    mRect := TAtlasIdeLensPill.Draw(mCanvas, ARow, AItem.Pills[mButton].Caption,
+      ColorOf(mColors, AItem.Pills[mButton].Tone), mBack, mLeft);
+    FPainted[AIndex].Rects[mButton] := mRect;
+    mLeft := mRect.Right + TAtlasTestLensLayout.cPillGap;
+    if FElements <> nil then
+    begin
+      FElements.Painted(TAtlasHideTarget.Create(FElement, AContext.FileName, AItem.Line, AItem.Anchor), mRect,
+        FPainted[AIndex].TopRow, ARow.Height);
+    end;
+  end;
+  Result := TAtlasTestLensLayout.RightOf(FPainted[AIndex].Rects, ALeft);
 end;
 
 function TAtlasIdeTestsLens.HitAt(AX, AY: Integer; out AButton: TAtlasTestLensButton): Integer;
@@ -731,140 +460,13 @@ var
 begin
   Result := -1;
   AButton := TAtlasTestLensButton.Run;
-  for mIndex := 0 to High(FItems) do
+  for mIndex := 0 to High(FPainted) do
   begin
-    if TAtlasTestLens.Hit(FItems[mIndex].Rects, Point(AX, AY), mButton) then
+    if TAtlasTestLensLayout.Hit(FPainted[mIndex].Rects, Point(AX, AY), mButton) then
     begin
       Result := mIndex;
       AButton := mButton;
     end;
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.PaintButtons(AIndex: Integer; const ARow: TRect;
-  const AContext: INTACodeEditorPaintContext; ALeft: Integer; ABack: TAtlasColor; AFailed: Boolean);
-var
-  mAccent: TAtlasColor;
-  mLeft: Integer;
-  mText: string;
-begin
-  FItems[AIndex].Rects[TAtlasTestLensButton.Debug] := TRect.Empty;
-  FItems[AIndex].Rects[TAtlasTestLensButton.Compare] := TRect.Empty;
-  FItems[AIndex].Rects[TAtlasTestLensButton.Table] := TRect.Empty;
-  // Nicht während eines Laufs.
-  if FTests.Busy then
-  begin
-    Exit;
-  end;
-  mAccent := TAtlasColors.ForBackground(ABack).Accent;
-  mLeft := ALeft;
-  if TAtlasTestDebug.LensDebugWanted(TAtlasSettings.Current) then
-  begin
-    FItems[AIndex].Rects[TAtlasTestLensButton.Debug] := TAtlasIdeLensPill.Draw(AContext.Canvas, ARow,
-      TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDebug), mAccent, ABack, mLeft);
-    mLeft := FItems[AIndex].Rects[TAtlasTestLensButton.Debug].Right + cPillGap;
-  end;
-  // „Vergleichen“ nur, wenn der Test der Marke erwartet und erhalten hat.
-  if AFailed and Assigned(FCompare.CanCompare) and FCompare.CanCompare(FItems[AIndex].Mark.Selection) then
-  begin
-    FItems[AIndex].Rects[TAtlasTestLensButton.Compare] := TAtlasIdeLensPill.Draw(AContext.Canvas, ARow,
-      CompareCaption(FCompare, FItems[AIndex].Mark.Selection), mAccent, ABack, mLeft);
-    mLeft := FItems[AIndex].Rects[TAtlasTestLensButton.Compare].Right + cPillGap;
-  end;
-  // „Tabelle“ (#1879) an einer Methode mit [TestCase].
-  mText := '';
-  if Assigned(FOnTable) and TAtlasSettings.Current.TestsCaseTable then
-  begin
-    mText := CasesCaption(FTests, FUnitName, FItems[AIndex].Mark.Selection, FItems[AIndex].Mark.Expected);
-  end;
-  if mText <> '' then
-  begin
-    FItems[AIndex].Rects[TAtlasTestLensButton.Table] := TAtlasIdeLensPill.Draw(AContext.Canvas, ARow, mText,
-      mAccent, ABack, mLeft);
-  end;
-end;
-
-procedure TAtlasIdeTestsLens.Painted(AIndex: Integer; const AContext: INTACodeEditorPaintContext;
-  const ARect: TRect; ARowHeight: Integer);
-begin
-  if not ARect.IsEmpty then
-  begin
-    TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.CodeLensTests, AContext.FileName,
-      FItems[AIndex].Mark.Line, FItems[AIndex].Mark.Selection.Caption), ARect, FItems[AIndex].TopRow, ARowHeight);
-  end;
-end;
-
-class function TAtlasIdeTestsLens.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
-begin
-  Result := TAtlasTestDebug.LensWanted(ASettings) and not TAtlasGuard.Disabled(TAtlasFeature.CodeLens);
-end;
-
-/// <summary>Zeigt der obere Editor noch AFileName ab der obersten Zeile ATopRow (Marke nicht verschoben)?</summary>
-function ShownAt(const AFileName: string; ATopRow: Integer): Boolean;
-var
-  mEditors: IOTAEditorServices;
-  mView: IOTAEditView;
-begin
-  mView := nil;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
-  begin
-    mView := mEditors.TopView;
-  end;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName) and
-    (mView.TopRow = ATopRow);
-end;
-
-/// <summary>Handlung des Knopfs AButton an der Marke AMark: ausführen, debuggen, vergleichen oder Tabelle öffnen.
-/// </summary>
-function ClickAction(AButton: TAtlasTestLensButton; ADebugger: TAtlasIdeTestDebugger;
-  const AShow: TAtlasTestSelectionAction; const AOnTable: TAtlasTestsLensTableProc; const AFileName: string;
-  const AMark: TAtlasTestLensMark): TProc;
-var
-  mSelection: TAtlasTestSelection;
-  mLine: Integer;
-  mFileName: string;
-  mDebugger: TAtlasIdeTestDebugger;
-  mShow: TAtlasTestSelectionAction;
-  mOnTable: TAtlasTestsLensTableProc;
-begin
-  // Nur Kopien einfangen, keine Parameter.
-  mSelection := AMark.Selection;
-  mLine := AMark.Line;
-  mFileName := AFileName;
-  mDebugger := ADebugger;
-  mShow := AShow;
-  mOnTable := AOnTable;
-  case AButton of
-    TAtlasTestLensButton.Debug:
-      Result :=
-        procedure
-        begin
-          mDebugger.Debug(mFileName, mSelection);
-        end;
-    TAtlasTestLensButton.Compare:
-      Result :=
-        procedure
-        begin
-          if Assigned(mShow) then
-          begin
-            mShow(mSelection);
-          end;
-        end;
-    TAtlasTestLensButton.Table:
-      Result :=
-        procedure
-        begin
-          if Assigned(mOnTable) then
-          begin
-            mOnTable(mFileName, mLine);
-          end;
-        end;
-  else
-    Result :=
-      procedure
-      begin
-        mDebugger.Run(mFileName, mSelection);
-      end;
   end;
 end;
 
@@ -874,39 +476,21 @@ var
   mHit: Integer;
   mButton: TAtlasTestLensButton;
 begin
-  if (Button <> mbLeft) or (Shift * [ssShift, ssCtrl, ssAlt] <> []) or not FShowing or (FUnitName = '') or
-    not Wanted(TAtlasSettings.Current) then
+  if (Button <> mbLeft) or (Shift * [ssShift, ssAlt] <> []) or not FModel.Showing or not FModel.Wanted then
+  begin
+    Exit;
+  end;
+  SyncPainted;
+  if Length(FPainted) = 0 then
   begin
     Exit;
   end;
   mHit := HitAt(X, Y, mButton);
   // Nur, wenn die Marke noch dort steht: gleiche Datei, nicht gescrollt.
-  if (mHit >= 0) and ShownAt(FScannedFile, FItems[mHit].TopRow) then
+  if (mHit >= 0) and ShownAt(FModel.FileName, FPainted[mHit].TopRow) then
   begin
-    QueueClick(mHit, mButton);
+    FModel.Click(mHit, mButton, ssCtrl in Shift, Editor.ClientToScreen(Point(X, Y)));
   end;
-end;
-
-procedure TAtlasIdeTestsLens.QueueClick(AIndex: Integer; AButton: TAtlasTestLensButton);
-var
-  mAction: TProc;
-  mAlive: TAlive;
-  mKeep: IInterface;
-begin
-  mAction := ClickAction(AButton, FDebugger, FCompare.Show, FOnTable, FScannedFile, FItems[AIndex].Mark);
-  mAlive := FAlive;
-  mKeep := FAliveRef;
-  // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor danach; die Tabelle ist modal. Die Lens lebt
-  // kürzer als Läufer, Debugger-Teil, Vergleich und Tabelle: Lebt sie noch, leben auch sie.
-  TAtlasMainThread.ForceQueue(TAtlasFeature.CodeLens,
-    procedure
-    begin
-      if (mKeep = nil) or not mAlive.Alive then
-      begin
-        Exit;
-      end;
-      TAtlasGuard.Run(TAtlasFeature.Build, mAction);
-    end);
 end;
 
 end.

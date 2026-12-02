@@ -16,7 +16,7 @@
 //   Atlas-Menü, Palette; Atlas.IDE.Tests.Testing.ExplorerController) mit Testlisten (#2167,
 //   Atlas.IDE.Tests.Testing.ListCommands; „Testliste ausführen: <Name>“ in der Palette, Taste
 //   tests.lists.runKey für die zuletzt benutzte), der Teststand in der
-//   Statusleiste (#1777, Atlas.IDE.Tests.Testing.Hosting.StatusField), „Test ausführen“/„Test debuggen“ im
+//   Statusleiste (#1777, Atlas.IDE.Tests.Testing.StatusItem), „Test ausführen“/„Test debuggen“ im
 //   Kontextmenü und „Tests dieser Unit ausführen“ im Kontextmenü der
 //   Projektverwaltung (#1817: Testunits der gewählten Units nach Namen in der
 //   Projektgruppe, nur solche
@@ -39,7 +39,7 @@
 //   tests.run, solange tests.coverage an ist),
 // - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
 //   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü, Kontextmenü
-//   normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.Hosting.MutationMarks),
+//   normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
 // - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
 //   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),
 // - IAtlasTestRunner (Base: Auswirkungsanalyse #1120, Willkommensseite) und
@@ -82,8 +82,7 @@ uses
   Atlas.IDE.Tests.Shell.Hooks,
   Atlas.IDE.Tests.Shell.Services,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hosting.Lens,
-  Atlas.IDE.Tests.Testing.Hosting.CoveredByLens,
+  Atlas.IDE.Tests.Shell.Lenses,
   Atlas.IDE.Tests.Shell.Cases,
   Atlas.IDE.Tests.Testing.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
@@ -101,8 +100,6 @@ var
   GTests: TAtlasIdeTests;
   GOnSave: TAtlasIdeTestsOnSave;
   GDebugger: TAtlasIdeTestDebugger;
-  GLens: TAtlasIdeTestsLens;
-  GCoveredBy: TAtlasIdeCoveredByLens;
   /// <summary>Serien (#1782) und ihr Abbruchwunsch, den der Prozessläufer liest; GStopRef hält ihn.</summary>
   GSeries: TAtlasIdeTestSeries;
   GStop: TAtlasIdeTestStop;
@@ -250,13 +247,11 @@ begin
   StartExplorer(GTests, GDebugger, GSeries, StaleKeys(), ResultsReported());
   // Lauf ging schief (#2467): Fenster „Atlas-Tests“ öffnen.
   GOutput.OnEnded := ExplorerRunEnded;
-  GLens := TAtlasIdeTestsLens.Create(GTests, GDebugger, StateQueries(StaleKeys()), CompareHooks);
-  // Marke „getestet von“ an Methoden normaler Units (#1778).
-  GCoveredBy := TAtlasIdeCoveredByLens.Create(GTests, ModuleScope, StaleKeys());
+  // Test-Lens mit Knopf „Tabelle“ (#1879) und Marke „getestet von“ an Methoden normaler Units (#1778).
+  StartLenses(GTests, GDebugger, StateQueries(StaleKeys()), CompareHooks, OpenCaseTable, ModuleScope, StaleKeys());
   // TestCase-Tabelle (#1879): Befehl und Marke „Tabelle“ der Lens; Grenzfälle (#2173) vorn in OnReported.
   // Ungetestete Methoden des Projekts (#1783) ebenda.
   StartCases(GScope, GTests, GDebugger, GOutput, ModuleScope);
-  GLens.OnTable := OpenCaseTable;
   TAtlasIdeAffectedTests.Install(AffectedHooks);
   // Betroffene Tests beim Speichern (#1775): im Hintergrund über den Läufer.
   GOnSave := TAtlasIdeTestsOnSave.Create(GTests, GOutput);
@@ -291,8 +286,7 @@ begin
     GOutput.OnEnded := nil;
   end;
   StopExplorer;
-  FreeAndNil(GCoveredBy);
-  FreeAndNil(GLens);
+  StopLenses;
   // Serie (#1782) nach Fenster und Lens, die auf sie zeigen; vor dem Läufer, dessen Ende sie erwartet.
   FreeAndNil(GSeries);
   StopCases(GTests);

@@ -42,18 +42,17 @@ type
     [Test]
     procedure CountAndClickFollowTests;
     [Test]
-    procedure ToneAndHitIndex;
+    procedure ToneFollowsTally;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Types,
   System.JSON,
-  Atlas.Plugin.Style.Palette,
   Atlas.Core.Settings.Plugin,
   Atlas.Text.DUnitX,
+  Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.CoveredBy;
 
@@ -325,18 +324,12 @@ begin
   Assert.AreEqual<TAtlasCoveredByClick>(TAtlasCoveredByClick.Run, TAtlasCoveredBy.ClickOf(3, False));
 end;
 
-procedure TAtlasCoveredByTests.ToneAndHitIndex;
-var
-  mColors: TAtlasColors;
+procedure TAtlasCoveredByTests.ToneFollowsTally;
 begin
-  mColors := Default(TAtlasColors);
-  mColors.Error := 1;
-  mColors.Muted := 4;
-  Assert.AreEqual(9, Integer(TAtlasCoveredBy.ToneOf(mColors, 9, Default(TAtlasTestTally))), 'ohne Ergebnis');
-  Assert.AreEqual(1, Integer(TAtlasCoveredBy.ToneOf(mColors, 9, Tally(1, 0, 1))), 'rot');
-  Assert.AreEqual(1, TAtlasCoveredBy.HitIndex(TArray<TRect>.Create(TRect.Create(0, 0, 0, 0),
-    TRect.Create(0, 0, 10, 10)), TPoint.Create(0, 0)), 'leere Rechtecke zählen nicht');
-  Assert.AreEqual(-1, TAtlasCoveredBy.HitIndex(nil, TPoint.Create(0, 0)));
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Muted, TAtlasCoveredBy.ToneOf(TAtlasTestLensTone.Muted,
+    Default(TAtlasTestTally)), 'ohne Ergebnis');
+  Assert.AreEqual<TAtlasTestLensTone>(TAtlasTestLensTone.Failed, TAtlasCoveredBy.ToneOf(TAtlasTestLensTone.Accent,
+    Tally(1, 0, 1)), 'rot');
 end;
 
 initialization
