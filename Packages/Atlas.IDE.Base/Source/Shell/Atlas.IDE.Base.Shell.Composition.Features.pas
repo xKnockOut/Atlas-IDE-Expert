@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Base.Core.Generate.Gallery,

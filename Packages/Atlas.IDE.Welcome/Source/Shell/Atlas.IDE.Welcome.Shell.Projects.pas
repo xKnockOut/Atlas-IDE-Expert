@@ -97,7 +97,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Page.Hosting.Projects;

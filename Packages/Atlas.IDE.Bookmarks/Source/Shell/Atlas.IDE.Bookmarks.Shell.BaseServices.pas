@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Results.Commands;
+  Atlas.IDE.Base.Platform.Results.Commands;
 
 const
   /// <summary>Feld der schnellen Lesezeichen im Atlas-Statusfeld (#1104).</summary>

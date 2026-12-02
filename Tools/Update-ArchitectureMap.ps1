@@ -12,8 +12,8 @@
     - Architekturkarte.en.html (dieselbe Seite mit englischen Texten, #1458)
       wird Atlas.Common.Architecture.MapTemplateEn mit ArchitectureMapHtmlEn;
       Änderungen an der Karte in beiden Dateien vornehmen (gleiche Zeilenzahl).
-    - Packages/Atlas.IDE.Base/Source/Core/Results/Aufrufdiagramm.html wird
-      Atlas.Core.Results.CallDiagramTemplate mit der Funktion
+    - Packages/Atlas.Plugin/Source/Results/Aufrufdiagramm.html wird
+      Atlas.Plugin.Results.CallDiagramTemplate mit der Funktion
       CallDiagramHtml; TAtlasCallDiagram.Html setzt Titel und Daten ein.
     Jede Zeile der Vorlage wird ein Element eines Feldes, lange Zeilen in
     Stücken zu 200 Zeichen je Quelltextzeile (Delphi: höchstens 255 Zeichen je
@@ -42,8 +42,8 @@ $Templates = @(
     @{ Folder = 'Packages/Atlas.Common/Source/Architecture'; Source = 'Architekturkarte.en.html';
        Unit = 'Atlas.Common.Architecture.MapTemplateEn'; Function = 'ArchitectureMapHtmlEn';
        Purpose = 'Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).' },
-    @{ Folder = 'Packages/Atlas.IDE.Base/Source/Core/Results'; Source = 'Aufrufdiagramm.html';
-       Unit = 'Atlas.Core.Results.CallDiagramTemplate'; Function = 'CallDiagramHtml';
+    @{ Folder = 'Packages/Atlas.Plugin/Source/Results'; Source = 'Aufrufdiagramm.html';
+       Unit = 'Atlas.Plugin.Results.CallDiagramTemplate'; Function = 'CallDiagramHtml';
        Purpose = 'Vorlage des Aufrufdiagramms als HTML (#1122).' }
 )
 $Problems = New-Object System.Collections.Generic.List[string]

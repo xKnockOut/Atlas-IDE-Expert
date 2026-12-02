@@ -51,9 +51,9 @@ uses
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Results.Impact,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Impact,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Commands.ShortcutTips;
 
 const
