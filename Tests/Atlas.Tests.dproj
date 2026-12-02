@@ -1530,6 +1530,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Shell.SettingsDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Sections.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Services.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Settings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Pages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Parts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Shell.QueryDialog.Tests.pas"/>
@@ -2483,6 +2484,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.IDE.Base.Core.Settings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Handshake.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas"/>
