@@ -59,6 +59,19 @@ type
     /// <summary>#3233: Typ aus nicht eingebundener Unit passt, mit .Create und uses-Eintrag.</summary>
     [Test]
     procedure ImportedTypeFits;
+    /// <summary>#3435: Kurzform "class abstract(TVorfahr);" ist abstrakt und passt als Nachfahr.</summary>
+    [Test]
+    procedure AbstractShortFormFits;
+    /// <summary>#3435: Unit des erwarteten Typs fehlt in uses: Typ über den Index, Nachfahren mit uses-Eintrag.
+    /// </summary>
+    [Test]
+    procedure ExpectedTypeFromUnusedUnit;
+    /// <summary>#3435: Bei "Result :=" passt die eigene Funktion nicht (Rekursion ohne Argumente).</summary>
+    [Test]
+    procedure OwnFunctionDoesNotFitResult;
+    /// <summary>#3435: Metaklasse aus derselben Unit: passende Typen nur mit Namen.</summary>
+    [Test]
+    procedure MetaclassFromSameUnit;
     /// <summary>#3233: Interface, das erst ein Vorfahr implementiert.</summary>
     [Test]
     procedure InterfaceImplementedByAncestor;
@@ -1317,6 +1330,125 @@ var
 begin
   mItems := TypeFitItems(FIndex, 'B := TF', 'B := TF');
   Assert.IsTrue(ItemNamed(mItems, 'TFoo').Fits);
+end;
+
+procedure TLspCompletionProposalTests.AbstractShortFormFits;
+const
+  cKurz =
+    'unit Kurz;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TKurzListe = class abstract(TListe);'#13#10 +
+    '  TKurzKonkret = class(TKurzListe);'#13#10 +
+    'implementation'#13#10'end.';
+  cKlassen =
+    'unit Klassen;'#13#10'interface'#13#10'type'#13#10 +
+    '  TPers = class(TObject)'#13#10'  public'#13#10'    procedure Assign(ASource: TPers); virtual;'#13#10'  end;'#13#10 +
+    '  TStrs = class(TPers)'#13#10'  protected'#13#10 +
+    '    function Get(Index: Integer): string; virtual; abstract;'#13#10 +
+    '    function GetCount: Integer; virtual; abstract;'#13#10'  public'#13#10 +
+    '    procedure Clear; virtual; abstract;'#13#10'  end;'#13#10 +
+    '  TStrList = class(TStrs)'#13#10'  protected'#13#10 +
+    '    function Get(Index: Integer): string; override;'#13#10 +
+    '    function GetCount: Integer; override;'#13#10'  public'#13#10 +
+    '    procedure Clear; override;'#13#10'  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure TPers.Assign(ASource: TPers); begin end;'#13#10 +
+    'function TStrList.Get(Index: Integer): string; begin end;'#13#10 +
+    'function TStrList.GetCount: Integer; begin end;'#13#10 +
+    'procedure TStrList.Clear; begin end;'#13#10 +
+    'end.';
+  cHandtest =
+    'unit Haupt;'#13#10'interface'#13#10'uses Klassen;'#13#10'type'#13#10 +
+    '  TBasisListe = class abstract(TStrs);'#13#10 +
+    'var'#13#10'  mList: TStrs;'#13#10'procedure Fall1;'#13#10'implementation'#13#10 +
+    'procedure Fall1;'#13#10'var'#13#10'  mList: TStrs;'#13#10'begin'#13#10'  mList := '#13#10 +
+    '  mList := nil;'#13#10'  mList.Free;'#13#10'end;'#13#10'end.';
+  cEigen =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TEigenAbstrakt = class abstract(TListe);'#13#10 +
+    '  TEigenKonkret = class(TListe);'#13#10'implementation'#13#10 +
+    'procedure Teste;'#13#10'var'#13#10'  L: TListe;'#13#10'begin'#13#10'  L := TE'#13#10 +
+    '  L := nil;'#13#10'  if L is TE then'#13#10'    L := nil;'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cKurz, 'C:\P\Kurz.pas', nil));
+  mItems := TypeFitItems(FIndex, 'L := TK', 'L := TK', ', Kurz');
+  Assert.IsTrue(ItemNamed(mItems, 'TKurzListe').Fits, 'abstrakte Kurzform passt');
+  Assert.IsTrue(ItemNamed(mItems, 'TKurzListe').AbstractType, 'abstrakt');
+  Assert.IsTrue(ItemNamed(mItems, 'TKurzKonkret').Fits, 'Nachfahr der Kurzform');
+  Assert.IsFalse(ItemNamed(mItems, 'TKurzKonkret').AbstractType, 'konkret');
+  Assert.IsTrue(ItemPos(mItems, 'TKurzKonkret') < ItemPos(mItems, 'TKurzListe'), 'konkret vor abstrakt');
+  // Dieselbe Kurzform in der eigenen Unit.
+  mItems := ItemsAt(cEigen, '  L := TE', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemNamed(mItems, 'TEigenAbstrakt').Fits, 'eigene Unit: passt');
+  Assert.IsTrue(ItemNamed(mItems, 'TEigenAbstrakt').AbstractType, 'eigene Unit: abstrakt');
+  Assert.IsTrue(ItemPos(mItems, 'TEigenKonkret') < ItemPos(mItems, 'TEigenAbstrakt'), 'eigene Unit: konkret vorn');
+  // Konkrete Klasse aus einer anderen Unit vor der abstrakten der eigenen.
+  mItems := ItemsAt(cEigen, '  L := T', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemPos(mItems, 'TStringListe') < ItemPos(mItems, 'TEigenAbstrakt'),
+    'fremd konkret vor eigen abstrakt');
+  // Wie System.Classes: abstrakte Methoden im Vorfahr, überschrieben im Nachfahr (protected).
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cKlassen, 'C:\P\Klassen.pas', nil));
+  mItems := ItemsAt(cHandtest, '  mList := ', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemNamed(mItems, 'TStrList').Fits, 'Handtest: TStrList passt');
+  Assert.IsFalse(ItemNamed(mItems, 'TStrList').AbstractType, 'Handtest: TStrList konkret');
+  Assert.IsTrue(ItemNamed(mItems, 'TBasisListe').AbstractType, 'Handtest: TBasisListe abstrakt');
+  Assert.IsTrue(ItemNamed(mItems, 'TStrs').AbstractType, 'Handtest: TStrs abstrakt');
+  Assert.IsTrue(ItemPos(mItems, 'TStrList') < ItemPos(mItems, 'TBasisListe'), 'Handtest: konkret vorn');
+end;
+
+procedure TLspCompletionProposalTests.ExpectedTypeFromUnusedUnit;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'implementation'#13#10'procedure Teste;'#13#10'var'#13#10 +
+    '  L: TListe;'#13#10'begin'#13#10'  L := '#13#10'  L := nil;'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitWeitere, 'C:\P\Weitere.pas', nil));
+  mItems := ItemsAt(cText, '  L := ', TCompletionMatching.Fuzzy);
+  mItem := ItemNamed(mItems, 'TStringListe');
+  Assert.IsTrue(mItem.Fits, 'Nachfahr passt');
+  Assert.AreEqual('TStringListe.Create', mItem.InsertText);
+  Assert.IsTrue(Length(mItem.AdditionalEdits) > 0, 'uses-Eintrag fehlt');
+  Assert.IsTrue(ItemNamed(mItems, 'TSammlung').Fits, 'Nachfahr aus Weitere');
+  Assert.IsFalse(ItemNamed(mItems, 'L').Fits, 'Ziel unter Weitere');
+end;
+
+procedure TLspCompletionProposalTests.OwnFunctionDoesNotFitResult;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'function Hole: TListe;'#13#10 +
+    'function Andere: TListe;'#13#10'implementation'#13#10 +
+    'function Hole: TListe;'#13#10'begin'#13#10'  Result := '#13#10'  Result := nil;'#13#10'end;'#13#10 +
+    'function Andere: TListe;'#13#10'begin'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
+  mItems := ItemsAt(cText, '  Result := ', TCompletionMatching.Fuzzy);
+  Assert.IsFalse(ItemNamed(mItems, 'Hole').Fits, 'eigene Funktion');
+  Assert.IsTrue(ItemNamed(mItems, 'Andere').Fits, 'andere Funktion');
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'Typ');
+end;
+
+procedure TLspCompletionProposalTests.MetaclassFromSameUnit;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'uses Basis;'#13#10'type'#13#10 +
+    '  TEigeneKlasse = class of TListe;'#13#10'implementation'#13#10 +
+    'procedure Teste;'#13#10'var'#13#10'  K: TEigeneKlasse;'#13#10'begin'#13#10'  K := T'#13#10'  K := nil;'#13#10'end;'#13#10 +
+    'end.';
+var
+  mItems: TCompletionItems;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cTypeFitBasis, 'C:\P\Basis.pas', nil));
+  mItems := ItemsAt(cText, '  K := T', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemNamed(mItems, 'TStringListe').Fits, 'passt zur Metaklasse');
+  Assert.AreEqual('', ItemNamed(mItems, 'TStringListe').InsertText, 'nur der Name');
+  Assert.IsFalse(ItemNamed(mItems, 'TRahmen').Fits, 'unpassend');
 end;
 
 procedure TLspCompletionProposalTests.MetaclassExpectsTypeName;
