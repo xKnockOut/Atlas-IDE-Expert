@@ -8,7 +8,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Debugger.Debug.BreakpointSets;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
   TAtlasBreakpointSetFlow = class
@@ -37,7 +37,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.BreakpointSets;
 
 { TAtlasBreakpointSetFlow }
 

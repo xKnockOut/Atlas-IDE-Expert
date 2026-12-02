@@ -18,7 +18,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -70,7 +70,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cDialogWidth = 460;
@@ -220,9 +221,9 @@ begin
       FName.Items.EndUpdate;
     end;
     FName.Text := FSelected;
-    if (FCouple <> nil) and (TAtlasBreakpointSets.ForBranch(FSets, FBranch) >= 0) then
+    if (FCouple <> nil) and (TAtlasDebugBreakpointSetsSlot.Get.ForBranch(FSets, FBranch) >= 0) then
     begin
-      FCouple.Checked := SameText(FSets[TAtlasBreakpointSets.ForBranch(FSets, FBranch)].Name, FSelected);
+      FCouple.Checked := SameText(FSets[TAtlasDebugBreakpointSetsSlot.Get.ForBranch(FSets, FBranch)].Name, FSelected);
     end;
     Exit;
   end;

@@ -51,6 +51,9 @@ type
     /// <summary>Daten-, Objekt- und Ereignishaltepunkte rechnen wie die Root.</summary>
     [Test]
     procedure WatchLogicFollowsRoot;
+    /// <summary>Anker und Haltepunktsätze rechnen wie die Root.</summary>
+    [Test]
+    procedure AnchorsAndSetsFollowRoot;
     [Test]
     procedure UseSetsReturnValuesLogic;
     [Test]
@@ -84,6 +87,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Contract.NextStatement,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
@@ -94,6 +99,8 @@ uses
   Atlas.IDE.Debugger.Debug.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.EventBreak,
+  Atlas.IDE.Debugger.Debug.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.ParallelWatch,
@@ -138,6 +145,8 @@ begin
   Assert.IsFalse(TAtlasDebugDataBreakpointSlot.Assigned);
   Assert.IsFalse(TAtlasDebugInstanceBreakpointSlot.Assigned);
   Assert.IsFalse(TAtlasDebugEventBreakSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugBreakpointAnchorsSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugBreakpointSetsSlot.Assigned);
 end;
 
 procedure TAtlasDebugCompositionTests.BreakpointLogicFollowsRoot;
@@ -204,6 +213,32 @@ begin
   finally
     mCheck := nil;
   end;
+end;
+
+procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowRoot;
+const
+  cSource = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
+var
+  mText: IAtlasAnchorText;
+  mItem: TAtlasAnchoredBreakpoint;
+  mResult: TAtlasAnchorResult;
+begin
+  UseDebugLogic;
+  Assert.AreEqual(TAtlasBreakpointAnchors.Key('Unit1.pas', 2), TAtlasDebugBreakpointAnchorsSlot.Get.Key('Unit1.pas',
+    2));
+  mText := TAtlasDebugBreakpointAnchorsSlot.Get.NewText(cSource);
+  try
+    mItem := mText.Capture('Unit1.pas', 2);
+    Assert.AreEqual(2, mItem.Line);
+    mResult := mText.Follow(mItem);
+    Assert.AreEqual(Ord(TAtlasBreakpointAnchors.Follow(cSource, mItem).Step), Ord(mResult.Step));
+    Assert.AreEqual(Ord(TAtlasAnchorStep.Keep), Ord(mResult.Step));
+  finally
+    mText := nil;
+  end;
+  Assert.AreEqual(TAtlasBreakpointSets.ValidName('Kunde'), TAtlasDebugBreakpointSetsSlot.Get.ValidName('Kunde'));
+  Assert.AreEqual(TAtlasBreakpointSets.Folder('C:\P'), TAtlasDebugBreakpointSetsSlot.Get.Folder('C:\P'));
+  Assert.AreEqual(-1, TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(nil, 'Kunde'));
 end;
 
 procedure TAtlasDebugCompositionTests.WatchLogicFollowsRoot;

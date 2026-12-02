@@ -23,7 +23,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Debugger.Debug.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView,
   Atlas.Plugin.Notifications.MessageSink;
 
@@ -82,7 +82,6 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.BreakpointSetFlow,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Switches,
   Atlas.IDE.Base.Core.VersionControl,
@@ -90,7 +89,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cTickMs = 10000;
@@ -213,7 +213,7 @@ begin
   FPlacesAt := TThread.GetTickCount64;
   if ProjectFolder(mFolder) then
   begin
-    TAtlasBreakpointSetFlow.FillPlaces(FPlaces, LoadSets(mFolder), SourceTextFunc());
+    TAtlasDebugBreakpointSetsSlot.Get.FillPlaces(FPlaces, LoadSets(mFolder), SourceTextFunc());
   end;
 end;
 
@@ -233,11 +233,11 @@ var
   mSet: TAtlasBreakpointSet;
 begin
   Result := nil;
-  if not TDirectory.Exists(TAtlasBreakpointSets.Folder(AFolder)) then
+  if not TDirectory.Exists(TAtlasDebugBreakpointSetsSlot.Get.Folder(AFolder)) then
   begin
     Exit;
   end;
-  mFiles := TDirectory.GetFiles(TAtlasBreakpointSets.Folder(AFolder), '*.json');
+  mFiles := TDirectory.GetFiles(TAtlasDebugBreakpointSetsSlot.Get.Folder(AFolder), '*.json');
   TArray.Sort<string>(mFiles);
   for mFile in mFiles do
   begin
@@ -245,7 +245,7 @@ begin
     begin
       Continue;
     end;
-    if TAtlasBreakpointSets.Parse(mJson, AFolder, TPath.GetFileNameWithoutExtension(mFile), mSet) then
+    if TAtlasDebugBreakpointSetsSlot.Get.Parse(mJson, AFolder, TPath.GetFileNameWithoutExtension(mFile), mSet) then
     begin
       Result := Result + [mSet];
     end
@@ -272,7 +272,8 @@ begin
     begin
       mText := '';
     end;
-    AEntries := AEntries + [TAtlasBreakpointSets.Capture(mPlaces[mIndex].FileName, mText, mPlaces[mIndex].Line,
+    AEntries := AEntries + [TAtlasDebugBreakpointSetsSlot.Get.Capture(mPlaces[mIndex].FileName, mText,
+      mPlaces[mIndex].Line,
       PropsOf(mBreakpoints[mIndex]))];
   end;
   Result := AEntries <> nil;
@@ -290,24 +291,24 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasBreakpointSets.ValidName(mName);
+  Result := TAtlasDebugBreakpointSetsSlot.Get.ValidName(mName);
   if not Result then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetInvalidName, [mName]));
     Exit;
   end;
   ASet.Name := Trim(mName);
-  ASet.Branch := TAtlasBreakpointSetFlow.KeepBranch(mSets, ASet.Name, mBranch, FBranch);
+  ASet.Branch := TAtlasDebugBreakpointSetsSlot.Get.KeepBranch(mSets, ASet.Name, mBranch, FBranch);
 end;
 
 class function TAtlasIdeBreakpointSets.WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean;
 var
   mFile: string;
 begin
-  mFile := TAtlasBreakpointSets.FileFor(AFolder, ASet.Name);
+  mFile := TAtlasDebugBreakpointSetsSlot.Get.FileFor(AFolder, ASet.Name);
   try
     ForceDirectories(ExtractFileDir(mFile));
-    TAtlasDataFile.Write(mFile, TAtlasBreakpointSets.ToJson(ASet, AFolder));
+    TAtlasDataFile.Write(mFile, TAtlasDebugBreakpointSetsSlot.Get.ToJson(ASet, AFolder));
     Result := True;
   except
     on E: Exception do
@@ -369,8 +370,10 @@ begin
   mBreakpoints := SourceBreakpoints(mPlaces);
   mCounts := Default(TApplyCounts);
   mText := SourceTextFunc();
-  for mAction in TAtlasBreakpointSets.Plan(mPlaces, TAtlasBreakpointSets.Resolve(ASets[AIndex].Entries, mText),
-    TAtlasBreakpointSets.Resolve(TAtlasBreakpointSetFlow.OthersOf(ASets, AIndex, AExclusive), mText), AExclusive) do
+  for mAction in TAtlasDebugBreakpointSetsSlot.Get.Plan(mPlaces,
+    TAtlasDebugBreakpointSetsSlot.Get.Resolve(ASets[AIndex].Entries, mText),
+    TAtlasDebugBreakpointSetsSlot.Get.Resolve(TAtlasDebugBreakpointSetsSlot.Get.OthersOf(ASets, AIndex, AExclusive),
+      mText), AExclusive) do
   begin
     if mAction.Kind = TAtlasBreakpointSetActionKind.Missing then
     begin
@@ -419,7 +422,7 @@ begin
   begin
     Exit;
   end;
-  AIndex := TAtlasBreakpointSetFlow.IndexOfName(ASets, mName);
+  AIndex := TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(ASets, mName);
   Result := AIndex >= 0;
 end;
 
@@ -482,7 +485,7 @@ begin
     Exit;
   end;
   mSets := LoadSets(mFolder);
-  mIndex := TAtlasBreakpointSets.ForBranch(mSets, ABranch);
+  mIndex := TAtlasDebugBreakpointSetsSlot.Get.ForBranch(mSets, ABranch);
   if mIndex >= 0 then
   begin
     Apply(mSets, mIndex, True, TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetBranchSwitched,
@@ -579,7 +582,7 @@ begin
   begin
     Exit;
   end;
-  mFile := TAtlasBreakpointSets.FileFor(mFolder, mSets[mIndex].Name);
+  mFile := TAtlasDebugBreakpointSetsSlot.Get.FileFor(mFolder, mSets[mIndex].Name);
   try
     TFile.Delete(mFile);
   except
@@ -599,11 +602,11 @@ end;
 
 class function TAtlasIdeBreakpointSets.SetNamesAt(const AFileName: string; ALine: Integer): TArray<string>;
 begin
-  if TAtlasBreakpointSetFlow.PlacesStale(FPlaces <> nil, TThread.GetTickCount64, FPlacesAt, cPlacesMs) then
+  if TAtlasDebugBreakpointSetsSlot.Get.PlacesStale(FPlaces <> nil, TThread.GetTickCount64, FPlacesAt, cPlacesMs) then
   begin
     ReadPlaces;
   end;
-  Result := TAtlasBreakpointSetFlow.NamesAt(FPlaces, AFileName, ALine);
+  Result := TAtlasDebugBreakpointSetsSlot.Get.NamesAt(FPlaces, AFileName, ALine);
 end;
 
 end.

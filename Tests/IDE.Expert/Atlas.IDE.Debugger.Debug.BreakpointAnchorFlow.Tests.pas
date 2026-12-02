@@ -29,6 +29,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow;
 
 function Orphan(const AFileName: string; ALine: Integer): TAtlasAnchorOrphan;

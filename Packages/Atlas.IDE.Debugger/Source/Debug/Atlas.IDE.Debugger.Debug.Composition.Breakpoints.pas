@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Composition.Breakpoints;
 
 // Füllt die Plätze für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
-// Anweisung, Daten-, Objekt- und Ereignishaltepunkte) (#3093, Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic): ruft
+// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093,
+// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic): ruft
 // die Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.
 
 interface
@@ -24,7 +25,9 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.DataBreak,
   Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak;
+  Atlas.IDE.Debugger.Debug.Composition.EventBreak,
+  Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Composition.BreakpointSets;
 
 procedure UseBreakpointsLogic;
 begin
@@ -39,10 +42,14 @@ begin
   UseDataBreakpointLogic;
   UseInstanceBreakpointLogic;
   UseEventBreakLogic;
+  UseBreakpointAnchorsLogic;
+  UseBreakpointSetsLogic;
 end;
 
 procedure ReleaseBreakpointsLogic;
 begin
+  ReleaseBreakpointSetsLogic;
+  ReleaseBreakpointAnchorsLogic;
   ReleaseEventBreakLogic;
   ReleaseInstanceBreakpointLogic;
   ReleaseDataBreakpointLogic;

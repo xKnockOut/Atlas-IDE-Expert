@@ -20,49 +20,10 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.MethodAnchor;
+  Atlas.Plugin.Editor.MethodAnchor,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 type
-  /// <summary>Haltepunkt mit seinem Anker.</summary>
-  TAtlasAnchoredBreakpoint = record
-    FileName: string;
-    /// <summary>Zeile des Haltepunkts in der IDE, ab 0.</summary>
-    Line: Integer;
-    Anchor: TAtlasMethodAnchor;
-    class function Create(const AFileName: string; ALine: Integer;
-      const AAnchor: TAtlasMethodAnchor): TAtlasAnchoredBreakpoint; static;
-  end;
-
-  TAtlasAnchoredBreakpoints = TArray<TAtlasAnchoredBreakpoint>;
-
-  {$SCOPEDENUMS ON}
-  TAtlasAnchorStep = (Keep, Move, Orphan);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasAnchorResult = record
-    Step: TAtlasAnchorStep;
-    /// <summary>Keep: bisherige Zeile; Move: neue Zeile; Orphan: Vorschlag (ab 0).</summary>
-    Line: Integer;
-  end;
-
-  /// <summary>Verschiebung eines Haltepunkts (Zeilen ab 0), für das Nachziehen und „Rückgängig“.</summary>
-  TAtlasAnchorMove = record
-    FileName: string;
-    FromLine: Integer;
-    ToLine: Integer;
-    class function Create(const AFileName: string; AFromLine, AToLine: Integer): TAtlasAnchorMove; static;
-  end;
-
-  TAtlasAnchorMoves = TArray<TAtlasAnchorMove>;
-
-  /// <summary>Verwaister Haltepunkt mit Vorschlag (Zeile ab 0).</summary>
-  TAtlasAnchorOrphan = record
-    Item: TAtlasAnchoredBreakpoint;
-    Suggestion: Integer;
-  end;
-
-  TAtlasAnchorOrphans = TArray<TAtlasAnchorOrphan>;
-
   TAtlasBreakpointAnchors = class
   public const
     cFormat = 1;
@@ -92,6 +53,18 @@ type
     class function Parse(const AJson: string; out AItems: TAtlasAnchoredBreakpoints): Boolean; static;
   end;
 
+  /// <summary>Zerlegter Text einer Datei als IAtlasAnchorText für das Hosting (#3093).</summary>
+  TAtlasAnchorText = class(TInterfacedObject, IAtlasAnchorText)
+  private
+    FText: TAtlasMethodAnchorText;
+  public
+    constructor Create(const AText: string);
+    /// <inheritdoc/>
+    function Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
+    /// <inheritdoc/>
+    function Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
+  end;
+
 implementation
 
 uses
@@ -101,25 +74,6 @@ uses
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Editor.MethodToggle,
   Atlas.Text.Json;
-
-{ TAtlasAnchoredBreakpoint }
-
-class function TAtlasAnchoredBreakpoint.Create(const AFileName: string; ALine: Integer;
-  const AAnchor: TAtlasMethodAnchor): TAtlasAnchoredBreakpoint;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Anchor := AAnchor;
-end;
-
-{ TAtlasAnchorMove }
-
-class function TAtlasAnchorMove.Create(const AFileName: string; AFromLine, AToLine: Integer): TAtlasAnchorMove;
-begin
-  Result.FileName := AFileName;
-  Result.FromLine := AFromLine;
-  Result.ToLine := AToLine;
-end;
 
 { TAtlasBreakpointAnchors }
 
@@ -336,6 +290,24 @@ begin
   finally
     mValue.Free;
   end;
+end;
+
+{ TAtlasAnchorText }
+
+constructor TAtlasAnchorText.Create(const AText: string);
+begin
+  inherited Create;
+  FText := TAtlasMethodAnchorText.Create(AText);
+end;
+
+function TAtlasAnchorText.Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
+begin
+  Result := TAtlasBreakpointAnchors.Follow(FText, AItem);
+end;
+
+function TAtlasAnchorText.Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
+begin
+  Result := TAtlasAnchoredBreakpoint.Create(AFileName, ALine, TAtlasMethodAnchors.Capture(FText, ALine));
 end;
 
 end.

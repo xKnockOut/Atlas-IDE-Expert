@@ -2,29 +2,15 @@
 
 // Entscheidungen der mitwandernden Haltepunkte (#841) außerhalb von Anker und Suche, ohne IDE prüfbar (#1967): ob
 // sich eine Datei geändert hat, was mit dem Haltepunkt einer Zeile geschieht, was nach dem Nachziehen gilt, wann
-// gespeichert wird und welche alten Verwaisten bleiben. Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors fragt Debugger und Editor.
+// gespeichert wird und welche alten Verwaisten bleiben. Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors fragt
+// Debugger und Editor.
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 type
-  /// <summary>Zuletzt gesehener Stand einer Datei.</summary>
-  TAtlasAnchorFileSeen = record
-    Hash: Integer;
-    Age: TDateTime;
-    LineCount: Integer;
-  end;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Haltepunkt einer Zeile: gespeicherter Anker einer früheren Sitzung (immer nachziehen), neuer
-  /// Haltepunkt (Anker merken), Datei unverändert (Anker bleibt), Datei geändert (nachziehen).</summary>
-  TAtlasAnchorCase = (Stored, Added, Unchanged, Follow);
-  /// <summary>Nach dem Nachziehen: Anker an der Zeile neu nehmen, Haltepunkt verschieben, verwaist.</summary>
-  TAtlasAnchorOutcome = (Recapture, Move, Orphan);
-  {$SCOPEDENUMS OFF}
-
   TAtlasBreakpointAnchorFlow = class
   public
     /// <summary>Text geändert: Datei unbekannt (AKnown False) oder anderer Hash.</summary>
@@ -42,6 +28,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.BreakpointAnchors;
 
 { TAtlasBreakpointAnchorFlow }
 

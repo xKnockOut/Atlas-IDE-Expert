@@ -19,7 +19,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.Vcl.Forms.Dialog;
 
 type

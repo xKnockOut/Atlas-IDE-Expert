@@ -33,6 +33,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Debugger.Debug.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.BreakpointSetFlow;
 
 const

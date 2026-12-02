@@ -31,8 +31,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Editor.MethodAnchor,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
+  Atlas.Tests.DebugLogic;
 
 function Orphan(ALine, ASuggestion: Integer): TAtlasAnchorOrphan;
 var
