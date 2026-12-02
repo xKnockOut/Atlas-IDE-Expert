@@ -315,6 +315,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.HostAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.IdeAdapters.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SetupAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.ProblemsAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas"/>

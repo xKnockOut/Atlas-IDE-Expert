@@ -222,6 +222,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Services	Shell/Atlas.IDE.Base.Sh
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Session	Shell/Atlas.IDE.Base.Shell.Composition.Session.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Settings	Shell/Atlas.IDE.Base.Shell.Composition.Settings.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SettingsPalette	Shell/Atlas.IDE.Base.Shell.Composition.SettingsPalette.pas	Einstellungen mit „@“ in der Befehlspalette, #1884
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SetupAdapters	Shell/Atlas.IDE.Base.Shell.Composition.SetupAdapters.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Startup	Shell/Atlas.IDE.Base.Shell.Composition.Startup.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Status	Shell/Atlas.IDE.Base.Shell.Composition.Status.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Tools	Shell/Atlas.IDE.Base.Shell.Composition.Tools.pas	Ordner `Shell`

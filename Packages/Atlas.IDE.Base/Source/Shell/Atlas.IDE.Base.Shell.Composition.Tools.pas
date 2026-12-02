@@ -84,7 +84,7 @@ uses
   Atlas.IDE.Commands.ProjectMenu,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
-  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess,

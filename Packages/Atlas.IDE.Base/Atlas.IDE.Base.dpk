@@ -269,6 +269,7 @@ contains
   Atlas.IDE.Base.Shell.Composition in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.pas',
   Atlas.IDE.Base.Shell.Composition.HostAdapters in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.HostAdapters.pas',
   Atlas.IDE.Base.Shell.Composition.IdeAdapters in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.IdeAdapters.pas',
+  Atlas.IDE.Base.Shell.Composition.SetupAdapters in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SetupAdapters.pas',
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.ProblemsAdapters.pas',
   Atlas.IDE.Base.Shell.Composition.Appearance in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas',
   Atlas.IDE.Base.Shell.Composition.Background in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas',
