@@ -3,7 +3,7 @@
 // Schalter der Problem-Markierungen aus den wirksamen Einstellungen (TAtlasIdeSettings), für häufige Abfragen beim
 // Zeichnen: Markierungen, Zeilen sofort folgen, Fehlertext am Zeilenende. Jeder Schalter gilt nur mit
 // eingeschaltetem Plugin; gelesen wird ohne Kopie des Einstellungsrecords (TAtlasIdeSettings.CurrentRef). Die
-// Schalter der Editor-Funktionen liest TAtlasEditorSettings (Atlas.IDE.EditorSettings.Reader, #2929). Nur im
+// Schalter der Editor-Funktionen liest TAtlasEditorSettings (Atlas.Plugin.Editor.Settings, #2929). Nur im
 // Hauptthread.
 
 interface

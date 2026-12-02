@@ -236,8 +236,8 @@ jobs:
 
   # Selbsttest der Modulgrenzen (#1455): jeder Fall ruft die Prüfung über eine Kopie des Repositorys auf (etwa zwei
   # Minuten), nacheinander zusammen über 40 Minuten. Die Fälle laufen deshalb verteilt auf mehrere Jobs.
-  # Im Pull Request nur, wenn sich die Prüfung selbst, Verträge oder Units, auf die sich seine Fälle stützen, ändern
-  # (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
+  # Im Pull Request nur, wenn sich die Prüfung selbst, die Verträge, atlas.json, die Zuordnung oder Units ändern, die
+  # ein Fall beim Namen nennt (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
   modulgrenzen:
     runs-on: ubuntu-latest
     strategy:
@@ -254,11 +254,46 @@ jobs:
           grenzen=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             basis=$(git rev-parse HEAD^1)
-            if ! git diff --name-only "$basis" HEAD | grep -qE \
-                '^(Tools/(Check|Test)-PackageDependencies\.ps1|\.github/workflows/package-dependencies\.yml|Packages/Atlas\.IDE\.Base/Source/Foundation/)' \
-              && [ -z "$(git diff --name-only --diff-filter=DR "$basis" HEAD -- Packages)" ]; then
+            grund=''
+            if git diff --name-only "$basis" HEAD | grep -qE \
+                '^(Tools/(Check|Test)-PackageDependencies\.ps1|\.github/workflows/package-dependencies\.yml|Packages/Atlas\.IDE\.Base/Source/Foundation/|Tools/UnitAssignment\.(Folders|Boundaries)\.tsv$|Tools/AdapterRoles\.known\.txt$|Tests/Data/Architecture/)'; then
+              grund='Prüfung, Verträge oder Ordner-/Grenzzuordnung geändert'
+            fi
+            # atlas.json: Ein Modul aus layerPackages oder eine Ausnahme zu streichen betrifft die Fälle nur, wenn sie das
+            # Modul nennen.
+            if [ -z "$grund" ] && ! git diff --quiet "$basis" HEAD -- atlas.json && ! python3 - "$basis" <<'PY'
+          import json, subprocess, sys
+          old = json.loads(subprocess.run(['git', 'show', sys.argv[1] + ':atlas.json'], capture_output=True,
+                                          check=True).stdout.decode('utf-8-sig'))
+          new = json.load(open('atlas.json', encoding='utf-8-sig'))
+          cases = open('Tools/Test-PackageDependencies.ps1', encoding='utf-8-sig').read()
+          def named(config):
+              # Nur Module (layerPackages) und Ausnahmen (allow) zählen, die ein Fall nennt.
+              for rule in config.get('rules', {}).values():
+                  if isinstance(rule, dict) and 'layerPackages' in rule:
+                      rule['layerPackages'] = sorted(p for p in rule['layerPackages'] if p in cases)
+                  if isinstance(rule, dict) and 'allow' in rule:
+                      rule['allow'] = [a for a in rule['allow'] if '.'.join(a.split('.')[:3]) in cases]
+              return config
+          sys.exit(0 if named(old) == named(new) else 1)
+          PY
+            then
+              grund='atlas.json geändert'
+            fi
+            # Gelöschte oder umbenannte Units zählen nur, wenn ein Fall des Selbsttests sie beim Namen nennt
+            # (Umbenennungen der Rollenstruktur, #3093, betreffen die Fälle sonst nicht).
+            while IFS=$'\t' read -r art alt rest; do
+              name=$(basename "$alt" .pas)
+              if [ "${alt##*.}" = pas ] && grep -qF "$name" Tools/Test-PackageDependencies.ps1; then
+                grund="$alt gelöscht oder verschoben, der Selbsttest nennt $name"
+                break
+              fi
+            done < <(git diff --name-status -M --diff-filter=DR "$basis" HEAD -- Packages)
+            if [ -z "$grund" ]; then
               grenzen=false
               echo 'Keine Änderung, die den Selbsttest betrifft; er läuft nach dem Merge auf main-merging.'
+            else
+              echo "Selbsttest nötig: $grund"
             fi
           fi
           echo "grenzen=$grenzen" >> "$GITHUB_OUTPUT"

@@ -146,11 +146,11 @@ var
   mResponse: TJSONValue;
 begin
   Result := False;
-  AEdit := TLspWorkspaceEdit.FromJson(nil);
+  AEdit := TLspWorkspaceEditReader.FromJson(nil);
   try
     mResponse := ASession.Rename(ATarget.FileName, ATarget.Line, ATarget.Character, ANewName, cRenameTimeoutMs);
     try
-      AEdit := TLspWorkspaceEdit.FromJson(mResponse);
+      AEdit := TLspWorkspaceEditReader.FromJson(mResponse);
     finally
       mResponse.Free;
     end;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
+unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
 
 // Vervollständigung im Editor (#410), Stufe Öffnen: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des
 // Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (ARG-046). Kette:
@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Windows,

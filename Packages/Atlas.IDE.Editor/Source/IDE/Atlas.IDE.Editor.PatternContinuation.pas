@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.PatternContinuation;
+unit Atlas.IDE.Editor.PatternContinuation;
 
 // Muster fortsetzen (#671) im Editor: Nach Enter am Ende einer Zeile schlägt
 // Atlas die nächste Zeile eines erkannten Musters als Schattentext vor. Was
@@ -90,7 +90,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.EnterWatch,

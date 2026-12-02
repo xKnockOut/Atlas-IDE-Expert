@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.BaseContracts;
+unit Atlas.IDE.CodeInsight.Composition.BaseContracts;
 
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
 // (Atlas.Plugin.Settings.Access, #3093), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
 // Code als IAtlasCodeEdits und die Befehle für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“
-// (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasProblemsCommands) samt den Befunden der Dateien
-// (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
+// (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasResultsItems, IAtlasProblemsCommands) samt den Befunden der
+// Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
 // (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
-// (IAtlasDebugValueLookup), dazu den Vorschautext im Editor (IAtlasEditorPreviews).
+// (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
+// Vorschautext im Editor (IAtlasEditorPreviews).
 // Atlas.IDE.CodeInsight.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
@@ -29,6 +30,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Base.Foundation.HostServices,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.Navigation,
   Atlas.IDE.Base.Foundation.DebugValues,
@@ -41,7 +43,9 @@ uses
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.CodeInsight.Adapters.EditorElements,
   Atlas.IDE.CodeInsight.Adapters.CodeEdits,
-  Atlas.IDE.CodeInsight.Adapters.Workbench;
+  Atlas.IDE.CodeInsight.Adapters.ResultsItems,
+  Atlas.IDE.CodeInsight.Adapters.Workbench,
+  Atlas.IDE.CodeInsight.Adapters.HostServices;
 
 var
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>
@@ -152,6 +156,8 @@ begin
     GCommands := [
       AtlasModuleRegistry.Provide(IAtlasUndoCommands, TAtlasIdeUndoCommands.Create as IAtlasUndoCommands),
       AtlasModuleRegistry.Provide(IAtlasResultsCommands, TAtlasIdeResultsCommands.Create as IAtlasResultsCommands),
+      AtlasModuleRegistry.Provide(IAtlasResultsItems, TAtlasIdeResultsItems.Create as IAtlasResultsItems),
+      AtlasModuleRegistry.Provide(IAtlasHostServices, TAtlasIdeHostServices.Create as IAtlasHostServices),
       AtlasModuleRegistry.Provide(IAtlasProblemsCommands,
         TAtlasIdeProblemsCommands.Create as IAtlasProblemsCommands),
       AtlasModuleRegistry.Provide(IAtlasProblemStore, TAtlasIdeProblemStore.Create as IAtlasProblemStore),

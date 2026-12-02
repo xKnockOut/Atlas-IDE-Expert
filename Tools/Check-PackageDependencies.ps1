@@ -639,7 +639,7 @@ $PluginLock = @(
         Home    = 'TAtlasIdeFiles.ReadLines/LineReader() in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ReadLines'       = 'die eine Fassung'
-            'Atlas.IDE.Welcome.Adapters.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
+            'Atlas.IDE.Welcome.Shell.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
         }
     }
 )
