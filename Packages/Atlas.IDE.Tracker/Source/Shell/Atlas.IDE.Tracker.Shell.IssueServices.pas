@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.ToolsApi.Files.Service;
 

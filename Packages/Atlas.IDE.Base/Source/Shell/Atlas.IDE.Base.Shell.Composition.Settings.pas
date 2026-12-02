@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.Experimental,

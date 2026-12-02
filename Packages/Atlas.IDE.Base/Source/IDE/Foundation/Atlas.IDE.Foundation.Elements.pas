@@ -127,7 +127,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeElements.TEvents }

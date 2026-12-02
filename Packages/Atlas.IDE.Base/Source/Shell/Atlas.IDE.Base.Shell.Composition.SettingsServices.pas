@@ -2,7 +2,8 @@
 
 // Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093): Registry der Module, Schnellschalter,
 // globale Einstellungsdatei, Projektdatei .atlas und Anker für Popups setzt diese Unit in TAtlasSettingsHost
-// (Atlas.IDE.Base.Settings.Hosting.Services) ein. Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft
+// (Atlas.IDE.Base.Settings.Hosting.Services) ein, dazu die Meldungsansicht für Projektdatei und Startoptionen
+// (Host-Rolle Platform). Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft
 // ProvideSettingsServices ab der Unit-Initialisierung und RevokeSettingsServices beim Abbau.
 
 interface
@@ -23,7 +24,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Settings.Hosting.Services;
 
@@ -107,10 +109,14 @@ begin
   AddModuleServices(mServices);
   AddFileServices(mServices);
   TAtlasSettingsHost.Use(mServices);
+  TAtlasIdeTeamFile.OnMessage := TAtlasIdeHost.Messages();
+  TAtlasIdeStartOptions.OnMessage := TAtlasIdeHost.Messages();
 end;
 
 procedure RevokeSettingsServices;
 begin
+  TAtlasIdeStartOptions.OnMessage := nil;
+  TAtlasIdeTeamFile.OnMessage := nil;
   TAtlasSettingsHost.Use(Default(TAtlasSettingsServices));
 end;
 

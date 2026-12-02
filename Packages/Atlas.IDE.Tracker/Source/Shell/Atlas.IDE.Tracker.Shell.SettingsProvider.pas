@@ -64,7 +64,7 @@ uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Tracker.Shell.PathSuggestions,
   Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Shell.SettingsBranches,

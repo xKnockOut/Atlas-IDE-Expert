@@ -37,8 +37,8 @@ uses
   Atlas.IDE.Build.StartProfiles.Hosting.Service,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Core.StartOptions,
-  Atlas.IDE.Base.Core.TeamFile;
+  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.IDE.Base.Platform.TeamFile;
 
 const
   cStartProfileExtra = 'startProfile';

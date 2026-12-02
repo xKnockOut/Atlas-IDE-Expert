@@ -5,7 +5,7 @@
 // setzen, aktuelle Startoptionen als persönliches Profil speichern, Inhalt des
 // Statusfelds. Die Startoptionen des Projekts liest und schreibt der Aufrufer
 // über TAtlasStartProfileAccess (in der IDE Atlas.IDE.Build.StartProfiles.Hosting.Service
-// über Atlas.IDE.Base.Core.StartOptions); die lokale Datei liegt unter
+// über Atlas.IDE.Base.Platform.StartOptions); die lokale Datei liegt unter
 // Folder (Atlas.Plugin.StartProfiles.Store). Texte bildet der Aufrufer aus dem
 // Ergebnis.
 

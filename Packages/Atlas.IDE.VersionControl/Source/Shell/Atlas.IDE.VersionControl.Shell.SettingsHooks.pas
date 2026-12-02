@@ -42,7 +42,7 @@ uses
   Atlas.VersionControl.Repository.ToolCheck,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Core.TeamFile;
+  Atlas.IDE.Base.Platform.TeamFile;
 
 /// <summary>Aktives Projekt, geöffnete .groupproj (wenn es darin ist) und die Zeile aus dem Abschnitt vcs der .atlas
 /// für die Seite Versionsverwaltung (#1286).</summary>

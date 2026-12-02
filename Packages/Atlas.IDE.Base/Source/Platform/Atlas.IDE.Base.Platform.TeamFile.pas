@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Base.Core.TeamFile;
+﻿unit Atlas.IDE.Base.Platform.TeamFile;
 
 // Projektdatei .atlas des aktiven Projekts (#486) für alle Teile des Plugins.
-// Foundation: nur Open Tools API, VCL-Zeitgeber und Atlas.Core; Lesen
-// und Prüfen in Atlas.Plugin.Settings.TeamFile.
+// Host-Rolle Platform von Base: nur Open Tools API, VCL-Zeitgeber und Platform; Lesen und Prüfen in
+// Atlas.Plugin.Settings.TeamFile, die Einstellung über TAtlasSettings.
 // - Current: gelesener Stand für das aktive Projekt; ohne Projekt, ohne Datei,
 //   mit ausgeschalteter Einstellung TeamFile oder vor Start leer (Empty). Eine
 //   fehlerhafte Datei ergibt Valid = False: Es gelten die persönlichen
@@ -19,7 +19,7 @@
 //   nächste
 //   Versuch beim nächsten Takt.
 // - Meldungen zur Datei (fehlerhaft, Zugangsdaten, absolute Pfade …) stehen
-//   einmal je gelesenem Stand in der Meldungsansicht (Gruppe Atlas), nie als
+//   einmal je gelesenem Stand in der Meldungsansicht (Gruppe Atlas, über OnMessage der Shell), nie als
 //   Dialog und nicht im Protokoll (sie nennen Einträge der Datei).
 // - ForProject: Stand für eine beliebige .dproj ohne Meldungen (etwa für die
 //   Willkommensseite: Build-Server #763, Tracker #765, Startprofile #764).
@@ -44,6 +44,7 @@ type
   private class var
     FInstance: TAtlasIdeTeamFile;
     FVersion: Integer;
+    FOnMessage: TProc<string>;
   private
     FTimer: TTimer;
     FCurrent: TAtlasTeamSettings;
@@ -63,6 +64,7 @@ type
     /// <summary>Liest AFileName; False, wenn die Datei nicht lesbar ist (gesperrt, gelöscht).</summary>
     class function Load(const AFileName: string; out ATeam: TAtlasTeamSettings): Boolean; static;
     class procedure Report(const ATeam: TAtlasTeamSettings); static;
+    class procedure Say(const AText: string); static;
   public
     constructor Create;
     destructor Destroy; override;
@@ -90,6 +92,9 @@ type
     class procedure OpenInEditor; static;
     /// <summary>Gelesene .atlas des aktiven Projekts, sonst der Pfad neben der .dproj; '' ohne Projekt.</summary>
     class function TargetFile: string; static;
+    /// <summary>Meldungsansicht der IDE (TAtlasIdeHost.Message); setzt die Shell. Ohne geht die Meldung verloren.
+    /// </summary>
+    class property OnMessage: TProc<string> read FOnMessage write FOnMessage;
   end;
 
 implementation
@@ -100,10 +105,9 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.UI.Foundation.Strings,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.OpenWatch;
 
 const
@@ -235,6 +239,14 @@ begin
   Result := True;
 end;
 
+class procedure TAtlasIdeTeamFile.Say(const AText: string);
+begin
+  if Assigned(FOnMessage) then
+  begin
+    FOnMessage(AText);
+  end;
+end;
+
 class procedure TAtlasIdeTeamFile.Report(const ATeam: TAtlasTeamSettings);
 var
   mIssue: TAtlasTeamIssue;
@@ -244,39 +256,39 @@ begin
       TAtlasTeamIssueKind.Syntax:
         if mIssue.Line > 0 then
         begin
-          TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueSyntaxAt,
+          Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueSyntaxAt,
             [ATeam.FileName, mIssue.Line, mIssue.Column]));
         end
         else
         begin
-          TAtlasIdeHost.Message(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileIssueSyntax));
+          Say(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileIssueSyntax));
         end;
       TAtlasTeamIssueKind.Version:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileIssueVersion));
+        Say(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileIssueVersion));
       TAtlasTeamIssueKind.UnknownKey:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueUnknownKey,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueUnknownKey,
           [mIssue.Path]));
       TAtlasTeamIssueKind.WrongType:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueWrongType,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueWrongType,
           [mIssue.Path]));
       TAtlasTeamIssueKind.InvalidValue:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueInvalidValue,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueInvalidValue,
           [mIssue.Path]));
       TAtlasTeamIssueKind.Credential:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueCredential,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueCredential,
           [mIssue.Path]));
       TAtlasTeamIssueKind.AbsolutePath:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueAbsolutePath,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueAbsolutePath,
           [mIssue.Path]));
       TAtlasTeamIssueKind.OutsidePath:
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueOutsidePath,
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileIssueOutsidePath,
           [mIssue.Path]));
     end;
 end;
 
 class function TAtlasIdeTeamFile.Wanted: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.TeamFile;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.TeamFile;
 end;
 
 class procedure TAtlasIdeTeamFile.Start;
@@ -408,7 +420,7 @@ begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   if mProject = '' then
   begin
-    TAtlasIdeHost.Message(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileNoProject));
+    Say(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileNoProject));
     Exit;
   end;
   mFileName := LocateFor(mProject);
@@ -423,11 +435,11 @@ begin
     except
       on E: Exception do
       begin
-        TAtlasIdeHost.Message(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileCreateFailed, [E.Message]));
+        Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileCreateFailed, [E.Message]));
         Exit;
       end;
     end;
-    TAtlasIdeHost.Message(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileCreated));
+    Say(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileCreated));
   end;
   if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin

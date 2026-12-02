@@ -93,8 +93,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseHistory	Core/Modules/Atlas.IDE.Base.Core
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SafeMode	Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Settings	Core/Settings/Atlas.IDE.Base.Core.Settings.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SettingsSection	Core/Settings/Atlas.IDE.Base.Core.SettingsSection.pas	Ordner `Core/Settings`; Grundlage der Einstellungsabschnitte der Module (#1455, Entscheidung 3)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.StartOptions	Core/StartOptions/Atlas.IDE.Base.Core.StartOptions.pas	Ordner `Core/StartOptions`; Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
-Atlas.IDE.Base	Atlas.IDE.Base.Core.TeamFile	Core/Settings/Atlas.IDE.Base.Core.TeamFile.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
@@ -133,6 +131,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundat
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.StartOptions	Platform/Atlas.IDE.Base.Platform.StartOptions.pas	Ordner `Platform`; Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.TeamFile	Platform/Atlas.IDE.Base.Platform.TeamFile.pas	Ordner `Platform`; Projektdatei .atlas in der IDE
 Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Bindings	Settings/Atlas.IDE.Base.Settings.Hosting.Bindings.pas	Ordner `Settings`
 Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.EditorTexts	Settings/Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas	Ordner `Settings`; Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Experimental	Settings/Atlas.IDE.Base.Settings.Hosting.Experimental.pas	Ordner `Settings`

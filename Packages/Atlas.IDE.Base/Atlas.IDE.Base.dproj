@@ -398,7 +398,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.RegistryStore.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
-        <DCCReference Include="Source\Core\StartOptions\Atlas.IDE.Base.Core.StartOptions.pas"/>
+        <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas"/>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Options.pas"/>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsPalette.pas"/>
@@ -586,7 +586,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\CiBuild\Atlas.Plugin.CiBuild.Contract.pas"/>
         <DCCReference Include="Source\Core\Credentials\Atlas.Core.Credentials.Contract.pas"/>
         <DCCReference Include="Source\Core\Credentials\Atlas.Core.Credentials.Providers.Windows.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.TeamFile.pas"/>
+        <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.TeamFile.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>

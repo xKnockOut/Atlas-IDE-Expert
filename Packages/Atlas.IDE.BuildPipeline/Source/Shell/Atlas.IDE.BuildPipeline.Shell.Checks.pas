@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.StartOptions,
+  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,

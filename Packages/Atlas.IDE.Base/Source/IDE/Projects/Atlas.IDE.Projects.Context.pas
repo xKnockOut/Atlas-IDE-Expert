@@ -73,7 +73,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Projects.Version,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Files;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StartOptions;
+﻿unit Atlas.IDE.Base.Platform.StartOptions;
 
 // Startoptionen eines Projekts in der IDE (#575, #585, #1455): Base kapselt
 // das Lesen und Schreiben von Parametern, Arbeitsordner, Host-Anwendung und
@@ -14,7 +14,7 @@
 //   (TemporaryProject), setzen die Startprofile das aktive Profil nicht
 //   wieder. Bleibt ein Eintrag nach einem Absturz stehen, stellt
 //   RecoverTemporary ihn zurück. Das geht auch ohne Startprofile.
-// - Meldungen in der Meldungsansicht (Gruppe Atlas), nie als Dialog; das
+// - Meldungen in der Meldungsansicht (Gruppe Atlas, über OnMessage der Shell), nie als Dialog; das
 //   Protokoll bekommt keine Parameter oder Pfade.
 // Nur im Hauptthread verwenden.
 
@@ -30,6 +30,7 @@ type
   private class var
     /// <summary>Projekt mit vorübergehenden Startparametern (#585); '' ohne.</summary>
     FTemporary: string;
+    FOnMessage: TProc<string>;
   private
     class function BuildConfiguration(const AProject: IOTAProject): IOTABuildConfiguration; static;
   public
@@ -37,6 +38,9 @@ type
     class function Folder: string; static;
     /// <summary>Meldung in der Meldungsansicht, Gruppe Atlas.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Meldungsansicht der IDE (TAtlasIdeHost.Message); setzt die Shell. Ohne geht die Meldung verloren.
+    /// </summary>
+    class property OnMessage: TProc<string> read FOnMessage write FOnMessage;
     /// <summary>Läuft ein Prozess im Debugger?</summary>
     class function Debugging: Boolean; static;
     /// <summary>Geöffnetes Projekt AFileName; nil, wenn es nicht offen ist.</summary>
@@ -82,7 +86,6 @@ uses
   Vcl.ActnList,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -124,7 +127,10 @@ end;
 
 class procedure TAtlasIdeStartOptions.Say(const AText: string);
 begin
-  TAtlasIdeHost.Message(AText);
+  if Assigned(FOnMessage) then
+  begin
+    FOnMessage(AText);
+  end;
 end;
 
 class function TAtlasIdeStartOptions.Debugging: Boolean;

@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Undo.Changes,

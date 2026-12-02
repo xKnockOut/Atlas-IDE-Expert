@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.IDE.Tracker.Issues.IdeTestResults,

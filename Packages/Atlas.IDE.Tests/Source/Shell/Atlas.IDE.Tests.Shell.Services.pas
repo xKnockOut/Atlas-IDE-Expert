@@ -37,7 +37,7 @@ uses
   Atlas.Core.Commands.ProjectSelection,
   Atlas.IDE.Problems.Files,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.StartOptions,
+  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Hosting.Ide,
