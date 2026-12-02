@@ -1,9 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeCommentAssist;
 
 // Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
-// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist über den
-// Adapter, den die Komposition als Hook Adapt hereinreicht
-// (Atlas.IDE.Tracker.Adapters.CommentAssist).
+// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald die Shell
+// sie über den Hook Adapt freigibt.
 // - Benutzer für "@": über IAtlasTrackerPeople des Anbieters (YouTrack
 //   /api/users, GitHub zuweisbare Benutzer), höchstens MaxSuggestions, im
 //   Hintergrund mit TimeoutMs; dieselbe Anfrage binnen CacheMs ohne Netz.
@@ -107,8 +106,8 @@ type
     class function Active: Boolean; static;
   end;
 
-  /// <summary>Hilfe für ein Feld; erreicht den Editor über den Adapter (Hook Adapt).</summary>
-  TAtlasIdeCommentAssist = class(TInterfacedObject)
+  /// <summary>Hilfe für ein Feld; erreicht den Editor, sobald die Shell sie freigibt (Hook Adapt).</summary>
+  TAtlasIdeCommentAssist = class(TInterfacedObject, IAtlasCommentAssist)
   private
     FService: TAtlasIdeCommentService;
     FServiceRef: IInterface;
@@ -134,7 +133,7 @@ type
     constructor Create(AService: TAtlasIdeCommentService; const ATarget: TAtlasTrackerTarget;
       const AKey, AField: string);
     destructor Destroy; override;
-    { Für den Editor (IAtlasCommentAssist über Atlas.IDE.Tracker.Adapters.CommentAssist) }
+    { IAtlasCommentAssist }
     function Target: TAtlasTrackerTarget;
     function Snippets: TArray<TAtlasCommentSnippet>;
     procedure FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);

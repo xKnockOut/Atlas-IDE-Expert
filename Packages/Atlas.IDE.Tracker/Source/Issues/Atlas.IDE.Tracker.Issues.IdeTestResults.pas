@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeTestResults;
 
 // Kachel „Testergebnisse“ in der IDE (#763; Kachel des Moduls
-// Tracker über Atlas.IDE.Base.Foundation.WelcomeTiles): Quelle der Kachel (für sie
-// über Atlas.IDE.Tracker.Adapters.TestResults), Abfrage beim Build-Server im Hintergrund und die
+// Tracker über Atlas.IDE.Base.Foundation.WelcomeTiles): Quelle der Kachel
+// (IAtlasTestResultsSource), Abfrage beim Build-Server im Hintergrund und die
 // Aktionen.
 // - Projekte: dieselbe Liste wie der Bereich „Projekte“ der Willkommensseite
 //   (IAtlasWelcomeProjects), Zusammenfassungen aus Base samt Branch (#571).
@@ -29,7 +29,7 @@
 //   und „Im Browser“. Willkommensseite und Zusammenfassungen kommen über
 //   IAtlasTrackerWelcome, die .atlas über TAtlasTestResultsServices.TeamOf.
 // - Geänderte Zusammenfassungen (Testlauf, Branch) meldet Base über
-//   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Adapters.TestResults);
+//   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Shell.HostAdapters);
 //   die Kachel liest dann neu.
 // - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse, Job,
 //   Benutzer oder Token.
@@ -46,6 +46,7 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
+  Atlas.IDE.Tracker.Issues.Contract.TestResultsView,
   Atlas.IDE.Tracker.Issues.TestResultsData;
 
 type
@@ -82,7 +83,7 @@ type
       AError: TAtlasCiFetchError); static;
   end;
 
-  TAtlasIdeTestResults = class(TInterfacedObject)
+  TAtlasIdeTestResults = class(TInterfacedObject, IAtlasTestResultsSource)
   public const
     /// <summary>Kennung wie früher als Bereich, damit gespeicherte Layouts gelten.</summary>
     cTileId = 'atlas.tests';
@@ -123,9 +124,9 @@ type
     procedure EnterCredentialsForActive;
     /// <summary>Zugang für AJob hinterlegen und danach gleich abfragen.</summary>
     procedure EnterCredentials(const AJob: TAtlasCiJob);
-    /// <summary>Geänderte Zusammenfassung (über Atlas.IDE.Tracker.Adapters.TestResults).</summary>
+    /// <summary>Geänderte Zusammenfassung (über Atlas.IDE.Tracker.Shell.HostAdapters).</summary>
     procedure SummaryChanged(const AProject: string);
-    { Für die Kachel (IAtlasTestResultsSource über Atlas.IDE.Tracker.Adapters.TestResults) }
+    { IAtlasTestResultsSource }
     function View: TAtlasTestResultsView;
     procedure Select(const AProject: string);
     procedure OpenTest(const ARow: TAtlasTestRow; const AFailure: TAtlasTestFailureItem);

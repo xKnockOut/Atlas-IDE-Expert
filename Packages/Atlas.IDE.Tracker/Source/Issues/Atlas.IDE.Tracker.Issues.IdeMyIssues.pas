@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeMyIssues;
 
-// Bereich „Meine Issues“ in der IDE (#765): Quelle des Bereichs (für die
-// Kachel über Atlas.IDE.Tracker.Adapters.MyIssues), Anmeldung als Bereich atlas.issues der
+// Bereich „Meine Issues“ in der IDE (#765): Quelle des Bereichs (IAtlasIssuesSource für die
+// Kachel), Anmeldung als Bereich atlas.issues der
 // Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage beim
 // Issue-Tracker im Hintergrund, „Beginnen“, das aktuelle Issue im
 // Statusfeld (#591) und das Commit-Präfix.
@@ -127,7 +127,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
 type
-  TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions)
+  TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions, IAtlasIssuesSource)
   public const
     /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite (Layouts bleiben).
     /// </summary>
@@ -165,7 +165,7 @@ type
     procedure UpdateTileInfo;
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     function ViewOf(const AProject: string): TAtlasIssuesView;
-    { Für die Kachel (IAtlasIssuesSource über Atlas.IDE.Tracker.Adapters.MyIssues) }
+    { IAtlasIssuesSource }
     function View: TAtlasIssuesView;
     /// <summary>Regeln für die Ansicht (IAtlasIssuesSource.Rules).</summary>
     function Rules: IAtlasMyIssuesRules;

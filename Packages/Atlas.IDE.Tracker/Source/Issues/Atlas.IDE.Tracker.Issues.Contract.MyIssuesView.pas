@@ -3,7 +3,7 @@
 // Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche (#765, #1443): was
 // die Kachel auslöst (IAtlasIssuesSource), die Aktionen an einer Zeile und die
 // Regeln, die die Ansicht zum Zeichnen braucht (IAtlasMyIssuesRules, #3093). Die
-// Quelle setzt Atlas.IDE.Tracker.Adapters.MyIssues um, gezeichnet wird in
+// Quelle setzt Atlas.IDE.Tracker.Issues.IdeMyIssues um, gezeichnet wird in
 // Atlas.IDE.Tracker.Issues.Hosting.MyIssues.
 
 interface

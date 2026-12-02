@@ -68,8 +68,12 @@ uses
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuesContext,
+  Atlas.IDE.Tracker.Issues.IssueWorkStatus,
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
+  Atlas.IDE.Base.Foundation.KnownErrors,
+  Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.Tracker.Issues.KnownErrorSearch,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.IdeTestResults,
@@ -357,12 +361,14 @@ begin
   TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
   GTiles := TAtlasTrackerAdapters.ProvideIssues(GScope, GIssues);
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
-  GTiles := GTiles + [GIssueWork.ProvideIn(GScope)];
+  GTiles := GTiles + [GScope.Provide(IAtlasIssueWorkSource,
+    TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
   GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
     TAtlasNewIssueEntry.Create);
   GKnownErrorsRef := GKnownErrors as IInterface;
-  GTiles := GTiles + [GKnownErrors.ProvideIn(GScope)];
+  GTiles := GTiles + [GScope.Provide(IAtlasKnownErrors,
+    TAtlasKnownErrorsAdapter.Create(GKnownErrors) as IAtlasKnownErrors)];
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
   if GIssues.Services.Tracking.Review <> nil then
   begin
@@ -741,6 +747,11 @@ begin
         end;
       end;
       Result := nil;
+    end;
+  Result.Registry :=
+    function: IAtlasModuleRegistry
+    begin
+      Result := AtlasModuleRegistry;
     end;
   Result.GroupFiles :=
     function: TArray<string>

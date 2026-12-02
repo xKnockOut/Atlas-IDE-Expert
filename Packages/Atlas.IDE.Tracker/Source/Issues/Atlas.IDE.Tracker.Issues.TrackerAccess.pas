@@ -1,9 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Adapters.Access;
+﻿unit Atlas.IDE.Tracker.Issues.TrackerAccess;
 
-// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260), Rolle Adapters:
+// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260):
 // TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
 // Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine
-// Issues“ und den Abschnitt Issue-Tracker. Token im Anmeldespeicher (Ziel
+// Issues“ und den Abschnitt Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
 // "Atlas:tracker:<Server>", Benutzer = Anbieter), verdeckter Dialog,
 // „Authorization: Bearer“ nur über https an die API des Trackers. Meldungen
 // anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
@@ -37,8 +37,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasTrackerAccess }
 
@@ -54,11 +54,11 @@ procedure TAtlasTrackerAccess.SavedOrFailed(AOk: Boolean);
 begin
   if AOk then
   begin
-    FParts.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginSaved));
+    FParts.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginSaved));
   end
   else
   begin
-    FParts.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginFailed));
+    FParts.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginFailed));
   end;
 end;
 
@@ -107,13 +107,13 @@ begin
   // Das Token geht nur über https an den eingetragenen Server; ohne https gar nicht erst speichern.
   if not ATarget.Secure then
   begin
-    FParts.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginInsecure));
+    FParts.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginInsecure));
     Exit;
   end;
   mToken := '';
-  if (FParts.Credentials = nil) or not TAtlasCiLoginPrompt.AskToken(
-    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.TrackerLoginTitle, [AProvider.Caption, ATarget.Server]),
-    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginToken), mToken) then
+  if (FParts.Credentials = nil) or not TAtlasTrackerViews.Prompts.AskToken(
+    TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.TrackerLoginTitle, [AProvider.Caption, ATarget.Server]),
+    TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginToken), mToken) then
   begin
     Exit;
   end;
@@ -137,11 +137,11 @@ begin
   Result := FParts.Credentials.Delete(ATarget.CredentialTarget);
   if Result then
   begin
-    FParts.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginRemoved));
+    FParts.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginRemoved));
   end
   else
   begin
-    FParts.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginFailed));
+    FParts.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginFailed));
   end;
 end;
 

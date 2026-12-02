@@ -2,7 +2,7 @@
 
 // Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche (#763, #1443):
 // was die Kachel auslöst (IAtlasTestResultsSource). Die Quelle setzt
-// Atlas.IDE.Tracker.Adapters.TestResults um, gezeichnet wird in
+// Atlas.IDE.Tracker.Issues.IdeTestResults um, gezeichnet wird in
 // Atlas.IDE.Tracker.Issues.Hosting.TestResults.
 
 interface

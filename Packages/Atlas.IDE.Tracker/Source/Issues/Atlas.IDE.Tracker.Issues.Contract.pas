@@ -55,7 +55,7 @@
 // - Search und Lookup (#1270): Suche der Befehlspalette, je eine Abfrage ohne
 //   Pull Requests und Ampeln; Lookup liest ein Issue zur Kennung.
 // - IAtlasTrackerAccess: Anbieter, Token und Transport für Optionsseite und
-//   „Meine Issues“; setzt Atlas.IDE.Tracker.Adapters.Access um
+//   „Meine Issues“; setzt Atlas.IDE.Tracker.Issues.TrackerAccess um
 //   (Anmeldespeicher, Dialog).
 // - TAtlasIssueSearchQuery (#1270): Anfrage der Befehlspalette und der
 //   Issue-Vorschläge im Kommentar-Editor (Kennung, Text oder zuletzt geöffnete).

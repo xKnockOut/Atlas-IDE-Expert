@@ -1,7 +1,6 @@
 ﻿unit Atlas.IDE.Tracker.Issues.SprintTile;
 
-// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (für sie über
-// Atlas.IDE.Tracker.Adapters.Sprint) und Anmeldung als Bereich atlas.sprint der Willkommensseite.
+// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint der Willkommensseite.
 // - Tracker wie „Meine Issues“ (Projekt des Bereichs: .atlas, sonst Zuordnung
 //   #1261); Board-Zugriff wie das Fenster „Atlas-Board“ (#1272,
 //   TAtlasIdeBoard.BoardsOf). Ohne Tracker bzw. Board der Hinweis mit
@@ -59,7 +58,7 @@ type
     Welcome: IAtlasTrackerWelcome;
   end;
 
-  TAtlasIdeSprint = class(TInterfacedObject)
+  TAtlasIdeSprint = class(TInterfacedObject, IAtlasSprintSource)
   public const
     /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite.</summary>
     cTileId = 'atlas.sprint';
@@ -113,7 +112,7 @@ type
     procedure IssuesFetched(AForce: Boolean);
     /// <summary>welcomePage.sprint an?</summary>
     class function Active: Boolean; static;
-    { Für die Kachel (IAtlasSprintSource über Atlas.IDE.Tracker.Adapters.Sprint) }
+    { IAtlasSprintSource }
     function View: TAtlasSprintTile;
     procedure Shown;
     procedure OpenBoard;

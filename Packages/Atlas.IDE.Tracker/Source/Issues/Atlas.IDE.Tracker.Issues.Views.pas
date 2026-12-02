@@ -68,6 +68,8 @@ type
     class function FlowView: IAtlasFlowView; static;
     /// <summary>Rückfragen und Zwischenablage; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Prompts: IAtlasTrackerPrompts; static;
+    /// <summary>Alle unter AIID in der Registry von Base bereitgestellten Objekte; leer ohne Registry.</summary>
+    class function Registered(const AIID: TGUID): TArray<IInterface>; static;
     /// <summary>Takt, Zustand der IDE und Kontextmenüs; ohne IDE die stille Fassung (nie nil).</summary>
     class function Host: IAtlasTrackerHost; static;
     /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
@@ -100,6 +102,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
@@ -547,6 +550,22 @@ end;
 class function TAtlasTrackerViews.IssueView: IAtlasIssueView;
 begin
   Result := Issue.Existing;
+end;
+
+class function TAtlasTrackerViews.Registered(const AIID: TGUID): TArray<IInterface>;
+var
+  mRegistry: IAtlasModuleRegistry;
+begin
+  Result := nil;
+  mRegistry := nil;
+  if Assigned(FWindows.Services.Registry) then
+  begin
+    mRegistry := FWindows.Services.Registry();
+  end;
+  if mRegistry <> nil then
+  begin
+    Result := mRegistry.FindAll(AIID);
+  end;
 end;
 
 class function TAtlasTrackerViews.Services: TAtlasTrackerServices;

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdePaletteSearch;
 
 // Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): Quelle
-// der Palette für den Tracker des aktiven Projekts (für die Palette über
+// der Palette für den Tracker des aktiven Projekts (IAtlasIssuePaletteSearch, für die Palette über
 // Atlas.IDE.Tracker.Adapters.PaletteSearch).
 // - Auslöser und Anfrage aus Atlas.IDE.Tracker.Issues.PaletteSearch: "#Text",
 //   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
@@ -33,7 +33,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.Plugin.Commands.Contract;
+  Atlas.Plugin.Commands.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.PaletteSearch;
 
 type
   /// <summary>Tracker des aktiven Projekts; nil ohne Anbieter bzw. Server.</summary>
@@ -63,7 +64,7 @@ type
     StateRun: TFunc<string, Boolean>;
   end;
 
-  TAtlasIdeIssueSearch = class(TInterfacedObject)
+  TAtlasIdeIssueSearch = class(TInterfacedObject, IAtlasIssuePaletteSearch)
   private
     FHooks: TAtlasIssueSearchHooks;
     FMessage: TAtlasMessageSink;
@@ -99,7 +100,7 @@ type
     procedure Stop;
     /// <summary>issues.paletteSearch an?</summary>
     class function Active: Boolean; static;
-    { Für die Palette (IAtlasPaletteSource über Atlas.IDE.Tracker.Adapters.PaletteSearch) }
+    { IAtlasIssuePaletteSearch }
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
     procedure Changed(const APattern: string);
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);

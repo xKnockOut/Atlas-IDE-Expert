@@ -12,7 +12,7 @@
 // Rollen (#1455, #1443): Anmeldespeicher (TAtlasCiCredentialStore),
 // HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (YouTrack, GitHub,
 // Jenkins) entstehen nur in dieser Unit und gehen als Schnittstellen an
-// TAtlasTrackerAccess (Atlas.IDE.Tracker.Adapters.Access) und TAtlasCiAccess
+// TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.TrackerAccess) und TAtlasCiAccess
 // (Atlas.IDE.Tracker.Issues.Access).
 // Ebenso Platte und Shell (#1455 Paket 2d): TAtlasTrackerLocalFiles und
 // TAtlasTrackerShellExecute meldet RegisterModule vor allen Teilen bei
@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.UI.Settings.Contract,
-  Atlas.IDE.Tracker.Adapters.Access,
+  Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Adapters.Module;
 
 var

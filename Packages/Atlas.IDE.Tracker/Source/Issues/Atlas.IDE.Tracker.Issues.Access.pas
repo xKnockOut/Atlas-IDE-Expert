@@ -71,7 +71,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.CiLogin,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 
 procedure WipeToken(var AToken: string);
@@ -167,7 +167,7 @@ begin
   begin
     mUser := StoredUser(AJob);
   end;
-  if (FParts.Credentials = nil) or not TAtlasCiLoginPrompt.Ask(AJob.Server, mUser, mToken) then
+  if (FParts.Credentials = nil) or not TAtlasTrackerViews.Prompts.AskCiLogin(AJob.Server, mUser, mToken) then
   begin
     Exit;
   end;

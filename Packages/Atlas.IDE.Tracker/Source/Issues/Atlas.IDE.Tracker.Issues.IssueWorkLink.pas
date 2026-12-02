@@ -7,7 +7,7 @@
 // Rückweg von „Prüfen“ stellt sie ihn ohne Rückfrage her; nach dem Beenden
 // als „nicht geplant“ oder „Duplikat“ (#2135) verwirft sie ihn. Ohne
 // Willkommensseite wirkungslos. Eigene Unit, damit die Dienste von „Meine
-// Issues“ sie ohne Zyklus nutzen (aus Atlas.IDE.Tracker.Adapters.IssueWork gelöst).
+// Issues“ sie ohne Zyklus nutzen (aus Atlas.IDE.Tracker.Issues.IssueWorkStatus gelöst).
 // Hauptthread.
 
 interface
@@ -46,7 +46,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues;
 
@@ -71,11 +71,7 @@ var
 begin
   AWork := nil;
   Result := False;
-  if AtlasModuleRegistry = nil then
-  begin
-    Exit;
-  end;
-  mItems := AtlasModuleRegistry.FindAll(IAtlasIssueWork);
+  mItems := TAtlasTrackerViews.Registered(IAtlasIssueWork);
   Result := (Length(mItems) > 0) and Supports(mItems[0], IAtlasIssueWork, AWork) and AWork.Enabled;
 end;
 

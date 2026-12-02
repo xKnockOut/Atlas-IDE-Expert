@@ -9,6 +9,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms;
@@ -40,6 +41,8 @@ type
     /// <summary>tracker.templateFields aus der .atlas des Projekts (#2137) als Feld-Id → Platzhalter; leer ohne.
     /// </summary>
     TeamTemplateFields: TFunc<string, TAtlasIssueFormMappings>;
+    /// <summary>Registry von Base (Beiträge anderer Module wie Debugger und Willkommensseite); nil ohne.</summary>
+    Registry: TFunc<IAtlasModuleRegistry>;
   end;
 
 implementation

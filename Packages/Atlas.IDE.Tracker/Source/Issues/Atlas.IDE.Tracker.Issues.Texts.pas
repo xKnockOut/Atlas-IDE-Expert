@@ -45,7 +45,8 @@ type
     PaletteIssuesRecent, PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent,
     PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewPrompt,
     IssuePreviewInvalidKey, IssueChecklistStatusHint, IssuePreviewCaption, IssueChecklistStatusLine,
-    IssueChecklistProgress, IssuePreviewAttachHint);
+    IssueChecklistProgress, IssuePreviewAttachHint, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
+    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed);
 
   TAtlasIssueMessages = class
   public
@@ -101,7 +102,8 @@ type
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
-    WelcomeIssuesStatusLine, WelcomeIssuesStatusHint);
+    WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
+    TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -333,7 +335,13 @@ const
      'Atlas-Issue',
      '%s · %s',
      'Checkliste: %d von %d erledigt',
-     'Bildschirmfoto, Formular, Log oder Debug-Notiz an das aktuelle Issue anhängen'),
+     'Bildschirmfoto, Formular, Log oder Debug-Notiz an das aktuelle Issue anhängen',
+     'Wieder aufgetreten beim Debuggen',
+     'Ort',
+     'Aufrufstapel (eigener Code)',
+     'Branch',
+     '%s: Exception als Kommentar angehängt',
+     '%s: Kommentar nicht geschrieben'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -381,7 +389,13 @@ const
      'Atlas issue',
      '%s · %s',
      'Checklist: %d of %d done',
-     'Attach a screenshot, form, log or debug note to the current issue'));
+     'Attach a screenshot, form, log or debug note to the current issue',
+     'Occurred again while debugging',
+     'Location',
+     'Call stack (own code)',
+     'Branch',
+     '%s: exception attached as a comment',
+     '%s: comment not written'));
 
 { TAtlasIssueMessages }
 
@@ -589,7 +603,13 @@ const
      'Meine Issues · %s',
      '%s · %d offen',
      'Issue: %s',
-     'Klick beendet das aktuelle Issue'),
+     'Klick beendet das aktuelle Issue',
+     'Issue-Tracker: Zugang im Anmeldespeicher von Windows gespeichert.',
+     'Issue-Tracker: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
+     'Issue-Tracker: Die Adresse nutzt kein https; Atlas sendet das Token nur über https.',
+     'Issue-Tracker %s (%s)',
+     'Token (leer = Zugang entfernen):',
+     'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -634,7 +654,13 @@ const
      'My issues · %s',
      '%s · %d open',
      'Issue: %s',
-     'Click ends the current issue'));
+     'Click ends the current issue',
+     'Issue tracker: access stored in the Windows Credential Manager.',
+     'Issue tracker: the Windows Credential Manager did not accept the access.',
+     'Issue tracker: the address does not use https; Atlas only sends the token over https.',
+     'Issue tracker %s (%s)',
+     'Token (empty = remove access):',
+     'Issue tracker: access removed from the Windows Credential Manager.'));
 
 { TAtlasMyIssuesMessages }
 

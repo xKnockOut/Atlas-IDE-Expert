@@ -2,7 +2,7 @@
 
 // Vertrag der Sprint-Kachel zwischen IDE und Oberfläche (#1277, #1443): was die
 // Kachel zeigt (TAtlasSprintTile) und was sie auslöst (IAtlasSprintSource). Die
-// Quelle setzt Atlas.IDE.Tracker.Adapters.Sprint um, gezeichnet wird in
+// Quelle setzt Atlas.IDE.Tracker.Issues.SprintTile um, gezeichnet wird in
 // Atlas.IDE.Tracker.Issues.Hosting.SprintTile.
 
 interface
