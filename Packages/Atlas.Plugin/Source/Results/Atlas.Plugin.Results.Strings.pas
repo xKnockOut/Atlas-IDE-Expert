@@ -30,7 +30,7 @@ type
     DataFlowPropertyWrite, DataFlowPropertyWrites, DataFlowPropertyRead, DataFlowPropertyReads, DataFlowModify,
     DataFlowModifies, DataFlowArgument, DataFlowArguments, DataFlowOutput, DataFlowOutputs, DataFlowUse, DataFlowUses,
     DataFlowConstant, DataFlowConstants, DataFlowOutside, DataFlowOutsides, DataFlowAddress, DataFlowAddresses,
-    DataFlowPlace, DataFlowPlaces);
+    DataFlowPlace, DataFlowPlaces, ResultsCaption, ResultsSureGroup, ResultsInferredGroup);
 
   TAtlasResultsStrings = class
   public
@@ -157,7 +157,10 @@ const
      'Adresse genommen',
      'Adressen genommen',
      'Stelle',
-     'Stellen'),
+     'Stellen',
+     'Atlas-Ergebnisse',
+     'Sicher (%d)',
+     'Erschlossen (%d) · vor dem Umbenennen prüfen'),
     ('References to %s: %d in %d files',
      'Implementations of %s: %d in %d files',
      'Atlas: Search failed: %s',
@@ -268,7 +271,10 @@ const
      'Address taken',
      'Addresses taken',
      'Place',
-     'Places'));
+     'Places',
+     'Atlas Results',
+     'Sure (%d)',
+     'Inferred (%d) · check before renaming'));
 
 { TAtlasResultsStrings }
 

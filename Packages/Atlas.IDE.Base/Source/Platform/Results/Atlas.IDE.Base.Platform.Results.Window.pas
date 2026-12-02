@@ -113,7 +113,7 @@ uses
   DesignIntf,
   ToolsAPI,
   Vcl.Graphics,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Results.Strings,
   Atlas.IDE.Base.Platform.Results.CallDiagram,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;
@@ -145,7 +145,7 @@ var
 
 function TResultsDock.GetCaption: string;
 begin
-  Result := TAtlasFoundationStrings.Text(TAtlasFoundationTextId.ResultsCaption);
+  Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.ResultsCaption);
 end;
 
 function TResultsDock.GetIdentifier: string;
@@ -381,8 +381,8 @@ begin
   mTarget := Frame;
   if mTarget <> nil then
   begin
-    mTarget.Entries.ShowRated(ATitle, AEntries, TAtlasFoundationStrings.Text(TAtlasFoundationTextId.ResultsSureGroup),
-      TAtlasFoundationStrings.Text(TAtlasFoundationTextId.ResultsInferredGroup));
+    mTarget.Entries.ShowRated(ATitle, AEntries, TAtlasResultsStrings.Text(TAtlasResultsTextId.ResultsSureGroup),
+      TAtlasResultsStrings.Text(TAtlasResultsTextId.ResultsInferredGroup));
   end;
 end;
 

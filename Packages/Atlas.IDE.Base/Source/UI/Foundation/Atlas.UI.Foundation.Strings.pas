@@ -10,11 +10,10 @@ interface
 
 type
   TAtlasFoundationTextId = (
-    KeyConflict, ForeignCompletion, ResultsCaption, SymbolTitle, SymbolDescription, TeamFileNoProject,
+    KeyConflict, ForeignCompletion, SymbolTitle, SymbolDescription, TeamFileNoProject,
     TeamFileCreated, TeamFileCreateFailed, TeamFileIssueSyntax, TeamFileIssueSyntaxAt, TeamFileIssueVersion,
     TeamFileIssueUnknownKey, TeamFileIssueWrongType, TeamFileIssueInvalidValue, TeamFileIssueCredential,
-    TeamFileIssueAbsolutePath, TeamFileIssueOutsidePath, StartProfilesTemporaryRestored, ResultsSureGroup,
-    ResultsInferredGroup, PairGuidesIdeOff, PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff,
+    TeamFileIssueAbsolutePath, TeamFileIssueOutsidePath, StartProfilesTemporaryRestored, PairGuidesIdeOff, PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff,
     TooltipWatchesIdeOn);
 
   TAtlasFoundationStrings = class
@@ -36,7 +35,6 @@ const
        'Entscheidung unter Tools > Optionen > Drittanbieter > Atlas > Tastenkonflikte.',
      'Atlas: %s bringt eine eigene Vervollständigung mit. Laufen beide, stören sie sich; ' +
        'eine davon abschalten (Atlas: Menü Atlas > Code Insight von Atlas). Atlas ändert fremde Erweiterungen nicht.',
-     'Atlas-Ergebnisse',
      'Atlas IDE Expert %s',
      'Sprachserver, Prüfregeln, Vervollständigung und Refactoring für Delphi.',
      'Projektdatei .atlas: Es ist kein Projekt geöffnet.',
@@ -52,8 +50,6 @@ const
      '.atlas: "%s" enthält einen absoluten Pfad und wird ignoriert; Pfade relativ zur Datei angeben.',
      '.atlas: "%s" führt aus dem Projekt heraus und wird ignoriert.',
      'Atlas: Vorübergehende Startparameter von %s zurückgestellt.',
-     'Sicher (%d)',
-     'Erschlossen (%d) · vor dem Umbenennen prüfen',
      'Atlas zeichnet die Blocklinien selbst und hat die Strukturhervorhebung der IDE abgeschaltet; ' +
        'wirkt nach dem nächsten Start von Delphi.',
      'Atlas hat die Strukturhervorhebung der IDE wieder eingeschaltet; wirkt nach dem nächsten Start von Delphi.',
@@ -68,7 +64,6 @@ const
        'Decide under Tools > Options > Third Party > Atlas > Key conflicts.',
      'Atlas: %s brings its own code completion. Running both interferes; ' +
        'switch one off (Atlas: menu Atlas > Atlas Code Insight). Atlas does not change other extensions.',
-     'Atlas Results',
      'Atlas IDE Expert %s',
      'Language server, code checks, completion and refactoring for Delphi.',
      'Project file .atlas: no project is open.',
@@ -84,8 +79,6 @@ const
      '.atlas: "%s" contains an absolute path and is ignored; use paths relative to the file.',
      '.atlas: "%s" leads outside the project and is ignored.',
      'Atlas: Temporary run parameters of %s restored.',
-     'Sure (%d)',
-     'Inferred (%d) · check before renaming',
      'Atlas draws the block lines itself and switched off the IDE''s structural highlighting; takes ' +
        'effect after the next start of Delphi.',
      'Atlas switched the IDE''s structural highlighting back on; takes effect after the next start of Delphi.',

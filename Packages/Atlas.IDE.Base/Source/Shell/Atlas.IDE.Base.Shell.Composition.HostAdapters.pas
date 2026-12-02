@@ -16,8 +16,8 @@ uses
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
 /// Composition.EditorServices.</summary>
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
-/// <summary>Ziel auf der Platte und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndoTarget und
-/// TAtlasIdeUndo einsetzen.</summary>
+/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndoTarget
+/// und TAtlasIdeUndo einsetzen.</summary>
 procedure InstallUndoAdapters;
 /// <summary>Quelle der Update-Prüfung (#495) über HTTP.</summary>
 function UpdateSource: IAtlasVersionSource;
@@ -34,6 +34,8 @@ uses
   Atlas.Plugin.Undo.Providers.DiskTarget,
   Atlas.Plugin.Undo.Providers.FileStore,
   Atlas.Core.Updates.Providers.HttpSource,
+  Atlas.Core.Forms.Changes,
+  Atlas.IDE.Forms.Designer,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Adapters.UndoTarget;
 
@@ -51,8 +53,32 @@ begin
     end;
 end;
 
+/// <summary>Formulare im Designer für das Änderungsprotokoll: lesen und über die Unterschiede der
+/// Formulartexte ändern (#402).</summary>
+function UndoFormHooks: TAtlasUndoFormHooks;
+begin
+  Result.CurrentText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TAtlasIdeForms.CurrentText(AFileName, AText);
+    end;
+  Result.Apply :=
+    function(const AFileName, AOld, ANew: string; out AUnsupported: Boolean): string
+    var
+      mChanges: TArray<TAtlasFormEventChange>;
+      mProperties: TArray<TAtlasFormPropertyChange>;
+    begin
+      AUnsupported := not TAtlasFormChanges.Diff(AOld, ANew, mChanges, mProperties, Result);
+      if not AUnsupported then
+      begin
+        Result := TAtlasIdeForms.Apply(AFileName, mChanges, mProperties);
+      end;
+    end;
+end;
+
 procedure InstallUndoAdapters;
 begin
+  TAtlasIdeUndoTarget.FormHooks := UndoFormHooks;
   TAtlasIdeUndoTarget.DiskFactory :=
     function(const AHooks: TAtlasUndoDiskHooks): IAtlasUndoTarget
     var

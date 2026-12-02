@@ -132,6 +132,18 @@ type
   /// <summary>Legt die Sicherung im Ordner AFolder an (AMaxBytes = 0: ohne Begrenzung, nur zum Leeren).</summary>
   TAtlasUndoStoreFactory = reference to function(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore;
 
+  /// <summary>Stand eines Formulars im Designer; False, wenn es dort nicht offen ist.</summary>
+  TAtlasUndoFormRead = reference to function(const AFileName: string; out AText: string): Boolean;
+  /// <summary>Formular im Designer von AOld auf ANew bringen; leer bei Erfolg, sonst der Grund. AUnsupported:
+  /// Der Designer kann die Änderung nicht ausdrücken (er setzt nur Ereignis-Zuordnungen und Eigenschaften).</summary>
+  TAtlasUndoFormApply = reference to function(const AFileName, AOld, ANew: string; out AUnsupported: Boolean): string;
+
+  /// <summary>Haken für Formulare im Designer (#402); den Designer kennt nur die Kompositionswurzel.</summary>
+  TAtlasUndoFormHooks = record
+    CurrentText: TAtlasUndoFormRead;
+    Apply: TAtlasUndoFormApply;
+  end;
+
 implementation
 
 { TAtlasFileChange }
