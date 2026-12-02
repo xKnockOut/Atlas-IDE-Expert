@@ -71,7 +71,7 @@ uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.TimeLog;
@@ -267,13 +267,13 @@ begin
   mBranch := ABranch;
   mBase := ABase;
   mCommits := '';
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mWork: IAtlasVcsLocalWork;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mFolder, TAtlasIdeTrackerSync.cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeTrackerSync.cVcsTimeoutMs);
       if Supports(mVcs, IAtlasVcsLocalWork, mWork) then
       begin
         mCommits := TAtlasTrackerWorkflow.CommitsFor(mWork, mBranch, mBase, mIssue.Key);

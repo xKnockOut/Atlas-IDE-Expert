@@ -42,7 +42,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.EndPull,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 { TAtlasIdeEndPull }
@@ -97,7 +97,7 @@ begin
       mRequest: TAtlasEndPullRequest;
     begin
       mRequest := Default(TAtlasEndPullRequest);
-      mRequest.Vcs := TAtlasIdeVcs.ForFolder(mFolder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs));
+      mRequest.Vcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
       mRequest.Pulls := mPulls;
       mRequest.Call := TAtlasTrackerCall.Create(mTarget, mTransport, cTrackerTimeoutMs);
       mRequest.Key := mKey;

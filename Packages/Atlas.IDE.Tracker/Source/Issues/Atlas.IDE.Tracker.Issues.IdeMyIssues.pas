@@ -119,7 +119,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueCommands,
+  Atlas.IDE.Tracker.Issues.IssueCommands,
   Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus,
   Atlas.IDE.Tracker.Issues.IssuesQuery,
   Atlas.IDE.Tracker.Issues.Hosting.IssueStart,

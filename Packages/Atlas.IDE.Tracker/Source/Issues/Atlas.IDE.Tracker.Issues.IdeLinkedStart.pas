@@ -52,7 +52,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.PathSuggestions;
@@ -94,7 +94,7 @@ begin
     mTransport := ASetup.Transports(ASetup.Provider, ASetup.Target);
   end;
   mRequest := Default(TAtlasLinkedStartRequest);
-  mRequest.Vcs := TAtlasIdeVcs.ForFolder(AFolder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs));
+  mRequest.Vcs := TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
   mRequest.Linker := ASetup.Linker;
   mRequest.Call := TAtlasTrackerCall.Create(ASetup.Target, mTransport, cTrackerTimeoutMs);
   mRequest.Key := AKey;

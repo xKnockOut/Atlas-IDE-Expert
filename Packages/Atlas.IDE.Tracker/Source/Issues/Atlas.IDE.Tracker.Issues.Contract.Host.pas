@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Contract.Host;
 
 // Was die Steuerung des Trackers von der IDE braucht, ohne VCL und Open Tools API: Takt, ob die IDE vorn ist,
-// laufender Debugger-Prozess und ein Kontextmenü an einem Punkt. In der IDE liefert es das Hosting
+// laufender Debugger-Prozess, ein Kontextmenü an einem Punkt und das Nachrichtenfeld des Commit-Dialogs. In der IDE liefert es das Hosting
 // (Atlas.IDE.Tracker.Issues.Hosting.Host), ohne IDE ist es still.
 
 interface
@@ -34,6 +34,10 @@ type
     function DebuggerRunning: Boolean;
     /// <summary>Kontextmenü mit AEntries an APoint (Bildschirm); nichts ohne Einträge.</summary>
     procedure PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);
+    /// <summary>Ist ein Commit-Dialog der IDE vorn, bekommt sein Nachrichtenfeld einmal je Dialog den Text
+    /// AEdit(bisheriger Text); was der Benutzer danach ändert, bleibt. True, wenn sich der Text geändert hat.
+    /// </summary>
+    function EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
   end;
 
 implementation

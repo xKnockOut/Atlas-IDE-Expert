@@ -31,7 +31,7 @@
 //   Upstream, ohne den Dialog „Branch anlegen“. Gibt es ihn schon, fehlt das
 //   Recht oder zeigt origin woandershin, der lokale Weg wie bisher; eine Zeile
 //   in den Meldungen sagt, was geschah (TAtlasLinkedStart).
-// Arbeit mit der Versionsverwaltung im Hintergrund (TAtlasIdeVcs.Run), Dialoge
+// Arbeit mit der Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run), Dialoge
 // im Hauptthread. Protokoll anonym: Art und Ergebnis.
 
 interface
@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
@@ -164,7 +164,7 @@ var
   mBranching: IAtlasVcsBranching;
   mExists: Boolean;
 begin
-  mVcs := TAtlasIdeVcs.ForFolder(Folder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolder(Folder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
   mKind := TAtlasVcsKind.None;
   if mVcs <> nil then
   begin
@@ -207,12 +207,12 @@ begin
   mDir := Folder;
   if State.UseRequest then
   begin
-    Outcome := TAtlasMyIssues.Execute(TAtlasIdeVcs.ForFolder(mDir, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs)), State.Plan,
-      State.Request, TAtlasIdeVcs.Dialogs.Progress(State.Request.Kind));
+    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolder(mDir, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), State.Plan,
+      State.Request, TAtlasTrackerVcs.Dialogs.Progress(State.Request.Kind));
   end
   else
   begin
-    Outcome := TAtlasMyIssues.Execute(TAtlasIdeVcs.ForFolder(mDir, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs)), State.Plan);
+    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolder(mDir, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), State.Plan);
   end;
   // worktree (#1289): Hook und Präfix-Datei gehören zum neuen Ordner (eigener Verwaltungsordner).
   if (Outcome.Outcome <> TAtlasIssueStartOutcome.Started) or (Outcome.Folder = '') then
@@ -221,7 +221,7 @@ begin
   end;
   Outcome.Hooks := '';
   Outcome.GitDir := '';
-  mVcs := TAtlasIdeVcs.ForFolder(Outcome.Folder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolder(Outcome.Folder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
   if Supports(mVcs, IAtlasVcsBranching, mBranching) and
     (mBranching.HookFolders(mHooks, mGitDir) = TAtlasVcsOutcome.Ok) then
   begin
@@ -265,9 +265,9 @@ begin
   Result := AServices.Options;
   Result.Start := AMode;
   // Hauptbranch des Projekts (#1286) als Basis, wenn issues.branchBase leer ist.
-  Result.MainBranch := TAtlasIdeVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
+  Result.MainBranch := TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
   // SVN (#1290): Ort, Quelle, Danach und Nachricht aus vcs.branch.svn.*.
-  Result.Svn := TAtlasIdeVcs.Dialogs.SvnOptions(AProject);
+  Result.Svn := TAtlasTrackerVcs.Dialogs.SvnOptions(AProject);
 end;
 
 /// <summary>Hinweis nach gelungenem Beginnen.</summary>
@@ -424,7 +424,8 @@ procedure TAtlasIdeIssueStart.StartJob(const AIssue: TAtlasTrackerIssue; AMode: 
 var
   mJob: TAtlasIssueStartJob;
 begin
-  if not FContext.CanStart or (AIssue.Key = '') then
+  // Ohne Dialoge der Versionsverwaltung (außerhalb der IDE) kein Beginnen.
+  if not FContext.CanStart or (AIssue.Key = '') or (TAtlasTrackerVcs.Dialogs = nil) then
   begin
     Exit;
   end;
@@ -485,7 +486,7 @@ begin
   mOwner := Self;
   // Art der Versionsverwaltung, lokale Änderungen und (fehlt der Branch noch) der Stand für den Plan (#1288) im
   // Hintergrund; Dialog und Rückfrage danach im Hauptthread.
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     begin
       mJob.Inspect(mOptions);
@@ -559,14 +560,14 @@ begin
   begin
     Exit;
   end;
-  mOptions := TAtlasIdeVcs.Dialogs.GitOptions;
+  mOptions := TAtlasTrackerVcs.Dialogs.GitOptions;
   AJob.State.UseRequest := TAtlasVcsBranchPlan.DefaultRequest(AJob.State.Facts, AJob.State.Plan.Branch,
     AJob.State.Plan.Message, AJob.Issue.Key, TAtlasVcsBranchOptions.Make(mOptions, AJob.State.Plan.Svn),
     AJob.State.Request);
   // uncommitted = ask ohne Dialog: mitnehmen, beiseitelegen oder abbrechen.
   if AJob.State.UseRequest and AJob.State.AsksUncommitted(mOptions) then
   begin
-    Result := TAtlasIdeVcs.Dialogs.AskUncommitted(AJob.State.Changes, AJob.State.Plan.Branch,
+    Result := TAtlasTrackerVcs.Dialogs.AskUncommitted(AJob.State.Changes, AJob.State.Plan.Branch,
       AJob.State.Request.Stash);
     AAsked := Result;
   end;
@@ -589,14 +590,14 @@ begin
   mAsk.Key := AJob.Issue.Key;
   mAsk.Svn := AJob.State.Plan.Svn;
   mAsk.OfferNeverAsk := True;
-  Result := TAtlasIdeVcs.Dialogs.AskBranch(mAsk, AJob.State.Request, mNeverAsk);
+  Result := TAtlasTrackerVcs.Dialogs.AskBranch(mAsk, AJob.State.Request, mNeverAsk);
   if not Result then
   begin
     Exit;
   end;
   if mNeverAsk then
   begin
-    TAtlasIdeVcs.Dialogs.StopAsking;
+    TAtlasTrackerVcs.Dialogs.StopAsking;
   end;
   AJob.State.UseRequest := True;
   AJob.State.OfferLocal := True;
@@ -621,7 +622,7 @@ begin
   mJob.Outcome := Default(TAtlasIssueStartResult);
   mKeep := FContext.Actions;
   mOwner := Self;
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     begin
       mJob.Execute;
@@ -645,7 +646,7 @@ var
 begin
   // Abruf gescheitert (#1289), noch nichts geändert: nach dem Dialog vom lokalen Stand, ohne erneute Frage.
   if AJob.State.OfferLocal and (AJob.Outcome.Outcome = TAtlasIssueStartOutcome.Failed) and
-    TAtlasIdeVcs.Dialogs.AskLocal(AJob.State.Facts, AJob.State.Request, AJob.Outcome.Steps, AJob.Outcome.Run,
+    TAtlasTrackerVcs.Dialogs.AskLocal(AJob.State.Facts, AJob.State.Request, AJob.Outcome.Steps, AJob.Outcome.Run,
     mFallback) then
   begin
     mJob := AJob;
@@ -716,7 +717,7 @@ begin
       TAtlasStartFailure.FolderTaken:
         FContext.Messages.Say(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchFolderTaken, [mResult.Folder]));
       TAtlasStartFailure.Steps:
-        FContext.Messages.Say(TAtlasIdeVcs.Dialogs.FailureText(AJob.State.Plan.Kind, mResult.Steps, mResult.Run));
+        FContext.Messages.Say(TAtlasTrackerVcs.Dialogs.FailureText(AJob.State.Plan.Kind, mResult.Steps, mResult.Run));
     else
       FContext.Messages.Say(FContext.Notice.Text);
     end;
@@ -774,7 +775,7 @@ begin
   if AJob.Outcome.PushFailed then
   begin
     FContext.Messages.Say(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchPushFailed, [AJob.Outcome.Branch,
-      TAtlasIdeVcs.Dialogs.ServerState(AJob.Outcome.Reason)]));
+      TAtlasTrackerVcs.Dialogs.ServerState(AJob.Outcome.Reason)]));
   end;
 end;
 
@@ -790,8 +791,8 @@ begin
       FContext.Welcome.Open(AJob.Project);
     TAtlasStartOpen.Worktree:
       begin
-        mOpen := TAtlasIdeVcs.Dialogs.WorktreeProject(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.Folder);
-        if TAtlasIdeVcs.Dialogs.OfferWorktree(AJob.Outcome.Branch, AJob.Outcome.Folder, mOpen) then
+        mOpen := TAtlasTrackerVcs.Dialogs.WorktreeProject(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.Folder);
+        if TAtlasTrackerVcs.Dialogs.OfferWorktree(AJob.Outcome.Branch, AJob.Outcome.Folder, mOpen) then
         begin
           FContext.Welcome.Open(mOpen);
         end;
@@ -804,12 +805,12 @@ begin
   // SVN „frisch auschecken“ (#1290): die alte Arbeitskopie bleibt; dieselbe Gruppe im neuen Ordner anbieten.
   if AJob.Outcome.CheckoutFolder <> '' then
   begin
-    TAtlasIdeVcs.Dialogs.OfferOpen(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.CheckoutFolder);
+    TAtlasTrackerVcs.Dialogs.OfferOpen(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.CheckoutFolder);
   end;
   // Externals festgeschrieben bzw. mitverzweigt und umgeschaltet (#1291): Index neu.
   if AJob.Outcome.IndexRebuild then
   begin
-    TAtlasIdeVcs.Dialogs.RebuildIndex;
+    TAtlasTrackerVcs.Dialogs.RebuildIndex;
   end;
 end;
 

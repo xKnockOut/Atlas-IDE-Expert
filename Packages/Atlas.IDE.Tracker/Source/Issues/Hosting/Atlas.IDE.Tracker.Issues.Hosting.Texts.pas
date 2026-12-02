@@ -38,15 +38,14 @@ type
     PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent, PaletteIssuesNoTracker,
     PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewTabDetails, IssuePreviewTabDevelopment,
     IssuePreviewCommentHint, IssuePreviewCommentSend, IssuePreviewCommentSending, IssuePreviewEnd,
-    IssuePreviewEndHint, IssuePreviewCaption, IssuePreviewPrompt, IssuePreviewInvalidKey, IssueChecklistProgress,
-    IssueChecklistStatusLine, IssueChecklistStatusHint, IssuePreviewDescription, IssuePreviewAttach,
-    IssuePreviewAttachHint, IssuePreviewReview, IssuePreviewReviewHint, IssuePreviewAttachMenu, IssueSummaryButton,
-    IssueSummaryHint, IssueSummaryMenu, IssueSummaryTitle, IssueSummaryStatus, IssueSummaryQuestions,
-    IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits, IssueSummaryRunning, IssueSummaryStale,
-    IssueSummaryAgain, IssueSummaryFailed, IssueSummaryAsComment, IssueSummaryFooter, KnownErrorsAgain,
-    KnownErrorsLocation, KnownErrorsStack, KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed,
-    SettingsIssuesPathsFound, SettingsIssuesPathsNone, SettingsIssuesProjectConnection,
-    SettingsIssuesProjectProject);
+    IssuePreviewEndHint, IssuePreviewCaption, IssueChecklistProgress, IssueChecklistStatusLine,
+    IssuePreviewDescription, IssuePreviewAttach, IssuePreviewAttachHint, IssuePreviewReview, IssuePreviewReviewHint,
+    IssuePreviewAttachMenu, IssueSummaryButton, IssueSummaryHint, IssueSummaryMenu, IssueSummaryTitle,
+    IssueSummaryStatus, IssueSummaryQuestions, IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits,
+    IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryAsComment,
+    IssueSummaryFooter, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack, KnownErrorsBranch,
+    KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound, SettingsIssuesPathsNone,
+    SettingsIssuesProjectConnection, SettingsIssuesProjectProject);
 
   TAtlasIssueStrings = class
   public
@@ -140,7 +139,7 @@ type
     AttachExceptions, AttachExceptionsNone, AttachComment, AttachFiles, AttachCommentOnly, AttachSend,
     AttachScreenshotName, AttachFormName, AttachExceptionsName, AttachExceptionsCaption, AttachDebugNoteCaption,
     AttachCaptureFailed, AttachMarkupCaption, AttachMarkupRectangle, AttachMarkupArrow, AttachMarkupBlacken,
-    AttachMarkupUndo, AttachMarkupApply, AttachCrashCase, AttachStatusLine);
+    AttachMarkupUndo, AttachMarkupApply, AttachCrashCase);
 
   TAtlasAttachStrings = class
   public
@@ -379,11 +378,8 @@ const
      'Beenden …',
      'Issue beenden: Zielzustand, Kommentar und Übergabe',
      'Atlas-Issue',
-     'Kennung oder Adresse des Issues (z. B. %s):',
-     '„%s“ ist keine gültige Kennung.',
      'Checkliste: %d von %d erledigt',
      '%s · %s',
-     'Klick zeigt die Checkliste in „Atlas-Issue“',
      'Beschreibung',
      'Anhängen …',
      'Bildschirmfoto, Formular, Log oder Debug-Notiz an das aktuelle Issue anhängen',
@@ -535,11 +531,8 @@ const
      'End …',
      'End the issue: target state, comment and hand-over',
      'Atlas issue',
-     'Issue key or address (e.g. %s):',
-     '"%s" is not a valid key.',
      'Checklist: %d of %d done',
      '%s · %s',
-     'Click shows the checklist in “Atlas issue”',
      'Description',
      'Attach …',
      'Attach a screenshot, form, log or debug note to the current issue',
@@ -1069,8 +1062,7 @@ const
      'Schwärzen',
      'Rückgängig',
      'Übernehmen',
-     'Absturzfall (%d Dateien)',
-     'An %s anhängen …'),
+     'Absturzfall (%d Dateien)'),
     ('Attach to issue',
      'Issue:',
      'The files are uploaded as attachments to the issue in %s.',
@@ -1115,8 +1107,7 @@ const
      'Blacken',
      'Undo',
      'Apply',
-     'Crash case (%d files)',
-     'Attach to %s …'));
+     'Crash case (%d files)'));
 
 { TAtlasAttachStrings }
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueCommands;
+﻿unit Atlas.IDE.Tracker.Issues.IssueCommands;
 
 // Befehle von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
 // Issue anzeigen (Vorschau „Atlas-Issue“ bzw. Browser, #1264), Issue-Kennungen
@@ -64,13 +64,11 @@ type
 implementation
 
 uses
-  Vcl.Dialogs,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
   Atlas.IDE.Tracker.Issues.IssueLookups,
@@ -141,8 +139,8 @@ begin
         Exit;
       end;
       mInput := '';
-      if not InputQuery(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCaption),
-        TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewPrompt,
+      if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewCaption),
+        TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewPrompt,
           [TAtlasTrackerKeys.KeyExample(mTarget.Provider)]),
         mInput) then
       begin
@@ -151,7 +149,7 @@ begin
       mKey := TAtlasTrackerKeys.KeyOf(mTarget.Provider, mInput);
       if mKey = '' then
       begin
-        FContext.Messages.Say(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewInvalidKey, [Trim(mInput)]));
+        FContext.Messages.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewInvalidKey, [Trim(mInput)]));
         Exit;
       end;
       FServices.Preview.Show(mTarget, mKey);
@@ -238,7 +236,7 @@ begin
       end
       else
       begin
-        AContext.Messages.Say(TAtlasIssueTip.ErrorText(AError, mKey));
+        AContext.Messages.Say(TAtlasIssueMessages.FetchError(AError, mKey));
       end;
     end;
 end;

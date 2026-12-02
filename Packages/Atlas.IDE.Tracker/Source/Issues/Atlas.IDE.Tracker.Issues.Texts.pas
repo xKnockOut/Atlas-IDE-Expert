@@ -40,7 +40,9 @@ type
     IssueFetchNotFound, IssueFetchConfig, IssueChecklistChanged, IssueChecklistDenied, IssueChecklistFailed,
     IssueChecklistAddPrompt, IssuePreviewAttachmentFailed, IssueSummaryConsent, IssueSummaryUnreadable,
     IssueChecklistAddTitle, IssueDevDiffEmpty, IssueDevDiffFailed, IssueDevDiffTitle, IssueDevNoProject,
-    IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing);
+    IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing, IssuePreviewPrompt,
+    IssuePreviewInvalidKey, IssuePreviewCaption, IssueChecklistStatusHint, IssueChecklistStatusLine,
+    IssueChecklistProgress, IssuePreviewAttachHint);
 
   TAtlasIssueMessages = class
   public
@@ -158,7 +160,7 @@ type
   end;
 
   TAtlasAttachMessageId = (AttachCommentFailed, AttachFailed, AttachDoneComment, AttachDone, AttachCommented,
-    AttachPasteHint, AttachBusy, AttachSending);
+    AttachPasteHint, AttachBusy, AttachSending, AttachStatusLine);
 
   TAtlasAttachMessages = class
   public
@@ -270,7 +272,14 @@ const
      'Die Arbeitskopie hat %d lokale Änderungen. Trotzdem zu %s wechseln?',
      'Wechsel zu %s ist gescheitert (%s).',
      'Gewechselt zu %s.',
-     '%s gibt es in der Arbeitskopie nicht.'),
+     '%s gibt es in der Arbeitskopie nicht.',
+     'Kennung oder Adresse des Issues (z. B. %s):',
+     '„%s“ ist keine gültige Kennung.',
+     'Atlas-Issue',
+     'Klick zeigt die Checkliste in „Atlas-Issue“',
+     '%s · %s',
+     'Checkliste: %d von %d erledigt',
+     'Bildschirmfoto, Formular, Log oder Debug-Notiz an das aktuelle Issue anhängen'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -302,7 +311,14 @@ const
      'The working copy has %d local changes. Switch to %s anyway?',
      'Switching to %s failed (%s).',
      'Switched to %s.',
-     '%s does not exist in the working copy.'));
+     '%s does not exist in the working copy.',
+     'Issue key or address (e.g. %s):',
+     '"%s" is not a valid key.',
+     'Atlas issue',
+     'Click shows the checklist in “Atlas issue”',
+     '%s · %s',
+     'Checklist: %d of %d done',
+     'Attach a screenshot, form, log or debug note to the current issue'));
 
 { TAtlasIssueMessages }
 
@@ -988,7 +1004,8 @@ const
      'Kommentar an %s geschrieben.',
      'In GitHub mit Strg+V einfügen: %d Bild(er) liegen in der Zwischenablage. Der Browser öffnet %s.',
      'Das Anhängen läuft noch.',
-     'Anhänge an %s werden gesendet …'),
+     'Anhänge an %s werden gesendet …',
+     'An %s anhängen …'),
     ('Files attached to %s, the comment failed: %s',
      'Attaching to %s failed: %s',
      'Attached to %s: %d files and a comment.',
@@ -996,7 +1013,8 @@ const
      'Comment written to %s.',
      'Paste in GitHub with Ctrl+V: %d image(s) are on the clipboard. The browser opens %s.',
      'Attaching is still running.',
-     'Sending attachments to %s …'));
+     'Sending attachments to %s …',
+     'Attach to %s …'));
 
 { TAtlasAttachMessages }
 

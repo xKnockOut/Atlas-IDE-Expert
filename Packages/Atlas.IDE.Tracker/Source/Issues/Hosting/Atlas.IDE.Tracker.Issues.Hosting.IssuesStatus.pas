@@ -22,12 +22,11 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Vcl.ExtCtrls,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueCommands,
+  Atlas.IDE.Tracker.Issues.IssueCommands,
   Atlas.IDE.Tracker.Issues.CurrentIssue;
 
 type
@@ -47,11 +46,11 @@ type
     FChecklistLineRef: IAtlasStatusItem;
     FAttachLine: TAtlasStatusLine;
     FAttachLineRef: IAtlasStatusItem;
-    FWatch: TTimer;
+    FWatch: IInterface;
+    // Takt aktiv: aus, solange kein Issue aktuell ist (Update schaltet ihn wieder an).
+    FWatching: Boolean;
     FTicks: Integer;
     FPrefix: string;
-    // Nachrichtenfelder von Commit-Dialogen, die schon ergänzt wurden.
-    FFilled: TList<THandle>;
     // Git-Ordner, in die diese Sitzung ein Präfix für den Hook geschrieben hat (Abschalten löscht es dort).
     FPrefixDirs: TList<string>;
     FCurrentIssue: TAtlasIdeCurrentIssue;
@@ -62,7 +61,7 @@ type
     procedure ChecklistClicked;
     procedure UpdateAttach(const AKey: string);
     procedure RemoveAttach;
-    procedure WatchTick(Sender: TObject);
+    procedure WatchTick;
     procedure FillCommitDialog;
     procedure SyncPrefix(const AProject: string);
     procedure ClearPrefixes;
@@ -105,35 +104,25 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  System.StrUtils,
-  Vcl.Controls,
-  Vcl.StdCtrls,
-  Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Naming,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
-  // Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt.
-  cCommitMark = 'Commit';
   cLogPrefixAdded = 'Meine Issues: Präfix im Commit-Dialog der IDE ergänzt';
   cLogPrefixNotWritten = 'Meine Issues: Präfix-Datei für den Git-Hook nicht geschrieben';
   cLogPrefixNotCleared = 'Meine Issues: Präfix-Datei für den Git-Hook nicht gelöscht';
-
-type
-  // Zugriff auf ReadOnly (geschützt in TCustomEdit) für das Nachrichtenfeld des Commit-Dialogs.
-  TEditAccess = class(TCustomEdit);
 
 /// <summary>Statuszeile AId mit Klick AAction neu anlegen und anmelden.</summary>
 function NewLine(const AId: string; AOrder: Integer; const AAction: TProc; out ARef: IAtlasStatusItem):
@@ -157,39 +146,6 @@ begin
   ARef := nil;
 end;
 
-/// <summary>Erstes beschreibbares, sichtbares Nachrichtenfeld (Memo) in AControl.</summary>
-function FindMessageMemo(AControl: TWinControl): TCustomMemo;
-var
-  mIndex: Integer;
-  mChild: TControl;
-begin
-  Result := nil;
-  mIndex := 0;
-  while (Result = nil) and (mIndex < AControl.ControlCount) do
-  begin
-    mChild := AControl.Controls[mIndex];
-    Inc(mIndex);
-    if not mChild.Visible then
-    begin
-      Continue;
-    end;
-    if (mChild is TCustomMemo) and mChild.Enabled and not TEditAccess(mChild).ReadOnly then
-    begin
-      Result := TCustomMemo(mChild);
-    end
-    else if mChild is TWinControl then
-    begin
-      Result := FindMessageMemo(TWinControl(mChild));
-    end;
-  end;
-end;
-
-/// <summary>Ist AForm ein Commit-Dialog der IDE?</summary>
-function IsCommitDialog(AForm: TCustomForm): Boolean;
-begin
-  Result := (AForm <> nil) and (ContainsText(AForm.ClassName, cCommitMark) or ContainsText(AForm.Name, cCommitMark));
-end;
-
 { TAtlasIdeIssuesStatus }
 
 constructor TAtlasIdeIssuesStatus.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
@@ -199,7 +155,6 @@ begin
   FContext := AContext;
   FServices := AServices;
   FCommands := ACommands;
-  FFilled := TList<THandle>.Create;
   FPrefixDirs := TList<string>.Create;
   FCurrentIssue := TAtlasIdeCurrentIssue.Create(AContext, AServices);
 end;
@@ -207,7 +162,6 @@ end;
 destructor TAtlasIdeIssuesStatus.Destroy;
 begin
   Stop;
-  FFilled.Free;
   FPrefixDirs.Free;
   FCurrentIssue.Free;
   inherited;
@@ -224,10 +178,7 @@ begin
     ClearPrefixes;
     FCurrentIssue.Clear;
   end;
-  if FWatch <> nil then
-  begin
-    FWatch.Enabled := False;
-  end;
+  FWatching := False;
 end;
 
 procedure TAtlasIdeIssuesStatus.EnsureLine;
@@ -279,11 +230,11 @@ begin
     FChecklistLine := NewLine(TAtlasMyIssues.cChecklistStatusId, TAtlasMyIssues.cChecklistStatusOrder, mAction,
       FChecklistLineRef);
   end;
-  mText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistStatusLine, [AKey, mProgress.Text]);
+  mText := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueChecklistStatusLine, [AKey, mProgress.Text]);
   FChecklistLine.Update(mText, TAtlasStatusState.Neutral, mText, mText,
-    TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistProgress, [mProgress.Done, mProgress.Total]) +
+    TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueChecklistProgress, [mProgress.Done, mProgress.Total]) +
     sLineBreak +
-    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistStatusHint));
+    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistStatusHint));
 end;
 
 procedure TAtlasIdeIssuesStatus.RemoveChecklist;
@@ -353,8 +304,8 @@ begin
     FAttachLine := NewLine(TAtlasMyIssues.cAttachStatusId, TAtlasMyIssues.cAttachStatusOrder, mAction,
       FAttachLineRef);
   end;
-  FAttachLine.Update(TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachStatusLine, [AKey]), TAtlasStatusState.Neutral,
-    AKey, AKey, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachHint));
+  FAttachLine.Update(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachStatusLine, [AKey]),
+    TAtlasStatusState.Neutral, AKey, AKey, TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewAttachHint));
 end;
 
 procedure TAtlasIdeIssuesStatus.RemoveAttach;
@@ -362,8 +313,12 @@ begin
   DropLine(TAtlasMyIssues.cAttachStatusId, FAttachLine, FAttachLineRef);
 end;
 
-procedure TAtlasIdeIssuesStatus.WatchTick(Sender: TObject);
+procedure TAtlasIdeIssuesStatus.WatchTick;
 begin
+  if not FWatching then
+  begin
+    Exit;
+  end;
   Inc(FTicks);
   // Ohne Präfix gibt es keinen Commit-Dialog zu füllen: Nur der seltene Statustakt läuft.
   if (FPrefix = '') and (FTicks mod cStatusTicks <> 0) then
@@ -383,36 +338,20 @@ end;
 
 procedure TAtlasIdeIssuesStatus.FillCommitDialog;
 var
-  mForm: TCustomForm;
-  mMemo: TCustomMemo;
-  mIndex: Integer;
-  mText: string;
+  mPrefix: string;
+  mEdit: TFunc<string, string>;
 begin
-  // Vergessene Felder: Fenster gibt es nicht mehr.
-  for mIndex := FFilled.Count - 1 downto 0 do
+  if FPrefix = '' then
   begin
-    if not IsWindow(FFilled[mIndex]) then
+    Exit;
+  end;
+  mPrefix := FPrefix;
+  mEdit := function(AText: string): string
     begin
-      FFilled.Delete(mIndex);
+      Result := TAtlasTrackerNaming.Prefixed(AText, mPrefix);
     end;
-  end;
-  mForm := Screen.ActiveForm;
-  if (FPrefix = '') or not IsCommitDialog(mForm) then
+  if TAtlasTrackerViews.Host.EditCommitMessage(mEdit) then
   begin
-    Exit;
-  end;
-  mMemo := FindMessageMemo(mForm);
-  if (mMemo = nil) or not mMemo.HandleAllocated or FFilled.Contains(mMemo.Handle) then
-  begin
-    Exit;
-  end;
-  // Einmal je Dialog: Was der Benutzer danach ändert, bleibt.
-  FFilled.Add(mMemo.Handle);
-  mText := TAtlasTrackerNaming.Prefixed(TEditAccess(mMemo).Text, FPrefix);
-  if mText <> TEditAccess(mMemo).Text then
-  begin
-    TEditAccess(mMemo).Text := mText;
-    mMemo.SelStart := Length(mText);
     TAtlasGuard.Log(cLogPrefixAdded);
   end;
 end;
@@ -465,14 +404,14 @@ begin
   begin
     Exit;
   end;
-  FWatch := TTimer.Create(nil);
-  FWatch.Interval := cWatchMs;
-  FWatch.OnTimer := WatchTick;
+  FWatching := True;
+  FWatch := TAtlasTrackerViews.Host.StartTicker(cWatchMs, WatchTick);
 end;
 
 procedure TAtlasIdeIssuesStatus.Stop;
 begin
-  FreeAndNil(FWatch);
+  FWatching := False;
+  FWatch := nil;
   Remove;
 end;
 
@@ -486,10 +425,7 @@ begin
     Inactive;
     Exit;
   end;
-  if FWatch <> nil then
-  begin
-    FWatch.Enabled := True;
-  end;
+  FWatching := FWatch <> nil;
   mProject := FContext.Selection.CurrentProject;
   mData := FContext.Actions.ViewOf(mProject);
   FPrefix := TAtlasMyIssues.CommitPrefix(mData.Active, FServices.Options.CommitPattern);

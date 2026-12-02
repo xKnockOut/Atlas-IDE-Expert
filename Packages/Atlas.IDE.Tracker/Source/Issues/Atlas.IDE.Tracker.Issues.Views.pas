@@ -104,6 +104,7 @@ type
     function AppActive: Boolean;
     function DebuggerRunning: Boolean;
     procedure PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);
+    function EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
   end;
 
   /// <summary>Ohne Fenster: Buchen „Später“, Liste geschlossen.</summary>
@@ -238,6 +239,11 @@ begin
 end;
 
 { TSilentHost }
+
+function TSilentHost.EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
+begin
+  Result := False;
+end;
 
 function TSilentHost.StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
 begin

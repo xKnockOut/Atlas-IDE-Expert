@@ -204,7 +204,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -798,13 +798,13 @@ begin
   mEnded := AEnded;
   mCommits := '';
   // {commits} aus der Versionsverwaltung im Hintergrund, danach der Dialog im Hauptthread.
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mWork: IAtlasVcsLocalWork;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mInput.Folder, cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(mInput.Folder, cVcsTimeoutMs);
       if Supports(mVcs, IAtlasVcsLocalWork, mWork) then
       begin
         mCommits := TAtlasTrackerWorkflow.CommitsFor(mWork, mInput.Branch, mInput.Base, mInput.Key);
