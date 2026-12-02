@@ -82,7 +82,6 @@
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
         "Atlas.IDE.Bookmarks",
-        "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
@@ -109,7 +108,6 @@
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.UI.*.Adapters.*",
         "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
-        "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"
       ]
     },
@@ -182,7 +180,6 @@
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
         "Atlas.IDE.Bookmarks",
-        "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
