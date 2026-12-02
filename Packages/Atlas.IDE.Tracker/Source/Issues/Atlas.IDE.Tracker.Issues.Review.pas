@@ -20,8 +20,6 @@ interface
 uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
-  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Review,
@@ -95,6 +93,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Build.Contract,
+  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Workflow;
 

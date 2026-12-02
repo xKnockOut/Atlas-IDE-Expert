@@ -29,7 +29,6 @@ uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Review,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
@@ -119,7 +118,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 

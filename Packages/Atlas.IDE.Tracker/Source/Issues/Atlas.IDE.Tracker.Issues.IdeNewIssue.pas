@@ -49,8 +49,6 @@ uses
 type
   TAtlasIdeNewIssue = class
   public
-    /// <summary>Aktives Projekt der IDE über die Dienste; '' ohne.</summary>
-    class function ActiveProject: string; static;
     /// <summary>AIssues: Bereich „Meine Issues“ (Anbieter, Transport, Beginnen); AMessage: Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Start(AIssues: TAtlasIdeIssues; const AMessage: TProc<string>); static;
@@ -427,6 +425,16 @@ begin
   end;
 end;
 
+/// <summary>Aktives Projekt der IDE über die Dienste der Shell; '' ohne.</summary>
+function IdeProject: string;
+begin
+  Result := '';
+  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
+  begin
+    Result := TAtlasTrackerViews.Services.ActiveProjectFile();
+  end;
+end;
+
 function TeamFields(const AProject: string): TAtlasIssueFormMappings;
 begin
   Result := nil;
@@ -455,15 +463,6 @@ begin
 end;
 
 { TAtlasIdeNewIssue }
-
-class function TAtlasIdeNewIssue.ActiveProject: string;
-begin
-  Result := '';
-  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
-  begin
-    Result := TAtlasTrackerViews.Services.ActiveProjectFile();
-  end;
-end;
 
 class procedure TAtlasIdeNewIssue.Start(AIssues: TAtlasIdeIssues; const AMessage: TProc<string>);
 begin
@@ -513,7 +512,7 @@ begin
     Say(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NoEditor));
     Exit;
   end;
-  mProject := ActiveProject;
+  mProject := IdeProject;
   WithHead(ExtractFileDir(mContext.FileName),
     procedure(ABranch, ACommit: string)
     var
@@ -549,7 +548,7 @@ begin
     Exit;
   end;
   mFindings := AFindings;
-  mProject := ActiveProject;
+  mProject := IdeProject;
   WithHead(ExtractFileDir(mProject),
     procedure(ABranch, ACommit: string)
     var
@@ -591,7 +590,7 @@ begin
   mTitle := ATitle;
   mDescription := ADescription;
   mFiles := AFiles;
-  mProject := ActiveProject;
+  mProject := IdeProject;
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var

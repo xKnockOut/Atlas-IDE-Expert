@@ -316,7 +316,8 @@ begin
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
   GTiles := GTiles + [GIssueWork.ProvideIn(GScope)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
-  GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services);
+  GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
+    TAtlasNewIssueEntry.Create);
   GKnownErrorsRef := GKnownErrors as IInterface;
   GTiles := GTiles + [GKnownErrors.ProvideIn(GScope)];
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
