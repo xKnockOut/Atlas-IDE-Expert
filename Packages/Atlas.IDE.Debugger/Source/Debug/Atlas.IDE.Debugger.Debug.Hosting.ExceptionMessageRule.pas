@@ -23,8 +23,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   {$SCOPEDENUMS ON}
@@ -79,6 +79,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
@@ -135,7 +136,7 @@ begin
   FPattern.Left := ScaleValue(cLabelWidth);
   FPattern.Width := ScaleValue(cFieldWidth);
   FPattern.Parent := mRow;
-  FPattern.Text := TAtlasExceptionRules.SuggestPattern(AInput.Message);
+  FPattern.Text := TAtlasDebugExceptionRulesSlot.Get.SuggestPattern(AInput.Message);
   FPattern.OnChange := InputChange;
   FRegex := TCheckBox.Create(Self);
   FRegex.Left := ScaleValue(cLabelWidth + cFieldWidth + cGap);
@@ -197,7 +198,7 @@ procedure TAtlasExceptionMessageRuleDialog.InputChange(Sender: TObject);
 var
   mError: string;
 begin
-  if TAtlasExceptionRules.ValidPattern(FPattern.Text, FRegex.Checked, mError) then
+  if TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FPattern.Text, FRegex.Checked, mError) then
   begin
     FNote.ShowNote(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugMessageRuleHint), TAtlasSignalKind.Info);
     FCreate.Enabled := True;
@@ -244,7 +245,7 @@ var
   mError, mUnit: string;
   mMode: TAtlasMessageRuleMode;
 begin
-  Result := TAtlasExceptionRules.ValidPattern(FPattern.Text, FRegex.Checked, mError);
+  Result := TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FPattern.Text, FRegex.Checked, mError);
   mMode := FInput.Mode;
   if FMode.ItemIndex = Ord(TAtlasMessageRuleMode.Ignore) then
   begin

@@ -6,15 +6,15 @@
 //     unter einer 64-Bit-IDE). Sie wird bei jeder Zugriffsverletzung neu gelesen; mit LoadLibrary nachgeladene
 //     DLLs sind damit dabei, ohne dass Atlas Lade- und Entladeereignisse mitschreiben muss.
 //   - Kann eine 32-Bit-IDE ein 64-Bit-Programm nicht lesen, bleibt die Liste leer; die Einstufung nimmt dann den
-//     Namen aus der Meldung der RTL bzw. den obersten Rahmen ohne Symbole (TAtlasDebugModuleMap.Resolve).
+//     Namen aus der Meldung der RTL bzw. den obersten Rahmen ohne Symbole (TAtlasDebugModulesSlot.Get.ResolveModule).
 // Nur im Hauptthread verwenden.
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Modules,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.Modules,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Was die Erklärung einer Zugriffsverletzung über das Modul der Fehleradresse sagt (#1820).</summary>
@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
   Winapi.Windows,
   Winapi.PsAPI,
@@ -151,7 +152,7 @@ begin
     mModules := Snapshot(mProcess.ProcessId);
   end;
   Result := Default(TAtlasDebugModuleNote);
-  Result.Module := TAtlasDebugModuleMap.Resolve(AMessage, AFrames, mModules, Environment(mModules));
+  Result.Module := TAtlasDebugModulesSlot.Get.ResolveModule(AMessage, AFrames, mModules, Environment(mModules));
   Result.Known := Result.Module.Known;
   Result.Frames := AFrames;
   if Result.Module.OwnFrame >= 0 then

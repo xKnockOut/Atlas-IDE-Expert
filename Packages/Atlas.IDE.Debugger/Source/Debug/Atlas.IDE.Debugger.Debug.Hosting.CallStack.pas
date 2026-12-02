@@ -25,7 +25,6 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.CallStackView,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -68,7 +67,7 @@ type
     FRun: TAtlasCallStackRunner;
     FOrigin: TAtlasCallStackOrigin;
     FMessage: TProc<string>;
-    FHistory: TAtlasDebugStackHistory;
+    FHistory: IAtlasDebugStackHistory;
     FStack: TAtlasDebugStackView;
     FPrevious: TAtlasDebugStackView;
     FHasPrevious: Boolean;
@@ -105,11 +104,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.CallStackParams,
-  Atlas.IDE.Debugger.Debug.CallStackFlow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
@@ -225,7 +223,7 @@ begin
     mFrames) of
     TAtlasDebugStackRead.Wait:
       begin
-        if TAtlasCallStackFlow.Retry(FRetries, cRetries) then
+        if TAtlasDebugCallStackSlot.Get.RetryRead(FRetries, cRetries) then
         begin
           Schedule(TPhase.Read);
           Exit;
@@ -236,8 +234,8 @@ begin
       mFrames := nil;
   end;
   TAtlasIdeDebugSources.MarkFrames(mFrames);
-  FStack := TAtlasDebugStackView.FromFrames(mFrames);
-  FHasPrevious := FHistory.Previous(FStack.Key, FPrevious);
+  FStack := TAtlasDebugCallStackSlot.Get.StackFromFrames(mFrames);
+  FHasPrevious := FHistory.Previous(TAtlasDebugCallStackSlot.Get.StackKey(FStack), FPrevious);
   mFrame := ShownFrame;
   if Assigned(FOrigin) then
   begin
@@ -245,8 +243,8 @@ begin
   end;
   if FHasPrevious then
   begin
-    FStack.CompareWith(FPrevious);
-    FPrevious.CompareWith(FStack);
+    TAtlasDebugCallStackSlot.Get.CompareStacks(FStack, FPrevious);
+    TAtlasDebugCallStackSlot.Get.CompareStacks(FPrevious, FStack);
   end;
   mFrame.SetStack(FStack, FPrevious, FHasPrevious);
   Schedule(TPhase.Names);
@@ -258,7 +256,7 @@ var
   mFrame, mTarget, mRequest: Integer;
   mArguments: string;
 begin
-  mUnnamed := FStack.Unnamed(ShownFrame.Rows);
+  mUnnamed := TAtlasDebugCallStackSlot.Get.StackUnnamed(FStack, ShownFrame.Rows);
   if mUnnamed = nil then
   begin
     Schedule(TPhase.Values);
@@ -272,12 +270,12 @@ begin
     Schedule(TPhase.Names);
     Exit;
   end;
-  mArguments := TAtlasCallStackParams.Arguments(TLspSession.PathToUri(FStack.Entries[mTarget].Frame.FileName),
-    FStack.Entries[mTarget].Frame.Line - 1);
+  mArguments := TAtlasDebugCallStackSlot.Get.ParamArguments(
+    TLspSession.PathToUri(FStack.Entries[mTarget].Frame.FileName), FStack.Entries[mTarget].Frame.Line - 1);
   Inc(FRequest);
   mRequest := FRequest;
   FPhase := TPhase.Waiting;
-  if not FRun(TAtlasCallStackParams.cCommand, mArguments, cRequestTimeoutMs,
+  if not FRun(cAtlasCallStackParamsCommand, mArguments, cRequestTimeoutMs,
     procedure(AAnswer: string)
     begin
       TAtlasIdeDebugCallStack.Accept(mRequest, mTarget, AAnswer);
@@ -298,7 +296,7 @@ var
   mDeclared: TAtlasCallStackDeclaredList;
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if not TAtlasCallStackFlow.Accepts(ARequest, FRequest, FPhase = TPhase.Waiting, AFrame, FStack) then
+  if not TAtlasDebugCallStackSlot.Get.AcceptsParam(ARequest, FRequest, FPhase = TPhase.Waiting, AFrame, FStack) then
   begin
     Exit;
   end;
@@ -307,8 +305,8 @@ begin
     Schedule(TPhase.Idle);
     Exit;
   end;
-  if TAtlasCallStackParams.ReadAnswer(AAnswer, mRoutine, mDeclared) and
-    TAtlasCallStackParams.Combine(FStack.Entries[AFrame].Params, mDeclared, Pos('.', mRoutine) > 0) then
+  if TAtlasDebugCallStackSlot.Get.ReadParamAnswer(AAnswer, mRoutine, mDeclared) and
+    TAtlasDebugCallStackSlot.Get.CombineParams(FStack.Entries[AFrame].Params, mDeclared, Pos('.', mRoutine) > 0) then
   begin
     ShowUpdate;
   end;
@@ -321,7 +319,7 @@ var
   mValue: string;
 begin
   if not TAtlasSettings.Current.DebugCallStackWindowEvaluateParams or
-    not TAtlasCallStackFlow.NextParam(FStack, ShownFrame.Rows, mFrame, mParam) then
+    not TAtlasDebugCallStackSlot.Get.NextParam(FStack, ShownFrame.Rows, mFrame, mParam) then
   begin
     Schedule(TPhase.Idle);
     Exit;
@@ -344,7 +342,7 @@ var
 begin
   Result := '';
   mParam := FStack.Entries[AFrame].Params[AParam];
-  mExpression := TAtlasCallStackParams.ExpressionFor(mParam, AFrame = 0);
+  mExpression := TAtlasDebugCallStackSlot.Get.ParamExpression(mParam, AFrame = 0);
   TAtlasIdeDebugSession.BeginInternal;
   try
     if not TAtlasIdeDebugEvaluator.Evaluate(mExpression, TAtlasVisualizerEvaluation.Fields, cEvaluateTimeoutMs,
@@ -361,17 +359,18 @@ begin
     begin
       Exit;
     end;
-    if not TAtlasCallStackParams.IsStructure(mText) then
+    if not TAtlasDebugCallStackSlot.Get.IsStructure(mText) then
     begin
-      Result := TAtlasCallStackParams.ValueText(mText, TAtlasCallStackParams.IsStringType(mParam.TypeName));
+      Result := TAtlasDebugCallStackSlot.Get.ParamValueText(mText,
+        TAtlasDebugCallStackSlot.Get.IsStringType(mParam.TypeName));
       Exit;
     end;
     // Objekt: Klasse laut Deklaration und, falls vorhanden, das Namensfeld.
-    if TAtlasCallStackFlow.AsksName(mParam.Raw, AFrame) then
+    if TAtlasDebugCallStackSlot.Get.AsksName(mParam.Raw, AFrame) then
     begin
-      mName := TAtlasCallStackFlow.NameOf(TAtlasIdeDebugEvaluator.Evaluate(mExpression + '.Name',
+      mName := TAtlasDebugCallStackSlot.Get.NameOf(TAtlasIdeDebugEvaluator.Evaluate(mExpression + '.Name',
         TAtlasVisualizerEvaluation.Fields, cEvaluateTimeoutMs, mText), mText);
-      Result := TAtlasCallStackParams.ObjectText(mParam.TypeName, mName, mParam.Raw);
+      Result := TAtlasDebugCallStackSlot.Get.ParamObjectText(mParam.TypeName, mName, mParam.Raw);
     end;
   finally
     TAtlasIdeDebugSession.EndInternal;
@@ -415,8 +414,8 @@ begin
   end;
   if FHasPrevious then
   begin
-    FStack.CompareWith(FPrevious);
-    FPrevious.CompareWith(FStack);
+    TAtlasDebugCallStackSlot.Get.CompareStacks(FStack, FPrevious);
+    TAtlasDebugCallStackSlot.Get.CompareStacks(FPrevious, FStack);
   end;
   mFrame.UpdateStack(FStack, FPrevious);
 end;
@@ -438,7 +437,7 @@ end;
 
 class procedure TAtlasIdeDebugCallStack.OpenFrame(AIndex: Integer);
 begin
-  if not TAtlasCallStackFlow.CanOpen(FStack, AIndex) then
+  if not TAtlasDebugCallStackSlot.Get.CanOpenFrame(FStack, AIndex) then
   begin
     Exit;
   end;
@@ -492,7 +491,7 @@ begin
   end;
   if FHistory = nil then
   begin
-    FHistory := TAtlasDebugStackHistory.Create;
+    FHistory := TAtlasDebugCallStackSlot.Get.NewStackHistory();
   end;
   TAtlasIdeDebugCallStackWindow.Prepare;
   TAtlasIdeDebugCallStackWindow.OnFrame :=
@@ -519,7 +518,7 @@ begin
   Inc(FRequest);
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
-  FreeAndNil(FHistory);
+  FHistory := nil;
   TAtlasIdeDebugCallStackWindow.Release;
   FRun := nil;
   FMessage := nil;

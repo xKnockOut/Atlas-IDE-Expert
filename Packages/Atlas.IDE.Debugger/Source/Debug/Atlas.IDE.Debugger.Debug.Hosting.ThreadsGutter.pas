@@ -45,11 +45,12 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Zahlen ab hier zeigt das Zeichen als „9+“.</summary>
@@ -65,7 +66,7 @@ const
 /// <summary>Marke an ALine (0-basiert) von AFileName; -1 ohne.</summary>
 function MarkIndex(const AFileName: string; ALine: Integer): Integer;
 begin
-  Result := TAtlasIdeDebugThreadsInSource.Marks.IndexAt(AFileName, ALine + 1);
+  Result := TAtlasDebugThreadsSlot.Get.MarkIndexAt(TAtlasIdeDebugThreadsInSource.Marks, AFileName, ALine + 1);
 end;
 
 { TAtlasIdeDebugThreadsGutter }
@@ -92,7 +93,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeDebugThreadsInSource.Marks.HasFile(AFileName);
+  Result := TAtlasDebugThreadsSlot.Get.MarksHaveFile(TAtlasIdeDebugThreadsInSource.Marks, AFileName);
 end;
 
 function TAtlasIdeDebugThreadsGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;

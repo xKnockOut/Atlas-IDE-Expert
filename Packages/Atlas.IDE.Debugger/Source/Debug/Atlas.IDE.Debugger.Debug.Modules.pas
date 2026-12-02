@@ -16,59 +16,26 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Modules;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Einstufung eines Moduls: unbekannt, das Programm selbst, RTL/VCL, Windows, Fremdmodul.</summary>
-  TAtlasDebugModuleKind = (Unknown, ProgramFile, Runtime, OperatingSystem, Foreign);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugModuleKind = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleKind;
 
-  TAtlasDebugLoadedModule = record
-    /// <summary>Dateiname ohne Pfad (vcl290.bpl).</summary>
-    Name: string;
-    /// <summary>Vollständiger Pfad; '' = nur der Name ist bekannt.</summary>
-    FileName: string;
-    Base: UInt64;
-    /// <summary>Größe im Speicher; 0 = Bereich unbekannt.</summary>
-    Size: UInt64;
-    class function Create(const AFileName: string; ABase, ASize: UInt64): TAtlasDebugLoadedModule; static;
-    function Contains(AAddress: UInt64): Boolean;
-  end;
+  TAtlasDebugLoadedModule = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugLoadedModule;
 
-  TAtlasDebugModuleList = TArray<TAtlasDebugLoadedModule>;
+  TAtlasDebugModuleList = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleList;
 
-  /// <summary>Wo das Programm und die Installationen liegen (für die Einstufung).</summary>
-  TAtlasDebugModuleEnvironment = record
-    /// <summary>Hauptmodul des Prozesses (vollständiger Pfad oder Name).</summary>
-    ProgramFile: string;
-    /// <summary>Ordner der Delphi-Installation ($(BDS)); '' = unbekannt.</summary>
-    BdsDir: string;
-    /// <summary>Windows-Ordner; '' = unbekannt.</summary>
-    WindowsDir: string;
-  end;
+  TAtlasDebugModuleEnvironment = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleEnvironment;
 
-  /// <summary>Was die Meldung einer Zugriffsverletzung über den Ort des Fehlers sagt.</summary>
-  TAtlasDebugFault = record
-    CodeAddressKnown: Boolean;
-    /// <summary>Adresse des Codes, der zugegriffen hat.</summary>
-    CodeAddress: UInt64;
-    /// <summary>Modul laut Meldung der RTL; '' ohne.</summary>
-    ModuleName: string;
+  TAtlasDebugFault = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugFault;
+
+  /// <summary>Logik zu TAtlasDebugFault (der Record steht im Vertrag).</summary>
+  TAtlasDebugFaultHelper = record helper for TAtlasDebugFault
     class function Parse(const AMessage: string): TAtlasDebugFault; static;
   end;
 
-  TAtlasDebugFaultModule = record
-    Known: Boolean;
-    Name: string;
-    FileName: string;
-    Kind: TAtlasDebugModuleKind;
-    /// <summary>Fremdmodul, und am Fehler steht kein Quelltext.</summary>
-    NoDebugInfo: Boolean;
-    /// <summary>Index des letzten durchlaufenen eigenen Rahmens mit Quelltext (von oben der erste); -1 ohne.
-    /// </summary>
-    OwnFrame: Integer;
-  end;
+  TAtlasDebugFaultModule = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugFaultModule;
 
   TAtlasDebugModuleMap = record
   public
@@ -204,77 +171,6 @@ begin
   end;
   mProgramName := LowerName(ExtractFileName(StringReplace(AProgramFile, '/', '\', [rfReplaceAll])));
   Result := LowerName(AModule.Name) = mProgramName;
-end;
-
-
-{ TAtlasDebugLoadedModule }
-
-class function TAtlasDebugLoadedModule.Create(const AFileName: string; ABase, ASize: UInt64): TAtlasDebugLoadedModule;
-begin
-  Result.FileName := AFileName;
-  Result.Name := ExtractFileName(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
-  Result.Base := ABase;
-  Result.Size := ASize;
-end;
-
-function TAtlasDebugLoadedModule.Contains(AAddress: UInt64): Boolean;
-begin
-  Result := (Size > 0) and (AAddress >= Base) and (AAddress - Base < Size);
-end;
-
-{ TAtlasDebugFault }
-
-class function TAtlasDebugFault.Parse(const AMessage: string): TAtlasDebugFault;
-const
-  // Wörter vor der Adresse des Codes, deutsch und englisch; „Adresse“ bzw. „address“ darf fehlen (Debugger).
-  cIntros: array[0..1] of string = ('zugriffsverletzung bei', 'access violation at');
-  cAddressWords: array[0..1] of string = ('adresse', 'address');
-  cModuleIntros: array[0..1] of string = ('in modul ''', 'in module ''');
-var
-  mText, mWord: string;
-  mAt, mEnd: Integer;
-begin
-  Result := Default(TAtlasDebugFault);
-  mText := LowerCase(AMessage);
-  for mWord in cIntros do
-  begin
-    mAt := Pos(mWord, mText);
-    if mAt = 0 then
-    begin
-      Continue;
-    end;
-    mAt := mAt + Length(mWord);
-    while (mAt <= Length(mText)) and (mText[mAt] = ' ') do
-    begin
-      Inc(mAt);
-    end;
-    if Copy(mText, mAt, Length(cAddressWords[0])) = cAddressWords[0] then
-    begin
-      Inc(mAt, Length(cAddressWords[0]));
-    end
-    else if Copy(mText, mAt, Length(cAddressWords[1])) = cAddressWords[1] then
-    begin
-      Inc(mAt, Length(cAddressWords[1]));
-    end;
-    Result.CodeAddressKnown := ReadHexAt(AMessage, mAt, Result.CodeAddress);
-    Break;
-  end;
-  for mWord in cModuleIntros do
-  begin
-    mAt := Pos(mWord, mText);
-    if mAt = 0 then
-    begin
-      Continue;
-    end;
-    mAt := mAt + Length(mWord);
-    mEnd := mAt;
-    while (mEnd <= Length(AMessage)) and (AMessage[mEnd] <> '''') do
-    begin
-      Inc(mEnd);
-    end;
-    Result.ModuleName := Trim(Copy(AMessage, mAt, mEnd - mAt));
-    Break;
-  end;
 end;
 
 { TAtlasDebugModuleMap }
@@ -497,6 +393,61 @@ begin
   Result.Kind := Classify(mModule, AEnvironment);
   Result.NoDebugInfo := (Result.Kind = TAtlasDebugModuleKind.Foreign) and
     ((Length(AFrames) = 0) or not AFrames[0].HasSource);
+end;
+
+{ TAtlasDebugFaultHelper }
+
+class function TAtlasDebugFaultHelper.Parse(const AMessage: string): TAtlasDebugFault;
+const
+  // Wörter vor der Adresse des Codes, deutsch und englisch; „Adresse“ bzw. „address“ darf fehlen (Debugger).
+  cIntros: array[0..1] of string = ('zugriffsverletzung bei', 'access violation at');
+  cAddressWords: array[0..1] of string = ('adresse', 'address');
+  cModuleIntros: array[0..1] of string = ('in modul ''', 'in module ''');
+var
+  mText, mWord: string;
+  mAt, mEnd: Integer;
+begin
+  Result := Default(TAtlasDebugFault);
+  mText := LowerCase(AMessage);
+  for mWord in cIntros do
+  begin
+    mAt := Pos(mWord, mText);
+    if mAt = 0 then
+    begin
+      Continue;
+    end;
+    mAt := mAt + Length(mWord);
+    while (mAt <= Length(mText)) and (mText[mAt] = ' ') do
+    begin
+      Inc(mAt);
+    end;
+    if Copy(mText, mAt, Length(cAddressWords[0])) = cAddressWords[0] then
+    begin
+      Inc(mAt, Length(cAddressWords[0]));
+    end
+    else if Copy(mText, mAt, Length(cAddressWords[1])) = cAddressWords[1] then
+    begin
+      Inc(mAt, Length(cAddressWords[1]));
+    end;
+    Result.CodeAddressKnown := ReadHexAt(AMessage, mAt, Result.CodeAddress);
+    Break;
+  end;
+  for mWord in cModuleIntros do
+  begin
+    mAt := Pos(mWord, mText);
+    if mAt = 0 then
+    begin
+      Continue;
+    end;
+    mAt := mAt + Length(mWord);
+    mEnd := mAt;
+    while (mEnd <= Length(AMessage)) and (AMessage[mEnd] <> '''') do
+    begin
+      Inc(mEnd);
+    end;
+    Result.ModuleName := Trim(Copy(AMessage, mAt, mEnd - mAt));
+    Break;
+  end;
 end;
 
 end.

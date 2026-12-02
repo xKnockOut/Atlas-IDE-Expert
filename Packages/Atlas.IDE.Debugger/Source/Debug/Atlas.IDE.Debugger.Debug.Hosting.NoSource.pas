@@ -23,12 +23,12 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Debugger.Debug.NoSource,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
   TAtlasIdeDebugNoSource = class
@@ -78,6 +78,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.Types,
   System.IOUtils,
   Vcl.FileCtrl,
@@ -85,7 +86,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Debugger.Debug.NoSourceFlow,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
@@ -106,7 +106,7 @@ const
 procedure TAtlasIdeDebugNoSource.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   // Mit „Nur eigener Code“ übernimmt #578 die Schritte; dann nur Exceptions.
-  if not TAtlasNoSourceFlow.Watches(TAtlasSettings.Current.DebugNoSourcePage, FReturning,
+  if not TAtlasDebugNoSourceSlot.Get.Watches(TAtlasSettings.Current.DebugNoSourcePage, FReturning,
     AStop = TAtlasDebugStop.Paused, TAtlasSettings.Current.DebugJustMyCode) then
   begin
     Exit;
@@ -241,17 +241,17 @@ begin
     Exit;
   end;
   mFacts := TAtlasIdeNoSourceFacts.Collect(AFrames[0].Header);
-  if TAtlasNoSourceFlow.Ignored(mFacts, TAtlasSettings.Current.DebugNoSourceIgnoredUnits) then
+  if TAtlasDebugNoSourceSlot.Get.Ignored(mFacts, TAtlasSettings.Current.DebugNoSourceIgnoredUnits) then
   begin
     Exit;
   end;
-  Show(mFacts, TAtlasNoSourceFlow.HasOwnFrame(AFrames));
+  Show(mFacts, TAtlasDebugNoSourceSlot.Get.HasOwnFrame(AFrames));
 end;
 
 class procedure TAtlasIdeDebugNoSource.Returned(const AFrames: TAtlasDebugFrames);
 begin
   // „Zurück zum eigenen Code“: weiter, bis der oberste Rahmen eigener Code ist.
-  if not TAtlasNoSourceFlow.KeepsReturning(AFrames, FReturns, cMaxReturns) then
+  if not TAtlasDebugNoSourceSlot.Get.KeepsReturning(AFrames, FReturns, cMaxReturns) then
   begin
     FReturning := False;
     Exit;
@@ -270,8 +270,8 @@ var
 begin
   mUnknown := TAtlasSteppingStrings.Text(TAtlasSteppingTextId.NoSourceUnknown);
   Result := TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourcePlace,
-    [TAtlasNoSourceFlow.OrUnknown(AFacts.Place.Module,
-    mUnknown), TAtlasNoSourceFlow.OrUnknown(AFacts.Place.Address, mUnknown)]);
+    [TAtlasDebugNoSourceSlot.Get.OrUnknown(AFacts.Place.Module,
+    mUnknown), TAtlasDebugNoSourceSlot.Get.OrUnknown(AFacts.Place.Address, mUnknown)]);
   if AFacts.UnitName <> '' then
   begin
     Result := Result + ' · ' + TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceUnit, [AFacts.UnitName]);
@@ -284,7 +284,7 @@ var
   mPoint: TPoint;
 begin
   FFacts := AFacts;
-  mReason := TAtlasNoSource.Decide(AFacts);
+  mReason := TAtlasDebugNoSourceSlot.Get.Decide(AFacts);
   if FPopup = nil then
   begin
     FPopup := TAtlasNoSourcePopup.Create(nil);
@@ -308,7 +308,7 @@ begin
   FPopup.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
   FPopup.ShowFor(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceTitle, [AFacts.Place.Routine]),
     PlaceText(AFacts),
-    TAtlasNoSourcePopup.ReasonText(mReason), TAtlasNoSource.Ways(mReason, AHasOwnFrame,
+    TAtlasNoSourcePopup.ReasonText(mReason), TAtlasDebugNoSourceSlot.Get.WaysFor(mReason, AHasOwnFrame,
     SameText(TAtlasIdeDebugSession.LaunchConfiguration, cDebugConfiguration)),
     (AFacts.UnitName <> '') or (AFacts.Place.Module <> ''), mPoint);
 end;
@@ -317,7 +317,7 @@ class procedure TAtlasIdeDebugNoSource.FindSource;
 var
   mFolder, mName, mFile: string;
 begin
-  mName := TAtlasNoSourceFlow.SourceName(FFacts);
+  mName := TAtlasDebugNoSourceSlot.Get.SourceName(FFacts);
   mFolder := ExtractFileDir(FFacts.PasPath);
   if not SelectDirectory(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceFindTitle, [mName]), '', mFolder) then
   begin
@@ -339,13 +339,13 @@ var
   mNext: TAtlasPluginSettings;
   mUnit: string;
 begin
-  mUnit := TAtlasNoSourceFlow.IgnoreName(FFacts);
+  mUnit := TAtlasDebugNoSourceSlot.Get.IgnoreName(FFacts);
   if mUnit = '' then
   begin
     Exit;
   end;
   mNext := TAtlasSettings.Stored;
-  mNext.DebugNoSourceIgnoredUnits := TAtlasNoSource.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
+  mNext.DebugNoSourceIgnoredUnits := TAtlasDebugNoSourceSlot.Get.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
   TAtlasSettings.Update(mNext);
   Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceIgnored, [mUnit]));
 end;

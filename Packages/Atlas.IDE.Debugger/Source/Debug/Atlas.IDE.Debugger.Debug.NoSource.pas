@@ -17,44 +17,24 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasNoSourceReason = (DebugDcusOff, NoDebugInfo, DcuOnly, NotInSearchPath, SystemCode);
-  TAtlasNoSourceWay = (EnableDebugDcus, ReturnToOwnCode, FindSource, KeepCpu);
-  {$SCOPEDENUMS OFF}
-  TAtlasNoSourceWays = set of TAtlasNoSourceWay;
+  TAtlasNoSourceReason = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceReason;
+  TAtlasNoSourceWay = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceWay;
+  TAtlasNoSourceWays = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceWays;
 
-  /// <summary>Ort ohne Quelltext aus der Kopfzeile eines Rahmens.</summary>
-  TAtlasNoSourcePlace = record
-    /// <summary>Adresse ohne Doppelpunkt ("76F3A2B0"); '' ohne.</summary>
-    Address: string;
-    /// <summary>Erster Teil vor dem Punkt, wenn die Zeile mit einer Adresse beginnt ("KERNELBASE"); '' sonst.
-    /// </summary>
-    Module: string;
-    /// <summary>Routine ohne Parameter und Versatz ("System.SysUtils.FormatFloat").</summary>
-    Routine: string;
+  TAtlasNoSourcePlace = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourcePlace;
+
+  /// <summary>Logik zu TAtlasNoSourcePlace (der Record steht im Vertrag).</summary>
+  TAtlasNoSourcePlaceHelper = record helper for TAtlasNoSourcePlace
     class function Parse(const AHeader: string): TAtlasNoSourcePlace; static;
     /// <summary>Mögliche Units der Routine, die längste zuerst; ohne Punkt keine.</summary>
     function UnitCandidates: TArray<string>;
   end;
 
-  TAtlasNoSourceFacts = record
-    Place: TAtlasNoSourcePlace;
-    /// <summary>Gefundene Unit (aus UnitCandidates); '' ohne.</summary>
-    UnitName: string;
-    DcuPath: string;
-    PasPath: string;
-    /// <summary>Modul liegt im Windows-Ordner (System32 usw.).</summary>
-    SystemModule: Boolean;
-    /// <summary>DCU stammt aus der Bibliothek von Delphi (RTL, VCL …).</summary>
-    LibraryUnit: Boolean;
-    /// <summary>DCC_DebugDCUs beim Start.</summary>
-    DebugDcus: Boolean;
-    /// <summary>Quelltext schaltet die Debug-Informationen ab ({$D-}).</summary>
-    DebugInfoOff: Boolean;
-  end;
+  TAtlasNoSourceFacts = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceFacts;
 
   TAtlasNoSource = record
   public const
@@ -96,48 +76,6 @@ const
   cAddressPattern = '^:?([0-9A-Fa-f]{6,16})\s+';
   /// <summary>Schalter D bzw. DEBUGINFO aus in einer Direktive.</summary>
   cDebugOffPattern = '\{\$(?:[A-Z]+[+-]\s*,\s*)*(?:D-|DEBUGINFO\s+OFF)';
-
-{ TAtlasNoSourcePlace }
-
-class function TAtlasNoSourcePlace.Parse(const AHeader: string): TAtlasNoSourcePlace;
-var
-  mText: string;
-  mMatch: TMatch;
-  mParen, mDot: Integer;
-begin
-  Result := Default(TAtlasNoSourcePlace);
-  mText := Trim(AHeader);
-  mMatch := TRegEx.Match(mText, cAddressPattern);
-  if mMatch.Success then
-  begin
-    Result.Address := UpperCase(mMatch.Groups[1].Value);
-    mText := Trim(Copy(mText, mMatch.Length + 1, MaxInt));
-  end;
-  mParen := Pos('(', mText);
-  if mParen > 0 then
-  begin
-    mText := Copy(mText, 1, mParen - 1);
-  end;
-  Result.Routine := Trim(TRegEx.Replace(mText, cOffsetPattern, ''));
-  mDot := Pos('.', Result.Routine);
-  if (Result.Address <> '') and (mDot > 1) then
-  begin
-    Result.Module := Copy(Result.Routine, 1, mDot - 1);
-  end;
-end;
-
-function TAtlasNoSourcePlace.UnitCandidates: TArray<string>;
-var
-  mParts: TArray<string>;
-  mCount: Integer;
-begin
-  Result := nil;
-  mParts := Routine.Split(['.']);
-  for mCount := Length(mParts) - 1 downto 1 do
-  begin
-    Result := Result + [string.Join('.', mParts, 0, mCount)];
-  end;
-end;
 
 { TAtlasNoSource }
 
@@ -276,6 +214,48 @@ begin
     Exit(string.Join('; ', Units(AList)));
   end;
   Result := string.Join('; ', Units(AList) + [Trim(AUnit)]);
+end;
+
+{ TAtlasNoSourcePlaceHelper }
+
+class function TAtlasNoSourcePlaceHelper.Parse(const AHeader: string): TAtlasNoSourcePlace;
+var
+  mText: string;
+  mMatch: TMatch;
+  mParen, mDot: Integer;
+begin
+  Result := Default(TAtlasNoSourcePlace);
+  mText := Trim(AHeader);
+  mMatch := TRegEx.Match(mText, cAddressPattern);
+  if mMatch.Success then
+  begin
+    Result.Address := UpperCase(mMatch.Groups[1].Value);
+    mText := Trim(Copy(mText, mMatch.Length + 1, MaxInt));
+  end;
+  mParen := Pos('(', mText);
+  if mParen > 0 then
+  begin
+    mText := Copy(mText, 1, mParen - 1);
+  end;
+  Result.Routine := Trim(TRegEx.Replace(mText, cOffsetPattern, ''));
+  mDot := Pos('.', Result.Routine);
+  if (Result.Address <> '') and (mDot > 1) then
+  begin
+    Result.Module := Copy(Result.Routine, 1, mDot - 1);
+  end;
+end;
+
+function TAtlasNoSourcePlaceHelper.UnitCandidates: TArray<string>;
+var
+  mParts: TArray<string>;
+  mCount: Integer;
+begin
+  Result := nil;
+  mParts := Routine.Split(['.']);
+  for mCount := Length(mParts) - 1 downto 1 do
+  begin
+    Result := Result + [string.Join('.', mParts, 0, mCount)];
+  end;
 end;
 
 end.

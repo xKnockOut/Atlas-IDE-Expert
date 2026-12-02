@@ -144,7 +144,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -158,7 +157,8 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 { TAtlasIdeDebugInlineValues.TEvents }
 
@@ -236,7 +236,7 @@ begin
   FEvaluator.Cancel;
   FDeferred.Name := '';
   // Antworten noch laufender Anfragen verwerfen.
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   if AForget then
   begin
     FValues.Reset;
@@ -267,7 +267,7 @@ begin
     Exit;
   end;
   FValues.SetUnavailable(TAtlasIdeDebugUnavailable.InlineCaption, TAtlasIdeDebugUnavailable.Patterns);
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -302,7 +302,8 @@ begin
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
   // LLDB liefert den Stapel bzw. die IDE öffnet die Datei des Halts erst gleich danach.
-  case FProgress.Locate(mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+    mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cRetryTicks;
@@ -344,7 +345,7 @@ begin
   mLine := FLine;
   mSession.Sync(mFileName, FText);
   FWorkers.Prune;
-  mRequest := FProgress.NextRequest;
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -384,7 +385,7 @@ end;
 procedure TAtlasIdeDebugInlineValues.Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if not FProgress.Accepts(ARequest) then
+  if not TAtlasDebugStopProgressSlot.Get.StopAccepts(FProgress, ARequest) then
   begin
     Exit;
   end;

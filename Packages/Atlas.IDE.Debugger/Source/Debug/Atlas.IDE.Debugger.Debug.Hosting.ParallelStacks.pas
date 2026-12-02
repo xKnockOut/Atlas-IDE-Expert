@@ -19,12 +19,11 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   Vcl.Menus,
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugParallelStacks = class
@@ -77,6 +76,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
@@ -84,7 +84,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow,
-  Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
@@ -235,8 +234,9 @@ begin
   begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
-  FTree := TAtlasDebugStackTree.Build(FStacks, mCurrent,
-    TAtlasDebugStackTree.ParseRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines), mFrame.Filter);
+  FTree := TAtlasDebugThreadsSlot.Get.BuildStackTree(FStacks, mCurrent,
+    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines),
+      mFrame.Filter);
   mFrame.SetTree(FStacks, FTree, AStatus);
 end;
 
@@ -275,7 +275,7 @@ begin
   end;
   // Markierte Threads (#852) oben und mit ⚑.
   mFlagged := TAtlasIdeDebugThreadsInSource.Flagged;
-  mThreads := TAtlasDebugThreadMarks.Ordered(FStacks, FTree.Nodes[ANode].Threads, mFlagged);
+  mThreads := TAtlasDebugThreadsSlot.Get.OrderedThreads(FStacks, FTree.Nodes[ANode].Threads, mFlagged);
   if Length(mThreads) = 1 then
   begin
     if AFlag then

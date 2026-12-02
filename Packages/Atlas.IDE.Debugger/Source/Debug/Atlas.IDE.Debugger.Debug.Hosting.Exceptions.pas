@@ -40,17 +40,13 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.IgnoreList,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionCapture,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Gerade aufgenommener Halt wegen einer Exception (für #578 und #783).</summary>
@@ -99,7 +95,7 @@ type
     end;
   private class var
     FTicker: TTicker;
-    FHistory: TAtlasDebugExceptionHistory;
+    FHistory: IAtlasDebugExceptionHistory;
     FIgnore: TAtlasDebugIgnoreList;
     FListener: IAtlasDebugListener;
     FDialog: TAtlasIdeExceptionDialog;
@@ -144,7 +140,7 @@ type
     /// Liefert die Kennung für RemoveExceptionHandler; 0, wenn AHandler fehlt.</summary>
     class function AddExceptionHandler(const AHandler: TAtlasDebugExceptionEvent): Integer; static;
     class procedure RemoveExceptionHandler(AHandle: Integer); static;
-    class function History: TAtlasDebugExceptionHistory; static;
+    class function History: IAtlasDebugExceptionHistory; static;
     class procedure SaveIgnoreList(const AList: TAtlasDebugIgnoreList); static;
     /// <summary>Den erkannten Dialog des aktuellen Halts mit „Anhalten“ schließen (#783: Leiste statt Dialog).
     /// </summary>
@@ -165,6 +161,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.IOUtils,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
@@ -172,7 +169,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
@@ -196,11 +192,12 @@ begin
   mThread := TAtlasIdeDebugSession.StoppedThread;
   mProcess := TAtlasIdeDebugSession.Process;
   try
-    if (mThread <> nil) and TAtlasDebugExceptionText.Parse(mThread.GetStatusString, AClass, AMessage) then
+    if (mThread <> nil) and TAtlasDebugExceptionsSlot.Get.ParseStatus(mThread.GetStatusString, AClass, AMessage) then
     begin
       mSource := 'Thread';
     end
-    else if (mProcess <> nil) and TAtlasDebugExceptionText.Parse(mProcess.GetStatusString, AClass, AMessage) then
+    else if (mProcess <> nil) and TAtlasDebugExceptionsSlot.Get.ParseStatus(mProcess.GetStatusString, AClass,
+      AMessage) then
     begin
       mSource := 'Prozess';
     end;
@@ -239,7 +236,7 @@ begin
   TAtlasIdeExceptionRules.SessionStarted;
   FDialog.NewSession;
   FStatusLogged := False;
-  FCapture.State.Reset;
+  TAtlasDebugExceptionsSlot.Get.ResetCapture(FCapture.State);
   TAtlasIdeDebugSources.Clear;
   RefreshWindow;
   ArmDialog;
@@ -269,7 +266,7 @@ begin
   // Weiter ohne Dialog (etwa F9 im Dialog): mit dem Bekannten aufnehmen.
   if FCapture.State.HasPending then
   begin
-    FCapture.State.Force;
+    TAtlasDebugExceptionsSlot.Get.ForceCapture(FCapture.State);
     FDialog.Cancel;
     FRetry.Enabled := False;
     Finish;
@@ -298,18 +295,18 @@ begin
   // Ein noch offener Halt (kein Dialog, kein Weiterlaufen dazwischen) zuerst abschließen.
   if FCapture.State.HasPending then
   begin
-    FCapture.State.Force;
+    TAtlasDebugExceptionsSlot.Get.ForceCapture(FCapture.State);
     Finish;
   end;
   StatusTexts(FStatusLogged, mExceptionClass, mMessage);
-  mExceptionClass := TAtlasDebugCapture.ClassOrFallback(mExceptionClass, AFault,
+  mExceptionClass := TAtlasDebugExceptionsSlot.Get.ClassOrFallback(mExceptionClass, AFault,
     TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsFault),
     TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsUnknownClass));
   FCapture.Pending := Default(TAtlasDebugExceptionStop);
   FCapture.Pending.Stop := TAtlasIdeDebugSession.StopCount;
   FCapture.Pending.Exception := TAtlasDebugException.Create(Now, mExceptionClass, mMessage, mThread.GetOSThreadID,
     TAtlasIdeDebugSession.ThreadName(mThread));
-  FCapture.State.Open;
+  TAtlasDebugExceptionsSlot.Get.OpenCapture(FCapture.State);
   ReadStack;
   FDialog.Watch(DialogFound, DialogTimeout);
 end;
@@ -325,7 +322,7 @@ begin
   end;
   if FCapture.State.HasPending then
   begin
-    FCapture.State.Force;
+    TAtlasDebugExceptionsSlot.Get.ForceCapture(FCapture.State);
     Finish;
   end;
   // Die Session zählt diesen Halt erst, wenn die IDE ihren Dialog geschlossen hat: Nummer vorwegnehmen.
@@ -334,7 +331,7 @@ begin
   FCapture.Pending.Stop := FCapture.State.EarlyStop;
   FCapture.Pending.Exception := TAtlasDebugException.Create(Now, AScan.ExceptionClass, AScan.Message,
     mThread.GetOSThreadID, TAtlasIdeDebugSession.ThreadName(mThread));
-  FCapture.State.Open;
+  TAtlasDebugExceptionsSlot.Get.OpenCapture(FCapture.State);
   ReadStack;
   // Der Dialog ist schon erkannt (FDialog kennt seine Knöpfe): kein neues Watch, das ihn vergäße.
   DialogFound(AScan);
@@ -363,7 +360,7 @@ begin
   case TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, mFrames) of
     TAtlasDebugStackRead.Wait:
       begin
-        if FCapture.State.RetryStack(cStackRetries) then
+        if TAtlasDebugExceptionsSlot.Get.RetryCaptureStack(FCapture.State, cStackRetries) then
         begin
           FRetry.Enabled := True;
           Exit;
@@ -374,7 +371,7 @@ begin
         // Pfade auflösen, eigenen Code markieren (#578); mit debug.justMyCode ist der Ort der erste eigene Rahmen.
         TAtlasIdeDebugSources.MarkFrames(mFrames);
         FCapture.Pending.Frames := mFrames;
-        TAtlasDebugCapture.ApplyFrames(FCapture.Pending.Exception, mFrames,
+        TAtlasDebugExceptionsSlot.Get.ApplyFrames(FCapture.Pending.Exception, mFrames,
           TAtlasSettings.Current.DebugJustMyCode);
       end;
   end;
@@ -418,16 +415,18 @@ end;
 function AutoOf(const AIgnore: TAtlasDebugIgnoreList; const AStop: TAtlasDebugExceptionStop): TAtlasDebugAutoContinue;
 var
   mAction: TAtlasExceptionAction;
+  mRules: TAtlasDebugExceptionRulesLogic;
 begin
   // Klasse bzw. Ort auf der Ignorier-Liste: Dialog mit „Fortsetzen“ schließen und nur zählen.
-  Result := TAtlasDebugBannerRules.AutoContinue(AIgnore.IgnoresClass(AStop.Exception.ExceptionClass),
-    AIgnore.IgnoresLocation(TAtlasIdeDebugSession.LaunchProject, AStop.Exception.ExceptionClass,
+  mRules := TAtlasDebugExceptionRulesSlot.Get;
+  Result := TAtlasDebugExceptionBarSlot.Get.AutoContinue(mRules.IgnoresClass(AIgnore, AStop.Exception.ExceptionClass),
+    mRules.IgnoresLocation(AIgnore, TAtlasIdeDebugSession.LaunchProject, AStop.Exception.ExceptionClass,
     AStop.Exception.FileName, AStop.Exception.Line), TAtlasIdeDebugExceptions.LocationsActive);
   // Regeln gehen vor (persönliche, dann die des Projekts); ihr Ort ist der erste eigene Rahmen.
   if TAtlasIdeExceptionRules.Decide(AIgnore.Rules, TAtlasExceptionFacts.Create(AStop.Exception.ExceptionClass,
-    AStop.Exception.Message, TAtlasExceptionRules.OwnRoutine(AStop.Frames)), mAction) then
+    AStop.Exception.Message, TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AStop.Frames)), mAction) then
   begin
-    Result := TAtlasDebugBannerRules.WithRule(Result, True, mAction);
+    Result := TAtlasDebugExceptionBarSlot.Get.WithRule(Result, True, mAction);
   end;
 end;
 
@@ -438,14 +437,14 @@ var
   mHandlers: TArray<TAtlasDebugExceptionHandler>;
   mAuto: TAtlasDebugAutoContinue;
 begin
-  if not FCapture.State.Take then
+  if not TAtlasDebugExceptionsSlot.Get.TakeCapture(FCapture.State) then
   begin
     Exit;
   end;
   mDone := FCapture.Pending;
   mAuto := AutoOf(FIgnore, mDone);
   // Ohne erkannten Dialog (keiner erschienen oder nicht lesbar) steht der Prozess nur: direkt fortsetzen.
-  case TAtlasDebugCapture.Resume(mAuto, mDone.Dialog.HasException) of
+  case TAtlasDebugExceptionsSlot.Get.ResumeOf(mAuto, mDone.Dialog.HasException) of
     TAtlasDebugCaptureResume.ByDialog:
       mDone.Continued := mDone.Dialog.CanContinue and FDialog.ContinueFound;
     TAtlasDebugCaptureResume.ByProcess:
@@ -546,7 +545,7 @@ begin
   AFrame.Hooks.Copy :=
     procedure(AException: TAtlasDebugException)
     begin
-      Clipboard.AsText := AException.CopyText;
+      Clipboard.AsText := TAtlasDebugExceptionsSlot.Get.ExceptionCopyText(AException);
     end;
   AFrame.Hooks.IgnoreClass :=
     procedure(AClass: string; AIgnore: Boolean)
@@ -588,11 +587,11 @@ begin
   mList := FIgnore;
   if AIgnore then
   begin
-    mChanged := mList.AddClass(AClass);
+    mChanged := TAtlasDebugExceptionRulesSlot.Get.AddIgnoredClass(mList, AClass);
   end
   else
   begin
-    mChanged := mList.RemoveClass(AClass);
+    mChanged := TAtlasDebugExceptionRulesSlot.Get.RemoveIgnoredClass(mList, AClass);
   end;
   if not mChanged then
   begin
@@ -617,9 +616,9 @@ begin
   FMessage := AMessage;
   if FHistory = nil then
   begin
-    FHistory := TAtlasDebugExceptionHistory.Create;
+    FHistory := TAtlasDebugExceptionsSlot.Get.NewHistory();
   end;
-  FIgnore := TAtlasDebugIgnoreList.Load(Folder);
+  FIgnore := TAtlasDebugExceptionRulesSlot.Get.LoadIgnoreList(Folder);
   TAtlasIdeExceptionRules.Bind(RuleStore);
   if FDialog = nil then
   begin
@@ -660,12 +659,12 @@ begin
   FListener := nil;
   TAtlasIdeExceptionRules.Bind(Default(TAtlasExceptionRuleStore));
   FHandlers.Items := nil;
-  FCapture.State.Reset;
+  TAtlasDebugExceptionsSlot.Get.ResetCapture(FCapture.State);
   TAtlasIdeDebugExceptionsWindow.Release;
   FreeAndNil(FRetry);
   FreeAndNil(FTicker);
   FreeAndNil(FDialog);
-  FreeAndNil(FHistory);
+  FHistory := nil;
   TAtlasIdeDebugSources.Release;
   FMessage := nil;
 end;
@@ -744,7 +743,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugExceptions.History: TAtlasDebugExceptionHistory;
+class function TAtlasIdeDebugExceptions.History: IAtlasDebugExceptionHistory;
 begin
   Result := FHistory;
 end;
@@ -752,7 +751,7 @@ end;
 class procedure TAtlasIdeDebugExceptions.SaveIgnoreList(const AList: TAtlasDebugIgnoreList);
 begin
   FIgnore := AList;
-  TAtlasDebugIgnoreList.Save(Folder, FIgnore);
+  TAtlasDebugExceptionRulesSlot.Get.SaveIgnoreList(Folder, FIgnore);
   RefreshWindow;
 end;
 
@@ -781,8 +780,8 @@ var
   mList: TAtlasDebugIgnoreList;
 begin
   mList := FIgnore;
-  Result := TAtlasDebugCapture.CanIgnoreLocation(AProject, AFileName, ALine) and
-    mList.AddLocation(AProject, AClass, AFileName, ALine);
+  Result := TAtlasDebugExceptionsSlot.Get.CanIgnoreLocation(AProject, AFileName, ALine) and
+    TAtlasDebugExceptionRulesSlot.Get.AddIgnoredLocation(mList, AProject, AClass, AFileName, ALine);
   if not Result then
   begin
     Exit;

@@ -7,20 +7,18 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.WhyHere,
-  Atlas.IDE.Debugger.Debug.Forecast;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Klick auf den Text einer Zeile: nichts, Rückfrage zu den Aufrufen, Menü der Vorhersage.</summary>
-  TAtlasWhyHereClick = (None, Calls, Forecast);
+  TAtlasWhyHereClick = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereClick;
 
   TAtlasWhyHereFlow = class
   public
     /// <summary>Nächster Teil zum Auswerten: erst „Warum bin ich hier?“ (AWhy), dann die Vorhersage
     /// (AForecast, AIsForecast = True). False, wenn nichts mehr aussteht.</summary>
-    class function NextOf(AWhy: TAtlasWhyHere; AForecast: TAtlasForecast; out ARef: TAtlasWhyHereRef;
+    class function NextOf(const AWhy: IAtlasWhyHere; const AForecast: IAtlasForecast; out ARef: TAtlasWhyHereRef;
       out AIsForecast: Boolean): Boolean; static;
     /// <summary>Text am Zeilenende: „Warum bin ich hier?“, dann die Vorhersage; '' ohne beide.</summary>
     class function LineText(const AWhyText, AForecastText: string): string; static;
@@ -35,8 +33,8 @@ uses
 
 { TAtlasWhyHereFlow }
 
-class function TAtlasWhyHereFlow.NextOf(AWhy: TAtlasWhyHere; AForecast: TAtlasForecast; out ARef: TAtlasWhyHereRef;
-  out AIsForecast: Boolean): Boolean;
+class function TAtlasWhyHereFlow.NextOf(const AWhy: IAtlasWhyHere; const AForecast: IAtlasForecast;
+  out ARef: TAtlasWhyHereRef; out AIsForecast: Boolean): Boolean;
 begin
   AIsForecast := False;
   Result := AWhy.NextPending(ARef);

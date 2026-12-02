@@ -100,8 +100,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeMethodBreakpoints.TListener }
 

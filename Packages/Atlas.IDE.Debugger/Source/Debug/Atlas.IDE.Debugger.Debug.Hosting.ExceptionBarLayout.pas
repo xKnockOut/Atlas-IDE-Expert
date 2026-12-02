@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionBarLayout;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout;
 
 // Aufteilung der Exception-Leiste (#783, #865) ohne VCL: welche Zeilen sie
 // hat, wie hoch sie ist und wo ihre Knöpfe und die anklickbare Ortszeile
@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 const
   /// <summary>Knöpfe der letzten Zeile der Leiste in Reihenfolge.</summary>

@@ -27,9 +27,9 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Knöpfe unter der Liste.</summary>
@@ -96,6 +96,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
 
@@ -223,7 +224,8 @@ begin
     mPlace := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesAnywhere);
   end;
   mMessage := ARule.Message;
-  if ARule.HasMessage and (ARule.MessageMatch = TAtlasMessageMatch.NotMatches) then
+  if TAtlasDebugExceptionRulesSlot.Get.RuleHasMessage(ARule)
+    and (ARule.MessageMatch = TAtlasMessageMatch.NotMatches) then
   begin
     mMessage := TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesNotMessage, [ARule.Message]);
   end;
@@ -254,7 +256,7 @@ begin
     FList.Items.Clear;
     for mRule in FRules do
     begin
-      mCells := Cells(mRule, FHits.CountOf(mRule.Key));
+      mCells := Cells(mRule, FHits.CountOf(TAtlasDebugExceptionRulesSlot.Get.RuleKey(mRule)));
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
       for mCell := 1 to High(mCells) do
@@ -380,7 +382,7 @@ var
 begin
   mIndex := Selected;
   Result := (ATarget <> mIndex) and SameGroup(mIndex, ATarget) and
-    TAtlasExceptionRules.MoveRule(FRules, mIndex, ATarget - mIndex);
+    TAtlasDebugExceptionRulesSlot.Get.MoveRule(FRules, mIndex, ATarget - mIndex);
   if Result then
   begin
     Fill;

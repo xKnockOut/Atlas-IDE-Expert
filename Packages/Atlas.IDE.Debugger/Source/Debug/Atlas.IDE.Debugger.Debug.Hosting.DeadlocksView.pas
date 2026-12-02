@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Deadlocks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasDebugWaitTexts = class
@@ -30,7 +30,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Logic;
@@ -130,7 +129,7 @@ var
   mFrame: TAtlasDebugFrame;
   mPlace: string;
 begin
-  mJump := AReport.Stacks[AIndex].JumpFrame;
+  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(AReport.Stacks[AIndex]);
   if mJump < 0 then
   begin
     Exit(TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsThreadItemNoPlace,
@@ -153,7 +152,7 @@ begin
     TAtlasDebugDeadlockKind.MainWaitsForSynchronize:
       begin
         mWhere := '';
-        if AReport.MainInThreadDestructor then
+        if TAtlasDebugThreadsSlot.Get.MainInThreadDestructor(AReport) then
         begin
           mWhere := TAtlasThreadsStrings.Text(TAtlasThreadsTextId.DebugWaitsInDestructor);
         end;

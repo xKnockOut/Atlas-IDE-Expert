@@ -126,8 +126,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.ToolsApi.Files.Service;
 
 const
   cHistoryWhat = 'debug reattach';

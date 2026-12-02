@@ -787,6 +787,7 @@ Atlas.IDE.Debugger.Debug.ParallelWatch.Tests
 Atlas.IDE.Debugger.Debug.CallStackParams.Tests
 Atlas.IDE.Debugger.Debug.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
+Atlas.IDE.Debugger.Debug.Composition.Session.Tests
 Atlas.IDE.Debugger.Debug.Composition.Leaks.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
@@ -973,7 +974,7 @@ Atlas.IDE.Debugger.Debug.BreakpointSetFlow.Tests
 Atlas.IDE.Debugger.Debug.StepIntoJump.Tests
 Atlas.IDE.Debugger.Debug.UnavailableNote.Tests
 Atlas.IDE.Debugger.Debug.ExceptionBarFlow.Tests
-Atlas.IDE.Debugger.Debug.ExceptionBarLayout.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.Tests
 Atlas.IDE.Debugger.Debug.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.MethodGroupFlow.Tests

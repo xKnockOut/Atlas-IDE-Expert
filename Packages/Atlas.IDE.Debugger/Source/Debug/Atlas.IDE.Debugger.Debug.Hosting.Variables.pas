@@ -133,7 +133,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -143,7 +142,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
 function Frame: TAtlasDebugVariablesFrame;

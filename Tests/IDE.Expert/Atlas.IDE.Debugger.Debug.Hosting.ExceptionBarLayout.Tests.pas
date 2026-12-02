@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionBarLayout.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.Tests;
 
 // Tests für die Aufteilung der Exception-Leiste (#783, #865) ohne VCL: Zeilen mit und ohne Erklärung, Knöpfe
 // nebeneinander und nur, wenn die Info sie anbietet, anklickbare Ortszeile nur mit Datei, Auslösen nur vorhandener
@@ -38,7 +38,7 @@ uses
   System.Types,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.ExceptionBarLayout;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout;
 
 /// <summary>Jede Beschriftung 50 Pixel breit.</summary>
 function FixedWidth: TAtlasDebugBarTextWidth;

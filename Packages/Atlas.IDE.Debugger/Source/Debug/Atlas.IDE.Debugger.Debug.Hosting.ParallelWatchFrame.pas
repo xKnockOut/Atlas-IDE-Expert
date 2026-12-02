@@ -95,9 +95,9 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Dialogs,
-  Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 {$R *.dfm}
 

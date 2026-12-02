@@ -16,12 +16,12 @@ uses
   System.Types,
   Vcl.Menus,
   ToolsAPI.Editor,
-  Atlas.IDE.Debugger.Debug.Forecast;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
   TAtlasIdeDebugForecast = class
   private
-    FForecast: TAtlasForecast;
+    FForecast: IAtlasForecast;
     /// <summary>Für diese Sitzung abgeschaltet (Menü am Hinweis).</summary>
     FOff: Boolean;
     FMenu: TPopupMenu;
@@ -46,15 +46,15 @@ type
     procedure PaintDimmed(const ARect: TRect; const AContext: INTACodeEditorPaintContext);
     /// <summary>Menü am Hinweis an APoint (Bildschirm).</summary>
     procedure ShowMenu(const APoint: TPoint);
-    property Model: TAtlasForecast read FForecast;
+    property Model: IAtlasForecast read FForecast;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
@@ -77,13 +77,13 @@ end;
 constructor TAtlasIdeDebugForecast.Create;
 begin
   inherited Create;
-  FForecast := TAtlasForecast.Create;
+  FForecast := TAtlasDebugWhyHereSlot.Get.NewForecast();
 end;
 
 destructor TAtlasIdeDebugForecast.Destroy;
 begin
   FreeAndNil(FMenu);
-  FreeAndNil(FForecast);
+  FForecast := nil;
   inherited Destroy;
 end;
 
@@ -104,7 +104,7 @@ end;
 
 class function TAtlasIdeDebugForecast.Arguments(const AUri: string; ALine: Integer): string;
 begin
-  Result := TAtlasForecast.Arguments(AUri, ALine, TAtlasSettings.Current.DebugPredictLines);
+  Result := TAtlasDebugWhyHereSlot.Get.ForecastArguments(AUri, ALine, TAtlasSettings.Current.DebugPredictLines);
 end;
 
 function TAtlasIdeDebugForecast.Wanted: Boolean;
@@ -117,7 +117,8 @@ var
   mBlocks: TAtlasWhyHereBlocks;
   mBranches: TArray<TAtlasForecastBranches>;
 begin
-  Result := Wanted and TAtlasForecast.ReadAnswerText(AAnswer, mBlocks, mBranches) and (Length(mBlocks) > 0);
+  Result := Wanted and TAtlasDebugWhyHereSlot.Get.ForecastReadAnswerText(AAnswer, mBlocks, mBranches)
+    and (Length(mBlocks) > 0);
   if Result then
   begin
     FForecast.Start(AFileName, mBlocks, mBranches);

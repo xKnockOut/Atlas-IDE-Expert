@@ -18,9 +18,8 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ParallelStacks,
-  Atlas.Vcl.Forms.FillFrame;
+  Atlas.Vcl.Forms.FillFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasDebugParallelStacksFrame = class(TAtlasFillFrame)

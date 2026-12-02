@@ -6,8 +6,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ParallelStacks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasParallelStacksTexts = class

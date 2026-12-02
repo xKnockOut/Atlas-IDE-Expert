@@ -95,9 +95,9 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.ToolsApi.Editor.Navigation,
@@ -196,7 +196,7 @@ begin
         Exit;
       end;
   end;
-  if not TAtlasDebugOwnCode.ShouldReturn(TAtlasSettings.Current.DebugJustMyCode, FStepping, mFrames,
+  if not TAtlasDebugCallStackSlot.Get.ShouldReturn(TAtlasSettings.Current.DebugJustMyCode, FStepping, mFrames,
     FReturns) then
   begin
     FStepping := False;
@@ -275,7 +275,7 @@ class procedure TAtlasIdeDebugOwnCode.JumpTo(const AFrames: TAtlasDebugFrames);
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasDebugOwnCode.JumpIndex(AFrames, TAtlasSettings.Current.DebugJustMyCode);
+  mIndex := TAtlasDebugCallStackSlot.Get.JumpIndex(AFrames, TAtlasSettings.Current.DebugJustMyCode);
   if mIndex < 0 then
   begin
     Exit;

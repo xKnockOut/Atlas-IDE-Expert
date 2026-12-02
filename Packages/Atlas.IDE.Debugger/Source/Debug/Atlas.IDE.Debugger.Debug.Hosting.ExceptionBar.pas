@@ -4,7 +4,7 @@
 // Exception-Verlauf auf (#517: Klasse und Meldung aus dem Dialog der IDE,
 // Aufrufstapel, Ignorier-Liste) und meldet sich dort als Empfänger jedes
 // aufgenommenen Halts an.
-//   - Ersetzen: In Delphi 12 und 13 (TAtlasDebugBannerRules.KnownIdeVersion)
+//   - Ersetzen: In Delphi 12 und 13 (TAtlasDebugExceptionBarSlot.Get.KnownIdeVersion)
 //     schließt Atlas den erkannten Exception-Dialog über seinen Knopf
 //     „Anhalten“; der Prozess bleibt stehen, und statt des Dialogs steht die
 //     Leiste oben im Editor. Einen Code-Hook in die IDE (wie GExperts) setzt
@@ -46,14 +46,13 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasIdeDebugExceptionBar = class
@@ -152,9 +151,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionBarFlow,
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Clipbrd,
@@ -227,7 +225,7 @@ end;
 function TAtlasIdeDebugExceptionBar.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
   Result := (FBar <> nil) and FBar.Visible and (AShift = []) and
-    (TAtlasExceptionBarFlow.KeyOf(AKey) <> TAtlasBarKey.None) and
+    (TAtlasDebugExceptionBarSlot.Get.BarKeyOf(AKey) <> TAtlasBarKey.None) and
     (Screen.ActiveCustomForm <> nil) and (Screen.ActiveCustomForm = GetParentForm(FBar));
 end;
 
@@ -237,7 +235,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasExceptionBarFlow.KeyOf(AKey) = TAtlasBarKey.Continue then
+  if TAtlasDebugExceptionBarSlot.Get.BarKeyOf(AKey) = TAtlasBarKey.Continue then
   begin
     FBar.Trigger(TAtlasDebugBarAction.Continue);
   end
@@ -279,7 +277,7 @@ begin
   begin
     Exit;
   end;
-  mMode := TAtlasDebugBannerRules.Mode(True, KnownVersion, FIdeDialog, AStop.Dialog);
+  mMode := TAtlasDebugExceptionBarSlot.Get.BannerMode(True, KnownVersion, FIdeDialog, AStop.Dialog);
   if mMode = TAtlasDebugBannerMode.Off then
   begin
     Exit;
@@ -300,7 +298,7 @@ class procedure TAtlasIdeDebugExceptionBar.CheckShow;
 begin
   // Weitergelaufen, neuer Halt, Sitzung zu oder zu lange gewartet: keine Leiste. Erst wenn kein Dialog mehr
   // offen ist und die IDE ihren Ort gezeigt hat (zwei ruhige Takte).
-  case TAtlasExceptionBarFlow.WaitStep(FHasPending and (TAtlasIdeDebugSession.StopCount = FPending.Stop) and
+  case TAtlasDebugExceptionBarSlot.Get.WaitStep(FHasPending and (TAtlasIdeDebugSession.StopCount = FPending.Stop) and
     (TAtlasIdeDebugSession.StoppedThread <> nil), TThread.GetTickCount64 - FPendingSince, cShowWaitMs,
     Application.ModalLevel > 0, FQuiet) of
     TAtlasBarWait.Drop:
@@ -326,11 +324,11 @@ begin
   FShown := FPending.Exception;
   // Zähler aus dem Verlauf (gleiche Klasse an gleicher Stelle in dieser Sitzung).
   if (TAtlasIdeDebugExceptions.History <> nil) and
-    TAtlasIdeDebugExceptions.History.TryFind(FShown.Key, mFound) then
+    TAtlasIdeDebugExceptions.History.TryFind(TAtlasDebugExceptionsSlot.Get.ExceptionKey(FShown), mFound) then
   begin
     FShown.Count := mFound.Count;
   end;
-  FShownInfo := TAtlasDebugBannerRules.Info(FShown, TAtlasSettings.Current.DebugJustMyCode,
+  FShownInfo := TAtlasDebugExceptionBarSlot.Get.BannerInfo(FShown, TAtlasSettings.Current.DebugJustMyCode,
     TAtlasIdeDebugSession.LaunchProject, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread),
     TAtlasSettings.Current.DebugExceptionBannerIgnoreAtLocation);
   FShownInfo.CanCreateTest := CreateTestOffered;
@@ -426,7 +424,7 @@ begin
         ResumeProcess;
       end;
     TAtlasDebugBarAction.Copy:
-      Clipboard.AsText := FShown.CopyText;
+      Clipboard.AsText := TAtlasDebugExceptionsSlot.Get.ExceptionCopyText(FShown);
     TAtlasDebugBarAction.Open:
       OpenLocation(FShownInfo);
     TAtlasDebugBarAction.WhereAssigned, TAtlasDebugBarAction.Evaluate, TAtlasDebugBarAction.CopyExplanation:
@@ -524,7 +522,8 @@ begin
     function(const AScan: TAtlasDebugDialogScan): Boolean
     begin
       Result := TAtlasSettings.Current.DebugExceptionBanner and
-        (TAtlasDebugBannerRules.Mode(True, KnownVersion, FIdeDialog, AScan) = TAtlasDebugBannerMode.Replace);
+        (TAtlasDebugExceptionBarSlot.Get.BannerMode(True, KnownVersion, FIdeDialog,
+          AScan) = TAtlasDebugBannerMode.Replace);
     end);
   if FListener = nil then
   begin
@@ -591,7 +590,7 @@ begin
   else if FBar <> nil then
   begin
     // debug.exceptionBanner.ignoreAtLocation: Knopf an oder aus.
-    FShownInfo.CanIgnoreLocation := TAtlasExceptionBarFlow.CanIgnoreLocation(
+    FShownInfo.CanIgnoreLocation := TAtlasDebugExceptionBarSlot.Get.BarCanIgnoreLocation(
       TAtlasSettings.Current.DebugExceptionBannerIgnoreAtLocation, TAtlasIdeDebugSession.LaunchProject,
       FShownInfo.HasLocation);
     FShownInfo.CanCreateTest := CreateTestOffered;
@@ -639,7 +638,7 @@ end;
 
 class function TAtlasIdeDebugExceptionBar.KnownVersion: Boolean;
 begin
-  Result := TAtlasDebugBannerRules.KnownIdeVersion(CompilerVersion);
+  Result := TAtlasDebugExceptionBarSlot.Get.KnownIdeVersion(CompilerVersion);
 end;
 
 class function TAtlasIdeDebugExceptionBar.Visible: Boolean;
@@ -660,7 +659,7 @@ end;
 class function TAtlasIdeDebugExceptionBar.Covers(AStop: Integer): Boolean;
 begin
   Result := Started and TAtlasSettings.Current.DebugExceptionBanner and
-    TAtlasExceptionBarFlow.Covers(Visible, FShownStop, FHasPending, FPending.Stop, AStop);
+    TAtlasDebugExceptionBarSlot.Get.Covers(Visible, FShownStop, FHasPending, FPending.Stop, AStop);
 end;
 
 class procedure TAtlasIdeDebugExceptionBar.SetExplanationHandler(const AHandler: TProc<TAtlasDebugBarAction>);

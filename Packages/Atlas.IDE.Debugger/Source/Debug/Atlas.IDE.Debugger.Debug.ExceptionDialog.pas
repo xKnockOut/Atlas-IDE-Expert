@@ -16,24 +16,13 @@
 
 interface
 
-type
-  {$SCOPEDENUMS ON}
-  TAtlasDebugDialogButton = (Other, BreakButton, ContinueButton);
-  {$SCOPEDENUMS OFF}
+uses
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
-  TAtlasDebugDialogScan = record
-    /// <summary>Text des Dialogs mit der Exception; '' wenn keiner passt.</summary>
-    Text: string;
-    ExceptionClass: string;
-    Message: string;
-    /// <summary>Index des Knopfs „Anhalten“ bzw. „Fortsetzen“ in den übergebenen Knöpfen; -1 ohne.</summary>
-    BreakIndex: Integer;
-    ContinueIndex: Integer;
-    /// <summary>Text mit Klasse gefunden.</summary>
-    function HasException: Boolean;
-    /// <summary>Exception-Dialog mit beiden Knöpfen: Atlas darf ihn mit „Fortsetzen“ schließen.</summary>
-    function CanContinue: Boolean;
-  end;
+type
+  TAtlasDebugDialogButton = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugDialogButton;
+
+  TAtlasDebugDialogScan = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugDialogScan;
 
   TAtlasDebugExceptionDialog = record
   public
@@ -57,18 +46,6 @@ begin
   begin
     Result := Trim(Copy(Result, 1, Pos('(', Result) - 1));
   end;
-end;
-
-{ TAtlasDebugDialogScan }
-
-function TAtlasDebugDialogScan.HasException: Boolean;
-begin
-  Result := ExceptionClass <> '';
-end;
-
-function TAtlasDebugDialogScan.CanContinue: Boolean;
-begin
-  Result := HasException and (BreakIndex >= 0) and (ContinueIndex >= 0);
 end;
 
 { TAtlasDebugExceptionDialog }

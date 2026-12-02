@@ -15,7 +15,7 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.Deadlocks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugDeadlocks = class
@@ -53,9 +53,9 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Threads,
   Atlas.UI.Results.Items,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.ResultsWindow,
@@ -102,7 +102,7 @@ begin
   mPending := TAtlasIdeDebugThreads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
   Inc(FRetries);
   Result := (not mPending) or (FRetries > cRetries);
-  FReport := TAtlasDebugWaitReport.Analyze(mStacks);
+  FReport := TAtlasDebugThreadsSlot.Get.AnalyzeWaits(mStacks);
 end;
 
 class procedure TAtlasIdeDebugDeadlocks.Show;
@@ -168,7 +168,7 @@ begin
     Exit;
   end;
   TAtlasIdeDebugThreads.Select(FReport.Stacks[mIndex].ThreadId);
-  mJump := FReport.Stacks[mIndex].JumpFrame;
+  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(FReport.Stacks[mIndex]);
   if mJump >= 0 then
   begin
     TAtlasIdeNavigation.MarkLine(FReport.Stacks[mIndex].Frames[mJump].FileName,

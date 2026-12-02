@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts;
 
 // Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen für
-// TAtlasNoSource.Decide.
+// TAtlasDebugNoSourceSlot.Get.Decide.
 // - Ordner: gemerkte Ordner des Projekts (Quelltext suchen …), Suchpfad des
 //   Projekts, Bibliothekspfad der IDE (mit $(…) wie die IDE), dazu
 //   $(BDS)\source mit Unterordnern für die PAS der Bibliothek.
@@ -16,8 +16,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.NoSource,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
   TAtlasIdeNoSourceFacts = class
@@ -42,6 +42,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.IOUtils,
   System.Classes,
   ToolsAPI,
@@ -52,8 +53,7 @@ uses
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.Text.Files;
 
 const
   cFoldersWhat = 'debug source folders';
@@ -200,7 +200,7 @@ begin
     if TFile.GetSize(AFileName) <= cMaxSourceBytes then
     begin
       mText := TFile.ReadAllText(AFileName, TEncoding.UTF8);
-      Result := TAtlasNoSource.DebugInfoOff(mText);
+      Result := TAtlasDebugNoSourceSlot.Get.DebugInfoOff(mText);
     end;
   except
     // Nicht lesbar: kein Befund.
@@ -221,17 +221,17 @@ var
   mLibrary: string;
 begin
   Result := Default(TAtlasNoSourceFacts);
-  mPlace := TAtlasNoSourcePlace.Parse(AHeader);
+  mPlace := TAtlasDebugNoSourceSlot.Get.ParsePlace(AHeader);
   Result.Place := mPlace;
   Result.SystemModule := IsSystemModule(mPlace.Module);
   if Result.SystemModule then
   begin
     Exit;
   end;
-  TAtlasNoSource.Locate(mPlace, Folders, FileExistsFunc(), Result);
+  TAtlasDebugNoSourceSlot.Get.Locate(mPlace, Folders, FileExistsFunc(), Result);
   mLibrary := LibraryFolder;
   Result.LibraryUnit := (Result.DcuPath <> '') and (mLibrary <> '') and
-    TAtlasNoSource.IsUnder(Result.DcuPath, [mLibrary]);
+    TAtlasDebugNoSourceSlot.Get.IsUnder(Result.DcuPath, [mLibrary]);
   if Result.LibraryUnit and (Result.PasPath = '') then
   begin
     Result.PasPath := FindLibrarySource(Result.UnitName);

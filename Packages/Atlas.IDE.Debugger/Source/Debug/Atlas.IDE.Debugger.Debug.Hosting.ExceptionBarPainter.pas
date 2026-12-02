@@ -22,8 +22,8 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.ExceptionBarLayout;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Ein Zeichenvorgang der Leiste: für ein Paint anlegen, zeichnen, freigeben.</summary>
