@@ -75,7 +75,7 @@ implementation
 
 uses
   Atlas.Core.Generate.FileTemplates,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Generate.NewFile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,

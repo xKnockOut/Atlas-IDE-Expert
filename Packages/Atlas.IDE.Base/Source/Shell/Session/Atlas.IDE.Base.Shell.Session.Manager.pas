@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager;
+﻿unit Atlas.IDE.Base.Shell.Session.Manager;
 
 // Code Insight-Manager für Delphi in RAD Studio. Die IDE ruft ihn direkt auf; er fragt Atlas über eine
 // eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover, GetHintText), Browse (Strg+Klick, GotoDefinition), Help
@@ -18,9 +18,9 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.CodeInsight.Manager.State,
-  Atlas.IDE.CodeInsight.Manager.Editors,
-  Atlas.IDE.CodeInsight.Manager.Crashes;
+  Atlas.IDE.Base.Shell.Session.State,
+  Atlas.IDE.Base.Shell.Session.Editors,
+  Atlas.IDE.Base.Shell.Session.Crashes;
 
 type
   TAtlasCodeInsightManager = class(TAtlasCodeInsightCrashes, IOTACodeInsightManager, IOTACodeInsightManager90,
@@ -88,7 +88,7 @@ type
 implementation
 
 uses
-  Atlas.Core.CodeInsight.Plan,
+  Atlas.IDE.Base.Core.Session.Plan,
   Winapi.Windows,
   System.JSON,
   Atlas.Plugin.Lsp.Client,
@@ -96,12 +96,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.CodeInsight.Manager.Queries,
-  Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Base.Shell.Session.Queries,
+  Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Localization.Language;
@@ -157,7 +157,7 @@ begin
   inherited Create(AAdapters);
   // Gemeinsamer Pufferstand für Probleme und Inlay-Hints.
   TAtlasEditorSnapshots.Install;
-  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideProblemsAt);
+  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.Editors);
   // Strg+Klick im mitlaufenden Kopf springt über den Manager (#2935).
   if Assigned(FAdapters.ProvideDefinitionJump) then
   begin
@@ -218,7 +218,7 @@ end;
 
 class function TAtlasCodeInsightManager.OwnTooltip: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.HoverTooltip;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.HoverTooltip;
 end;
 
 procedure TAtlasCodeInsightManager.JumpToDefinition(const AFileName: string; ALine, ACharacter: Integer);
@@ -575,7 +575,7 @@ begin
     Exit;
   end;
   Diagnose(Format('GetHintText(%d, %d) aufgerufen', [HintLine, HintCol]));
-  if TAtlasIdeSettings.Current.HoverTooltip then
+  if TAtlasSettings.Current.HoverTooltip then
   begin
     Exit;
   end;
@@ -701,6 +701,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Manager', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Manager', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

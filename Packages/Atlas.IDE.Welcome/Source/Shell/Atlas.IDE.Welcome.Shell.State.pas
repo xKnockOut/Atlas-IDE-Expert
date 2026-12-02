@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.State;
 

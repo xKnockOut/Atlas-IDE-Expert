@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Foundation.KeyBindings,
   Atlas.IDE.Base.Foundation.ModuleContributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.ElementHelp.Hosting.Keys,

@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Base.Core.Session.Sources,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Problems.RuleActions,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Localization.Strings;
 
 const

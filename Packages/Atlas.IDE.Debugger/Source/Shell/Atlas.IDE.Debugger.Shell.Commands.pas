@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,

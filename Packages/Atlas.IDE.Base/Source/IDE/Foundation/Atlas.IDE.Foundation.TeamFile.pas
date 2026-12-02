@@ -101,9 +101,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Foundation.Settings,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.OpenWatch;
 
 const

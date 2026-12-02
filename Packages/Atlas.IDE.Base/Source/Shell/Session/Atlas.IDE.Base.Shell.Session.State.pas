@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.State;
+﻿unit Atlas.IDE.Base.Shell.Session.State;
 
 // Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
 // Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
@@ -19,7 +19,8 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.IDE.CodeInsight.Manager.Editors;
+  Atlas.Plugin.Projects.Contract,
+  Atlas.IDE.Base.Shell.Session.Editors;
 
 type
   /// <summary>Adapter des Kerns, eingesetzt von der Kompositionswurzel.</summary>
@@ -28,8 +29,11 @@ type
     /// EOSError aus.</summary>
     NewServer: TFunc<string, string, TAtlasLspConnect, IAtlasLspServer>;
     NewFolderWatcher: TFunc<TAtlasWatchedChanges, IAtlasFolderWatcher>;
-    /// <summary>Probleme an einer Stelle als IAtlasProblemsAt anmelden (#2935); nil = nicht.</summary>
-    ProvideProblemsAt: TAtlasProblemsAtProvider;
+    /// <summary>Probleme (#398), Code-Metriken (#66) und deren Anmeldung als IAtlasProblemsAt (#2935).</summary>
+    Editors: TAtlasEditorSessionParts;
+    /// <summary>Projekte der Gruppe mit Konfiguration, Plattform und Optionen, das aktive zuerst (#396, #648);
+    /// nur im Hauptthread. Ohne meldet die Sitzung keine Projektkontexte.</summary>
+    ProjectContexts: TFunc<TArray<TAtlasProjectContext>>;
     /// <summary>Sprung zur Definition als IAtlasDefinitionJump anmelden (#2935); nil = nicht.</summary>
     ProvideDefinitionJump: TAtlasDefinitionJumpProvider;
   end;
@@ -128,10 +132,10 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.CodeInsight.Manager.Paths,
+  Atlas.IDE.Base.Core.Session.Paths,
   ToolsAPI;
 
 var

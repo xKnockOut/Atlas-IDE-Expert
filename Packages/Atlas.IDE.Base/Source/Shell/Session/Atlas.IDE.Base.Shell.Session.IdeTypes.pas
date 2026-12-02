@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.IdeTypes;
+﻿unit Atlas.IDE.Base.Shell.Session.IdeTypes;
 
 // Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der Sitzung). Zwei Quellen:
 // - die RTTI jedes geladenen Packages (TRttiContext.GetPackages): alle öffentlichen Typen samt Unit, bei Klassen
@@ -35,7 +35,7 @@ uses
   System.Classes,
   System.Rtti,
   ToolsAPI,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeTypeCollector }

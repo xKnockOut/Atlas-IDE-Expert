@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Projects.Version,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Files;
 

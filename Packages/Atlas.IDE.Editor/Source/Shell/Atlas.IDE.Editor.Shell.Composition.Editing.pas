@@ -43,11 +43,11 @@ uses
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.CodeEdits,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.EditorCommands,
   Atlas.ToolsApi.Windows.Messages;

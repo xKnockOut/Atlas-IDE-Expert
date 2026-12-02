@@ -28,7 +28,7 @@ uses
   System.Types,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.EditorServices.WorkspaceEdit,

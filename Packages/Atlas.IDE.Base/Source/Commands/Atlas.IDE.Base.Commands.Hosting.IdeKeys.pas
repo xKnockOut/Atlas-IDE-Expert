@@ -127,7 +127,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyStroke,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.IDE.Base.Commands.Hosting.Services;
 
 { TAtlasIdeKeyBinding.TBinding }
