@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 // Plätze der Logik für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
-// Anweisung, Daten-, Objekt- und Ereignishaltepunkte) (#3093). Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
+// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093). Wie in
+// Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
 // diese Namen zugreifen.
 
 interface
@@ -18,7 +19,9 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Contract.EventBreak;
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
   /// <summary>Logik der Prüfung der Haltepunkte.</summary>
@@ -43,6 +46,10 @@ type
   TAtlasDebugInstanceBreakpointSlot = TAtlasDebugLogic<TAtlasInstanceBreakpointLogic>;
   /// <summary>Logik des Anhaltens beim nächsten Ereignis.</summary>
   TAtlasDebugEventBreakSlot = TAtlasDebugLogic<TAtlasEventBreakLogic>;
+  /// <summary>Logik der Anker an Haltepunkten.</summary>
+  TAtlasDebugBreakpointAnchorsSlot = TAtlasDebugLogic<TAtlasBreakpointAnchorsLogic>;
+  /// <summary>Logik der Haltepunktsätze.</summary>
+  TAtlasDebugBreakpointSetsSlot = TAtlasDebugLogic<TAtlasBreakpointSetsLogic>;
 
 implementation
 

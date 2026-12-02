@@ -25,89 +25,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Plugin.Editor.MethodAnchor;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
-  /// <summary>Eigenschaften eines Quelltext-Haltepunkts, wie die IDE sie kennt.</summary>
-  TAtlasBreakpointProps = record
-    Enabled: Boolean;
-    Condition: string;
-    PassCount: Integer;
-    Group: string;
-    DoBreak: Boolean;
-    LogMessage: string;
-    EvalExpression: string;
-    LogResult: Boolean;
-    EnableGroup: string;
-    DisableGroup: string;
-    HandleExceptions: Boolean;
-    IgnoreExceptions: Boolean;
-    StackFrames: Integer;
-    /// <summary>Vorgabe der IDE: an, hält, Ergebnis protokollieren.</summary>
-    class function Default: TAtlasBreakpointProps; static;
-  end;
-
-  TAtlasBreakpointSetEntry = record
-    /// <summary>Vollständiger Pfad.</summary>
-    FileName: string;
-    Anchor: TAtlasMethodAnchor;
-    Props: TAtlasBreakpointProps;
-  end;
-
-  TAtlasBreakpointSetEntries = TArray<TAtlasBreakpointSetEntry>;
-
-  TAtlasBreakpointSet = record
-    Name: string;
-    /// <summary>Gekoppelter Branch (Git) bzw. Pfad (SVN); '' ohne.</summary>
-    Branch: string;
-    Entries: TAtlasBreakpointSetEntries;
-  end;
-
-  TAtlasBreakpointSetList = TArray<TAtlasBreakpointSet>;
-
-  /// <summary>Quelltext-Haltepunkt der IDE für den Plan.</summary>
-  TAtlasBreakpointPlace = record
-    FileName: string;
-    /// <summary>0-basiert.</summary>
-    Line: Integer;
-    Enabled: Boolean;
-    class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasBreakpointPlace; static;
-  end;
-
-  TAtlasBreakpointPlaces = TArray<TAtlasBreakpointPlace>;
-
-  /// <summary>Eintrag eines Satzes mit der Zeile im aktuellen Text.</summary>
-  TAtlasResolvedBreakpoint = record
-    Entry: TAtlasBreakpointSetEntry;
-    /// <summary>Gefundene Zeile (0-basiert); bei Orphaned die bisherige.</summary>
-    Line: Integer;
-    Match: TAtlasLineMatch;
-    function Found: Boolean;
-  end;
-
-  TAtlasResolvedBreakpoints = TArray<TAtlasResolvedBreakpoint>;
-
-  /// <summary>Text einer Datei (Editor oder Platte); False, wenn sie nicht lesbar ist.</summary>
-  TAtlasBreakpointTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Enable/Disable: Haltepunkt Index der IDE schalten; Create: Entry an Line anlegen; Missing: Entry
-  /// nicht gefunden.</summary>
-  TAtlasBreakpointSetActionKind = (Enable, Disable, Create, Missing);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasBreakpointSetAction = record
-    Kind: TAtlasBreakpointSetActionKind;
-    /// <summary>Index in den Haltepunkten der IDE (Enable, Disable), sonst -1.</summary>
-    Index: Integer;
-    Entry: TAtlasBreakpointSetEntry;
-    /// <summary>Zeile (0-basiert) für Create bzw. letzte bekannte für Missing.</summary>
-    Line: Integer;
-  end;
-
-  TAtlasBreakpointSetActions = TArray<TAtlasBreakpointSetAction>;
-
   TAtlasBreakpointSets = class
   public const
     cFormat = 1;
@@ -149,48 +69,14 @@ implementation
 uses
   System.JSON,
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Plugin.Editor.MethodAnchor;
 
 const
   cFolderName = '.atlas';
   cSetsName = 'breakpoints';
   cBadChars = '\/:*?"<>|';
-
-{ TAtlasBreakpointProps }
-
-class function TAtlasBreakpointProps.Default: TAtlasBreakpointProps;
-begin
-  Result.Enabled := True;
-  Result.Condition := '';
-  Result.PassCount := 0;
-  Result.Group := '';
-  Result.DoBreak := True;
-  Result.LogMessage := '';
-  Result.EvalExpression := '';
-  Result.LogResult := True;
-  Result.EnableGroup := '';
-  Result.DisableGroup := '';
-  Result.HandleExceptions := False;
-  Result.IgnoreExceptions := False;
-  Result.StackFrames := 0;
-end;
-
-{ TAtlasBreakpointPlace }
-
-class function TAtlasBreakpointPlace.Create(const AFileName: string; ALine: Integer;
-  AEnabled: Boolean): TAtlasBreakpointPlace;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Enabled := AEnabled;
-end;
-
-{ TAtlasResolvedBreakpoint }
-
-function TAtlasResolvedBreakpoint.Found: Boolean;
-begin
-  Result := Match <> TAtlasLineMatch.Orphaned;
-end;
 
 { TAtlasBreakpointSets }
 

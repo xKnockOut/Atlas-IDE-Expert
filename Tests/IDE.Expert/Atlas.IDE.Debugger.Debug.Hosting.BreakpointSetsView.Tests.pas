@@ -34,8 +34,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView,
+  Atlas.Tests.DebugLogic;
 
 function Sets: TAtlasBreakpointSetList;
 begin

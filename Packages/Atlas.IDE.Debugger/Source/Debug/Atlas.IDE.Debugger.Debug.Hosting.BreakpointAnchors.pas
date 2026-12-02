@@ -26,9 +26,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Editor.MethodAnchor,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.Plugin.Notifications.MessageSink;
 
 type
@@ -63,7 +61,7 @@ type
     class procedure Process; static;
     class procedure ProcessFile(const AFileName: string; const ALines: TArray<Integer>;
       var ABatch: TAtlasAnchorBatch); static;
-    class procedure FollowLine(const AFileName: string; ALine: Integer; const AText: TAtlasMethodAnchorText;
+    class procedure FollowLine(const AFileName: string; ALine: Integer; const AText: IAtlasAnchorText;
       AChanged, AExternal: Boolean; var ABatch: TAtlasAnchorBatch); static;
     class procedure KeepAnchors(const AFileName: string; const ALines: TArray<Integer>;
       var ABatch: TAtlasAnchorBatch); static;
@@ -105,7 +103,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 /// <summary>Quelltext-Haltepunkte der IDE je Datei (Schlüssel: Dateiname wie in der IDE), Zeilen ab 0.</summary>
 function BreakpointsByFile: TDictionary<string, TArray<Integer>>;
@@ -144,13 +143,6 @@ begin
   end;
 end;
 
-/// <summary>Anker der Zeile ALine im aktuellen Text von AFileName.</summary>
-function CaptureAt(const AFileName: string; ALine: Integer; const AText: TAtlasMethodAnchorText):
-  TAtlasAnchoredBreakpoint;
-begin
-  Result := TAtlasAnchoredBreakpoint.Create(AFileName, ALine, TAtlasMethodAnchors.Capture(AText, ALine));
-end;
-
 { TAtlasIdeBreakpointAnchors }
 
 class procedure TAtlasIdeBreakpointAnchors.Tick(Sender: TObject);
@@ -166,7 +158,7 @@ begin
       Load;
     end;
     Process;
-    if TAtlasBreakpointAnchorFlow.SaveDue(FDirty, TThread.GetTickCount64, FSavedAt, cSaveMs) then
+    if TAtlasDebugBreakpointAnchorsSlot.Get.SaveDue(FDirty, TThread.GetTickCount64, FSavedAt, cSaveMs) then
     begin
       Save;
     end;
@@ -204,7 +196,7 @@ class procedure TAtlasIdeBreakpointAnchors.ProcessFile(const AFileName: string; 
   var ABatch: TAtlasAnchorBatch);
 var
   mSource: string;
-  mText: TAtlasMethodAnchorText;
+  mText: IAtlasAnchorText;
   mSeen, mNow: TAtlasAnchorFileSeen;
   mKnown, mChanged, mExternal: Boolean;
   mLine: Integer;
@@ -219,15 +211,16 @@ begin
   mNow.Hash := THashBobJenkins.GetHashValue(mSource);
   mNow.Age := DiskAge(AFileName);
   mKnown := FFiles.TryGetValue(LowerCase(AFileName), mSeen);
-  mChanged := TAtlasBreakpointAnchorFlow.Changed(mKnown, mSeen, mNow.Hash);
+  mChanged := TAtlasDebugBreakpointAnchorsSlot.Get.Changed(mKnown, mSeen, mNow.Hash);
   if not NeedsWork(AFileName, ALines, mChanged) then
   begin
     KeepAnchors(AFileName, ALines, ABatch);
     Exit;
   end;
-  mText := TAtlasMethodAnchorText.Create(mSource);
+  mText := TAtlasDebugBreakpointAnchorsSlot.Get.NewText(mSource);
   mNow.LineCount := Length(mText.Lines);
-  mExternal := TAtlasBreakpointAnchors.IsExternal(mKnown, mKnown and (mSeen.Age <> mNow.Age), mSeen.LineCount,
+  mExternal := TAtlasDebugBreakpointAnchorsSlot.Get.IsExternal(mKnown, mKnown and (mSeen.Age <> mNow.Age),
+    mSeen.LineCount,
     mNow.LineCount);
   for mLine in ALines do
   begin
@@ -238,7 +231,7 @@ begin
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.FollowLine(const AFileName: string; ALine: Integer;
-  const AText: TAtlasMethodAnchorText; AChanged, AExternal: Boolean; var ABatch: TAtlasAnchorBatch);
+  const AText: IAtlasAnchorText; AChanged, AExternal: Boolean; var ABatch: TAtlasAnchorBatch);
 var
   mKey: string;
   mItem: TAtlasAnchoredBreakpoint;
@@ -247,14 +240,14 @@ var
   mResult: TAtlasAnchorResult;
   mOrphan: TAtlasAnchorOrphan;
 begin
-  mKey := TAtlasBreakpointAnchors.Key(AFileName, ALine);
+  mKey := TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, ALine);
   mHasAnchor := FAnchors.TryGetValue(mKey, mItem);
   mHasStored := not mHasAnchor and FStored.TryGetValue(mKey, mItem);
-  mCase := TAtlasBreakpointAnchorFlow.CaseOf(mHasAnchor, mHasStored, AChanged);
+  mCase := TAtlasDebugBreakpointAnchorsSlot.Get.CaseOf(mHasAnchor, mHasStored, AChanged);
   if mCase = TAtlasAnchorCase.Added then
   begin
     // Neuer Haltepunkt: Anker merken.
-    ABatch.Next.AddOrSetValue(mKey, CaptureAt(AFileName, ALine, AText));
+    ABatch.Next.AddOrSetValue(mKey, AText.Capture(AFileName, ALine));
     Exit;
   end;
   if mCase = TAtlasAnchorCase.Unchanged then
@@ -269,15 +262,15 @@ begin
     FStored.Remove(mKey);
   end;
   mItem.Line := ALine;
-  mResult := TAtlasBreakpointAnchors.Follow(AText, mItem);
-  case TAtlasBreakpointAnchorFlow.OutcomeOf(mResult.Step, AExternal, mCase = TAtlasAnchorCase.Stored) of
+  mResult := AText.Follow(mItem);
+  case TAtlasDebugBreakpointAnchorsSlot.Get.OutcomeOf(mResult.Step, AExternal, mCase = TAtlasAnchorCase.Stored) of
     TAtlasAnchorOutcome.Recapture:
-      ABatch.Next.AddOrSetValue(mKey, CaptureAt(AFileName, ALine, AText));
+      ABatch.Next.AddOrSetValue(mKey, AText.Capture(AFileName, ALine));
     TAtlasAnchorOutcome.Move:
       begin
         ABatch.Moves := ABatch.Moves + [TAtlasAnchorMove.Create(AFileName, ALine, mResult.Line)];
-        ABatch.Next.AddOrSetValue(TAtlasBreakpointAnchors.Key(AFileName, mResult.Line),
-          CaptureAt(AFileName, mResult.Line, AText));
+        ABatch.Next.AddOrSetValue(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, mResult.Line),
+          AText.Capture(AFileName, mResult.Line));
       end;
     TAtlasAnchorOutcome.Orphan:
       begin
@@ -298,9 +291,9 @@ var
 begin
   for mLine in ALines do
   begin
-    if FAnchors.TryGetValue(TAtlasBreakpointAnchors.Key(AFileName, mLine), mItem) then
+    if FAnchors.TryGetValue(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, mLine), mItem) then
     begin
-      ABatch.Next.AddOrSetValue(TAtlasBreakpointAnchors.Key(AFileName, mLine), mItem);
+      ABatch.Next.AddOrSetValue(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, mLine), mItem);
     end;
   end;
 end;
@@ -313,7 +306,7 @@ begin
   Result := AChanged;
   for mLine in ALines do
   begin
-    Result := Result or not FAnchors.ContainsKey(TAtlasBreakpointAnchors.Key(AFileName, mLine));
+    Result := Result or not FAnchors.ContainsKey(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, mLine));
   end;
 end;
 
@@ -349,7 +342,7 @@ var
   mBreakpoint: IOTABreakpoint;
 begin
   Result := 0;
-  for mMove in TAtlasBreakpointAnchors.Ordered(AMoves) do
+  for mMove in TAtlasDebugBreakpointAnchorsSlot.Get.Ordered(AMoves) do
   begin
     mBreakpoint := TAtlasIdeBreakpoints.Find(mMove.FileName, mMove.FromLine);
     if (mBreakpoint = nil) or (TAtlasIdeBreakpoints.MoveTo(mBreakpoint, mMove.ToLine) = nil) then
@@ -370,11 +363,11 @@ class procedure TAtlasIdeBreakpointAnchors.Relocate(const AFileName: string; AFr
 var
   mSource: string;
 begin
-  FAnchors.Remove(TAtlasBreakpointAnchors.Key(AFileName, AFromLine));
+  FAnchors.Remove(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, AFromLine));
   if TAtlasIdeFiles.SourceText(AFileName, mSource) then
   begin
-    FAnchors.AddOrSetValue(TAtlasBreakpointAnchors.Key(AFileName, AToLine),
-      CaptureAt(AFileName, AToLine, TAtlasMethodAnchorText.Create(mSource)));
+    FAnchors.AddOrSetValue(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AFileName, AToLine),
+      TAtlasDebugBreakpointAnchorsSlot.Get.NewText(mSource).Capture(AFileName, AToLine));
   end;
   FDirty := True;
 end;
@@ -385,7 +378,7 @@ var
 begin
   for mOld in FOrphans do
   begin
-    if TAtlasBreakpointAnchorFlow.KeepsOrphan(mOld, ANew) and
+    if TAtlasDebugBreakpointAnchorsSlot.Get.KeepsOrphan(mOld, ANew) and
       (TAtlasIdeBreakpoints.Find(mOld.Item.FileName, mOld.Item.Line) <> nil) then
     begin
       FOrphans := FOrphans + [mOld];
@@ -410,7 +403,7 @@ begin
   begin
     mBreakpoints := [mBreakpoint];
     TAtlasIdeBreakpoints.RemoveAll(mBreakpoints);
-    FAnchors.Remove(TAtlasBreakpointAnchors.Key(AOrphan.Item.FileName, AOrphan.Item.Line));
+    FAnchors.Remove(TAtlasDebugBreakpointAnchorsSlot.Get.Key(AOrphan.Item.FileName, AOrphan.Item.Line));
     FDirty := True;
     Exit(True);
   end;
@@ -434,7 +427,7 @@ var
   mItem: TAtlasAnchoredBreakpoint;
 begin
   FLoaded := True;
-  if not (TAtlasDataFile.TryRead(StateFile, mText) and TAtlasBreakpointAnchors.Parse(mText, mItems)) then
+  if not (TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugBreakpointAnchorsSlot.Get.Parse(mText, mItems)) then
   begin
     Exit;
   end;
@@ -443,7 +436,7 @@ begin
     // Anker gelöschter Dateien fallen weg.
     if TFile.Exists(mItem.FileName) then
     begin
-      FStored.AddOrSetValue(TAtlasBreakpointAnchors.Key(mItem.FileName, mItem.Line), mItem);
+      FStored.AddOrSetValue(TAtlasDebugBreakpointAnchorsSlot.Get.Key(mItem.FileName, mItem.Line), mItem);
     end;
   end;
 end;
@@ -457,7 +450,7 @@ begin
   mItems := FAnchors.Values.ToArray + FStored.Values.ToArray;
   try
     ForceDirectories(ExtractFileDir(StateFile));
-    TAtlasDataFile.Write(StateFile, TAtlasBreakpointAnchors.ToJson(mItems));
+    TAtlasDataFile.Write(StateFile, TAtlasDebugBreakpointAnchorsSlot.Get.ToJson(mItems));
   except
     // Ohne Datei geht nur das Nachziehen nach einem Neustart verloren.
     on E: Exception do
@@ -518,7 +511,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointAnchorsNothingToUndo));
     Exit;
   end;
-  mMoved := ApplyMoves(TAtlasBreakpointAnchors.Reversed(FUndo), True);
+  mMoved := ApplyMoves(TAtlasDebugBreakpointAnchorsSlot.Get.Reversed(FUndo), True);
   FUndo := nil;
   FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointAnchorsUndone, [mMoved]));
 end;

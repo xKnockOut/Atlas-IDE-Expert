@@ -9,7 +9,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.BreakpointSets;
+  Atlas.IDE.Debugger.Debug.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
   [TestFixture]

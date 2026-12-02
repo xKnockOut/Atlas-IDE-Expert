@@ -8,24 +8,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakpointAnchors;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 type
-  /// <summary>Zuletzt gesehener Stand einer Datei.</summary>
-  TAtlasAnchorFileSeen = record
-    Hash: Integer;
-    Age: TDateTime;
-    LineCount: Integer;
-  end;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Haltepunkt einer Zeile: gespeicherter Anker einer früheren Sitzung (immer nachziehen), neuer
-  /// Haltepunkt (Anker merken), Datei unverändert (Anker bleibt), Datei geändert (nachziehen).</summary>
-  TAtlasAnchorCase = (Stored, Added, Unchanged, Follow);
-  /// <summary>Nach dem Nachziehen: Anker an der Zeile neu nehmen, Haltepunkt verschieben, verwaist.</summary>
-  TAtlasAnchorOutcome = (Recapture, Move, Orphan);
-  {$SCOPEDENUMS OFF}
-
   TAtlasBreakpointAnchorFlow = class
   public
     /// <summary>Text geändert: Datei unbekannt (AKnown False) oder anderer Hash.</summary>
@@ -43,6 +28,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.BreakpointAnchors;
 
 { TAtlasBreakpointAnchorFlow }
 
