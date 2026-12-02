@@ -268,6 +268,8 @@ begin
 end;
 
 initialization
+  // Meldungen über TAtlasIdeHost gehen ab hier in die Meldungsansicht der IDE.
+  InstallHostIde;
   // Vor dem ersten Lesen der Einstellungen: der Speicher in der Registry und die übrigen Adapter der IDE.
   InstallIdeAdapters;
   TAtlasModuleHost.ConnectRegistry;
@@ -275,5 +277,6 @@ initialization
 finalization
   Unregister;
   FreeAndNil(ExitWatch);
+  UninstallHostIde;
 
 end.

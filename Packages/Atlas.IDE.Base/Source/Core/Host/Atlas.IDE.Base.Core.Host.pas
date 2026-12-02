@@ -16,13 +16,14 @@
 // neu, statt sie zu speichern: Der Server kann neu starten.
 // Antworten des Servers erreichen das Modul nur, solange sein Scope offen
 // ist (Regel 3, TAtlasModuleAnswer), und immer im Hauptthread.
+// Ohne Open Tools API: Meldungsansicht und Registrierungsschlüssel der IDE setzt die Kompositionswurzel ab der
+// Unit-Initialisierung über UseIde (TAtlasHostIde).
 
 interface
 
 uses
   System.SysUtils,
   System.Types,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Foundation.Modules,
@@ -114,21 +115,30 @@ type
       const ACancelled: TFunc<Boolean>): TAtlasServerRequest; static;
   end;
 
+  /// <summary>Zugang zur IDE, den die Kompositionswurzel ab der Unit-Initialisierung setzt; jedes Feld darf fehlen.
+  /// </summary>
+  TAtlasHostIde = record
+    /// <summary>Zeile in der Meldungsansicht der IDE, Gruppe „Atlas“.</summary>
+    Message: TProc<string>;
+    /// <summary>Registrierungsschlüssel der IDE (etwa Software\Embarcadero\BDS\37.0).</summary>
+    RegistryKey: TFunc<string>;
+  end;
+
   TAtlasIdeHost = class
   private class var
     FServices: TAtlasHostServices;
+    FIde: TAtlasHostIde;
   public
+    /// <summary>Zugang zur IDE setzen; Default(TAtlasHostIde) nimmt ihn zurück.</summary>
+    class procedure UseIde(const AIde: TAtlasHostIde); static;
     class procedure Install(const AServices: TAtlasHostServices); static;
     class procedure Uninstall; static;
     /// <summary>Laufende Serversitzung; nil ohne Server oder nach Uninstall.</summary>
     class function RunningSession: TLspSession; static;
     /// <summary>Sitzung, Server bei Bedarf gestartet; nil, wenn er nicht startet. Nur im Hauptthread.</summary>
     class function ActiveSession: TLspSession; static;
-    /// <summary>Zeile in der Meldungsansicht der IDE, Gruppe „Atlas“.</summary>
+    /// <summary>Zeile in der Meldungsansicht der IDE, Gruppe „Atlas“; ohne Zugang zur IDE nichts.</summary>
     class procedure Message(const AText: string); static;
-    /// <summary>Gruppe AName der Meldungsansicht; legt sie an, wenn es sie noch nicht gibt.</summary>
-    class function MessageGroup(const AMessages: IOTAMessageServices; const AName: string): IOTAMessageGroup;
-      static;
     /// <summary>Message als Methodenreferenz für die Start-Routinen der Features und Module (mit () aufrufen).
     /// </summary>
     class function Messages: TProc<string>; static;
@@ -198,7 +208,7 @@ type
     /// dort, auch wenn ein Modul aus einem eigenen Package fragt. Braucht kein Install.</summary>
     class function InstallFolder: string; static;
     /// <summary>Registrierungsschlüssel der IDE (IOTAServices.GetBaseRegistryKey, etwa Software\Embarcadero\BDS\37.0);
-    /// '' ohne IDE.</summary>
+    /// '' ohne Zugang zur IDE.</summary>
     class function BaseRegistryKey: string; static;
   end;
 
@@ -206,7 +216,6 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.ToolsApi.Windows.Messages,
   Atlas.Vcl.Popup.Area,
   Atlas.IDE.Base.Core.Modules.Answer;
 
@@ -222,6 +231,11 @@ begin
 end;
 
 { TAtlasIdeHost }
+
+class procedure TAtlasIdeHost.UseIde(const AIde: TAtlasHostIde);
+begin
+  FIde := AIde;
+end;
 
 class procedure TAtlasIdeHost.Install(const AServices: TAtlasHostServices);
 begin
@@ -253,18 +267,19 @@ end;
 
 class procedure TAtlasIdeHost.Message(const AText: string);
 begin
-  TAtlasIdeMessages.Add(AText);
-end;
-
-class function TAtlasIdeHost.MessageGroup(const AMessages: IOTAMessageServices;
-  const AName: string): IOTAMessageGroup;
-begin
-  Result := TAtlasIdeMessages.Group(AMessages, AName);
+  if Assigned(FIde.Message) then
+  begin
+    FIde.Message(AText);
+  end;
 end;
 
 class function TAtlasIdeHost.Messages: TProc<string>;
 begin
-  Result := TAtlasIdeMessages.Sink();
+  Result :=
+    procedure(AText: string)
+    begin
+      Message(AText);
+    end;
 end;
 
 class function TAtlasIdeHost.Warnings: TProc<string>;
@@ -564,13 +579,11 @@ begin
 end;
 
 class function TAtlasIdeHost.BaseRegistryKey: string;
-var
-  mServices: IOTAServices;
 begin
   Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
+  if Assigned(FIde.RegistryKey) then
   begin
-    Result := mServices.GetBaseRegistryKey;
+    Result := FIde.RegistryKey();
   end;
 end;
 
