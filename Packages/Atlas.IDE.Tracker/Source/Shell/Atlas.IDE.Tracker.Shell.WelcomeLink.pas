@@ -65,7 +65,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Projects.Summaries;
 
 // Dienste der Willkommensseite aus der Registry.

@@ -69,7 +69,7 @@ uses
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Tests.TempFolder;
 
 const

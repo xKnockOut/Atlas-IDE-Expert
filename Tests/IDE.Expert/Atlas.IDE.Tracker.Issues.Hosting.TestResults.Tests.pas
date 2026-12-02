@@ -41,7 +41,7 @@ uses
   Vcl.Forms,
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,

@@ -2,7 +2,7 @@
 
 // Datentypen der Projekt-Zusammenfassung (#592) als Vertrag: Die Willkommensseite und andere Features tragen sie
 // in den Signaturen ihrer Schnittstellen. Lesen und Schreiben der JSON-Datei bleibt in
-// Atlas.Core.Projects.Summary und Atlas.Core.Projects.Summary.Sections; beide führen die Namen als Alias weiter.
+// Atlas.Plugin.Projects.Summary und Atlas.Plugin.Projects.Summary.Sections; beide führen die Namen als Alias weiter.
 
 interface
 

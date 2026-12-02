@@ -47,7 +47,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Setup,
   Atlas.Core.Generate.FileTemplates,
   Atlas.IDE.Welcome.Page.Setup,

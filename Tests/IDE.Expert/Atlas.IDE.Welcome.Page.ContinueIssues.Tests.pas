@@ -52,7 +52,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.ContinueIssues;
 

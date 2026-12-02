@@ -40,7 +40,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Build.Messages,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,

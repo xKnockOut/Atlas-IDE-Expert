@@ -1,0 +1,91 @@
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Modules;
+
+// Geladene Module des Programms und das Modul eines Fehlers als Datentypen für Logik und Hosting (#3093). Was Atlas
+// daraus ableitet (Modul zur Adresse, Art des Moduls), rechnet Atlas.IDE.Debugger.Debug.Modules; das Hosting erreicht
+// diese Logik über TAtlasDebugModulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Einstufung eines Moduls: unbekannt, das Programm selbst, RTL/VCL, Windows, Fremdmodul.</summary>
+  TAtlasDebugModuleKind = (Unknown, ProgramFile, Runtime, OperatingSystem, Foreign);
+
+  TAtlasDebugLoadedModule = record
+    /// <summary>Dateiname ohne Pfad (vcl290.bpl).</summary>
+    Name: string;
+    /// <summary>Vollständiger Pfad; '' = nur der Name ist bekannt.</summary>
+    FileName: string;
+    Base: UInt64;
+    /// <summary>Größe im Speicher; 0 = Bereich unbekannt.</summary>
+    Size: UInt64;
+    class function Create(const AFileName: string; ABase, ASize: UInt64): TAtlasDebugLoadedModule; static;
+    function Contains(AAddress: UInt64): Boolean;
+  end;
+
+  TAtlasDebugModuleList = TArray<TAtlasDebugLoadedModule>;
+
+  /// <summary>Wo das Programm und die Installationen liegen (für die Einstufung).</summary>
+  TAtlasDebugModuleEnvironment = record
+    /// <summary>Hauptmodul des Prozesses (vollständiger Pfad oder Name).</summary>
+    ProgramFile: string;
+    /// <summary>Ordner der Delphi-Installation ($(BDS)); '' = unbekannt.</summary>
+    BdsDir: string;
+    /// <summary>Windows-Ordner; '' = unbekannt.</summary>
+    WindowsDir: string;
+  end;
+
+  /// <summary>Was die Meldung einer Zugriffsverletzung über den Ort des Fehlers sagt.</summary>
+  TAtlasDebugFault = record
+    CodeAddressKnown: Boolean;
+    /// <summary>Adresse des Codes, der zugegriffen hat.</summary>
+    CodeAddress: UInt64;
+    /// <summary>Modul laut Meldung der RTL; '' ohne.</summary>
+    ModuleName: string;
+  end;
+
+  TAtlasDebugFaultModule = record
+    Known: Boolean;
+    Name: string;
+    FileName: string;
+    Kind: TAtlasDebugModuleKind;
+    /// <summary>Fremdmodul, und am Fehler steht kein Quelltext.</summary>
+    NoDebugInfo: Boolean;
+    /// <summary>Index des letzten durchlaufenen eigenen Rahmens mit Quelltext (von oben der erste); -1 ohne.
+    /// </summary>
+    OwnFrame: Integer;
+  end;
+
+  /// <summary>Modul der Fehleradresse aus Meldung, Aufrufstapel (eigene Rahmen gesetzt) und Modulliste.
+  /// </summary>
+  TAtlasDebugModuleMapResolve = reference to function(const AMessage: string; const AFrames: TAtlasDebugFrames;
+    const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
+
+  /// <summary>Logik der geladenen Module für das Hosting.</summary>
+  TAtlasDebugModulesLogic = record
+    /// <summary>Modul der Fehleradresse aus Meldung, Aufrufstapel (eigene Rahmen gesetzt) und Modulliste.
+    /// </summary>
+    ResolveModule: TAtlasDebugModuleMapResolve;
+  end;
+
+implementation
+
+class function TAtlasDebugLoadedModule.Create(const AFileName: string; ABase, ASize: UInt64): TAtlasDebugLoadedModule;
+begin
+  Result.FileName := AFileName;
+  Result.Name := ExtractFileName(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
+  Result.Base := ABase;
+  Result.Size := ASize;
+end;
+
+function TAtlasDebugLoadedModule.Contains(AAddress: UInt64): Boolean;
+begin
+  Result := (Size > 0) and (AAddress >= Base) and (AAddress - Base < Size);
+end;
+
+end.
