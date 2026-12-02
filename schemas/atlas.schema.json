@@ -4412,8 +4412,8 @@
                 "default": [],
                 "items": { "type": "string", "minLength": 1 },
                 "examples": [["D:\\SVN\\Kasse\\trunk", "D:\\SVN\\Basis\\Packages\\trunk"]],
-                "description": "Arbeitskopien des Tracker-Projekts in Git bzw. SVN (#1926); die erste ist die Haupt-Arbeitskopie („Beginnen“ legt dort den Branch an, Branch und Reiter „Entwicklung“ lesen dort). Weitere Arbeitskopien bekommen den Branch nicht mit; Externals der Haupt-Arbeitskopie folgen vcs.externals. Leer = Ordner aus match.",
-                "x-description-en": "Working copies of the tracker project in Git or SVN (#1926); the first is the main working copy (“Start” creates the branch there, branch and the “Development” tab read there). Further working copies do not get the branch; externals of the main working copy follow vcs.externals. Empty = folder from match."
+                "description": "Arbeitskopien des Tracker-Projekts in Git bzw. SVN (#1926); die erste ist die Haupt-Arbeitskopie („Beginnen“ legt dort den Branch an, Branch und Reiter „Entwicklung“ lesen dort). Weitere Arbeitskopien bekommen denselben Branch mit (#3410: gleiche Versionsverwaltung, ohne lokale Änderungen, SVN-Ort und -Ordner nach der eigenen Arbeitskopie); Externals der Haupt-Arbeitskopie folgen vcs.externals. Leer = Ordner aus match.",
+                "x-description-en": "Working copies of the tracker project in Git or SVN (#1926); the first is the main working copy (“Start” creates the branch there, branch and the “Development” tab read there). Further working copies get the same branch (#3410: same version control, no local changes, SVN location and folder from their own working copy); externals of the main working copy follow vcs.externals. Empty = folder from match."
               }
             }
           }

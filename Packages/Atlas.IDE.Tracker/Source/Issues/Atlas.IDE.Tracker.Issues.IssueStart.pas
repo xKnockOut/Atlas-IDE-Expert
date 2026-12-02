@@ -31,6 +31,10 @@
 //   Upstream, ohne den Dialog „Branch anlegen“. Gibt es ihn schon, fehlt das
 //   Recht oder zeigt origin woandershin, der lokale Weg wie bisher; eine Zeile
 //   in den Meldungen sagt, was geschah (TAtlasLinkedStart).
+// - Weitere Arbeitskopien (#3410, issues.projects[].paths ab dem zweiten
+//   Eintrag): Steht die Haupt-Arbeitskopie danach auf dem Branch, bekommen sie
+//   denselben (TAtlasMyIssues.Follow, ohne Dialog); je Arbeitskopie eine Zeile
+//   in den Meldungen.
 // Arbeit mit der Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run), Dialoge
 // im Hauptthread. Protokoll anonym: Art und Ergebnis.
 
@@ -64,6 +68,13 @@ type
     Link: TAtlasIdeLinkSetup;
     /// <summary>Was mit dem verknüpften Branch geschah; Outcome None = nicht versucht.</summary>
     Linked: TAtlasIdeLinkedResult;
+    /// <summary>#3410: Alle Arbeitskopien des Tracker-Projekts (issues.projects[].paths, Haupt zuerst); die
+    /// weiteren bekommen den Branch mit.</summary>
+    Others: TArray<string>;
+    /// <summary>Einstellungen aus Inspect, für die Pläne der weiteren Arbeitskopien.</summary>
+    Options: TAtlasIssuesOptions;
+    /// <summary>#3410: Ergebnis je weiterer Arbeitskopie; leer, wenn keine folgte.</summary>
+    Followed: TArray<TAtlasIssueFollowResult>;
     /// <summary>Im Hintergrund: Art der Versionsverwaltung, Plan, lokale Änderungen und Stand.</summary>
     procedure Inspect(const AOptions: TAtlasIssuesOptions);
     /// <summary>Im Hintergrund: Plan bzw. Request ausführen; im worktree Hook-Ordner des neuen Ordners.</summary>
@@ -71,6 +82,9 @@ type
     /// <summary>Im Hintergrund: verknüpften Branch anlegen bzw. finden und auschecken; True, wenn Outcome steht.
     /// </summary>
     function StartLinked: Boolean;
+    /// <summary>Im Hintergrund (#3410): weitere Arbeitskopien auf denselben Branch bringen, wenn die
+    /// Haupt-Arbeitskopie dort steht.</summary>
+    procedure FollowOthers;
   end;
 
   TAtlasIdeIssueStart = class
@@ -106,6 +120,8 @@ type
     function ReportFailure(const AJob: TAtlasIssueStartJob): Boolean;
     procedure Remember(const AJob: TAtlasIssueStartJob);
     procedure Track(const AJob: TAtlasIssueStartJob);
+    /// <summary>Je weiterer Arbeitskopie eine Zeile in den Meldungen (#3410).</summary>
+    procedure ReportFollowed(const AJob: TAtlasIssueStartJob);
     procedure OpenAfter(const AJob: TAtlasIssueStartJob);
     procedure AskHook(var AState: TAtlasIssuesState; const AHooks: string);
     /// <summary>Beendet: AWritten ist der in den Tracker geschriebene Zustand ('' = nicht geändert).</summary>
@@ -164,6 +180,7 @@ var
   mBranching: IAtlasVcsBranching;
   mExists: Boolean;
 begin
+  Options := AOptions;
   mVcs := TAtlasTrackerVcs.ForFolderAtLeast(Folder, cVcsTimeoutMs);
   mKind := TAtlasVcsKind.None;
   if mVcs <> nil then
@@ -202,6 +219,7 @@ begin
   // Verknüpfter Branch (#2138): sonst der lokale Weg wie bisher.
   if State.Linking and StartLinked then
   begin
+    FollowOthers;
     Exit;
   end;
   mDir := Folder;
@@ -214,6 +232,7 @@ begin
   begin
     Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolderAtLeast(mDir, cVcsTimeoutMs), State.Plan);
   end;
+  FollowOthers;
   // worktree (#1289): Hook und Präfix-Datei gehören zum neuen Ordner (eigener Verwaltungsordner).
   if (Outcome.Outcome <> TAtlasIssueStartOutcome.Started) or (Outcome.Folder = '') then
   begin
@@ -228,6 +247,40 @@ begin
     Outcome.Hooks := mHooks;
     Outcome.GitDir := mGitDir;
   end;
+end;
+
+procedure TAtlasIssueStartJob.FollowOthers;
+var
+  mFolder: string;
+  mVcs: IAtlasVersionControl;
+  mKind: TAtlasVcsKind;
+  mPlan: TAtlasIssueStartPlan;
+  mCount: Integer;
+begin
+  Followed := nil;
+  if not TAtlasMyIssues.Follows(Outcome, State.Plan) then
+  begin
+    Exit;
+  end;
+  SetLength(Followed, Length(Others));
+  mCount := 0;
+  for mFolder in Others do
+  begin
+    if SameFileName(ExcludeTrailingPathDelimiter(mFolder), ExcludeTrailingPathDelimiter(Folder)) then
+    begin
+      Continue;
+    end;
+    mVcs := TAtlasTrackerVcs.ForFolderAtLeast(mFolder, cVcsTimeoutMs);
+    mKind := TAtlasVcsKind.None;
+    if mVcs <> nil then
+    begin
+      mKind := mVcs.Kind;
+    end;
+    mPlan := TAtlasMyIssues.PlanFollow(mKind, Options, Issue, Outcome.Branch);
+    Followed[mCount] := TAtlasMyIssues.Follow(mVcs, mFolder, State.Plan.Kind, mPlan);
+    Inc(mCount);
+  end;
+  SetLength(Followed, mCount);
 end;
 
 function TAtlasIssueStartJob.StartLinked: Boolean;
@@ -287,6 +340,35 @@ begin
         [AJob.Issue.Key, AJob.State.Plan.Prefix]);
   else
     Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesRemembered, [AJob.Issue.Key]);
+  end;
+end;
+
+/// <summary>Zeile zu einer weiteren Arbeitskopie (#3410).</summary>
+function FollowText(const AResult: TAtlasIssueFollowResult): string;
+begin
+  case AResult.Notice of
+    TAtlasIssueFollowNotice.Created:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowCreated,
+        [AResult.Folder, AResult.Started.Branch]);
+    TAtlasIssueFollowNotice.Switched:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowSwitched,
+        [AResult.Folder, AResult.Started.Branch]);
+    TAtlasIssueFollowNotice.CheckedOut:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowCheckedOut,
+        [AResult.Folder, AResult.Started.Branch, AResult.Started.CheckoutFolder]);
+    TAtlasIssueFollowNotice.Kept:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowKept,
+        [AResult.Folder, AResult.Started.Branch]);
+    TAtlasIssueFollowNotice.OtherKind:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowOtherKind, [AResult.Folder]);
+    TAtlasIssueFollowNotice.Changes:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowChanges, [AResult.Folder]);
+    TAtlasIssueFollowNotice.NoWorkingCopy:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowNoWorkingCopy,
+        [AResult.Folder]);
+  else
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFollowFailed,
+      [AResult.Folder, AResult.Started.Branch, AtlasVcsOutcomeName(AResult.Started.Reason)]);
   end;
 end;
 
@@ -434,6 +516,7 @@ begin
   mJob := Default(TAtlasIssueStartJob);
   mJob.Project := FContext.Selection.CurrentProject;
   mJob.Folder := TAtlasIdeTrackerWorkingCopies.FolderOf(mJob.Project);
+  mJob.Others := TAtlasIdeTrackerWorkingCopies.FoldersOf(mJob.Project);
   mJob.Issue := AIssue;
   mJob.State.ResumeBranch := AResumeBranch;
   mJob.Sprint := ASprint;
@@ -681,6 +764,7 @@ begin
   FContext.Notice := TAtlasIssuesNotice.Create(AJob.Project, NoticeOf(AJob), False);
   FStatus.Update;
   Track(AJob);
+  ReportFollowed(AJob);
   OpenAfter(AJob);
   // Arbeitsstand je Issue (#2052): gemerkte Reiter anbieten; im neuen worktree gelten die alten Pfade nicht.
   // „Weiterarbeiten“ (#2127) stellt ihn ohne Rückfrage wieder her.
@@ -777,6 +861,17 @@ begin
   begin
     FContext.Messages.Say(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchPushFailed, [AJob.Outcome.Branch,
       TAtlasTrackerVcs.Dialogs.ServerState(AJob.Outcome.Reason)]));
+  end;
+end;
+
+procedure TAtlasIdeIssueStart.ReportFollowed(const AJob: TAtlasIssueStartJob);
+var
+  mResult: TAtlasIssueFollowResult;
+begin
+  for mResult in AJob.Followed do
+  begin
+    FContext.Messages.Say(FollowText(mResult));
+    FContext.Selection.ForgetHead(mResult.Folder);
   end;
 end;
 

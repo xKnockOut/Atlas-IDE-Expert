@@ -31,6 +31,10 @@ type
     /// das Stück vor dem ersten "trunk" bzw. "branches/&lt;x&gt;" oder "tags/&lt;x&gt;", ohne "^/" ('' = Wurzel des
     /// Repositorys). False ohne erkennbares Layout.</summary>
     class function ProjectRoot(const ARelativeUrl: string; out ARoot: string): Boolean; static;
+    /// <summary>#3410: Branch-Stück von ARelativeUrl bis einschließlich "trunk" bzw. "branches/&lt;x&gt;" oder
+    /// "tags/&lt;x&gt;" (ohne "^/") und wie viele Ordner darunter folgen: "^/Kasse/trunk/Quellen/Druck" →
+    /// "Kasse/trunk", 2. False ohne erkennbares Layout.</summary>
+    class function BranchPart(const ARelativeUrl: string; out APrefix: string; out ADepth: Integer): Boolean; static;
     /// <summary>Muster beginnt mit {projektwurzel} oder ^/.</summary>
     class function ValidPattern(const APattern: string): Boolean; static;
     /// <summary>Muster braucht die Projektwurzel.</summary>
@@ -109,6 +113,36 @@ begin
     begin
       // Alles davor; am Anfang ('' = Wurzel des Repositorys).
       ARoot := string.Join('/', mParts, 0, mIndex);
+      Exit(True);
+    end;
+  end;
+end;
+
+class function TAtlasSvnLayout.BranchPart(const ARelativeUrl: string; out APrefix: string;
+  out ADepth: Integer): Boolean;
+var
+  mParts: TArray<string>;
+  mIndex, mEnd: Integer;
+begin
+  APrefix := '';
+  ADepth := 0;
+  Result := False;
+  mParts := WithoutCaret(ARelativeUrl).Split(['/'], TStringSplitOptions.ExcludeEmpty);
+  for mIndex := 0 to High(mParts) do
+  begin
+    mEnd := -1;
+    if mParts[mIndex] = 'trunk' then
+    begin
+      mEnd := mIndex;
+    end
+    else if ((mParts[mIndex] = 'branches') or (mParts[mIndex] = 'tags')) and (mIndex < High(mParts)) then
+    begin
+      mEnd := mIndex + 1;
+    end;
+    if mEnd >= 0 then
+    begin
+      APrefix := string.Join('/', mParts, 0, mEnd + 1);
+      ADepth := High(mParts) - mEnd;
       Exit(True);
     end;
   end;
