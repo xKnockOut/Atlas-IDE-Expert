@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildPipeline,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Tests.Testing.LeakSetupCommand,
   Atlas.IDE.Projects.Summaries,
   Atlas.Plugin.Localization.Strings;
