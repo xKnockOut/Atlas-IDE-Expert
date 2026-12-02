@@ -1011,29 +1011,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Service	Hide/Atlas.IDE.Editor.Hid
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Texts	Hide/Atlas.IDE.Editor.Hide.Hosting.Texts.pas	Feature Hide, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Providers.TeamFile	Hide/Atlas.IDE.Editor.Hide.Providers.TeamFile.pas	Feature Hide, Providers
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.TeamFile	Hide/Atlas.IDE.Editor.Hide.TeamFile.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Composition	LineMove/Atlas.IDE.Editor.LineMove.Composition.pas	Feature LineMove, Composition
-Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Contract	LineMove/Atlas.IDE.Editor.LineMove.Contract.pas	Feature LineMove, Contract
-Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Hosting.Editor	LineMove/Atlas.IDE.Editor.LineMove.Hosting.Editor.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Composition	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Composition.pas	Feature LinkedEditing, Composition
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Contract	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Contract.pas	Vertrag des Features LinkedEditing (#3093)
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Editor	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Query	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Query.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Texts	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Texts.pas	Texte des Editorteils
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Keys	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Keys.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Providers.Rules	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Providers.Rules.pas	Rechnungen und Sitzung als Vertrag für den Editorteil (#3093)
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Ranges	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Ranges.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Session	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Session.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Carets	MultiCursor/Atlas.IDE.Editor.MultiCursor.Carets.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.CaretSteps	MultiCursor/Atlas.IDE.Editor.MultiCursor.CaretSteps.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Composition	MultiCursor/Atlas.IDE.Editor.MultiCursor.Composition.pas	Feature MultiCursor, Composition
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Contract	MultiCursor/Atlas.IDE.Editor.MultiCursor.Contract.pas	Vertrag mehrerer Einfügemarken für den Editorteil
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Editor	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Editor.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Texts	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Texts.pas	Texte des Editorteils
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Wrap	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Wrap.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Keys	MultiCursor/Atlas.IDE.Editor.MultiCursor.Keys.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Providers.Rules	MultiCursor/Atlas.IDE.Editor.MultiCursor.Providers.Rules.pas	Stellt Marken, Tasten und Umschließen als Vertrag bereit
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Session	MultiCursor/Atlas.IDE.Editor.MultiCursor.Session.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Wrap	MultiCursor/Atlas.IDE.Editor.MultiCursor.Wrap.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Contract	Hover/Atlas.IDE.Editor.Hover.Contract.pas	Ordner `Hover`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Contract.Rules	Hover/Atlas.IDE.Editor.Hover.Contract.Rules.pas	Ordner `Hover`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Declaration	Hover/Atlas.IDE.Editor.Hover.Declaration.pas	Ordner `Hover`; Typ aus der Hover-Deklaration, bis #1455 im Debugger-Kern
@@ -1059,6 +1036,29 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Hosting.Editor	InlayHints/Atlas.IDE
 Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Plan	InlayHints/Atlas.IDE.Editor.InlayHints.Plan.pas	Ordner `InlayHints`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Providers.Rules	InlayHints/Atlas.IDE.Editor.InlayHints.Providers.Rules.pas	Ordner `InlayHints`
 Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Store	InlayHints/Atlas.IDE.Editor.InlayHints.Store.pas	Ordner `InlayHints`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Composition	LineMove/Atlas.IDE.Editor.LineMove.Composition.pas	Feature LineMove, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Contract	LineMove/Atlas.IDE.Editor.LineMove.Contract.pas	Feature LineMove, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Hosting.Editor	LineMove/Atlas.IDE.Editor.LineMove.Hosting.Editor.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Composition	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Composition.pas	Feature LinkedEditing, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Contract	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Contract.pas	Vertrag des Features LinkedEditing (#3093)
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Editor	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Query	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Query.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Hosting.Texts	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Hosting.Texts.pas	Texte des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Keys	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Keys.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Providers.Rules	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Providers.Rules.pas	Rechnungen und Sitzung als Vertrag für den Editorteil (#3093)
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Ranges	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Ranges.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing.Session	LinkedEditing/Atlas.IDE.Editor.LinkedEditing.Session.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Carets	MultiCursor/Atlas.IDE.Editor.MultiCursor.Carets.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.CaretSteps	MultiCursor/Atlas.IDE.Editor.MultiCursor.CaretSteps.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Composition	MultiCursor/Atlas.IDE.Editor.MultiCursor.Composition.pas	Feature MultiCursor, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Contract	MultiCursor/Atlas.IDE.Editor.MultiCursor.Contract.pas	Vertrag mehrerer Einfügemarken für den Editorteil
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Editor	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Editor.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Texts	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Texts.pas	Texte des Editorteils
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Hosting.Wrap	MultiCursor/Atlas.IDE.Editor.MultiCursor.Hosting.Wrap.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Keys	MultiCursor/Atlas.IDE.Editor.MultiCursor.Keys.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Providers.Rules	MultiCursor/Atlas.IDE.Editor.MultiCursor.Providers.Rules.pas	Stellt Marken, Tasten und Umschließen als Vertrag bereit
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Session	MultiCursor/Atlas.IDE.Editor.MultiCursor.Session.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor.Wrap	MultiCursor/Atlas.IDE.Editor.MultiCursor.Wrap.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Composition	Outline/Atlas.IDE.Editor.Outline.Composition.pas	Feature Outline, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Contract	Outline/Atlas.IDE.Editor.Outline.Contract.pas	Feature Outline, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Frame	Outline/Atlas.IDE.Editor.Outline.Hosting.Frame.pas	Ordner `UI/Outline`
