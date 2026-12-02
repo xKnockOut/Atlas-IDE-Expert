@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.BaseServices;
+﻿unit Atlas.IDE.Base.Adapters.BaseServices;
 
 // Dienste des CodeInsight-Managers für die Editor-Funktionen (#2935): Probleme an einer Stelle (IAtlasProblemsAt,
 // Atlas.IDE.Base.Foundation.Problems) und der Sprung zur Definition (IAtlasDefinitionJump,

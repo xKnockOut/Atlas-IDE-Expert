@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.CodeEdits;
+﻿unit Atlas.IDE.Base.Adapters.CodeEdits;
 
 // IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
 // So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.EditorServices.WorkspaceEdit einzubinden.

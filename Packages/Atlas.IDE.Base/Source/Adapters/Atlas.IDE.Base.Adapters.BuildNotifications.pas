@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.BuildNotifications;
+﻿unit Atlas.IDE.Base.Adapters.BuildNotifications;
 
 // Bewertung eines Builds (#530) an die Benachrichtigungszentrale (#601): TAtlasNotificationsVerdictListener erfüllt
 // IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract) für das Modul Build-Pipeline bzw. die Bewertung nur nach

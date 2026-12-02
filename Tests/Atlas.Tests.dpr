@@ -2191,7 +2191,7 @@ uses
   Atlas.Core.Settings.NodeScope.Tests in 'IDE.Expert\Atlas.Core.Settings.NodeScope.Tests.pas',
   Atlas.Core.Settings.Search in '..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.Search.pas',
   Atlas.Core.Settings.Search.Tests in 'IDE.Expert\Atlas.Core.Settings.Search.Tests.pas',
-  Atlas.IDE.CodeInsight.Adapters.SettingsPalette in '..\Packages\Atlas.IDE.Base\Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas',
+  Atlas.IDE.Base.Adapters.SettingsPalette in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SettingsPalette.pas',
   Atlas.Core.Settings.Renames in '..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.Renames.pas',
   Atlas.Core.Settings.QueryMigration in '..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.QueryMigration.pas',
   Atlas.Plugin.Settings.TeamFile in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas',
