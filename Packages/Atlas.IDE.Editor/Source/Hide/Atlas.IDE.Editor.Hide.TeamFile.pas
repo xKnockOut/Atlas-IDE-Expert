@@ -34,7 +34,7 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Foundation.TeamFile;
 
 /// <summary>Inhalt von AFileName oder eine leere Datei in UTF-8 ohne BOM.</summary>

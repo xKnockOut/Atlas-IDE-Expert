@@ -111,7 +111,7 @@ uses
   DockForm,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Editor.Windows;

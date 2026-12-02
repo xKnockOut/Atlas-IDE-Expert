@@ -118,7 +118,7 @@ uses
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.Plugin.Completion.History,

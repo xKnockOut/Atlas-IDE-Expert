@@ -189,7 +189,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access;
 
 { TAtlasEditorHover.TEvents }

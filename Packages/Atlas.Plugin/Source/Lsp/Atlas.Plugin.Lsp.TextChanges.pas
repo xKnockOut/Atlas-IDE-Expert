@@ -13,26 +13,15 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Plugin.Lsp.Contract;
 
 type
-  /// <summary>Derselbe Typ wie beim Server (Zeile und Zeichen 0-basiert, Compare wie CompareText).</summary>
-  TLspTextPosition = TTextPosition;
-
-  /// <summary>Bereich im Text, Ende ausschließlich (#399).</summary>
-  TLspRange = record
-    StartPos: TLspTextPosition;
-    EndPos: TLspTextPosition;
-    class function Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): TLspRange; static;
-    function IsEmpty: Boolean;
-    function Same(const AOther: TLspRange): Boolean;
-    /// <summary>AOther liegt ganz in diesem Bereich (gleiche Grenzen eingeschlossen).</summary>
-    function Contains(const AOther: TLspRange): Boolean;
-    /// <summary>Bereich aus einem LSP-Objekt {start: {line, character}, end: {…}}; False, wenn ein Teil fehlt.
-    /// </summary>
-    class function TryRead(AValue: TJSONValue; out ARange: TLspRange): Boolean; static;
-  end;
+  /// <summary>Derselbe Typ wie beim Server (Zeile und Zeichen 0-basiert); liegt in Atlas.Plugin.Lsp.Contract.
+  /// </summary>
+  TLspTextPosition = Atlas.Plugin.Lsp.Contract.TLspTextPosition;
+  /// <summary>Bereich im Text, Ende ausschließlich (#399); liegt in Atlas.Plugin.Lsp.Contract.</summary>
+  TLspRange = Atlas.Plugin.Lsp.Contract.TLspRange;
 
   TLspTextChange = record
     StartPos: TLspTextPosition;
@@ -60,55 +49,11 @@ type
 
 implementation
 
-{ TLspRange }
-
-class function TLspRange.Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): TLspRange;
-begin
-  Result.StartPos := TLspTextPosition.Create(AStartLine, AStartCharacter);
-  Result.EndPos := TLspTextPosition.Create(AEndLine, AEndCharacter);
-end;
-
-function TLspRange.IsEmpty: Boolean;
-begin
-  Result := TLspTextPosition.Compare(StartPos, EndPos) >= 0;
-end;
-
-function TLspRange.Same(const AOther: TLspRange): Boolean;
-begin
-  Result := (TLspTextPosition.Compare(StartPos, AOther.StartPos) = 0) and
-    (TLspTextPosition.Compare(EndPos, AOther.EndPos) = 0);
-end;
-
-function TLspRange.Contains(const AOther: TLspRange): Boolean;
-begin
-  Result := (TLspTextPosition.Compare(StartPos, AOther.StartPos) <= 0) and
-    (TLspTextPosition.Compare(AOther.EndPos, EndPos) <= 0);
-end;
-
 const
   cHighSurrogateFirst = $D800;
   cHighSurrogateLast = $DBFF;
   cLowSurrogateFirst = $DC00;
   cLowSurrogateLast = $DFFF;
-
-function ReadPosition(AValue: TJSONValue; out APosition: TLspTextPosition): Boolean;
-var
-  mLine, mCharacter: Integer;
-begin
-  Result := (AValue is TJSONObject) and TJSONObject(AValue).TryGetValue<Integer>('line', mLine) and
-    TJSONObject(AValue).TryGetValue<Integer>('character', mCharacter);
-  if Result then
-  begin
-    APosition := TLspTextPosition.Create(mLine, mCharacter);
-  end;
-end;
-
-class function TLspRange.TryRead(AValue: TJSONValue; out ARange: TLspRange): Boolean;
-begin
-  ARange := Default(TLspRange);
-  Result := (AValue is TJSONObject) and ReadPosition(TJSONObject(AValue).GetValue('start'), ARange.StartPos) and
-    ReadPosition(TJSONObject(AValue).GetValue('end'), ARange.EndPos);
-end;
 
 function IsHighSurrogate(AChar: Char): Boolean;
 begin

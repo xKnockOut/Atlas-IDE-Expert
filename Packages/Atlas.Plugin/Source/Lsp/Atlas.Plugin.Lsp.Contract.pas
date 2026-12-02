@@ -3,7 +3,7 @@
 // Werttypen, die der LSP-Client (TLspSession) liefert und die Features darüber verwenden: Probleme
 // (Diagnosen, #398), Symbole der projektweiten Suche und Einträge der Typ- und Aufrufhierarchie (#400),
 // Treffersicherheit einer Fundstelle (#1119), Ergebnis der Auswirkungsanalyse (#1120), Bezeichner für
-// Werte beim Debuggen (#508) und Inlay-Hints (#401).
+// Werte beim Debuggen (#508), Inlay-Hints (#401) sowie Position, Bereich und Textänderung (#3093).
 // Sie liegen im Lsp-Feature, weil die Protokollschicht unten liegt; Atlas.Plugin.Problems.Contract und
 // Atlas.Plugin.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
 
@@ -12,9 +12,36 @@ interface
 uses
   System.Generics.Collections,
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Text.Lines.Contract;
 
 type
+  /// <summary>Derselbe Typ wie beim Server (Zeile und Zeichen 0-basiert, Compare wie CompareText).</summary>
+  TLspTextPosition = TTextPosition;
+
+  /// <summary>Bereich im Text, Ende ausschließlich (#399).</summary>
+  TLspRange = record
+    StartPos: TLspTextPosition;
+    EndPos: TLspTextPosition;
+    class function Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): TLspRange; static;
+    function IsEmpty: Boolean;
+    function Same(const AOther: TLspRange): Boolean;
+    /// <summary>AOther liegt ganz in diesem Bereich (gleiche Grenzen eingeschlossen).</summary>
+    function Contains(const AOther: TLspRange): Boolean;
+    /// <summary>Bereich aus einem LSP-Objekt {start: {line, character}, end: {…}}; False, wenn ein Teil fehlt.
+    /// </summary>
+    class function TryRead(AValue: TJSONValue; out ARange: TLspRange): Boolean; static;
+  end;
+
+  /// <summary>Textänderung eines Bereichs (TextEdit des LSP), z. B. aus einem WorkspaceEdit.</summary>
+  TLspTextEdit = record
+    StartPos: TLspTextPosition;
+    EndPos: TLspTextPosition;
+    NewText: string;
+    /// <summary>TextEdit aus {range: {start, end}, newText}; False, wenn ein Teil fehlt.</summary>
+    class function FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean; static;
+  end;
+
   {$SCOPEDENUMS ON}
   TAtlasProblemSeverity = (Error, Warning, Information, Hint);
   {$SCOPEDENUMS OFF}
@@ -376,6 +403,66 @@ implementation
 
 uses
   Atlas.Text.Json;
+
+{ TLspRange }
+
+class function TLspRange.Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): TLspRange;
+begin
+  Result.StartPos := TLspTextPosition.Create(AStartLine, AStartCharacter);
+  Result.EndPos := TLspTextPosition.Create(AEndLine, AEndCharacter);
+end;
+
+function TLspRange.IsEmpty: Boolean;
+begin
+  Result := TLspTextPosition.Compare(StartPos, EndPos) >= 0;
+end;
+
+function TLspRange.Same(const AOther: TLspRange): Boolean;
+begin
+  Result := (TLspTextPosition.Compare(StartPos, AOther.StartPos) = 0) and
+    (TLspTextPosition.Compare(EndPos, AOther.EndPos) = 0);
+end;
+
+function TLspRange.Contains(const AOther: TLspRange): Boolean;
+begin
+  Result := (TLspTextPosition.Compare(StartPos, AOther.StartPos) <= 0) and
+    (TLspTextPosition.Compare(AOther.EndPos, EndPos) <= 0);
+end;
+
+function ReadPosition(AValue: TJSONValue; out APosition: TLspTextPosition): Boolean;
+var
+  mLine, mCharacter: Integer;
+begin
+  Result := (AValue is TJSONObject) and TJSONObject(AValue).TryGetValue<Integer>('line', mLine) and
+    TJSONObject(AValue).TryGetValue<Integer>('character', mCharacter);
+  if Result then
+  begin
+    APosition := TLspTextPosition.Create(mLine, mCharacter);
+  end;
+end;
+
+class function TLspRange.TryRead(AValue: TJSONValue; out ARange: TLspRange): Boolean;
+begin
+  ARange := Default(TLspRange);
+  Result := (AValue is TJSONObject) and ReadPosition(TJSONObject(AValue).GetValue('start'), ARange.StartPos) and
+    ReadPosition(TJSONObject(AValue).GetValue('end'), ARange.EndPos);
+end;
+
+{ TLspTextEdit }
+
+class function TLspTextEdit.FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean;
+var
+  mRange: TLspRange;
+begin
+  AResult := Default(TLspTextEdit);
+  Result := (AEdit is TJSONObject) and TLspRange.TryRead(TJSONObject(AEdit).GetValue('range'), mRange) and
+    TJSONObject(AEdit).TryGetValue<string>('newText', AResult.NewText);
+  if Result then
+  begin
+    AResult.StartPos := mRange.StartPos;
+    AResult.EndPos := mRange.EndPos;
+  end;
+end;
 
 { TAtlasConfidence }
 

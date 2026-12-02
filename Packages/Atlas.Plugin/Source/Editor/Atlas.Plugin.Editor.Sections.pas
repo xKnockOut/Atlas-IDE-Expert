@@ -25,16 +25,16 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Editor.Contract;
 
 type
 {$SCOPEDENUMS ON}
   TAtlasSourceKind = (Unit_, Program_, Library_, Package, Include);
-  /// <summary>Sprungziele der Editorleiste.</summary>
-  TAtlasSectionTarget = (InterfacePart, ImplementationPart, UsesClause, Initialization_);
-  /// <summary>Abschnitt der Unit an einer Stelle (Editorleiste, Brotkrumen).</summary>
-  TAtlasCodeSection = (None, InterfacePart, ImplementationPart, UsesClause, Initialization_, Finalization_);
 {$SCOPEDENUMS OFF}
+  /// <summary>Sprungziele und Abschnitte liegen in Atlas.Plugin.Editor.Contract.</summary>
+  TAtlasSectionTarget = Atlas.Plugin.Editor.Contract.TAtlasSectionTarget;
+  TAtlasCodeSection = Atlas.Plugin.Editor.Contract.TAtlasCodeSection;
 
   /// <summary>Stelle eines Schlüsselworts, 0-basiert; Found = False, wenn es fehlt.</summary>
   TAtlasSectionMark = record

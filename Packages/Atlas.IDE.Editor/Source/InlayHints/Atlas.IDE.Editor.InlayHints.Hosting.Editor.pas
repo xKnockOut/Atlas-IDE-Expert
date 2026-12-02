@@ -170,7 +170,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.EditorLines.Tail,

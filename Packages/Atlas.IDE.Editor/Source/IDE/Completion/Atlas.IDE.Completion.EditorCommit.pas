@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Completion.Parentheses,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Text.Lines;
 
