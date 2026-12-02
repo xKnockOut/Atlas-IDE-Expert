@@ -81,7 +81,6 @@
       "layerPackages": [
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
-        "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
@@ -179,7 +178,6 @@
       "layerPackages": [
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
-        "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
