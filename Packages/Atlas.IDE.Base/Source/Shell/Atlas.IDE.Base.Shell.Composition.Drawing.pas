@@ -49,6 +49,8 @@ uses
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.Host;
 
 var
@@ -59,7 +61,16 @@ var
 
 procedure StartElements;
 begin
-  TAtlasIdeElements.Start;
+  // Stand und Inhalt der Projektdatei .atlas für ausgeblendete Elemente (Host-Rolle Platform, #3093).
+  TAtlasIdeElements.Start(
+    function: Integer
+    begin
+      Result := TAtlasIdeTeamFile.Version;
+    end,
+    function: TAtlasTeamSettings
+    begin
+      Result := TAtlasIdeTeamFile.Current;
+    end);
   ElementsRunning := True;
 end;
 

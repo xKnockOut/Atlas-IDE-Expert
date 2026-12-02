@@ -1285,18 +1285,17 @@ foreach ($entry in $ContractContentAllow) {
 }
 
 # Grundbausteine des Plugins: Atlas.IDE.Foundation.* (Einstellungen, Editorpuffer, Tasten, Ergebnisfenster …) sind
-# die Basis aller IDE-Features und verwenden selbst kein anderes Atlas.IDE.* außer Foundation, Core und Platform von
-# Base (Atlas.IDE.Base.Foundation.*, Atlas.IDE.Base.Core.*, Atlas.IDE.Base.Platform.*: Verträge, Registry, Modul-Host
-# und Kapseln der IDE). Zyklen zwischen Features
+# die Basis aller IDE-Features und verwenden selbst kein anderes Atlas.IDE.* außer Foundation und Core von Base
+# (Atlas.IDE.Base.Foundation.*, Atlas.IDE.Base.Core.*: Verträge, Registry und Modul-Host). Zyklen zwischen Features
 # prüft Tools/Check-FeatureCycles.ps1.
 $PluginSources = @($PluginFolders | ForEach-Object { Join-Path $Root "Packages/$_/Source" } | Where-Object { Test-Path $_ })
 foreach ($file in Get-ChildItem -Path $PluginSources -Recurse -File -Include 'Atlas.IDE.Foundation.*.pas') {
     $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
     $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
     foreach ($unit in Get-ClauseEntries $text 'uses') {
-        if ($unit.Name -match '^(?i)Atlas\.IDE\.' -and $unit.Name -notmatch '^(?i)Atlas\.IDE\.(Foundation|Base\.Foundation|Base\.Core|Base\.Platform)\.' -and
+        if ($unit.Name -match '^(?i)Atlas\.IDE\.' -and $unit.Name -notmatch '^(?i)Atlas\.IDE\.(Foundation|Base\.Foundation|Base\.Core)\.' -and
             -not ($BaseSwitching -and $unit.Name -match '^(?i)Atlas\.IDE\.Base\.')) {
-            $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Atlas.IDE.Foundation.* verwendet aus der IDE-Schicht nur Atlas.IDE.Foundation.*, Atlas.IDE.Base.Foundation.*, Atlas.IDE.Base.Core.* und Atlas.IDE.Base.Platform.*"
+            $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Atlas.IDE.Foundation.* verwendet aus der IDE-Schicht nur Atlas.IDE.Foundation.*, Atlas.IDE.Base.Foundation.* und Atlas.IDE.Base.Core.*"
         }
     }
 }

@@ -12,8 +12,8 @@
 //   oder nach dieser Unit an die Reihe kommen. Nach Scrollen verschiebt At die
 //   Rechtecke um die Zahl der Zeilen.
 // - Ausgeblendet: Einträge "hidden" der Projektdatei .atlas (#486) über
-//   TAtlasHiddenIndex; neu aufgebaut, sobald TAtlasIdeTeamFile einen neuen
-//   Stand gelesen hat.
+//   TAtlasHiddenIndex; neu aufgebaut, sobald die Projektdatei einen neuen
+//   Stand gelesen hat. Stand und Inhalt reicht die Shell an Start (#3093).
 // - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
 //   Blockende-Beschriftung): Atlas schluckt das Loslassen der rechten Taste
 //   für dieses Editorfenster (das Kontextmenü der IDE bleibt zu) und ruft
@@ -39,6 +39,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.EditorElements;
 
 type
@@ -69,6 +70,8 @@ type
   private class var
     FInstance: TAtlasIdeElements;
     FOnOverlayMenu: TAtlasOverlayMenuProc;
+    FTeamVersion: TFunc<Integer>;
+    FTeamCurrent: TFunc<TAtlasTeamSettings>;
   private
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
@@ -97,7 +100,10 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    class procedure Start; static;
+    /// <summary>Starten; ATeamVersion und ATeamCurrent liefern Stand und Inhalt der Projektdatei .atlas
+    /// (Einträge "hidden"). Ohne sie ist nichts ausgeblendet.</summary>
+    class procedure Start(const ATeamVersion: TFunc<Integer>; const ATeamCurrent: TFunc<TAtlasTeamSettings>);
+      static;
     class procedure Stop; static;
     /// <summary>AElement an ALine (0-basiert) von AFileName gezeichnet; ARect in Koordinaten des Editors,
     /// ATopRow die oberste Zeile der Ansicht, ALineHeight die Zeilenhöhe in Pixeln.</summary>
@@ -126,8 +132,6 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeElements.TEvents }
@@ -201,12 +205,22 @@ end;
 function TAtlasIdeElements.Index: TAtlasHiddenIndex;
 var
   mTeam: TAtlasTeamSettings;
+  mVersion: Integer;
 begin
-  if (FHidden = nil) or (FHiddenVersion <> TAtlasIdeTeamFile.Version) then
+  mVersion := 0;
+  if Assigned(FTeamVersion) then
+  begin
+    mVersion := FTeamVersion();
+  end;
+  if (FHidden = nil) or (FHiddenVersion <> mVersion) then
   begin
     FreeAndNil(FHidden);
-    FHiddenVersion := TAtlasIdeTeamFile.Version;
-    mTeam := TAtlasIdeTeamFile.Current;
+    FHiddenVersion := mVersion;
+    mTeam := Default(TAtlasTeamSettings);
+    if Assigned(FTeamCurrent) then
+    begin
+      mTeam := FTeamCurrent();
+    end;
     if mTeam.Valid then
     begin
       FHidden := TAtlasHiddenIndex.Create(mTeam.Hidden, mTeam.Folder);
@@ -389,8 +403,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeElements.Start;
+class procedure TAtlasIdeElements.Start(const ATeamVersion: TFunc<Integer>;
+  const ATeamCurrent: TFunc<TAtlasTeamSettings>);
 begin
+  FTeamVersion := ATeamVersion;
+  FTeamCurrent := ATeamCurrent;
   if FInstance = nil then
   begin
     FInstance := TAtlasIdeElements.Create;
@@ -401,6 +418,8 @@ class procedure TAtlasIdeElements.Stop;
 begin
   FreeAndNil(FInstance);
   FOnOverlayMenu := nil;
+  FTeamVersion := nil;
+  FTeamCurrent := nil;
 end;
 
 class procedure TAtlasIdeElements.Painted(const ATarget: TAtlasHideTarget; const ARect: TRect;
