@@ -1,0 +1,145 @@
+﻿unit Atlas.IDE.Rules.RuleEditor.Contract;
+
+// Vertrag des Regel-Editors (#909, #1755): Zeilen der Regeltabelle (Katalog des Servers und Wert von "rules") und
+// IAtlasRuleTable, über die der Regel-Editor, der Dialog der Einstellungsdateien und die Regel-Aktionen am Befund
+// die Logik der Tabelle (Atlas.IDE.Rules.RuleEditor.Table) erreichen. Die Shell des Moduls erzeugt die
+// Implementierung (Atlas.IDE.Rules.RuleEditor.Providers.Table) und reicht sie hinein.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  System.JSON;
+
+const
+  /// <summary>Gruppen des Regelkatalogs (TRuleGroup des Servers) in der Reihenfolge der Seite Prüfregeln.</summary>
+  cAtlasRuleGroupIds: array[0..14] of string = ('find-bugs', 'exceptions', 'threads', 'database', 'compiler',
+    'robustness', 'migration', 'performance', 'security', 'components', 'forms', 'architecture', 'style', 'packages',
+    'internal');
+  /// <summary>Gruppe „Compiler vorab“ (#1024) mit der Option "typeLevel".</summary>
+  cAtlasRuleCompilerGroup = 'compiler';
+
+type
+  /// <summary>Spalte einer Option der Art "object-list" (#1133).</summary>
+  TAtlasRuleColumn = record
+    Name: string;
+    /// <summary>Der Wert ist eine Liste von Texten (in der Zelle mit "; " getrennt).</summary>
+    List: Boolean;
+  end;
+
+  /// <summary>Option einer Regel aus dem Katalog; Werte als JSON-Text.</summary>
+  TAtlasRuleOption = record
+    Name: string;
+    /// <summary>"integer", "string", "string-list", "number-list" (#937), "object-list" (#1133) oder "json".
+    /// </summary>
+    Kind: string;
+    /// <summary>Nur "object-list": Spalten der Tabelle.</summary>
+    Columns: TArray<TAtlasRuleColumn>;
+    /// <summary>Vorgabe als JSON-Text; '' = keine.</summary>
+    DefaultJson: string;
+    Description: string;
+    /// <summary>Eingestellter Wert als JSON-Text; '' = Vorgabe.</summary>
+    ValueJson: string;
+  end;
+
+  TAtlasRuleRow = record
+    Id: string;
+    Name: string;
+    Category: string;
+    /// <summary>Vorgabe des Katalogs, z. B. "warning".</summary>
+    DefaultSeverity: string;
+    /// <summary>Eingestellter Schweregrad; '' = Vorgabe.</summary>
+    Severity: string;
+    /// <summary>Die Regel ist als Objekt mit Optionen eingestellt.</summary>
+    HasOptions: Boolean;
+    /// <summary>Steht im Katalog des Servers.</summary>
+    Known: Boolean;
+    /// <summary>Im Projekt: Schweregrad aus den globalen Einstellungen; '' = dort nicht gesetzt.</summary>
+    GlobalSeverity: string;
+    /// <summary>Gruppe des Katalogs, z. B. "exceptions"; '' = unbekannt.</summary>
+    Group: string;
+    Description: string;
+    /// <summary>Beispiel mit Befund und ohne.</summary>
+    Bad: string;
+    Good: string;
+    Experimental: Boolean;
+    Options: TArray<TAtlasRuleOption>;
+    /// <summary>Muster aus "exclude" (Glob oder Unit-Name).</summary>
+    Exclude: TArray<string>;
+    /// <summary>Regeln, die diese übersteuern (Katalog "overriddenBy", #1025): Ist eine davon an, meldet diese
+    /// nichts.</summary>
+    OverriddenBy: TArray<string>;
+    /// <summary>Wirksamer Schweregrad: eingestellt, sonst global, sonst Vorgabe.</summary>
+    function Effective: string;
+    /// <summary>Regel meldet etwas (wirksamer Schweregrad nicht "off").</summary>
+    function Enabled: Boolean;
+    /// <summary>AText kommt in Kennung, Name, Kategorie oder Beschreibung vor (ohne Groß-/Kleinschreibung); ''
+    /// passt immer.</summary>
+    function Matches(const AText: string): Boolean;
+  end;
+
+  /// <summary>Logik der Regeltabelle (Atlas.IDE.Rules.RuleEditor.Table) für die Oberfläche; Werte von "rules" als
+  /// JSON-Text.</summary>
+  IAtlasRuleTable = interface
+    ['{6D0C9E1B-4F27-4B8A-9C3E-2A7F5D1B8E40}']
+    /// <summary>Zeilen aus ACatalog (atlas.server.settingsCatalog, darf nil sein), ARulesJson und dem Wert der
+    /// anderen Ebene AGlobalRulesJson ('' ohne).</summary>
+    function Rows(ACatalog: TJSONValue; const ARulesJson, AGlobalRulesJson: string): TArray<TAtlasRuleRow>;
+    /// <summary>Pfad und JSON-Text, um ASeverity für AId zu setzen ('' = entfernen).</summary>
+    procedure SeverityChange(const ARulesJson, AId, ASeverity: string; out APath, AJson: string);
+    function WithSeverity(const ARulesJson, AId, ASeverity: string): string;
+    function WithOption(const ARulesJson, AId, AOption, AValueJson: string): string;
+    function WithExclude(const ARulesJson, AId: string; const AExclude: TArray<string>): string;
+    function GroupOff(const ARulesJson, AGroup: string): Boolean;
+    function WithGroup(const ARulesJson, AGroup: string; AOn: Boolean): string;
+    function GroupOption(const ARulesJson, AGroup, AOption: string): string;
+    function WithGroupOption(const ARulesJson, AGroup, AOption, AValue: string): string;
+    function Filter(const ARows: TArray<TAtlasRuleRow>; const AGroup, AText: string): TArray<Integer>;
+    function OptionText(const AOption: TAtlasRuleOption): string;
+    function OptionJson(const AKind, AText: string; out AJson: string): Boolean;
+    function TableCells(const AOption: TAtlasRuleOption): TArray<TArray<string>>;
+    function TableJson(const AOption: TAtlasRuleOption; const ACells: TArray<TArray<string>>): string;
+    function OverridingRule(const ARows: TArray<TAtlasRuleRow>; const ARow: TAtlasRuleRow): string;
+    function ListText(const AItems: TArray<string>): string;
+    function ParseList(const AText: string): TArray<string>;
+    /// <summary>Änderungen von "rules" zwischen AOldJson und ANewJson je Regel als Pfad und JSON-Text.</summary>
+    function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
+  end;
+
+implementation
+
+{ TAtlasRuleRow }
+
+function TAtlasRuleRow.Effective: string;
+begin
+  Result := Severity;
+  if Result = '' then
+  begin
+    Result := GlobalSeverity;
+  end;
+  if Result = '' then
+  begin
+    Result := DefaultSeverity;
+  end;
+end;
+
+function TAtlasRuleRow.Enabled: Boolean;
+begin
+  Result := not SameText(Effective, 'off');
+end;
+
+function TAtlasRuleRow.Matches(const AText: string): Boolean;
+var
+  mNeedle: string;
+begin
+  if AText = '' then
+  begin
+    Exit(True);
+  end;
+  mNeedle := AText.ToLower;
+  Result := Id.ToLower.Contains(mNeedle) or Name.ToLower.Contains(mNeedle) or
+    Category.ToLower.Contains(mNeedle) or Description.ToLower.Contains(mNeedle);
+end;
+
+end.
