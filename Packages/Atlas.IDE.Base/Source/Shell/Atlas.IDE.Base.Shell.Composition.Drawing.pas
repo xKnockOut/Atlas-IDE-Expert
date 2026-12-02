@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Drawing;
+﻿unit Atlas.IDE.Base.Shell.Composition.Drawing;
 
 // Was Base in den Editor zeichnet: gezeichnete Elemente (#628), Rinne mit den Schichten der Module und der
 // Editor-Funktionen (#623), Austrittspunkte (#698) und das Fenster „Atlas-Prüfung“ (#909). Klammerpaare, Ausblenden,
@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.CodeInsight.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Foundation.Host;
 
 var

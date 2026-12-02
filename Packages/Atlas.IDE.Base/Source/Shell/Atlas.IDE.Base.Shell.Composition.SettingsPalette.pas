@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.SettingsPalette;
+﻿unit Atlas.IDE.Base.Shell.Composition.SettingsPalette;
 
 // Einstellungen mit „@“ in der Befehlspalette (#1884, palette.settingsPrefix) in der IDE: verbindet die Quelle aus
 // Atlas.IDE.CodeInsight.Adapters.SettingsPalette mit den gespeicherten Werten, den Schnellschaltern (#604), den

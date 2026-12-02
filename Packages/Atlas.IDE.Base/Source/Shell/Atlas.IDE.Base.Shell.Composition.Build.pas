@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Build;
+﻿unit Atlas.IDE.Base.Shell.Composition.Build;
 
 // Compile-Ereignisse (#527) mit den Compilermeldungen an den Server (#528), Bewertung eines Builds (#530) an die
 // Benachrichtigungszentrale (#601), Prüfung beim Speichern (#548), Projekt-Zusammenfassungen (#592) und
@@ -58,8 +58,8 @@ uses
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.CodeInsight.Adapters.BuildNotifications,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Registration.Contract;
 

@@ -1,11 +1,11 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.HostAdapters;
+﻿unit Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 // Adapters, Providers und Compositions der Core-Features für die Kompositionswurzel: Serverprozess,
 // Ordnerbeobachter, Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Die Quellen der
 // Editor-Funktionen legt Composition.EditorAdapters an. Nur diese
 // Unit erzeugt sie; die Features bekommen sie über
 // Schnittstellen und Fabriken. Die Adapter der IDE- und UI-Features legt
-// Atlas.IDE.CodeInsight.Composition.IdeAdapters an.
+// Atlas.IDE.Base.Shell.Composition.IdeAdapters an.
 
 interface
 

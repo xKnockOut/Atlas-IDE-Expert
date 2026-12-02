@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.EditorBars;
+﻿unit Atlas.IDE.Base.Shell.Composition.EditorBars;
 
 // Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden
 // (#505), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell öffnen
@@ -31,9 +31,9 @@ uses
   Atlas.IDE.StatusBar.Service,
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Commands.QuickOpen,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Foundation.Host;
 
 var

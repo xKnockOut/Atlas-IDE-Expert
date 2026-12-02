@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Startup;
+﻿unit Atlas.IDE.Base.Shell.Composition.Startup;
 
 // Abgesicherter Start nach einem Absturz (#722) mit Stufe und Startmarke, Startanteile bis zur freien
 // Nachrichtenschleife und die Sprache der IDE (#446).
@@ -44,8 +44,8 @@ uses
   Atlas.IDE.Diagnostics.Watchdog,
   Atlas.IDE.Diagnostics.Export,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status;
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status;
 
 var
   // Abgesicherter Start nach einem Absturz (#722).

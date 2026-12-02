@@ -1,4 +1,4 @@
-unit Atlas.IDE.CodeInsight.Composition.BaseContracts;
+unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
 
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
 // (Atlas.Plugin.Settings.Access, #3093), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
@@ -8,7 +8,7 @@ unit Atlas.IDE.CodeInsight.Composition.BaseContracts;
 // (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
 // (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
 // Vorschautext im Editor (IAtlasEditorPreviews).
-// Atlas.IDE.CodeInsight.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
+// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
 interface

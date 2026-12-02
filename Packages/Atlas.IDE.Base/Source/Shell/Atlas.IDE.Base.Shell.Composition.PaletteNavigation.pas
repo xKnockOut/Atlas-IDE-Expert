@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.PaletteNavigation;
+﻿unit Atlas.IDE.Base.Shell.Composition.PaletteNavigation;
 
 // Befehle der Palette (#502) zum Suchen und Springen: Ergebnisfenster (#400), Auswirkungsanalyse (#1120),
 // Schnell öffnen (#503), Navigationsverlauf (#504), Einblenden (#505), Brotkrumen (#590), Hierarchien und
@@ -34,8 +34,8 @@ uses
   Atlas.IDE.Outline.SectionEdit,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Tools;
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Tools;
 
 function ImpactVisible: Boolean;
 begin

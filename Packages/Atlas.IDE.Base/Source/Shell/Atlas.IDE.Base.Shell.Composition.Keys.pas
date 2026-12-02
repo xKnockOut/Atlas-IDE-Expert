@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Keys;
+﻿unit Atlas.IDE.Base.Shell.Composition.Keys;
 
 // Tasten von Atlas: Tastenkürzel der Editorbefehle (#399), eigene Tasten für Vervollständigung und Parameter-Hint
 // (#494), Neubelegung nach den Einstellungen und die Beobachtung neuer Packages (#494, #520, #600).
@@ -35,11 +35,11 @@ uses
   Atlas.IDE.Commands.Bindings,
   Atlas.IDE.Base.Foundation.EditorKeys,
   Atlas.IDE.CodeInsight.Adapters.KeySink,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Build,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.Palette,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Build,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -223,6 +223,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Composition.Keys', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Composition.Keys', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

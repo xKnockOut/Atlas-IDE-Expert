@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Session;
+﻿unit Atlas.IDE.Base.Shell.Composition.Session;
 
 // Code Insight-Manager der Kompositionswurzel und was alle Teile über ihn brauchen: Sitzungen, Serverbefehle,
 // Zeilen in der Meldungsansicht und im Protokoll, Fehlerbericht (#108), „Issue anlegen“ über das Modul Tracker
@@ -104,7 +104,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.BugReport,
-  Atlas.IDE.CodeInsight.Composition.EditorServices,
+  Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.UnloadSafety;
 

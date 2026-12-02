@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Appearance;
+﻿unit Atlas.IDE.Base.Shell.Composition.Appearance;
 
 // Thema und Einstellungen der Fenster und Leisten: Wechsel des IDE-Themas an Menü, Statusfeld, Fenster, Leisten
 // und Module (#751, #1455) und geänderte Einstellungen an Fenster und Leisten am Editor. Fenster und Leisten der
@@ -33,8 +33,8 @@ uses
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.StatusBar.Service,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Tools;
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Tools;
 
 /// <summary>Thema an die angemeldeten Module weitergeben (#1455); Fehler eines Moduls ins Protokoll.</summary>
 procedure ModulesThemeChanged;

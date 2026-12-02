@@ -5,7 +5,7 @@
 // Module, Text angeforderter Dateien aus Puffer oder Platte (#1817),
 // Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819).
 // Nur die Kompositionswurzel legt den Adapter an
-// (Atlas.IDE.CodeInsight.Composition.IdeAdapters). Nur im Hauptthread.
+// (Atlas.IDE.Base.Shell.Composition.IdeAdapters). Nur im Hauptthread.
 
 interface
 

@@ -14,7 +14,7 @@
 // zurückkehren. Nebenbei meldet UpdateTarget Konfiguration, Plattform und
 // Defines der IDE an den Server (Atlas.ToolsApi.Build.Target).
 // Nur die Kompositionswurzel legt den Adapter an
-// (Atlas.IDE.CodeInsight.Composition.IdeAdapters).
+// (Atlas.IDE.Base.Shell.Composition.IdeAdapters).
 
 interface
 

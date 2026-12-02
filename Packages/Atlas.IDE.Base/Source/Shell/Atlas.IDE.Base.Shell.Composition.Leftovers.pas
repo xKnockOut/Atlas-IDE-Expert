@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Leftovers;
+﻿unit Atlas.IDE.Base.Shell.Composition.Leftovers;
 
 // Letzter Schritt des Abbaus (#1233): Atlas-Komponenten, die nach dem Abbau noch an Formularen, Datenmodulen oder
 // der Anwendung der IDE hängen, freigeben, solange ihr Code noch geladen ist.

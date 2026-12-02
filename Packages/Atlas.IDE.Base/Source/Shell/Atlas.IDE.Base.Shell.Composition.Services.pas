@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Services;
+﻿unit Atlas.IDE.Base.Shell.Composition.Services;
 
 // Dienste von Base für die Module (#1455) über TAtlasIdeHost: Sitzungen und Anfragen an den Server, Protokoll und
 // Meldungen, Statusfeld, Compile-Ereignisse, Palette, Tastenübersicht, Ausblenden (#628), Snippets und die Knöpfe
@@ -23,13 +23,13 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Build,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.Palette,
-  Atlas.IDE.CodeInsight.Composition.Drawing;
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Build,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Palette,
+  Atlas.IDE.Base.Shell.Composition.Drawing;
 
 /// <summary>„Einstellungen“ der Zustandskachel (#754): Optionsseite „Atlas“ (#227) wie Menü Atlas › Einstellungen.
 /// </summary>

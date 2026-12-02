@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Status;
+﻿unit Atlas.IDE.Base.Shell.Composition.Status;
 
 // Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356), Fehlerzähler (#509),
 // Benachrichtigungszentrale (#601) mit Plakette und Einträgen der Sicherung (#493) und die
@@ -84,8 +84,8 @@ uses
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Problems.MessageList,
   Atlas.IDE.Diagnostics.ServerPackage,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Foundation.Host;
 
 const

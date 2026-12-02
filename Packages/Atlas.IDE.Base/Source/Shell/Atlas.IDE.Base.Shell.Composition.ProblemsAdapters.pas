@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.ProblemsAdapters;
+﻿unit Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 
 // Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel: Sitzung und Holthreads
 // (TAtlasIdeProblemsServer) sowie Editor, Module, Debugger und Fehler der IDE (TAtlasIdeProblemsEditors). Nur diese

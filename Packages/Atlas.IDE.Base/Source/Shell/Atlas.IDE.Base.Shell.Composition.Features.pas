@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Features;
+﻿unit Atlas.IDE.Base.Shell.Composition.Features;
 
 // Teile des Plugins in Startreihenfolge in einer TAtlasFeatureTable: je Teil die Stufe des
 // abgesicherten Starts (#722) bzw. die Einstellung, unter der es läuft, Start und Stop; danach die angemeldeten
@@ -44,16 +44,16 @@ uses
   Atlas.IDE.Diagnostics.KnownPackages,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Generate.Gallery,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Build,
-  Atlas.IDE.CodeInsight.Composition.Background,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.Palette,
-  Atlas.IDE.CodeInsight.Composition.EditorBars,
-  Atlas.IDE.CodeInsight.Composition.Drawing,
-  Atlas.IDE.CodeInsight.Composition.Keys,
-  Atlas.IDE.CodeInsight.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Build,
+  Atlas.IDE.Base.Shell.Composition.Background,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Palette,
+  Atlas.IDE.Base.Shell.Composition.EditorBars,
+  Atlas.IDE.Base.Shell.Composition.Drawing,
+  Atlas.IDE.Base.Shell.Composition.Keys,
+  Atlas.IDE.Base.Shell.Composition.Startup,
   Atlas.IDE.Foundation.Host;
 
 var

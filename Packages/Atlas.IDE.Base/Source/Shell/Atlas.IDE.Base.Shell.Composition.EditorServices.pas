@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.EditorServices;
+﻿unit Atlas.IDE.Base.Shell.Composition.EditorServices;
 
 // Haken des CodeInsight-Managers für die Editor-Funktionen (#2935): Zu Serverprozess und Ordnerbeobachter aus
 // Composition.HostAdapters kommen die Dienste, die der Manager ihnen über die Registry anbietet: Probleme an einer
@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.CodeInsight.Adapters.BaseServices,
-  Atlas.IDE.CodeInsight.Composition.HostAdapters;
+  Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 function ManagerAdapters: TAtlasCodeInsightAdapters;
 begin

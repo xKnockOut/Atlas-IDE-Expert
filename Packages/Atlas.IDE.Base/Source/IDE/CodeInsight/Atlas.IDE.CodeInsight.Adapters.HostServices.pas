@@ -3,7 +3,7 @@
 // IAtlasHostServices (#3093) über TAtlasIdeHost und TAtlasIdeFiles: So erreichen die Features der Module die
 // Dienste des Hosts, ohne Atlas.IDE.Foundation.Host einzubinden. Antworten des Servers laufen gesichert über
 // TAtlasFeature.Server; die Features sichern ihre Antwort selbst. Erzeugt nur die Kompositionswurzel
-// (Atlas.IDE.CodeInsight.Composition.BaseContracts).
+// (Atlas.IDE.Base.Shell.Composition.BaseContracts).
 
 interface
 

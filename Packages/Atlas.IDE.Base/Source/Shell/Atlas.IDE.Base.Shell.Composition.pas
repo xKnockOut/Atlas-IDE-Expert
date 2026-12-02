@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.CodeInsight.Composition;
+﻿unit Atlas.IDE.Base.Shell.Composition;
 
 // Kompositionswurzel von Atlas.IDE.Base (0017): Anmelden beim Laden des Packages und Abbau in seiner
-// Finalisierung. Die Teile liegen in Atlas.IDE.CodeInsight.Composition.<Teil>; diese Unit legt nur die Reihenfolge
+// Finalisierung. Die Teile liegen in Atlas.IDE.Base.Shell.Composition.<Teil>; diese Unit legt nur die Reihenfolge
 // fest, in der sie starten und rückwärts abgebaut werden.
 
 interface
@@ -31,15 +31,15 @@ uses
   Atlas.IDE.Settings.Experimental,
   Atlas.IDE.Settings.Transfer,
   Atlas.Plugin.Completion.History,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.Startup,
-  Atlas.IDE.CodeInsight.Composition.Features,
-  Atlas.IDE.CodeInsight.Composition.Settings,
-  Atlas.IDE.CodeInsight.Composition.Services,
-  Atlas.IDE.CodeInsight.Composition.Leftovers,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.Features,
+  Atlas.IDE.Base.Shell.Composition.Settings,
+  Atlas.IDE.Base.Shell.Composition.Services,
+  Atlas.IDE.Base.Shell.Composition.Leftovers,
   Atlas.IDE.Base.Core.ModuleHost;
 
 /// <summary>Sicherung, Protokoll, Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol: vor allen Teilen.

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.ResultsItems;
 
 // IAtlasResultsItems (#3093) über TAtlasIdeResultsWindow: Module zeigen Listen mit Kennung im Ergebnisfenster,
-// ohne dessen Units einzubinden. Erzeugt nur die Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
+// ohne dessen Units einzubinden. Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
 
 interface
 

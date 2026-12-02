@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Tools;
+﻿unit Atlas.IDE.Base.Shell.Composition.Tools;
 
 // Werkzeuge mit eigenem Fenster oder Menü: Hauptmenü Atlas (#227), Einrichtung mit Prüfliste (#625),
 // Diagnosemodus (#479), Tastenkürzel-Übersicht (#520), gemeinsame Zählung je Befehl (#600, #757),
@@ -83,10 +83,10 @@ uses
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Commands.ProjectMenu,
   Atlas.IDE.Problems.Service,
-  Atlas.IDE.CodeInsight.Composition.HostAdapters,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.HostAdapters,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Commands.Contract,

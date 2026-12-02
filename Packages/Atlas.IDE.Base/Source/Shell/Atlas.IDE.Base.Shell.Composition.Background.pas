@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Background;
+﻿unit Atlas.IDE.Base.Shell.Composition.Background;
 
 // Teile ohne eigenes Fenster, die im Hintergrund beobachten: Einfrier-Wächter (#501), Neuladen extern geänderter
 // Dateien (#536) mit Prüfung nach dem Speichern (#548), offene Formulare an den Server (#402), uses nachziehen nach
@@ -53,9 +53,9 @@ uses
   Atlas.IDE.Settings.RuleChecksNotice,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Diagnostics.Edition,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Build,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Foundation.Host;
 
 const

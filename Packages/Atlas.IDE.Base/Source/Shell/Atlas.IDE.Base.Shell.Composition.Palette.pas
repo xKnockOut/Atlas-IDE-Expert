@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Palette;
+﻿unit Atlas.IDE.Base.Shell.Composition.Palette;
 
 // Befehlspalette (#502) mit allen Atlas-Befehlen in Startreihenfolge, ihren Tasten (#520) und der Zusatzquelle
 // der Module (#1270, #1455). Hier stehen die Befehle für Erzeugen (#719), Einstellungen (#723), Projekt (#66,
@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.CodeInsight.Composition.SettingsPalette,
+  Atlas.IDE.Base.Shell.Composition.SettingsPalette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Foundation.Settings,
@@ -46,12 +46,12 @@ uses
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Status.ServerWindow,
   Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Build,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.PaletteNavigation,
-  Atlas.IDE.CodeInsight.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Build,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.PaletteNavigation,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.Plugin.Commands.Contract;
 
 var

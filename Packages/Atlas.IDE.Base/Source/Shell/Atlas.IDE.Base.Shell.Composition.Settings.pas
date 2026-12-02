@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Composition.Settings;
+﻿unit Atlas.IDE.Base.Shell.Composition.Settings;
 
 // Einstellungen und Thema: Optionsseiten (#227) mit ihren Haken, Prüfung und Regelkatalog des
 // Einstellungsdialogs, geänderte Einstellungen an alle Teile und Module (#1455) und das Thema der IDE (#751).
@@ -39,12 +39,12 @@ uses
   Atlas.IDE.Generate.Gallery,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.CodeInsight.Composition.Session,
-  Atlas.IDE.CodeInsight.Composition.Status,
-  Atlas.IDE.CodeInsight.Composition.Tools,
-  Atlas.IDE.CodeInsight.Composition.Features,
-  Atlas.IDE.CodeInsight.Composition.Startup,
-  Atlas.IDE.CodeInsight.Composition.Appearance;
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Shell.Composition.Features,
+  Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.Appearance;
 
 /// <summary>Geänderte Einstellungen an die angemeldeten Module weitergeben (#1455), z. B. debug.* des Debuggers.
 /// </summary>

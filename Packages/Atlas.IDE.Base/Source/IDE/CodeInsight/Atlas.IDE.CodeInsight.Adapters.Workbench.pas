@@ -9,7 +9,7 @@
 // IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
 // TAtlasHoverDebugSource. So rufen
 // Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
-// Kompositionswurzel (Atlas.IDE.CodeInsight.Composition.BaseContracts).
+// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
 
 interface
 
