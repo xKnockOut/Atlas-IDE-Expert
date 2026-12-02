@@ -10,6 +10,10 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Development;
@@ -131,6 +135,37 @@ type
     OpenUnit: TProc<string>;
   end;
 
+  /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>
+  IAtlasIssueViewRules = interface
+    ['{946B8619-B5F0-41E9-833E-D994BF5BED7E}']
+    /// <summary>Plaketten über der Beschreibung (Zustand, Fälligkeit, …).</summary>
+    function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
+    /// <summary>Wie viele der ersten ACount Kommentare eingeklappt sind.</summary>
+    function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer;
+    /// <summary>Kommentar zum Anker (erster neuer, #1271); -1 ohne.</summary>
+    function CommentAt(const AComments: TArray<TAtlasTrackerComment>; AAnchor: TDateTime): Integer;
+    /// <summary>Kommentar AComment ist neu gegenüber dem Anker (mit Spielraum).</summary>
+    function IsNew(const AComment: TAtlasTrackerComment; AAnchor: TDateTime): Boolean;
+    /// <summary>Adresse eines Bilds im Text, aufgelöst gegen das Issue.</summary>
+    function ImageUrl(const ADetails: TAtlasTrackerDetails; const AUrl: string): string;
+    /// <summary>Markdown in Abschnitte (Text, Code, Bild) zerlegen.</summary>
+    function Segments(const AText: string; ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
+    /// <summary>Ziel eines Checklistenpunkts im Text: Nummer des Punkts; False für andere Ziele.</summary>
+    function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <summary>Fortschritt der Checklisten in AText.</summary>
+    function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
+    /// <summary>Verknüpfungen nach Art gruppiert, in der Reihenfolge der Ansicht.</summary>
+    function LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;
+    /// <summary>Symbol der Zeile einer Verknüpfung.</summary>
+    function LinkMark(const ALink: TAtlasTrackerLink): TAtlasTrackerLinkMark;
+    /// <summary>Fortschritt der Unteraufgaben („2/5“).</summary>
+    function LinkProgressText(ADone, ATotal: Integer): string;
+    /// <summary>Zusammenfassung mit KI als Kommentartext.</summary>
+    function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
+    /// <summary>Entscheidungen des Kommentarfelds im Fenster.</summary>
+    function Comment: IAtlasCommentRules;
+  end;
+
   /// <summary>Inhalt des Fensters „Atlas-Issue“.</summary>
   IAtlasIssueView = interface
     ['{AD7CEE61-E9F5-413D-821B-1C026EC28432}']
@@ -156,6 +191,8 @@ type
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
     procedure RevealChecklist;
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
+    procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Text der Statuszeile ('' ohne).</summary>
     function StatusText: string;
     /// <summary>Reiter „Entwicklung“ ist gewählt.</summary>

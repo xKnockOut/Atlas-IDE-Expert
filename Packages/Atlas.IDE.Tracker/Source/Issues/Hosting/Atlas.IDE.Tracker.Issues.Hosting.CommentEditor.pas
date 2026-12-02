@@ -24,8 +24,9 @@
 // - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld wie
 //   bisher, nur Strg+Enter sendet.
 // Die Liste liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten
-// wird; das Memo behält den Fokus. Was eine Taste bewirkt, bestimmt
-// TAtlasCommentKeyPlan; Tasten, Formatieren und Textbausteine führt
+// wird; das Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
+// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules, Root),
+// die setzt, wer das Feld anlegt; Tasten, Formatieren und Textbausteine führt
 // TAtlasCommentCommands aus.
 
 interface
@@ -44,9 +45,8 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.CommentKeyPlan,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 type
   TAtlasCommentEditor = class;
@@ -158,6 +158,7 @@ type
     FColors: TAtlasColors;
     FMono: TFont;
     FText: string;
+    FRules: IAtlasCommentRules;
     procedure Place(AControl: TControl);
     procedure SetMono(AValue: TFont);
   public
@@ -167,9 +168,11 @@ type
     procedure Clear;
     procedure ApplyColors(const AColors: TAtlasColors);
     property Mono: TFont read FMono write SetMono;
+    /// <summary>Zerlegt das Markdown; ohne zeigt die Vorschau nur den Hinweis bei leerem Text.</summary>
+    property Rules: IAtlasCommentRules read FRules write FRules;
   end;
 
-  /// <summary>Befehle des Felds: Tasten (TAtlasCommentKeyPlan), Formatieren und Textbausteine (Menü, Einfügen mit
+  /// <summary>Befehle des Felds: Tasten (IAtlasCommentRules), Formatieren und Textbausteine (Menü, Einfügen mit
   /// den Werten der Platzhalter).</summary>
   TAtlasCommentCommands = class
   private
@@ -204,6 +207,7 @@ type
     FDraft: TAtlasCommentDraft;
     FPreview: TAtlasCommentPreview;
     FAssist: IAtlasCommentAssist;
+    FRules: IAtlasCommentRules;
     FEnhanced: Boolean;
     FPreviewing: Boolean;
     FChanging: Boolean;
@@ -223,6 +227,7 @@ type
     procedure ButtonClick(Sender: TObject);
     procedure SetEnhanced(AValue: Boolean);
     procedure SetPreviewing(AValue: Boolean);
+    procedure SetRules(const AValue: IAtlasCommentRules);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
@@ -243,6 +248,9 @@ type
     property Memo: TMemo read FParts.Memo;
     property Parts: TAtlasCommentEditorParts read FParts;
     property Assist: IAtlasCommentAssist read FAssist;
+    /// <summary>Entscheidungen des Felds (Tasten, Formatieren, Vorschläge, Vorschau); wer das Feld anlegt, setzt
+    /// sie. Ohne bleibt es ein schlichtes Memo.</summary>
+    property Rules: IAtlasCommentRules read FRules write SetRules;
     /// <summary>issues.commentEditor: Ergänzung, Textbausteine, Vorschau und Entwürfe.</summary>
     property Enhanced: Boolean read FEnhanced write SetEnhanced;
     property Previewing: Boolean read FPreviewing write SetPreviewing;
@@ -261,7 +269,6 @@ uses
   System.DateUtils,
   System.UITypes,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.Vcl.Controls.ListBox,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
@@ -380,14 +387,15 @@ var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
-  if not FEditor.Enhanced or (FEditor.Assist = nil) or mMemo.ReadOnly or FEditor.Previewing or
+  if not FEditor.Enhanced or (FEditor.Assist = nil) or (FEditor.Rules = nil) or mMemo.ReadOnly or
+    FEditor.Previewing or
     (mMemo.SelLength > 0) then
   begin
     Result := TAtlasCommentTrigger.None;
   end
   else
   begin
-    Result := TAtlasCommentEditing.Trigger(mMemo.Text, mMemo.SelStart, FEditor.Assist.Target);
+    Result := FEditor.Rules.Trigger(mMemo.Text, mMemo.SelStart, FEditor.Assist.Target);
   end;
 end;
 
@@ -401,12 +409,12 @@ begin
   begin
     Exit;
   end;
-  FUsers := Copy(AUsers, 0, TAtlasCommentEditing.cMaxSuggestions);
+  FUsers := Copy(AUsers, 0, TAtlasCommentEdit.cMaxSuggestions);
   FIssues := nil;
   SetLength(mRows, Length(FUsers));
   for mIndex := 0 to High(FUsers) do
   begin
-    mRows[mIndex] := TAtlasCommentEditing.UserRow(FUsers[mIndex]);
+    mRows[mIndex] := FEditor.Rules.UserRow(FUsers[mIndex]);
   end;
   ShowRows(TAtlasCommentTriggerKind.Mention, mRows);
 end;
@@ -420,12 +428,12 @@ begin
   begin
     Exit;
   end;
-  FIssues := Copy(AIssues, 0, TAtlasCommentEditing.cMaxSuggestions);
+  FIssues := Copy(AIssues, 0, TAtlasCommentEdit.cMaxSuggestions);
   FUsers := nil;
   SetLength(mRows, Length(FIssues));
   for mIndex := 0 to High(FIssues) do
   begin
-    mRows[mIndex] := TAtlasCommentEditing.IssueRow(FIssues[mIndex]);
+    mRows[mIndex] := FEditor.Rules.IssueRow(FIssues[mIndex]);
   end;
   ShowRows(TAtlasCommentTriggerKind.Issue, mRows);
 end;
@@ -555,7 +563,7 @@ begin
   mLine := MulDiv(Abs(mMemo.Font.Size), mMemo.CurrentPPI, cPointsPerInch) +
     MulDiv(cLinePadding, mMemo.CurrentPPI, 96);
   mWidth := MulDiv(cListWidth, mMemo.CurrentPPI, 96);
-  mHeight := Min(Length(FRows), TAtlasCommentEditing.cMaxSuggestions) * FList.ItemHeight + cListBorder;
+  mHeight := Min(Length(FRows), TAtlasCommentEdit.cMaxSuggestions) * FList.ItemHeight + cListBorder;
   mCaret := mForm.ScreenToClient(mMemo.ClientToScreen(WordPoint(mMemo, FTrigger.Start)));
   mLeft := Max(0, Min(mCaret.X, mForm.ClientWidth - mWidth));
   mTop := mCaret.Y + mLine;
@@ -596,7 +604,7 @@ begin
   end;
   if FKind = TAtlasCommentTriggerKind.Mention then
   begin
-    mValue := TAtlasCommentEditing.MentionText(FUsers[AIndex]);
+    mValue := FEditor.Rules.MentionText(FUsers[AIndex]);
   end
   else
   begin
@@ -604,7 +612,7 @@ begin
   end;
   mTrigger := FTrigger;
   Hide;
-  mText := TAtlasCommentEditing.Replace(FEditor.Memo.Text, mTrigger, mValue, mCaret);
+  mText := FEditor.Rules.Replace(FEditor.Memo.Text, mTrigger, mValue, mCaret);
   FEditor.ApplyEdit(mText, mCaret, 0);
 end;
 
@@ -861,7 +869,11 @@ begin
       mLabel.Font.Color := ToColor(FColors.Muted);
       Exit;
     end;
-    for mSegment in TAtlasTrackerMarkdown.Segments(AText) do
+    if FRules = nil then
+    begin
+      Exit;
+    end;
+    for mSegment in FRules.Segments(AText) do
     begin
       if mSegment.Kind = TAtlasMarkdownSegmentKind.Doc then
       begin
@@ -904,10 +916,15 @@ procedure TAtlasCommentCommands.MemoKeyDown(Sender: TObject; var Key: Word; Shif
 var
   mAction: TAtlasCommentKey;
 begin
-  mAction := TAtlasCommentKeyPlan.Action(Key, Shift, FEditor.Enhanced, FEditor.Suggest.Shown);
+  FSwallowChar := False;
+  if FEditor.Rules = nil then
+  begin
+    Exit;
+  end;
+  mAction := FEditor.Rules.KeyAction(Key, Shift, FEditor.Enhanced, FEditor.Suggest.Shown);
   // Das Zeichen der Taste (Strg+I = Tab, Strg+Enter = Zeilenvorschub) nicht ins Memo; das Verlassen des Worts
   // bewegt die Schreibmarke trotzdem.
-  FSwallowChar := TAtlasCommentKeyPlan.Swallows(mAction);
+  FSwallowChar := FEditor.Rules.KeySwallows(mAction);
   if FSwallowChar then
   begin
     Key := 0;
@@ -960,9 +977,9 @@ begin
     TAtlasCommentKey.Down:
       FEditor.Suggest.Move(1);
     TAtlasCommentKey.PageUp:
-      FEditor.Suggest.Move(-TAtlasCommentEditing.cMaxSuggestions);
+      FEditor.Suggest.Move(-TAtlasCommentEdit.cMaxSuggestions);
     TAtlasCommentKey.PageDown:
-      FEditor.Suggest.Move(TAtlasCommentEditing.cMaxSuggestions);
+      FEditor.Suggest.Move(TAtlasCommentEdit.cMaxSuggestions);
     TAtlasCommentKey.Accept:
       FEditor.Suggest.Accept(FEditor.Suggest.Selected);
     TAtlasCommentKey.CloseList, TAtlasCommentKey.LeaveWord:
@@ -988,15 +1005,19 @@ var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
+  if FEditor.Rules = nil then
+  begin
+    Exit;
+  end;
   case AStyle of
     TAtlasCommentStyle.Bold:
-      mText := TAtlasCommentEditing.ToggleInline(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
-        TAtlasCommentEditing.cBoldMarker, mStart, mLength);
+      mText := FEditor.Rules.ToggleInline(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
+        TAtlasCommentEdit.cBoldMarker, mStart, mLength);
     TAtlasCommentStyle.Italic:
-      mText := TAtlasCommentEditing.ToggleInline(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
-        TAtlasCommentEditing.cItalicMarker, mStart, mLength);
+      mText := FEditor.Rules.ToggleInline(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
+        TAtlasCommentEdit.cItalicMarker, mStart, mLength);
   else
-    mText := TAtlasCommentEditing.CodeBlock(mMemo.Text, mMemo.SelStart, mMemo.SelLength, mStart, mLength);
+    mText := FEditor.Rules.CodeBlock(mMemo.Text, mMemo.SelStart, mMemo.SelLength, mStart, mLength);
   end;
   FEditor.ApplyEdit(mText, mStart, mLength);
 end;
@@ -1068,13 +1089,13 @@ var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
-  if mMemo.ReadOnly then
+  if mMemo.ReadOnly or (FEditor.Rules = nil) then
   begin
     Exit;
   end;
   FEditor.Previewing := False;
-  mText := TAtlasCommentEditing.Insert(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
-    TAtlasCommentSnippets.Expand(MemoText(AText), AValues), mCaret);
+  mText := FEditor.Rules.Insert(mMemo.Text, mMemo.SelStart, mMemo.SelLength,
+    FEditor.Rules.Expand(MemoText(AText), AValues), mCaret);
   FEditor.ApplyEdit(mText, mCaret, 0);
   FocusMemo(mMemo);
 end;
@@ -1218,6 +1239,15 @@ begin
   FSuggest.Hide;
   Previewing := False;
   FDraft.ShowNote('', '');
+end;
+
+procedure TAtlasCommentEditor.SetRules(const AValue: IAtlasCommentRules);
+begin
+  FRules := AValue;
+  if FPreview <> nil then
+  begin
+    FPreview.Rules := AValue;
+  end;
 end;
 
 procedure TAtlasCommentEditor.SetPreviewing(AValue: Boolean);

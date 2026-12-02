@@ -30,7 +30,8 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Tracker.Issues.CommentKeyPlan;
+  Atlas.IDE.Tracker.Issues.CommentKeyPlan,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 { TAtlasCommentKeyPlanTests }
 

@@ -18,6 +18,8 @@ type
   public
     /// <summary>"@an" am Ende und mitten im Satz; Start und Länge wie SelStart eines Memos.</summary>
     [Test]
+    procedure RulesAnswerLikeTheEditing;
+    [Test]
     procedure MentionAtCaret;
     /// <summary>Kein Auslöser in E-Mail-Adressen, mitten im Wort, ohne Buchstaben, nach "`" oder "/".</summary>
     [Test]
@@ -74,7 +76,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
+  Atlas.IDE.Tracker.Issues.CommentKeyPlan,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
@@ -88,7 +92,8 @@ uses
   Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 type
   /// <summary>Transport mit einer festen Antwort; merkt die Adressen.</summary>
@@ -163,6 +168,20 @@ begin
 end;
 
 { TAtlasCommentEditorTests }
+
+procedure TAtlasCommentEditorTests.RulesAnswerLikeTheEditing;
+var
+  mRules: IAtlasCommentRules;
+  mStart, mLength: Integer;
+begin
+  // Das Feld in Hosting fragt nur über IAtlasCommentRules (#3093).
+  mRules := TAtlasCommentRules.Create;
+  Assert.AreEqual('ab **cd**', mRules.ToggleInline('ab cd', 3, 2, TAtlasCommentEdit.cBoldMarker, mStart, mLength));
+  Assert.IsTrue(mRules.KeyAction(TAtlasCommentKeyPlan.cKeyReturn, [ssCtrl], False, False) = TAtlasCommentKey.Send);
+  Assert.IsTrue(mRules.KeySwallows(TAtlasCommentKey.Send));
+  Assert.AreEqual('{x}', mRules.Expand('{x}', Default(TAtlasCommentValues)));
+  Assert.AreEqual(1, Integer(Length(mRules.Segments('Text'))));
+end;
 
 procedure TAtlasCommentEditorTests.MentionAtCaret;
 var

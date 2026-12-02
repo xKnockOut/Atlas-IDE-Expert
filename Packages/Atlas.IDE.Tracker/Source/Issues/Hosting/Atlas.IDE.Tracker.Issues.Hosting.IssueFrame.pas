@@ -141,6 +141,8 @@ type
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Schalter AFlag setzen und sofort anwenden.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    procedure SetRules(const ARules: IAtlasIssueViewRules);
+    function Rules: IAtlasIssueViewRules;
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
     /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
@@ -170,8 +172,6 @@ implementation
 uses
   System.Win.ComObj,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.Plugin.Calls.Optional,
@@ -305,7 +305,7 @@ begin
 end;
 
 /// <summary>Zusammenfassung als Entwurf für das Kommentarfeld (#2462).</summary>
-function SummaryComment(const ASummary: TAtlasIssueSummary): string;
+function SummaryComment(const ARules: IAtlasIssueViewRules; const ASummary: TAtlasIssueSummary): string;
 var
   mHeads: TAtlasIssueSummaryHeads;
 begin
@@ -316,7 +316,11 @@ begin
   mHeads.NextStep := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryNextStep) + ':';
   mHeads.Units := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryUnits) + ':';
   mHeads.Footer := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryFooter);
-  Result := TAtlasIssueSummaries.AsComment(ASummary, mHeads);
+  Result := '';
+  if ARules <> nil then
+  begin
+    Result := ARules.SummaryAsComment(ASummary, mHeads);
+  end;
 end;
 
 /// <summary>Klick in der Karte der Zusammenfassung (#2462): Unit öffnen, neu fragen, als Kommentar übernehmen.
@@ -331,7 +335,7 @@ begin
   end
   else if APart = TAtlasIssuePart.SummaryComment then
   begin
-    AChrome.SetCommentDraft(SummaryComment(AFrame.State.Summary.Summary));
+    AChrome.SetCommentDraft(SummaryComment(AFrame.Rules, AFrame.State.Summary.Summary));
   end
   else if Assigned(AFrame.Events.OpenUnit) then
   begin
@@ -391,7 +395,7 @@ procedure TAtlasIssueFrame.LinkOpened(AUrl: string);
 var
   mTask: Integer;
 begin
-  if not TAtlasTrackerMarkdown.TaskIndexOf(AUrl, mTask) then
+  if (FSections.Rules = nil) or not FSections.Rules.TaskIndexOf(AUrl, mTask) then
   begin
     if Assigned(FEvents.OpenUrl) then
     begin
@@ -563,6 +567,24 @@ begin
   begin
     Rebuild;
   end;
+end;
+
+procedure TAtlasIssueFrame.SetRules(const ARules: IAtlasIssueViewRules);
+begin
+  FSections.Rules := ARules;
+  if ARules <> nil then
+  begin
+    FChrome.Parts.Comment.Rules := ARules.Comment;
+  end
+  else
+  begin
+    FChrome.Parts.Comment.Rules := nil;
+  end;
+end;
+
+function TAtlasIssueFrame.Rules: IAtlasIssueViewRules;
+begin
+  Result := FSections.Rules;
 end;
 
 procedure TAtlasIssueFrame.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
