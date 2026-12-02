@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.Adapters.StickyHeader,
-  Atlas.IDE.Editor.Adapters.ToolbarCustomizer,
+  Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Editor.Composition.Features,
@@ -125,7 +125,7 @@ begin
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
     TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
   GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
-    TAtlasToolbarCustomizerAdapter.Create as IAtlasToolbarCustomizer);
+    TAtlasToolbarComposition.NewCustomizer);
 end;
 
 procedure DisconnectEditorBars;

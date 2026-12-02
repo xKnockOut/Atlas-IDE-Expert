@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Customize;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 // Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links die verfügbaren
 // Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe
@@ -107,7 +107,7 @@ uses
   System.Generics.Defaults,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.EditorToolbar.Strings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Texts,
   Atlas.Vcl.Images.ToolbarGlyphs;
 
 const
@@ -233,19 +233,19 @@ var
   mDefault: TButton;
 begin
   mBottom := NewPanel(Dialog, alBottom, cBottomHeight);
-  Dialog.FCancel := NewButton(mBottom, TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarCancel),
+  Dialog.FCancel := NewButton(mBottom, TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarCancel),
     '',
     TAtlasToolbarCustomizeAction.None);
   Dialog.FCancel.Cancel := True;
   Dialog.FCancel.ModalResult := mrCancel;
   Dialog.FCancel.Left := mBottom.ClientWidth - Dialog.FCancel.Width - Dialog.ScaleValue(cGap);
   Dialog.FCancel.Anchors := [akTop, akRight];
-  Dialog.FOk := NewButton(mBottom, TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarOk), '',
+  Dialog.FOk := NewButton(mBottom, TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarOk), '',
     TAtlasToolbarCustomizeAction.Ok);
   Dialog.FOk.Default := True;
   Dialog.FOk.Left := Dialog.FCancel.Left - Dialog.FOk.Width - Dialog.ScaleValue(cGap);
   Dialog.FOk.Anchors := [akTop, akRight];
-  mDefault := NewButton(mBottom, TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarRestoreDefault),
+  mDefault := NewButton(mBottom, TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarRestoreDefault),
     '',
     TAtlasToolbarCustomizeAction.Default);
   mDefault.Left := Dialog.ScaleValue(cGap);
@@ -286,11 +286,11 @@ begin
   // Links verfügbar, Mitte → ←, rechts die Leiste, ganz rechts ↑ ↓.
   mSide := NewPanel(mLists, alRight, cSideWidth);
   Dialog.FUpButton := NewButton(mSide, '↑',
-    TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarUpHint),
+    TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarUpHint),
     TAtlasToolbarCustomizeAction.Up);
   ArrowBounds(Dialog.FUpButton, cSideWidth, 0);
   Dialog.FDownButton := NewButton(mSide, '↓',
-    TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarDownHint),
+    TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarDownHint),
     TAtlasToolbarCustomizeAction.Down);
   ArrowBounds(Dialog.FDownButton, cSideWidth, 1);
   Dialog.FCurrentList := NewList(mLists);
@@ -301,11 +301,11 @@ begin
   Dialog.FCurrentList.OnDrawItem := Dialog.CurrentDrawItem;
   mMiddle := NewPanel(mLists, alRight, cMiddleWidth);
   Dialog.FAddButton := NewButton(mMiddle, '→',
-    TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarAddHint),
+    TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarAddHint),
     TAtlasToolbarCustomizeAction.Add);
   ArrowBounds(Dialog.FAddButton, cMiddleWidth, 0);
   Dialog.FRemoveButton := NewButton(mMiddle, '←',
-    TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarRemoveHint),
+    TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarRemoveHint),
     TAtlasToolbarCustomizeAction.Remove);
   ArrowBounds(Dialog.FRemoveButton, cMiddleWidth, 1);
   Dialog.FAvailableList := NewList(mLists);
@@ -323,8 +323,8 @@ begin
   mCaption.AlignWithMargins := True;
   mCaption.Margins.SetBounds(Dialog.ScaleValue(cGap), Dialog.ScaleValue(cGap), Dialog.ScaleValue(cGap), 0);
   mCaption.ShowAccelChar := False;
-  mCaption.Caption := TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarAvailable) + '  ›  ' +
-    TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarCurrent);
+  mCaption.Caption := TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarAvailable) + '  ›  ' +
+    TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarCurrent);
 end;
 
 { TAtlasToolbarCommandInfo }
@@ -347,7 +347,7 @@ begin
   FCommands := ACommands;
   FConfig := AConfig;
   FConfig.Items := TAtlasToolbarItems.Clean(AConfig.Items);
-  Caption := TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarCustomizeTitle);
+  Caption := TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarCustomizeTitle);
   BorderStyle := bsSizeable;
   BorderIcons := [biSystemMenu];
   ClientHeight := ScaleValue(cDialogHeight);
@@ -590,7 +590,7 @@ var
 begin
   if TAtlasToolbarItems.IsSeparator(AId) then
   begin
-    Exit(TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.EditorToolbarSeparator));
+    Exit(TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.EditorToolbarSeparator));
   end;
   for mCommand in FCommands do
   begin

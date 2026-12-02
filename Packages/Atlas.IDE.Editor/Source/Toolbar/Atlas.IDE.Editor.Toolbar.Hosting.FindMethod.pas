@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.EditorToolbar.FindMethod;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 
 // „Methode suchen“ der Editorleiste (#1101): Atlas-Popup mit den Routinen der
 // Datei aus der Gliederung (TAtlasIdeOutlineCache), lokale Routinen als
@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
-  Atlas.UI.EditorToolbar.Strings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Texts,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -124,7 +124,7 @@ begin
   end;
   if Length(mRoutines) = 0 then
   begin
-    ASay(TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.FindMethodNoOutline));
+    ASay(TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.FindMethodNoOutline));
     Exit;
   end;
   // Kopien: Das Popup lebt länger als der aktuelle Stand.
@@ -135,7 +135,7 @@ begin
   end;
   mCommands := RoutineCommands(mSnapshot.Nodes, mRoutines);
   mWindow := TAtlasPaletteWindow.CreatePalette(Application, mCommands, nil, TAtlasIdeStyle.Colors);
-  mWindow.Prompt := Format(TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.FindMethodPrompt),
+  mWindow.Prompt := Format(TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.FindMethodPrompt),
     [ExtractFileName(mSnapshot.FileName)]);
   // Ohne Eingabe in Quelltextreihenfolge, die innerste Routine am Caret vorgewählt.
   mWindow.KeepOrder := True;
