@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Projects.Context,
-  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Base.Core.Problems.Files,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Shell.IssueServices;

@@ -99,8 +99,7 @@
         "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Plugin.Files.Providers.FolderWatcher",
         "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Plugin.Lsp.Providers.ServerProcess",
         "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.IDE.Undo.Adapters.*",
-        "Atlas.IDE.Base.Shell.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*",
-        "Atlas.IDE.Base.Shell.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*"
+        "Atlas.IDE.Base.Shell.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*"
       ]
     },
     "architecture-contract-content": {

@@ -36,7 +36,7 @@ uses
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Settings.Project,
-  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Base.Core.Problems.Files,
   Atlas.IDE.Generate.NewFile,
   Atlas.IDE.Analysis.MetricsLens.Caption,
   Atlas.IDE.Analysis.RoleUnit.Contract,

@@ -15,7 +15,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Contract.Sync;
+  Atlas.Plugin.Problems.Contract.Sync;
 
 type
   TAtlasProblemsServerFake = class(TInterfacedObject, IAtlasProblemsServer)

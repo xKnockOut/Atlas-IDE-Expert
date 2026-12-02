@@ -42,8 +42,8 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Editor,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Problems.Service,
-  Atlas.IDE.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Localization.Strings;
 

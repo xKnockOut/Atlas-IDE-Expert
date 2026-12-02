@@ -218,7 +218,7 @@ uses
   Atlas.IDE.Settings.QuickToggles,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Results.Impact,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.Service,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.EditorMenu,

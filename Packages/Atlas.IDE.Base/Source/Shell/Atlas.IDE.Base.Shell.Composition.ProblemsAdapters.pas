@@ -3,7 +3,7 @@
 // Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel: Sitzung und Holthreads
 // (TAtlasIdeProblemsServer) sowie Editor, Module, Debugger und Fehler der IDE (TAtlasIdeProblemsEditors). Nur diese
 // Unit erzeugt die Adapter; der Controller bekommt sie über die Fabriken TAtlasProblemsController.ServerFactory und
-// EditorsFactory.
+// EditorsFactory. Dazu F1 im Fenster „Atlas-Prüfung“: Hilfe zur Regel des markierten Befunds.
 
 interface
 
@@ -11,13 +11,20 @@ interface
 /// Controller.</summary>
 procedure InstallProblemsAdapters;
 
+/// <summary>F1 im Fenster „Atlas-Prüfung“ auf die Regel des markierten Befunds lenken (#1886); ab der
+/// Unit-Initialisierung.</summary>
+procedure InstallProblemsHelp;
+
 implementation
 
 uses
-  Atlas.Core.Problems.Contract.Sync,
-  Atlas.IDE.Problems.Controller,
-  Atlas.IDE.Problems.Adapters.Editors,
-  Atlas.IDE.Problems.Adapters.Server;
+  Atlas.Plugin.Problems.Contract.Sync,
+  Atlas.IDE.Base.Foundation.Help,
+  Atlas.IDE.ElementHelp.Keys,
+  Atlas.IDE.Base.Core.Problems.Controller,
+  Atlas.IDE.Base.Core.Problems.Window,
+  Atlas.IDE.Base.Adapters.ProblemsEditors,
+  Atlas.IDE.Base.Adapters.ProblemsServer;
 
 procedure InstallProblemsAdapters;
 begin
@@ -32,6 +39,15 @@ begin
     begin
       Result := TAtlasIdeProblemsEditors.Create;
     end;
+end;
+
+procedure InstallProblemsHelp;
+begin
+  TAtlasIdeHelp.SetWindowTopic('AtlasProblems',
+    function(out ATopic: TAtlasHelpTopic): Boolean
+    begin
+      Result := TAtlasIdeProblemsWindow.SelectedRule(ATopic);
+    end);
 end;
 
 end.

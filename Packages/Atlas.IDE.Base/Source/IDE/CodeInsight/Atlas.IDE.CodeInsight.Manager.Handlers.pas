@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Core.Problems.Controller,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Foundation.Host;
 

@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Problems.Caret,
+  Atlas.IDE.Base.Core.Problems.Caret,
   Atlas.IDE.Help.Topics.Links,
   Atlas.IDE.Help.Topics.Pages,
   Atlas.IDE.Help.Topics.Texts,

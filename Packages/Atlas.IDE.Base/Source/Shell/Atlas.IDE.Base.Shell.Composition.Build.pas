@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Compile.LastMessages,
   Atlas.IDE.Diagnostics.AddressSpace,
   Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Core.Problems.Controller,
   Atlas.IDE.CodeInsight.Adapters.BuildNotifications,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

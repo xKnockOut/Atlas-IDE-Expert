@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Problems.Controller;
+  Atlas.IDE.Base.Core.Problems.Controller;
 
 /// <summary>Hat das Modul ein Formular (DFM bzw. FMX im Designer)?</summary>
 function ModuleHasForm(const AModule: IOTAModule): Boolean;

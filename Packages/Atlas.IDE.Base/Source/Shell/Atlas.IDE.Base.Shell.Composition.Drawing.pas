@@ -38,7 +38,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Findings,
+  Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.ElementHiding,
@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Foundation.Host;
 
