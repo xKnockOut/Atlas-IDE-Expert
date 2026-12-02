@@ -29,12 +29,11 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.CallStackView,
-  Atlas.IDE.Debugger.Debug.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 type
   TAtlasIdeDebugAsyncOrigin = class
@@ -80,7 +79,7 @@ type
     /// <summary>Je Aufrufstelle: Haltepunkt von Atlas (True) oder des Benutzers.</summary>
     FOwnBreak: TArray<Boolean>;
     FBreaks: TArray<IOTABreakpoint>;
-    FOrigins: TAtlasAsyncOrigins;
+    FOrigins: IAtlasAsyncOrigins;
     FShown: TShown;
     FStarted: Boolean;
     class procedure Arm; static;
@@ -104,6 +103,8 @@ type
     class procedure Show; static;
     class procedure Open(const AItemId: string); static;
     class procedure UpdateStatus; static;
+    /// <summary>Gemerkte Stapel; beim ersten Zugriff angelegt.</summary>
+    class function Origins: IAtlasAsyncOrigins; static;
     class function CurrentPosition(const AThread: IOTAThread; out AFileName: string; out ALine: Integer): Boolean;
       static;
   public
@@ -117,7 +118,6 @@ implementation
 uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.AsyncOriginFlow,
   Atlas.UI.Results.Items,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
@@ -128,7 +128,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Quelltexte (.pas, .dpr) des Projekts AProjectFile, sonst des aktiven Projekts.</summary>
 function ProjectSources(const AProjectFile: string): TArray<string>;
@@ -154,7 +155,7 @@ begin
   for mIndex := 0 to mProject.GetModuleCount - 1 do
   begin
     mFileName := mProject.GetModule(mIndex).FileName;
-    if TAtlasAsyncOriginFlow.IsSource(mFileName) then
+    if TAtlasDebugAsyncOriginSlot.Get.IsSource(mFileName) then
     begin
       Result := Result + [mFileName];
     end;
@@ -206,12 +207,12 @@ var
   mBreakpoint: IOTABreakpoint;
 begin
   Disarm;
-  FOrigins.MaxPerSite := TAtlasSettings.Current.DebugAsyncOriginMaxPerSite;
+  Origins.MaxPerSite := TAtlasSettings.Current.DebugAsyncOriginMaxPerSite;
   for mFileName in ProjectSources(TAtlasIdeDebugSession.LaunchProject) do
   begin
     if TAtlasIdeFiles.SourceText(mFileName, mText) then
     begin
-      FSites := FSites + TAtlasAsyncSites.Find(mFileName, mText);
+      FSites := FSites + TAtlasDebugAsyncOriginSlot.Get.FindSites(mFileName, mText);
     end;
   end;
   if FSites = nil then
@@ -243,7 +244,10 @@ begin
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
   FSites := nil;
   FOwnBreak := nil;
-  FOrigins.Clear;
+  if FOrigins <> nil then
+  begin
+    FOrigins.Clear;
+  end;
   FShown := Default(TShown);
   UpdateStatus;
 end;
@@ -265,7 +269,7 @@ begin
   begin
     Exit;
   end;
-  mSite := TAtlasAsyncSites.SiteOnLine(FSites, mFileName, mLine + 1);
+  mSite := TAtlasDebugAsyncOriginSlot.Get.SiteOnLine(FSites, mFileName, mLine + 1);
   if mSite < 0 then
   begin
     Exit;
@@ -277,7 +281,7 @@ begin
   begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
   end;
-  FOrigins.Add(mSite, mThread.OSThreadID, 0, mFrames);
+  Origins.Add(mSite, mThread.OSThreadID, 0, mFrames);
   Result := FOwnBreak[mSite] and TAtlasIdeDebugSession.Resume;
 end;
 
@@ -295,7 +299,7 @@ begin
     Inc(FRetries);
     Result := FRetries > cRetries;
   end
-  else if (mRead = TAtlasDebugStackRead.Ready) and (TAtlasAsyncSites.OriginFrame(FSites, mFrames, mSite) >= 0) and
+  else if (mRead = TAtlasDebugStackRead.Ready) and (TAtlasDebugAsyncOriginSlot.Get.OriginFrame(FSites, mFrames, mSite) >= 0) and
     Assign(mThread.OSThreadID, mSite) then
   begin
     Report;
@@ -322,7 +326,7 @@ class function TAtlasIdeDebugAsyncOrigin.Assign(AThreadId: Cardinal; ASite: Inte
 begin
   // Weitere Halte desselben Threads in derselben Methode (Schritte): Zuordnung bleibt. Das Fenster
   // Atlas-Aufrufstapel und der Zuhörer fragen beim selben Halt beide; wer zuerst fragt, ordnet zu.
-  Result := TAtlasAsyncOriginFlow.Reassigns(FShown.Has, FShown.ThreadId, FShown.Site, AThreadId, ASite);
+  Result := TAtlasDebugAsyncOriginSlot.Get.Reassigns(FShown.Has, FShown.ThreadId, FShown.Site, AThreadId, ASite);
   if not Result then
   begin
     Exit;
@@ -331,12 +335,12 @@ begin
   FShown.Has := True;
   FShown.ThreadId := AThreadId;
   FShown.Site := ASite;
-  FShown.Found := FOrigins.Take(ASite, 0, FShown.Entry);
+  FShown.Found := Origins.Take(ASite, 0, FShown.Entry);
 end;
 
 class procedure TAtlasIdeDebugAsyncOrigin.Report;
 begin
-  case TAtlasAsyncOriginFlow.ReportOf(FShown.Found, TAtlasIdeDebugCallStack.Started and
+  case TAtlasDebugAsyncOriginSlot.Get.ReportOf(FShown.Found, TAtlasIdeDebugCallStack.Started and
     TAtlasIdeDebugCallStackWindow.Visible) of
     TAtlasOriginReport.None:
       FMessage(TAtlasAsyncOriginTexts.NoneText(FSites[FShown.Site].Kind));
@@ -360,14 +364,15 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasAsyncSites.OriginFrame(FSites, AStack.Frames, mSite);
+  mFrame := TAtlasDebugAsyncOriginSlot.Get.OriginFrame(FSites, TAtlasDebugCallStackSlot.Get.StackFrames(AStack), mSite);
   if (mFrame >= 0) and Assign(mThread.OSThreadID, mSite) then
   begin
     Report;
   end;
   if (mFrame >= 0) and FShown.Found then
   begin
-    AStack.InsertOrigin(mFrame, TAtlasAsyncOriginTexts.Title(FShown.Entry, FSites[mSite].Kind), FShown.Entry.Frames);
+    TAtlasDebugCallStackSlot.Get.InsertOrigin(AStack, mFrame, TAtlasAsyncOriginTexts.Title(FShown.Entry, FSites[mSite].Kind),
+      FShown.Entry.Frames);
   end;
 end;
 
@@ -404,7 +409,7 @@ var
   mIndex: Integer;
   mFrame: TAtlasDebugFrame;
 begin
-  mIndex := TAtlasAsyncOriginFlow.FrameOf(FShown.Found, AItemId, Length(FShown.Entry.Frames));
+  mIndex := TAtlasDebugAsyncOriginSlot.Get.FrameOf(FShown.Found, AItemId, Length(FShown.Entry.Frames));
   if mIndex < 0 then
   begin
     Exit;
@@ -509,11 +514,21 @@ begin
   end;
   FListener := nil;
   Disarm;
+  FOrigins := nil;
   FRegistry := nil;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FMessage := nil;
   TAtlasIdeResultsWindow.ReleaseItems(cOwner);
+end;
+
+class function TAtlasIdeDebugAsyncOrigin.Origins: IAtlasAsyncOrigins;
+begin
+  if FOrigins = nil then
+  begin
+    FOrigins := TAtlasDebugAsyncOriginSlot.Get.NewOrigins();
+  end;
+  Result := FOrigins;
 end;
 
 class function TAtlasIdeDebugAsyncOrigin.Started: Boolean;

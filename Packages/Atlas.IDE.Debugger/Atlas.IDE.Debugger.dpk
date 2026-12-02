@@ -169,7 +169,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.OwnCode.pas',
   Atlas.IDE.Debugger.Debug.ExceptionBanner in 'Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBanner.pas',
   Atlas.IDE.Debugger.Debug.ExceptionBarFlow in 'Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarFlow.pas',
-  Atlas.IDE.Debugger.Debug.ExceptionBarLayout in 'Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarLayout.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.pas',
   Atlas.IDE.Debugger.Debug.KnownErrors in 'Source\Debug\Atlas.IDE.Debugger.Debug.KnownErrors.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter.pas',

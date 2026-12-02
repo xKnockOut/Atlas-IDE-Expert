@@ -26,9 +26,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Speichert die persönlichen Regeln und meldet ASaid ('' = still).</summary>
@@ -98,7 +97,6 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Debugger.Debug.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;

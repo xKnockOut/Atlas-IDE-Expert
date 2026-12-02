@@ -13,7 +13,6 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
@@ -37,6 +36,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
   System.IOUtils,
   ToolsAPI,
@@ -53,7 +53,7 @@ begin
   if not FOwnCodeReady then
   begin
     FOwnCode := TAtlasDebugOwnCode.Create(
-      TAtlasDebugOwnCode.ParseFolders(TAtlasSettings.Current.DebugOwnCodeFolders));
+      TAtlasDebugCallStackSlot.Get.ParseOwnFolders(TAtlasSettings.Current.DebugOwnCodeFolders));
     if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
     begin
       mGroup := mModules.MainProjectGroup;
@@ -61,7 +61,7 @@ begin
       begin
         for mIndex := 0 to mGroup.ProjectCount - 1 do
         begin
-          FOwnCode.AddFolder(ExtractFileDir(mGroup.Projects[mIndex].FileName));
+          TAtlasDebugCallStackSlot.Get.AddOwnFolder(FOwnCode, ExtractFileDir(mGroup.Projects[mIndex].FileName));
         end;
       end;
     end;
@@ -84,7 +84,7 @@ begin
     begin
       AFrames[mIndex].FileName := mPath;
     end;
-    AFrames[mIndex].Own := mOwn.IsOwnFile(mPath);
+    AFrames[mIndex].Own := TAtlasDebugCallStackSlot.Get.IsOwnFile(mOwn, mPath);
   end;
 end;
 

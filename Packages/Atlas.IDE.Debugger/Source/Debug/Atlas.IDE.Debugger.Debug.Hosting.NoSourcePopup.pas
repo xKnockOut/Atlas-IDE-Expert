@@ -19,8 +19,8 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.NoSource,
-  Atlas.Vcl.Popup.Window;
+  Atlas.Vcl.Popup.Window,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
   TAtlasNoSourceWayEvent = reference to procedure(AWay: TAtlasNoSourceWay);

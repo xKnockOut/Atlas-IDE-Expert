@@ -6,8 +6,8 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.AsyncOrigin,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 type
   TAtlasAsyncOriginTexts = class
@@ -50,7 +50,7 @@ end;
 class function TAtlasAsyncOriginTexts.Title(const AEntry: TAtlasAsyncEntry; AKind: TAtlasAsyncKind): string;
 begin
   Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginTitle,
-    [TAtlasAsyncSites.KindName(AKind), AEntry.ThreadId]);
+    [TAtlasDebugAsyncOriginSlot.Get.KindName(AKind), AEntry.ThreadId]);
 end;
 
 class function TAtlasAsyncOriginTexts.FrameText(const AFrame: TAtlasDebugFrame): string;
@@ -88,7 +88,7 @@ end;
 
 class function TAtlasAsyncOriginTexts.NoneText(AKind: TAtlasAsyncKind): string;
 begin
-  Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginNone, [TAtlasAsyncSites.KindName(AKind)]);
+  Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginNone, [TAtlasDebugAsyncOriginSlot.Get.KindName(AKind)]);
 end;
 
 class function TAtlasAsyncOriginTexts.StatusText(ASites: Integer): string;

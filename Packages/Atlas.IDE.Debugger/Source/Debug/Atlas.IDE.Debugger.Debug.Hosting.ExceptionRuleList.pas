@@ -27,9 +27,9 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Knöpfe unter der Liste.</summary>

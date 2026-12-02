@@ -3804,8 +3804,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBanner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarFlow.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarLayout.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ExceptionBarLayout.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.KnownErrors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.KnownErrors.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ExceptionBarFlow.Tests.pas"/>

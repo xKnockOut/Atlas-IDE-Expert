@@ -40,17 +40,13 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.IgnoreList,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionCapture,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Gerade aufgenommener Halt wegen einer Exception (für #578 und #783).</summary>
@@ -173,7 +169,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 

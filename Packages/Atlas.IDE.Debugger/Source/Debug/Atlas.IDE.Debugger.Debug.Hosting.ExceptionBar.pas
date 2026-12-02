@@ -46,14 +46,13 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasIdeDebugExceptionBar = class
@@ -154,8 +153,6 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionBarFlow,
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Clipbrd,

@@ -969,7 +969,7 @@ Atlas.IDE.Debugger.Debug.BreakpointSetFlow.Tests
 Atlas.IDE.Debugger.Debug.StepIntoJump.Tests
 Atlas.IDE.Debugger.Debug.UnavailableNote.Tests
 Atlas.IDE.Debugger.Debug.ExceptionBarFlow.Tests
-Atlas.IDE.Debugger.Debug.ExceptionBarLayout.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.Tests
 Atlas.IDE.Debugger.Debug.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.MethodGroupFlow.Tests

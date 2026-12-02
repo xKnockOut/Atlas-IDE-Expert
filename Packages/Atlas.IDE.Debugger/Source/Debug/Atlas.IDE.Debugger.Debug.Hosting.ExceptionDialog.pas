@@ -24,7 +24,7 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasDebugDialogFound = reference to procedure(const AScan: TAtlasDebugDialogScan);
@@ -98,8 +98,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.ExceptionDialogFlow;
+  Atlas.Plugin.Diagnostics.Guard;
 
 type
   // Zugriff auf die geschützten Caption und Text von TControl.

@@ -125,7 +125,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DataBreakpoint.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBanner.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarFlow.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionBarLayout.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.KnownErrors.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionDialog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionDialogFlow.pas"/>

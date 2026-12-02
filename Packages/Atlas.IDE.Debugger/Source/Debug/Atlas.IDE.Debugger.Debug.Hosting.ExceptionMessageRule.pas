@@ -23,8 +23,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   {$SCOPEDENUMS ON}

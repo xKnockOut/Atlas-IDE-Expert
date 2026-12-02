@@ -19,10 +19,19 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.CallStackParams,
+  Atlas.IDE.Debugger.Debug.CallStackView,
+  Atlas.IDE.Debugger.Debug.CallStackFlow,
+  Atlas.IDE.Debugger.Debug.OwnCode;
 
 function CallStackLogic: TAtlasDebugCallStackLogic;
 begin
+  Result.NewStackHistory :=
+    function: IAtlasDebugStackHistory
+    begin
+      Result := TAtlasDebugStackHistory.Create;
+    end;
   Result.RoutineOf :=
     function(const AHeader: string): string
     begin
@@ -32,6 +41,186 @@ begin
     function(const AFrames: TAtlasDebugFrames): Integer
     begin
       Result := TAtlasDebugCallStack.FirstWithSource(AFrames);
+    end;
+  Result.ParseOwnFolders :=
+    function(const AText: string): TArray<string>
+    begin
+      Result := TAtlasDebugOwnCode.ParseFolders(AText);
+    end;
+  Result.AddOwnFolder :=
+    procedure(var AOwnCode: TAtlasDebugOwnCode; const AFolder: string)
+    begin
+      AOwnCode.AddFolder(AFolder);
+    end;
+  Result.IsOwnFile :=
+    function(const AOwnCode: TAtlasDebugOwnCode; const APath: string): Boolean
+    begin
+      Result := AOwnCode.IsOwnFile(APath);
+    end;
+  Result.LocationIndex :=
+    function(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer
+    begin
+      Result := TAtlasDebugOwnCode.LocationIndex(AFrames, AJustMyCode);
+    end;
+  Result.JumpIndex :=
+    function(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer
+    begin
+      Result := TAtlasDebugOwnCode.JumpIndex(AFrames, AJustMyCode);
+    end;
+  Result.ShouldReturn :=
+    function(AJustMyCode, AStepping: Boolean; const AFrames: TAtlasDebugFrames; AReturns: Integer): Boolean
+    begin
+      Result := TAtlasDebugOwnCode.ShouldReturn(AJustMyCode, AStepping, AFrames, AReturns);
+    end;
+  Result.OwnRows :=
+    function(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean;
+      const AExpanded: TArray<Integer>): TAtlasDebugStackRows
+    begin
+      Result := TAtlasDebugOwnCode.Rows(AFrames, AJustMyCode, AExpanded);
+    end;
+  Result.ParamArguments :=
+    function(const AUri: string; ALine: Integer): string
+    begin
+      Result := TAtlasCallStackParams.Arguments(AUri, ALine);
+    end;
+  Result.ReadParamAnswer :=
+    function(const AText: string; out ARoutine: string; out ADeclared: TAtlasCallStackDeclaredList): Boolean
+    begin
+      Result := TAtlasCallStackParams.ReadAnswer(AText, ARoutine, ADeclared);
+    end;
+  Result.CombineParams :=
+    function(var AParams: TAtlasCallStackParamList; const ADeclared: TAtlasCallStackDeclaredList;
+      AMethod: Boolean): Boolean
+    begin
+      Result := TAtlasCallStackParams.Combine(AParams, ADeclared, AMethod);
+    end;
+  Result.ParamExpression :=
+    function(const AParam: TAtlasCallStackParam; ATop: Boolean): string
+    begin
+      Result := TAtlasCallStackParams.ExpressionFor(AParam, ATop);
+    end;
+  Result.ParamValueText :=
+    function(const AValue: string; AStringType: Boolean): string
+    begin
+      Result := TAtlasCallStackParams.ValueText(AValue, AStringType);
+    end;
+  Result.ParamObjectText :=
+    function(const AClassName, ANameValue, AAddress: string): string
+    begin
+      Result := TAtlasCallStackParams.ObjectText(AClassName, ANameValue, AAddress);
+    end;
+  Result.IsStringType :=
+    function(const ATypeName: string): Boolean
+    begin
+      Result := TAtlasCallStackParams.IsStringType(ATypeName);
+    end;
+  Result.IsStructure :=
+    function(const AValue: string): Boolean
+    begin
+      Result := TAtlasCallStackParams.IsStructure(AValue);
+    end;
+  Result.EntryText :=
+    function(const AEntry: TAtlasDebugStackEntry): string
+    begin
+      Result := AEntry.Text;
+    end;
+  Result.EntryLocation :=
+    function(const AEntry: TAtlasDebugStackEntry): string
+    begin
+      Result := AEntry.Location;
+    end;
+  Result.EntryParamsChanged :=
+    function(const AEntry: TAtlasDebugStackEntry): Boolean
+    begin
+      Result := AEntry.ParamsChanged;
+    end;
+  Result.StackFromFrames :=
+    function(const AFrames: TAtlasDebugFrames): TAtlasDebugStackView
+    begin
+      Result := TAtlasDebugStackView.FromFrames(AFrames);
+    end;
+  Result.StackKey :=
+    function(const AStack: TAtlasDebugStackView): string
+    begin
+      Result := AStack.Key;
+    end;
+  Result.StackRows :=
+    function(const AStack: TAtlasDebugStackView; const AExpanded: TArray<Integer>): TAtlasDebugStackRows
+    begin
+      Result := AStack.Rows(AExpanded);
+    end;
+  Result.StackHits :=
+    function(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow; const AQuery: string): Integer
+    begin
+      Result := AStack.Hits(ARow, AQuery);
+    end;
+  Result.StackArea :=
+    function(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow): string
+    begin
+      Result := AStack.Area(ARow);
+    end;
+  Result.StackHint :=
+    function(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow): string
+    begin
+      Result := AStack.Hint(ARow);
+    end;
+  Result.StackCopyText :=
+    function(const AStack: TAtlasDebugStackView; AMarkdown, AOwnOnly: Boolean): string
+    begin
+      Result := AStack.CopyText(AMarkdown, AOwnOnly);
+    end;
+  Result.StackUnnamed :=
+    function(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows): TArray<Integer>
+    begin
+      Result := AStack.Unnamed(ARows);
+    end;
+  Result.CompareStacks :=
+    procedure(var AStack: TAtlasDebugStackView; const APrevious: TAtlasDebugStackView)
+    begin
+      AStack.CompareWith(APrevious);
+    end;
+  Result.InsertOrigin :=
+    procedure(var AStack: TAtlasDebugStackView; AAfter: Integer; const ACaption: string;
+      const AFrames: TAtlasDebugFrames)
+    begin
+      AStack.InsertOrigin(AAfter, ACaption, AFrames);
+    end;
+  Result.RetryRead :=
+    function(var ARetries: Integer; AMax: Integer): Boolean
+    begin
+      Result := TAtlasCallStackFlow.Retry(ARetries, AMax);
+    end;
+  Result.AcceptsParam :=
+    function(ARequest, ACurrent: Integer; AWaiting: Boolean; AFrame: Integer;
+      const AStack: TAtlasDebugStackView): Boolean
+    begin
+      Result := TAtlasCallStackFlow.Accepts(ARequest, ACurrent, AWaiting, AFrame, AStack);
+    end;
+  Result.NextParam :=
+    function(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows; out AFrame,
+      AParam: Integer): Boolean
+    begin
+      Result := TAtlasCallStackFlow.NextParam(AStack, ARows, AFrame, AParam);
+    end;
+  Result.AsksName :=
+    function(const ARaw: string; AFrame: Integer): Boolean
+    begin
+      Result := TAtlasCallStackFlow.AsksName(ARaw, AFrame);
+    end;
+  Result.NameOf :=
+    function(AOk: Boolean; const AName: string): string
+    begin
+      Result := TAtlasCallStackFlow.NameOf(AOk, AName);
+    end;
+  Result.CanOpenFrame :=
+    function(const AStack: TAtlasDebugStackView; AIndex: Integer): Boolean
+    begin
+      Result := TAtlasCallStackFlow.CanOpen(AStack, AIndex);
+    end;
+  Result.StackFrames :=
+    function(const AStack: TAtlasDebugStackView): TAtlasDebugFrames
+    begin
+      Result := AStack.Frames;
     end;
 end;
 

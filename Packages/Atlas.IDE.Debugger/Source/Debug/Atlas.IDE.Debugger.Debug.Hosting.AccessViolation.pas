@@ -38,14 +38,14 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.IDE.Debugger.Debug.AccessViolation,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline,
   Atlas.IDE.Debugger.Debug.Hosting.Modules,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>

@@ -6,12 +6,11 @@
 
 interface
 
+uses
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
+
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Meldung der Herkunft: keine gefunden, nur der Titel (das Fenster Atlas-Aufrufstapel zeigt den Stapel),
-  /// Stapel im Ergebnisfenster.</summary>
-  TAtlasOriginReport = (None, Title, Results);
-  {$SCOPEDENUMS OFF}
+  TAtlasOriginReport = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasOriginReport;
 
   TAtlasAsyncOriginFlow = class
   public

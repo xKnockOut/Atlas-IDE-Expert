@@ -34,7 +34,6 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
@@ -42,7 +41,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasIdeDebugReport }
 

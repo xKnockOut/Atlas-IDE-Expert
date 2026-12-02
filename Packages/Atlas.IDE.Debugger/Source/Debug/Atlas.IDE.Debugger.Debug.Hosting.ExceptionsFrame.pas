@@ -33,10 +33,9 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasDebugExceptionsFrame = class(TFrame)

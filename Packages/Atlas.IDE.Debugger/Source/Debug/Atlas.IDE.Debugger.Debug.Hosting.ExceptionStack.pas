@@ -16,7 +16,6 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
@@ -63,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Vcl.Themes,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
@@ -145,7 +145,7 @@ var
   mTexts: TArray<string>;
   mItem: TListItem;
 begin
-  FRows := TAtlasDebugOwnCode.Rows(FFrames, FJustMyCode, FExpanded);
+  FRows := TAtlasDebugCallStackSlot.Get.OwnRows(FFrames, FJustMyCode, FExpanded);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;

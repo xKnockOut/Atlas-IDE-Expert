@@ -12,8 +12,11 @@
 interface
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Modules,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
@@ -51,6 +54,15 @@ type
 
   /// <summary>Logik: ExceptionBar.</summary>
   TAtlasDebugExceptionBarSlot = TAtlasDebugLogic<TAtlasDebugExceptionBarLogic>;
+
+  /// <summary>Logik: Modules.</summary>
+  TAtlasDebugModulesSlot = TAtlasDebugLogic<TAtlasDebugModulesLogic>;
+
+  /// <summary>Logik: AsyncOrigin.</summary>
+  TAtlasDebugAsyncOriginSlot = TAtlasDebugLogic<TAtlasDebugAsyncOriginLogic>;
+
+  /// <summary>Logik: NoSource.</summary>
+  TAtlasDebugNoSourceSlot = TAtlasDebugLogic<TAtlasDebugNoSourceLogic>;
 
 implementation
 

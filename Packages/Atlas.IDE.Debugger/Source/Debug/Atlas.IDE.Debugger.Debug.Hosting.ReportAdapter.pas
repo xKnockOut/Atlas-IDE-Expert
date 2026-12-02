@@ -25,10 +25,10 @@ implementation
 uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Note,
-  Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.Report;
+  Atlas.IDE.Debugger.Debug.Hosting.Report,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasIdeDebugReportSource }
 

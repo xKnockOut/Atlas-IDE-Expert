@@ -24,10 +24,9 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.OwnCode,
-  Atlas.IDE.Debugger.Debug.CallStackView,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
-  Atlas.Vcl.Forms.FillFrame;
+  Atlas.Vcl.Forms.FillFrame,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Leiste über der Liste: Suche, „Mit letztem Halt vergleichen“, „Kopieren“ mit Menü und Statuszeile.
@@ -146,7 +145,8 @@ uses
   System.Math,
   Winapi.Windows,
   Vcl.Clipbrd,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 {$R *.dfm}
 
@@ -172,8 +172,8 @@ const
 
 class function TAtlasCallStackTexts.FrameText(const AEntry: TAtlasDebugStackEntry; AComparing: Boolean): string;
 begin
-  Result := AEntry.Text;
-  if AComparing and (AEntry.Changed or AEntry.ParamsChanged) then
+  Result := TAtlasDebugCallStackSlot.Get.EntryText(AEntry);
+  if AComparing and (AEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(AEntry)) then
   begin
     Result := cChangedMark + Result;
   end;
@@ -185,7 +185,7 @@ var
   mArea: string;
   mHits: Integer;
 begin
-  mArea := AStack.Area(ARow);
+  mArea := TAtlasDebugCallStackSlot.Get.StackArea(AStack, ARow);
   if mArea = '' then
   begin
     Result := TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroupMixed, [ARow.Count]);
@@ -194,7 +194,7 @@ begin
   begin
     Result := TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroup, [ARow.Count, mArea]);
   end;
-  mHits := AStack.Hits(ARow, AQuery);
+  mHits := TAtlasDebugCallStackSlot.Get.StackHits(AStack, ARow, AQuery);
   if mHits > 0 then
   begin
     Result := Result + TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroupHits, [mHits]);
@@ -223,7 +223,7 @@ begin
   mHits := 0;
   for mRow in ARows do
   begin
-    Inc(mHits, AStack.Hits(mRow, AQuery));
+    Inc(mHits, TAtlasDebugCallStackSlot.Get.StackHits(AStack, mRow, AQuery));
   end;
   Result := Result + ' · ' + TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackHits, [mHits]);
 end;
@@ -233,11 +233,12 @@ class function TAtlasCallStackTexts.RowCells(const AStack: TAtlasDebugStackView;
 begin
   if ARow.Kind = TAtlasDebugStackRowKind.LibraryGroup then
   begin
-    Result := [GroupText(AStack, ARow, AQuery), AStack.Hint(ARow)];
+    Result := [GroupText(AStack, ARow, AQuery), TAtlasDebugCallStackSlot.Get.StackHint(AStack, ARow)];
   end
   else
   begin
-    Result := [FrameText(AStack.Entries[ARow.First], AComparing), AStack.Entries[ARow.First].Location];
+    Result := [FrameText(AStack.Entries[ARow.First], AComparing),
+    TAtlasDebugCallStackSlot.Get.EntryLocation(AStack.Entries[ARow.First])];
   end;
 end;
 
@@ -497,7 +498,7 @@ var
   mCells: TArray<string>;
   mItem: TListItem;
 begin
-  FRows := FStack.Rows(FExpanded);
+  FRows := TAtlasDebugCallStackSlot.Get.StackRows(FStack, FExpanded);
   FList.HandleNeeded;
   FList.Items.BeginUpdate;
   try
@@ -618,7 +619,7 @@ var
 begin
   DefaultDraw := True;
   mChanged := FHasPrevious and (Item.Index <= High(FPrev.Entries)) and
-    (FPrev.Entries[Item.Index].Changed or FPrev.Entries[Item.Index].ParamsChanged);
+    (FPrev.Entries[Item.Index].Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(FPrev.Entries[Item.Index]));
   TAtlasUiTheme.RowColors(Sender.Canvas, FPrevious, Item.Selected, not FHasPrevious);
   if mChanged and not Item.Selected then
   begin
@@ -639,7 +640,7 @@ begin
   end;
   mRow := FRows[mIndex];
   TAtlasUiTheme.RowColors(ACanvas, FList, AItem.Selected, mRow.Faded);
-  if FStack.Hits(mRow, FBar.Query) > 0 then
+  if TAtlasDebugCallStackSlot.Get.StackHits(FStack, mRow, FBar.Query) > 0 then
   begin
     ACanvas.Font.Style := [fsBold];
     if not AItem.Selected then
@@ -662,7 +663,7 @@ begin
   begin
     ACanvas.Font.Style := [fsItalic];
   end;
-  if FBar.Comparing and (mEntry.Changed or mEntry.ParamsChanged) and not AItem.Selected then
+  if FBar.Comparing and (mEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(mEntry)) and not AItem.Selected then
   begin
     ACanvas.Font.Color := cChangedColor;
   end;
@@ -736,7 +737,7 @@ end;
 
 function TAtlasDebugCallStackFrame.CopyText(AMarkdown: Boolean): string;
 begin
-  Result := FStack.CopyText(AMarkdown, FBar.OwnOnlyItem.Checked);
+  Result := TAtlasDebugCallStackSlot.Get.StackCopyText(FStack, AMarkdown, FBar.OwnOnlyItem.Checked);
 end;
 
 procedure TAtlasDebugCallStackFrame.CopyToClipboard(AMarkdown: Boolean);

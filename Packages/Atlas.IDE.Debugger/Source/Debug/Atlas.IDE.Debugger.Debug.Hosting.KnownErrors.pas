@@ -17,8 +17,8 @@ interface
 
 uses
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
+  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasIdeDebugKnownErrors = class
@@ -47,7 +47,6 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Debugger.Debug.KnownErrors,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
 

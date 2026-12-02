@@ -14,10 +14,13 @@ procedure ReleaseDebugLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Composition.Exceptions,
+  Atlas.IDE.Debugger.Debug.Composition.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.NoSource,
   Atlas.IDE.Debugger.Debug.Composition.Session,
   Atlas.IDE.Debugger.Debug.Composition.Threads;
 
@@ -29,10 +32,16 @@ begin
   UseExceptionsLogic;
   UseExceptionRulesLogic;
   UseExceptionBarLogic;
+  UseModulesLogic;
+  UseAsyncOriginLogic;
+  UseNoSourceLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseNoSourceLogic;
+  ReleaseAsyncOriginLogic;
+  ReleaseModulesLogic;
   ReleaseExceptionBarLogic;
   ReleaseExceptionRulesLogic;
   ReleaseExceptionsLogic;

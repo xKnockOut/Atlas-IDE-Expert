@@ -12,8 +12,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Modules,
   Atlas.IDE.Debugger.Debug.AccessViolation,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasAvTexts = class

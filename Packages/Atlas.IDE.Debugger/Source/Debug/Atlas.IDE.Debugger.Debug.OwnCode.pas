@@ -20,32 +20,16 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasDebugStackRowKind = (Frame, LibraryGroup);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugStackRowKind = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRowKind;
 
-  /// <summary>Zeile der Stapelanzeige: ein Rahmen oder mehrere zusammengefasste Bibliotheksrahmen.</summary>
-  TAtlasDebugStackRow = record
-    Kind: TAtlasDebugStackRowKind;
-    /// <summary>Index des (ersten) Rahmens.</summary>
-    First: Integer;
-    /// <summary>Anzahl der Rahmen (1 bei Kind = Frame).</summary>
-    Count: Integer;
-    /// <summary>Abgeschwächt zeichnen (Bibliotheksrahmen bzw. Gruppe).</summary>
-    Faded: Boolean;
-  end;
+  TAtlasDebugStackRow = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRow;
 
-  TAtlasDebugStackRows = TArray<TAtlasDebugStackRow>;
+  TAtlasDebugStackRows = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRows;
 
-  TAtlasDebugOwnCode = record
-  public const
-    /// <summary>So oft setzt Atlas nach einem Hineinspringen höchstens „Bis zur Rückkehr“ fort.</summary>
-    cMaxReturns = 16;
-    /// <summary>Ab so vielen Bibliotheksrahmen in Folge fasst die Anzeige zusammen.</summary>
-    cGroupFrom = 2;
-  public
-    Folders: TArray<string>;
-    class function Create(const AFolders: TArray<string>): TAtlasDebugOwnCode; static;
+  TAtlasDebugOwnCode = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugOwnCode;
+
+  /// <summary>Logik zu TAtlasDebugOwnCode (der Record steht im Vertrag).</summary>
+  TAtlasDebugOwnCodeHelper = record helper for TAtlasDebugOwnCode
     /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
     /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
     class function ParseFolders(const AText: string): TArray<string>; static;
@@ -100,30 +84,19 @@ begin
   Result.Faded := AFaded;
 end;
 
-{ TAtlasDebugOwnCode }
+{ TAtlasDebugOwnCodeHelper }
 
-class function TAtlasDebugOwnCode.Create(const AFolders: TArray<string>): TAtlasDebugOwnCode;
-var
-  mFolder: string;
-begin
-  Result.Folders := nil;
-  for mFolder in AFolders do
-  begin
-    Result.AddFolder(mFolder);
-  end;
-end;
-
-class function TAtlasDebugOwnCode.ParseFolders(const AText: string): TArray<string>;
+class function TAtlasDebugOwnCodeHelper.ParseFolders(const AText: string): TArray<string>;
 begin
   Result := TAtlasFolderList.Parse(AText);
 end;
 
-class function TAtlasDebugOwnCode.FoldersText(const AFolders: TArray<string>): string;
+class function TAtlasDebugOwnCodeHelper.FoldersText(const AFolders: TArray<string>): string;
 begin
   Result := string.Join(';', ParseFolders(string.Join(';', AFolders)));
 end;
 
-procedure TAtlasDebugOwnCode.AddFolder(const AFolder: string);
+procedure TAtlasDebugOwnCodeHelper.AddFolder(const AFolder: string);
 var
   mFolder, mKnown: string;
 begin
@@ -142,7 +115,7 @@ begin
   Folders := Folders + [mFolder];
 end;
 
-function TAtlasDebugOwnCode.IsOwnFile(const APath: string): Boolean;
+function TAtlasDebugOwnCodeHelper.IsOwnFile(const APath: string): Boolean;
 var
   mPath, mFolder: string;
 begin
@@ -162,7 +135,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasDebugOwnCode.FirstOwn(const AFrames: TAtlasDebugFrames): Integer;
+class function TAtlasDebugOwnCodeHelper.FirstOwn(const AFrames: TAtlasDebugFrames): Integer;
 var
   mIndex: Integer;
 begin
@@ -176,7 +149,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasDebugOwnCode.LocationIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
+class function TAtlasDebugOwnCodeHelper.LocationIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
 begin
   Result := -1;
   if AJustMyCode then
@@ -189,7 +162,7 @@ begin
   end;
 end;
 
-class function TAtlasDebugOwnCode.JumpIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
+class function TAtlasDebugOwnCodeHelper.JumpIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
 begin
   Result := -1;
   if not AJustMyCode then
@@ -204,7 +177,7 @@ begin
   end;
 end;
 
-class function TAtlasDebugOwnCode.ShouldReturn(AJustMyCode, AStepping: Boolean; const AFrames: TAtlasDebugFrames;
+class function TAtlasDebugOwnCodeHelper.ShouldReturn(AJustMyCode, AStepping: Boolean; const AFrames: TAtlasDebugFrames;
   AReturns: Integer): Boolean;
 begin
   // Ohne Rahmen (Stapel nicht lesbar) nichts tun: lieber die CPU-Ansicht als ein Lauf ins Ungewisse.
@@ -212,7 +185,7 @@ begin
     (AReturns < cMaxReturns);
 end;
 
-class function TAtlasDebugOwnCode.Rows(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean;
+class function TAtlasDebugOwnCodeHelper.Rows(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean;
   const AExpanded: TArray<Integer>): TAtlasDebugStackRows;
 var
   mIndex, mStop, mInner: Integer;
