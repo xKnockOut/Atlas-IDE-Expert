@@ -1,6 +1,6 @@
-﻿unit Atlas.Core.CodeInsight.Plan.Tests;
+﻿unit Atlas.IDE.Base.Core.Session.Plan.Tests;
 
-// Entscheidungen des Code Insight-Managers (Atlas.Core.CodeInsight.Plan): Zeichen, Dateien, Start der Sitzung,
+// Entscheidungen des Code Insight-Managers (Atlas.IDE.Base.Core.Session.Plan): Zeichen, Dateien, Start der Sitzung,
 // Absturz, Prüfung der Server-Exe, Neustarts und Reihenfolge der Projekte.
 
 interface
@@ -38,7 +38,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.CodeInsight.Plan;
+  Atlas.IDE.Base.Core.Session.Plan;
 
 function MainState: TAtlasSessionState;
 begin

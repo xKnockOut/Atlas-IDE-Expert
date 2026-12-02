@@ -47,7 +47,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Base.Platform.Results.Commands,

@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.Navigation,
   Atlas.IDE.Editor.Shell.Composition.Editing,
   Atlas.IDE.Editor.Shell.Composition.Sources,

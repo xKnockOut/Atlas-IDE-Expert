@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.HostServices,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Designer.Forms.Contract.Services,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Compile.IdleGate,

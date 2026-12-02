@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Help;
 
 /// <summary>Datei oder Webadresse mit dem zuständigen Programm öffnen (Browser).</summary>

@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.CodeInsight.Manager.Paths,
+  Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.IDE.Commands.QuickOpen,

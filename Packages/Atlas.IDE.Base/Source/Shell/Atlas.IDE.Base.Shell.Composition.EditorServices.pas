@@ -1,14 +1,15 @@
 ﻿unit Atlas.IDE.Base.Shell.Composition.EditorServices;
 
 // Haken des CodeInsight-Managers für die Editor-Funktionen (#2935): Zu Serverprozess und Ordnerbeobachter aus
-// Composition.HostAdapters kommen die Dienste, die der Manager ihnen über die Registry anbietet: Probleme an einer
-// Stelle (IAtlasProblemsAt) und der Sprung zur Definition (IAtlasDefinitionJump). Die Editor-Features selbst findet
-// der Manager über IAtlasEditorFeatureSource (Modul Atlas.IDE.Editor).
+// Composition.HostAdapters kommen die Probleme (#398) und die Code-Metriken (#66), die der Manager mit der Sitzung
+// führt, und die Dienste, die er über die Registry anbietet: Probleme an einer Stelle (IAtlasProblemsAt) und der
+// Sprung zur Definition (IAtlasDefinitionJump). Die Editor-Features selbst findet der Manager über
+// IAtlasEditorFeatureSource (Modul Atlas.IDE.Editor).
 
 interface
 
 uses
-  Atlas.IDE.CodeInsight.Manager.State;
+  Atlas.IDE.Base.Shell.Session.State;
 
 /// <summary>Alle Haken des Managers.</summary>
 function ManagerAdapters: TAtlasCodeInsightAdapters;
@@ -16,18 +17,100 @@ function ManagerAdapters: TAtlasCodeInsightAdapters;
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.Store,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.CodeInsight.Manager.Editors,
+  Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Base.Shell.Adapters.BaseServices,
+  Atlas.Plugin.Projects.Contract,
+  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Projects.Context,
+  Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
+
+/// <summary>Probleme des Managers (#398) über TAtlasProblemsController.</summary>
+function NewSessionProblems(const ASession: TAtlasSessionProblemsSession;
+  const ADiagnose: TProc<string>): TAtlasSessionProblems;
+var
+  mSession: TAtlasSessionProblemsSession;
+  mDiagnose: TProc<string>;
+  mController: TAtlasProblemsController;
+begin
+  mSession := ASession;
+  mDiagnose := ADiagnose;
+  mController := TAtlasProblemsController.Create(
+    function(AStart: Boolean): TLspSession
+    begin
+      Result := mSession(AStart);
+    end,
+    procedure(const AMessage: string)
+    begin
+      mDiagnose(AMessage);
+    end);
+  Result.ProblemsAt :=
+    function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
+    begin
+      Result := mController.ProblemsAt(AFileName, ALine, ACharacter);
+    end;
+  Result.Store :=
+    function: TAtlasProblemStore
+    begin
+      Result := TAtlasProblemsController.Current;
+    end;
+  Result.BeginShutdown :=
+    procedure
+    begin
+      mController.BeginShutdown;
+    end;
+  Result.WaitShutdown :=
+    procedure
+    begin
+      mController.WaitShutdown;
+    end;
+  Result.Release :=
+    procedure
+    begin
+      FreeAndNil(mController);
+    end;
+end;
+
+/// <summary>Code-Metriken für Statusleiste und die Lens im Modul Analyse (#66, #1756) über
+/// TAtlasEditorMetricsSource.</summary>
+function NewSessionMetrics(const AReady: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TProc;
+var
+  mReady: TFunc<TLspSession>;
+  mSource: TAtlasEditorMetricsSource;
+begin
+  mReady := AReady;
+  mSource := TAtlasEditorMetricsSource.Create(
+    function: TLspSession
+    begin
+      Result := mReady();
+    end, ARun);
+  Result :=
+    procedure
+    begin
+      FreeAndNil(mSource);
+    end;
+end;
 
 function ManagerAdapters: TAtlasCodeInsightAdapters;
 begin
   Result := CodeInsightAdapters;
-  Result.ProvideProblemsAt :=
+  Result.Editors.NewProblems := NewSessionProblems;
+  Result.Editors.NewMetrics := NewSessionMetrics;
+  Result.ProjectContexts :=
+    function: TArray<TAtlasProjectContext>
+    begin
+      Result := TAtlasIdeProjectContext.Group;
+    end;
+  Result.Editors.ProvideProblemsAt :=
     function(const AProblemsAt: TAtlasProblemsAtFunc): IAtlasRegistration
     begin
       Result := AtlasModuleRegistry.Provide(IAtlasProblemsAt,

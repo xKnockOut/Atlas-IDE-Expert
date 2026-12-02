@@ -39,7 +39,7 @@ uses
   System.JSON,
   System.IOUtils,
   ToolsAPI,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,

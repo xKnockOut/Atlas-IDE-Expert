@@ -857,7 +857,7 @@ Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
-Atlas.UI.CodeInsight.Strings.Tests
+Atlas.IDE.Base.Core.Session.Strings.Tests
 Atlas.UI.Commands.Strings.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
@@ -879,7 +879,7 @@ Atlas.IDE.Editor.Folds.Texts.Tests
 Atlas.IDE.Editor.Folds.Regions.Tests
 Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests
-Atlas.UI.Foundation.Strings.Tests
+Atlas.Plugin.Localization.FoundationTexts.Tests
 Atlas.UI.Generate.Strings.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
@@ -993,7 +993,8 @@ Atlas.Plugin.Completion.EditorPlan.Tests
 Atlas.Plugin.Completion.Parentheses.Tests
 Atlas.Plugin.Completion.Width.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
-Atlas.Core.CodeInsight.Plan.Tests
+Atlas.IDE.Base.Core.Session.Plan.Tests
+Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Core.Problems.Switches.Tests
 Atlas.Core.Forms.PropertyValues.Tests
 Atlas.Core.EditorServices.GutterMarks.Tests

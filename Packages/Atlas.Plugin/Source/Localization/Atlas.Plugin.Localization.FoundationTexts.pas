@@ -1,8 +1,10 @@
-﻿unit Atlas.UI.Foundation.Strings;
+﻿unit Atlas.Plugin.Localization.FoundationTexts;
 
-// Oberflächentexte des Features IDE-Grundlagen auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+// Oberflächentexte der IDE-Grundlagen von Base (Tastenkonflikte, Teamdatei .atlas, Startparameter, Ergebnisfenster,
+// abgeschaltete Funktionen der IDE) auf Deutsch und Englisch. Platform, damit Host-Rollen und Features von Base sie
+// gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit,
+// damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort
+// bleiben gemeinsame Texte.
 
 interface
 
