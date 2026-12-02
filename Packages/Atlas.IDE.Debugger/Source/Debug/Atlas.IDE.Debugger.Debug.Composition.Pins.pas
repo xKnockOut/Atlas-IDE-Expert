@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.Pins;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.Pins;
 
 // Logik der angehefteten Debug-Werte für das Hosting (#3093): füllt TAtlasDebugPinsLogic mit TAtlasDebugPins und
 // TAtlasPinsFlow (Root) und legt sie in TAtlasDebugPinsSlot ab.

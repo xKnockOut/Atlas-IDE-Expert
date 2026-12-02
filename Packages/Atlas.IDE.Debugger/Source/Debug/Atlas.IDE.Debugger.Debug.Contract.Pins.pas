@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Contract.Pins;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 // Angeheftete Debug-Werte (#526) als Vertrag zwischen Logik und Hosting (#3093): Eintrag, Klickfläche und
 // IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Pins und .PinsFlow; das Hosting erreicht diese Logik über

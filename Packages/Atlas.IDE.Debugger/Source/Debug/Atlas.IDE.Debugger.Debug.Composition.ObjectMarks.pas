@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.ObjectMarks;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.ObjectMarks;
 
 // Logik der markierten Objekte für das Hosting (#3093): füllt TAtlasDebugObjectMarksLogic mit TAtlasObjectMarks und
 // den Adressen aus TAtlasInstanceBreakpoint (Root) und legt sie in TAtlasDebugObjectMarksSlot ab.

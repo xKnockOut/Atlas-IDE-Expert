@@ -631,7 +631,8 @@ begin
     mDC := Context.Canvas.Handle;
     // Zwei Zeichen Abstand hinter dem letzten Zeichen der Zeile.
     mCell := Context.EditorState.GetCharacterPosPx(
-      TAtlasDebugInlineValuesSlot.Get.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2, Context.EditorLineNum);
+      TAtlasDebugInlineValuesSlot.Get.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2,
+      Context.EditorLineNum);
     mTailKey := TAtlasLineTail.KeyOf(Context.FileName, Context.LogicalLineNum, Context.EditorLineNum, Rect.Top);
     mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);
     mSample := GetPixel(mDC, mX, Rect.Top + 1);

@@ -2,9 +2,9 @@
 
 // Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“ (#858, experimentell): oben der Knopf, das Filterfeld
 // und die Zusammenfassung, darunter die Tabelle Klasse, Anzahl, Zuwachs, Größe (Zuwächse oben), unten ein
-// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie reicht das Ergebnis
-// mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster gefüllt werden
-// können.
+// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie
+// reicht das Ergebnis mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster
+// gefüllt werden können.
 
 interface
 

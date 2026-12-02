@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.ValueSeries;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.ValueSeries;
 
 // Logik des Werteverlaufs aus Logpunkten für das Hosting (#3093): füllt TAtlasDebugValueSeriesLogic mit
 // TAtlasLogpointValue, TAtlasValueText und TAtlasValueSeriesSet (Root); die Vorlage liest TAtlasLogpointTemplate.

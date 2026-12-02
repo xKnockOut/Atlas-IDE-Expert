@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
+﻿unit Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 
 // Werteverlauf aus Logpunkten (#2552) als Vertrag zwischen Logik und Hosting (#3093): Treffer, Kennzahlen,
 // IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.ValueSeries; das Hosting erreicht
