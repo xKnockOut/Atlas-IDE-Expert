@@ -180,7 +180,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Outline.StickyScroll;
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 { TAtlasEditorHover.TEvents }
 

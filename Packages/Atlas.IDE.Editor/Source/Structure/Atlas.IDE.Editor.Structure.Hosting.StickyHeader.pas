@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Adapters.StickyHeader;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyHeader;
 
 // Der mitlaufende Kopf (TAtlasIdeStickyScroll) als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip
 // und Gehe zu Definition der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Composition.Sources meldet
@@ -20,14 +20,14 @@ implementation
 
 uses
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Outline.StickyScroll;
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 function TAtlasStickyHeaderAdapter.MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
 begin
   case TAtlasIdeStickyScroll.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex) of
-    Atlas.IDE.Outline.StickyScroll.TAtlasStickyHit.Source:
+    Atlas.IDE.Editor.Structure.Hosting.StickyScroll.TAtlasStickyHit.Source:
       Result := TAtlasStickyHit.Source;
-    Atlas.IDE.Outline.StickyScroll.TAtlasStickyHit.Covered:
+    Atlas.IDE.Editor.Structure.Hosting.StickyScroll.TAtlasStickyHit.Covered:
       Result := TAtlasStickyHit.Covered;
   else
     Result := TAtlasStickyHit.None;

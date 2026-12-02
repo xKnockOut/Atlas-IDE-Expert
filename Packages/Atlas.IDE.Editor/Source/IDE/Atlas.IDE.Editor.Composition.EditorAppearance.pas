@@ -15,7 +15,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Outline.Hosting.Service,
-  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Overview.Composition;

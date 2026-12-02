@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Settings.Options,
-  Atlas.IDE.Editor.Pairs,
+  Atlas.IDE.Editor.Structure.Hosting.Pairs,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,

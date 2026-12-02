@@ -986,7 +986,6 @@ Atlas.IDE.Editor	Atlas.Core.Editor.CommentContinuation	Core/Atlas.Core.Editor.Co
 Atlas.IDE.Editor	Atlas.Core.Editor.ExpressionType	Core/Atlas.Core.Editor.ExpressionType.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.FormatLog	Core/Atlas.Core.Editor.FormatLog.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.GhostKeys	Core/Atlas.Core.Editor.GhostKeys.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.GuideStroke	Core/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.InlayPlan	Core/Atlas.Core.Editor.InlayPlan.pas	Ordner `Core`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Editor	Atlas.Core.Editor.LearnedSuggestions	Core/Atlas.Core.Editor.LearnedSuggestions.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.LearnedUsage	Core/Atlas.Core.Editor.LearnedUsage.pas	Ordner `Core`
@@ -1005,7 +1004,6 @@ Atlas.IDE.Editor	Atlas.Core.Editor.SlashTrigger	Core/Atlas.Core.Editor.SlashTrig
 Atlas.IDE.Editor	Atlas.Core.Editor.SmartIndent	Core/Atlas.Core.Editor.SmartIndent.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.SmartPaste	Core/Atlas.Core.Editor.SmartPaste.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.StatementCompletion	Core/Atlas.Core.Editor.StatementCompletion.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.StickyPlan	Core/Atlas.Core.Editor.StickyPlan.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.Unwrap	Core/Atlas.Core.Editor.Unwrap.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.WrapSelection	Core/Atlas.Core.Editor.WrapSelection.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Hover.Contract	Core/Hover/Atlas.Core.Hover.Contract.pas	Ordner `Core/Hover`
@@ -1022,7 +1020,6 @@ Atlas.IDE.Editor	Atlas.Core.Hover.Plan	Core/Hover/Atlas.Core.Hover.Plan.pas	Ordn
 Atlas.IDE.Editor	Atlas.Core.Hover.Texts	Core/Hover/Atlas.Core.Hover.Texts.pas	Ordner `Core/Hover`
 Atlas.IDE.Editor	Atlas.Core.Hover.View	Core/Hover/Atlas.Core.Hover.View.pas	Ordner `Core/Hover`
 Atlas.IDE.Editor	Atlas.Core.InlayHints.Store	Core/InlayHints/Atlas.Core.InlayHints.Store.pas	Ordner `Core/InlayHints`
-Atlas.IDE.Editor	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.StickyScroll.pas	Ordner `Core/Outline`
 Atlas.IDE.Editor	Atlas.Core.Signature.CallScanner	Core/Signature/Atlas.Core.Signature.CallScanner.pas	Ordner `Core/Signature`
 Atlas.IDE.Editor	Atlas.Core.Signature.Contract	Core/Signature/Atlas.Core.Signature.Contract.pas	Ordner `Core/Signature`
 Atlas.IDE.Editor	Atlas.Core.Signature.Controller	Core/Signature/Atlas.Core.Signature.Controller.pas	Ordner `Core/Signature`
@@ -1040,7 +1037,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.LearnedGhost	IDE/Atlas.IDE.Editor.Ada
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.Module	IDE/Atlas.IDE.Editor.Adapters.Module.pas	Modulklasse: `IAtlasModule` des Editors, #2929
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.ProblemFixes	IDE/Atlas.IDE.Editor.Adapters.ProblemFixes.pas	Code-Aktionen am Befund als IAtlasProblemFixes
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.Sources	IDE/Atlas.IDE.Editor.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
-Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.StickyHeader	IDE/Atlas.IDE.Editor.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
 Atlas.IDE.Editor	Atlas.IDE.Editor.BlockComment	IDE/Atlas.IDE.Editor.BlockComment.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.BlockFolds	IDE/Commands/Atlas.IDE.Editor.Commands.BlockFolds.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.ClientCommands	IDE/Commands/Atlas.IDE.Editor.Commands.ClientCommands.pas	Ordner `IDE/Commands`
@@ -1145,7 +1141,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapView	Overview/Atlas.ID
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Ruler	Overview/Atlas.IDE.Editor.Overview.Hosting.Ruler.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.RulerView	Overview/Atlas.IDE.Editor.Overview.Hosting.RulerView.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Texts	Overview/Atlas.IDE.Editor.Overview.Hosting.Texts.pas	Feature Overview, Texte
-Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.PatternContinuation	IDE/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned	IDE/Atlas.IDE.Editor.Reassigned.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.AnonymousMethodAction	Refactoring/Atlas.IDE.Editor.Refactoring.AnonymousMethodAction.pas	Feature Refactoring, Rolle Root, #3093
@@ -1193,6 +1188,13 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.SelectionMatches	IDE/Atlas.IDE.Editor.Selectio
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartIndent	IDE/Atlas.IDE.Editor.SmartIndent.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartPaste	IDE/Atlas.IDE.Editor.SmartPaste.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.StatementCompletion	IDE/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.GuideStroke	Structure/Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.Pairs	Structure/Atlas.IDE.Editor.Structure.Hosting.Pairs.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyHeader	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyPaint	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyPaint.pas	Ordner `IDE/Outline`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyScroll	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas	Ordner `IDE/Outline`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyBlocks	Structure/Atlas.IDE.Editor.Structure.StickyBlocks.pas	Ordner `Core/Outline`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyPlan	Structure/Atlas.IDE.Editor.Structure.StickyPlan.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
@@ -1215,8 +1217,6 @@ Atlas.IDE.Editor	Atlas.IDE.Hover.Editor	IDE/Hover/Atlas.IDE.Hover.Editor.pas	Ord
 Atlas.IDE.Editor	Atlas.IDE.Hover.EditorContent	IDE/Hover/Atlas.IDE.Hover.EditorContent.pas	Ordner `IDE/Hover`
 Atlas.IDE.Editor	Atlas.IDE.Hover.IdeHelpInsight	IDE/Hover/Atlas.IDE.Hover.IdeHelpInsight.pas	Ordner `IDE/Hover`
 Atlas.IDE.Editor	Atlas.IDE.InlayHints.Editor	IDE/InlayHints/Atlas.IDE.InlayHints.Editor.pas	Ordner `IDE/InlayHints`
-Atlas.IDE.Editor	Atlas.IDE.Outline.StickyPaint	IDE/Outline/Atlas.IDE.Outline.StickyPaint.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Outline.StickyScroll	IDE/Outline/Atlas.IDE.Outline.StickyScroll.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Signature.Editor	IDE/Signature/Atlas.IDE.Signature.Editor.pas	Ordner `IDE/Signature`
 Atlas.IDE.Editor	Atlas.IDE.Signature.FormatMarks	IDE/Signature/Atlas.IDE.Signature.FormatMarks.pas	Ordner `IDE/Signature`
 Atlas.IDE.Editor	Atlas.IDE.Workbench.Access	IDE/Workbench/Atlas.IDE.Workbench.Access.pas	Ordner `IDE/Workbench`

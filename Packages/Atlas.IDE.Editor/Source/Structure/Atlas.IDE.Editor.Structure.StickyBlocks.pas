@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.StickyScroll;
+﻿unit Atlas.IDE.Editor.Structure.StickyBlocks;
 
 // Mitlaufender Kopf (#506), Kern ohne VCL und OTA:
 // - Blöcke sind Klassen, Records, Interfaces und Objekte sowie Routinen mit

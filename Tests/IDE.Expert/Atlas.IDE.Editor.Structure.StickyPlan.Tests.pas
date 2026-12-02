@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.StickyPlan.Tests;
+﻿unit Atlas.IDE.Editor.Structure.StickyPlan.Tests;
 
 interface
 
@@ -47,8 +47,8 @@ implementation
 uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Core.Outline.StickyScroll,
-  Atlas.Core.Editor.StickyPlan;
+  Atlas.IDE.Editor.Structure.StickyBlocks,
+  Atlas.IDE.Editor.Structure.StickyPlan;
 
 function PairToken(ALine, ACharacter: Integer): TAtlasPairToken;
 begin

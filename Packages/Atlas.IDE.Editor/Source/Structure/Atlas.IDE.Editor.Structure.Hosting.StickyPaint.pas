@@ -1,12 +1,12 @@
-﻿unit Atlas.IDE.Outline.StickyPaint;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
 
 // Zeichenhilfen des mitlaufenden Kopfs (#506) im Editor: Farbschema des
 // Editors aus der Registrierung lesen (#1245), Kopfzeile füllen, Text in
 // Läufen gleicher Farbe und Schrift zeichnen, Paarfarben (#1229) und
 // Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf
-// zeigt und wann er neu zeichnet, entscheiden Atlas.Core.Outline.StickyScroll
-// und Atlas.Core.Editor.StickyPlan; Zustand und Ereignisse bleiben in
-// Atlas.IDE.Outline.StickyScroll. Nur im Hauptthread.
+// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.StickyBlocks
+// und Atlas.IDE.Editor.Structure.StickyPlan; Zustand und Ereignisse bleiben in
+// Atlas.IDE.Editor.Structure.Hosting.StickyScroll. Nur im Hauptthread.
 
 interface
 
@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.StickyBlocks,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.RoutineNesting;

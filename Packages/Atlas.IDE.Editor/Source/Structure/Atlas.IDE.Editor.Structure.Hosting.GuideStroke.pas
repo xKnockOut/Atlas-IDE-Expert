@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.GuideStroke;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 // Blocklinien in einer Zeile (#514, #653), ohne VCL und Open Tools API: wo der Strich steht und wie er endet.
 // - Erste Zeile unter dem mitlaufenden Kopf: Ist das Element der Linie dahinter verschwunden, beginnt die Linie

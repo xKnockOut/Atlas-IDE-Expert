@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Outline.StickyScroll;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 // Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
-// stehen, rechnet Atlas.Core.Outline.StickyScroll; hier bleiben Gliederung,
+// stehen, rechnet Atlas.IDE.Editor.Structure.StickyBlocks; hier bleiben Gliederung,
 // Zeichnen und Klick.
 // - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
 //   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und
@@ -130,8 +130,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.Outline.StickyScroll,
-  Atlas.Core.Editor.StickyPlan,
+  Atlas.IDE.Editor.Structure.StickyBlocks,
+  Atlas.IDE.Editor.Structure.StickyPlan,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
@@ -140,9 +140,9 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Outline.StickyPaint,
+  Atlas.IDE.Editor.Structure.Hosting.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.Core.Editor.GuideStroke;
+  Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 const
   cTickMs = 100;

@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Editor.Outline.Contract,
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Core.Modules.Registry,

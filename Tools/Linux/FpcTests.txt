@@ -682,7 +682,7 @@ Atlas.Core.Problems.AtCaret.Tests
 Atlas.Core.Outline.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
-Atlas.Core.Editor.StickyPlan.Tests
+Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Core.Problems.Plan.Tests
 Atlas.Core.Problems.Flow.Tests
@@ -737,7 +737,7 @@ Atlas.Core.Editor.LinkedEditing.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
-Atlas.Core.Editor.GuideStroke.Tests
+Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Core.Editor.MultiCursorKeys.Tests
 Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.Core.Editor.Unwrap.Tests
