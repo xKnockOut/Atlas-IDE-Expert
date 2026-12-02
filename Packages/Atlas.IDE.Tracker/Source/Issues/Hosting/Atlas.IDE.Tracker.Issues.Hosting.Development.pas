@@ -27,7 +27,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.Plugin.Diagnostics.WorkerSlot;
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
   TAtlasIssueDevelopmentProviderHook = reference to function(const ATarget: TAtlasTrackerTarget):

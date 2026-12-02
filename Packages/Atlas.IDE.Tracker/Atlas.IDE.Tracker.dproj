@@ -139,6 +139,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Files.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Development.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubApi.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubJson.pas"/>
@@ -146,6 +147,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Links.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MyIssues.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.MyIssues.pas"/>
@@ -163,6 +165,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.AiSummary.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Projects.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Providers.GitHub.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubBoards.pas"/>

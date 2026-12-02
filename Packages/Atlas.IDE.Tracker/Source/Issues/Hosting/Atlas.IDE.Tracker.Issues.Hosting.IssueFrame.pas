@@ -160,7 +160,8 @@ uses
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 {$R *.dfm}
 

@@ -56,8 +56,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.Vcl.Theme.Scaling;
 
 const
   cGap = 10;

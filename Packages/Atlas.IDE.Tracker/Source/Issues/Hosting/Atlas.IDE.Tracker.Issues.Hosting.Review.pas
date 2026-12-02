@@ -26,13 +26,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
   /// <summary>Was der Hintergrund über die Arbeitskopie herausfindet.</summary>

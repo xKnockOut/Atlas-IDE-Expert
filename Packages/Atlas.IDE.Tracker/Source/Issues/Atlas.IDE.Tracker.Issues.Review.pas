@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
 {$SCOPEDENUMS ON}

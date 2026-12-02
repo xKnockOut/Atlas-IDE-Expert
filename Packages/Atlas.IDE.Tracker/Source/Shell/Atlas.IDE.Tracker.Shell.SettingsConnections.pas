@@ -90,7 +90,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts;

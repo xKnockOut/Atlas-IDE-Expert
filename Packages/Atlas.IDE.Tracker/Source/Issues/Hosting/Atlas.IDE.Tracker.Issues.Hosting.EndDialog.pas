@@ -283,7 +283,6 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
