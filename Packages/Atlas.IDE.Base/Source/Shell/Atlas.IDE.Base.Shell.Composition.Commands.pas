@@ -29,8 +29,8 @@ uses
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Foundation.HelpKeys,
   Atlas.IDE.Base.Foundation.KeyBindings,
+  Atlas.IDE.Base.Foundation.ModuleContributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Base.Commands.Hosting.Services,
@@ -44,10 +44,32 @@ var
   /// <summary>Anmeldung von IAtlasHelpKeys bis RevokeCommandsServices.</summary>
   GHelpKeys: IAtlasRegistration;
 
+/// <summary>Beiträge der Module, wie Shell.Composition.BaseContracts sie ab dem Start anmeldet; nil ohne Registry.</summary>
+function ModuleContributions: IAtlasModuleContributions;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mItem: IInterface;
+begin
+  Result := nil;
+  mRegistry := AtlasModuleRegistry;
+  if mRegistry = nil then
+  begin
+    Exit;
+  end;
+  for mItem in mRegistry.FindAll(IAtlasModuleContributions) do
+  begin
+    if Supports(mItem, IAtlasModuleContributions, Result) then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
 function NewHost: TAtlasCommandsHost;
 begin
   Result := Default(TAtlasCommandsHost);
   Result.Registry := AtlasModuleRegistry;
+  Result.Contributions := ModuleContributions;
   Result.Message :=
     procedure(AText: string)
     begin
@@ -85,8 +107,15 @@ function HelpProviders: TAtlasHelpProvidersFunc;
 begin
   Result :=
     function: TArray<IInterface>
+    var
+      mContributions: IAtlasModuleContributions;
     begin
-      Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasHelpProvider);
+      Result := nil;
+      mContributions := ModuleContributions;
+      if mContributions <> nil then
+      begin
+        Result := mContributions.Active(IAtlasHelpProvider);
+      end;
     end;
 end;
 
