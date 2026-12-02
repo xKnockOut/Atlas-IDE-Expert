@@ -268,7 +268,7 @@ var
   mLines: TArray<string>;
   mResult: string;
 begin
-  // Wie Atlas.Core.Assistants.Log: dahinter ein Record und eine Klasse mit einer Klammer in einer späteren Zeile.
+  // Wie Atlas.IDE.Assistants.Access.Log: dahinter ein Record und eine Klasse mit einer Klammer in einer späteren Zeile.
   mLines := TArray<string>.Create(
     '  TBlock = (None, NoChange, AlreadyReverted);',
     '  TEintrag = record',

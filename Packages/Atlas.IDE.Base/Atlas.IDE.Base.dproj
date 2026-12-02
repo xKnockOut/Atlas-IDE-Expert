@@ -678,7 +678,7 @@
         <DCCReference Include="Source\UI\Setup\Atlas.UI.Setup.Window.pas"/>
         <DCCReference Include="Source\IDE\Setup\Atlas.IDE.Setup.Checklist.pas"/>
         <DCCReference Include="Source\IDE\Setup\Atlas.IDE.Setup.Adapters.Environment.pas"/>
-        <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.LinePatch.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.Contract.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.Contract.pas"/>
         <DCCReference Include="Source\Core\Undo\Atlas.Core.Undo.Names.pas"/>

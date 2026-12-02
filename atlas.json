@@ -50,7 +50,7 @@
         "Atlas.IDE.Welcome"],
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
-      "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
+      "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Editor", "Atlas.IDE.Tracker"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
@@ -65,7 +65,6 @@
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.UI.*.Adapters.*",
         "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
-        "Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"
       ]
@@ -85,7 +84,7 @@
         "Atlas.IDE.Welcome"],
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
-      "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
+      "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Editor", "Atlas.IDE.Tracker"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
