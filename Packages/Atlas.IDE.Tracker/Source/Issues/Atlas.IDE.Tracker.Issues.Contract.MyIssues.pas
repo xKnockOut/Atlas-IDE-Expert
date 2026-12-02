@@ -13,6 +13,10 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract;
 
+const
+  /// <summary>Schlüssel der Wahl „Alle Tracker-Projekte“ (#1928, issues.welcomeProject).</summary>
+  cAllTrackerProjects = '*';
+
 type
   /// <summary>Eine Abfrage aus issues.queries (#1262).</summary>
   TAtlasTrackerQuery = record
@@ -62,6 +66,9 @@ type
     Index: Integer;
     /// <summary>„Verbindung · Projekt“ (ohne Projekt nur die Verbindung).</summary>
     function Caption: string;
+    /// <summary>Index des Eintrags mit AKey in AChoices (ohne Groß-/Kleinschreibung); -1 ohne bzw. bei leerem
+    /// Schlüssel.</summary>
+    class function IndexOf(const AChoices: TArray<TAtlasTrackerChoice>; const AKey: string): Integer; static;
   end;
 
 {$SCOPEDENUMS ON}
@@ -229,6 +236,24 @@ begin
   if Project <> '' then
   begin
     Result := Result + ' ' + #$00B7 + ' ' + Project;
+  end;
+end;
+
+class function TAtlasTrackerChoice.IndexOf(const AChoices: TArray<TAtlasTrackerChoice>; const AKey: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  if Trim(AKey) = '' then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AChoices) do
+  begin
+    if SameText(AChoices[mIndex].Key, Trim(AKey)) then
+    begin
+      Exit(mIndex);
+    end;
   end;
 end;
 

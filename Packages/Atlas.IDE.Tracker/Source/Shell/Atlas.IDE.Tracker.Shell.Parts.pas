@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
+  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.IdeTestResults,
   Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
   Atlas.Plugin.Localization.Strings,
@@ -84,7 +84,12 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
-  Atlas.IDE.Tracker.Issues.Hosting.AttachDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
+  Atlas.IDE.Tracker.Issues.IdeReview,
+  Atlas.IDE.Tracker.Shell.IssueServices;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -575,6 +580,9 @@ begin
   Result.Workflow := TAtlasWorkflowDialogs.Create;
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create;
+  Result.Review := TAtlasReviewDialogs.Create;
+  Result.NewIssue := TAtlasNewIssueDialogs.Create;
+  Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
 end;
 
 { TAtlasTrackerParts }
@@ -586,10 +594,14 @@ begin
   GAccess := AAccess;
   GCiAccess := ACiAccess;
   TAtlasTrackerViews.Use(Windows);
+  TAtlasIdeIssueReview.Use(TAtlasTrackerIssueServices.Review);
+  TAtlasIdeNewIssue.Use(TAtlasTrackerIssueServices.NewIssue);
 end;
 
 class procedure TAtlasTrackerParts.Uninstall;
 begin
+  TAtlasIdeNewIssue.Use(Default(TAtlasNewIssueServices));
+  TAtlasIdeIssueReview.Use(Default(TAtlasReviewServices));
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   GScope := nil;
   GCiAccess := nil;

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Review;
+﻿unit Atlas.IDE.Tracker.Issues.IdeReview;
 
 // „Prüfen“ (#2126): Branch eines Issues auschecken, bauen, die betroffenen
 // Tests ausführen und das Ergebnis in den Tracker schreiben; danach zurück auf
-// den eigenen Stand. Dialog: Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog (nicht modal).
+// den eigenen Stand. Dialog über TAtlasTrackerViews.Review (IAtlasReviewDialogs,
+// in der IDE Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, nicht modal).
 // - Eigener Stand: Arbeitsstand des aktiven Issues sichern (IAtlasIssueWork,
 //   #2052), eigenen Branch aus dem Stand der Arbeitskopie merken.
 // - Im Hintergrund: Stand, lokale Änderungen und alle Branches; Kandidaten aus
@@ -10,9 +11,10 @@
 //   wechselt Atlas gleich, sonst wählt der Benutzer im Dialog.
 // - Build über IAtlasBuildRequests des Moduls Build-Pipeline (aktive
 //   Konfiguration, issues.reviewBuild), danach der Befehl
-//   Atlas.RunAffectedTests; das Ende meldet das Modul Tests über
-//   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review, angemeldet in
-//   Atlas.IDE.Tracker.Shell.Parts).
+//   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
+//   TAtlasReviewServices herein. Das Ende meldet das Modul Tests über
+//   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
+//   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
 // - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 //   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
 // - Regel 3: Nach Stop erreicht kein Rückruf mehr den Ablauf (FStopped,
@@ -31,8 +33,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Review;
 
 type
   /// <summary>Was der Hintergrund über die Arbeitskopie herausfindet.</summary>
@@ -51,14 +53,30 @@ type
       const AOptions: TAtlasIssuesOptions; const AIssue: TAtlasTrackerIssue);
   end;
 
-  TAtlasIdeIssueReview = class(TInterfacedObject)
+  /// <summary>Was „Prüfen“ von der IDE braucht; die Shell setzt es über TAtlasIdeIssueReview.Use. nil = fehlt.
+  /// </summary>
+  TAtlasReviewServices = record
+    /// <summary>Builds des Moduls Build-Pipeline; nil, solange es fehlt oder nicht läuft.</summary>
+    BuildRequests: TFunc<IAtlasBuildRequests>;
+    /// <summary>Gibt es den Befehl in der Palette (etwa vom Modul Tests)?</summary>
+    HasCommand: TFunc<string, Boolean>;
+    /// <summary>Befehl der Palette ausführen.</summary>
+    ExecuteCommand: TProc<string>;
+    /// <summary>Aktives Projekt der IDE; '' ohne.</summary>
+    ActiveProjectFile: TFunc<string>;
+  end;
+
+  TAtlasIdeIssueReview = class(TInterfacedObject, IAtlasReviewTests)
   public const
     /// <summary>Befehl des Moduls Tests: betroffene Tests des aktiven Projekts ausführen (#1353).</summary>
     cAffectedTests = 'Atlas.RunAffectedTests';
+  private class var
+    FServices: TAtlasReviewServices;
   private
     FContext: TAtlasIdeIssuesContext;
     FSync: TAtlasIdeTrackerSync;
-    FDialog: TAtlasTrackerReviewDialog;
+    FDialog: IAtlasReviewDialog;
+    FRules: IAtlasReviewRules;
     FState: TAtlasReviewState;
     FInspection: TAtlasReviewInspection;
     FProject: string;
@@ -87,7 +105,12 @@ type
     procedure CloseDialog;
     procedure Moved;
     function BuildProject: string;
+    class function BuildRequests: IAtlasBuildRequests; static;
+    class function HasCommand(const AId: string): Boolean; static;
   public
+    /// <summary>Dienste der IDE setzen (Shell beim Anmelden) bzw. mit Default(TAtlasReviewServices) leeren.
+    /// </summary>
+    class procedure Use(const AServices: TAtlasReviewServices); static;
     /// <summary>AContext und ASync (nicht nil) gehören „Meine Issues“ und leben bis Stop.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
     /// <summary>„Prüfen“ für AIssue im Projekt des Bereichs; läuft schon eine Prüfung, kommt ihr Dialog nach vorn.
@@ -97,31 +120,24 @@ type
     procedure Stop;
     /// <summary>Ist der Dialog offen?</summary>
     function Busy: Boolean;
-    /// <summary>Ende der betroffenen Tests (über Atlas.IDE.Tracker.Adapters.Review).</summary>
+    /// <summary>Ende der betroffenen Tests (IAtlasReviewTests, über Atlas.IDE.Tracker.Adapters.Review).</summary>
     procedure TestsFinished(APassed, AFailed: Integer);
   end;
 
 implementation
 
 uses
-  System.UITypes,
-  Vcl.Dialogs,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -129,27 +145,6 @@ const
   cVcsTimeoutMs = 30000;
   cLogReview = 'Review: %s, %d candidates';
   cLogBack = 'Review: back %s';
-
-/// <summary>Builds des Moduls Build-Pipeline; nil, solange es fehlt oder nicht läuft.</summary>
-function BuildRequests: IAtlasBuildRequests;
-begin
-  TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildRequests, Result);
-end;
-
-/// <summary>Gibt es den Befehl AId in der Palette (Modul Tests geladen)?</summary>
-function HasCommand(const AId: string): Boolean;
-var
-  mCommand: TAtlasCommand;
-begin
-  Result := False;
-  for mCommand in TAtlasIdeHost.PaletteCommands do
-  begin
-    if SameText(mCommand.Id, AId) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
 
 /// <summary>Im Hintergrund auf ABranch wechseln; Failed ohne Versionsverwaltung.</summary>
 function SwitchTo(const AFolder, ABranch: string; const ASvn: TAtlasVcsSvnBranchOptions): TAtlasVcsOutcome;
@@ -199,6 +194,25 @@ end;
 
 { TAtlasIdeIssueReview }
 
+class procedure TAtlasIdeIssueReview.Use(const AServices: TAtlasReviewServices);
+begin
+  FServices := AServices;
+end;
+
+class function TAtlasIdeIssueReview.BuildRequests: IAtlasBuildRequests;
+begin
+  Result := nil;
+  if Assigned(FServices.BuildRequests) then
+  begin
+    Result := FServices.BuildRequests();
+  end;
+end;
+
+class function TAtlasIdeIssueReview.HasCommand(const AId: string): Boolean;
+begin
+  Result := Assigned(FServices.HasCommand) and FServices.HasCommand(AId);
+end;
+
 constructor TAtlasIdeIssueReview.Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
 begin
   inherited Create;
@@ -213,20 +227,25 @@ end;
 
 procedure TAtlasIdeIssueReview.OpenDialog;
 var
-  mAssist: IAtlasCommentAssist;
+  mAsk: TAtlasReviewAsk;
 begin
-  FDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, FState, TAtlasIdeTrackerSync.Options(FTarget),
-    TAtlasTrackerReview.CommentFor(TAtlasSettings.Current.IssuesReviewComment, TAtlasWorkflowStrings.English));
-  FDialog.Events := DialogEvents;
+  FRules := TAtlasReviewRules.Create(TAtlasIdeTrackerSync.Options(FTarget));
+  mAsk := Default(TAtlasReviewAsk);
+  mAsk.State := FState;
+  mAsk.Template := TAtlasTrackerReview.CommentFor(TAtlasSettings.Current.IssuesReviewComment,
+    TAtlasStrings.Language = TAtlasLanguage.English);
+  mAsk.Rules := FRules;
   // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
-  mAssist := nil;
   if Assigned(FSync.CommentAssist) then
   begin
-    mAssist := FSync.CommentAssist(FTarget, FState.Key, TAtlasCommentDrafts.cFieldReview);
+    mAsk.Assist := FSync.CommentAssist(FTarget, FState.Key, TAtlasCommentDrafts.cFieldReview);
   end;
-  FDialog.Parts.Editor.Enhanced := mAssist <> nil;
-  FDialog.Parts.Editor.Bind(mAssist);
-  FDialog.Show;
+  FDialog := TAtlasTrackerViews.Review.Open(mAsk);
+  if FDialog = nil then
+  begin
+    Exit;
+  end;
+  FDialog.SetEvents(DialogEvents);
   ReadStates;
 end;
 
@@ -334,7 +353,7 @@ begin
     FState.Marks[TAtlasReviewStep.Build] := TAtlasReviewMark.Skipped;
     FState.Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Skipped;
     ShowState;
-    FDialog.ShowNote(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewNoVcs));
+    FDialog.ShowNote(TAtlasReviewMessages.Text(TAtlasReviewMessageId.NoVcs));
     Exit;
   end;
   FState.OwnBranch := TAtlasTrackerReview.ReturnName(AInspection.Kind, AInspection.Head);
@@ -372,8 +391,8 @@ var
   mOutcome: TAtlasVcsOutcome;
 begin
   // Lokale Änderungen: vorher fragen (Git nimmt sie mit, wenn sie nicht kollidieren).
-  if (FInspection.Changes > 0) and (MessageDlg(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges,
-    [FInspection.Changes, ABranch, sLineBreak + sLineBreak]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+  if (FInspection.Changes > 0) and not TAtlasTrackerViews.Prompts.Confirm(TAtlasWorkflowMessages.Fmt(
+    TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges, [FInspection.Changes, ABranch, sLineBreak + sLineBreak])) then
   begin
     AskBranch;
     Exit;
@@ -503,7 +522,7 @@ begin
   end;
   FState.Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Running;
   ShowState;
-  TAtlasIdeHost.ExecuteCommand(cAffectedTests);
+  FServices.ExecuteCommand(cAffectedTests);
 end;
 
 procedure TAtlasIdeIssueReview.Send(const AChange: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
@@ -535,8 +554,8 @@ begin
   // Der Dialog gibt sich selbst frei (caFree).
   FDialog := nil;
   Inc(FRun);
-  FContext.Messages.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewDone, [mState.Key,
-    TAtlasTrackerReviewDialog.BuildText(mState) + ', ' + TAtlasTrackerReviewDialog.TestsText(mState)]));
+  FContext.Messages.Say(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.Done, [mState.Key,
+    FRules.BuildText(mState) + ', ' + FRules.TestsText(mState)]));
   if AReturn and mState.CanReturn then
   begin
     GoBack(mState);
@@ -580,12 +599,12 @@ begin
   TAtlasGuard.Log(Format(cLogBack, [AtlasVcsOutcomeName(AOutcome)], TFormatSettings.Invariant));
   if AOutcome <> TAtlasVcsOutcome.Ok then
   begin
-    FContext.Messages.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewBackFailed, [AState.OwnBranch,
+    FContext.Messages.Say(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.BackFailed, [AState.OwnBranch,
       AtlasVcsOutcomeName(AOutcome)]));
     Exit;
   end;
   Moved;
-  FContext.Messages.Say(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewBackDone, [AState.OwnBranch]));
+  FContext.Messages.Say(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.BackDone, [AState.OwnBranch]));
   // Arbeitsstand des eigenen Issues ohne Rückfrage zurück (#2052).
   if AState.OwnKey <> '' then
   begin
@@ -603,15 +622,14 @@ end;
 
 procedure TAtlasIdeIssueReview.CloseDialog;
 var
-  mDialog: TAtlasTrackerReviewDialog;
+  mDialog: IAtlasReviewDialog;
 begin
   mDialog := FDialog;
   FDialog := nil;
   if mDialog <> nil then
   begin
     // Ohne Ereignisse schließen: Closed ruft nicht mehr zurück.
-    mDialog.Events := Default(TAtlasReviewDialogEvents);
-    mDialog.Free;
+    mDialog.Discard;
   end;
 end;
 
@@ -629,7 +647,14 @@ end;
 function TAtlasIdeIssueReview.BuildProject: string;
 begin
   // Ein Ordner als Tracker-Projekt (#1927) lässt sich nicht bauen: dann das aktive Projekt der IDE.
-  Result := TAtlasTrackerReview.BuildProject(FProject, TAtlasIdeFiles.ActiveProjectFile);
+  if Assigned(FServices.ActiveProjectFile) then
+  begin
+    Result := TAtlasTrackerReview.BuildProject(FProject, FServices.ActiveProjectFile());
+  end
+  else
+  begin
+    Result := TAtlasTrackerReview.BuildProject(FProject, '');
+  end;
 end;
 
 procedure TAtlasIdeIssueReview.Review(const AIssue: TAtlasTrackerIssue; const AOptions: TAtlasIssuesOptions);
@@ -643,7 +668,7 @@ begin
     FDialog.Show;
     if TAtlasTrackerReview.OtherRunning(FState.Key, AIssue.Key) then
     begin
-      FDialog.ShowNote(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewBusy, [FState.Key]));
+      FDialog.ShowNote(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.Busy, [FState.Key]));
     end;
     Exit;
   end;

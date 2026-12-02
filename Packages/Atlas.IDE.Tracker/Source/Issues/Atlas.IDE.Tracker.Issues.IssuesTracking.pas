@@ -14,7 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.IssueState,
-  Atlas.IDE.Tracker.Issues.Hosting.Review,
+  Atlas.IDE.Tracker.Issues.IdeReview,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 

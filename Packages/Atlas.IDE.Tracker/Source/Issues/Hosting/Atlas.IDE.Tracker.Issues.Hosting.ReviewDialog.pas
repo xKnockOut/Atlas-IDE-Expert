@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog;
 
 // Dialog „ATL-2052 prüfen“ (#2126), ohne Open Tools API und nicht modal: Der
-// Ablauf (Atlas.IDE.Tracker.Issues.Hosting.Review) wechselt den Branch, baut und testet im
+// Ablauf (Atlas.IDE.Tracker.Issues.IdeReview) öffnet ihn über IAtlasReviewDialogs
+// (Atlas.IDE.Tracker.Issues.Contract.Review), wechselt den Branch, baut und testet im
 // Hintergrund, der Dialog zeigt die Schritte mit ✓/✗ und lässt die IDE frei.
 // - Branch: Trägt genau ein Branch die Kennung, wechselt der Ablauf von selbst;
 //   sonst wählt der Benutzer in der Klappliste und klickt „Wechseln“.
@@ -14,6 +15,8 @@
 //   „Senden“ wie für „Später entscheiden“ und das Schließen.
 // - Geschrieben wird nur mit „Senden“; ein Fehler steht im Dialog, der offen
 //   bleibt. Später entscheiden und Schließen schreiben nichts.
+// Texte zu Build und Tests, Kommentar, Änderung und Schreibfehler liefert die
+// Logik über IAtlasReviewRules.
 
 interface
 
@@ -25,29 +28,11 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Review;
 
 type
-  /// <summary>AChange im Hintergrund schreiben und ADone im Hauptthread aufrufen (genau einmal). Eigener Typ:
-  /// TAtlasTrackerSendEvent gilt nur für den Plan des Beenden-Dialogs (#2123).</summary>
-  TAtlasReviewSendEvent = reference to procedure(const AChange: TAtlasTrackerWrite;
-    const ADone: TAtlasTrackerSendDone);
-
-  /// <summary>Ereignisse des Dialogs; nil = nichts.</summary>
-  TAtlasReviewDialogEvents = record
-    /// <summary>„Wechseln“ auf den gewählten Branch.</summary>
-    Switch: TProc<string>;
-    /// <summary>„Senden“: Änderung im Hintergrund schreiben, Ergebnis über SendDone.</summary>
-    Send: TAtlasReviewSendEvent;
-    /// <summary>Der Dialog schließt (nach Senden, „Später entscheiden“ oder X), genau einmal; AReturn: zurück auf
-    /// den eigenen Stand.</summary>
-    Closed: TProc<Boolean>;
-  end;
-
   /// <summary>Die Steuerelemente des Dialogs (für Tests).</summary>
   TAtlasReviewDialogParts = record
     Branch: TComboBox;
@@ -70,14 +55,15 @@ type
     cLabelWidth = 90;
   private
     FState: TAtlasReviewState;
-    FOptions: TAtlasTrackerSyncOptions;
+    FRules: IAtlasReviewRules;
     FTemplate: string;
     FPreset: string;
     FParts: TAtlasReviewDialogParts;
     FEvents: TAtlasReviewDialogEvents;
-    FRules: TAtlasTrackerStateRules;
+    FStateRules: TAtlasTrackerStateRules;
     FStates: TArray<string>;
     FSending: Boolean;
+    FOnGone: TProc;
     procedure AddBranch;
     procedure AddSteps;
     procedure AddChoice;
@@ -95,9 +81,9 @@ type
     procedure UpdateButtons;
     procedure FireClosed;
   public
-    /// <summary>ATemplate: issues.reviewComment in der Sprache der IDE.</summary>
-    constructor CreateDialog(AOwner: TComponent; const AState: TAtlasReviewState;
-      const AOptions: TAtlasTrackerSyncOptions; const ATemplate: string);
+    /// <summary>ATemplate: issues.reviewComment in der Sprache der IDE; ARules nicht nil.</summary>
+    constructor CreateDialog(AOwner: TComponent; const AState: TAtlasReviewState; const ARules: IAtlasReviewRules;
+      const ATemplate: string);
     destructor Destroy; override;
     /// <summary>Neuer Stand der Schritte: Zeilen, Kommentarvorlage und Rückweg nachziehen.</summary>
     procedure ShowState(const AState: TAtlasReviewState);
@@ -115,15 +101,38 @@ type
     /// Übergänge (mit Ziel aus AStates), sonst die Zustände außer ACurrent.</summary>
     class function ResultChoices(const ARules: TAtlasTrackerStateRules; const AStates: TArray<string>;
       const ACurrent: string): TArray<string>; static;
-    /// <summary>Zeile eines Schritts, z. B. „✓ Build Win64 Debug 0/0/0“.</summary>
-    class function StepText(const AState: TAtlasReviewState; AStep: TAtlasReviewStep): string; static;
-    /// <summary>{build}: „Build Win64 Debug 0/0/0“, „Build ausgelassen“ …</summary>
-    class function BuildText(const AState: TAtlasReviewState): string; static;
-    /// <summary>{tests}: „14 Tests bestanden“, „2 von 14 Tests fehlgeschlagen“ …</summary>
-    class function TestsText(const AState: TAtlasReviewState): string; static;
+    /// <summary>Zeile eines Schritts, z. B. „✓ Build Win64 Debug 0/0/0“ (Build und Tests aus ARules).</summary>
+    class function StepText(const AState: TAtlasReviewState; AStep: TAtlasReviewStep;
+      const ARules: IAtlasReviewRules): string; static;
     property Events: TAtlasReviewDialogEvents read FEvents write FEvents;
     property Parts: TAtlasReviewDialogParts read FParts;
     property Sending: Boolean read FSending;
+    /// <summary>Beim Freigeben (auch caFree nach dem Schließen) genau einmal.</summary>
+    property OnGone: TProc read FOnGone write FOnGone;
+  end;
+
+  /// <summary>Der Dialog als IAtlasReviewDialog: nach dem Freigeben des Formulars wirkungslos.</summary>
+  TAtlasReviewDialogView = class(TInterfacedObject, IAtlasReviewDialog)
+  private
+    FDialog: TAtlasTrackerReviewDialog;
+  public
+    constructor Create(ADialog: TAtlasTrackerReviewDialog);
+    destructor Destroy; override;
+    procedure Show;
+    procedure SetEvents(const AEvents: TAtlasReviewDialogEvents);
+    procedure ShowState(const AState: TAtlasReviewState);
+    procedure AskBranch(const AChoices: TArray<string>; ANone: Boolean);
+    procedure SetStates(const AStates: TArray<string>; const ARules: TAtlasTrackerStateRules);
+    procedure ShowNote(const AText: string);
+    procedure Discard;
+    property Dialog: TAtlasTrackerReviewDialog read FDialog;
+  end;
+
+  /// <summary>IAtlasReviewDialogs der IDE: öffnet TAtlasTrackerReviewDialog (Shell setzt ihn in die Views).
+  /// </summary>
+  TAtlasReviewDialogs = class(TInterfacedObject, IAtlasReviewDialogs)
+  public
+    function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
 
 implementation
@@ -132,8 +141,7 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.Vcl.Theme.Scaling;
 
 const
   cGap = 8;
@@ -148,12 +156,12 @@ const
 { TAtlasTrackerReviewDialog }
 
 constructor TAtlasTrackerReviewDialog.CreateDialog(AOwner: TComponent; const AState: TAtlasReviewState;
-  const AOptions: TAtlasTrackerSyncOptions; const ATemplate: string);
+  const ARules: IAtlasReviewRules; const ATemplate: string);
 begin
   inherited CreateDialog(AOwner, TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewCaption, [AState.Key]),
     cDialogWidth);
   FState := AState;
-  FOptions := AOptions;
+  FRules := ARules;
   FTemplate := ATemplate;
   OnClose := DialogClose;
   OnCloseQuery := DialogCloseQuery;
@@ -168,8 +176,16 @@ begin
 end;
 
 destructor TAtlasTrackerReviewDialog.Destroy;
+var
+  mGone: TProc;
 begin
   FEvents := Default(TAtlasReviewDialogEvents);
+  mGone := FOnGone;
+  FOnGone := nil;
+  if Assigned(mGone) then
+  begin
+    mGone();
+  end;
   inherited;
 end;
 
@@ -349,7 +365,7 @@ var
   mChoices: TArray<string>;
   mChoice: string;
 begin
-  mChoices := ResultChoices(FRules, FStates, FRules.Current);
+  mChoices := ResultChoices(FStateRules, FStates, FStateRules.Current);
   FParts.Choice.Items.BeginUpdate;
   try
     FParts.Choice.Items.Clear;
@@ -368,7 +384,7 @@ procedure TAtlasTrackerReviewDialog.UpdateComment;
 var
   mText: string;
 begin
-  mText := TAtlasTrackerReview.Comment(FTemplate, FState.Key, FState.Branch, BuildText(FState), TestsText(FState));
+  mText := FRules.Comment(FTemplate, FState);
   if (FParts.Editor.Text <> FPreset) or (mText = FPreset) then
   begin
     Exit;
@@ -418,7 +434,7 @@ begin
   FState := AState;
   for mStep := Low(TAtlasReviewStep) to High(TAtlasReviewStep) do
   begin
-    FParts.Steps[mStep].Caption := StepText(AState, mStep);
+    FParts.Steps[mStep].Caption := StepText(AState, mStep, FRules);
     FParts.Steps[mStep].Hint := FParts.Steps[mStep].Caption;
   end;
   if AState.Branch <> '' then
@@ -464,7 +480,7 @@ procedure TAtlasTrackerReviewDialog.SetStates(const AStates: TArray<string>;
   const ARules: TAtlasTrackerStateRules);
 begin
   FStates := Copy(AStates);
-  FRules := ARules;
+  FStateRules := ARules;
   FillChoices;
 end;
 
@@ -483,22 +499,15 @@ end;
 function TAtlasTrackerReviewDialog.Change: TAtlasTrackerWrite;
 var
   mIndex: Integer;
+  mChoice: string;
 begin
   mIndex := FParts.Choice.ItemIndex - 1;
-  if FRules.StateMachine and (FRules.FieldId <> '') then
-  begin
-    Result := TAtlasTrackerWorkflow.EndTransition(FOptions, FRules, mIndex, FParts.Editor.Text, False, '');
-    Exit;
-  end;
+  mChoice := '';
   if mIndex >= 0 then
   begin
-    Result := TAtlasTrackerWorkflow.EndChange(FOptions, FParts.Choice.Items[FParts.Choice.ItemIndex],
-      FParts.Editor.Text, False, '');
-  end
-  else
-  begin
-    Result := TAtlasTrackerWorkflow.EndChange(FOptions, '', FParts.Editor.Text, False, '');
+    mChoice := FParts.Choice.Items[FParts.Choice.ItemIndex];
   end;
+  Result := FRules.Change(FStateRules, mIndex, mChoice, FParts.Editor.Text);
 end;
 
 procedure TAtlasTrackerReviewDialog.SendDone(const AResult: TAtlasTrackerWriteResult);
@@ -509,7 +518,7 @@ begin
     Close;
     Exit;
   end;
-  ShowNote(TAtlasWorkflowMessages.WriteError(FState.Key, AResult));
+  ShowNote(FRules.WriteError(FState.Key, AResult));
   UpdateButtons;
 end;
 
@@ -537,7 +546,8 @@ begin
   end;
 end;
 
-class function TAtlasTrackerReviewDialog.StepText(const AState: TAtlasReviewState; AStep: TAtlasReviewStep): string;
+class function TAtlasTrackerReviewDialog.StepText(const AState: TAtlasReviewState; AStep: TAtlasReviewStep;
+  const ARules: IAtlasReviewRules): string;
 var
   mText: string;
 begin
@@ -554,57 +564,113 @@ begin
     TAtlasReviewStep.Switched:
       mText := SwitchText(AState);
     TAtlasReviewStep.Build:
-      mText := BuildText(AState);
+      mText := ARules.BuildText(AState);
   else
-    mText := TestsText(AState);
+    mText := ARules.TestsText(AState);
   end;
   Result := cMarks[AState.Marks[AStep]] + ' ' + mText;
 end;
 
-class function TAtlasTrackerReviewDialog.BuildText(const AState: TAtlasReviewState): string;
+{ TAtlasReviewDialogView }
+
+constructor TAtlasReviewDialogView.Create(ADialog: TAtlasTrackerReviewDialog);
 var
-  mBuild: TAtlasReviewBuild;
+  mView: TAtlasReviewDialogView;
 begin
-  mBuild := AState.Build;
-  case AState.Marks[TAtlasReviewStep.Build] of
-    TAtlasReviewMark.Running:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewBuildRunning);
-    TAtlasReviewMark.Done:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewBuildDone, [mBuild.Platform,
-        mBuild.Configuration, mBuild.Errors, mBuild.Warnings, mBuild.Hints]);
-    TAtlasReviewMark.Failed:
-      if mBuild.Errors > 0 then
-      begin
-        Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewBuildFailed, [mBuild.Platform,
-          mBuild.Configuration, mBuild.Errors]);
-      end
-      else
-      begin
-        Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewBuildNotStarted);
-      end;
-    TAtlasReviewMark.Skipped:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewBuildSkipped);
-  else
-    Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewBuildWaiting);
-  end;
-  Result := Trim(StringReplace(Result, '  ', ' ', [rfReplaceAll]));
+  inherited Create;
+  FDialog := ADialog;
+  mView := Self;
+  // Das Formular gibt sich nach dem Schließen selbst frei (caFree): danach ist die Ansicht leer.
+  ADialog.OnGone :=
+    procedure
+    begin
+      mView.FDialog := nil;
+    end;
 end;
 
-class function TAtlasTrackerReviewDialog.TestsText(const AState: TAtlasReviewState): string;
+destructor TAtlasReviewDialogView.Destroy;
 begin
-  case AState.Marks[TAtlasReviewStep.Tests] of
-    TAtlasReviewMark.Running:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewTestsRunning);
-    TAtlasReviewMark.Done:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewTestsDone, [AState.TestsPassed]);
-    TAtlasReviewMark.Failed:
-      Result := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerReviewTestsFailed, [AState.TestsFailed,
-        AState.TestsPassed + AState.TestsFailed]);
-    TAtlasReviewMark.Skipped:
-      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewTestsSkipped);
-  else
-    Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewTestsWaiting);
+  if FDialog <> nil then
+  begin
+    FDialog.OnGone := nil;
   end;
+  inherited;
+end;
+
+procedure TAtlasReviewDialogView.Show;
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.Show;
+  end;
+end;
+
+procedure TAtlasReviewDialogView.SetEvents(const AEvents: TAtlasReviewDialogEvents);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.Events := AEvents;
+  end;
+end;
+
+procedure TAtlasReviewDialogView.ShowState(const AState: TAtlasReviewState);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.ShowState(AState);
+  end;
+end;
+
+procedure TAtlasReviewDialogView.AskBranch(const AChoices: TArray<string>; ANone: Boolean);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.AskBranch(AChoices, ANone);
+  end;
+end;
+
+procedure TAtlasReviewDialogView.SetStates(const AStates: TArray<string>; const ARules: TAtlasTrackerStateRules);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.SetStates(AStates, ARules);
+  end;
+end;
+
+procedure TAtlasReviewDialogView.ShowNote(const AText: string);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.ShowNote(AText);
+  end;
+end;
+
+procedure TAtlasReviewDialogView.Discard;
+var
+  mDialog: TAtlasTrackerReviewDialog;
+begin
+  mDialog := FDialog;
+  if mDialog = nil then
+  begin
+    Exit;
+  end;
+  // Ohne Ereignisse schließen: Closed ruft nicht mehr zurück.
+  mDialog.Events := Default(TAtlasReviewDialogEvents);
+  mDialog.Free;
+end;
+
+{ TAtlasReviewDialogs }
+
+function TAtlasReviewDialogs.Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
+var
+  mDialog: TAtlasTrackerReviewDialog;
+begin
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, AAsk.State, AAsk.Rules, AAsk.Template);
+  // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
+  mDialog.Parts.Editor.Enhanced := AAsk.Assist <> nil;
+  mDialog.Parts.Editor.Bind(AAsk.Assist);
+  Result := TAtlasReviewDialogView.Create(mDialog);
+  mDialog.Show;
 end;
 
 end.

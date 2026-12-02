@@ -25,127 +25,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.TeamFile;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasIssueFormKind = (Markdown, Input, Textarea, Dropdown, Checkboxes);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Ein Feld eines Formulars (body).</summary>
-  TAtlasIssueFormField = record
-    Kind: TAtlasIssueFormKind;
-    /// <summary>id; '' ohne (dann keine Vorbelegung über Kennung und kein Wert in der Adresse).</summary>
-    Id: string;
-    /// <summary>attributes.label.</summary>
-    Caption: string;
-    Description: string;
-    Placeholder: string;
-    /// <summary>attributes.value: Vorgabe bei input/textarea, Text bei markdown.</summary>
-    Value: string;
-    /// <summary>attributes.render (textarea): Sprache des Codeblocks; '' = Markdown.</summary>
-    Render: string;
-    /// <summary>dropdown und checkboxes: Optionen.</summary>
-    Options: TArray<string>;
-    /// <summary>checkboxes: Pflicht je Option.</summary>
-    OptionRequired: TArray<Boolean>;
-    /// <summary>validations.required.</summary>
-    Required: Boolean;
-    /// <summary>dropdown: mehrere Optionen wählbar.</summary>
-    Multiple: Boolean;
-    /// <summary>dropdown: attributes.default; -1 ohne.</summary>
-    DefaultIndex: Integer;
-    class function Create(AKind: TAtlasIssueFormKind): TAtlasIssueFormField; static;
-    /// <summary>Feld nimmt eine Eingabe (alles außer markdown).</summary>
-    function Editable: Boolean;
-  end;
-
-  /// <summary>Eine Vorlage aus .github/ISSUE_TEMPLATE.</summary>
-  TAtlasIssueForm = record
-    /// <summary>Dateiname ohne Pfad ("1-fehler.yml"); für ?template=.</summary>
-    FileName: string;
-    /// <summary>name; ohne Namen der Dateiname.</summary>
-    Name: string;
-    /// <summary>description (Formular) bzw. about (Markdown).</summary>
-    About: string;
-    /// <summary>title: Vorgabe bzw. Präfix des Titels ("Fehler: ").</summary>
-    TitlePrefix: string;
-    Labels: TArray<string>;
-    Assignees: TArray<string>;
-    /// <summary>Projekte „owner/nummer“.</summary>
-    Projects: TArray<string>;
-    /// <summary>type: Issue-Typ; '' ohne.</summary>
-    IssueType: string;
-    Fields: TArray<TAtlasIssueFormField>;
-    /// <summary>Markdown-Vorlage: Body ist der Text der Beschreibung, Fields bleibt leer.</summary>
-    IsMarkdown: Boolean;
-    Body: string;
-    /// <summary>Text, den Atlas nicht lesen kann: nur „Im Browser fortsetzen“.</summary>
-    Unsupported: Boolean;
-    class function Empty: TAtlasIssueForm; static;
-  end;
-
-  /// <summary>Eingabe zu einem Feld: Text (input, textarea) bzw. gewählte Optionen (dropdown, checkboxes).
-  /// </summary>
-  TAtlasIssueFormAnswer = record
-    Text: string;
-    Chosen: TArray<Integer>;
-    function Has(AIndex: Integer): Boolean;
-  end;
-
-  TAtlasIssueFormAnswers = TArray<TAtlasIssueFormAnswer>;
-
-  /// <summary>Was Atlas zur Vorbelegung weiß.</summary>
-  TAtlasIssueFormFacts = record
-    /// <summary>Version des Plugins.</summary>
-    Version: string;
-    /// <summary>"Delphi 13 (64-Bit-IDE)".</summary>
-    Ide: string;
-    /// <summary>Codeausschnitt ohne Codeblock; '' ohne.</summary>
-    Code: string;
-    /// <summary>Fundstelle bzw. Befunde als Markdown (Beschreibung von #1268).</summary>
-    Finding: string;
-    /// <summary>Version des Plugins und IDE aus ACompilerVersion (37 = Delphi 13) und AIdeBits (32 oder 64);
-    /// Code und Fundstelle leer.</summary>
-    class function Create(ACompilerVersion: Double; AIdeBits: Integer): TAtlasIssueFormFacts; static;
-  end;
-
-  /// <summary>Feld-Id → Text mit Platzhaltern.</summary>
-  TAtlasIssueFormMapping = record
-    Id: string;
-    Value: string;
-    class function Create(const AId, AValue: string): TAtlasIssueFormMapping; static;
-  end;
-
-  TAtlasIssueFormMappings = TArray<TAtlasIssueFormMapping>;
-
-  /// <summary>Datei aus dem Vorlagenordner: Name ohne Pfad und Text.</summary>
-  TAtlasIssueFormFile = record
-    Name: string;
-    Text: string;
-    class function Create(const AName, AText: string): TAtlasIssueFormFile; static;
-  end;
-
-  /// <summary>Was „Im Browser fortsetzen“ mitgibt.</summary>
-  TAtlasIssueFormLink = record
-    /// <summary>Seite des Repositorys ("https://github.com/owner/repo").</summary>
-    Repository: string;
-    /// <summary>Dateiname der Vorlage; '' = leeres Issue.</summary>
-    Template: string;
-    Title: string;
-    /// <summary>Beschreibung (ohne Formular); '' = keine.</summary>
-    Body: string;
-    Labels: TArray<string>;
-    Assignees: TArray<string>;
-    Projects: TArray<string>;
-    /// <summary>Titel des Meilensteins; '' ohne.</summary>
-    Milestone: string;
-    IssueType: string;
-    /// <summary>Werte der Formularfelder nach Id.</summary>
-    Fields: TAtlasIssueFormMappings;
-    class function Empty: TAtlasIssueFormLink; static;
-  end;
-
   TAtlasIssueForms = class
   public const
     /// <summary>Ordner der Vorlagen im Repository.</summary>
@@ -163,6 +46,9 @@ type
     /// </summary>
     cMaxLinkValue = 1500;
   public
+    /// <summary>Version des Plugins und IDE aus ACompilerVersion (37 = Delphi 13) und AIdeBits (32 oder 64);
+    /// Code und Fundstelle leer.</summary>
+    class function FactsOf(ACompilerVersion: Double; AIdeBits: Integer): TAtlasIssueFormFacts; static;
     /// <summary>Vorlage nach Endung (.yml, .yaml, .md), nicht config.yml.</summary>
     class function IsFormFile(const AName: string): Boolean; static;
     class function IsConfigFile(const AName: string): Boolean; static;
@@ -223,91 +109,6 @@ const
   cKindNames: array[TAtlasIssueFormKind] of string = ('markdown', 'input', 'textarea', 'dropdown', 'checkboxes');
   /// <summary>render-Sprachen, in die der Codeausschnitt statt {log} gehört.</summary>
   cCodeRenders: array[0..3] of string = ('pascal', 'delphi', 'objectpascal', 'pas');
-
-{ TAtlasIssueFormField }
-
-class function TAtlasIssueFormField.Create(AKind: TAtlasIssueFormKind): TAtlasIssueFormField;
-begin
-  Result := Default(TAtlasIssueFormField);
-  Result.Kind := AKind;
-  Result.Options := nil;
-  Result.OptionRequired := nil;
-  Result.DefaultIndex := -1;
-end;
-
-function TAtlasIssueFormField.Editable: Boolean;
-begin
-  Result := Kind <> TAtlasIssueFormKind.Markdown;
-end;
-
-{ TAtlasIssueForm }
-
-class function TAtlasIssueForm.Empty: TAtlasIssueForm;
-begin
-  Result := Default(TAtlasIssueForm);
-  Result.Labels := nil;
-  Result.Assignees := nil;
-  Result.Projects := nil;
-  Result.Fields := nil;
-end;
-
-{ TAtlasIssueFormAnswer }
-
-function TAtlasIssueFormAnswer.Has(AIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := False;
-  for mIndex in Chosen do
-  begin
-    if mIndex = AIndex then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-{ TAtlasIssueFormFacts }
-
-class function TAtlasIssueFormFacts.Create(ACompilerVersion: Double; AIdeBits: Integer): TAtlasIssueFormFacts;
-const
-  /// <summary>Wie die Auswahl „Delphi-Version und IDE“ der Atlas-Vorlage; andere Schreibweisen findet MatchOption
-  /// über die Zahlen.</summary>
-  cIdeFact = 'Delphi %d (%d-Bit-IDE)';
-  /// <summary>CompilerVersion 37 = Delphi 13.</summary>
-  cCompilerToDelphi = 24;
-begin
-  Result := Default(TAtlasIssueFormFacts);
-  Result.Version := TAtlasPluginVersion.cVersion;
-  Result.Ide := Format(cIdeFact, [Trunc(ACompilerVersion) - cCompilerToDelphi, AIdeBits], TFormatSettings.Invariant);
-end;
-
-{ TAtlasIssueFormMapping }
-
-class function TAtlasIssueFormMapping.Create(const AId, AValue: string): TAtlasIssueFormMapping;
-begin
-  Result.Id := AId;
-  Result.Value := AValue;
-end;
-
-{ TAtlasIssueFormFile }
-
-class function TAtlasIssueFormFile.Create(const AName, AText: string): TAtlasIssueFormFile;
-begin
-  Result.Name := AName;
-  Result.Text := AText;
-end;
-
-{ TAtlasIssueFormLink }
-
-class function TAtlasIssueFormLink.Empty: TAtlasIssueFormLink;
-begin
-  Result := Default(TAtlasIssueFormLink);
-  Result.Labels := nil;
-  Result.Assignees := nil;
-  Result.Projects := nil;
-  Result.Fields := nil;
-end;
 
 { Lesen }
 
@@ -540,6 +341,19 @@ begin
 end;
 
 { TAtlasIssueForms }
+
+class function TAtlasIssueForms.FactsOf(ACompilerVersion: Double; AIdeBits: Integer): TAtlasIssueFormFacts;
+const
+  /// <summary>Wie die Auswahl „Delphi-Version und IDE“ der Atlas-Vorlage; andere Schreibweisen findet MatchOption
+  /// über die Zahlen.</summary>
+  cIdeFact = 'Delphi %d (%d-Bit-IDE)';
+  /// <summary>CompilerVersion 37 = Delphi 13.</summary>
+  cCompilerToDelphi = 24;
+begin
+  Result := Default(TAtlasIssueFormFacts);
+  Result.Version := TAtlasPluginVersion.cVersion;
+  Result.Ide := Format(cIdeFact, [Trunc(ACompilerVersion) - cCompilerToDelphi, AIdeBits], TFormatSettings.Invariant);
+end;
 
 class function TAtlasIssueForms.IsFormFile(const AName: string): Boolean;
 var

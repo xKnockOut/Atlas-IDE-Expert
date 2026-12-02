@@ -164,6 +164,30 @@ type
     class function Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string; static;
   end;
 
+  TAtlasReviewMessageId = (BuildWaiting, BuildRunning, BuildDone, BuildFailed, BuildNotStarted, BuildSkipped,
+    TestsWaiting, TestsRunning, TestsDone, TestsFailed, TestsSkipped, Done, BackDone, BackFailed, Busy, NoVcs);
+
+  /// <summary>Meldungen von „Prüfen“ (#2126): Schritte Build und Tests, Ergebnis und Rückweg.</summary>
+  TAtlasReviewMessages = class
+  public
+    class function Text(AId: TAtlasReviewMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasReviewMessageId; const AArgs: array of const): string; static;
+  end;
+
+  TAtlasNewIssueMessageId = (Created, Dropped, DroppedMilestone, DroppedType, DroppedProjects, NoToken, NotConfigured,
+    Rejected, ProjectUnknown, Invalid, Unreadable, ServerError, Unreachable, LabelLocation, LabelLine, LabelMethod,
+    LabelBranch, LabelCommit, LabelFindings, FindingsTitle, Open, NoEditor, TodoChanged, InsertComment);
+
+  /// <summary>Meldungen von „Issue anlegen …“ (#1268): Ergebnis, Beschriftungen der Beschreibung, Kennung im
+  /// Code.</summary>
+  TAtlasNewIssueMessages = class
+  public
+    class function Text(AId: TAtlasNewIssueMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string; static;
+  end;
+
 implementation
 
 uses
@@ -971,6 +995,117 @@ end;
 class function TAtlasAttachMessages.Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cAttachMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cReviewMessages: array[TAtlasLanguage, TAtlasReviewMessageId] of string = (
+    ('Build wartet',
+     'Build läuft …',
+     'Build %s %s %d/%d/%d',
+     'Build %s %s mit %d Fehlern',
+     'Build nicht gestartet',
+     'Build ausgelassen',
+     'Tests warten',
+     'Betroffene Tests laufen …',
+     '%d Tests bestanden',
+     '%d von %d Tests fehlgeschlagen',
+     'Tests ausgelassen',
+     '%s geprüft: %s',
+     'Zurück auf %s.',
+     'Zurück auf %s gescheitert (%s).',
+     'Es läuft schon eine Prüfung (%s).',
+     '„Prüfen“ braucht Git oder SVN im Projekt.'),
+    ('Build waiting',
+     'Building…',
+     'Build %s %s %d/%d/%d',
+     'Build %s %s failed with %d errors',
+     'Build not started',
+     'Build skipped',
+     'Tests waiting',
+     'Running affected tests…',
+     '%d tests passed',
+     '%d of %d tests failed',
+     'Tests skipped',
+     '%s reviewed: %s',
+     'Back on %s.',
+     'Going back to %s failed (%s).',
+     'A review is already running (%s).',
+     '“Review” needs Git or SVN in the project.'));
+
+{ TAtlasReviewMessages }
+
+class function TAtlasReviewMessages.Text(AId: TAtlasReviewMessageId): string;
+begin
+  Result := cReviewMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasReviewMessages.Fmt(AId: TAtlasReviewMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cReviewMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+
+const
+  cNewIssueMessages: array[TAtlasLanguage, TAtlasNewIssueMessageId] of string = (
+    ('%s angelegt; die Kennung steht in der Zwischenablage.',
+     '%s angelegt, aber ohne %s; GitHub setzt das nur mit Schreibrechten am Repository.',
+     'Meilenstein',
+     'Typ',
+     'Projekt %s',
+     'Kein Token für %s hinterlegt; nichts gesendet.',
+     'Tracker unvollständig eingerichtet (Adresse bzw. owner/repo fehlt); nichts gesendet.',
+     'Der Tracker hat das Anlegen abgelehnt (HTTP %d); der Code bleibt unverändert.',
+     'Projekt „%s“ ist im Tracker unbekannt; der Code bleibt unverändert.',
+     'Der Tracker hat die Angaben abgelehnt: %s',
+     'Antwort des Trackers nicht lesbar; bitte im Tracker nachsehen, ob das Issue angelegt wurde.',
+     'Fehler beim Tracker (HTTP %d); der Code bleibt unverändert.',
+     'Tracker nicht erreichbar; der Code bleibt unverändert.',
+     'Fundstelle',
+     'Zeile',
+     'Methode',
+     'Branch',
+     'Commit',
+     'Befunde',
+     '%d Befunde in %s',
+     'Im Browser öffnen',
+     'Kein Editor geöffnet.',
+     'TODO ergänzt: %s',
+     'Kommentar „%s“ in die Cursorzeile einfügen?'),
+    ('%s created; the key is on the clipboard.',
+     '%s created, but without %s; GitHub sets it only with write access to the repository.',
+     'milestone',
+     'type',
+     'project %s',
+     'No token stored for %s; nothing sent.',
+     'Tracker not fully set up (address or owner/repo missing); nothing sent.',
+     'The tracker refused to create the issue (HTTP %d); the code stays unchanged.',
+     'Project "%s" is unknown to the tracker; the code stays unchanged.',
+     'The tracker rejected the input: %s',
+     'The tracker''s answer is unreadable; please check in the tracker whether the issue was created.',
+     'Tracker error (HTTP %d); the code stays unchanged.',
+     'Tracker unreachable; the code stays unchanged.',
+     'Location',
+     'line',
+     'Method',
+     'Branch',
+     'commit',
+     'Findings',
+     '%d findings in %s',
+     'Open in browser',
+     'No editor open.',
+     'TODO updated: %s',
+     'Insert the comment "%s" at the cursor line?'));
+
+{ TAtlasNewIssueMessages }
+
+class function TAtlasNewIssueMessages.Text(AId: TAtlasNewIssueMessageId): string;
+begin
+  Result := cNewIssueMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasNewIssueMessages.Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cNewIssueMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

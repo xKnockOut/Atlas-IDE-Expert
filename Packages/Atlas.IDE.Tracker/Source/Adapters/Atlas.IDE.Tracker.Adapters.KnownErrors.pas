@@ -82,7 +82,7 @@ uses
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
+  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
