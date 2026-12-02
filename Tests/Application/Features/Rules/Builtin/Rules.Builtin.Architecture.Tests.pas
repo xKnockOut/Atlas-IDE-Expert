@@ -492,8 +492,8 @@ var
   mOptions: TRoleImportOptions;
   mSource, mTarget: TArchitectureUnit;
 begin
-  // Base steht noch in "layerPackages", hat aber schon Units mit seinem Namen (Foundation): Als Ziel aus einem
-  // umgestellten Modul gilt sein Präfix, als Quelle noch der Schichtname.
+  // Base steht noch in "layerPackages", hat aber schon Units mit seinem Namen (#3093): Als Ziel und als Quelle
+  // gilt sein Präfix; Units mit Schichtnamen in Base importieren sie ohne Prüfung, außer Internals.
   mOptions := TRoleImportRule.ParseOptions('{ "prefixes": ["Atlas.IDE.Base", "Atlas.IDE.Modul"], ' +
     '"domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul"], "basePackage": "Atlas.IDE.Base", ' +
     '"layerPrefixes": ["Atlas.IDE"], "layerPackages": ["Atlas.IDE.Base"] }');
@@ -502,7 +502,22 @@ begin
   Assert.AreEqual('Atlas.IDE.Base', mTarget.Package);
   Assert.AreEqual(Ord(TArchitectureRole.Host), Ord(mTarget.Role));
   Assert.IsTrue(TArchitectureMatrix.Allowed(mSource, mTarget));
-  Assert.IsTrue(TArchitectureMatrix.ClassifySource('Atlas.IDE.Base.Foundation.Probe', mOptions).Layer);
+  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Base.Foundation.Probe', mOptions);
+  Assert.IsFalse(mSource.Layer);
+  Assert.AreEqual(Ord(TArchitectureRole.Host), Ord(mSource.Role));
+  // Umbenannt: streng, ein Hosted-Feature von Base sieht keine Unit mit Schichtnamen.
+  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Base.Settings.Plan', mOptions);
+  Assert.IsTrue(mSource.Hosted);
+  Assert.IsFalse(TArchitectureMatrix.Allowed(mSource,
+    TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Problems.Service', mOptions)));
+  // Schichtname in Base: umbenannte Units von Base ohne Prüfung, Internals nie.
+  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Problems.Service', mOptions);
+  Assert.IsTrue(mSource.Layer);
+  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Base.Settings.Hosting.Page', mOptions);
+  Assert.IsFalse(mTarget.Known);
+  Assert.IsTrue(TArchitectureMatrix.Allowed(mSource, mTarget));
+  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Base.Settings.Internals.Cache', mOptions);
+  Assert.IsFalse(TArchitectureMatrix.Allowed(mSource, mTarget));
 end;
 
 procedure TArchitectureMatrixTests.DescribesDomainPackage;

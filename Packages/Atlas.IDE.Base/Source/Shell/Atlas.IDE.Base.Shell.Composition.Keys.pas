@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.KeyList,
   Atlas.IDE.Base.Commands.Hosting.Bindings,
   Atlas.IDE.Base.Foundation.EditorKeys,
-  Atlas.IDE.CodeInsight.Adapters.KeySink,
+  Atlas.IDE.Base.Shell.Adapters.KeySink,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,

@@ -53,7 +53,6 @@ interface
 uses
   System.Classes,
   ToolsAPI,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.EditorKeys,
   Atlas.IDE.Base.Commands.Hosting.KeyList;
@@ -86,7 +85,7 @@ type
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938).</summary>
     procedure AddCommandKeys(const ACommandKeys: string);
     /// <summary>Tasten der Gruppen AGroups aus IAtlasEditorKeyGroups (#2935); ohne Anbieter keine.</summary>
-    procedure AddGroups(const AGroups: array of TAtlasEditorKeyGroup; const ASettings: TAtlasPluginSettings);
+    procedure AddGroups(const AGroups: array of TAtlasEditorKeyGroup);
   public
     /// <summary>ANewSink: Adapter der Liste für die Tastengruppen; setzt die Composition.</summary>
     constructor Create(const ANewSink: TAtlasEditorKeySinkFactory);
@@ -102,6 +101,7 @@ uses
   System.Actions,
   Winapi.Windows,
   Vcl.ActnList,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Commands.KeyFallback,
   Atlas.Plugin.Commands.KeyStroke,
   Atlas.Plugin.Diagnostics.Guard,
@@ -383,8 +383,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeEditorKeys.AddGroups(const AGroups: array of TAtlasEditorKeyGroup;
-  const ASettings: TAtlasPluginSettings);
+procedure TAtlasIdeEditorKeys.AddGroups(const AGroups: array of TAtlasEditorKeyGroup);
 var
   mSource: IAtlasEditorKeyGroups;
   mSink: IAtlasEditorKeySink;
@@ -398,7 +397,7 @@ begin
   mSink := FNewSink(Self);
   for mGroup in AGroups do
   begin
-    mSource.AddKeys(mGroup, mSink, ASettings);
+    mSource.AddKeys(mGroup, mSink);
   end;
 end;
 
@@ -416,7 +415,7 @@ begin
   mPrevious := Bound;
   Clear;
   AddCommandKeys(mSettings.CommandKeys);
-  AddGroups([TAtlasEditorKeyGroup.Basics, TAtlasEditorKeyGroup.Checks, TAtlasEditorKeyGroup.TextEdits], mSettings);
+  AddGroups([TAtlasEditorKeyGroup.Basics, TAtlasEditorKeyGroup.Checks, TAtlasEditorKeyGroup.TextEdits]);
   // Tasten der Module (#1455), z. B. „Gezielt hineinspringen“ des Debuggers: ohne Treffer an die IDE.
   // Lesezeichen (#622, #1104) samt Akkord und Zifferntasten kommen ebenso vom Modul.
   for mModuleKey in TAtlasCommandsServices.Keys do
@@ -426,7 +425,7 @@ begin
   // Nach den Tasten der Module: Belegt die Suche (#878) F3 bzw. Umschalt+F3, schließt ihr Versuch Austrittspunkte
   // und Markierungssuche mit ein; sonst gelten die Tasten aus AddSearch.
   AddGroups([TAtlasEditorKeyGroup.Search, TAtlasEditorKeyGroup.Jumps, TAtlasEditorKeyGroup.Windows,
-    TAtlasEditorKeyGroup.LineEdits, TAtlasEditorKeyGroup.CursorAndUndo], mSettings);
+    TAtlasEditorKeyGroup.LineEdits, TAtlasEditorKeyGroup.CursorAndUndo]);
   if (Bound = mPrevious) and ((FBindingIndex >= 0) = (Bound <> '')) then
   begin
     Exit;
