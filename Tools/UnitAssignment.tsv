@@ -134,18 +134,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Compile.IdleGate	Platform/Compile/Atlas.I
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Compile.MessageView	Platform/Compile/Atlas.IDE.Base.Platform.Compile.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Compile.Notifier	Platform/Compile/Atlas.IDE.Base.Platform.Compile.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Compile.Progress	Platform/Compile/Atlas.IDE.Base.Platform.Compile.Progress.pas	Ordner `Platform/Compile`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.DirtyExport	Platform/Files/Atlas.IDE.Base.Platform.Files.DirtyExport.pas	Ordner `Platform/Files`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.Reloader	Platform/Files/Atlas.IDE.Base.Platform.Files.Reloader.pas	Ordner `Platform/Files`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.Texts	Platform/Files/Atlas.IDE.Base.Platform.Files.Texts.pas	Ordner `Platform/Files`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.FormDesigner	Platform/Forms/Atlas.IDE.Base.Platform.FormDesigner.pas	Ordner `Platform/Forms`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Commands	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Commands.pas	Ordner `Platform/Generate`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.NewFile	Platform/Generate/Atlas.IDE.Base.Platform.Generate.NewFile.pas	Ordner `Platform/Generate`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Texts	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Texts.pas	Ordner `Platform/Generate`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Window	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Window.pas	Ordner `Platform/Generate`
-Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Checklist	Setup/Atlas.IDE.Base.Setup.Hosting.Checklist.pas	Ordner `Setup`
-Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Environment	Setup/Atlas.IDE.Base.Setup.Hosting.Environment.pas	Ordner `Setup`
-Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Texts	Setup/Atlas.IDE.Base.Setup.Hosting.Texts.pas	Ordner `Setup`
-Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Window	Setup/Atlas.IDE.Base.Setup.Hosting.Window.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.AddressSpace	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.BugReport	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Edition	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Edition.pas	Ordner `Platform/Diagnostics`
@@ -165,6 +153,14 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.StackCapture	Platform/Diagnos
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingFrame	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingWindow	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Watchdog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Watchdog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.DirtyExport	Platform/Files/Atlas.IDE.Base.Platform.Files.DirtyExport.pas	Ordner `Platform/Files`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.Reloader	Platform/Files/Atlas.IDE.Base.Platform.Files.Reloader.pas	Ordner `Platform/Files`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Files.Texts	Platform/Files/Atlas.IDE.Base.Platform.Files.Texts.pas	Ordner `Platform/Files`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.FormDesigner	Platform/Forms/Atlas.IDE.Base.Platform.FormDesigner.pas	Ordner `Platform/Forms`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Commands	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Commands.pas	Ordner `Platform/Generate`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.NewFile	Platform/Generate/Atlas.IDE.Base.Platform.Generate.NewFile.pas	Ordner `Platform/Generate`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Texts	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Texts.pas	Ordner `Platform/Generate`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Generate.Window	Platform/Generate/Atlas.IDE.Base.Platform.Generate.Window.pas	Ordner `Platform/Generate`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Service	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Service.pas	Ordner `Platform/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Window	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Window.pas	Ordner `Platform/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Lines	Platform/Status/Atlas.IDE.Base.Platform.Status.Lines.pas	Ordner `Platform/Status`
@@ -177,6 +173,10 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Offer	Platform/Updates/Atlas.IDE.
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Selection	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Selection.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Service	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Service.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Texts	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Texts.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Checklist	Setup/Atlas.IDE.Base.Setup.Hosting.Checklist.pas	Ordner `Setup`
+Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Environment	Setup/Atlas.IDE.Base.Setup.Hosting.Environment.pas	Ordner `Setup`
+Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Texts	Setup/Atlas.IDE.Base.Setup.Hosting.Texts.pas	Ordner `Setup`
+Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Window	Setup/Atlas.IDE.Base.Setup.Hosting.Window.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BaseServices	Shell/Atlas.IDE.Base.Shell.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BuildNotifications	Shell/Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.CodeEdits	Shell/Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas	Ordner `Shell`
