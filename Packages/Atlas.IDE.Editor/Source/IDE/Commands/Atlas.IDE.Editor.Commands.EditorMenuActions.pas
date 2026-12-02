@@ -28,7 +28,6 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Commands.FeatureActions,
@@ -91,13 +90,13 @@ end;
 procedure SectionCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.GotoInterface: TAtlasIdeEditorToolbar.GotoInterface;
-    TAtlasEditorMenuCommand.GotoImplementation: TAtlasIdeEditorToolbar.GotoImplementation;
-    TAtlasEditorMenuCommand.GotoUses: TAtlasIdeEditorToolbar.GotoUses;
-    TAtlasEditorMenuCommand.GotoInitialization: TAtlasIdeEditorToolbar.GotoInitialization;
-    TAtlasEditorMenuCommand.ReturnFromSection: TAtlasIdeEditorToolbar.ReturnFromSection;
+    TAtlasEditorMenuCommand.GotoInterface: TAtlasEditorFeatureActions.ToolbarGotoInterface;
+    TAtlasEditorMenuCommand.GotoImplementation: TAtlasEditorFeatureActions.ToolbarGotoImplementation;
+    TAtlasEditorMenuCommand.GotoUses: TAtlasEditorFeatureActions.ToolbarGotoUses;
+    TAtlasEditorMenuCommand.GotoInitialization: TAtlasEditorFeatureActions.ToolbarGotoInitialization;
+    TAtlasEditorMenuCommand.ReturnFromSection: TAtlasEditorFeatureActions.ToolbarReturnFromSection;
   else
-    TAtlasIdeEditorToolbar.FindMethod;
+    TAtlasEditorFeatureActions.ToolbarFindMethod;
   end;
 end;
 

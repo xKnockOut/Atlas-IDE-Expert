@@ -1,0 +1,706 @@
+﻿unit Atlas.IDE.Search.Find.Hosting.Bar.Tests;
+
+// Suchleiste der Atlas-Suche (#878): Felder nach der Suche setzen und
+// zurücklesen, Bereich Auswahl nur mit Auswahl, Füllen erst mit Fenster
+// (Teile setzen und Suche lesen auch ohne, Delphi 12),
+// Tasten Enter/Umschalt+Enter/F3/Esc und Meldung jeder Änderung. Dazu (#893)
+// Teile nach den Einstellungen, Ersetzen-Zeile mit Tasten, Fehler- und
+// Vorschauzeile und Verlauf mit Pfeil hoch/runter, ohne Vervollständigung beim
+// Tippen.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Plugin.Localization.Strings;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Search')]
+  TAtlasSearchBarTests = class
+  private
+    FLanguage: TAtlasLanguage;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure PrepareFillsFieldsAndQueryReadsThemBack;
+    [Test]
+    procedure SelectionScopeOnlyWithSelection;
+    [Test]
+    procedure PrepareBeforeWindowIsAppliedWithWindow;
+    /// <summary>Delphi 12: Features vor dem Einhängen (CreateBar) legte für ItemIndex ein Fenster an und scheiterte
+    /// ohne Eltern; nach drei Versuchen schaltete die Sicherung die Suche ab.</summary>
+    [Test]
+    procedure FeaturesBeforeWindowNeedNoWindow;
+    [Test]
+    procedure KeysCallTheEvents;
+    [Test]
+    procedure ChangesAreReportedButNotWhilePreparing;
+    [Test]
+    procedure EnteringAFieldIsReported;
+    [Test]
+    procedure FeaturesShowReplaceRegexAndFileScopes;
+    [Test]
+    procedure ReplaceKeysCallTheEvents;
+    [Test]
+    procedure ErrorAndPreviewShowInTheInfoRow;
+    [Test]
+    procedure ArrowKeysWalkTheHistory;
+    /// <summary>#1243: Bearbeitungstasten bleiben im Suchfeld, Enter/F3/Esc nicht.</summary>
+    [Test]
+    procedure EditingKeysStayInTheField;
+    /// <summary>Gesucht wird, was getippt ist: Die Vervollständigung aus dem Verlauf ändert den Text ohne OnChange,
+    /// die Suche liefe sonst mit dem alten Text und spränge zu dessen Treffern.</summary>
+    [Test]
+    procedure TypedTextIsNotCompletedFromTheHistory;
+    /// <summary>#2287: Das Maskenfeld gibt es nur mit search.fileMasks, search.multiFile und einem Bereich über
+    /// Dateien.</summary>
+    [Test]
+    procedure MaskFieldOnlyForFileScopes;
+    [Test]
+    procedure InvalidMaskShowsError;
+    [Test]
+    procedure QueryCarriesMasks;
+    /// <summary>Pfeil hoch/runter im Maskenfeld blättert im Verlauf der Masken; Vorgabe nur in ein leeres Feld.
+    /// </summary>
+    [Test]
+    procedure MaskHistoryAndDefault;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Search.Find.Hosting.Texts,
+  System.SysUtils,
+  System.Classes,
+  Winapi.Windows,
+  Vcl.Controls,
+  Vcl.StdCtrls,
+  Vcl.Forms,
+  Atlas.IDE.Search.Find.Matching,
+  Atlas.IDE.Search.Find.Hosting.History,
+  Atlas.IDE.Search.Find.FileMasks,
+  Atlas.IDE.Search.Find.Hosting.Bar,
+  Atlas.IDE.Search.Find.Hosting.BarParts,
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.Hosting.Services;
+
+function NewHost: TForm;
+begin
+  Result := TForm.CreateNew(nil);
+  Result.SetBounds(0, 0, 1200, 200);
+end;
+
+function NewBar(AHost: TForm): TAtlasSearchBar;
+begin
+  Result := TAtlasSearchBar.Create(AHost);
+  Result.Parent := AHost;
+  Result.HandleNeeded;
+end;
+
+function SampleQuery: TAtlasSearchQuery;
+begin
+  Result := Default(TAtlasSearchQuery);
+  Result.Text := 'Open';
+  Result.Options := TAtlasSearchOptions.Create(False, False, True);
+  Result.Scope := TAtlasSearchScope.Method;
+  Result.Level := 1;
+end;
+
+procedure Press(ABar: TAtlasSearchBar; AKey: Word; AShift: TShiftState);
+var
+  mKey: Word;
+begin
+  mKey := AKey;
+  ABar.Parts.TextEdit.OnKeyDown(ABar.Parts.TextEdit, mKey, AShift);
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+end;
+
+{ TAtlasSearchBarTests }
+
+procedure TAtlasSearchBarTests.Setup;
+var
+  mServices: TAtlasFindServices;
+  mLogic: IAtlasFindLogic;
+begin
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mLogic := TAtlasFindLogic.Create(nil);
+  mServices := Default(TAtlasFindServices);
+  mServices.Logic := mLogic;
+  UseFindServices(mServices);
+end;
+
+procedure TAtlasSearchBarTests.TearDown;
+begin
+  UseFindServices(Default(TAtlasFindServices));
+  TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasSearchBarTests.PrepareFillsFieldsAndQueryReadsThemBack;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mQuery: TAtlasSearchQuery;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, ['procedure Inner;', 'function ReadLocation: Boolean;'], False);
+    Assert.AreEqual('Open', mBar.Parts.TextEdit.Text);
+    Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count), 'Methode und Unit, keine Auswahl');
+    Assert.AreEqual(Ord(TAtlasSearchScope.Method), mBar.Parts.ScopeBox.ItemIndex);
+    Assert.AreEqual(1, mBar.Parts.LevelBox.ItemIndex);
+    Assert.IsTrue(mBar.Parts.LevelBox.Visible, 'Stufe nur bei Methode');
+    Assert.IsTrue(mBar.Parts.IdentifierBox.Checked);
+    Assert.IsFalse(mBar.Parts.CaseBox.Enabled, 'Bezeichner-Modus ohne Groß-/Kleinschreibung');
+    Assert.IsFalse(mBar.Parts.WholeBox.Enabled);
+    mQuery := mBar.Query;
+    Assert.AreEqual('Open', mQuery.Text);
+    Assert.IsTrue(mQuery.Options.Identifier);
+    Assert.AreEqual(Ord(TAtlasSearchScope.Method), Ord(mQuery.Scope));
+    Assert.AreEqual(1, mQuery.Level);
+    // Unit: keine Stufe.
+    mBar.Parts.ScopeBox.ItemIndex := Ord(TAtlasSearchScope.UnitFile);
+    mBar.Parts.ScopeBox.OnChange(mBar.Parts.ScopeBox);
+    Assert.IsFalse(mBar.Parts.LevelBox.Visible);
+    Assert.AreEqual(Ord(TAtlasSearchScope.UnitFile), Ord(mBar.Query.Scope));
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.SelectionScopeOnlyWithSelection;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mQuery: TAtlasSearchQuery;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mQuery := SampleQuery;
+    mQuery.Scope := TAtlasSearchScope.Selection;
+    mBar.Prepare(mQuery, nil, False);
+    Assert.AreEqual(Ord(TAtlasSearchScope.UnitFile), mBar.Parts.ScopeBox.ItemIndex, 'ohne Auswahl die Unit');
+    Assert.IsFalse(mBar.Parts.LevelBox.Visible);
+    mBar.Prepare(mQuery, nil, True);
+    Assert.AreEqual(3, Integer(mBar.Parts.ScopeBox.Items.Count));
+    Assert.AreEqual(Ord(TAtlasSearchScope.Selection), mBar.Parts.ScopeBox.ItemIndex);
+    Assert.AreEqual(Ord(TAtlasSearchScope.Selection), Ord(mBar.Query.Scope));
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.PrepareBeforeWindowIsAppliedWithWindow;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := TAtlasSearchBar.Create(mHost);
+    mBar.Prepare(SampleQuery, ['procedure Inner;'], False);
+    // Ohne Fenster lassen sich die Listen nicht füllen; Prepare merkt sich die Suche.
+    Assert.IsFalse(mBar.HandleAllocated);
+    mBar.Parent := mHost;
+    mBar.HandleNeeded;
+    Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count));
+    Assert.AreEqual('Open', mBar.Parts.TextEdit.Text);
+    Assert.AreEqual(0, mBar.Parts.LevelBox.ItemIndex, 'zu hohe Stufe fällt auf die innerste');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.FeaturesBeforeWindowNeedNoWindow;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    // Wie TAtlasIdeSearch.CreateBar: ohne Eltern anlegen, Teile setzen, erst danach einhängen.
+    mBar := TAtlasSearchBar.Create(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True, False);
+    Assert.IsFalse(mBar.HandleAllocated, 'Features darf kein Fenster anlegen');
+    Assert.IsFalse(mBar.Parts.ScopeBox.HandleAllocated, 'auch nicht für die Bereichsliste');
+    Assert.IsFalse(mBar.Parts.LevelBox.HandleAllocated, 'auch nicht für die Stufenliste');
+    Assert.AreEqual(Ord(TAtlasSearchScope.UnitFile), Ord(mBar.Query.Scope), 'ohne Fenster der Bereich der Vorgabe');
+    mBar.Prepare(SampleQuery, ['procedure Outer;', 'procedure Inner;'], False);
+    Assert.AreEqual(Ord(TAtlasSearchScope.Method), Ord(mBar.Query.Scope), 'ohne Fenster der vorbereitete Bereich');
+    Assert.AreEqual(1, mBar.Query.Level, 'ohne Fenster die vorbereitete Stufe');
+    Assert.IsFalse(mBar.HandleAllocated, 'Query darf kein Fenster anlegen');
+    mBar.Parent := mHost;
+    mBar.HandleNeeded;
+    Assert.AreEqual(5, Integer(mBar.Parts.ScopeBox.Items.Count), 'Unit, Methode, offene Dateien, Projekt, Projektgruppe');
+    Assert.AreEqual(Ord(TAtlasSearchScope.Method), Ord(mBar.Query.Scope));
+    Assert.AreEqual(1, mBar.Parts.LevelBox.ItemIndex);
+    Assert.IsTrue(mBar.Parts.LevelBox.Visible, 'Stufe sichtbar bei Bereich Methode');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.KeysCallTheEvents;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mLog: string;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    mLog := '';
+    mBar.Events.OnStep :=
+      procedure(ABackward: Boolean)
+      begin
+        if ABackward then
+        begin
+          mLog := mLog + 'zurück;';
+        end
+        else
+        begin
+          mLog := mLog + 'vor;';
+        end;
+      end;
+    mBar.Events.OnList :=
+      procedure
+      begin
+        mLog := mLog + 'liste;';
+      end;
+    mBar.Events.OnClose :=
+      procedure
+      begin
+        mLog := mLog + 'zu;';
+      end;
+    Press(mBar, VK_RETURN, []);
+    Assert.AreEqual('vor;liste;', mLog, 'Enter: weiter und Liste');
+    mLog := '';
+    Press(mBar, VK_RETURN, [ssShift]);
+    Assert.AreEqual('zurück;', mLog, 'Umschalt+Enter: zurück ohne Liste');
+    mLog := '';
+    Press(mBar, VK_F3, []);
+    Press(mBar, VK_F3, [ssShift]);
+    Assert.AreEqual('vor;zurück;', mLog);
+    mLog := '';
+    Press(mBar, VK_ESCAPE, []);
+    Assert.AreEqual('zu;', mLog);
+    // Ohne Liste in den Meldungen (search.resultsInMessages aus) springt Enter nur.
+    mLog := '';
+    mBar.SetListVisible(False);
+    Press(mBar, VK_RETURN, []);
+    Assert.AreEqual('vor;', mLog);
+  finally
+    mHost.Free;
+    mLog := '';
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ChangesAreReportedButNotWhilePreparing;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mCount: Integer;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mCount := 0;
+    mBar.Events.OnQueryChanged :=
+      procedure
+      begin
+        Inc(mCount);
+      end;
+    mBar.Prepare(SampleQuery, ['procedure Inner;'], False);
+    Assert.AreEqual(0, mCount, 'Vorbelegen meldet nichts');
+    // Text per Programm löst bei TComboBox kein OnChange aus: wie beim Tippen melden.
+    mBar.Parts.TextEdit.Text := 'Close';
+    mBar.Parts.TextEdit.OnChange(mBar.Parts.TextEdit);
+    Assert.AreEqual(1, mCount);
+    Assert.AreEqual('Close', mBar.Query.Text);
+    mBar.Parts.IdentifierBox.Checked := False;
+    Assert.AreEqual(2, mCount);
+    Assert.IsTrue(mBar.Parts.CaseBox.Enabled, 'ohne Bezeichner-Modus wieder wählbar');
+    mBar.SetCounter('3 von 9');
+    Assert.AreEqual('3 von 9', mBar.Parts.CounterLabel.Caption);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.EnteringAFieldIsReported;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mEntered: TArray<TObject>;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mEntered := nil;
+    mBar.Events.OnControlEnter :=
+      procedure(AControl: TWinControl)
+      begin
+        mEntered := mEntered + [AControl];
+      end;
+    mBar.Parts.TextEdit.OnEnter(mBar.Parts.TextEdit);
+    mBar.Parts.ScopeBox.OnEnter(mBar.Parts.ScopeBox);
+    mBar.Parts.IdentifierBox.OnEnter(mBar.Parts.IdentifierBox);
+    Assert.AreEqual(3, Integer(Length(mEntered)));
+    Assert.AreSame(mBar.Parts.TextEdit, mEntered[0]);
+    Assert.AreSame(mBar.Parts.ScopeBox, mEntered[1]);
+    Assert.AreSame(mBar.Parts.IdentifierBox, mEntered[2]);
+  finally
+    mHost.Free;
+    mEntered := nil;
+  end;
+end;
+
+procedure PressIn(AControl: TWinControl; AKey: Word; AShift: TShiftState);
+var
+  mKey: Word;
+begin
+  mKey := AKey;
+  if AControl is TComboBox then
+  begin
+    TComboBox(AControl).OnKeyDown(AControl, mKey, AShift);
+  end;
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+end;
+
+procedure TAtlasSearchBarTests.FeaturesShowReplaceRegexAndFileScopes;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    // Vorgabe: alles aus wie vor #893.
+    Assert.IsFalse(mBar.Parts.ToggleButton.Visible);
+    Assert.IsFalse(mBar.Parts.RegexBox.Visible);
+    mBar.ReplaceShown := True;
+    Assert.IsFalse(mBar.ReplaceShown, 'ohne search.replace keine Ersetzen-Zeile');
+    Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count));
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, True, False);
+    Assert.IsTrue(mBar.Parts.ToggleButton.Visible);
+    Assert.IsTrue(mBar.Parts.RegexBox.Visible);
+    Assert.AreEqual(5, Integer(mBar.Parts.ScopeBox.Items.Count), 'Unit, Methode, offene Dateien, Projekt, Projektgruppe');
+    Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeProject), mBar.Parts.ScopeBox.Items[3]);
+    mBar.ReplaceShown := True;
+    Assert.IsTrue(mBar.Parts.ReplaceRow.Visible);
+    mBar.Parts.RegexBox.Checked := True;
+    Assert.IsTrue(mBar.Query.Options.Regex);
+    // search.regex aus: Option weg, Suche ohne Regex.
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
+    Assert.IsFalse(mBar.Parts.RegexBox.Visible);
+    Assert.IsFalse(mBar.Query.Options.Regex);
+    Assert.AreEqual(2, Integer(mBar.Parts.ScopeBox.Items.Count), 'ohne search.multiFile nur die Bereiche aus #878');
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False, False);
+    Assert.IsFalse(mBar.ReplaceShown);
+    Assert.IsFalse(mBar.Parts.ReplaceRow.Visible);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ReplaceKeysCallTheEvents;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mLog: string;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.ReplaceShown := True;
+    mLog := '';
+    mBar.Events.OnReplace :=
+      procedure
+      begin
+        mLog := mLog + 'eins;';
+      end;
+    mBar.Events.OnReplaceAll :=
+      procedure
+      begin
+        mLog := mLog + 'alle;';
+      end;
+    mBar.Events.OnStep :=
+      procedure(ABackward: Boolean)
+      begin
+        mLog := mLog + 'vor;';
+      end;
+    PressIn(mBar.Parts.ReplaceEdit, VK_RETURN, []);
+    PressIn(mBar.Parts.ReplaceEdit, VK_RETURN, [ssCtrl]);
+    Assert.AreEqual('eins;alle;', mLog, 'Enter ersetzt einen, Strg+Enter alle');
+    mLog := '';
+    PressIn(mBar.Parts.ReplaceEdit, VK_F3, []);
+    Assert.AreEqual('vor;', mLog, 'F3 springt auch im Ersetzen-Feld');
+  finally
+    mHost.Free;
+    mLog := '';
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ErrorAndPreviewShowInTheInfoRow;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.SetError('missing )');
+    Assert.IsTrue(mBar.HasError);
+    Assert.AreEqual('Ungültiger Ausdruck: missing )', mBar.InfoText);
+    mBar.SetError('');
+    Assert.IsFalse(mBar.HasError);
+    Assert.AreEqual('', mBar.InfoText);
+    mBar.SetPreview('IntToStr(Kunde.Nr)', 'Kunde.Nr.ToString');
+    Assert.AreEqual('Vorschau: IntToStr(Kunde.Nr) → Kunde.Nr.ToString', mBar.InfoText);
+    mBar.SetNotice('12 Ersetzungen in 3 Dateien');
+    Assert.AreEqual('Vorschau: IntToStr(Kunde.Nr) → Kunde.Nr.ToString   ·   12 Ersetzungen in 3 Dateien',
+      mBar.InfoText, 'Vorschau und Meldung nach dem Ersetzen');
+    mBar.ClearPreview;
+    Assert.AreEqual('12 Ersetzungen in 3 Dateien', mBar.InfoText);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ArrowKeysWalkTheHistory;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mSearch, mReplace: TAtlasSearchHistory;
+  mCount: Integer;
+begin
+  mHost := NewHost;
+  mSearch := nil;
+  mReplace := nil;
+  try
+    mSearch := TAtlasSearchHistory.Create(20);
+    mReplace := TAtlasSearchHistory.Create(20);
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
+    mBar.SetHistories(mSearch, mReplace, nil);
+    mBar.Prepare(SampleQuery, nil, False);
+    mCount := 0;
+    mBar.Events.OnQueryChanged :=
+      procedure
+      begin
+        Inc(mCount);
+      end;
+    mSearch.Remember('vorige');
+    mSearch.Remember('Open');
+    // Akzeptanzkriterium: Pfeil hoch holt die vorige Suche, auch wenn die letzte im Feld steht.
+    PressIn(mBar.Parts.TextEdit, VK_UP, []);
+    Assert.AreEqual('vorige', mBar.Parts.TextEdit.Text);
+    Assert.AreEqual(1, mCount, 'neue Suche angestoßen');
+    PressIn(mBar.Parts.TextEdit, VK_DOWN, []);
+    PressIn(mBar.Parts.TextEdit, VK_DOWN, []);
+    Assert.AreEqual('Open', mBar.Parts.TextEdit.Text, 'zurück zum getippten Text');
+    // Enter merkt den Text; im Ersetzen-Feld nur bei offener Zeile.
+    mBar.ReplaceShown := True;
+    mBar.Parts.ReplaceEdit.Text := '$1.ToString';
+    mBar.Remember;
+    Assert.AreEqual('$1.ToString', mReplace.Items[0]);
+    PressIn(mBar.Parts.ReplaceEdit, VK_UP, []);
+    Assert.AreEqual('$1.ToString', mBar.Parts.ReplaceEdit.Text);
+  finally
+    mHost.Free;
+    mSearch.Free;
+    mReplace.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.EditingKeysStayInTheField;
+begin
+  Assert.IsTrue(TAtlasSearchCombo.KeepsKey(Ord('V'), [ssCtrl]), 'Strg+V');
+  Assert.IsTrue(TAtlasSearchCombo.KeepsKey(Ord('A'), [ssCtrl]), 'Strg+A');
+  Assert.IsTrue(TAtlasSearchCombo.KeepsKey(VK_INSERT, [ssShift]), 'Umschalt+Einfg');
+  Assert.IsTrue(TAtlasSearchCombo.KeepsKey(VK_DELETE, []), 'Entf');
+  Assert.IsFalse(TAtlasSearchCombo.KeepsKey(VK_RETURN, []), 'Enter');
+  Assert.IsFalse(TAtlasSearchCombo.KeepsKey(VK_F3, []), 'F3');
+  Assert.IsFalse(TAtlasSearchCombo.KeepsKey(Ord('F'), [ssCtrl]), 'Strg+F');
+end;
+
+procedure SelectScope(ABar: TAtlasSearchBar; AScope: TAtlasSearchScope);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ABar.Parts.ScopeBox.Items.Count - 1 do
+  begin
+    if ABar.Parts.ScopeBox.Items[mIndex] = TAtlasSearchBar.ScopeCaption(AScope) then
+    begin
+      ABar.Parts.ScopeBox.ItemIndex := mIndex;
+    end;
+  end;
+  ABar.Parts.ScopeBox.OnChange(ABar.Parts.ScopeBox);
+end;
+
+procedure TAtlasSearchBarTests.MaskFieldOnlyForFileScopes;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'Methode: kein Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.IsTrue(mBar.Parts.MaskFrame.Visible, 'Projekt: Maskenfeld');
+    Assert.AreEqual('Dateien: *.dfm; !Tests\*', mBar.Parts.MaskEdit.TextHint);
+    SelectScope(mBar, TAtlasSearchScope.OpenFiles);
+    Assert.IsTrue(mBar.Parts.MaskFrame.Visible, 'offene Dateien: Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.UnitFile);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'Unit: kein Maskenfeld');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    // search.fileMasks aus: nie das Feld.
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, False);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'ohne search.fileMasks');
+    // search.multiFile aus: keine Bereiche über Dateien, also kein Feld.
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False, True);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'ohne search.multiFile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.InvalidMaskShowsError;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, True, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'a<b');
+    Assert.IsTrue(mBar.HasError);
+    Assert.AreEqual('Ungültige Dateimaske „a<b“: unzulässiges Zeichen (< > " |)', mBar.InfoText);
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color),
+      'Rahmen des Maskenfelds rot');
+    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'der Rahmen des Suchfelds bleibt');
+    mBar.SetMaskError(TAtlasFileMaskError.EmptyExclude, '');
+    Assert.AreEqual('Ungültige Dateimaske: „!“ ohne Maske', mBar.InfoText);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidPattern, '[a');
+    Assert.AreEqual('Ungültige Dateimaske „[a“: Muster nicht lesbar', mBar.InfoText);
+    // Wieder gültig: Rahmen und Zeile zurück.
+    mBar.SetError('');
+    Assert.IsFalse(mBar.HasError);
+    Assert.AreEqual('', mBar.InfoText);
+    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    // Ungültiger Ausdruck färbt dagegen das Suchfeld.
+    mBar.SetError('missing )');
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor);
+    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'x|');
+    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'ein Fehler zur Zeit');
+    Assert.IsFalse(mBar.Parts.MaskFrame.ParentColor);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.QueryCarriesMasks;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.Parts.MaskEdit.Text := ' *.dfm; !Tests\* ';
+    Assert.AreEqual('', mBar.Query.FileMasks, 'Methode: Feld unsichtbar, Masken zählen nicht');
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.AreEqual('*.dfm; !Tests\*', mBar.Query.FileMasks, 'Rohtext ohne Leerraum am Rand');
+    SelectScope(mBar, TAtlasSearchScope.UnitFile);
+    Assert.AreEqual('', mBar.Query.FileMasks);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    Assert.AreEqual('', mBar.Query.FileMasks, 'ohne search.fileMasks');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.MaskHistoryAndDefault;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mMasks: TAtlasSearchHistory;
+  mCount: Integer;
+begin
+  mHost := NewHost;
+  mMasks := nil;
+  try
+    mMasks := TAtlasSearchHistory.Create(20);
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    mBar.SetHistories(nil, nil, mMasks);
+    mBar.Prepare(SampleQuery, nil, False);
+    SelectScope(mBar, TAtlasSearchScope.Project);
+    mBar.SetDefaultMasks('*.pas');
+    Assert.AreEqual('*.pas', mBar.Parts.MaskEdit.Text, 'Vorgabe in ein leeres Feld');
+    mBar.SetDefaultMasks('*.dfm');
+    Assert.AreEqual('*.pas', mBar.Parts.MaskEdit.Text, 'ein gefülltes Feld bleibt');
+    mBar.Remember;
+    Assert.AreEqual('*.pas', mMasks.Items[0], 'Masken in den Verlauf');
+    mMasks.Remember('*.dfm');
+    mCount := 0;
+    mBar.Events.OnQueryChanged :=
+      procedure
+      begin
+        Inc(mCount);
+      end;
+    PressIn(mBar.Parts.MaskEdit, VK_UP, []);
+    Assert.AreEqual('*.dfm', mBar.Parts.MaskEdit.Text, 'Pfeil hoch holt den neuesten Eintrag');
+    Assert.AreEqual(1, mCount, 'neue Suche angestoßen');
+    // Eine ungültige Maske kommt nicht in den Verlauf.
+    mBar.Parts.MaskEdit.Text := 'a<b';
+    mBar.Remember;
+    Assert.AreEqual('*.dfm', mMasks.Items[0]);
+  finally
+    mHost.Free;
+    mMasks.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.TypedTextIsNotCompletedFromTheHistory;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    Assert.IsFalse(mBar.Parts.TextEdit.AutoComplete, 'Suchfeld');
+    Assert.IsFalse(mBar.Parts.ReplaceEdit.AutoComplete, 'Ersetzen-Feld');
+  finally
+    mHost.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasSearchBarTests);
+
+end.

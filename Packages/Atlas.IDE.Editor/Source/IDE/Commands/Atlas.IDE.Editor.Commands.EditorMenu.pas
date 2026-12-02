@@ -54,7 +54,6 @@ uses
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.Typing.Texts,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
@@ -241,7 +240,7 @@ begin
     end,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInterface);
+      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoInterface);
     end);
   AMenu.Add('Atlas.GotoImplementation', TAtlasStrings.Text(TAtlasTextId.GotoImplementationCommand),
     function: Integer
@@ -250,7 +249,7 @@ begin
     end,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoImplementation);
+      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoImplementation);
     end);
   AMenu.Add('-', nil, nil);
   AMenu.Add('Atlas.SwitchTestUnit', TAtlasStrings.Text(TAtlasTextId.EditorTestUnit),

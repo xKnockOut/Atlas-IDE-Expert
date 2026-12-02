@@ -47,7 +47,6 @@ uses
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove.Contract,
   Atlas.IDE.Editor.Typing.Contract.NewLine;
@@ -228,9 +227,9 @@ begin
     TAtlasIdeEditorCommands.SwitchTestUnit);
   // Abschnittssprünge der Editorleiste (#1101); Vorgabe ohne Taste, auch ohne die Leiste.
   AKeys.AddKey(TAtlasFeature.EditorToolbar, ASettings.GotoInterfaceKey, Text(TAtlasTextId.GotoInterfaceCommand),
-    TAtlasIdeEditorToolbar.GotoInterface);
+    TAtlasEditorFeatureActions.ToolbarGotoInterface);
   AKeys.AddKey(TAtlasFeature.EditorToolbar, ASettings.GotoImplementationKey,
-    Text(TAtlasTextId.GotoImplementationCommand), TAtlasIdeEditorToolbar.GotoImplementation);
+    Text(TAtlasTextId.GotoImplementationCommand), TAtlasEditorFeatureActions.ToolbarGotoImplementation);
 end;
 
 class procedure TAtlasEditingKeys.AddTextEdits(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);

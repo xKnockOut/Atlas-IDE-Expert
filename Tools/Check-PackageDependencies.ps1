@@ -341,14 +341,14 @@ $AllowedLocal = @{
     'Lsp.Documentation:TLspDocumentation.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
     'Atlas.Common.History.Commits:IsWordChar'                           = 'Issue-Kennungen in Commit-Nachrichten: Buchstaben ab #128 gehören zum Wort, Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Atlas.Common.Dfm.DataFieldNames:IsWordChar'                    = 'SQL-Bezeichner mit $, @ und #, keine Pascal-Regel'
-    'Atlas.Core.Query.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
+    'Atlas.IDE.Search.Query.Model:IsWordChar'                                 = 'Wörter der Abfragesprache: Punkt, @name und Masken mit * und ? gehören zum Wort'
     'Atlas.Core.Tracker.CodeLinks:IsWordChar'                           = 'Issue-Kennungen: Buchstaben ab #128 gehören zum Wort (äATL-1 ist keine Kennung, gegen IsAsciiIdentChar), Satzzeichen ab #128 („, “, –) nicht (gegen IsIdentChar)'
     'Rules.Builtin.Unused:IsWordChar'                      = 'verschachtelt mit Index; folgt mit Block Rules'
     'Atlas.Core.InlayHints.Store:TAtlasInlayHintStore.SplitLines'      = 'öffentliche Weiterleitung an TTextLines.SplitLines'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.IsUtf8'                 = 'Fassade, leitet an TTextEncodingProbe weiter'
     'Atlas.Plugin.Files.Format:TAtlasFileFormats.LineBreakOf'            = 'Fassade mit eigenem Typ TAtlasLineBreak'
     'Atlas.Plugin.Files.TextFile:TAtlasTextFile.IsUtf8'                  = 'Fassade, leitet an TTextEncodingProbe weiter'
-    'Atlas.Core.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
+    'Atlas.Plugin.Undo.LinePatch:TAtlasLinePatch.SplitLines'             = 'öffentliche Weiterleitung an TTextLines.SplitKeepingBreaks'
     'Atlas.Plugin.Completion.SnippetFormat:TAtlasSnippets.IndentOf'    = 'öffentliche Weiterleitung an TTextLines.IndentOf'
     'Atlas.IDE.Editor.MultiCursor.Carets:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
     'Atlas.Plugin.Outline.Overloads:Collapse'                          = 'TTextLines.CollapseSpace und dazu kein Leerraum innen an Klammern'
@@ -364,7 +364,7 @@ $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:TSnapshotReader.ArrayOf' = 'falscher Typ ist ein Fehler im Stand (EArchitectureSnapshot), keine Vorgabe'
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
     'Atlas.Core.Tracker.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
-    'Atlas.Core.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
+    'Atlas.IDE.Search.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
 }
@@ -453,7 +453,7 @@ $TokenAllowedLocal = @{
 # Kopien-Sperre für JSON-Lesehelfer nach Form (#1969): erlaubte eigene Fassungen ("Unit:Routine") mit Grund.
 # Die Liste soll nur schrumpfen.
 $AllowedJsonFormLocal = @{
-    'Atlas.Core.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
+    'Atlas.IDE.Search.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
     'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
     'Mcp.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
@@ -536,9 +536,9 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'Pending'
         Folder  = 'Packages/Atlas.IDE.Assistants'
-        Home    = 'TAtlasFileInbox.Pending in Atlas.Core.Assistants.Inbox'
+        Home    = 'TAtlasFileInbox.Pending in Atlas.IDE.Assistants.Access.Inbox'
         Allowed = @{
-            'Atlas.Core.Assistants.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
+            'Atlas.IDE.Assistants.Access.Inbox:TAtlasFileInbox.Pending' = 'die eine Fassung'
         }
     }
     # Dateiname für die Namensauflösung der Prüfregeln: nur TRuleContext.ResolverFileName.
@@ -575,7 +575,7 @@ $PluginLock = @(
         Home    = 'TAtlasEditorBuffer.TopView/TopSourceView in Atlas.ToolsApi.Editor.Buffer'
         Allowed = @{
             'Atlas.ToolsApi.Editor.Buffer:TAtlasEditorBuffer.TopView' = 'die eine Fassung'
-            'Atlas.IDE.Search.Editor:TAtlasIdeSearchEditor.TopView'        = 'out-Fassung für Bedingungen, leitet weiter'
+            'Atlas.IDE.Search.Find.Hosting.Editor:TAtlasIdeSearchEditor.TopView'        = 'out-Fassung für Bedingungen, leitet weiter'
         }
     }
     [pscustomobject]@{

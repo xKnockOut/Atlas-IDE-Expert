@@ -16,7 +16,8 @@ uses
   Atlas.IDE.Editor.LinkedEditing.Contract,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.Actions,
-  Atlas.IDE.Editor.Unwrap.Contract;
+  Atlas.IDE.Editor.Unwrap.Contract,
+  Atlas.IDE.Editor.Toolbar.Contract;
 
 type
   TAtlasEditorFeatureActions = record
@@ -30,7 +31,10 @@ type
     FMultiCursor: TAtlasMultiCursorActions;
     FTyping: TAtlasTypingActions;
     FUnwrap: TAtlasUnwrapActions;
+    FToolbar: TAtlasToolbarActions;
   public
+    /// <summary>Ruft AAction (einen Eintrag der Befehls-Records), wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
     /// <summary>Regionen zu- und aufklappen (#1814).</summary>
     class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;
     /// <summary>Ausblenden am Element (#628).</summary>
@@ -52,22 +56,26 @@ type
     class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
     /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
     class procedure FoldsViewActivated; static;
-    /// <summary>Ruft AAction, wenn gesetzt (leer, solange das Feature nicht läuft).</summary>
-    class procedure Run(const AAction: TProc); static;
     /// <summary>Ruft AEvent mit der Ansicht AView (IOTAEditView als IInterface), wenn gesetzt.</summary>
     class procedure RunView(const AEvent: TProc<IInterface>; const AView: IInterface); static;
     /// <summary>Ruft AAction, wenn gesetzt; sonst False (die Taste bleibt bei der IDE).</summary>
     class function Attempt(const AAction: TFunc<Boolean>): Boolean; static;
+    /// <summary>Editorleiste (#1101).</summary>
+    class property Toolbar: TAtlasToolbarActions read FToolbar write FToolbar;
+    /// <summary>Befehle der Editorleiste, wenn gesetzt; für Menü, Tasten und Palette, die eine Prozedur
+    /// brauchen.</summary>
+    class procedure ToolbarGotoInterface; static;
+    class procedure ToolbarGotoImplementation; static;
+    class procedure ToolbarGotoUses; static;
+    class procedure ToolbarGotoInitialization; static;
+    class procedure ToolbarReturnFromSection; static;
+    class procedure ToolbarFindMethod; static;
+    class procedure ToolbarCustomize; static;
   end;
 
 implementation
 
 { TAtlasEditorFeatureActions }
-
-class procedure TAtlasEditorFeatureActions.FoldsViewActivated;
-begin
-  Run(FFolds.ViewActivated);
-end;
 
 class procedure TAtlasEditorFeatureActions.Run(const AAction: TProc);
 begin
@@ -75,6 +83,11 @@ begin
   begin
     AAction();
   end;
+end;
+
+class procedure TAtlasEditorFeatureActions.FoldsViewActivated;
+begin
+  Run(FFolds.ViewActivated);
 end;
 
 class procedure TAtlasEditorFeatureActions.RunView(const AEvent: TProc<IInterface>; const AView: IInterface);
@@ -88,6 +101,41 @@ end;
 class function TAtlasEditorFeatureActions.Attempt(const AAction: TFunc<Boolean>): Boolean;
 begin
   Result := Assigned(AAction) and AAction();
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoInterface;
+begin
+  Run(FToolbar.GotoInterface);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoImplementation;
+begin
+  Run(FToolbar.GotoImplementation);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoUses;
+begin
+  Run(FToolbar.GotoUses);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoInitialization;
+begin
+  Run(FToolbar.GotoInitialization);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarReturnFromSection;
+begin
+  Run(FToolbar.ReturnFromSection);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarFindMethod;
+begin
+  Run(FToolbar.FindMethod);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarCustomize;
+begin
+  Run(FToolbar.Customize);
 end;
 
 end.
