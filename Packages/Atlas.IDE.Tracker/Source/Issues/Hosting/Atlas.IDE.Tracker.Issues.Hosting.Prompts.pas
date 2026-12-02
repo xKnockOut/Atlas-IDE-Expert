@@ -1,0 +1,77 @@
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.Prompts;
+
+// Rückfragen und Zwischenablage des Trackers mit der VCL (IAtlasTrackerPrompts, #3093); die Shell legt sie an.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract.Prompts;
+
+type
+  TAtlasTrackerPrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
+  public
+    function Confirm(const AText: string): Boolean;
+    procedure Inform(const AText: string);
+    procedure Warn(const AText: string);
+    function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
+    function AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+    function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
+    function CopyText(const AText: string): Boolean;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.UITypes,
+  Vcl.Dialogs,
+  Vcl.Clipbrd,
+  Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
+
+{ TAtlasTrackerPrompts }
+
+function TAtlasTrackerPrompts.Confirm(const AText: string): Boolean;
+begin
+  Result := MessageDlg(AText, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+end;
+
+procedure TAtlasTrackerPrompts.Inform(const AText: string);
+begin
+  MessageDlg(AText, mtInformation, [mbOK], 0);
+end;
+
+procedure TAtlasTrackerPrompts.Warn(const AText: string);
+begin
+  MessageDlg(AText, mtWarning, [mbOK], 0);
+end;
+
+function TAtlasTrackerPrompts.AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
+begin
+  Result := InputQuery(ACaption, APrompt, AValue);
+end;
+
+function TAtlasTrackerPrompts.AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+begin
+  Result := TAtlasCiLoginPrompt.Ask(AServer, AUser, AToken);
+end;
+
+function TAtlasTrackerPrompts.AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
+begin
+  Result := TAtlasCiLoginPrompt.AskToken(ATitle, ALabel, AToken);
+end;
+
+function TAtlasTrackerPrompts.CopyText(const AText: string): Boolean;
+begin
+  Result := True;
+  try
+    Clipboard.AsText := AText;
+  except
+    // Zwischenablage gerade von einem anderen Programm belegt.
+    on EClipboardException do
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+end.
