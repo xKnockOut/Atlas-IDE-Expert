@@ -13,10 +13,10 @@ uses
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Status.Contract,
-  Atlas.Core.Status.FieldFlow,
-  Atlas.IDE.Status.Lines,
+  Atlas.Plugin.Status.FieldFlow,
+  Atlas.IDE.Base.Platform.Status.Lines,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
-  Atlas.IDE.Notifications.Service;
+  Atlas.IDE.Base.Platform.Notifications.Service;
 
 /// <summary>Atlas-Statusfeld; nil vor RegisterStatusField und nach UnregisterStatusField.</summary>
 function StatusField: TAtlasStatusFieldFlow;
@@ -78,12 +78,12 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.IDE.Problems.RuleActions,
-  Atlas.IDE.Status.ServerWindow,
+  Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.IDE.StatusBar.Service,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Problems.MessageList,
-  Atlas.IDE.Diagnostics.ServerPackage,
+  Atlas.IDE.Base.Platform.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Foundation.Host;

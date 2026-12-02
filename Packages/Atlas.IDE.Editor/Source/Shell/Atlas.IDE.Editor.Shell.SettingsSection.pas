@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasEditorSettingsSection = class(TAtlasSettingsSection)

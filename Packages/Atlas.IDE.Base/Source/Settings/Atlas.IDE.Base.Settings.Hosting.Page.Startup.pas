@@ -49,10 +49,10 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.UI.Updates.Strings,
-  Atlas.UI.Diagnostics.Strings,
+  Atlas.Plugin.Updates.Strings,
+  Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Updates.Check,
+  Atlas.Plugin.Updates.Check,
   Atlas.Core.Undo.Contract,
   Atlas.Core.Undo.Names;
 
