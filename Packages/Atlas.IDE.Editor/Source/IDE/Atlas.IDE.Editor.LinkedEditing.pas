@@ -130,7 +130,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,

@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Core.Editor.LearnedSuggestions,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.LearnedSuggestions;
 
 { TAtlasLearnedGhostProvider }

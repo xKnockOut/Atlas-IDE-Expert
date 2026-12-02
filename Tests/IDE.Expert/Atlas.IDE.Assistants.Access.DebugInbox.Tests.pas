@@ -55,7 +55,8 @@ var
   mRequest: TAtlasDebugRequest;
   mReason: string;
 begin
-  Assert.IsTrue(TAtlasDebugInbox.ParseRequest('{"command":"debug_start","client":"Agent","project":"C:\\P\\App.dproj",' +
+  Assert.IsTrue(TAtlasDebugInbox.ParseRequest(
+    '{"command":"debug_start","client":"Agent","project":"C:\\P\\App.dproj",' +
     '"configuration":"Debug","platform":"Win64","test":"U.TFix.M","arguments":"-x","waitSeconds":3}', Texts,
     mRequest, mReason), mReason);
   Assert.AreEqual(Ord(TAtlasDebugCommand.Start), Ord(mRequest.Command));

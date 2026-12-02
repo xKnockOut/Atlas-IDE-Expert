@@ -90,7 +90,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Editor.Gutter.Hosting.Texts,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.EditorLines.LensSession,
   Atlas.ToolsApi.Editor.Snapshot;

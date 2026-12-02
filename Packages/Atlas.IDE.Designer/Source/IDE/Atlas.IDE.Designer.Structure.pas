@@ -418,6 +418,8 @@ begin
     mFrame.OnDrop := nil;
     mFrame.OnChanged := nil;
     mFrame.OnPainted := nil;
+    // Die Symbolquelle (NodeImage dieses Objekts) gehört zu den Zeilen: leeren statt ins Leere zu zeichnen.
+    mFrame.ShowNodes(nil, nil);
   end;
   FreeAndNil(FHost);
   FTimer.Free;

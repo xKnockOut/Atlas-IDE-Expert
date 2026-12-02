@@ -32,8 +32,9 @@ type
     class function DiagnoseLog: string; static;
     /// <summary>Diagnose = 1 (DWORD): Aufrufe der IDE und Ergebnisse in DiagnoseLog.</summary>
     class function DiagnoseEnabled: Boolean; static;
-    /// <summary>Pfade und Benutzername aus einer Zeile des Diagnoselogs (#647); Meldungen wie
-    /// „Server nicht gefunden: C:\…“ dürfen so weitergegeben werden.</summary>
+    /// <summary>Pfade, Benutzername und Namen von Dateien aus Projekten (Unit1.pas → &lt;datei&gt;.pas; Atlas-Units
+    /// bleiben) aus einer Zeile des Diagnoselogs (#647); Meldungen wie „Server nicht gefunden: C:\…“ dürfen so
+    /// weitergegeben werden.</summary>
     class function WithoutPaths(const AText: string): string; static;
     /// <summary>Zeile mit Uhrzeit und ohne Pfade ins Protokoll; ein gesperrtes Protokoll stört die IDE nie.</summary>
     class procedure Append(const AMessage: string); static;
@@ -207,10 +208,15 @@ class function TAtlasCodeInsightPaths.WithoutPaths(const AText: string): string;
 const
   // Kürzere Namen kämen in zu vielen gewöhnlichen Wörtern vor
   cMinUserName = 3;
+  // Name vor einer Endung aus Delphi-Projekten, nicht mitten im Wort, nicht hinter einer Marke, ohne Atlas-Units.
+  cProjectFileName = '(?i)(?<![\p{L}\p{N}_.<>-])(?!atlas\.)[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*' +
+    '(?=\.(?:pas|dfm|fmx|dpr|dpk|dproj|groupproj|inc|dcu)\b)';
 var
   mUserName: string;
 begin
   Result := TRegEx.Replace(AText, '(?:\b[A-Za-z]:|\\\\)[\\/]\S*|file:\S+|\S*\\\S*', '<pfad>');
+  // Dateinamen ohne Pfad (Meldungsfenster, Editor): Der Name einer Unit oder eines Projekts nennt die Arbeit.
+  Result := TRegEx.Replace(Result, cProjectFileName, '<datei>');
   mUserName := GetEnvironmentVariable('USERNAME');
   if Length(mUserName) >= cMinUserName then
   begin

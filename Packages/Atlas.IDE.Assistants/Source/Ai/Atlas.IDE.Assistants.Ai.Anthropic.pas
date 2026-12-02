@@ -213,7 +213,8 @@ begin
       Exit;
     end;
     mObject := TJSONObject(mValue);
-    if (AStatus < cAiHttpOkFirst) or (AStatus > cAiHttpOkLast) or SameText(mObject.GetValue<string>('type', ''), 'error') then
+    if (AStatus < cAiHttpOkFirst) or (AStatus > cAiHttpOkLast) or
+      SameText(mObject.GetValue<string>('type', ''), 'error') then
     begin
       ReadError(mObject, Result);
       Exit;

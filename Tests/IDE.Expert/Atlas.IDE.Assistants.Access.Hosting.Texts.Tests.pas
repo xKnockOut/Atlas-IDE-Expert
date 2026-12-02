@@ -84,8 +84,8 @@ begin
   mSaved := TAtlasStrings.Language;
   try
     TAtlasStrings.Language := TAtlasLanguage.English;
-    Assert.AreEqual('Assistent A · 3f2a', TAtlasAssistantsViewStrings.Assistant(TAtlasAssistantOrigin.Make('Assistent A',
-      '3f2a')));
+    Assert.AreEqual('Assistent A · 3f2a',
+      TAtlasAssistantsViewStrings.Assistant(TAtlasAssistantOrigin.Make('Assistent A', '3f2a')));
     // Älterer Server: die Spalte bleibt leer, Meldungen sagen „unbekannter Assistent“.
     Assert.AreEqual('unknown assistant', TAtlasAssistantsViewStrings.Assistant(Default(TAtlasAssistantOrigin)));
     Assert.AreEqual('', TAtlasAssistantsViewStrings.Display(Default(TAtlasAssistantOrigin)));

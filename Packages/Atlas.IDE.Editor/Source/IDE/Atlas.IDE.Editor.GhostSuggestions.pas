@@ -10,7 +10,7 @@
 //   die Schreibmarke noch am Ende der leeren Zeile steht und die Zeile darüber
 //   unverändert ist; die Arbeit läuft im Hintergrund (TAtlasBackgroundRequest).
 //   Hat sich bis zur Antwort etwas geändert, verfällt sie.
-// - Anzeige wie beim Muster über TAtlasEditorPreview (Element PatternPreview):
+// - Anzeige wie beim Muster über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview):
 //   eine Zeile, der Block in einer Zeile (TAtlasGhostText). Im Statusfeld
 //   „gelernt aus N Stellen“ mit Belegen im Hinweis; ein Klick springt hin.
 // - Tab schreibt den Rest als einen Rückgängig-Schritt, Strg+→ das nächste
@@ -36,7 +36,7 @@ uses
   Atlas.Core.Editor.LearnedSuggestions,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Completion.Preview;
+  Atlas.IDE.Base.Foundation.EditorPreview;
 
 type
   /// <summary>Feld im Statusfeld setzen; leerer Text entfernt es.</summary>
@@ -84,7 +84,7 @@ type
   private class var
     FBusy: TFunc<Boolean>;
     FStatus: TAtlasGhostStatus;
-    FPreview: TAtlasEditorPreview;
+    FPreview: IAtlasEditorPreview;
     FKeys: TKeys;
     FEvents: TEvents;
     FTimer: TTimer;
@@ -120,8 +120,9 @@ type
     class procedure StatusClick(APoint: TPoint); static;
   public
     /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen; AStatus: Feld im
-    /// Statusfeld.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus); static;
+    /// Statusfeld; APreview zeigt den Vorschlag (nil: nichts zu sehen).</summary>
+    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
+      const APreview: IAtlasEditorPreview); static;
     class procedure Uninstall; static;
     class function Enabled: Boolean; static;
     class function Visible: Boolean; static;
@@ -143,10 +144,9 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Editor.GhostKeys,
-  Atlas.Plugin.Editor.Elements,
   Atlas.Core.Editor.SmartIndent,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -434,6 +434,10 @@ end;
 
 class procedure TAtlasIdeGhostSuggestions.ShowGhost;
 begin
+  if FPreview = nil then
+  begin
+    Exit;
+  end;
   FPreview.Show(FShown.FileName, FShown.Line, FShown.Column, FShown.Ghost.Display);
 end;
 
@@ -568,16 +572,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus);
+class procedure TAtlasIdeGhostSuggestions.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
+  const APreview: IAtlasEditorPreview);
 begin
   FBusy := ABusy;
   FStatus := AStatus;
-  if FPreview = nil then
-  begin
-    FPreview := TAtlasEditorPreview.Create;
-    FPreview.Element := TAtlasDrawnElement.PatternPreview;
-    FPreview.FollowCursor := True;
-  end;
+  FPreview := APreview;
   if FKeys = nil then
   begin
     FKeys := TKeys.Create(cKeyPriority);
@@ -627,7 +627,7 @@ begin
   FreeAndNil(FMenu);
   FreeAndNil(FEvents);
   FreeAndNil(FKeys);
-  FreeAndNil(FPreview);
+  FPreview := nil;
   FBusy := nil;
   FStatus := nil;
 end;

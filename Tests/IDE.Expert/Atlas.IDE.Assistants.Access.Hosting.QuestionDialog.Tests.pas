@@ -124,12 +124,12 @@ end;
 
 procedure TAtlasQuestionDialogTests.ShowsOptionsAndOwnAnswer;
 begin
-  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.Core.Tests.Run'), True),
+  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.IDE.Tests.Testing.Run'), True),
     'Assistent A fragt', 2);
   Assert.AreEqual('Assistent A fragt', FDialog.Caption);
   Assert.AreEqual('Welche Unit soll die Methode bekommen?', FDialog.TextLabel.Caption);
   Assert.AreEqual(2, Integer(Length(FDialog.Options)));
-  Assert.AreEqual('Atlas.Core.Tests.Run', FDialog.Options[1].Caption);
+  Assert.AreEqual('Atlas.IDE.Tests.Testing.Run', FDialog.Options[1].Caption);
   Assert.IsNotNull(FDialog.OwnAnswer, 'eigene Antwort erlaubt');
   Assert.IsNotNull(FDialog.AnswerEdit);
   Assert.Contains(FDialog.MoreLabel.Caption, '2');
@@ -209,8 +209,8 @@ begin
   Assert.AreEqual('10:41:12', mCells[0]);
   Assert.AreEqual(TAtlasAssistantsLogTexts.KindCaption(TAtlasAssistantsLogKind.Edited), mCells[1]);
   Assert.AreEqual('', mCells[2], 'älterer Server: kein Assistent');
-  Assert.AreEqual('Atlas.UI.Tracker.Strings.pas · ' + TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLines,
-    [3, 5]) + ' · TStrings.Load', mCells[3]);
+  Assert.AreEqual('Atlas.UI.Tracker.Strings.pas · ' +
+    TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLines, [3, 5]) + ' · TStrings.Load', mCells[3]);
   Assert.AreEqual(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogPlusMinus, [3, 1]), mCells[4]);
 end;
 

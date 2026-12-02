@@ -39,13 +39,13 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Outline.Model,
+  Atlas.Plugin.Outline.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.IDE.Editor.Outline.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Outline.Hosting.Window;
 

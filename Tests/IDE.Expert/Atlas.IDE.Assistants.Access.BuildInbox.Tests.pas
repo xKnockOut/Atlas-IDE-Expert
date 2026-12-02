@@ -150,7 +150,8 @@ begin
     Assert.AreEqual('Win32', mBuild.GetValue('platform').Value);
     Assert.IsFalse((mBuild.GetValue('success') as TJSONBool).AsBoolean);
     Assert.AreEqual('1200', mBuild.GetValue('durationMs').Value);
-    Assert.IsTrue(mBuild.GetValue('finishedAt').Value.StartsWith('2026-10-16T10:00:00'), mBuild.GetValue('finishedAt').Value);
+    Assert.IsTrue(mBuild.GetValue('finishedAt').Value.StartsWith('2026-10-16T10:00:00'),
+      mBuild.GetValue('finishedAt').Value);
     Assert.AreEqual('mcp', mBuild.GetValue('requestedBy').Value);
     // Info-Meldungen bleiben weg; Zeilen und Spalten 1-basiert wie in der IDE.
     mItems := mBuild.GetValue('messages') as TJSONArray;
