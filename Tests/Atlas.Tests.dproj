@@ -1901,8 +1901,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.TextOffsets.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.Metrics.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.Metrics.TestSupport.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.LineItems.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.EditorServices.LineItems.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineItems.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineItems.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.Todos.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Projects.Todos.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.UnitRename.pas"/>
