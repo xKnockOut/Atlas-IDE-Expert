@@ -75,8 +75,8 @@ Atlas.IDE.Base	Atlas.Core.Setup.Contract	Core/Setup/Atlas.Core.Setup.Contract.pa
 Atlas.IDE.Base	Atlas.Core.StatusBar.Content	Core/StatusBar/Atlas.Core.StatusBar.Content.pas	Ordner `Core/StatusBar`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Layout	Core/StatusBar/Atlas.Core.StatusBar.Layout.pas	Ordner `Core/StatusBar`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
-Atlas.IDE.Base	Atlas.IDE.Base.Adapters.UndoTarget	Adapters/Atlas.IDE.Base.Adapters.UndoTarget.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.UndoTarget	Adapters/Atlas.IDE.Base.Adapters.UndoTarget.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.KnownPackages	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.KnownPackages.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.SafeMode	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas	Ordner `Core/Diagnostics`
@@ -133,23 +133,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundat
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.CallDiagram	Platform/Results/Atlas.IDE.Base.Platform.Results.CallDiagram.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Changes	Platform/Results/Atlas.IDE.Base.Platform.Results.Changes.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Commands	Platform/Results/Atlas.IDE.Base.Platform.Results.Commands.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.DataFlow	Platform/Results/Atlas.IDE.Base.Platform.Results.DataFlow.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Entries	Platform/Results/Atlas.IDE.Base.Platform.Results.Entries.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Frame	Platform/Results/Atlas.IDE.Base.Platform.Results.Frame.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Hierarchy	Platform/Results/Atlas.IDE.Base.Platform.Results.Hierarchy.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Impact	Platform/Results/Atlas.IDE.Base.Platform.Results.Impact.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.ImpactView	Platform/Results/Atlas.IDE.Base.Platform.Results.ImpactView.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Issues	Platform/Results/Atlas.IDE.Base.Platform.Results.Issues.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Items	Platform/Results/Atlas.IDE.Base.Platform.Results.Items.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.PathChain	Platform/Results/Atlas.IDE.Base.Platform.Results.PathChain.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.RenamePreview	Platform/Results/Atlas.IDE.Base.Platform.Results.RenamePreview.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.SymbolPath	Platform/Results/Atlas.IDE.Base.Platform.Results.SymbolPath.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.View	Platform/Results/Atlas.IDE.Base.Platform.Results.View.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Window	Platform/Results/Atlas.IDE.Base.Platform.Results.Window.pas	Ordner `Platform/Results`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Undo.Changes	Platform/Undo/Atlas.IDE.Base.Platform.Undo.Changes.pas	Ordner `Platform/Undo`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.AddressSpace	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.BugReport	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Edition	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Edition.pas	Ordner `Platform/Diagnostics`
@@ -171,10 +154,27 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingWindow	Platform/Diagnos
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Watchdog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Watchdog.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Service	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Service.pas	Ordner `Platform/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Window	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Window.pas	Ordner `Platform/Notifications`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.CallDiagram	Platform/Results/Atlas.IDE.Base.Platform.Results.CallDiagram.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Changes	Platform/Results/Atlas.IDE.Base.Platform.Results.Changes.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Commands	Platform/Results/Atlas.IDE.Base.Platform.Results.Commands.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.DataFlow	Platform/Results/Atlas.IDE.Base.Platform.Results.DataFlow.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Entries	Platform/Results/Atlas.IDE.Base.Platform.Results.Entries.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Frame	Platform/Results/Atlas.IDE.Base.Platform.Results.Frame.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Hierarchy	Platform/Results/Atlas.IDE.Base.Platform.Results.Hierarchy.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Impact	Platform/Results/Atlas.IDE.Base.Platform.Results.Impact.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.ImpactView	Platform/Results/Atlas.IDE.Base.Platform.Results.ImpactView.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Issues	Platform/Results/Atlas.IDE.Base.Platform.Results.Issues.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Items	Platform/Results/Atlas.IDE.Base.Platform.Results.Items.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.PathChain	Platform/Results/Atlas.IDE.Base.Platform.Results.PathChain.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.RenamePreview	Platform/Results/Atlas.IDE.Base.Platform.Results.RenamePreview.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.SymbolPath	Platform/Results/Atlas.IDE.Base.Platform.Results.SymbolPath.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.View	Platform/Results/Atlas.IDE.Base.Platform.Results.View.pas	Ordner `Platform/Results`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Window	Platform/Results/Atlas.IDE.Base.Platform.Results.Window.pas	Ordner `Platform/Results`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Lines	Platform/Status/Atlas.IDE.Base.Platform.Status.Lines.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerFrame	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerWindow	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerWindow.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Window	Platform/Status/Atlas.IDE.Base.Platform.Status.Window.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Undo.Changes	Platform/Undo/Atlas.IDE.Base.Platform.Undo.Changes.pas	Ordner `Platform/Undo`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Consent	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Consent.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Install	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Install.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Offer	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Offer.pas	Ordner `Platform/Updates`
