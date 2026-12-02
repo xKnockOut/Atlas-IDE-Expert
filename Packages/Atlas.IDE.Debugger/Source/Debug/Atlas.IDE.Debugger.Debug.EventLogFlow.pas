@@ -9,7 +9,7 @@ interface
 uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Debugger.Debug.EventLog,
-  Atlas.IDE.Debugger.Debug.Logpoint;
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 type
   /// <summary>Was mit einer Zeile beim Zusammenführen der Logpunkte geschieht: so eintragen, als Logpunkt
@@ -21,10 +21,10 @@ type
     /// <summary>Module, Threads und Prozess meldet der Notifier (AWatching); aus dem Fenster dann nicht.</summary>
     class function SkipFromWindow(AWatching: Boolean; AKind: TAtlasEventKind): Boolean; static;
     /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
-    class function NeedsMerger(const AMerger: TAtlasLogpointMerger; const APrefix: string): Boolean; static;
+    class function NeedsMerger(const AMerger: IAtlasLogpointMerger; const APrefix: string): Boolean; static;
     /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf
     /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
-    class function LogpointStep(const AMerger: TAtlasLogpointMerger; AKind: TAtlasEventKind; const AText: string;
+    class function LogpointStep(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind; const AText: string;
       out AOutput: string): TAtlasLogpointStep; static;
     /// <summary>Symbol zu ASymbol ("Unit.Routine", "Klasse.Methode") unter ACandidates: gleicher Name mit Datei;
     /// passt der ganze Name am Ende, gewinnt der letzte solche, sonst der erste.</summary>
@@ -50,12 +50,12 @@ begin
   Result := AWatching and (AKind in [TAtlasEventKind.Module, TAtlasEventKind.Thread, TAtlasEventKind.Process]);
 end;
 
-class function TAtlasEventLogFlow.NeedsMerger(const AMerger: TAtlasLogpointMerger; const APrefix: string): Boolean;
+class function TAtlasEventLogFlow.NeedsMerger(const AMerger: IAtlasLogpointMerger; const APrefix: string): Boolean;
 begin
   Result := (AMerger = nil) or (AMerger.Prefix <> APrefix);
 end;
 
-class function TAtlasEventLogFlow.LogpointStep(const AMerger: TAtlasLogpointMerger; AKind: TAtlasEventKind;
+class function TAtlasEventLogFlow.LogpointStep(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind;
   const AText: string; out AOutput: string): TAtlasLogpointStep;
 var
   mIsLogpoint: Boolean;

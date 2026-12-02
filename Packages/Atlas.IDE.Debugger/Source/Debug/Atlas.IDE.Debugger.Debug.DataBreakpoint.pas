@@ -19,33 +19,19 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Wie die überwachten Bytes als Wert zu lesen sind.</summary>
-  TAtlasDataValueKind = (Signed, Unsigned, Boolean, Text, Raw);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Was ein Hardware-Platz für ein Feld überwacht. Length 0: nichts möglich.</summary>
-  TAtlasDataWatchPlan = record
-    Address: UInt64;
-    Length: Integer;
-    /// <summary>Größe des ganzen Felds.</summary>
-    Size: Integer;
-    /// <summary>Nur der erste Teil des Felds (Length kleiner als Size).</summary>
-    Partial: Boolean;
-  end;
-
   TAtlasDataBreakpoint = class
   public const
     /// <summary>Debugregister DR0–DR3: Plätze für Datenhaltepunkte je Thread.</summary>
-    cSlots = 4;
+    cSlots = cAtlasDataBreakpointSlots;
     /// <summary>Längste Überwachung eines Platzes im 32-Bit-Programm bzw. im 64-Bit-Modus.</summary>
     cMaxLength32 = 4;
     cMaxLength64 = 8;
     /// <summary>Ausdruck für die Zeigergröße des laufenden Programms (4 = Win32, 8 = Win64).</summary>
-    cPointerSizeExpression = 'SizeOf(Pointer)';
+    cPointerSizeExpression = cAtlasDataBreakpointPointerSizeExpression;
   public
     /// <summary>Feld oder Variable unter dem Cursor („FKunde.FSumme“, „P^.X“); ACharacter 0-basiert. '' ohne
     /// Bezeichner, bei Schlüsselwörtern und Zahlen.</summary>

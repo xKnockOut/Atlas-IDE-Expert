@@ -43,7 +43,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
   Atlas.IDE.Debugger.Debug.Hosting.Viewer,
-  Atlas.Tests.DialogSmoke;
+  Atlas.Tests.DialogSmoke,
+  Atlas.Tests.DebugLogic;
 
 { TAtlasDebuggerDialogSmokeTests }
 

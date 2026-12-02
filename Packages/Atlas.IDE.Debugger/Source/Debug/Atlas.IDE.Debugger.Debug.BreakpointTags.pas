@@ -19,7 +19,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 
 type
   TAtlasBreakpointTagEntry = record
@@ -64,6 +65,30 @@ type
     class function Parse(const AText: string; out AValid: Boolean): TAtlasBreakpointTags; static;
     class function Load(const AFolder: string): TAtlasBreakpointTags; static;
     class function Save(const AFolder: string; const ATags: TAtlasBreakpointTags): Boolean; static;
+  end;
+
+  /// <summary>Etiketten als IAtlasBreakpointTagStore für das Hosting (#3093).</summary>
+  TAtlasBreakpointTagStore = class(TInterfacedObject, IAtlasBreakpointTagStore)
+  private
+    FTags: TAtlasBreakpointTags;
+  public
+    constructor Create(const ATags: TAtlasBreakpointTags);
+    /// <summary>Etiketten aus AFolder als Ablage.</summary>
+    class function Load(const AFolder: string): IAtlasBreakpointTagStore; static;
+    /// <inheritdoc/>
+    function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+    /// <inheritdoc/>
+    function AllTags(const AProject: string): TArray<string>;
+    /// <inheritdoc/>
+    function SetTags(const AProject, AFileName: string; ALine: Integer; const ATags: TArray<string>): Boolean;
+    /// <inheritdoc/>
+    function AddTag(const AProject, AFileName: string; ALine: Integer; const ATag: string): Boolean;
+    /// <inheritdoc/>
+    function RemoveTag(const AProject, AFileName: string; ALine: Integer; const ATag: string): Boolean;
+    /// <inheritdoc/>
+    function Forget(const AProject, AFileName: string; ALine: Integer): Boolean;
+    /// <inheritdoc/>
+    function Save(const AFolder: string): Boolean;
   end;
 
 implementation
@@ -422,6 +447,57 @@ begin
     on E: Exception do
       TAtlasDataFile.ReportNotWritten(cKind, E);
   end;
+end;
+
+{ TAtlasBreakpointTagStore }
+
+constructor TAtlasBreakpointTagStore.Create(const ATags: TAtlasBreakpointTags);
+begin
+  inherited Create;
+  FTags := ATags;
+end;
+
+class function TAtlasBreakpointTagStore.Load(const AFolder: string): IAtlasBreakpointTagStore;
+begin
+  Result := TAtlasBreakpointTagStore.Create(TAtlasBreakpointTags.Load(AFolder));
+end;
+
+function TAtlasBreakpointTagStore.TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+begin
+  Result := FTags.TagsOf(AProject, AFileName, ALine);
+end;
+
+function TAtlasBreakpointTagStore.AllTags(const AProject: string): TArray<string>;
+begin
+  Result := FTags.AllTags(AProject);
+end;
+
+function TAtlasBreakpointTagStore.SetTags(const AProject, AFileName: string; ALine: Integer;
+  const ATags: TArray<string>): Boolean;
+begin
+  Result := FTags.SetTags(AProject, AFileName, ALine, ATags);
+end;
+
+function TAtlasBreakpointTagStore.AddTag(const AProject, AFileName: string; ALine: Integer;
+  const ATag: string): Boolean;
+begin
+  Result := FTags.AddTag(AProject, AFileName, ALine, ATag);
+end;
+
+function TAtlasBreakpointTagStore.RemoveTag(const AProject, AFileName: string; ALine: Integer;
+  const ATag: string): Boolean;
+begin
+  Result := FTags.RemoveTag(AProject, AFileName, ALine, ATag);
+end;
+
+function TAtlasBreakpointTagStore.Forget(const AProject, AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := FTags.Forget(AProject, AFileName, ALine);
+end;
+
+function TAtlasBreakpointTagStore.Save(const AFolder: string): Boolean;
+begin
+  Result := TAtlasBreakpointTags.Save(AFolder, FTags);
 end;
 
 end.

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointList.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests;
 
 // Tests des Haltepunktfensters ohne IDE (#863): Suche über Datei, Methode,
 // Bedingung und Etikett, Filterchips, Gruppierung nach Etikett, Datei und
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.BreakpointList;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
 
 type
   [TestFixture]
@@ -49,7 +49,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Tests.DebugLogic;
 
 const
   cKunde = 'C:\App\Kunde.pas';

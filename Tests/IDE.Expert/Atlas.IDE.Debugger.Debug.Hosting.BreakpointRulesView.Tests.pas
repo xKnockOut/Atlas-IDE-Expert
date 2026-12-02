@@ -30,8 +30,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
+  Atlas.Tests.DebugLogic;
 
 function Rule: TAtlasBreakpointRule;
 begin

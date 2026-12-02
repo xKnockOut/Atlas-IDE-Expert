@@ -29,7 +29,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -100,7 +100,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeBreakpointCheck.TListener }
 
@@ -183,10 +184,10 @@ begin
   end;
   try
     SyncOpenFiles(mSession, ASpots);
-    mAnswer := mSession.RunCommand(TAtlasBreakpointCheck.cCommand, TAtlasBreakpointCheck.Arguments(ASpots),
+    mAnswer := mSession.RunCommand(cAtlasBreakpointCheckCommand, TAtlasDebugBreakpointCheckSlot.Get.Arguments(ASpots),
       cTimeoutMs);
     try
-      Result := TAtlasBreakpointCheck.ReadAnswer(mAnswer, ASpots, mServer);
+      Result := TAtlasDebugBreakpointCheckSlot.Get.ReadAnswer(mAnswer, ASpots, mServer);
     finally
       mAnswer.Free;
     end;
@@ -199,7 +200,7 @@ begin
   end;
   if Result then
   begin
-    AProblems := TAtlasBreakpointCheck.Sorted(mServer + ProjectProblems(AProject, ASpots));
+    AProblems := TAtlasDebugBreakpointCheckSlot.Get.Sorted(mServer + ProjectProblems(AProject, ASpots));
     FLastProblems := AProblems;
   end;
 end;
@@ -280,10 +281,11 @@ begin
   mFolder := ExtractFilePath(AProject.FileName);
   for mSpot in ASpots do
   begin
-    if TAtlasBreakpointCheck.NotInProject(mSpot.FileName, mFolder, AProject.FindModuleInfo(mSpot.FileName) <> nil,
+    if TAtlasDebugBreakpointCheckSlot.Get.NotInProject(mSpot.FileName, mFolder,
+      AProject.FindModuleInfo(mSpot.FileName) <> nil,
       InOtherProject(AProject, mSpot.FileName)) then
     begin
-      Result := Result + [TAtlasBreakpointCheck.NotInProjectProblem(mSpot)];
+      Result := Result + [TAtlasDebugBreakpointCheckSlot.Get.NotInProjectProblem(mSpot)];
     end;
   end;
 end;

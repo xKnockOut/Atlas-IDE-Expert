@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
 
 // Haltepunktfenster (#863), IDE-Seite: liest die Quelltext-Haltepunkte der IDE
-// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.BreakpointList),
+// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel),
 // ergänzt Methode (Atlas.Plugin.Editor.MethodToggle über den Text aus Puffer oder
 // Platte), Trefferzahl dieser Sitzung und Etiketten
 // (Atlas.IDE.Debugger.Debug.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
@@ -45,10 +45,10 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Editor.MethodToggle,
-  Atlas.IDE.Debugger.Debug.BreakpointList,
-  Atlas.IDE.Debugger.Debug.BreakpointTags,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
@@ -64,7 +64,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cRefreshMs = 150;
@@ -101,7 +102,7 @@ var
   GMessage: TProc<string>;
   GListener: IAtlasDebugListener;
   GHits: TAtlasBreakpointHits;
-  GTags: TAtlasBreakpointTags;
+  GTags: IAtlasBreakpointTagStore;
   GTimer: TTimer;
   GTicker: TTicker;
   GUndo: TArray<TDeleted>;
@@ -109,6 +110,23 @@ var
 function TagFolder: string;
 begin
   Result := TPath.Combine(GetEnvironmentVariable(cLocalAppData), cAtlasFolder);
+end;
+
+function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+begin
+  if GTags = nil then
+  begin
+    Exit(nil);
+  end;
+  Result := GTags.TagsOf(AProject, AFileName, ALine);
+end;
+
+procedure SaveTags;
+begin
+  if GTags <> nil then
+  begin
+    GTags.Save(TagFolder);
+  end;
 end;
 
 function ProjectOf(const AFileName: string): string;
@@ -208,7 +226,7 @@ begin
   begin
     Result.Hits := GHits.Count(Result.FileName, Result.Line);
   end;
-  Result.Tags := GTags.TagsOf(ProjectOf(Result.FileName), Result.FileName, Result.Line);
+  Result.Tags := TagsOf(ProjectOf(Result.FileName), Result.FileName, Result.Line);
   // Satz (#586): Sätze des Projekts, in denen die Stelle steht.
   Result.SetName := string.Join(', ', TAtlasIdeBreakpointSets.SetNamesAt(Result.FileName, Result.Line - 1));
   // Greift nicht (#577): Befund der letzten Prüfung.
@@ -252,6 +270,10 @@ end;
 
 function KnownTags: TArray<string>;
 begin
+  if GTags = nil then
+  begin
+    Exit(nil);
+  end;
   Result := GTags.AllTags(TAtlasIdeFiles.ActiveProjectFile);
 end;
 
@@ -296,7 +318,7 @@ begin
   Result.PassCount := ABreakpoint.PassCount;
   Result.Group := ABreakpoint.GroupName;
   Result.Enabled := ABreakpoint.Enabled;
-  Result.Tags := GTags.TagsOf(Result.Project, ARow.FileName, ARow.Line);
+  Result.Tags := TagsOf(Result.Project, ARow.FileName, ARow.Line);
 end;
 
 procedure DeleteRows(const ARows: TArray<TAtlasBreakpointRow>);
@@ -320,14 +342,17 @@ begin
     begin
       mEntry := Remember(mBreakpoint, mRow);
       mServices.RemoveBreakpoint(mBreakpoint);
-      GTags.Forget(mEntry.Project, mEntry.FileName, mEntry.Line);
+      if GTags <> nil then
+      begin
+        GTags.Forget(mEntry.Project, mEntry.FileName, mEntry.Line);
+      end;
       mDeleted := mDeleted + [mEntry];
     end;
   end;
   if Length(mDeleted) > 0 then
   begin
     GUndo := mDeleted;
-    TAtlasBreakpointTags.Save(TagFolder, GTags);
+    SaveTags;
   end;
   Refresh;
 end;
@@ -345,7 +370,10 @@ begin
   mBreakpoint.PassCount := AEntry.PassCount;
   mBreakpoint.GroupName := AEntry.Group;
   mBreakpoint.Enabled := AEntry.Enabled;
-  GTags.SetTags(AEntry.Project, AEntry.FileName, AEntry.Line, AEntry.Tags);
+  if GTags <> nil then
+  begin
+    GTags.SetTags(AEntry.Project, AEntry.FileName, AEntry.Line, AEntry.Tags);
+  end;
 end;
 
 procedure UndoDelete;
@@ -357,7 +385,7 @@ begin
     Restore(mEntry);
   end;
   GUndo := nil;
-  TAtlasBreakpointTags.Save(TagFolder, GTags);
+  SaveTags;
   Refresh;
 end;
 
@@ -390,6 +418,10 @@ var
   mRow: TAtlasBreakpointRow;
   mProject: string;
 begin
+  if GTags = nil then
+  begin
+    Exit;
+  end;
   for mRow in ARows do
   begin
     mProject := ProjectOf(mRow.FileName);
@@ -402,7 +434,7 @@ begin
       GTags.RemoveTag(mProject, mRow.FileName, mRow.Line, ATag);
     end;
   end;
-  TAtlasBreakpointTags.Save(TagFolder, GTags);
+  SaveTags;
   Refresh;
 end;
 
@@ -499,7 +531,7 @@ begin
   begin
     Exit;
   end;
-  GTags := TAtlasBreakpointTags.Load(TagFolder);
+  GTags := TAtlasDebugBreakpointTagsSlot.Get.Load(TagFolder);
   GHits := TAtlasBreakpointHits.Create;
   GTicker := TTicker.Create;
   GTimer := TTimer.Create(nil);
@@ -522,7 +554,7 @@ begin
   FreeAndNil(GTimer);
   FreeAndNil(GTicker);
   FreeAndNil(GHits);
-  GTags := TAtlasBreakpointTags.Empty;
+  GTags := nil;
   GUndo := nil;
 end;
 

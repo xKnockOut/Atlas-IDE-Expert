@@ -38,7 +38,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.AssistantControl,
   Atlas.Plugin.DebugControl.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;

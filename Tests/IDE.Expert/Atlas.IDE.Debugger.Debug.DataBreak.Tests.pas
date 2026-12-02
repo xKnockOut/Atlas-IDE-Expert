@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.DataBreak;
+  Atlas.IDE.Debugger.Debug.DataBreak,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
 type
   [TestFixture]

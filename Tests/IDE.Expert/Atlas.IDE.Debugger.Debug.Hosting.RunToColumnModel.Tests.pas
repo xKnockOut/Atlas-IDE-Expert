@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.RunToColumnFlow.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests;
 
 // Tests für die Entscheidungen der Spalte „Bis hier ausführen“ außerhalb der Codezeilen (#851, #1967): Spalte, Lesen
 // des Texts, Zeile unter der Maus, Tooltip und ▶; ohne IDE.
@@ -27,7 +27,8 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.RunToColumnFlow;
+  Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
+  Atlas.Tests.DebugLogic;
 
 function Row(const AFileName: string; ALine, ATopRow: Integer): TAtlasRunToRow;
 begin

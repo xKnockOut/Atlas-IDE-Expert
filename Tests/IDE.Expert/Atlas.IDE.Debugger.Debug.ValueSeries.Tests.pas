@@ -49,6 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.ValueSeries;
 
 function Point(AAtMs: Int64; const AThread, AText: string): TAtlasValuePoint;
@@ -113,26 +114,26 @@ procedure TAtlasValueSeriesTests.ExtractValueFromMessage;
 var
   mValue: string;
 begin
-  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpointTemplate.Parse('Offen: {FOffen.Count}'), 'Offen: 48',
+  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpoints.Parse('Offen: {FOffen.Count}'), 'Offen: 48',
     mValue));
   Assert.AreEqual('48', mValue);
-  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpointTemplate.Parse('Dauer {Ms:0.0} ms'), 'Dauer 12,5 ms',
+  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpoints.Parse('Dauer {Ms:0.0} ms'), 'Dauer 12,5 ms',
     mValue));
   Assert.AreEqual('12,5', mValue);
-  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpointTemplate.Parse('{X}'), '-3', mValue));
+  Assert.IsTrue(TAtlasLogpointValue.Extract(TAtlasLogpoints.Parse('{X}'), '-3', mValue));
   Assert.AreEqual('-3', mValue);
-  Assert.IsFalse(TAtlasLogpointValue.Extract(TAtlasLogpointTemplate.Parse('Offen: {X}'), 'Zu: 3', mValue));
+  Assert.IsFalse(TAtlasLogpointValue.Extract(TAtlasLogpoints.Parse('Offen: {X}'), 'Zu: 3', mValue));
 end;
 
 procedure TAtlasValueSeriesTests.ExtractNeedsSinglePlaceholder;
 var
   mValue: string;
 begin
-  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpointTemplate.Parse('nur Text')));
-  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpointTemplate.Parse('{A} und {B}')));
-  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpointTemplate.Parse('kaputt {A')));
-  Assert.IsTrue(TAtlasLogpointValue.CanRecord(TAtlasLogpointTemplate.Parse('Wert {A}')));
-  Assert.IsFalse(TAtlasLogpointValue.Extract(TAtlasLogpointTemplate.Parse('{A} und {B}'), '1 und 2', mValue));
+  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpoints.Parse('nur Text')));
+  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpoints.Parse('{A} und {B}')));
+  Assert.IsFalse(TAtlasLogpointValue.CanRecord(TAtlasLogpoints.Parse('kaputt {A')));
+  Assert.IsTrue(TAtlasLogpointValue.CanRecord(TAtlasLogpoints.Parse('Wert {A}')));
+  Assert.IsFalse(TAtlasLogpointValue.Extract(TAtlasLogpoints.Parse('{A} und {B}'), '1 und 2', mValue));
 end;
 
 procedure TAtlasValueSeriesTests.PointFromLineOrGap;
@@ -140,7 +141,7 @@ var
   mTemplate: TAtlasLogpointTemplate;
   mPoint: TAtlasValuePoint;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse('Offen: {FOffen.Count}');
+  mTemplate := TAtlasLogpoints.Parse('Offen: {FOffen.Count}');
   Assert.IsTrue(TAtlasValuePoint.TryOf(mTemplate, 'Offen: 1.234,5', 1500, '7', 'Zeile', mPoint));
   Assert.IsFalse(mPoint.IsGap);
   Assert.AreEqual(Double(1234.5), mPoint.Value, 1E-9);

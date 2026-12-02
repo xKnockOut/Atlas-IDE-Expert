@@ -36,8 +36,9 @@ implementation
 uses
   System.SysUtils,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView,
+  Atlas.Tests.DebugLogic;
 
 function Problem(const AFileName: string; ALine: Integer; AReason: TAtlasBreakpointReason;
   const ADetail: string; ANextLine: Integer): TAtlasBreakpointProblem;

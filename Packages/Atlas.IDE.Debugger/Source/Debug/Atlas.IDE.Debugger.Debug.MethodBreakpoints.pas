@@ -12,76 +12,13 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasMethodHitReason = (Match, Override_, Implementation_);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasMethodHit = record
-    FileName: string;
-    Uri: string;
-    UnitName: string;
-    /// <summary>Umgebender Typ; '' bei freien Routinen.</summary>
-    Container: string;
-    Name: string;
-    Signature: string;
-    /// <summary>Erster ausführbarer Befehl (ab 0); -1 ohne Quelltext.</summary>
-    Line: Integer;
-    Reason: TAtlasMethodHitReason;
-    /// <summary>Bei Überschreibungen und Umsetzungen: der Treffer, über den sie dazukam.</summary>
-    Via: string;
-    function HasSource: Boolean;
-    /// <summary>TKunde.Speichere bzw. Routine.</summary>
-    function DisplayName: string;
-    /// <summary>Unit.TKunde.Speichere für Protokollzeilen.</summary>
-    function QualifiedName: string;
-    /// <summary>Wiedererkennung über Läufe: Unit, Typ, Name und Signatur, klein; hängt nicht an der Zeile.</summary>
-    function Key: string;
-  end;
-
-  TAtlasMethodHits = TArray<TAtlasMethodHit>;
-
-  TAtlasMethodQuery = record
-    Pattern: string;
-    Overrides: Boolean;
-    Overloads: Boolean;
-    class function Create(const APattern: string; AOverrides, AOverloads: Boolean): TAtlasMethodQuery; static;
-  end;
-
-  TAtlasMethodAnswer = record
-    Hits: TAtlasMethodHits;
-    Truncated: Boolean;
-    /// <summary>Meldung des Servers bei ungültigem Muster; '' sonst.</summary>
-    Error: string;
-  end;
-
-  TAtlasMethodGroup = record
-    Pattern: string;
-    Overrides: Boolean;
-    Overloads: Boolean;
-    /// <summary>Beim Debug-Start Haltepunkte für neue passende Methoden ergänzen.</summary>
-    Grow: Boolean;
-    /// <summary>Bedingung aller Haltepunkte der Gruppe; '' = immer.</summary>
-    Condition: string;
-    /// <summary>Nicht anhalten, nur eine Zeile ins Ereignisprotokoll schreiben.</summary>
-    LogOnly: Boolean;
-    /// <summary>Schlüssel (TAtlasMethodHit.Key) aller schon gesehenen Treffer.</summary>
-    Known: TArray<string>;
-    function Query: TAtlasMethodQuery;
-    function Knows(const AKey: string): Boolean;
-    /// <summary>Nimmt die Schlüssel von AHits zu Known dazu (ohne Doppelte).</summary>
-    procedure Learn(const AHits: TAtlasMethodHits);
-  end;
-
-  TAtlasMethodGroups = TArray<TAtlasMethodGroup>;
-
-  TAtlasUriToPath = reference to function(const AUri: string): string;
-
   TAtlasMethodBreakpoints = class
   public const
-    cCommand = 'atlas.server.methodBreakpoints';
+    cCommand = cAtlasMethodBreakpointsCommand;
   public
     /// <summary>JSON-Argumente [{"pattern", "overrides", "overloads"}] für Command.</summary>
     class function Arguments(const AQuery: TAtlasMethodQuery): string; static;
@@ -90,6 +27,8 @@ type
       out AAnswer: TAtlasMethodAnswer): Boolean; static;
     /// <summary>Treffer mit Quelltext, die AGroup noch nicht kennt (für „Mitwachsen“).</summary>
     class function NewHits(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): TAtlasMethodHits; static;
+    /// <summary>Nimmt die Schlüssel von AHits zu AGroup.Known dazu (ohne Doppelte).</summary>
+    class procedure Learn(var AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits); static;
     /// <summary>Zahl der Treffer mit Quelltext.</summary>
     class function WithSource(const AHits: TAtlasMethodHits): Integer; static;
     /// <summary>Name der Haltepunktgruppe in der IDE: das Muster selbst.</summary>
@@ -106,22 +45,25 @@ type
   end;
 
   /// <summary>Gruppen je Projekt (Schlüssel: Projektdatei ohne Groß-/Kleinschreibung); als JSON ablegbar.</summary>
-  TAtlasMethodGroupStore = class
+  TAtlasMethodGroupStore = class(TInterfacedObject, IAtlasMethodGroupStore)
   private
     FProjects: TArray<string>;
     FGroups: TArray<TAtlasMethodGroups>;
     function IndexOf(const AProject: string): Integer;
   public
-    /// <summary>Gruppen des Projekts in der Reihenfolge des Anlegens.</summary>
+    /// <inheritdoc/>
     function Groups(const AProject: string): TAtlasMethodGroups;
-    /// <summary>Gruppe mit dem Muster AGroup.Pattern anlegen oder ersetzen.</summary>
+    /// <inheritdoc/>
     procedure Put(const AProject: string; const AGroup: TAtlasMethodGroup);
-    /// <summary>Gruppe mit dem Muster APattern entfernen; False, wenn es keine gab.</summary>
+    /// <inheritdoc/>
     function Remove(const AProject, APattern: string): Boolean;
+    /// <inheritdoc/>
     function Find(const AProject, APattern: string; out AGroup: TAtlasMethodGroup): Boolean;
+    /// <summary>Alle Gruppen aller Projekte entfernen.</summary>
     procedure Clear;
-    /// <summary>Inhalt aus AText; False bei fremdem Format (der Inhalt bleibt dann leer).</summary>
+    /// <inheritdoc/>
     function Parse(const AText: string): Boolean;
+    /// <inheritdoc/>
     function ToText: string;
   end;
 
@@ -134,80 +76,20 @@ uses
 const
   cReasonNames: array[TAtlasMethodHitReason] of string = ('match', 'override', 'implementation');
 
-{ TAtlasMethodHit }
+{ TAtlasMethodBreakpoints }
 
-function TAtlasMethodHit.HasSource: Boolean;
-begin
-  Result := Line >= 0;
-end;
-
-function TAtlasMethodHit.DisplayName: string;
-begin
-  Result := Name;
-  if Container <> '' then
-  begin
-    Result := Container + '.' + Name;
-  end;
-end;
-
-function TAtlasMethodHit.QualifiedName: string;
-begin
-  Result := DisplayName;
-  if UnitName <> '' then
-  begin
-    Result := UnitName + '.' + Result;
-  end;
-end;
-
-function TAtlasMethodHit.Key: string;
-begin
-  Result := LowerCase(QualifiedName + '|' + Signature.Replace(' ', ''));
-end;
-
-{ TAtlasMethodQuery }
-
-class function TAtlasMethodQuery.Create(const APattern: string; AOverrides, AOverloads: Boolean): TAtlasMethodQuery;
-begin
-  Result.Pattern := APattern;
-  Result.Overrides := AOverrides;
-  Result.Overloads := AOverloads;
-end;
-
-{ TAtlasMethodGroup }
-
-function TAtlasMethodGroup.Query: TAtlasMethodQuery;
-begin
-  Result := TAtlasMethodQuery.Create(Pattern, Overrides, Overloads);
-end;
-
-function TAtlasMethodGroup.Knows(const AKey: string): Boolean;
-var
-  mKey: string;
-begin
-  for mKey in Known do
-  begin
-    if mKey = AKey then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-procedure TAtlasMethodGroup.Learn(const AHits: TAtlasMethodHits);
+class procedure TAtlasMethodBreakpoints.Learn(var AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits);
 var
   mHit: TAtlasMethodHit;
 begin
   for mHit in AHits do
   begin
-    if not Knows(mHit.Key) then
+    if not AGroup.Knows(mHit.Key) then
     begin
-      Known := Known + [mHit.Key];
+      AGroup.Known := AGroup.Known + [mHit.Key];
     end;
   end;
 end;
-
-{ TAtlasMethodBreakpoints }
 
 class function TAtlasMethodBreakpoints.Arguments(const AQuery: TAtlasMethodQuery): string;
 var

@@ -11,7 +11,7 @@
 //   %LOCALAPPDATA%\Atlas\debug-runto.json; nach einem Absturz der IDE setzt
 //   Atlas es beim nächsten Start einer Debug-Sitzung zurück.
 // - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe
-//   Atlas.Einmalig (TAtlasRunTo.cOnceGroup); hält das Programm an ihm, entfernt
+//   Atlas.Einmalig (cAtlasRunToOnceGroup); hält das Programm an ihm, entfernt
 //   Atlas ihn. Geht auch, wenn kein Programm läuft.
 // - Zeile: die des letzten Rechtsklicks in den Rand (TAtlasIdeGutterMarks),
 //   sonst die Cursorzeile. Zeilen ohne ausführbaren Code lehnt Atlas ab.
@@ -23,7 +23,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.RunTo,
+  Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -91,7 +91,8 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeRunTo.TListener }
 
@@ -124,7 +125,7 @@ begin
     if FState.Active then
     begin
       ForceDirectories(ExtractFileDir(StateFile));
-      TAtlasDataFile.Write(StateFile, TAtlasRunTo.ToJson(FState));
+      TAtlasDataFile.Write(StateFile, TAtlasDebugRunToSlot.Get.ToJson(FState));
     end
     else if TFile.Exists(StateFile) then
     begin
@@ -141,7 +142,7 @@ class procedure TAtlasIdeRunTo.LoadState;
 var
   mText: string;
 begin
-  if TAtlasDataFile.TryRead(StateFile, mText) and TAtlasRunTo.Parse(mText, FState) then
+  if TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugRunToSlot.Get.Parse(mText, FState) then
   begin
     Restore;
   end;
@@ -170,7 +171,7 @@ begin
     Exit;
   end;
   mBreakpoints := [TAtlasIdeBreakpoints.Find(mFileName, mLine)];
-  if (mBreakpoints[0] <> nil) and SameText(mBreakpoints[0].GroupName, TAtlasRunTo.cOnceGroup) then
+  if (mBreakpoints[0] <> nil) and SameText(mBreakpoints[0].GroupName, cAtlasRunToOnceGroup) then
   begin
     TAtlasIdeBreakpoints.RemoveAll(mBreakpoints);
     FMessage.Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.RunToOnceRemoved, [ExtractFileName(mFileName),
@@ -249,7 +250,7 @@ var
   mState: TAtlasBreakpointState;
   mBreakpoint: IOTABreakpoint;
 begin
-  for mState in TAtlasRunTo.ToDisable(SourceStates, AState.FileName, AState.Line) do
+  for mState in TAtlasDebugRunToSlot.Get.ToDisable(SourceStates, AState.FileName, AState.Line) do
   begin
     mBreakpoint := TAtlasIdeBreakpoints.Find(mState.FileName, mState.Line);
     if mBreakpoint <> nil then
@@ -298,7 +299,7 @@ class function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer):
 var
   mText: string;
 begin
-  Result := TAtlasIdeFiles.SourceText(AFileName, mText) and TAtlasRunTo.CodeLine(mText, ALine);
+  Result := TAtlasIdeFiles.SourceText(AFileName, mText) and TAtlasDebugRunToSlot.Get.CodeLine(mText, ALine);
 end;
 
 class procedure TAtlasIdeRunTo.RunToLine(const AFileName: string; ALine: Integer; ASkip: Boolean);
@@ -364,7 +365,7 @@ begin
     TAtlasIdeBreakpoints.RemoveAll(mTarget);
     FState.Created := False;
   end;
-  FState.Changed := TAtlasRunTo.Without(FState.Changed, mDone);
+  FState.Changed := TAtlasDebugRunToSlot.Get.Without(FState.Changed, mDone);
   // Was sich noch nicht finden lässt (Haltepunkte der IDE noch nicht geladen), bleibt für den nächsten Versuch.
   if (FState.Changed = nil) and not FState.Created then
   begin
@@ -425,7 +426,7 @@ begin
   begin
     FMessage.Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.RunToNoCode, [mLine + 1]));
   end
-  else if TAtlasIdeBreakpoints.Add(mFileName, mLine, TAtlasRunTo.cOnceGroup) = nil then
+  else if TAtlasIdeBreakpoints.Add(mFileName, mLine, cAtlasRunToOnceGroup) = nil then
   begin
     FMessage.Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.RunToNoBreakpoint, [mLine + 1]));
   end

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointList;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
 
 // Haltepunktfenster (#863), ohne VCL und Open Tools API: Zeilen, Suche,
 // Filterchips, Gruppierung, Trefferzahlen und Spaltenanordnung.

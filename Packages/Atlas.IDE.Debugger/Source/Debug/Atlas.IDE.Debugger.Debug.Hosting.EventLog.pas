@@ -25,7 +25,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.EventLog,
-  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
@@ -66,7 +66,7 @@ type
     FTicker: TTicker;
     FStartTick: UInt64;
     FDirty: Boolean;
-    FMerger: TAtlasLogpointMerger;
+    FMerger: IAtlasLogpointMerger;
     class procedure Poll; static;
     /// <summary>Logpunkt-Zeilen zusammenführen; True, wenn die Zeile auf ihren Wert wartet (nicht anfügen).
     /// </summary>
@@ -114,7 +114,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cFiltersWhat = 'Event log filters';
@@ -295,8 +296,7 @@ begin
   mPrefix := TAtlasSettings.Current.DebugLogpointPrefix;
   if TAtlasEventLogFlow.NeedsMerger(FMerger, mPrefix) then
   begin
-    FreeAndNil(FMerger);
-    FMerger := TAtlasLogpointMerger.Create(mPrefix);
+    FMerger := TAtlasDebugLogpointSlot.Get.NewMerger(mPrefix);
   end;
   case TAtlasEventLogFlow.LogpointStep(FMerger, AKind, AText, mOutput) of
     TAtlasLogpointStep.Merged:
@@ -491,7 +491,7 @@ begin
   FreeAndNil(GMirror);
   FreeAndNil(FFilters);
   FreeAndNil(FLog);
-  FreeAndNil(FMerger);
+  FMerger := nil;
   FServices := Default(TAtlasEventLogServices);
 end;
 

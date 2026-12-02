@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsView,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu,
@@ -49,7 +49,7 @@ type
     FSession: TAtlasMethodBreakpointSessionFunc;
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
-    FStore: TAtlasMethodGroupStore;
+    FStore: IAtlasMethodGroupStore;
     FStoreKept: Boolean;
     FLastGroup: TAtlasMethodGroup;
     FListMenu: TAtlasIdeBreakpointListMenu;
@@ -100,7 +100,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeMethodBreakpoints.TListener }
 
@@ -170,7 +171,8 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasMethodBreakpoints.StartPattern(TAtlasEvalText.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine,
+  Result := TAtlasDebugMethodBreakpointsSlot.Get.StartPattern(TAtlasEvalText.ExpressionAt(mLine,
+    TLspSession.ColumnToIndex(mLine,
     mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer))), mLine);
 end;
 
@@ -230,7 +232,7 @@ begin
     end;
     // Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist (Add liefert nil).
     mBreakpoint := TAtlasIdeBreakpoints.Add(mHit.FileName, mHit.Line,
-      TAtlasMethodBreakpoints.GroupName(AGroup.Pattern));
+      TAtlasDebugMethodBreakpointsSlot.Get.GroupName(AGroup.Pattern));
     if mBreakpoint = nil then
     begin
       Continue;
@@ -270,7 +272,7 @@ begin
   begin
     Exit;
   end;
-  mName := TAtlasMethodBreakpoints.GroupName(APattern);
+  mName := TAtlasDebugMethodBreakpointsSlot.Get.GroupName(APattern);
   // Höchstens alle Haltepunkte; am Ende auf die gefundenen kürzen.
   SetLength(Result, mServices.SourceBkptCount);
   mCount := 0;
@@ -337,10 +339,11 @@ begin
     Exit;
   end;
   try
-    mAnswer := mSession.RunCommand(TAtlasMethodBreakpoints.cCommand, TAtlasMethodBreakpoints.Arguments(AQuery),
+    mAnswer := mSession.RunCommand(cAtlasMethodBreakpointsCommand,
+      TAtlasDebugMethodBreakpointsSlot.Get.Arguments(AQuery),
       ATimeoutMs);
     try
-      Result := TAtlasMethodBreakpoints.ReadAnswer(mAnswer, UriToPathFunc(), AAnswer);
+      Result := TAtlasDebugMethodBreakpointsSlot.Get.ReadAnswer(mAnswer, UriToPathFunc(), AAnswer);
     finally
       mAnswer.Free;
     end;
@@ -404,13 +407,13 @@ begin
     begin
       Continue;
     end;
-    mNew := TAtlasMethodBreakpoints.NewHits(mGroup, mAnswer.Hits);
+    mNew := TAtlasDebugMethodBreakpointsSlot.Get.NewHits(mGroup, mAnswer.Hits);
     if mNew = nil then
     begin
       Continue;
     end;
     Place(mGroup, mNew);
-    mGroup.Learn(mNew);
+    TAtlasDebugMethodBreakpointsSlot.Get.Learn(mGroup, mNew);
     FStore.Put(AProject, mGroup);
     mChanged := True;
     FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsGrown, [Length(mNew),
@@ -459,7 +462,7 @@ begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FStore = nil then
   begin
-    FStore := TAtlasMethodGroupStore.Create;
+    FStore := TAtlasDebugMethodBreakpointsSlot.Get.NewStore();
     LoadStore;
   end;
   if FListener = nil then
@@ -485,7 +488,7 @@ begin
   FListener := nil;
   FSession := nil;
   FMessage.Clear;
-  FreeAndNil(FStore);
+  FStore := nil;
   FLastGroup := Default(TAtlasMethodGroup);
 end;
 
@@ -522,7 +525,7 @@ begin
   end;
   FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsCreated, [Place(mGroup,
     mSelected),
-    TAtlasMethodBreakpoints.GroupName(mGroup.Pattern)]));
+    TAtlasDebugMethodBreakpointsSlot.Get.GroupName(mGroup.Pattern)]));
   FLastGroup := mGroup;
   FLastGroup.Known := nil;
   if mProject <> '' then
