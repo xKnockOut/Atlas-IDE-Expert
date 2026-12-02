@@ -99,6 +99,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Projects.Context,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Services;
 
@@ -657,6 +658,24 @@ end;
 
 /// <summary>Dienste von Base für die Steuerung: bereiter KI-Anbieter (#2462), Dateien und Projekte der
 /// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base).</summary>
+/// <summary>Version des aktiven Projekts in der aktiven Konfiguration und Plattform; '' ohne.</summary>
+function ProjectVersion: string;
+var
+  mModules: IOTAModuleServices;
+  mProject: IOTAProject;
+begin
+  Result := '';
+  mProject := nil;
+  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    mProject := mModules.GetActiveProject;
+  end;
+  if mProject <> nil then
+  begin
+    Result := TAtlasIdeProjectContext.Version(mProject, mProject.CurrentConfiguration, mProject.CurrentPlatform);
+  end;
+end;
+
 function Services: TAtlasTrackerServices;
 begin
   Result := Default(TAtlasTrackerServices);
@@ -696,6 +715,11 @@ begin
     function: IAtlasVcsDialogs
     begin
       Result := TAtlasIdeVcs.Dialogs;
+    end;
+  Result.ProjectVersion :=
+    function: string
+    begin
+      Result := ProjectVersion;
     end;
 end;
 

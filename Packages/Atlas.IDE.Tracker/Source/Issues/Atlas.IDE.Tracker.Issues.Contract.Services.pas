@@ -23,6 +23,9 @@ type
     /// Aufruf aus jedem Thread.</summary>
     Vcs: TFunc<IAtlasVcsService>;
     VcsDialogs: TFunc<IAtlasVcsDialogs>;
+    /// <summary>Version des aktiven Projekts in der aktiven Konfiguration und Plattform (#1278, Platzhalter
+    /// {version}); '' ohne Projekt oder Versionsinformationen. Hauptthread.</summary>
+    ProjectVersion: TFunc<string>;
   end;
 
 implementation

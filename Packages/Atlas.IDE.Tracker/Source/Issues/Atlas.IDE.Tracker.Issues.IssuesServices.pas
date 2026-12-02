@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
-  Atlas.IDE.Tracker.Issues.Hosting.CommentAssist,
+  Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IssuesTracking,

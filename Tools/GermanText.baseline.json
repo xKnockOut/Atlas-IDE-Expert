@@ -107,7 +107,7 @@
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IdeAttach.pas": 2,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.BoardLoad.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.BoardMove.pas": 1,
-  "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.CommentAssist.pas": 2,
+  "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IdeCommentAssist.pas": 2,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IssueDevelopment.pas": 2,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IssueChecklists.pas": 3,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IssueContext.pas": 1,

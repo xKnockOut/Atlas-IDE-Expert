@@ -227,7 +227,7 @@ contains
   Atlas.IDE.Tracker.Issues.IdePaletteSearch in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas',
   Atlas.IDE.Tracker.Adapters.PaletteSearch in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas',
   Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas',
-  Atlas.IDE.Tracker.Issues.Hosting.CommentAssist in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CommentAssist.pas',
+  Atlas.IDE.Tracker.Issues.IdeCommentAssist in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeCommentAssist.pas',
   Atlas.IDE.Tracker.Adapters.CommentAssist in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.CommentAssist.pas',
   Atlas.IDE.Tracker.Issues.Notify in 'Source\Issues\Atlas.IDE.Tracker.Issues.Notify.pas',
   Atlas.IDE.Tracker.Issues.NoticeText in 'Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas',

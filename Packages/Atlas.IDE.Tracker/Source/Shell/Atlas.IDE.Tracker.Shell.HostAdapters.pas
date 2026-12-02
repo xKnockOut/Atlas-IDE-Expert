@@ -11,7 +11,7 @@ interface
 uses
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.Hosting.CommentAssist,
+  Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.Review,
   Atlas.IDE.Tracker.Issues.IdeTestResults,

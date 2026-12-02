@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.CommentAssist;
+﻿unit Atlas.IDE.Tracker.Issues.IdeCommentAssist;
 
 // Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
 // bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist über den
@@ -10,9 +10,9 @@
 // - Issues für "#…" bzw. "ATL-…": wie die Befehlspalette (#1270, Search bzw.
 //   Lookup); "ATL-" ohne Text zeigt die zuletzt geöffneten ohne Netz.
 // - Platzhalter: {issue} = Kennung, {branch}/{commit} aus der
-//   Versionsverwaltung des Projektordners (TAtlasIdeVcs.Run im Hintergrund),
+//   Versionsverwaltung des Projektordners (TAtlasTrackerVcs.Run im Hintergrund),
 //   {version} aus den Versionsinformationen des aktiven Projekts
-//   (TAtlasIdeProjectContext.Version von Base, aktive Konfiguration und Plattform).
+//   (Dienst ProjectVersion der Shell, aktive Konfiguration und Plattform).
 // - Entwürfe in <Zwischenspeicher>\drafts.json (TAtlasCommentDrafts); die
 //   Datei liest der Dienst einmal und schreibt sie bei jeder Änderung atomar.
 // - Eine neue Anfrage derselben Art ersetzt die alte, Cancel verwirft alle;
@@ -152,7 +152,6 @@ uses
   Winapi.Windows,
   System.IOUtils,
   System.DateUtils,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -160,9 +159,10 @@ uses
   Atlas.IDE.Tracker.Issues.CommentPlan,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Projects.Context,
-  Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.Contract.Services,
+  Atlas.IDE.Tracker.Issues.Vcs,
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeCommentService }
 
@@ -516,21 +516,15 @@ end;
 
 function TAtlasIdeCommentAssist.VersionValue: string;
 var
-  mModules: IOTAModuleServices;
-  mProject: IOTAProject;
+  mServices: TAtlasTrackerServices;
 begin
   // Version des aktiven Projekts in der aktiven Konfiguration und Plattform; '' ohne Versionsinformationen.
   Result := '';
-  mProject := nil;
-  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  mServices := TAtlasTrackerViews.Services;
+  if Assigned(mServices.ProjectVersion) then
   begin
-    mProject := mModules.GetActiveProject;
+    Result := mServices.ProjectVersion();
   end;
-  if mProject = nil then
-  begin
-    Exit;
-  end;
-  Result := TAtlasIdeProjectContext.Version(mProject, mProject.CurrentConfiguration, mProject.CurrentPlatform);
 end;
 
 function TAtlasIdeCommentAssist.Target: TAtlasTrackerTarget;
@@ -616,7 +610,8 @@ end;
 
 function TAtlasIdeCommentAssist.Snippets: TArray<TAtlasCommentSnippet>;
 begin
-  Result := TAtlasCommentSnippets.Read(TAtlasSettings.Current.IssuesCommentSnippets, TAtlasWorkflowStrings.English);
+  Result := TAtlasCommentSnippets.Read(TAtlasSettings.Current.IssuesCommentSnippets,
+    TAtlasStrings.Language = TAtlasLanguage.English);
 end;
 
 procedure TAtlasIdeCommentAssist.FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);
@@ -718,13 +713,13 @@ begin
   mFolder := FService.ProjectFolder;
   mKeep := Self;
   mOwner := Self;
-  if (mFolder = '') or not TAtlasIdeVcs.Run(
+  if (mFolder = '') or not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mFolder, TAtlasIdeCommentService.cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeCommentService.cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
         mValues := TAtlasCommentValues.Create(mValues.Issue, mHead.Branch, mHead.ShortRevision(mVcs.Kind),
