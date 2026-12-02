@@ -36,10 +36,12 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Editor.Adapters.Sources,
   Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
+  Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Adapters.StickyHeader,
   Atlas.IDE.Editor.Adapters.ToolbarCustomizer,
   Atlas.IDE.Editor.Adapters.Expression,
@@ -128,6 +130,12 @@ begin
     procedure(const AActions: TArray<TLspCodeAction>)
     begin
       TAtlasIdeEditorCommands.OfferActions(AActions);
+    end;
+  // Code Lens zur Testunit (#189).
+  Result.NewTestUnitLens :=
+    function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
+    begin
+      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun);
     end;
 end;
 

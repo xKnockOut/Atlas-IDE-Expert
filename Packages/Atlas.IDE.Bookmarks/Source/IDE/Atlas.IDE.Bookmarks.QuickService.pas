@@ -55,6 +55,9 @@ type
     /// <summary>„Namen geben …“: macht den ersten Marker der Zeile zu einem benannten Lesezeichen (#622).</summary>
     class procedure ColumnName(const AFileName: string; ALine: Integer); static;
     class procedure ColumnRemove(const AFileName: string; ALine: Integer); static;
+    /// <summary>„Gehe zu Zeile …“: fragt eine Zeile von AFileName (Vorschlag ALine, 0-basiert) und springt hin.
+    /// </summary>
+    class procedure ColumnGoToLine(const AFileName: string; ALine: Integer); static;
     class procedure ColumnRemoveFile(const AFileName: string); static;
     /// <summary>IDE-Lesezeichen 1–9 von AFileName einmal je Sitzung übernehmen und dort entfernen
     /// (bookmarks.quick.importIde); AFileName muss die Datei im oberen Editor sein.</summary>
@@ -424,6 +427,24 @@ begin
     Exit;
   end;
   TAtlasIdeBookmarks.Commit(mCurrent, TAtlasQuickBookmarks.RemoveAt(mCurrent, AFileName, ALine) > 0, '');
+end;
+
+class procedure TAtlasIdeQuickBookmarks.ColumnGoToLine(const AFileName: string; ALine: Integer);
+var
+  mView: IOTAEditView;
+  mLineCount, mTarget: Integer;
+begin
+  mView := TAtlasEditorBuffer.TopView;
+  if (mView = nil) or (mView.Buffer = nil) or not SameFileName(mView.Buffer.FileName, AFileName) then
+  begin
+    Exit;
+  end;
+  mLineCount := mView.Buffer.GetLinesInBuffer;
+  if (mLineCount > 0) and TAtlasBookmarkDialog.ExecuteLine(ALine, mLineCount, mTarget) then
+  begin
+    // Wie die Sprünge zu Lesezeichen: der Navigationsverlauf (#504) nimmt ihn auf.
+    TAtlasIdeResults.Open(AFileName, mTarget, 0);
+  end;
 end;
 
 class procedure TAtlasIdeQuickBookmarks.ColumnRemoveFile(const AFileName: string);

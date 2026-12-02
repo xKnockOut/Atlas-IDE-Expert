@@ -23,7 +23,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Contract.Requests,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Text.AssistantOrigin,
   Atlas.Core.Assistants.Activity,
   Atlas.Core.Assistants.InboxPace,
