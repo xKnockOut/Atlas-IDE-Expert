@@ -35,26 +35,26 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>False, wenn es den Eintrag schon gibt, der Ausdruck leer ist oder das Projekt voll ist.</summary>
+    /// <inheritdoc/>
     function Add(const APin: TAtlasDebugPin): Boolean;
     function Remove(const APin: TAtlasDebugPin): Boolean;
-    /// <summary>Einträge von AProject in AFileName, nach Zeile und Reihenfolge des Anheftens.</summary>
+    /// <inheritdoc/>
     function InFile(const AProject, AFileName: string): TAtlasDebugPinList;
-    /// <summary>Alle Einträge von AProject in der Reihenfolge des Anheftens.</summary>
+    /// <inheritdoc/>
     function All(const AProject: string): TAtlasDebugPinList;
     function Count: Integer;
     function ToText: string;
-    /// <summary>Liest ToText; False bei kaputtem Text (dann bleibt die Liste leer).</summary>
+    /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
-    /// <summary>Neuer Halt: die Werte des vorigen merken, die aktuellen verwerfen.</summary>
+    /// <inheritdoc/>
     procedure NewStop;
-    /// <summary>Ende der Sitzung: alle Werte vergessen.</summary>
+    /// <inheritdoc/>
     procedure EndSession;
-    /// <summary>Wert von APin bei diesem Halt; AOk False = nicht auswertbar.</summary>
+    /// <inheritdoc/>
     procedure Put(const APin: TAtlasDebugPin; const AText: string; AOk: Boolean);
-    /// <summary>Anzeige von APin: Name = Ausdruck, Text = Wert bzw. '' solange ausstehend.</summary>
+    /// <inheritdoc/>
     function ValueOf(const APin: TAtlasDebugPin): TAtlasInlineValueItem;
-    /// <summary>Hat APin bei diesem Halt schon einen Wert (oder einen Fehler)?</summary>
+    /// <inheritdoc/>
     function Evaluated(const APin: TAtlasDebugPin): Boolean;
   end;
 

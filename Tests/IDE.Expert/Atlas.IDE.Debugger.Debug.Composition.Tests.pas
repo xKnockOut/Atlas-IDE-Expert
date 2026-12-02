@@ -252,7 +252,8 @@ begin
   Assert.AreEqual('', mChanges.Observe('X', '1'));
   mTree := TAtlasDebugHoverTreeSlot.Get.NewTree(mChanges);
   mTree.MaxChildren := 5;
-  Assert.AreEqual(5, mTree.MaxChildren);
+  mTree.Bind('K', '(FA: 1)');
+  Assert.AreEqual(0, Integer(Length(mTree.Rows)));
   Assert.AreEqual(0, Integer(Length(TAtlasDebugHoverTreeSlot.Get.PropertiesOf(''))));
 end;
 

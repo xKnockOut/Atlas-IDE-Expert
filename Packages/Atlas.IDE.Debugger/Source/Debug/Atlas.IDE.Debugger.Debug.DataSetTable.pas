@@ -79,7 +79,7 @@ type
   end;
 
   {$SCOPEDENUMS ON}
-  /// <summary>Liest eine Seite in Schritten; Step bis Done.</summary>
+  /// <inheritdoc/>
   TAtlasDataSetReader = class(TInterfacedObject, IAtlasDataSetReader)
   private type
     TPhase = (Start, Rows, Restore, Finished);

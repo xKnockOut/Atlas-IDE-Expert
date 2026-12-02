@@ -53,20 +53,20 @@ type
     class function SetterCall(const AInfo: TAtlasEditInfo; const AValue: string): string; static;
   end;
 
-  /// <summary>Geänderte Werte seit dem Halt; der nächste Schritt leert die Liste.</summary>
+  /// <inheritdoc/>
   TAtlasEditChanges = class(TInterfacedObject, IAtlasEditChanges)
   private
     FItems: TArray<TAtlasEditChange>;
     function IndexOf(const AFileName, AExpression: string): Integer;
   public
     destructor Destroy; override;
-    /// <summary>Merkt die Änderung; bei wiederholter Änderung bleibt der erste alte Wert.</summary>
+    /// <inheritdoc/>
     procedure Add(const AChange: TAtlasEditChange);
     function Find(const AFileName, AExpression: string; out AChange: TAtlasEditChange): Boolean;
     procedure Remove(const AFileName, AExpression: string);
     procedure Clear;
     function Count: Integer;
-    /// <summary>Alle gemerkten Änderungen (zum Zeichnen).</summary>
+    /// <inheritdoc/>
     function Items: TAtlasEditChangeList;
   end;
 

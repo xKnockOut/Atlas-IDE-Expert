@@ -29,7 +29,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Werte früherer Halte je Kontext und Ausdruck (#895).</summary>
+  /// <inheritdoc/>
   TAtlasValueChanges = class(TInterfacedObject, IAtlasValueChanges)
   private
     FContext: string;
@@ -138,13 +138,9 @@ type
     /// <summary>Zeile ohne Knoten („…“, „weitere …“) unter ANode.</summary>
     class function PlainRow(ANode: TAtlasHoverTreeNode; const AText: string): TAtlasDebugValueRow; static;
     function RowOf(ANode: TAtlasHoverTreeNode): TAtlasDebugValueRow;
-    function GetMaxChildren: Integer;
     procedure SetMaxChildren(AValue: Integer);
-    function GetTexts: TAtlasHoverTreeTexts;
     procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
-    function GetShowChanges: Boolean;
     procedure SetShowChanges(AValue: Boolean);
-    function GetAllowCalls: Boolean;
     procedure SetAllowCalls(AValue: Boolean);
   public
     /// <summary>AChanges vergleicht mit früheren Halten (nil = ohne).</summary>
@@ -168,19 +164,12 @@ type
     procedure Reset;
     /// <inheritdoc/>
     procedure Clear;
-    property Root: TAtlasHoverTreeNode read FRoot;
-    property MaxChildren: Integer read FMaxChildren write FMaxChildren;
-    property Texts: TAtlasHoverTreeTexts read FTexts write FTexts;
     /// <summary>Parameter für atlas/expressionCompletion auf AExpression („Kunde.“) in AUri, Zeile ALine
     /// (0-basiert).</summary>
     class function CompletionParams(const AUri: string; ALine: Integer; const AExpression: string): string; static;
     /// <summary>Namen der Eigenschaften (ohne Felder) aus der Antwort von atlas/expressionCompletion; nil, wenn sie
     /// fehlt oder kein JSON ist.</summary>
     class function PropertiesOf(const AAnswer: string): TArray<string>; static;
-    /// <inheritdoc/>
-    property ShowChanges: Boolean read FShowChanges write FShowChanges;
-    /// <inheritdoc/>
-    property AllowCalls: Boolean read FAllowCalls write FAllowCalls;
   end;
 
 implementation
@@ -323,19 +312,9 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasHoverTree.GetMaxChildren: Integer;
-begin
-  Result := FMaxChildren;
-end;
-
 procedure TAtlasHoverTree.SetMaxChildren(AValue: Integer);
 begin
   FMaxChildren := AValue;
-end;
-
-function TAtlasHoverTree.GetTexts: TAtlasHoverTreeTexts;
-begin
-  Result := FTexts;
 end;
 
 procedure TAtlasHoverTree.SetTexts(const AValue: TAtlasHoverTreeTexts);
@@ -343,19 +322,9 @@ begin
   FTexts := AValue;
 end;
 
-function TAtlasHoverTree.GetShowChanges: Boolean;
-begin
-  Result := FShowChanges;
-end;
-
 procedure TAtlasHoverTree.SetShowChanges(AValue: Boolean);
 begin
   FShowChanges := AValue;
-end;
-
-function TAtlasHoverTree.GetAllowCalls: Boolean;
-begin
-  Result := FAllowCalls;
 end;
 
 procedure TAtlasHoverTree.SetAllowCalls(AValue: Boolean);

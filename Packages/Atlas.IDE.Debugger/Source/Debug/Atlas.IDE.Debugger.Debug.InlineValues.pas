@@ -60,29 +60,24 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Neuer Halt in AFileName an AStoppedLine (0-basiert); AContext unterscheidet Routinen (Datei und
-    /// Routine), nur dort zählen Änderungen. APerLine: höchstens so viele Werte je Zeile.</summary>
+    /// <inheritdoc/>
     procedure Start(const AFileName, AContext: string; AStoppedLine: Integer; const ARefs: TAtlasInlineValueRefs;
       APerLine: Integer);
-    /// <summary>Halt vorbei: Werte vergessen; die fertigen bleiben für die Hervorhebung gemerkt.</summary>
+    /// <inheritdoc/>
     procedure Clear;
-    /// <summary>Alles vergessen, auch die gemerkten Werte (Ende der Sitzung).</summary>
+    /// <inheritdoc/>
     procedure Reset;
-    /// <summary>Nächster Name ohne Wert in der Reihenfolge der Auswertung; False, wenn alle da sind.</summary>
+    /// <inheritdoc/>
     function NextPending(out AName: string): Boolean;
-    /// <summary>„Kein Zugriff“ zeigen (#840): AText statt des Werts, wenn der Fehlertext als solcher erkannt
-    /// wird (bekannte Texte und APatterns); AText = '' blendet solche Namen wie andere Fehler aus.</summary>
+    /// <inheritdoc/>
     procedure SetUnavailable(const AText: string; const APatterns: TArray<string>);
-    /// <summary>Wert für AName; AOk = False: der Debugger kennt ihn nicht (wird nicht angezeigt, außer bei
-    /// „kein Zugriff“ mit SetUnavailable).</summary>
+    /// <inheritdoc/>
     procedure Put(const AName, ARaw: string; AOk: Boolean);
-    /// <summary>Deklarierter Typ von AName laut Server; '' ohne (für die Zusammenfassung von Objekten, #3110).
-    /// </summary>
+    /// <inheritdoc/>
     function TypeNameOf(const AName: string): string;
-    /// <summary>Werte der Zeile ALine (0-basiert) in AFileName, in der Reihenfolge im Text; nur fertige und
-    /// „kein Zugriff“.</summary>
+    /// <inheritdoc/>
     function Line(const AFileName: string; ALine: Integer): TAtlasInlineValueItems;
-    /// <summary>Gibt es Bezeichner für den Halt?</summary>
+    /// <inheritdoc/>
     function Active: Boolean;
     /// <inheritdoc/>
     function GetFileName: string;

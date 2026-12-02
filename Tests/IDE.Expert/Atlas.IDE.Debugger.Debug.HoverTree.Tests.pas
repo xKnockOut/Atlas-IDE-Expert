@@ -16,7 +16,7 @@ type
   TAtlasHoverTreeTests = class
   private
     FChanges: IAtlasValueChanges;
-    FTree: TAtlasHoverTree;
+    FTree: IAtlasHoverTree;
     /// <summary>Nächste Anfrage beantworten: Ausdruck AExpected, Ergebnis AText.</summary>
     procedure Answer(const AExpected, AText: string);
     /// <summary>Anstehende Anfragen nach Eigenschaften ohne Eigenschaften beantworten.</summary>
@@ -110,7 +110,7 @@ end;
 
 procedure TAtlasHoverTreeTests.TearDown;
 begin
-  FTree.Free;
+  FTree := nil;
   FChanges := nil;
 end;
 

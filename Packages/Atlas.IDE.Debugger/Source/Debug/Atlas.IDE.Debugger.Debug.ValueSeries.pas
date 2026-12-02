@@ -63,16 +63,15 @@ type
     /// <inheritdoc/>
     function GetPoint(AIndex: Integer): TAtlasValuePoint;
     procedure Add(const APoint: TAtlasValuePoint);
-    /// <summary>Höchstzahl ändern; bei weniger fallen die ältesten heraus.</summary>
+    /// <inheritdoc/>
     procedure SetLimit(ALimit: Integer);
     function Limit: Integer;
-    /// <summary>Threads in der Reihenfolge ihres ersten Treffers.</summary>
+    /// <inheritdoc/>
     function Threads: TArray<string>;
-    /// <summary>Treffer des Threads AThread ('' = alle) in Zeitfolge.</summary>
+    /// <inheritdoc/>
     function PointsOf(const AThread: string): TArray<TAtlasValuePoint>;
     function Stats(const AThread: string): TAtlasValueStats;
-    /// <summary>„Zeit_s,Thread,Wert“ je Treffer von AThread ('' = alle), Punkt als Dezimaltrenner; Lücken leer.
-    /// </summary>
+    /// <inheritdoc/>
     function ToCsv(const AThread: string): string;
     /// <inheritdoc/>
     function GetName: string;
@@ -95,9 +94,9 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure Clear;
-    /// <summary>Reihe zu APlace; nil ohne.</summary>
+    /// <inheritdoc/>
     function Find(const APlace: string): IAtlasValueSeries;
-    /// <summary>Reihe zu APlace, neu mit AName und ALimit, wenn es keine gibt; der Name wird übernommen.</summary>
+    /// <inheritdoc/>
     function Ensure(const APlace, AName: string; ALimit: Integer): IAtlasValueSeries;
     /// <inheritdoc/>
     function GetCount: Integer;

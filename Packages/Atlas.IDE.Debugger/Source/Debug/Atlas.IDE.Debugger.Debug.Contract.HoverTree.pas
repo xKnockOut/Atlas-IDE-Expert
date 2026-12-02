@@ -66,20 +66,16 @@ type
     procedure Reset;
     /// <summary>Baum und aufgeklappte Ausdrücke verwerfen (Ende der Sitzung).</summary>
     procedure Clear;
-    function GetMaxChildren: Integer;
     procedure SetMaxChildren(AValue: Integer);
-    function GetTexts: TAtlasHoverTreeTexts;
     procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
-    function GetShowChanges: Boolean;
     procedure SetShowChanges(AValue: Boolean);
-    function GetAllowCalls: Boolean;
     procedure SetAllowCalls(AValue: Boolean);
-    property MaxChildren: Integer read GetMaxChildren write SetMaxChildren;
-    property Texts: TAtlasHoverTreeTexts read GetTexts write SetTexts;
+    property MaxChildren: Integer write SetMaxChildren;
+    property Texts: TAtlasHoverTreeTexts write SetTexts;
     /// <summary>Alte Werte zeigen (debug.hoverChanges).</summary>
-    property ShowChanges: Boolean read GetShowChanges write SetShowChanges;
+    property ShowChanges: Boolean write SetShowChanges;
     /// <summary>Ausdrücke mit Aufruf („(“) mit Nebenwirkungen auswerten (#3110).</summary>
-    property AllowCalls: Boolean read GetAllowCalls write SetAllowCalls;
+    property AllowCalls: Boolean write SetAllowCalls;
   end;
 
   /// <summary>Neue, leere Ablage früherer Werte.</summary>
