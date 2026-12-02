@@ -109,7 +109,7 @@ implementation
 uses
   System.TypInfo,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Forms.Text,
+  Atlas.Plugin.Forms.Text,
   Atlas.Core.Forms.PropertyValues,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Localization.Language,
