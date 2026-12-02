@@ -1,20 +1,26 @@
-﻿unit Atlas.IDE.Editor.OverviewMarks;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.Marks;
 
 // Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
 // IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
 // IAtlasLineChangesLookup (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
-// #1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit, damit Atlas.IDE.Editor.OverviewRuler nur
-// Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
+// #1455, Quelle aus der Composition des Features) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit,
+// damit Atlas.IDE.Editor.Overview.Hosting.Ruler nur Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
 
 interface
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Editor.Overview;
+  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Contract;
 
 type
   TAtlasIdeOverviewMarks = class
+  private class var
+    FModuleBookmarks: TAtlasOverviewModuleBookmarks;
   public
+    /// <summary>Quelle der Lesezeichen eines Moduls (#1455) setzen; aus der Composition des Features.</summary>
+    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks); static;
+    class procedure Uninstall; static;
     /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
     /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>
     class function Collect(const AView: IOTAEditView; ALineCount: Integer; AKinds: TAtlasOverviewKinds;
@@ -25,11 +31,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Editor.Contract;
@@ -37,27 +40,13 @@ uses
 const
   cBookmarkCount = 10;
 
-/// <summary>Eigene Lesezeichen des ersten laufenden Moduls, das welche für AFileName hat (#1455); False ohne.</summary>
+/// <summary>Eigene Lesezeichen eines Moduls für AFileName (#1455), über die Quelle aus der Composition; False
+/// ohne Quelle oder ohne Lesezeichen.</summary>
 function ModuleBookmarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
-var
-  mRegistry: IAtlasModuleRegistry;
-  mItem: IInterface;
 begin
-  Result := False;
   AMarks := nil;
-  mRegistry := AtlasModuleRegistry;
-  if mRegistry = nil then
-  begin
-    Exit;
-  end;
-  for mItem in TAtlasModuleContributions.Active(mRegistry, IAtlasOverviewBookmarks) do
-  begin
-    if (mItem as IAtlasOverviewBookmarks).Marks(AFileName, AMarks) then
-    begin
-      Exit(True);
-    end;
-  end;
-  AMarks := nil;
+  Result := Assigned(TAtlasIdeOverviewMarks.FModuleBookmarks) and
+    TAtlasIdeOverviewMarks.FModuleBookmarks(AFileName, AMarks);
 end;
 
 /// <summary>Befunde der Datei ohne inaktive Zweige und uses-Einträge (die sind keine Befunde).</summary>
@@ -78,7 +67,7 @@ begin
   for mLine in ASearchLines do
   begin
     Result := Result + [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Search, mLine, 1,
-      TAtlasEditorStrings.Fmt(TAtlasEditorTextId.OverviewSearch, [ASearchTerm]))];
+      TAtlasOverviewTexts.Fmt(TAtlasOverviewTextId.OverviewSearch, [ASearchTerm]))];
   end;
 end;
 
@@ -96,8 +85,8 @@ begin
     begin
       Result := Result + [TAtlasOverview.ChangeMark(mChange, ALineCount,
         TAtlasStrings.Text(TAtlasTextId.ChangeAddedTitle),
-        TAtlasEditorStrings.Text(TAtlasEditorTextId.OverviewModified),
-        TAtlasEditorStrings.Text(TAtlasEditorTextId.OverviewDeleted))];
+        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewModified),
+        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewDeleted))];
     end;
   end;
 end;
@@ -120,7 +109,7 @@ begin
     if (mBreakpoint <> nil) and SameText(mBreakpoint.FileName, AFileName) and (mBreakpoint.LineNumber > 0) then
     begin
       Result := Result + [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Breakpoint, mBreakpoint.LineNumber - 1,
-        1, TAtlasEditorStrings.Text(TAtlasEditorTextId.OverviewBreakpoint))];
+        1, TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewBreakpoint))];
     end;
   end;
 end;
@@ -142,12 +131,22 @@ begin
     if mBookmark.Line > 0 then
     begin
       Result := Result + [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Bookmark, mBookmark.Line - 1, 1,
-        TAtlasEditorStrings.Fmt(TAtlasEditorTextId.OverviewBookmark, [mIndex]))];
+        TAtlasOverviewTexts.Fmt(TAtlasOverviewTextId.OverviewBookmark, [mIndex]))];
     end;
   end;
 end;
 
 { TAtlasIdeOverviewMarks }
+
+class procedure TAtlasIdeOverviewMarks.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks);
+begin
+  FModuleBookmarks := AModuleBookmarks;
+end;
+
+class procedure TAtlasIdeOverviewMarks.Uninstall;
+begin
+  FModuleBookmarks := nil;
+end;
 
 class function TAtlasIdeOverviewMarks.Collect(const AView: IOTAEditView; ALineCount: Integer;
   AKinds: TAtlasOverviewKinds; const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks;
@@ -179,7 +178,7 @@ begin
   if TAtlasOverviewKind.Cursor in AKinds then
   begin
     Result := Result + [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Cursor, AView.CursorPos.Line - 1, 1,
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.OverviewCursor))];
+      TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewCursor))];
   end;
 end;
 

@@ -43,10 +43,10 @@ const
     ''#13#10 +
     '  Address             Publics by Value'#13#10 +
     ''#13#10 +
-    ' 0001:00000100       Atlas.IDE.Editor.Minimap.TAtlasMinimap.PaintLine'#13#10 +
-    ' 0001:00000180       Atlas.IDE.Editor.Minimap.TAtlasMinimap.Paint'#13#10 +
+    ' 0001:00000100       Atlas.IDE.Editor.Overview.Hosting.Minimap.TAtlasMinimap.PaintLine'#13#10 +
+    ' 0001:00000180       Atlas.IDE.Editor.Overview.Hosting.Minimap.TAtlasMinimap.Paint'#13#10 +
     ''#13#10 +
-    'Line numbers for Atlas.IDE.Editor.Minimap(Atlas.IDE.Editor.Minimap.pas) segment .text'#13#10 +
+    'Line numbers for Atlas.IDE.Editor.Overview.Hosting.Minimap(Atlas.IDE.Editor.Overview.Hosting.Minimap.pas) segment .text'#13#10 +
     ''#13#10 +
     '   600 0001:00000100   612 0001:00000120   640 0001:00000180'#13#10 +
     ''#13#10;
@@ -179,8 +179,8 @@ begin
       'Atlas.IDE.Expert370.bpl', 3);
     mLines := mText.Split([sLineBreak]);
     Assert.AreEqual(3, Integer(Length(mLines)), 'höchstens AMax Zeilen');
-    Assert.AreEqual('Atlas.IDE.Expert370.bpl+$1124 Atlas.IDE.Editor.Minimap.TAtlasMinimap.PaintLine ' +
-      '(Atlas.IDE.Editor.Minimap.pas:612)', mLines[0]);
+    Assert.AreEqual('Atlas.IDE.Expert370.bpl+$1124 Atlas.IDE.Editor.Overview.Hosting.Minimap.TAtlasMinimap.PaintLine ' +
+      '(Atlas.IDE.Editor.Overview.Hosting.Minimap.pas:612)', mLines[0]);
     Assert.AreEqual('rtl370.bpl+$10', mLines[1]);
     Assert.AreEqual('$30000000', mLines[2], 'ohne Modul nur die Adresse');
   finally
@@ -195,8 +195,8 @@ begin
   mMap := TMapFile.Create(cSampleMap);
   try
     // Der Einfrier-Wächter schreibt „Modul+Offset“ ohne $.
-    Assert.AreEqual('Atlas.IDE.Expert370.bpl+1184 Atlas.IDE.Editor.Minimap.TAtlasMinimap.Paint ' +
-      '(Atlas.IDE.Editor.Minimap.pas:640)', TAtlasStackFrames.Symbolize('Atlas.IDE.Expert370.bpl+1184', mMap,
+    Assert.AreEqual('Atlas.IDE.Expert370.bpl+1184 Atlas.IDE.Editor.Overview.Hosting.Minimap.TAtlasMinimap.Paint ' +
+      '(Atlas.IDE.Editor.Overview.Hosting.Minimap.pas:640)', TAtlasStackFrames.Symbolize('Atlas.IDE.Expert370.bpl+1184', mMap,
       'Atlas.IDE.Expert370.bpl'));
     Assert.AreEqual('rtl370.bpl+1184', TAtlasStackFrames.Symbolize('rtl370.bpl+1184', mMap,
       'Atlas.IDE.Expert370.bpl'));

@@ -483,7 +483,7 @@ begin
     function(AE: Exception): string
     begin
       mSeen := AE;
-      Result := 'Atlas.IDE.Expert370.bpl+$10 Atlas.IDE.Editor.Minimap.Paint (Minimap.pas:12)' + sLineBreak +
+      Result := 'Atlas.IDE.Expert370.bpl+$10 Atlas.IDE.Editor.Overview.Hosting.Minimap.Paint (Minimap.pas:12)' + sLineBreak +
         'rtl370.bpl+$20';
     end;
   TAtlasGuard.Run(TAtlasFeature.Hover,
@@ -493,7 +493,7 @@ begin
     end);
   Assert.IsNotNull(mSeen, 'Haken aufgerufen');
   mText := TFile.ReadAllText(TPath.Combine(FFolder, 'atlas.log'), TEncoding.UTF8);
-  Assert.Contains(mText, '  Stack: Atlas.IDE.Expert370.bpl+$10 Atlas.IDE.Editor.Minimap.Paint (Minimap.pas:12)');
+  Assert.Contains(mText, '  Stack: Atlas.IDE.Expert370.bpl+$10 Atlas.IDE.Editor.Overview.Hosting.Minimap.Paint (Minimap.pas:12)');
   Assert.Contains(mText, sLineBreak + '  rtl370.bpl+$20');
 end;
 
