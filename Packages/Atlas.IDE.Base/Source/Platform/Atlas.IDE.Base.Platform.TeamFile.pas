@@ -423,7 +423,8 @@ begin
     except
       on E: Exception do
       begin
-        TAtlasPlatformMessages.Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileCreateFailed, [E.Message]));
+        TAtlasPlatformMessages.Say(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.TeamFileCreateFailed,
+          [E.Message]));
         Exit;
       end;
     end;
