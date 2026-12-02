@@ -88,6 +88,10 @@ type
     /// <summary>Kennungen der Nachricht von ACommit; nur mit Muster (PatternOf, also mit Regeln).</summary>
     function MessageMatches(const APattern: TAtlasIssueKeyPattern;
       const ACommit: TAtlasBlameCommit): TArray<TAtlasIssueKeyMatch>;
+    /// <summary>Änderungsmarken des Editors aus den Hooks; False ohne.</summary>
+    function Marks(out AMarks: IAtlasLineChanges): Boolean;
+    /// <summary>Hover der Zeilenhistorie neu aufbauen.</summary>
+    procedure RefreshTip;
   public
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>
     constructor Create(const AHooks: TAtlasCodeLinksHooks);
@@ -110,8 +114,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Base.Core.LineChanges,
   Atlas.Vcl.Controls.Menus;
 
 const
@@ -343,7 +345,7 @@ begin
       // Kam die Antwort sofort (aus Describe heraus), baut Describe den Text selbst.
       if not FInstance.FDescribing then
       begin
-        TAtlasLineChangeMarks.Current.RefreshBlameTip;
+        FInstance.RefreshTip;
       end;
     end);
 end;
@@ -451,7 +453,7 @@ begin
   begin
     mOwner.FCount := Length(AJob.Rules.Group(AJob.Pattern, AHistory.Commits).Issues);
   end;
-  TAtlasLineChangeMarks.Current.RefreshBlameTip;
+  mOwner.RefreshTip;
 end;
 
 /// <summary>Commits des Bereichs im Hintergrund lesen; False, wenn die Versionsverwaltung beendet ist.</summary>
@@ -462,7 +464,7 @@ var
 begin
   mJob := AJob;
   mHistory := Default(TAtlasBlameHistory);
-  Result := TAtlasIdeVcs.Run(
+  Result := mJob.Rules.Run(
     procedure
     begin
       mHistory := mJob.Rules.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);
@@ -488,7 +490,7 @@ begin
   end;
   mJob.Rules := FHooks.BlameRules;
   AMethod := mJob.Rules.Scope(mText, ALine, mJob.First, mJob.Last, mName);
-  mJob.Vcs := TAtlasIdeVcs.ForFolder(ExtractFileDir(AFileName));
+  mJob.Vcs := FHooks.BlameRules.Vcs(ExtractFileDir(AFileName));
   if (mJob.Vcs = nil) or (mJob.Vcs.Kind = TAtlasVcsKind.None) then
   begin
     Exit;
@@ -605,8 +607,9 @@ var
   mTarget: TAtlasTrackerTarget;
   mPattern: TAtlasIssueKeyPattern;
   mCommand: Integer;
+  mMarks: IAtlasLineChanges;
 begin
-  if not TAtlasLineChangeMarks.Current.BlameAt(AMsg.hwnd, SmallInt(LoWord(Cardinal(AMsg.lParam))),
+  if not AOwner.Marks(mMarks) or not mMarks.BlameAt(AMsg.hwnd, SmallInt(LoWord(Cardinal(AMsg.lParam))),
     SmallInt(HiWord(Cardinal(AMsg.lParam))), mCommit) or not AOwner.PatternOf(mTarget, mPattern) then
   begin
     Exit;
@@ -617,7 +620,7 @@ begin
     Exit;
   end;
   AHandled := True;
-  TAtlasLineChangeMarks.Current.HideBlameTip;
+  mMarks.HideBlameTip;
   if AMsg.message = WM_RBUTTONDOWN then
   begin
     // Das eigene Menü ersetzt das Kontextmenü der IDE; es öffnet beim Loslassen.
@@ -646,6 +649,26 @@ begin
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.BlameIssues, E);
+  end;
+end;
+
+function TAtlasIdeBlameLinks.Marks(out AMarks: IAtlasLineChanges): Boolean;
+begin
+  AMarks := nil;
+  if Assigned(FHooks.LineChanges) then
+  begin
+    AMarks := FHooks.LineChanges();
+  end;
+  Result := AMarks <> nil;
+end;
+
+procedure TAtlasIdeBlameLinks.RefreshTip;
+var
+  mMarks: IAtlasLineChanges;
+begin
+  if Marks(mMarks) then
+  begin
+    mMarks.RefreshBlameTip;
   end;
 end;
 

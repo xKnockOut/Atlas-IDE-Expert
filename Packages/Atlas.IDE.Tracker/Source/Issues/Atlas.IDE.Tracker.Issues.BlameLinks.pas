@@ -31,10 +31,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 type
-
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   TAtlasBlameLinks = class
   public
     /// <summary>Kennungen in AMessage ohne Doppelte, in der Reihenfolge des Auftretens.</summary>
@@ -76,6 +72,8 @@ type
     function Scope(const AText: string; ALine: Integer; out AFirst, ALast: Integer; out AName: string): Boolean;
     function History(const AVcs: IAtlasVersionControl; const AFileName: string; const ABuffer: TArray<string>;
       AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory;
+    function Vcs(const AFolder: string): IAtlasVersionControl;
+    function Run(const AWork, ADone: TProc): Boolean;
     function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
     function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
     function Subject(const AMessage: string): string;
@@ -101,7 +99,8 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.MethodToggle,
-  Atlas.IDE.Tracker.Issues.BlamePlan;
+  Atlas.IDE.Tracker.Issues.BlamePlan,
+  Atlas.IDE.Tracker.Issues.Vcs;
 
 const
   /// <summary>Kurzform einer Git-Revision wie `git log --oneline`.</summary>
@@ -401,6 +400,16 @@ function TAtlasBlameRules.Scope(const AText: string; ALine: Integer; out AFirst,
   out AName: string): Boolean;
 begin
   Result := TAtlasBlameLinks.Scope(AText, ALine, AFirst, ALast, AName);
+end;
+
+function TAtlasBlameRules.Vcs(const AFolder: string): IAtlasVersionControl;
+begin
+  Result := TAtlasTrackerVcs.ForFolder(AFolder);
+end;
+
+function TAtlasBlameRules.Run(const AWork, ADone: TProc): Boolean;
+begin
+  Result := TAtlasTrackerVcs.Run(AWork, ADone);
 end;
 
 function TAtlasBlameRules.History(const AVcs: IAtlasVersionControl; const AFileName: string;

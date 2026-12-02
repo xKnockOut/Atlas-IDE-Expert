@@ -6,7 +6,7 @@
 // - Teil der Issues in der Zeilenhistorie (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks); von
 //   hier kommen auch die gemeinsamen Abfragen (Schalter, Muster, Vorschau,
 //   Zeilen des Puffers).
-// - Die Commits des Bereichs liest ein Hintergrundlauf (TAtlasIdeVcs.Run);
+// - Die Commits des Bereichs liest ein Hintergrundlauf (IAtlasBlameRules.Run);
 //   danach fragt die Liste die Titel nach, die der Zwischenspeicher nicht
 //   frisch hat.
 // Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.
@@ -81,7 +81,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Base.Core.VersionControl;
 
 type
   /// <summary>Alles für einen Lauf des Befehls.</summary>
@@ -240,7 +239,7 @@ begin
   end
   else
   begin
-    AJob.Vcs := TAtlasIdeVcs.ForFolder(ExtractFileDir(AFileName));
+    AJob.Vcs := AHooks.BlameRules.Vcs(ExtractFileDir(AFileName));
     if (AJob.Vcs = nil) or (AJob.Vcs.Kind = TAtlasVcsKind.None) then
     begin
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssuesNoVcs);
@@ -265,7 +264,7 @@ var
 begin
   mJob := AJob;
   mHistory := Default(TAtlasBlameHistory);
-  Result := TAtlasIdeVcs.Run(
+  Result := mJob.Rules.Run(
     procedure
     begin
       mHistory := mJob.Rules.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);

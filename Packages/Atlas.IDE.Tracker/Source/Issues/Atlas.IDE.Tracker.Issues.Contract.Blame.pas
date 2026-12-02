@@ -72,6 +72,10 @@ type
     /// höchstens AMaxRevisions; ruft git bzw. svn auf (nur im Hintergrund).</summary>
     function History(const AVcs: IAtlasVersionControl; const AFileName: string; const ABuffer: TArray<string>;
       AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory;
+    /// <summary>Arbeitskopie zu AFolder; ohne Versionsverwaltung eine leere (Kind None, nie nil).</summary>
+    function Vcs(const AFolder: string): IAtlasVersionControl;
+    /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
+    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Revisionen aus blame ohne Doppelte und ohne nicht übernommene Zeilen, in Reihenfolge.</summary>
     function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
     /// <summary>Kurzform: Git 7 Zeichen, SVN „r123“.</summary>

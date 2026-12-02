@@ -42,6 +42,7 @@ uses
   ToolsAPI.Editor,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
 
@@ -70,6 +71,8 @@ type
     /// <summary>„Beginnen“ wie in „Meine Issues“.</summary>
     Start: TAtlasCodeLinksIssueHook;
     CanStart: TFunc<Boolean>;
+    /// <summary>Änderungsmarken im Editor (Zeilenhistorie, #1905); liefert nil ohne.</summary>
+    LineChanges: TFunc<IAtlasLineChanges>;
   end;
 
   TAtlasIdeCodeLinks = class

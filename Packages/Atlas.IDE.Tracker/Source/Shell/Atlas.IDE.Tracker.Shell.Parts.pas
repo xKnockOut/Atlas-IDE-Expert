@@ -223,6 +223,11 @@ begin
   Result.Browse := SessionBrowse;
   Result.Start := SessionStart;
   Result.CanStart := SessionCanStart;
+  Result.LineChanges :=
+    function: IAtlasLineChanges
+    begin
+      Result := TAtlasLineChangeMarks.Current;
+    end;
 end;
 
 { Teile }
