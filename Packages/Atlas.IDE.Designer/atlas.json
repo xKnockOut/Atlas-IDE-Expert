@@ -83,8 +83,7 @@
         "Atlas.IDE.Analysis",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
-        "Atlas.IDE.Editor",
-        "Atlas.IDE.Tracker"
+        "Atlas.IDE.Editor"
       ],
       "frameworks": [
         "Vcl",
@@ -107,8 +106,7 @@
         "Atlas.IDE.CodeInsight.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.UI.*.Adapters.*",
-        "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
-        "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"
+        "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*"
       ]
     },
     "architecture-contract-content": {
@@ -181,8 +179,7 @@
         "Atlas.IDE.Analysis",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
-        "Atlas.IDE.Editor",
-        "Atlas.IDE.Tracker"
+        "Atlas.IDE.Editor"
       ],
       "frameworks": [
         "Vcl",

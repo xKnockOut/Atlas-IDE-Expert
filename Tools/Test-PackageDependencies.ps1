@@ -198,7 +198,7 @@ try {
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe' @('Atlas.Core.Tracker.Contract')
+        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
     }
 
     Test-Passes 'Base verwendet einen eigenen Vertrag' {
@@ -206,7 +206,7 @@ try {
     }
 
     Test-Fails 'Modul verwendet ein anderes Modul' 'Modul Atlas.IDE.Debugger verwendet kein anderes Modul (Atlas.IDE.Tracker)' {
-        Add-Assigned 'Atlas.IDE.Debugger' 'Core' 'Atlas.Core.Debug.Probe' @('Atlas.Core.Tracker.Contract')
+        Add-Assigned 'Atlas.IDE.Debugger' 'Core' 'Atlas.Core.Debug.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
     }
 
     Test-Fails 'Ausnahme der Kompositionswurzel gilt nur für sie' 'Base verwendet kein Modul (Atlas.IDE.Welcome)' {
@@ -297,20 +297,22 @@ try {
     }
 
     Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'Rollenmatrix: fremde Internals aus Composition' {
-        Add-Assigned 'Atlas.IDE.Tracker' 'IDE' 'Atlas.IDE.Tracker.Composition.Probe' @()
+        Add-Assigned 'Atlas.IDE.Base' 'IDE/CodeInsight' 'Atlas.IDE.CodeInsight.Composition.Probe' @()
         Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Internals.Probe' @()
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"',
-            '"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*", "Atlas.IDE.Tracker.Composition.Probe -> Atlas.Core.*"'))
-        $Base = 'Packages/Atlas.IDE.Tracker/Source/IDE'
-        Set-CopyText "$Base/Atlas.IDE.Tracker.Composition.Probe.pas" ("unit Atlas.IDE.Tracker.Composition.Probe;`r`n`r`n" +
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
+            ('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
+            '"Atlas.IDE.CodeInsight.Composition.Probe -> Atlas.Core.*"')))
+        $Base = 'Packages/Atlas.IDE.Base/Source/IDE/CodeInsight'
+        Set-CopyText "$Base/Atlas.IDE.CodeInsight.Composition.Probe.pas" ("unit Atlas.IDE.CodeInsight.Composition.Probe;`r`n`r`n" +
             "interface`r`n`r`nuses`r`n  Atlas.Core.Projects.Internals.Probe;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
 
     Test-Fails 'Genehmigte Ausnahme deckt nichts mehr ab' 'deckt keinen uses-Eintrag mehr ab' {
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"',
-            '"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*", "Atlas.IDE.Tracker.Composition -> Atlas.Core.Probe.Providers.*"'))
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
+            ('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
+            '"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.Probe.Providers.*"')))
     }
 
     # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base.
@@ -352,9 +354,9 @@ try {
     }
 
     # Ein Modul aus "layerPackages" hat Schichtnamen; die Rollenmatrix liest sie als Base, die Modulgrenze fängt es.
-    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' 'uses Atlas.Core.Ci.Contract – Modulgrenze' {
+    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' 'uses Atlas.Core.Analysis.MetricsLens – Modulgrenze' {
         Switch-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.Core.Ci.Contract')
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.Core.Analysis.MetricsLens')
     }
 
     Test-Fails 'Zeile der Zuordnung für eine Unit mit Package im Namen' 'Atlas.IDE.Help.Topics.Links trägt sein Package im Namen' {

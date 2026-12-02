@@ -1,0 +1,121 @@
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
+
+// Typen des Fensters „Atlas-Issue“ (#1264) für Frame und IDE-Schicht: Schalter (SetFlag), Knöpfe und Teile des Inhalts
+// (Tag der Steuerelemente), feste Steuerelemente, Inhalt des gezeigten Issues, Zustand zwischen den Aufrufen und
+// Wünsche an die IDE-Schicht. Der Frame selbst steht in Atlas.IDE.Tracker.Issues.Hosting.IssueFrame, seine Teile in
+// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome (feste Steuerelemente), .Layout und .Sections (Inhalt) und
+// .Deferred (Wünsche nach dem Klick).
+
+interface
+
+uses
+  System.SysUtils,
+  System.Actions,
+  System.Generics.Collections,
+  Vcl.StdCtrls,
+  Vcl.ExtCtrls,
+  Vcl.ComCtrls,
+  Vcl.ActnList,
+  Vcl.Forms,
+  Vcl.Menus,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.DocBox,
+  Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
+
+type
+  {$SCOPEDENUMS ON}
+  /// <summary>Feste Knöpfe, Reiter und Aktionen (Tag = cAtlasIssueToolTag + Ord).</summary>
+  TAtlasIssueTool = (Back, Forward, Start, Finish, Review, Browse, CopyKey, Attach, Refresh, Fix, CommentSend, Pages,
+    Summarize);
+  /// <summary>Teile des Inhalts (Tag = cAtlasIssuePartTag + Ord).</summary>
+  TAtlasIssuePart = (Title, Older, AddTask, Image, Attachment, Link, LinkTree, CreateSubtask, AddLink,
+    /// <summary>Zusammenfassung (#2462): Unit öffnen (Hint = Pfad), neu zusammenfassen, als Kommentar übernehmen.
+    /// </summary>
+    SummaryUnit, SummaryAgain, SummaryComment);
+  {$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Tag der festen Knöpfe ab hier, der Teile des Inhalts ab cAtlasIssuePartTag.</summary>
+  cAtlasIssueToolTag = 1;
+  cAtlasIssuePartTag = 100;
+
+type
+
+  /// <summary>Feste Steuerelemente des Frames; sie gehören dem Frame.</summary>
+  TAtlasIssueFrameParts = record
+    /// <summary>Werkzeugleiste; bricht bei schmalem Fenster in eine zweite Zeile um.</summary>
+    Tools: TFlowPanel;
+    Back: TButton;
+    Forward: TButton;
+    Start: TButton;
+    /// <summary>„Beenden …“ (#1266).</summary>
+    Finish: TButton;
+    /// <summary>„Prüfen …“ (#2126) für ein Issue im Prüfzustand.</summary>
+    Review: TButton;
+    Browse: TButton;
+    CopyKey: TButton;
+    Attach: TButton;
+    /// <summary>„Zusammenfassen“ (#2462) und sein Eintrag im Kontextmenü.</summary>
+    Summarize: TButton;
+    Menu: TPopupMenu;
+    AttachItem: TMenuItem;
+    SummarizeItem: TMenuItem;
+    Refresh: TButton;
+    CommentPanel: TPanel;
+    CommentHint: TLabel;
+    /// <summary>Kommentar-Editor (#1278); CommentEdit ist sein Memo.</summary>
+    Comment: TAtlasCommentEditor;
+    CommentEdit: TMemo;
+    CommentSend: TButton;
+    CommentNote: TLabel;
+    Progress: TProgressBar;
+    Status: TPanel;
+    StatusLabel: TLabel;
+    Fix: TButton;
+    Pages: TPageControl;
+    DetailsSheet: TTabSheet;
+    DevelopmentSheet: TTabSheet;
+    /// <summary>Inhalt des Reiters „Entwicklung“ (#1269).</summary>
+    Development: TAtlasIssueDevelopmentView;
+    Scroll: TScrollBox;
+    Empty: TLabel;
+    Actions: TActionList;
+    BackAction: TAction;
+    ForwardAction: TAction;
+  end;
+
+  /// <summary>Inhalt des gezeigten Issues; entsteht bei jedem Neuaufbau, nil ohne den Teil.</summary>
+  TAtlasIssueFrameContent = record
+    Images: TList<TAtlasIssueImageBox>;
+    Docs: TList<TAtlasIssueDocBox>;
+    /// <summary>Kopf mit Kennung, Titel und Abzeichen.</summary>
+    Head: TAtlasIssueCard;
+    KeyLabel: TLabel;
+    TitleLabel: TLabel;
+    Badges: TAtlasIssueBadgeBar;
+    Attachments: TListView;
+    Links: TListView;
+    /// <summary>Verknüpfungen als Baum (#1279): Node.Data = Index + 1 in TreeLinks, Gruppen nil.</summary>
+    LinkTree: TTreeView;
+    TreeLinks: TArray<TAtlasTrackerLink>;
+    CreateSubtask: TButton;
+    AddLink: TButton;
+    /// <summary>„n ältere Kommentare“.</summary>
+    Older: TLabel;
+    /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
+    TaskBox: TAtlasIssueDocBox;
+    /// <summary>„Punkt hinzufügen …“; nil ohne Checkliste, ohne Schreibrecht oder ohne Checklists.</summary>
+    AddTask: TLabel;
+    /// <summary>Kopf des hervorgehobenen Kommentars (#1271).</summary>
+    AnchorLabel: TLabel;
+    /// <summary>Hervorgehobener Kommentar (Index in Details.Comments); -1 ohne.</summary>
+    AnchorComment: Integer;
+    /// <summary>Fortschritt in der Kopfzeile ("3/5"; '' ohne Checkliste oder ohne Checklists).</summary>
+    ProgressText: string;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,423 @@
+﻿unit Atlas.IDE.Tracker.Issues.Contract.NewIssue;
+
+// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue), Logik
+// (Atlas.IDE.Tracker.Issues.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem Editor,
+// Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und der
+// Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne
+// Fenster still).
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Art eines Issue-Felds; die Felder anderer Arten zeigt der Dialog nicht.</summary>
+  TAtlasIssueFieldKind = (Text, Number, Date, SingleSelect);
+{$SCOPEDENUMS OFF}
+
+  TAtlasGitHubMilestone = record
+    Number: Integer;
+    Title: string;
+    class function Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone; static;
+  end;
+
+  /// <summary>Ein Issue-Feld des Repositorys bzw. der Organisation.</summary>
+  TAtlasGitHubIssueField = record
+    Id: Int64;
+    Name: string;
+    Kind: TAtlasIssueFieldKind;
+    /// <summary>Optionen (SingleSelect).</summary>
+    Options: TArray<string>;
+  end;
+
+  /// <summary>Wert eines Issue-Felds für das Anlegen.</summary>
+  TAtlasGitHubFieldValue = record
+    FieldId: Int64;
+    Kind: TAtlasIssueFieldKind;
+    Value: string;
+    class function Create(const AField: TAtlasGitHubIssueField; const AValue: string): TAtlasGitHubFieldValue;
+      static;
+  end;
+
+  /// <summary>Was der Dialog für GitHub zusätzlich anbietet; leer bei YouTrack.</summary>
+  TAtlasGitHubIssueMeta = record
+    Forms: TArray<TAtlasIssueForm>;
+    /// <summary>„Leeres Issue“ erlaubt (config.yml).</summary>
+    BlankAllowed: Boolean;
+    Milestones: TArray<TAtlasGitHubMilestone>;
+    IssueTypes: TArray<string>;
+    Fields: TArray<TAtlasGitHubIssueField>;
+    class function Empty: TAtlasGitHubIssueMeta; static;
+  end;
+
+  /// <summary>GitHub-Angaben eines Entwurfs über Titel, Beschreibung und Labels hinaus.</summary>
+  TAtlasGitHubDraft = record
+    /// <summary>Labels und Zuständige der Vorlage (kommen zu denen des Dialogs).</summary>
+    Labels: TArray<string>;
+    Assignees: TArray<string>;
+    /// <summary>Nummer des Meilensteins; 0 = keiner.</summary>
+    Milestone: Integer;
+    /// <summary>Issue-Typ; '' = keiner.</summary>
+    IssueType: string;
+    /// <summary>Projekte „owner/nummer“ der Vorlage.</summary>
+    Projects: TArray<string>;
+    FieldValues: TArray<TAtlasGitHubFieldValue>;
+    class function Empty: TAtlasGitHubDraft; static;
+  end;
+
+  /// <summary>Was GitHub beim Anlegen nicht übernommen hat.</summary>
+  TAtlasGitHubDropped = record
+    Milestone: Boolean;
+    IssueType: Boolean;
+    /// <summary>Projekte, in die das Issue nicht kam.</summary>
+    Projects: TArray<string>;
+    function Any: Boolean;
+    class function Empty: TAtlasGitHubDropped; static;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Ergebnis von „Anlegen“.</summary>
+  TAtlasNewIssueOutcome = (Created, NoToken, NotConfigured, Rejected, ProjectUnknown, Invalid, Unreadable,
+    ServerError, Unreachable);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Stelle im Editor, aus der der Vorschlag entsteht.</summary>
+  TAtlasNewIssueContext = record
+    /// <summary>Datei; in die Beschreibung kommt nur der Name ohne Pfad.</summary>
+    FileName: string;
+    /// <summary>Zeile des Cursors ab 1.</summary>
+    Line: Integer;
+    /// <summary>"TKlasse.Methode" um den Cursor; '' außerhalb.</summary>
+    Method: string;
+    Branch: string;
+    /// <summary>Vollständiger Hash bzw. SVN-Revision; in die Beschreibung kommen 7 Zeichen.</summary>
+    Commit: string;
+    /// <summary>Ausgewählter Text; '' ohne Auswahl.</summary>
+    Selection: string;
+    /// <summary>Erste Zeile der Auswahl ab 1 (für die Fundstelle); 0 = Line.</summary>
+    SelectionLine: Integer;
+    /// <summary>Alle Zeilen der Datei (für ±5 Zeilen um den Cursor ohne Auswahl).</summary>
+    Lines: TArray<string>;
+    class function Empty: TAtlasNewIssueContext; static;
+  end;
+
+  /// <summary>Ein Befund der Atlas-Prüfung, wie er in die Beschreibung geht.</summary>
+  TAtlasNewIssueFinding = record
+    /// <summary>Regelkennung bzw. Meldungsnummer des Compilers.</summary>
+    Rule: string;
+    Message: string;
+    /// <summary>"Unit1.pas:12:5".</summary>
+    Location: string;
+    /// <summary>Betroffene Zeile; '' wenn unbekannt.</summary>
+    LineText: string;
+    class function Create(const ARule, AMessage, ALocation, ALineText: string): TAtlasNewIssueFinding; static;
+  end;
+
+  /// <summary>Auswahllisten des Trackers für Typ, Priorität und Zuständig.</summary>
+  TAtlasNewIssueFields = record
+    /// <summary>YouTrack: Namen der Felder im Projekt ("Type", "Typ", …); '' = gibt es nicht. GitHub: ''.</summary>
+    TypeField: string;
+    PriorityField: string;
+    AssigneeField: string;
+    Types: TArray<string>;
+    Priorities: TArray<string>;
+    /// <summary>Anmeldenamen.</summary>
+    Assignees: TArray<string>;
+    /// <summary>Eigener Anmeldename; '' unbekannt.</summary>
+    Me: string;
+    /// <summary>GitHub (#2137): Vorlagen, Meilensteine, Issue-Typen und Issue-Felder; leer bei YouTrack.</summary>
+    GitHub: TAtlasGitHubIssueMeta;
+    class function Empty: TAtlasNewIssueFields; static;
+  end;
+
+  /// <summary>Was gesendet wird, wie im Dialog bearbeitet.</summary>
+  TAtlasNewIssueDraft = record
+    Title: string;
+    Description: string;
+    /// <summary>'' = nicht setzen.</summary>
+    IssueType: string;
+    Priority: string;
+    Assignee: string;
+    /// <summary>„mir zuweisen“: Zuständig ist der angemeldete Benutzer (ersetzt Assignee).</summary>
+    AssignToMe: Boolean;
+    /// <summary>Feldnamen aus TAtlasNewIssueFields (YouTrack); '' = übliche Namen.</summary>
+    TypeField: string;
+    PriorityField: string;
+    AssigneeField: string;
+    /// <summary>GitHub (#2137): Labels und Zuständige der Vorlage, Meilenstein, Issue-Typ, Projekte, Felder.
+    /// </summary>
+    GitHub: TAtlasGitHubDraft;
+    class function Empty: TAtlasNewIssueDraft; static;
+  end;
+
+  TAtlasNewIssueResult = record
+    Outcome: TAtlasNewIssueOutcome;
+    /// <summary>"ATL-130" bzw. "#130".</summary>
+    Key: string;
+    Number: Integer;
+    /// <summary>Seite des Issues für den Browser; '' ohne.</summary>
+    Page: string;
+    HttpStatus: Integer;
+    /// <summary>Meldung des Trackers bei 400/422 (gekürzt); '' ohne.</summary>
+    TrackerMessage: string;
+    /// <summary>GitHub (#2137): was das angelegte Issue nicht trägt (Meilenstein, Typ, Projekte).</summary>
+    Dropped: TAtlasGitHubDropped;
+    class function Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult; static;
+  end;
+
+  /// <summary>Wohin die Kennung nach dem Anlegen kommt: Datei und Zeile wie beim Öffnen des Dialogs.</summary>
+  TAtlasNewIssuePlace = record
+    Valid: Boolean;
+    FileName: string;
+    /// <summary>Zeile ab 1.</summary>
+    Line: Integer;
+    /// <summary>Text der Zeile beim Öffnen; hat er sich geändert, schreibt Atlas nichts.</summary>
+    LineText: string;
+    /// <summary>Kein Ort: Atlas ändert den Code nicht (aus Befunden, aus einem Absturzfall).</summary>
+    class function None: TAtlasNewIssuePlace; static;
+  end;
+
+  /// <summary>Was der Dialog von der Logik braucht: Vorlagen (#2137), Beschreibung, Werte der Issue-Felder und
+  /// Texte zum Ergebnis.</summary>
+  IAtlasNewIssueRules = interface
+    ['{8E5D2A71-C3F4-4B96-A107-5D9E3C6B2F48}']
+    /// <summary>Titel mit dem Präfix der Vorlage AForm vor ASuggested.</summary>
+    function TitleOf(const AForm: TAtlasIssueForm; const ASuggested: string): string;
+    /// <summary>Vorbelegung der Felder von AForm aus AMappings und AFacts.</summary>
+    function Prefill(const AForm: TAtlasIssueForm; const AMappings: TAtlasIssueFormMappings;
+      const AFacts: TAtlasIssueFormFacts): TAtlasIssueFormAnswers;
+    /// <summary>Beschriftungen der leeren Pflichtfelder.</summary>
+    function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
+    /// <summary>Beschreibung, wie GitHub sie aus dem Formular baut.</summary>
+    function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    /// <summary>Werte der Felder für die Adresse „Im Browser fortsetzen“.</summary>
+    function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
+    /// <summary>Adresse „Im Browser fortsetzen“.</summary>
+    function BrowserUrl(const ALink: TAtlasIssueFormLink): string;
+    /// <summary>Seite des Repositorys ("https://github.com/owner/repo"); '' ohne Server oder Projekt.</summary>
+    function RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Beschreibung mit dem Codeausschnitt ACode, wenn AIncludeCode.</summary>
+    function Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+    /// <summary>Passt AValue zur Art des Issue-Felds AField?</summary>
+    function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
+    /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
+    function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+  end;
+
+
+  /// <summary>Ein Eintrag der Klappliste „Tracker“.</summary>
+  TAtlasNewIssueTracker = record
+    /// <summary>"YouTrack Firma", "GitHub · github.com".</summary>
+    Caption: string;
+    /// <summary>Anbieter, Adresse, Projekt und Sprache.</summary>
+    Target: TAtlasTrackerTarget;
+    class function Create(const ACaption: string; const ATarget: TAtlasTrackerTarget): TAtlasNewIssueTracker;
+      static;
+  end;
+
+  /// <summary>Vorbelegung des Dialogs.</summary>
+  TAtlasNewIssueSetup = record
+    Trackers: TArray<TAtlasNewIssueTracker>;
+    /// <summary>Vorgewählter Eintrag in Trackers (Zuordnung bzw. .atlas).</summary>
+    TrackerIndex: Integer;
+    Title: string;
+    /// <summary>Beschreibung ohne Codeausschnitt.</summary>
+    Description: string;
+    Code: string;
+    /// <summary>Häkchen „Codeausschnitt mitsenden“ (issues.create.includeCode).</summary>
+    IncludeCode: Boolean;
+    /// <summary>„gleich beginnen“ möglich (Bereich „Meine Issues“ an).</summary>
+    CanStart: Boolean;
+    /// <summary>Version des Plugins und der IDE für die Vorbelegung einer Vorlage (#2137); Code und Befund
+    /// ergänzt der Dialog aus Code und Description.</summary>
+    Facts: TAtlasIssueFormFacts;
+    /// <summary>Feld-Id → Platzhalter (issues.github.templateFields, .atlas tracker.templateFields).</summary>
+    Mappings: TAtlasIssueFormMappings;
+    /// <summary>Adresse im Browser öffnen („Im Browser fortsetzen“); nil = Knopf fehlt.</summary>
+    OnBrowse: TProc<string>;
+    /// <summary>Vorlagen, Beschreibung und Texte zum Ergebnis; nie nil, wenn der Dialog öffnet.</summary>
+    Rules: IAtlasNewIssueRules;
+    class function Empty: TAtlasNewIssueSetup; static;
+  end;
+
+  TAtlasNewIssueFieldsDone = reference to procedure(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
+  /// <summary>Listen des Trackers im Hintergrund laden; ADone im Hauptthread.</summary>
+  TAtlasNewIssueLoadEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
+    const ADone: TAtlasNewIssueFieldsDone);
+  TAtlasNewIssueSendDone = reference to procedure(const AResult: TAtlasNewIssueResult);
+  /// <summary>Issue im Hintergrund anlegen; ADone im Hauptthread.</summary>
+  TAtlasNewIssueSendEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
+    const ADraft: TAtlasNewIssueDraft; const ADone: TAtlasNewIssueSendDone);
+
+  /// <summary>Dialog „Issue anlegen“; ohne Fenster die stille Fassung (abgebrochen).</summary>
+  IAtlasNewIssueDialogs = interface
+    ['{2B7F4C90-61DA-4E35-9C8B-A4E07D13F562}']
+    /// <summary>Modal; True mit dem angelegten Issue in AResult, AStartNow für „gleich beginnen“.</summary>
+    function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
+      const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
+  end;
+
+  /// <summary>Editor der IDE für „Issue anlegen“: Vorschlag und Ort lesen, Kennung schreiben; ohne IDE still (kein
+  /// Editor, nichts geschrieben).</summary>
+  IAtlasNewIssueEditor = interface
+    ['{C6094E1B-7A28-4F53-B2D6-0E8F15A9C347}']
+    /// <summary>Ort und Vorschlag aus der aktiven Editoransicht; False ohne Editor.</summary>
+    function Capture(out APlace: TAtlasNewIssuePlace; out AContext: TAtlasNewIssueContext): Boolean;
+    /// <summary>Zeile von APlace in der aktiven Ansicht, wenn dort noch dieselbe Datei offen ist; False sonst.
+    /// </summary>
+    function LineAt(const APlace: TAtlasNewIssuePlace; out ALine: string): Boolean;
+    /// <summary>Zeile von APlace durch ANew ersetzen (ein Rückgängig-Schritt); False ohne Editor oder
+    /// schreibgeschützt.</summary>
+    function WriteLine(const APlace: TAtlasNewIssuePlace; const ANew: string): Boolean;
+  end;
+
+  /// <summary>„Issue anlegen“ von außen (Base über Atlas.IDE.Tracker.Adapters.NewIssue, bekannte Fehler des
+  /// Debuggers); ohne Start bzw. mit issues.create aus wirkungslos. Hauptthread.</summary>
+  IAtlasNewIssueEntry = interface
+    ['{5F3B0E92-D814-4A67-91C5-7B2E6A04D8F1}']
+    /// <summary>issues.create an und gestartet.</summary>
+    function Enabled: Boolean;
+    /// <summary>Aus Befunden; mehrere ergeben ein Issue mit Liste.</summary>
+    procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
+    /// <summary>Aus einem Absturzfall (#1355): ATitle und ADescription vorgeschlagen, AFiles nach dem Anlegen
+    /// zum Anhängen vorgewählt.</summary>
+    procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
+  end;
+
+implementation
+
+{ TAtlasGitHubMilestone }
+
+class function TAtlasGitHubMilestone.Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone;
+begin
+  Result.Number := ANumber;
+  Result.Title := ATitle;
+end;
+
+{ TAtlasGitHubFieldValue }
+
+class function TAtlasGitHubFieldValue.Create(const AField: TAtlasGitHubIssueField;
+  const AValue: string): TAtlasGitHubFieldValue;
+begin
+  Result.FieldId := AField.Id;
+  Result.Kind := AField.Kind;
+  Result.Value := AValue;
+end;
+
+{ TAtlasGitHubIssueMeta }
+
+class function TAtlasGitHubIssueMeta.Empty: TAtlasGitHubIssueMeta;
+begin
+  Result := Default(TAtlasGitHubIssueMeta);
+  Result.Forms := nil;
+  Result.BlankAllowed := True;
+  Result.Milestones := nil;
+  Result.IssueTypes := nil;
+  Result.Fields := nil;
+end;
+
+{ TAtlasGitHubDraft }
+
+class function TAtlasGitHubDraft.Empty: TAtlasGitHubDraft;
+begin
+  Result := Default(TAtlasGitHubDraft);
+  Result.Labels := nil;
+  Result.Assignees := nil;
+  Result.Projects := nil;
+  Result.FieldValues := nil;
+end;
+
+{ TAtlasGitHubDropped }
+
+function TAtlasGitHubDropped.Any: Boolean;
+begin
+  Result := Milestone or IssueType or (Length(Projects) > 0);
+end;
+
+class function TAtlasGitHubDropped.Empty: TAtlasGitHubDropped;
+begin
+  Result := Default(TAtlasGitHubDropped);
+  Result.Projects := nil;
+end;
+
+{ TAtlasNewIssueContext }
+
+class function TAtlasNewIssueContext.Empty: TAtlasNewIssueContext;
+begin
+  Result := Default(TAtlasNewIssueContext);
+  Result.Lines := nil;
+end;
+
+{ TAtlasNewIssueFinding }
+
+class function TAtlasNewIssueFinding.Create(const ARule, AMessage, ALocation,
+  ALineText: string): TAtlasNewIssueFinding;
+begin
+  Result.Rule := ARule;
+  Result.Message := AMessage;
+  Result.Location := ALocation;
+  Result.LineText := ALineText;
+end;
+
+{ TAtlasNewIssueFields }
+
+class function TAtlasNewIssueFields.Empty: TAtlasNewIssueFields;
+begin
+  Result := Default(TAtlasNewIssueFields);
+  Result.Types := nil;
+  Result.Priorities := nil;
+  Result.Assignees := nil;
+  Result.GitHub := TAtlasGitHubIssueMeta.Empty;
+end;
+
+{ TAtlasNewIssueDraft }
+
+class function TAtlasNewIssueDraft.Empty: TAtlasNewIssueDraft;
+begin
+  Result := Default(TAtlasNewIssueDraft);
+  Result.GitHub := TAtlasGitHubDraft.Empty;
+end;
+
+{ TAtlasNewIssueResult }
+
+class function TAtlasNewIssueResult.Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult;
+begin
+  Result := Default(TAtlasNewIssueResult);
+  Result.Outcome := AOutcome;
+  Result.Dropped := TAtlasGitHubDropped.Empty;
+end;
+
+{ TAtlasNewIssueTracker }
+
+class function TAtlasNewIssueTracker.Create(const ACaption: string;
+  const ATarget: TAtlasTrackerTarget): TAtlasNewIssueTracker;
+begin
+  Result.Caption := ACaption;
+  Result.Target := ATarget;
+end;
+
+{ TAtlasNewIssueSetup }
+
+class function TAtlasNewIssueSetup.Empty: TAtlasNewIssueSetup;
+begin
+  Result := Default(TAtlasNewIssueSetup);
+  Result.Trackers := nil;
+  Result.IncludeCode := True;
+  Result.Mappings := nil;
+  Result.OnBrowse := nil;
+  Result.Rules := nil;
+end;
+
+{ TAtlasNewIssuePlace }
+
+class function TAtlasNewIssuePlace.None: TAtlasNewIssuePlace;
+begin
+  Result := Default(TAtlasNewIssuePlace);
+end;
+
+end.
