@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Befehl.

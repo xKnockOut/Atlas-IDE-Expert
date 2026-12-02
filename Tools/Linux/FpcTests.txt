@@ -10,6 +10,7 @@ Atlas.Text.Columns.Tests
 Atlas.Text.Arrays.Tests
 Atlas.Text.Timestamps.Tests
 Atlas.Text.Checkin.Tests
+Atlas.Text.Lines.Contract.Tests
 Atlas.Text.CommandLine.Tests
 Atlas.Text.DUnitX.Tests
 Atlas.Text.DUnitX.UnitNames.Tests
@@ -1053,8 +1054,13 @@ Atlas.Plugin.Editor.Hide.Tests
 Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
 Atlas.Plugin.Editor.RoutineNesting.Tests
-Atlas.IDE.EditorSettings.Reader.Tests
+Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
+Atlas.Plugin.Settings.Contract.Tests
+Atlas.Plugin.Editor.Contract.Anchors.Tests
+Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
+Atlas.Plugin.Outline.Contract.Tests
+Atlas.Plugin.Lsp.Contract.AccessChains.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests

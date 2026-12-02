@@ -102,7 +102,6 @@
         "PaletteAPI"
       ],
       "allow": [
-        "Atlas.Common.Documents.Contract -> Atlas.Text.Lines",
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
         "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json",
         "Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*",

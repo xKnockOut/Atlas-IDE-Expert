@@ -138,7 +138,7 @@ uses
   Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Outline.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,

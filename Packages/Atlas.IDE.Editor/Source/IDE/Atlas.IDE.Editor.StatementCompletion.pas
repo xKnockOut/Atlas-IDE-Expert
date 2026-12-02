@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Commands.Palette,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,

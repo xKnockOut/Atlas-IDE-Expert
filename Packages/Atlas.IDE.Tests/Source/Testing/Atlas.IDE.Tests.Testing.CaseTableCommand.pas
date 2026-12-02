@@ -182,7 +182,7 @@ begin
   end;
   mValue := TJSONObject.ParseJSONValue(mProposal.EditJson);
   try
-    mEdit := TLspWorkspaceEdit.FromJson(mValue);
+    mEdit := TLspWorkspaceEditReader.FromJson(mValue);
   finally
     mValue.Free;
   end;
