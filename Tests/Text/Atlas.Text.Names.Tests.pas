@@ -30,6 +30,8 @@ type
     [Test]
     procedure CapitalizedFirstLetter;
     [Test]
+    procedure ReservedWordsWithoutDirectives;
+    [Test]
     procedure InterfaceByCapitalAfterI;
     [Test]
     procedure CompareIgnoresCaseFirst;
@@ -116,6 +118,14 @@ procedure TTextNamesTests.CapitalizedFirstLetter;
 begin
   Assert.AreEqual('Wert', TTextNames.Capitalized('wert'));
   Assert.AreEqual('', TTextNames.Capitalized(''));
+end;
+
+procedure TTextNamesTests.ReservedWordsWithoutDirectives;
+begin
+  Assert.IsTrue(TTextNames.IsReservedWord('Begin'));
+  Assert.IsTrue(TTextNames.IsReservedWord('out'));
+  Assert.IsFalse(TTextNames.IsReservedWord('read'));
+  Assert.IsFalse(TTextNames.IsReservedWord('Wert'));
 end;
 
 procedure TTextNamesTests.InterfaceByCapitalAfterI;

@@ -31,7 +31,7 @@
 {$LIBSUFFIX AUTO}
 
 // Modul Prüfregeln (#1456): Prüfbefunde der atlas.json im Editor, Schnellkorrekturen und Regelfenster.
-// Meldet sich in der Unit-Initialisierung von Atlas.IDE.Rules.Composition über die Registry
+// Meldet sich in der Unit-Initialisierung von Atlas.IDE.Rules.Shell.Composition über die Registry
 // des Kern-Packages Atlas.IDE.Base an und lässt sich ohne Neustart der IDE laden und entladen
 // (Regeln 1 bis 4). Requiret nur das Kern-Package
 // (mit den Verträgen zwischen Modulen), kein anderes Modul (Regel 9).
@@ -44,26 +44,43 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.IDE.Editor.DfmPropertyRules in 'Source\IDE\Editor\Atlas.IDE.Editor.DfmPropertyRules.pas',
-  Atlas.IDE.Rules.Adapters.Module in 'Source\IDE\Atlas.IDE.Rules.Adapters.Module.pas',
-  Atlas.IDE.Rules.Composition in 'Source\IDE\Atlas.IDE.Rules.Composition.pas',
-  Atlas.IDE.Rules.Adapters.BulkFix in 'Source\IDE\Atlas.IDE.Rules.Adapters.BulkFix.pas',
-  Atlas.IDE.Rules.Baseline in 'Source\IDE\Atlas.IDE.Rules.Baseline.pas',
-  Atlas.UI.Rules.Strings in 'Source\UI\Atlas.UI.Rules.Strings.pas',
-  Atlas.Core.Problems.BulkFix in 'Source\Core\Problems\Atlas.Core.Problems.BulkFix.pas',
-  Atlas.UI.Rules.BulkFix in 'Source\UI\Atlas.UI.Rules.BulkFix.pas',
-  Atlas.UI.Rules.SettingsSection in 'Source\UI\Atlas.UI.Rules.SettingsSection.pas',
-  Atlas.Core.Rules.Table in 'Source\Core\Atlas.Core.Rules.Table.pas',
-  Atlas.Core.Rules.CustomLayer in 'Source\Core\Atlas.Core.Rules.CustomLayer.pas',
-  Atlas.Core.Rules.Ownership in 'Source\Core\Atlas.Core.Rules.Ownership.pas',
-  Atlas.Core.Rules.OwnershipPlan in 'Source\Core\Atlas.Core.Rules.OwnershipPlan.pas',
-  Atlas.UI.Rules.Editor in 'Source\UI\Atlas.UI.Rules.Editor.pas',
-  Atlas.UI.Rules.SettingsDialog in 'Source\UI\Atlas.UI.Rules.SettingsDialog.pas',
-  Atlas.IDE.Rules.Adapters.SettingsDialog in 'Source\IDE\Atlas.IDE.Rules.Adapters.SettingsDialog.pas',
-  Atlas.IDE.Rules.Adapters.FindingActions in 'Source\IDE\Atlas.IDE.Rules.Adapters.FindingActions.pas',
-  Atlas.IDE.Rules.Adapters.IdeErrors in 'Source\IDE\Atlas.IDE.Rules.Adapters.IdeErrors.pas',
-  Atlas.IDE.Rules.Maintenance in 'Source\IDE\Atlas.IDE.Rules.Maintenance.pas',
-  Atlas.IDE.Rules.OwnershipHints in 'Source\IDE\Atlas.IDE.Rules.OwnershipHints.pas',
-  Atlas.IDE.Rules.Adapters.Settings in 'Source\IDE\Atlas.IDE.Rules.Adapters.Settings.pas';
+  Atlas.IDE.Rules.Adapters.Module in 'Source\Adapters\Atlas.IDE.Rules.Adapters.Module.pas',
+  Atlas.IDE.Rules.Baseline.Maintenance in 'Source\Baseline\Atlas.IDE.Rules.Baseline.Maintenance.pas',
+  Atlas.IDE.Rules.Baseline.Texts in 'Source\Baseline\Atlas.IDE.Rules.Baseline.Texts.pas',
+  Atlas.IDE.Rules.BulkFix.Adapters.Fixer in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Adapters.Fixer.pas',
+  Atlas.IDE.Rules.BulkFix.Contract in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Contract.pas',
+  Atlas.IDE.Rules.BulkFix.Hosting.Dialog in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Hosting.Dialog.pas',
+  Atlas.IDE.Rules.BulkFix.Hosting.Texts in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Hosting.Texts.pas',
+  Atlas.IDE.Rules.BulkFix.Preview in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Preview.pas',
+  Atlas.IDE.Rules.BulkFix.Providers.Preview in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Providers.Preview.pas',
+  Atlas.IDE.Rules.BulkFix.Texts in 'Source\BulkFix\Atlas.IDE.Rules.BulkFix.Texts.pas',
+  Atlas.IDE.Rules.CustomRule.Command in 'Source\CustomRule\Atlas.IDE.Rules.CustomRule.Command.pas',
+  Atlas.IDE.Rules.CustomRule.Layer in 'Source\CustomRule\Atlas.IDE.Rules.CustomRule.Layer.pas',
+  Atlas.IDE.Rules.CustomRule.Texts in 'Source\CustomRule\Atlas.IDE.Rules.CustomRule.Texts.pas',
+  Atlas.IDE.Rules.DfmRules.Hosting.Apply in 'Source\DfmRules\Atlas.IDE.Rules.DfmRules.Hosting.Apply.pas',
+  Atlas.IDE.Rules.DfmRules.Hosting.Texts in 'Source\DfmRules\Atlas.IDE.Rules.DfmRules.Hosting.Texts.pas',
+  Atlas.IDE.Rules.IdeErrors.Hosting.Reader in 'Source\IdeErrors\Atlas.IDE.Rules.IdeErrors.Hosting.Reader.pas',
+  Atlas.IDE.Rules.Ownership.Contract in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Contract.pas',
+  Atlas.IDE.Rules.Ownership.Hosting.Hints in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Hosting.Hints.pas',
+  Atlas.IDE.Rules.Ownership.Hosting.Texts in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Hosting.Texts.pas',
+  Atlas.IDE.Rules.Ownership.Marks in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas',
+  Atlas.IDE.Rules.Ownership.Plan in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas',
+  Atlas.IDE.Rules.Ownership.Providers.Logic in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Providers.Logic.pas',
+  Atlas.IDE.Rules.RuleEditor.Contract in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas',
+  Atlas.IDE.Rules.RuleEditor.Hosting.Editor in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas',
+  Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions.pas',
+  Atlas.IDE.Rules.RuleEditor.Hosting.Texts in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.Texts.pas',
+  Atlas.IDE.Rules.RuleEditor.Providers.Table in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Table.pas',
+  Atlas.IDE.Rules.RuleEditor.Table in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Table.pas',
+  Atlas.IDE.Rules.Shell.BaselineUpdate in 'Source\Shell\Atlas.IDE.Rules.Shell.BaselineUpdate.pas',
+  Atlas.IDE.Rules.Shell.Commands in 'Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas',
+  Atlas.IDE.Rules.Shell.Composition in 'Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas',
+  Atlas.IDE.Rules.Shell.DialogProvider in 'Source\Shell\Atlas.IDE.Rules.Shell.DialogProvider.pas',
+  Atlas.IDE.Rules.Shell.ServerServices in 'Source\Shell\Atlas.IDE.Rules.Shell.ServerServices.pas',
+  Atlas.IDE.Rules.Shell.Services in 'Source\Shell\Atlas.IDE.Rules.Shell.Services.pas',
+  Atlas.IDE.Rules.Shell.SettingsDialog in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas',
+  Atlas.IDE.Rules.Shell.SettingsProvider in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsProvider.pas',
+  Atlas.IDE.Rules.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Rules.Shell.SettingsSection.pas',
+  Atlas.IDE.Rules.Shell.Texts in 'Source\Shell\Atlas.IDE.Rules.Shell.Texts.pas';
 
 end.
