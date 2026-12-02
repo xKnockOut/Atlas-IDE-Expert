@@ -20,12 +20,12 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.ParallelWatch,
   Atlas.IDE.Debugger.Debug.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugParallelWatch = class(TAtlasIdeDebugStopView)
@@ -96,7 +96,6 @@ implementation
 uses
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,

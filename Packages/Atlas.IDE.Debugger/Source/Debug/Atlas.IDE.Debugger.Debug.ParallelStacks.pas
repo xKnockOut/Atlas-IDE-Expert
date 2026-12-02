@@ -14,35 +14,18 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugStackFilter = record
-    OwnCodeOnly: Boolean;
-    WaitingOnly: Boolean;
-  end;
+  TAtlasDebugStackFilter = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackFilter;
 
-  TAtlasDebugStackNode = record
-    /// <summary>Rahmen des ersten Threads, der durch den Knoten läuft.</summary>
-    Frame: TAtlasDebugFrame;
-    /// <summary>Indizes in die Stapelliste.</summary>
-    Threads: TArray<Integer>;
-    /// <summary>Index des Elternknotens (näher am Thread-Start); -1 bei einer Wurzel.</summary>
-    Parent: Integer;
-    Children: TArray<Integer>;
-    /// <summary>So viele der Threads warten.</summary>
-    Waiting: Integer;
-    /// <summary>Läuft der aktuelle Thread durch den Knoten?</summary>
-    Current: Boolean;
-    /// <summary>Alle Threads des Knotens warten.</summary>
-    function AllWaiting: Boolean;
-  end;
+  TAtlasDebugStackNode = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackNode;
 
-  TAtlasDebugStackTree = record
-    Nodes: TArray<TAtlasDebugStackNode>;
-    Roots: TArray<Integer>;
-    /// <summary>Wartet der Thread AIndex der Stapelliste?</summary>
-    Waiting: TArray<Boolean>;
+  TAtlasDebugStackTree = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackTree;
+
+  /// <summary>Logik zu TAtlasDebugStackTree (der Record steht im Vertrag).</summary>
+  TAtlasDebugStackTreeHelper = record helper for TAtlasDebugStackTree
     /// <summary>Baum aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne); ARoutines: Warte-Routinen.</summary>
     class function Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
       const ARoutines: TArray<string>; const AFilter: TAtlasDebugStackFilter): TAtlasDebugStackTree; static;
@@ -90,74 +73,7 @@ end;
 
 { TAtlasDebugStackNode }
 
-function TAtlasDebugStackNode.AllWaiting: Boolean;
-begin
-  Result := (Threads <> nil) and (Waiting = Length(Threads));
-end;
-
 { TAtlasDebugStackTree }
-
-class function TAtlasDebugStackTree.IsWaiting(const AStack: TAtlasDebugThreadStack;
-  const ARoutines: TArray<string>): Boolean;
-var
-  mIndex, mStop: Integer;
-  mRoutine, mPattern: string;
-begin
-  mStop := AStack.FirstOwn;
-  if mStop < 0 then
-  begin
-    mStop := Length(AStack.Frames);
-  end;
-  for mIndex := 0 to mStop - 1 do
-  begin
-    mRoutine := TAtlasDebugCallStack.RoutineOf(AStack.Frames[mIndex].Header);
-    for mPattern in ARoutines do
-    begin
-      if TAtlasDebugWaits.Matches(mRoutine, mPattern) then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-  Result := False;
-end;
-
-class function TAtlasDebugStackTree.ParseRoutines(const AText: string): TArray<string>;
-var
-  mPart: string;
-begin
-  Result := nil;
-  for mPart in AText.Split([cSeparator]) do
-  begin
-    if Trim(mPart) <> '' then
-    begin
-      Result := Result + [Trim(mPart)];
-    end;
-  end;
-  if Result = nil then
-  begin
-    Result := DefaultRoutinesText.Split([cSeparator]);
-  end;
-end;
-
-class function TAtlasDebugStackTree.DefaultRoutinesText: string;
-var
-  mEntry: string;
-begin
-  Result := '';
-  for mEntry in TAtlasDebugWaits.DefaultRoutines do
-  begin
-    if mEntry.StartsWith(cIdlePrefix) then
-    begin
-      Continue;
-    end;
-    if Result <> '' then
-    begin
-      Result := Result + cSeparator;
-    end;
-    Result := Result + Copy(mEntry, Pos('=', mEntry) + 1, MaxInt);
-  end;
-end;
 
 /// <summary>Kind von AParent (-1: Wurzel) mit dem Rahmen AFrame; legt es bei Bedarf an.</summary>
 function ChildFor(var ATree: TAtlasDebugStackTree; AParent: Integer; const AFrame: TAtlasDebugFrame): Integer;
@@ -196,7 +112,9 @@ begin
   end;
 end;
 
-class function TAtlasDebugStackTree.Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
+{ TAtlasDebugStackTreeHelper }
+
+class function TAtlasDebugStackTreeHelper.Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
   const ARoutines: TArray<string>; const AFilter: TAtlasDebugStackFilter): TAtlasDebugStackTree;
 var
   mThread, mNode: Integer;
@@ -225,6 +143,68 @@ begin
         Result.Nodes[mNode].Current := True;
       end;
     end;
+  end;
+end;
+
+class function TAtlasDebugStackTreeHelper.IsWaiting(const AStack: TAtlasDebugThreadStack;
+  const ARoutines: TArray<string>): Boolean;
+var
+  mIndex, mStop: Integer;
+  mRoutine, mPattern: string;
+begin
+  mStop := AStack.FirstOwn;
+  if mStop < 0 then
+  begin
+    mStop := Length(AStack.Frames);
+  end;
+  for mIndex := 0 to mStop - 1 do
+  begin
+    mRoutine := TAtlasDebugCallStack.RoutineOf(AStack.Frames[mIndex].Header);
+    for mPattern in ARoutines do
+    begin
+      if TAtlasDebugWaits.Matches(mRoutine, mPattern) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasDebugStackTreeHelper.ParseRoutines(const AText: string): TArray<string>;
+var
+  mPart: string;
+begin
+  Result := nil;
+  for mPart in AText.Split([cSeparator]) do
+  begin
+    if Trim(mPart) <> '' then
+    begin
+      Result := Result + [Trim(mPart)];
+    end;
+  end;
+  if Result = nil then
+  begin
+    Result := DefaultRoutinesText.Split([cSeparator]);
+  end;
+end;
+
+class function TAtlasDebugStackTreeHelper.DefaultRoutinesText: string;
+var
+  mEntry: string;
+begin
+  Result := '';
+  for mEntry in TAtlasDebugWaits.DefaultRoutines do
+  begin
+    if mEntry.StartsWith(cIdlePrefix) then
+    begin
+      Continue;
+    end;
+    if Result <> '' then
+    begin
+      Result := Result + cSeparator;
+    end;
+    Result := Result + Copy(mEntry, Pos('=', mEntry) + 1, MaxInt);
   end;
 end;
 

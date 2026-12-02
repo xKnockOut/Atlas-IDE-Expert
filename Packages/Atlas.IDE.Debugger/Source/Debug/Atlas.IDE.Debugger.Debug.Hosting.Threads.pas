@@ -8,7 +8,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugThreads = class

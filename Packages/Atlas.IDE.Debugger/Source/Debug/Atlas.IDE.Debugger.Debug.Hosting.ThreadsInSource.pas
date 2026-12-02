@@ -23,13 +23,11 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugThreadsInSource = class
@@ -41,7 +39,7 @@ type
     cStatusId = 'atlas.debug.frozenThreads';
     cStatusOrder = 86;
     /// <summary>Tag des Eintrags „Alle Threads dieser Zeile“.</summary>
-    cAllTag = TAtlasThreadsInSourceFlow.cAllTag;
+    cAllTag = cAtlasThreadsAllTag;
   private type
     TListener = class(TAtlasDebugListener)
     public
@@ -105,6 +103,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
@@ -178,7 +177,7 @@ begin
     var
       mThread: Integer;
     begin
-      for mThread in TAtlasThreadsInSourceFlow.Targets(mTag, TAtlasIdeDebugThreadsInSource.FPickThreads) do
+      for mThread in TAtlasDebugThreadsSlot.Get.Targets(mTag, TAtlasIdeDebugThreadsInSource.FPickThreads) do
       begin
         TAtlasIdeDebugThreadsInSource.Apply(TAtlasIdeDebugThreadsInSource.FPickAction, mThread);
       end;
@@ -203,7 +202,7 @@ begin
   mStacks := nil;
   mPending := TAtlasIdeDebugThreads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
   Inc(FRetries);
-  Result := TAtlasThreadsInSourceFlow.ReadDone(mPending, FRetries, cRetries);
+  Result := TAtlasDebugThreadsSlot.Get.ReadDone(mPending, FRetries, cRetries);
   FStacks := mStacks;
 end;
 
@@ -234,7 +233,7 @@ begin
   begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
-  FMarks := TAtlasDebugThreadMarks.Build(FStacks, mCurrent, FFlagged);
+  FMarks := TAtlasDebugThreadsSlot.Get.BuildMarks(FStacks, mCurrent, FFlagged);
   TAtlasIdeGutterMarks.Invalidate;
 end;
 
@@ -300,7 +299,7 @@ begin
       mLine := mView.CursorPos.Line - 1;
     end;
   end;
-  Result := TAtlasThreadsInSourceFlow.ThreadsAt(FMarks, mFileName, mLine + 1);
+  Result := TAtlasDebugThreadsSlot.Get.ThreadsAt(FMarks, mFileName, mLine + 1);
   if Result <> nil then
   begin
     Exit;
@@ -308,7 +307,7 @@ begin
   mProcess := TAtlasIdeDebugSession.Process;
   if mProcess <> nil then
   begin
-    Result := TAtlasThreadsInSourceFlow.CurrentOnly(TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks));
+    Result := TAtlasDebugThreadsSlot.Get.CurrentOnly(TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks));
   end;
 end;
 
@@ -317,7 +316,7 @@ var
   mThread: Integer;
   mItem: TMenuItem;
 begin
-  case TAtlasThreadsInSourceFlow.PickOf(FStacks <> nil, TAtlasIdeDebugSession.StoppedThread <> nil,
+  case TAtlasDebugThreadsSlot.Get.PickOf(FStacks <> nil, TAtlasIdeDebugSession.StoppedThread <> nil,
     Length(AThreads)) of
     TAtlasThreadPick.NotStopped:
       begin
@@ -350,7 +349,7 @@ begin
     mItem.OnClick := FTicker.Pick;
     FMenu.Items.Add(mItem);
   end;
-  if TAtlasThreadsInSourceFlow.OffersAll(AAction) then
+  if TAtlasDebugThreadsSlot.Get.OffersAll(AAction) then
   begin
     mItem := TMenuItem.Create(FMenu);
     mItem.Caption := TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ThreadMarksAllHere);
@@ -365,7 +364,7 @@ class procedure TAtlasIdeDebugThreadsInSource.Apply(AAction: TAtlasThreadAction;
 var
   mStack: TAtlasDebugThreadStack;
 begin
-  if not TAtlasThreadsInSourceFlow.ValidThread(AThread, Length(FStacks)) then
+  if not TAtlasDebugThreadsSlot.Get.ValidThread(AThread, Length(FStacks)) then
   begin
     Exit;
   end;
@@ -473,12 +472,12 @@ class procedure TAtlasIdeDebugThreadsInSource.Switch(AThread: Integer);
 var
   mJump: Integer;
 begin
-  if not TAtlasThreadsInSourceFlow.ValidThread(AThread, Length(FStacks)) then
+  if not TAtlasDebugThreadsSlot.Get.ValidThread(AThread, Length(FStacks)) then
   begin
     Exit;
   end;
   TAtlasIdeDebugThreads.Select(FStacks[AThread].ThreadId);
-  mJump := FStacks[AThread].JumpFrame;
+  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(FStacks[AThread]);
   if mJump >= 0 then
   begin
     TAtlasIdeNavigation.MarkLine(FStacks[AThread].Frames[mJump].FileName, FStacks[AThread].Frames[mJump].Line - 1);

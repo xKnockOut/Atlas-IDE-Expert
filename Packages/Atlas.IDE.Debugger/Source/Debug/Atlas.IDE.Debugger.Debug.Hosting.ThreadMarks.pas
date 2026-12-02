@@ -7,8 +7,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasThreadMarkTexts = class
@@ -31,6 +30,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
@@ -73,7 +73,7 @@ var
   mWait: TAtlasDebugWait;
 begin
   Result := ThreadLabel(AStack, False);
-  mWait := TAtlasDebugWaits.Find(AStack);
+  mWait := TAtlasDebugThreadsSlot.Get.FindWait(AStack);
   if mWait.Blocked then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.ThreadMarksWaiting,

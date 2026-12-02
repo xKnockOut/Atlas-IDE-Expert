@@ -14,42 +14,25 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  /// <summary>Woran ein Thread wartet.</summary>
-  {$SCOPEDENUMS ON}
-  TAtlasDebugWaitKind = (None, Idle, ThreadWaitFor, Synchronize, MonitorEnter, MonitorWait, CriticalSection,
-    EventWait, Sleep, Handle);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugWaitKind = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWaitKind;
 
-  TAtlasDebugThreadStack = record
-    ThreadId: Cardinal;
-    /// <summary>Name aus TThread.NameThreadForDebugging; '' ohne.</summary>
-    Name: string;
-    /// <summary>False, wenn die IDE den Stapel nicht liefern konnte.</summary>
-    Readable: Boolean;
-    Frames: TAtlasDebugFrames;
-    class function Create(AThreadId: Cardinal; const AName: string;
-      const AFrames: TAtlasDebugFrames): TAtlasDebugThreadStack; static;
+  TAtlasDebugThreadStack = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadStack;
+
+  /// <summary>Logik zu TAtlasDebugThreadStack (der Record steht im Vertrag).</summary>
+  TAtlasDebugThreadStackHelper = record helper for TAtlasDebugThreadStack
     /// <summary>Index des obersten eigenen Rahmens mit Quelltext; -1 ohne.</summary>
     function FirstOwn: Integer;
     /// <summary>Rahmen zum Springen: der oberste eigene, sonst der oberste mit Quelltext; -1 ohne.</summary>
     function JumpFrame: Integer;
   end;
 
-  TAtlasDebugThreadStacks = TArray<TAtlasDebugThreadStack>;
+  TAtlasDebugThreadStacks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadStacks;
 
-  /// <summary>Wartepunkt eines Threads.</summary>
-  TAtlasDebugWait = record
-    Kind: TAtlasDebugWaitKind;
-    /// <summary>Index des Rahmens der Warte-Routine; -1 ohne.</summary>
-    Frame: Integer;
-    /// <summary>Routine des Wartepunkts („System.Classes.TThread.WaitFor“).</summary>
-    Routine: string;
-    /// <summary>Wartet der Thread (nicht leer laufend in der Nachrichtenschleife)?</summary>
-    function Blocked: Boolean;
-  end;
+  TAtlasDebugWait = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWait;
 
   TAtlasDebugWaits = record
   public
@@ -88,44 +71,7 @@ const
 
 { TAtlasDebugThreadStack }
 
-class function TAtlasDebugThreadStack.Create(AThreadId: Cardinal; const AName: string;
-  const AFrames: TAtlasDebugFrames): TAtlasDebugThreadStack;
-begin
-  Result.ThreadId := AThreadId;
-  Result.Name := AName;
-  Result.Readable := True;
-  Result.Frames := AFrames;
-end;
-
-function TAtlasDebugThreadStack.FirstOwn: Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Frames) do
-  begin
-    if Frames[mIndex].Own and Frames[mIndex].HasSource then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-function TAtlasDebugThreadStack.JumpFrame: Integer;
-begin
-  Result := FirstOwn;
-  if Result < 0 then
-  begin
-    Result := TAtlasDebugCallStack.FirstWithSource(Frames);
-  end;
-end;
-
 { TAtlasDebugWait }
-
-function TAtlasDebugWait.Blocked: Boolean;
-begin
-  Result := (Kind <> TAtlasDebugWaitKind.None) and (Kind <> TAtlasDebugWaitKind.Idle);
-end;
 
 { TAtlasDebugWaits }
 
@@ -212,6 +158,31 @@ begin
   if Result > 0 then
   begin
     Result := 0;
+  end;
+end;
+
+{ TAtlasDebugThreadStackHelper }
+
+function TAtlasDebugThreadStackHelper.FirstOwn: Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(Frames) do
+  begin
+    if Frames[mIndex].Own and Frames[mIndex].HasSource then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TAtlasDebugThreadStackHelper.JumpFrame: Integer;
+begin
+  Result := FirstOwn;
+  if Result < 0 then
+  begin
+    Result := TAtlasDebugCallStack.FirstWithSource(Frames);
   end;
 end;
 

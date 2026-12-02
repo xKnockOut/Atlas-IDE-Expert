@@ -7,21 +7,19 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.ThreadMarks,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   {$SCOPEDENUMS ON}
-  /// <summary>Was ein Eintrag der Auswahlliste mit dem gewählten Thread tut.</summary>
-  TAtlasThreadAction = (Switch, Flag, Freeze, Thaw);
-  /// <summary>Wie ein Befehl seine Threads bekommt: Programm steht nicht, kein Thread, genau einer, Auswahlliste.
-  /// </summary>
-  TAtlasThreadPick = (NotStopped, Nothing, Direct, Menu);
+  TAtlasThreadAction = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadAction;
+  TAtlasThreadPick = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadPick;
   {$SCOPEDENUMS OFF}
 
   TAtlasThreadsInSourceFlow = class
   public const
     /// <summary>Tag des Eintrags „Alle Threads dieser Zeile“.</summary>
-    cAllTag = -1;
+    cAllTag = cAtlasThreadsAllTag;
   public
     /// <summary>Stapel fertig gelesen: nichts steht aus (APending False) oder mehr als AMax Versuche (ARetries).
     /// </summary>

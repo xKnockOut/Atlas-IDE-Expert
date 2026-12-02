@@ -14,15 +14,21 @@ procedure ReleaseDebugLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Composition.CallStack;
+  Atlas.IDE.Debugger.Debug.Composition.CallStack,
+  Atlas.IDE.Debugger.Debug.Composition.Session,
+  Atlas.IDE.Debugger.Debug.Composition.Threads;
 
 procedure UseDebugLogic;
 begin
   UseCallStackLogic;
+  UseSessionLogic;
+  UseThreadsLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseThreadsLogic;
+  ReleaseSessionLogic;
   ReleaseCallStackLogic;
 end;
 

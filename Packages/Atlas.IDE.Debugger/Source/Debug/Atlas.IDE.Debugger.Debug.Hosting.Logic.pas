@@ -12,7 +12,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Session,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -33,6 +35,12 @@ type
 
   /// <summary>Logik des Aufrufstapels.</summary>
   TAtlasDebugCallStackSlot = TAtlasDebugLogic<TAtlasDebugCallStackLogic>;
+
+  /// <summary>Logik der Debug-Sitzung.</summary>
+  TAtlasDebugSessionSlot = TAtlasDebugLogic<TAtlasDebugSessionLogic>;
+
+  /// <summary>Logik: Threads.</summary>
+  TAtlasDebugThreadsSlot = TAtlasDebugLogic<TAtlasDebugThreadsLogic>;
 
 implementation
 
