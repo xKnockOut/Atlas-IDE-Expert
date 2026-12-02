@@ -1,0 +1,109 @@
+﻿unit Atlas.IDE.Rules.Shell.Texts.Tests;
+
+// Texte des Moduls Prüfregeln (#1455, #3093), je Feature eine Tabelle: jede Id in beiden Sprachen, gleiche
+// Platzhalter, und jede Tabelle folgt der Sprache von Base.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Rules')]
+  TAtlasRulesTextsTests = class
+  public
+    [Test]
+    procedure EveryTextExistsInBothLanguages;
+    [Test]
+    procedure FollowsLanguageOfBase;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.IDE.Rules.Shell.Texts,
+  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.BulkFix.Texts,
+  Atlas.IDE.Rules.BulkFix.Hosting.Texts,
+  Atlas.IDE.Rules.CustomRule.Texts,
+  Atlas.IDE.Rules.DfmRules.Hosting.Texts,
+  Atlas.IDE.Rules.Ownership.Hosting.Texts,
+  Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
+
+/// <summary>Texttabellen von Shell, Baseline, Sammelkorrektur und Vorschau.</summary>
+function FirstTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 4);
+  Result[0] := TextTable('Shell', Ord(High(TAtlasRulesShellTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId(AIndex));
+    end);
+  Result[1] := TextTable('Baseline', Ord(High(TAtlasRulesBaselineTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesBaselineStrings.Text(TAtlasRulesBaselineTextId(AIndex));
+    end);
+  Result[2] := TextTable('BulkFix', Ord(High(TAtlasRulesBulkFixTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesBulkFixStrings.Text(TAtlasRulesBulkFixTextId(AIndex));
+    end);
+  Result[3] := TextTable('FixPreview', Ord(High(TAtlasRulesFixPreviewTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesFixPreviewStrings.Text(TAtlasRulesFixPreviewTextId(AIndex));
+    end);
+end;
+
+/// <summary>Texttabellen von eigener Regel, Eigenschaftsregeln, Freigabe-Marke und Regel-Editor.</summary>
+function MoreTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 4);
+  Result[0] := TextTable('CustomRule', Ord(High(TAtlasRulesCustomTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesCustomStrings.Text(TAtlasRulesCustomTextId(AIndex));
+    end);
+  Result[1] := TextTable('DfmRules', Ord(High(TAtlasRulesDfmTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesDfmStrings.Text(TAtlasRulesDfmTextId(AIndex));
+    end);
+  Result[2] := TextTable('Ownership', Ord(High(TAtlasRulesOwnershipTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesOwnershipStrings.Text(TAtlasRulesOwnershipTextId(AIndex));
+    end);
+  Result[3] := TextTable('RuleEditor', Ord(High(TAtlasRulesEditorTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId(AIndex));
+    end);
+end;
+
+/// <summary>Die Texttabellen aller Features des Moduls.</summary>
+function Tables: TArray<TAtlasTextTable>;
+begin
+  Result := FirstTables + MoreTables;
+end;
+
+{ TAtlasRulesTextsTests }
+
+procedure TAtlasRulesTextsTests.EveryTextExistsInBothLanguages;
+begin
+  AssertTablesInBothLanguages(Tables);
+end;
+
+procedure TAtlasRulesTextsTests.FollowsLanguageOfBase;
+begin
+  AssertTablesFollowLanguage(Tables);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasRulesTextsTests);
+
+end.
