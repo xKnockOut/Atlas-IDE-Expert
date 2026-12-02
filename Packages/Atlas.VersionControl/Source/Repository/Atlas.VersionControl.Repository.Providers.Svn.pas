@@ -155,7 +155,7 @@ type
     /// <summary>ARoot: Ordner mit .svn. AExecutable: vollständiger Pfad von svn ('' = nicht installiert).
     /// AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
-      ATimeoutMs: Cardinal; const AScope: string = ''); overload;
+      ATimeoutMs: Cardinal; const AScope: string); overload;
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string); overload;
     destructor Destroy; override;
     function Kind: TAtlasVcsKind;
@@ -259,7 +259,7 @@ end;
 constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
   const AExecutable: string);
 begin
-  Create(ARoot, ARunner, AExecutable, TAtlasVcsCommand.cDefaultTimeoutMs);
+  Create(ARoot, ARunner, AExecutable, TAtlasVcsCommand.cDefaultTimeoutMs, '');
 end;
 
 destructor TAtlasSvnVersionControl.Destroy;
