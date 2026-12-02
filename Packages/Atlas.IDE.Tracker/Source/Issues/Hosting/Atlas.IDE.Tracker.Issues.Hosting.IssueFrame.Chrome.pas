@@ -22,9 +22,9 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Werkzeugleiste, Statuszeile, Kommentarfeld und Reiter des Fensters „Atlas-Issue“; sie und die

@@ -67,7 +67,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 /// <summary>Projekt einer YouTrack-Kennung ("ATL-12" → "ATL"); '' ohne Bindestrich.</summary>
 function ProjectOfKey(const AKey: string): string;

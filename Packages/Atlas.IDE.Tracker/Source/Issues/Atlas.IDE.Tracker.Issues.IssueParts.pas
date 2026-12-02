@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.Hosting.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueSummary;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueSummary,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Was die Teile von außen brauchen.</summary>

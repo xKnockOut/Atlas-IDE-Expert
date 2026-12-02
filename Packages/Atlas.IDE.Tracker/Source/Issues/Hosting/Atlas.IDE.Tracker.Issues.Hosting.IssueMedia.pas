@@ -51,7 +51,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.Win.ComObj,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 const
   /// <summary>Anhänge laden länger als eine Abfrage: das Zeitlimit der Vorschau mal diesen Faktor.</summary>

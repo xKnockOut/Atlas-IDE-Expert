@@ -124,6 +124,7 @@ contains
   Atlas.IDE.Tracker.Issues.Checklist in 'Source\Issues\Atlas.IDE.Tracker.Issues.Checklist.pas',
   Atlas.IDE.Tracker.Issues.IssueCache in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas',
   Atlas.IDE.Tracker.Issues.Preview in 'Source\Issues\Atlas.IDE.Tracker.Issues.Preview.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Preview in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Preview.pas',
   Atlas.IDE.Tracker.Issues.PreviewLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas',
   Atlas.IDE.Tracker.Issues.IssueWork in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas',
   Atlas.IDE.Tracker.Issues.AiSummary in 'Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas',

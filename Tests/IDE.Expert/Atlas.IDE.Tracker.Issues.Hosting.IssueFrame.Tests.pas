@@ -102,7 +102,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 const
   cNow = 46323.5;

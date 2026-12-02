@@ -18,7 +18,8 @@ uses
   Atlas.IDE.Tracker.Issues.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.Plugin.Diagnostics.WorkerSlot;
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   TAtlasIssuePreviewProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;

@@ -27,16 +27,10 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
-  TAtlasIssueHistoryEntry = record
-    Target: TAtlasTrackerTarget;
-    Key: string;
-    class function Create(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasIssueHistoryEntry; static;
-    function SameAs(const AOther: TAtlasIssueHistoryEntry): Boolean;
-  end;
-
   TAtlasIssueHistory = class
   public const
     cMaxEntries = 20;
@@ -55,30 +49,6 @@ type
     function Current(out AEntry: TAtlasIssueHistoryEntry): Boolean;
     function Count: Integer;
     procedure Clear;
-  end;
-
-{$SCOPEDENUMS ON}
-  TAtlasIssueBadgeKind = (State, Priority, Kind, Assignee, Sprint, LabelName, Created, Updated);
-  TAtlasIssueAgeUnit = (JustNow, Minutes, Hours, Days, Months, Years);
-  /// <summary>Was das Fenster bei einem Fehler anbietet.</summary>
-  TAtlasIssueFix = (None, EnterToken, Settings, Browser, Retry);
-  /// <summary>Ergebnis eines Ladens: ein weiterer Wunsch wartet (der zählt), veraltet (ein neuerer läuft),
-  /// zeigen bzw. Fehler zeigen.</summary>
-  TAtlasIssueLoadStep = (Pending, Outdated, Show, Fail);
-  /// <summary>Verknüpftes Issue öffnen: in der Vorschau, seine Seite, Seite aus der eingetragenen Adresse.</summary>
-  TAtlasIssueLinkOpen = (Preview, Page, IssuePage);
-{$SCOPEDENUMS OFF}
-
-  TAtlasIssueBadge = record
-    Kind: TAtlasIssueBadgeKind;
-    Text: string;
-    /// <summary>Created, Updated: Zeitpunkt (UTC).</summary>
-    Time: TDateTime;
-  end;
-
-  TAtlasIssueAge = record
-    UnitKind: TAtlasIssueAgeUnit;
-    Count: Integer;
   end;
 
   TAtlasIssuePreview = class
@@ -149,21 +119,6 @@ const
   cMaxAgeDays = 31;
   cDaysPerMonth = 30;
   cDaysPerYear = 365;
-
-{ TAtlasIssueHistoryEntry }
-
-class function TAtlasIssueHistoryEntry.Create(const ATarget: TAtlasTrackerTarget;
-  const AKey: string): TAtlasIssueHistoryEntry;
-begin
-  Result.Target := ATarget;
-  Result.Key := Trim(AKey);
-end;
-
-function TAtlasIssueHistoryEntry.SameAs(const AOther: TAtlasIssueHistoryEntry): Boolean;
-begin
-  Result := SameText(Target.Server, AOther.Target.Server) and SameText(Target.Project, AOther.Target.Project) and
-    SameText(Key, AOther.Key);
-end;
 
 { TAtlasIssueHistory }
 

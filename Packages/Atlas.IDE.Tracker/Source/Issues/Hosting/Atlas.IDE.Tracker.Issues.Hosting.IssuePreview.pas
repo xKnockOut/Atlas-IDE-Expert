@@ -48,7 +48,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
-  Atlas.IDE.Tracker.Issues.IssueLoad;
+  Atlas.IDE.Tracker.Issues.IssueLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   TAtlasIssuePreviewCredentialsHook = reference to function(const AProvider: IAtlasTrackerProvider;

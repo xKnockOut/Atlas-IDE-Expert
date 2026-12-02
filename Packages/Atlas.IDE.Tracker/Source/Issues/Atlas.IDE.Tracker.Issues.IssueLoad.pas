@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.PreviewLoad,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.IssueParts;
+  Atlas.IDE.Tracker.Issues.IssueParts,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Schalter aus „Meine Issues“ für das gezeigte Issue.</summary>

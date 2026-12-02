@@ -73,7 +73,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
 procedure BindComment(AOwner: TAtlasIdeIssueComments; AFrame: TAtlasIssueFrame; AWrite: Boolean);

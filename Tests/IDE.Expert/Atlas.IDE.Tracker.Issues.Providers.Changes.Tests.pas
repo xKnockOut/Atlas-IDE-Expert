@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Tracker.Providers.Changes.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Providers.Changes.Tests;
 
 // Änderungen an Issues seit einem Zeitpunkt (Benachrichtigungen): YouTrack-Aktivitäten und GitHub-Benachrichtigungen
 // aus Beispieldateien, Bereich und Adressen, Abruf über einen Transport mit festen Antworten und Fehler.

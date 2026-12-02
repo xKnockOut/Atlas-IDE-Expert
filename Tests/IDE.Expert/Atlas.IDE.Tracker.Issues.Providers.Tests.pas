@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Tracker.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Providers.Tests;
 
 // Tests des Issue-Trackers ohne Server (#765): Ziel aus .atlas, Kurztitel
 // und Branch-Namen (Umlaute, Akzente, Sonderzeichen), Commit-Muster,
@@ -6,7 +6,7 @@
 // (Tests\Data\GitHub, Tests\Data\YouTrack), Ablauf einer Abfrage über einen
 // Transport mit festen Antworten und der Git-Hook prepare-commit-msg; Pull
 // Requests mit Zustand und CI-Ampel bzw. VCS-Änderungen für den Reiter
-// „Entwicklung“ (#1269). Änderungen seit einem Zeitpunkt: Atlas.Core.Tracker.Providers.Changes.Tests.
+// „Entwicklung“ (#1269). Änderungen seit einem Zeitpunkt: Atlas.IDE.Tracker.Issues.Providers.Changes.Tests.
 
 interface
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Tracker.DialogSmoke.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.DialogSmoke.Tests;
 
 // Rauchtest der Dialoge von Atlas.IDE.Tracker: Jeder Dialog entsteht mit kleinster Eingabe, bekommt Fenster für
 // sich und alle Steuerelemente, durchläuft DoShow wie beim Zeigen und wird freigegeben (TAtlasDialogSmoke).

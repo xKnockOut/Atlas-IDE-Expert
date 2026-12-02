@@ -68,7 +68,8 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Keys,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Shell, die nur mitschreibt.</summary>

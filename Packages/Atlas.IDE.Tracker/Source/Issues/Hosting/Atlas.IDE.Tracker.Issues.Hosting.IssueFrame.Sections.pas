@@ -100,7 +100,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 const
   /// <summary>Deckkraft der Schrift über der Fläche für den Kopf und die Kommentarkarten.</summary>

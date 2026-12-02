@@ -70,11 +70,11 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 const
   /// <summary>Nachricht an den Frame: Inhalt neu bzw. verknüpftes Issue öffnen, nach dem auslösenden Klick (das

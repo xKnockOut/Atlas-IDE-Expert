@@ -22,12 +22,12 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
-  Atlas.IDE.Tracker.Issues.IssueContext;
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   TAtlasIdeIssueSummary = class

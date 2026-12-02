@@ -13,7 +13,8 @@ uses
   System.Classes,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.PreviewLoad;
+  Atlas.IDE.Tracker.Issues.PreviewLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Lader, der seine Aufrufe als Text mitschreibt ("start:A:1", "cancel", "ended", "arrived:A:Show").

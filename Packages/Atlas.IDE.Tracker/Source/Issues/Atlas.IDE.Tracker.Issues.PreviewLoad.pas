@@ -19,7 +19,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Preview;
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Antwort einer Abfrage der Vorschau.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Tracker.Strings.Tests;
+﻿unit Atlas.IDE.Tracker.Shell.Texts.Tests;
 
 // Texte des Moduls Tracker (#1455), je Feature eine Tabelle: jede Id in beiden Sprachen, gleiche Platzhalter,
 // und jede Tabelle folgt der Sprache von Base.

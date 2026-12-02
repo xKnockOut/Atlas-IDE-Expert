@@ -59,7 +59,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Preview;
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 function Entry(const AKey: string): TAtlasIssueHistoryEntry;
 begin

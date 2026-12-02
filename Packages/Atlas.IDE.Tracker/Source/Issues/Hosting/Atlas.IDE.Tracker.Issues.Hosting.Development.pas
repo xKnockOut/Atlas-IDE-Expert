@@ -114,7 +114,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.DevelopmentPlan,
-  Atlas.IDE.Tracker.Issues.Preview,
   ToolsAPI,
   System.DateUtils,
   System.UITypes,
@@ -129,7 +128,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 { TAtlasIdeIssueDevelopment }
 
