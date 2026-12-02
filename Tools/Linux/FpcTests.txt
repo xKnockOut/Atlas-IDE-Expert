@@ -819,7 +819,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
 Atlas.UI.CodeInsight.Strings.Tests
 Atlas.UI.Commands.Strings.Tests
-Atlas.UI.Completion.Strings.Tests
+Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.UI.Debug.Strings.Tests
 Atlas.UI.Debug.Memory.Strings.Tests
 Atlas.UI.Debug.Profile.Strings.Tests
@@ -846,8 +846,11 @@ Atlas.UI.Outline.Strings.Tests
 Atlas.UI.Popup.Strings.Tests
 Atlas.UI.Problems.Strings.Tests
 Atlas.UI.Results.Strings.Tests
+Atlas.IDE.Search.Find.Hosting.Texts.Tests
+Atlas.IDE.Search.Shell.Texts.Tests
+Atlas.IDE.Search.Query.Hosting.Texts.Tests
+Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
-Atlas.UI.Search.Strings.Tests
 Atlas.UI.Settings.Strings.Tests
 Atlas.UI.Setup.Strings.Tests
 Atlas.UI.Status.Strings.Tests
@@ -937,9 +940,12 @@ Atlas.IDE.Tests.Testing.Log.Tests
 Atlas.Core.InlayHints.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.Core.Editor.InlayPlan.Tests
-Atlas.Core.Editor.PlaceholderPlan.Tests
+Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
-Atlas.Core.Completion.CommitPlan.Tests
+Atlas.Plugin.Completion.CommitPlan.Tests
+Atlas.Plugin.Completion.EditorPlan.Tests
+Atlas.Plugin.Completion.Parentheses.Tests
+Atlas.Plugin.Completion.Width.Tests
 Atlas.Core.Debug.EvaluateRows.Tests
 Atlas.Core.Debug.EvalSlices.Tests
 Atlas.Core.Debug.DialogInput.Tests
@@ -966,8 +972,8 @@ Atlas.Core.Debug.ObjectMarks.Tests
 Atlas.Core.Debug.LaunchProcesses.Tests
 Atlas.Core.Debug.StepFilterEdit.Tests
 Atlas.Core.Debug.AccessViolation.Stop.Tests
-Atlas.Core.Search.BarPlan.Tests
-Atlas.Core.UnitSearch.Plan.Tests
+Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests

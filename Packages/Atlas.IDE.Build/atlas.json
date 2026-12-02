@@ -86,8 +86,7 @@
         "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
-        "Atlas.IDE.Editor",
-        "Atlas.IDE.Search"
+        "Atlas.IDE.Editor"
       ],
       "frameworks": [
         "Vcl",
@@ -188,8 +187,7 @@
         "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
-        "Atlas.IDE.Editor",
-        "Atlas.IDE.Search"
+        "Atlas.IDE.Editor"
       ],
       "frameworks": [
         "Vcl",
