@@ -23,7 +23,7 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Options.ChoiceBox;
 
@@ -84,7 +84,7 @@ implementation
 
 uses
   Atlas.UI.Settings.Strings,
-  Atlas.UI.Commands.KeyMap,
+  Atlas.Plugin.Commands.KeyCaptions,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.UI.Settings.Page.Sheets,
   Atlas.Vcl.Theme.Service;
@@ -338,7 +338,7 @@ begin
       Result := TAtlasStrings.Text(TAtlasTextId.SettingsDiagnosticModeKey);
   else
     // Die übrigen Funktionen (#520) stehen nur in der Übersicht, nicht auf dieser Seite.
-    Result := TAtlasKeyMapWindow.FunctionCaption(AFunc);
+    Result := TAtlasKeyCaptions.FunctionCaption(AFunc);
   end;
 end;
 

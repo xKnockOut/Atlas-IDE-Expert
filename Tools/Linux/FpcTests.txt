@@ -783,8 +783,13 @@ Atlas.VersionControl.GitDir.CurrentIssue.Tests
 Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.AiSummary.Tests
 Atlas.IDE.Tracker.Issues.KnownErrors.Tests
-Atlas.Core.Commands.MenuContext.Tests
-Atlas.Core.Commands.QuickOpenTarget.Tests
+Atlas.IDE.Base.Commands.Hosting.MenuRules.Tests
+Atlas.Plugin.Commands.QuickOpenTarget.Tests
+Atlas.Plugin.Commands.KeyCaptions.Tests
+Atlas.Plugin.Commands.KeyConflicts.Tests
+Atlas.Plugin.Commands.KeyStroke.Tests
+Atlas.Plugin.Commands.MenuSlots.Tests
+Atlas.Plugin.Commands.ProjectSelection.Tests
 Atlas.Plugin.Settings.ContextMenuGroups.Tests
 Atlas.IDE.Debugger.Debug.Modules.Tests
 Atlas.IDE.Debugger.Debug.Threads.Tests
@@ -855,7 +860,7 @@ Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
 Atlas.UI.CodeInsight.Strings.Tests
-Atlas.UI.Commands.Strings.Tests
+Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests

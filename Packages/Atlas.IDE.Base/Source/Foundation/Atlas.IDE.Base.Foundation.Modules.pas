@@ -73,7 +73,7 @@ type
   TAtlasSafeLevel = (Normal, Safe, Minimal);
   /// <summary>Wo ein Menüeintrag eines Moduls erscheint: Atlas-Menü der IDE, Untermenü „Atlas“ im Kontextmenü des
   /// Editors, Ansicht › Atlas (Fenster) oder Untermenü „Atlas“ im Kontextmenü der Projektverwaltung (#1817; die
-  /// Auswahl steht dort in TAtlasProjectContext, Atlas.Core.Commands.ProjectSelection) oder Assistent der Kategorie
+  /// Auswahl steht dort in TAtlasProjectMenuContext, Atlas.Plugin.Commands.ProjectSelection) oder Assistent der Kategorie
   /// „Atlas“ in Datei › Neu › Weitere (#1821; eine gesetzte Caption ersetzt den Text des Befehls, seine
   /// Beschreibung steht unter dem Assistenten).</summary>
   TAtlasMenuPlace = (AtlasMenu, EditorContext, ViewMenu, ProjectContext, Gallery);

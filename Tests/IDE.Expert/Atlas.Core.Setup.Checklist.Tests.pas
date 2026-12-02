@@ -92,7 +92,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Setup.Checklist,
   Atlas.Core.Setup.Contract;
 

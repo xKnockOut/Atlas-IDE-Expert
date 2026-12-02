@@ -124,7 +124,7 @@ begin
     'object Rechner: TRechner'#10'end', cEnabled))));
 end;
 
-/// <summary>Im Code einem Ereignis zugewiesen (OnClose := FormClose in Atlas.UI.Commands.KeyMap,
+/// <summary>Im Code einem Ereignis zugewiesen (OnClose := FormClose in Atlas.IDE.Base.Commands.Hosting.KeyMapForm,
 /// Later.OnTimer := Later_.Tick in Atlas.ToolsApi.Theme.Symbol): kein Treffer; eine gewöhnliche Zuweisung des
 /// Ergebnisses meldet weiter.</summary>
 procedure TMethodWithoutSelfRuleTests.EventAssignedInCodeIsSilent;
@@ -192,7 +192,7 @@ begin
 end;
 
 /// <summary>Close in einem Formular ist TCustomForm.Close, nicht System.Close: Bei einem Vorfahren außerhalb des
-/// Index (Atlas.UI.Commands.KeyMap) kann ein eingebauter Name ein geerbtes Mitglied sein. Ohne solchen Vorfahren
+/// Index (Atlas.IDE.Base.Commands.Hosting.KeyMapForm) kann ein eingebauter Name ein geerbtes Mitglied sein. Ohne solchen Vorfahren
 /// meldet die Regel weiter.</summary>
 procedure TMethodWithoutSelfRuleTests.InheritedMemberOfUnknownAncestorIsSilent;
 const

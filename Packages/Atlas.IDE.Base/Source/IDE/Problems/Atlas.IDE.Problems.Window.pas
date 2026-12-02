@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Core.Problems.Findings,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.ElementHelp.Keys,
+  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type

@@ -18,7 +18,7 @@
 //   Schleifen in der Akzentfarbe. Hinter dem Routinenkopf steht die Marke
 //   („3 Austritte“, editor.exitPoints.badge); den Platz teilt sie mit den
 //   anderen Zeichnern (TAtlasLineTail).
-// - F3/Umschalt+F3 (Atlas.IDE.Commands.Bindings) springt reihum, solange die
+// - F3/Umschalt+F3 (Atlas.IDE.Base.Commands.Hosting.Bindings) springt reihum, solange die
 //   Hervorhebung steht und der Cursor auf einer ihrer Stellen liegt.
 // - editor.exitPoints aus oder Atlas aus: nichts. Je Datei oder überall
 //   ausblenden über das Element ExitPoints (#628) an der Marke.

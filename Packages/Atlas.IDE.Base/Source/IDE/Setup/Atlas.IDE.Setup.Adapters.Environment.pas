@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Setup.Strings,
-  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Foundation.Settings;
 

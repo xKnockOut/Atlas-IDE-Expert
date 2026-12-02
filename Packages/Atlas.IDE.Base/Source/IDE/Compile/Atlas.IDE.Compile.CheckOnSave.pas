@@ -95,7 +95,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   Vcl.Controls,

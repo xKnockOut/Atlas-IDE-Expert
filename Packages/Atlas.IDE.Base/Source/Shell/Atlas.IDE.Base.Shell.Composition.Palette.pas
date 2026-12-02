@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Commands.Palette;
+  Atlas.IDE.Base.Commands.Hosting.Palette;
 
 /// <summary>Befehlspalette; nil ohne.</summary>
 function Palette: TAtlasIdePalette;
@@ -45,7 +45,7 @@ uses
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Status.ServerWindow,
-  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,

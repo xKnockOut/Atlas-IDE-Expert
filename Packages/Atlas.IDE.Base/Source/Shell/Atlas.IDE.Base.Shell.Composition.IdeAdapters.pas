@@ -13,7 +13,7 @@ uses
   System.SysUtils,
   Atlas.Core.Setup.Checklist,
   Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Commands.Palette,
+  Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.IDE.Setup.Checklist,
   Atlas.Plugin.Commands.Contract,
   Atlas.Core.Setup.Contract,
@@ -55,11 +55,12 @@ uses
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.EditorServices.Adapters.EditEnvironment,
   Atlas.IDE.EditorServices.Adapters.EditSurface,
-  Atlas.IDE.Commands.Adapters.PaletteRegistry,
+  Atlas.IDE.Base.Commands.Hosting.PaletteRegistry,
   Atlas.IDE.Setup.Adapters.Environment,
   Atlas.IDE.Status.Adapters.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.Commands,
   Atlas.Plugin.Editor.Contract;
 
 procedure InstallIdeAdapters;
@@ -80,11 +81,13 @@ begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
   ProvideBaseContracts;
+  InstallCommandsServices;
   InstallProblemsAdapters;
 end;
 
 procedure RevokeIdeAdapters;
 begin
+  RevokeCommandsServices;
   RevokeBaseContracts;
 end;
 

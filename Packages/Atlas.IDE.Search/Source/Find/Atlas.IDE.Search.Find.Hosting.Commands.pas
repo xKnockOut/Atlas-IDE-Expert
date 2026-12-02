@@ -54,7 +54,7 @@
 // - Verlauf (search.history): Such- und Ersetzen-Verlauf in
 //   %APPDATA%\Atlas\search-history.json über Neustarts (TAtlasDataFile).
 // Tasten: Strg+F/F3/Umschalt+F3 nur mit search.replaceIdeSearch, Strg+H
-// zusätzlich nur mit search.replace (Atlas.IDE.Commands.Bindings), „In
+// zusätzlich nur mit search.replace (Atlas.IDE.Base.Commands.Hosting.Bindings), „In
 // Methode suchen“ immer. Nur im Hauptthread.
 // - Anlegen je Editorfenster (auf Abruf, EnsureFor), Wächter, Freigabe nach
 //   der Sperre durch die IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).

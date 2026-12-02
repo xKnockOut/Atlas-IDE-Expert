@@ -128,7 +128,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Updates.Check,
   Atlas.Plugin.Localization.Strings,

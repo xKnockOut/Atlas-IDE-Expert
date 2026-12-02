@@ -9,7 +9,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.EditorKeys,
-  Atlas.IDE.Commands.KeyList;
+  Atlas.IDE.Base.Commands.Hosting.KeyList;
 
 type
   TAtlasEditorKeySinkAdapter = class(TInterfacedObject, IAtlasEditorKeySink)

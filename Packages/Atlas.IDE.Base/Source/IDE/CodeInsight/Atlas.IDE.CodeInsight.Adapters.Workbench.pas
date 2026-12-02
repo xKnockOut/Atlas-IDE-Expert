@@ -118,14 +118,14 @@ uses
   Atlas.IDE.EditorServices.NavHistory,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Hover.DebugSource,
-  Atlas.IDE.Commands.QuickOpen,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Results.Peek,
   Atlas.IDE.Notifications.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
   Atlas.IDE.Base.Core.LineChanges,
-  Atlas.IDE.Commands.MenuContext,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.MenuContext,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Generate.Commands;
 
 { TAtlasIdeUndoCommands }

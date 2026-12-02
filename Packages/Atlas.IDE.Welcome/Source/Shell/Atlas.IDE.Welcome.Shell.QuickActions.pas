@@ -157,7 +157,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Projects.Summaries;
 

@@ -16,7 +16,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Commands.Palette,
+  Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.IDE.CodeInsight.Manager;
 
 /// <summary>Code Insight-Manager von Atlas; nil, solange er nicht angemeldet ist.</summary>

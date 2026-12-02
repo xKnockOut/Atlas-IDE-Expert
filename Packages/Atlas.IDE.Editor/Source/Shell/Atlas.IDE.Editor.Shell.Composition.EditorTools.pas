@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.Overview.Contract,
   Atlas.IDE.Editor.Overview.Composition,
-  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Foundation.Host,
