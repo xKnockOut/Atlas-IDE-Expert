@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Contract.EventLog;
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 type
   /// <summary>Logik der Debug-Sitzung.</summary>
@@ -52,6 +53,8 @@ type
   TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<TAtlasDebugOpenedFilesLogic>;
   /// <summary>Logik: EventLog.</summary>
   TAtlasDebugEventLogSlot = TAtlasDebugLogic<TAtlasDebugEventLogLogic>;
+  /// <summary>Logik: AccessViolation.</summary>
+  TAtlasDebugAccessViolationSlot = TAtlasDebugLogic<TAtlasDebugAccessViolationLogic>;
 
 implementation
 
