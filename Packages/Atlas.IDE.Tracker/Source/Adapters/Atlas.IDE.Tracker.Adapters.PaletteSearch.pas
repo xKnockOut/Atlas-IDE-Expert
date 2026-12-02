@@ -3,7 +3,7 @@
 // Issues in der Befehlspalette (#1270), Rolle Adapters:
 // TAtlasIssuePaletteSourceAdapter erfüllt IAtlasPaletteSource aus
 // Atlas.Plugin.Commands.Contract und reicht an TAtlasIdeIssueSearch
-// (Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch) weiter. Anlegen nur in der Komposition
+// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) weiter. Anlegen nur in der Komposition
 // des Moduls. Hauptthread.
 
 interface
@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Commands.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch;
+  Atlas.IDE.Tracker.Issues.IdePaletteSearch;
 
 type
   /// <summary>Zusatzquelle der Palette über ASearch.</summary>

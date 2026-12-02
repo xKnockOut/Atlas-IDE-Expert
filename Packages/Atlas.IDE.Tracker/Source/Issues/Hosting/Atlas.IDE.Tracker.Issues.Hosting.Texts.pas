@@ -34,18 +34,17 @@ type
     IssueLinksBlocking, IssueLinksUnknown, IssueLinksCreateSubtask, IssueLinksAddLink, IssueSubtaskTitle,
     IssueSubtaskProject, IssueSubtaskSummary, IssueSubtaskDescription, IssueSubtaskOk, IssueLinkTitle,
     IssueLinkDependsOn, IssueLinkBlocks, IssueLinkKey, IssueLinkOk, IssueDialogCancel, IssueBlockedCaption,
-    IssueBlockedOne, IssueBlockedMore, IssueBlockedStart, IssueBlockedShow, PaletteIssuesGroup, PaletteIssuesRecent,
-    PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent, PaletteIssuesNoTracker,
-    PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewTabDetails, IssuePreviewTabDevelopment,
-    IssuePreviewCommentHint, IssuePreviewCommentSend, IssuePreviewCommentSending, IssuePreviewEnd,
-    IssuePreviewEndHint, IssuePreviewCaption, IssueChecklistProgress, IssueChecklistStatusLine,
+    IssueBlockedOne, IssueBlockedMore, IssueBlockedStart, IssueBlockedShow, IssuePreviewTabDetails,
+    IssuePreviewTabDevelopment, IssuePreviewCommentHint, IssuePreviewCommentSend, IssuePreviewCommentSending,
+    IssuePreviewEnd, IssuePreviewEndHint, IssuePreviewCaption, IssueChecklistProgress, IssueChecklistStatusLine,
     IssuePreviewDescription, IssuePreviewAttach, IssuePreviewAttachHint, IssuePreviewReview, IssuePreviewReviewHint,
     IssuePreviewAttachMenu, IssueSummaryButton, IssueSummaryHint, IssueSummaryMenu, IssueSummaryTitle,
     IssueSummaryStatus, IssueSummaryQuestions, IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits,
     IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryAsComment,
     IssueSummaryFooter, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack, KnownErrorsBranch,
     KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound, SettingsIssuesPathsNone,
-    SettingsIssuesProjectConnection, SettingsIssuesProjectProject);
+    SettingsIssuesProjectConnection, SettingsIssuesProjectProject, IssuePreviewErrorToken, IssuePreviewErrorNetwork,
+    IssuePreviewErrorTimeout, IssuePreviewErrorInvalid);
 
   TAtlasIssueStrings = class
   public
@@ -108,8 +107,7 @@ type
     TrackerReviewTestsRunning, TrackerReviewTestsDone, TrackerReviewTestsFailed, TrackerReviewTestsSkipped,
     TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater, TrackerReviewSend,
     TrackerReviewSendBack, TrackerReviewDone, TrackerReviewBackDone, TrackerReviewBackFailed, TrackerReviewBusy,
-    TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep, PaletteStateGroup,
-    PaletteStateStatus);
+    TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep);
 
   TAtlasWorkflowStrings = class
   public
@@ -172,23 +170,23 @@ type
     class function Fmt(AId: TAtlasNewIssueTextId; const AArgs: array of const): string; static;
   end;
 
-  TAtlasMyIssuesTextId = (IssueNotifyMoreText, IssueNotifyOpen, WelcomeIssuesTitle, WelcomeIssuesTitleProject,
-    WelcomeIssuesStart, WelcomeIssuesFooter, WelcomeIssuesFooterRemember, WelcomeIssuesNotConfigured,
-    WelcomeIssuesNoProject, WelcomeIssuesQuerying, WelcomeIssuesEmpty, WelcomeIssuesUnauthorized,
-    WelcomeIssuesNoToken, WelcomeIssuesNotFound, WelcomeIssuesInvalid, WelcomeIssuesDraft,
-    WelcomeIssuesChecksSuccess, WelcomeIssuesChecksFailure, WelcomeIssuesChecksPending, WelcomeIssuesActive,
-    WelcomeIssuesActiveFooter, WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest, WelcomeIssuesStartBranch,
-    WelcomeIssuesStartRemember, WelcomeIssuesQueryNow, WelcomeIssuesEnd, WelcomeIssuesHintKey,
-    WelcomeIssuesHintPullRequest, WelcomeIssuesHintStart, WelcomeIssuesHintRemember, WelcomeIssuesStatusLine,
-    WelcomeIssuesStatusTile, WelcomeIssuesStatusHint, TrackerLoginTitle, TrackerLoginToken, TrackerLoginInsecure,
-    TrackerLoginSaved, TrackerLoginRemoved, TrackerLoginFailed, WelcomeIssuesPreview, WelcomeIssuesHintKeyPreview,
-    WelcomeIssuesAssign, WelcomeIssuesHintAssign, WelcomeIssuesQueryDefault, WelcomeIssuesQueriesEdit,
-    WelcomeIssuesQueryHint, WelcomeIssuesSource, WelcomeIssuesFilter, WelcomeIssuesHintFilter, IssueNotifyUnseenHint,
-    IssuesProjectLabel, IssuesProjectAuto, IssuesProjectAutoItem, IssuesProjectAutoNone, IssuesProjectAll,
-    IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore, IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty,
-    IssuesGroupQuerying, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
-    WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
-    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
+  TAtlasMyIssuesTextId = (WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStart, WelcomeIssuesFooter,
+    WelcomeIssuesFooterRemember, WelcomeIssuesNotConfigured, WelcomeIssuesNoProject, WelcomeIssuesQuerying,
+    WelcomeIssuesEmpty, WelcomeIssuesUnauthorized, WelcomeIssuesNoToken, WelcomeIssuesNotFound, WelcomeIssuesInvalid,
+    WelcomeIssuesDraft, WelcomeIssuesChecksSuccess, WelcomeIssuesChecksFailure, WelcomeIssuesChecksPending,
+    WelcomeIssuesActive, WelcomeIssuesActiveFooter, WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest,
+    WelcomeIssuesStartBranch, WelcomeIssuesStartRemember, WelcomeIssuesQueryNow, WelcomeIssuesEnd,
+    WelcomeIssuesHintKey, WelcomeIssuesHintPullRequest, WelcomeIssuesHintStart, WelcomeIssuesHintRemember,
+    WelcomeIssuesStatusLine, WelcomeIssuesStatusTile, WelcomeIssuesStatusHint, TrackerLoginTitle, TrackerLoginToken,
+    TrackerLoginInsecure, TrackerLoginSaved, TrackerLoginRemoved, TrackerLoginFailed, WelcomeIssuesPreview,
+    WelcomeIssuesHintKeyPreview, WelcomeIssuesAssign, WelcomeIssuesHintAssign, WelcomeIssuesQueryDefault,
+    WelcomeIssuesQueriesEdit, WelcomeIssuesQueryHint, WelcomeIssuesSource, WelcomeIssuesFilter,
+    WelcomeIssuesHintFilter, IssueNotifyUnseenHint, IssuesProjectLabel, IssuesProjectAuto, IssuesProjectAutoItem,
+    IssuesProjectAutoNone, IssuesProjectAll, IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore,
+    IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty, IssuesGroupQuerying, WelcomeIssuesReopened,
+    WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState, WelcomeIssuesContinueOn, WelcomeIssuesContinue,
+    WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint, WelcomeIssuesReopenedReadHint,
+    WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
 
   TAtlasMyIssuesStrings = class
   public
@@ -360,16 +358,6 @@ const
      '%s und %d weitere blockieren dieses Issue und sind noch offen.',
      'Trotzdem beginnen',
      '%s ansehen',
-     'Issues',
-     'Zuletzt geöffnete Issues',
-     'Suche im Tracker …',
-     'Keine Issues gefunden.',
-     'Enter Vorschau · Strg+Enter beginnen · Umschalt+Enter Browser · Strg+C Kennung kopieren',
-     'Noch keine Issues geöffnet. Suchtext oder Nummer hinter „#“ eingeben.',
-     'Kein Issue-Tracker für dieses Projekt eingetragen (Abschnitt tracker der .atlas).',
-     'Keine Antwort innerhalb von 5 s.',
-     '%s kann hier nicht begonnen werden: Es ist kein Projekt offen, „Meine Issues“ ist aus oder ein anderes '
-       + 'Issue wird gerade begonnen.',
      'Details',
      'Entwicklung',
      'Kommentar schreiben … (Markdown, Strg+Enter sendet)',
@@ -410,7 +398,11 @@ const
      '%s: %s, %s',
      '%s: keine Arbeitskopie',
      'Verbindung',
-     'Tracker-Projekt'),
+     'Tracker-Projekt',
+     'Kein Zugang zum Tracker oder Token abgelehnt.',
+     'Tracker nicht erreichbar.',
+     'Keine Antwort innerhalb von 10 s.',
+     'Unerwartete Antwort des Trackers.'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -514,15 +506,6 @@ const
      '%s and %d more block this issue and are still open.',
      'Start anyway',
      'View %s',
-     'Issues',
-     'Recently opened issues',
-     'Searching the tracker …',
-     'No issues found.',
-     'Enter preview · Ctrl+Enter start · Shift+Enter browser · Ctrl+C copy key',
-     'No issues opened yet. Type search text or a number after “#”.',
-     'No issue tracker set for this project (section tracker of .atlas).',
-     'No answer within 5 s.',
-     '%s cannot be started here: no project is open, “My issues” is off or another issue is being started.',
      'Details',
      'Development',
      'Write a comment … (Markdown, Ctrl+Enter sends)',
@@ -563,7 +546,11 @@ const
      '%s: %s, %s',
      '%s: no working copy',
      'Connection',
-     'Tracker project'));
+     'Tracker project',
+     'No access to the tracker or token rejected.',
+     'Tracker unreachable.',
+     'No answer within 10 s.',
+     'Unexpected answer from the tracker.'));
 
 { TAtlasIssueStrings }
 
@@ -871,9 +858,7 @@ const
      '„Prüfen“ braucht Git oder SVN im Projekt.',
      '%s: Zustand ändern',
      'Übergang:',
-     'Zustand behalten (nur Kommentar)',
-     'Aktuelles Issue',
-     'Enter führt den Übergang aus'),
+     'Zustand behalten (nur Kommentar)'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -942,9 +927,7 @@ const
      '“Review” needs Git or SVN in the project.',
      '%s: Change state',
      'Transition:',
-     'Keep the state (comment only)',
-     'Current issue',
-     'Enter runs the transition'));
+     'Keep the state (comment only)'));
 
 { TAtlasWorkflowStrings }
 
@@ -1278,9 +1261,7 @@ end;
 
 const
   cMyIssuesTexts: array[TAtlasLanguage, TAtlasMyIssuesTextId] of string = (
-    ('Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
-     'Öffnen',
-     'Meine Issues',
+    ('Meine Issues',
      'Meine Issues · %s',
      'Beginnen',
      '„Beginnen“ legt den Branch an und öffnet das Projekt.',
@@ -1351,9 +1332,7 @@ const
      'Marke „wieder offen“ entfernen',
      'Klick: in der Vorschau an diesem Kommentar öffnen',
      'Zugang zum Issue-Tracker hinterlegen …'),
-    ('They carry a dot in “My issues” until you open them.',
-     'Open',
-     'My issues',
+    ('My issues',
      'My issues · %s',
      'Start',
      '“Start” creates the branch and opens the project.',

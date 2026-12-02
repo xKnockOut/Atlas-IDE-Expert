@@ -2,7 +2,7 @@
 
 // Issue-Kennungen im Quelltext und in Commit-Nachrichten (#1265, #1275), ohne
 // VCL, Open Tools API und Netz.
-// - Muster aus dem Tracker des Projekts (TAtlasIssueKeyPattern.ForTarget;
+// - Muster aus dem Tracker des Projekts (TAtlasCodeLinks.PatternFor;
 //   .atlas, sonst Zuordnung #1261 mit Verbindung #1260): YouTrack
 //   „<KÜRZEL>-<Zahl>“ mit dem Kürzel des Tracker-Projekts (mehrere durch Komma,
 //   Groß-/Kleinschreibung egal), GitHub „#<Zahl>“ und „<owner>/<repo>#<Zahl>“.
@@ -29,73 +29,18 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Zustand am Anfang einer Zeile: im Code oder in einem mehrzeiligen Kommentar bzw. einer
-  /// mehrzeiligen Direktive.</summary>
-  TAtlasCodeLinkState = (Code, BraceComment, ParenComment, BraceDirective, ParenDirective);
-  /// <summary>Wo eine Kennung steht: Kommentar oder String-Literal.</summary>
-  TAtlasCodeLinkPlace = (Comment, Literal);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Kommentar bzw. Literal einer Zeile: Zeichen ab 0, AStop ausschließlich; ohne Begrenzer.</summary>
-  TAtlasCodeLinkRange = record
-    Start: Integer;
-    Stop: Integer;
-    Place: TAtlasCodeLinkPlace;
-  end;
-
-  /// <summary>Wonach gesucht wird; aus dem Tracker des Projekts.</summary>
-  TAtlasIssueKeyPattern = record
-    /// <summary>"github" oder "youtrack"; '' = keine Erkennung.</summary>
-    Provider: string;
-    /// <summary>YouTrack: Kürzel der Projekte in Großbuchstaben.</summary>
-    Projects: TArray<string>;
-    /// <summary>GitHub: "owner/repo" des Projekts in Kleinbuchstaben.</summary>
-    Repository: string;
-    class function Empty: TAtlasIssueKeyPattern; static;
-    /// <summary>Muster für ATarget; Empty, wenn ATarget nicht eingerichtet ist (ohne Anbieter, GitHub ohne
-    /// owner/repo, YouTrack ohne Kürzel).</summary>
-    class function ForTarget(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern; static;
-    function Active: Boolean;
-    /// <summary>Für Vergleiche: Anbieter, Projekte und Repository.</summary>
-    function Key: string;
-  end;
-
-  /// <summary>Gefundene Kennung.</summary>
-  TAtlasIssueKeyMatch = record
-    /// <summary>Erstes Zeichen ab 0 und Länge im durchsuchten Text.</summary>
-    Character: Integer;
-    Length: Integer;
-    /// <summary>Wie gezeigt und kopiert: "ATL-123" (Kürzel wie im Muster), "#42", "owner/repo#42".</summary>
-    Key: string;
-    /// <summary>Nummer der Kennung.</summary>
-    Number: Integer;
-    /// <summary>GitHub "owner/repo" einer fremden Kennung ("owner/repo#42"); '' im eigenen Repository und bei
-    /// YouTrack.</summary>
-    Repository: string;
-    Place: TAtlasCodeLinkPlace;
-    /// <summary>Kennung im Tracker von IssueTarget: "ATL-123" bzw. "#42".</summary>
-    function IssueKey: string;
-    /// <summary>Tracker der Kennung: ATarget, für "owner/repo#42" dasselbe GitHub mit owner/repo als Projekt.
-    /// </summary>
-    function IssueTarget(const ATarget: TAtlasTrackerTarget): TAtlasTrackerTarget;
-  end;
-
-  /// <summary>Kennung einer Zeile im ganzen Text.</summary>
-  TAtlasIssueKeyLineMatch = record
-    /// <summary>Zeile ab 0.</summary>
-    Line: Integer;
-    Match: TAtlasIssueKeyMatch;
-  end;
-
   TAtlasCodeLinks = class
   public const
     /// <summary>Höchstens so viele Ziffern hat eine Nummer.</summary>
     cMaxDigits = 9;
   public
+    /// <summary>Muster für ATarget; Empty, wenn ATarget nicht eingerichtet ist (ohne Anbieter, GitHub ohne
+    /// owner/repo, YouTrack ohne Kürzel).</summary>
+    class function PatternFor(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern; static;
     /// <summary>Alle Kennungen in AText (etwa einer Commit-Nachricht), Place Comment.</summary>
     class function FindKeys(const APattern: TAtlasIssueKeyPattern; const AText: string):
       TArray<TAtlasIssueKeyMatch>; overload; static;
@@ -173,15 +118,6 @@ begin
   Result := IsAsciiLetter(AChar) or IsDigit(AChar) or (AChar = '-');
 end;
 
-{ TAtlasIssueKeyPattern }
-
-class function TAtlasIssueKeyPattern.Empty: TAtlasIssueKeyPattern;
-begin
-  Result.Provider := '';
-  Result.Projects := nil;
-  Result.Repository := '';
-end;
-
 /// <summary>Kürzel eines YouTrack-Projekts: Buchstabe, dann Buchstaben, Ziffern und "_".</summary>
 function IsProjectName(const AProject: string): Boolean;
 var
@@ -213,11 +149,13 @@ begin
   end;
 end;
 
-class function TAtlasIssueKeyPattern.ForTarget(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern;
+{ TAtlasCodeLinks }
+
+class function TAtlasCodeLinks.PatternFor(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern;
 var
   mProject: string;
 begin
-  Result := Empty;
+  Result := TAtlasIssueKeyPattern.Empty;
   if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
   begin
     mProject := LowerCase(Trim(ATarget.Project));
@@ -237,40 +175,6 @@ begin
   end;
 end;
 
-function TAtlasIssueKeyPattern.Active: Boolean;
-begin
-  Result := Provider <> '';
-end;
-
-function TAtlasIssueKeyPattern.Key: string;
-begin
-  Result := Provider + '|' + string.Join(',', Projects) + '|' + Repository;
-end;
-
-{ TAtlasIssueKeyMatch }
-
-function TAtlasIssueKeyMatch.IssueKey: string;
-begin
-  if Repository <> '' then
-  begin
-    Result := '#' + IntToStr(Number);
-  end
-  else
-  begin
-    Result := Key;
-  end;
-end;
-
-function TAtlasIssueKeyMatch.IssueTarget(const ATarget: TAtlasTrackerTarget): TAtlasTrackerTarget;
-begin
-  Result := ATarget;
-  if Repository <> '' then
-  begin
-    Result.Project := Repository;
-  end;
-end;
-
-{ TAtlasCodeLinks }
 
 /// <summary>YouTrack-Kennung ab AIndex (1-basiert, Buchstabe nach einer Wortgrenze); False ohne.</summary>
 function YouTrackAt(const APattern: TAtlasIssueKeyPattern; const AText: string; AIndex, ALast: Integer;

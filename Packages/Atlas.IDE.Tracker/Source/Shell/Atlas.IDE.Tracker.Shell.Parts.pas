@@ -63,6 +63,10 @@ uses
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.CodeLinkPlan,
+  Atlas.IDE.Tracker.Issues.BlameLinks,
+  Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
@@ -81,6 +85,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Prompts,
   Atlas.IDE.Tracker.Issues.Hosting.Host,
+  Atlas.IDE.Tracker.Issues.Hosting.Notice,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
@@ -94,6 +99,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Projects.Context,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -189,16 +195,41 @@ end;
 
 /// <summary>Haken der Kennungen im Code und der Zeilenhistorie: alles über „Meine Issues“ (Tracker wie dort,
 /// Zwischenspeicher der Vorschau); ohne den Bereich wirkungslos.</summary>
+function SessionLookups: IAtlasIssueLookups;
+var
+  mPreview: TAtlasIdeIssuePreview;
+begin
+  Result := nil;
+  mPreview := SessionPreview;
+  if mPreview <> nil then
+  begin
+    Result := TAtlasIssueLookupsAccess.Create(mPreview.Lookups);
+  end;
+end;
+
+function PreviewActive: Boolean;
+begin
+  Result := TAtlasIdeIssuePreview.Active;
+end;
+
 function IssueHooks: TAtlasCodeLinksHooks;
 begin
   Result := Default(TAtlasCodeLinksHooks);
   Result.Target := SessionTarget;
   Result.CommitPattern := CommitPattern;
-  Result.Preview := SessionPreview;
+  Result.Rules := TAtlasCodeLinkRules.Create;
+  Result.BlameRules := TAtlasBlameRules.Create;
+  Result.Lookups := SessionLookups;
+  Result.PreviewActive := PreviewActive;
   Result.Show := SessionShow;
   Result.Browse := SessionBrowse;
   Result.Start := SessionStart;
   Result.CanStart := SessionCanStart;
+  Result.LineChanges :=
+    function: IAtlasLineChanges
+    begin
+      Result := TAtlasLineChangeMarks.Current;
+    end;
 end;
 
 { Teile }
@@ -632,8 +663,27 @@ begin
   end;
 end;
 
+/// <summary>Version des aktiven Projekts in der aktiven Konfiguration und Plattform; '' ohne.</summary>
+function ProjectVersion: string;
+var
+  mModules: IOTAModuleServices;
+  mProject: IOTAProject;
+begin
+  Result := '';
+  mProject := nil;
+  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    mProject := mModules.GetActiveProject;
+  end;
+  if mProject <> nil then
+  begin
+    Result := TAtlasIdeProjectContext.Version(mProject, mProject.CurrentConfiguration, mProject.CurrentPlatform);
+  end;
+end;
+
 /// <summary>Dienste von Base für die Steuerung: bereiter KI-Anbieter (#2462), Dateien und Projekte der
-/// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base).</summary>
+/// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base),
+/// Projektversion.</summary>
 function Services: TAtlasTrackerServices;
 begin
   Result := Default(TAtlasTrackerServices);
@@ -674,6 +724,11 @@ begin
     begin
       Result := TAtlasIdeVcs.Dialogs;
     end;
+  Result.ProjectVersion :=
+    function: string
+    begin
+      Result := ProjectVersion;
+    end;
 end;
 
 /// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
@@ -693,6 +748,7 @@ begin
   Result.Attach := TAtlasAttachDialogs.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
   Result.Services := Services;
+  Result.Notice := TAtlasNoticeView.Create;
 end;
 
 { TAtlasTrackerParts }

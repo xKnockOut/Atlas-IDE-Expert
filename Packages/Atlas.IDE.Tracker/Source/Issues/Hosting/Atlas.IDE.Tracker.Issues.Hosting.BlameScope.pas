@@ -6,7 +6,7 @@
 // - Teil der Issues in der Zeilenhistorie (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks); von
 //   hier kommen auch die gemeinsamen Abfragen (Schalter, Muster, Vorschau,
 //   Zeilen des Puffers).
-// - Die Commits des Bereichs liest ein Hintergrundlauf (TAtlasIdeVcs.Run);
+// - Die Commits des Bereichs liest ein Hintergrundlauf (IAtlasBlameRules.Run);
 //   danach fragt die Liste die Titel nach, die der Zwischenspeicher nicht
 //   frisch hat.
 // Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.
@@ -16,9 +16,8 @@ interface
 uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
-  Atlas.IDE.Tracker.Issues.BlameLinks,
-  Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
 
 type
@@ -40,7 +39,7 @@ type
     procedure ShowList(AList: Integer; const AName: string; const AHistory: TAtlasBlameHistory;
       const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern; AKind: TAtlasVcsKind);
     function IssueText(AIssue: Integer; AKnown: Boolean; const ADetails: TAtlasTrackerDetails): string;
-    procedure AskRow(const APreview: TAtlasIdeIssuePreview; AList, AId: Integer);
+    procedure AskRow(const ALookups: IAtlasIssueLookups; AList, AId: Integer);
     procedure IssueOpen(AList, AId: Integer);
     procedure IssueCommit(AList, AId: Integer);
   public
@@ -56,8 +55,10 @@ type
     /// <summary>Tracker und Muster der Kennungen; False ohne Tracker, ohne Muster oder abgeschaltet.</summary>
     class function PatternOf(const AHooks: TAtlasCodeLinksHooks; out ATarget: TAtlasTrackerTarget;
       out APattern: TAtlasIssueKeyPattern): Boolean; static;
-    /// <summary>Die Issue-Vorschau aus den Hooks; nil ohne.</summary>
-    class function Preview(const AHooks: TAtlasCodeLinksHooks): TAtlasIdeIssuePreview; static;
+    /// <summary>Die Kurzabfrage aus den Hooks; nil ohne.</summary>
+    class function Lookups(const AHooks: TAtlasCodeLinksHooks): IAtlasIssueLookups; static;
+    /// <summary>issues.preview an (Fußzeile und Strg+Klick)?</summary>
+    class function PreviewActive(const AHooks: TAtlasCodeLinksHooks): Boolean; static;
     /// <summary>Zeilen und Text des Puffers vorn, wenn er AFileName zeigt.</summary>
     class function BufferLines(const AFileName: string; out ALines: TArray<string>; out AText: string): Boolean;
       static;
@@ -79,9 +80,7 @@ uses
   Atlas.Vcl.Forms.DiffView,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.IssueLookups;
+  Atlas.IDE.Foundation.ResultsWindow;
 
 type
   /// <summary>Alles für einen Lauf des Befehls.</summary>
@@ -95,6 +94,7 @@ type
     List: Integer;
     Serial: Integer;
     Vcs: IAtlasVersionControl;
+    Rules: IAtlasBlameRules;
     Target: TAtlasTrackerTarget;
     Pattern: TAtlasIssueKeyPattern;
     Kind: TAtlasVcsKind;
@@ -157,7 +157,7 @@ begin
     TTimeZone.Local.ToUniversalTime(Now), Length(mIssue.Commits));
 end;
 
-procedure TAtlasIdeBlameScope.AskRow(const APreview: TAtlasIdeIssuePreview; AList, AId: Integer);
+procedure TAtlasIdeBlameScope.AskRow(const ALookups: IAtlasIssueLookups; AList, AId: Integer);
 var
   mMatch: TAtlasIssueKeyMatch;
   mSerial: Integer;
@@ -165,7 +165,7 @@ begin
   // Eigene Routine: Jede Rückmeldung fängt ihr eigenes AId ein (nicht die Schleifenvariable).
   mMatch := FListResult.Issues[AId].Match;
   mSerial := FSerialOf;
-  APreview.Lookups.Lookup(mMatch.IssueTarget(FListTarget), mMatch.IssueKey,
+  ALookups.Lookup(mMatch.IssueTarget(FListTarget), mMatch.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
       if ASucceeded and (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and (FInstance.FList = AList) and
@@ -202,7 +202,7 @@ begin
   mLines := TTextLines.SplitLines(TrimRight(mCommit.Message));
   mLines := mLines + [''] + mCommit.Patch;
   TAtlasUndoDiffView.Execute(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesDiffTitle,
-    [TAtlasBlameLinks.ShortRevision(FListKind, mCommit.Revision), TAtlasBlameLinks.Subject(mCommit.Message)]),
+    [FHooks.BlameRules.ShortRevision(FListKind, mCommit.Revision), FHooks.BlameRules.Subject(mCommit.Message)]),
     mLines);
 end;
 
@@ -239,13 +239,14 @@ begin
   end
   else
   begin
-    AJob.Vcs := TAtlasIdeVcs.ForFolder(ExtractFileDir(AFileName));
+    AJob.Vcs := AHooks.BlameRules.Vcs(ExtractFileDir(AFileName));
     if (AJob.Vcs = nil) or (AJob.Vcs.Kind = TAtlasVcsKind.None) then
     begin
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssuesNoVcs);
       Exit;
     end;
-    if not TAtlasBlameLinks.Scope(mText, ALine, AJob.First, AJob.Last, AJob.Name) then
+    AJob.Rules := AHooks.BlameRules;
+    if not AJob.Rules.Scope(mText, ALine, AJob.First, AJob.Last, AJob.Name) then
     begin
       AJob.Name := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesUnitName, [ExtractFileName(AFileName)]);
     end;
@@ -263,10 +264,10 @@ var
 begin
   mJob := AJob;
   mHistory := Default(TAtlasBlameHistory);
-  Result := TAtlasIdeVcs.Run(
+  Result := mJob.Rules.Run(
     procedure
     begin
-      mHistory := TAtlasBlameLinks.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);
+      mHistory := mJob.Rules.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);
     end,
     procedure
     begin
@@ -331,8 +332,8 @@ begin
 end;
 
 /// <summary>Zeilen der Commits von Issue AIssue.</summary>
-function CommitRows(const AResult: TAtlasBlameIssueList; AIssue: Integer; AKind: TAtlasVcsKind):
-  TArray<TAtlasResultCommit>;
+function CommitRows(const ARules: IAtlasBlameRules; const AResult: TAtlasBlameIssueList; AIssue: Integer;
+  AKind: TAtlasVcsKind): TArray<TAtlasResultCommit>;
 var
   mIndex, mId: Integer;
   mLine: TAtlasVcsLineCommit;
@@ -343,13 +344,13 @@ begin
     mId := AResult.Issues[AIssue].Commits[mIndex];
     mLine := AResult.Commits[mId];
     Result[mIndex].Id := mId;
-    Result[mIndex].Text := TAtlasIssueTip.CommitRow(TAtlasBlameLinks.ShortRevision(AKind, mLine.Revision),
-      mLine.Author, TTimeZone.Local.ToLocalTime(mLine.Date), TAtlasBlameLinks.Subject(mLine.Message));
+    Result[mIndex].Text := TAtlasIssueTip.CommitRow(ARules.ShortRevision(AKind, mLine.Revision),
+      mLine.Author, TTimeZone.Local.ToLocalTime(mLine.Date), ARules.Subject(mLine.Message));
   end;
 end;
 
 /// <summary>Zeilen der Issues mit dem Stand aus dem Zwischenspeicher; AKnown: Stand vorhanden.</summary>
-function IssueRows(AOwner: TAtlasIdeBlameScope; const APreview: TAtlasIdeIssuePreview;
+function IssueRows(AOwner: TAtlasIdeBlameScope; const ALookups: IAtlasIssueLookups;
   out AKnown: TArray<Boolean>): TArray<TAtlasResultIssue>;
 var
   mIndex: Integer;
@@ -363,19 +364,19 @@ begin
     mMatch := AOwner.FListResult.Issues[mIndex].Match;
     AKnown[mIndex] := False;
     mDetails := TAtlasTrackerDetails.Empty;
-    if APreview <> nil then
+    if ALookups <> nil then
     begin
-      AKnown[mIndex] := APreview.Lookups.Peek(mMatch.IssueTarget(AOwner.FListTarget), mMatch.IssueKey, mDetails);
+      AKnown[mIndex] := ALookups.Peek(mMatch.IssueTarget(AOwner.FListTarget), mMatch.IssueKey, mDetails);
     end;
     Result[mIndex].Id := mIndex;
     Result[mIndex].Text := AOwner.IssueText(mIndex, AKnown[mIndex], mDetails);
-    Result[mIndex].Commits := CommitRows(AOwner.FListResult, mIndex, AOwner.FListKind);
+    Result[mIndex].Commits := CommitRows(AOwner.FHooks.BlameRules, AOwner.FListResult, mIndex, AOwner.FListKind);
   end;
 end;
 
 /// <summary>Titel und Zustand nachfragen, die der Zwischenspeicher nicht (frisch) hat; die Zeile folgt der Antwort.
 /// </summary>
-procedure AskMissing(AOwner: TAtlasIdeBlameScope; const APreview: TAtlasIdeIssuePreview; AList: Integer;
+procedure AskMissing(AOwner: TAtlasIdeBlameScope; const ALookups: IAtlasIssueLookups; AList: Integer;
   const AKnown: TArray<Boolean>);
 var
   mIndex, mAsked: Integer;
@@ -386,8 +387,8 @@ begin
   for mIndex := 0 to High(AOwner.FListResult.Issues) do
   begin
     mMatch := AOwner.FListResult.Issues[mIndex].Match;
-    if AKnown[mIndex] and APreview.Lookups.Peek(mMatch.IssueTarget(AOwner.FListTarget), mMatch.IssueKey, mDetails) and
-      TAtlasIdeIssueLookups.Fresh(mDetails) then
+    if AKnown[mIndex] and ALookups.Peek(mMatch.IssueTarget(AOwner.FListTarget), mMatch.IssueKey, mDetails) and
+      ALookups.Fresh(mDetails) then
     begin
       Continue;
     end;
@@ -396,7 +397,7 @@ begin
       Break;
     end;
     Inc(mAsked);
-    AOwner.AskRow(APreview, AList, mIndex);
+    AOwner.AskRow(ALookups, AList, mIndex);
   end;
 end;
 
@@ -404,7 +405,7 @@ procedure TAtlasIdeBlameScope.ShowList(AList: Integer; const AName: string; cons
   const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern; AKind: TAtlasVcsKind);
 var
   mIssues: TArray<TAtlasResultIssue>;
-  mPreview: TAtlasIdeIssuePreview;
+  mLookups: IAtlasIssueLookups;
   mKnown: TArray<Boolean>;
   mProblem: string;
 begin
@@ -413,7 +414,7 @@ begin
   begin
     FListTarget := ATarget;
     FListKind := AKind;
-    FListResult := TAtlasBlameLinks.Group(APattern, AHistory.Commits);
+    FListResult := FHooks.BlameRules.Group(APattern, AHistory.Commits);
     if Length(FListResult.Issues) = 0 then
     begin
       mProblem := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesNone, [AName, Length(FListResult.Commits)]);
@@ -424,13 +425,13 @@ begin
     TAtlasIdeResultsWindow.ShowIssues(mProblem, AList, nil);
     Exit;
   end;
-  mPreview := Preview(FHooks);
-  mIssues := IssueRows(Self, mPreview, mKnown);
+  mLookups := Lookups(FHooks);
+  mIssues := IssueRows(Self, mLookups, mKnown);
   TAtlasIdeResultsWindow.ShowIssues(TAtlasIssueTip.ScopeTitle(AName, Length(FListResult.Issues),
     Length(FListResult.Commits), FListResult.Unlinked), AList, mIssues);
-  if mPreview <> nil then
+  if mLookups <> nil then
   begin
-    AskMissing(Self, mPreview, AList, mKnown);
+    AskMissing(Self, mLookups, AList, mKnown);
   end;
 end;
 
@@ -439,21 +440,27 @@ class function TAtlasIdeBlameScope.PatternOf(const AHooks: TAtlasCodeLinksHooks;
 begin
   APattern := TAtlasIssueKeyPattern.Empty;
   ATarget := TAtlasTrackerTarget.Create('', '', '', '');
-  Result := Assigned(AHooks.Target) and Enabled and AHooks.Target(ATarget);
+  Result := Assigned(AHooks.Target) and (AHooks.Rules <> nil) and (AHooks.BlameRules <> nil) and Enabled and
+    AHooks.Target(ATarget);
   if Result then
   begin
-    APattern := TAtlasIssueKeyPattern.ForTarget(ATarget);
+    APattern := AHooks.Rules.PatternFor(ATarget);
     Result := APattern.Active;
   end;
 end;
 
-class function TAtlasIdeBlameScope.Preview(const AHooks: TAtlasCodeLinksHooks): TAtlasIdeIssuePreview;
+class function TAtlasIdeBlameScope.Lookups(const AHooks: TAtlasCodeLinksHooks): IAtlasIssueLookups;
 begin
   Result := nil;
-  if Assigned(AHooks.Preview) then
+  if Assigned(AHooks.Lookups) then
   begin
-    Result := AHooks.Preview();
+    Result := AHooks.Lookups();
   end;
+end;
+
+class function TAtlasIdeBlameScope.PreviewActive(const AHooks: TAtlasCodeLinksHooks): Boolean;
+begin
+  Result := Assigned(AHooks.PreviewActive) and AHooks.PreviewActive();
 end;
 
 class function TAtlasIdeBlameScope.BufferLines(const AFileName: string; out ALines: TArray<string>;

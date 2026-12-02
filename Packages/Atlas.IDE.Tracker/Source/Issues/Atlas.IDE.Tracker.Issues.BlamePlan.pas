@@ -1,7 +1,9 @@
 ﻿unit Atlas.IDE.Tracker.Issues.BlamePlan;
 
 // Entscheidungen der Issues in der Zeilenhistorie (#1275) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks) ruft nur noch Editor, Menü, Versionsverwaltung und Vorschau:
+// (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks) ruft sie über IAtlasBlameRules (TAtlasBlameRules in
+// Atlas.IDE.Tracker.Issues.BlameLinks) und selbst nur Editor, Menü,
+// Versionsverwaltung und Vorschau:
 // - Stand je Kennung im Hover: nach der Antwort des Trackers (gefunden, nicht gefunden, Fehler) und was der Hover
 //   zeigt (ohne Netz bleibt ein vorhandener Stand stehen).
 // - Schlüssel der Stände und der Zählung je Bereich und Stand der Arbeitskopie.
@@ -11,21 +13,16 @@ interface
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinkPlan;
+  Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Stand einer Kennung im Hover.</summary>
-  TAtlasBlameKeyState = (Loading, Found, NotFound, Failed);
-{$SCOPEDENUMS OFF}
-
   TAtlasBlamePlan = class
   public const
     /// <summary>Wie im Menü einer Code-Verknüpfung (ClickCommand gibt sie weiter).</summary>
-    cMenuShow = TAtlasCodeLinkPlan.cMenuShow;
-    cMenuBrowse = TAtlasCodeLinkPlan.cMenuBrowse;
-    cMenuCopy = 3;
-    cMenuScope = 4;
+    cMenuShow = cAtlasBlameShow;
+    cMenuBrowse = cAtlasBlameBrowse;
+    cMenuCopy = cAtlasBlameCopy;
+    cMenuScope = cAtlasBlameScope;
     /// <summary>Menüeintrag = Kennung * cMenuStride + Befehl.</summary>
     cMenuStride = 8;
   public
@@ -55,7 +52,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.CodeLinkPlan;
 
 class function TAtlasBlamePlan.StateKey(const APatternKey, AKey: string): string;
 begin

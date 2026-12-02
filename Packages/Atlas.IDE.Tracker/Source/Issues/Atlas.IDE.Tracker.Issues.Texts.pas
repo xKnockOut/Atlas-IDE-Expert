@@ -40,8 +40,10 @@ type
     IssueFetchNotFound, IssueFetchConfig, IssueChecklistChanged, IssueChecklistDenied, IssueChecklistFailed,
     IssueChecklistAddPrompt, IssuePreviewAttachmentFailed, IssueSummaryConsent, IssueSummaryUnreadable,
     IssueChecklistAddTitle, IssueDevDiffEmpty, IssueDevDiffFailed, IssueDevDiffTitle, IssueDevNoProject,
-    IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing, IssuePreviewPrompt,
-    IssuePreviewInvalidKey, IssuePreviewCaption, IssueChecklistStatusHint, IssueChecklistStatusLine,
+    IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing, PaletteIssuesGroup,
+    PaletteIssuesRecent, PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent,
+    PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewPrompt,
+    IssuePreviewInvalidKey, IssueChecklistStatusHint, IssuePreviewCaption, IssueChecklistStatusLine,
     IssueChecklistProgress, IssuePreviewAttachHint);
 
   TAtlasIssueMessages = class
@@ -59,8 +61,8 @@ type
     TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported, ProjectMissingOption,
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
-    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd,
-    WelcomeIssuesLocalChanges);
+    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
+    PaletteStateGroup, PaletteStateStatus);
 
   TAtlasWorkflowMessages = class
   public
@@ -96,7 +98,8 @@ type
     IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
-    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone);
+    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
+    IssueNotifyMoreText, IssueNotifySettings);
 
   TAtlasMyIssuesMessages = class
   public
@@ -273,10 +276,20 @@ const
      'Wechsel zu %s ist gescheitert (%s).',
      'Gewechselt zu %s.',
      '%s gibt es in der Arbeitskopie nicht.',
+     'Issues',
+     'Zuletzt geöffnete Issues',
+     'Suche im Tracker …',
+     'Keine Issues gefunden.',
+     'Enter Vorschau · Strg+Enter beginnen · Umschalt+Enter Browser · Strg+C Kennung kopieren',
+     'Noch keine Issues geöffnet. Suchtext oder Nummer hinter „#“ eingeben.',
+     'Kein Issue-Tracker für dieses Projekt eingetragen (Abschnitt tracker der .atlas).',
+     'Keine Antwort innerhalb von 5 s.',
+     '%s kann hier nicht begonnen werden: Es ist kein Projekt offen, „Meine Issues“ ist aus oder ein anderes '
+       + 'Issue wird gerade begonnen.',
      'Kennung oder Adresse des Issues (z. B. %s):',
      '„%s“ ist keine gültige Kennung.',
-     'Atlas-Issue',
      'Klick zeigt die Checkliste in „Atlas-Issue“',
+     'Atlas-Issue',
      '%s · %s',
      'Checkliste: %d von %d erledigt',
      'Bildschirmfoto, Formular, Log oder Debug-Notiz an das aktuelle Issue anhängen'),
@@ -312,10 +325,19 @@ const
      'Switching to %s failed (%s).',
      'Switched to %s.',
      '%s does not exist in the working copy.',
+     'Issues',
+     'Recently opened issues',
+     'Searching the tracker …',
+     'No issues found.',
+     'Enter preview · Ctrl+Enter start · Shift+Enter browser · Ctrl+C copy key',
+     'No issues opened yet. Type search text or a number after “#”.',
+     'No issue tracker set for this project (section tracker of .atlas).',
+     'No answer within 5 s.',
+     '%s cannot be started here: no project is open, “My issues” is off or another issue is being started.',
      'Issue key or address (e.g. %s):',
      '"%s" is not a valid key.',
-     'Atlas issue',
      'Click shows the checklist in “Atlas issue”',
+     'Atlas issue',
      '%s · %s',
      'Checklist: %d of %d done',
      'Attach a screenshot, form, log or debug note to the current issue'));
@@ -386,7 +408,9 @@ const
      'Kein Übergang erlaubt',
      'Mit Kommentar …',
      'Beenden …',
-     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.'),
+     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.',
+     'Aktuelles Issue',
+     'Enter führt den Übergang aus'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -421,7 +445,9 @@ const
      'No transition allowed',
      'With comment …',
      'End …',
-     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.'));
+     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.',
+     'Current issue',
+     'Enter runs the transition'));
 
 { TAtlasWorkflowMessages }
 
@@ -514,7 +540,10 @@ const
      'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
      'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
      '%s beendet.',
-     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?'),
+     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
+     'Öffnen',
+     'Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
+     'Tracker-Einstellungen …'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -551,7 +580,10 @@ const
      'My issues: the Git hook prepare-commit-msg could not be installed.',
      'End the current issue %s? Commit messages get no prefix afterwards.',
      '%s ended.',
-     'The branch %s no longer exists (merged or deleted). Create it again from the base?'));
+     'The branch %s no longer exists (merged or deleted). Create it again from the base?',
+     'Open',
+     'They carry a dot in “My issues” until you open them.',
+     'Tracker settings…'));
 
 { TAtlasMyIssuesMessages }
 

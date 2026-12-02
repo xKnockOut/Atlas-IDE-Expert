@@ -2,7 +2,7 @@
 
 // Kommentar-Editor (#1278), Rolle Adapters: TAtlasCommentAssistAdapter erfüllt
 // IAtlasCommentAssist aus Atlas.IDE.Tracker.Issues.Contract.CommentAssist und
-// reicht an TAtlasIdeCommentAssist (Atlas.IDE.Tracker.Issues.Hosting.CommentAssist) weiter;
+// reicht an TAtlasIdeCommentAssist (Atlas.IDE.Tracker.Issues.IdeCommentAssist) weiter;
 // hält die Hilfe, solange das Feld den Adapter hält. Die Komposition reicht
 // Adapt als Hook an „Meine Issues“ (TAtlasIdeIssuesHooks.CommentAssist).
 
@@ -11,7 +11,7 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Hosting.CommentAssist;
+  Atlas.IDE.Tracker.Issues.IdeCommentAssist;
 
 type
   /// <summary>Hilfe eines Kommentarfelds über AAssist.</summary>

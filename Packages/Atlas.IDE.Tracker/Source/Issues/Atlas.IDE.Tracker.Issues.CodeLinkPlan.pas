@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.CodeLinkPlan;
 
 // Entscheidungen der Issue-Kennungen im Editor (#1265) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.CodeLinks) ruft nur noch Editor, Zeitgeber, Maus und Menü:
+// (Atlas.IDE.Tracker.Issues.Hosting.CodeLinks) ruft sie über IAtlasCodeLinkRules und selbst nur Editor, Zeitgeber,
+// Maus und Menü:
 // - welche Dateien Kennungen zeigen und wann ein Stand neu gerechnet wird (Datei, Pufferstand, Muster);
 // - welche Zeile des Stands eine gezeichnete Zeile des Editors ist;
 // - welche Klicks Atlas vor dem Editor abfängt und welcher Befehl ein Strg+Klick ist.
@@ -9,15 +10,16 @@
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 type
   TAtlasCodeLinkPlan = class
   public const
-    cMenuShow = 1;
-    cMenuBrowse = 2;
-    cMenuCopy = 3;
-    cMenuStart = 4;
+    cMenuShow = cAtlasCodeLinkShow;
+    cMenuBrowse = cAtlasCodeLinkBrowse;
+    cMenuCopy = cAtlasCodeLinkCopy;
+    cMenuStart = cAtlasCodeLinkStart;
   public
     /// <summary>Schlüssel des Musters: Tracker ATarget und Commit-Präfix ACommit.</summary>
     class function PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string; static;
@@ -38,11 +40,29 @@ type
     class function ClickCommand(AShift: Boolean): Integer; static;
   end;
 
+  /// <summary>Regeln der Kennungen für den Editor (IAtlasCodeLinkRules) über TAtlasCodeLinks und
+  /// TAtlasCodeLinkPlan; ohne Zustand.</summary>
+  TAtlasCodeLinkRules = class(TInterfacedObject, IAtlasCodeLinkRules)
+  public
+    function PatternFor(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern;
+    function States(const ALines: TArray<string>): TArray<TAtlasCodeLinkState>;
+    function LineMatches(const APattern: TAtlasIssueKeyPattern; const ALine: string; AState: TAtlasCodeLinkState;
+      const ACommitPattern: string): TArray<TAtlasIssueKeyMatch>;
+    function PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
+    function IsPascal(const AFileName: string): Boolean;
+    function Unchanged(ASnapshotVersion: Cardinal; const ASnapshotFile, AKey: string; AVersion: Cardinal;
+      const AFileName, APatternKey: string): Boolean;
+    function PaintedLine(ALineNum: Integer; const AText: string; const ALines: TArray<string>): Integer;
+    function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+    function ClickCommand(AShift: Boolean): Integer;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Tracker.Issues.CodeLinks;
 
 class function TAtlasCodeLinkPlan.PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
 begin
@@ -82,6 +102,56 @@ begin
   begin
     Result := cMenuBrowse;
   end;
+end;
+
+{ TAtlasCodeLinkRules }
+
+function TAtlasCodeLinkRules.PatternFor(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern;
+begin
+  Result := TAtlasCodeLinks.PatternFor(ATarget);
+end;
+
+function TAtlasCodeLinkRules.States(const ALines: TArray<string>): TArray<TAtlasCodeLinkState>;
+begin
+  Result := TAtlasCodeLinks.States(ALines);
+end;
+
+function TAtlasCodeLinkRules.LineMatches(const APattern: TAtlasIssueKeyPattern; const ALine: string;
+  AState: TAtlasCodeLinkState; const ACommitPattern: string): TArray<TAtlasIssueKeyMatch>;
+begin
+  Result := TAtlasCodeLinks.LineMatches(APattern, ALine, AState, ACommitPattern);
+end;
+
+function TAtlasCodeLinkRules.PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
+begin
+  Result := TAtlasCodeLinkPlan.PatternKey(ATarget, ACommit);
+end;
+
+function TAtlasCodeLinkRules.IsPascal(const AFileName: string): Boolean;
+begin
+  Result := TAtlasCodeLinkPlan.IsPascal(AFileName);
+end;
+
+function TAtlasCodeLinkRules.Unchanged(ASnapshotVersion: Cardinal; const ASnapshotFile, AKey: string;
+  AVersion: Cardinal; const AFileName, APatternKey: string): Boolean;
+begin
+  Result := TAtlasCodeLinkPlan.Unchanged(ASnapshotVersion, ASnapshotFile, AKey, AVersion, AFileName, APatternKey);
+end;
+
+function TAtlasCodeLinkRules.PaintedLine(ALineNum: Integer; const AText: string; const ALines: TArray<string>):
+  Integer;
+begin
+  Result := TAtlasCodeLinkPlan.PaintedLine(ALineNum, AText, ALines);
+end;
+
+function TAtlasCodeLinkRules.Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+begin
+  Result := TAtlasCodeLinkPlan.Catches(ALeft, ARight, ACtrl, AShift);
+end;
+
+function TAtlasCodeLinkRules.ClickCommand(AShift: Boolean): Integer;
+begin
+  Result := TAtlasCodeLinkPlan.ClickCommand(AShift);
 end;
 
 end.

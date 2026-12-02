@@ -7,7 +7,6 @@
 // - TAtlasIssuePreview.Badges: Felder als Abzeichen in fester Reihenfolge
 //   (Zustand, Priorität, Typ, Zuständig, Sprint/Meilenstein, Labels, erstellt,
 //   aktualisiert).
-// - Age: Zeitabstand für „vor 3 Std.“ (Tooltip mit der absoluten Zeit).
 // - Kommentare: neueste unten, die ShownComments neuesten offen, ältere
 //   eingeklappt („12 ältere Kommentare“). Aus einer Meldung (#1271) öffnet
 //   das Fenster am ersten neuen Kommentar (CommentAt); liegt er bei den
@@ -68,8 +67,6 @@ type
       'appref-ms.application.';
   public
     class function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>; static;
-    /// <summary>Abstand von AThen bis ANow (beide UTC).</summary>
-    class function Age(AThen, ANow: TDateTime): TAtlasIssueAge; static;
     /// <summary>Anzahl eingeklappter älterer Kommentare (0, wenn AExpanded).</summary>
     class function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer; static;
     /// <summary>Kommentar zum Anker einer Meldung (#1271, UTC): der erste, der höchstens AnchorSlackMs vor AAnchor
@@ -108,17 +105,8 @@ type
 implementation
 
 uses
-  System.DateUtils,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Files;
-
-const
-  cMinutesPerHour = 60;
-  cMinutesPerDay = 24 * cMinutesPerHour;
-  /// <summary>Bis zu so vielen Tagen zählt Age in Tagen, danach in Monaten zu cDaysPerMonth.</summary>
-  cMaxAgeDays = 31;
-  cDaysPerMonth = 30;
-  cDaysPerYear = 365;
 
 { TAtlasIssueHistory }
 
@@ -228,43 +216,6 @@ begin
   end;
   Add(TAtlasIssueBadgeKind.Created, '', ADetails.Created);
   Add(TAtlasIssueBadgeKind.Updated, '', ADetails.Updated);
-end;
-
-class function TAtlasIssuePreview.Age(AThen, ANow: TDateTime): TAtlasIssueAge;
-var
-  mMinutes: Int64;
-begin
-  Result := Default(TAtlasIssueAge);
-  mMinutes := MinutesBetween(ANow, AThen);
-  if (AThen <= 0) or (AThen > ANow) or (mMinutes < 1) then
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.JustNow;
-  end
-  else if mMinutes < cMinutesPerHour then
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.Minutes;
-    Result.Count := Integer(mMinutes);
-  end
-  else if mMinutes < cMinutesPerDay then
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.Hours;
-    Result.Count := Integer(mMinutes div cMinutesPerHour);
-  end
-  else if mMinutes < cMaxAgeDays * cMinutesPerDay then
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.Days;
-    Result.Count := Integer(mMinutes div cMinutesPerDay);
-  end
-  else if mMinutes < cDaysPerYear * cMinutesPerDay then
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.Months;
-    Result.Count := Integer(mMinutes div (cDaysPerMonth * cMinutesPerDay));
-  end
-  else
-  begin
-    Result.UnitKind := TAtlasIssueAgeUnit.Years;
-    Result.Count := Integer(mMinutes div (cDaysPerYear * cMinutesPerDay));
-  end;
 end;
 
 class function TAtlasIssuePreview.CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer;

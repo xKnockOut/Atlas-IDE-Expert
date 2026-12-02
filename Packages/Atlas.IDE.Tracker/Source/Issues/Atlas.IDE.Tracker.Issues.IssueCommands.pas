@@ -71,7 +71,7 @@ uses
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Keys,

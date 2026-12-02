@@ -886,6 +886,7 @@ Atlas.IDE.Tracker.Issues.BoardPlan.Tests
 Atlas.IDE.Tracker.Issues.SyncPlan.Tests
 Atlas.IDE.Tracker.Issues.Preview.Tests
 Atlas.IDE.Tracker.Issues.PreviewLoad.Tests
+Atlas.IDE.Tracker.Issues.Hosting.IssueTip.Tests
 Atlas.Core.Tests.Stale.Tests
 Atlas.Core.Tests.OnSave.Tests
 Atlas.Core.Tests.Leaks.Tests

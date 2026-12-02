@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.CommentPlan;
 
 // Entscheidungen des Kommentar-Editors in der IDE (#1278) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.CommentAssist) ruft nur noch Anbieter, Hintergrundarbeiter, Versionsverwaltung und Entwürfe:
+// (Atlas.IDE.Tracker.Issues.IdeCommentAssist) ruft nur noch Anbieter, Hintergrundarbeiter, Versionsverwaltung
+// und Entwürfe:
 // - Ob ein Feld Hilfe bekommt (issues.commentEditor, nur mit Kennung).
 // - Merker der Benutzerliste je Tracker und Suchtext (ohne Groß-/Kleinschreibung) und wie lange er gilt.
 // - Zuletzt geöffnete Issues ohne Netz, höchstens so viele wie Vorschläge.

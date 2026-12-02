@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch;
+﻿unit Atlas.IDE.Tracker.Issues.IdePaletteSearch;
 
 // Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): Quelle
 // der Palette für den Tracker des aktiven Projekts (für die Palette über
@@ -7,7 +7,7 @@
 //   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
 //   bei den Befehlen, ohne Netz.
 // - Die Abfrage beim Tracker (entprellt, eine Anfrage zur Zeit, Zeitgrenze
-//   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.Hosting.PaletteSearchFetch. Bis
+//   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch. Bis
 //   zur Antwort steht „Suche im Tracker …“ in der Gruppe „Issues“ unter den
 //   Befehlen; die Befehle erscheinen sofort.
 // - Leeres "#": die zuletzt in „Atlas-Issue“ geöffneten Issues (höchstens
@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.PaletteSearchPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Hosting.PaletteSearchFetch,
+  Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.Plugin.Commands.Contract;
 
@@ -109,13 +109,12 @@ type
 implementation
 
 uses
-  Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeIssueSearch }
 
@@ -155,7 +154,7 @@ begin
   end;
   case AAnswer of
     TAtlasIssueSearchAnswer.Show:
-      ShowIssues(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesGroup), AQuery, AIssues);
+      ShowIssues(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesGroup), AQuery, AIssues);
     TAtlasIssueSearchAnswer.Ignore:
       ; // Abgebrochen: Eine neuere Eingabe zeigt ihr eigenes Ergebnis.
     TAtlasIssueSearchAnswer.Error:
@@ -171,11 +170,11 @@ begin
   FIssues := AIssues;
   if Length(AIssues) = 0 then
   begin
-    mStatus := TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesNone);
+    mStatus := TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesNone);
   end
   else
   begin
-    mStatus := TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesKeys);
+    mStatus := TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesKeys);
   end;
   ShowGroup(TAtlasPaletteGroup.Create(ATitle, mStatus, AQuery.Highlight, TAtlasIssuePaletteSearch.Rows(AIssues)));
 end;
@@ -183,7 +182,7 @@ end;
 procedure TAtlasIdeIssueSearch.ShowStatus(const AStatus: string);
 begin
   FIssues := nil;
-  ShowGroup(TAtlasPaletteGroup.Create(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesGroup), AStatus, '',
+  ShowGroup(TAtlasPaletteGroup.Create(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesGroup), AStatus, '',
     nil));
 end;
 
@@ -200,15 +199,15 @@ begin
   Result := '';
   case TAtlasIssuePaletteSearchPlan.ErrorOf(AError, AQuery.Kind) of
     TAtlasIssueSearchError.Config:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueFetchConfig);
     TAtlasIssueSearchError.Token:
       Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
     TAtlasIssueSearchError.KeyNotFound:
-      Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewErrorNotFound, [AQuery.Key]);
+      Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueFetchNotFound, [AQuery.Key]);
     TAtlasIssueSearchError.NoneFound:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesNone);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesNone);
     TAtlasIssueSearchError.Timeout:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesTimeout);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesTimeout);
     TAtlasIssueSearchError.Network:
       Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
     TAtlasIssueSearchError.Invalid:
@@ -231,15 +230,15 @@ begin
     ShowGroup(TAtlasPaletteGroup.None);
     Exit;
   end;
-  ShowGroup(TAtlasPaletteGroup.Create(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.PaletteStateGroup),
-    TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.PaletteStateStatus), Trim(APattern), mRows));
+  ShowGroup(TAtlasPaletteGroup.Create(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.PaletteStateGroup),
+    TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.PaletteStateStatus), Trim(APattern), mRows));
 end;
 
 procedure TAtlasIdeIssueSearch.ShowNoTracker(const APattern: string);
 begin
   if Active and TAtlasIssuePaletteSearchPlan.IsIssueInput(APattern) then
   begin
-    ShowStatus(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesNoTracker));
+    ShowStatus(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesNoTracker));
   end
   else
   begin
@@ -258,11 +257,11 @@ begin
   end;
   if Length(mRecent) = 0 then
   begin
-    ShowStatus(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesNoRecent));
+    ShowStatus(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesNoRecent));
   end
   else
   begin
-    ShowIssues(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesRecent), AQuery, mRecent);
+    ShowIssues(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesRecent), AQuery, mRecent);
   end;
 end;
 
@@ -272,11 +271,11 @@ var
 begin
   if FFetch.Last(AQuery, mLast) then
   begin
-    ShowIssues(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesGroup), AQuery, mLast);
+    ShowIssues(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesGroup), AQuery, mLast);
   end
   else
   begin
-    ShowStatus(TAtlasIssueStrings.Text(TAtlasIssueTextId.PaletteIssuesSearching));
+    ShowStatus(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesSearching));
     FFetch.Search(AQuery);
   end;
 end;
@@ -406,12 +405,12 @@ begin
           end
           else
           begin
-            FMessage.Say(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.PaletteIssuesCannotStart, [mIssue.Key]));
+            FMessage.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.PaletteIssuesCannotStart, [mIssue.Key]));
           end;
         TAtlasPaletteAction.Browse:
           Browse(mIssue.Key);
         TAtlasPaletteAction.Copy:
-          Clipboard.AsText := mIssue.Key;
+          TAtlasTrackerViews.Prompts.CopyText(mIssue.Key);
         TAtlasPaletteAction.Toggle:
           begin
             // Schalten gibt es nur für Einstellungen (#1884); Alt+Enter auf einem Issue tut nichts.

@@ -23,8 +23,6 @@ type
     [Test]
     procedure BadgesInFixedOrder;
     [Test]
-    procedure AgeUnits;
-    [Test]
     procedure CollapsedComments;
     /// <summary>#1271: Aus einer Meldung öffnet die Vorschau am ersten neuen Kommentar.</summary>
     [Test]
@@ -189,35 +187,6 @@ begin
   Assert.AreEqual('plugin', mBadges[3].Text);
   Assert.AreEqual<TAtlasIssueBadgeKind>(TAtlasIssueBadgeKind.Updated, mBadges[4].Kind);
   Assert.AreEqual(Double(46000), Double(mBadges[4].Time), 0.0001);
-end;
-
-procedure TAtlasIssuePreviewTests.AgeUnits;
-const
-  cNow = 46000.5;
-var
-  mAge: TAtlasIssueAge;
-begin
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
-    TAtlasIssuePreview.Age(cNow - 20 / SecsPerDay, cNow).UnitKind);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
-    TAtlasIssuePreview.Age(cNow + 1, cNow).UnitKind, 'Zukunft');
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
-    TAtlasIssuePreview.Age(0, cNow).UnitKind, 'ohne Zeit');
-  mAge := TAtlasIssuePreview.Age(cNow - 5.5 / MinsPerDay, cNow);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Minutes, mAge.UnitKind);
-  Assert.AreEqual(Integer(5), mAge.Count);
-  mAge := TAtlasIssuePreview.Age(cNow - 3.5 / HoursPerDay, cNow);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Hours, mAge.UnitKind);
-  Assert.AreEqual(Integer(3), mAge.Count);
-  mAge := TAtlasIssuePreview.Age(cNow - 12.2, cNow);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Days, mAge.UnitKind);
-  Assert.AreEqual(Integer(12), mAge.Count);
-  mAge := TAtlasIssuePreview.Age(cNow - 95.2, cNow);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Months, mAge.UnitKind);
-  Assert.AreEqual(Integer(3), mAge.Count);
-  mAge := TAtlasIssuePreview.Age(cNow - 800.2, cNow);
-  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Years, mAge.UnitKind);
-  Assert.AreEqual(Integer(2), mAge.Count);
 end;
 
 procedure TAtlasIssuePreviewTests.CollapsedComments;

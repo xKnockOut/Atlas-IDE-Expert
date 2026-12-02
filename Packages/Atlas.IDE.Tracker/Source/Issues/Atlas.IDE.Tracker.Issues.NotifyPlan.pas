@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NotifyPlan;
 
-// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.Hosting.Notify)
-// ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und Einblendung:
+// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
+// (Atlas.IDE.Tracker.Issues.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und
+// Einblendung:
 // - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung, ob ein
 //   Fehler gemeldet wird.
 // - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
