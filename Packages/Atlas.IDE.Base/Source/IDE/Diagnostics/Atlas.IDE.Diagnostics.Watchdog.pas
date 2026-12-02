@@ -92,7 +92,8 @@ type
     procedure Capture;
     function TakeAddresses: TArray<UInt64>;
     class function NowMs: Int64; static;
-    class function ForegroundWindowText: string; static;
+    /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), ohne Titel.</summary>
+    class function ForegroundWindowKind: string; static;
     /// <summary>Übersetzt die IDE gerade (höchstens cMaxCompileMs lang)? Aus jedem Thread.</summary>
     function Compiling: Boolean;
     /// <summary>Im Wächter-Thread: Schwelle neu lesen lassen, wenn keine Anfrage mehr unterwegs ist.</summary>
@@ -229,7 +230,7 @@ begin
       Result := True;
       AHang.At := Now;
       AHang.Activity := TAtlasActivity.Running;
-      AHang.Window := ForegroundWindowText;
+      AHang.Window := ForegroundWindowKind;
       FOwner.Capture;
     end;
   end;
@@ -417,24 +418,31 @@ begin
   Result := TStopwatch.GetTimeStamp div (TStopwatch.Frequency div 1000);
 end;
 
-class function TAtlasWatchdog.ForegroundWindowText: string;
+class function TAtlasWatchdog.ForegroundWindowKind: string;
 var
   mWindow: HWND;
-  mBuffer: array[0..255] of WideChar;
+  mProcess: DWORD;
+  mBuffer: array[0..255] of Char;
   mLength_: Integer;
+  mClassName: string;
 begin
-  // InternalGetWindowText schickt keine Nachricht an das (hängende) Fenster.
+  // Klasse und Prozess, nie der Titel (Projekt- und Formularnamen, fremde Programme); beide Abfragen schicken
+  // keine Nachricht an das (hängende) Fenster.
   Result := '';
   mWindow := GetForegroundWindow;
   if mWindow = 0 then
   begin
     Exit;
   end;
-  mLength_ := InternalGetWindowText(mWindow, mBuffer, Length(mBuffer));
+  mProcess := 0;
+  GetWindowThreadProcessId(mWindow, mProcess);
+  mClassName := '';
+  mLength_ := GetClassName(mWindow, mBuffer, Length(mBuffer));
   if mLength_ > 0 then
   begin
-    SetString(Result, PWideChar(@mBuffer[0]), mLength_);
+    SetString(mClassName, PChar(@mBuffer[0]), mLength_);
   end;
+  Result := TAtlasHangWindow.Kind(mClassName, mProcess = GetCurrentProcessId);
 end;
 
 class function TAtlasWatchdog.Timestamp: Int64;
