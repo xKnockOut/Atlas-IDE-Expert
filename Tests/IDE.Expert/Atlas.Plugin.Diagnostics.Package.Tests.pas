@@ -54,7 +54,7 @@ uses
   System.IOUtils,
   System.Zip,
   Atlas.Plugin.Diagnostics.Package,
-  Atlas.Core.Welcome.Help,
+  Atlas.IDE.Welcome.Page.Help,
   Atlas.Tests.TempFolder;
 
 const

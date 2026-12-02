@@ -98,7 +98,7 @@ begin
     mFile.Fixes := mItem.GetValue<Integer>('fixes', 0);
     mFile.Rejected := mItem.GetValue<Boolean>('rejected', False);
     mFile.Diff := mItem.GetValue<string>('diff', '');
-    mEdit := TLspWorkspaceEdit.FromJson(mItem.GetValue('edit'));
+    mEdit := TLspWorkspaceEditReader.FromJson(mItem.GetValue('edit'));
     // Ohne lesbares Edit lässt sich die Datei nicht anwenden: wie verworfen nicht wählbar.
     mFile.Editable := not mEdit.IsEmpty;
     mFile.Checked := not mFile.Rejected and mFile.Editable;
@@ -219,7 +219,7 @@ function TAtlasBulkFixPreview.SelectedEdit: TLspWorkspaceEdit;
 var
   mIndex: Integer;
 begin
-  Result := TLspWorkspaceEdit.FromJson(nil);
+  Result := TLspWorkspaceEditReader.FromJson(nil);
   for mIndex := 0 to High(FFiles) do
   begin
     if FFiles[mIndex].Checked then

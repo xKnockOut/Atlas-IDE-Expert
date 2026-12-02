@@ -12,12 +12,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines.Contract;
 
 type
   /// <summary>Position im Text: Zeile und Spalte, beide ab 0, Spalte in UTF-16-Codeeinheiten.
   /// Derselbe Typ wie in Atlas.Text.Lines, damit TLineTable ohne Umrechnung passt.</summary>
-  TTextPosition = Atlas.Text.Lines.TTextPosition;
+  TTextPosition = Atlas.Text.Lines.Contract.TTextPosition;
 
   /// <summary>Bereich von StartPos (einschließlich) bis EndPos (ausschließlich).</summary>
   TTextRange = record

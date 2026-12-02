@@ -122,8 +122,6 @@ Atlas.IDE.Base	Atlas.Core.Commands.QuickOpen	Core/Commands/Atlas.Core.Commands.Q
 Atlas.IDE.Base	Atlas.Core.Commands.QuickOpenTarget	Core/Commands/Atlas.Core.Commands.QuickOpenTarget.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTable	Core/Commands/Atlas.Core.Commands.ShortcutTable.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTips	Core/Commands/Atlas.Core.Commands.ShortcutTips.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.Tips	Core/Commands/Atlas.Core.Commands.Tips.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.Usage	Core/Commands/Atlas.Core.Commands.Usage.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Completion.Contract	Core/Completion/Atlas.Core.Completion.Contract.pas	Ordner `Core/Completion`; Quellen, Senken und Ansichten der Vervollständigung
 Atlas.IDE.Base	Atlas.Core.Completion.Internals.Async	Core/Completion/Internals/Atlas.Core.Completion.Internals.Async.pas	Ordner `Core/Completion/Internals`
 Atlas.IDE.Base	Atlas.Core.Completion.LiveTemplates	Core/Completion/Atlas.Core.Completion.LiveTemplates.pas	Ordner `Core/Completion`
@@ -168,7 +166,6 @@ Atlas.IDE.Base	Atlas.Core.Problems.Switches	Core/Problems/Atlas.Core.Problems.Sw
 Atlas.IDE.Base	Atlas.Core.Processes.OutputLines	Core/Processes/Atlas.Core.Processes.OutputLines.pas	Zeilen aus der Ausgabe eines Prozesses für die Projektaufgaben (Modul Build) und die Konsolenausgabe (Modul Debugger), #581
 Atlas.IDE.Base	Atlas.Core.Projects.Baseline	Core/Projects/Atlas.Core.Projects.Baseline.pas	Stand der Baseline-Datei; Build-Zusammenfassung, Projektverlauf und Modul Prüfregeln lesen ihn, #1455
 Atlas.IDE.Base	Atlas.Core.Projects.Recording	Core/Projects/Atlas.Core.Projects.Recording.pas	Build, Versionsverwaltung und Regeltreffer in die Projekt-Zusammenfassung, #1455
-Atlas.IDE.Base	Atlas.Core.Projects.Setup	Core/Projects/Atlas.Core.Projects.Setup.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Summary	Core/Projects/Atlas.Core.Projects.Summary.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Summary.Sections	Core/Projects/Atlas.Core.Projects.Summary.Sections.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Todos	Core/Projects/Atlas.Core.Projects.Todos.pas	Ordner `Core/Projects`
@@ -247,6 +244,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ElementHiding	Foundation/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ExpressionCompletion	Foundation/Atlas.IDE.Base.Foundation.ExpressionCompletion.pas	Vervollständigung in Eingabefeldern außerhalb des Editors (Debugger-Dialoge), Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.GhostSuggestions	Foundation/Atlas.IDE.Base.Foundation.GhostSuggestions.pas	Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (gelernte Vorschläge, später weitere), #1890
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Help	Foundation/Atlas.IDE.Base.Foundation.Help.pas	Hilfe zum Element (Base → Hilfe, #1886), Vertrag zwischen Base und Modul
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.HostServices	Foundation/Atlas.IDE.Base.Foundation.HostServices.pas	Vertrag Dienste des Hosts für die Module (IAtlasHostServices, #3093)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Foundation.IssueWork.pas	Vertrag Arbeitsstand je Issue zwischen Willkommensseite und Tracker (#2052)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.Foundation.KnownErrors.pas	Vertrag bekannte Fehler beim Exception-Halt zwischen Debugger und Tracker (#2460)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
@@ -266,7 +264,9 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.HostServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.HostServices.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ResultsItems	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ResultsItems.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Composition	IDE/CodeInsight/Atlas.IDE.CodeInsight.Composition.pas	Ordner `IDE/CodeInsight`
@@ -1267,7 +1267,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap	IDE/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.WrapSelection	IDE/Atlas.IDE.Editor.WrapSelection.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.EditorElements.Access	IDE/EditorElements/Atlas.IDE.EditorElements.Access.pas	Ordner `IDE/EditorElements`
-Atlas.IDE.Editor	Atlas.IDE.EditorSettings.Reader	IDE/EditorSettings/Atlas.IDE.EditorSettings.Reader.pas	Ordner `IDE/EditorSettings`
 Atlas.IDE.Editor	Atlas.IDE.EditorToolbar.FindMethod	IDE/EditorToolbar/Atlas.IDE.EditorToolbar.FindMethod.pas	Ordner `IDE/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.EditorToolbar.Service	IDE/EditorToolbar/Atlas.IDE.EditorToolbar.Service.pas	Ordner `IDE/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Hover.Editor	IDE/Hover/Atlas.IDE.Hover.Editor.pas	Ordner `IDE/Hover`
@@ -1676,94 +1675,3 @@ Atlas.IDE.Tracker	Atlas.UI.Tracker.TimeDialog	UI/Atlas.UI.Tracker.TimeDialog.pas
 Atlas.IDE.Tracker	Atlas.UI.Tracker.TimeList	UI/Atlas.UI.Tracker.TimeList.pas	Ordner `UI`
 Atlas.IDE.Tracker	Atlas.UI.Tracker.ValueBox	UI/Atlas.UI.Tracker.ValueBox.pas	Ordner `UI`
 Atlas.IDE.Tracker	Atlas.UI.Tracker.Workflow.Strings	UI/Atlas.UI.Tracker.Workflow.Strings.pas	Texte des Features Workflow (Tracker)
-Atlas.IDE.Welcome	Atlas.Core.Welcome.AccountName	Core/Atlas.Core.Welcome.AccountName.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Backup	Core/Atlas.Core.Welcome.Backup.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Continue	Core/Atlas.Core.Welcome.Continue.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.ContinueIssues	Core/Atlas.Core.Welcome.ContinueIssues.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.ContinueQueries	Core/Atlas.Core.Welcome.ContinueQueries.pas	Ordner `Core`; Stand der HEAD- und Commit-Abfragen von „Weiterarbeiten“
-Atlas.IDE.Welcome	Atlas.Core.Welcome.ContinueWork	Core/Atlas.Core.Welcome.ContinueWork.pas	Ablauf von „Weiterarbeiten“ ohne IDE, #1443
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Contract	Core/Atlas.Core.Welcome.Contract.pas	Datentypen der Bereiche und Zugriff auf die Registry als Vertrag; die IDE-Seite implementiert ihn als Adapter, #1443
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Discover	Core/Atlas.Core.Welcome.Discover.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Greeting	Core/Atlas.Core.Welcome.Greeting.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Help	Core/Atlas.Core.Welcome.Help.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.HostLayout	Core/Atlas.Core.Welcome.HostLayout.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.IndexFiles	Core/Atlas.Core.Welcome.IndexFiles.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Layout	Core/Atlas.Core.Welcome.Layout.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Layouts	Core/Atlas.Core.Welcome.Layouts.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Projects	Core/Atlas.Core.Welcome.Projects.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.QuickActionRows	Core/Atlas.Core.Welcome.QuickActionRows.pas	Ordner `Core`; Zeilen und Auswahl der Knopfleiste mit Schnellaktionen
-Atlas.IDE.Welcome	Atlas.Core.Welcome.QuickActionRuns	Core/Atlas.Core.Welcome.QuickActionRuns.pas	Ordner `Core`; Stand der Schnellaktionen je Projekt
-Atlas.IDE.Welcome	Atlas.Core.Welcome.QuickActions	Core/Atlas.Core.Welcome.QuickActions.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Saved	Core/Atlas.Core.Welcome.Saved.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Scroll	Core/Atlas.Core.Welcome.Scroll.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Search	Core/Atlas.Core.Welcome.Search.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Sections	Core/Atlas.Core.Welcome.Sections.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Setup	Core/Atlas.Core.Welcome.Setup.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.State	Core/Atlas.Core.Welcome.State.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Trends	Core/Atlas.Core.Welcome.Trends.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.Unsaved	Core/Atlas.Core.Welcome.Unsaved.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.Core.Welcome.WhatsNew	Core/Atlas.Core.Welcome.WhatsNew.pas	Ordner `Core`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Continue	IDE/Atlas.IDE.Welcome.Adapters.Continue.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.ContinueHost	IDE/Atlas.IDE.Welcome.Adapters.ContinueHost.pas	IDE für den Ablauf von „Weiterarbeiten“ (IAtlasContinueHost), #1443
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.ContinueIssues	IDE/Atlas.IDE.Welcome.Adapters.ContinueIssues.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Discover	IDE/Atlas.IDE.Welcome.Adapters.Discover.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Help	IDE/Atlas.IDE.Welcome.Adapters.Help.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Layouts	IDE/Atlas.IDE.Welcome.Adapters.Layouts.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Listener	IDE/Atlas.IDE.Welcome.Adapters.Listener.pas	Ende von Projektaufgaben, Testläufen und Befehlsnutzung an die Seite, #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Module	IDE/Atlas.IDE.Welcome.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehle und Menüeinträge der Seite, Einstellungen und Thema an die laufende Seite
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Projects	IDE/Atlas.IDE.Welcome.Adapters.Projects.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.QuickActions	IDE/Atlas.IDE.Welcome.Adapters.QuickActions.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Registry	IDE/Atlas.IDE.Welcome.Adapters.Registry.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Settings	IDE/Atlas.IDE.Welcome.Adapters.Settings.pas	Anbieter des Abschnitts im Optionsdialog mit seinen Haken, #1456
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.SettingsSection	IDE/Atlas.IDE.Welcome.Adapters.SettingsSection.pas	Abschnitt „Willkommensseite“ im Vertrag des Optionsdialogs, #1443
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Setup	IDE/Atlas.IDE.Welcome.Adapters.Setup.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.State	IDE/Atlas.IDE.Welcome.Adapters.State.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Tiles	IDE/Atlas.IDE.Welcome.Adapters.Tiles.pas	Kacheln anderer Module über `Atlas.IDE.Base.Foundation.WelcomeTiles` zeigen, Board und Projekte bereitstellen, #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Trends	IDE/Atlas.IDE.Welcome.Adapters.Trends.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.Unsaved	IDE/Atlas.IDE.Welcome.Adapters.Unsaved.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Adapters.WhatsNew	IDE/Atlas.IDE.Welcome.Adapters.WhatsNew.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Areas	IDE/Atlas.IDE.Welcome.Areas.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Commands	IDE/Atlas.IDE.Welcome.Commands.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Composition	IDE/Atlas.IDE.Welcome.Composition.pas	Anmeldung des Moduls `atlas.welcome` (Teil Welcome, Befehle, Menüeinträge), #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Composition.Areas	IDE/Atlas.IDE.Welcome.Composition.Areas.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Composition.Sources	IDE/Atlas.IDE.Welcome.Composition.Sources.pas	Quellen der Bereiche anlegen und verbinden, #1443
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Composition.Startup	IDE/Atlas.IDE.Welcome.Composition.Startup.pas	Aufbau und Abbau der Seite aus den Diensten von Base, Kacheln anderer Module, #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Composition.TileProjects	IDE/Atlas.IDE.Welcome.Composition.TileProjects.pas	Bereich „Projekte“ für Kacheln anderer Module (IAtlasWelcomeProjects), #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Continue.Commit	IDE/Atlas.IDE.Welcome.Continue.Commit.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Continue.Editor	IDE/Atlas.IDE.Welcome.Continue.Editor.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Continue.Saved	IDE/Atlas.IDE.Welcome.Continue.Saved.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.ContinueIssueLink	IDE/Atlas.IDE.Welcome.ContinueIssueLink.pas	Sicht von „Weiterarbeiten“ auf den Reiter „Issues“, #1443
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Headers	IDE/Atlas.IDE.Welcome.Headers.pas	Ordner `IDE`; Köpfe der Willkommensseite (Gruß, Kurzstatus, Suchfeld, Menü)
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.IdeLayout	IDE/Atlas.IDE.Welcome.IdeLayout.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Layouts	IDE/Atlas.IDE.Welcome.Layouts.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Neighbors	IDE/Atlas.IDE.Welcome.Neighbors.pas	Schnellaktionen und Einrichtung über die Verträge der Module Build-Pipeline, Tests, Build und Prüfregeln, #1455
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Page	IDE/Atlas.IDE.Welcome.Page.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.ProjectWatch	IDE/Atlas.IDE.Welcome.ProjectWatch.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.QuickActions.Keys	IDE/Atlas.IDE.Welcome.QuickActions.Keys.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Search	IDE/Atlas.IDE.Welcome.Search.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Setup.Paths	IDE/Atlas.IDE.Welcome.Setup.Paths.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Setup.ProjectEvents	IDE/Atlas.IDE.Welcome.Setup.ProjectEvents.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.IDE.Welcome.Window	IDE/Atlas.IDE.Welcome.Window.pas	Ordner `IDE`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Arrange	UI/Atlas.UI.Welcome.Arrange.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Board	UI/Atlas.UI.Welcome.Board.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Continue	UI/Atlas.UI.Welcome.Continue.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.ContinueIssues	UI/Atlas.UI.Welcome.ContinueIssues.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Contract	UI/Atlas.UI.Welcome.Contract.pas	Quellen der Bereiche als Vertrag; die IDE-Seite implementiert sie als Adapter, #1443
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Discover	UI/Atlas.UI.Welcome.Discover.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Frame	UI/Atlas.UI.Welcome.Frame.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Header	UI/Atlas.UI.Welcome.Header.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Help	UI/Atlas.UI.Welcome.Help.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Projects	UI/Atlas.UI.Welcome.Projects.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Push	UI/Atlas.UI.Welcome.Push.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.QuickActions	UI/Atlas.UI.Welcome.QuickActions.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.QuickActions.Texts	UI/Atlas.UI.Welcome.QuickActions.Texts.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Search	UI/Atlas.UI.Welcome.Search.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.SettingsLayouts	UI/Atlas.UI.Welcome.SettingsLayouts.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.SettingsSection	UI/Atlas.UI.Welcome.SettingsSection.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Setup	UI/Atlas.UI.Welcome.Setup.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.SetupPreview	UI/Atlas.UI.Welcome.SetupPreview.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.State	UI/Atlas.UI.Welcome.State.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Strings	UI/Atlas.UI.Welcome.Strings.pas	Texte des Moduls (Willkommensseite), Sprache von Base, #1455
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Trends	UI/Atlas.UI.Welcome.Trends.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.Unsaved	UI/Atlas.UI.Welcome.Unsaved.pas	Ordner `UI`
-Atlas.IDE.Welcome	Atlas.UI.Welcome.WhatsNew	UI/Atlas.UI.Welcome.WhatsNew.pas	Ordner `UI`

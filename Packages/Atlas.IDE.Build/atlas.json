@@ -89,8 +89,7 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",
@@ -104,7 +103,6 @@
         "PaletteAPI"
       ],
       "allow": [
-        "Atlas.Common.Documents.Contract -> Atlas.Text.Lines",
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
         "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json",
         "Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
@@ -197,8 +195,7 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",

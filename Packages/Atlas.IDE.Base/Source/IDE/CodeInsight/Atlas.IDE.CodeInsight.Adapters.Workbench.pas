@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.CodeInsight.Adapters.Workbench;
 
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
-// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact, IAtlasProblemsCommands über TAtlasIdeProblems.
+// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,
+// IAtlasProblemsCommands über TAtlasIdeProblems.
 // IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
 // TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
 // Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,

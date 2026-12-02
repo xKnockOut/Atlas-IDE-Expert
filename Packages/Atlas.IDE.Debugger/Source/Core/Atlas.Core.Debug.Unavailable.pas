@@ -507,11 +507,11 @@ begin
   end;
   if mFixes.TryGetValue<TJSONObject>('routineOptimization', mEdit) then
   begin
-    AFacts.RoutineEdit := TLspWorkspaceEdit.FromJson(mEdit);
+    AFacts.RoutineEdit := TLspWorkspaceEditReader.FromJson(mEdit);
   end;
   if mFixes.TryGetValue<TJSONObject>('unitOptimization', mEdit) then
   begin
-    AFacts.UnitEdit := TLspWorkspaceEdit.FromJson(mEdit);
+    AFacts.UnitEdit := TLspWorkspaceEditReader.FromJson(mEdit);
   end;
 end;
 
