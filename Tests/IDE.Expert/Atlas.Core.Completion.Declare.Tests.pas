@@ -32,12 +32,12 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Core.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.Core.Completion.Providers.Fixed,
-  Atlas.Core.Completion.Providers.Server,
+  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Tests.Wait;
 
 type
