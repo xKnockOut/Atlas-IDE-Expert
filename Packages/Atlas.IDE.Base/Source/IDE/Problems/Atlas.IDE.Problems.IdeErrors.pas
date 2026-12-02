@@ -7,14 +7,20 @@
 // Module (Regel 3: das Modul kann inzwischen fort sein) und rechnet die Werte
 // der IDE in Probleme um (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es
 // keine Fehler der IDE. Nur im Hauptthread verwenden.
+// Der Abruf lässt die IDE im Hauptthread kompilieren; dauert er einmal zu
+// lange (TAtlasIdeErrorPause), fragt Atlas in dieser Sitzung nicht mehr nach
+// und sagt es einmal im Meldungsfenster.
 
 interface
 
 uses
-  Atlas.Plugin.Problems.Contract;
+  Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.IdeErrors;
 
 type
   TAtlasIdeErrorSource = class
+  private class var
+    FPause: TAtlasIdeErrorPause;
   public
     /// <summary>Plugin und Probleme an und problems.ideErrors an (#1819).</summary>
     class function Enabled: Boolean; static;
@@ -30,9 +36,11 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Core.Settings.Plugin,
   Atlas.IDE.Foundation.Settings,
+  System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Plugin.Problems.IdeErrors,
-  Atlas.IDE.Base.Foundation.Rules;
+  Atlas.IDE.Base.Foundation.Rules,
+  Atlas.IDE.Foundation.Host,
+  Atlas.UI.Problems.Strings;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>
 function Find(out ASource: IAtlasIdeErrors): Boolean;
@@ -64,9 +72,20 @@ class function TAtlasIdeErrorSource.Query(const AFileName: string; out AProblems
 var
   mSource: IAtlasIdeErrors;
   mErrors: TArray<TAtlasIdeError>;
+  mWatch: TStopwatch;
 begin
   AProblems := nil;
-  Result := Find(mSource) and mSource.ErrorsOf(AFileName, mErrors);
+  if FPause.Paused or not Find(mSource) then
+  begin
+    Exit(False);
+  end;
+  mWatch := TStopwatch.StartNew;
+  Result := mSource.ErrorsOf(AFileName, mErrors);
+  if FPause.Took(mWatch.ElapsedMilliseconds) then
+  begin
+    TAtlasIdeHost.Message(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsIdeErrorsPaused,
+      [mWatch.ElapsedMilliseconds]));
+  end;
   if Result then
   begin
     AProblems := TAtlasIdeErrors.ToProblems(mErrors);
