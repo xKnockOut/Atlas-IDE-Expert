@@ -103,6 +103,7 @@ uses
   Atlas.IDE.Tracker.Shell.TestActions,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
@@ -752,6 +753,16 @@ begin
     function: IAtlasModuleRegistry
     begin
       Result := AtlasModuleRegistry;
+    end;
+  Result.TeamOf :=
+    function(AProject: string): TAtlasTeamSettings
+    begin
+      Result := TAtlasIdeTeamFile.ForProject(AProject);
+    end;
+  Result.ProjectFileOf :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasIdeProjectSummaries.ProjectFileOf(AFileName);
     end;
   Result.GroupFiles :=
     function: TArray<string>

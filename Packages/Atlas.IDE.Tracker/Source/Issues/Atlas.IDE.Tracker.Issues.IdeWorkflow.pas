@@ -201,7 +201,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
@@ -621,7 +620,7 @@ end;
 
 class function TAtlasIdeTrackerSync.Options(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
 begin
-  Result := TAtlasTrackerSyncPlan.Options(TAtlasSettings.Current, TAtlasWorkflowStrings.English, ATarget);
+  Result := TAtlasTrackerSyncPlan.Options(TAtlasSettings.Current, TAtlasWorkflowMessages.English, ATarget);
 end;
 
 class function TAtlasIdeTrackerSync.FieldsOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerFields;

@@ -10,6 +10,7 @@ uses
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms;
@@ -43,6 +44,10 @@ type
     TeamTemplateFields: TFunc<string, TAtlasIssueFormMappings>;
     /// <summary>Registry von Base (Beiträge anderer Module wie Debugger und Willkommensseite); nil ohne.</summary>
     Registry: TFunc<IAtlasModuleRegistry>;
+    /// <summary>Stand der .atlas eines Projekts (#486); ohne die leere Fassung.</summary>
+    TeamOf: TFunc<string, TAtlasTeamSettings>;
+    /// <summary>Projektdatei, wie die IDE sie führt (.dpr bzw. .dpk mit .dproj daneben → .dproj).</summary>
+    ProjectFileOf: TFunc<string, string>;
   end;
 
 implementation

@@ -249,18 +249,18 @@ uses
   System.IOUtils,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Queries,
-  Atlas.IDE.Tracker.Issues.Projects;
+  Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cAppFolder = 'Atlas';
@@ -301,7 +301,11 @@ begin
     Exit;
   end;
   try
-    mTeam := TAtlasIdeTeamFile.ForProject(AProject);
+    mTeam := TAtlasTeamSettings.Empty;
+    if Assigned(TAtlasTrackerViews.Services.TeamOf) then
+    begin
+      mTeam := TAtlasTrackerViews.Services.TeamOf(AProject);
+    end;
     mSettings := TAtlasSettings.Current;
     mConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     // .atlas vor der persönlichen Zuordnung (.dproj, geöffnete .groupproj, längster Ordner).
@@ -317,7 +321,7 @@ begin
     end;
     Result.Queries := TAtlasTrackerQueries.Available(TAtlasTrackerQueries.Read(mSettings.IssuesQueries),
       Result.Target, Result.Connection, mConnections,
-      TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueryDefault));
+      TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesQueryDefault));
   except
     // .atlas nicht lesbar: ohne Tracker.
     on E: Exception do
@@ -405,9 +409,9 @@ begin
       TAtlasGuard.Report(TAtlasFeature.Tracker, E);
     end;
   end;
-  if Result <> '' then
+  if (Result <> '') and Assigned(TAtlasTrackerViews.Services.ProjectFileOf) then
   begin
-    Result := TAtlasIdeProjectSummaries.ProjectFileOf(Result);
+    Result := TAtlasTrackerViews.Services.ProjectFileOf(Result);
   end;
 end;
 
@@ -478,8 +482,8 @@ begin
   Result := mActive;
   for mProject in mProjects do
   begin
-    if (mActive <> '') and (TAtlasProjectSummaries.NormalizedPath(mProject.Project) =
-      TAtlasProjectSummaries.NormalizedPath(mActive)) then
+    if (mActive <> '') and (SummaryNormalizedPath(mProject.Project) =
+      SummaryNormalizedPath(mActive)) then
     begin
       Exit(mProject.Project);
     end;
@@ -611,7 +615,7 @@ begin
   end
   else if AView.ProjectKey = TAtlasTrackerProjects.cAllKey then
   begin
-    AView.ProjectName := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll);
+    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectAll);
   end;
 end;
 
@@ -667,7 +671,7 @@ begin
     Exit;
   end;
   // .atlas nicht bei jedem Zeichnen lesen.
-  mKey := TAtlasProjectSummaries.NormalizedPath(AProject);
+  mKey := SummaryNormalizedPath(AProject);
   if FTargets.TryGetValue(mKey, Result) and (GetTickCount64 - Result.Tick < cTargetCacheMs) then
   begin
     Exit;
@@ -685,7 +689,7 @@ end;
 
 procedure TAtlasIdeIssuesContext.ForgetTarget(const AProject: string);
 begin
-  FTargets.Remove(TAtlasProjectSummaries.NormalizedPath(AProject));
+  FTargets.Remove(SummaryNormalizedPath(AProject));
 end;
 
 function TAtlasIdeIssuesContext.ProviderOf(const AName: string): IAtlasTrackerProvider;
@@ -721,12 +725,12 @@ begin
   begin
     Exit;
   end;
-  mKey := TAtlasProjectSummaries.NormalizedPath(AProject);
+  mKey := SummaryNormalizedPath(AProject);
   if FStates.TryGetValue(mKey, Result) then
   begin
     Exit;
   end;
-  if TAtlasProjectSummaries.Load(TAtlasIdeProjectSummaries.Folder, AProject, mSummary) then
+  if (FWelcome <> nil) and FWelcome.LoadSummary(AProject, mSummary) then
   begin
     TAtlasMyIssues.Read(mSummary, Result);
   end;
@@ -742,12 +746,15 @@ begin
     Exit;
   end;
   mState := AState;
-  FStates.AddOrSetValue(TAtlasProjectSummaries.NormalizedPath(AProject), mState);
-  TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, AProject,
-    procedure(var ASummary: TAtlasProjectSummary)
-    begin
-      TAtlasMyIssues.Write(ASummary, mState);
-    end);
+  FStates.AddOrSetValue(SummaryNormalizedPath(AProject), mState);
+  if FWelcome <> nil then
+  begin
+    FWelcome.UpdateSummary(AProject,
+      procedure(var ASummary: TAtlasProjectSummary)
+      begin
+        TAtlasMyIssues.Write(ASummary, mState);
+      end);
+  end;
 end;
 
 function TAtlasIdeIssuesContext.BranchOf(const AProject: string): string;

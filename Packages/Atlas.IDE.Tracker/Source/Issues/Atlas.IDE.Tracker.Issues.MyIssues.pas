@@ -49,7 +49,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Reopened,
@@ -947,7 +948,7 @@ procedure AddTime(AObject: TJSONObject; const AName: string; AValue: TDateTime);
 begin
   if AValue > 0 then
   begin
-    AObject.AddPair(AName, TAtlasProjectSummaries.TimeText(AValue));
+    AObject.AddPair(AName, SummaryTimeText(AValue));
   end;
 end;
 
@@ -1096,7 +1097,7 @@ begin
     AState.Active.Title := TJsonRead.Text(mActive, 'title');
     AState.Active.Mode := TAtlasMyIssues.StartOf(TJsonRead.Text(mActive, 'mode'));
     AState.Active.Branch := TJsonRead.Text(mActive, 'branch');
-    AState.Active.StartedUtc := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(mActive, 'started'));
+    AState.Active.StartedUtc := SummaryTimeOf(TJsonRead.Text(mActive, 'started'));
   end;
 end;
 
@@ -1128,9 +1129,9 @@ begin
     AState.Server := TJsonRead.Text(ASection, 'server');
     AState.Project := TJsonRead.Text(ASection, 'project');
     AState.Query := TJsonRead.Text(ASection, 'query');
-    AState.Attempt := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(ASection, 'attempt'));
+    AState.Attempt := SummaryTimeOf(TJsonRead.Text(ASection, 'attempt'));
     AState.Error := TAtlasCiBuild.ErrorOf(TJsonRead.Text(ASection, 'error'));
-    AState.At := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(ASection, 'at'));
+    AState.At := SummaryTimeOf(TJsonRead.Text(ASection, 'at'));
     ItemsOf(ASection, AState);
     ActiveOf(ASection, AState);
     AState.EndedBranch := TJsonRead.Text(ASection, 'endedBranch');

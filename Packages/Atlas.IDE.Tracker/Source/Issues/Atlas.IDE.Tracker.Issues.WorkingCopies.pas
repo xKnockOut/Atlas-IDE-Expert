@@ -61,7 +61,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -261,7 +261,7 @@ var
   mKnown: Boolean;
 begin
   AHead := Default(TAtlasTrackerWorkingHead);
-  mKey := TAtlasProjectSummaries.NormalizedPath(AFolder);
+  mKey := SummaryNormalizedPath(AFolder);
   if mKey = '' then
   begin
     Exit(False);
@@ -278,7 +278,7 @@ end;
 
 procedure TAtlasTrackerWorkingHeads.Forget(const AFolder: string);
 begin
-  FHeads.Remove(TAtlasProjectSummaries.NormalizedPath(AFolder));
+  FHeads.Remove(SummaryNormalizedPath(AFolder));
 end;
 
 procedure TAtlasTrackerWorkingHeads.Stop;

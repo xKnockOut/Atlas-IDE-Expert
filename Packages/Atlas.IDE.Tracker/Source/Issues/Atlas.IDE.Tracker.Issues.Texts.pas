@@ -69,6 +69,8 @@ type
   TAtlasWorkflowMessages = class
   public
     class function Text(AId: TAtlasWorkflowMessageId): string; static;
+    /// <summary>Die Oberfläche ist englisch (Zustände der Vorgaben auf Englisch).</summary>
+    class function English: Boolean; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string; static;
     /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
@@ -103,7 +105,7 @@ type
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
-    TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved);
+    TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -506,6 +508,11 @@ const
 
 { TAtlasWorkflowMessages }
 
+class function TAtlasWorkflowMessages.English: Boolean;
+begin
+  Result := TAtlasStrings.Language = TAtlasLanguage.English;
+end;
+
 class function TAtlasWorkflowMessages.Text(AId: TAtlasWorkflowMessageId): string;
 begin
   Result := cWorkflowMessages[TAtlasStrings.Language, AId];
@@ -609,7 +616,9 @@ const
      'Issue-Tracker: Die Adresse nutzt kein https; Atlas sendet das Token nur über https.',
      'Issue-Tracker %s (%s)',
      'Token (leer = Zugang entfernen):',
-     'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.'),
+     'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.',
+     'Mir zugewiesen',
+     'Alle Tracker-Projekte'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -660,7 +669,9 @@ const
      'Issue tracker: the address does not use https; Atlas only sends the token over https.',
      'Issue tracker %s (%s)',
      'Token (empty = remove access):',
-     'Issue tracker: access removed from the Windows Credential Manager.'));
+     'Issue tracker: access removed from the Windows Credential Manager.',
+     'Assigned to me',
+     'All tracker projects'));
 
 { TAtlasMyIssuesMessages }
 
