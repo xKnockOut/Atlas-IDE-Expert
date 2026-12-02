@@ -16,7 +16,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Zugriff auf ein Issue im Hintergrund: Schreiben, Regeln, Felder, Zeitbuchung (nil, wenn der Anbieter
@@ -140,7 +141,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 const
   // Protokoll anonym: Anbieter, Art und Ergebnis.

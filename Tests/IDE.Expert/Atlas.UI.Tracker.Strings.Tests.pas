@@ -74,7 +74,12 @@ end;
 /// <summary>Übrige Texttabellen des Trackers (Neues Issue bis Befehle).</summary>
 function MoreTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 6);
+  SetLength(Result, 7);
+  Result[6] := TextTable('GitHub', Ord(High(TAtlasGitHubTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasGitHubStrings.Text(TAtlasGitHubTextId(AIndex));
+    end);
   Result[0] := TextTable('NewIssue', Ord(High(TAtlasNewIssueTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -107,10 +112,10 @@ begin
     end);
 end;
 
-/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit).</summary>
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub).</summary>
 function MessageTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 7);
+  SetLength(Result, 8);
   Result[0] := TextTable('BoardMessages', Ord(High(TAtlasBoardMessageId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -145,6 +150,11 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasTimeMessages.Text(TAtlasTimeMessageId(AIndex));
+    end);
+  Result[7] := TextTable('GitHubMessages', Ord(High(TAtlasGitHubMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasGitHubMessages.Text(TAtlasGitHubMessageId(AIndex));
     end);
 end;
 

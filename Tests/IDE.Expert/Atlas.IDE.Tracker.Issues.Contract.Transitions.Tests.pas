@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Transitions.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Contract.Transitions.Tests;
 
 // Tests der Übergänge einer Zustandsmaschine (#2122) ohne Server: Zuordnung
 // Übergang → Zustand (gemeinsam mit dem Board), Vorwahl nach den
@@ -80,13 +80,14 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.EndSteps,
-  Atlas.IDE.Tracker.Issues.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
-  Atlas.Core.Tracker.TestSupport;
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 function Fixture(const AName: string): string;
 var

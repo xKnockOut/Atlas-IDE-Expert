@@ -54,7 +54,8 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Anbieter, der jeden Schreibzugriff als Zeile mitschreibt; scheitert beim Aufruf FailOn (Text des

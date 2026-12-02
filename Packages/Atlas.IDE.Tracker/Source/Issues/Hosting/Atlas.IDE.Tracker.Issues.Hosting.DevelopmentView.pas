@@ -173,7 +173,6 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.Vcl.Theme.Scaling,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
 

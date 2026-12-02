@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Transitions;
+﻿unit Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 // Übergänge einer Zustandsmaschine zuordnen (#1569, #2122), ohne VCL und
 // Open Tools API; gemeinsam für Board, Beginnen, Beenden und Statusfeld.
@@ -17,7 +17,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
-  TAtlasTrackerTransitions = class
+  TAtlasTrackerTransitions = record
   public
     /// <summary>Vergleichsform: klein, ohne Rand, '-' und '_' als Leerzeichen.</summary>
     class function Plain(const AText: string): string; static;

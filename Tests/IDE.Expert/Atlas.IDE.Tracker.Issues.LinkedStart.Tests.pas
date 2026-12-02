@@ -46,7 +46,8 @@ uses
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.LinkedStart,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cBranch = 'feature/7-statusfeld';

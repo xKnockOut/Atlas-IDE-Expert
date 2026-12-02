@@ -51,7 +51,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.IDE.Tracker.Issues.Contract.Time,

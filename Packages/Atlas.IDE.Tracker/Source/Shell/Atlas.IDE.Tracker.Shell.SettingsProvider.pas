@@ -66,7 +66,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,

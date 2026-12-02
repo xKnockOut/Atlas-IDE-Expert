@@ -17,7 +17,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.Hosting.EndPullRows;
+  Atlas.IDE.Tracker.Issues.Hosting.EndPullRows,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   TAtlasIdeEndPull = class

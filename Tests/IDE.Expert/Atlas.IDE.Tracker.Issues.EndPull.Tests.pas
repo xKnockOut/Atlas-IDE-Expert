@@ -48,7 +48,8 @@ uses
   Atlas.IDE.Tracker.Issues.EndPull,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cBranch = 'feature/7-statusfeld';

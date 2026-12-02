@@ -55,8 +55,9 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIdeLinkSetup }
 
@@ -121,7 +122,7 @@ begin
   begin
     mReason := TAtlasTrackerIssuesText.ErrorText(AResult.Link.Error);
   end;
-  Result := TAtlasGitHubStrings.LinkLine(AKey, ASetup.Target.Project, mReason, AResult.Link, mFetched);
+  Result := TAtlasGitHubMessages.LinkLine(AKey, ASetup.Target.Project, mReason, AResult.Link, mFetched);
 end;
 
 end.

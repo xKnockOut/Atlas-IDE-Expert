@@ -97,7 +97,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 { TAtlasIssueStateEntry }
 

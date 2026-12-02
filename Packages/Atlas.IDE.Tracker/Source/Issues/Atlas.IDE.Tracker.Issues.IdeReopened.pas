@@ -91,7 +91,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.IdeWorkflow;
+  Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cLogMarked = 'Meine Issues: %d wieder geöffnete Issues erkannt (%s)'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche

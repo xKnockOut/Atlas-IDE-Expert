@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueState;
+﻿unit Atlas.IDE.Tracker.Issues.IssueState;
 
 // Zustand des aktuellen Issues im Statusfeld (#2124, issues.statusState):
 // - Ein Feld für Zustand und Zeit: „ATL-2052 · In Bearbeitung · 1:25“, ohne
@@ -8,7 +8,7 @@
 //   Namen gekürzt, der volle im Hinweis.
 // - Klick: die erlaubten Übergänge, beim Öffnen frisch gelesen (ohne
 //   Zustandsmaschine die Werte des Zustandsfeldes), „Mit Kommentar …“
-//   (TAtlasTrackerStateDialog mit Kommentar-Editor #1278), „Beenden …“ wie die
+//   (IAtlasWorkflowDialogs.AskState mit Kommentar-Editor #1278), „Beenden …“ wie die
 //   Zeile atlas.issue, darunter die Einträge der Zeiterfassung.
 // - Befehlspalette: dieselben Übergänge als „ATL-2052: Zur Prüfung geben“
 //   (PaletteRows, PaletteRun) aus dem zuletzt gelesenen Stand; gelesen wird
@@ -24,7 +24,6 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Vcl.Menus,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.StatusState,
@@ -66,14 +65,11 @@ type
     FSync: TAtlasIdeTrackerSync;
     FHooks: TAtlasIdeIssueStateHooks;
     FWorker: TAtlasBackgroundJobs;
-    FMenu: TPopupMenu;
     FIssue: TAtlasTimeIssue;
     // Zustand aus „Meine Issues“ (wie zuletzt gemeldet) und der angezeigte (nach Lesen bzw. Übergang neuer).
     FListState: string;
     FState: string;
     FTime: TAtlasIdeTimeField;
-    // Einträge der Zeiterfassung im zuletzt gezeigten Menü (Tag = Nummer).
-    FTimeEntries: TAtlasTrackerMenuEntries;
     FRead: TAtlasIssueStateRead;
     FEntries: TArray<TAtlasIssueStateEntry>;
     // Zuletzt gesetzter Text und Hinweis; '' = kein Feld.
@@ -86,12 +82,11 @@ type
     procedure Readed(const ARead: TAtlasIssueStateRead);
     procedure Clicked(const APoint: TPoint);
     procedure ShowMenu(const APoint: TPoint);
-    procedure AddStateItems;
-    /// <summary>Übergang bzw. Wert des Menüs; Tag ist die Nummer in FEntries.</summary>
-    procedure EntryClick(Sender: TObject);
-    procedure CommentClick(Sender: TObject);
-    procedure EndClick(Sender: TObject);
-    procedure TimeClick(Sender: TObject);
+    function StateEntries: TAtlasTrackerMenuEntries;
+    /// <summary>Übergang bzw. Wert AIndex aus FEntries.</summary>
+    procedure EntryClick(AIndex: Integer);
+    procedure CommentClick;
+    procedure EndClick;
     procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
     procedure Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
       const AResult: TAtlasTrackerWriteResult);
@@ -115,15 +110,11 @@ type
 implementation
 
 uses
-  System.Classes,
-  System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -166,7 +157,7 @@ begin
   mHint := FTime.Hint;
   if mState <> '' then
   begin
-    mHint := Trim(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.StatusStateHint, [mKey, mState]) + sLineBreak +
+    mHint := Trim(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.StatusStateHint, [mKey, mState]) + sLineBreak +
       FTime.Hint);
   end;
   if TAtlasIssueStatus.Hidden(mKey, mState, FTime.Key) then
@@ -265,30 +256,15 @@ begin
     end);
 end;
 
-procedure TAtlasIdeIssueState.EntryClick(Sender: TObject);
-var
-  mIndex: Integer;
+procedure TAtlasIdeIssueState.EntryClick(AIndex: Integer);
 begin
-  mIndex := (Sender as TMenuItem).Tag;
-  if not FStopped and (mIndex >= 0) and (mIndex <= High(FEntries)) then
+  if not FStopped and (AIndex >= 0) and (AIndex <= High(FEntries)) then
   begin
-    Run(FEntries[mIndex], '');
+    Run(FEntries[AIndex], '');
   end;
 end;
 
-procedure TAtlasIdeIssueState.TimeClick(Sender: TObject);
-var
-  mIndex: Integer;
-begin
-  mIndex := (Sender as TMenuItem).Tag;
-  if not FStopped and (mIndex >= 0) and (mIndex <= High(FTimeEntries)) and
-    Assigned(FTimeEntries[mIndex].OnClick) then
-  begin
-    FTimeEntries[mIndex].OnClick();
-  end;
-end;
-
-procedure TAtlasIdeIssueState.EndClick(Sender: TObject);
+procedure TAtlasIdeIssueState.EndClick;
 begin
   if not FStopped and Assigned(FHooks.EndIssue) then
   begin
@@ -407,12 +383,12 @@ begin
   end;
   if not AResult.Succeeded then
   begin
-    FHooks.Report(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.StatusStateFailed,
+    FHooks.Report(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.StatusStateFailed,
       [AKey, TAtlasWorkflowMessages.WriteError(AKey, AResult)]));
     Exit;
   end;
   FHooks.Report(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
-    [AKey, TAtlasTrackerEndDialog.SummaryText(AChange, AAfter)]));
+    [AKey, TAtlasWorkflowMessages.SummaryText(AChange, AAfter)]));
   if not SameText(AKey, FIssue.Key) then
   begin
     Exit;
@@ -426,70 +402,84 @@ begin
   Read(nil);
 end;
 
-/// <summary>Eintrag mit Text ACaption an AParent; ohne AClick grau.</summary>
-function AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer; const AClick: TNotifyEvent): TMenuItem;
+/// <summary>Klick auf den Übergang AIndex; eigene Routine, damit die Methodenreferenz keinen fremden Rahmen hält.
+/// </summary>
+function EntryClickOf(AOwner: TAtlasIdeIssueState; AIndex: Integer): TProc;
 begin
-  Result := TMenuItem.Create(AParent);
-  Result.Caption := ACaption;
-  Result.Tag := ATag;
-  Result.OnClick := AClick;
-  Result.Enabled := Assigned(AClick);
-  AParent.Add(Result);
+  Result :=
+    procedure
+    begin
+      AOwner.EntryClick(AIndex);
+    end;
+end;
+
+/// <summary>Klick auf „Mit Kommentar …“ bzw. „Beenden …“.</summary>
+function CommandClickOf(AOwner: TAtlasIdeIssueState; AEnd: Boolean): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if AEnd then
+      begin
+        AOwner.EndClick;
+      end
+      else
+      begin
+        AOwner.CommentClick;
+      end;
+    end;
 end;
 
 procedure TAtlasIdeIssueState.ShowMenu(const APoint: TPoint);
 var
+  mEntries, mTime: TAtlasTrackerMenuEntries;
   mStates: Boolean;
-  mIndex: Integer;
 begin
-  // Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
-  if FMenu = nil then
-  begin
-    FMenu := TPopupMenu.Create(nil);
-  end;
-  FMenu.Items.Clear;
+  mEntries := nil;
   mStates := ShowsState;
   if mStates then
   begin
-    AddStateItems;
+    mEntries := StateEntries;
   end;
   if Assigned(FTime.Menu) then
   begin
-    if mStates then
+    mTime := FTime.Menu();
+    if mStates and (Length(mTime) > 0) then
     begin
-      AddItem(FMenu.Items, cLineCaption, 0, nil);
+      mEntries := mEntries + [TAtlasTrackerMenuEntry.Line];
     end;
-    FTimeEntries := FTime.Menu();
-    for mIndex := 0 to High(FTimeEntries) do
-    begin
-      AddItem(FMenu.Items, FTimeEntries[mIndex].Caption, mIndex, TimeClick);
-    end;
+    mEntries := mEntries + mTime;
   end;
-  if FMenu.Items.Count > 0 then
+  if Length(mEntries) > 0 then
   begin
-    FMenu.Popup(APoint.X, APoint.Y);
+    TAtlasTrackerViews.Host.PopupMenu(mEntries, APoint);
   end;
 end;
 
-procedure TAtlasIdeIssueState.AddStateItems;
+function TAtlasIdeIssueState.StateEntries: TAtlasTrackerMenuEntries;
 var
   mIndex: Integer;
 begin
+  Result := nil;
   case TAtlasIssueStatus.MenuNote(FRead.Succeeded, Length(FEntries)) of
     TAtlasIssueStateMenuNote.None:
       ; // Übergänge vorhanden: keine Zeile darüber.
     TAtlasIssueStateMenuNote.Failed:
-      AddItem(FMenu.Items, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.StatusMenuFailed), 0, nil);
+      Result := Result + [TAtlasTrackerMenuEntry.Make(
+        TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuFailed), nil)];
     TAtlasIssueStateMenuNote.Empty:
-      AddItem(FMenu.Items, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.StatusMenuNone), 0, nil);
+      Result := Result + [TAtlasTrackerMenuEntry.Make(
+        TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuNone), nil)];
   end;
   for mIndex := 0 to High(FEntries) do
   begin
-    AddItem(FMenu.Items, FEntries[mIndex].Caption, mIndex, EntryClick);
+    Result := Result + [TAtlasTrackerMenuEntry.Make(FEntries[mIndex].Caption, EntryClickOf(Self, mIndex))];
   end;
-  AddItem(FMenu.Items, cLineCaption, 0, nil);
-  AddItem(FMenu.Items, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.StatusMenuComment), 0, CommentClick);
-  AddItem(FMenu.Items, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewEnd), 0, EndClick);
+  Result := Result + [TAtlasTrackerMenuEntry.Line,
+    TAtlasTrackerMenuEntry.Make(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuComment),
+      CommandClickOf(Self, False)),
+    TAtlasTrackerMenuEntry.Make(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuEnd),
+      CommandClickOf(Self, True))];
 end;
 
 procedure TAtlasIdeIssueState.Stop;
@@ -505,18 +495,16 @@ begin
   end;
   FStopped := True;
   FShown := '';
-  // Das Menü löst auch die Einträge der Zeiterfassung.
-  FreeAndNil(FMenu);
   FTime := TAtlasIdeTimeField.None;
-  FTimeEntries := nil;
   FHooks := Default(TAtlasIdeIssueStateHooks);
   FSync := nil;
 end;
 
-procedure TAtlasIdeIssueState.CommentClick(Sender: TObject);
+procedure TAtlasIdeIssueState.CommentClick;
 var
-  mDialog: TAtlasTrackerStateDialog;
   mAssist: IAtlasCommentAssist;
+  mEntry: Integer;
+  mComment: string;
 begin
   if FStopped then
   begin
@@ -528,19 +516,10 @@ begin
     mAssist := FHooks.Assist(TAtlasTrackerTarget.Create(FIssue.Provider, FIssue.Url, FIssue.Project, ''), FIssue.Key,
       TAtlasCommentDrafts.cFieldState);
   end;
-  mDialog := TAtlasTrackerStateDialog.CreateDialog(nil, FIssue.Key, TAtlasIssueStatus.Captions(FEntries), -1);
-  try
-    mDialog.Editor.Enhanced := mAssist <> nil;
-    mDialog.Editor.Bind(mAssist);
-    if (mDialog.ShowModal <> mrOk) or FStopped then
-    begin
-      mDialog.Editor.Unbind;
-      Exit;
-    end;
-    Run(TAtlasIssueStatus.EntryAt(FEntries, mDialog.Entry), mDialog.Comment);
-    mDialog.Editor.Sent;
-  finally
-    mDialog.Free;
+  if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mEntry,
+    mComment) and not FStopped then
+  begin
+    Run(TAtlasIssueStatus.EntryAt(FEntries, mEntry), mComment);
   end;
 end;
 

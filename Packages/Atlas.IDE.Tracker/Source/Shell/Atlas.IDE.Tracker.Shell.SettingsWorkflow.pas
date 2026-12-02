@@ -95,10 +95,10 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Review,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cValueLeft = 280;
@@ -121,7 +121,7 @@ begin
     TAtlasGitHubStrings.Text(TAtlasGitHubTextId.SettingsStateTarget),
     TArray<string>.Create(TAtlasGitHubStrings.Text(TAtlasGitHubTextId.SettingsStateTargetProject),
     TAtlasGitHubStrings.Text(TAtlasGitHubTextId.SettingsStateTargetLabel)),
-    TArray<string>.Create(TAtlasTrackerWorkflow.cStateTargetProject, TAtlasTrackerWorkflow.cStateTargetLabel));
+    TArray<string>.Create(TAtlasTrackerSyncOptions.cStateTargetProject, TAtlasTrackerSyncOptions.cStateTargetLabel));
   FView.Project := FRows.AddValueBox(cProjectKey, TAtlasGitHubStrings.Text(TAtlasGitHubTextId.SettingsProject),
     cValueLeft);
   FView.StartState := FRows.AddValueBox(cStartStateKey,
@@ -233,11 +233,11 @@ begin
   AValues.WriteString(cPrBodyKey, FView.PrBody.Text);
   AValues.WriteString(cPrBaseKey, Trim(FView.PrBase.Text));
   AValues.WriteString(cEndStatesKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerWorkflow.ParseList(FView.EndStates.Text)));
+    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndStates.Text)));
   AValues.WriteString(cEndFieldsKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerWorkflow.ParseList(FView.EndFields.Text)));
+    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndFields.Text)));
   AValues.WriteString(cReviewStatesKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerWorkflow.ParseList(FView.ReviewStates.Text)));
+    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.ReviewStates.Text)));
   AValues.WriteString(cStateFieldKey, FView.StateField.Value);
   AValues.WriteString(cAssigneeFieldKey, FView.AssigneeField.Value);
   AValues.WriteString(cStartStateKey, FView.StartState.Value);

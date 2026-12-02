@@ -10,7 +10,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract.Host,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -24,6 +25,8 @@ type
     Host: IAtlasTrackerHost;
     /// <summary>Dialoge der Zeiterfassung; nil = still (Später bzw. Schließen).</summary>
     Time: IAtlasTimeDialogs;
+    /// <summary>Dialoge von Beginnen und Beenden; nil = still (Abbrechen).</summary>
+    Workflow: IAtlasWorkflowDialogs;
   end;
 
   TAtlasTrackerViews = class
@@ -46,6 +49,8 @@ type
     class function Host: IAtlasTrackerHost; static;
     /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Time: IAtlasTimeDialogs; static;
+    /// <summary>Dialoge von Beginnen und Beenden; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function Workflow: IAtlasWorkflowDialogs; static;
   end;
 
 implementation
@@ -53,7 +58,8 @@ implementation
 uses
   System.SysUtils,
   System.Types,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type
   /// <summary>Ohne Fenster: keine Abfrage, Antwort „Nein“ bzw. Abbruch.</summary>
@@ -84,6 +90,32 @@ type
       const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
     function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
   end;
+
+  /// <summary>Ohne Fenster: Beenden und Zustand abgebrochen.</summary>
+  TSilentWorkflow = class(TInterfacedObject, IAtlasWorkflowDialogs)
+  public
+    function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
+      const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
+    function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
+      out AEntry: Integer; out AComment: string): Boolean;
+  end;
+
+{ TSilentWorkflow }
+
+function TSilentWorkflow.EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
+  const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
+begin
+  AOutcome := Default(TAtlasTrackerEndOutcome);
+  Result := False;
+end;
+
+function TSilentWorkflow.AskState(const AKey: string; const ACaptions: TArray<string>;
+  const AAssist: IAtlasCommentAssist; out AEntry: Integer; out AComment: string): Boolean;
+begin
+  AEntry := -1;
+  AComment := '';
+  Result := False;
+end;
 
 { TSilentHost }
 
@@ -218,6 +250,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentTime.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Workflow: IAtlasWorkflowDialogs;
+begin
+  Result := FWindows.Workflow;
+  if Result = nil then
+  begin
+    Result := TSilentWorkflow.Create;
   end;
 end;
 

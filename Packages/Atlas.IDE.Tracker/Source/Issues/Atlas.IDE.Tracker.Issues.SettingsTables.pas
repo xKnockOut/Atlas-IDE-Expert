@@ -240,7 +240,8 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Workflow,
-  Atlas.IDE.Tracker.Issues.Queries;
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cNoRow = -1;
@@ -427,8 +428,8 @@ begin
     FItems[FSelected].StateField := AStateField;
     FItems[FSelected].AssigneeField := AAssigneeField;
     FItems[FSelected].StartState := AStartState;
-    FItems[FSelected].EndStates := TAtlasTrackerWorkflow.ParseList(AEndStates);
-    FItems[FSelected].EndFields := TAtlasTrackerWorkflow.ParseList(AEndFields);
+    FItems[FSelected].EndStates := TAtlasTrackerSyncOptions.ParseList(AEndStates);
+    FItems[FSelected].EndFields := TAtlasTrackerSyncOptions.ParseList(AEndFields);
   end;
 end;
 
@@ -436,7 +437,7 @@ procedure TAtlasTrackerConnectionTable.SetReviewStates(const AReviewStates: stri
 begin
   if Editable then
   begin
-    FItems[FSelected].ReviewStates := TAtlasTrackerWorkflow.ParseList(AReviewStates);
+    FItems[FSelected].ReviewStates := TAtlasTrackerSyncOptions.ParseList(AReviewStates);
   end;
 end;
 

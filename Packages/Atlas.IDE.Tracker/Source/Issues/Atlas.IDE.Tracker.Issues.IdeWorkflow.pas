@@ -6,7 +6,7 @@
 //   Kommentar issues.startComment; das Ergebnis als eine Zeile in der
 //   Meldungsansicht, bei Fehler mit Grund (der Branch bleibt).
 // - „Beenden“: {commits} im Hintergrund über IAtlasVcsLocalWork.Outgoing,
-//   dann der Dialog „ATL-123 beenden“ (TAtlasTrackerEndDialog) mit Benutzern
+//   dann der Dialog „ATL-123 beenden“ (IAtlasWorkflowDialogs.EndIssue) mit Benutzern
 //   und Zuständen vom Tracker; geschrieben wird nur mit „Senden“.
 // - Zustandsmaschine (#2122): Bietet der Anbieter IAtlasTrackerStateRules,
 //   liest „Beginnen“ zuerst die erlaubten Übergänge des Issues und löst den
@@ -58,9 +58,9 @@ uses
   Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token. Läuft im Hintergrund.</summary>
@@ -130,8 +130,8 @@ type
     procedure RunEnd(const AScope: TAtlasIdeEndScope; const APlan: TAtlasTrackerEndPlan;
       const AProgress: TAtlasTrackerEndProgress; const ADone: TAtlasTrackerEndDone);
     function PrepareHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-      const AKey, AStateField: string; const ASession: IInterface): TProc<TAtlasTrackerEndDialog>;
-    procedure BindComment(ADialog: TAtlasTrackerEndDialog; const ATarget: TAtlasTrackerTarget; const AKey: string);
+      const AKey, AStateField: string; const ASession: IInterface): TAtlasEndPrepared;
+    procedure BindComment(const AView: IAtlasEndView; const ATarget: TAtlasTrackerTarget; const AKey: string);
     procedure LoadEndValues(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey, AStateField: string; const ASession: IInterface);
     procedure StartWithRules(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -202,7 +202,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
@@ -217,63 +216,59 @@ type
   /// <summary>Der offene Beenden-Dialog für nachgeladene Werte; nil, sobald er geschlossen ist.</summary>
   IAtlasTrackerEndSession = interface
     ['{8E2C5A17-3B94-4F0D-A6C1-D72E9B058F43}']
-    function Dialog: TAtlasTrackerEndDialog;
-    procedure SetDialog(ADialog: TAtlasTrackerEndDialog);
+    function Dialog: IAtlasEndView;
+    procedure SetDialog(const ADialog: IAtlasEndView);
   end;
 
   TAtlasTrackerEndSession = class(TInterfacedObject, IAtlasTrackerEndSession)
   private
-    FDialog: TAtlasTrackerEndDialog;
+    // Schwach (Pointer): Die Ansicht ist ein Fenster ohne Referenzzählung; nach dem Schließen nur noch nil.
+    FDialog: Pointer;
   public
-    function Dialog: TAtlasTrackerEndDialog;
-    procedure SetDialog(ADialog: TAtlasTrackerEndDialog);
+    function Dialog: IAtlasEndView;
+    procedure SetDialog(const ADialog: IAtlasEndView);
   end;
 
 { TAtlasTrackerEndSession }
 
-function TAtlasTrackerEndSession.Dialog: TAtlasTrackerEndDialog;
+function TAtlasTrackerEndSession.Dialog: IAtlasEndView;
 begin
-  Result := FDialog;
+  Result := IAtlasEndView(FDialog);
 end;
 
-procedure TAtlasTrackerEndSession.SetDialog(ADialog: TAtlasTrackerEndDialog);
+procedure TAtlasTrackerEndSession.SetDialog(const ADialog: IAtlasEndView);
 begin
-  FDialog := ADialog;
+  FDialog := Pointer(ADialog);
 end;
 
 /// <summary>Was der Dialog zusätzlich braucht (#2123): Namen seiner Feldzeilen und ob er „Zeit“ zeigt.</summary>
-function EndValuesFor(ADialog: TAtlasTrackerEndDialog): TAtlasTrackerEndValues;
-var
-  mRow: TAtlasEndFieldRow;
+function EndValuesFor(const AView: IAtlasEndView): TAtlasTrackerEndValues;
 begin
   Result := Default(TAtlasTrackerEndValues);
-  if ADialog = nil then
+  if AView = nil then
   begin
     Exit;
   end;
-  for mRow in ADialog.Parts.Fields do
-  begin
-    Result.FieldNames := Result.FieldNames + [mRow.Name];
-  end;
-  Result.WithTime := ADialog.Parts.BookTime <> nil;
+  Result.FieldNames := AView.FieldNames;
+  Result.WithTime := AView.ShowsTime;
 end;
 
 /// <summary>Nachgeladene Werte der Felder und der Zeiterfassung in den Dialog (#2123).</summary>
-procedure ShowEndSteps(ADialog: TAtlasTrackerEndDialog; const AValues: TAtlasTrackerEndValues);
+procedure ShowEndSteps(const AView: IAtlasEndView; const AValues: TAtlasTrackerEndValues);
 var
   mIndex: Integer;
 begin
   for mIndex := 0 to Min(High(AValues.FieldNames), High(AValues.FieldValues)) do
   begin
-    ADialog.Rows.SetFieldValues(AValues.FieldNames[mIndex], AValues.FieldValues[mIndex]);
+    AView.SetFieldValues(AValues.FieldNames[mIndex], AValues.FieldValues[mIndex]);
   end;
-  ADialog.Rows.SetKnownFields(AValues.KnownFields);
+  AView.SetKnownFields(AValues.KnownFields);
   if AValues.TimeRead then
   begin
-    ADialog.Rows.SetWorkTypes(AValues.Time.WorkTypes);
+    AView.SetWorkTypes(AValues.Time.WorkTypes);
     if not AValues.Time.Enabled then
     begin
-      ADialog.Rows.SetTimeOff;
+      AView.SetTimeOff;
     end;
   end;
 end;
@@ -317,7 +312,7 @@ var
 begin
   mSession := TAtlasTrackerEndSession.Create;
   try
-    TAtlasTrackerEndDialog.Execute(EndRequest(AProvider, ATarget, AInput, AOptions, ACommits),
+    TAtlasTrackerViews.Workflow.EndIssue(EndRequest(AProvider, ATarget, AInput, AOptions, ACommits),
       SendHandler(AProvider, ATarget, AInput.Key, AInput.Folder),
       PrepareHandler(AProvider, ATarget, AInput.Key, AOptions.StateField, mSession), mOutcome);
   finally
@@ -348,6 +343,7 @@ begin
   end;
   Result := TAtlasTrackerEndRequest.Create(AInput.Key, TAtlasTrackerSyncPlan.EndOptions(AOptions, AProvider),
     TAtlasTrackerWorkflow.Fill(AOptions.EndComment, mValues));
+  Result.Rules := TAtlasEndRules.Create;
   Result.CloseReasons := (AProvider <> nil) and TAtlasTrackerWorkflow.ClosesWithReason(AProvider.Name);
   Result.Pull := TAtlasIdeEndPull.Offer(AProvider, ATarget, AOptions, AInput.Title, mValues);
   mSeconds := 0;
@@ -373,7 +369,7 @@ begin
   begin
     FTimeBooked(AKey, AOutcome.TimeSeconds);
   end;
-  mSummary := TAtlasTrackerEndTexts.EndSummary(AOutcome.Plan, AOutcome.Progress);
+  mSummary := TAtlasWorkflowMessages.EndSummary(AOutcome.Plan, AOutcome.Progress);
   if not AOutcome.Finished then
   begin
     // Abgebrochen nach einem Teilerfolg: sagen, was schon im Tracker steht.
@@ -388,12 +384,12 @@ begin
     FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerEndSent, [AKey, mSummary]));
   end;
   // Status im Projekt (#2134) in eigenen Zeilen.
-  for mLine in TAtlasGitHubStrings.ProjectLines(AKey, AOutcome.Progress.Project) do
+  for mLine in TAtlasGitHubMessages.ProjectLines(AKey, AOutcome.Progress.Project) do
   begin
     FMessage.Say(mLine);
   end;
   // Pull Request (#2136) mit Adresse in eigenen Zeilen.
-  for mLine in TAtlasGitHubStrings.PullLines(AKey, AOutcome.Progress.Pull) do
+  for mLine in TAtlasGitHubMessages.PullLines(AKey, AOutcome.Progress.Pull) do
   begin
     FMessage.Say(mLine);
   end;
@@ -422,7 +418,7 @@ end;
 
 function TAtlasIdeTrackerSync.PrepareHandler(const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget; const AKey, AStateField: string;
-  const ASession: IInterface): TProc<TAtlasTrackerEndDialog>;
+  const ASession: IInterface): TAtlasEndPrepared;
 var
   mOwner: TAtlasIdeTrackerSync;
   mProvider: IAtlasTrackerProvider;
@@ -438,15 +434,15 @@ begin
   mField := AStateField;
   mSession := ASession;
   Result :=
-    procedure(ADialog: TAtlasTrackerEndDialog)
+    procedure(const AView: IAtlasEndView)
     begin
-      (mSession as IAtlasTrackerEndSession).SetDialog(ADialog);
-      mOwner.BindComment(ADialog, mTarget, mKey);
+      (mSession as IAtlasTrackerEndSession).SetDialog(AView);
+      mOwner.BindComment(AView, mTarget, mKey);
       mOwner.LoadEndValues(mProvider, mTarget, mKey, mField, mSession);
     end;
 end;
 
-procedure TAtlasIdeTrackerSync.BindComment(ADialog: TAtlasTrackerEndDialog; const ATarget: TAtlasTrackerTarget;
+procedure TAtlasIdeTrackerSync.BindComment(const AView: IAtlasEndView; const ATarget: TAtlasTrackerTarget;
   const AKey: string);
 var
   mAssist: IAtlasCommentAssist;
@@ -457,8 +453,7 @@ begin
   begin
     mAssist := FCommentAssist(ATarget, AKey, TAtlasCommentDrafts.cFieldEnd);
   end;
-  ADialog.Parts.Editor.Enhanced := mAssist <> nil;
-  ADialog.Parts.Editor.Bind(mAssist);
+  AView.BindAssist(mAssist);
 end;
 
 procedure TAtlasIdeTrackerSync.ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
@@ -477,7 +472,7 @@ begin
   if mNote.Synced then
   begin
     FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
-      [AKey, TAtlasTrackerEndDialog.SummaryText(AStarted.Change, AStarted.NewState)]));
+      [AKey, TAtlasWorkflowMessages.SummaryText(AStarted.Change, AStarted.NewState)]));
   end;
   case mNote.Block of
     TAtlasTrackerStartBlock.NoTransitions:
@@ -763,7 +758,7 @@ begin
       Logged(mProvider, 'Beginnen', AResult);
       if AResult.Succeeded then
       begin
-        for mLine in TAtlasTrackerEndTexts.StartLines(mKey, mChange, AResult) do
+        for mLine in TAtlasWorkflowMessages.StartLines(mKey, mChange, AResult) do
         begin
           mOwner.FMessage.Say(mLine);
         end;

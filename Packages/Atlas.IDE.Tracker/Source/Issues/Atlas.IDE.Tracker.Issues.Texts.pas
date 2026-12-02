@@ -7,7 +7,8 @@
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 {$SCOPEDENUMS ON}
 
@@ -46,8 +47,10 @@ type
   TAtlasWorkflowMessageId = (TrackerWriteNotConfigured, TrackerStartSynced, TrackerStartFailed, TrackerEndSent,
     TrackerCommentSent, TrackerStartNoTransition, TrackerStartNoTransitionNone, TrackerQuoted, TrackerEndPartial,
     TrackerWriteForbidden, TrackerWriteInvalid, TrackerWriteNetwork, TrackerWriteNotFound, TrackerWriteReason,
-    TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported,
-    ProjectMissingOption);
+    TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported, ProjectMissingOption,
+    TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
+    TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
+    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd);
 
   TAtlasWorkflowMessages = class
   public
@@ -56,6 +59,23 @@ type
     class function Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string; static;
     /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
     class function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
+    /// <summary>Was geschrieben wurde, z. B. „Zustand „Erledigt“, an anna übergeben, Kommentar“.</summary>
+    class function SummaryText(const AChange: TAtlasTrackerWrite): string; overload; static;
+    /// <summary>Wie oben; nach einem Übergang mit dem danach gelesenen Zustand ANewState („Übergang „Beginnen“
+    /// → In Bearbeitung“), ANewState '' ohne.</summary>
+    class function SummaryText(const AChange: TAtlasTrackerWrite; const ANewState: string): string; overload; static;
+    /// <summary>Geschriebene Schritte für die Meldungsansicht („Zeit 1 h 25 min gebucht, Felder Ursache, Übergang
+    /// „Zur Prüfung geben“, Kommentar“).</summary>
+    class function EndSummary(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress): string;
+      static;
+    /// <summary>AChange ohne Zustand, wenn ihn das Projekt führte (#2134, AStatus.After): Den nennt die eigene Zeile
+    /// zum Status im Projekt.</summary>
+    class function WithoutProjectState(const AChange: TAtlasTrackerWrite;
+      const AStatus: TAtlasTrackerProjectStatus): TAtlasTrackerWrite; static;
+    /// <summary>Zeilen nach „Beginnen“ ohne Zustandsmaschine: was geschrieben wurde, dann der Status im Projekt
+    /// (#2134) in eigenen Zeilen.</summary>
+    class function StartLines(const AKey: string; const AChange: TAtlasTrackerWrite;
+      const AResult: TAtlasTrackerWriteResult): TArray<string>; static;
   end;
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
@@ -93,13 +113,44 @@ type
     class function Fmt(AId: TAtlasTimeMessageId; const AArgs: array of const): string; static;
   end;
 
+  TAtlasGitHubMessageId = (ProjectStatus, ProjectStatusNew, ProjectStatusSame, ProjectAdded, ProjectSeveral,
+    ProjectDenied, LinkCreated, LinkFound, LinkExists, LinkForeign, LinkDenied, LinkFailed, LinkFetchFailed,
+    EndPullDirty, EndPullForeign, EndPullPushFailed, PullCreated, PullExisting, PullDecorateFailed,
+    PullReviewersFailed, PullDraftYes, PullDraftNo, PartClosed, PartClosedNotPlanned, PartClosedDuplicate,
+    PartDuplicateFallback, PartPull);
+
+  TAtlasGitHubMessages = class
+  public
+    class function Text(AId: TAtlasGitHubMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasGitHubMessageId; const AArgs: array of const): string; static;
+    /// <summary>Zeilen der Meldung zum Status im Projekt (#2134) für AKey; leer, wenn kein Projekt berührt wurde.
+    /// </summary>
+    class function ProjectLines(const AKey: string; const AStatus: TAtlasTrackerProjectStatus): TArray<string>;
+      static;
+    /// <summary>Zeile der Meldung zum verknüpften Branch (#2138) für AKey; '' bei None. ARepository: "owner/repo"
+    /// (Foreign), AReason: Grund bei Failed bzw. wenn Abruf oder Auschecken scheiterten (AFetched False).
+    /// </summary>
+    class function LinkLine(const AKey, ARepository, AReason: string; const ALink: TAtlasTrackerBranchLink;
+      AFetched: Boolean): string; static;
+    /// <summary>Zeilen der Meldung zum Pull Request beim Beenden (#2136) für AKey; leer, wenn keiner steht.
+    /// </summary>
+    class function PullLines(const AKey: string; const APull: TAtlasTrackerPullResult): TArray<string>;
+      static;
+    /// <summary>Grund, warum kein Pull Request angelegt wurde (Dirty, Foreign, PushFailed); '' sonst. AHead:
+    /// Branch, ARepository: "owner/repo".</summary>
+    class function PullProblem(const APull: TAtlasTrackerPullResult; const AHead, ARepository: string): string;
+      static;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.Localization.Strings;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.Contract.Time;
 
 const
   cBoardMessages: array[TAtlasLanguage, TAtlasBoardMessageId] of string = (
@@ -222,7 +273,22 @@ const
      'Der Tracker antwortet nicht (Zeitlimit).',
      'Zugang für %s abgelehnt (%d): Token prüfen.',
      'Dieser Tracker kann aus Atlas nicht schreiben.',
-     '%s: Das Statusfeld im Projekt „%s“ hat keine Option „%s“; nichts geändert.'),
+     '%s: Das Statusfeld im Projekt „%s“ hat keine Option „%s“; nichts geändert.',
+     'Zustand „%s“',
+     'mir zugewiesen',
+     'an %s übergeben',
+     'Kommentar',
+     'Übergang „%s“',
+     'Übergang „%s“ → %s',
+     'Zeit %s gebucht',
+     'Felder %s',
+     'in Sprint „%s“',
+     'Zustand von %s: %s. Klick: Übergänge, Kommentar, Beenden',
+     'Atlas: %s nicht geändert. %s',
+     'Übergänge nicht lesbar',
+     'Kein Übergang erlaubt',
+     'Mit Kommentar …',
+     'Beenden …'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -241,7 +307,22 @@ const
      'The tracker does not answer (timeout).',
      'Access for %s denied (%d): check the token.',
      'Atlas cannot write to this tracker.',
-     '%s: The status field in project "%s" has no option "%s"; nothing changed.'));
+     '%s: The status field in project "%s" has no option "%s"; nothing changed.',
+     'state “%s”',
+     'assigned to me',
+     'handed over to %s',
+     'comment',
+     'transition “%s”',
+     'transition “%s” → %s',
+     '%s booked',
+     'fields %s',
+     'added to sprint "%s"',
+     'State of %s: %s. Click: transitions, comment, finish',
+     'Atlas: %s not changed. %s',
+     'Could not read the transitions',
+     'No transition allowed',
+     'With comment …',
+     'End …'));
 
 { TAtlasWorkflowMessages }
 
@@ -429,6 +510,320 @@ end;
 class function TAtlasTimeMessages.Fmt(AId: TAtlasTimeMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cTimeMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cGitHubMessages: array[TAtlasLanguage, TAtlasGitHubMessageId] of string = (
+    ('%s: Status im Projekt „%s“ %s → %s',
+     '%s: Status im Projekt „%s“ auf %s gesetzt',
+     '%s: Status im Projekt „%s“ ist schon %s',
+     '%s: in das Projekt „%s“ aufgenommen',
+     '%s liegt in mehreren Projekten; gesetzt in „%s“ (anderes über issues.github.project)',
+     '%s: Projekte nicht lesbar (Token ohne Berechtigung „project“), Zustand als Label gesetzt',
+     '%s: Branch %s auf GitHub angelegt und mit dem Issue verknüpft',
+     '%s: mit dem Issue verknüpften Branch %s von GitHub ausgecheckt',
+     '%s: Branch %s gibt es schon; nicht mit dem Issue verknüpft',
+     '%s: origin ist nicht das Repository %s; Branch nur lokal angelegt',
+     '%s: Das Token darf keine Branches anlegen (Recht „Contents: write“); Branch nur lokal angelegt',
+     '%s: Branch nicht auf GitHub angelegt (%s); Branch nur lokal angelegt',
+     '%s: Branch %s liegt auf GitHub, Abruf oder Auschecken scheiterte (%s); Branch nur lokal angelegt',
+     'Die Arbeitskopie hat ungesicherte Änderungen: erst committen, dann erneut senden.',
+     'origin zeigt nicht auf %s (Fork?); den Pull Request bitte im Browser anlegen.',
+     'Push von %s gescheitert (%s); nichts angelegt.',
+     '%s: Pull Request #%d angelegt → %s (Entwurf: %s) %s',
+     '%s: Branch gepusht; Pull Request #%d ist schon offen %s',
+     '%s: Labels und Meilenstein nicht in den Pull Request übernommen',
+     '%s: Prüfer nicht angefragt (Benutzer ohne Zugriff auf das Repository?)',
+     'ja',
+     'nein',
+     'geschlossen',
+     'als nicht geplant geschlossen',
+     'als Duplikat von %s geschlossen',
+     'GitHub nahm den Duplikat-Verweis nicht an: als nicht geplant geschlossen, Verweis als Kommentar',
+     'Pull Request #%d'),
+    ('%s: status in project "%s" %s → %s',
+     '%s: status in project "%s" set to %s',
+     '%s: status in project "%s" already is %s',
+     '%s: added to project "%s"',
+     '%s is in several projects; set in "%s" (choose another with issues.github.project)',
+     '%s: projects not readable (token without "project" scope), state set as a label',
+     '%s: branch %s created on GitHub and linked to the issue',
+     '%s: checked out branch %s linked to the issue from GitHub',
+     '%s: branch %s already exists; not linked to the issue',
+     '%s: origin is not the repository %s; branch created locally only',
+     '%s: the token may not create branches ("Contents: write" permission); branch created locally only',
+     '%s: branch not created on GitHub (%s); branch created locally only',
+     '%s: branch %s is on GitHub, fetch or checkout failed (%s); branch created locally only',
+     'The working copy has uncommitted changes: commit first, then send again.',
+     'origin does not point to %s (fork?); please create the pull request in the browser.',
+     'Push of %s failed (%s); nothing created.',
+     '%s: pull request #%d created → %s (draft: %s) %s',
+     '%s: branch pushed; pull request #%d is already open %s',
+     '%s: labels and milestone not copied to the pull request',
+     '%s: reviewer not requested (user without access to the repository?)',
+     'yes',
+     'no',
+     'closed',
+     'closed as not planned',
+     'closed as duplicate of %s',
+     'GitHub did not accept the duplicate link: closed as not planned, link added as a comment',
+     'pull request #%d'));
+
+{ TAtlasGitHubMessages }
+
+class function TAtlasGitHubMessages.Text(AId: TAtlasGitHubMessageId): string;
+begin
+  Result := cGitHubMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasGitHubMessages.Fmt(AId: TAtlasGitHubMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cGitHubMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+
+{ Meldungen aus Ergebnissen }
+
+class function TAtlasGitHubMessages.ProjectLines(const AKey: string;
+  const AStatus: TAtlasTrackerProjectStatus): TArray<string>;
+begin
+  Result := nil;
+  if AStatus.Denied then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectDenied, [AKey])];
+  end;
+  if (AStatus.Project = '') or (AStatus.MissingOption <> '') then
+  begin
+    Exit;
+  end;
+  if AStatus.Added then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectAdded, [AKey, AStatus.Project])];
+  end;
+  if AStatus.Several then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectSeveral, [AKey, AStatus.Project])];
+  end;
+  if AStatus.After = '' then
+  begin
+    Exit;
+  end;
+  if AStatus.Before = '' then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectStatusNew, [AKey, AStatus.Project, AStatus.After])];
+  end
+  else if SameText(AStatus.Before, AStatus.After) then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectStatusSame, [AKey, AStatus.Project, AStatus.After])];
+  end
+  else
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.ProjectStatus, [AKey, AStatus.Project, AStatus.Before,
+      AStatus.After])];
+  end;
+end;
+
+class function TAtlasGitHubMessages.LinkLine(const AKey, ARepository, AReason: string;
+  const ALink: TAtlasTrackerBranchLink; AFetched: Boolean): string;
+begin
+  case ALink.Outcome of
+    TAtlasTrackerBranchLinkOutcome.Created, TAtlasTrackerBranchLinkOutcome.Found:
+      if not AFetched then
+      begin
+        Result := Fmt(TAtlasGitHubMessageId.LinkFetchFailed, [AKey, ALink.Branch, AReason]);
+      end
+      else if ALink.Outcome = TAtlasTrackerBranchLinkOutcome.Created then
+      begin
+        Result := Fmt(TAtlasGitHubMessageId.LinkCreated, [AKey, ALink.Branch]);
+      end
+      else
+      begin
+        Result := Fmt(TAtlasGitHubMessageId.LinkFound, [AKey, ALink.Branch]);
+      end;
+    TAtlasTrackerBranchLinkOutcome.Exists:
+      Result := Fmt(TAtlasGitHubMessageId.LinkExists, [AKey, ALink.Branch]);
+    TAtlasTrackerBranchLinkOutcome.Foreign:
+      Result := Fmt(TAtlasGitHubMessageId.LinkForeign, [AKey, ARepository]);
+    TAtlasTrackerBranchLinkOutcome.Denied:
+      Result := Fmt(TAtlasGitHubMessageId.LinkDenied, [AKey]);
+    TAtlasTrackerBranchLinkOutcome.Failed:
+      Result := Fmt(TAtlasGitHubMessageId.LinkFailed, [AKey, AReason]);
+  else
+    Result := '';
+  end;
+end;
+
+class function TAtlasGitHubMessages.PullLines(const AKey: string;
+  const APull: TAtlasTrackerPullResult): TArray<string>;
+const
+  cDraft: array[Boolean] of TAtlasGitHubMessageId = (TAtlasGitHubMessageId.PullDraftNo, TAtlasGitHubMessageId.PullDraftYes);
+begin
+  Result := nil;
+  case APull.Outcome of
+    TAtlasTrackerPullOutcome.Created:
+      Result := Result + [Fmt(TAtlasGitHubMessageId.PullCreated, [AKey, APull.Number, APull.Base,
+        Text(cDraft[APull.Draft]), APull.Url])];
+    TAtlasTrackerPullOutcome.Existing:
+      Result := Result + [Fmt(TAtlasGitHubMessageId.PullExisting, [AKey, APull.Number, APull.Url])];
+  else
+    Exit;
+  end;
+  if APull.DecorateFailed then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.PullDecorateFailed, [AKey])];
+  end;
+  if APull.ReviewersFailed then
+  begin
+    Result := Result + [Fmt(TAtlasGitHubMessageId.PullReviewersFailed, [AKey])];
+  end;
+end;
+
+class function TAtlasGitHubMessages.PullProblem(const APull: TAtlasTrackerPullResult; const AHead,
+  ARepository: string): string;
+begin
+  case APull.Outcome of
+    TAtlasTrackerPullOutcome.Dirty:
+      Result := Text(TAtlasGitHubMessageId.EndPullDirty);
+    TAtlasTrackerPullOutcome.Foreign:
+      Result := Fmt(TAtlasGitHubMessageId.EndPullForeign, [ARepository]);
+    TAtlasTrackerPullOutcome.PushFailed:
+      Result := Fmt(TAtlasGitHubMessageId.EndPullPushFailed, [AHead, APull.Message]);
+  else
+    Result := '';
+  end;
+end;
+
+/// <summary>Abschluss für die Meldung (#2135); leer, wenn der Zustand ihn schon nennt oder nichts schließt.
+/// </summary>
+function ClosePart(const AChange: TAtlasTrackerWrite): TArray<string>;
+begin
+  Result := nil;
+  case AChange.Close of
+    TAtlasTrackerClose.Completed:
+      if AChange.State = '' then
+      begin
+        Result := [TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.PartClosed)];
+      end;
+    TAtlasTrackerClose.NotPlanned:
+      Result := [TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.PartClosedNotPlanned)];
+    TAtlasTrackerClose.Duplicate:
+      Result := [TAtlasGitHubMessages.Fmt(TAtlasGitHubMessageId.PartClosedDuplicate, [AChange.DuplicateOf])];
+  else
+    // ByState, KeepOpen: der Zustand sagt es.
+  end;
+end;
+
+class function TAtlasWorkflowMessages.SummaryText(const AChange: TAtlasTrackerWrite): string;
+begin
+  Result := SummaryText(AChange, '');
+end;
+
+class function TAtlasWorkflowMessages.SummaryText(const AChange: TAtlasTrackerWrite; const ANewState: string): string;
+var
+  mParts: TArray<string>;
+begin
+  mParts := nil;
+  if (AChange.Transition.Id <> '') and (Trim(ANewState) <> '') then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartTransitionTo,
+      [AChange.Transition.Caption, Trim(ANewState)])];
+  end
+  else if AChange.Transition.Id <> '' then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartTransition,
+      [AChange.Transition.Caption])];
+  end
+  else if AChange.State <> '' then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartState, [AChange.State])];
+  end;
+  mParts := mParts + ClosePart(AChange);
+  case AChange.Assign of
+    TAtlasTrackerAssign.Me:
+      mParts := mParts + [TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerPartAssigned)];
+    TAtlasTrackerAssign.User:
+      mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartHandedOver, [AChange.Assignee])];
+  else
+    // Keep: Zuständigkeit bleibt.
+  end;
+  if AChange.Comment <> '' then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerPartComment)];
+  end;
+  if AChange.Sprint.IsSet then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartSprint, [AChange.Sprint.Sprint])];
+  end;
+  Result := string.Join(', ', mParts);
+end;
+
+class function TAtlasWorkflowMessages.EndSummary(const APlan: TAtlasTrackerEndPlan;
+  const AProgress: TAtlasTrackerEndProgress): string;
+var
+  mParts, mNames: TArray<string>;
+  mField: TAtlasTrackerFieldValue;
+begin
+  mParts := nil;
+  if AProgress.TimeBooked and (APlan.Time.Minutes > 0) then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartTime,
+      [TAtlasTimeRounding.DurationText(APlan.Time.Minutes)])];
+  end;
+  mNames := nil;
+  for mField in APlan.Fields do
+  begin
+    if AProgress.FieldDone(mField) then
+    begin
+      mNames := mNames + [mField.Name];
+    end;
+  end;
+  if Length(mNames) > 0 then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartFields, [string.Join(', ', mNames)])];
+  end;
+  if AProgress.Pull.Stands then
+  begin
+    mParts := mParts + [TAtlasGitHubMessages.Fmt(TAtlasGitHubMessageId.PartPull, [AProgress.Pull.Number])];
+  end;
+  if AProgress.TransitionDone and APlan.TransitionPart.HasWork then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.SummaryText(TAtlasWorkflowMessages.WithoutProjectState(
+      APlan.TransitionPart, AProgress.Project))];
+  end;
+  if AProgress.CommentDone and APlan.CommentPart.HasWork then
+  begin
+    mParts := mParts + [TAtlasWorkflowMessages.SummaryText(APlan.CommentPart)];
+  end;
+  if AProgress.Fallback then
+  begin
+    mParts := mParts + [TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.PartDuplicateFallback)];
+  end;
+  Result := string.Join(', ', mParts);
+end;
+
+class function TAtlasWorkflowMessages.WithoutProjectState(const AChange: TAtlasTrackerWrite;
+  const AStatus: TAtlasTrackerProjectStatus): TAtlasTrackerWrite;
+begin
+  Result := AChange;
+  if AStatus.After <> '' then
+  begin
+    Result.State := '';
+  end;
+end;
+
+class function TAtlasWorkflowMessages.StartLines(const AKey: string; const AChange: TAtlasTrackerWrite;
+  const AResult: TAtlasTrackerWriteResult): TArray<string>;
+var
+  mShown: TAtlasTrackerWrite;
+begin
+  Result := nil;
+  mShown := WithoutProjectState(AChange, AResult.Project);
+  if mShown.HasWork then
+  begin
+    Result := Result + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
+      [AKey, TAtlasWorkflowMessages.SummaryText(mShown)])];
+  end;
+  Result := Result + TAtlasGitHubMessages.ProjectLines(AKey, AResult.Project);
 end;
 
 end.

@@ -22,7 +22,7 @@
 //   nur einen anderen Wert einer zusammengefassten Spalte erlaubt), folgt der
 //   nächste; bei anderen Fehlern nicht.
 // Welcher Übergang in welche Spalte führt, entscheidet TAtlasBoardTransitions
-// (Atlas.IDE.Tracker.Issues.Board, über Atlas.IDE.Tracker.Issues.Transitions); Befehle,
+// (Atlas.IDE.Tracker.Issues.Board, über Atlas.IDE.Tracker.Issues.Contract.Transitions); Befehle,
 // Status und Fehlertexte über TAtlasYouTrackApi.
 
 interface

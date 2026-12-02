@@ -80,11 +80,19 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
   Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '').WithEnd(AEndStates, '');
+end;
+
+/// <summary>ARequest mit den Regeln des Roots (wie in der IDE).</summary>
+function WithRules(const ARequest: TAtlasTrackerEndRequest): TAtlasTrackerEndRequest;
+begin
+  Result := ARequest;
+  Result.Rules := TAtlasEndRules.Create;
 end;
 
 function NewGitHubDialog(const AKey: string; const AOptions: TAtlasTrackerSyncOptions;
@@ -94,13 +102,14 @@ var
 begin
   mRequest := TAtlasTrackerEndRequest.Create(AKey, AOptions, AComment);
   mRequest.CloseReasons := True;
-  Result := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+  Result := TAtlasTrackerEndDialog.CreateDialog(nil, WithRules(mRequest));
 end;
 
 function NewDialog(const AKey: string; const AOptions: TAtlasTrackerSyncOptions;
   const AComment: string): TAtlasTrackerEndDialog;
 begin
-  Result := TAtlasTrackerEndDialog.CreateDialog(nil, TAtlasTrackerEndRequest.Create(AKey, AOptions, AComment));
+  Result := TAtlasTrackerEndDialog.CreateDialog(nil, WithRules(TAtlasTrackerEndRequest.Create(AKey, AOptions,
+    AComment)));
 end;
 
 { TAtlasTrackerEndDialogTests }
@@ -293,15 +302,15 @@ var
   mChange: TAtlasTrackerWrite;
 begin
   mChange := TAtlasTrackerWrite.Empty;
-  Assert.AreEqual('', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('', TAtlasWorkflowMessages.SummaryText(mChange));
   mChange.State := 'In Arbeit';
   mChange.Assign := TAtlasTrackerAssign.Me;
   mChange.Comment := 'x';
-  Assert.AreEqual('Zustand „In Arbeit“, mir zugewiesen, Kommentar', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('Zustand „In Arbeit“, mir zugewiesen, Kommentar', TAtlasWorkflowMessages.SummaryText(mChange));
   mChange := TAtlasTrackerWrite.Empty;
   mChange.Assign := TAtlasTrackerAssign.User;
   mChange.Assignee := 'anna';
-  Assert.AreEqual('an anna übergeben', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('an anna übergeben', TAtlasWorkflowMessages.SummaryText(mChange));
 end;
 
 /// <summary>Zustandsmaschine ab „In Bearbeitung“ mit benannten Ereignissen.</summary>
@@ -370,9 +379,9 @@ begin
   mChange := TAtlasTrackerWrite.Empty;
   mChange.Transition := TAtlasTrackerTransition.Create('start', 'Beginnen');
   mChange.Assign := TAtlasTrackerAssign.Me;
-  Assert.AreEqual('Übergang „Beginnen“, mir zugewiesen', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('Übergang „Beginnen“, mir zugewiesen', TAtlasWorkflowMessages.SummaryText(mChange));
   Assert.AreEqual('Übergang „Beginnen“ → In Bearbeitung, mir zugewiesen',
-    TAtlasTrackerEndDialog.SummaryText(mChange, 'In Bearbeitung'));
+    TAtlasWorkflowMessages.SummaryText(mChange, 'In Bearbeitung'));
 end;
 
 function EndRequest(ASeconds: Int64): TAtlasTrackerEndRequest;
@@ -380,6 +389,7 @@ begin
   Result := TAtlasTrackerEndRequest.Create('ATL-2052',
     Options('Erledigt').WithEndSteps('Behoben in Version, Ursache', True), 'Fertig');
   Result.Time := TAtlasTrackerEndTime.Create(ASeconds, 1, EncodeDate(2026, 11, 12), 'abc1234 Fix');
+  Result.Rules := TAtlasEndRules.Create;
 end;
 
 procedure TAtlasTrackerEndDialogTests.TimeAndFieldRows;
@@ -446,12 +456,12 @@ begin
   mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'x'));
   Assert.AreEqual('✓ 1 Zeit   ✗ 2 Felder   3 Kommentar   4 Zustand',
     TAtlasTrackerEndTexts.StepsText(mPlan, mProgress));
-  Assert.AreEqual('Zeit 1 h 25 min gebucht', TAtlasTrackerEndTexts.EndSummary(mPlan, mProgress));
-  mProgress.FieldsDone := [TAtlasTrackerEndSteps.FieldKey(mPlan.Fields[0])];
+  Assert.AreEqual('Zeit 1 h 25 min gebucht', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress));
+  mProgress.FieldsDone := [mPlan.Fields[0].Key];
   mProgress.CommentDone := True;
   mProgress.TransitionDone := True;
   Assert.AreEqual('Zeit 1 h 25 min gebucht, Felder Ursache, Zustand „Erledigt“, Kommentar',
-    TAtlasTrackerEndTexts.EndSummary(mPlan, mProgress));
+    TAtlasWorkflowMessages.EndSummary(mPlan, mProgress));
   // Unter einer Zustandsmaschine heißt der letzte Schritt „Übergang“; ohne Zeit fällt er weg.
   mChange.State := '';
   mChange.Transition := TAtlasTrackerTransition.Create('review', 'Zur Prüfung geben');
@@ -625,11 +635,11 @@ var
 begin
   mChange := TAtlasTrackerWorkflow.WithClose(TAtlasTrackerWrite.CommentOnly('x'), TAtlasTrackerClose.Duplicate,
     '#418', '');
-  Assert.AreEqual('als Duplikat von #418 geschlossen, Kommentar', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('als Duplikat von #418 geschlossen, Kommentar', TAtlasWorkflowMessages.SummaryText(mChange));
   mChange := TAtlasTrackerWorkflow.WithClose(TAtlasTrackerWrite.Empty, TAtlasTrackerClose.NotPlanned, '', '');
-  Assert.AreEqual('als nicht geplant geschlossen', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('als nicht geplant geschlossen', TAtlasWorkflowMessages.SummaryText(mChange));
   mChange := TAtlasTrackerWorkflow.WithClose(TAtlasTrackerWrite.Empty, TAtlasTrackerClose.Completed, '', '');
-  Assert.AreEqual('geschlossen', TAtlasTrackerEndDialog.SummaryText(mChange));
+  Assert.AreEqual('geschlossen', TAtlasWorkflowMessages.SummaryText(mChange));
 end;
 
 procedure TAtlasTrackerEndDialogTests.ProjectStatusInOwnLine;
@@ -645,15 +655,15 @@ begin
   mResult.Project.Project := 'Atlas 2.1';
   mResult.Project.Before := 'Todo';
   mResult.Project.After := 'In Progress';
-  mLines := TAtlasTrackerEndTexts.StartLines('#7', mChange, mResult);
+  mLines := TAtlasWorkflowMessages.StartLines('#7', mChange, mResult);
   Assert.AreEqual(2, Integer(Length(mLines)));
   Assert.IsFalse(mLines[0].Contains('In Progress'), mLines[0]);
   Assert.AreEqual('#7: Status im Projekt „Atlas 2.1“ Todo → In Progress', mLines[1]);
   // Nur der Zustand: allein die Zeile zum Projekt.
   mChange.Assign := TAtlasTrackerAssign.Keep;
-  Assert.AreEqual(1, Integer(Length(TAtlasTrackerEndTexts.StartLines('#7', mChange, mResult))));
+  Assert.AreEqual(1, Integer(Length(TAtlasWorkflowMessages.StartLines('#7', mChange, mResult))));
   // Ohne Projekt wie bisher: der Zustand steht in der Zeile.
-  mLines := TAtlasTrackerEndTexts.StartLines('#7', mChange, TAtlasTrackerWriteResult.Ok);
+  mLines := TAtlasWorkflowMessages.StartLines('#7', mChange, TAtlasTrackerWriteResult.Ok);
   Assert.AreEqual(1, Integer(Length(mLines)));
   Assert.IsTrue(mLines[0].Contains('In Progress'), mLines[0]);
   mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');

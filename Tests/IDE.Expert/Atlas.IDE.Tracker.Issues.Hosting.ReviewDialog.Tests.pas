@@ -43,7 +43,8 @@ uses
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 function Options: TAtlasTrackerSyncOptions;
 begin

@@ -108,7 +108,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Transport mit festen Antworten je Methode und Adressanfang; merkt sich Aufrufe und Inhalte.</summary>
@@ -330,13 +331,13 @@ procedure TAtlasTrackerWorkflowTests.ParseListAndListText;
 var
   mItems: TArray<string>;
 begin
-  mItems := TAtlasTrackerWorkflow.ParseList(' Zur Prüfung, Erledigt;erledigt'#13#10'Fertig,, ');
+  mItems := TAtlasTrackerSyncOptions.ParseList(' Zur Prüfung, Erledigt;erledigt'#13#10'Fertig,, ');
   Assert.AreEqual(3, Integer(Length(mItems)), 'leere und doppelte entfallen');
   Assert.AreEqual('Zur Prüfung', mItems[0]);
   Assert.AreEqual('Erledigt', mItems[1]);
   Assert.AreEqual('Fertig', mItems[2]);
   Assert.AreEqual('Zur Prüfung, Erledigt, Fertig', TAtlasTrackerWorkflow.ListText(mItems));
-  Assert.AreEqual(0, Integer(Length(TAtlasTrackerWorkflow.ParseList(' , ; '))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTrackerSyncOptions.ParseList(' , ; '))));
 end;
 
 procedure TAtlasTrackerWorkflowTests.FillReplacesPlaceholders;

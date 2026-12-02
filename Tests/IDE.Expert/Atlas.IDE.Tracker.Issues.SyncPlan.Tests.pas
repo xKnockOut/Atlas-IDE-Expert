@@ -50,7 +50,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.SyncPlan,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Anbieter, der jeden Zugriff als Zeile mitschreibt. Regeln: aktueller Zustand Open, Übergang „Start“

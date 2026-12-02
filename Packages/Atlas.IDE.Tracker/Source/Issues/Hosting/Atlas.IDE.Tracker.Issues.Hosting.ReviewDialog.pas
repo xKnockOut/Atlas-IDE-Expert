@@ -28,8 +28,8 @@ uses
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>AChange im Hintergrund schreiben und ADone im Hauptthread aufrufen (genau einmal). Eigener Typ:
@@ -130,7 +130,7 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Tracker.Issues.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.IDE.Tracker.Issues.Texts;

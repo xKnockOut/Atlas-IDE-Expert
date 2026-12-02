@@ -33,58 +33,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
-  TAtlasTrackerSyncOptions = record
-    /// <summary>issues.syncState: Zustand, Zuweisung und Kommentar beim Beginnen und Beenden anbieten.</summary>
-    SyncState: Boolean;
-    /// <summary>Zustandsfeld (YouTrack); nie leer.</summary>
-    StateField: string;
-    /// <summary>Benutzerfeld für die Zuständigkeit (YouTrack); nie leer.</summary>
-    AssigneeField: string;
-    /// <summary>Zustand beim Beginnen; '' = nicht ändern.</summary>
-    StartState: string;
-    AssignOnStart: Boolean;
-    /// <summary>Kommentarvorlage beim Beginnen; '' = kein Kommentar.</summary>
-    StartComment: string;
-    /// <summary>Zielzustände im Beenden-Dialog.</summary>
-    EndStates: TArray<string>;
-    /// <summary>Kommentarvorlage beim Beenden.</summary>
-    EndComment: string;
-    /// <summary>Felder im Beenden-Dialog (#2123, issues.endFields).</summary>
-    EndFields: TArray<string>;
-    /// <summary>Erfasste Zeit im Beenden-Dialog buchen (#2123, issues.endTime).</summary>
-    EndTime: Boolean;
-    /// <summary>Prüfzustände (#2126, #2127, issues.reviewStates).</summary>
-    ReviewStates: TArray<string>;
-    /// <summary>Wo GitHub den Zustand führt (#2134, issues.github.*).</summary>
-    GitHub: TAtlasTrackerGitHubState;
-    /// <summary>Aus den Einstellungen; leere Feldnamen werden zu den Vorgaben. Beginnen und Beenden setzen
-    /// WithStart und WithEnd.</summary>
-    class function Create(ASyncState: Boolean; const AStateField, AAssigneeField: string): TAtlasTrackerSyncOptions;
-      static;
-    /// <summary>Kopie mit den Werten beim Beginnen.</summary>
-    function WithStart(const AStartState: string; AAssignOnStart: Boolean;
-      const AStartComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Werten beim Beenden; AEndStates ist eine Liste mit Komma, Semikolon oder
-    /// Zeilenumbruch.</summary>
-    function WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit Feldern und Zeit im Beenden-Dialog (#2123); AEndFields wie bei WithEnd.</summary>
-    function WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Prüfzuständen; AReviewStates wie bei WithEnd.</summary>
-    function WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit dem Ziel des Zustands bei GitHub (#2134): AStateTarget "label" = Label, sonst Projektfeld.
-    /// </summary>
-    function WithGitHub(const AStateTarget, AProject: string; AAddToProject: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Mit issues.github.linkBranch (#2138).</summary>
-    function WithLinkBranch(ALinkBranch: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Mit issues.github.createPr, prBase, prBody und prDraft (#2136).</summary>
-    function WithPullRequest(ACreatePr: Boolean; const APrBase, APrBody: string;
-      APrDraft: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Beim Beginnen gibt es etwas zu schreiben.</summary>
-    function HasStartWork: Boolean;
-  end;
 
   /// <summary>Werte der Platzhalter.</summary>
   TAtlasTrackerPlaceholders = record
@@ -117,17 +69,12 @@ type
 
   TAtlasTrackerWorkflow = class
   public const
-    cDefaultStateField = 'State';
-    cDefaultAssigneeField = 'Assignee';
     /// <summary>Vorgabe von issues.endComment (wie im Schema) und ihre englische Fassung (#1458).</summary>
     cDefaultEndComment = 'Erledigt in {branch}.\n{commits}';
     cDefaultEndCommentEn = 'Done in {branch}.\n{commits}';
     /// <summary>Vorgabe von issues.github.prBody (#2136) und das Schlüsselwort von {closes}.</summary>
     cDefaultPrBody = '{closes}\n\n{commits}';
     cClosesWord = 'Closes';
-    /// <summary>Werte von issues.github.stateTarget (#2134), wie im Schema.</summary>
-    cStateTargetProject = 'project';
-    cStateTargetLabel = 'label';
     /// <summary>Zeitgrenze eines Schreibzugriffs und der Klapplisten.</summary>
     cWriteTimeoutMs = 10000;
     /// <summary>Höchstens so viele Commits in {commits}.</summary>
@@ -135,9 +82,6 @@ type
     /// <summary>Höchstens so viele Commits werden je Branch gelesen.</summary>
     cMaxLog = 200;
   public
-    /// <summary>Liste aus Text (Komma, Semikolon oder Zeilenumbruch); leere und doppelte Einträge entfallen.
-    /// </summary>
-    class function ParseList(const AText: string): TArray<string>; static;
     /// <summary>Umkehrung von ParseList mit ", ".</summary>
     class function ListText(const AItems: TArray<string>): string; static;
     /// <summary>Der Anbieter führt Zustand und Zuständigkeit in benannten Feldern (YouTrack), so dass Zustandsfeld
@@ -183,8 +127,6 @@ type
     class function EndTransition(const AOptions: TAtlasTrackerSyncOptions; const ARules: TAtlasTrackerStateRules;
       AIndex: Integer; const AComment: string; AHandOver: Boolean; const AAssignee: string): TAtlasTrackerWrite;
       static;
-    /// <summary>issues.github.stateTarget (#2134): alles außer "label" führt den Zustand im Projektfeld.</summary>
-    class function StateInProject(const AStateTarget: string): Boolean; static;
     /// <summary>Der Anbieter kennt Schließgründe (#2135): GitHub.</summary>
     class function ClosesWithReason(const AProvider: string): Boolean; static;
     /// <summary>Vorbelegung des Abschlusses (#2135): ein Erledigt-Zustand schließt als erledigt, sonst offen lassen.
@@ -215,87 +157,9 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Text.Lines;
-
-{ TAtlasTrackerSyncOptions }
-
-class function TAtlasTrackerSyncOptions.Create(ASyncState: Boolean; const AStateField,
-  AAssigneeField: string): TAtlasTrackerSyncOptions;
-begin
-  Result := Default(TAtlasTrackerSyncOptions);
-  Result.SyncState := ASyncState;
-  Result.StateField := Trim(AStateField);
-  if Result.StateField = '' then
-  begin
-    Result.StateField := TAtlasTrackerWorkflow.cDefaultStateField;
-  end;
-  Result.AssigneeField := Trim(AAssigneeField);
-  if Result.AssigneeField = '' then
-  begin
-    Result.AssigneeField := TAtlasTrackerWorkflow.cDefaultAssigneeField;
-  end;
-end;
-
-function TAtlasTrackerSyncOptions.WithStart(const AStartState: string; AAssignOnStart: Boolean;
-  const AStartComment: string): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.StartState := Trim(AStartState);
-  Result.AssignOnStart := AAssignOnStart;
-  Result.StartComment := AStartComment;
-end;
-
-function TAtlasTrackerSyncOptions.WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.EndStates := TAtlasTrackerWorkflow.ParseList(AEndStates);
-  Result.EndComment := AEndComment;
-end;
-
-function TAtlasTrackerSyncOptions.WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.EndFields := TAtlasTrackerWorkflow.ParseList(AEndFields);
-  Result.EndTime := AEndTime;
-end;
-
-function TAtlasTrackerSyncOptions.WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.ReviewStates := TAtlasTrackerWorkflow.ParseList(AReviewStates);
-end;
-
-function TAtlasTrackerSyncOptions.WithGitHub(const AStateTarget, AProject: string;
-  AAddToProject: Boolean): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.GitHub.ToProject := TAtlasTrackerWorkflow.StateInProject(AStateTarget);
-  Result.GitHub.Project := Trim(AProject);
-  Result.GitHub.AddToProject := AAddToProject;
-end;
-
-function TAtlasTrackerSyncOptions.WithLinkBranch(ALinkBranch: Boolean): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.GitHub.LinkBranch := ALinkBranch;
-end;
-
-function TAtlasTrackerSyncOptions.WithPullRequest(ACreatePr: Boolean; const APrBase, APrBody: string;
-  APrDraft: Boolean): TAtlasTrackerSyncOptions;
-begin
-  Result := Self;
-  Result.GitHub.CreatePr := ACreatePr;
-  Result.GitHub.PrBase := Trim(APrBase);
-  Result.GitHub.PrBody := APrBody;
-  Result.GitHub.PrDraft := APrDraft;
-end;
-
-function TAtlasTrackerSyncOptions.HasStartWork: Boolean;
-begin
-  Result := SyncState and ((StartState <> '') or AssignOnStart or (Trim(StartComment) <> ''));
-end;
 
 { TAtlasTrackerPlaceholders }
 
@@ -309,33 +173,6 @@ begin
 end;
 
 { TAtlasTrackerWorkflow }
-
-class function TAtlasTrackerWorkflow.ParseList(const AText: string): TArray<string>;
-var
-  mPart, mItem: string;
-  mFound: Boolean;
-begin
-  Result := nil;
-  for mPart in TTextLines.NormalizeLineBreaks(StringReplace(AText, ';', ',', [rfReplaceAll]), ',').Split([',']) do
-  begin
-    if Trim(mPart) = '' then
-    begin
-      Continue;
-    end;
-    mFound := False;
-    for mItem in Result do
-    begin
-      if SameText(mItem, Trim(mPart)) then
-      begin
-        mFound := True;
-      end;
-    end;
-    if not mFound then
-    begin
-      Result := Result + [Trim(mPart)];
-    end;
-  end;
-end;
 
 class function TAtlasTrackerWorkflow.ListText(const AItems: TArray<string>): string;
 begin
@@ -404,7 +241,7 @@ begin
       Result.ReviewStates := ListOr(mConnection.ReviewStates, Result.ReviewStates);
       if mConnection.GitHubStateTarget <> '' then
       begin
-        Result.GitHub.ToProject := StateInProject(mConnection.GitHubStateTarget);
+        Result.GitHub.ToProject := TAtlasTrackerSyncOptions.StateInProject(mConnection.GitHubStateTarget);
       end;
       Result.GitHub.Project := TextOr(mConnection.GitHubProject, Result.GitHub.Project);
       if mConnection.GitHubLinkBranch <> '' then
@@ -608,11 +445,6 @@ begin
   end;
 end;
 
-class function TAtlasTrackerWorkflow.StateInProject(const AStateTarget: string): Boolean;
-begin
-  Result := not SameText(Trim(AStateTarget), cStateTargetLabel);
-end;
-
 class function TAtlasTrackerWorkflow.ClosesWithReason(const AProvider: string): Boolean;
 begin
   Result := SameText(Trim(AProvider), TAtlasTrackerTarget.cGitHub);
@@ -707,7 +539,7 @@ begin
   mField := Trim(AStateField);
   if mField = '' then
   begin
-    mField := cDefaultStateField;
+    mField := TAtlasTrackerSyncOptions.cDefaultStateField;
   end;
   Result.Outcome := AWriter.Values(ATarget, ATransport, TAtlasTrackerValueKind.States, mField, cWriteTimeoutMs,
     Result.States);

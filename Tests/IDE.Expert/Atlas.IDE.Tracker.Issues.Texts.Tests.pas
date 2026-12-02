@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Texts.Tests;
 
 // Texte des GitHub-Anbieters im Tracker (#2135): jede Id in beiden Sprachen, gleiche Platzhalter; Meldungen zu
 // Status im Projekt (#2134), verknüpftem Branch (#2138) und Pull Request beim Beenden (#2136).
@@ -34,7 +34,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasGitHubStringsTests }
 
@@ -95,12 +96,12 @@ begin
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mStatus := Default(TAtlasTrackerProjectStatus);
-    Assert.AreEqual(0, Integer(Length(TAtlasGitHubStrings.ProjectLines('#7', mStatus))), 'kein Projekt berührt');
+    Assert.AreEqual(0, Integer(Length(TAtlasGitHubMessages.ProjectLines('#7', mStatus))), 'kein Projekt berührt');
     mStatus.Project := 'Atlas 2.1';
     mStatus.After := 'In Progress';
     mStatus.Added := True;
     mStatus.Several := True;
-    mLines := TAtlasGitHubStrings.ProjectLines('#7', mStatus);
+    mLines := TAtlasGitHubMessages.ProjectLines('#7', mStatus);
     Assert.AreEqual(3, Integer(Length(mLines)));
     Assert.AreEqual('#7: in das Projekt „Atlas 2.1“ aufgenommen', mLines[0]);
     Assert.IsTrue(Pos('issues.github.project', mLines[1]) > 0, mLines[1]);
@@ -109,18 +110,18 @@ begin
     mStatus.Project := 'Atlas 2.1';
     mStatus.Before := 'todo';
     mStatus.After := 'Todo';
-    mLines := TAtlasGitHubStrings.ProjectLines('#7', mStatus);
+    mLines := TAtlasGitHubMessages.ProjectLines('#7', mStatus);
     Assert.AreEqual('#7: Status im Projekt „Atlas 2.1“ ist schon Todo', mLines[0]);
     mStatus := Default(TAtlasTrackerProjectStatus);
     mStatus.Denied := True;
     TAtlasStrings.Language := TAtlasLanguage.English;
-    mLines := TAtlasGitHubStrings.ProjectLines('#7', mStatus);
+    mLines := TAtlasGitHubMessages.ProjectLines('#7', mStatus);
     Assert.AreEqual('#7: projects not readable (token without "project" scope), state set as a label', mLines[0]);
     // Fehlende Option: der Fehler sagt es, keine Zeile.
     mStatus := Default(TAtlasTrackerProjectStatus);
     mStatus.Project := 'Atlas 2.1';
     mStatus.MissingOption := 'In Arbeit';
-    Assert.AreEqual(0, Integer(Length(TAtlasGitHubStrings.ProjectLines('#7', mStatus))));
+    Assert.AreEqual(0, Integer(Length(TAtlasGitHubMessages.ProjectLines('#7', mStatus))));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -136,22 +137,22 @@ begin
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mLink := TAtlasTrackerBranchLink.Make(TAtlasTrackerBranchLinkOutcome.None, 'f/7-x');
-    Assert.AreEqual('', TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+    Assert.AreEqual('', TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
     mLink.Outcome := TAtlasTrackerBranchLinkOutcome.Created;
     Assert.AreEqual('#7: Branch f/7-x auf GitHub angelegt und mit dem Issue verknüpft',
-      TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+      TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
     Assert.AreEqual('#7: Branch f/7-x liegt auf GitHub, Abruf oder Auschecken scheiterte (Failed); ' +
-      'Branch nur lokal angelegt', TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', 'Failed', mLink, False));
+      'Branch nur lokal angelegt', TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', 'Failed', mLink, False));
     mLink.Outcome := TAtlasTrackerBranchLinkOutcome.Foreign;
     Assert.AreEqual('#7: origin ist nicht das Repository beispiel/atlas; Branch nur lokal angelegt',
-      TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+      TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
     TAtlasStrings.Language := TAtlasLanguage.English;
     mLink.Outcome := TAtlasTrackerBranchLinkOutcome.Exists;
     Assert.AreEqual('#7: branch f/7-x already exists; not linked to the issue',
-      TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+      TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
     mLink.Outcome := TAtlasTrackerBranchLinkOutcome.Failed;
     Assert.AreEqual('#7: branch not created on GitHub (offline); branch created locally only',
-      TAtlasGitHubStrings.LinkLine('#7', 'beispiel/atlas', 'offline', mLink, True));
+      TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', 'offline', mLink, True));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -167,25 +168,25 @@ begin
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mPull := TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Dirty);
-    Assert.AreEqual(0, Integer(Length(TAtlasGitHubStrings.PullLines('#7', mPull))));
-    Assert.AreNotEqual('', TAtlasGitHubStrings.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
+    Assert.AreEqual(0, Integer(Length(TAtlasGitHubMessages.PullLines('#7', mPull))));
+    Assert.AreNotEqual('', TAtlasGitHubMessages.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
     mPull.Outcome := TAtlasTrackerPullOutcome.Foreign;
-    Assert.IsTrue(Pos('beispiel/atlas', TAtlasGitHubStrings.PullProblem(mPull, 'f/7-x', 'beispiel/atlas')) > 0);
+    Assert.IsTrue(Pos('beispiel/atlas', TAtlasGitHubMessages.PullProblem(mPull, 'f/7-x', 'beispiel/atlas')) > 0);
     mPull := TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Created);
     mPull.Number := 42;
     mPull.Base := 'main';
     mPull.Url := 'https://github.com/beispiel/atlas/pull/42';
     mPull.ReviewersFailed := True;
-    mLines := TAtlasGitHubStrings.PullLines('#7', mPull);
+    mLines := TAtlasGitHubMessages.PullLines('#7', mPull);
     Assert.AreEqual(2, Integer(Length(mLines)));
     Assert.IsTrue(Pos('#42', mLines[0]) > 0, mLines[0]);
     Assert.IsTrue(Pos('main', mLines[0]) > 0, mLines[0]);
     Assert.IsTrue(Pos(mPull.Url, mLines[0]) > 0, mLines[0]);
-    Assert.AreEqual('', TAtlasGitHubStrings.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
+    Assert.AreEqual('', TAtlasGitHubMessages.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
     TAtlasStrings.Language := TAtlasLanguage.English;
     mPull.Outcome := TAtlasTrackerPullOutcome.Existing;
     mPull.ReviewersFailed := False;
-    mLines := TAtlasGitHubStrings.PullLines('#7', mPull);
+    mLines := TAtlasGitHubMessages.PullLines('#7', mPull);
     Assert.AreEqual(1, Integer(Length(mLines)));
     Assert.IsTrue(Pos('#42', mLines[0]) > 0, mLines[0]);
   finally

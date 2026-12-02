@@ -61,7 +61,8 @@ uses
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubProjects;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 const
   cIssueUrl = 'https://api.github.com/repos/beispiel/atlas/issues/7';
@@ -499,7 +500,7 @@ begin
   Assert.IsTrue(mOptions.GitHub.ToProject);
   Assert.AreEqual('beispiel/4', mOptions.GitHub.Project);
   Assert.IsFalse(TAtlasTrackerSyncOptions.Create(True, '', '').WithGitHub('Label', '', False).GitHub.ToProject);
-  Assert.IsTrue(TAtlasTrackerWorkflow.StateInProject(''), 'Vorgabe: Projektfeld');
+  Assert.IsTrue(TAtlasTrackerSyncOptions.StateInProject(''), 'Vorgabe: Projektfeld');
   mStart := TAtlasTrackerWorkflow.StartChange(mOptions, TAtlasTrackerPlaceholders.Create('#7', 'b'));
   Assert.IsTrue(mStart.GitHub.ToProject);
   Assert.IsTrue(mStart.GitHub.AddToProject);

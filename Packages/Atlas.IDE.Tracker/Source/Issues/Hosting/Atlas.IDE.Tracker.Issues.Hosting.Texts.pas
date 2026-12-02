@@ -1,11 +1,15 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 // Oberflächentexte der Fenster und Dialoge des Trackers (Issue, Entwicklung, Board, Ablauf-Karte, Beginnen und
-// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Testergebnisse) auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik selbst meldet, steht
-// in Atlas.IDE.Tracker.Issues.Texts.
+// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Testergebnisse, GitHub) auf Deutsch und Englisch
+// (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik selbst
+// meldet, steht in Atlas.IDE.Tracker.Issues.Texts.
 
 interface
+
+uses
+  Atlas.Plugin.Localization.Language,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -96,24 +100,21 @@ type
   end;
 
   TAtlasWorkflowTextId = (TrackerEndCaption, TrackerEndState, TrackerEndKeepState, TrackerEndComment,
-    TrackerEndHandOver, TrackerEndSend, TrackerEndCancel, TrackerEndSending, TrackerPartState, TrackerPartAssigned,
-    TrackerPartHandedOver, TrackerPartComment, CommentEditorPreview, CommentEditorEdit, CommentEditorSnippets,
-    CommentEditorNoSnippets, CommentEditorDraftRestored, CommentEditorDraftOffered, CommentEditorDraftSaved,
-    CommentEditorDraftDiscard, CommentEditorDraftApply, CommentEditorPreviewEmpty, CommentEditorImage,
-    CommentEditorHint, TrackerEndTransition, TrackerEndTransitionFrom, TrackerEndNotAllowed, TrackerPartTransition,
-    TrackerPartTransitionTo, TrackerEndTime, TrackerEndAddField, TrackerEndFixField, TrackerStepTime,
-    TrackerStepFields, TrackerStepComment, TrackerStepState, TrackerStepTransition, TrackerPartTime,
-    TrackerPartFields, TrackerReviewCommand, TrackerReviewHint, TrackerReviewCaption, TrackerReviewBranch,
-    TrackerReviewSwitch, TrackerReviewChooseBranch, TrackerReviewNoBranch, TrackerReviewSaved,
+    TrackerEndHandOver, TrackerEndSend, TrackerEndCancel, TrackerEndSending, CommentEditorPreview, CommentEditorEdit,
+    CommentEditorSnippets, CommentEditorNoSnippets, CommentEditorDraftRestored, CommentEditorDraftOffered,
+    CommentEditorDraftSaved, CommentEditorDraftDiscard, CommentEditorDraftApply, CommentEditorPreviewEmpty,
+    CommentEditorImage, CommentEditorHint, TrackerEndTransition, TrackerEndTransitionFrom, TrackerEndNotAllowed,
+    TrackerEndTime, TrackerEndAddField, TrackerEndFixField, TrackerStepTime, TrackerStepFields, TrackerStepComment,
+    TrackerStepState, TrackerStepTransition, TrackerReviewCommand, TrackerReviewHint, TrackerReviewCaption,
+    TrackerReviewBranch, TrackerReviewSwitch, TrackerReviewChooseBranch, TrackerReviewNoBranch, TrackerReviewSaved,
     TrackerReviewSavedNone, TrackerReviewSwitchWaiting, TrackerReviewSwitching, TrackerReviewSwitched,
     TrackerReviewSwitchFailed, TrackerReviewBuildWaiting, TrackerReviewBuildRunning, TrackerReviewBuildDone,
     TrackerReviewBuildFailed, TrackerReviewBuildNotStarted, TrackerReviewBuildSkipped, TrackerReviewTestsWaiting,
     TrackerReviewTestsRunning, TrackerReviewTestsDone, TrackerReviewTestsFailed, TrackerReviewTestsSkipped,
     TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater, TrackerReviewSend,
     TrackerReviewSendBack, TrackerReviewDone, TrackerReviewBackDone, TrackerReviewBackFailed, TrackerReviewBusy,
-    TrackerReviewNoVcs, StatusStateHint, StatusMenuComment, StatusMenuNone, StatusMenuFailed, StatusStateFailed,
-    StatusDialogTitle, StatusDialogChoice, StatusDialogKeep, PaletteStateGroup, PaletteStateStatus,
-    TrackerPartSprint, WelcomeIssuesLocalChanges);
+    TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep, PaletteStateGroup,
+    PaletteStateStatus, WelcomeIssuesLocalChanges);
 
   TAtlasWorkflowStrings = class
   public
@@ -240,6 +241,22 @@ type
     class function Text(AId: TAtlasTestResultsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestResultsTextId; const AArgs: array of const): string; static;
+  end;
+
+  TAtlasGitHubTextId = (EndClose, EndCloseCompleted, EndCloseNotPlanned, EndCloseDuplicate, EndCloseKeepOpen,
+    EndDuplicateHint, EndDuplicateMissing, EndDuplicateUnknown, EndDuplicateComment, EndSendDuplicate,
+    EndSendNotPlanned, SettingsStateTarget, SettingsStateTargetProject, SettingsStateTargetLabel, SettingsProject,
+    SettingsAddToProject, SettingsLinkBranch, DevelopmentLinked, EndPull, EndPullRoute, EndPullDefaultBase,
+    EndPullTitle, EndPullBody, EndPullCopyIssue, EndPullReviewer, EndPullDraft, EndPullExisting, EndPullStep,
+    EndSendPull, EndCloseByMerge, SettingsCreatePr, SettingsPrBase, SettingsPrBody, SettingsPrDraft);
+
+{$SCOPEDENUMS OFF}
+
+  TAtlasGitHubStrings = class
+  public
+    class function Text(AId: TAtlasGitHubTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
@@ -843,10 +860,6 @@ const
      'Senden',
      'Abbrechen',
      'Sende an den Tracker …',
-     'Zustand „%s“',
-     'mir zugewiesen',
-     'an %s übergeben',
-     'Kommentar',
      'Vorschau',
      'Bearbeiten',
      'Textbaustein ▾',
@@ -863,8 +876,6 @@ const
      'Übergang:',
      'Übergang (ab „%s“):',
      '„%s“ ist ab „%s“ nicht erlaubt.',
-     'Übergang „%s“',
-     'Übergang „%s“ → %s',
      'Zeit (Dauer, Arbeitstyp):',
      'Feld „%s“ hinzufügen',
      '%s Feld „%s“ ergänzen und erneut senden.',
@@ -873,8 +884,6 @@ const
      'Kommentar',
      'Zustand',
      'Übergang',
-     'Zeit %s gebucht',
-     'Felder %s',
      'Prüfen …',
      'Branch des Issues auschecken, bauen, die betroffenen Tests ausführen und verifizieren oder zurückgeben',
      '%s prüfen',
@@ -910,17 +919,11 @@ const
      'Zurück auf %s gescheitert (%s).',
      'Es läuft schon eine Prüfung (%s).',
      '„Prüfen“ braucht Git oder SVN im Projekt.',
-     'Zustand von %s: %s. Klick: Übergänge, Kommentar, Beenden',
-     'Mit Kommentar …',
-     'Kein Übergang erlaubt',
-     'Übergänge nicht lesbar',
-     'Atlas: %s nicht geändert. %s',
      '%s: Zustand ändern',
      'Übergang:',
      'Zustand behalten (nur Kommentar)',
      'Aktuelles Issue',
      'Enter führt den Übergang aus',
-     'in Sprint „%s“',
      'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.'),
     ('End %s',
      'Target state:',
@@ -930,10 +933,6 @@ const
      'Send',
      'Cancel',
      'Sending to the tracker …',
-     'state “%s”',
-     'assigned to me',
-     'handed over to %s',
-     'comment',
      'Preview',
      'Edit',
      'Snippet ▾',
@@ -949,8 +948,6 @@ const
      'Transition:',
      'Transition (from “%s”):',
      '“%s” is not allowed from “%s”.',
-     'transition “%s”',
-     'transition “%s” → %s',
      'Time (duration, work type):',
      'Add field “%s”',
      '%s Fill in “%s” and send again.',
@@ -959,8 +956,6 @@ const
      'Comment',
      'State',
      'Transition',
-     '%s booked',
-     'fields %s',
      'Review…',
      'Check out the issue''s branch, build, run the affected tests, then verify or hand back',
      'Review %s',
@@ -996,17 +991,11 @@ const
      'Going back to %s failed (%s).',
      'A review is already running (%s).',
      '“Review” needs Git or SVN in the project.',
-     'State of %s: %s. Click: transitions, comment, finish',
-     'With comment …',
-     'No transition allowed',
-     'Could not read the transitions',
-     'Atlas: %s not changed. %s',
      '%s: Change state',
      'Transition:',
      'Keep the state (comment only)',
      'Current issue',
      'Enter runs the transition',
-     'added to sprint "%s"',
      'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.'));
 
 { TAtlasWorkflowStrings }
@@ -1738,6 +1727,89 @@ end;
 class function TAtlasTestResultsStrings.Fmt(AId: TAtlasTestResultsTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTestResultsTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cGitHubTexts: array[TAtlasLanguage, TAtlasGitHubTextId] of string = (
+    ('Abschluss:',
+     'Erledigt',
+     'Nicht geplant',
+     'Duplikat von',
+     'Offen lassen',
+     'Original, z. B. #123',
+     'Bitte das Original angeben (z. B. #123), nicht das Issue selbst.',
+     'Das Original %s gibt es im Repository nicht.',
+     'Duplikat von %s.',
+     'Als Duplikat schließen',
+     'Als nicht geplant schließen',
+     'Zustand bei GitHub führen in:',
+     'Projektfeld „Status“, sonst Label',
+     'Label',
+     'Projekt (GitHub):',
+     'Issues ohne Projekt beim Beginnen in das Projekt aufnehmen',
+     'Branch beim Beginnen auf GitHub anlegen und mit dem Issue verknüpfen',
+     'mit dem Issue verknüpft (GitHub)',
+     'Pull Request anlegen',
+     'Von → nach:',
+     'Standard-Branch',
+     'Titel:',
+     'Text:',
+     'Labels und Meilenstein des Issues übernehmen',
+     'Prüfer:',
+     'als Entwurf',
+     'Offener Pull Request: %s',
+     'Pull Request',
+     'Pushen und PR anlegen',
+     'Schließt der Merge',
+     'Beim Beenden einen Pull Request anlegen (vorab angehakt)',
+     'Ziel-Branch des Pull Requests:',
+     'Text des Pull Requests:',
+     'Pull Request als Entwurf vorbelegen'),
+    ('Close as:',
+     'Completed',
+     'Not planned',
+     'Duplicate of',
+     'Keep open',
+     'Original, e.g. #123',
+     'Enter the original (e.g. #123), not this issue itself.',
+     'The original %s does not exist in the repository.',
+     'Duplicate of %s.',
+     'Close as duplicate',
+     'Close as not planned',
+     'Keep GitHub state in:',
+     'Project field "Status", else label',
+     'Label',
+     'Project (GitHub):',
+     'Add issues without a project to the project when starting',
+     'Create the branch on GitHub when starting and link it to the issue',
+     'linked to the issue (GitHub)',
+     'Create pull request',
+     'From → to:',
+     'default branch',
+     'Title:',
+     'Text:',
+     'Copy labels and milestone of the issue',
+     'Reviewer:',
+     'as draft',
+     'Open pull request: %s',
+     'Pull request',
+     'Push and create PR',
+     'Closed by the merge',
+     'Create a pull request when finishing (checked in advance)',
+     'Target branch of the pull request:',
+     'Text of the pull request:',
+     'Mark the pull request as draft in advance'));
+
+{ TAtlasGitHubStrings }
+
+class function TAtlasGitHubStrings.Text(AId: TAtlasGitHubTextId): string;
+begin
+  Result := cGitHubTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasGitHubStrings.Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cGitHubTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

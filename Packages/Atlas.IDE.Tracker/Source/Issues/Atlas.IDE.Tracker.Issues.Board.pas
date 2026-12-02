@@ -119,7 +119,7 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Tracker.Issues.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json,
   System.StrUtils,
   Atlas.Text.Timestamps;

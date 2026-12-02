@@ -23,27 +23,10 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
-  /// <summary>Was der Abschnitt anbietet; Offered False = kein Abschnitt.</summary>
-  TAtlasEndPullOffer = record
-    Offered: Boolean;
-    /// <summary>Vorab angehakt (issues.github.createPr, ohne offenen Pull Request).</summary>
-    Checked: Boolean;
-    Head: string;
-    /// <summary>Ziel; '' = Standard-Branch des Repositorys.</summary>
-    Base: string;
-    Title: string;
-    /// <summary>Ausgefüllte Textvorlage (Zeilen mit #10).</summary>
-    Body: string;
-    Draft: Boolean;
-    /// <summary>Adresse eines offenen Pull Requests für den Branch; '' ohne.</summary>
-    Existing: string;
-    /// <summary>Repository des Trackers „owner/repo“ (für den Hinweis bei einem Fork).</summary>
-    Repository: string;
-    class function None: TAtlasEndPullOffer; static;
-  end;
 
   /// <summary>Steuerelemente des Abschnitts (für Tests); nil ohne Angebot.</summary>
   TAtlasEndPullParts = record
@@ -91,7 +74,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cRowHeight = 26;
@@ -102,14 +85,6 @@ const
   cFieldWidth = 240;
   cGap = 8;
   cDesignPpi = 96;
-
-{ TAtlasEndPullOffer }
-
-class function TAtlasEndPullOffer.None: TAtlasEndPullOffer;
-begin
-  Result := Default(TAtlasEndPullOffer);
-  Result.Offered := False;
-end;
 
 { TAtlasEndPullRows }
 

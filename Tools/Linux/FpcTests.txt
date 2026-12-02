@@ -847,7 +847,7 @@ Atlas.UI.Signature.FormatText.Tests
 Atlas.UI.SymbolPath.Strings.Tests
 Atlas.UI.Tests.Strings.Tests
 Atlas.UI.Tracker.Strings.Tests
-Atlas.IDE.Tracker.Issues.Hosting.GitHubStrings.Tests
+Atlas.IDE.Tracker.Issues.Texts.Tests
 Atlas.UI.Undo.Strings.Tests
 Atlas.UI.VersionControl.Strings.Tests
 Atlas.UI.Welcome.Strings.Tests
@@ -856,7 +856,7 @@ Atlas.Core.Hover.Layout.Painter.Tests
 Atlas.Core.Hover.Layout.Members.Tests
 Atlas.Core.Hover.Layout.DebugTree.Tests
 Atlas.Core.Settings.Tests
-Atlas.IDE.Tracker.Issues.Transitions.Tests
+Atlas.IDE.Tracker.Issues.Contract.Transitions.Tests
 Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests
 Atlas.IDE.Tracker.Issues.EndSteps.Tests

@@ -68,12 +68,14 @@ uses
   Vcl.Forms,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
   /// <summary>Assist mit festen Antworten, sofort im selben Aufruf.</summary>
@@ -498,6 +500,7 @@ var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
   mDialog: TAtlasTrackerEndDialog;
+  mRequest: TAtlasTrackerEndRequest;
   mAssist: TFakeAssist;
   mRef: IAtlasCommentAssist;
 begin
@@ -520,8 +523,9 @@ begin
     mHost.Free;
   end;
   Assert.AreEqual('bleibt', mAssist.Draft, 'beim Schließen der Vorschau gesichert');
-  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, TAtlasTrackerEndRequest.Create('ATL-1',
-    TAtlasTrackerSyncOptions.Create(True, 'Status', ''), 'Vorlage'));
+  mRequest := TAtlasTrackerEndRequest.Create('ATL-1', TAtlasTrackerSyncOptions.Create(True, 'Status', ''), 'Vorlage');
+  mRequest.Rules := TAtlasEndRules.Create;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
   try
     Assert.AreSame(mDialog.Parts.Editor.Memo, mDialog.Parts.Comment);
     Assert.AreEqual('Vorlage', mDialog.Parts.Comment.Text);
