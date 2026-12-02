@@ -4,7 +4,7 @@
 // 50 Abfragen, Mittelwert und Maximum, Zeilen des Fensters mit Warnfarbe und
 // der kopierte Bericht (keine Quelltexte, Dateinamen nur auf Wunsch, Pfade und
 // Benutzername gekürzt). Der ganze Ablauf mit Quellen und Controller steht in
-// Atlas.Core.Completion.Controller.Tests (TAtlasCompletionTimingTests).
+// Atlas.IDE.Editor.Completion.Controller.Tests (TAtlasCompletionTimingTests).
 
 interface
 

@@ -59,12 +59,12 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Favorites,
-  Atlas.Core.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Completion.Providers.Fixed,
+  Atlas.IDE.Editor.Completion.Providers.Fixed,
   Atlas.Tests.Wait,
   Atlas.Core.Completion.TestSupport;
 
