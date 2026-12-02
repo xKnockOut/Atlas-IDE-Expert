@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.Usage;
+﻿unit Atlas.Plugin.Commands.Usage;
 
 // Nutzung je Befehl (#600, #757), ohne VCL und Open Tools API: wie oft ein
 // Befehl der IDE oder von Atlas per Maus (Hauptmenü, Kontextmenü,

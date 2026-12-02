@@ -78,8 +78,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.Usage,
-  Atlas.Core.Commands.Tips,
+  Atlas.Plugin.Commands.Usage,
+  Atlas.Plugin.Commands.Tips,
   Atlas.IDE.Welcome.Page.Discover;
 
 const

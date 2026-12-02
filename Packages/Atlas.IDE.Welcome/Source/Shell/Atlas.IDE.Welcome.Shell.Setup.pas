@@ -38,7 +38,7 @@
 interface
 
 uses
-  Atlas.Core.Projects.Setup,
+  Atlas.Plugin.Projects.Setup,
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Welcome.Page.Sections,

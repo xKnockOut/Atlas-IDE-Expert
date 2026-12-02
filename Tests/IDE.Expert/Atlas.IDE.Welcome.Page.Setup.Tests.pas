@@ -58,7 +58,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Projects.Setup,
+  Atlas.Plugin.Projects.Setup,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.IDE.Welcome.Page.Setup;
 

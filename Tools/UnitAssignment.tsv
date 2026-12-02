@@ -123,8 +123,6 @@ Atlas.IDE.Base	Atlas.Core.Commands.QuickOpen	Core/Commands/Atlas.Core.Commands.Q
 Atlas.IDE.Base	Atlas.Core.Commands.QuickOpenTarget	Core/Commands/Atlas.Core.Commands.QuickOpenTarget.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTable	Core/Commands/Atlas.Core.Commands.ShortcutTable.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTips	Core/Commands/Atlas.Core.Commands.ShortcutTips.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.Tips	Core/Commands/Atlas.Core.Commands.Tips.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.Usage	Core/Commands/Atlas.Core.Commands.Usage.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Completion.Contract	Core/Completion/Atlas.Core.Completion.Contract.pas	Ordner `Core/Completion`; Quellen, Senken und Ansichten der Vervollständigung
 Atlas.IDE.Base	Atlas.Core.Completion.Internals.Async	Core/Completion/Internals/Atlas.Core.Completion.Internals.Async.pas	Ordner `Core/Completion/Internals`
 Atlas.IDE.Base	Atlas.Core.Completion.LiveTemplates	Core/Completion/Atlas.Core.Completion.LiveTemplates.pas	Ordner `Core/Completion`
@@ -169,7 +167,6 @@ Atlas.IDE.Base	Atlas.Core.Problems.Switches	Core/Problems/Atlas.Core.Problems.Sw
 Atlas.IDE.Base	Atlas.Core.Processes.OutputLines	Core/Processes/Atlas.Core.Processes.OutputLines.pas	Zeilen aus der Ausgabe eines Prozesses für die Projektaufgaben (Modul Build) und die Konsolenausgabe (Modul Debugger), #581
 Atlas.IDE.Base	Atlas.Core.Projects.Baseline	Core/Projects/Atlas.Core.Projects.Baseline.pas	Stand der Baseline-Datei; Build-Zusammenfassung, Projektverlauf und Modul Prüfregeln lesen ihn, #1455
 Atlas.IDE.Base	Atlas.Core.Projects.Recording	Core/Projects/Atlas.Core.Projects.Recording.pas	Build, Versionsverwaltung und Regeltreffer in die Projekt-Zusammenfassung, #1455
-Atlas.IDE.Base	Atlas.Core.Projects.Setup	Core/Projects/Atlas.Core.Projects.Setup.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Summary	Core/Projects/Atlas.Core.Projects.Summary.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Summary.Sections	Core/Projects/Atlas.Core.Projects.Summary.Sections.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.Todos	Core/Projects/Atlas.Core.Projects.Todos.pas	Ordner `Core/Projects`

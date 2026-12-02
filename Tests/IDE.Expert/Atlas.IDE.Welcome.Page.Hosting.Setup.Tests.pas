@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Projects.Setup,
+  Atlas.Plugin.Projects.Setup,
   Atlas.Core.Generate.FileTemplates,
   Atlas.IDE.Welcome.Page.Setup,
   Atlas.IDE.Welcome.Page.Hosting.Setup,

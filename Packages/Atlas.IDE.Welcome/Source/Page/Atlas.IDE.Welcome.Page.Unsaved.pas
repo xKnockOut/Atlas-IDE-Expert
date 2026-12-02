@@ -243,7 +243,6 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Core.Projects.Recording,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json;
 
@@ -428,8 +427,8 @@ begin
   Result := nil;
   for mChange in AChanges do
   begin
-    if (AFolder = '') or TAtlasProjectRecording.InFolder(mChange.Path, AFolder) or
-      TAtlasProjectRecording.InFolder(mChange.OldPath, AFolder) then
+    if (AFolder = '') or SummaryInFolder(mChange.Path, AFolder) or
+      SummaryInFolder(mChange.OldPath, AFolder) then
     begin
       Result := Result + [mChange];
     end;

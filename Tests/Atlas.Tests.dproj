@@ -1191,7 +1191,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Commands.CustomKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Commands\Atlas.UI.Commands.KeyAssign.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Commands.KeyAssign.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.Usage.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Usage.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.ShortcutTips.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Commands.ShortcutTips.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.ShortcutTable.pas"/>
@@ -1898,8 +1898,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.PathCheck.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.Core.Projects.Setup.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Core.Projects.Setup.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Setup.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Setup.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Core\UnitSearch\Atlas.Core.UnitSearch.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Core\UnitSearch\Atlas.Core.UnitSearch.State.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.UnitSearch.Tests.pas"/>
@@ -2033,7 +2033,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Unsaved.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.State.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.State.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.Tips.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Tips.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.KeyFallback.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Commands.KeyFallback.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Commands\Atlas.Core.Commands.KeyStroke.pas"/>

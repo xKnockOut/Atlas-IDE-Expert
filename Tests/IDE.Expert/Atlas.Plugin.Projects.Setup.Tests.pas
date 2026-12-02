@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Projects.Setup.Tests;
+﻿unit Atlas.Plugin.Projects.Setup.Tests;
 
 // Tests für die Einrichtung eines Projekts (#759): Vorlagen für atlas.json
 // (gültig gegen atlas.schema.json, eingebaute Fassung gleich den Dateien in
@@ -45,7 +45,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Projects.Setup;
+  Atlas.Plugin.Projects.Setup;
 
 /// <summary>Setup\Vorlagen des Repositorys über dem Testprogramm bzw. dem Arbeitsordner; '' ohne.</summary>
 function RepoTemplates: string;

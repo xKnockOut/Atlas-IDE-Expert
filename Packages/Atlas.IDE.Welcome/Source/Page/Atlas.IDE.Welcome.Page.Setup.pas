@@ -25,7 +25,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Core.Projects.Setup,
+  Atlas.Plugin.Projects.Setup,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Generate.Contract,
   Atlas.IDE.Welcome.Page.Contract,

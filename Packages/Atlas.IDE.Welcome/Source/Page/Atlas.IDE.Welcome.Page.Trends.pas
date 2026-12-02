@@ -68,8 +68,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.Plugin.Settings.Values.Welcome,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Settings.Values.Welcome;
 
 const
   /// <summary>Länge einer vollständigen Revision in Hexziffern: SHA-1 und SHA-256.</summary>
@@ -238,7 +237,7 @@ class function TAtlasWelcomeTrends.ValueText(ASeries: TAtlasTrendSeries; ATenths
 var
   mWhole, mTenth: Integer;
 begin
-  if not TAtlasProjectSummaries.cTrendDecimals[ASeries] then
+  if not cSummaryTrendDecimals[ASeries] then
   begin
     Exit(IntToStr(ATenths div 10));
   end;

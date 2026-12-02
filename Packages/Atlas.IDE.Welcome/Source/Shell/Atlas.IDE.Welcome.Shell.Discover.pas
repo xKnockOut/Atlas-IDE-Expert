@@ -30,7 +30,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
-  Atlas.Core.Commands.Tips,
+  Atlas.Plugin.Commands.Tips,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Discover,
   Atlas.Plugin.Notifications.MessageSink,
@@ -111,7 +111,7 @@ implementation
 uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Commands.Usage,
+  Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Settings.Values,
   Atlas.Core.Commands.ShortcutTips,
   Atlas.Plugin.Localization.Strings,

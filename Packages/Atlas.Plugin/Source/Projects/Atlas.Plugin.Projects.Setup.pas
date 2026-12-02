@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Projects.Setup;
+﻿unit Atlas.Plugin.Projects.Setup;
 
 // Einrichtung eines Projekts für Atlas (#759), ohne VCL und Open Tools API:
 // Vorlagen für atlas.json, wohin die Datei kommt und welche Schritte offen
@@ -27,8 +27,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Contract.Summary;
 
 type
   TAtlasSetupTemplate = Atlas.Plugin.Projects.Contract.Summary.TAtlasSetupTemplate;
@@ -86,7 +85,7 @@ uses
 const
   cTemplateIds: array[TAtlasSetupTemplate] of string = ('existing', 'strict', 'legacy');
 
-  // Gleich Setup\Vorlagen\atlas-*.json (Atlas.Core.Projects.Setup.Tests vergleicht beide).
+  // Gleich Setup\Vorlagen\atlas-*.json (Atlas.Plugin.Projects.Setup.Tests vergleicht beide).
   cExistingText =
     '{' + #10 +
     '  "$schema": "' + TAtlasProjectSetups.cSchemaUrl + '",' + #10 +

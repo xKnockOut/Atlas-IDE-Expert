@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Welcome.Page.Discover;
 
 // Karte „Atlas entdecken“ der Willkommensseite (#757), Teil ohne VCL und Open
-// Tools API: welcher Tipp aus tips.json (Atlas.Core.Commands.Tips) als
+// Tools API: welcher Tipp aus tips.json (Atlas.Plugin.Commands.Tips) als
 // Nächstes kommt, „Zuletzt vor 3 Wochen“ und der Zustand der Karte.
 // - Auswahl (Order): nur Tipps, deren Funktion eingeschaltet ist (AAllowed:
 //   Einstellung an, Befehl vorhanden) und die nicht gesperrt sind. Mit
@@ -23,8 +23,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Commands.Usage,
-  Atlas.Core.Commands.Tips,
+  Atlas.Plugin.Commands.Usage,
+  Atlas.Plugin.Commands.Tips,
   Atlas.IDE.Welcome.Page.Contract;
 
 type

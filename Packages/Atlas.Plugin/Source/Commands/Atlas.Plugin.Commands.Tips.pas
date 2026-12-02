@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Commands.Tips;
+﻿unit Atlas.Plugin.Commands.Tips;
 
 // Tippquelle von Atlas (#757), ohne VCL und Open Tools API: tips.json aus dem
 // Installationsordner (Quelle im Repository: Setup/tips.json, Bilder in
