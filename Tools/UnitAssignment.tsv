@@ -77,6 +77,7 @@ Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pa
 Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Bindings	Commands/Atlas.IDE.Base.Commands.Hosting.Bindings.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.IdeKeys	Commands/Atlas.IDE.Base.Commands.Hosting.IdeKeys.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog	Commands/Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas	Ordner `Commands`
@@ -92,8 +93,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ProjectMenu	Commands/Atlas.IDE.Ba
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.QuickOpen	Commands/Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Services	Commands/Atlas.IDE.Base.Commands.Hosting.Services.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutKeys	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutKeys.pas	Ordner `Commands`
-Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Texts	Commands/Atlas.IDE.Base.Commands.Hosting.Texts.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Usage	Commands/Atlas.IDE.Base.Commands.Hosting.Usage.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
@@ -139,6 +140,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Fou
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KeyBindings	Foundation/Atlas.IDE.Base.Foundation.KeyBindings.pas	Vertrag Tasten von Atlas belegen (#494, #3093)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.Foundation.KnownErrors.pas	Vertrag bekannte Fehler beim Exception-Halt zwischen Debugger und Tracker (#2460)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ModuleContributions	Foundation/Atlas.IDE.Base.Foundation.ModuleContributions.pas	Beiträge der Module als Vertrag für Features von Base, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Foundation.Modules.pas	Allgemeine Verträge (Modul, Registry, Scope, Beiträge), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Navigation	Foundation/Atlas.IDE.Base.Foundation.Navigation.pas	Vertrag zwischen Base und den Editor-Funktionen (#2929)
