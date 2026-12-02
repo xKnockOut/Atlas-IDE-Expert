@@ -155,24 +155,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Plan	Peek/Atlas.IDE.Base.Peek.Hosting
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Strings	Peek/Atlas.IDE.Base.Peek.Hosting.Strings.pas	Ordner `Peek`; Texte von „Definition und Referenzen einblenden“
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.View	Peek/Atlas.IDE.Base.Peek.Hosting.View.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.CodeInsightKeys	Platform/Editor/Atlas.IDE.Base.Platform.CodeInsightKeys.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorPreview	Platform/Editor/Atlas.IDE.Base.Platform.EditorPreview.pas	Ordner `Platform/Editor`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorSettings	Platform/Editor/Atlas.IDE.Base.Platform.EditorSettings.pas	Ordner `Platform/Editor`; Schalter des Editors aus den wirksamen Einstellungen
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorStrings	Platform/Editor/Atlas.IDE.Base.Platform.EditorStrings.pas	Ordner `Platform/Editor`; Texte der Editor-Dienste von Base, #2929
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Elements	Platform/Editor/Atlas.IDE.Base.Platform.Elements.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointAsk	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointAsk.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointPlan	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointPlan.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPoints	Platform/Editor/Atlas.IDE.Base.Platform.ExitPoints.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarkPlan	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarkPlan.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarks	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarks.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.MetricsSource	Platform/Editor/Atlas.IDE.Base.Platform.MetricsSource.pas	Ordner `Platform/Editor`; Abruf der Metriken für Statusleiste und Metrik-Lens (#1756)
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.MouseButtons	Platform/Editor/Atlas.IDE.Base.Platform.MouseButtons.pas	Ordner `Platform/Editor`; Maustasten Zurück/Vor (#1889)
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistory	Platform/Editor/Atlas.IDE.Base.Platform.NavHistory.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistoryList	Platform/Editor/Atlas.IDE.Base.Platform.NavHistoryList.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Rename	Platform/Editor/Atlas.IDE.Base.Platform.Rename.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.Snippets	Platform/Editor/Atlas.IDE.Base.Platform.Snippets.pas	Ordner `Platform/Editor`; Code-Vorlagen der IDE
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.StructureSwitch	Platform/Editor/Atlas.IDE.Base.Platform.StructureSwitch.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.UnitRename	Platform/Editor/Atlas.IDE.Base.Platform.UnitRename.pas	Ordner `Platform/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Platform.WorkspaceEdit	Platform/Editor/Atlas.IDE.Base.Platform.WorkspaceEdit.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.AddressSpace	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.BugReport	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Edition	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Edition.pas	Ordner `Platform/Diagnostics`
@@ -192,18 +174,36 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.StackCapture	Platform/Diagnos
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingFrame	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingWindow	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.pas	Ordner `Platform/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Watchdog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Watchdog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorPreview	Platform/Editor/Atlas.IDE.Base.Platform.EditorPreview.pas	Ordner `Platform/Editor`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorSettings	Platform/Editor/Atlas.IDE.Base.Platform.EditorSettings.pas	Ordner `Platform/Editor`; Schalter des Editors aus den wirksamen Einstellungen
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorStrings	Platform/Editor/Atlas.IDE.Base.Platform.EditorStrings.pas	Ordner `Platform/Editor`; Texte der Editor-Dienste von Base, #2929
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Elements	Platform/Editor/Atlas.IDE.Base.Platform.Elements.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointAsk	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointAsk.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointPlan	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointPlan.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPoints	Platform/Editor/Atlas.IDE.Base.Platform.ExitPoints.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarkPlan	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarkPlan.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarks	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarks.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.MetricsSource	Platform/Editor/Atlas.IDE.Base.Platform.MetricsSource.pas	Ordner `Platform/Editor`; Abruf der Metriken für Statusleiste und Metrik-Lens (#1756)
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.MouseButtons	Platform/Editor/Atlas.IDE.Base.Platform.MouseButtons.pas	Ordner `Platform/Editor`; Maustasten Zurück/Vor (#1889)
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistory	Platform/Editor/Atlas.IDE.Base.Platform.NavHistory.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistoryList	Platform/Editor/Atlas.IDE.Base.Platform.NavHistoryList.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Service	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Service.pas	Ordner `Platform/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Window	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Window.pas	Ordner `Platform/Notifications`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Rename	Platform/Editor/Atlas.IDE.Base.Platform.Rename.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Snippets	Platform/Editor/Atlas.IDE.Base.Platform.Snippets.pas	Ordner `Platform/Editor`; Code-Vorlagen der IDE
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Lines	Platform/Status/Atlas.IDE.Base.Platform.Status.Lines.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerFrame	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerWindow	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerWindow.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Window	Platform/Status/Atlas.IDE.Base.Platform.Status.Window.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.StructureSwitch	Platform/Editor/Atlas.IDE.Base.Platform.StructureSwitch.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.UnitRename	Platform/Editor/Atlas.IDE.Base.Platform.UnitRename.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Consent	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Consent.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Install	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Install.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Offer	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Offer.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Selection	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Selection.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Service	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Service.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Texts	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Texts.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.WorkspaceEdit	Platform/Editor/Atlas.IDE.Base.Platform.WorkspaceEdit.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BaseServices	Shell/Atlas.IDE.Base.Shell.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BuildNotifications	Shell/Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.CodeEdits	Shell/Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas	Ordner `Shell`
