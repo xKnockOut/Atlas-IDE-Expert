@@ -13,8 +13,8 @@ type
     KeyConflict, ForeignCompletion, SymbolTitle, SymbolDescription, TeamFileNoProject,
     TeamFileCreated, TeamFileCreateFailed, TeamFileIssueSyntax, TeamFileIssueSyntaxAt, TeamFileIssueVersion,
     TeamFileIssueUnknownKey, TeamFileIssueWrongType, TeamFileIssueInvalidValue, TeamFileIssueCredential,
-    TeamFileIssueAbsolutePath, TeamFileIssueOutsidePath, StartProfilesTemporaryRestored, PairGuidesIdeOff, PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff,
-    TooltipWatchesIdeOn);
+    TeamFileIssueAbsolutePath, TeamFileIssueOutsidePath, StartProfilesTemporaryRestored, PairGuidesIdeOff,
+    PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff, TooltipWatchesIdeOn);
 
   TAtlasFoundationStrings = class
   public
