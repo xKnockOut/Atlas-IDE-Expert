@@ -3,7 +3,7 @@
 // Aktionen der Seite „Atlas.Server“ (#227), die AtlasServer.exe als Werkzeug
 // aufrufen (TAtlasServerTool): RunTool im Projektordner und „Index-Cache
 // löschen“. Baseline und Unterdrückungen je Regel ruft das Modul Prüfregeln
-// über RunTool (Atlas.IDE.Rules.Maintenance, #1755). Den Pfad der
+// über RunTool (Atlas.IDE.Rules.Baseline.Maintenance, #1755). Den Pfad der
 // AtlasServer.exe setzt die Registrierung der Optionsseiten (ServerPath).
 
 interface
