@@ -22,6 +22,8 @@ type
   public
     /// <summary>Ordner des Servers: %LOCALAPPDATA%\Atlas\Logs\Diagnose.</summary>
     class function DefaultFolder: string; static;
+    /// <summary>Letzte Daten des Diagnosemodus (#766) in DefaultFolder; kann fehlen.</summary>
+    class function LastDataFile: string; static;
     /// <summary>Diagnoselogs in AFolder, die in den letzten ADays Tagen geschrieben wurden, sortiert.</summary>
     class function Files(const AFolder: string; ADays: Integer; ANow: TDateTime): TArray<string>; static;
     /// <summary>Inhalt wie in der ZIP: je Datei eine Kopfzeile, danach die Zeilen (höchstens AMaxLines
@@ -47,7 +49,8 @@ uses
   System.DateUtils,
   System.Zip,
   System.Generics.Collections,
-  Atlas.Plugin.Localization.Language;
+  Atlas.Plugin.Localization.Language,
+  Atlas.Plugin.Diagnostics.Timing;
 
 {$SCOPEDENUMS ON}
 
@@ -95,6 +98,11 @@ class function TAtlasDiagnosticExport.DefaultFolder: string;
 begin
   Result := TPath.Combine(TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'Logs'),
     'Diagnose');
+end;
+
+class function TAtlasDiagnosticExport.LastDataFile: string;
+begin
+  Result := TPath.Combine(DefaultFolder, TAtlasTimingReport.cFileName);
 end;
 
 class function TAtlasDiagnosticExport.Files(const AFolder: string; ADays: Integer; ANow: TDateTime): TArray<string>;

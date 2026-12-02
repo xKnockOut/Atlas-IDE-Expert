@@ -8,7 +8,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.StartTimes,
-  Atlas.IDE.Diagnostics.SafeMode;
+  Atlas.IDE.Base.Core.Diagnostics.SafeMode;
 
 /// <summary>Hinweis des abgesicherten Starts; nil vor StartSafeMode.</summary>
 function SafeMode: TAtlasIdeSafeMode;
@@ -41,11 +41,12 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Diagnostics.Watchdog,
-  Atlas.IDE.Diagnostics.Export,
+  Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
+  Atlas.IDE.Base.Platform.Diagnostics.Export,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.IDE.Base.Shell.Composition.Status;
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
 
 var
   // Abgesicherter Start nach einem Absturz (#722).
@@ -96,6 +97,7 @@ begin
   SafeModeInstance.OnShowToggles := ShowToggles;
   SafeModeInstance.OnExportLog := ExportLog;
   SafeModeInstance.OnBugReport := CreateBugReport;
+  SafeModeInstance.Settings := SafeModeSettings;
   SafeModeInstance.Start(TAtlasIdeSafeMode.DefaultFolder, TAtlasStatusRegistry.Default);
   TAtlasGuard.OnFailure := RecordFailure;
 end;

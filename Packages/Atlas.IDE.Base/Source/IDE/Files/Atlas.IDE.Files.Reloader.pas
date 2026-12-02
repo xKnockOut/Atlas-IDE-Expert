@@ -78,7 +78,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Foundation.Host,
-  Atlas.UI.Notifications.Strings;
+  Atlas.Plugin.Notifications.Strings;
 
 /// <summary>Text der Datei auf der Platte in ihrer Kodierung; False, wenn sie fehlt, gesperrt oder nicht lesbar
 /// ist.</summary>
