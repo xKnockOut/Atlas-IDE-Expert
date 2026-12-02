@@ -103,7 +103,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Diagnostics.BugReport,
+  Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.UnloadSafety;
