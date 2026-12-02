@@ -56,6 +56,10 @@ type
     /// keine Schritte.</summary>
     [Test]
     procedure StepsSvnWithOptions;
+    /// <summary>#3410: Gesamt-Checkout (Wurzel des Repositorys): fester Ort legt an, schaltet aber nicht um;
+    /// mit Pfad ohne Layout bleibt switch.</summary>
+    [Test]
+    procedure StepsSvnWholeCheckout;
     /// <summary>#1290: Vorgabe-Anfrage mit Quelle, Ort und Ordner aus den Optionen; ohne Layout False.</summary>
     [Test]
     procedure DefaultRequestSvnWithOptions;
@@ -990,9 +994,39 @@ begin
   // Ort mit „..“: keine Schritte.
   mRequest.Location := 'Kasse/../trunk';
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchPlan.Steps(mRequest))));
+  mOptions := TAtlasVcsSvnBranchOptions.Default;
   // Git: ApplySvn ändert nichts.
   mRequest := TAtlasVcsBranchRequest.Make(TAtlasVcsKind.Git, 'feature/1-x',
     Base(TAtlasVcsBranchBaseKind.LocalMain, 'main', ''), '');
+  Assert.IsTrue(TAtlasVcsBranchPlan.ApplySvn(mRequest, mFacts, mOptions));
+  Assert.AreEqual<TAtlasVcsSvnAfter>(TAtlasVcsSvnAfter.Switch, mRequest.After);
+  mSteps := nil;
+  mFacts := TAtlasVcsBranchFacts.Empty;
+end;
+
+procedure TAtlasVcsBranchPlanTests.StepsSvnWholeCheckout;
+var
+  mFacts: TAtlasVcsBranchFacts;
+  mOptions: TAtlasVcsSvnBranchOptions;
+  mRequest: TAtlasVcsBranchRequest;
+  mSteps: TArray<TAtlasVcsBranchStep>;
+begin
+  mFacts := SvnFacts('48230');
+  mFacts.Root := 'C:\Projekte\Kasse';
+  mOptions := TAtlasVcsSvnBranchOptions.Default;
+  mRequest := TAtlasVcsBranchRequest.Make(TAtlasVcsKind.Svn, 'KASSE-42-bon',
+    Base(TAtlasVcsBranchBaseKind.Head, 'trunk', '48230'), 'KASSE-42 Branch');
+  // Gesamt-Checkout (Wurzel des Repositorys, kein Pfad): fester Ort legt an, schaltet aber nicht um.
+  mFacts.Current := '';
+  mOptions.After := TAtlasVcsSvnAfter.Switch;
+  mOptions.Location := '^/branches/{name}';
+  Assert.IsTrue(TAtlasVcsBranchPlan.ApplySvn(mRequest, mFacts, mOptions));
+  Assert.AreEqual<TAtlasVcsSvnAfter>(TAtlasVcsSvnAfter.None, mRequest.After);
+  mSteps := TAtlasVcsBranchPlan.Steps(mRequest);
+  Assert.AreEqual(1, Integer(Length(mSteps)));
+  Assert.AreEqual('copy', mSteps[0].Arguments[0]);
+  // Mit Pfad ohne Layout (^/Kasse/Quellen) bleibt switch, der Ort ist dann ausdrücklich angegeben.
+  mFacts.Current := 'Kasse/Quellen';
   Assert.IsTrue(TAtlasVcsBranchPlan.ApplySvn(mRequest, mFacts, mOptions));
   Assert.AreEqual<TAtlasVcsSvnAfter>(TAtlasVcsSvnAfter.Switch, mRequest.After);
   mSteps := nil;

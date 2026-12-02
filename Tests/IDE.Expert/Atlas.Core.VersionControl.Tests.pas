@@ -1218,6 +1218,14 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ABranching.BranchExists('KASSE-42-bon', mOptions, mExists));
   Assert.AreEqual(1, Integer(Length(ARunner.Calls)));
   Assert.AreEqual('info ^/Kasse/branches/KASSE-42@ --non-interactive', ARunner.Calls[0]);
+  // #3410: Gesamt-Checkout (Wurzel des Repositorys, relative-url ^/): auch mit festem Ort kein switch.
+  ARunner.Commands := nil;
+  ARunner.Answers := nil;
+  ARunner.Answer('info', '^/' + #10);
+  ARunner.Calls := nil;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, ABranching.SwitchBranch('KASSE-42-bon', mOptions));
+  Assert.AreEqual(1, Integer(Length(ARunner.Calls)), 'nur relative-url, kein switch');
+  Assert.AreEqual('info --show-item relative-url . --non-interactive', ARunner.Calls[0]);
   // Ungültiges Muster: Failed ohne Prozess.
   mOptions.Location := 'branches/{name}';
   ARunner.Calls := nil;

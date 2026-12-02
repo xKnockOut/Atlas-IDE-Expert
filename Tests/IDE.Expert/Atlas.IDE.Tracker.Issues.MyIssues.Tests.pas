@@ -64,6 +64,11 @@ type
     /// Serverschritt.</summary>
     [Test]
     procedure ExecuteSvnUnderProjectRoot;
+    /// <summary>#3410: Vorhandener SVN-Branch mit after = checkout schaltet die Haupt-Arbeitskopie nicht um,
+    /// sondern checkt in den eigenen Ordner aus; eine Arbeitskopie dort wird nur übernommen, ein anderer Ordner
+    /// dort bricht ab; mit after = none bleibt alles, wie es ist.</summary>
+    [Test]
+    procedure ExecuteSvnExistingBranchKeepsMainCopy;
     /// <summary>Rückfrage nur bei Änderungen an versionierten Dateien.</summary>
     [Test]
     procedure VcsKindFromText;
@@ -78,6 +83,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  System.IOUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -87,7 +93,8 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Core.Tracker.TestSupport,
-  Atlas.Tests.Lists;
+  Atlas.Tests.Lists,
+  Atlas.Tests.TempFolder;
 
 var
   /// <summary>Aufrufe von CountingProgress.</summary>
@@ -1012,6 +1019,85 @@ begin
   Assert.AreEqual('Kasse/branches/' + cExecuteSvncName, mFake.Current);
   AssertSvnAfterNoneCheckoutLayout(mFake, mVcs, mOptions);
   AssertSvnPinnedExternals(mFake, mVcs, mOptions);
+end;
+
+/// <summary>Plan für KASSE-42 mit vorhandenem Branch unter ^/Kasse/branches und after = AAfter; der Ordner zum
+/// Auschecken liegt fest unter AFolder.</summary>
+function ExistingBranchPlan(const AFake: TFakeBranchingVcs; AAfter: TAtlasVcsSvnAfter;
+  const AFolder: string): TAtlasIssueStartPlan;
+var
+  mOptions: TAtlasIssuesOptions;
+begin
+  AFake.Calls := nil;
+  AFake.SvnUrl := 'Kasse/trunk';
+  AFake.Current := 'Kasse/trunk';
+  AFake.Branches := ['Kasse/branches/' + cExecuteSvncName];
+  mOptions := TAtlasIssuesOptions.Create(TAtlasIssueStart.Branch, '', '', '');
+  mOptions.Svn.After := AAfter;
+  mOptions.Svn.CheckoutFolder := AFolder;
+  Result := TAtlasMyIssues.PlanStart(TAtlasVcsKind.Svn, mOptions, Issue('KASSE-42', 42, 'Bon drucken langsam'));
+end;
+
+procedure TAtlasMyIssuesTests.ExecuteSvnExistingBranchKeepsMainCopy;
+var
+  mFake: TFakeBranchingVcs;
+  mVcs: IAtlasVersionControl;
+  mPlan: TAtlasIssueStartPlan;
+  mStarted: TAtlasIssueStartResult;
+  mRoot, mFolder: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'AtlasExistingBranch' + IntToStr(Random(1000000)));
+  mFolder := TPath.Combine(mRoot, 'Kasse-KASSE-42');
+  mFake := TFakeBranchingVcs.Create(TAtlasVcsKind.Svn);
+  mVcs := mFake;
+  try
+    // Ordner fehlt: checkout dorthin, die Haupt-Arbeitskopie bleibt auf trunk.
+    mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.Checkout, mFolder);
+    mStarted := TAtlasMyIssues.Execute(mVcs, mPlan);
+    Assert.AreEqual<TAtlasIssueStartOutcome>(TAtlasIssueStartOutcome.Switched, mStarted.Outcome);
+    Assert.AreEqual(2, Integer(Length(mFake.Calls)), string.Join(' | ', mFake.Calls));
+    Assert.AreEqual('exists ^/Kasse/branches/' + cExecuteSvncName, mFake.Calls[0]);
+    Assert.AreEqual('run checkout ^/Kasse/branches/' + cExecuteSvncName + '@ ' + mFolder, mFake.Calls[1]);
+    Assert.AreEqual('Kasse/trunk', mFake.Current, 'Haupt-Arbeitskopie unverändert');
+    Assert.AreEqual(mFolder, mStarted.CheckoutFolder);
+    Assert.AreEqual(mFake.WorkingCopy.Root, mStarted.WorkingRoot);
+    // Arbeitskopie im Ordner: nur übernehmen, kein zweiter checkout.
+    ForceDirectories(TPath.Combine(mFolder, '.svn'));
+    mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.Checkout, mFolder);
+    mStarted := TAtlasMyIssues.Execute(mVcs, mPlan);
+    Assert.AreEqual<TAtlasIssueStartOutcome>(TAtlasIssueStartOutcome.Switched, mStarted.Outcome);
+    Assert.AreEqual(1, Integer(Length(mFake.Calls)), string.Join(' | ', mFake.Calls));
+    Assert.AreEqual(mFolder, mStarted.CheckoutFolder);
+    // Anderer Inhalt im Ordner: abbrechen, nichts geändert.
+    TDirectory.Delete(TPath.Combine(mFolder, '.svn'), True);
+    mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.Checkout, mFolder);
+    mStarted := TAtlasMyIssues.Execute(mVcs, mPlan);
+    Assert.AreEqual<TAtlasIssueStartOutcome>(TAtlasIssueStartOutcome.Failed, mStarted.Outcome);
+    Assert.IsTrue(mStarted.FolderTaken);
+    Assert.AreEqual(mFolder, mStarted.Folder);
+    Assert.AreEqual(1, Integer(Length(mFake.Calls)), string.Join(' | ', mFake.Calls));
+    // after = none: nichts umschalten, nur merken.
+    mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.None, mFolder);
+    mStarted := TAtlasMyIssues.Execute(mVcs, mPlan);
+    Assert.AreEqual<TAtlasIssueStartOutcome>(TAtlasIssueStartOutcome.Remembered, mStarted.Outcome);
+    Assert.AreEqual(cExecuteSvncName, mStarted.Branch);
+    Assert.AreEqual(1, Integer(Length(mFake.Calls)), string.Join(' | ', mFake.Calls));
+    Assert.AreEqual('Kasse/trunk', mFake.Current);
+    // after = switch: wie bisher umschalten.
+    mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.Switch, mFolder);
+    mStarted := TAtlasMyIssues.Execute(mVcs, mPlan);
+    Assert.AreEqual<TAtlasIssueStartOutcome>(TAtlasIssueStartOutcome.Switched, mStarted.Outcome);
+    Assert.AreEqual('Kasse/branches/' + cExecuteSvncName, mFake.Current);
+    Assert.AreEqual('', mStarted.CheckoutFolder);
+  finally
+    mFake.Branches := nil;
+    mFake.Calls := nil;
+    mFake.Current := '';
+    mFake.SvnUrl := '';
+    mStarted := Default(TAtlasIssueStartResult);
+    TTestTempFolder.Remove(mRoot);
+    mFolder := '';
+  end;
 end;
 
 procedure TAtlasMyIssuesTests.VcsKindFromText;
