@@ -30,8 +30,11 @@ uses
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
-  Atlas.IDE.Editor.Overview.Hosting.Ruler,
-  Atlas.IDE.Editor.Overview.Hosting.Minimap,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Editor.Overview.Contract,
+  Atlas.IDE.Editor.Overview.Composition,
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Foundation.Host,
@@ -43,6 +46,39 @@ uses
 var
   GPart: IAtlasRegistration;
   ToolsInstalled: Boolean;
+
+/// <summary>Eigene Lesezeichen des ersten laufenden Moduls, das welche für AFileName hat (#1455); False ohne.</summary>
+function ModuleBookmarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mItem: IInterface;
+begin
+  Result := False;
+  AMarks := nil;
+  mRegistry := AtlasModuleRegistry;
+  if mRegistry = nil then
+  begin
+    Exit;
+  end;
+  for mItem in TAtlasModuleContributions.Active(mRegistry, IAtlasOverviewBookmarks) do
+  begin
+    if (mItem as IAtlasOverviewBookmarks).Marks(AFileName, AMarks) then
+    begin
+      Exit(True);
+    end;
+  end;
+  AMarks := nil;
+end;
+
+/// <summary>Lesezeichen der Module für die Übersichtsleiste (#1455).</summary>
+function NewModuleBookmarks: TAtlasOverviewModuleBookmarks;
+begin
+  Result :=
+    function(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean
+    begin
+      Result := ModuleBookmarks(AFileName, AMarks);
+    end;
+end;
 
 function FindingsOf(AFileName: string): Integer;
 begin
@@ -99,8 +135,7 @@ begin
   ConnectEditorBars(AScope);
   InstallEditing(AScope);
   // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
-  TAtlasIdeOverviewRuler.Install;
-  TAtlasIdeMinimap.Install;
+  TAtlasOverviewComposition.Install(NewModuleBookmarks());
 end;
 
 procedure StopEditorTools;
@@ -108,8 +143,7 @@ begin
   DisconnectEditorBars;
   TAtlasIdeStickyScroll.Uninstall;
   TAtlasIdeEditorToolbar.Uninstall;
-  TAtlasIdeMinimap.Uninstall;
-  TAtlasIdeOverviewRuler.Uninstall;
+  TAtlasOverviewComposition.Uninstall;
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
   TAtlasIdeOutline.Uninstall;

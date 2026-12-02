@@ -277,6 +277,9 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.NewLine.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Overloads.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Marks.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Contract.pas"/>
+        <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Composition.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Ruler.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Pairs.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.PatternContinuation.pas"/>

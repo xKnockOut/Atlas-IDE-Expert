@@ -1223,6 +1223,8 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Service	Outline/Atlas.IDE.Edit
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Texts	Outline/Atlas.IDE.Editor.Outline.Hosting.Texts.pas	Texte des Gliederungsfensters, #2935
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Window	Outline/Atlas.IDE.Editor.Outline.Hosting.Window.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overloads	IDE/Atlas.IDE.Editor.Overloads.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Composition	Overview/Atlas.IDE.Editor.Overview.Composition.pas	Feature Overview, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Contract	Overview/Atlas.IDE.Editor.Overview.Contract.pas	Feature Overview, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Marks	Overview/Atlas.IDE.Editor.Overview.Hosting.Marks.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Minimap	Overview/Atlas.IDE.Editor.Overview.Hosting.Minimap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapFolds	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapFolds.pas	Ordner `IDE`
@@ -1232,6 +1234,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapNotice	Overview/Atlas.
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapView	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapView.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Ruler	Overview/Atlas.IDE.Editor.Overview.Hosting.Ruler.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.RulerView	Overview/Atlas.IDE.Editor.Overview.Hosting.RulerView.pas	Ordner `UI`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Texts	Overview/Atlas.IDE.Editor.Overview.Hosting.Texts.pas	Feature Overview, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.PatternContinuation	IDE/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.PromoteVariable	IDE/Atlas.IDE.Editor.PromoteVariable.pas	Ordner `IDE`

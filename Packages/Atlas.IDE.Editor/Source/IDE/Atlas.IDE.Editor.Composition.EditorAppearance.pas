@@ -18,16 +18,14 @@ uses
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Editor.Overview.Hosting.Ruler,
-  Atlas.IDE.Editor.Overview.Hosting.Minimap;
+  Atlas.IDE.Editor.Overview.Composition;
 
 procedure EditorThemeChanged;
 begin
   TAtlasIdeOutline.ThemeChanged;
   TAtlasIdeStickyScroll.ThemeChanged;
   TAtlasIdeEditorToolbar.ThemeChanged;
-  TAtlasIdeOverviewRuler.ThemeChanged;
-  TAtlasIdeMinimap.ThemeChanged;
+  TAtlasOverviewComposition.ThemeChanged;
 end;
 
 procedure ApplyEditorSettings;
@@ -37,10 +35,8 @@ begin
   TAtlasIdeEditorCommands.ApplySettings;
   TAtlasIdeEditorToolbar.ApplySettings;
   TAtlasIdeStickyScroll.ApplySettings;
-  // editor.overviewRuler, editor.overviewRulerKinds (#519).
-  TAtlasIdeOverviewRuler.ApplySettings;
-  // editor.minimap* (#873, experimentell).
-  TAtlasIdeMinimap.ApplySettings;
+  // editor.overviewRuler, editor.overviewRulerKinds (#519), editor.minimap* (#873, experimentell).
+  TAtlasOverviewComposition.ApplySettings;
   // Abschaltbare Einträge im Kontextmenü des Editors (#1120).
   TAtlasIdeEditorCommands.UpdateContextMenus;
 end;

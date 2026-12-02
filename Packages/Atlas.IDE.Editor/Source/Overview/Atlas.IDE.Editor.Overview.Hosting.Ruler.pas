@@ -59,7 +59,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Editor.Overview.Hosting.RulerView,
   Atlas.ToolsApi.EditorBars.Host,
@@ -417,7 +417,7 @@ begin
     HoverEnd;
     Exit;
   end;
-  mTitle := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.OverviewLine, [FHoverLine + 1]);
+  mTitle := TAtlasOverviewTexts.Fmt(TAtlasOverviewTextId.OverviewLine, [FHoverLine + 1]);
   mText := Trim(TAtlasEditorBuffer.LineText(mView, FHoverLine + 1));
   if Length(mText) > cMaxPreview then
   begin

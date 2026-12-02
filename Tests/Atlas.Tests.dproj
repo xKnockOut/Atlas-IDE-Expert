@@ -1302,6 +1302,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hide.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Overview.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\UI\EditorToolbar\Atlas.UI.EditorToolbar.Strings.pas"/>
@@ -2201,6 +2202,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Hide.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Popup.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hide\Atlas.IDE.Editor.Hide.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Elements.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.Hide.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\EditorServices\Atlas.Core.EditorServices.NavHistory.pas"/>
