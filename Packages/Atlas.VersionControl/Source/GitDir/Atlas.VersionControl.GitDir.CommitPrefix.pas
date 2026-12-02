@@ -1,7 +1,7 @@
 ﻿unit Atlas.VersionControl.GitDir.CommitPrefix;
 
 // Format des Commit-Präfixes für den Git-Hook prepare-commit-msg (#765, #3092), ohne VCL, Open Tools API und
-// Plattenzugriff. Das Plugin (Modul Tracker, Atlas.Core.Tracker.CommitHook) legt den Hook an und schreibt den
+// Plattenzugriff. Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CommitHook) legt den Hook an und schreibt den
 // Präfix, der Server liest ihn für prepare_commit (Mcp.Tools.Changes):
 // - Den Präfix des aktiven Issues enthält <gitdir>/atlas-commit-prefix (UTF-8 ohne BOM, ohne Zeilenende); ohne
 //   aktives Issue fehlt die Datei, und der Hook tut nichts. Bei Worktrees ist <gitdir> der eigene Ordner des

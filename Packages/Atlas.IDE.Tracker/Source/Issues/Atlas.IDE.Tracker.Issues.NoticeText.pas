@@ -1,0 +1,176 @@
+﻿unit Atlas.IDE.Tracker.Issues.NoticeText;
+
+// Texte der Meldungen zu meinen Issues (#1271) für die
+// Benachrichtigungszentrale, ohne VCL:
+//   ATL-123: neuer Kommentar von Anna Muster
+//   ATL-123: 3 neue Kommentare (Anna Muster, Ben) · Zustand → Fertig
+//   ATL-123 dir zugewiesen · neuer Kommentar von Ben
+//   #812 geändert
+//   4 weitere Issues geändert
+//   ATL-2052 ist wieder offen: „Die Lesezeichen fehlen.“ (Jana)   (#2127)
+//   ATL-2052 ist wieder offen · Zustand → In Bearbeitung          (#2127)
+// Text der Meldung ist der Titel des Issues. Fehler nennen den Server, nie
+// das Token.
+
+interface
+
+uses
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+
+type
+  TAtlasTrackerNoticeText = class
+  public const
+    /// <summary>Trenner zwischen den Teilen einer Meldung.</summary>
+    cSeparator = ' · ';
+  public
+    /// <summary>Titel der Meldung zu einem Issue: Kennung und was neu ist (Zuweisung, Kommentare, Zustand).
+    /// </summary>
+    class function Title(const ANotice: TAtlasTrackerNotice): string; static;
+    /// <summary>Titel der Meldung „wieder offen“ (#2127): mit dem neuesten Kommentar als Grund, sonst mit dem
+    /// neuen Zustand.</summary>
+    class function ReopenedTitle(const AReopen: TAtlasTrackerReopen): string; static;
+    /// <summary>Zustand zur Anzeige: GitHub "open"/"closed" übersetzt, sonst wie vom Tracker.</summary>
+    class function StateText(const AState: string): string; static;
+    /// <summary>Sammelmeldung „n weitere Issues geändert“.</summary>
+    class function MoreTitle(ACount: Integer): string; static;
+    /// <summary>Titel der Fehlermeldung: Token abgelehnt, nicht erreichbar, Abfrage abgelehnt (400), Antwort nicht
+    /// lesbar (200 ohne JSON) oder unerwartete Antwort von AServer, mit dem HTTP-Status AStatus (0 = ohne Antwort).
+    /// </summary>
+    class function ErrorTitle(AError: TAtlasCiFetchError; AStatus: Integer; const AServer: string): string; static;
+    /// <summary>Text der Fehlermeldung: AMessage des Trackers (falls vorhanden) und wie Atlas weiter fragt.
+    /// </summary>
+    class function ErrorText(const AMessage: string): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Texts;
+
+{ TAtlasTrackerNoticeText }
+
+class function TAtlasTrackerNoticeText.Title(const ANotice: TAtlasTrackerNotice): string;
+var
+  mParts: TArray<string>;
+  mPlain: Boolean;
+begin
+  mParts := nil;
+  if ANotice.AssignedToMe then
+  begin
+    mParts := mParts + [TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyAssignedMe)];
+  end
+  else if ANotice.AssignedTo <> '' then
+  begin
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyAssignedOther,
+      [ANotice.AssignedTo])];
+  end;
+  if ANotice.Comments = 1 then
+  begin
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyComment, [string.Join(', ',
+      ANotice.CommentAuthors)])];
+  end
+  else if ANotice.Comments > 1 then
+  begin
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyComments, [ANotice.Comments,
+      string.Join(', ', ANotice.CommentAuthors)])];
+  end;
+  if ANotice.State <> '' then
+  begin
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyState, 
+      [StateText(ANotice.State)])];
+  end;
+  // „ATL-123 dir zugewiesen“, „ATL-123 geändert“ lesen sich ohne Doppelpunkt.
+  mPlain := ANotice.AssignedToMe;
+  if Length(mParts) = 0 then
+  begin
+    mParts := [TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyChanged)];
+    mPlain := True;
+  end;
+  if mPlain then
+  begin
+    Result := ANotice.Key + ' ' + string.Join(cSeparator, mParts);
+  end
+  else
+  begin
+    Result := ANotice.Key + ': ' + string.Join(cSeparator, mParts);
+  end;
+end;
+
+class function TAtlasTrackerNoticeText.ReopenedTitle(const AReopen: TAtlasTrackerReopen): string;
+begin
+  if AReopen.Comment <> '' then
+  begin
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueReopenedNotice, [AReopen.Key, AReopen.Comment,
+      AReopen.CommentBy]);
+  end
+  else
+  begin
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueReopenedNoticePlain, [AReopen.Key,
+      StateText(AReopen.State)]);
+  end;
+end;
+
+class function TAtlasTrackerNoticeText.StateText(const AState: string): string;
+begin
+  if SameText(AState, 'open') then
+  begin
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyStateOpen);
+  end
+  else if SameText(AState, 'closed') then
+  begin
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyStateClosed);
+  end
+  else
+  begin
+    Result := AState;
+  end;
+end;
+
+class function TAtlasTrackerNoticeText.MoreTitle(ACount: Integer): string;
+begin
+  Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyMore, [ACount]);
+end;
+
+class function TAtlasTrackerNoticeText.ErrorTitle(AError: TAtlasCiFetchError; AStatus: Integer;
+  const AServer: string): string;
+begin
+  case AError of
+    TAtlasCiFetchError.Unauthorized:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorToken, [AServer]);
+    TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout:
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorNetwork, [AServer]);
+  else
+    if AStatus = TAtlasHttpStatus.cBadRequest then
+    begin
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorQuery, [AServer, AStatus]);
+    end
+    else if AStatus = TAtlasHttpStatus.cOk then
+    begin
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorUnreadable, [AServer]);
+    end
+    else if AStatus <> 0 then
+    begin
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorStatus, [AServer, AStatus]);
+    end
+    else
+    begin
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorOther, [AServer]);
+    end;
+  end;
+end;
+
+class function TAtlasTrackerNoticeText.ErrorText(const AMessage: string): string;
+begin
+  Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyErrorText);
+  if Trim(AMessage) <> '' then
+  begin
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorReason, [Trim(AMessage)])
+      + sLineBreak + Result;
+  end;
+end;
+
+end.

@@ -162,7 +162,7 @@ begin
   Assert.IsTrue(TAtlasLibraryUnits.IsLibrary('System.JSON'));
   Assert.IsTrue(TAtlasLibraryUnits.IsLibrary('Vcl.Forms'));
   Assert.IsTrue(TAtlasLibraryUnits.IsLibrary('winapi.windows'));
-  Assert.IsFalse(TAtlasLibraryUnits.IsLibrary('Atlas.Core.Tracker.MyIssues'));
+  Assert.IsFalse(TAtlasLibraryUnits.IsLibrary('Atlas.IDE.Tracker.Issues.MyIssues'));
   Assert.IsFalse(TAtlasLibraryUnits.IsLibrary('SystemTools'));
 end;
 

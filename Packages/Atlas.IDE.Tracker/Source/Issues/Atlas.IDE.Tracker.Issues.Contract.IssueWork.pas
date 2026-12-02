@@ -1,0 +1,23 @@
+﻿unit Atlas.IDE.Tracker.Issues.Contract.IssueWork;
+
+// Arbeitsstand je Issue (#2052): was der Vertrag Atlas.IDE.Base.Foundation.IssueWork vom Tracker braucht.
+// Umgesetzt in Atlas.IDE.Tracker.Issues.IssueWorkStatus, für Base erfüllt von
+// Atlas.IDE.Tracker.Adapters.IssueWork.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.IssueWork;
+
+type
+  IAtlasTrackerIssueWork = interface
+    ['{B240D9B0-60FC-4289-9596-2402D3D60CF0}']
+    /// <summary>Aktives Issue des Projekts bzw. der Projektgruppe AProject; False ohne.</summary>
+    function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
+    /// <summary>Zustand der Issues AKeys im Tracker von AProject, in derselben Reihenfolge.</summary>
+    function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+  end;
+
+implementation
+
+end.

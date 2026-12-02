@@ -1,0 +1,45 @@
+﻿unit Atlas.IDE.Tracker.Adapters.IssueWork;
+
+// Arbeitsstand je Issue (#2052), Rolle Adapters: TAtlasIssueWorkSourceAdapter erfüllt IAtlasIssueWorkSource aus
+// Atlas.IDE.Base.Foundation.IssueWork (Willkommensseite und Tracker kennen sich nicht) und reicht an
+// IAtlasTrackerIssueWork (Atlas.IDE.Tracker.Issues.Contract.IssueWork) weiter. Anlegen nur in der Shell des
+// Moduls. Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.Tracker.Issues.Contract.IssueWork;
+
+type
+  TAtlasIssueWorkSourceAdapter = class(TInterfacedObject, IAtlasIssueWorkSource)
+  private
+    FWork: IAtlasTrackerIssueWork;
+  public
+    constructor Create(const AWork: IAtlasTrackerIssueWork);
+    function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
+    function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+  end;
+
+implementation
+
+{ TAtlasIssueWorkSourceAdapter }
+
+constructor TAtlasIssueWorkSourceAdapter.Create(const AWork: IAtlasTrackerIssueWork);
+begin
+  inherited Create;
+  FWork := AWork;
+end;
+
+function TAtlasIssueWorkSourceAdapter.ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
+begin
+  Result := FWork.ActiveIssue(AProject, AIssue);
+end;
+
+function TAtlasIssueWorkSourceAdapter.Statuses(const AProject: string;
+  const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+begin
+  Result := FWork.Statuses(AProject, AKeys);
+end;
+
+end.
