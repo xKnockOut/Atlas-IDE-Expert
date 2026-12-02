@@ -36,6 +36,8 @@ type
     procedure Refresh;
     class procedure Applied; static;
     class function AskTarget(const AItem: TAtlasQuickToggleItem; out ATarget: TAtlasToggleTarget): Boolean; static;
+    /// <summary>Schalter AToggles mit Zustand (liest atlas.json des aktiven Projekts).</summary>
+    class function ItemsOf(const AToggles: TArray<TAtlasQuickToggle>): TArray<TAtlasQuickToggleItem>; static;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -46,8 +48,12 @@ type
     class procedure SwitchItem(const AItem: TAtlasQuickToggleItem); static;
     /// <summary>„Alles aus für diese Sitzung“ bzw. wieder an.</summary>
     class procedure ToggleAllOff; static;
-    /// <summary>Wirksamer Zustand von AKey wie im Fenster (Sitzung, Projekt, gespeichert).</summary>
-    class function Checked(const AKey: string): Boolean; static;
+    /// <summary>Wirksamer Zustand von AKey wie im Fenster (Sitzung, Projekt, gespeichert); ermittelt nur diesen
+    /// Schalter. Für mehrere Schalter einmal Items holen und Checked(AItems, AKey) fragen.</summary>
+    class function Checked(const AKey: string): Boolean; overload; static;
+    /// <summary>Zustand von AKey in AItems (aus Items).</summary>
+    class function Checked(const AItems: TArray<TAtlasQuickToggleItem>; const AKey: string): Boolean; overload;
+      static;
     /// <summary>Tastenkürzel nach den Einstellungen (neu) belegen (#494).</summary>
     procedure Rebind;
     /// <summary>Fenster mit der linken unteren Ecke an AAnchor öffnen; offen: schließen.</summary>
@@ -176,6 +182,12 @@ begin
 end;
 
 class function TAtlasIdeQuickToggles.Items: TArray<TAtlasQuickToggleItem>;
+begin
+  Result := ItemsOf(TAtlasIdeSettings.QuickToggles);
+end;
+
+class function TAtlasIdeQuickToggles.ItemsOf(const AToggles: TArray<TAtlasQuickToggle>):
+  TArray<TAtlasQuickToggleItem>;
 var
   mProject: TJSONObject;
 begin
@@ -194,7 +206,7 @@ begin
         mProject := nil;
       end;
     end;
-    Result := TAtlasQuickToggles.Items(TAtlasIdeSettings.QuickToggles, TAtlasIdeSettings.Stored,
+    Result := TAtlasQuickToggles.Items(AToggles, TAtlasIdeSettings.Stored,
       TAtlasIdeSettings.Session, mProject);
   finally
     mProject.Free;
@@ -268,16 +280,19 @@ end;
 
 class function TAtlasIdeQuickToggles.Checked(const AKey: string): Boolean;
 var
-  mItem: TAtlasQuickToggleItem;
+  mToggle: TAtlasQuickToggle;
 begin
-  for mItem in Items do
+  // Nur dieser Schalter: Items rechnet alle aus und liest dafür sämtliche Einstellungen (Palette je Zeile).
+  if not TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) then
   begin
-    if SameText(mItem.Toggle.Key, AKey) then
-    begin
-      Exit(mItem.Checked);
-    end;
+    Exit(False);
   end;
-  Result := False;
+  Result := Checked(ItemsOf(TArray<TAtlasQuickToggle>.Create(mToggle)), AKey);
+end;
+
+class function TAtlasIdeQuickToggles.Checked(const AItems: TArray<TAtlasQuickToggleItem>; const AKey: string): Boolean;
+begin
+  Result := TAtlasQuickToggles.Checked(AItems, AKey);
 end;
 
 procedure TAtlasIdeQuickToggles.Rebind;
