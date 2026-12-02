@@ -25,7 +25,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.Completion.Editor,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.Commands.Editor,
+  Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Editor.Signature.Contract,
@@ -267,6 +269,12 @@ begin
     procedure(const AActions: TArray<TLspCodeAction>)
     begin
       TAtlasIdeEditorCommands.OfferActions(AActions);
+    end;
+  // Code Lens zur Testunit (#189).
+  Result.NewTestUnitLens :=
+    function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
+    begin
+      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun);
     end;
 end;
 

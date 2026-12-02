@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Editor.TestUnitLens,
+  Atlas.IDE.Editor.TestUnitLens.Hosting.Lens,
   Atlas.IDE.Editor.Hover.Hosting.Editor,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Workbench.Access,

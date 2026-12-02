@@ -11,12 +11,18 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
+  /// <summary>Legt die Code Lens zur Testunit an (#189); ASession liefert die laufende Sitzung, ARun schickt
+  /// Befehle an den Server. Der Aufrufer gibt das Objekt frei.</summary>
+  TAtlasTestUnitLensFactory = reference to function(const ASession: TFunc<TLspSession>;
+    const ARun: TAtlasLensCommandProc): TObject;
+
   /// <summary>Ein Editor-Feature, das die Komposition angelegt hat (Hover, Parameter-Hint, Inlay-Hints): nur seine
   /// Handgriffe, nicht die Klasse. Release = nil heißt: nicht angelegt.</summary>
   TAtlasEditorFeaturePart = record
@@ -45,6 +51,8 @@ type
     OfferActions: TAtlasOfferActionsProc;
     /// <summary>Überladung aus dem Detailpanel für den nächsten Parameter-Hint merken (#425).</summary>
     PreferOverload: TProc<string, Integer>;
+    /// <summary>Code Lens zur Testunit (#189).</summary>
+    NewTestUnitLens: TAtlasTestUnitLensFactory;
   end;
 
   /// <summary>Besitzt die Editor-Features einer Sitzung; Destroy gibt sie in der Reihenfolge frei, die der Abbau
@@ -57,7 +65,7 @@ type
     FSignature: TAtlasEditorFeaturePart;
     FHover: TAtlasEditorFeaturePart;
     FInlayHints: TAtlasEditorFeaturePart;
-    FTestUnitLens: TAtlasEditorTestUnitLens;
+    FTestUnitLens: TObject;
     procedure CreateLenses;
     function NewCompletion: TAtlasEditorCompletion;
     function CompletionOpen: TFunc<Boolean>;
@@ -89,9 +97,6 @@ type
   end;
 
 implementation
-
-uses
-  Atlas.Plugin.Lsp.Session;
 
 /// <summary>Feature freigeben, wenn es angelegt ist.</summary>
 procedure ReleasePart(var APart: TAtlasEditorFeaturePart);
@@ -146,7 +151,7 @@ begin
   // Startet keinen Server: Inlay-Hints kommen erst, wenn er ohnehin läuft.
   FInlayHints := FFactories.NewInlayHints(FHooks);
   // Code Lens zur Testunit (#189); startet ebenfalls keinen Server.
-  FTestUnitLens := TAtlasEditorTestUnitLens.Create(
+  FTestUnitLens := FFactories.NewTestUnitLens(
     function: TLspSession
     begin
       Result := mReady();
