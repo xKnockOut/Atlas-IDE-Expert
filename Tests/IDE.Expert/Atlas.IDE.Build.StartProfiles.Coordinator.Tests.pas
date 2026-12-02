@@ -29,7 +29,6 @@ type
     /// <summary>Projekt, Debugger, Start und Auswahl der Fälschung.</summary>
     procedure AddProjects(var AHost: TAtlasStartProfileHost);
     procedure AddRun(var AHost: TAtlasStartProfileHost);
-    procedure RemoveFolder;
   public
     [Setup]
     procedure Setup;
@@ -60,7 +59,8 @@ uses
   System.IOUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Build.StartProfiles.Picker;
+  Atlas.IDE.Build.StartProfiles.Picker,
+  Atlas.Tests.TempFolder;
 
 const
   cProject = 'C:\Repo\App\App.dproj';
@@ -82,27 +82,11 @@ end;
 
 procedure TAtlasStartProfileCoordinatorTests.TearDown;
 begin
-  RemoveFolder;
-  FFolder := '';
+  TTestTempFolder.Remove(FFolder);
   FOptions := Default(TAtlasStartOptions);
   FSaid := nil;
   FPicked := nil;
   FStatus := '';
-end;
-
-procedure TAtlasStartProfileCoordinatorTests.RemoveFolder;
-var
-  mFile: string;
-begin
-  if not DirectoryExists(FFolder) then
-  begin
-    Exit;
-  end;
-  for mFile in TDirectory.GetFiles(FFolder) do
-  begin
-    System.SysUtils.DeleteFile(mFile);
-  end;
-  RemoveDir(FFolder);
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.AddAccess(var AHost: TAtlasStartProfileHost);

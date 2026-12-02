@@ -24,7 +24,6 @@ type
     FOptions: TAtlasStartOptions;
     FWrites: Integer;
     function NewFlow: TAtlasStartProfileFlow;
-    procedure RemoveFolder;
   public
     [Setup]
     procedure Setup;
@@ -56,7 +55,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Build.StartProfiles.Picker;
+  Atlas.IDE.Build.StartProfiles.Picker,
+  Atlas.Tests.TempFolder;
 
 const
   cProject = 'C:\Repo\App\App.dproj';
@@ -77,25 +77,9 @@ end;
 
 procedure TAtlasStartProfileFlowTests.TearDown;
 begin
-  RemoveFolder;
-  FFolder := '';
+  TTestTempFolder.Remove(FFolder);
   FTeamText := '';
   FOptions := Default(TAtlasStartOptions);
-end;
-
-procedure TAtlasStartProfileFlowTests.RemoveFolder;
-var
-  mFile: string;
-begin
-  if not DirectoryExists(FFolder) then
-  begin
-    Exit;
-  end;
-  for mFile in TDirectory.GetFiles(FFolder) do
-  begin
-    System.SysUtils.DeleteFile(mFile);
-  end;
-  RemoveDir(FFolder);
 end;
 
 function TAtlasStartProfileFlowTests.NewFlow: TAtlasStartProfileFlow;
