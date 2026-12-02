@@ -13,13 +13,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.IssueContext;
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 type
-  /// <summary>Ende einer Kurzabfrage (#1265); im Hauptthread.</summary>
-  TAtlasIssueLookupDone = reference to procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails;
-    AError: TAtlasCiFetchError);
-
   TAtlasIdeIssueLookups = class
   public const
     /// <summary>So lange gilt ein Stand im Zwischenspeicher für den Hover als frisch (keine neue Abfrage).</summary>
@@ -46,6 +43,18 @@ type
     procedure Lookup(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasIssueLookupDone);
     /// <summary>Rückrufe des Editors nicht mehr aufrufen (Anhalten).</summary>
     procedure Clear;
+  end;
+
+  /// <summary>Kurzabfrage für den Editor (IAtlasIssueLookups) über ALookups; besitzt sie nicht. Nur so lange halten,
+  /// wie ALookups lebt (die Shell legt sie je Aufruf an).</summary>
+  TAtlasIssueLookupsAccess = class(TInterfacedObject, IAtlasIssueLookups)
+  private
+    FLookups: TAtlasIdeIssueLookups;
+  public
+    constructor Create(ALookups: TAtlasIdeIssueLookups);
+    function Peek(const ATarget: TAtlasTrackerTarget; const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
+    function Fresh(const ADetails: TAtlasTrackerDetails): Boolean;
+    procedure Lookup(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasIssueLookupDone);
   end;
 
 implementation
@@ -263,6 +272,31 @@ end;
 procedure TAtlasIdeIssueLookups.Clear;
 begin
   FLookups.Clear;
+end;
+
+{ TAtlasIssueLookupsAccess }
+
+constructor TAtlasIssueLookupsAccess.Create(ALookups: TAtlasIdeIssueLookups);
+begin
+  inherited Create;
+  FLookups := ALookups;
+end;
+
+function TAtlasIssueLookupsAccess.Peek(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  out ADetails: TAtlasTrackerDetails): Boolean;
+begin
+  Result := FLookups.Peek(ATarget, AKey, ADetails);
+end;
+
+function TAtlasIssueLookupsAccess.Fresh(const ADetails: TAtlasTrackerDetails): Boolean;
+begin
+  Result := TAtlasIdeIssueLookups.Fresh(ADetails);
+end;
+
+procedure TAtlasIssueLookupsAccess.Lookup(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const ADone: TAtlasIssueLookupDone);
+begin
+  FLookups.Lookup(ATarget, AKey, ADone);
 end;
 
 end.

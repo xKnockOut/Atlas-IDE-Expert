@@ -55,11 +55,13 @@ uses
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CodeLinks,
-  Atlas.IDE.Tracker.Issues.BlameLinks;
+  Atlas.IDE.Tracker.Issues.BlameLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 function YouTrack: TAtlasIssueKeyPattern;
 begin
-  Result := TAtlasIssueKeyPattern.ForTarget(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack,
+  Result := TAtlasCodeLinks.PatternFor(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack,
     'https://firma.youtrack.cloud', 'ATL', ''));
 end;
 

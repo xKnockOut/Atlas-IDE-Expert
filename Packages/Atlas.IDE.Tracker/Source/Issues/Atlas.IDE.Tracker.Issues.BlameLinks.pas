@@ -24,40 +24,16 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks;
+  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 type
-  /// <summary>Issue mit den Commits, die einen Bereich geändert haben.</summary>
-  TAtlasBlameIssue = record
-    /// <summary>Erste Fundstelle der Kennung (Key, IssueKey, IssueTarget).</summary>
-    Match: TAtlasIssueKeyMatch;
-    /// <summary>Indizes in TAtlasBlameIssueList.Commits, neueste zuerst.</summary>
-    Commits: TArray<Integer>;
-    /// <summary>Zeit des neuesten Commits (UTC).</summary>
-    LastDate: TDateTime;
-  end;
-
-  TAtlasBlameIssueList = record
-    /// <summary>Alle Commits des Bereichs, neueste zuerst.</summary>
-    Commits: TArray<TAtlasVcsLineCommit>;
-    Issues: TArray<TAtlasBlameIssue>;
-    /// <summary>Commits ohne Kennung.</summary>
-    Unlinked: Integer;
-  end;
 
 {$SCOPEDENUMS ON}
-  /// <summary>Ergebnis von History: gelesen, Datei nicht im Repository, git bzw. svn gescheitert.</summary>
-  TAtlasBlameHistoryOutcome = (Ok, NotCommitted, Failed);
 {$SCOPEDENUMS OFF}
-
-  TAtlasBlameHistory = record
-    Outcome: TAtlasBlameHistoryOutcome;
-    /// <summary>Grund bei Failed.</summary>
-    VcsOutcome: TAtlasVcsOutcome;
-    /// <summary>Commits des Bereichs, neueste zuerst; leer, wenn der Bereich noch nicht übernommen ist.</summary>
-    Commits: TArray<TAtlasVcsLineCommit>;
-  end;
 
   TAtlasBlameLinks = class
   public
@@ -89,6 +65,33 @@ type
     class function Subject(const AMessage: string): string; static;
   end;
 
+  /// <summary>Regeln der Zeilenhistorie für den Editor (IAtlasBlameRules) über TAtlasBlameLinks und
+  /// TAtlasBlamePlan; ohne Zustand.</summary>
+  TAtlasBlameRules = class(TInterfacedObject, IAtlasBlameRules)
+  public
+    function Keys(const APattern: TAtlasIssueKeyPattern; const AMessage: string): TArray<TAtlasIssueKeyMatch>;
+    function CaptionSuffix(const AKeys: TArray<TAtlasIssueKeyMatch>): string;
+    function Group(const APattern: TAtlasIssueKeyPattern; const ACommits: TArray<TAtlasVcsLineCommit>):
+      TAtlasBlameIssueList;
+    function Scope(const AText: string; ALine: Integer; out AFirst, ALast: Integer; out AName: string): Boolean;
+    function History(const AVcs: IAtlasVersionControl; const AFileName: string; const ABuffer: TArray<string>;
+      AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory;
+    function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+    function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
+    function Subject(const AMessage: string): string;
+    function StateKey(const APatternKey, AKey: string): string;
+    function CountKey(const AFileName: string; AFirst, ALast: Integer; const AName, AMarker,
+      APatternKey: string): string;
+    function LookupState(ASucceeded: Boolean; AError: TAtlasCiFetchError): TAtlasBlameKeyState;
+    function ShownState(AKnown: Boolean; AState: TAtlasBlameKeyState; ACached: Boolean): TAtlasBlameKeyState;
+    function ShownError(AShown: TAtlasBlameKeyState; AError: TAtlasCiFetchError): TAtlasCiFetchError;
+    function MenuTag(AKey, ACommand: Integer): Integer;
+    function MenuCommand(ATag: Integer): Integer;
+    function MenuKey(ATag: Integer): Integer;
+    function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+    function ClickCommand(AShift: Boolean): Integer;
+  end;
+
 implementation
 
 uses
@@ -97,7 +100,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.IDE.Tracker.Issues.BlamePlan;
 
 const
   /// <summary>Kurzform einer Git-Revision wie `git log --oneline`.</summary>
@@ -372,6 +376,104 @@ begin
     end;
   end;
   Result := '';
+end;
+
+{ TAtlasBlameRules }
+
+function TAtlasBlameRules.Keys(const APattern: TAtlasIssueKeyPattern; const AMessage: string):
+  TArray<TAtlasIssueKeyMatch>;
+begin
+  Result := TAtlasBlameLinks.Keys(APattern, AMessage);
+end;
+
+function TAtlasBlameRules.CaptionSuffix(const AKeys: TArray<TAtlasIssueKeyMatch>): string;
+begin
+  Result := TAtlasBlameLinks.CaptionSuffix(AKeys);
+end;
+
+function TAtlasBlameRules.Group(const APattern: TAtlasIssueKeyPattern; const ACommits: TArray<TAtlasVcsLineCommit>):
+  TAtlasBlameIssueList;
+begin
+  Result := TAtlasBlameLinks.Group(APattern, ACommits);
+end;
+
+function TAtlasBlameRules.Scope(const AText: string; ALine: Integer; out AFirst, ALast: Integer;
+  out AName: string): Boolean;
+begin
+  Result := TAtlasBlameLinks.Scope(AText, ALine, AFirst, ALast, AName);
+end;
+
+function TAtlasBlameRules.History(const AVcs: IAtlasVersionControl; const AFileName: string;
+  const ABuffer: TArray<string>; AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory;
+begin
+  Result := TAtlasBlameLinks.History(AVcs, AFileName, ABuffer, AFirst, ALast, AMaxRevisions);
+end;
+
+function TAtlasBlameRules.BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+begin
+  Result := TAtlasBlameLinks.BlameRevisions(ALines);
+end;
+
+function TAtlasBlameRules.ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
+begin
+  Result := TAtlasBlameLinks.ShortRevision(AKind, ARevision);
+end;
+
+function TAtlasBlameRules.Subject(const AMessage: string): string;
+begin
+  Result := TAtlasBlameLinks.Subject(AMessage);
+end;
+
+function TAtlasBlameRules.StateKey(const APatternKey, AKey: string): string;
+begin
+  Result := TAtlasBlamePlan.StateKey(APatternKey, AKey);
+end;
+
+function TAtlasBlameRules.CountKey(const AFileName: string; AFirst, ALast: Integer; const AName, AMarker,
+  APatternKey: string): string;
+begin
+  Result := TAtlasBlamePlan.CountKey(AFileName, AFirst, ALast, AName, AMarker, APatternKey);
+end;
+
+function TAtlasBlameRules.LookupState(ASucceeded: Boolean; AError: TAtlasCiFetchError): TAtlasBlameKeyState;
+begin
+  Result := TAtlasBlamePlan.LookupState(ASucceeded, AError);
+end;
+
+function TAtlasBlameRules.ShownState(AKnown: Boolean; AState: TAtlasBlameKeyState; ACached: Boolean):
+  TAtlasBlameKeyState;
+begin
+  Result := TAtlasBlamePlan.ShownState(AKnown, AState, ACached);
+end;
+
+function TAtlasBlameRules.ShownError(AShown: TAtlasBlameKeyState; AError: TAtlasCiFetchError): TAtlasCiFetchError;
+begin
+  Result := TAtlasBlamePlan.ShownError(AShown, AError);
+end;
+
+function TAtlasBlameRules.MenuTag(AKey, ACommand: Integer): Integer;
+begin
+  Result := TAtlasBlamePlan.MenuTag(AKey, ACommand);
+end;
+
+function TAtlasBlameRules.MenuCommand(ATag: Integer): Integer;
+begin
+  Result := TAtlasBlamePlan.MenuCommand(ATag);
+end;
+
+function TAtlasBlameRules.MenuKey(ATag: Integer): Integer;
+begin
+  Result := TAtlasBlamePlan.MenuKey(ATag);
+end;
+
+function TAtlasBlameRules.Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+begin
+  Result := TAtlasBlamePlan.Catches(ALeft, ARight, ACtrl, AShift);
+end;
+
+function TAtlasBlameRules.ClickCommand(AShift: Boolean): Integer;
+begin
+  Result := TAtlasBlamePlan.ClickCommand(AShift);
 end;
 
 end.

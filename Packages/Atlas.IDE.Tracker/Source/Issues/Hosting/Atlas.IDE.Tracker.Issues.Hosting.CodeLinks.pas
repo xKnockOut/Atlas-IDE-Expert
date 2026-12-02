@@ -4,8 +4,8 @@
 // Kommentaren (und in Literalen, die mit dem Commit-Präfix beginnen) werden
 // gepunktet unterstrichen; Überfahren zeigt eine Kurzvorschau, Strg+Klick die
 // Issue-Vorschau (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein
-// eigenes Menü. Was eine Kennung ist, rechnet Atlas.IDE.Tracker.Issues.CodeLinks
-// aus; hier bleiben Zeitgeber, Zeichnen, Maus und Menü.
+// eigenes Menü. Was eine Kennung ist, rechnet die Erkennung (IAtlasCodeLinkRules,
+// von der Shell gesetzt); hier bleiben Zeitgeber, Zeichnen, Maus und Menü.
 // - Muster aus dem Tracker des aktiven Projekts (Haken Target, in der
 //   Komposition TAtlasIdeIssueCommands.CodeTarget: .atlas, sonst die Zuordnung
 //   #1261). Ohne Tracker keine Erkennung.
@@ -41,8 +41,8 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
 
 type
@@ -56,8 +56,14 @@ type
     Target: TAtlasCodeLinksTargetHook;
     /// <summary>issues.commitPattern.</summary>
     CommitPattern: TFunc<string>;
-    /// <summary>Vorschau-Steuerung (Zwischenspeicher, Kurzabfrage); nil ohne.</summary>
-    Preview: TFunc<TAtlasIdeIssuePreview>;
+    /// <summary>Erkennung der Kennungen; nil = keine Erkennung.</summary>
+    Rules: IAtlasCodeLinkRules;
+    /// <summary>Auswertung der Zeilenhistorie; nil = keine Issues in der Zeilenhistorie.</summary>
+    BlameRules: IAtlasBlameRules;
+    /// <summary>Kurzabfrage (Zwischenspeicher der Vorschau, Abfrage im Hintergrund); liefert nil ohne.</summary>
+    Lookups: TFunc<IAtlasIssueLookups>;
+    /// <summary>issues.preview an: Strg+Klick öffnet die Vorschau (sonst den Browser).</summary>
+    PreviewActive: TFunc<Boolean>;
     /// <summary>Vorschau bzw. Browser (issues.preview).</summary>
     Show: TAtlasCodeLinksIssueHook;
     Browse: TAtlasCodeLinksIssueHook;
@@ -136,7 +142,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.CodeLinkPlan,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
@@ -175,7 +180,7 @@ begin
   FInstance := Self;
   FMatches := TDictionary<Integer, TArray<TAtlasIssueKeyMatch>>.Create;
   FHits := TDictionary<Integer, TArray<TAtlasCodeLinkHit>>.Create;
-  FHover := TAtlasCodeLinkHover.Create(AHooks.Preview);
+  FHover := TAtlasCodeLinkHover.Create(AHooks.Lookups, AHooks.PreviewActive);
   FMenu := TPopupMenu.Create(nil);
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
@@ -238,7 +243,8 @@ function TAtlasIdeCodeLinks.Active: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  Result := (FIndex >= 0) and Assigned(FHooks.Target) and not TAtlasGuard.Disabled(TAtlasFeature.IssueLinks);
+  Result := (FIndex >= 0) and Assigned(FHooks.Target) and (FHooks.Rules <> nil) and
+    not TAtlasGuard.Disabled(TAtlasFeature.IssueLinks);
   if not Result then
   begin
     Exit;
@@ -285,7 +291,7 @@ begin
   begin
     Result := TAtlasEditorBuffer.ActiveView;
   end;
-  if (Result <> nil) and ((Result.Buffer = nil) or not TAtlasCodeLinkPlan.IsPascal(Result.Buffer.FileName)) then
+  if (Result <> nil) and ((Result.Buffer = nil) or not AOwner.FHooks.Rules.IsPascal(Result.Buffer.FileName)) then
   begin
     Result := nil;
   end;
@@ -314,9 +320,9 @@ begin
   begin
     mCommit := FHooks.CommitPattern();
   end;
-  mKey := TAtlasCodeLinkPlan.PatternKey(mTarget, mCommit);
+  mKey := FHooks.Rules.PatternKey(mTarget, mCommit);
   mSnapshot := TAtlasEditorSnapshots.Get(mView);
-  if TAtlasCodeLinkPlan.Unchanged(mSnapshot.Version, mSnapshot.FileName, mKey, FState.Version, FState.FileName,
+  if FHooks.Rules.Unchanged(mSnapshot.Version, mSnapshot.FileName, mKey, FState.Version, FState.FileName,
     FState.PatternKey) then
   begin
     Exit;
@@ -327,10 +333,10 @@ begin
   FState.Version := mSnapshot.Version;
   FState.PatternKey := mKey;
   FState.Target := mTarget;
-  FState.Pattern := TAtlasIssueKeyPattern.ForTarget(mTarget);
+  FState.Pattern := FHooks.Rules.PatternFor(mTarget);
   FState.Commit := mCommit;
   FState.Lines := TTextLines.SplitLines(mSnapshot.Text);
-  FState.States := TAtlasCodeLinks.States(FState.Lines);
+  FState.States := FHooks.Rules.States(FState.Lines);
   FState.TabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   FMatches.Clear;
   FHits.Clear;
@@ -343,7 +349,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasCodeLinks.LineMatches(FState.Pattern, FState.Lines[ALine], FState.States[ALine], FState.Commit);
+  Result := FHooks.Rules.LineMatches(FState.Pattern, FState.Lines[ALine], FState.States[ALine], FState.Commit);
   FMatches.Add(ALine, Result);
 end;
 
@@ -361,7 +367,7 @@ begin
   mLineState := AContext.LineState;
   if mLineState <> nil then
   begin
-    Result := TAtlasCodeLinkPlan.PaintedLine(AContext.LogicalLineNum, mLineState.Text, AOwner.FState.Lines);
+    Result := AOwner.FHooks.Rules.PaintedLine(AContext.LogicalLineNum, mLineState.Text, AOwner.FState.Lines);
   end;
 end;
 
@@ -481,19 +487,19 @@ var
 begin
   mTarget := AHit.Match.IssueTarget(FState.Target);
   case ACommand of
-    TAtlasCodeLinkPlan.cMenuShow:
+    cAtlasCodeLinkShow:
       if Assigned(FHooks.Show) then
       begin
         FHooks.Show(mTarget, AHit.Match.IssueKey);
       end;
-    TAtlasCodeLinkPlan.cMenuBrowse:
+    cAtlasCodeLinkBrowse:
       if Assigned(FHooks.Browse) then
       begin
         FHooks.Browse(mTarget, AHit.Match.IssueKey);
       end;
-    TAtlasCodeLinkPlan.cMenuCopy:
+    cAtlasCodeLinkCopy:
       Clipboard.AsText := AHit.Match.Key;
-    TAtlasCodeLinkPlan.cMenuStart:
+    cAtlasCodeLinkStart:
       if CanStart(FHooks) then
       begin
         FHooks.Start(mTarget, AHit.Match.IssueKey);
@@ -560,10 +566,10 @@ begin
 end;
 
 /// <summary>Strg+Klick oder Rechtsklick ohne Umschalt (Umschalt+Rechtsklick: Kontextmenü der IDE)?</summary>
-function IsLinkClick(const AMsg: TMsg): Boolean;
+function IsLinkClick(AOwner: TAtlasIdeCodeLinks; const AMsg: TMsg): Boolean;
 begin
-  Result := TAtlasCodeLinkPlan.Catches(AMsg.message = WM_LBUTTONDOWN, AMsg.message = WM_RBUTTONDOWN,
-    (AMsg.wParam and MK_CONTROL) <> 0, (AMsg.wParam and MK_SHIFT) <> 0);
+  Result := (AOwner.FHooks.Rules <> nil) and AOwner.FHooks.Rules.Catches(AMsg.message = WM_LBUTTONDOWN,
+    AMsg.message = WM_RBUTTONDOWN, (AMsg.wParam and MK_CONTROL) <> 0, (AMsg.wParam and MK_SHIFT) <> 0);
 end;
 
 /// <summary>Klick auf eine Kennung: Strg+Klick öffnet Vorschau bzw. Browser (Strg+Umschalt+Klick: Browser; die
@@ -588,7 +594,7 @@ begin
   else
   begin
     AOwner.FSwallowUp := WM_LBUTTONUP;
-    QueueAct(mHit, TAtlasCodeLinkPlan.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0), AOwner.FSerialOf);
+    QueueAct(mHit, AOwner.FHooks.Rules.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0), AOwner.FSerialOf);
   end;
 end;
 
@@ -599,7 +605,7 @@ begin
     begin
       SwallowUp(Self, Msg, Handled);
     end
-    else if IsLinkClick(Msg) then
+    else if IsLinkClick(Self, Msg) then
     begin
       LinkClick(Self, Msg, Handled);
     end;
@@ -613,14 +619,14 @@ procedure TAtlasIdeCodeLinks.ShowMenu(const AHit: TAtlasCodeLinkHit; const APoin
 begin
   FMenu.Items.Clear;
   FMenuHit := AHit;
-  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueLinkMenuShow), TAtlasCodeLinkPlan.cMenuShow,
+  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueLinkMenuShow), cAtlasCodeLinkShow,
     MenuClick).Default := True;
-  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewBrowse), TAtlasCodeLinkPlan.cMenuBrowse,
+  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewBrowse), cAtlasCodeLinkBrowse,
     MenuClick);
-  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCopyKey), TAtlasCodeLinkPlan.cMenuCopy,
+  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCopyKey), cAtlasCodeLinkCopy,
     MenuClick);
   TAtlasMenus.Add(FMenu, '-', 0, nil);
-  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStart), TAtlasCodeLinkPlan.cMenuStart,
+  TAtlasMenus.Add(FMenu, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStart), cAtlasCodeLinkStart,
     MenuClick).Enabled := CanStart(FHooks);
   FMenu.Popup(APoint.X, APoint.Y);
 end;

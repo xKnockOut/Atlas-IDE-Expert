@@ -37,8 +37,8 @@ uses
   Vcl.Menus,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.BlamePlan,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
@@ -85,8 +85,9 @@ type
     procedure ShowMenu(const ACommit: TAtlasBlameCommit; const APoint: TPoint);
     procedure MenuClick(Sender: TObject);
     function AddMenuItem(AParent: TMenuItem; const ACaption: string; ATag: Integer): TMenuItem;
-    class function MessageMatches(const APattern: TAtlasIssueKeyPattern;
-      const ACommit: TAtlasBlameCommit): TArray<TAtlasIssueKeyMatch>; static;
+    /// <summary>Kennungen der Nachricht von ACommit; nur mit Muster (PatternOf, also mit Regeln).</summary>
+    function MessageMatches(const APattern: TAtlasIssueKeyPattern;
+      const ACommit: TAtlasBlameCommit): TArray<TAtlasIssueKeyMatch>;
   public
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>
     constructor Create(const AHooks: TAtlasCodeLinksHooks);
@@ -103,9 +104,7 @@ implementation
 
 uses
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -113,7 +112,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Core.LineChanges,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.Vcl.Controls.Menus;
 
 const
@@ -131,11 +129,12 @@ type
     Max: Integer;
     Serial: Integer;
     Vcs: IAtlasVersionControl;
+    Rules: IAtlasBlameRules;
     Pattern: TAtlasIssueKeyPattern;
   end;
 
 /// <summary>Messages-Haken der Zeilenhistorie (Hintergrund): ganze Nachrichten zu den Revisionen aus blame.</summary>
-function LoadMessages(const AVcs: IAtlasVersionControl; const AFileName: string;
+function LoadMessages(const ARules: IAtlasBlameRules; const AVcs: IAtlasVersionControl; const AFileName: string;
   const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>;
 var
   mHistory: IAtlasVcsLineHistory;
@@ -146,7 +145,7 @@ begin
     Exit;
   end;
   // Gescheitert: Die Randanzeige bleibt wie bisher (Betreff aus blame).
-  if mHistory.Messages(AFileName, TAtlasBlameLinks.BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
+  if mHistory.Messages(AFileName, ARules.BlameRevisions(ALines), Result) <> TAtlasVcsOutcome.Ok then
   begin
     Result := nil;
   end;
@@ -232,7 +231,7 @@ begin
   end;
   if Length(mMatches) > 0 then
   begin
-    AText := TrimRight(AText) + #10#10 + TAtlasIssueTip.BlameFooter(TAtlasIdeIssuePreview.Active);
+    AText := TrimRight(AText) + #10#10 + TAtlasIssueTip.BlameFooter(TAtlasIdeBlameScope.PreviewActive(FHooks));
   end;
   mCount := ScopeCount(ACommit.FileName, ACommit.Line, mMethod);
   ALinks := ALinks + [TAtlasIssueTip.ScopeLink(mMethod, mCount)];
@@ -252,7 +251,7 @@ begin
   mMatches := MessageMatches(mPattern, ACommit);
   if (AIndex >= 0) and (AIndex < Length(mMatches)) then
   begin
-    Act(ACommit, TAtlasBlamePlan.cMenuShow, AIndex);
+    Act(ACommit, cAtlasBlameShow, AIndex);
   end
   else
   begin
@@ -267,7 +266,7 @@ var
   mMatches: TArray<TAtlasIssueKeyMatch>;
   mMatch: TAtlasIssueKeyMatch;
 begin
-  if ACommand = TAtlasBlamePlan.cMenuScope then
+  if ACommand = cAtlasBlameScope then
   begin
     FScope.ShowAt(ACommit.FileName, ACommit.Line);
     Exit;
@@ -283,45 +282,45 @@ begin
   end;
   mMatch := mMatches[AKey];
   case ACommand of
-    TAtlasBlamePlan.cMenuShow:
+    cAtlasBlameShow:
       if Assigned(FHooks.Show) then
       begin
         FHooks.Show(mMatch.IssueTarget(mTarget), mMatch.IssueKey);
       end;
-    TAtlasBlamePlan.cMenuBrowse:
+    cAtlasBlameBrowse:
       if Assigned(FHooks.Browse) then
       begin
         FHooks.Browse(mMatch.IssueTarget(mTarget), mMatch.IssueKey);
       end;
-    TAtlasBlamePlan.cMenuCopy:
+    cAtlasBlameCopy:
       Clipboard.AsText := mMatch.Key;
   end;
 end;
 
 /// <summary>Schlüssel des Stands einer Kennung im Hover (Muster|Kennung).</summary>
-function StateKey(const APattern: TAtlasIssueKeyPattern; const AMatch: TAtlasIssueKeyMatch): string;
+function StateKey(const ARules: IAtlasBlameRules; const APattern: TAtlasIssueKeyPattern;
+  const AMatch: TAtlasIssueKeyMatch): string;
 begin
-  Result := TAtlasBlamePlan.StateKey(APattern.Key, AMatch.Key);
+  Result := ARules.StateKey(APattern.Key, AMatch.Key);
 end;
 
 procedure TAtlasIdeBlameLinks.Ask(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
   const AMatch: TAtlasIssueKeyMatch);
 var
-  mPreview: TAtlasIdeIssuePreview;
+  mLookups: IAtlasIssueLookups;
   mDetails: TAtlasTrackerDetails;
   mState: TKeyState;
   mKey: string;
   mSerial: Integer;
 begin
-  mPreview := TAtlasIdeBlameScope.Preview(FHooks);
-  mKey := StateKey(APattern, AMatch);
+  mLookups := TAtlasIdeBlameScope.Lookups(FHooks);
+  mKey := StateKey(FHooks.BlameRules, APattern, AMatch);
   // Einmal je Hover und Kennung; ein frischer Stand braucht keine Abfrage.
-  if (mPreview = nil) or FKeyStates.ContainsKey(mKey) then
+  if (mLookups = nil) or FKeyStates.ContainsKey(mKey) then
   begin
     Exit;
   end;
-  if mPreview.Lookups.Peek(AMatch.IssueTarget(ATarget), AMatch.IssueKey, mDetails) and
-    TAtlasIdeIssueLookups.Fresh(mDetails) then
+  if mLookups.Peek(AMatch.IssueTarget(ATarget), AMatch.IssueKey, mDetails) and mLookups.Fresh(mDetails) then
   begin
     Exit;
   end;
@@ -329,7 +328,7 @@ begin
   mState.Error := TAtlasCiFetchError.None;
   FKeyStates.Add(mKey, mState);
   mSerial := FSerialOf;
-  mPreview.Lookups.Lookup(AMatch.IssueTarget(ATarget), AMatch.IssueKey,
+  mLookups.Lookup(AMatch.IssueTarget(ATarget), AMatch.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     var
       mDone: TKeyState;
@@ -339,7 +338,7 @@ begin
         Exit;
       end;
       mDone.Error := AError;
-      mDone.State := TAtlasBlamePlan.LookupState(ASucceeded, AError);
+      mDone.State := FInstance.FHooks.BlameRules.LookupState(ASucceeded, AError);
       FInstance.FKeyStates[mKey] := mDone;
       // Kam die Antwort sofort (aus Describe heraus), baut Describe den Text selbst.
       if not FInstance.FDescribing then
@@ -352,28 +351,28 @@ end;
 function TAtlasIdeBlameLinks.KeyText(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
   const AMatch: TAtlasIssueKeyMatch): string;
 var
-  mPreview: TAtlasIdeIssuePreview;
+  mLookups: IAtlasIssueLookups;
   mDetails: TAtlasTrackerDetails;
   mState: TKeyState;
   mKnown, mCached: Boolean;
   mShown: TAtlasBlameKeyState;
 begin
-  mPreview := TAtlasIdeBlameScope.Preview(FHooks);
+  mLookups := TAtlasIdeBlameScope.Lookups(FHooks);
   mCached := False;
   mDetails := TAtlasTrackerDetails.Empty;
-  if mPreview <> nil then
+  if mLookups <> nil then
   begin
-    mCached := mPreview.Lookups.Peek(AMatch.IssueTarget(ATarget), AMatch.IssueKey, mDetails);
+    mCached := mLookups.Peek(AMatch.IssueTarget(ATarget), AMatch.IssueKey, mDetails);
   end;
-  mKnown := FKeyStates.TryGetValue(StateKey(APattern, AMatch), mState);
+  mKnown := FKeyStates.TryGetValue(StateKey(FHooks.BlameRules, APattern, AMatch), mState);
   if not mKnown then
   begin
     mState.Error := TAtlasCiFetchError.None;
   end;
   // Ohne Netz bleibt ein vorhandener Stand stehen.
-  mShown := TAtlasBlamePlan.ShownState(mKnown, mState.State, mCached);
+  mShown := FHooks.BlameRules.ShownState(mKnown, mState.State, mCached);
   Result := TAtlasIssueTip.KeyLine(AMatch.Key, cTipStates[mShown], mDetails,
-    TAtlasBlamePlan.ShownError(mShown, mState.Error));
+    FHooks.BlameRules.ShownError(mShown, mState.Error));
 end;
 
 procedure TAtlasIdeBlameLinks.ShowMenu(const ACommit: TAtlasBlameCommit; const APoint: TPoint);
@@ -405,27 +404,26 @@ begin
       mParent.OnClick := nil;
     end;
     AddMenuItem(mParent, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueLinkMenuShow),
-      TAtlasBlamePlan.MenuTag(mIndex, TAtlasBlamePlan.cMenuShow)).Default :=
+      FHooks.BlameRules.MenuTag(mIndex, cAtlasBlameShow)).Default :=
       True;
     AddMenuItem(mParent, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewBrowse),
-      TAtlasBlamePlan.MenuTag(mIndex, TAtlasBlamePlan.cMenuBrowse));
+      FHooks.BlameRules.MenuTag(mIndex, cAtlasBlameBrowse));
     AddMenuItem(mParent, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCopyKey),
-      TAtlasBlamePlan.MenuTag(mIndex, TAtlasBlamePlan.cMenuCopy));
+      FHooks.BlameRules.MenuTag(mIndex, cAtlasBlameCopy));
   end;
   if Length(mMatches) > 0 then
   begin
     AddMenuItem(FMenu.Items, '-', 0).OnClick := nil;
   end;
   mMethod := TAtlasIdeBlameScope.BufferLines(ACommit.FileName, mLines, mText) and
-    TAtlasBlameLinks.Scope(mText, ACommit.Line, mFirst, mLast, mName);
-  AddMenuItem(FMenu.Items, TAtlasIssueTip.ScopeLink(mMethod, -1), TAtlasBlamePlan.cMenuScope);
+    FHooks.BlameRules.Scope(mText, ACommit.Line, mFirst, mLast, mName);
+  AddMenuItem(FMenu.Items, TAtlasIssueTip.ScopeLink(mMethod, -1), cAtlasBlameScope);
   FMenu.Popup(APoint.X, APoint.Y);
 end;
 
-function CountKey(const AFileName: string; AFirst, ALast: Integer; const AName: string;
-  const AVcs: IAtlasVersionControl; const APattern: TAtlasIssueKeyPattern): string;
+function CountKey(const AJob: TCountJob; const AFileName, AName: string): string;
 begin
-  Result := TAtlasBlamePlan.CountKey(AFileName, AFirst, ALast, AName, AVcs.ChangeMarker, APattern.Key);
+  Result := AJob.Rules.CountKey(AFileName, AJob.First, AJob.Last, AName, AJob.Vcs.ChangeMarker, AJob.Pattern.Key);
 end;
 
 /// <summary>Gezählt (Hauptthread): Zahl merken und den Hover neu zeichnen, solange der Bereich derselbe ist.
@@ -451,7 +449,7 @@ begin
   end
   else
   begin
-    mOwner.FCount := Length(TAtlasBlameLinks.Group(AJob.Pattern, AHistory.Commits).Issues);
+    mOwner.FCount := Length(AJob.Rules.Group(AJob.Pattern, AHistory.Commits).Issues);
   end;
   TAtlasLineChangeMarks.Current.RefreshBlameTip;
 end;
@@ -467,7 +465,7 @@ begin
   Result := TAtlasIdeVcs.Run(
     procedure
     begin
-      mHistory := TAtlasBlameLinks.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);
+      mHistory := mJob.Rules.History(mJob.Vcs, mJob.FileName, mJob.Lines, mJob.First, mJob.Last, mJob.Max);
     end,
     procedure
     begin
@@ -488,13 +486,14 @@ begin
   begin
     Exit;
   end;
-  AMethod := TAtlasBlameLinks.Scope(mText, ALine, mJob.First, mJob.Last, mName);
+  mJob.Rules := FHooks.BlameRules;
+  AMethod := mJob.Rules.Scope(mText, ALine, mJob.First, mJob.Last, mName);
   mJob.Vcs := TAtlasIdeVcs.ForFolder(ExtractFileDir(AFileName));
   if (mJob.Vcs = nil) or (mJob.Vcs.Kind = TAtlasVcsKind.None) then
   begin
     Exit;
   end;
-  mJob.Key := CountKey(AFileName, mJob.First, mJob.Last, mName, mJob.Vcs, mJob.Pattern);
+  mJob.Key := CountKey(mJob, AFileName, mName);
   if mJob.Key = FCountKey then
   begin
     Result := FCount;
@@ -524,7 +523,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.BlameIssues,
     procedure
     begin
-      Act(mCommit, TAtlasBlamePlan.MenuCommand(mTag), TAtlasBlamePlan.MenuKey(mTag));
+      Act(mCommit, FHooks.BlameRules.MenuCommand(mTag), FHooks.BlameRules.MenuKey(mTag));
     end);
 end;
 
@@ -592,10 +591,10 @@ begin
 end;
 
 /// <summary>Strg+Klick oder Rechtsklick ohne Umschalt (Umschalt+Rechtsklick: Kontextmenü der IDE)?</summary>
-function IsBlameClick(const AMsg: TMsg): Boolean;
+function IsBlameClick(AOwner: TAtlasIdeBlameLinks; const AMsg: TMsg): Boolean;
 begin
-  Result := TAtlasBlamePlan.Catches(AMsg.message = WM_LBUTTONDOWN, AMsg.message = WM_RBUTTONDOWN,
-    (AMsg.wParam and MK_CONTROL) <> 0, (AMsg.wParam and MK_SHIFT) <> 0);
+  Result := (AOwner.FHooks.BlameRules <> nil) and AOwner.FHooks.BlameRules.Catches(AMsg.message = WM_LBUTTONDOWN,
+    AMsg.message = WM_RBUTTONDOWN, (AMsg.wParam and MK_CONTROL) <> 0, (AMsg.wParam and MK_SHIFT) <> 0);
 end;
 
 /// <summary>Klick auf die Randanzeige: Strg+Klick öffnet Vorschau bzw. Browser für die erste Kennung
@@ -613,7 +612,7 @@ begin
     Exit;
   end;
   // Strg+Klick nur mit Kennung; ohne Kennung bleibt der Klick beim Editor.
-  if (AMsg.message = WM_LBUTTONDOWN) and (Length(TAtlasIdeBlameLinks.MessageMatches(mPattern, mCommit)) = 0) then
+  if (AMsg.message = WM_LBUTTONDOWN) and (Length(AOwner.MessageMatches(mPattern, mCommit)) = 0) then
   begin
     Exit;
   end;
@@ -628,7 +627,7 @@ begin
   else
   begin
     AOwner.FSwallowUp := WM_LBUTTONUP;
-    mCommand := TAtlasBlamePlan.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0);
+    mCommand := AOwner.FHooks.BlameRules.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0);
     QueueAct(mCommit, mCommand, AOwner.FSerialOf);
   end;
 end;
@@ -640,7 +639,7 @@ begin
     begin
       SwallowUp(Self, Msg, Handled);
     end
-    else if IsBlameClick(Msg) then
+    else if IsBlameClick(Self, Msg) then
     begin
       BlameClick(Self, Msg, Handled);
     end;
@@ -650,17 +649,19 @@ begin
   end;
 end;
 
-class function TAtlasIdeBlameLinks.MessageMatches(const APattern: TAtlasIssueKeyPattern;
+function TAtlasIdeBlameLinks.MessageMatches(const APattern: TAtlasIssueKeyPattern;
   const ACommit: TAtlasBlameCommit): TArray<TAtlasIssueKeyMatch>;
 begin
-  Result := TAtlasBlameLinks.Keys(APattern, ACommit.Message);
+  Result := FHooks.BlameRules.Keys(APattern, ACommit.Message);
 end;
 
 function TAtlasIdeBlameLinks.LineHooks: TAtlasBlameHooks;
 var
   mSerial: Integer;
+  mRules: IAtlasBlameRules;
 begin
   mSerial := FSerialOf;
+  mRules := FHooks.BlameRules;
   Result := Default(TAtlasBlameHooks);
   Result.Wanted :=
     function: Boolean
@@ -670,7 +671,16 @@ begin
     begin
       Result := (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and FInstance.PatternOf(mTarget, mPattern);
     end;
-  Result.Messages := LoadMessages;
+  Result.Messages :=
+    function(const AVcs: IAtlasVersionControl; const AFileName: string;
+      const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>
+    begin
+      Result := nil;
+      if mRules <> nil then
+      begin
+        Result := LoadMessages(mRules, AVcs, AFileName, ALines);
+      end;
+    end;
   Result.Suffix :=
     function(AMessage: string): string
     var
@@ -680,7 +690,7 @@ begin
       Result := '';
       if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and FInstance.PatternOf(mTarget, mPattern) then
       begin
-        Result := TAtlasBlameLinks.CaptionSuffix(TAtlasBlameLinks.Keys(mPattern, AMessage));
+        Result := mRules.CaptionSuffix(mRules.Keys(mPattern, AMessage));
       end;
     end;
   Result.Describe :=

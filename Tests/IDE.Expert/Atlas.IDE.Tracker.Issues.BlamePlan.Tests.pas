@@ -31,7 +31,8 @@ implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.BlamePlan;
+  Atlas.IDE.Tracker.Issues.BlamePlan,
+  Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 function Shown(AKnown: Boolean; AState: TAtlasBlameKeyState; ACached: Boolean): Integer;
 begin

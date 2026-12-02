@@ -6,8 +6,8 @@
 //   gepunktet und liefert, wo sie stehen (TAtlasCodeLinkHit).
 // - TAtlasCodeLinkHover zeigt nach TAtlasCloseRules.cTooltipShowDelayMs die
 //   Kurzvorschau: Stand aus dem Zwischenspeicher der Vorschau (Peek), sonst
-//   „Wird geladen …“ und eine Kurzabfrage im Hintergrund (Lookup); ein Stand
-//   älter als TAtlasIdeIssueLookups.cFreshMs wird dabei aufgefrischt.
+//   „Wird geladen …“ und eine Kurzabfrage im Hintergrund (Lookup); ein nicht
+//   mehr frischer Stand (IAtlasIssueLookups.Fresh) wird dabei aufgefrischt.
 // Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.
 
 interface
@@ -19,10 +19,9 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.Vcl.Popup.TitledTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
 type
   /// <summary>Gezeichnete Kennung (Koordinaten des Editors).</summary>
@@ -54,7 +53,8 @@ type
     FInstance: TAtlasCodeLinkHover;
     FSerial: Integer;
   private
-    FPreview: TFunc<TAtlasIdeIssuePreview>;
+    FLookups: TFunc<IAtlasIssueLookups>;
+    FPreviewActive: TFunc<Boolean>;
     FSerialOf: Integer;
     FTip: TAtlasTitledTip;
     FHit: TAtlasCodeLinkHit;
@@ -63,15 +63,16 @@ type
     FScreen: TRect;
     FTipKey: string;
     FTarget: TAtlasTrackerTarget;
-    function Preview: TAtlasIdeIssuePreview;
+    function Lookups: IAtlasIssueLookups;
     procedure ShowTip;
     procedure ShowState(const AKey: string; AState: TAtlasIssueTipState; const ADetails: TAtlasTrackerDetails;
       AError: TAtlasCiFetchError);
     procedure LookedUp(const AKey: string; ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails;
       AError: TAtlasCiFetchError);
   public
-    /// <summary>APreview: Vorschau-Steuerung (Zwischenspeicher, Kurzabfrage); liefert nil ohne.</summary>
-    constructor Create(const APreview: TFunc<TAtlasIdeIssuePreview>);
+    /// <summary>ALookups: Kurzabfrage (Zwischenspeicher der Vorschau); liefert nil ohne. APreviewActive:
+    /// issues.preview an (Fußzeile des Hovers).</summary>
+    constructor Create(const ALookups: TFunc<IAtlasIssueLookups>; const APreviewActive: TFunc<Boolean>);
     destructor Destroy; override;
     /// <summary>Maus über AHit (AOn) bzw. über keiner Kennung; eine andere Kennung schließt den Tooltip.</summary>
     procedure SetHit(const AHit: TAtlasCodeLinkHit; AOn: Boolean);
@@ -99,8 +100,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Tracker.Issues.IssueLookups;
+  Atlas.ToolsApi.Theme.Style;
 
 { TAtlasCodeLinkPainter }
 
@@ -165,10 +165,12 @@ end;
 
 { TAtlasCodeLinkHover }
 
-constructor TAtlasCodeLinkHover.Create(const APreview: TFunc<TAtlasIdeIssuePreview>);
+constructor TAtlasCodeLinkHover.Create(const ALookups: TFunc<IAtlasIssueLookups>;
+  const APreviewActive: TFunc<Boolean>);
 begin
   inherited Create;
-  FPreview := APreview;
+  FLookups := ALookups;
+  FPreviewActive := APreviewActive;
   Inc(FSerial);
   FSerialOf := FSerial;
   FInstance := Self;
@@ -184,36 +186,37 @@ begin
   end;
   FreeAndNil(FTip);
   FHit := Default(TAtlasCodeLinkHit);
-  FPreview := nil;
+  FLookups := nil;
+  FPreviewActive := nil;
   FTipKey := '';
   inherited Destroy;
 end;
 
-function TAtlasCodeLinkHover.Preview: TAtlasIdeIssuePreview;
+function TAtlasCodeLinkHover.Lookups: IAtlasIssueLookups;
 begin
   Result := nil;
-  if Assigned(FPreview) then
+  if Assigned(FLookups) then
   begin
-    Result := FPreview();
+    Result := FLookups();
   end;
 end;
 
 procedure TAtlasCodeLinkHover.ShowTip;
 var
-  mPreview: TAtlasIdeIssuePreview;
+  mLookups: IAtlasIssueLookups;
   mTarget: TAtlasTrackerTarget;
   mDetails: TAtlasTrackerDetails;
   mKey: string;
   mSerial: Integer;
   mCached: Boolean;
 begin
-  mPreview := Preview;
-  if mPreview = nil then
+  mLookups := Lookups;
+  if mLookups = nil then
   begin
     Exit;
   end;
   mTarget := FHit.Match.IssueTarget(FTarget);
-  mCached := mPreview.Lookups.Peek(mTarget, FHit.Match.IssueKey, mDetails);
+  mCached := mLookups.Peek(mTarget, FHit.Match.IssueKey, mDetails);
   if mCached then
   begin
     ShowState(FHit.Match.Key, TAtlasIssueTipState.Found, mDetails, TAtlasCiFetchError.None);
@@ -223,13 +226,13 @@ begin
     ShowState(FHit.Match.Key, TAtlasIssueTipState.Loading, mDetails, TAtlasCiFetchError.None);
   end;
   // Erst der Hover fragt; ein frischer Stand braucht keine Abfrage.
-  if mCached and TAtlasIdeIssueLookups.Fresh(mDetails) then
+  if mCached and mLookups.Fresh(mDetails) then
   begin
     Exit;
   end;
   mSerial := FSerialOf;
   mKey := FHit.Match.Key;
-  mPreview.Lookups.Lookup(mTarget, FHit.Match.IssueKey,
+  mLookups.Lookup(mTarget, FHit.Match.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
       if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) then
@@ -245,7 +248,7 @@ var
   mText: string;
 begin
   mText := TAtlasIssueTip.Compose(AKey, AState, ADetails, AError, TTimeZone.Local.ToUniversalTime(Now),
-    TAtlasIdeIssuePreview.Active);
+    Assigned(FPreviewActive) and FPreviewActive());
   FTipKey := AKey;
   // Farben und Schrift des IDE-Themas, sonst hell im dunklen Editor.
   TAtlasIdeStyle.Apply(FTip, FScreen);
@@ -256,6 +259,7 @@ procedure TAtlasCodeLinkHover.LookedUp(const AKey: string; ASucceeded: Boolean; 
   AError: TAtlasCiFetchError);
 var
   mCached: TAtlasTrackerDetails;
+  mLookups: IAtlasIssueLookups;
 begin
   // Nur, solange der Tooltip noch diese Kennung zeigt.
   if not FOn or not FTip.IsShown or (FTipKey <> AKey) then
@@ -270,11 +274,14 @@ begin
   begin
     ShowState(AKey, TAtlasIssueTipState.NotFound, ADetails, AError);
   end
-  else if not ((Preview <> nil) and Preview.Lookups.Peek(FHit.Match.IssueTarget(FTarget), FHit.Match.IssueKey,
-    mCached)) then
+  else
   begin
-    // Ohne Netz bleibt ein vorhandener Stand stehen; sonst der Grund.
-    ShowState(AKey, TAtlasIssueTipState.Failed, ADetails, AError);
+    mLookups := Lookups;
+    if not ((mLookups <> nil) and mLookups.Peek(FHit.Match.IssueTarget(FTarget), FHit.Match.IssueKey, mCached)) then
+    begin
+      // Ohne Netz bleibt ein vorhandener Stand stehen; sonst der Grund.
+      ShowState(AKey, TAtlasIssueTipState.Failed, ADetails, AError);
+    end;
   end;
 end;
 

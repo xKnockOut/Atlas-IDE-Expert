@@ -63,6 +63,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.CodeLinkPlan,
+  Atlas.IDE.Tracker.Issues.BlamePlan,
+  Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
@@ -176,12 +180,32 @@ end;
 
 /// <summary>Haken der Kennungen im Code und der Zeilenhistorie: alles über „Meine Issues“ (Tracker wie dort,
 /// Zwischenspeicher der Vorschau); ohne den Bereich wirkungslos.</summary>
+function SessionLookups: IAtlasIssueLookups;
+var
+  mPreview: TAtlasIdeIssuePreview;
+begin
+  Result := nil;
+  mPreview := SessionPreview;
+  if mPreview <> nil then
+  begin
+    Result := TAtlasIssueLookupsAccess.Create(mPreview.Lookups);
+  end;
+end;
+
+function PreviewActive: Boolean;
+begin
+  Result := TAtlasIdeIssuePreview.Active;
+end;
+
 function IssueHooks: TAtlasCodeLinksHooks;
 begin
   Result := Default(TAtlasCodeLinksHooks);
   Result.Target := SessionTarget;
   Result.CommitPattern := CommitPattern;
-  Result.Preview := SessionPreview;
+  Result.Rules := TAtlasCodeLinkRules.Create;
+  Result.BlameRules := TAtlasBlameRules.Create;
+  Result.Lookups := SessionLookups;
+  Result.PreviewActive := PreviewActive;
   Result.Show := SessionShow;
   Result.Browse := SessionBrowse;
   Result.Start := SessionStart;

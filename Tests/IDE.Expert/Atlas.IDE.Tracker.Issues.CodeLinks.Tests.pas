@@ -58,20 +58,21 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks;
+  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 const
   cCommit = '{kennung} ';
 
 function YouTrack(const AProject: string): TAtlasIssueKeyPattern;
 begin
-  Result := TAtlasIssueKeyPattern.ForTarget(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack,
+  Result := TAtlasCodeLinks.PatternFor(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack,
     'https://firma.youtrack.cloud', AProject, ''));
 end;
 
 function GitHub: TAtlasIssueKeyPattern;
 begin
-  Result := TAtlasIssueKeyPattern.ForTarget(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '',
+  Result := TAtlasCodeLinks.PatternFor(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '',
     'xKnockOut/Atlas-IDE-Expert', ''));
 end;
 
@@ -104,9 +105,9 @@ end;
 procedure TAtlasCodeLinksTests.PatternNeedsConfiguredTracker;
 begin
   Assert.IsFalse(TAtlasIssueKeyPattern.Empty.Active);
-  Assert.IsFalse(TAtlasIssueKeyPattern.ForTarget(TAtlasTrackerTarget.Create('', '', '', '')).Active);
+  Assert.IsFalse(TAtlasCodeLinks.PatternFor(TAtlasTrackerTarget.Create('', '', '', '')).Active);
   Assert.IsFalse(YouTrack('').Active, 'YouTrack ohne Kürzel');
-  Assert.IsFalse(TAtlasIssueKeyPattern.ForTarget(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
+  Assert.IsFalse(TAtlasCodeLinks.PatternFor(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
     'https://github.com', '', '')).Active, 'GitHub ohne owner/repo');
   Assert.IsTrue(YouTrack('ATL').Active);
   Assert.IsTrue(GitHub.Active);

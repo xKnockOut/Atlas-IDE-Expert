@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Keys,
