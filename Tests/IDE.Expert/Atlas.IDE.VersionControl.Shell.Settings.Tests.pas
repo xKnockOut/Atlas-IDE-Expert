@@ -388,7 +388,11 @@ begin
   mServer.State := TAtlasVcsServerState.Unreachable;
   Assert.AreEqual(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerUnreachable),
     TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
+  // #3410: Ordner ohne Arbeitskopie (übergeordneter Ordner einer Zeile) ist kein fehlender Server.
   mServer.State := TAtlasVcsServerState.NoServer;
+  Assert.AreEqual(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoWorkingCopy),
+    TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
+  mServer.Kind := TAtlasVcsKind.Svn;
   Assert.AreEqual(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoServer),
     TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
   mServer.State := TAtlasVcsServerState.ToolMissing;
