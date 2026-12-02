@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Plan;
+﻿unit Atlas.IDE.Editor.Toolbar.Plan;
 
 // Atlas-Editorleiste (#1101), Entscheidungen ohne VCL und OTA (#1967):
 // - Takt: ohne Leiste und ohne Rücksprungpunkte nur aufräumen; ohne aktiven
@@ -16,28 +16,18 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.Sections;
+  Atlas.Plugin.Editor.Sections,
+  Atlas.IDE.Editor.Toolbar.Contract;
 
 type
-  TAtlasToolbarTick = (Clear, Wait, Run);
-  TAtlasToolbarPlacement = (InBreadcrumbs, Below, Above);
-  TAtlasToolbarHook = (None, Findings, Back, Forward);
-  /// <summary>Tooltip eines gesperrten Abschnittsbefehls: Datei ohne interface/implementation bzw. ohne
-  /// Abschnitt.</summary>
-  TAtlasToolbarSectionHint = (NoParts, NoSection);
-
   TAtlasToolbarPlan = record
   public const
-    cSlowTicks = 13;
     cPositionAbove = 'aboveBreadcrumbs';
     cPositionInline = 'inBreadcrumbs';
     cAtlasPrefix = 'Atlas: ';
     cProblemsId = 'Atlas.ProblemsWindow';
     cBackId = 'Atlas.NavBack';
     cForwardId = 'Atlas.NavForward';
-    /// <summary>Mindestbreite in der Brotkrumenzeile bei 96 dpi.</summary>
-    cInlineMinWidth = 120;
-    cDesignPpi = 96;
     cTopPart = 3;
   public
     /// <summary>Was ein Takt tut; AIdle zählt die Takte ohne aktiven Editor (Run setzt ihn auf 0).</summary>
@@ -81,7 +71,7 @@ begin
   if not AEditorActive then
   begin
     Inc(AIdle);
-    if AIdle < cSlowTicks then
+    if AIdle < TAtlasToolbarLimits.cSlowTicks then
     begin
       Exit(TAtlasToolbarTick.Wait);
     end;

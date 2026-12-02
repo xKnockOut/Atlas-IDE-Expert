@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.ReturnPoint.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.ReturnPoint.Tests;
 
 // Atlas-Editorleiste (#1101): Rücksprung „Zurück zu Zeile …“. Erster
 // Ausgangspunkt bleibt, Zeilen oberhalb verschieben ihn, Rückkehr auf die
@@ -43,7 +43,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.EditorToolbar.ReturnPoint;
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.ReturnPoint;
 
 const
   cFileA = 'C:\Projekt\uKundeForm.pas';

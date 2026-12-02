@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Layout;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Layout;
 
 // Atlas-Editorleiste (#1101), Überlauf-Layout ohne VCL und OTA: Die Leiste
 // hat eine feste Höhe; reicht die Breite nicht, wandern die hinteren Knöpfe in

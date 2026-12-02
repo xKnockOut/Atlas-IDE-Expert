@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Strings;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Texts;
 
 // Oberflächentexte des Features Editorleiste auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
@@ -14,7 +14,7 @@ type
     EditorToolbarCurrent, EditorToolbarSeparator, EditorToolbarAddHint, EditorToolbarRemoveHint,
     EditorToolbarUpHint, EditorToolbarDownHint, EditorToolbarRestoreDefault, EditorToolbarOk, EditorToolbarCancel);
 
-  TAtlasEditorToolbarStrings = class
+  TAtlasEditorToolbarTexts = class
   public
     class function Text(AId: TAtlasEditorToolbarTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -58,14 +58,14 @@ const
      'OK',
      'Cancel'));
 
-{ TAtlasEditorToolbarStrings }
+{ TAtlasEditorToolbarTexts }
 
-class function TAtlasEditorToolbarStrings.Text(AId: TAtlasEditorToolbarTextId): string;
+class function TAtlasEditorToolbarTexts.Text(AId: TAtlasEditorToolbarTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasEditorToolbarStrings.Fmt(AId: TAtlasEditorToolbarTextId; const AArgs: array of const): string;
+class function TAtlasEditorToolbarTexts.Fmt(AId: TAtlasEditorToolbarTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
 end;

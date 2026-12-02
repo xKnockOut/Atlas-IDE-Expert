@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Adapters.ToolbarCustomizer;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
 
 // Dialog „Leiste anpassen“ der Atlas-Editorleiste (TAtlasIdeEditorToolbar) als IAtlasToolbarCustomizer für die
-// Optionsseite (#1101, #2935). Composition.Sources meldet ihn mit den Editorleisten an und ab. Nur im Hauptthread.
+// Optionsseite (#1101, #2935). TAtlasToolbarComposition.NewCustomizer reicht ihn der Composition des
+// Moduls, die ihn mit den Editorleisten an- und abmeldet. Nur im Hauptthread.
 
 interface
 
@@ -18,8 +19,8 @@ implementation
 
 uses
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.UI.EditorToolbar.Customize,
-  Atlas.IDE.EditorToolbar.Service;
+  Atlas.IDE.Editor.Toolbar.Hosting.Customize,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service;
 
 function TAtlasToolbarCustomizerAdapter.Customize(var ALayout: TAtlasToolbarLayout): Boolean;
 var

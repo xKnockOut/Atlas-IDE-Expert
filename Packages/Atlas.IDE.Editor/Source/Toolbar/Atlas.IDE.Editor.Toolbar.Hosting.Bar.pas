@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Bar;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Bar;
 
 // Atlas-Editorleiste (#1101), Darstellung: eine Zeile mit 16-px-Symbolen über
 // dem Editor (bzw. rechts in der Brotkrumenzeile, Inline). Die Höhe hängt nur
@@ -40,7 +40,7 @@ uses
   Vcl.Graphics,
   Vcl.Menus,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Core.EditorToolbar.Layout,
+  Atlas.IDE.Editor.Toolbar.Hosting.Layout,
   Atlas.Vcl.Controls.EditorBar;
 
 type
