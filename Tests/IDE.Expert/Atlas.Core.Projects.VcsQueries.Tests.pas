@@ -39,7 +39,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Recording;
 
 const

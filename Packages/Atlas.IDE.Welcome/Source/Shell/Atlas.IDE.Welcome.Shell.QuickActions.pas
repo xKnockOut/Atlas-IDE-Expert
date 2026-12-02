@@ -141,7 +141,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Winapi.Windows,
   Winapi.ShellAPI,
   System.Classes,

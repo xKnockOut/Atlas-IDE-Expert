@@ -5,22 +5,18 @@
 // und die Grenzen von maxLength, timeoutMs und maxImagePixels. Liegt bei den
 // Einstellungen, damit der Parser ohne den Debug-Kern auskommt (sonst
 // Feature-Zyklus Settings -> Debug -> Files/Hover/Lsp -> Settings); die
-// Ersatztexte und Ansichten rechnet Atlas.Core.Debug.Visualizers.
+// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Visualizers.
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Settings.Contract.VisualizerKinds;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasVisualizerKind = (Lists, Dictionaries, DataSets, Bytes, Json, Colors, Guid, Geometry, Graphics);
-  /// <summary>Wie weit Atlas für einen Wert auswerten darf (debug.visualizers.evaluation): nur Felder, auch Getter
-  /// von Eigenschaften, auch Funktionsaufrufe.</summary>
-  TAtlasVisualizerEvaluation = (Fields, Properties, Calls);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasVisualizerKinds = set of TAtlasVisualizerKind;
+  TAtlasVisualizerKind = Atlas.Plugin.Settings.Contract.VisualizerKinds.TAtlasVisualizerKind;
+  TAtlasVisualizerEvaluation = Atlas.Plugin.Settings.Contract.VisualizerKinds.TAtlasVisualizerEvaluation;
+  TAtlasVisualizerKinds = Atlas.Plugin.Settings.Contract.VisualizerKinds.TAtlasVisualizerKinds;
 
   TAtlasVisualizerSettings = class
   public const

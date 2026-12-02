@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Generics.Collections,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Baseline;
 
 const

@@ -116,7 +116,7 @@ uses
   System.DateUtils,
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Settings.Values,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Shell.Texts,

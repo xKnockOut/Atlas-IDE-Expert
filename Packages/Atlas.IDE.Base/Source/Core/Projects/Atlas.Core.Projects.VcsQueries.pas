@@ -16,7 +16,7 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Summary;
 
 type
   TAtlasProjectVcsQueries = class

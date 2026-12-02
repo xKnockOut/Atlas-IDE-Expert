@@ -79,7 +79,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.BranchPlan,

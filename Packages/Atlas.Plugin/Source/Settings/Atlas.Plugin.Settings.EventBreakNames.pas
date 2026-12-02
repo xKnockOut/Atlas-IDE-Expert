@@ -4,7 +4,7 @@
 // Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
 // der Parser ohne den Debug-Kern auskommt (wie
 // Atlas.Plugin.Settings.VisualizerKinds); die Auswahl der Handler rechnet
-// Atlas.Core.Debug.EventBreak.
+// Atlas.IDE.Debugger.Debug.EventBreak.
 
 interface
 

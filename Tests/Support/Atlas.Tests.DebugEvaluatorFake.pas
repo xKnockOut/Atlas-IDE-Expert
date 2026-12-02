@@ -17,7 +17,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.Core.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract;
 
 type
   TAtlasDebugEvaluatorFake = class(TInterfacedObject, IAtlasDebugEvaluator)

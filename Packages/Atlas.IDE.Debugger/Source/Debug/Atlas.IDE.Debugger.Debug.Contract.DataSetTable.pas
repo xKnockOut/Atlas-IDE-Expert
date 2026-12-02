@@ -1,0 +1,161 @@
+﻿unit Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
+
+// Datenmenge als Tabelle (#3024) als Vertrag zwischen Logik und Hosting (#3093): Wege, Zustand der Datenmenge,
+// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.DataSetTable; das Hosting erreicht
+// diese Logik über TAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+
+interface
+
+uses
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
+
+type
+  {$SCOPEDENUMS ON}
+  /// <summary>Wie eine Seite gelesen wird.</summary>
+  TAtlasDataSetWay = (CurrentOnly, Helper, Cursor);
+  /// <summary>debug.evaluateWindow.dataSetTable.moveCursor: Cursor zum Lesen bewegen.</summary>
+  TAtlasDataSetMoveCursor = (Never, Ask, Always);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Setzt AExpression im angehaltenen Programm auf ANewValue (IOTAThread.Modify). AResult: neuer Wert bzw.
+  /// Meldung.</summary>
+  TAtlasDataSetModify = reference to function(const AExpression, ANewValue: string; out AResult: string): Boolean;
+
+  TAtlasDataSetInfo = record
+    /// <summary>Aktive Datenmenge mit Feldern.</summary>
+    Valid: Boolean;
+    State: string;
+    /// <summary>Aktueller Datensatz ab 1; 0 oder kleiner: unbekannt.</summary>
+    RecNo: Int64;
+    /// <summary>-1: unbekannt.</summary>
+    RecordCount: Int64;
+    Unidirectional: Boolean;
+    /// <summary>AtlasDataSetRows ist im Programm aufrufbar; HelperPrefix ist ihr Präfix ('' oder Unitname mit Punkt).
+    /// </summary>
+    HasHelper: Boolean;
+    HelperPrefix: string;
+    Names: TArray<string>;
+    Types: TArray<string>;
+    /// <summary>Grund, wenn Valid False ist (Text des Debuggers).</summary>
+    Problem: string;
+    /// <summary>dsEdit, dsInsert und andere Bearbeitungszustände: Bewegen würde speichern.</summary>
+    function Editing: Boolean;
+    /// <summary>dsEdit/dsInsert auf ARecNo: Ändern schreibt nur in den Bearbeitungspuffer (ohne Edit, Post, Bewegen);
+    /// speichern bleibt Sache des Programms.</summary>
+    function EditsInBuffer(ARecNo: Int64): Boolean;
+    /// <summary>Cursor darf zum Lesen bewegt werden (bekannte Position, nicht unidirektional, nicht im Bearbeiten).
+    /// </summary>
+    function CanMoveCursor: Boolean;
+    function FieldCount: Integer;
+  end;
+
+  /// <summary>Zelle zum Ändern: Datensatz RecNo (ab 1), Feld Field (ab 0), neuer Wert Value.</summary>
+  TAtlasDataSetCell = record
+    RecNo: Int64;
+    Field: Integer;
+    Value: string;
+    class function Create(ARecNo: Int64; AField: Integer; const AValue: string): TAtlasDataSetCell; static;
+  end;
+
+  TAtlasDataSetRow = record
+    /// <summary>Nummer des Datensatzes ab 1.</summary>
+    RecNo: Int64;
+    Cells: TArray<string>;
+    /// <summary>Je Zelle: Wert ist NULL.</summary>
+    Nulls: TArray<Boolean>;
+  end;
+
+  /// <summary>Liest eine Seite in Schritten; Step bis Done.</summary>
+  IAtlasDataSetReader = interface
+    ['{83FEE851-351E-456A-8468-32F38CB19522}']
+    /// <summary>Ein Schritt; True, wenn fertig.</summary>
+    function Step(const AContext: TAtlasVisualizerContext): Boolean;
+    /// <summary>Abbrechen: auf dem Cursorweg noch zurückstellen (weitere Schritte), sonst sofort fertig.</summary>
+    procedure Cancel;
+    function GetRows: TArray<TAtlasDataSetRow>;
+    function GetWay: TAtlasDataSetWay;
+    function GetDone: Boolean;
+    function GetProblem: string;
+    function GetAtEnd: Boolean;
+    property Rows: TArray<TAtlasDataSetRow> read GetRows;
+    property Way: TAtlasDataSetWay read GetWay;
+    property Done: Boolean read GetDone;
+    /// <summary>Grund eines Abbruchs; '' ohne.</summary>
+    property Problem: string read GetProblem;
+    /// <summary>Ende der Datenmenge erreicht (keine weiteren Seiten).</summary>
+    property AtEnd: Boolean read GetAtEnd;
+  end;
+
+  /// <summary>Datenmenge AExpression untersuchen.</summary>
+  TAtlasDataSetProbe = reference to function(const AExpression: string;
+    const AContext: TAtlasVisualizerContext): TAtlasDataSetInfo;
+  /// <summary>Weg für eine Seite: Hilfs-Unit, sonst Cursor (wenn erlaubt und AConsented bzw. Always), sonst nur
+  /// der aktuelle Datensatz.</summary>
+  TAtlasDataSetWayFor = reference to function(const AInfo: TAtlasDataSetInfo; AMove: TAtlasDataSetMoveCursor;
+    AConsented: Boolean): TAtlasDataSetWay;
+  /// <summary>Cursor auf ARecNo setzen (MoveBy); False mit Meldung.</summary>
+  TAtlasDataSetMoveTo = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
+    ARecNo: Int64; const AContext: TAtlasVisualizerContext; out AMessage: string): Boolean;
+  /// <summary>Feld einer Zelle setzen: über die Hilfs-Unit, sonst über den Cursor. False mit Meldung.</summary>
+  TAtlasDataSetEditCell = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
+    const ACell: TAtlasDataSetCell; const AContext: TAtlasVisualizerContext; const AModify: TAtlasDataSetModify;
+    out AMessage: string): Boolean;
+  /// <summary>Zeilen ARows mit den Spalten ANames als CSV bzw. JSON.</summary>
+  TAtlasDataSetExport = reference to function(const ANames: TArray<string>;
+    const ARows: TArray<TAtlasDataSetRow>): string;
+  /// <summary>Wert von debug.evaluateWindow.dataSetTable.moveCursor; Unbekanntes gilt als Ask.</summary>
+  TAtlasDataSetMoveCursorOf = reference to function(const AName: string): TAtlasDataSetMoveCursor;
+  /// <summary>Leser einer Seite ab Datensatz AFirst (ab 1) mit höchstens ACount Zeilen.</summary>
+  TAtlasDataSetReaderFactory = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
+    AWay: TAtlasDataSetWay; AFirst: Int64; ACount: Integer): IAtlasDataSetReader;
+
+  /// <summary>Logik der Datenmenge als Tabelle für das Hosting.</summary>
+  TAtlasDebugDataSetTableLogic = record
+    Probe: TAtlasDataSetProbe;
+    WayFor: TAtlasDataSetWayFor;
+    MoveTo: TAtlasDataSetMoveTo;
+    EditCell: TAtlasDataSetEditCell;
+    ToCsv: TAtlasDataSetExport;
+    ToJson: TAtlasDataSetExport;
+    MoveCursorOf: TAtlasDataSetMoveCursorOf;
+    NewReader: TAtlasDataSetReaderFactory;
+  end;
+
+implementation
+
+uses
+  System.StrUtils;
+
+{ TAtlasDataSetInfo }
+
+function TAtlasDataSetInfo.Editing: Boolean;
+begin
+  Result := MatchText(State, ['dsEdit', 'dsInsert', 'dsSetKey', 'dsCalcFields', 'dsFilter', 'dsNewValue',
+    'dsOldValue', 'dsCurValue', 'dsBlockRead', 'dsInternalCalc', 'dsOpening']);
+end;
+
+function TAtlasDataSetInfo.EditsInBuffer(ARecNo: Int64): Boolean;
+begin
+  Result := Valid and MatchText(State, ['dsEdit', 'dsInsert']) and (ARecNo = RecNo);
+end;
+
+function TAtlasDataSetInfo.CanMoveCursor: Boolean;
+begin
+  Result := Valid and (RecNo > 0) and not Unidirectional and not Editing;
+end;
+
+function TAtlasDataSetInfo.FieldCount: Integer;
+begin
+  Result := Length(Names);
+end;
+
+{ TAtlasDataSetCell }
+
+class function TAtlasDataSetCell.Create(ARecNo: Int64; AField: Integer; const AValue: string): TAtlasDataSetCell;
+begin
+  Result.RecNo := ARecNo;
+  Result.Field := AField;
+  Result.Value := AValue;
+end;
+
+end.

@@ -38,7 +38,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Baseline,
-  Atlas.Core.Projects.Summary;
+  Atlas.Plugin.Projects.Summary;
 
 type
   /// <summary>Treffer einer Datei, die es nicht mehr gibt; Path relativ wie in der Baseline.</summary>

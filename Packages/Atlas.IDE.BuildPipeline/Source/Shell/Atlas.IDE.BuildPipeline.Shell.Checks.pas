@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Projects.Context,

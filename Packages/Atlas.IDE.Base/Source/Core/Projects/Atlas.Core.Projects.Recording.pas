@@ -13,7 +13,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,

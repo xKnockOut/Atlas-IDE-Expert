@@ -1,0 +1,313 @@
+﻿unit Atlas.IDE.Debugger.Shell.Host;
+
+// Dienste von Base für das Hosting des Debuggers (#3093): füllt TAtlasDebugHost
+// (Atlas.IDE.Debugger.Debug.Hosting.Host) mit TAtlasIdeHost, der Registry, der Rinne, dem Ergebnisfenster, den
+// Startoptionen, dem Projektkontext, der Teamdatei, der Versionsverwaltung und den Arbeitsbereichsänderungen von Base.
+// Atlas.IDE.Debugger.Shell.Composition legt die Dienste beim Anmelden ab und nimmt sie beim Abmelden zurück.
+
+interface
+
+/// <summary>Dienste von Base für das Hosting setzen.</summary>
+procedure UseDebugHost;
+/// <summary>Dienste zurücknehmen; danach erreicht das Hosting Base nicht mehr.</summary>
+procedure ReleaseDebugHost;
+
+implementation
+
+uses
+  System.SysUtils,
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.StartProfiles.Store,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.ExpressionCompletion,
+  Atlas.IDE.Base.Foundation.KnownErrors,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Projects.Context,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
+
+/// <summary>Meldungen, Server und Befehle.</summary>
+procedure FillServer(var AHost: TAtlasDebugHost);
+begin
+  AHost.Message :=
+    procedure(const AText: string)
+    begin
+      TAtlasIdeHost.Message(AText);
+    end;
+  AHost.Log :=
+    procedure(const AText: string)
+    begin
+      TAtlasIdeHost.Log(AText);
+    end;
+  AHost.MessageGroup :=
+    function(const AMessages: IOTAMessageServices; const AName: string): IOTAMessageGroup
+    begin
+      Result := TAtlasIdeHost.MessageGroup(AMessages, AName);
+    end;
+  AHost.ShowMessages :=
+    procedure
+    begin
+      TAtlasIdeHost.ShowMessages;
+    end;
+  AHost.ExecuteCommand :=
+    procedure(const AText: string)
+    begin
+      TAtlasIdeHost.ExecuteCommand(AText);
+    end;
+  AHost.SetStatusExtra :=
+    procedure(const AId, AText: string)
+    begin
+      TAtlasIdeHost.SetStatusExtra(AId, AText);
+    end;
+  AHost.StartSession :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeHost.ActiveSession <> nil;
+    end;
+  AHost.SessionRunning :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeHost.RunningSession <> nil;
+    end;
+  AHost.RunningSession :=
+    function: TLspSession
+    begin
+      Result := TAtlasIdeHost.RunningSession;
+    end;
+  AHost.RunServerCommand :=
+    function(const AScope: IAtlasModuleScope; const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+      const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger, ACommand, AArgumentsJson,
+        ATimeoutMs, ADone);
+    end;
+end;
+
+/// <summary>Beiträge anderer Module aus der Registry, bei jedem Aufruf neu gefragt (Modulregel 2).</summary>
+procedure FillRegistry(var AHost: TAtlasDebugHost);
+begin
+  AHost.CommandOffered :=
+    function(const ACommand: string): Boolean
+    begin
+      Result := TAtlasModuleContributions.Offers(AtlasModuleRegistry, ACommand);
+    end;
+  AHost.ExpressionCompletion :=
+    function: IAtlasExpressionCompletion
+    begin
+      TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasExpressionCompletion, Result);
+    end;
+  AHost.KnownErrors :=
+    function: IAtlasKnownErrors
+    var
+      mItem: IInterface;
+    begin
+      Result := nil;
+      for mItem in AtlasModuleRegistry.FindAll(IAtlasKnownErrors) do
+      begin
+        if Supports(mItem, IAtlasKnownErrors, Result) then
+        begin
+          Exit;
+        end;
+      end;
+    end;
+end;
+
+/// <summary>Rinne, Ergebnisfenster und Änderungen im Arbeitsbereich.</summary>
+procedure FillEditor(var AHost: TAtlasDebugHost);
+begin
+  AHost.TakeGutterLine :=
+    function(const AFileName: string; out ALine: Integer): Boolean
+    begin
+      Result := TAtlasIdeGutterMarks.TakeLine(AFileName, ALine);
+    end;
+  AHost.RememberGutterLine :=
+    procedure(const AFileName: string; ALine: Integer)
+    begin
+      TAtlasIdeGutterMarks.RememberLine(AFileName, ALine);
+    end;
+  AHost.InvalidateGutter :=
+    procedure
+    begin
+      TAtlasIdeGutterMarks.Invalidate;
+    end;
+  AHost.ShowResults :=
+    procedure(const AList: TAtlasResultsItemList)
+    begin
+      TAtlasIdeResultsWindow.ShowItems(AList);
+    end;
+  AHost.ReleaseResults :=
+    procedure(const AText: string)
+    begin
+      TAtlasIdeResultsWindow.ReleaseItems(AText);
+    end;
+  AHost.ApplyEdit :=
+    function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+      const AAction: string): TAtlasWorkspaceEditResult
+    begin
+      Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
+    end;
+  AHost.VcsFor :=
+    function(const AFolder: string): IAtlasVersionControl
+    begin
+      Result := TAtlasIdeVcs.ForFolder(AFolder);
+    end;
+  AHost.VcsRun :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := TAtlasIdeVcs.Run(AWork, ADone);
+    end;
+end;
+
+/// <summary>Projekte, Start und Startoptionen.</summary>
+procedure FillStart(var AHost: TAtlasDebugHost);
+begin
+  AHost.StartFolder :=
+    function: string
+    begin
+      Result := TAtlasIdeStartOptions.Folder;
+    end;
+  AHost.ActiveProject :=
+    function: IOTAProject
+    begin
+      Result := TAtlasIdeStartOptions.ActiveProject;
+    end;
+  AHost.OpenProject :=
+    function(const AFileName: string): IOTAProject
+    begin
+      Result := TAtlasIdeStartOptions.OpenProject(AFileName);
+    end;
+  AHost.FindProject :=
+    function(const AFileName: string): IOTAProject
+    begin
+      Result := TAtlasIdeStartOptions.FindProject(AFileName);
+    end;
+  AHost.MakeActive :=
+    procedure(const AProject: IOTAProject)
+    begin
+      TAtlasIdeStartOptions.MakeActive(AProject);
+    end;
+  AHost.ReadStartOptions :=
+    function(const AProject: IOTAProject; out AOptions: TAtlasStartOptions): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.ReadOptions(AProject, AOptions);
+    end;
+  AHost.Execute :=
+    function(ADebugger: Boolean; out AReason: string): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.Execute(ADebugger, AReason);
+    end;
+  AHost.RunTemporary :=
+    function(const AProject: string; const AParameters: TFunc<string, string>; ADebugger: Boolean;
+      out AReason: string): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.RunTemporary(AProject, AParameters, ADebugger, AReason);
+    end;
+  AHost.EndTemporary :=
+    function(const AProject: string; out AChanged: Boolean): Boolean
+    begin
+      Result := TAtlasIdeStartOptions.EndTemporary(AProject, AChanged);
+    end;
+end;
+
+/// <summary>Projektkontext und Konfigurationen.</summary>
+procedure FillProjects(var AHost: TAtlasDebugHost);
+begin
+  AHost.ReadContext :=
+    function(const AProject: IOTAProject): TAtlasProjectContext
+    begin
+      Result := TAtlasIdeProjectContext.Read(AProject);
+    end;
+  AHost.Macros :=
+    function(const AContext: TAtlasProjectContext): TAtlasPathMacros
+    begin
+      Result := TAtlasIdeProjectContext.Macros(AContext);
+    end;
+  AHost.ConfigurationValue :=
+    function(const AProject: IOTAProject; const AConfiguration, APlatform, AName: string): string
+    begin
+      Result := TAtlasIdeProjectContext.ConfigurationValue(AProject, AConfiguration, APlatform, AName);
+    end;
+  AHost.Configurations :=
+    function(const AProject: IOTAProject): TArray<string>
+    begin
+      Result := TAtlasIdeProjectContext.Configurations(AProject);
+    end;
+  AHost.BuildConfiguration :=
+    function(const AProject: IOTAProject; const AName: string): IOTABuildConfiguration
+    begin
+      Result := TAtlasIdeProjectContext.BuildConfiguration(AProject, AName);
+    end;
+end;
+
+/// <summary>Teamdatei .atlas.</summary>
+procedure FillTeam(var AHost: TAtlasDebugHost);
+begin
+  AHost.Team :=
+    function: TAtlasTeamSettings
+    begin
+      Result := TAtlasIdeTeamFile.Current;
+    end;
+  AHost.TeamVersion :=
+    function: Integer
+    begin
+      Result := TAtlasIdeTeamFile.Version;
+    end;
+  AHost.TeamFor :=
+    function(const AProject: string): TAtlasTeamSettings
+    begin
+      Result := TAtlasIdeTeamFile.ForProject(AProject);
+    end;
+  AHost.RefreshTeam :=
+    procedure
+    begin
+      TAtlasIdeTeamFile.Refresh;
+    end;
+  AHost.OpenTeamFile :=
+    procedure
+    begin
+      TAtlasIdeTeamFile.OpenInEditor;
+    end;
+  AHost.TeamTargetFile :=
+    function: string
+    begin
+      Result := TAtlasIdeTeamFile.TargetFile;
+    end;
+end;
+
+procedure UseDebugHost;
+var
+  mHost: TAtlasDebugHost;
+begin
+  mHost := Default(TAtlasDebugHost);
+  FillServer(mHost);
+  FillRegistry(mHost);
+  FillEditor(mHost);
+  FillStart(mHost);
+  FillProjects(mHost);
+  FillTeam(mHost);
+  TAtlasDebugHostSlot.Use(mHost);
+end;
+
+procedure ReleaseDebugHost;
+begin
+  TAtlasDebugHostSlot.Release;
+end;
+
+end.
