@@ -34,7 +34,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Graphics,
   Vcl.Menus,
-  Atlas.IDE.Debugger.Debug.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
@@ -91,12 +91,12 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Visualizers.Format,
   System.Types,
   System.Math,
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.Vcl.Controls.WrapLabel;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cViewerWidth = 560;
@@ -250,7 +250,7 @@ var
 begin
   if FView.Mode = TAtlasVisualizerViewMode.Hex then
   begin
-    AItem.Caption := TAtlasVisualizerFormat.HexLineAt(FView.Bytes, AItem.Index);
+    AItem.Caption := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AItem.Index);
     Exit;
   end;
   mRows := CurrentRows;
@@ -375,7 +375,7 @@ begin
     FList.AddColumn('', cFillMinWidth);
     FList.FillColumn(0, cFillMinWidth);
     FList.ShowColumnHeaders := False;
-    FList.Items.Count := TAtlasVisualizerFormat.HexLineCount(Length(FView.Bytes));
+    FList.Items.Count := TAtlasDebugVisualizersSlot.Get.HexLineCount(Length(FView.Bytes));
   finally
     FList.Items.EndUpdate;
   end;
@@ -419,7 +419,7 @@ end;
 
 procedure TAtlasDebugViewer.ShowColor;
 begin
-  FColor.Color := TColor(TAtlasVisualizerFormat.RgbToColor(FView.Color));
+  FColor.Color := TColor(TAtlasDebugVisualizersSlot.Get.RgbToColor(FView.Color));
   FColor.Caption := '';
   FColor.Visible := True;
   FText.Text := FView.Text;
@@ -436,7 +436,7 @@ function TAtlasDebugViewer.RowText(AIndex: Integer): string;
 begin
   if FView.Mode = TAtlasVisualizerViewMode.Hex then
   begin
-    Result := TAtlasVisualizerFormat.HexLineAt(FView.Bytes, AIndex);
+    Result := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AIndex);
   end
   else if (AIndex >= 0) and (AIndex < Length(CurrentRows)) then
   begin

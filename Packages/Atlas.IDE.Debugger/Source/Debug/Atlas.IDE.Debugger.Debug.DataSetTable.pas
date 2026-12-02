@@ -25,7 +25,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   {$SCOPEDENUMS ON}

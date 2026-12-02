@@ -26,31 +26,10 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.DebugDisplay,
-  Atlas.IDE.Debugger.Debug.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
-  TAtlasDisplayRule = record
-    /// <summary>Unit.Typ vom Server bzw. der Name aus der Projektdatei.</summary>
-    TypeName: string;
-    /// <summary>Typ ohne Unit.</summary>
-    Name: string;
-    Template: string;
-    Children: TArray<string>;
-    Origin: TDebugDisplayOrigin;
-    FileName: string;
-    /// <summary>0-basierte Zeile der Regel; -1 ohne (Projektdatei).</summary>
-    Line: Integer;
-    function HasTemplate: Boolean;
-  end;
-
-  TAtlasDisplayRuleOptions = record
-    /// <summary>debug.displayRules.allowCalls: Getter und Funktionsaufrufe auswerten.</summary>
-    AllowCalls: Boolean;
-    /// <summary>Höchstlänge des Ersatztexts; 0 = ohne Grenze.</summary>
-    MaxLength: Integer;
-  end;
-
-  TAtlasDisplayRules = class
+  TAtlasDisplayRules = class(TInterfacedObject, IAtlasDisplayRules)
   public const
     cServerFormat = 1;
   private
@@ -112,13 +91,6 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Arrays,
   Atlas.Text.Names;
-
-{ TAtlasDisplayRule }
-
-function TAtlasDisplayRule.HasTemplate: Boolean;
-begin
-  Result := Template <> '';
-end;
 
 { TAtlasDisplayRules }
 

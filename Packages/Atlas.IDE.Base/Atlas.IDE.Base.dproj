@@ -125,6 +125,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Checkin\Atlas.Text.Checkin.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\CommandLine\Atlas.Text.CommandLine.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DebugDisplay\Atlas.Text.DebugDisplay.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\DebugDisplay\Atlas.Text.DebugDisplay.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DUnitX\Atlas.Text.DUnitX.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DUnitX\Atlas.Text.DUnitX.CommandLine.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DUnitX\Atlas.Text.DUnitX.UnitNames.pas"/>
@@ -889,6 +890,7 @@
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.DataFlow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.AccessChains.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.DataBreakClasses.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.pas"/>

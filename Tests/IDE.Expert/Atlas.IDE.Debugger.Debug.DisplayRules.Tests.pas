@@ -50,7 +50,8 @@ uses
   Atlas.Text.DebugDisplay,
   Atlas.IDE.Debugger.Debug.Visualizers,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.DisplayRules;
+  Atlas.IDE.Debugger.Debug.DisplayRules,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 const
   cServerJson = '{"format":1,"rules":[' +
@@ -116,7 +117,7 @@ end;
 
 procedure TAtlasDisplayRulesTests.LoadServerJson;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
   mFound: TAtlasDisplayRule;
 begin
   mRules := TAtlasDisplayRules.Create;
@@ -132,13 +133,13 @@ begin
     Assert.IsTrue(mRules.Find('TPunkt', mFound));
     Assert.AreEqual(Ord(TDebugDisplayOrigin.Attribute), Ord(mFound.Origin));
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 
 procedure TAtlasDisplayRulesTests.RejectsWrongFormat;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
 begin
   mRules := TAtlasDisplayRules.Create;
   try
@@ -147,13 +148,13 @@ begin
     Assert.IsFalse(mRules.LoadJson('[]'));
     Assert.AreEqual(0, mRules.Count);
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 
 procedure TAtlasDisplayRulesTests.FindByNameAndInheritance;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
   mFound: TAtlasDisplayRule;
   mProject: TAtlasDisplayRule;
 begin
@@ -176,13 +177,13 @@ begin
     Assert.AreEqual('{ConnectionName}', mFound.Template);
     Assert.IsFalse(mRules.Find('TUnbekannt', mFound));
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 
 procedure TAtlasDisplayRulesTests.FindChain;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
   mFound: TAtlasDisplayRule;
 begin
   mRules := TAtlasDisplayRules.Create;
@@ -192,13 +193,13 @@ begin
     Assert.AreEqual('Kunden.TKunde', mFound.TypeName);
     Assert.IsFalse(mRules.FindChain(['TSonderkunde', 'TObject'], mFound));
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 
 procedure TAtlasDisplayRulesTests.SourceRuleBeatsProjectRule;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
   mFound, mProject: TAtlasDisplayRule;
 begin
   mRules := TAtlasDisplayRules.Create;
@@ -218,13 +219,13 @@ begin
     mRules.Add(Rule(''));
     Assert.AreEqual(3, mRules.Count);
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 
 procedure TAtlasDisplayRulesTests.TypeNamesForRegistration;
 var
-  mRules: TAtlasDisplayRules;
+  mRules: IAtlasDisplayRules;
   mNames: string;
 begin
   mRules := TAtlasDisplayRules.Create;
@@ -238,7 +239,7 @@ begin
     // Erbe ohne vorhandene Regel wird nicht angemeldet.
     Assert.IsFalse(mNames.ToLower.Contains('|tverbindung|'));
   finally
-    mRules.Free;
+    mRules := nil;
   end;
 end;
 

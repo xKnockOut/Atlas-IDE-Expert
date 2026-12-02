@@ -6,8 +6,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+  Atlas.IDE.Debugger.Debug.DialogCompletion;
 
 type
   /// <summary>Aktiver Verbund je Projektgruppe, persönlich gespeichert.</summary>
@@ -15,9 +14,9 @@ type
   public const
     cFileName = 'debug-launchgroups.json';
   private class var
-    FStore: IAtlasExpressionHistory;
+    FStore: TAtlasExpressionHistory;
     FKept: Boolean;
-    class function Store: IAtlasExpressionHistory; static;
+    class function Store: TAtlasExpressionHistory; static;
   public
     /// <summary>Name des aktiven Verbunds der Projektgruppe ('' = keiner).</summary>
     class function Name: string; static;
@@ -44,7 +43,7 @@ end;
 
 { TAtlasIdeLaunchActive }
 
-class function TAtlasIdeLaunchActive.Store: IAtlasExpressionHistory;
+class function TAtlasIdeLaunchActive.Store: TAtlasExpressionHistory;
 begin
   if FStore = nil then
   begin
@@ -96,7 +95,7 @@ end;
 
 class procedure TAtlasIdeLaunchActive.Release;
 begin
-  FStore := nil;
+  FreeAndNil(FStore);
   FKept := False;
 end;
 

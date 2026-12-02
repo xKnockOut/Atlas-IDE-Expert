@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
 

@@ -154,7 +154,7 @@ implementation
 uses
   System.Types,
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.Visualizers.Format,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Logic;
@@ -545,7 +545,7 @@ begin
   // Tabelle nur für Objekte (strukturierter Wert); ob es eine Datenmenge ist, prüft das Tabellenfenster.
   FTableButton.Visible := Assigned(FHooks.Table);
   FTableButton.Enabled := mHasExpression and (mNode.State = TAtlasEvalState.Value) and
-    TAtlasVisualizerFormat.IsStructured(mNode.Value);
+    TAtlasDebugVisualizersSlot.Get.IsStructured(mNode.Value);
 end;
 
 procedure TAtlasEvalDetailPanel.SetView(AView: TAtlasEvalView);

@@ -24,6 +24,8 @@ type
     procedure UseSetsVariablesLogic;
     [Test]
     procedure UseSetsDialogsLogic;
+    [Test]
+    procedure UseSetsVisualizersLogic;
   end;
 
 implementation
@@ -33,6 +35,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Composition;
 
@@ -97,6 +100,18 @@ begin
   Assert.AreEqual('Kun', TAtlasDebugDialogsSlot.Get.PrefixAt('Kunde', 3));
   mHistory := TAtlasDebugDialogsSlot.Get.NewHistory(3);
   Assert.AreEqual(3, mHistory.Limit);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsVisualizersLogic;
+var
+  mRules: IAtlasDisplayRules;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugVisualizersSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugVisualizersSlot.Get.IsStructured('(Name:''Meier''; Ort:''Bonn'')'));
+  Assert.AreEqual(2, TAtlasDebugVisualizersSlot.Get.HexLineCount(20));
+  mRules := TAtlasDebugVisualizersSlot.Get.NewDisplayRules();
+  Assert.AreEqual(0, mRules.Count);
 end;
 
 initialization

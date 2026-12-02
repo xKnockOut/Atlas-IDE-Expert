@@ -7,7 +7,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   /// <summary>Feld eines Records im Text des Debuggers, z. B. X:10 aus (X:10; Y:20); Name '' bei Array-Elementen.
@@ -15,11 +16,6 @@ type
   TAtlasDebugField = record
     Name: string;
     Value: string;
-  end;
-
-  TAtlasVisualizerNode = record
-    Level: Integer;
-    Text: string;
   end;
 
   /// <summary>Aufbau der Pixel eines DIB für TAtlasVisualizerFormat.DibPixels.</summary>

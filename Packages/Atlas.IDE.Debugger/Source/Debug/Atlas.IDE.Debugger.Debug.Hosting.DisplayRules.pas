@@ -30,8 +30,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Visualizers,
-  Atlas.IDE.Debugger.Debug.DisplayRules;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -67,7 +66,7 @@ type
     cTimeoutMs = 3000;
     cRetryMs = 15000;
   private class var
-    FRules: TAtlasDisplayRules;
+    FRules: IAtlasDisplayRules;
     FSession: TAtlasDisplayRulesSessionFunc;
     FTimer: TTimer;
     FTicker: TObject;
@@ -115,7 +114,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cVisualizerIdentifier = 'Atlas.Visualizer.DisplayRules';
@@ -299,7 +299,7 @@ begin
     Exit;
   end;
   FSession := ASession;
-  FRules := TAtlasDisplayRules.Create;
+  FRules := TAtlasDebugVisualizersSlot.Get.NewDisplayRules();
   FTicker := TTicker.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -320,7 +320,7 @@ begin
   Unregister;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
-  FreeAndNil(FRules);
+  FRules := nil;
   FSession := nil;
   FFetchedKey := '';
   FServerKey := '';
@@ -459,7 +459,7 @@ begin
     Exit;
   end;
   try
-    Result := TAtlasDisplayRender.Render(mRule, AExpression, Options,
+    Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
       TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs).Eval);
   except
     on E: Exception do
@@ -479,7 +479,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasDisplayRender.Render(mRule, AExpression, Options,
+  Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
     TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs).Eval);
 end;
 
@@ -495,7 +495,7 @@ begin
     Result.Text := AEvalResult;
     Exit;
   end;
-  Result := TAtlasDisplayRender.View(mRule, AExpression, AEvalResult, Options,
+  Result := TAtlasDebugVisualizersSlot.Get.RuleView(mRule, AExpression, AEvalResult, Options,
     TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs *
     TAtlasIdeVisualizers.cViewBudgetFactor).Eval);
 end;

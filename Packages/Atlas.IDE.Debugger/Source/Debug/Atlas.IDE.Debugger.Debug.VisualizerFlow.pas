@@ -9,6 +9,7 @@ interface
 uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.VisualizerKinds,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Visualizers;
 
 type
@@ -51,7 +52,7 @@ end;
 
 class function TAtlasVisualizerFlow.OptionsOf(const ASettings: TAtlasPluginSettings): TAtlasVisualizerOptions;
 begin
-  Result := TAtlasVisualizerOptions.Defaults;
+  Result := TAtlasVisualizers.DefaultOptions;
   Result.Kinds := TAtlasVisualizerSettings.ParseKinds(ASettings.DebugVisualizerTypes);
   Result.NameFields := TAtlasVisualizerSettings.ParseNameFields(ASettings.DebugVisualizerNameFields);
   Result.MaxLength := ASettings.DebugVisualizerMaxLength;

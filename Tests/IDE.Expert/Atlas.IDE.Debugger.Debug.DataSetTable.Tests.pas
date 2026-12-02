@@ -70,7 +70,8 @@ uses
   System.Math,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Visualizers,
-  Atlas.IDE.Debugger.Debug.DataSetTable;
+  Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   /// <summary>Datenmenge „DS“ im angehaltenen Programm, so weit die Ausdrücke von TAtlasDataSetTable reichen.

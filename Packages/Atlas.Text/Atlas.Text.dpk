@@ -69,6 +69,7 @@ contains
   Atlas.Text.Checkin in 'Source\Checkin\Atlas.Text.Checkin.pas',
   Atlas.Text.CommandLine in 'Source\CommandLine\Atlas.Text.CommandLine.pas',
   Atlas.Text.DebugDisplay in 'Source\DebugDisplay\Atlas.Text.DebugDisplay.pas',
+  Atlas.Text.DebugDisplay.Contract in 'Source\DebugDisplay\Atlas.Text.DebugDisplay.Contract.pas',
   Atlas.Text.DUnitX in 'Source\DUnitX\Atlas.Text.DUnitX.pas',
   Atlas.Text.DUnitX.CommandLine in 'Source\DUnitX\Atlas.Text.DUnitX.CommandLine.pas',
   Atlas.Text.DUnitX.UnitNames in 'Source\DUnitX\Atlas.Text.DUnitX.UnitNames.pas',

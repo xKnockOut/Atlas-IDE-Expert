@@ -15,7 +15,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -42,6 +43,8 @@ type
   TAtlasDebugVariablesSlot = TAtlasDebugLogic<TAtlasDebugVariablesLogic>;
   /// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke.</summary>
   TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
+  /// <summary>Logik der Visualisierer und der eigenen Wertdarstellung.</summary>
+  TAtlasDebugVisualizersSlot = TAtlasDebugLogic<TAtlasDebugVisualizersLogic>;
 
 implementation
 

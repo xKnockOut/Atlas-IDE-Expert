@@ -31,7 +31,7 @@ uses
   System.Types,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Hosting.Viewer;
 
@@ -142,12 +142,11 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.VisualizerFlow,
-  Atlas.IDE.Debugger.Debug.Visualizers.Format,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cIdentifierPrefix = 'Atlas.Visualizer.';
@@ -169,7 +168,7 @@ constructor TAtlasIdeVisualizer.Create(AKind: TAtlasVisualizerKind);
 begin
   inherited Create;
   FKind := AKind;
-  FTypes := TAtlasVisualizers.SupportedTypes(AKind);
+  FTypes := TAtlasDebugVisualizersSlot.Get.SupportedTypes(AKind);
 end;
 
 function TAtlasIdeVisualizer.GetSupportedTypeCount: Integer;
@@ -179,7 +178,7 @@ end;
 
 procedure TAtlasIdeVisualizer.GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean);
 begin
-  if not TAtlasVisualizerFlow.ValidType(Index, Length(FTypes)) then
+  if not TAtlasDebugVisualizersSlot.Get.ValidType(Index, Length(FTypes)) then
   begin
     Exit;
   end;
@@ -205,7 +204,7 @@ end;
 procedure TAtlasIdeVisualizer.GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean;
   var IsGeneric: Boolean);
 begin
-  if not TAtlasVisualizerFlow.ValidType(Index, Length(FTypes)) then
+  if not TAtlasDebugVisualizersSlot.Get.ValidType(Index, Length(FTypes)) then
   begin
     Exit;
   end;
@@ -222,11 +221,11 @@ begin
   Result := EvalResult;
   try
     mOptions := TAtlasIdeVisualizers.Options;
-    if not TAtlasVisualizerFlow.Wants(TAtlasSettings.Current.DebugVisualizers, FKind, mOptions.Kinds) then
+    if not TAtlasDebugVisualizersSlot.Get.Wants(TAtlasSettings.Current.DebugVisualizers, FKind, mOptions.Kinds) then
     begin
       Exit;
     end;
-    Result := TAtlasVisualizerFlow.Shown(TAtlasVisualizers.Replacement(FKind, Expression, TypeName, EvalResult,
+    Result := TAtlasDebugVisualizersSlot.Get.Shown(TAtlasDebugVisualizersSlot.Get.Replacement(FKind, Expression, TypeName, EvalResult,
       mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs)), EvalResult);
   except
     on E: Exception do
@@ -367,7 +366,7 @@ end;
 
 class function TAtlasIdeVisualizers.SettingsSignature: string;
 begin
-  Result := TAtlasVisualizerFlow.Signature(TAtlasSettings.Current);
+  Result := TAtlasDebugVisualizersSlot.Get.Signature();
 end;
 
 class procedure TAtlasIdeVisualizers.Unregister;
@@ -394,7 +393,7 @@ end;
 
 class function TAtlasIdeVisualizers.Options: TAtlasVisualizerOptions;
 begin
-  Result := TAtlasVisualizerFlow.OptionsOf(TAtlasSettings.Current);
+  Result := TAtlasDebugVisualizersSlot.Get.Options();
 end;
 
 class function TAtlasIdeVisualizers.Started: Boolean;
@@ -422,7 +421,7 @@ begin
     begin
       Continue;
     end;
-    if TAtlasVisualizerFlow.HasViewer(mKind) then
+    if TAtlasDebugVisualizersSlot.Get.HasViewer(mKind) then
     begin
       mVisualizer := TAtlasIdeViewerVisualizer.Create(mKind);
     end
@@ -455,7 +454,7 @@ begin
     Exit;
   end;
   // Arten geändert: neu anmelden. Nicht gestartet: Das übernimmt RegisterFeatures.
-  if TAtlasVisualizerFlow.NeedsReregister(Started, FSignature, SettingsSignature) then
+  if TAtlasDebugVisualizersSlot.Get.NeedsReregister(Started, FSignature, SettingsSignature) then
   begin
     Unregister;
     Start;
@@ -495,26 +494,26 @@ begin
   try
     mContext := TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs);
     // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
-    if (Length(mChain) = 0) and ACalls and TAtlasVisualizerFormat.IsStructured(AEvalResult) and
+    if (Length(mChain) = 0) and ACalls and TAtlasDebugVisualizersSlot.Get.IsStructured(AEvalResult) and
       mContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
     begin
-      mChain := [TAtlasVisualizerFormat.Unquote(mClassName)];
+      mChain := [TAtlasDebugVisualizersSlot.Get.Unquote(mClassName)];
     end;
     mTypeName := '';
     if Length(mChain) > 0 then
     begin
       mTypeName := mChain[0];
     end;
-    if (Length(mChain) > 0) and TAtlasVisualizers.KindOfChain(mChain, mKind) then
+    if (Length(mChain) > 0) and TAtlasDebugVisualizersSlot.Get.KindOfChain(mChain, mKind) then
     begin
-      if TAtlasVisualizerFlow.Wants(True, mKind, mWanted.Kinds) then
+      if TAtlasDebugVisualizersSlot.Get.Wants(True, mKind, mWanted.Kinds) then
       begin
-        Result := TAtlasVisualizers.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted, mContext);
+        Result := TAtlasDebugVisualizersSlot.Get.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted, mContext);
       end;
       Exit;
     end;
     // Objekt ohne Art: Klassenname und Name statt des ersten Felds (#3110).
-    Result := TAtlasVisualizers.ObjectSummary(AExpression, mTypeName, AEvalResult, mWanted, mContext);
+    Result := TAtlasDebugVisualizersSlot.Get.ObjectSummary(AExpression, mTypeName, AEvalResult, mWanted, mContext);
   except
     on E: Exception do
     begin
@@ -527,7 +526,7 @@ end;
 class function TAtlasIdeVisualizers.ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
   AEvalResult: string): TAtlasVisualizerView;
 begin
-  Result := TAtlasVisualizers.View(AKind, AExpression, ATypeName, AEvalResult, Options,
+  Result := TAtlasDebugVisualizersSlot.Get.View(AKind, AExpression, ATypeName, AEvalResult, Options,
     TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
 end;
 

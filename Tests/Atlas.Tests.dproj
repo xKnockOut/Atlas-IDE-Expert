@@ -3912,6 +3912,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.AccessChains.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.VisualizerKinds.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.EventBreakNames.Tests.pas"/>

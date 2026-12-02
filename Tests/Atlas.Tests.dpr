@@ -3972,6 +3972,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests in 'IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests.pas',
   Atlas.Plugin.Lsp.AccessChains.Tests in 'IDE.Expert\Atlas.Plugin.Lsp.AccessChains.Tests.pas',
   Atlas.Plugin.Settings.VisualizerKinds in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas',
+  Atlas.Plugin.Settings.Contract.VisualizerKinds in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas',
   Atlas.Plugin.Settings.VisualizerKinds.Tests in 'IDE.Expert\Atlas.Plugin.Settings.VisualizerKinds.Tests.pas',
   Atlas.Plugin.Settings.EventBreakNames in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas',
   Atlas.Plugin.Settings.EventBreakNames.Tests in 'IDE.Expert\Atlas.Plugin.Settings.EventBreakNames.Tests.pas',

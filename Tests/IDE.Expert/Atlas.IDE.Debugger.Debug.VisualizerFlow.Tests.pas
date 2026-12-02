@@ -29,7 +29,8 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Visualizers,
-  Atlas.IDE.Debugger.Debug.VisualizerFlow;
+  Atlas.IDE.Debugger.Debug.VisualizerFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 { TAtlasVisualizerFlowTests }
 

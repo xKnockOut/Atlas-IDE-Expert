@@ -17,7 +17,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Evaluate,
   Atlas.IDE.Debugger.Debug.Composition.Variables,
-  Atlas.IDE.Debugger.Debug.Composition.Dialogs;
+  Atlas.IDE.Debugger.Debug.Composition.Dialogs,
+  Atlas.IDE.Debugger.Debug.Composition.Visualizers;
 
 procedure UseDebugLogic;
 begin
@@ -25,10 +26,12 @@ begin
   UseEvaluateLogic;
   UseVariablesLogic;
   UseDialogsLogic;
+  UseVisualizersLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseVisualizersLogic;
   ReleaseDialogsLogic;
   ReleaseVariablesLogic;
   ReleaseEvaluateLogic;

@@ -30,79 +30,14 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.VisualizerKinds,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Visualizers.Format;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasVisualizerViewMode = (None, Table, Hex, Tree, Image, Color, Text);
-  /// <summary>Spalten der Tabellenansicht; die Oberfläche setzt die Überschriften.</summary>
-  TAtlasVisualizerColumn = (Index, Value, Key, Field, FieldType, OldValue);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Anmeldung beim Debugger: Typname, mit Nachfahren, generisch.</summary>
-  TAtlasVisualizerType = record
-    TypeName: string;
-    AllDescendants: Boolean;
-    IsGeneric: Boolean;
-  end;
-
-  /// <summary>Wertet AExpression im angehaltenen Programm aus; AEvaluation sagt, was der Ausdruck braucht. False
-  /// bei Fehler oder Zeitüberschreitung.</summary>
-  TAtlasVisualizerEval = reference to function(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
-    out AText: string): Boolean;
-  /// <summary>Liest ACount Bytes ab AAddress aus dem Programm; False, wenn es nicht geht.</summary>
-  TAtlasVisualizerRead = reference to function(AAddress: UInt64; ACount: Integer; out ABytes: TBytes): Boolean;
-
-  TAtlasVisualizerContext = record
-    Eval: TAtlasVisualizerEval;
-    Read: TAtlasVisualizerRead;
-  end;
-
-  TAtlasVisualizerOptions = record
-  public const
-    /// <summary>Elemente im Ersatztext.</summary>
-    cPreviewItems = 5;
-    /// <summary>Zeilen der Tabellenansicht.</summary>
-    cViewItems = 1000;
-    /// <summary>Bytes in der Hex-Ansicht.</summary>
-    cViewBytes = 16 * 1024 * 1024;
-    /// <summary>Bytes im Ersatztext.</summary>
-    cPreviewBytes = 16;
-  public
-    Kinds: TAtlasVisualizerKinds;
-    NameFields: TArray<string>;
-    MaxLength: Integer;
-    Evaluation: TAtlasVisualizerEvaluation;
-    MaxImagePixels: Integer;
-    class function Defaults: TAtlasVisualizerOptions; static;
-  end;
-
-  TAtlasVisualizerView = record
-    Mode: TAtlasVisualizerViewMode;
-    Kind: TAtlasVisualizerKind;
-    Summary: string;
-    Columns: TArray<TAtlasVisualizerColumn>;
-    Rows: TArray<TArray<string>>;
-    /// <summary>Tabelle: alle Felder, wenn Rows nur eine Auswahl zeigt (atlas-debug-children, #854); sonst nil.
-    /// </summary>
-    AllRows: TArray<TArray<string>>;
-    /// <summary>Hex: gelesene Bytes; Total ist die ganze Länge (mehr als Bytes, wenn gekürzt).</summary>
-    Bytes: TBytes;
-    Total: Int64;
-    Nodes: TArray<TAtlasVisualizerNode>;
-    Width: Integer;
-    Height: Integer;
-    /// <summary>Bild von oben nach unten, je Pixel $AARRGGBB.</summary>
-    Pixels: TArray<Cardinal>;
-    /// <summary>Farbe als $RRGGBB.</summary>
-    Color: Cardinal;
-    Text: string;
-    /// <summary>Etwas fehlt, weil debug.visualizers.evaluation es nicht erlaubt.</summary>
-    NeedsMore: Boolean;
-  end;
-
   TAtlasVisualizers = class
   public
+    /// <summary>Optionen ohne Einstellungen: alle Arten, Namensfelder und Grenzen der Vorgaben.</summary>
+    class function DefaultOptions: TAtlasVisualizerOptions; static;
     /// <summary>Typnamen, für die sich der Visualisierer der Art beim Debugger anmeldet.</summary>
     class function SupportedTypes(AKind: TAtlasVisualizerKind): TArray<TAtlasVisualizerType>; static;
     /// <summary>Name ohne Units in allen Teilen: „System.Generics.Collections.TList&lt;Unit1.TKunde&gt;“ →
@@ -252,7 +187,7 @@ end;
 
 { TAtlasVisualizerOptions }
 
-class function TAtlasVisualizerOptions.Defaults: TAtlasVisualizerOptions;
+class function TAtlasVisualizers.DefaultOptions: TAtlasVisualizerOptions;
 begin
   Result := Default(TAtlasVisualizerOptions);
   Result.Kinds := TAtlasVisualizerSettings.cAllKinds;
