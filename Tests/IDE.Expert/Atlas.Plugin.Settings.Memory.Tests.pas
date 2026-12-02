@@ -24,12 +24,22 @@ type
     /// <summary>FromSettings und LoadFrom(Io) tauschen die Werte mit TAtlasPluginSettings.</summary>
     [Test]
     procedure ExchangesWithPluginSettings;
+    /// <summary>Ein Name in anderer Schreibweise ist derselbe Name: Names führt ihn einmal, in der ersten
+    /// Schreibweise.</summary>
+    [Test]
+    procedure NamesIgnoreCase;
+    /// <summary>Viele Namen schreiben bleibt linear: 20 000 Namen in unter einer Sekunde (vorher quadratisch über
+    /// IndexOf, Hänger beim Speichern der Einstellungen).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyNamesStayLinear;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   System.JSON,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Memory;
@@ -110,6 +120,51 @@ begin
     Assert.IsTrue(Length(mMemory.Names) > 0);
     mLoaded.LoadFrom(mMemory.Io);
     Assert.AreEqual(mSettings.VisibleRows, mLoaded.VisibleRows);
+  finally
+    mMemory.Free;
+  end;
+end;
+
+procedure TAtlasSettingsMemoryTests.NamesIgnoreCase;
+var
+  mMemory: TAtlasSettingsMemory;
+begin
+  mMemory := TAtlasSettingsMemory.Create;
+  try
+    mMemory.WriteString('Editor.Wert', 'a');
+    mMemory.WriteString('editor.wert', 'b');
+    mMemory.WriteInteger('EDITOR.WERT', 1);
+    Assert.AreEqual(1, Integer(Length(mMemory.Names)));
+    Assert.AreEqual('Editor.Wert', mMemory.Names[0]);
+    mMemory.Remove('editor.WERT');
+    Assert.AreEqual(0, Integer(Length(mMemory.Names)));
+    mMemory.WriteString('editor.wert', 'c');
+    Assert.AreEqual(1, Integer(Length(mMemory.Names)));
+    Assert.AreEqual('editor.wert', mMemory.Names[0]);
+  finally
+    mMemory.Free;
+  end;
+end;
+
+procedure TAtlasSettingsMemoryTests.ManyNamesStayLinear;
+const
+  cCount = 20000;
+  cLimitMs = 1000;
+var
+  mMemory: TAtlasSettingsMemory;
+  mWatch: TStopwatch;
+  mIndex: Integer;
+begin
+  mMemory := TAtlasSettingsMemory.Create;
+  try
+    mWatch := TStopwatch.StartNew;
+    for mIndex := 1 to cCount do
+    begin
+      mMemory.WriteInteger('bereich.einstellung' + IntToStr(mIndex), mIndex);
+    end;
+    mWatch.Stop;
+    Assert.AreEqual(cCount, Integer(Length(mMemory.Names)));
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
   finally
     mMemory.Free;
   end;
