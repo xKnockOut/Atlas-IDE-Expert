@@ -62,9 +62,9 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Editor.Guides,
   Atlas.Core.EditorServices.CodeInsightKeys,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   cStructureKey = '\Editor\Highlight\Structural Highlighting';

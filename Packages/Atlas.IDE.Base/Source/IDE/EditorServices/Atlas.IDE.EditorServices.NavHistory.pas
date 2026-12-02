@@ -62,7 +62,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   cTickMs = 150;

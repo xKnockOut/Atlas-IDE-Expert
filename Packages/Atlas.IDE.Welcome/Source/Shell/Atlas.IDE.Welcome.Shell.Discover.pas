@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Commands.Usage,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.IDE.Results.Commands,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Discover;
 
 function English: Boolean;

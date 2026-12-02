@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Handlers;
+﻿unit Atlas.IDE.Base.Core.Session.Handlers;
 
 // Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread: workspace/applyEdit in die Puffer
 // (#397), window/showMessage ins Meldungsfenster (#121), Einträge der Benachrichtigungszentrale zu Neustart (#393,
@@ -59,7 +59,7 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Problems.Contract,
@@ -71,7 +71,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 {$SCOPEDENUMS ON}
 
@@ -283,6 +283,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Manager.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

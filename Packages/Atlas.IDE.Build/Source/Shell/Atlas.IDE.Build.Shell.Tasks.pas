@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
   Atlas.IDE.Diagnostics.Edition,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Problems.Controller,

@@ -94,7 +94,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 { TAtlasIdeNotifications }
 

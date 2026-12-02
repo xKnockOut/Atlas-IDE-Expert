@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Session;
+﻿unit Atlas.IDE.Base.Core.Session.Server;
 
 // Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
 // nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
-  Atlas.IDE.CodeInsight.Manager.State;
+  Atlas.IDE.Base.Core.Session.State;
 
 type
   /// <summary>Start, Stopp und Abgleich der Sitzung mit Projektgruppe, Projektkontext und Dateien.</summary>
@@ -101,7 +101,7 @@ type
 implementation
 
 uses
-  Atlas.Core.CodeInsight.Plan,
+  Atlas.IDE.Base.Core.Session.Plan,
   Winapi.Windows,
   System.SysUtils,
   ToolsAPI,
@@ -115,10 +115,10 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.CodeInsight.Manager.Handlers,
-  Atlas.IDE.CodeInsight.IdeTypes,
-  Atlas.IDE.CodeInsight.IdeMembers,
+  Atlas.IDE.Base.Core.Session.Paths,
+  Atlas.IDE.Base.Core.Session.Handlers,
+  Atlas.IDE.Base.Core.Session.IdeTypes,
+  Atlas.IDE.Base.Core.Session.IdeMembers,
   Atlas.Plugin.Lsp.IdeTypes,
   Atlas.Plugin.Lsp.IdeMembers,
   System.Diagnostics,
@@ -738,6 +738,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Manager.Session', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

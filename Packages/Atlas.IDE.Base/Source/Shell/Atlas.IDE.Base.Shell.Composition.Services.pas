@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Snippets.Collection,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

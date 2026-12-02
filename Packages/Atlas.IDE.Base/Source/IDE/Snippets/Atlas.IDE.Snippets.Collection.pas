@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   /// <summary>Kürzester Abstand zwischen zwei Blicken in die Vorlagenordner.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.CodeInsight.Strings;
+﻿unit Atlas.IDE.Base.Core.Session.Strings;
 
 // Oberflächentexte des Features Code Insight auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht

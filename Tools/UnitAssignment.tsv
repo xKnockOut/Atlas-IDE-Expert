@@ -2,7 +2,6 @@ Package	Unit	Datei	Grund
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
-Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyConflicts	Core/Commands/Atlas.Core.Commands.KeyConflicts.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyFallback	Core/Commands/Atlas.Core.Commands.KeyFallback.pas	Ordner `Core/Commands`
@@ -93,6 +92,7 @@ Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.U
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Host	Core/Host/Atlas.IDE.Base.Core.Host.pas	Dienste von Base für die Module (Sitzung, Serverbefehle, Meldungen, Warnungen, Log, Statusfeld), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.LineChanges	Core/Modules/Atlas.IDE.Base.Core.LineChanges.pas	Zugang zu den Änderungsmarken und der Zeilenhistorie, Null-Objekt (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHost	Core/Modules/Atlas.IDE.Base.Core.ModuleHost.pas	gemeinsame Beschreibung, Zulassung und Abmeldung der Module, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHosting	Core/Modules/Atlas.IDE.Base.Core.ModuleHosting.pas	Module und ihre Teile in der Feature-Tabelle, #1455
@@ -105,6 +105,20 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Registry	Core/Modules/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Watch	Core/Modules/Atlas.IDE.Base.Core.Modules.Watch.pas	Liste bereitgestellter Objekte, folgt der Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseHistory	Core/Modules/Atlas.IDE.Base.Core.MouseHistory.pas	Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor anmelden (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SafeMode	Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas	Ordner `Core/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Commands	Core/Session/Atlas.IDE.Base.Core.Session.Commands.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Crashes	Core/Session/Atlas.IDE.Base.Core.Session.Crashes.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Editors	Core/Session/Atlas.IDE.Base.Core.Session.Editors.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Handlers	Core/Session/Atlas.IDE.Base.Core.Session.Handlers.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.IdeMembers	Core/Session/Atlas.IDE.Base.Core.Session.IdeMembers.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.IdeTypes	Core/Session/Atlas.IDE.Base.Core.Session.IdeTypes.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Manager	Core/Session/Atlas.IDE.Base.Core.Session.Manager.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Paths	Core/Session/Atlas.IDE.Base.Core.Session.Paths.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Plan	Core/Session/Atlas.IDE.Base.Core.Session.Plan.pas	Ordner `Core/Session`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Queries	Core/Session/Atlas.IDE.Base.Core.Session.Queries.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Server	Core/Session/Atlas.IDE.Base.Core.Session.Server.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Sources	Core/Session/Atlas.IDE.Base.Core.Session.Sources.pas	Ordner `Core/Session`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.State	Core/Session/Atlas.IDE.Base.Core.Session.State.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Strings	Core/Session/Atlas.IDE.Base.Core.Session.Strings.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
@@ -175,18 +189,6 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ResultsItems	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ResultsItems.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeMembers	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeMembers.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeTypes	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeTypes.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Commands	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Commands.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Crashes	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Crashes.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Editors	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Editors.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Handlers	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Handlers.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Paths	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Paths.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Queries	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Queries.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.Session	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.Session.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager.State	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.State.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Sources	IDE/CodeInsight/Atlas.IDE.CodeInsight.Sources.pas	Ordner `IDE/CodeInsight`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Commands.Adapters.PaletteRegistry	IDE/Commands/Atlas.IDE.Commands.Adapters.PaletteRegistry.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.Bindings	IDE/Commands/Atlas.IDE.Commands.Bindings.pas	Ordner `IDE/Commands`
 Atlas.IDE.Base	Atlas.IDE.Commands.KeyList	IDE/Commands/Atlas.IDE.Commands.KeyList.pas	Ordner `IDE/Commands`
@@ -238,7 +240,6 @@ Atlas.IDE.Base	Atlas.IDE.Foundation.EditorPreview	IDE/Foundation/Atlas.IDE.Found
 Atlas.IDE.Base	Atlas.IDE.Foundation.EditorSettings	IDE/Foundation/Atlas.IDE.Foundation.EditorSettings.pas	Ordner `IDE/Foundation`; Schalter des Editors aus den wirksamen Einstellungen
 Atlas.IDE.Base	Atlas.IDE.Foundation.Elements	IDE/Foundation/Atlas.IDE.Foundation.Elements.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.GutterMarks	IDE/Foundation/Atlas.IDE.Foundation.GutterMarks.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Host	IDE/Foundation/Atlas.IDE.Foundation.Host.pas	Dienste von Base für die Module (Sitzung, Serverbefehle, Meldungen, Warnungen, Log, Statusfeld), #1455
 Atlas.IDE.Base	Atlas.IDE.Foundation.Keys	IDE/Foundation/Atlas.IDE.Foundation.Keys.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.ResultsWindow	IDE/Foundation/Atlas.IDE.Foundation.ResultsWindow.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Settings	IDE/Foundation/Atlas.IDE.Foundation.Settings.pas	Ordner `IDE/Foundation`
@@ -298,7 +299,6 @@ Atlas.IDE.Base	Atlas.IDE.Undo.Adapters.Target	IDE/Undo/Atlas.IDE.Undo.Adapters.T
 Atlas.IDE.Base	Atlas.IDE.Undo.Changes	IDE/Undo/Atlas.IDE.Undo.Changes.pas	Ordner `IDE/Undo`
 Atlas.IDE.Base	Atlas.IDE.Updates.Check	IDE/Updates/Atlas.IDE.Updates.Check.pas	Ordner `IDE/Updates`
 Atlas.IDE.Base	Atlas.IDE.Updates.Install	IDE/Updates/Atlas.IDE.Updates.Install.pas	Ordner `IDE/Updates`
-Atlas.IDE.Base	Atlas.UI.CodeInsight.Strings	UI/CodeInsight/Atlas.UI.CodeInsight.Strings.pas	Ordner `UI/CodeInsight`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyAssign	UI/Commands/Atlas.UI.Commands.KeyAssign.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyMap	UI/Commands/Atlas.UI.Commands.KeyMap.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.ShortcutTip	UI/Commands/Atlas.UI.Commands.ShortcutTip.pas	Ordner `UI/Commands`
@@ -316,7 +316,6 @@ Atlas.IDE.Base	Atlas.UI.Diagnostics.Strings	UI/Diagnostics/Atlas.UI.Diagnostics.
 Atlas.IDE.Base	Atlas.UI.Diagnostics.TimingFrame	UI/Diagnostics/Atlas.UI.Diagnostics.TimingFrame.pas	Ordner `UI/Diagnostics`
 Atlas.IDE.Base	Atlas.UI.EditorServices.Peek	UI/EditorServices/Atlas.UI.EditorServices.Peek.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.EditorServices.Strings	UI/EditorServices/Atlas.UI.EditorServices.Strings.pas	Texte der Editor-Dienste von Base, #2929
-Atlas.IDE.Base	Atlas.UI.Foundation.Strings	UI/Foundation/Atlas.UI.Foundation.Strings.pas	Ordner `UI/Foundation`
 Atlas.IDE.Base	Atlas.UI.Generate.Strings	UI/Generate/Atlas.UI.Generate.Strings.pas	Ordner `UI/Generate`
 Atlas.IDE.Base	Atlas.UI.Generate.Window	UI/Generate/Atlas.UI.Generate.Window.pas	Ordner `UI/Generate`
 Atlas.IDE.Base	Atlas.UI.Notifications.Strings	UI/Notifications/Atlas.UI.Notifications.Strings.pas	Ordner `UI/Notifications`

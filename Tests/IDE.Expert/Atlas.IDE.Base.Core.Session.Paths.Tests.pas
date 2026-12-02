@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Paths.Tests;
+﻿unit Atlas.IDE.Base.Core.Session.Paths.Tests;
 
 // Server ohne eingestellten Pfad (#3164): Im Release-Ordner gilt der Server in
 // <Ziel>, den das Update ersetzt, vor einer Kopie neben der BPL; im
@@ -31,7 +31,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.CodeInsight.Manager.Paths;
+  Atlas.IDE.Base.Core.Session.Paths;
 
 /// <summary>Prüffunktion: vorhanden sind genau AFiles (Groß-/Kleinschreibung egal).</summary>
 function Existing(const AFiles: TArray<string>): TFunc<string, Boolean>;

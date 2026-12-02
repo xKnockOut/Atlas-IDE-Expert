@@ -68,7 +68,7 @@ uses
   Winapi.Windows,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
@@ -86,7 +86,7 @@ uses
   Atlas.IDE.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   cProblemCountsExtra = 'problemCounts';

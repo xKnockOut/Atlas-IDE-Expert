@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.State;
+﻿unit Atlas.IDE.Base.Core.Session.State;
 
 // Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
 // Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
@@ -20,7 +20,7 @@ uses
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.CodeInsight.Manager.Editors;
+  Atlas.IDE.Base.Core.Session.Editors;
 
 type
   /// <summary>Adapter des Kerns, eingesetzt von der Kompositionswurzel.</summary>
@@ -131,10 +131,10 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.CodeInsight.Manager.Paths,
+  Atlas.IDE.Base.Core.Session.Paths,
   ToolsAPI;
 
 var

@@ -123,7 +123,7 @@ uses
   Atlas.UI.Updates.Selection,
   Atlas.UI.Updates.Texts,
   Atlas.Text.UpdateRun,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 

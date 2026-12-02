@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Sources;
+﻿unit Atlas.IDE.Base.Core.Session.Sources;
 
 // Quellen von Vervollständigung und Parameter-Hint (Atlas.IDE.Base.Foundation.CodeInsight) und das Einsetzen von
 // Vorlagen (Foundation.Snippets) aus der Registry: Der

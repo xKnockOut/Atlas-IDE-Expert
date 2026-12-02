@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Core.Updates.Contract,
-  Atlas.IDE.CodeInsight.Manager.State;
+  Atlas.IDE.Base.Core.Session.State;
 
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
 /// Composition.EditorServices.</summary>

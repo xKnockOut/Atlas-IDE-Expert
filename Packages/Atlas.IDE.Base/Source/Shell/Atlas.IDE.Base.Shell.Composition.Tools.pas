@@ -87,8 +87,8 @@ uses
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
-  Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Session.Paths,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Commands.Contract,
   Atlas.Core.Setup.Contract;
 

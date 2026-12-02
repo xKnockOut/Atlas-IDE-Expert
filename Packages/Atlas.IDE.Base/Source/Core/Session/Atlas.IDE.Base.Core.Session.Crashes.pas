@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Crashes;
+﻿unit Atlas.IDE.Base.Core.Session.Crashes;
 
 // Abstürze des Servers im Code Insight-Manager, vierte Stufe der Klassenkette. Ende des Servers: Endet
 // er von selbst, steht in atlas.log, womit (Exit-Code, etwa Stapelüberlauf), nach welcher Laufzeit, bei welcher
@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.CrashCases,
-  Atlas.IDE.CodeInsight.Manager.Commands;
+  Atlas.IDE.Base.Core.Session.Commands;
 
 type
   /// <summary>Ende und Abstürze des Servers, Absturzfälle und übersprungene Anfragen.</summary>
@@ -51,7 +51,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -60,8 +60,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.CodeInsight.Manager.State,
-  Atlas.IDE.CodeInsight.Manager.Handlers;
+  Atlas.IDE.Base.Core.Session.State,
+  Atlas.IDE.Base.Core.Session.Handlers;
 
 { TAtlasCodeInsightCrashes }
 

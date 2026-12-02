@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.IDE.CodeInsight.Manager.Editors,
+  Atlas.IDE.Base.Core.Session.Editors,
   Atlas.IDE.Editor.Shell.Composition.FeatureSet;
 
 /// <summary>Vervollständigung der Sitzung AHooks mit den Quellen aus dem Kern (EditorAdapters), die Features mit

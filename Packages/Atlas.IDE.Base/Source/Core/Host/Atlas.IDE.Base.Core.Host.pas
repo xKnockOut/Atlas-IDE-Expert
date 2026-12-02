@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.Host;
+﻿unit Atlas.IDE.Base.Core.Host;
 
 // Dienste von Base für die Module (#1455): Serversitzung (laufend
 // bzw. bei Bedarf gestartet), Befehle im Hintergrund an den Server,
