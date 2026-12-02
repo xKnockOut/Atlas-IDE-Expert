@@ -80,7 +80,6 @@
       ],
       "layerPackages": [
         "Atlas.IDE.Base",
-        "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
@@ -178,7 +177,6 @@
       ],
       "layerPackages": [
         "Atlas.IDE.Base",
-        "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",

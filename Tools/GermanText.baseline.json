@@ -56,7 +56,7 @@
   "Packages/Atlas.IDE.Base/Source/IDE/Updates/Atlas.IDE.Updates.Check.pas": 8,
   "Packages/Atlas.IDE.Base/Source/UI/Settings/Atlas.UI.Settings.Page.Sections.pas": 2,
   "Packages/Atlas.IDE.Base/Source/UI/Settings/Atlas.UI.Settings.Strings.pas": 1,
-  "Packages/Atlas.IDE.Bookmarks/Source/IDE/Atlas.IDE.Bookmarks.QuickColumn.pas": 7,
+  "Packages/Atlas.IDE.Bookmarks/Source/Marks/Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn.pas": 7,
   "Packages/Atlas.IDE.Build/Source/OpenBuild/Atlas.IDE.Build.OpenBuild.Hosting.Service.pas": 1,
   "Packages/Atlas.IDE.Build/Source/Tasks/Atlas.IDE.Build.Tasks.Runner.pas": 1,
   "Packages/Atlas.IDE.BuildPipeline/Source/Pipeline/Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas": 1,

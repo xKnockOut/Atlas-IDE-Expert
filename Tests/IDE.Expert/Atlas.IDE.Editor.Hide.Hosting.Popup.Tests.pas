@@ -62,7 +62,7 @@ uses
   Atlas.UI.Settings.Page.TestSupport,
   Atlas.IDE.Analysis.Shell.SettingsSection,
   Atlas.IDE.Tests.Shell.SettingsSection,
-  Atlas.UI.Bookmarks.SettingsSection,
+  Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.UI.Debug.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Shell.SettingsSection,

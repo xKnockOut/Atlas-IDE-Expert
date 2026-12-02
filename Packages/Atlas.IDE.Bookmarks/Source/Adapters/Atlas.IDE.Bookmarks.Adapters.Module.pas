@@ -1,0 +1,119 @@
+﻿unit Atlas.IDE.Bookmarks.Adapters.Module;
+
+// Modulklasse der Lesezeichen (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+// (Atlas.IDE.Bookmarks.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle (Palette), Einträge im
+// Atlas-Menü und im Kontextmenü des Editors, Tasten, Einstellungen, Thema und die eigenen Lesezeichen der
+// Übersichtsleiste (IAtlasOverviewBookmarks). Die Tabellen und Abläufe dahinter reicht die Shell als
+// TAtlasBookmarksModuleHooks herein; die Modulklasse kennt keine Unit der Features.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Editor.Contract;
+
+type
+  /// <summary>Eigene Lesezeichen einer Datei für die Übersichtsleiste; False = keine (Art der IDE).</summary>
+  TAtlasBookmarksOverviewFunc = reference to function(const AFileName: string;
+    out AMarks: TAtlasOverviewMarks): Boolean;
+
+  /// <summary>Was die Modulklasse von der Composition braucht.</summary>
+  TAtlasBookmarksModuleHooks = record
+    Commands: TFunc<TArray<TAtlasModuleCommand>>;
+    MenuEntries: TFunc<TArray<TAtlasMenuEntry>>;
+    Keys: TFunc<TArray<TAtlasModuleKey>>;
+    ApplySettings: TProc;
+    ThemeChanged: TProc;
+    OverviewMarks: TAtlasBookmarksOverviewFunc;
+  end;
+
+  TAtlasBookmarksModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
+    IAtlasKeySource, IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasOverviewBookmarks)
+  public const
+    cModuleId = 'atlas.bookmarks';
+    cSwitch = 'bookmarks';
+  private
+    FActive: Boolean;
+    FHooks: TAtlasBookmarksModuleHooks;
+  public
+    constructor Create(const AHooks: TAtlasBookmarksModuleHooks);
+    function Info: TAtlasModuleInfo;
+    procedure Start;
+    procedure Stop;
+    function IsActive: Boolean;
+    function Commands: TArray<TAtlasModuleCommand>;
+    function MenuEntries: TArray<TAtlasMenuEntry>;
+    function Keys: TArray<TAtlasModuleKey>;
+    procedure ApplySettings;
+    procedure ThemeChanged;
+    function Marks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Product.Version,
+  Atlas.IDE.Base.Core.ModuleHost;
+
+{ TAtlasBookmarksModule }
+
+constructor TAtlasBookmarksModule.Create(const AHooks: TAtlasBookmarksModuleHooks);
+begin
+  inherited Create;
+  FHooks := AHooks;
+end;
+
+function TAtlasBookmarksModule.Info: TAtlasModuleInfo;
+begin
+  // Notizen und benannte Lesezeichen gab es schon im abgesicherten Start (nur lokale Dateien).
+  Result := TAtlasModuleHost.Info(cModuleId, 'Lesezeichen', TAtlasVersion.cVersion, HInstance,
+    TAtlasSafeLevel.Safe, cSwitch);
+end;
+
+procedure TAtlasBookmarksModule.Start;
+begin
+  FActive := True;
+end;
+
+procedure TAtlasBookmarksModule.Stop;
+begin
+  FActive := False;
+end;
+
+function TAtlasBookmarksModule.IsActive: Boolean;
+begin
+  Result := FActive;
+end;
+
+function TAtlasBookmarksModule.Commands: TArray<TAtlasModuleCommand>;
+begin
+  Result := FHooks.Commands();
+end;
+
+function TAtlasBookmarksModule.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := FHooks.MenuEntries();
+end;
+
+function TAtlasBookmarksModule.Keys: TArray<TAtlasModuleKey>;
+begin
+  Result := FHooks.Keys();
+end;
+
+procedure TAtlasBookmarksModule.ApplySettings;
+begin
+  FHooks.ApplySettings();
+end;
+
+procedure TAtlasBookmarksModule.ThemeChanged;
+begin
+  FHooks.ThemeChanged();
+end;
+
+function TAtlasBookmarksModule.Marks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
+begin
+  Result := FHooks.OverviewMarks(AFileName, AMarks);
+end;
+
+end.
