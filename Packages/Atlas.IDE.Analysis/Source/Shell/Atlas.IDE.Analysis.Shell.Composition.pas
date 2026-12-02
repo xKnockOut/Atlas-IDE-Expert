@@ -20,7 +20,7 @@
 // TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 // gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
 // angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-// (Atlas.UI.SymbolPath.Chain) liegt in Base, weil das Ergebnisfenster sie
+// (Atlas.IDE.Base.Platform.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
 // zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
 // (Atlas.IDE.Base.Platform.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 // liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
@@ -52,9 +52,9 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Results.Impact,
+  Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,

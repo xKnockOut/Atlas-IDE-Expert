@@ -72,7 +72,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.NoteStore,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.NoteList,
-  Atlas.UI.Results.Frame;
+  Atlas.IDE.Base.Platform.Results.Frame;
 
 const
   cUnit1 = 'C:\Projekt\Kunde.pas';

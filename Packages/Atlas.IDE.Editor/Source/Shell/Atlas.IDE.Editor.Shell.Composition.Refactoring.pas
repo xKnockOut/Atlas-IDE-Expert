@@ -17,9 +17,9 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.UI.Results.View,
-  Atlas.UI.Results.RenamePreview,
+  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.IDE.Base.Platform.Results.View,
+  Atlas.IDE.Base.Platform.Results.RenamePreview,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Composition;

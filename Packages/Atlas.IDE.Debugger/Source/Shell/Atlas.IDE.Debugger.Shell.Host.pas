@@ -37,7 +37,7 @@ uses
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.GutterMarks,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Projects.Context,

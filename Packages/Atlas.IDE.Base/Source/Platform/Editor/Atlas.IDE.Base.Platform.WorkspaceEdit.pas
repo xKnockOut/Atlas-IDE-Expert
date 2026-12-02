@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Undo.Contract,
+  Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Contract;
 

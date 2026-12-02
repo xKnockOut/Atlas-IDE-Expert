@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Base.Platform.StructureSwitch,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.Generate.Gallery,

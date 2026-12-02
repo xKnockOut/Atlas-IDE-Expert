@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Completion.History,
   Atlas.IDE.Base.Platform.Snippets,
   Atlas.IDE.Generate.Gallery,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

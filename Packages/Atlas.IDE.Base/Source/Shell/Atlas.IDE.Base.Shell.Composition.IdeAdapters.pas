@@ -45,14 +45,17 @@ implementation
 uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Undo.Contract,
-  Atlas.IDE.Undo.Changes,
+  Atlas.Plugin.Undo.Contract,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
   Atlas.IDE.Foundation.Adapters.RegistryStore,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.Rename,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditEnvironment,
   Atlas.IDE.Base.Adapters.EditSurface,
@@ -78,6 +81,22 @@ begin
     end;
 end;
 
+/// <summary>Text und Abgleich der Puffer für die Befehle des Ergebnisfensters (TAtlasIdeResults.UseEditing).
+/// </summary>
+function ResultsEditing: TAtlasResultsEditing;
+begin
+  Result.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    end;
+  Result.SyncOpenBuffers :=
+    procedure(ASession: TLspSession)
+    begin
+      TAtlasIdeRename.SyncOpenBuffers(ASession);
+    end;
+end;
+
 procedure InstallIdeAdapters;
 begin
   TAtlasIdeSettings.StoreFactory :=
@@ -96,6 +115,7 @@ begin
     begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
+  TAtlasIdeResults.UseEditing(ResultsEditing);
   ProvideBaseContracts;
   InstallProblemsAdapters;
 end;
@@ -103,6 +123,7 @@ end;
 procedure RevokeIdeAdapters;
 begin
   RevokeBaseContracts;
+  TAtlasIdeResults.UseEditing(Default(TAtlasResultsEditing));
 end;
 
 function ActiveEditorAdapter: IAtlasActiveEditor;
