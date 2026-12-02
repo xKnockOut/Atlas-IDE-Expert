@@ -4019,6 +4019,8 @@ uses
   Atlas.Core.Editor.SourceFiles.Tests in 'IDE.Expert\Atlas.Core.Editor.SourceFiles.Tests.pas',
   Atlas.Core.Editor.ExitPointAsk in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.ExitPointAsk.pas',
   Atlas.Core.Editor.ExitPointAsk.Tests in 'IDE.Expert\Atlas.Core.Editor.ExitPointAsk.Tests.pas',
+  Atlas.Core.Editor.RenameReport in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.RenameReport.pas',
+  Atlas.Core.Editor.RenameReport.Tests in 'IDE.Expert\Atlas.Core.Editor.RenameReport.Tests.pas',
   Atlas.Core.Editor.GhostKeys in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GhostKeys.pas',
   Atlas.Core.Editor.GhostKeys.Tests in 'IDE.Expert\Atlas.Core.Editor.GhostKeys.Tests.pas',
   Atlas.UI.Architecture.RoleUnitDialog in '..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas',

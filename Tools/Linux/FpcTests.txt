@@ -668,6 +668,7 @@ Atlas.Core.Designer.DataBindings.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.Core.Editor.GhostKeys.Tests
 Atlas.Core.Editor.ExitPointAsk.Tests
+Atlas.Core.Editor.RenameReport.Tests
 Atlas.Core.Editor.SourceFiles.Tests
 Atlas.Core.Editor.GutterPanel.Tests
 Atlas.Core.Editor.CaretSteps.Tests

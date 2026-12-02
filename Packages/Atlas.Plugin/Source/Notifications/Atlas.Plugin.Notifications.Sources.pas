@@ -40,6 +40,9 @@ type
     cHidden = 'hidden';
     /// <summary>uses nachziehen nach dem Umbenennen einer Unit (#512).</summary>
     cUnitRename = 'unitRename';
+    /// <summary>Umbenennen (#3433): Fehler und „nichts geändert“. Wie Minimap nicht in Known (Meldung auf eine
+    /// Aktion des Benutzers hin).</summary>
+    cRename = 'rename';
     /// <summary>Minimap (#873): Hinweis, wenn auch die Minimap der IDE sichtbar ist.</summary>
     cMinimap = 'minimap';
     /// <summary>„Issue anlegen …“ (#1268): Kennung des neuen Issues mit „Im Browser öffnen“. Wie Minimap nicht in

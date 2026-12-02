@@ -4069,6 +4069,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.SourceFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.ExitPointAsk.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.ExitPointAsk.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.RenameReport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Core.Editor.RenameReport.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GhostKeys.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.GhostKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UI\Architecture\Atlas.UI.Architecture.RoleUnitDialog.pas"/>

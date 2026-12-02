@@ -90,7 +90,7 @@ type
     EnumTablesSyncNothing, EnumTablesSyncApply, EnumTablesSyncDone, OverloadFailed, ExtractIntfFailed,
     ExtractIntfWarning, ExtractSuperFailed, MoveMemberFailed, InlineAccessorFailed, InlineAccessorWarning,
     SafeDeleteFailed, SafeDeleteAskOverrides, SafeDeleteAskCascade, SafeDeleteWarning, SigWarning,
-    ElementAssistantEdits, ElementAssistantEditsPlural);
+    ElementAssistantEdits, ElementAssistantEditsPlural, RenameUnchanged, RenameOpenMessages);
 
   TAtlasEditorStrings = class
   public
@@ -525,7 +525,9 @@ const
      'Hinweis: %s',
      'Hinweis: %s',
      'Marke einer KI-Änderung',
-     'Marken von KI-Änderungen'),
+     'Marken von KI-Änderungen',
+     'Atlas: Name unverändert, nichts umbenannt.',
+     'Meldungen öffnen'),
     ('Atlas: Rename',
      'New name for “%s”:',
      'Atlas: nothing to rename here.',
@@ -942,7 +944,9 @@ const
      'Note: %s',
      'Note: %s',
      'AI change mark',
-     'AI change marks'));
+     'AI change marks',
+     'Atlas: name unchanged, nothing renamed.',
+     'Open messages'));
 
 { TAtlasEditorStrings }
 

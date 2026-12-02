@@ -135,6 +135,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Editor.Rename,
+  Atlas.Core.Editor.RenameReport,
   Atlas.IDE.Editor.WorkspaceEdit,
   Atlas.IDE.Editor.ServerEdit;
 
@@ -460,7 +461,8 @@ begin
   mSession := CurrentSession;
   if mSession = nil then
   begin
-    Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.NoServer, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer), Reporter());
     Exit;
   end;
   // Neu holen: Seit dem Hinweis kann sich der Text geändert haben.
@@ -477,7 +479,8 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameNothing, [mAnswer.OldName]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.Nothing, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameNothing, [mAnswer.OldName]), Reporter());
     Exit;
   end;
   mHint := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenamePreviewHint, [mAnswer.OldName, mAnswer.NewName,
@@ -489,8 +492,9 @@ begin
     TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
     TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), Reporter(), mOutcome) then
   begin
-    Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName, mOutcome.Edits,
-      mOutcome.Files]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.Done, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasEditorStrings.Fmt(TAtlasEditorTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName, mOutcome.Edits,
+      mOutcome.Files]), Reporter());
     if mOutcome.Written > 0 then
     begin
       Say(TAtlasStrings.Fmt(TAtlasTextId.EditWritten, [mOutcome.Written]));

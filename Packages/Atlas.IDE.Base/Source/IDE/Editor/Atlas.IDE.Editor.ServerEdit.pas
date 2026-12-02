@@ -80,6 +80,7 @@ uses
   Atlas.UI.Results.View,
   Atlas.UI.Results.RenamePreview,
   Atlas.IDE.Editor.Rename,
+  Atlas.Core.Editor.RenameReport,
   Atlas.IDE.Foundation.Navigation;
 
 /// <summary>Liest Änderung und Warnungen aus AAnswer (darf nil oder kein Objekt sein), dann ARead.</summary>
@@ -216,7 +217,10 @@ begin
   except
     on E: ELspClientError do
     begin
-      AMessage(TAtlasEditorStrings.Fmt(ACommand.Failed, [E.Message]));
+      // Auch in der Benachrichtigungszentrale: Bei geschlossener Meldungsansicht passierte sonst sichtbar nichts
+      // (#3433).
+      TAtlasIdeRename.Report(TAtlasRenameOutcome.ServerFailed, 'Atlas',
+        TAtlasEditorStrings.Fmt(ACommand.Failed, [E.Message]), AMessage);
     end;
   end;
 end;
@@ -259,7 +263,8 @@ begin
   Result := AOutcome.Error = '';
   if not Result then
   begin
-    AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.ApplyFailed, AAction,
+      TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]), AMessage);
   end;
 end;
 
