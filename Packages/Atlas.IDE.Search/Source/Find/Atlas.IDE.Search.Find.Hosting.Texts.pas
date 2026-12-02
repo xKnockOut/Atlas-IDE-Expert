@@ -1,0 +1,245 @@
+﻿unit Atlas.IDE.Search.Find.Hosting.Texts;
+
+// Texte der Atlas-Suche im Editor und über Dateien (#877, #878, #893), auf Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasFindTextId = (
+    SearchTextLabel, SearchScopeLabel, SearchScopeMethod, SearchScopeUnit, SearchScopeSelection,
+    SearchCaseSensitive, SearchWholeWord, SearchIdentifier, SearchHitCount, SearchNoHits, SearchNoMethod,
+    SearchNoSelection, SearchWrapped, SearchNothing, SearchOutsideMethod, SearchHitPosition, SearchPreviousHint,
+    SearchNextHint, SearchListButton, SearchListHint, SearchCloseHint, SearchCaseHint, SearchWholeHint,
+    SearchIdentifierHint, SearchGroup, SearchListTitle, SearchListIdentifier, SearchListScopeMethod, SearchListMore,
+    SearchRoutineHead, SearchUnitLevel, SearchListRoutines, SearchToggleReplaceHint, SearchRegexHint,
+    SearchCancelButton, SearchCancelHint, SearchReplaceLabel, SearchReplaceButton, SearchReplaceHint,
+    SearchReplaceAllButton, SearchReplaceAllHint, SearchChooseButton, SearchChooseHint, SearchScopeOpenFiles,
+    SearchScopeProject, SearchScopeProjectGroup, SearchRegexError, SearchPreviewLabel, SearchReplaceSelectedButton,
+    SearchReplaceColumnPlace, SearchReplaceColumnText, SearchReplaceColumnPreview, SearchReplaceEmpty,
+    SearchReplaceListTitle, SearchReplaceLine, SearchReplaceCaption, SearchReplaceAction, SearchFileOne,
+    SearchFileMany, SearchReplacementOne, SearchReplacementMany, SearchReplaced, SearchReplaceNone,
+    SearchReplaceReadOnly, SearchReplaceChanged, SearchFilesCounter, SearchFilesRunning, SearchFilesTitle,
+    SearchFilesMasks, SearchFilesDone, SearchFilesCancelled, SearchFilesSkipped, SearchFilesMaskSkipped,
+    SearchNoFiles, SearchFilesWait, SearchReplaceSkipped, SearchMasksHint, SearchMasksTip, SearchMasksEmptyExclude,
+    SearchMasksInvalidChar, SearchMasksInvalidPattern);
+
+  TAtlasFindStrings = class
+  public
+    class function Text(AId: TAtlasFindTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasFindTextId; const AArgs: array of const): string; static;
+    /// <summary>Kopfzeile einer Routine in der Trefferliste: „Name · Anzahl“; ohne Name die Unit-Ebene.</summary>
+    class function RoutineHead(const ACaption: string; ACount: Integer): string; static;
+    /// <summary>Titel der Trefferliste mit dem Zusatz „ in n Routinen“.</summary>
+    class function TitleWithRoutines(const ATitle: string; ARoutines: Integer): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasFindTextId] of string = (
+    ('Suchen:',
+     'Bereich:',
+     'Methode',
+     'Unit',
+     'Auswahl',
+     'Groß/klein',
+     'Ganzes Wort',
+     'Bezeichner',
+     '%d Treffer',
+     'Keine Treffer',
+     'Der Cursor steht in keiner Methode.',
+     'Keine Auswahl.',
+     'Atlas-Suche: Ende erreicht, weiter von der anderen Seite.',
+     'Atlas-Suche: keine Treffer für „%s“.',
+     'Atlas-Suche: außerhalb einer Methode, gesucht wird in der ganzen Unit.',
+     '%d von %d',
+     'Voriger Treffer (Umschalt+Enter)',
+     'Nächster Treffer (Enter)',
+     'In Meldungen',
+     'Alle Treffer im Reiter „Atlas-Suche“ der Meldungen auflisten',
+     'Schließen (Esc)',
+     'Groß-/Kleinschreibung beachten',
+     'Nur ganze Wörter',
+     'Nur Bezeichner, ohne Kommentare und Strings',
+     'Atlas-Suche',
+     'Suche nach „%s“%s in %s%s: %d Treffer',
+     ' (Bezeichner)',
+     ', Methode %s',
+     '… %d weitere Treffer nicht aufgeführt',
+     '%s · %d',
+     'Unit-Ebene',
+     ' in %d Routinen',
+     'Ersetzen-Zeile ein- und ausklappen (Strg+H)',
+     'Regulärer Ausdruck (PCRE)',
+     'Abbrechen',
+     'Suche über Dateien abbrechen',
+     'Ersetzen durch:',
+     'Ersetzen',
+     'Aktuellen Treffer ersetzen und zum nächsten springen (Enter)',
+     'Alle ersetzen',
+     'Alle Treffer im Bereich ersetzen (Strg+Enter)',
+     'Auswählen …',
+     'Treffer im Fenster „Atlas-Suche: Ersetzen“ an- und abhaken',
+     'Offene Dateien',
+     'Projekt',
+     'Projektgruppe',
+     'Ungültiger Ausdruck: %s',
+     'Vorschau:',
+     'Ausgewählte ersetzen',
+     'Datei / Zeile',
+     'Text',
+     'Vorher → nachher',
+     'Keine Suche über Dateien.',
+     '„%s“ → „%s“: %d von %d Treffern in %d Dateien ausgewählt',
+     'Zeile %d',
+     'Atlas-Suche: Ersetzen',
+     'Ersetzen „%s“ durch „%s“',
+     'Datei',
+     'Dateien',
+     'Ersetzung',
+     'Ersetzungen',
+     '%d %s in %d %s',
+     'Nichts ersetzt: keine Treffer.',
+     'Atlas-Suche: schreibgeschützt, nicht ersetzt: %s',
+     'Atlas-Suche: seit der Suche geändert, nicht ersetzt (bitte neu suchen): %s',
+     '%d Treffer in %d %s',
+     'Suche … %d Treffer in %d %s',
+     'Suche nach „%s“%s in %s',
+     ' · Dateien: %s',
+     '%d Treffer in %d von %d Dateien',
+     'Abgebrochen nach %d Dateien.',
+     '%d Dateien übersprungen (binär oder nicht lesbar).',
+     '%d Dateien ausgelassen',
+     'Keine Dateien im Bereich',
+     'Atlas-Suche: Die Suche über Dateien läuft noch.',
+     '%d übersprungen (schreibgeschützt oder seit der Suche geändert)',
+     'Dateien: *.dfm; !Tests\*',
+     'Dateimasken, durch Semikolon getrennt; „!“ davor schließt aus; mit „\“ gilt die Maske für den Pfad ab dem Basisordner',
+     'Ungültige Dateimaske: „!“ ohne Maske',
+     'Ungültige Dateimaske „%s“: unzulässiges Zeichen (< > " |)',
+     'Ungültige Dateimaske „%s“: Muster nicht lesbar'),
+    ('Find:',
+     'Scope:',
+     'Method',
+     'Unit',
+     'Selection',
+     'Match case',
+     'Whole word',
+     'Identifier',
+     '%d matches',
+     'No matches',
+     'The cursor is not inside a method.',
+     'No selection.',
+     'Atlas search: reached the end, continuing from the other side.',
+     'Atlas search: no matches for “%s”.',
+     'Atlas search: outside a method, searching the whole unit.',
+     '%d of %d',
+     'Previous match (Shift+Enter)',
+     'Next match (Enter)',
+     'In Messages',
+     'List all matches in the “Atlas Search” tab of the Messages window',
+     'Close (Esc)',
+     'Match upper and lower case',
+     'Whole words only',
+     'Identifiers only, no comments or strings',
+     'Atlas Search',
+     'Search for “%s”%s in %s%s: %d matches',
+     ' (identifier)',
+     ', method %s',
+     '… %d more matches not listed',
+     '%s · %d',
+     'Unit level',
+     ' in %d routines',
+     'Show or hide the replace row (Ctrl+H)',
+     'Regular expression (PCRE)',
+     'Cancel',
+     'Cancel the search across files',
+     'Replace with:',
+     'Replace',
+     'Replace the current match and go to the next one (Enter)',
+     'Replace all',
+     'Replace all matches in the scope (Ctrl+Enter)',
+     'Choose …',
+     'Check and uncheck matches in the “Atlas Search: Replace” window',
+     'Open files',
+     'Project',
+     'Project group',
+     'Invalid expression: %s',
+     'Preview:',
+     'Replace selected',
+     'File / line',
+     'Text',
+     'Before → after',
+     'No search across files.',
+     '“%s” → “%s”: %d of %d matches in %d files selected',
+     'Line %d',
+     'Atlas Search: Replace',
+     'Replace “%s” with “%s”',
+     'file',
+     'files',
+     'replacement',
+     'replacements',
+     '%d %s in %d %s',
+     'Nothing replaced: no matches.',
+     'Atlas Search: read-only, not replaced: %s',
+     'Atlas Search: changed since the search, not replaced (please search again): %s',
+     '%d matches in %d %s',
+     'Searching … %d matches in %d %s',
+     'Search for “%s”%s in %s',
+     ' · Files: %s',
+     '%d matches in %d of %d files',
+     'Cancelled after %d files.',
+     '%d files skipped (binary or unreadable).',
+     '%d files left out',
+     'No files in scope',
+     'Atlas Search: the search across files is still running.',
+     '%d skipped (read-only or changed since the search)',
+     'Files: *.dfm; !Tests\*',
+     'File masks separated by semicolons; a leading “!” excludes; with “\” the mask applies to the path below the base folder',
+     'Invalid file mask: “!” without a mask',
+     'Invalid file mask “%s”: character not allowed (< > " |)',
+     'Invalid file mask “%s”: pattern not readable'));
+
+{ TAtlasFindStrings }
+
+class function TAtlasFindStrings.Text(AId: TAtlasFindTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasFindStrings.Fmt(AId: TAtlasFindTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasFindStrings.RoutineHead(const ACaption: string; ACount: Integer): string;
+var
+  mName: string;
+begin
+  mName := ACaption;
+  if mName = '' then
+  begin
+    mName := Text(TAtlasFindTextId.SearchUnitLevel);
+  end;
+  Result := Fmt(TAtlasFindTextId.SearchRoutineHead, [mName, ACount]);
+end;
+
+class function TAtlasFindStrings.TitleWithRoutines(const ATitle: string; ARoutines: Integer): string;
+begin
+  Result := ATitle;
+  if ARoutines > 0 then
+  begin
+    Result := Result + Fmt(TAtlasFindTextId.SearchListRoutines, [ARoutines]);
+  end;
+end;
+
+end.
