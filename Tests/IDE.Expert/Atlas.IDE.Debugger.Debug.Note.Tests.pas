@@ -48,6 +48,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Note,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
@@ -238,7 +239,7 @@ end;
 
 procedure TAtlasDebugNoteTests.ValuesOfListShowsStatesAndParts;
 var
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
   mValues: TAtlasDebugNoteValues;
   mTexts: TAtlasDebugNoteTexts;
 begin
@@ -252,7 +253,7 @@ begin
     mList.Roots[3].State := TAtlasEvalState.Unavailable;
     mValues := TAtlasDebugNote.ValuesOf(mList, mTexts);
   finally
-    mList.Free;
+    mList := nil;
   end;
   Assert.AreEqual(9, Integer(Length(mValues)));
   Assert.AreEqual('Count', mValues[0].Name);

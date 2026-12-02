@@ -24,6 +24,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
@@ -130,7 +131,7 @@ type
     /// <summary>Zeilen der Notiz aus den Wurzeln von AList (höchstens cMaxValues): Wert, Fehlertext bzw.
     /// ATexts.Unavailable/Pending; Teile strukturierter Werte (TAtlasEvalText.Parts, höchstens cMaxParts) eine
     /// Stufe tiefer.</summary>
-    class function ValuesOf(AList: TAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
+    class function ValuesOf(AList: IAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
       static;
   end;
 
@@ -356,7 +357,7 @@ begin
 end;
 
 /// <summary>Was die Notiz für einen Knoten zeigt: Wert, Fehlertext oder Hinweis.</summary>
-function NodeText(ANode: TAtlasEvalNode; const ATexts: TAtlasDebugNoteTexts): string;
+function NodeText(ANode: IAtlasEvalNode; const ATexts: TAtlasDebugNoteTexts): string;
 begin
   case ANode.State of
     TAtlasEvalState.Value, TAtlasEvalState.Error:
@@ -368,11 +369,11 @@ begin
   end;
 end;
 
-class function TAtlasDebugNote.ValuesOf(AList: TAtlasEvalList;
+class function TAtlasDebugNote.ValuesOf(AList: IAtlasEvalList;
   const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
 var
   mIndex, mPart: Integer;
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mName: string;
   mSecret: Boolean;
   mParts: TAtlasEvalParts;

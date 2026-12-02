@@ -10,39 +10,33 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Evaluate;
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
-  /// <summary>Kennzeichnung „kein Zugriff“: Beschriftung ('' abgeschaltet) und zusätzliche Muster.</summary>
-  TAtlasEvalUnavailable = record
-    Caption: string;
-    Patterns: TArray<string>;
-    class function Create(const ACaption: string; const APatterns: TArray<string>): TAtlasEvalUnavailable; static;
-  end;
-
   TAtlasEvalRows = class
   public
     /// <summary>Fehlertext AText; mit Beschriftung davor, wenn er „kein Zugriff“ bedeutet.</summary>
     class function ErrorText(const AText: string; const AUnavailable: TAtlasEvalUnavailable): string; static;
     /// <summary>AValue an ANode in AList: Wert, Fehler oder (ohne Ergebnis) nicht verfügbar.</summary>
-    class procedure PutValue(AList: TAtlasEvalList; ANode: TAtlasEvalNode; const AValue: TAtlasDebugValue;
+    class procedure PutValue(AList: IAtlasEvalList; ANode: IAtlasEvalNode; const AValue: TAtlasDebugValue;
       const AUnavailable: TAtlasEvalUnavailable); static;
     /// <summary>ANode und seine Felder neu auswerten; Teile entstehen aus dem neuen Wert.</summary>
-    class procedure MarkPending(ANode: TAtlasEvalNode); static;
+    class procedure MarkPending(ANode: IAtlasEvalNode); static;
     /// <summary>Aufgeklappte Felder aus dem Index unter ANode leeren und ihre Schlüssel in AReload sammeln: Mit
     /// Nebenwirkungen kommen Eigenschaften dazu bzw. fallen weg.</summary>
-    class procedure CollectIndexFields(ANode: TAtlasEvalNode; AReload: TList<string>); static;
+    class procedure CollectIndexFields(ANode: IAtlasEvalNode; AReload: TList<string>); static;
     /// <summary>Schlüssel aller Wurzeln von AList wie CollectIndexFields.</summary>
-    class function IndexFieldKeys(AList: TAtlasEvalList): TArray<string>; static;
+    class function IndexFieldKeys(AList: IAtlasEvalList): TArray<string>; static;
     /// <summary>Gehört AKey zur Zeile ARowKey oder zu einem ihrer Felder?</summary>
     class function Covers(const ARowKey, AKey: string): Boolean; static;
     /// <summary>Felder AFields für ANode übernehmen; ohne Felder die Teile des Werts, ohne beides „(keine Felder)“.
     /// False, wenn nichts zu tun ist (Knoten weg oder Felder des Index schon da).</summary>
-    class function AcceptFields(AList: TAtlasEvalList; ANode: TAtlasEvalNode;
+    class function AcceptFields(AList: IAtlasEvalList; ANode: IAtlasEvalNode;
       const AFields: TArray<string>): Boolean; static;
     /// <summary>Festgeheftete Zeilen von AList durch APinned ersetzen (jüngste zuerst gespeichert, angefügt älteste
     /// zuerst); ohne angehaltenen Prozess (AStopped) nicht verfügbar.</summary>
-    class procedure ReplacePinned(AList: TAtlasEvalList; const APinned: TArray<string>; AStopped: Boolean); static;
+    class procedure ReplacePinned(AList: IAtlasEvalList; const APinned: TArray<string>; AStopped: Boolean); static;
   end;
 
 implementation
@@ -50,15 +44,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Unavailable;
-
-{ TAtlasEvalUnavailable }
-
-class function TAtlasEvalUnavailable.Create(const ACaption: string;
-  const APatterns: TArray<string>): TAtlasEvalUnavailable;
-begin
-  Result.Caption := ACaption;
-  Result.Patterns := APatterns;
-end;
 
 { TAtlasEvalRows }
 
@@ -71,7 +56,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEvalRows.PutValue(AList: TAtlasEvalList; ANode: TAtlasEvalNode;
+class procedure TAtlasEvalRows.PutValue(AList: IAtlasEvalList; ANode: IAtlasEvalNode;
   const AValue: TAtlasDebugValue; const AUnavailable: TAtlasEvalUnavailable);
 begin
   case AValue.State of
@@ -84,7 +69,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEvalRows.MarkPending(ANode: TAtlasEvalNode);
+class procedure TAtlasEvalRows.MarkPending(ANode: IAtlasEvalNode);
 var
   mIndex: Integer;
 begin
@@ -102,7 +87,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEvalRows.CollectIndexFields(ANode: TAtlasEvalNode; AReload: TList<string>);
+class procedure TAtlasEvalRows.CollectIndexFields(ANode: IAtlasEvalNode; AReload: TList<string>);
 var
   mIndex: Integer;
 begin
@@ -118,7 +103,7 @@ begin
   end;
 end;
 
-class function TAtlasEvalRows.IndexFieldKeys(AList: TAtlasEvalList): TArray<string>;
+class function TAtlasEvalRows.IndexFieldKeys(AList: IAtlasEvalList): TArray<string>;
 var
   mReload: TList<string>;
   mIndex: Integer;
@@ -140,7 +125,7 @@ begin
   Result := (AKey <> '') and ((AKey = ARowKey) or AKey.StartsWith(ARowKey + #1));
 end;
 
-class function TAtlasEvalRows.AcceptFields(AList: TAtlasEvalList; ANode: TAtlasEvalNode;
+class function TAtlasEvalRows.AcceptFields(AList: IAtlasEvalList; ANode: IAtlasEvalNode;
   const AFields: TArray<string>): Boolean;
 begin
   // Felder des Index ersetzen Teile, die der Wert inzwischen geliefert hat (SetResult bei aufgeklapptem Knoten).
@@ -151,20 +136,20 @@ begin
   end;
   if Length(AFields) > 0 then
   begin
-    AList.SetFields(ANode, AFields);
+    TAtlasEvalList.SetFields(ANode, AFields);
   end
   else if not ANode.ChildrenLoaded and not AList.SetParts(ANode) then
   begin
     // Weder Felder noch Teile: aufgeklappt mit „(keine Felder)“.
-    AList.SetFields(ANode, nil);
+    TAtlasEvalList.SetFields(ANode, nil);
   end;
 end;
 
-class procedure TAtlasEvalRows.ReplacePinned(AList: TAtlasEvalList; const APinned: TArray<string>;
+class procedure TAtlasEvalRows.ReplacePinned(AList: IAtlasEvalList; const APinned: TArray<string>;
   AStopped: Boolean);
 var
   mIndex: Integer;
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   for mIndex := AList.Count - 1 downto 0 do
   begin

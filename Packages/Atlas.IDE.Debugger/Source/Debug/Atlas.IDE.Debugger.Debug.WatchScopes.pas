@@ -1,73 +1,36 @@
 ﻿unit Atlas.IDE.Debugger.Debug.WatchScopes;
 
 // Überwachte Ausdrücke je Klasse oder Unit im Fenster „Variablen“ (#2550), ohne IDE:
-//   - TAtlasWatchScope: Bindung eines Ausdrucks: überall, an eine Klasse („class:TAuftragsLauf“) oder an eine Unit
+//   - TAtlasWatchScope (Atlas.IDE.Debugger.Debug.Contract.Variables): Bindung eines Ausdrucks: überall, an eine Klasse („class:TAuftragsLauf“) oder an eine Unit
 //     („unit:Auftrag.Lauf“); so steht sie im Feld scope der Ablage. Unbekanntes gilt als überall.
-//   - TAtlasWatchPlace: wo das Programm hält: Unit, Klasse der Methode und ihre Vorfahren. Aus der Antwort von
+//   - TAtlasWatchPlace (ebenda): wo das Programm hält: Unit, Klasse der Methode und ihre Vorfahren. Aus der Antwort von
 //     atlas.server.debugVariables (unit, class, ancestors); ohne Server aus dem Rahmen der IDE
 //     („Auftrag.Lauf.TAuftragsLauf.LeseBericht“ in Auftrag.Lauf.pas), dann ohne Vorfahren. Eine Bindung an eine
 //     Klasse gilt auch in ihren Nachfahren, soweit die Vorfahren bekannt sind.
 //   - TAtlasWatchArrange: was der Reiter Überwachung zeigt: erst die passenden gebundenen, dann die überall
 //     geltenden, jeweils in der Reihenfolge des Hinzufügens; die übrigen sind ausgeblendet und stehen auf Wunsch
 //     danach. Ohne bekannten Ort (kein Rahmen mit Quelltext) passt keine Bindung.
+//   - TAtlasWatchScopes liest und schreibt Bindungen und Orte und prüft, ob eine Bindung an einem Ort gilt.
 
 interface
 
 uses
-  System.JSON;
-
-{$SCOPEDENUMS ON}
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
-  TAtlasWatchScopeKind = (Everywhere, ClassType, UnitName);
-
-  TAtlasWatchScope = record
-    Kind: TAtlasWatchScopeKind;
-    /// <summary>Klasse bzw. Unit; '' bei Everywhere.</summary>
-    Name: string;
-    class function Everywhere: TAtlasWatchScope; static;
-    class function ForClass(const AName: string): TAtlasWatchScope; static;
-    class function ForUnit(const AName: string): TAtlasWatchScope; static;
-    /// <summary>Aus dem Feld scope der Ablage; leer oder unbekannt: überall.</summary>
+  TAtlasWatchScopes = class
+  public
+    /// <summary>Bindung aus dem Feld scope der Ablage; leer oder unbekannt: überall.</summary>
     class function Parse(const AText: string): TAtlasWatchScope; static;
     /// <summary>Für das Feld scope; '' bei Everywhere.</summary>
-    function ToText: string;
-    function Same(const AOther: TAtlasWatchScope): Boolean;
-  end;
-
-  TAtlasWatchPlace = record
-    UnitName: string;
-    /// <summary>Klasse der Methode; '' in freien Routinen.</summary>
-    TypeName: string;
-    /// <summary>Vorfahren, nächster zuerst; leer, wenn unbekannt.</summary>
-    Ancestors: TArray<string>;
-    /// <summary>Aus der Antwort von atlas.server.debugVariables; leer, wenn sie keine Felder dazu hat.</summary>
-    class function Read(AJson: TJSONObject): TAtlasWatchPlace; static;
-    /// <summary>Aus der Routine eines Rahmens („Unit.TKlasse.Methode“) und seiner Datei.</summary>
-    class function FromFrame(const ARoutine, AFileName: string): TAtlasWatchPlace; static;
-    /// <summary>Ist bekannt, wo das Programm hält?</summary>
-    function Known: Boolean;
-    /// <summary>Gilt ein Ausdruck mit AScope hier?</summary>
-    function Matches(const AScope: TAtlasWatchScope): Boolean;
-    /// <summary>Bindung an die Klasse bzw. Unit des Halts; Everywhere, wenn es sie nicht gibt.</summary>
-    function ScopeOf(AKind: TAtlasWatchScopeKind): TAtlasWatchScope;
-  end;
-
-  TAtlasScopedWatch = record
-    Expression: string;
-    Scope: TAtlasWatchScope;
-    class function Create(const AExpression: string; const AScope: TAtlasWatchScope): TAtlasScopedWatch; static;
-  end;
-
-  TAtlasScopedWatches = TArray<TAtlasScopedWatch>;
-
-  /// <summary>Was der Reiter Überwachung zeigt.</summary>
-  TAtlasWatchArrangement = record
-    /// <summary>Gezeigte Ausdrücke in Reihenfolge.</summary>
-    Shown: TAtlasScopedWatches;
-    /// <summary>So viele sind ausgeblendet (nicht in Shown, außer mit AShowHidden).</summary>
-    Hidden: Integer;
-    function Expressions: TArray<string>;
+    class function ToText(const AScope: TAtlasWatchScope): string; static;
+    /// <summary>Ort aus der Antwort von atlas.server.debugVariables; leer, wenn sie keine Felder dazu hat.</summary>
+    class function ReadPlace(AJson: TJSONObject): TAtlasWatchPlace; static;
+    /// <summary>Ort aus der Routine eines Rahmens („Unit.TKlasse.Methode“) und seiner Datei.</summary>
+    class function PlaceFromFrame(const ARoutine, AFileName: string): TAtlasWatchPlace; static;
+    /// <summary>Gilt ein Ausdruck mit AScope an APlace?</summary>
+    class function Matches(const APlace: TAtlasWatchPlace; const AScope: TAtlasWatchScope): Boolean; static;
   end;
 
   TAtlasWatchArrange = record
@@ -77,8 +40,6 @@ type
     class function Arrange(const AWatches: TAtlasScopedWatches; const APlace: TAtlasWatchPlace;
       AEnabled, AShowHidden: Boolean): TAtlasWatchArrangement; static;
   end;
-
-{$SCOPEDENUMS OFF}
 
 implementation
 
@@ -133,72 +94,40 @@ begin
   end;
 end;
 
-{ TAtlasWatchScope }
+{ TAtlasWatchScopes }
 
-class function TAtlasWatchScope.Everywhere: TAtlasWatchScope;
-begin
-  Result := Default(TAtlasWatchScope);
-end;
-
-class function TAtlasWatchScope.ForClass(const AName: string): TAtlasWatchScope;
-begin
-  Result := Everywhere;
-  if Trim(AName) <> '' then
-  begin
-    Result.Kind := TAtlasWatchScopeKind.ClassType;
-    Result.Name := Trim(AName);
-  end;
-end;
-
-class function TAtlasWatchScope.ForUnit(const AName: string): TAtlasWatchScope;
-begin
-  Result := Everywhere;
-  if Trim(AName) <> '' then
-  begin
-    Result.Kind := TAtlasWatchScopeKind.UnitName;
-    Result.Name := Trim(AName);
-  end;
-end;
-
-class function TAtlasWatchScope.Parse(const AText: string): TAtlasWatchScope;
+class function TAtlasWatchScopes.Parse(const AText: string): TAtlasWatchScope;
 var
   mText: string;
 begin
   mText := Trim(AText);
   if SameText(Copy(mText, 1, Length(cClassPrefix)), cClassPrefix) then
   begin
-    Result := ForClass(Copy(mText, Length(cClassPrefix) + 1, MaxInt));
+    Result := TAtlasWatchScope.ForClass(Copy(mText, Length(cClassPrefix) + 1, MaxInt));
   end
   else if SameText(Copy(mText, 1, Length(cUnitPrefix)), cUnitPrefix) then
   begin
-    Result := ForUnit(Copy(mText, Length(cUnitPrefix) + 1, MaxInt));
+    Result := TAtlasWatchScope.ForUnit(Copy(mText, Length(cUnitPrefix) + 1, MaxInt));
   end
   else
   begin
-    Result := Everywhere;
+    Result := TAtlasWatchScope.Everywhere;
   end;
 end;
 
-function TAtlasWatchScope.ToText: string;
+class function TAtlasWatchScopes.ToText(const AScope: TAtlasWatchScope): string;
 begin
-  case Kind of
+  case AScope.Kind of
     TAtlasWatchScopeKind.ClassType:
-      Result := cClassPrefix + Name;
+      Result := cClassPrefix + AScope.Name;
     TAtlasWatchScopeKind.UnitName:
-      Result := cUnitPrefix + Name;
+      Result := cUnitPrefix + AScope.Name;
   else
     Result := '';
   end;
 end;
 
-function TAtlasWatchScope.Same(const AOther: TAtlasWatchScope): Boolean;
-begin
-  Result := (Kind = AOther.Kind) and SameText(Name, AOther.Name);
-end;
-
-{ TAtlasWatchPlace }
-
-class function TAtlasWatchPlace.Read(AJson: TJSONObject): TAtlasWatchPlace;
+class function TAtlasWatchScopes.ReadPlace(AJson: TJSONObject): TAtlasWatchPlace;
 begin
   Result := Default(TAtlasWatchPlace);
   if AJson = nil then
@@ -210,7 +139,7 @@ begin
   Result.Ancestors := TJsonRead.TrimmedStrings(AJson, 'ancestors');
 end;
 
-class function TAtlasWatchPlace.FromFrame(const ARoutine, AFileName: string): TAtlasWatchPlace;
+class function TAtlasWatchScopes.PlaceFromFrame(const ARoutine, AFileName: string): TAtlasWatchPlace;
 var
   mRoutine: string;
 begin
@@ -229,24 +158,19 @@ begin
   end;
 end;
 
-function TAtlasWatchPlace.Known: Boolean;
-begin
-  Result := UnitName <> '';
-end;
-
-function TAtlasWatchPlace.Matches(const AScope: TAtlasWatchScope): Boolean;
+class function TAtlasWatchScopes.Matches(const APlace: TAtlasWatchPlace; const AScope: TAtlasWatchScope): Boolean;
 var
   mAncestor: string;
 begin
   case AScope.Kind of
     TAtlasWatchScopeKind.ClassType:
       begin
-        Result := (TypeName <> '') and SameText(TypeName, AScope.Name);
-        if Result or (TypeName = '') then
+        Result := (APlace.TypeName <> '') and SameText(APlace.TypeName, AScope.Name);
+        if Result or (APlace.TypeName = '') then
         begin
           Exit;
         end;
-        for mAncestor in Ancestors do
+        for mAncestor in APlace.Ancestors do
         begin
           if SameText(mAncestor, AScope.Name) then
           begin
@@ -255,44 +179,9 @@ begin
         end;
       end;
     TAtlasWatchScopeKind.UnitName:
-      Result := Known and SameText(UnitName, AScope.Name);
+      Result := APlace.Known and SameText(APlace.UnitName, AScope.Name);
   else
     Result := True;
-  end;
-end;
-
-function TAtlasWatchPlace.ScopeOf(AKind: TAtlasWatchScopeKind): TAtlasWatchScope;
-begin
-  case AKind of
-    TAtlasWatchScopeKind.ClassType:
-      Result := TAtlasWatchScope.ForClass(TypeName);
-    TAtlasWatchScopeKind.UnitName:
-      Result := TAtlasWatchScope.ForUnit(UnitName);
-  else
-    Result := TAtlasWatchScope.Everywhere;
-  end;
-end;
-
-{ TAtlasScopedWatch }
-
-class function TAtlasScopedWatch.Create(const AExpression: string;
-  const AScope: TAtlasWatchScope): TAtlasScopedWatch;
-begin
-  Result.Expression := Trim(AExpression);
-  Result.Scope := AScope;
-end;
-
-{ TAtlasWatchArrangement }
-
-function TAtlasWatchArrangement.Expressions: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(Shown));
-  for mIndex := 0 to High(Shown) do
-  begin
-    Result[mIndex] := Shown[mIndex].Expression;
   end;
 end;
 
@@ -319,7 +208,7 @@ begin
     begin
       mGeneral := mGeneral + [mWatch];
     end
-    else if APlace.Matches(mWatch.Scope) then
+    else if TAtlasWatchScopes.Matches(APlace, mWatch.Scope) then
     begin
       mBound := mBound + [mWatch];
     end

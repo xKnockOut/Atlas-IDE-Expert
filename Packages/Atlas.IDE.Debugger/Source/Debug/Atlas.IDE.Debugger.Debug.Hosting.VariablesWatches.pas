@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.VariablesWatches;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches;
 
 // Reiter Überwachung des Fensters „Variablen“ (#853): hält die Liste der
 // überwachten Ausdrücke und ihre Ablage je Projekt (TAtlasIdeVariablesStore)
@@ -16,15 +16,15 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.WatchScopes,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesStore,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   TAtlasIdeVariablesWatches = class
   private
     FStore: TAtlasIdeVariablesStore;
-    FList: TAtlasEvalList;
+    FList: IAtlasEvalList;
     FOnChanged: TProc<Boolean>;
     FProject: string;
     FPlace: TAtlasWatchPlace;
@@ -39,13 +39,13 @@ type
   public
     /// <summary>AList ist die Liste des Reiters und gehört dem Aufrufer; AOnChanged mit True, wenn neue Zeilen
     /// auszuwerten sind.</summary>
-    constructor Create(AList: TAtlasEvalList; const AOnChanged: TProc<Boolean>);
+    constructor Create(AList: IAtlasEvalList; const AOnChanged: TProc<Boolean>);
     destructor Destroy; override;
     /// <summary>AExpression überwachen, wenn er gültig und noch nicht darin ist; AStopped: Programm angehalten.
     /// </summary>
     procedure Add(const AExpression: string; AStopped: Boolean);
     /// <summary>Zeile ANode nicht mehr überwachen; nichts, wenn sie nicht in der Liste steht.</summary>
-    procedure Remove(ANode: TAtlasEvalNode);
+    procedure Remove(ANode: IAtlasEvalNode);
     /// <summary>Anderes Projekt als zuletzt: Liste aus der Ablage neu füllen.</summary>
     procedure Sync(AStopped: Boolean);
     /// <summary>Neuer Halt an APlace: Liste ordnen, ohne OnChanged (der Aufrufer wertet danach aus).</summary>
@@ -54,13 +54,13 @@ type
     procedure Ended;
     /// <summary>Zeile ANode an Klasse bzw. Unit des Halts binden oder (Everywhere) lösen; AStopped wie bei Add.
     /// </summary>
-    procedure Bind(ANode: TAtlasEvalNode; AKind: TAtlasWatchScopeKind; AStopped: Boolean);
+    procedure Bind(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind; AStopped: Boolean);
     /// <summary>Lässt sich eine Zeile jetzt an AKind binden (Einstellung an, Halt mit Klasse bzw. Unit)?</summary>
     function CanBind(AKind: TAtlasWatchScopeKind): Boolean;
     /// <summary>Ausgeblendete zeigen oder nicht.</summary>
     procedure SetShowHidden(AValue: Boolean; AStopped: Boolean);
     /// <summary>Bindung der Zeile ANode; Everywhere bei Kindern und Unbekanntem.</summary>
-    function ScopeOf(ANode: TAtlasEvalNode): TAtlasWatchScope;
+    function ScopeOf(ANode: IAtlasEvalNode): TAtlasWatchScope;
     /// <summary>debug.variablesWindow.scopedWatches an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>So viele Ausdrücke sind beim aktuellen Halt ausgeblendet.</summary>
@@ -72,12 +72,12 @@ implementation
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.VariablesFlow,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeVariablesWatches }
 
-constructor TAtlasIdeVariablesWatches.Create(AList: TAtlasEvalList; const AOnChanged: TProc<Boolean>);
+constructor TAtlasIdeVariablesWatches.Create(AList: IAtlasEvalList; const AOnChanged: TProc<Boolean>);
 begin
   inherited Create;
   FList := AList;
@@ -110,7 +110,7 @@ var
 begin
   // Ohne Halt alles zeigen: Gebundene lassen sich dann sehen und entfernen.
   FWatches := FStore.Items(FProject);
-  mArrangement := TAtlasWatchArrange.Arrange(FWatches, FPlace, Enabled and FAtStop, FShowHidden);
+  mArrangement := TAtlasDebugVariablesSlot.Get.Arrange(FWatches, FPlace, Enabled and FAtStop, FShowHidden);
   FHidden := mArrangement.Hidden;
   // Gleiche Ausdrücke behalten Knoten und Wert; neue kommen offen dazu.
   FList.Replace(mArrangement.Expressions);
@@ -122,7 +122,7 @@ end;
 
 procedure TAtlasIdeVariablesWatches.Add(const AExpression: string; AStopped: Boolean);
 begin
-  if not TAtlasVariablesFlow.CanAddWatch(FList, AExpression) then
+  if not TAtlasDebugVariablesSlot.Get.CanAddWatch(FList, AExpression) then
   begin
     Exit;
   end;
@@ -133,7 +133,7 @@ begin
   FOnChanged(True);
 end;
 
-procedure TAtlasIdeVariablesWatches.Remove(ANode: TAtlasEvalNode);
+procedure TAtlasIdeVariablesWatches.Remove(ANode: IAtlasEvalNode);
 var
   mIndex: Integer;
 begin
@@ -173,7 +173,7 @@ begin
   Arrange(False);
 end;
 
-procedure TAtlasIdeVariablesWatches.Bind(ANode: TAtlasEvalNode; AKind: TAtlasWatchScopeKind; AStopped: Boolean);
+procedure TAtlasIdeVariablesWatches.Bind(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind; AStopped: Boolean);
 begin
   if (ANode = nil) or (ANode.Parent <> nil) or (FList.IndexOf(ANode) < 0) or
     ((AKind <> TAtlasWatchScopeKind.Everywhere) and not CanBind(AKind)) then
@@ -201,7 +201,7 @@ begin
   FOnChanged(True);
 end;
 
-function TAtlasIdeVariablesWatches.ScopeOf(ANode: TAtlasEvalNode): TAtlasWatchScope;
+function TAtlasIdeVariablesWatches.ScopeOf(ANode: IAtlasEvalNode): TAtlasWatchScope;
 var
   mWatch: TAtlasScopedWatch;
 begin

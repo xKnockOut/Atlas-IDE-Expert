@@ -243,7 +243,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EditValue.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.HoverTree.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ValueRequest.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValueRequest.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LineEnd.pas"/>
@@ -481,7 +481,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WatchScopes.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WatchStore.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ObjectMarks.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.FieldRequests.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.FieldRequests.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame.pas">
             <Form>AtlasDebugVariablesFrame</Form>
             <FormType>dfm</FormType>
@@ -490,7 +490,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesStore.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.VariablesWatches.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesLists.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Variables.pas"/>
         <BuildConfiguration Include="Base">

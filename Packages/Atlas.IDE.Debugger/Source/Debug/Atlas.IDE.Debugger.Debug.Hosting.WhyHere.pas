@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
 
   Atlas.IDE.Debugger.Debug.Hosting.Forecast,
-  Atlas.IDE.Debugger.Debug.ValueRequest,
+  Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
 
 type

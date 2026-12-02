@@ -15,9 +15,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Variables,
-  Atlas.IDE.Debugger.Debug.EvalSlices;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   {$SCOPEDENUMS ON}
@@ -31,11 +30,11 @@ type
     cSliceMs = 30;
     cDeferredTimeoutMs = 2000;
   private
-    FLists: array[TAtlasVariablesTab] of TAtlasEvalList;
-    FSearch: TAtlasVariableSearch;
-    FSlices: TAtlasEvalSlices;
+    FLists: array[TAtlasVariablesTab] of IAtlasEvalList;
+    FSearch: IAtlasVariableSearch;
+    FSlices: IAtlasEvalSlices;
     FOnArrived: TProc;
-    function GetList(ATab: TAtlasVariablesTab): TAtlasEvalList;
+    function GetList(ATab: TAtlasVariablesTab): IAtlasEvalList;
   public
     /// <summary>AOnArrived: ein verzögerter Wert ist angekommen (neu zeichnen).</summary>
     constructor Create(const AOnArrived: TProc);
@@ -54,15 +53,16 @@ type
       out AChanged: Boolean): TAtlasVariablesStep;
     /// <summary>Hat ein Reiter noch offene Knoten?</summary>
     function HasPending: Boolean;
-    property Lists[ATab: TAtlasVariablesTab]: TAtlasEvalList read GetList; default;
-    property Search: TAtlasVariableSearch read FSearch;
+    property Lists[ATab: TAtlasVariablesTab]: IAtlasEvalList read GetList; default;
+    property Search: IAtlasVariableSearch read FSearch;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Reiter in der Reihenfolge der Auswertung: AFirst, dann die übrigen.</summary>
 function TabOrder(AFirst: TAtlasVariablesTab): TArray<TAtlasVariablesTab>;
@@ -94,10 +94,10 @@ begin
   FOnArrived := AOnArrived;
   for mTab := Low(TAtlasVariablesTab) to High(TAtlasVariablesTab) do
   begin
-    FLists[mTab] := TAtlasEvalList.Create;
+    FLists[mTab] := TAtlasDebugEvaluateSlot.Get.NewList();
   end;
-  FSearch := TAtlasVariableSearch.Create;
-  FSlices := TAtlasEvalSlices.Create(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
+  FSearch := TAtlasDebugVariablesSlot.Get.NewSearch();
+  FSlices := TAtlasDebugEvaluateSlot.Get.NewSlices(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
   FSlices.TimeoutText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateTimeout);
   FSlices.EmptyErrorText := FSlices.TimeoutText;
   FSlices.OnArrived := AOnArrived;
@@ -108,17 +108,17 @@ var
   mTab: TAtlasVariablesTab;
 begin
   // Zuerst die Auswertung: Ihr Rückruf kommt danach nicht mehr.
-  FreeAndNil(FSlices);
-  FreeAndNil(FSearch);
+  FSlices := nil;
+  FSearch := nil;
   for mTab := Low(TAtlasVariablesTab) to High(TAtlasVariablesTab) do
   begin
-    FreeAndNil(FLists[mTab]);
+    FLists[mTab] := nil;
   end;
   FOnArrived := nil;
   inherited Destroy;
 end;
 
-function TAtlasIdeVariablesLists.GetList(ATab: TAtlasVariablesTab): TAtlasEvalList;
+function TAtlasIdeVariablesLists.GetList(ATab: TAtlasVariablesTab): IAtlasEvalList;
 begin
   Result := FLists[ATab];
 end;
@@ -167,7 +167,7 @@ end;
 function TAtlasIdeVariablesLists.Slice(AFirst: TAtlasVariablesTab; const AFileName: string; ALine: Integer;
   out AChanged: Boolean): TAtlasVariablesStep;
 var
-  mLists: TArray<TAtlasEvalList>;
+  mLists: TAtlasEvalLists;
   mTab: TAtlasVariablesTab;
 begin
   mLists := nil;

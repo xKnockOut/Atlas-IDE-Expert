@@ -22,24 +22,13 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.WatchScopes;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasVariablesTab = (Autos, Locals, Watch);
-  TAtlasVariableSearchMode = (Name, Value);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasVariablesAnswer = record
-    Autos: TArray<string>;
-    Locals: TArray<string>;
-    /// <summary>Unit, Klasse und Vorfahren am Halt (#2550); leer, wenn der Server sie nicht kennt.</summary>
-    Place: TAtlasWatchPlace;
-  end;
-
   TAtlasVariables = class
   public const
-    cCommand = 'atlas.server.debugVariables';
+    cCommand = cAtlasVariablesCommand;
   public
     /// <summary>Antwort lesen; False bei falscher Form.</summary>
     class function ReadAnswer(const AJson: TJSONValue; out AAnswer: TAtlasVariablesAnswer): Boolean; static;
@@ -49,7 +38,8 @@ type
     class function Arguments(const AUri: string; ALine, APreviousLine: Integer): string; static;
   end;
 
-  TAtlasVariableSearch = class
+  /// <summary>Suche im Fenster „Variablen“ (IAtlasVariableSearch).</summary>
+  TAtlasVariableSearch = class(TInterfacedObject, IAtlasVariableSearch)
   public const
     cDefaultDepth = 3;
     cDefaultLimit = 500;
@@ -69,8 +59,8 @@ type
     FOpened: TDictionary<string, Boolean>;
     FHits: TDictionary<string, Boolean>;
     FShown: TDictionary<string, Boolean>;
-    function Visit(ANode: TAtlasEvalNode; AUnderHit: Boolean): Boolean;
-    function IsCandidate(ANode: TAtlasEvalNode; ADepth: Integer): Boolean;
+    function Visit(const ANode: IAtlasEvalNode; AUnderHit: Boolean): Boolean;
+    function IsCandidate(const ANode: IAtlasEvalNode; ADepth: Integer): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -81,34 +71,39 @@ type
     procedure Clear;
     function Active: Boolean;
     /// <summary>Passt ANode zur Suche (Name bzw. einfacher Wert enthält den Text, ohne Groß/klein)?</summary>
-    function Matches(ANode: TAtlasEvalNode): Boolean;
+    function Matches(const ANode: IAtlasEvalNode): Boolean;
     /// <summary>Nächster Knoten, den die Suche öffnen muss; nil, wenn sie fertig ist oder die Grenze erreicht hat.
     /// Erst fragen, wenn nichts mehr ausgewertet wird.</summary>
-    function NextToOpen(AList: TAtlasEvalList): TAtlasEvalNode;
+    function NextToOpen(const AList: IAtlasEvalList): IAtlasEvalNode;
     /// <summary>Die Suche öffnet ANode (aufgeklappt); sind seine Kinder schon da, zählen sie gleich.</summary>
-    procedure Opened(ANode: TAtlasEvalNode);
+    procedure Opened(const ANode: IAtlasEvalNode);
     /// <summary>Die Kinder eines geöffneten Knotens sind da: Felder mit Ausdruck zählen als Auswertungen.</summary>
-    procedure Loaded(ANode: TAtlasEvalNode);
+    procedure Loaded(const ANode: IAtlasEvalNode);
     /// <summary>Hat die Suche den Knoten mit AKey geöffnet?</summary>
     function Tried(const AKey: string): Boolean;
     /// <summary>Treffer und sichtbare Knoten bestimmen, Pfade zu Treffern aufklappen; Anzahl der Treffer.</summary>
-    function Apply(AList: TAtlasEvalList): Integer;
-    function IsHit(ANode: TAtlasEvalNode): Boolean;
+    function Apply(const AList: IAtlasEvalList): Integer;
+    function IsHit(const ANode: IAtlasEvalNode): Boolean;
     /// <summary>Ohne Suche immer True.</summary>
-    function IsShown(ANode: TAtlasEvalNode): Boolean;
+    function IsShown(const ANode: IAtlasEvalNode): Boolean;
     function HitCount: Integer;
-    property Text: string read FText;
-    property Mode: TAtlasVariableSearchMode read FMode;
-    property Deep: Boolean read FDeep;
-    property Evaluations: Integer read FEvaluations;
-    /// <summary>Die Suche hat bei Limit aufgehört; tiefer läge noch etwas.</summary>
-    property Truncated: Boolean read FTruncated;
+    /// <inheritdoc/>
+    function GetText: string;
+    /// <inheritdoc/>
+    function GetMode: TAtlasVariableSearchMode;
+    /// <inheritdoc/>
+    function GetDeep: Boolean;
+    /// <inheritdoc/>
+    function GetEvaluations: Integer;
+    /// <inheritdoc/>
+    function GetTruncated: Boolean;
   end;
 
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Debugger.Debug.WatchScopes;
 
 function StringsOf(AJson: TJSONObject; const AName: string; out AItems: TArray<string>): Boolean;
 var
@@ -142,7 +137,7 @@ begin
     StringsOf(TJSONObject(AJson), 'locals', AAnswer.Locals);
   if Result then
   begin
-    AAnswer.Place := TAtlasWatchPlace.Read(TJSONObject(AJson));
+    AAnswer.Place := TAtlasWatchScopes.ReadPlace(TJSONObject(AJson));
   end
   else
   begin
@@ -207,7 +202,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasVariableSearch.Visit(ANode: TAtlasEvalNode; AUnderHit: Boolean): Boolean;
+function TAtlasVariableSearch.Visit(const ANode: IAtlasEvalNode; AUnderHit: Boolean): Boolean;
 var
   mHit, mBelow: Boolean;
   mIndex: Integer;
@@ -244,7 +239,7 @@ begin
   end;
 end;
 
-function TAtlasVariableSearch.IsCandidate(ANode: TAtlasEvalNode; ADepth: Integer): Boolean;
+function TAtlasVariableSearch.IsCandidate(const ANode: IAtlasEvalNode; ADepth: Integer): Boolean;
 begin
   // Zu oder ohne Kinder: öffnen. Felder eines zugeklappten Knotens wertet niemand aus.
   Result := (ADepth < FDepth) and ANode.CanExpand and not FTried.ContainsKey(ANode.Key) and
@@ -279,7 +274,7 @@ begin
   Result := FText <> '';
 end;
 
-function TAtlasVariableSearch.Matches(ANode: TAtlasEvalNode): Boolean;
+function TAtlasVariableSearch.Matches(const ANode: IAtlasEvalNode): Boolean;
 begin
   if not Active then
   begin
@@ -296,10 +291,10 @@ begin
   end;
 end;
 
-function TAtlasVariableSearch.NextToOpen(AList: TAtlasEvalList): TAtlasEvalNode;
+function TAtlasVariableSearch.NextToOpen(const AList: IAtlasEvalList): IAtlasEvalNode;
 var
-  mQueue: TQueue<TPair<TAtlasEvalNode, Integer>>;
-  mEntry: TPair<TAtlasEvalNode, Integer>;
+  mQueue: TQueue<TPair<IAtlasEvalNode, Integer>>;
+  mEntry: TPair<IAtlasEvalNode, Integer>;
   mIndex: Integer;
 begin
   Result := nil;
@@ -307,11 +302,11 @@ begin
   begin
     Exit;
   end;
-  mQueue := TQueue<TPair<TAtlasEvalNode, Integer>>.Create;
+  mQueue := TQueue<TPair<IAtlasEvalNode, Integer>>.Create;
   try
     for mIndex := 0 to AList.Count - 1 do
     begin
-      mQueue.Enqueue(TPair<TAtlasEvalNode, Integer>.Create(AList.Roots[mIndex], 0));
+      mQueue.Enqueue(TPair<IAtlasEvalNode, Integer>.Create(AList.Roots[mIndex], 0));
     end;
     // Breit zuerst: Bei der Grenze sind die flachen Ebenen durchsucht.
     while mQueue.Count > 0 do
@@ -330,7 +325,7 @@ begin
       begin
         for mIndex := 0 to mEntry.Key.ChildCount - 1 do
         begin
-          mQueue.Enqueue(TPair<TAtlasEvalNode, Integer>.Create(mEntry.Key.Children[mIndex], mEntry.Value + 1));
+          mQueue.Enqueue(TPair<IAtlasEvalNode, Integer>.Create(mEntry.Key.Children[mIndex], mEntry.Value + 1));
         end;
       end;
     end;
@@ -339,7 +334,7 @@ begin
   end;
 end;
 
-procedure TAtlasVariableSearch.Opened(ANode: TAtlasEvalNode);
+procedure TAtlasVariableSearch.Opened(const ANode: IAtlasEvalNode);
 begin
   FTried.AddOrSetValue(ANode.Key, True);
   if not ANode.Expanded then
@@ -353,7 +348,7 @@ begin
   end;
 end;
 
-procedure TAtlasVariableSearch.Loaded(ANode: TAtlasEvalNode);
+procedure TAtlasVariableSearch.Loaded(const ANode: IAtlasEvalNode);
 var
   mIndex: Integer;
 begin
@@ -377,7 +372,7 @@ begin
   Result := FTried.ContainsKey(AKey);
 end;
 
-function TAtlasVariableSearch.Apply(AList: TAtlasEvalList): Integer;
+function TAtlasVariableSearch.Apply(const AList: IAtlasEvalList): Integer;
 var
   mIndex: Integer;
 begin
@@ -393,12 +388,12 @@ begin
   Result := FHits.Count;
 end;
 
-function TAtlasVariableSearch.IsHit(ANode: TAtlasEvalNode): Boolean;
+function TAtlasVariableSearch.IsHit(const ANode: IAtlasEvalNode): Boolean;
 begin
   Result := Active and (ANode <> nil) and FHits.ContainsKey(ANode.Key);
 end;
 
-function TAtlasVariableSearch.IsShown(ANode: TAtlasEvalNode): Boolean;
+function TAtlasVariableSearch.IsShown(const ANode: IAtlasEvalNode): Boolean;
 begin
   Result := not Active or ((ANode <> nil) and FShown.ContainsKey(ANode.Key));
 end;
@@ -406,6 +401,31 @@ end;
 function TAtlasVariableSearch.HitCount: Integer;
 begin
   Result := FHits.Count;
+end;
+
+function TAtlasVariableSearch.GetText: string;
+begin
+  Result := FText;
+end;
+
+function TAtlasVariableSearch.GetMode: TAtlasVariableSearchMode;
+begin
+  Result := FMode;
+end;
+
+function TAtlasVariableSearch.GetDeep: Boolean;
+begin
+  Result := FDeep;
+end;
+
+function TAtlasVariableSearch.GetEvaluations: Integer;
+begin
+  Result := FEvaluations;
+end;
+
+function TAtlasVariableSearch.GetTruncated: Boolean;
+begin
+  Result := FTruncated;
 end;
 
 end.

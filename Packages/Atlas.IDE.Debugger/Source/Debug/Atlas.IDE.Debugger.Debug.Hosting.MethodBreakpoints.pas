@@ -94,7 +94,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.MethodGroupFlow,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
@@ -170,7 +170,7 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasMethodBreakpoints.StartPattern(TAtlasEvalText.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine,
+  Result := TAtlasMethodBreakpoints.StartPattern(TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine,
     mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer))), mLine);
 end;
 

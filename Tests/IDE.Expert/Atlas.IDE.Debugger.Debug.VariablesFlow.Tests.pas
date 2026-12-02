@@ -29,14 +29,16 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Variables,
-  Atlas.IDE.Debugger.Debug.VariablesFlow;
+  Atlas.IDE.Debugger.Debug.VariablesFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 { TAtlasVariablesFlowTests }
 
 procedure TAtlasVariablesFlowTests.WithoutServerOnlyWatchCounts;
 var
-  mSearch: TAtlasVariableSearch;
+  mSearch: IAtlasVariableSearch;
   mStatus: TAtlasVariablesStatus;
 begin
   mSearch := TAtlasVariableSearch.Create;
@@ -47,13 +49,13 @@ begin
     Assert.AreEqual<TAtlasVariablesStatusKind>(TAtlasVariablesStatusKind.Count, mStatus.Kind);
     Assert.AreEqual(3, Integer(mStatus.Count));
   finally
-    mSearch.Free;
+    mSearch := nil;
   end;
 end;
 
 procedure TAtlasVariablesFlowTests.SearchStatesFollowSearch;
 var
-  mSearch: TAtlasVariableSearch;
+  mSearch: IAtlasVariableSearch;
   mStatus: TAtlasVariablesStatus;
 begin
   mSearch := TAtlasVariableSearch.Create;
@@ -65,14 +67,14 @@ begin
     Assert.AreEqual<TAtlasVariablesStatusKind>(TAtlasVariablesStatusKind.Hits, mStatus.Kind);
     Assert.AreEqual(0, mStatus.Hits);
   finally
-    mSearch.Free;
+    mSearch := nil;
   end;
 end;
 
 procedure TAtlasVariablesFlowTests.TruncatedSearchNamesLimit;
 var
-  mSearch: TAtlasVariableSearch;
-  mList: TAtlasEvalList;
+  mSearch: IAtlasVariableSearch;
+  mList: IAtlasEvalList;
   mStatus: TAtlasVariablesStatus;
 begin
   mSearch := nil;
@@ -88,8 +90,8 @@ begin
     Assert.AreEqual<TAtlasVariablesStatusKind>(TAtlasVariablesStatusKind.Truncated, mStatus.Kind);
     Assert.AreEqual(0, mStatus.Evaluations);
   finally
-    mList.Free;
-    mSearch.Free;
+    mList := nil;
+    mSearch := nil;
   end;
 end;
 
@@ -102,7 +104,7 @@ end;
 
 procedure TAtlasVariablesFlowTests.WatchNeedsNewExpression;
 var
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -111,7 +113,7 @@ begin
     Assert.IsFalse(TAtlasVariablesFlow.CanAddWatch(mList, ' Kunde.Name '));
     Assert.IsTrue(TAtlasVariablesFlow.CanAddWatch(mList, 'Kunde.Ort'));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 

@@ -23,18 +23,17 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Menus,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Variables,
-  Atlas.IDE.Debugger.Debug.WatchScopes,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   TAtlasVariablesSearchProc = reference to procedure(const AText: string; AMode: TAtlasVariableSearchMode;
     ADeep: Boolean);
   /// <summary>Lässt sich ANode an AKind binden (Everywhere: Bindung lösen)?</summary>
-  TAtlasWatchBindTest = reference to function(ANode: TAtlasEvalNode; AKind: TAtlasWatchScopeKind): Boolean;
-  TAtlasWatchBindProc = reference to procedure(ANode: TAtlasEvalNode; AKind: TAtlasWatchScopeKind);
+  TAtlasWatchBindTest = reference to function(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind): Boolean;
+  TAtlasWatchBindProc = reference to procedure(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind);
 
   /// <summary>Was der Frame an die IDE-Schicht meldet; nicht gesetzte Einträge bleiben still. Gehört dem Frame.
   /// </summary>
@@ -109,8 +108,8 @@ type
     procedure AddItem(const AText: string; AAction: Integer; AShortCut: TShortCut);
     procedure MenuPopup(Sender: TObject);
     procedure MenuClick(Sender: TObject);
-    function Enabled(ANode: TAtlasEvalNode; AAction: Integer): Boolean;
-    procedure Run(ANode: TAtlasEvalNode; AAction: Integer);
+    function Enabled(ANode: IAtlasEvalNode; AAction: Integer): Boolean;
+    procedure Run(ANode: IAtlasEvalNode; AAction: Integer);
   public
     /// <summary>Das Menü gehört AOwner; ASource liefert den gewählten Knoten.</summary>
     constructor Create(AOwner: TComponent; AHooks: TAtlasVariablesFrameHooks; const ASource: TAtlasEvalNodeSource);
@@ -118,7 +117,7 @@ type
     /// Aktion ist (dann ist sie verbraucht, auch wenn die Aktion gerade nicht geht).</summary>
     function KeyDown(AKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Text für „Wert kopieren“: der ganze Wert, ohne Wert leer.</summary>
-    class function ValueText(ANode: TAtlasEvalNode): string; static;
+    class function ValueText(ANode: IAtlasEvalNode): string; static;
     property Menu: TPopupMenu read FMenu;
     /// <summary>Reiter Überwachung: Entf entfernt die Zeile.</summary>
     property Watches: Boolean read FWatches write FWatches;
@@ -323,7 +322,7 @@ end;
 
 procedure TAtlasVariablesRowActions.MenuPopup(Sender: TObject);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mIndex: Integer;
   mItem: TMenuItem;
 begin
@@ -348,7 +347,7 @@ begin
   end;
 end;
 
-function TAtlasVariablesRowActions.Enabled(ANode: TAtlasEvalNode; AAction: Integer): Boolean;
+function TAtlasVariablesRowActions.Enabled(ANode: IAtlasEvalNode; AAction: Integer): Boolean;
 begin
   Result := False;
   if ANode = nil then
@@ -372,7 +371,7 @@ begin
   end;
 end;
 
-procedure TAtlasVariablesRowActions.Run(ANode: TAtlasEvalNode; AAction: Integer);
+procedure TAtlasVariablesRowActions.Run(ANode: IAtlasEvalNode; AAction: Integer);
 begin
   if not Enabled(ANode, AAction) then
   begin
@@ -416,7 +415,7 @@ begin
   end;
 end;
 
-class function TAtlasVariablesRowActions.ValueText(ANode: TAtlasEvalNode): string;
+class function TAtlasVariablesRowActions.ValueText(ANode: IAtlasEvalNode): string;
 begin
   Result := '';
   if (ANode <> nil) and (ANode.State = TAtlasEvalState.Value) then

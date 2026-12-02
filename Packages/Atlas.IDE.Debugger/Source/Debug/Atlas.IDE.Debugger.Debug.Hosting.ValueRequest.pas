@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ValueRequest;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValueRequest;
 
 // Eine Auswertung nach der anderen für Funktionen, die beim Halt Werte
 // nachladen („Warum bin ich hier?“ #1878, angeheftete Werte #526):

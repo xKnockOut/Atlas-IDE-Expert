@@ -25,7 +25,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Buttons,
   Vcl.Menus,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
 
 type
@@ -117,8 +117,8 @@ type
     procedure IdeDialogClick(Sender: TObject);
     /// <summary>Zeilen-Ansicht: Wert von „.Text“ fehlt noch. Anfragen, bis dahin „wird ausgewertet“; True, wenn
     /// angefragt.</summary>
-    function RequestLines(ANode: TAtlasEvalNode): Boolean;
-    procedure ShowValue(ANode: TAtlasEvalNode; AOk: Boolean; const ALines: string);
+    function RequestLines(ANode: IAtlasEvalNode): Boolean;
+    procedure ShowValue(ANode: IAtlasEvalNode; AOk: Boolean; const ALines: string);
     function GetViewButton(AView: TAtlasEvalView): TSpeedButton;
   public
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen. ASource liefert den
@@ -134,11 +134,11 @@ type
     /// <summary>Neuer Halt oder neue Liste: „.Text“ für die Zeilen-Ansicht neu fragen.</summary>
     procedure InvalidateLines;
     /// <summary>Ausdruck des Knotens festheften bzw. lösen (Knopf, Strg+Enter im Baum).</summary>
-    procedure PinNode(ANode: TAtlasEvalNode);
+    procedure PinNode(ANode: IAtlasEvalNode);
     /// <summary>Wert ändern, wenn „Ändern …“ für ihn frei ist (Knopf, F2 im Baum).</summary>
-    procedure ModifyNode(ANode: TAtlasEvalNode);
+    procedure ModifyNode(ANode: IAtlasEvalNode);
     /// <summary>Inhalt der Ansicht; AUnfit: Ansicht passt nicht, gezeigt wird der Text.</summary>
-    class function DetailText(ANode: TAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
+    class function DetailText(ANode: IAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
       const ALines: string; out AUnfit: Boolean): string; static;
     property Bar: TFlowPanel read FBar;
     property ViewButtons[AView: TAtlasEvalView]: TSpeedButton read GetViewButton;
@@ -156,7 +156,8 @@ uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Visualizers.Format,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Maße bei 96 dpi: Knöpfe der Leiste, Eingabezeile, Haken „Nebenwirkungen“, Ansicht unten.</summary>
@@ -240,7 +241,7 @@ begin
 end;
 
 /// <summary>Text eines Knotens ohne Wert: wird ausgewertet, nicht angehalten, Fehlermeldung.</summary>
-function StateDetail(ANode: TAtlasEvalNode): string;
+function StateDetail(ANode: IAtlasEvalNode): string;
 begin
   case ANode.State of
     TAtlasEvalState.Pending:
@@ -254,13 +255,13 @@ end;
 
 /// <summary>Zeilen-Ansicht ohne „.Text“: der Wert als Text, davor die Meldung der Auswertung, falls es eine gibt.
 /// </summary>
-function LinesFailedDetail(ANode: TAtlasEvalNode; const ALines: string): string;
+function LinesFailedDetail(ANode: IAtlasEvalNode; const ALines: string): string;
 begin
-  TAtlasEvalText.Render(ANode.Value, TAtlasEvalView.Text, Result);
+  TAtlasDebugEvaluateSlot.Get.Render(ANode.Value, TAtlasEvalView.Text, Result);
   if ALines <> '' then
   begin
     Result := TAtlasEvaluateStrings.Fmt(TAtlasEvaluateTextId.DebugEvaluateLinesFailed,
-      [TAtlasEvalText.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak + Result;
+      [TAtlasDebugEvaluateSlot.Get.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak + Result;
   end;
 end;
 
@@ -449,7 +450,7 @@ end;
 
 procedure TAtlasEvalDetailPanel.TableClick(Sender: TObject);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   mNode := FSource();
   if (mNode <> nil) and FTableButton.Enabled and Assigned(FHooks.Table) then
@@ -471,7 +472,7 @@ begin
   end;
 end;
 
-function TAtlasEvalDetailPanel.RequestLines(ANode: TAtlasEvalNode): Boolean;
+function TAtlasEvalDetailPanel.RequestLines(ANode: IAtlasEvalNode): Boolean;
 begin
   Result := (ANode.Expression <> '') and Assigned(FHooks.Lines);
   if Result then
@@ -485,7 +486,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalDetailPanel.ShowValue(ANode: TAtlasEvalNode; AOk: Boolean; const ALines: string);
+procedure TAtlasEvalDetailPanel.ShowValue(ANode: IAtlasEvalNode; AOk: Boolean; const ALines: string);
 var
   mText: string;
   mUnfit: Boolean;
@@ -508,7 +509,7 @@ end;
 
 procedure TAtlasEvalDetailPanel.ShowSelected;
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mNeedsLines: Boolean;
 begin
   mNode := FSource();
@@ -525,7 +526,7 @@ end;
 
 procedure TAtlasEvalDetailPanel.UpdateButtons;
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mHasExpression: Boolean;
 begin
   mNode := FSource();
@@ -570,7 +571,7 @@ begin
   FLinesText := '';
 end;
 
-procedure TAtlasEvalDetailPanel.PinNode(ANode: TAtlasEvalNode);
+procedure TAtlasEvalDetailPanel.PinNode(ANode: IAtlasEvalNode);
 begin
   if (ANode <> nil) and (ANode.Expression <> '') and Assigned(FHooks.Pin) then
   begin
@@ -578,7 +579,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalDetailPanel.ModifyNode(ANode: TAtlasEvalNode);
+procedure TAtlasEvalDetailPanel.ModifyNode(ANode: IAtlasEvalNode);
 begin
   if (ANode <> nil) and FModifyButton.Enabled and Assigned(FHooks.Modify) then
   begin
@@ -586,7 +587,7 @@ begin
   end;
 end;
 
-class function TAtlasEvalDetailPanel.DetailText(ANode: TAtlasEvalNode; AView: TAtlasEvalView;
+class function TAtlasEvalDetailPanel.DetailText(ANode: IAtlasEvalNode; AView: TAtlasEvalView;
   ALinesOk: Boolean; const ALines: string; out AUnfit: Boolean): string;
 begin
   AUnfit := False;
@@ -600,11 +601,11 @@ begin
   end
   else if AView <> TAtlasEvalView.Lines then
   begin
-    AUnfit := not TAtlasEvalText.Render(ANode.Value, AView, Result);
+    AUnfit := not TAtlasDebugEvaluateSlot.Get.Render(ANode.Value, AView, Result);
   end
   else if ALinesOk then
   begin
-    AUnfit := not TAtlasEvalText.Render(ALines, AView, Result);
+    AUnfit := not TAtlasDebugEvaluateSlot.Get.Render(ALines, AView, Result);
   end
   else
   begin

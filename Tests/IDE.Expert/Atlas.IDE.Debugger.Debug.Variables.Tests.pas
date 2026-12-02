@@ -10,21 +10,23 @@ uses
   DUnitX.TestFramework,
   System.Generics.Collections,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Variables,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasVariablesTests = class
   private
-    FList: TAtlasEvalList;
-    FSearch: TAtlasVariableSearch;
+    FList: IAtlasEvalList;
+    FSearch: IAtlasVariableSearch;
     /// <summary>Werte je Ausdruck; ohne Eintrag zerlegt Open den Wert in Teile.</summary>
     FValues: TDictionary<string, string>;
     /// <summary>Felder je Ausdruck, durch Komma getrennt.</summary>
     FFields: TDictionary<string, string>;
-    procedure Put(ANode: TAtlasEvalNode);
-    procedure OpenNode(ANode: TAtlasEvalNode);
+    procedure Put(ANode: IAtlasEvalNode);
+    procedure OpenNode(ANode: IAtlasEvalNode);
     /// <summary>Suche bis zum Ende laufen lassen wie die IDE-Schicht; Anzahl der geöffneten Knoten.</summary>
     function RunSearch: Integer;
     function Shown: string;
@@ -59,7 +61,7 @@ uses
 
 { TAtlasVariablesTests }
 
-procedure TAtlasVariablesTests.Put(ANode: TAtlasEvalNode);
+procedure TAtlasVariablesTests.Put(ANode: IAtlasEvalNode);
 var
   mValue: string;
   mIndex: Integer;
@@ -75,14 +77,14 @@ begin
   end;
 end;
 
-procedure TAtlasVariablesTests.OpenNode(ANode: TAtlasEvalNode);
+procedure TAtlasVariablesTests.OpenNode(ANode: IAtlasEvalNode);
 var
   mFields: string;
 begin
   // Wie die IDE-Schicht: Felder aus dem Index, sonst Teile des Werts; danach die Felder auswerten.
   if FFields.TryGetValue(ANode.Expression, mFields) then
   begin
-    FList.SetFields(ANode, mFields.Split([',']));
+    TAtlasEvalList.SetFields(ANode, mFields.Split([',']));
   end
   else
   begin
@@ -94,7 +96,7 @@ end;
 
 function TAtlasVariablesTests.RunSearch: Integer;
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   Result := 0;
   mNode := FSearch.NextToOpen(FList);
@@ -113,7 +115,7 @@ end;
 
 function TAtlasVariablesTests.Shown: string;
 
-  procedure Add(ANode: TAtlasEvalNode; var AText: string);
+  procedure Add(ANode: IAtlasEvalNode; var AText: string);
   var
     mIndex: Integer;
     mMark: string;
@@ -164,8 +166,8 @@ procedure TAtlasVariablesTests.TearDown;
 begin
   FreeAndNil(FFields);
   FreeAndNil(FValues);
-  FreeAndNil(FSearch);
-  FreeAndNil(FList);
+  FSearch := nil;
+  FList := nil;
 end;
 
 procedure TAtlasVariablesTests.ReadsAnswerAndArguments;
@@ -188,7 +190,7 @@ end;
 
 procedure TAtlasVariablesTests.ReplaceKeepsNodesAndChangedMarks;
 var
-  mKept: TAtlasEvalNode;
+  mKept: IAtlasEvalNode;
 begin
   FList.Replace(['Betrag', 'S', 'Betrag', ' ']);
   Assert.AreEqual(Integer(2), FList.Count, 'ohne Doppelte und Leere');

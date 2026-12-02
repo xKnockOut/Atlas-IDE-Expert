@@ -49,8 +49,10 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame,
+  Atlas.Tests.DebugLogic;
 
 { TAtlasDebugEvaluateFrameTests }
 
@@ -67,8 +69,8 @@ end;
 
 procedure TAtlasDebugEvaluateFrameTests.DetailViews;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mUnfit: Boolean;
 begin
   mList := TAtlasEvalList.Create;
@@ -94,7 +96,7 @@ begin
     Assert.AreEqual('$000000FF (255)', TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Hex, False, '',
       mUnfit));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
@@ -102,8 +104,8 @@ procedure TAtlasDebugEvaluateFrameTests.TreeWithPlaceholderAndParts;
 var
   mHost: TForm;
   mFrame: TAtlasDebugEvaluateFrame;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mExpanded: string;
 begin
   mExpanded := '';
@@ -114,7 +116,7 @@ begin
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Expand :=
-      procedure(ANode: TAtlasEvalNode)
+      procedure(ANode: IAtlasEvalNode)
       begin
         mExpanded := ANode.Key;
       end;
@@ -138,7 +140,7 @@ begin
     mFrame.SetList(nil);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
   mExpanded := '';
 end;
@@ -191,8 +193,8 @@ procedure TAtlasDebugEvaluateFrameTests.DeleteRemovesWholeRow;
 var
   mHost: TForm;
   mFrame: TAtlasDebugEvaluateFrame;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mDeleted: string;
   mKey: Word;
 begin
@@ -204,7 +206,7 @@ begin
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Delete :=
-      procedure(ANode: TAtlasEvalNode)
+      procedure(ANode: IAtlasEvalNode)
       begin
         mDeleted := ANode.Key;
       end;
@@ -220,7 +222,7 @@ begin
     mFrame.SetList(nil);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
   mDeleted := '';
 end;
@@ -229,7 +231,7 @@ procedure TAtlasDebugEvaluateFrameTests.PinCaption;
 var
   mHost: TForm;
   mFrame: TAtlasDebugEvaluateFrame;
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
 begin
   mList := TAtlasEvalList.Create;
   mHost := TForm.CreateNew(nil);
@@ -247,7 +249,7 @@ begin
     mFrame.SetList(nil);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 

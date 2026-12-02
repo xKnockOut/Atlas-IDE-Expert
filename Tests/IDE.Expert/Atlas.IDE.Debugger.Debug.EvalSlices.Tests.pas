@@ -12,6 +12,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.EvalSlices,
   Atlas.Tests.DebugEvaluatorFake;
@@ -23,16 +24,16 @@ type
   private
     FFake: TAtlasDebugEvaluatorFake;
     FEvaluator: IAtlasDebugEvaluator;
-    FSlices: TAtlasEvalSlices;
-    FList: TAtlasEvalList;
-    FOther: TAtlasEvalList;
+    FSlices: IAtlasEvalSlices;
+    FList: IAtlasEvalList;
+    FOther: IAtlasEvalList;
     FNow: UInt64;
     FCostMs: Cardinal;
     FArrived: Integer;
     function Place: TAtlasEvalPlace;
     function Slice(out AChanged: Boolean): TAtlasEvalSliceStep; overload;
     function Slice: TAtlasEvalSliceStep; overload;
-    function Row(AIndex: Integer): TAtlasEvalNode;
+    function Row(AIndex: Integer): IAtlasEvalNode;
   public
     [Setup]
     procedure Setup;
@@ -110,9 +111,9 @@ end;
 
 procedure TAtlasEvalSlicesTests.TearDown;
 begin
-  FreeAndNil(FSlices);
-  FreeAndNil(FOther);
-  FreeAndNil(FList);
+  FSlices := nil;
+  FOther := nil;
+  FList := nil;
   if FFake <> nil then
   begin
     FFake.OnEvaluate := nil;
@@ -129,7 +130,7 @@ end;
 
 function TAtlasEvalSlicesTests.Slice(out AChanged: Boolean): TAtlasEvalSliceStep;
 begin
-  Result := FSlices.Slice(TArray<TAtlasEvalList>.Create(FList, FOther), Place, AChanged);
+  Result := FSlices.Slice(TAtlasEvalLists.Create(FList, FOther), Place, AChanged);
 end;
 
 function TAtlasEvalSlicesTests.Slice: TAtlasEvalSliceStep;
@@ -139,7 +140,7 @@ begin
   Result := Slice(mChanged);
 end;
 
-function TAtlasEvalSlicesTests.Row(AIndex: Integer): TAtlasEvalNode;
+function TAtlasEvalSlicesTests.Row(AIndex: Integer): IAtlasEvalNode;
 begin
   Result := FList.Roots[AIndex];
 end;
@@ -167,7 +168,7 @@ var
 begin
   FFake.Value('Count', '3');
   FList.Add('Count');
-  FSlices.Slice(TArray<TAtlasEvalList>.Create(FList), TAtlasEvalPlace.Create('A.pas', 0, True), mChanged);
+  FSlices.Slice(TAtlasEvalLists.Create(FList), TAtlasEvalPlace.Create('A.pas', 0, True), mChanged);
   Assert.AreEqual('Count,r@A.pas:1!', FFake.Calls[0]);
 end;
 
@@ -193,7 +194,7 @@ var
 begin
   FOther.Add('Zuerst');
   FList.Add('Danach');
-  FSlices.Slice(TArray<TAtlasEvalList>.Create(FOther, FList), Place, mChanged);
+  FSlices.Slice(TAtlasEvalLists.Create(FOther, FList), Place, mChanged);
   Assert.StartsWith('Zuerst', FFake.Calls[0]);
   Assert.StartsWith('Danach', FFake.Calls[1]);
 end;
@@ -246,14 +247,14 @@ end;
 
 procedure TAtlasEvalSlicesTests.DropCancelsRowAndItsFields;
 var
-  mRow: TAtlasEvalNode;
+  mRow: IAtlasEvalNode;
 begin
   FFake.Value('Kunde', '(Name: ''Ada'')');
   FFake.Defer('Kunde.Name');
   mRow := FList.Add('Kunde');
   Slice;
   mRow.Expanded := True;
-  FList.SetFields(mRow, TArray<string>.Create('Name'));
+  TAtlasEvalList.SetFields(mRow, TArray<string>.Create('Name'));
   Assert.AreEqual(Ord(TAtlasEvalSliceStep.Wait), Ord(Slice), 'Feld wartet');
   FSlices.Drop(FOther, mRow.Key);
   Assert.IsTrue(FSlices.Waiting, 'andere Liste: nichts zu tun');

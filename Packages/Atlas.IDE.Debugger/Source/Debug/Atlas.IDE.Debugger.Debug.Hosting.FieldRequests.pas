@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.FieldRequests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.FieldRequests;
 
 // Felder eines Ausdrucks aus dem Atlas-Index für die Fenster „Auswerten“
 // (#784) und „Variablen“ (#853): atlas/expressionCompletion auf „Ausdruck.“
@@ -13,6 +13,7 @@ interface
 
 uses
   System.Classes,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Session;
 
@@ -35,9 +36,10 @@ type
     /// AWithProperties auch Eigenschaften.</summary>
     procedure Start(ASession: TLspSession; const AFileName: string; ALine: Integer; const AExpression: string;
       AWithProperties: Boolean; const AArrived: TAtlasDebugFieldsArrived);
-    /// <summary>Die Anfrage selbst (im Hintergrund); nil, wenn der Server langsam oder weg ist.</summary>
+    /// <summary>Die Anfrage selbst (im Hintergrund); nil, wenn der Server langsam oder weg ist. AFieldsOf liest die
+    /// Felder aus der Antwort.</summary>
     class function Query(ASession: TLspSession; const AFileName: string; ALine: Integer; const AExpression: string;
-      AWithProperties: Boolean): TArray<string>; static;
+      AWithProperties: Boolean; const AFieldsOf: TAtlasEvalFieldsOf): TArray<string>; static;
   end;
 
 implementation
@@ -47,7 +49,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Evaluate;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>AFields im Hauptthread an AArrived.</summary>
 procedure Deliver(const AArrived: TAtlasDebugFieldsArrived; const AFields: TArray<string>);
@@ -98,21 +100,24 @@ procedure TAtlasIdeDebugFieldRequests.Start(ASession: TLspSession; const AFileNa
 var
   mFileName, mExpression: string;
   mArrived: TAtlasDebugFieldsArrived;
+  mFieldsOf: TAtlasEvalFieldsOf;
   mWorker: TThread;
 begin
   mFileName := AFileName;
   mExpression := AExpression;
   mArrived := AArrived;
+  // Die Logik im Hauptthread holen: Der Platz gilt nur dort.
+  mFieldsOf := TAtlasDebugEvaluateSlot.Get.FieldsOf;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     begin
-      Deliver(mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties));
+      Deliver(mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties, mFieldsOf));
     end);
   FThreads.Start(mWorker);
 end;
 
 class function TAtlasIdeDebugFieldRequests.Query(ASession: TLspSession; const AFileName: string; ALine: Integer;
-  const AExpression: string; AWithProperties: Boolean): TArray<string>;
+  const AExpression: string; AWithProperties: Boolean; const AFieldsOf: TAtlasEvalFieldsOf): TArray<string>;
 var
   mResponse: TJSONValue;
 begin
@@ -120,7 +125,7 @@ begin
   try
     mResponse := ASession.ExpressionCompletion(AFileName, ALine, AExpression, Length(AExpression), cTimeoutMs);
     try
-      Result := TAtlasEvalText.FieldsOf(mResponse, AWithProperties);
+      Result := AFieldsOf(mResponse, AWithProperties);
     finally
       mResponse.Free;
     end;

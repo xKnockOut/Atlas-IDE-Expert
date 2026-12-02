@@ -19,7 +19,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels;
@@ -38,7 +38,7 @@ type
     /// <summary>Höhe der Tastenhilfe für ihre jetzige Breite (Zeilen umbrochen wie beim Zeichnen).</summary>
     procedure FitKeys;
     /// <summary>Entf: nur ganze Zeilen; Felder gehören zum Ausdruck.</summary>
-    procedure DeleteRow(ANode: TAtlasEvalNode);
+    procedure DeleteRow(ANode: IAtlasEvalNode);
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
     function GetTree: TTreeView;
@@ -49,12 +49,12 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Liste, die der Baum zeigt; gehört der IDE-Schicht.</summary>
-    procedure SetList(AList: TAtlasEvalList);
+    procedure SetList(AList: IAtlasEvalList);
     /// <summary>Nach jeder Änderung der Liste: Baum neu aufbauen, wenn sich Zeilen geändert haben, sonst nur Texte.
     /// </summary>
     procedure Refresh;
     /// <summary>Gewählter Knoten; nil ohne Auswahl.</summary>
-    function Selected: TAtlasEvalNode;
+    function Selected: IAtlasEvalNode;
     /// <summary>Knoten mit AKey wählen.</summary>
     procedure Select(const AKey: string);
     /// <summary>Text hinter „Name = Wert“ (Etikett markierter Objekte, #839); nil: keiner.</summary>
@@ -183,7 +183,7 @@ begin
   mTree.OnChange := TreeChange;
   FView := TAtlasEvalTreeView.Create(mTree);
   FView.OnExpand :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if Assigned(FHooks.Expand) then
       begin
@@ -224,9 +224,9 @@ begin
   end;
 end;
 
-procedure TAtlasDebugEvaluateFrame.DeleteRow(ANode: TAtlasEvalNode);
+procedure TAtlasDebugEvaluateFrame.DeleteRow(ANode: IAtlasEvalNode);
 var
-  mRoot: TAtlasEvalNode;
+  mRoot: IAtlasEvalNode;
 begin
   mRoot := ANode;
   while mRoot.Parent <> nil do
@@ -256,7 +256,7 @@ end;
 
 procedure TAtlasDebugEvaluateFrame.TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mAction: TTreeKeyAction;
 begin
   mNode := Selected;
@@ -287,7 +287,7 @@ begin
   FDetail.ShowSelected;
 end;
 
-procedure TAtlasDebugEvaluateFrame.SetList(AList: TAtlasEvalList);
+procedure TAtlasDebugEvaluateFrame.SetList(AList: IAtlasEvalList);
 begin
   FView.List := AList;
   FDetail.InvalidateLines;
@@ -304,7 +304,7 @@ begin
   FDetail.ShowSelected;
 end;
 
-function TAtlasDebugEvaluateFrame.Selected: TAtlasEvalNode;
+function TAtlasDebugEvaluateFrame.Selected: IAtlasEvalNode;
 begin
   Result := FView.SelectedNode;
 end;

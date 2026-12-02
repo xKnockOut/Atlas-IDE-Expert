@@ -15,21 +15,21 @@ uses
   System.Classes,
   Vcl.Graphics,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree;
 
 type
-  TAtlasEvalNodeProc = reference to procedure(ANode: TAtlasEvalNode);
+  TAtlasEvalNodeProc = reference to procedure(ANode: IAtlasEvalNode);
 
   /// <summary>Gewählter Knoten des Baums; nil ohne Auswahl.</summary>
-  TAtlasEvalNodeSource = function: TAtlasEvalNode of object;
+  TAtlasEvalNodeSource = function: IAtlasEvalNode of object;
 
   TAtlasEvalTreeView = class
   private
     FTree: TTreeView;
     // Schlüssel und Darstellung je Baumknoten: Knoten der Liste können zwischen zwei Abgleichen freigegeben sein.
     FSync: TAtlasEvalTreeSync;
-    FList: TAtlasEvalList;
+    FList: IAtlasEvalList;
     FFilling: Boolean;
     FOnExpand: TAtlasEvalNodeProc;
     procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
@@ -47,15 +47,15 @@ type
     /// <summary>Baum an die Liste angleichen und die Auswahl halten. Der Baum braucht ein Fenster.</summary>
     procedure Refresh;
     /// <summary>Knoten der Liste zum Baumknoten; nil bei Platzhaltern und Knoten, die es nicht mehr gibt.</summary>
-    function NodeOf(AItem: TTreeNode): TAtlasEvalNode;
+    function NodeOf(AItem: TTreeNode): IAtlasEvalNode;
     /// <summary>Gewählter Knoten der Liste; nil ohne Auswahl, ohne Fenster oder bei einem Platzhalter.</summary>
-    function SelectedNode: TAtlasEvalNode;
+    function SelectedNode: IAtlasEvalNode;
     /// <summary>Knoten mit AKey wählen. Der Baum braucht ein Fenster.</summary>
     procedure Select(const AKey: string);
     property Tree: TTreeView read FTree;
     property Sync: TAtlasEvalTreeSync read FSync;
     /// <summary>Liste, die der Baum zeigt; gehört der IDE-Schicht (nil: leer).</summary>
-    property List: TAtlasEvalList read FList write FList;
+    property List: IAtlasEvalList read FList write FList;
     /// <summary>Refresh gleicht gerade ab: Auswahl- und Aufklappmeldungen des Baums kommen nicht vom Benutzer.
     /// </summary>
     property Filling: Boolean read FFilling;
@@ -117,7 +117,7 @@ begin
   end;
 end;
 
-function TAtlasEvalTreeView.NodeOf(AItem: TTreeNode): TAtlasEvalNode;
+function TAtlasEvalTreeView.NodeOf(AItem: TTreeNode): IAtlasEvalNode;
 var
   mKey: string;
 begin
@@ -130,7 +130,7 @@ begin
   end;
 end;
 
-function TAtlasEvalTreeView.SelectedNode: TAtlasEvalNode;
+function TAtlasEvalTreeView.SelectedNode: IAtlasEvalNode;
 begin
   Result := nil;
   if FTree.HandleAllocated then
@@ -152,7 +152,7 @@ end;
 
 procedure TAtlasEvalTreeView.TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   AllowExpansion := True;
   mNode := NodeOf(Node);
@@ -172,7 +172,7 @@ end;
 
 procedure TAtlasEvalTreeView.TreeCollapsing(Sender: TObject; Node: TTreeNode; var AllowCollapse: Boolean);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   AllowCollapse := True;
   mNode := NodeOf(Node);

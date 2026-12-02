@@ -47,7 +47,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.WatchScopes;
+  Atlas.IDE.Debugger.Debug.WatchScopes,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 const
   cEverywhere: Integer = Ord(TAtlasWatchScopeKind.Everywhere);
@@ -81,17 +82,17 @@ end;
 
 procedure TAtlasWatchScopesTests.ScopeRoundTrip;
 begin
-  Assert.AreEqual('class:TAuftragsLauf', TAtlasWatchScope.Parse('class:TAuftragsLauf').ToText);
-  Assert.AreEqual('unit:Auftrag.Lauf', TAtlasWatchScope.Parse(' unit:Auftrag.Lauf ').ToText);
-  Assert.AreEqual('', TAtlasWatchScope.Everywhere.ToText);
-  Assert.IsTrue(TAtlasWatchScope.Parse('CLASS:TA').Same(TAtlasWatchScope.ForClass('ta')), 'ohne Groß/klein');
+  Assert.AreEqual('class:TAuftragsLauf', TAtlasWatchScopes.ToText(TAtlasWatchScopes.Parse('class:TAuftragsLauf')));
+  Assert.AreEqual('unit:Auftrag.Lauf', TAtlasWatchScopes.ToText(TAtlasWatchScopes.Parse(' unit:Auftrag.Lauf ')));
+  Assert.AreEqual('', TAtlasWatchScopes.ToText(TAtlasWatchScope.Everywhere));
+  Assert.IsTrue(TAtlasWatchScopes.Parse('CLASS:TA').Same(TAtlasWatchScope.ForClass('ta')), 'ohne Groß/klein');
 end;
 
 procedure TAtlasWatchScopesTests.UnknownScopeIsEverywhere;
 begin
-  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScope.Parse('')));
-  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScope.Parse('thread:12')));
-  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScope.Parse('class:')), 'ohne Namen');
+  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScopes.Parse('')));
+  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScopes.Parse('thread:12')));
+  Assert.AreEqual(cEverywhere, KindOf(TAtlasWatchScopes.Parse('class:')), 'ohne Namen');
 end;
 
 procedure TAtlasWatchScopesTests.PlaceFromServerAnswer;
@@ -102,26 +103,26 @@ begin
   mJson := TJSONObject.ParseJSONValue(
     '{"autos":[],"locals":[],"unit":"Auftrag.Lauf","class":"TAuftragsLauf","ancestors":["TBasisLauf"]}');
   try
-    mPlace := TAtlasWatchPlace.Read(mJson as TJSONObject);
+    mPlace := TAtlasWatchScopes.ReadPlace(mJson as TJSONObject);
   finally
     mJson.Free;
   end;
   Assert.AreEqual('Auftrag.Lauf', mPlace.UnitName);
   Assert.AreEqual('TAuftragsLauf', mPlace.TypeName);
   Assert.AreEqual('TBasisLauf', string.Join(',', mPlace.Ancestors));
-  Assert.IsFalse(TAtlasWatchPlace.Read(nil).Known, 'alte Antwort ohne Felder');
+  Assert.IsFalse(TAtlasWatchScopes.ReadPlace(nil).Known, 'alte Antwort ohne Felder');
 end;
 
 procedure TAtlasWatchScopesTests.PlaceFromFrame;
 var
   mPlace: TAtlasWatchPlace;
 begin
-  mPlace := TAtlasWatchPlace.FromFrame('Auftrag.Lauf.TAuftragsLauf.LeseBericht', 'C:\P\Auftrag.Lauf.pas');
+  mPlace := TAtlasWatchScopes.PlaceFromFrame('Auftrag.Lauf.TAuftragsLauf.LeseBericht', 'C:\P\Auftrag.Lauf.pas');
   Assert.AreEqual('Auftrag.Lauf', mPlace.UnitName);
   Assert.AreEqual('TAuftragsLauf', mPlace.TypeName);
-  mPlace := TAtlasWatchPlace.FromFrame('Haupt.TAussen.TInnen.Lauf', '/p/Haupt.pas');
+  mPlace := TAtlasWatchScopes.PlaceFromFrame('Haupt.TAussen.TInnen.Lauf', '/p/Haupt.pas');
   Assert.AreEqual('TAussen.TInnen', mPlace.TypeName, 'verschachtelter Typ');
-  mPlace := TAtlasWatchPlace.FromFrame('Haupt.Starte', 'C:\P\Haupt.pas');
+  mPlace := TAtlasWatchScopes.PlaceFromFrame('Haupt.Starte', 'C:\P\Haupt.pas');
   Assert.AreEqual('', mPlace.TypeName, 'freie Routine');
   Assert.IsTrue(mPlace.Known);
 end;
@@ -130,7 +131,7 @@ procedure TAtlasWatchScopesTests.FrameOfGenericClassBindsUnitOnly;
 var
   mPlace: TAtlasWatchPlace;
 begin
-  mPlace := TAtlasWatchPlace.FromFrame('Listen.TListe<System.Integer>.Add', 'C:\P\Listen.pas');
+  mPlace := TAtlasWatchScopes.PlaceFromFrame('Listen.TListe<System.Integer>.Add', 'C:\P\Listen.pas');
   Assert.AreEqual('Listen', mPlace.UnitName);
   Assert.AreEqual('', mPlace.TypeName);
 end;
@@ -140,11 +141,11 @@ var
   mPlace: TAtlasWatchPlace;
 begin
   mPlace := Place('Auftrag.Lauf', 'TAuftragsLauf', ['TBasisLauf', 'TObject']);
-  Assert.IsTrue(mPlace.Matches(TAtlasWatchScope.ForClass('tauftragslauf')));
-  Assert.IsTrue(mPlace.Matches(TAtlasWatchScope.ForClass('TBasisLauf')), 'Vorfahr bekannt');
-  Assert.IsFalse(mPlace.Matches(TAtlasWatchScope.ForClass('TKundenFenster')));
+  Assert.IsTrue(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForClass('tauftragslauf')));
+  Assert.IsTrue(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForClass('TBasisLauf')), 'Vorfahr bekannt');
+  Assert.IsFalse(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForClass('TKundenFenster')));
   mPlace.Ancestors := nil;
-  Assert.IsFalse(mPlace.Matches(TAtlasWatchScope.ForClass('TBasisLauf')), 'Vorfahren unbekannt');
+  Assert.IsFalse(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForClass('TBasisLauf')), 'Vorfahren unbekannt');
 end;
 
 procedure TAtlasWatchScopesTests.UnitMatchesUnitOnly;
@@ -152,9 +153,9 @@ var
   mPlace: TAtlasWatchPlace;
 begin
   mPlace := Place('Auftrag.Lauf', 'TAuftragsLauf', nil);
-  Assert.IsTrue(mPlace.Matches(TAtlasWatchScope.ForUnit('auftrag.lauf')));
-  Assert.IsFalse(mPlace.Matches(TAtlasWatchScope.ForUnit('Auftrag')));
-  Assert.IsTrue(mPlace.Matches(TAtlasWatchScope.Everywhere));
+  Assert.IsTrue(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForUnit('auftrag.lauf')));
+  Assert.IsFalse(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForUnit('Auftrag')));
+  Assert.IsTrue(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.Everywhere));
 end;
 
 procedure TAtlasWatchScopesTests.FreeRoutineMatchesNoClass;
@@ -162,8 +163,8 @@ var
   mPlace: TAtlasWatchPlace;
 begin
   mPlace := Place('Auftrag.Lauf', '', nil);
-  Assert.IsFalse(mPlace.Matches(TAtlasWatchScope.ForClass('TAuftragsLauf')));
-  Assert.IsTrue(mPlace.Matches(TAtlasWatchScope.ForUnit('Auftrag.Lauf')));
+  Assert.IsFalse(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForClass('TAuftragsLauf')));
+  Assert.IsTrue(TAtlasWatchScopes.Matches(mPlace, TAtlasWatchScope.ForUnit('Auftrag.Lauf')));
 end;
 
 procedure TAtlasWatchScopesTests.WithoutSourceOnlyEverywhere;
@@ -172,7 +173,7 @@ var
   mArrangement: TAtlasWatchArrangement;
 begin
   // Rahmen ohne Quelltext: kein Ort, keine Bindung passt.
-  mPlace := TAtlasWatchPlace.FromFrame(':7714C3E2 KERNELBASE.RaiseException', '');
+  mPlace := TAtlasWatchScopes.PlaceFromFrame(':7714C3E2 KERNELBASE.RaiseException', '');
   Assert.IsFalse(mPlace.Known);
   mArrangement := TAtlasWatchArrange.Arrange(Watches, mPlace, True, False);
   Assert.AreEqual('Now', string.Join(',', mArrangement.Expressions));
@@ -212,8 +213,8 @@ var
   mPlace: TAtlasWatchPlace;
 begin
   mPlace := Place('Auftrag.Lauf', 'TAuftragsLauf', nil);
-  Assert.AreEqual('class:TAuftragsLauf', mPlace.ScopeOf(TAtlasWatchScopeKind.ClassType).ToText);
-  Assert.AreEqual('unit:Auftrag.Lauf', mPlace.ScopeOf(TAtlasWatchScopeKind.UnitName).ToText);
+  Assert.AreEqual('class:TAuftragsLauf', TAtlasWatchScopes.ToText(mPlace.ScopeOf(TAtlasWatchScopeKind.ClassType)));
+  Assert.AreEqual('unit:Auftrag.Lauf', TAtlasWatchScopes.ToText(mPlace.ScopeOf(TAtlasWatchScopeKind.UnitName)));
   mPlace.TypeName := '';
   Assert.AreEqual(cEverywhere, KindOf(mPlace.ScopeOf(TAtlasWatchScopeKind.ClassType)),
     'ohne Klasse keine Bindung an eine');

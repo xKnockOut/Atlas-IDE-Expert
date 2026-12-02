@@ -50,14 +50,13 @@ uses
   System.Classes,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.EvalSlices,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.FieldRequests;
+  Atlas.IDE.Debugger.Debug.Hosting.FieldRequests;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -110,16 +109,16 @@ type
     public
       constructor Create;
       destructor Destroy; override;
-      procedure Fetch(ANode: TAtlasEvalNode; const APlace: TPlace; ASideEffects: Boolean);
+      procedure Fetch(ANode: IAtlasEvalNode; const APlace: TPlace; ASideEffects: Boolean);
       procedure Cancel;
     end;
   private class var
     FInstance: TAtlasIdeDebugEvaluate;
   private
     FSession: TAtlasEvaluateSessionFunc;
-    FList: TAtlasEvalList;
+    FList: IAtlasEvalList;
     /// <summary>Werte der Zeilen und aufgeklappten Felder in Zeitscheiben.</summary>
-    FEvaluation: TAtlasEvalSlices;
+    FEvaluation: IAtlasEvalSlices;
     FLines: TLines;
     /// <summary>Für „Ändern …“.</summary>
     FThread: IAtlasDebugEvaluator;
@@ -132,11 +131,11 @@ type
     procedure CancelWork;
     procedure StartEvaluate;
     procedure Add(const AExpression: string; APinned: Boolean);
-    procedure Delete(ANode: TAtlasEvalNode);
-    procedure TogglePin(ANode: TAtlasEvalNode);
+    procedure Delete(ANode: IAtlasEvalNode);
+    procedure TogglePin(ANode: IAtlasEvalNode);
     procedure Expand(const AKey: string);
     procedure AcceptFields(ARequest: Integer; const AKey: string; const AFields: TArray<string>);
-    procedure Modify(ANode: TAtlasEvalNode);
+    procedure Modify(ANode: IAtlasEvalNode);
     procedure SetSideEffects(AValue: Boolean);
     procedure SyncPinned;
     /// <summary>Strg+F7 über die Aktion der IDE an Atlas (AValue) bzw. wieder an die IDE.</summary>
@@ -179,7 +178,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.EvaluateRows,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
@@ -278,7 +277,7 @@ begin
       end;
     end;
   AFrame.Hooks.Pin :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if TAtlasIdeDebugEvaluate.FInstance <> nil then
       begin
@@ -286,7 +285,7 @@ begin
       end;
     end;
   AFrame.Hooks.Delete :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if TAtlasIdeDebugEvaluate.FInstance <> nil then
       begin
@@ -323,7 +322,7 @@ begin
     Exit;
   end;
   AFrame.Hooks.Table :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if (TAtlasIdeDebugEvaluate.FInstance <> nil) and (ANode <> nil) and (ANode.Expression <> '') then
       begin
@@ -337,12 +336,12 @@ end;
 procedure WireValues(AFrame: TAtlasDebugEvaluateFrame);
 begin
   AFrame.Hooks.Expand :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       QueueExpand(ANode.Key);
     end;
   AFrame.Hooks.Modify :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if TAtlasIdeDebugEvaluate.FInstance <> nil then
       begin
@@ -350,7 +349,7 @@ begin
       end;
     end;
   AFrame.Hooks.Lines :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if TAtlasIdeDebugEvaluate.FInstance <> nil then
       begin
@@ -385,7 +384,7 @@ begin
   WireValues(AFrame);
   // Etiketten markierter Objekte (#839) hinter dem Wert; ohne den Teil keine.
   AFrame.SetSuffix(
-    function(ANode: TAtlasEvalNode): string
+    function(ANode: IAtlasEvalNode): string
     begin
       Result := '';
       if (TAtlasIdeDebugEvaluate.FInstance = nil) or (ANode.State <> TAtlasEvalState.Value) then
@@ -446,7 +445,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugEvaluate.TLines.Fetch(ANode: TAtlasEvalNode; const APlace: TPlace; ASideEffects: Boolean);
+procedure TAtlasIdeDebugEvaluate.TLines.Fetch(ANode: IAtlasEvalNode; const APlace: TPlace; ASideEffects: Boolean);
 var
   mValue: TAtlasDebugValue;
 begin
@@ -457,7 +456,7 @@ begin
     Done(Default(TAtlasDebugValue));
     Exit;
   end;
-  mValue := FEvaluator.Evaluate(TAtlasEvalText.FieldExpression(ANode.Expression, 'Text'), APlace.FileName,
+  mValue := FEvaluator.Evaluate(TAtlasDebugEvaluateSlot.Get.FieldExpression(ANode.Expression, 'Text'), APlace.FileName,
     APlace.Line + 1, ASideEffects, Done);
   if mValue.State <> TAtlasDebugValueState.Pending then
   begin
@@ -478,8 +477,8 @@ begin
   inherited Create;
   FSession := ASession;
   FPlace.Line := -1;
-  FList := TAtlasEvalList.Create;
-  FEvaluation := TAtlasEvalSlices.Create(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
+  FList := TAtlasDebugEvaluateSlot.Get.NewList();
+  FEvaluation := TAtlasDebugEvaluateSlot.Get.NewSlices(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
   FEvaluation.OnArrived := RefreshFrame;
   FLines := TLines.Create;
   FThread := TAtlasIdeDebugSession.NewEvaluator;
@@ -502,9 +501,9 @@ begin
   FreeAndNil(FWorkers);
   FreeAndNil(FLines);
   FThread := nil;
-  FreeAndNil(FEvaluation);
+  FEvaluation := nil;
   FreeAndNil(FStore);
-  FreeAndNil(FList);
+  FList := nil;
   inherited Destroy;
 end;
 
@@ -628,7 +627,7 @@ begin
     FEvaluation.Expire;
     RefreshFrame;
   end;
-  if FEvaluation.Slice(TArray<TAtlasEvalList>.Create(FList), TAtlasEvalPlace.Create(FPlace.FileName, FPlace.Line,
+  if FEvaluation.Slice(TAtlasEvalLists.Create(FList), TAtlasEvalPlace.Create(FPlace.FileName, FPlace.Line,
     FSideEffects), mChanged) = TAtlasEvalSliceStep.Stopped then
   begin
     // Kein angehaltener Prozess mehr.
@@ -649,7 +648,7 @@ end;
 
 procedure TAtlasIdeDebugEvaluate.Add(const AExpression: string; APinned: Boolean);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   mNode := FList.Add(AExpression);
   if mNode = nil then
@@ -677,7 +676,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugEvaluate.Delete(ANode: TAtlasEvalNode);
+procedure TAtlasIdeDebugEvaluate.Delete(ANode: IAtlasEvalNode);
 var
   mIndex: Integer;
 begin
@@ -696,7 +695,7 @@ begin
   RefreshFrame;
 end;
 
-procedure TAtlasIdeDebugEvaluate.TogglePin(ANode: TAtlasEvalNode);
+procedure TAtlasIdeDebugEvaluate.TogglePin(ANode: IAtlasEvalNode);
 begin
   if ANode.Parent <> nil then
   begin
@@ -718,7 +717,7 @@ end;
 
 procedure TAtlasIdeDebugEvaluate.Expand(const AKey: string);
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mSession: TLspSession;
   mSource: string;
 begin
@@ -753,7 +752,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasEvalRows.AcceptFields(FList, FList.Find(AKey), AFields) then
+  if not TAtlasDebugEvaluateSlot.Get.AcceptFields(FList, FList.Find(AKey), AFields) then
   begin
     Exit;
   end;
@@ -764,10 +763,10 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugEvaluate.Modify(ANode: TAtlasEvalNode);
+procedure TAtlasIdeDebugEvaluate.Modify(ANode: IAtlasEvalNode);
 var
   mKey, mExpression, mNewValue, mOutcome: string;
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
 begin
   if (ANode.Expression = '') or (ANode.State <> TAtlasEvalState.Value) or not StillStopped then
   begin
@@ -792,7 +791,7 @@ begin
   mNode := FList.Find(mKey);
   if mNode <> nil then
   begin
-    TAtlasEvalRows.MarkPending(mNode);
+    TAtlasDebugEvaluateSlot.Get.MarkPending(mNode);
   end;
   if Frame <> nil then
   begin
@@ -814,7 +813,7 @@ begin
     Exit;
   end;
   // Festgeheftete Zeilen des vorigen Projekts weg, die des neuen in ihrer Reihenfolge (älteste zuerst) dazu.
-  TAtlasEvalRows.ReplacePinned(FList, FStore.PinnedItems(mProject), StillStopped);
+  TAtlasDebugEvaluateSlot.Get.ReplacePinned(FList, FStore.PinnedItems(mProject), StillStopped);
   RefreshFrame;
   if StillStopped then
   begin
@@ -1000,7 +999,7 @@ begin
   begin
     Exit;
   end;
-  mReload := TAtlasEvalRows.IndexFieldKeys(FList);
+  mReload := TAtlasDebugEvaluateSlot.Get.IndexFieldKeys(FList);
   // Mit oder ohne Funktionsaufrufe kann ein anderer Wert herauskommen: neu auswerten, Felder neu holen.
   SessionStopped;
   for mKey in mReload do
