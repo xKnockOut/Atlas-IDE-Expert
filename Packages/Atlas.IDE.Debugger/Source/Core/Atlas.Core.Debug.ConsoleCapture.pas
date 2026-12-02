@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Style.Color,
-  Atlas.Core.Processes.OutputLines;
+  Atlas.Plugin.Processes.OutputLines;
 
 type
   {$SCOPEDENUMS ON}

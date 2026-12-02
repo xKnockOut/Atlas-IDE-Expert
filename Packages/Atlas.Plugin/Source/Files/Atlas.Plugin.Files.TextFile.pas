@@ -74,6 +74,9 @@ type
     /// <summary>Nur der Text von Load: für Dateien, die das Plugin bloß liest (Projekt, Gruppe, .map), statt
     /// TFile.ReadAllText, das ohne BOM immer ANSI annimmt (#1109).</summary>
     class function LoadText(const AFileName: string): string; static;
+    /// <summary>LoadText für eine Einstellungsdatei, die fehlen darf: '' ohne Datei bzw. ohne Namen; AHasBom sagt, ob
+    /// sie als UTF-8 mit BOM gespeichert ist.</summary>
+    class function LoadIfExists(const AFileName: string; out AHasBom: Boolean): string; static;
     /// <summary>LoadText in Zeilen; ein Umbruch am Ende ergibt wie bei TFile.ReadAllLines keine leere letzte
     /// Zeile.</summary>
     class function LoadLines(const AFileName: string): TArray<string>; static;
@@ -406,6 +409,21 @@ end;
 class function TAtlasTextFile.LoadText(const AFileName: string): string;
 begin
   Result := Load(AFileName).Text;
+end;
+
+class function TAtlasTextFile.LoadIfExists(const AFileName: string; out AHasBom: Boolean): string;
+var
+  mContent: TAtlasTextFileContent;
+begin
+  Result := '';
+  AHasBom := False;
+  if (AFileName = '') or not FileExists(AFileName) then
+  begin
+    Exit;
+  end;
+  mContent := Load(AFileName);
+  AHasBom := mContent.Encoding = TAtlasTextEncoding.Utf8Bom;
+  Result := mContent.Text;
 end;
 
 class function TAtlasTextFile.IsReadError(AE: Exception): Boolean;
