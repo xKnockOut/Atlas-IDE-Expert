@@ -29,7 +29,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.MethodGroupFlow;
 
 function Group(const APattern: string): TAtlasMethodGroup;

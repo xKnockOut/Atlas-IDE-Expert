@@ -27,10 +27,11 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Debugger.Debug.EventBreak,
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.Plugin.Settings.EventBreakNames,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.EventBreakView;
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakView,
+  Atlas.Tests.DebugLogic;
 
 { TAtlasEventBreakWindowTests }
 

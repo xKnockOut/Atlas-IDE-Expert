@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 type
   [TestFixture]
@@ -155,7 +156,7 @@ var
 begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := '*.Validiere*';
-  mGroup.Learn([Hit('TKunde', 'Validiere', 41), Hit('TAlt', 'ValidiereAlt', 10)]);
+  TAtlasMethodBreakpoints.Learn(mGroup, [Hit('TKunde', 'Validiere', 41), Hit('TAlt', 'ValidiereAlt', 10)]);
   mNew := TAtlasMethodBreakpoints.NewHits(mGroup, [Hit('TKunde', 'Validiere', 50), Hit('TKunde',
     'ValidiereAdresse', 60), Hit('TListe', 'Validiere', -1)]);
   Assert.AreEqual(1, Integer(Length(mNew)));
@@ -167,8 +168,8 @@ var
   mGroup: TAtlasMethodGroup;
 begin
   mGroup := Default(TAtlasMethodGroup);
-  mGroup.Learn([Hit('TKunde', 'Validiere', 41), Hit('TKunde', 'Validiere', 41)]);
-  mGroup.Learn([Hit('TKunde', 'Validiere', 99), Hit('TKunde', 'Speichere', 3)]);
+  TAtlasMethodBreakpoints.Learn(mGroup, [Hit('TKunde', 'Validiere', 41), Hit('TKunde', 'Validiere', 41)]);
+  TAtlasMethodBreakpoints.Learn(mGroup, [Hit('TKunde', 'Validiere', 99), Hit('TKunde', 'Speichere', 3)]);
   Assert.AreEqual(2, Integer(Length(mGroup.Known)));
   Assert.IsTrue(mGroup.Knows(Hit('TKunde', 'Speichere', 7).Key));
   Assert.AreEqual('*.X', TAtlasMethodBreakpoints.GroupName('  *.X '));
@@ -220,7 +221,7 @@ begin
     mGroup.Grow := True;
     mGroup.Condition := 'Betrag > 0';
     mGroup.LogOnly := True;
-    mGroup.Learn([Hit('TKunde', 'Prüfe', 3)]);
+    TAtlasMethodBreakpoints.Learn(mGroup, [Hit('TKunde', 'Prüfe', 3)]);
     mStore.Put('C:\P\Kunden.dproj', mGroup);
     Assert.IsTrue(mLoaded.Parse(mStore.ToText));
     Assert.IsTrue(mLoaded.Find('C:\P\Kunden.dproj', 'TKunde.Prüfe*', mFound));

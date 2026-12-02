@@ -909,7 +909,7 @@ Atlas.Core.Tests.UnitScans.Tests
 Atlas.Core.Tests.Flaky.Tests
 Atlas.Core.Tests.LastRun.Tests
 Atlas.Core.Tests.StatusField.Tests
-Atlas.IDE.Debugger.Debug.BreakpointList.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
 Atlas.Core.Tests.CaseTable.Tests
 Atlas.Core.Tests.BoundaryCases.Tests
 Atlas.Core.Tests.Untested.Tests
@@ -983,7 +983,7 @@ Atlas.IDE.Debugger.Debug.NoSourceFlow.Tests
 Atlas.IDE.Debugger.Debug.LeakFlow.Tests
 Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow.Tests
 Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow.Tests
-Atlas.IDE.Debugger.Debug.RunToColumnFlow.Tests
+Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests
 Atlas.IDE.Debugger.Debug.ReturnValues.Tests
 Atlas.IDE.Debugger.Debug.ReturnFlow.Tests
 Atlas.IDE.Debugger.Debug.ExceptionDialogFlow.Tests

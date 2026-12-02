@@ -73,14 +73,14 @@ implementation
 
 uses
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Logpoint,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeLogpointValues.TListener }
 
@@ -115,7 +115,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasValuePoint.TryOf(TAtlasLogpointTemplate.Parse(mInput.Text), mMessage, AEntry.ElapsedMs,
+  if not TAtlasValuePoint.TryOf(TAtlasDebugLogpointSlot.Get.Parse(mInput.Text), mMessage, AEntry.ElapsedMs,
     AEntry.Thread, AEntry.Text, mPoint) then
   begin
     Exit;

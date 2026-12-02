@@ -1,0 +1,81 @@
+﻿unit Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints;
+
+// Logik der Haltepunkte auf Methoden für das Hosting (#3093): füllt TAtlasMethodBreakpointsLogic aus
+// Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints mit der Root
+// (Atlas.IDE.Debugger.Debug.MethodBreakpoints) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+
+interface
+
+uses
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
+
+/// <summary>Logik aus Root.</summary>
+function MethodBreakpointsLogic: TAtlasMethodBreakpointsLogic;
+/// <summary>Logik für das Hosting setzen.</summary>
+procedure UseMethodBreakpointsLogic;
+/// <summary>Logik zurücknehmen.</summary>
+procedure ReleaseMethodBreakpointsLogic;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.MethodBreakpoints;
+
+function MethodBreakpointsLogic: TAtlasMethodBreakpointsLogic;
+begin
+  Result.Arguments :=
+    function(AValue: TAtlasMethodQuery): string
+    begin
+      Result := TAtlasMethodBreakpoints.Arguments(AValue);
+    end;
+  Result.ReadAnswer :=
+    function(AJson: TJSONValue; const AUriToPath: TAtlasUriToPath; out AAnswer: TAtlasMethodAnswer): Boolean
+    begin
+      Result := TAtlasMethodBreakpoints.ReadAnswer(AJson, AUriToPath, AAnswer);
+    end;
+  Result.NewHits :=
+    function(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): TAtlasMethodHits
+    begin
+      Result := TAtlasMethodBreakpoints.NewHits(AGroup, AHits);
+    end;
+  Result.Learn :=
+    procedure(var AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits)
+    begin
+      TAtlasMethodBreakpoints.Learn(AGroup, AHits);
+    end;
+  Result.GroupName :=
+    function(AValue: string): string
+    begin
+      Result := TAtlasMethodBreakpoints.GroupName(AValue);
+    end;
+  Result.StartPattern :=
+    function(const AExpression, ALine: string): string
+    begin
+      Result := TAtlasMethodBreakpoints.StartPattern(AExpression, ALine);
+    end;
+  Result.IsBreakpointList :=
+    function(const AName, AClassName: string): Boolean
+    begin
+      Result := TAtlasMethodBreakpoints.IsBreakpointList(AName, AClassName);
+    end;
+  Result.NewStore :=
+    function: IAtlasMethodGroupStore
+    begin
+      Result := TAtlasMethodGroupStore.Create;
+    end;
+end;
+
+procedure UseMethodBreakpointsLogic;
+begin
+  TAtlasDebugMethodBreakpointsSlot.Use(MethodBreakpointsLogic);
+end;
+
+procedure ReleaseMethodBreakpointsLogic;
+begin
+  TAtlasDebugMethodBreakpointsSlot.Release;
+end;
+
+end.

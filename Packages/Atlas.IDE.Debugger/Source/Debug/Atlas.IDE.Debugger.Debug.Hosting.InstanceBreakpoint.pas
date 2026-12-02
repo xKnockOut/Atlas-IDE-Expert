@@ -73,7 +73,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -81,7 +81,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeInstanceBreakpoint.TListener }
 
@@ -124,7 +125,7 @@ begin
     Exit;
   end;
   mLines := TAtlasEditorBuffer.Text(mView.Buffer).Replace(#13#10, #10).Split([#10]);
-  Result := TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, mLine);
+  Result := TAtlasDebugInstanceBreakpointSlot.Get.RoutineHasSelf(mLines, mLine);
   if not Result then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceNoSelf, [mLine + 1]));
@@ -141,9 +142,9 @@ var
   mValue: string;
 begin
   Result := nil;
-  if Evaluate(TAtlasInstanceBreakpoint.cSelfExpression, mValue) then
+  if Evaluate(cAtlasInstanceSelfExpression, mValue) then
   begin
-    Result := TAtlasInstanceBreakpoint.FieldChoices(mValue);
+    Result := TAtlasDebugInstanceBreakpointSlot.Get.FieldChoices(mValue);
   end;
 end;
 
@@ -154,7 +155,7 @@ begin
   SetLength(Result, Length(AFields));
   for mIndex := 0 to High(AFields) do
   begin
-    Result[mIndex] := TAtlasInstanceBreakpoint.FieldCondition(AFields[mIndex].Name, AFields[mIndex].Value);
+    Result[mIndex] := TAtlasDebugInstanceBreakpointSlot.Get.FieldCondition(AFields[mIndex].Name, AFields[mIndex].Value);
   end;
 end;
 
@@ -203,7 +204,7 @@ begin
     for mIndex := 0 to mServices.SourceBkptCount - 1 do
     begin
       mBreakpoint := mServices.SourceBkpts[mIndex];
-      if (mBreakpoint <> nil) and TAtlasInstanceBreakpoint.HasAddressCondition(mBreakpoint.Expression) then
+      if (mBreakpoint <> nil) and TAtlasDebugInstanceBreakpointSlot.Get.HasAddressCondition(mBreakpoint.Expression) then
       begin
         mFound.Add(mBreakpoint);
       end;
@@ -220,7 +221,7 @@ var
   mFields: TAtlasEvalParts;
 begin
   Result := '';
-  for mAddress in TAtlasInstanceBreakpoint.Addresses(ABreakpoint.Expression) do
+  for mAddress in TAtlasDebugInstanceBreakpointSlot.Get.Addresses(ABreakpoint.Expression) do
   begin
     if (FFields <> nil) and FFields.TryGetValue(mAddress, mFields) and (mFields <> nil) then
     begin
@@ -267,12 +268,13 @@ begin
     end;
     if mField <> '' then
     begin
-      mOrphans[mIndex].Expression := TAtlasInstanceBreakpoint.ReplaceAddress(mOrphans[mIndex].Expression, mField);
+      mOrphans[mIndex].Expression := TAtlasDebugInstanceBreakpointSlot.Get.ReplaceAddress(mOrphans[mIndex].Expression,
+        mField);
       Inc(mReplaced);
     end
     else
     begin
-      mOrphans[mIndex].Expression := TAtlasInstanceBreakpoint.WithoutAddress(mOrphans[mIndex].Expression);
+      mOrphans[mIndex].Expression := TAtlasDebugInstanceBreakpointSlot.Get.WithoutAddress(mOrphans[mIndex].Expression);
     end;
   end;
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceOrphanDone,
@@ -320,17 +322,17 @@ begin
   begin
     Exit;
   end;
-  if not Evaluate(TAtlasInstanceBreakpoint.cSelfAddressExpression, mValue) or
-    not TAtlasInstanceBreakpoint.TryParseAddress(mValue, mAddress) then
+  if not Evaluate(cAtlasInstanceSelfAddressExpression, mValue) or
+    not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mValue, mAddress) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceNoAddress, [mValue]));
     Exit;
   end;
   FFields.AddOrSetValue(mAddress, SelfFields);
-  mBreakpoint.Expression := TAtlasInstanceBreakpoint.RestrictToObject(mBreakpoint.Expression, mAddress,
+  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.RestrictToObject(mBreakpoint.Expression, mAddress,
     TAtlasInstanceStyle.Pointer);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceRestricted, [Place(mBreakpoint),
-    mBreakpoint.LineNumber, TAtlasInstanceBreakpoint.AddressText(mAddress)]));
+    mBreakpoint.LineNumber, TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mAddress)]));
 end;
 
 class procedure TAtlasIdeInstanceBreakpoint.RestrictToField;
@@ -354,7 +356,7 @@ begin
   begin
     Exit;
   end;
-  mBreakpoint.Expression := TAtlasInstanceBreakpoint.Combine(mBreakpoint.Expression, mCondition);
+  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.Combine(mBreakpoint.Expression, mCondition);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceFieldSet, [Place(mBreakpoint),
     mBreakpoint.LineNumber,
     mCondition]));

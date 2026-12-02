@@ -21,7 +21,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.EventBreak,
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar;
 

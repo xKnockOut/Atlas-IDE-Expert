@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -101,14 +101,14 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeDataBreakpoint.TListener }
 
@@ -154,7 +154,7 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasDataBreakpoint.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
+  Result := TAtlasDebugDataBreakpointSlot.Get.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
     TAtlasEditorBuffer.TabWidth(mView.Buffer)));
 end;
 
@@ -177,10 +177,10 @@ begin
     begin
       FMessage.Say(TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataNoExpression));
     end
-    else if TAtlasDataBreakpoint.FreeSlots(UsedSlots) = 0 then
+    else if TAtlasDebugDataBreakpointSlot.Get.FreeSlots(UsedSlots) = 0 then
     begin
       FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoSlot,
-        [TAtlasDataBreakpoint.cSlots]));
+        [cAtlasDataBreakpointSlots]));
     end
     else
     begin
@@ -205,7 +205,7 @@ begin
   begin
     Result.Bytes := nil;
   end;
-  Result.Kind := TAtlasDataBreakpoint.KindOf(mValue, Result.Bytes, APlan.Partial);
+  Result.Kind := TAtlasDebugDataBreakpointSlot.Get.KindOf(mValue, Result.Bytes, APlan.Partial);
 end;
 
 class function TAtlasIdeDataBreakpoint.UsedSlots: Integer;
@@ -239,24 +239,25 @@ var
 begin
   APlan := Default(TAtlasDataWatchPlan);
   Result := False;
-  if not Evaluate(TAtlasDataBreakpoint.AddressExpression(AExpression), mValue) or
-    not TAtlasInstanceBreakpoint.TryParseAddress(mValue, mAddress) then
+  if not Evaluate(TAtlasDebugDataBreakpointSlot.Get.AddressExpression(AExpression), mValue) or
+    not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mValue, mAddress) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoAddress, [AExpression, mValue]));
     Exit;
   end;
-  if not Evaluate(TAtlasDataBreakpoint.SizeExpression(AExpression), mValue) or
-    not TAtlasDataBreakpoint.TryParseSize(mValue, mSize) then
+  if not Evaluate(TAtlasDebugDataBreakpointSlot.Get.SizeExpression(AExpression), mValue) or
+    not TAtlasDebugDataBreakpointSlot.Get.TryParseSize(mValue, mSize) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoSize, [AExpression, mValue]));
     Exit;
   end;
-  if not Evaluate(TAtlasDataBreakpoint.cPointerSizeExpression, mValue) or
-    not TAtlasDataBreakpoint.TryParseSize(mValue, mPointerSize) then
+  if not Evaluate(cAtlasDataBreakpointPointerSizeExpression, mValue) or
+    not TAtlasDebugDataBreakpointSlot.Get.TryParseSize(mValue, mPointerSize) then
   begin
     mPointerSize := 0;
   end;
-  APlan := TAtlasDataBreakpoint.Plan(mAddress, mSize, TAtlasDataBreakpoint.MaxLength(mPointerSize));
+  APlan := TAtlasDebugDataBreakpointSlot.Get.Plan(mAddress, mSize,
+    TAtlasDebugDataBreakpointSlot.Get.MaxLength(mPointerSize));
   Result := APlan.Length > 0;
 end;
 
@@ -294,9 +295,9 @@ end;
 
 class function TAtlasIdeDataBreakpoint.NewValue(const AWatch: TWatch; const ABytes: TBytes): string;
 begin
-  Result := TAtlasDataBreakpoint.ValueText(AWatch.Kind, ABytes);
+  Result := TAtlasDebugDataBreakpointSlot.Get.ValueText(AWatch.Kind, ABytes);
   if (AWatch.Kind = TAtlasDataValueKind.Text) and
-    not Evaluate(TAtlasDataBreakpoint.TextExpression(AWatch.Plan.Address), Result) then
+    not Evaluate(TAtlasDebugDataBreakpointSlot.Get.TextExpression(AWatch.Plan.Address), Result) then
   begin
     Result := TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataReassigned);
   end;
@@ -318,7 +319,7 @@ begin
   begin
     mWatch := FWatches[mIndex];
     if not TAtlasIdeDebugEvaluator.ReadMemory(mWatch.Plan.Address, mWatch.Plan.Length, mBytes) or
-      not TAtlasDataBreakpoint.Changed(mWatch.Bytes, mBytes) then
+      not TAtlasDebugDataBreakpointSlot.Get.Changed(mWatch.Bytes, mBytes) then
     begin
       Continue;
     end;
@@ -432,12 +433,12 @@ begin
   if mWatch.Breakpoint = nil then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataRejected, [mExpression,
-      TAtlasDataBreakpoint.cSlots]));
+      cAtlasDataBreakpointSlots]));
     Exit;
   end;
   FWatches.Add(mWatch);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataSet, [mExpression, mPlan.Length,
-    TAtlasInstanceBreakpoint.AddressText(mPlan.Address), mWatch.Value]));
+    TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mPlan.Address), mWatch.Value]));
   if mWatch.Kind = TAtlasDataValueKind.Text then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataTextHint));

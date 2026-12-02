@@ -19,15 +19,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Schreibweise der Adressbedingung. Pointer: Vorgabe; NativeUInt: falls ein Debugger den
-  /// Zeigervergleich nicht auswertet.</summary>
-  TAtlasInstanceStyle = (Pointer, NativeUInt);
-  {$SCOPEDENUMS OFF}
-
   /// <summary>Etikett eines Objekts (#839) zu seiner Adresse.</summary>
   TAtlasObjectLabel = record
     Address: UInt64;
@@ -37,9 +33,9 @@ type
   TAtlasInstanceBreakpoint = class
   public const
     /// <summary>Ausdruck für die Adresse des aktuellen Objekts.</summary>
-    cSelfAddressExpression = 'Pointer(Self)';
+    cSelfAddressExpression = cAtlasInstanceSelfAddressExpression;
     /// <summary>Ausdruck für die Felder des aktuellen Objekts (mit Feldnamen).</summary>
-    cSelfExpression = 'Self,r';
+    cSelfExpression = cAtlasInstanceSelfExpression;
   public
     /// <summary>Adresse aus dem Ergebnis des Debuggers: „$A3F1C20“, „:0A3F1C20“, „Pointer($A3F1C20)“, „0x…“.
     /// False für nil, 0 und alles andere.</summary>

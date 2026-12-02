@@ -20,56 +20,12 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.BreakLocations;
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasEventCategory = (Mouse, Keyboard, Timer, Window, Database, Actions, Other);
-  TAtlasEventScope = (AllForms, VisibleForms, OneForm);
-  {$SCOPEDENUMS OFF}
-  TAtlasEventCategories = set of TAtlasEventCategory;
-
-  TAtlasEventHandler = record
-    Form: string;
-    Component: string;
-    ComponentClass: string;
-    Event: string;
-    Handler: string;
-    Container: string;
-    /// <summary>Im Code zugewiesen statt in der Formulardatei.</summary>
-    Code: Boolean;
-    FileName: string;
-    /// <summary>Zeile (ab 0) des begin.</summary>
-    Line: Integer;
-    /// <summary>Zeile (ab 0) des Haltepunkts: erste Anweisung bzw. end, dort ist Sender schon auswertbar; ohne
-    /// Angabe des Servers das begin.</summary>
-    BreakLine: Integer;
-    /// <summary>Interval in ms; -1 ohne Angabe.</summary>
-    Interval: Integer;
-  end;
-
-  TAtlasEventAnswer = record
-    Handlers: TArray<TAtlasEventHandler>;
-    /// <summary>Handler ohne auffindbaren Rumpf.</summary>
-    Unresolved: Integer;
-  end;
-
-  TAtlasEventChoice = record
-    Categories: TAtlasEventCategories;
-    /// <summary>Häufige Ereignisse und schnelle Timer einschließen.</summary>
-    Frequent: Boolean;
-    Scope: TAtlasEventScope;
-    /// <summary>Formularklasse bei OneForm.</summary>
-    Form: string;
-    class function Defaults: TAtlasEventChoice; static;
-  end;
-
-  /// <summary>Eine Haltestelle: Datei, Zeile und die Handler (Indizes in Items), die dort beginnen.</summary>
-  TAtlasEventLocation = TAtlasBreakLocation;
-
   TAtlasEventBreak = class
   public const
-    cCommand = 'atlas.server.eventHandlers';
+    cCommand = cAtlasEventBreakCommand;
     /// <summary>Timer, die öfter feuern, zählen als häufig.</summary>
     cFastTimerMs = 100;
     /// <summary>Ab so vielen Haltepunkten weist Atlas auf die Dauer hin.</summary>
@@ -118,7 +74,8 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.IDE.Debugger.Debug.BreakLocations;
 
 const
   cMouseEvents: array[0..19] of string = ('OnClick', 'OnDblClick', 'OnMouseDown', 'OnMouseUp', 'OnMouseMove',
@@ -133,15 +90,6 @@ const
     'OnDeleteError', 'OnEditError', 'OnUpdateError', 'OnUpdateRecord', 'OnReconcileError', 'OnDataChange',
     'OnStateChange', 'OnUpdateData', 'OnValidate', 'OnGetText', 'OnSetText', 'OnCalcAggregates');
   cActionEvents: array[0..1] of string = ('OnExecute', 'OnUpdate');
-
-{ TAtlasEventChoice }
-
-class function TAtlasEventChoice.Defaults: TAtlasEventChoice;
-begin
-  Result := Default(TAtlasEventChoice);
-  Result.Categories := [TAtlasEventCategory.Mouse, TAtlasEventCategory.Keyboard, TAtlasEventCategory.Actions];
-  Result.Scope := TAtlasEventScope.AllForms;
-end;
 
 { TAtlasEventBreak }
 

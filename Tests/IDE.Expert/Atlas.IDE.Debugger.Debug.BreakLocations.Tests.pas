@@ -21,7 +21,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakLocations;
+  Atlas.IDE.Debugger.Debug.BreakLocations,
+  Atlas.IDE.Debugger.Debug.Contract.BreakLocations;
 
 { TAtlasBreakLocationsTests }
 

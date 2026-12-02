@@ -48,7 +48,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Logpoint;
+  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 { TAtlasLogpointTests }
 
@@ -56,7 +57,7 @@ procedure TAtlasLogpointTests.ParsesPlaceholders;
 var
   mTemplate: TAtlasLogpointTemplate;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse('Kunde {Kunde.Name}, Summe {Summe:0.00}');
+  mTemplate := TAtlasLogpoints.Parse('Kunde {Kunde.Name}, Summe {Summe:0.00}');
   Assert.IsTrue(mTemplate.Valid);
   Assert.AreEqual(Integer(4), Integer(Length(mTemplate.Parts)));
   Assert.AreEqual('Kunde ', mTemplate.Parts[0].Text);
@@ -73,7 +74,7 @@ procedure TAtlasLogpointTests.KeepsEscapedBraces;
 var
   mTemplate: TAtlasLogpointTemplate;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse('Menge {{a}} = {a}}}');
+  mTemplate := TAtlasLogpoints.Parse('Menge {{a}} = {a}}}');
   Assert.IsTrue(mTemplate.Valid);
   Assert.AreEqual('Menge {a} = ', mTemplate.Parts[0].Text);
   Assert.AreEqual('a', mTemplate.Parts[1].Text);
@@ -84,13 +85,13 @@ procedure TAtlasLogpointTests.ReportsErrors;
 var
   mTemplate: TAtlasLogpointTemplate;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse('x={x');
+  mTemplate := TAtlasLogpoints.Parse('x={x');
   Assert.AreEqual(Ord(TAtlasLogpointError.MissingClose), Ord(mTemplate.Error));
   Assert.AreEqual(Integer(3), mTemplate.ErrorPos);
-  mTemplate := TAtlasLogpointTemplate.Parse('x}=1');
+  mTemplate := TAtlasLogpoints.Parse('x}=1');
   Assert.AreEqual(Ord(TAtlasLogpointError.StrayClose), Ord(mTemplate.Error));
   Assert.AreEqual(Integer(2), mTemplate.ErrorPos);
-  mTemplate := TAtlasLogpointTemplate.Parse('a { } b');
+  mTemplate := TAtlasLogpoints.Parse('a { } b');
   Assert.AreEqual(Ord(TAtlasLogpointError.EmptyPlaceholder), Ord(mTemplate.Error));
   Assert.IsFalse(mTemplate.Valid);
 end;
@@ -99,13 +100,13 @@ procedure TAtlasLogpointTests.SplitsFormatOutsideBrackets;
 var
   mTemplate: TAtlasLogpointTemplate;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse('{Liste[i:j]}');
+  mTemplate := TAtlasLogpoints.Parse('{Liste[i:j]}');
   Assert.AreEqual('Liste[i:j]', mTemplate.Parts[0].Text);
   Assert.AreEqual('', mTemplate.Parts[0].Format);
-  mTemplate := TAtlasLogpointTemplate.Parse('{Text = ''a:b'':s}');
+  mTemplate := TAtlasLogpoints.Parse('{Text = ''a:b'':s}');
   Assert.AreEqual('Text = ''a:b''', mTemplate.Parts[0].Text);
   Assert.AreEqual('s', mTemplate.Parts[0].Format);
-  mTemplate := TAtlasLogpointTemplate.Parse('{x:=1}');
+  mTemplate := TAtlasLogpoints.Parse('{x:=1}');
   Assert.AreEqual('x:=1', mTemplate.Parts[0].Text);
 end;
 
@@ -113,7 +114,7 @@ procedure TAtlasLogpointTests.PlainMessage;
 var
   mPlan: TAtlasLogpointPlan;
 begin
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('hier {{1}}'), '[LOG]', 'Unit1.pas:12', '', 0);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('hier {{1}}'), '[LOG]', 'Unit1.pas:12', '', 0);
   Assert.AreEqual('[LOG] hier {1} · Unit1.pas:12', mPlan.LogMessage);
   Assert.AreEqual('', mPlan.EvalExpression);
 end;
@@ -122,10 +123,10 @@ procedure TAtlasLogpointTests.SingleExpressionByIde;
 var
   mPlan: TAtlasLogpointPlan;
 begin
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('x={x}'), '[LOG]', 'Unit1.pas:12', '', 0);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('x={x}'), '[LOG]', 'Unit1.pas:12', '', 0);
   Assert.AreEqual('[LOG] x={0} · Unit1.pas:12', mPlan.LogMessage);
   Assert.AreEqual('x', mPlan.EvalExpression);
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('x={x}'), '', '', '', 0);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('x={x}'), '', '', '', 0);
   Assert.AreEqual('x={0}', mPlan.LogMessage, 'ohne Präfix und Ort');
 end;
 
@@ -133,12 +134,12 @@ procedure TAtlasLogpointTests.ConcatenatesParts;
 var
   mPlan: TAtlasLogpointPlan;
 begin
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('Kunde {Name}, Summe {Summe:0.00}, n={n:d}'),
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('Kunde {Name}, Summe {Summe:0.00}, n={n:d}'),
     '[LOG]', '', '', 0);
   Assert.AreEqual('[LOG] {0}', mPlan.LogMessage);
   Assert.AreEqual('''Kunde '' + (Name) + '', Summe '' + FormatFloat(''0.00'', Summe) + '', n='' + IntToStr(n)',
     mPlan.EvalExpression);
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('{h:x} {v:.2f} {''it''''s''}'), '', '', '', 0);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('{h:x} {v:.2f} {''it''''s''}'), '', '', '', 0);
   Assert.AreEqual('IntToHex(h) + '' '' + Format(''%.2f'', [v]) + '' '' + (''it''''s'')', mPlan.EvalExpression);
 end;
 
@@ -146,10 +147,10 @@ procedure TAtlasLogpointTests.ConditionAndPassCount;
 var
   mPlan: TAtlasLogpointPlan;
 begin
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('a'), '[LOG]', '', ' {Summe} > 1000 ', -3);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('a'), '[LOG]', '', ' {Summe} > 1000 ', -3);
   Assert.AreEqual('Summe > 1000', mPlan.Condition);
   Assert.AreEqual(Integer(0), mPlan.PassCount);
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse('a'), '[LOG]', '', '', 5);
+  mPlan := TAtlasLogpoints.Build(TAtlasLogpoints.Parse('a'), '[LOG]', '', '', 5);
   Assert.AreEqual(Integer(5), mPlan.PassCount);
 end;
 
