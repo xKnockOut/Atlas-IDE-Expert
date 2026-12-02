@@ -77,6 +77,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections,
   Atlas.Core.Designer.FormUnit;
 
 const
@@ -106,10 +107,13 @@ end;
 class function TAtlasEventMap.Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
 var
   mUnit: TAtlasFormUnit;
-  mFirst, mLast, mIndex, mBodyFirst, mBodyLast: Integer;
+  mFirst, mLast, mIndex: Integer;
   mPublished, mIsMethod, mSection: Boolean;
   mHandler: TAtlasEventHandler;
   mName: string;
+  mBodies: TDictionary<string, TAtlasFormBody>;
+  mBody: TAtlasFormBody;
+  mList: TList<TAtlasEventHandler>;
 begin
   Result := nil;
   mUnit := TAtlasFormUnit.Create(AUnit);
@@ -117,32 +121,47 @@ begin
   begin
     Exit;
   end;
-  // Ohne Abschnitt sind die Elemente der Formularklasse veröffentlicht ({$M+} über TPersistent).
-  mPublished := True;
-  for mIndex := mFirst + 1 to mLast - 1 do
-  begin
-    if IsSection(mUnit.Lines[mIndex].Trim, mSection) then
+  mBodies := TDictionary<string, TAtlasFormBody>.Create;
+  mList := TList<TAtlasEventHandler>.Create;
+  try
+    // Alle Rümpfe in einem Durchlauf: Je Handler die ganze Unit zu durchsuchen war bei großen Formularen
+    // (hunderte Handler) sekundenlang, und die Karte lädt bei jeder Änderung der Unit neu. Wie FindBody gilt
+    // der erste Rumpf eines Namens.
+    for mBody in mUnit.Bodies(AFormClass) do
     begin
-      mPublished := mSection;
-      Continue;
+      mBodies.TryAdd(mBody.Name.ToLower, mBody);
     end;
-    mName := TAtlasFormUnit.MemberName(mUnit.Lines[mIndex], mIsMethod);
-    if not mPublished or not mIsMethod or (mName = '') then
+    // Ohne Abschnitt sind die Elemente der Formularklasse veröffentlicht ({$M+} über TPersistent).
+    mPublished := True;
+    for mIndex := mFirst + 1 to mLast - 1 do
     begin
-      Continue;
+      if IsSection(mUnit.Lines[mIndex].Trim, mSection) then
+      begin
+        mPublished := mSection;
+        Continue;
+      end;
+      mName := TAtlasFormUnit.MemberName(mUnit.Lines[mIndex], mIsMethod);
+      if not mPublished or not mIsMethod or (mName = '') then
+      begin
+        Continue;
+      end;
+      mHandler := Default(TAtlasEventHandler);
+      mHandler.Name := mName;
+      mHandler.Line := -1;
+      mHandler.IsEvent := ContainsText(mUnit.Lines[mIndex], '(Sender:');
+      if mBodies.TryGetValue(mName.ToLower, mBody) then
+      begin
+        mHandler.Line := mBody.First;
+        mHandler.Lines := mBody.Last - mBody.First + 1;
+        mHandler.Empty := Skeleton(string.Join(#10, Copy(mUnit.Lines, mBody.First + 1,
+          mBody.Last - mBody.First))) = cEmptyBody;
+      end;
+      mList.Add(mHandler);
     end;
-    mHandler := Default(TAtlasEventHandler);
-    mHandler.Name := mName;
-    mHandler.Line := -1;
-    mHandler.IsEvent := ContainsText(mUnit.Lines[mIndex], '(Sender:');
-    if mUnit.FindBody(AFormClass, mName, mBodyFirst, mBodyLast) then
-    begin
-      mHandler.Line := mBodyFirst;
-      mHandler.Lines := mBodyLast - mBodyFirst + 1;
-      mHandler.Empty := Skeleton(string.Join(#10, Copy(mUnit.Lines, mBodyFirst + 1,
-        mBodyLast - mBodyFirst))) = cEmptyBody;
-    end;
-    Result := Result + [mHandler];
+    Result := mList.ToArray;
+  finally
+    mList.Free;
+    mBodies.Free;
   end;
 end;
 
