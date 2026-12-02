@@ -198,6 +198,10 @@
       "caption": "Wer gibt das frei?",
       "captionEn": "Who frees this?"
     },
+    "editor.wheelUndo": {
+      "caption": "Mausrad und Rückgängig",
+      "captionEn": "Mouse wheel and undo"
+    },
     "compiler.problems": {
       "caption": "Probleme",
       "captionEn": "Problems"
@@ -5681,6 +5685,39 @@
       "x-page": "Editor",
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
+    },
+    "ShiftWheelHScroll": {
+      "description": "Umschalt+Mausrad scrollt im Editor waagerecht: nach unten gedreht nach rechts, nach oben nach links, so viele Zeichen je Raste wie in Windows eingestellt (Maus › Horizontaler Bildlauf, Vorgabe 3). Strg+Mausrad und Alt+Mausrad bleiben der IDE. Aus = Umschalt+Mausrad wie bisher.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.shiftWheelHScroll",
+      "x-area": "editor",
+      "x-feature": "MouseWheel",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
+    },
+    "SelectWhileWheel": {
+      "description": "Markieren beim Mausrad: Hält man beim Markieren die linke Maustaste gedrückt und dreht das Mausrad, scrollt der Editor (Zeilen je Raste wie in Windows eingestellt) und die Markierung wächst mit, auch als Spaltenblock (Alt+Ziehen). Aus = das Mausrad wirkt beim Ziehen wie bisher.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.selectWhileWheel",
+      "x-area": "editor",
+      "x-feature": "MouseWheel",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
+    },
+    "UndoSingleStep": {
+      "description": "Strg+Z nimmt nur Textänderungen zurück: Der Rückgängig-Puffer der IDE enthält auch reine Cursorsprünge; mit dieser Einstellung überspringt Strg+Z sie und nimmt sofort die letzte Änderung am Text zurück (höchstens 200 Schritte der IDE je Tastendruck). Umschalt+Strg+Z stellt entsprechend wieder her. Bei offener Vervollständigung, mehreren Einfügemarken, beim Mitziehen von Bezeichnern und im Formular-Designer bleibt die Taste der IDE. Aus = Strg+Z wie in der IDE.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "editor.undoSingleStep",
+      "x-area": "editor",
+      "x-feature": "TextUndo",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
     },
     "MultiCursorNextKey": {
       "description": "Tastenkürzel „Wort bzw. nächstes Vorkommen markieren“ der Mehrfachmarken (0 = keins).",

@@ -608,6 +608,8 @@
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.Match.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.LineMove.pas"/>
+        <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MouseWheel.pas"/>
+        <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.TextUndo.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.CommentContinuation.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.PatternContinuation.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.Core.Editor.MultiCursor.pas"/>
@@ -927,6 +929,8 @@
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Composition.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.LineMove.pas"/>
+        <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.MouseWheel.pas"/>
+        <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.TextUndo.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.CommentContinuation.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.EnterWatch.pas"/>
         <DCCReference Include="Source\IDE\Editor\Atlas.IDE.Editor.PatternContinuation.pas"/>
