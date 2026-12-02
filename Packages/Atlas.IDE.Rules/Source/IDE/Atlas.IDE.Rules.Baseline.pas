@@ -52,7 +52,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Projects.Baseline,
   Atlas.IDE.Foundation.Host,
