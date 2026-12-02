@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Elapsed,
+  Atlas.IDE.Debugger.Debug.Composition.EventLog,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Composition.Exceptions,
@@ -47,10 +48,12 @@ begin
   UseWhyHereLogic;
   UseAssistantControlLogic;
   UseOpenedFilesLogic;
+  UseEventLogLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseEventLogLogic;
   ReleaseOpenedFilesLogic;
   ReleaseAssistantControlLogic;
   ReleaseWhyHereLogic;

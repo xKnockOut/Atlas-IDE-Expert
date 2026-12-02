@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Elapsed,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.NoSource,
@@ -87,6 +88,9 @@ type
 
   /// <summary>Logik: OpenedFiles.</summary>
   TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<TAtlasDebugOpenedFilesLogic>;
+
+  /// <summary>Logik: EventLog.</summary>
+  TAtlasDebugEventLogSlot = TAtlasDebugLogic<TAtlasDebugEventLogLogic>;
 
 implementation
 

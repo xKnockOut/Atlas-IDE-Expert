@@ -9,12 +9,11 @@ interface
 uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Debugger.Debug.EventLog,
-  Atlas.IDE.Debugger.Debug.Logpoint;
+  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
-  /// <summary>Was mit einer Zeile beim Zusammenführen der Logpunkte geschieht: so eintragen, als Logpunkt
-  /// eintragen (Text ersetzt), weglassen (wartet auf ihren Wert bzw. gehört zu einem Logpunkt).</summary>
-  TAtlasLogpointStep = (Keep, Merged, Drop);
+  TAtlasLogpointStep = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasLogpointStep;
 
   TAtlasEventLogFlow = class
   public

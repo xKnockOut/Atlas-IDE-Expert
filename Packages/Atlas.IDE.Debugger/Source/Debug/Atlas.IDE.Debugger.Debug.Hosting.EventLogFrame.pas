@@ -26,7 +26,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.EventLog;
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
   TAtlasDebugEventLogFrame = class(TFrame)
@@ -66,7 +66,7 @@ type
     FEmpty: TLabel;
     FSummary: TLabel;
     FMenu: TListMenu;
-    FLog: TAtlasEventLog;
+    FLog: IAtlasEventLog;
     FColors: TAtlasEventColors;
     FSavedFilters: TArray<string>;
     /// <summary>Indizes der gezeigten Einträge im Protokoll.</summary>
@@ -93,7 +93,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Protokoll (gehört der IDE-Schicht), Farben und gemerkte Filter des Projekts zeigen.</summary>
-    procedure SetLog(ALog: TAtlasEventLog; const AColors: TAtlasEventColors; const ASavedFilters: TArray<string>);
+    procedure SetLog(const ALog: IAtlasEventLog; const AColors: TAtlasEventColors; const ASavedFilters: TArray<string>);
     /// <summary>Liste neu filtern; Auswahl bleibt, ohne Auswahl rollt sie ans Ende.</summary>
     procedure Refill;
     /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
@@ -113,6 +113,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Clipbrd,
@@ -150,7 +151,7 @@ end;
 /// <summary>Text der Spalten: Zeit, Art, Thread, Text.</summary>
 function Cells(const AEntry: TAtlasEventEntry): TArray<string>;
 begin
-  Result := TArray<string>.Create(AEntry.TimeText, KindCaption(AEntry.Kind), AEntry.Thread, AEntry.Text);
+  Result := TArray<string>.Create(TAtlasDebugEventLogSlot.Get.EventTimeText(AEntry), KindCaption(AEntry.Kind), AEntry.Thread, AEntry.Text);
 end;
 
 { TAtlasDebugEventLogFrame }
@@ -254,7 +255,7 @@ var
 begin
   mHas := FFrame.TrySelected(mEntry);
   mAny := (FFrame.FLog <> nil) and (FFrame.FLog.Count > 0);
-  FOpenItem.Enabled := mHas and (TAtlasEventJump.Find(mEntry.Text).Kind <> TAtlasEventJumpKind.None);
+  FOpenItem.Enabled := mHas and (TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None);
   FCopyItem.Enabled := mHas;
   FSaveItem.Enabled := mAny;
   FForgetItem.Visible := FFrame.HasSavedFilter;
@@ -381,7 +382,7 @@ function TAtlasDebugEventLogFrame.CurrentFilter: TAtlasEventFilter;
 var
   mKinds: TAtlasEventKinds;
 begin
-  mKinds := TAtlasEventLog.cAllKinds;
+  mKinds := cAtlasEventAllKinds;
   if FKindBox.ItemIndex > 0 then
   begin
     mKinds := [TAtlasEventKind(FKindBox.ItemIndex - 1)];
@@ -463,7 +464,7 @@ begin
   begin
     Exit;
   end;
-  if FColors.TryColorOf(FLog[FShown[AItem.Index]].Text, mColor) then
+  if TAtlasDebugEventLogSlot.Get.EventColorOf(FColors, FLog[FShown[AItem.Index]].Text, mColor) then
   begin
     FList.Canvas.Font.Color := TColor(mColor);
   end
@@ -473,7 +474,7 @@ begin
   end;
 end;
 
-procedure TAtlasDebugEventLogFrame.SetLog(ALog: TAtlasEventLog; const AColors: TAtlasEventColors;
+procedure TAtlasDebugEventLogFrame.SetLog(const ALog: IAtlasEventLog; const AColors: TAtlasEventColors;
   const ASavedFilters: TArray<string>);
 begin
   FLog := ALog;
@@ -524,7 +525,7 @@ begin
   FList.Invalidate;
   FEmpty.Visible := mTotal = 0;
   FList.Visible := mTotal > 0;
-  if not mFilter.Valid then
+  if not TAtlasDebugEventLogSlot.Get.EventFilterValid(mFilter) then
   begin
     FSummary.Caption := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogInvalidRegex);
   end

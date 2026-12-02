@@ -20,35 +20,28 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Style.Color;
+  Atlas.Plugin.Style.Color,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
   {$SCOPEDENUMS ON}
-  /// <summary>Art eines Eintrags.</summary>
-  TAtlasEventKind = (Output, Breakpoint, Module, Thread, Process, Logpoint, Other);
-  /// <summary>Art eines Sprungziels.</summary>
-  TAtlasEventJumpKind = (None, FileLine, Symbol);
+  TAtlasEventKind = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventKind;
+  TAtlasEventJumpKind = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventJumpKind;
   {$SCOPEDENUMS OFF}
-  TAtlasEventKinds = set of TAtlasEventKind;
+  TAtlasEventKinds = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventKinds;
 
-  TAtlasEventEntry = record
-    /// <summary>Millisekunden seit dem Start der Sitzung.</summary>
-    ElapsedMs: Int64;
-    Kind: TAtlasEventKind;
-    /// <summary>Thread-Kennung als Text; '' ohne.</summary>
-    Thread: string;
-    Text: string;
-    class function Create(AElapsedMs: Int64; AKind: TAtlasEventKind; const AThread, AText: string): TAtlasEventEntry;
-      static;
+  TAtlasEventEntry = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventEntry;
+
+  /// <summary>Logik zu TAtlasEventEntry (der Record steht im Vertrag).</summary>
+  TAtlasEventEntryHelper = record helper for TAtlasEventEntry
     /// <summary>Zeit relativ zum Start, z. B. "0:12.345" bzw. "1:02:03.004".</summary>
     function TimeText: string;
   end;
 
-  TAtlasEventFilter = record
-    /// <summary>Filtertext wie eingegeben: Wörter oder "/Ausdruck/".</summary>
-    Text: string;
-    Kinds: TAtlasEventKinds;
-    class function Create(const AText: string; AKinds: TAtlasEventKinds): TAtlasEventFilter; static;
+  TAtlasEventFilter = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventFilter;
+
+  /// <summary>Logik zu TAtlasEventFilter (der Record steht im Vertrag).</summary>
+  TAtlasEventFilterHelper = record helper for TAtlasEventFilter
     /// <summary>Regulärer Ausdruck in Schrägstrichen?</summary>
     function IsRegex: Boolean;
     /// <summary>Ausdruck ohne Schrägstriche; '' ohne Ausdruck.</summary>
@@ -57,14 +50,12 @@ type
     function Valid: Boolean;
   end;
 
-  TAtlasEventColorRule = record
-    Pattern: string;
-    Color: TAtlasColor;
-  end;
+  TAtlasEventColorRule = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventColorRule;
 
-  /// <summary>Farben nach Muster; Vorgabe cDefaultEventLogColors (Atlas.Plugin.Settings.Values.Debug).</summary>
-  TAtlasEventColors = record
-    Rules: TArray<TAtlasEventColorRule>;
+  TAtlasEventColors = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventColors;
+
+  /// <summary>Logik zu TAtlasEventColors (der Record steht im Vertrag).</summary>
+  TAtlasEventColorsHelper = record helper for TAtlasEventColors
     /// <summary>Liest "Muster=Farbe; …"; Farbe "#RRGGBB" oder red/rot, yellow/gelb, green/grün, blue/blau, orange,
     /// gray/grau. Ungültige Einträge fallen weg.</summary>
     class function Parse(const AText: string): TAtlasEventColors; static;
@@ -75,25 +66,21 @@ type
     function ToText: string;
   end;
 
-  TAtlasEventJump = record
-    Kind: TAtlasEventJumpKind;
-    /// <summary>Datei wie in der Zeile (relativ oder vollständig).</summary>
-    FileName: string;
-    /// <summary>Zeile ab 1.</summary>
-    Line: Integer;
-    /// <summary>Bei Symbol: "Unit.Routine" bzw. "Klasse.Methode".</summary>
-    Symbol: string;
+  TAtlasEventJump = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventJump;
+
+  /// <summary>Logik zu TAtlasEventJump (der Record steht im Vertrag).</summary>
+  TAtlasEventJumpHelper = record helper for TAtlasEventJump
     /// <summary>Erstes Sprungziel in AText; Datei mit Zeile vor Symbol.</summary>
     class function Find(const AText: string): TAtlasEventJump; static;
   end;
 
-  TAtlasEventLog = class
+  TAtlasEventLog = class(TInterfacedObject, IAtlasEventLog)
   public const
     cDefaultLimit = 20000;
     /// <summary>Stabile Namen der Arten (Textdatei, Tests).</summary>
     cKindNames: array[TAtlasEventKind] of string = ('output', 'breakpoint', 'module', 'thread', 'process',
       'logpoint', 'other');
-    cAllKinds = [Low(TAtlasEventKind)..High(TAtlasEventKind)];
+    cAllKinds = cAtlasEventAllKinds;
   private
     FEntries: TList<TAtlasEventEntry>;
     FLimit: Integer;
@@ -148,79 +135,7 @@ const
 
 { TAtlasEventEntry }
 
-class function TAtlasEventEntry.Create(AElapsedMs: Int64; AKind: TAtlasEventKind;
-  const AThread, AText: string): TAtlasEventEntry;
-begin
-  Result.ElapsedMs := AElapsedMs;
-  Result.Kind := AKind;
-  Result.Thread := AThread;
-  Result.Text := AText;
-end;
-
-function TAtlasEventEntry.TimeText: string;
-var
-  mMs, mSeconds, mMinutes, mHours: Int64;
-begin
-  mMs := ElapsedMs;
-  if mMs < 0 then
-  begin
-    mMs := 0;
-  end;
-  mSeconds := (mMs div cMsPerSecond) mod cSecondsPerMinute;
-  mMinutes := (mMs div cMsPerMinute) mod cSecondsPerMinute;
-  mHours := mMs div cMsPerHour;
-  if mHours > 0 then
-  begin
-    Result := Format('%d:%.2d:%.2d.%.3d', [mHours, mMinutes, mSeconds, mMs mod cMsPerSecond]);
-  end
-  else
-  begin
-    Result := Format('%d:%.2d.%.3d', [mMinutes, mSeconds, mMs mod cMsPerSecond]);
-  end;
-end;
-
 { TAtlasEventFilter }
-
-class function TAtlasEventFilter.Create(const AText: string; AKinds: TAtlasEventKinds): TAtlasEventFilter;
-begin
-  Result.Text := AText;
-  Result.Kinds := AKinds;
-end;
-
-function TAtlasEventFilter.IsRegex: Boolean;
-var
-  mText: string;
-begin
-  mText := Trim(Text);
-  Result := (Length(mText) >= cMinRegexLength) and (mText[1] = '/') and (mText[Length(mText)] = '/');
-end;
-
-function TAtlasEventFilter.Pattern: string;
-var
-  mText: string;
-begin
-  Result := '';
-  if IsRegex then
-  begin
-    mText := Trim(Text);
-    Result := Copy(mText, 2, Length(mText) - 2);
-  end;
-end;
-
-function TAtlasEventFilter.Valid: Boolean;
-begin
-  Result := True;
-  if not IsRegex then
-  begin
-    Exit;
-  end;
-  try
-    TRegEx.Create(Pattern, [roIgnoreCase]).IsMatch('');
-  except
-    on ERegularExpressionError do
-      Result := False;
-  end;
-end;
 
 { TAtlasEventColors }
 
@@ -264,65 +179,6 @@ end;
 
 { TAtlasEventColors }
 
-class function TAtlasEventColors.Parse(const AText: string): TAtlasEventColors;
-var
-  mPart: string;
-  mSplit: Integer;
-  mRule: TAtlasEventColorRule;
-begin
-  Result := Default(TAtlasEventColors);
-  for mPart in AText.Split([';', #13, #10]) do
-  begin
-    // Das letzte "=" trennt: Muster dürfen selbst "=" enthalten.
-    mSplit := mPart.LastIndexOf('=');
-    if mSplit < 0 then
-    begin
-      Continue;
-    end;
-    mRule.Pattern := Trim(mPart.Substring(0, mSplit));
-    if (mRule.Pattern <> '') and TryColorText(mPart.Substring(mSplit + 1), mRule.Color) then
-    begin
-      Result.Rules := Result.Rules + [mRule];
-    end;
-  end;
-end;
-
-class function TAtlasEventColors.Normalize(const AText: string): string;
-begin
-  Result := Parse(AText).ToText;
-end;
-
-function TAtlasEventColors.TryColorOf(const AText: string; out AColor: TAtlasColor): Boolean;
-var
-  mRule: TAtlasEventColorRule;
-  mText: string;
-begin
-  AColor := 0;
-  mText := AnsiUpperCase(AText);
-  for mRule in Rules do
-  begin
-    if Pos(AnsiUpperCase(mRule.Pattern), mText) > 0 then
-    begin
-      AColor := mRule.Color;
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-function TAtlasEventColors.ToText: string;
-var
-  mRule: TAtlasEventColorRule;
-  mParts: TArray<string>;
-begin
-  mParts := nil;
-  for mRule in Rules do
-  begin
-    mParts := mParts + [mRule.Pattern + '=' + TAtlasColorMath.ToHex(mRule.Color)];
-  end;
-  Result := string.Join('; ', mParts);
-end;
-
 { TAtlasEventJump }
 
 const
@@ -353,40 +209,6 @@ begin
 end;
 
 { TAtlasEventJump }
-
-class function TAtlasEventJump.Find(const AText: string): TAtlasEventJump;
-var
-  mMatch: TMatch;
-  mPattern: string;
-begin
-  Result := Default(TAtlasEventJump);
-  for mPattern in TArray<string>.Create(cFileParen, cFileColon) do
-  begin
-    mMatch := TRegEx.Match(AText, mPattern, [roIgnoreCase]);
-    if mMatch.Success and (mMatch.Groups[1].Value <> '') then
-    begin
-      Result.Kind := TAtlasEventJumpKind.FileLine;
-      Result.FileName := mMatch.Groups[1].Value;
-      Result.Line := StrToIntDef(mMatch.Groups[2].Value, 1);
-      if Result.Line < 1 then
-      begin
-        Result.Line := 1;
-      end;
-      Exit;
-    end;
-  end;
-  mMatch := TRegEx.Match(AText, cSymbol);
-  while mMatch.Success do
-  begin
-    if not NotSymbolExt(mMatch.Groups[1].Value) then
-    begin
-      Result.Kind := TAtlasEventJumpKind.Symbol;
-      Result.Symbol := mMatch.Groups[1].Value;
-      Exit;
-    end;
-    mMatch := mMatch.NextMatch;
-  end;
-end;
 
 { TAtlasEventLog }
 
@@ -610,6 +432,164 @@ begin
   if Result in [TAtlasEventKind.Output, TAtlasEventKind.Breakpoint, TAtlasEventKind.Logpoint] then
   begin
     AText := TRegEx.Replace(AText, cProcessSuffix, '', [roIgnoreCase]);
+  end;
+end;
+
+{ TAtlasEventEntryHelper }
+
+function TAtlasEventEntryHelper.TimeText: string;
+var
+  mMs, mSeconds, mMinutes, mHours: Int64;
+begin
+  mMs := ElapsedMs;
+  if mMs < 0 then
+  begin
+    mMs := 0;
+  end;
+  mSeconds := (mMs div cMsPerSecond) mod cSecondsPerMinute;
+  mMinutes := (mMs div cMsPerMinute) mod cSecondsPerMinute;
+  mHours := mMs div cMsPerHour;
+  if mHours > 0 then
+  begin
+    Result := Format('%d:%.2d:%.2d.%.3d', [mHours, mMinutes, mSeconds, mMs mod cMsPerSecond]);
+  end
+  else
+  begin
+    Result := Format('%d:%.2d.%.3d', [mMinutes, mSeconds, mMs mod cMsPerSecond]);
+  end;
+end;
+
+{ TAtlasEventFilterHelper }
+
+function TAtlasEventFilterHelper.IsRegex: Boolean;
+var
+  mText: string;
+begin
+  mText := Trim(Text);
+  Result := (Length(mText) >= cMinRegexLength) and (mText[1] = '/') and (mText[Length(mText)] = '/');
+end;
+
+function TAtlasEventFilterHelper.Pattern: string;
+var
+  mText: string;
+begin
+  Result := '';
+  if IsRegex then
+  begin
+    mText := Trim(Text);
+    Result := Copy(mText, 2, Length(mText) - 2);
+  end;
+end;
+
+function TAtlasEventFilterHelper.Valid: Boolean;
+begin
+  Result := True;
+  if not IsRegex then
+  begin
+    Exit;
+  end;
+  try
+    TRegEx.Create(Pattern, [roIgnoreCase]).IsMatch('');
+  except
+    on ERegularExpressionError do
+      Result := False;
+  end;
+end;
+
+{ TAtlasEventColorsHelper }
+
+class function TAtlasEventColorsHelper.Parse(const AText: string): TAtlasEventColors;
+var
+  mPart: string;
+  mSplit: Integer;
+  mRule: TAtlasEventColorRule;
+begin
+  Result := Default(TAtlasEventColors);
+  for mPart in AText.Split([';', #13, #10]) do
+  begin
+    // Das letzte "=" trennt: Muster dürfen selbst "=" enthalten.
+    mSplit := mPart.LastIndexOf('=');
+    if mSplit < 0 then
+    begin
+      Continue;
+    end;
+    mRule.Pattern := Trim(mPart.Substring(0, mSplit));
+    if (mRule.Pattern <> '') and TryColorText(mPart.Substring(mSplit + 1), mRule.Color) then
+    begin
+      Result.Rules := Result.Rules + [mRule];
+    end;
+  end;
+end;
+
+class function TAtlasEventColorsHelper.Normalize(const AText: string): string;
+begin
+  Result := Parse(AText).ToText;
+end;
+
+function TAtlasEventColorsHelper.TryColorOf(const AText: string; out AColor: TAtlasColor): Boolean;
+var
+  mRule: TAtlasEventColorRule;
+  mText: string;
+begin
+  AColor := 0;
+  mText := AnsiUpperCase(AText);
+  for mRule in Rules do
+  begin
+    if Pos(AnsiUpperCase(mRule.Pattern), mText) > 0 then
+    begin
+      AColor := mRule.Color;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TAtlasEventColorsHelper.ToText: string;
+var
+  mRule: TAtlasEventColorRule;
+  mParts: TArray<string>;
+begin
+  mParts := nil;
+  for mRule in Rules do
+  begin
+    mParts := mParts + [mRule.Pattern + '=' + TAtlasColorMath.ToHex(mRule.Color)];
+  end;
+  Result := string.Join('; ', mParts);
+end;
+
+{ TAtlasEventJumpHelper }
+
+class function TAtlasEventJumpHelper.Find(const AText: string): TAtlasEventJump;
+var
+  mMatch: TMatch;
+  mPattern: string;
+begin
+  Result := Default(TAtlasEventJump);
+  for mPattern in TArray<string>.Create(cFileParen, cFileColon) do
+  begin
+    mMatch := TRegEx.Match(AText, mPattern, [roIgnoreCase]);
+    if mMatch.Success and (mMatch.Groups[1].Value <> '') then
+    begin
+      Result.Kind := TAtlasEventJumpKind.FileLine;
+      Result.FileName := mMatch.Groups[1].Value;
+      Result.Line := StrToIntDef(mMatch.Groups[2].Value, 1);
+      if Result.Line < 1 then
+      begin
+        Result.Line := 1;
+      end;
+      Exit;
+    end;
+  end;
+  mMatch := TRegEx.Match(AText, cSymbol);
+  while mMatch.Success do
+  begin
+    if not NotSymbolExt(mMatch.Groups[1].Value) then
+    begin
+      Result.Kind := TAtlasEventJumpKind.Symbol;
+      Result.Symbol := mMatch.Groups[1].Value;
+      Exit;
+    end;
+    mMatch := mMatch.NextMatch;
   end;
 end;
 
