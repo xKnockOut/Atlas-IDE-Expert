@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Editor.Adapters.Expression;
+﻿unit Atlas.IDE.Editor.Completion.Hosting.Expression;
 
 // Vervollständigung für Eingabefelder außerhalb des Editors (IAtlasExpressionCompletion, #538): ein Popup mit
 // Controller für das Feld, das gerade fragt (Debugger-Dialoge, Fenster „Auswerten“). Popup und Quelle entstehen
-// bei der ersten Anfrage; die Quelle legt die Komposition an (Rollenmatrix: Providers nur dort). Nur im
+// bei der ersten Anfrage; Quelle und Ablauf legt die Komposition an (Rollenmatrix: Providers nur dort). Nur im
 // Hauptthread; der Verlauf wird unter der Sperre auch im Hintergrund gelesen.
 
 interface
@@ -12,7 +12,6 @@ uses
   System.SyncObjs,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
@@ -22,20 +21,23 @@ type
   TAtlasExpressionProviderFactory = reference to function(const AHistory: TFunc<TArray<string>>;
     const ACaption: string): IAtlasCompletionProvider;
 
-  TAtlasExpressionCompletionAdapter = class(TInterfacedObject, IAtlasExpressionCompletion)
+  TAtlasExpressionCompletion = class(TInterfacedObject, IAtlasExpressionCompletion)
   private
     FNewProvider: TAtlasExpressionProviderFactory;
+    FNewController: TAtlasCompletionControllerFactory;
     FLock: TCriticalSection;
     FHistory: TArray<string>;
     FOnCommit: TProc<string>;
     FProvider: IAtlasCompletionProvider;
     FPopup: TAtlasCompletionPopup;
-    FController: TAtlasCompletionController;
+    FController: IAtlasCompletionController;
     procedure Prepare(const ARequest: TAtlasExpressionRequest);
     function History: TArray<string>;
     procedure Commit(const AItem: TAtlasCompletionItem);
   public
-    constructor Create(const ANewProvider: TAtlasExpressionProviderFactory);
+    /// <summary>ANewProvider legt die Quelle an, ANewController den Ablauf der Liste.</summary>
+    constructor Create(const ANewProvider: TAtlasExpressionProviderFactory;
+      const ANewController: TAtlasCompletionControllerFactory);
     destructor Destroy; override;
     function Active: Boolean;
     function Visible: Boolean;
@@ -67,23 +69,25 @@ begin
   end;
 end;
 
-{ TAtlasExpressionCompletionAdapter }
+{ TAtlasExpressionCompletion }
 
-constructor TAtlasExpressionCompletionAdapter.Create(const ANewProvider: TAtlasExpressionProviderFactory);
+constructor TAtlasExpressionCompletion.Create(const ANewProvider: TAtlasExpressionProviderFactory;
+  const ANewController: TAtlasCompletionControllerFactory);
 begin
   inherited Create;
   FNewProvider := ANewProvider;
+  FNewController := ANewController;
   FLock := TCriticalSection.Create;
 end;
 
-destructor TAtlasExpressionCompletionAdapter.Destroy;
+destructor TAtlasExpressionCompletion.Destroy;
 begin
   if FController <> nil then
   begin
     FController.Close;
   end;
   FOnCommit := nil;
-  FController.Free;
+  FController := nil;
   FPopup.Free;
   // Wartet auf die Threads der Quelle; sie lesen den Verlauf unter der Sperre.
   FProvider := nil;
@@ -91,7 +95,7 @@ begin
   inherited;
 end;
 
-function TAtlasExpressionCompletionAdapter.History: TArray<string>;
+function TAtlasExpressionCompletion.History: TArray<string>;
 begin
   FLock.Acquire;
   try
@@ -101,7 +105,7 @@ begin
   end;
 end;
 
-procedure TAtlasExpressionCompletionAdapter.Commit(const AItem: TAtlasCompletionItem);
+procedure TAtlasExpressionCompletion.Commit(const AItem: TAtlasCompletionItem);
 begin
   if Assigned(FOnCommit) then
   begin
@@ -109,7 +113,7 @@ begin
   end;
 end;
 
-procedure TAtlasExpressionCompletionAdapter.Prepare(const ARequest: TAtlasExpressionRequest);
+procedure TAtlasExpressionCompletion.Prepare(const ARequest: TAtlasExpressionRequest);
 begin
   if FController = nil then
   begin
@@ -120,7 +124,7 @@ begin
         Result := History;
       end, ARequest.HistoryCaption);
     FPopup := TAtlasCompletionPopup.Create(nil);
-    FController := TAtlasCompletionController.Create(FProvider, TAtlasCompletionViews.ViewOf(FPopup));
+    FController := FNewController(FProvider, TAtlasCompletionViews.ViewOf(FPopup));
     FController.OnCommit :=
       procedure(const AItem: TAtlasCompletionItem)
       begin
@@ -151,36 +155,36 @@ begin
   end;
 end;
 
-function TAtlasExpressionCompletionAdapter.Active: Boolean;
+function TAtlasExpressionCompletion.Active: Boolean;
 begin
   Result := (FController <> nil) and FController.Active;
 end;
 
-function TAtlasExpressionCompletionAdapter.Visible: Boolean;
+function TAtlasExpressionCompletion.Visible: Boolean;
 begin
   Result := (FController <> nil) and FController.Visible;
 end;
 
-function TAtlasExpressionCompletionAdapter.NeedsQuery(const APrefix: string): Boolean;
+function TAtlasExpressionCompletion.NeedsQuery(const APrefix: string): Boolean;
 begin
   Result := (FController = nil) or FController.NeedsQuery(APrefix);
 end;
 
-procedure TAtlasExpressionCompletionAdapter.Start(const AContext: TAtlasContext;
+procedure TAtlasExpressionCompletion.Start(const AContext: TAtlasContext;
   const ARequest: TAtlasExpressionRequest);
 begin
   Prepare(ARequest);
   FController.Start(AContext);
 end;
 
-procedure TAtlasExpressionCompletionAdapter.Requery(const AContext: TAtlasContext;
+procedure TAtlasExpressionCompletion.Requery(const AContext: TAtlasContext;
   const ARequest: TAtlasExpressionRequest);
 begin
   Prepare(ARequest);
   FController.Requery(AContext);
 end;
 
-procedure TAtlasExpressionCompletionAdapter.UpdatePrefix(const APrefix: string);
+procedure TAtlasExpressionCompletion.UpdatePrefix(const APrefix: string);
 begin
   if FController <> nil then
   begin
@@ -188,7 +192,7 @@ begin
   end;
 end;
 
-procedure TAtlasExpressionCompletionAdapter.HandleKey(AKey: TAtlasExpressionKey);
+procedure TAtlasExpressionCompletion.HandleKey(AKey: TAtlasExpressionKey);
 begin
   if FController <> nil then
   begin
@@ -196,7 +200,7 @@ begin
   end;
 end;
 
-procedure TAtlasExpressionCompletionAdapter.Close;
+procedure TAtlasExpressionCompletion.Close;
 begin
   FOnCommit := nil;
   if FController <> nil then

@@ -315,6 +315,23 @@ type
 
   TAtlasChipCounts = array[TAtlasChip] of Integer;
 
+  /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
+  TAtlasListMode = (Filter, All, Rest);
+
+  /// <summary>Wo der Listenmodus gilt (#497): nur in Mitgliederlisten nach "." oder überall.</summary>
+  TAtlasListScope = (Members, Everywhere);
+
+  /// <summary>Ergebnis von TAtlasFavorites.Toggle.</summary>
+  TAtlasFavoriteToggle = (
+    /// <summary>Angeheftet.</summary>
+    Added,
+    /// <summary>Gelöst.</summary>
+    Removed,
+    /// <summary>Schon MaxPerType Favoriten bei diesem Typ; nichts geändert.</summary>
+    Full,
+    /// <summary>Eintrag lässt sich nicht anheften (Aktion, Hinweis, „Alle Werte einfügen“ …).</summary>
+    NotAllowed);
+
   /// <summary>Taste, die die offene Liste der Vervollständigung bedient.</summary>
   TAtlasNavigationKey = (Up, Down, PageUp, PageDown, First, Last, Accept, Cancel, Toggle);
 

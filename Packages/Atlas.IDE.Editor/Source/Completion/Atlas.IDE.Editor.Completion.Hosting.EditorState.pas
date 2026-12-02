@@ -4,8 +4,8 @@
 // und Schließen. Die Klasse ist nach Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
 //   TAtlasEditorCompletionState (Zustand, Schließen, Tastatur-Hook) → TAtlasEditorCompletionSnippets (Code-Vorlagen
 //   lesen, Postfix-Vorlagen) → TAtlasEditorCompletionOpen (Öffnen, Verzögerung) → TAtlasEditorCompletionCommit
-//   (Übernehmen, Vorlagen einsetzen) → TAtlasEditorCompletion (Atlas.IDE.Editor.Completion.Hosting.Editor: Tasten, Weitertippen,
-//   Detailpanel, Vorschau). Aufrufer verwenden nur TAtlasEditorCompletion; Beschreibung des Ablaufs dort.
+//   (Übernehmen, Vorlagen einsetzen) → TAtlasEditorCompletion (Atlas.IDE.Editor.Completion.Hosting.Editor: Tasten,
+//   Weitertippen, Detailpanel, Vorschau). Aufrufer verwenden nur TAtlasEditorCompletion; Beschreibung des Ablaufs dort.
 
 interface
 
@@ -16,14 +16,12 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Composite,
-  Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Completion.Parentheses,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Completion.Hosting.Preview,
+  Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Editor.Completion.Hosting.Placeholders,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.ToolsApi.Keys.Hook;
@@ -44,6 +42,12 @@ type
     /// <summary>Code-Vorlagen in der Liste und kontextabhängige Vorlagen des Servers ein/aus.</summary>
     SetSnippetsEnabled: TProc<Boolean>;
     SetSnippetList: TProc<TAtlasSnippetList>;
+    /// <summary>Teile der Vervollständigung: Sammlung der Quellen, Ablauf der Liste, Platzhalter-Modus.</summary>
+    NewProviders: TAtlasCompletionProvidersFactory;
+    NewController: TAtlasCompletionControllerFactory;
+    NewPlaceholderSession: TAtlasPlaceholderSessionFactory;
+    /// <summary>Vorschau des gewählten Eintrags im Editor (#434); nil ohne Vorschau.</summary>
+    Preview: IAtlasEditorPreview;
   end;
 
   TAtlasCompletionSourcesFactory = reference to function(const ASession: TAtlasSessionFunc;
@@ -117,8 +121,7 @@ type
   TAtlasEditorCompletionState = class
   protected
     FSession: TAtlasSessionFunc;
-    FProviders: TAtlasCompletionProviders;
-    FProvidersRef: IAtlasCompletionProvider;
+    FProviders: IAtlasCompletionProviders;
     FSources: TAtlasCompletionSources;
     FSnippets: TAtlasEditorSnippetState;
     FPlaceholders: TAtlasEditorPlaceholders;
@@ -128,8 +131,8 @@ type
     FAutoParen: TAtlasAutoParen;
     FOnOpenSignature: TProc;
     // Vorschau des gewählten Eintrags im Editor (#434).
-    FPreview: TAtlasEditorPreview;
-    FController: TAtlasCompletionController;
+    FPreview: IAtlasEditorPreview;
+    FController: IAtlasCompletionController;
     FTimer: TTimer;
     FDelay: TAtlasEditorDelay;
     FKeys: TAtlasKeyClient;
@@ -224,23 +227,22 @@ begin
   FLog := ALog;
   FNotifierIndex := -1;
   FCommitChar.WordEnd := -1;
-  FProviders := TAtlasCompletionProviders.Create;
-  FProvidersRef := FProviders;
   FSources := ASources(ASession,
     procedure(const AMessage: string)
     begin
       Log(AMessage);
     end);
+  FProviders := FSources.NewProviders();
   FProviders.Add(FSources.Server);
   // XMLDoc-Tags in ///-Kommentaren (#435), lokal.
   FProviders.Add(FSources.XmlDoc);
   // Code-Vorlagen (#51), lokal; die eigenen liest RefreshSnippets beim ersten Öffnen.
   FProviders.Add(FSources.Snippets);
-  FPlaceholders := TAtlasEditorPlaceholders.Create;
+  FPlaceholders := TAtlasEditorPlaceholders.Create(FSources.NewPlaceholderSession);
   FPopup := TAtlasCompletionPopup.Create(nil);
-  FController := TAtlasCompletionController.Create(FProvidersRef, TAtlasCompletionViews.ViewOf(FPopup));
+  FController := FSources.NewController(FProviders, TAtlasCompletionViews.ViewOf(FPopup));
   WirePopup;
-  FPreview := TAtlasEditorPreview.Create;
+  FPreview := FSources.Preview;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cTickMs;
@@ -254,14 +256,14 @@ begin
   Shutdown;
   RemoveKeyHook;
   FreeAndNil(FPlaceholders);
-  FreeAndNil(FPreview);
+  FPreview := nil;
   FTimer.Free;
   FDelay.Timer.Free;
-  FController.Free;
+  FController := nil;
   FPopup.Free;
   FKeys.Free;
   FSources := Default(TAtlasCompletionSources);
-  FProvidersRef := nil;
+  FProviders := nil;
   inherited;
 end;
 

@@ -17,6 +17,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Completion.Contract;
 
 {$SCOPEDENUMS ON}
@@ -93,6 +94,117 @@ type
     /// Zeigen der Liste bzw. des leeren Zustands.</summary>
     procedure ShowInaccessible(const AItems: TAtlasCompletionItems);
   end;
+
+  /// <summary>Übernommener Eintrag bzw. Enter auf einem nicht sichtbaren Mitglied (#2108).</summary>
+  TAtlasCommitEvent = reference to procedure(const AItem: TAtlasCompletionItem);
+
+  /// <summary>Mehrere Quellen als eine (#408, TAtlasCompletionProviders): fragt alle, je Quelle mit Zeitlimit.
+  /// </summary>
+  IAtlasCompletionProviders = interface(IAtlasCompletionProvider)
+    ['{14775F1C-46A3-4141-8CF5-B43BEDA33C39}']
+    procedure Add(const AProvider: IAtlasCompletionProvider);
+  end;
+
+  /// <summary>Einstellungen der Liste, die der Aufrufer vor dem Öffnen setzt: Gruppen geerbter Member (#419),
+  /// Chips (#422), Umfang (#497), lernende Gewichtung aus dem Verlauf der IDE (#418), Favoriten aus ihrer Ablage
+  /// (#458).</summary>
+  TAtlasCompletionListOptions = record
+    GroupInherited: Boolean;
+    ChipsEnabled: Boolean;
+    ListMode: TAtlasListMode;
+    ListScope: TAtlasListScope;
+    Learning: Boolean;
+    Favorites: Boolean;
+  end;
+
+  /// <summary>Ablauf der offenen Liste (TAtlasCompletionController) für Editor und Eingabefelder: Anfrage,
+  /// Filtern beim Weitertippen, Auswahl, Chips, Favoriten und Übernehmen. Nur im Hauptthread.</summary>
+  IAtlasCompletionController = interface
+    ['{E54AEED2-3D0E-467C-A8B5-B10741F6AB34}']
+    function GetActive: Boolean;
+    function GetVisible: Boolean;
+    function GetEmpty: Boolean;
+    function GetPassive: Boolean;
+    function GetPrefix: string;
+    function GetOptions: TAtlasCompletionListOptions;
+    procedure SetOptions(const AValue: TAtlasCompletionListOptions);
+    function GetOnCommit: TAtlasCommitEvent;
+    procedure SetOnCommit(const AValue: TAtlasCommitEvent);
+    function GetOnInaccessible: TAtlasCommitEvent;
+    procedure SetOnInaccessible(const AValue: TAtlasCommitEvent);
+    /// <summary>Neue Liste für AContext.</summary>
+    procedure Start(const AContext: TAtlasContext);
+    /// <summary>Wurde die Liste an diesem Wort gerade mit Esc geschlossen?</summary>
+    function Dismissed(const AContext: TAtlasContext): Boolean;
+    procedure UpdatePrefix(const APrefix: string);
+    procedure Requery(const AContext: TAtlasContext);
+    procedure Close;
+    function HandleKey(AKey: TAtlasNavigationKey): Boolean;
+    procedure Select(APosition: Integer);
+    procedure CommitSelected;
+    procedure SelectChip(AChip: TAtlasChip);
+    procedure SelectChipAt(AIndex: Integer);
+    function ToggleFavorite(APosition: Integer; out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    function ToggleSelectedFavorite(out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    function CanRevealInaccessible: Boolean;
+    function RevealInaccessible: Boolean;
+    function SelectedItem(out AItem: TAtlasCompletionItem): Boolean;
+    function CanCommitOnCharacter: Boolean;
+    function NeedsQuery(const APrefix: string): Boolean;
+    function SetMode: Boolean;
+    property Active: Boolean read GetActive;
+    property Visible: Boolean read GetVisible;
+    property Empty: Boolean read GetEmpty;
+    property Passive: Boolean read GetPassive;
+    property Prefix: string read GetPrefix;
+    property Options: TAtlasCompletionListOptions read GetOptions write SetOptions;
+    property OnCommit: TAtlasCommitEvent read GetOnCommit write SetOnCommit;
+    property OnInaccessible: TAtlasCommitEvent read GetOnInaccessible write SetOnInaccessible;
+  end;
+
+  /// <summary>Legt die leere Sammlung der Quellen an (Kompositionswurzel).</summary>
+  TAtlasCompletionProvidersFactory = reference to function: IAtlasCompletionProviders;
+  /// <summary>Legt den Ablauf einer Liste über AProvider an, gezeigt in AView (Kompositionswurzel).</summary>
+  TAtlasCompletionControllerFactory = reference to function(const AProvider: IAtlasCompletionProvider;
+    const AView: IAtlasCompletionView): IAtlasCompletionController;
+
+  /// <summary>Platzhalter-Modus nach dem Einsetzen einer Vorlage (#51, TAtlasPlaceholderSession), ohne Editor.
+  /// </summary>
+  IAtlasPlaceholderSession = interface
+    ['{A5166CDB-E1C0-4C95-91F8-66ABCBBD3933}']
+    procedure Link(const AField: TAtlasPlaceholderField);
+    function CurrentNumber: Integer;
+    function Position: Integer;
+    function Count: Integer;
+    function Current: TAtlasPlaceholderField;
+    function Fields: TArray<TAtlasPlaceholderField>;
+    function FinalOffset: Integer;
+    function Next: Boolean;
+    procedure Previous;
+    function Update(const ADocument: string): Boolean;
+    function MirrorEdits: TAtlasPlaceholderEdits;
+    procedure Applied(const AEdits: TAtlasPlaceholderEdits);
+    function FieldText(const AField: TAtlasPlaceholderField): string;
+    function GetText: string;
+    property Text: string read GetText;
+  end;
+
+  /// <summary>Vervollständigung einer Editor-Sitzung, wie sie die Editor-Features des Moduls halten: Das Objekt
+  /// stellt auch IAtlasEditorCompletion und IAtlasSnippetEditing bereit und legt die Liste erst beim ersten
+  /// Gebrauch an. Nur im Hauptthread.</summary>
+  IAtlasCompletionFeature = interface
+    ['{FE9AD859-D68A-451B-ABA2-84D5BFDC8D4B}']
+    /// <summary>Ist die Liste gerade offen? Legt nichts an.</summary>
+    function Visible: Boolean;
+    /// <summary>Bricht laufende Serveranfragen ab und wartet auf sie; vor dem Freigeben der Sitzung.</summary>
+    procedure Shutdown;
+    /// <summary>Gibt Liste, Popup und Quellen frei; danach legt das Objekt nichts mehr an.</summary>
+    procedure Release;
+  end;
+
+  /// <summary>Legt die Vervollständigung der Sitzung an; AOpenSignature öffnet nach dem Übernehmen mit Klammern
+  /// den Parameter-Hint (#430).</summary>
+  TAtlasCompletionFeatureFactory = reference to function(const AOpenSignature: TProc): IAtlasCompletionFeature;
 
 implementation
 

@@ -37,10 +37,16 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.Plugin.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.ToolsApi.Keys.Hook;
 
 type
+  /// <summary>Legt das Modell des Platzhalter-Modus an: ADocument ist der Text nach dem Einsetzen, AOffset der
+  /// Anfang der Vorlage darin (Kompositionswurzel).</summary>
+  TAtlasPlaceholderSessionFactory = reference to function(const ADocument: string; AOffset: Integer;
+    const AExpansion: TAtlasSnippetExpansion): IAtlasPlaceholderSession;
+
   TAtlasEditorPlaceholders = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -59,7 +65,8 @@ type
       constructor Create(AOwner: TAtlasEditorPlaceholders);
     end;
   private
-    FSession: TAtlasPlaceholderSession;
+    FNewSession: TAtlasPlaceholderSessionFactory;
+    FSession: IAtlasPlaceholderSession;
     FView: IOTAEditView;
     FFileName: string;
     FKeys: TKeys;
@@ -83,7 +90,8 @@ type
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
     procedure HandleKey(AKey: Word; AShift: TShiftState);
   public
-    constructor Create;
+    /// <summary>ANewSession legt das Modell jedes Modus an.</summary>
+    constructor Create(const ANewSession: TAtlasPlaceholderSessionFactory);
     destructor Destroy; override;
     /// <summary>ABefore: Puffertext vor dem Einsetzen, ADocument: Text danach, AOffset: Anfang der Vorlage
     /// darin. Ohne Platzhalter steht nur der Cursor an der Endposition.</summary>
@@ -160,11 +168,12 @@ end;
 
 { TAtlasEditorPlaceholders }
 
-constructor TAtlasEditorPlaceholders.Create;
+constructor TAtlasEditorPlaceholders.Create(const ANewSession: TAtlasPlaceholderSessionFactory);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FNewSession := ANewSession;
   FKeys := TKeys.Create(Self);
   FEventsIndex := -1;
   FEvents := TEvents.Create;
@@ -444,7 +453,7 @@ begin
   FView := AView;
   FFileName := AView.Buffer.FileName;
   FBefore := ABefore;
-  FSession := TAtlasPlaceholderSession.Create(ADocument, AOffset, AExpansion);
+  FSession := FNewSession(ADocument, AOffset, AExpansion);
   for mField in ALinked do
   begin
     FSession.Link(mField);
@@ -464,7 +473,7 @@ var
 begin
   mWasActive := Active;
   TAtlasKeyHook.Remove(FKeys);
-  FreeAndNil(FSession);
+  FSession := nil;
   FView := nil;
   FBefore := '';
   FMirrorQueued := False;
@@ -513,7 +522,7 @@ begin
 end;
 
 /// <summary>Zeichnet PaintLine für AContext: Modus läuft, Ansicht mit Puffer, Datei des Modus.</summary>
-function PaintsLine(ASession: TAtlasPlaceholderSession; const AFileName: string;
+function PaintsLine(const ASession: IAtlasPlaceholderSession; const AFileName: string;
   const AContext: INTACodeEditorPaintContext): Boolean;
 begin
   Result := (ASession <> nil) and (AContext <> nil) and (AContext.LineState <> nil) and (AContext.EditView <> nil);
@@ -523,7 +532,7 @@ end;
 type
   /// <summary>Rahmen und Fußzeile der Platzhalter in einer Editorzeile (PaintLine).</summary>
   TPlaceholderPaint = record
-    Session: TAtlasPlaceholderSession;
+    Session: IAtlasPlaceholderSession;
     Context: INTACodeEditorPaintContext;
     Area: TRect;
     Colors: TAtlasColors;

@@ -2,8 +2,8 @@
 
 // Vervollständigung im Editor (#410), Stufe Übernehmen: ein Undo-Schritt (CreateUndoableWriter) für Name,
 // uses-Ergänzung und weitere Änderungen des Eintrags, Klammern (#430), Befehl des Eintrags (#473); Code-Vorlagen
-// (#51) mit Einrückung der Zeile und Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders). Ein nicht sichtbares
-// Mitglied (#2108) setzt nichts ein, sondern bietet die Aktionen seines Befehls an. Kette:
+// (#51) mit Einrückung der Zeile und Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders). Ein nicht
+// sichtbares Mitglied (#2108) setzt nichts ein, sondern bietet die Aktionen seines Befehls an. Kette:
 // Atlas.IDE.Editor.Completion.Hosting.EditorState.
 
 interface

@@ -2,7 +2,8 @@
 
 // Vervollständigungs-Popup (#410), Stufe Lage: wo Liste, Zeilen, Chips, Warnleiste und Detailpanel liegen, wie
 // breit die Liste wird (#416) und wohin das Fenster kommt (darunter, sonst darüber; nie über den Monitorrand).
-// Dazu die Schnittstelle des Detailpanels (#424, #425, #428, #654). Kette und Aussehen: Atlas.IDE.Editor.Completion.Hosting.Popup.
+// Dazu die Schnittstelle des Detailpanels (#424, #425, #428, #654). Kette und Aussehen:
+// Atlas.IDE.Editor.Completion.Hosting.Popup.
 
 interface
 

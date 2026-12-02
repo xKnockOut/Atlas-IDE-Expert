@@ -69,7 +69,7 @@ uses
 type
   TAtlasNavigationKey = Atlas.Plugin.Completion.Contract.TAtlasNavigationKey;
 
-  TAtlasCommitEvent = reference to procedure(const AItem: TAtlasCompletionItem);
+  TAtlasCommitEvent = Atlas.IDE.Editor.Completion.Contract.TAtlasCommitEvent;
 
   /// <summary>Einstellungen der Vervollständigung, die der Aufrufer setzt (#418, #419, #422, #458, #497).
   /// </summary>

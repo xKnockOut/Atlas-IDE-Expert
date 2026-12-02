@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.TimeLimit;
 
 type
-  TAtlasCompletionProviders = class(TInterfacedObject, IAtlasCompletionProvider)
+  TAtlasCompletionProviders = class(TInterfacedObject, IAtlasCompletionProvider, IAtlasCompletionProviders)
   private type
     /// <summary>Gemeinsamer Zustand eines Query; lebt, solange eine Teilsenke ihn hält.</summary>
     TQueryState = class(TInterfacedObject)

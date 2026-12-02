@@ -252,6 +252,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorFiles.pas"/>
+        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorPreview.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.ActiveEditor.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Navigation.pas"/>
         <DCCReference Include="Source\IDE\EditorServices\Atlas.IDE.EditorServices.WorkspaceEdit.pas"/>
@@ -592,6 +593,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Snippets.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorPreview.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas"/>
         <DCCReference Include="Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.KeySink.pas"/>
@@ -817,6 +819,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="Source\UI\Popup\Atlas.UI.Popup.CrumbCard.pas"/>
         <DCCReference Include="Source\UI\Popup\Atlas.UI.Popup.Strings.pas"/>
+        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorPreview.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.GutterMarks.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.HiddenPlaces.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Elements.pas"/>

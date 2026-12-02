@@ -1,0 +1,3 @@
+### Geändert
+
+- Plugin: Die Vervollständigung im Editor folgt der Rollenstruktur (`Atlas.IDE.Editor.Completion.*`): Logik, Quellen (`Providers`), Fenster (`Hosting`) und Zusammensetzung (`Composition.Parts`) sind getrennt, das Hosting erreicht Ablauf, Quellen und Platzhalter-Modus nur über den Contract. Zustandslose Entscheidungen (Breite, Mengen, Vorschau, Klammern, Tasten, Übernehmen, Platzhalter) liegen in `Atlas.Plugin.Completion.*`. Den gedämpften Vorschautext im Editor (Vervollständigung, Muster fortsetzen, Schattentext) stellt Base über den Vertrag `IAtlasEditorPreviews` bereit (#3093).

@@ -28,8 +28,8 @@
 //   - Favoriten (#458, Einstellung Favorites): Strg+D im offenen Popup bzw. Klick auf den Stern heftet den
 //     Eintrag an oder löst ihn (TAtlasIdeFavorites, sofort gespeichert); Ergebnis bzw. „Schon 5 Favoriten …“
 //     als Hinweis in der Fußzeile. Strg+D gehört bei offener Liste immer dem Popup, nie dem Editor.
-// Aufgeteilt in eine Kette von Stufen (Atlas.IDE.Editor.Completion.Hosting.EditorState …EditorCommit); hier Tasten, Weitertippen,
-// Detailpanel und Vorschau.
+// Aufgeteilt in eine Kette von Stufen (Atlas.IDE.Editor.Completion.Hosting.EditorState …EditorCommit); hier Tasten,
+// Weitertippen, Detailpanel und Vorschau.
 
 interface
 
@@ -37,7 +37,6 @@ uses
   System.Classes,
   ToolsAPI,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller,
   Atlas.Plugin.Completion.EditorPlan,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
@@ -279,7 +278,7 @@ begin
       // Die zuletzt gezeigte Überladung gilt auch im Parameter-Hint (#425, #437).
       TAtlasEditorSignature.PreferOverload(AItem.Name, FDetails.OverloadIndex);
       Commit(AItem);
-      if FController.Usage <> nil then
+      if FController.Options.Learning then
       begin
         TAtlasIdeHistory.Committed;
       end;
@@ -636,7 +635,7 @@ begin
       FPopup.ShowNotice(TAtlasCompletionStrings.Fmt(TAtlasCompletionTextId.FavoritesFull, [TAtlasFavorites.cMaxPerType,
         TAtlasFavorites.TypeNameOf(mItem)]));
   else
-    if FController.Favorites <> nil then
+    if FController.Options.Favorites then
     begin
       FPopup.ShowNotice(TAtlasCompletionStrings.Text(TAtlasCompletionTextId.FavoriteNotAllowed));
     end;
@@ -726,8 +725,8 @@ var
 begin
   Result := Default(TAtlasCompletionCommandState);
   Result.Visible := FController.Visible;
-  Result.HasFavorites := FController.Favorites <> nil;
-  Result.ChipsEnabled := FController.ChipsEnabled;
+  Result.HasFavorites := FController.Options.Favorites;
+  Result.ChipsEnabled := FController.Options.ChipsEnabled;
   Result.CanRevealInaccessible := FController.CanRevealInaccessible;
   if Result.Visible then
   begin

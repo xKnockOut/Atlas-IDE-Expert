@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets;
 
@@ -25,7 +26,7 @@ type
 
   TAtlasPlaceholderEdits = Atlas.Plugin.Completion.Contract.TAtlasPlaceholderEdits;
 
-  TAtlasPlaceholderSession = class
+  TAtlasPlaceholderSession = class(TInterfacedObject, IAtlasPlaceholderSession)
   private
     FText: string;
     FFields: TArray<TAtlasPlaceholderField>;
@@ -67,6 +68,7 @@ type
     /// <summary>Die Änderungen aus MirrorEdits sind geschrieben.</summary>
     procedure Applied(const AEdits: TAtlasPlaceholderEdits);
     function FieldText(const AField: TAtlasPlaceholderField): string;
+    function GetText: string;
     property Text: string read FText;
   end;
 
@@ -402,6 +404,11 @@ end;
 function TAtlasPlaceholderSession.FieldText(const AField: TAtlasPlaceholderField): string;
 begin
   Result := Copy(FText, AField.Start + 1, AField.Length);
+end;
+
+function TAtlasPlaceholderSession.GetText: string;
+begin
+  Result := FText;
 end;
 
 end.

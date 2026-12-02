@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Preview;
+﻿unit Atlas.IDE.Foundation.EditorPreview;
 
 // Vorschau des gewählten Eintrags im Editor (#434): Der noch fehlende Teil
 // steht kursiv und gedämpft hinter dem Cursor. Ebenso der Vorschlag von
@@ -7,7 +7,8 @@
 // Zeichnen der Zeile); Datei und Undo-Liste bleiben unberührt. Beim Wechsel
 // des Texts wird nur die betroffene Zeile neu gezeichnet. Die gezeichnete
 // Vorschau meldet sich bei TAtlasIdeElements (#628, nur „überall
-// ausblenden“: Einstellung Preview).
+// ausblenden“: Einstellung Preview). Features erreichen sie nur über den Vertrag
+// Atlas.IDE.Base.Foundation.EditorPreview (Atlas.IDE.Foundation.Adapters.EditorPreview).
 
 interface
 

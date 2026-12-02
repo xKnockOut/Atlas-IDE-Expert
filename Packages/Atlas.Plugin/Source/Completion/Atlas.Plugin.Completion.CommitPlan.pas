@@ -1,6 +1,7 @@
 ﻿unit Atlas.Plugin.Completion.CommitPlan;
 
-// Übernehmen eines Eintrags der Vervollständigung (Atlas.IDE.Editor.Completion.Hosting.EditorCommit), ohne Open Tools API:
+// Übernehmen eines Eintrags der Vervollständigung (Atlas.IDE.Editor.Completion.Hosting.EditorCommit), ohne Open Tools
+// API:
 //   - Text, der eingesetzt wird: InsertText bzw. Name, Schreibweise wie getippt (FixCase), TextEdit des Servers,
 //     automatische Klammern (#433) mit Schreibmarke dazwischen ($0).
 //   - Änderungen im Puffer als UTF-8-Byte-Bereiche (der Schreiber der IDE zählt Bytes): das Wort, weitere

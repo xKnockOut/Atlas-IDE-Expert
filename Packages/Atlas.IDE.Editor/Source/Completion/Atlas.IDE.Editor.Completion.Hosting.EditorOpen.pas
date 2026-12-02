@@ -48,10 +48,9 @@ uses
   Atlas.Plugin.Diagnostics.Timing,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Completion.History,
-  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -158,48 +157,37 @@ begin
 end;
 
 procedure TAtlasEditorCompletionOpen.ApplyOptions;
+var
+  mOptions: TAtlasCompletionListOptions;
 begin
   FPopup.VisibleRows := TAtlasEditorSettings.Current.VisibleRows;
   FPopup.ManualListWidth := TAtlasEditorSettings.Current.ListWidth;
   FPopup.PanelWidthSetting := TAtlasEditorSettings.Current.PanelWidth;
   FPopup.PanelCollapsed := TAtlasEditorSettings.Current.PanelCollapsed;
   // Gruppen geerbter Member (#419), Chips (#422), lernende Gewichtung (#418).
-  FController.GroupInherited := TAtlasEditorSettings.Current.GroupInherited;
+  mOptions.GroupInherited := TAtlasEditorSettings.Current.GroupInherited;
   FPopup.DimInherited := TAtlasEditorSettings.Current.GroupInherited;
   // Marke „Zweig 0“ an Feldern varianter Records (#846).
   FPopup.ShowVariantBranch := TAtlasEditorSettings.Current.CompletionVariantBranch;
   // Einträge ohne Treffer zeigen (#497).
-  FController.ListMode := TAtlasListModes.ModeOf(TAtlasEditorSettings.Current.CompletionListMode);
-  FController.ListScope := TAtlasListModes.ScopeOf(TAtlasEditorSettings.Current.CompletionListScope);
+  mOptions.ListMode := TAtlasListModes.ModeOf(TAtlasEditorSettings.Current.CompletionListMode);
+  mOptions.ListScope := TAtlasListModes.ScopeOf(TAtlasEditorSettings.Current.CompletionListScope);
   // Während der Server indiziert, liefert er den vorhandenen Stand; die Fußzeile sagt es (#492).
   FPopup.Limited := IndexingNow;
   FPopup.Target := ActiveTarget;
-  FController.ChipsEnabled := TAtlasEditorSettings.Current.FilterChips;
+  mOptions.ChipsEnabled := TAtlasEditorSettings.Current.FilterChips;
   // Kontextabhängige Vorlagen des Servers (#51) hängen an derselben Einstellung.
   FSources.SetSnippetsEnabled(TAtlasEditorSettings.Current.Snippets);
   // Eigene Vorlagen auch ohne Code-Vorlagen in der Liste lesen: Postfix-Vorlagen (#188) hängen an
   // completion.postfixTemplates.
   RefreshSnippets;
   SendPostfixTemplates;
-  if TAtlasEditorSettings.Current.Learning then
-  begin
-    FController.Usage := TAtlasIdeHistory.Instance;
-  end
-  else
-  begin
-    FController.Usage := nil;
-  end;
+  mOptions.Learning := TAtlasEditorSettings.Current.Learning;
   // Favoriten (#458): abgeschaltet weder Stern noch Sonderstellung.
   FPopup.FavoritesEnabled := TAtlasEditorSettings.Current.Favorites;
   FPopup.SelectionMarker := TAtlasEditorSettings.Current.SelectionMarker;
-  if TAtlasEditorSettings.Current.Favorites then
-  begin
-    FController.Favorites := TAtlasIdeFavorites.Instance;
-  end
-  else
-  begin
-    FController.Favorites := nil;
-  end;
+  mOptions.Favorites := TAtlasEditorSettings.Current.Favorites;
+  FController.Options := mOptions;
 end;
 
 procedure TAtlasEditorCompletionOpen.Anchor(const AView: IOTAEditView; AWindow: HWND; ACaret: TRect; ALine,

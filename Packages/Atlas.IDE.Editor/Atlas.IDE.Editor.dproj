@@ -143,6 +143,7 @@
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Fixed.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Composite.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Controller.pas"/>
+        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Controller.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Placeholders.pas"/>
         <DCCReference Include="Source\Core\Completion\Atlas.Core.Completion.ServerPlaceholders.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.Expression.pas"/>
@@ -215,7 +216,6 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorMenu.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Expression.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas"/>
@@ -305,7 +305,9 @@
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.EditorSnippets.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.EditorState.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.Placeholders.pas"/>
-        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.Preview.pas"/>
+        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.Expression.pas"/>
+        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Hosting.Feature.pas"/>
+        <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Composition.Parts.pas"/>
         <DCCReference Include="Source\IDE\EditorElements\Atlas.IDE.EditorElements.Access.pas"/>
         <DCCReference Include="Source\IDE\EditorSettings\Atlas.IDE.EditorSettings.Reader.pas"/>
         <DCCReference Include="Source\IDE\EditorToolbar\Atlas.IDE.EditorToolbar.FindMethod.pas"/>
