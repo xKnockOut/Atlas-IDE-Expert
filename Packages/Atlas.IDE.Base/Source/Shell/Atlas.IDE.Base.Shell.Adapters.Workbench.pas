@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.Workbench;
+﻿unit Atlas.IDE.Base.Shell.Adapters.Workbench;
 
 // Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
 // IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,

@@ -9,8 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -45,9 +44,9 @@ type
   /// jeder Änderung der Registry). Nur im Hauptthread der IDE.</summary>
   IAtlasEditorKeyGroups = interface
     ['{54FED893-F789-487F-8604-465D705C55BA}']
-    /// <summary>Tasten der Gruppe AGroup nach ASettings in AKeys aufnehmen.</summary>
-    procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink;
-      const ASettings: TAtlasPluginSettings);
+    /// <summary>Tasten der Gruppe AGroup nach den wirksamen Einstellungen (TAtlasSettings) in AKeys aufnehmen.
+    /// </summary>
+    procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
   end;
 
 implementation

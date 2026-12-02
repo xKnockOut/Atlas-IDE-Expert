@@ -57,7 +57,7 @@ uses
   Atlas.IDE.Diagnostics.AddressSpace,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Base.Core.Problems.Controller,
-  Atlas.IDE.CodeInsight.Adapters.BuildNotifications,
+  Atlas.IDE.Base.Shell.Adapters.BuildNotifications,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.Plugin.Build.Contract,

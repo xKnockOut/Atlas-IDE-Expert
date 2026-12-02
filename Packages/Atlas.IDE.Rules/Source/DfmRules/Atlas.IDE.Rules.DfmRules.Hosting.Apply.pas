@@ -141,7 +141,7 @@ function FetchEdit(ASession: TLspSession; const AEdits: IAtlasCodeEdits; const A
 var
   mResponse: TJSONValue;
 begin
-  AEdits.SyncOpenBuffers(ASession);
+  AEdits.SyncOpenBuffers;
   try
     mResponse := ASession.RunCommand(cCommand, CommandArguments(AFileName, AScope), cTimeoutMs);
     try

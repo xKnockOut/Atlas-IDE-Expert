@@ -3,7 +3,8 @@
 // Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
 // Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 // Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507) und die Abschnitte einer Unit. Die
+// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507), die Abschnitte einer Unit, die
+// gezeichneten Elemente samt Ziel des Ausblendens (#628) und der Umgang mit nicht geöffneten Dateien. Die
 // Root-Units des Features führen die Typen als Alias weiter.
 
 interface
@@ -11,6 +12,7 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
+  System.Types,
   Atlas.Plugin.Files.Contract;
 
 type
@@ -128,6 +130,117 @@ type
   end;
 
   TAtlasLineChangeList = TArray<TAtlasLineChange>;
+
+  /// <summary>Nicht geöffnete Dateien: im Editor öffnen oder auf die Platte schreiben.</summary>
+  TAtlasUnopenedPolicy = (OpenInEditor, WriteToDisk);
+
+  /// <summary>Gezeichnetes Element. Neue Elemente hinten anhängen; der Wächtertest prüft, dass jedes einen
+  /// Schlüssel im Einstellungskatalog hat.</summary>
+  TAtlasDrawnElement = (
+    /// <summary>Code Lens mit Kennzahlen der Methode (#66).</summary>
+    CodeLensMetrics,
+    /// <summary>Code Lens „Test ausführen“/„Debuggen“ (#69, #585).</summary>
+    CodeLensTests,
+    /// <summary>Code Lens „Testunit“/„Unit“ hinter unit … (#189).</summary>
+    CodeLensTestUnit,
+    /// <summary>Beschriftung hinter end (#620).</summary>
+    BlockEndLabels,
+    /// <summary>Parameternamen vor Literal-Argumenten (#401).</summary>
+    InlayHints,
+    /// <summary>Unterstreichung eines Befunds (#398).</summary>
+    Problems,
+    /// <summary>Symbol einer Notiz in der Rinne (#545).</summary>
+    Notes,
+    /// <summary>Band eines benannten Lesezeichens in der Rinne (#622).</summary>
+    Bookmarks,
+    /// <summary>Klammerfarben (#514).</summary>
+    PairColors,
+    /// <summary>Blocklinien (#514).</summary>
+    PairGuides,
+    /// <summary>Schlüsselwörter in der Farbe ihres Blocks (#653).</summary>
+    PairOwners,
+    /// <summary>Abgeblendete inaktive {$IFDEF}-Zweige (#615).</summary>
+    InactiveDim,
+    /// <summary>Vorschau des gewählten Vorschlags im Editor (#434).</summary>
+    CompletionPreview,
+    /// <summary>Abgeblendete ungenutzte uses-Einträge (#621).</summary>
+    UnusedUses,
+    /// <summary>Rekursionssymbol in der Rinne (#623).</summary>
+    Recursion,
+    /// <summary>Fehlertext am Zeilenende (#509).</summary>
+    InlineDiagnostics,
+    /// <summary>Abgeleiteter Typ von Inline-Variablen (#453).</summary>
+    InlayTypeHints,
+    /// <summary>Änderungsmarke gegenüber dem Repository in der Rinne (#507).</summary>
+    GitGutter,
+    /// <summary>Zeilenhistorie (blame) am Ende der Cursorzeile (#507).</summary>
+    GitBlame,
+    /// <summary>Vorgeschlagene nächste Zeile eines Musters (#671).</summary>
+    PatternPreview,
+    /// <summary>Symbol der Atlas-Spalte in der Zeilenleiste (#768).</summary>
+    GutterColumn,
+    /// <summary>Hervorhebung gleichen Texts wie die Markierung samt Anzahl (#709).</summary>
+    SelectionMatches,
+    /// <summary>Symbole aus Include-Dateien hinter {$I} (#860).</summary>
+    InlayDefineHints,
+    /// <summary>Codes von Steuerzeichen wie ^C (#862).</summary>
+    InlayCharHints,
+    /// <summary>Marker der schnellen Lesezeichen links der Zeilennummern (#1104).</summary>
+    QuickBookmarks,
+    /// <summary>Marke „braucht kein Self“ hinter Methoden, die Self nicht brauchen (#686).</summary>
+    InlayMethodHints,
+    /// <summary>Hervorgehobene Austrittspunkte samt Marke am Routinenkopf (#698).</summary>
+    ExitPoints,
+    /// <summary>Unterstreichung neu zugewiesener Variablen (#712).</summary>
+    Reassigned,
+    /// <summary>Gelernter Vorschlag als Schattentext (#1890).</summary>
+    LearnedSuggestions,
+    /// <summary>Marke „getestet von“ an Methoden normaler Units (#1778).</summary>
+    CodeLensCoveredBy,
+    /// <summary>Zeichen der anderen Threads in der Rinne beim Halt (#852).</summary>
+    ThreadsInSource,
+    /// <summary>Marke „n von m Methoden getestet“ an der unit-Zeile (#1783).</summary>
+    CodeLensUntested,
+    /// <summary>Balken der Testabdeckung in der Rinne (#275).</summary>
+    TestCoverage,
+    /// <summary>Marke „Wer gibt das frei?“ hinter jedem T.Create(…) (#1877).</summary>
+    OwnershipHints,
+    /// <summary>Symbole des Mutationslaufs in der Rinne (#1460).</summary>
+    MutationResults,
+    /// <summary>uses-Einträge in Hinweisfarbe, die nur die implementation braucht (#2465).</summary>
+    MovableUses,
+    /// <summary>Marke an Zeilen, die ein KI-Assistent geändert hat, bis zum Speichern (#2616).</summary>
+    AssistantEdits);
+
+  /// <summary>Das Element, an dem ausgeblendet wird (#628); Anlegen und Bereiche über TAtlasHideTargetHelper
+  /// (Atlas.Plugin.Editor.Hide).</summary>
+  TAtlasHideTarget = record
+    Element: TAtlasDrawnElement;
+    /// <summary>Vollständiger Pfad der Datei im Editor.</summary>
+    FileName: string;
+    /// <summary>Zeile des Elements, 0-basiert (bei Befunden die erste Zeile).</summary>
+    Line: Integer;
+    /// <summary>Anker für .atlas (TAtlasDrawnElements.Anchor in Atlas.Plugin.Editor.Elements).</summary>
+    Anchor: string;
+    /// <summary>Nur Befunde: Regel des Servers; '' bei Compiler- und Syntaxfehlern.</summary>
+    RuleId: string;
+    /// <summary>Kurzer Text zum Element für das Menü (Beschriftung, Meldung); darf leer sein.</summary>
+    Caption: string;
+  end;
+
+  /// <summary>Rechtsklick auf überlagerte Elemente (Code Lens, Inlay-Hint, Blockende-Beschriftung): die Elemente
+  /// und die Mausposition (Bildschirm).</summary>
+  TAtlasOverlayMenuProc = reference to procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint);
+
+  /// <summary>Ergebnis von IAtlasCodeEdits.Apply (Atlas.IDE.Base.Foundation.CodeEdits).</summary>
+  TAtlasWorkspaceEditResult = record
+    Files: Integer;
+    Edits: Integer;
+    /// <summary>Davon direkt auf die Platte geschrieben.</summary>
+    Written: Integer;
+    /// <summary>Leer bei Erfolg, sonst warum nichts geändert wurde.</summary>
+    Error: string;
+  end;
 
 implementation
 

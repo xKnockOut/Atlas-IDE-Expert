@@ -61,7 +61,7 @@ var
 begin
   Result := False;
   AModel := nil;
-  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers;
   try
     mAnswer := ASession.RunCommand(APrepare.Command, APrepare.Arguments, APrepare.TimeoutMs);
     try
