@@ -12,6 +12,7 @@
 interface
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
   Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Elapsed,
@@ -19,6 +20,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.NoSource,
   Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
@@ -79,6 +81,12 @@ type
 
   /// <summary>Logik: WhyHere.</summary>
   TAtlasDebugWhyHereSlot = TAtlasDebugLogic<TAtlasDebugWhyHereLogic>;
+
+  /// <summary>Logik: AssistantControl.</summary>
+  TAtlasDebugAssistantControlSlot = TAtlasDebugLogic<TAtlasDebugAssistantControlLogic>;
+
+  /// <summary>Logik: OpenedFiles.</summary>
+  TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<TAtlasDebugOpenedFilesLogic>;
 
 implementation
 

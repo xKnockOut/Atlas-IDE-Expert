@@ -14,6 +14,7 @@ procedure ReleaseDebugLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
   Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Elapsed,
@@ -23,6 +24,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Modules,
   Atlas.IDE.Debugger.Debug.Composition.NoSource,
   Atlas.IDE.Debugger.Debug.Composition.Note,
+  Atlas.IDE.Debugger.Debug.Composition.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Composition.Session,
   Atlas.IDE.Debugger.Debug.Composition.StopProgress,
   Atlas.IDE.Debugger.Debug.Composition.Threads,
@@ -43,10 +45,14 @@ begin
   UseElapsedLogic;
   UseNoteLogic;
   UseWhyHereLogic;
+  UseAssistantControlLogic;
+  UseOpenedFilesLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseOpenedFilesLogic;
+  ReleaseAssistantControlLogic;
   ReleaseWhyHereLogic;
   ReleaseNoteLogic;
   ReleaseElapsedLogic;

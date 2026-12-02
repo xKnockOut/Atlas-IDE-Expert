@@ -22,18 +22,15 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Settings.Values.Debug;
+  Atlas.Plugin.Settings.Values.Debug,
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>debug.closeOpenedFiles: nichts tun, nach der Sitzung fragen, selbst schließen.</summary>
-  TAtlasCloseOpenedFiles = (Off, Ask, Auto);
-  {$SCOPEDENUMS OFF}
+  TAtlasCloseOpenedFiles = Atlas.IDE.Debugger.Debug.Contract.OpenedFiles.TAtlasCloseOpenedFiles;
 
-  /// <summary>True: Datei bleibt offen (geändert, Haltepunkt, Lesezeichen).</summary>
-  TAtlasOpenedFileKeep = reference to function(const AFileName: string): Boolean;
+  TAtlasOpenedFileKeep = Atlas.IDE.Debugger.Debug.Contract.OpenedFiles.TAtlasOpenedFileKeep;
 
-  TAtlasOpenedFiles = class
+  TAtlasOpenedFiles = class(TInterfacedObject, IAtlasOpenedFiles)
   public const
     cStopWindowMs = 2000;
   private
@@ -45,6 +42,7 @@ type
     FPreview: string;
     function IndexOfOpened(const AFileName: string): Integer;
     procedure AddOpened(const AFileName: string);
+    function GetActive: Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -285,6 +283,11 @@ end;
 function TAtlasOpenedFiles.Count: Integer;
 begin
   Result := FOpened.Count;
+end;
+
+function TAtlasOpenedFiles.GetActive: Boolean;
+begin
+  Result := FActive;
 end;
 
 end.
