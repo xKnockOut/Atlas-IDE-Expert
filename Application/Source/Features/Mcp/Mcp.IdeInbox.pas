@@ -7,7 +7,7 @@
 //   <id>.result.json             Antwort des Plugins
 // Nimmt das Plugin den Auftrag nicht binnen TakeMs an, zieht der Server ihn zurück; antwortet es nach der Übernahme
 // nicht binnen AnswerMs, gilt der Auftrag als abgelaufen. Was im Auftrag und in der Antwort steht, regeln die
-// Aufrufer. Gegenstück im Plugin: TAtlasFileInbox (Atlas.Core.Assistants.Inbox).
+// Aufrufer. Gegenstück im Plugin: TAtlasFileInbox (Atlas.IDE.Assistants.Access.Inbox).
 
 interface
 
