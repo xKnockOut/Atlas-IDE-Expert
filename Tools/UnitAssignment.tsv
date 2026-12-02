@@ -93,8 +93,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ProjectMenu	Commands/Atlas.IDE.Ba
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.QuickOpen	Commands/Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Services	Commands/Atlas.IDE.Base.Commands.Hosting.Services.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutKeys	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutKeys.pas	Ordner `Commands`
-Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Texts	Commands/Atlas.IDE.Base.Commands.Hosting.Texts.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Usage	Commands/Atlas.IDE.Base.Commands.Hosting.Usage.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455

@@ -44,7 +44,8 @@ var
   /// <summary>Anmeldung von IAtlasHelpKeys bis RevokeCommandsServices.</summary>
   GHelpKeys: IAtlasRegistration;
 
-/// <summary>Beiträge der Module, wie Shell.Composition.BaseContracts sie ab dem Start anmeldet; nil ohne Registry.</summary>
+/// <summary>Beiträge der Module, wie Shell.Composition.BaseContracts sie ab dem Start anmeldet; nil ohne
+/// Registry.</summary>
 function ModuleContributions: IAtlasModuleContributions;
 var
   mRegistry: IAtlasModuleRegistry;
