@@ -56,7 +56,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Core.Welcome.QuickActions,
+  Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.Core.Settings.Plugin,

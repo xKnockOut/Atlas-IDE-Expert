@@ -17,7 +17,7 @@
   "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsProjects.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Welcome/Source/UI/Atlas.UI.Welcome.Search.pas": {
+  "Packages/Atlas.IDE.Welcome/Source/Page/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {
     "segoe-font": 1
   }
 }
