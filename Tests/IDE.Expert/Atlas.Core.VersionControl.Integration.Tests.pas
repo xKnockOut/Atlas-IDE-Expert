@@ -51,8 +51,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
-  Atlas.Core.Welcome.Unsaved,
-  Atlas.Core.Welcome.Continue;
+  Atlas.IDE.Welcome.Page.Unsaved,
+  Atlas.IDE.Welcome.Page.Continue;
 
 /// <summary>Führt ein Programm für den Aufbau der Fixture aus; Ausgabe als Text, Ausnahme bei Fehler.</summary>
 function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const AArguments: TArray<string>;

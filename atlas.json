@@ -52,11 +52,10 @@
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.Welcome"],
+        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
-        "Atlas.Common.Documents.Contract -> Atlas.Text.Lines",
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
         "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json",
         "Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
@@ -90,7 +89,7 @@
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.Welcome"],
+        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": ["Atlas.Common.Dfm.Contract.TDfm*"]

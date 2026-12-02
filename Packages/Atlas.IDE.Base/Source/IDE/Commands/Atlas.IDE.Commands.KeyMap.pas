@@ -122,7 +122,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.Core.Settings.Plugin, // TAtlasPluginSettings in AddCommandKeys (E2003)
   Atlas.IDE.Foundation.Keys,
-  Atlas.Core.Commands.Usage,
+  Atlas.Plugin.Commands.Usage,
   Atlas.IDE.Commands.Usage,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,

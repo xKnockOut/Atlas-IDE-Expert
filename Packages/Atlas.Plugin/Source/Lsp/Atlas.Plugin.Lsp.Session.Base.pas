@@ -264,7 +264,7 @@ begin
       // Ab hier gehört AId der Sitzung; antwortet niemand, gibt Pending sie frei.
       Pending := TLspPendingId.Create(AId);
       try
-        AApplyEdit(TLspWorkspaceEdit.FromJson(Value), ApplyEditReplyOf(Pending, AClient));
+        AApplyEdit(TLspWorkspaceEditReader.FromJson(Value), ApplyEditReplyOf(Pending, AClient));
       except
         // Nicht angenommen: Der Client antwortet mit null und gibt seine Id selbst frei.
         Pending.Take;

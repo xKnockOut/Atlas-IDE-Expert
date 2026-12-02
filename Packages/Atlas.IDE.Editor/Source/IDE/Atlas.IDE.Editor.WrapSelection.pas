@@ -61,7 +61,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Core.Editor.WrapSelection,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
 
