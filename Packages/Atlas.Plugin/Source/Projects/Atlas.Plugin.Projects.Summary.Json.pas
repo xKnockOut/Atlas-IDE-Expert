@@ -32,9 +32,11 @@ function SummaryTimeOf(const AText: string): TDateTime;
 /// <summary>Schlüssel eines Projektpfads: getrimmt, „/“ als „\“, a–z groß (Pfade unter Windows ohne Rücksicht
 /// auf Groß- und Kleinschreibung).</summary>
 function SummaryNormalizedPath(const AProject: string): string;
-/// <summary>Kurzer, stabiler Dateiname zu einem Projektpfad: FNV-1a (64 Bit) über den normalisierten Pfad
-/// (SummaryNormalizedPath) als UTF-16, 16 Hex-Ziffern, klein.</summary>
+/// <summary>16 Hexziffern (FNV-1a 64 über den normierten Pfad).</summary>
 function SummaryKeyOf(const AProject: string): string;
+/// <summary>AFolder\&lt;schlüssel&gt;.json; AFolder ist der Ordner "projects"
+/// (%LOCALAPPDATA%\Atlas\projects).</summary>
+function SummaryFileFor(const AFolder, AProject: string): string;
 /// <summary>Liegt AFileName in AFolder oder darunter? Groß- und Kleinschreibung egal, „/“ wie „\“; False, wenn
 /// eins von beiden leer ist.</summary>
 function SummaryInFolder(const AFileName, AFolder: string): Boolean;
@@ -139,9 +141,12 @@ end;
 {$IFOPT Q+}{$DEFINE ATLAS_HASH_UEBERLAUF}{$Q-}{$ENDIF}
 function SummaryKeyOf(const AProject: string): string;
 const
-  // FNV-1a, 64 Bit: Startwert und Primzahl.
-  cFnvOffset = UInt64($CBF29CE484222325);
-  cFnvPrime = UInt64($00000100000001B3);
+  // Startwert $CBF29CE484222325 in zwei Hälften: Als ein Literal liegt er über High(Int64), FPC lehnt ihn mit
+  // Bereichsprüfung ab.
+  cOffsetHigh: UInt64 = $CBF29CE4;
+  cOffsetLow: UInt64 = $84222325;
+  cHalfBits = 32;
+  cPrime: UInt64 = $00000100000001B3;
 var
   mText: string;
   mHash: UInt64;
@@ -149,18 +154,23 @@ var
   mUnit_: Word;
 begin
   mText := SummaryNormalizedPath(AProject);
-  mHash := cFnvOffset;
+  mHash := (cOffsetHigh shl cHalfBits) or cOffsetLow;
   for mIndex := 1 to Length(mText) do
   begin
     // UTF-16-Einheit als zwei Bytes, das niedrige zuerst.
     mUnit_ := Ord(mText[mIndex]);
-    mHash := (mHash xor Lo(mUnit_)) * cFnvPrime;
-    mHash := (mHash xor Hi(mUnit_)) * cFnvPrime;
+    mHash := (mHash xor Lo(mUnit_)) * cPrime;
+    mHash := (mHash xor Hi(mUnit_)) * cPrime;
   end;
   // Alle Stellen, klein geschrieben.
   Result := LowerCase(IntToHex(mHash, SizeOf(mHash) * 2));
 end;
 {$IFDEF ATLAS_HASH_UEBERLAUF}{$Q+}{$UNDEF ATLAS_HASH_UEBERLAUF}{$ENDIF}
+
+function SummaryFileFor(const AFolder, AProject: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(AFolder) + SummaryKeyOf(AProject) + '.json';
+end;
 
 function SummaryInFolder(const AFileName, AFolder: string): Boolean;
 var

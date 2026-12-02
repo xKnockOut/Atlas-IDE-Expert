@@ -885,7 +885,7 @@ end;
 
 class function TAtlasProjectSummaries.FileFor(const AFolder, AProject: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(AFolder) + KeyOf(AProject) + '.json';
+  Result := SummaryFileFor(AFolder, AProject);
 end;
 
 class function TAtlasProjectSummaries.TimeText(AUtc: TDateTime): string;

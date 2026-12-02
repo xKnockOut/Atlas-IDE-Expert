@@ -75,8 +75,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Tasks.Contract,
-  Atlas.Core.Tasks.Definitions,
+  Atlas.IDE.Build.Tasks.Contract,
+  Atlas.IDE.Build.Tasks.Definitions,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Core.Settings.TestSupport,
