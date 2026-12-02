@@ -86,7 +86,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   Vcl.Forms,
@@ -100,6 +99,8 @@ uses
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
+  Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
@@ -147,22 +148,6 @@ begin
 end;
 
 /// <summary>AUpper steht ganz über ALower (mit Abstand der Margins).</summary>
-/// <summary>Entscheidungen der Vorschau wie im Fenster.</summary>
-function ViewRules: IAtlasIssueViewRules;
-begin
-  Result := TAtlasIssueViewRules.Create;
-end;
-
-/// <summary>Frame mit den Entscheidungen der Vorschau, wie ihn die Steuerung anbindet.</summary>
-function NewFrame(AHost: TForm): TAtlasIssueFrame;
-var
-  mRules: IAtlasIssueViewRules;
-begin
-  mRules := ViewRules;
-  Result := TAtlasIssueFrame.Create(AHost);
-  Result.SetRules(mRules);
-end;
-
 procedure AssertApart(AUpper, ALower: TControl; const AMessage: string);
 begin
   Assert.IsTrue(AUpper.Top + AUpper.Height + AUpper.Margins.Bottom + ALower.Margins.Top <= ALower.Top, AMessage);
@@ -280,7 +265,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mFrame.ShowEmpty;
     Assert.IsFalse(mFrame.GetState.HasDetails);
@@ -309,7 +294,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mEvents := mFrame.GetEvents;
     mEvents.Images :=
@@ -357,7 +342,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mFrame.ShowDetails(Sample(TAtlasIssuePreview.cShownComments + 2), cNow, '', False);
     Assert.IsNotNull(mFrame.Content.Older);
@@ -382,7 +367,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
     mFrame.ShowDetails(mDetails, cNow, '', False);
@@ -413,7 +398,7 @@ begin
   mBack := 0;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mEvents := mFrame.GetEvents;
     mEvents.Fix :=
@@ -462,7 +447,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mFrame.ShowDetails(Sample(5), cNow, '', True);
     Assert.IsNull(mFrame.Content.Older);
@@ -482,7 +467,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     // Ohne Checkliste: Kopfzeile wie bisher, kein „Punkt hinzufügen …“.
     mFrame.ShowDetails(Sample(0), cNow, '', False);
@@ -525,7 +510,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mDetails := Sample(0);
     mDetails.Description := '- [x] a' + #10 + '- [ ] b';
@@ -608,7 +593,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mEvents := mFrame.GetEvents;
     mEvents.CreateSubtask :=
@@ -683,7 +668,7 @@ begin
   mShown := 0;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mEvents := mFrame.GetEvents;
     mEvents.DevelopmentShown :=
@@ -731,7 +716,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.GetEvents;
@@ -771,7 +756,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.GetEvents;
@@ -966,7 +951,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.GetEvents;
@@ -1006,7 +991,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := NewFrame(mHost);
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mOpened := '';
     mEvents := mFrame.GetEvents;

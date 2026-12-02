@@ -1559,6 +1559,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests.pas',
   Atlas.IDE.Tracker.Issues.Sprint.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Sprint.Tests.pas',
   Atlas.IDE.Tracker.Issues.FlowMap in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FlowMap.pas',
