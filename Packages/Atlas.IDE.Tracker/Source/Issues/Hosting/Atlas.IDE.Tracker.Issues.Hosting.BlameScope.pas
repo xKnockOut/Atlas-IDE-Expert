@@ -80,7 +80,7 @@ uses
   Atlas.Vcl.Forms.DiffView,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Foundation.ResultsWindow;
 
 type
   /// <summary>Alles für einen Lauf des Befehls.</summary>

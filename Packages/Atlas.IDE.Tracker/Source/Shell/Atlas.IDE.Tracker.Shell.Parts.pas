@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.CodeLinkPlan,
-  Atlas.IDE.Tracker.Issues.BlamePlan,
+  Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Adapters.IssueWork,
@@ -661,8 +661,6 @@ begin
   end;
 end;
 
-/// <summary>Dienste von Base für die Steuerung: bereiter KI-Anbieter (#2462), Dateien und Projekte der
-/// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base).</summary>
 /// <summary>Version des aktiven Projekts in der aktiven Konfiguration und Plattform; '' ohne.</summary>
 function ProjectVersion: string;
 var
@@ -681,6 +679,9 @@ begin
   end;
 end;
 
+/// <summary>Dienste von Base für die Steuerung: bereiter KI-Anbieter (#2462), Dateien und Projekte der
+/// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base),
+/// Projektversion.</summary>
 function Services: TAtlasTrackerServices;
 begin
   Result := Default(TAtlasTrackerServices);

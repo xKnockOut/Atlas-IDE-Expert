@@ -26,7 +26,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.Blame;
 
@@ -99,6 +98,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.MethodToggle,
+  Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.IDE.Tracker.Issues.BlamePlan,
   Atlas.IDE.Tracker.Issues.Vcs;
 

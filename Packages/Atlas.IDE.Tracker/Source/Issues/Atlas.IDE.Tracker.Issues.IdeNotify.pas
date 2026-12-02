@@ -286,7 +286,8 @@ begin
   if ARest > 0 then
   begin
     mCenter.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Info,
-      TAtlasTrackerNoticeText.MoreTitle(ARest), TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyMoreText));
+      TAtlasTrackerNoticeText.MoreTitle(ARest),
+      TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyMoreText));
   end;
   // Älteste zuerst in die Liste, damit die neueste oben steht; eingeblendet wird nur die neueste.
   for mIndex := High(ANotices) downto 0 do
