@@ -2,8 +2,9 @@
 
 // Vertrag zwischen Base und den Modulen (Modulregel 6, #3093): die Dienste von TAtlasIdeHost, die fast jedes
 // Feature braucht, ohne Atlas.IDE.Foundation.Host einzubinden: Meldungsansicht, Warnung, Diagnoselog, Serversitzung,
-// Serverbefehle und -anfragen im Hintergrund, Felder der Statusleiste und die Projektdatei des aktiven Projekts. Base stellt IAtlasHostServices ab der
-// Unit-Initialisierung in der Registry bereit; die Shell eines Moduls holt es und reicht es ihren Features.
+// Serverbefehle und -anfragen im Hintergrund, Felder der Statusleiste und die Projektdatei des aktiven Projekts.
+// Base stellt IAtlasHostServices ab der Unit-Initialisierung in der Registry bereit; die Shell eines Moduls holt
+// es und reicht es ihren Features.
 // Nur Interfaces, kein Code.
 
 interface

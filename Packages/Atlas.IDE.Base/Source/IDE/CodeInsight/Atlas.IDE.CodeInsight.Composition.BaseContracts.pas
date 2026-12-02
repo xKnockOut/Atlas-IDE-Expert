@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.CodeInsight.Adapters.EditorElements,
   Atlas.IDE.CodeInsight.Adapters.CodeEdits,
+  Atlas.IDE.CodeInsight.Adapters.ResultsItems,
   Atlas.IDE.CodeInsight.Adapters.Workbench,
   Atlas.IDE.CodeInsight.Adapters.HostServices;
 

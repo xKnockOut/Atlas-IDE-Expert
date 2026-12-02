@@ -23,8 +23,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.Contract;
 
 type
   /// <summary>Textänderung des Servers; liegt in Atlas.Plugin.Lsp.Contract.</summary>
@@ -108,6 +107,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Lsp.Uris,
+  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Language;
 

@@ -820,6 +820,7 @@ contains
   Atlas.UI.Settings.Page.Search in 'Source\UI\Settings\Atlas.UI.Settings.Page.Search.pas',
   Atlas.IDE.Base.Foundation.Undo in 'Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas',
   Atlas.IDE.Base.Foundation.Results in 'Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas',
+  Atlas.IDE.CodeInsight.Adapters.ResultsItems in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.ResultsItems.pas',
   Atlas.IDE.CodeInsight.Adapters.Workbench in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.Workbench.pas',
   Atlas.IDE.Base.Foundation.HostServices in 'Source\Foundation\Atlas.IDE.Base.Foundation.HostServices.pas',
   Atlas.IDE.CodeInsight.Adapters.HostServices in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.HostServices.pas',
