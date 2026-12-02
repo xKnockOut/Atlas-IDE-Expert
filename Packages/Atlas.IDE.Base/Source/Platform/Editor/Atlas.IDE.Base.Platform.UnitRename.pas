@@ -135,7 +135,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Platform.Rename,
-  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Lsp.ServerEdits;
 
 { TAtlasIdeUnitRename.TProjectNotifier }

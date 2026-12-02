@@ -8,20 +8,12 @@
 interface
 
 uses
-  Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Editor.WorkspacePlan;
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
+  Atlas.Plugin.Editor.Contract;
 
 type
-  /// <summary>Ergebnis von IAtlasCodeEdits.Apply.</summary>
-  TAtlasWorkspaceEditResult = record
-    Files: Integer;
-    Edits: Integer;
-    /// <summary>Davon direkt auf die Platte geschrieben.</summary>
-    Written: Integer;
-    /// <summary>Leer bei Erfolg, sonst warum nichts geändert wurde.</summary>
-    Error: string;
-  end;
+  /// <summary>Ergebnis von IAtlasCodeEdits.Apply (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasWorkspaceEditResult = Atlas.Plugin.Editor.Contract.TAtlasWorkspaceEditResult;
 
   /// <summary>Stellt Base bereit: Änderungen am Code übernehmen. Nur im Hauptthread.</summary>
   IAtlasCodeEdits = interface
@@ -33,9 +25,9 @@ type
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
     function CurrentText(const AFileName: string): string;
-    /// <summary>Schickt ASession den aktuellen Text aller offenen, schon abgeglichenen Dateien und der im Designer
-    /// offenen Formulare (#402).</summary>
-    procedure SyncOpenBuffers(ASession: TLspSession);
+    /// <summary>Schickt der laufenden Sitzung den aktuellen Text aller offenen, schon abgeglichenen Dateien und der
+    /// im Designer offenen Formulare (#402); ohne Sitzung nichts.</summary>
+    procedure SyncOpenBuffers;
     /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
     /// übliche Beschriftung).</summary>
     function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;

@@ -20,24 +20,17 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.HiddenPlaces;
 
 type
-  /// <summary>Das Element, an dem ausgeblendet wird.</summary>
-  TAtlasHideTarget = record
-    Element: TAtlasDrawnElement;
-    /// <summary>Vollständiger Pfad der Datei im Editor.</summary>
-    FileName: string;
-    /// <summary>Zeile des Elements, 0-basiert (bei Befunden die erste Zeile).</summary>
-    Line: Integer;
-    /// <summary>Anker für .atlas (TAtlasDrawnElements.Anchor).</summary>
-    Anchor: string;
-    /// <summary>Nur Befunde: Regel des Servers; '' bei Compiler- und Syntaxfehlern.</summary>
-    RuleId: string;
-    /// <summary>Kurzer Text zum Element für das Menü (Beschriftung, Meldung); darf leer sein.</summary>
-    Caption: string;
+  /// <summary>Das Element, an dem ausgeblendet wird (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasHideTarget = Atlas.Plugin.Editor.Contract.TAtlasHideTarget;
+
+  /// <summary>Anlegen und Bereiche eines Ziels; die Felder stehen im Contract.</summary>
+  TAtlasHideTargetHelper = record helper for TAtlasHideTarget
     class function Create(AElement: TAtlasDrawnElement; const AFileName: string; ALine: Integer;
       const AAnchor: string): TAtlasHideTarget; static;
     /// <summary>Befund mit Regel ARuleId ('' = ohne Regel); Anker ist die Codezeile.</summary>
@@ -223,9 +216,9 @@ begin
   end;
 end;
 
-{ TAtlasHideTarget }
+{ TAtlasHideTargetHelper }
 
-class function TAtlasHideTarget.Create(AElement: TAtlasDrawnElement; const AFileName: string; ALine: Integer;
+class function TAtlasHideTargetHelper.Create(AElement: TAtlasDrawnElement; const AFileName: string; ALine: Integer;
   const AAnchor: string): TAtlasHideTarget;
 begin
   Result := Default(TAtlasHideTarget);
@@ -235,14 +228,14 @@ begin
   Result.Anchor := TAtlasDrawnElements.Anchor(AAnchor);
 end;
 
-class function TAtlasHideTarget.Finding(const AFileName: string; ALine: Integer;
+class function TAtlasHideTargetHelper.Finding(const AFileName: string; ALine: Integer;
   const ARuleId, ALineText: string): TAtlasHideTarget;
 begin
   Result := Create(TAtlasDrawnElement.Problems, AFileName, ALine, ALineText);
   Result.RuleId := Trim(ARuleId);
 end;
 
-class function TAtlasHideTarget.ForProblem(const AFileName: string; const AProblem: TAtlasProblem; ALine: Integer;
+class function TAtlasHideTargetHelper.ForProblem(const AFileName: string; const AProblem: TAtlasProblem; ALine: Integer;
   const ALineText: string): TAtlasHideTarget;
 begin
   if not AProblem.IsCompiler and (AProblem.Code <> '') then
@@ -256,12 +249,12 @@ begin
   Result.Caption := AProblem.Caption;
 end;
 
-function TAtlasHideTarget.Offers(AScope: TAtlasHideScope): Boolean;
+function TAtlasHideTargetHelper.Offers(AScope: TAtlasHideScope): Boolean;
 begin
   Result := AScope in TAtlasDrawnElements.Info(Element).Scopes;
 end;
 
-function TAtlasHideTarget.SettingKey: string;
+function TAtlasHideTargetHelper.SettingKey: string;
 begin
   Result := TAtlasDrawnElements.SettingKey(Element);
 end;

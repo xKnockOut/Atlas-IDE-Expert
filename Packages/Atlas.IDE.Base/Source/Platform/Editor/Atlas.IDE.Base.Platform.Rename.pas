@@ -20,7 +20,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Base.Foundation.CodeEdits;
+  Atlas.Plugin.Editor.Contract;
 
 type
   TAtlasIdeRename = class

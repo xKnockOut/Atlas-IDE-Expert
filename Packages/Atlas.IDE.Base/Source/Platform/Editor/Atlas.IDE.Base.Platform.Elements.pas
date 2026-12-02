@@ -40,7 +40,7 @@ uses
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Base.Foundation.EditorElements;
+  Atlas.Plugin.Editor.Contract;
 
 type
   /// <summary>Projektdatei .atlas: Version zählt jeden neu gelesenen Stand, Current liefert ihn.</summary>

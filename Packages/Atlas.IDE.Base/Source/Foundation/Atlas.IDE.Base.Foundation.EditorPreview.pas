@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.Plugin.Editor.Elements;
+  Atlas.Plugin.Editor.Contract;
 
 type
   /// <summary>Eine Vorschau: höchstens ein Text an einer Stelle.</summary>

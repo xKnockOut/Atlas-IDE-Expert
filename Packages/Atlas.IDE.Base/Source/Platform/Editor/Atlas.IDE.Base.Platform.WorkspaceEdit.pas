@@ -47,8 +47,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Core.Undo.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Base.Foundation.CodeEdits;
+  Atlas.Plugin.Editor.Contract;
 
 type
   /// <summary>Sicht des Planers auf Dateien und Projekte der IDE; ATarget liest wie das Änderungsprotokoll.
