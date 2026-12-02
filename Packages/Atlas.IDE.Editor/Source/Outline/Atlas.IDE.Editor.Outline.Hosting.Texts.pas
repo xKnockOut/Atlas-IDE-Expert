@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 // Oberflächentexte des Gliederungsfensters (#537) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Getrennt von Atlas.IDE.Base.Outline.Hosting.Strings, weil das Fenster mit
-// #2929 ins Editor-Modul zieht, die Brotkrumenleiste in Base bleibt (#2935).
+// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Getrennt von Atlas.IDE.Base.Outline.Hosting.Strings,
+// weil das Fenster mit #2929 ins Editor-Modul zieht, die Brotkrumenleiste in Base bleibt (#2935).
 
 interface
 

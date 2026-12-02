@@ -118,7 +118,7 @@ uses
   Atlas.Text.Columns,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Core.EditorSettings,
+  Atlas.IDE.Base.Platform.EditorSettings,
   Atlas.IDE.Base.Core.Elements,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.EditorLines.Tail,

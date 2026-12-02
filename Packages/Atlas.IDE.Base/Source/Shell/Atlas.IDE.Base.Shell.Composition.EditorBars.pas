@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Base.Core.WorkspaceEdit,
   Atlas.IDE.StatusBar.Service,
-  Atlas.IDE.Base.Core.MetricsSource,
+  Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

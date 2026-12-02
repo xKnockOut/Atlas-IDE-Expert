@@ -732,6 +732,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Registry.Tests.pas',
   Atlas.IDE.Base.Core.Modules.FeatureParts.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.FeatureParts.Tests.pas',
   Atlas.IDE.Base.Core.Modules.Contributions.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Contributions.Tests.pas',
+  Atlas.IDE.Base.Core.DebugSource in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.IDE.Base.Core.DebugSource.pas',
+  Atlas.IDE.Base.Core.DebugSource.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.DebugSource.Tests.pas',
   Atlas.IDE.Base.Core.Modules.Watch.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Watch.Tests.pas',
   Atlas.IDE.Base.Core.Modules.Answer.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Answer.Tests.pas',
   Atlas.Plugin.Registration.Tests in 'IDE.Expert\Atlas.Plugin.Registration.Tests.pas',

@@ -82,7 +82,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditSurface	Adapters/Atlas.IDE.Base.Adapt
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.DebugSource	Core/Editor/Atlas.IDE.Base.Core.DebugSource.pas	Ordner `Core/Editor`; Quelle der Debugwerte aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Base.Core.EditorPreview	Core/Editor/Atlas.IDE.Base.Core.EditorPreview.pas	Ordner `Core/Editor`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.EditorSettings	Core/Editor/Atlas.IDE.Base.Core.EditorSettings.pas	Ordner `Core/Editor`; Schalter des Editors aus den wirksamen Einstellungen
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Elements	Core/Editor/Atlas.IDE.Base.Core.Elements.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ExitPointAsk	Core/Editor/Atlas.IDE.Base.Core.ExitPointAsk.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ExitPointPlan	Core/Editor/Atlas.IDE.Base.Core.ExitPointPlan.pas	Ordner `Core/Editor`
@@ -93,7 +92,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.GutterMarkPlan	Core/Editor/Atlas.IDE.Base.Cor
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GutterMarks	Core/Editor/Atlas.IDE.Base.Core.GutterMarks.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.LineChanges	Core/Modules/Atlas.IDE.Base.Core.LineChanges.pas	Zugang zu den Änderungsmarken und der Zeilenhistorie, Null-Objekt (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.MetricsReport	Core/Editor/Atlas.IDE.Base.Core.MetricsReport.pas	Ordner `Core/Editor`; Metrikbericht (#66): Dateiname und Markdown aus der Antwort
-Atlas.IDE.Base	Atlas.IDE.Base.Core.MetricsSource	Core/Editor/Atlas.IDE.Base.Core.MetricsSource.pas	Ordner `Core/Editor`; Abruf der Metriken für Statusleiste und Metrik-Lens (#1756)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHost	Core/Modules/Atlas.IDE.Base.Core.ModuleHost.pas	gemeinsame Beschreibung, Zulassung und Abmeldung der Module, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHosting	Core/Modules/Atlas.IDE.Base.Core.ModuleHosting.pas	Module und ihre Teile in der Feature-Tabelle, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Answer	Core/Modules/Atlas.IDE.Base.Core.Modules.Answer.pas	späte Antwort an ein Modul nur bei offenem Scope (Regel 3), #1455
@@ -169,7 +167,9 @@ Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Plan	Peek/Atlas.IDE.Base.Peek.Hosting
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Strings	Peek/Atlas.IDE.Base.Peek.Hosting.Strings.pas	Ordner `Peek`; Texte von „Definition und Referenzen einblenden“
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.View	Peek/Atlas.IDE.Base.Peek.Hosting.View.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.CodeInsightKeys	Platform/Editor/Atlas.IDE.Base.Platform.CodeInsightKeys.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorSettings	Platform/Editor/Atlas.IDE.Base.Platform.EditorSettings.pas	Ordner `Platform/Editor`; Schalter des Editors aus den wirksamen Einstellungen
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorStrings	Platform/Editor/Atlas.IDE.Base.Platform.EditorStrings.pas	Ordner `Platform/Editor`; Texte der Editor-Dienste von Base, #2929
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.MetricsSource	Platform/Editor/Atlas.IDE.Base.Platform.MetricsSource.pas	Ordner `Platform/Editor`; Abruf der Metriken für Statusleiste und Metrik-Lens (#1756)
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistory	Platform/Editor/Atlas.IDE.Base.Platform.NavHistory.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistoryList	Platform/Editor/Atlas.IDE.Base.Platform.NavHistoryList.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Snippets	Platform/Editor/Atlas.IDE.Base.Platform.Snippets.pas	Ordner `Platform/Editor`; Code-Vorlagen der IDE

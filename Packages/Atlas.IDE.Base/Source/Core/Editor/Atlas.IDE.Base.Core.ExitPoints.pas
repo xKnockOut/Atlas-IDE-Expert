@@ -124,7 +124,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Core.EditorSettings,
+  Atlas.IDE.Base.Platform.EditorSettings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Core.Elements,

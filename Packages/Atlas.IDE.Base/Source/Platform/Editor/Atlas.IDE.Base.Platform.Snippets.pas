@@ -134,8 +134,9 @@ begin
   if Assigned(FLog) then
   begin
     FLog(Format(
-      'Code-Vorlagen: %d eigene, %d fehlerhafte übersprungen; %d aus der IDE, %d übersprungen, ' + // german-ok: Protokoll
-      '%d Skripte entfallen; %d aus der Projektdatei, %d fehlerhafte übersprungen', // german-ok: Protokollzeile
+      'Code-Vorlagen: %d eigene, %d fehlerhafte übersprungen; ' + // german-ok: Protokollzeile
+      '%d aus der IDE, %d übersprungen, %d Skripte entfallen; ' + // german-ok: Protokollzeile
+      '%d aus der Projektdatei, %d fehlerhafte übersprungen', // german-ok: Protokollzeile
       [Integer(Length(mOwn)),
       Integer(Length(mErrors)), mStats.Templates, mStats.Skipped, mStats.Scripts, Integer(Length(mTeam)),
       Integer(Length(mTeamErrors))]));

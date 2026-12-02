@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.MetricsSource,
+  Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Problems.Files,

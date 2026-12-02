@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.MetricsSource;
+﻿unit Atlas.IDE.Base.Platform.MetricsSource;
 
 // Code-Metriken des oberen Editors (#66) für alle Leser: die Atlas-Statusleiste
 // von Base (#1155), die Kennzahlen-Karte der Brotkrumen (#1787) und die Code Lens mit Code-Metriken im Modul Analyse

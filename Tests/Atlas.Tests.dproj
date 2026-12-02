@@ -954,6 +954,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Registry.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.FeatureParts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Contributions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.IDE.Base.Core.DebugSource.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.DebugSource.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Watch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Answer.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Registration.Tests.pas"/>

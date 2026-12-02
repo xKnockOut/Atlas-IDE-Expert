@@ -271,7 +271,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.WorkspacePlan.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TestUnit.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.LensSession.pas"/>
-        <DCCReference Include="Source\Core\Editor\Atlas.IDE.Base.Core.MetricsSource.pas"/>
+        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.MetricsSource.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Lens.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.IDE.Base.Core.ExitPoints.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CaretPopup.pas"/>
@@ -394,7 +394,7 @@
         </DCCReference>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Settings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.RegistryStore.pas"/>
-        <DCCReference Include="Source\Core\Editor\Atlas.IDE.Base.Core.EditorSettings.pas"/>
+        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.StartOptions.pas"/>
         <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.Options.pas"/>

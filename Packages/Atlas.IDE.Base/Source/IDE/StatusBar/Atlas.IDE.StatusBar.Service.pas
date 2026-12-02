@@ -61,7 +61,7 @@ type
     THooks = record
       /// <summary>Atlas-Feld der Statuszeile; nil ohne.</summary>
       Field: TFunc<TAtlasStatusFieldFlow>;
-      /// <summary>Metriken aus atlas.server.metrics (Abruf in Atlas.IDE.Base.Core.MetricsSource, #66).</summary>
+      /// <summary>Metriken aus atlas.server.metrics (Abruf in Atlas.IDE.Base.Platform.MetricsSource, #66).</summary>
       Metrics: TAtlasStatusMetricsFunc;
       /// <summary>Metriken auch ohne Lens holen (True) bzw. nicht mehr (False).</summary>
       WantMetrics: TProc<Boolean>;
