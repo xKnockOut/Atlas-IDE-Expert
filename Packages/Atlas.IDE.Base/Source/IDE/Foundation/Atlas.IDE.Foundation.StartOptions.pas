@@ -23,7 +23,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.Core.StartProfiles.Store;
+  Atlas.Plugin.StartProfiles.Store;
 
 type
   TAtlasIdeStartOptions = class

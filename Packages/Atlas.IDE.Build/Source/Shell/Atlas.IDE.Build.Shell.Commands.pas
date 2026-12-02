@@ -1,0 +1,308 @@
+﻿unit Atlas.IDE.Build.Shell.Commands;
+
+// Was hinter der Modulklasse der Build-Werkzeuge (Atlas.IDE.Build.Adapters.Module) steht: Befehle (Palette),
+// Einträge im Atlas-Menü (Untermenü „Build“ mit „Compiler-Schalter“ und einem Eintrag je Aufgabe), Einstellungen
+// und Thema und für andere Module Startprofile und Projektaufgaben (IAtlasBuildToolsSource). Hooks setzt daraus
+// TAtlasBuildModuleHooks zusammen. Nur im Hauptthread.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Build.Adapters.Module;
+
+type
+  TAtlasBuildShellCommands = class
+  public
+    /// <summary>Was die Modulklasse braucht; AStopStartProfiles hält die Startprofile an (startProfiles.enabled
+    /// aus).</summary>
+    class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Product.Version,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.StartProfiles.Store,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
+  Atlas.IDE.Build.Tasks.Runner,
+  Atlas.IDE.Build.Tasks.Texts,
+  Atlas.IDE.Build.Shell.Tasks,
+  Atlas.IDE.Build.Shell.StartProfiles,
+  Atlas.IDE.Build.Shell.Texts;
+
+const
+  /// <summary>Kennung der Einträge je Aufgabe im Untermenü „Build“.</summary>
+  cTaskEntryPrefix = 'Atlas.Task:';
+
+function CompilerSwitchesVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.BuildCompilerSwitches;
+end;
+
+function StartProfilesVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
+end;
+
+function TasksVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.TasksEnabled and (TAtlasBuildShellTasks.Current <> nil);
+end;
+
+/// <summary>AProc der Projektaufgaben, abgesichert; ohne Läufer nichts.</summary>
+function TasksCommand(const AProc: TProc<TAtlasTaskRunner>): TProc;
+begin
+  Result :=
+    procedure
+    var
+      mTasks: TAtlasTaskRunner;
+    begin
+      mTasks := TAtlasBuildShellTasks.Current;
+      if mTasks <> nil then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Tasks,
+          procedure
+          begin
+            AProc(mTasks);
+          end);
+      end;
+    end;
+end;
+
+function TaskMenuRun(const AName: string): TProc;
+begin
+  Result := TasksCommand(
+    procedure(ATasks: TAtlasTaskRunner)
+    begin
+      ATasks.RunFromMenu(AName);
+    end);
+end;
+
+{ Befehle }
+
+function Command(const AId: string; ACaption: TAtlasBuildTextId; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+begin
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := AId;
+  Result.Caption := TAtlasBuildTexts.Text(ACaption);
+  Result.Run := ARun;
+  Result.Visible := AVisible;
+end;
+
+procedure ChooseTask(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.Choose;
+end;
+
+procedure RunChecks(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.RunChecks;
+end;
+
+procedure RepeatTask(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.RepeatLast;
+end;
+
+procedure CancelTasks(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.CancelAll;
+end;
+
+procedure ToggleTasksOutput(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.ToggleOutput;
+end;
+
+procedure ChooseTaskFindings(ATasks: TAtlasTaskRunner);
+begin
+  ATasks.ChooseFindings;
+end;
+
+procedure ShowStartProfilePicker;
+begin
+  TAtlasBuildShellStartProfiles.Coordinator.ShowPicker;
+end;
+
+function Commands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    // Wirksame Compiler-Schalter (#558); nur sichtbar, solange build.compilerSwitches an ist.
+    Command('Atlas.CompilerSwitches', TAtlasBuildTextId.CompilerSwitchesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasIdeCompilerSwitches.ShowWindow), CompilerSwitchesVisible),
+    // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
+    Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
+    Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
+    Command('Atlas.RepeatTask', TAtlasBuildTextId.TasksRepeatCommand, TasksCommand(RepeatTask), TasksVisible),
+    Command('Atlas.CancelTasks', TAtlasBuildTextId.TasksCancelCommand, TasksCommand(CancelTasks), TasksVisible),
+    Command('Atlas.TasksOutput', TAtlasBuildTextId.TasksOutputCommand, TasksCommand(ToggleTasksOutput),
+      TasksVisible),
+    Command('Atlas.TasksFindings', TAtlasBuildTextId.TasksFindingsCommand, TasksCommand(ChooseTaskFindings),
+      TasksVisible),
+    // Startprofile (#575): Auswahl für das aktive Projekt; sichtbar, solange StartProfiles an ist.
+    Command('Atlas.StartProfile', TAtlasBuildTextId.StartProfilesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, ShowStartProfilePicker), StartProfilesVisible)];
+end;
+
+{ Menü }
+
+/// <summary>Eintrag im Untermenü „Build“ des Atlas-Menüs („-“ = Trennlinie).</summary>
+function MenuEntry(const ACommandId: string): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := ACommandId;
+  Result.Place := TAtlasMenuPlace.AtlasMenu;
+  Result.Section := TAtlasBuildTexts.Text(TAtlasBuildTextId.MenuGroupBuild);
+end;
+
+/// <summary>Fenster unter Ansicht › Atlas.</summary>
+function ViewEntry(const ACommandId: string): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := ACommandId;
+  Result.Place := TAtlasMenuPlace.ViewMenu;
+end;
+
+/// <summary>Eintrag ohne Befehl für eine Projektaufgabe im Untermenü „Build“; ARun nil = ausgegraut.</summary>
+function TaskEntry(const AId, ACaption: string; const ARun: TProc): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(AId);
+  Result.Caption := ACaption;
+  Result.Run := ARun;
+end;
+
+function MenuEntries: TArray<TAtlasMenuEntry>;
+var
+  mItem: TAtlasTaskMenuItem;
+  mItems: TArray<TAtlasTaskMenuItem>;
+  mTasks: TAtlasTaskRunner;
+begin
+  // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
+  Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches')];
+  // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
+  // bei jedem Öffnen.
+  if not TasksVisible then
+  begin
+    Exit;
+  end;
+  Result := Result + [MenuEntry('-')];
+  mItems := nil;
+  mTasks := TAtlasBuildShellTasks.Current;
+  TAtlasGuard.Run(TAtlasFeature.Tasks,
+    procedure
+    begin
+      mItems := mTasks.MenuItems;
+    end);
+  for mItem in mItems do
+  begin
+    Result := Result + [TaskEntry(cTaskEntryPrefix + mItem.Name, mItem.Caption, TaskMenuRun(mItem.Name))];
+  end;
+  if Length(mItems) = 0 then
+  begin
+    Result := Result + [TaskEntry(cTaskEntryPrefix, TAtlasBuildTexts.Text(TAtlasBuildTextId.TasksMenuEmpty), nil)];
+  end;
+end;
+
+{ Einstellungen }
+
+procedure ApplySettings(const AStopStartProfiles: TProc);
+var
+  mTasks: TAtlasTaskRunner;
+begin
+  // tasks.onlyFindings und Tasten der Projektaufgaben (#900).
+  mTasks := TAtlasBuildShellTasks.Current;
+  if mTasks <> nil then
+  begin
+    mTasks.ApplySettings;
+  end;
+  // build.compilerSwitches, build.showSwitchesInStatusBar (#558).
+  TAtlasIdeCompilerSwitches.ApplySettings;
+  // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
+  // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
+  if not TAtlasSettings.Current.StartProfiles then
+  begin
+    AStopStartProfiles();
+  end
+  else
+  begin
+    TAtlasBuildShellStartProfiles.Coordinator.Refresh;
+  end;
+end;
+
+{ Für andere Module (IAtlasBuildToolsSource) }
+
+function StartProfileNames(const AProject: string; out AActive: string): TArray<string>;
+var
+  mEntry: TAtlasStartProfileEntry;
+begin
+  Result := nil;
+  for mEntry in TAtlasBuildShellStartProfiles.Coordinator.Profiles(AProject) do
+  begin
+    Result := Result + [mEntry.Profile.Name];
+  end;
+  AActive := TAtlasBuildShellStartProfiles.Coordinator.ActiveName(AProject);
+end;
+
+function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
+begin
+  Result := TAtlasBuildShellStartProfiles.Coordinator.Run(AProject, AProfile, True, AReason);
+end;
+
+function TaskNames(AProject: string): TArray<string>;
+begin
+  Result := nil;
+  if TasksVisible then
+  begin
+    Result := TAtlasBuildShellTasks.Current.TaskNamesOf(AProject);
+  end;
+end;
+
+function RunTask(const AProject, AName: string; out AReason: string): Boolean;
+begin
+  AReason := '';
+  if not TasksVisible then
+  begin
+    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
+    Exit(False);
+  end;
+  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, AReason);
+end;
+
+function Info: TAtlasModuleInfo;
+begin
+  // Die Compiler-Schalter liefen schon im abgesicherten Start; die übrigen Teile verlangen den normalen Start.
+  Result := TAtlasModuleHost.Info(TAtlasBuildModule.cModuleId, 'Build-Werkzeuge', TAtlasVersion.cVersion,
+    HInstance, TAtlasSafeLevel.Safe, TAtlasBuildModule.cSwitch);
+end;
+
+{ TAtlasBuildShellCommands }
+
+class function TAtlasBuildShellCommands.Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks;
+begin
+  Result := Default(TAtlasBuildModuleHooks);
+  Result.Info := Info;
+  Result.Commands := Commands;
+  Result.MenuEntries := MenuEntries;
+  Result.ApplySettings :=
+    procedure
+    begin
+      ApplySettings(AStopStartProfiles);
+    end;
+  Result.ThemeChanged :=
+    procedure
+    begin
+      TAtlasIdeCompilerSwitches.ThemeChanged;
+    end;
+  Result.StartProfiles := StartProfileNames;
+  Result.RunStartProfile := RunStartProfile;
+  Result.TaskNames := TaskNames;
+  Result.RunTask := RunTask;
+end;
+
+end.
