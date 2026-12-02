@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.Rename,
   Atlas.Core.Commands.ProjectSelection,
-  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Base.Platform.GutterMarks,

@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Base.Shell.Adapters.BaseServices,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;

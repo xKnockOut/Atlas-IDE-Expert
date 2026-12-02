@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Problems.Switches,
+  Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Settings.Access;
 
 class function TAtlasIdeEditorSettings.ProblemMarksOn: Boolean;

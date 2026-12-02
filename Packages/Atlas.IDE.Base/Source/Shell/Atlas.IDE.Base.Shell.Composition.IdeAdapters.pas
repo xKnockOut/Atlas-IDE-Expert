@@ -22,7 +22,7 @@ uses
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
 /// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), dazu die
-/// Adapter der Probleme (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem
+/// Adapter der Probleme (InstallProblemsAdapters, InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem
 /// ersten Lesen der Einstellungen.</summary>
 procedure InstallIdeAdapters;
 /// <summary>Die Verträge von Base für die Editor-Funktionen zurücknehmen (#2929); nach deren Abbau.</summary>
@@ -74,6 +74,7 @@ begin
     end;
   ProvideBaseContracts;
   InstallProblemsAdapters;
+  InstallProblemsHelp;
 end;
 
 procedure RevokeIdeAdapters;
