@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Build.Messages;
+  Atlas.Plugin.Build.Messages;
 
 type
   TAtlasIdeLastBuildMessages = class

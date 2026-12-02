@@ -762,7 +762,7 @@
         <DCCReference Include="Source\Core\Problems\Atlas.Core.Problems.Prompt.pas"/>
         <DCCReference Include="Source\IDE\Compile\Atlas.IDE.Compile.MessageView.pas"/>
         <DCCReference Include="Source\IDE\Compile\Atlas.IDE.Compile.LastMessages.pas"/>
-        <DCCReference Include="Source\Core\Build\Atlas.Core.Build.Messages.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas"/>
         <DCCReference Include="Source\Core\Build\Atlas.Core.Build.CheckOnSave.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas"/>
@@ -777,7 +777,7 @@
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.VcsQueries.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas"/>
-        <DCCReference Include="Source\Core\Versions\Atlas.Core.Versions.Project.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\IDE\Projects\Atlas.IDE.Projects.Summaries.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
