@@ -24,6 +24,11 @@ type
     FStatus: string;
     FExecuted: Integer;
     function NewCoordinator: TAtlasStartProfileCoordinator;
+    /// <summary>Startoptionen und .atlas der Fälschung.</summary>
+    procedure AddAccess(var AHost: TAtlasStartProfileHost);
+    /// <summary>Projekt, Debugger, Start und Auswahl der Fälschung.</summary>
+    procedure AddProjects(var AHost: TAtlasStartProfileHost);
+    procedure AddRun(var AHost: TAtlasStartProfileHost);
     procedure RemoveFolder;
   public
     [Setup]
@@ -100,36 +105,32 @@ begin
   RemoveDir(FFolder);
 end;
 
-function TAtlasStartProfileCoordinatorTests.NewCoordinator: TAtlasStartProfileCoordinator;
-var
-  mHost: TAtlasStartProfileHost;
+procedure TAtlasStartProfileCoordinatorTests.AddAccess(var AHost: TAtlasStartProfileHost);
 begin
-  mHost := Default(TAtlasStartProfileHost);
-  mHost.Access.Folder := FFolder;
-  mHost.Access.TeamOf :=
+  AHost.Access.Folder := FFolder;
+  AHost.Access.TeamOf :=
     function(const AProject: string): TAtlasTeamSettings
     begin
       Result := TAtlasTeamFile.Parse(cTeam, 'C:\Repo\App\.atlas', 'C:\Repo');
     end;
-  mHost.Access.ReadOptions :=
+  AHost.Access.ReadOptions :=
     function(const AProject: string; out AOptions: TAtlasStartOptions): Boolean
     begin
       AOptions := FOptions;
       Result := FOpen;
     end;
-  mHost.Access.WriteOptions :=
+  AHost.Access.WriteOptions :=
     function(const AProject: string; const AOptions: TAtlasStartOptions; out AReason: string): Boolean
     begin
       AReason := '';
       FOptions := AOptions;
       Result := True;
     end;
-  mHost.Say :=
-    procedure(AText: string)
-    begin
-      FSaid := FSaid + [AText];
-    end;
-  mHost.ActiveProject :=
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.AddProjects(var AHost: TAtlasStartProfileHost);
+begin
+  AHost.ActiveProject :=
     function: TAtlasStartProject
     begin
       Result := Default(TAtlasStartProject);
@@ -140,7 +141,7 @@ begin
         Result.Platform := 'Win32';
       end;
     end;
-  mHost.OpenProject :=
+  AHost.OpenProject :=
     function(const AFileName: string; out AOpened: string): Boolean
     begin
       Result := FOpen;
@@ -150,32 +151,41 @@ begin
         AOpened := cProject;
       end;
     end;
-  mHost.TemporaryProject :=
+  AHost.TemporaryProject :=
     function: string
     begin
       Result := '';
     end;
-  mHost.RecoverTemporary :=
+  AHost.RecoverTemporary :=
     procedure(AFileName: string)
     begin
     end;
-  mHost.Debugging :=
+  AHost.MakeActive :=
+    procedure(AFileName: string)
+    begin
+    end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.AddRun(var AHost: TAtlasStartProfileHost);
+begin
+  AHost.Say :=
+    procedure(AText: string)
+    begin
+      FSaid := FSaid + [AText];
+    end;
+  AHost.Debugging :=
     function: Boolean
     begin
       Result := FDebugging;
     end;
-  mHost.MakeActive :=
-    procedure(AFileName: string)
-    begin
-    end;
-  mHost.Execute :=
+  AHost.Execute :=
     function(ADebugger: Boolean; out AReason: string): Boolean
     begin
       AReason := '';
       Inc(FExecuted);
       Result := True;
     end;
-  mHost.ShowPicker :=
+  AHost.ShowPicker :=
     procedure(const ACommands: TArray<TAtlasCommand>; const AOnPick: TProc<string>)
     var
       mCommand: TAtlasCommand;
@@ -185,6 +195,16 @@ begin
         FPicked := FPicked + [mCommand.Id];
       end;
     end;
+end;
+
+function TAtlasStartProfileCoordinatorTests.NewCoordinator: TAtlasStartProfileCoordinator;
+var
+  mHost: TAtlasStartProfileHost;
+begin
+  mHost := Default(TAtlasStartProfileHost);
+  AddAccess(mHost);
+  AddProjects(mHost);
+  AddRun(mHost);
   Result := TAtlasStartProfileCoordinator.Create(mHost);
 end;
 
