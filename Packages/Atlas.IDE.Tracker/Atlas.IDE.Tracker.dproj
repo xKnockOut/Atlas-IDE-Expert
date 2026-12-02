@@ -210,6 +210,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Templates.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TestResults.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.TestResults.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Welcome.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TimeClock.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TimeStore.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TimeLog.pas"/>
@@ -281,14 +282,14 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProvider.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SprintTile.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Sprint.pas"/>
-        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestActions.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestActions.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeTestResults.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TestResultsData.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TestResults.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Tiles.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TimeTracking.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TimeBooking.pas"/>
-        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.WelcomeLink.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeWorkflow.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardPainter.pas"/>

@@ -37,7 +37,7 @@ uses
   Vcl.Menus,
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Vcl.Theme.Canvas,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
@@ -271,7 +271,6 @@ uses
   Atlas.Text.TestResults,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -300,7 +299,7 @@ var
   mHead: string;
   mFinished: TDateTime;
 begin
-  mHead := TAtlasTestResults.ProviderCaption(ARow.Job.Provider);
+  mHead := ARow.ProviderCaption;
   if ARow.Ci.HasBuild then
   begin
     Result := [mHead + ' #' + IntToStr(ARow.Ci.Build.Number), BuildText(ARow.Ci.Build)];
@@ -741,7 +740,7 @@ begin
   if ARow.HasCi then
   begin
     mLines := mLines + [TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeTestsHintJob,
-      [TAtlasTestResults.ProviderCaption(ARow.Job.Provider), ARow.Job.Job])];
+      [ARow.ProviderCaption, ARow.Job.Job])];
     if ARow.Ci.Error <> TAtlasCiFetchError.None then
     begin
       mLines := mLines + [ErrorText(ARow.Ci.Error)];

@@ -101,13 +101,18 @@ type
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
-    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete);
+    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, WelcomeTestsFailed, WelcomeTestsAllPassed,
+    WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted,
+    WelcomeTestsBuildNotBuilt, WelcomeTestsBuildUnknown, WelcomeTestsBrowse);
 
   TAtlasTestResultsMessages = class
   public
     class function Text(AId: TAtlasTestResultsMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string; static;
+    /// <summary>Ergebnis eines Builds für den Hinweis „rot geworden“: „2 fehlgeschlagen“, „alle 57 ok“,
+    /// „instabil“ …</summary>
+    class function BuildText(const ABuild: TAtlasCiBuild): string; static;
   end;
 
   TAtlasTimeMessageId = (TimeStatusPaused, TimeStatusHint, TimeMenuPause, TimeMenuResume, TimeMenuReset,
@@ -164,13 +169,23 @@ type
     class function Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string; static;
   end;
 
+  TAtlasSprintMessageId = (WelcomeSprintTitle);
+
+  TAtlasSprintMessages = class
+  public
+    class function Text(AId: TAtlasSprintMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasSprintMessageId; const AArgs: array of const): string; static;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  System.Math;
 
 const
   cBoardMessages: array[TAtlasLanguage, TAtlasBoardMessageId] of string = (
@@ -520,14 +535,32 @@ const
      'Build-Server: Zugang im Anmeldespeicher von Windows gespeichert.',
      'Build-Server: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Build-Server: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
-     'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).'),
+     'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).',
+     '%d fehlgeschlagen',
+     'alle %d ok',
+     'erfolgreich',
+     'Build fehlgeschlagen',
+     'instabil',
+     'abgebrochen',
+     'nicht gebaut',
+     'Ergebnis unbekannt',
+     'Im Browser'),
     ('Test results',
      'Build server: the active project names no server in its .atlas (section “ci”, “url”).',
      '%s #%d red: %s',
      'Build server: access stored in the Windows Credential Manager.',
      'Build server: access removed from the Windows Credential Manager.',
      'Build server: the Windows Credential Manager did not accept the access.',
-     'Build server: enter user and API token (both empty removes the access).'));
+     'Build server: enter user and API token (both empty removes the access).',
+     '%d failed',
+     'all %d passed',
+     'succeeded',
+     'build failed',
+     'unstable',
+     'aborted',
+     'not built',
+     'result unknown',
+     'In browser'));
 
 { TAtlasTestResultsMessages }
 
@@ -539,6 +572,45 @@ end;
 class function TAtlasTestResultsMessages.Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cTestResultsMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasTestResultsMessages.BuildText(const ABuild: TAtlasCiBuild): string;
+begin
+  if ABuild.TestsKnown and ((ABuild.Failed > 0) or (Length(ABuild.Failures) > 0)) then
+  begin
+    Exit(Fmt(TAtlasTestResultsMessageId.WelcomeTestsFailed, [Max(ABuild.Failed, Integer(Length(ABuild.Failures)))]));
+  end;
+  case ABuild.Outcome of
+    TAtlasCiOutcome.Success:
+      begin
+        if ABuild.TestsKnown and (ABuild.Passed > 0) then
+        begin
+          Result := Fmt(TAtlasTestResultsMessageId.WelcomeTestsAllPassed, [ABuild.Passed]);
+        end
+        else
+        begin
+          Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildSuccess);
+        end;
+      end;
+    TAtlasCiOutcome.Failure:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildFailure);
+      end;
+    TAtlasCiOutcome.Unstable:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildUnstable);
+      end;
+    TAtlasCiOutcome.Aborted:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildAborted);
+      end;
+    TAtlasCiOutcome.NotBuilt:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildNotBuilt);
+      end;
+  else
+    Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildUnknown);
+  end;
 end;
 
 const
@@ -971,6 +1043,23 @@ end;
 class function TAtlasAttachMessages.Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cAttachMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cSprintMessages: array[TAtlasLanguage, TAtlasSprintMessageId] of string = (
+    ('Sprint'),
+    ('Sprint'));
+
+{ TAtlasSprintMessages }
+
+class function TAtlasSprintMessages.Text(AId: TAtlasSprintMessageId): string;
+begin
+  Result := cSprintMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasSprintMessages.Fmt(AId: TAtlasSprintMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cSprintMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

@@ -2,7 +2,8 @@
 
 // Vertrag der Kachel „Testergebnisse“ (#763, #1443): Zeilen, Fehlschläge und
 // Ansicht, die Atlas.IDE.Tracker.Issues.TestResults berechnet, die IDE-Seite liefert
-// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet. Nur Datentypen.
+// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet; dazu die Aktionen
+// der Kachel (IAtlasTestResultsActions, umgesetzt in der Shell).
 
 interface
 
@@ -29,6 +30,8 @@ type
     /// <summary>Für das Projekt ist ein Build-Server eingetragen (und welcomePage.tests.ci an).</summary>
     HasCi: Boolean;
     Job: TAtlasCiJob;
+    /// <summary>Anzeigename des Anbieters von Job („Jenkins“); '' ohne Anbieter.</summary>
+    ProviderCaption: string;
     /// <summary>Stand vom Server, nur wenn er zum Job passt; sonst Empty.</summary>
     Ci: TAtlasProjectCi;
     CiLevel: TAtlasTestLevel;
@@ -67,6 +70,26 @@ type
     Slowest: TArray<TAtlasProjectSlowTest>;
     function Empty: Boolean;
     function SelectedRow(out ARow: TAtlasTestRow): Boolean;
+  end;
+
+  /// <summary>Aktionen der Kachel in der IDE (#763): Projekt und Test öffnen, ausführen und debuggen (über das
+  /// Modul Tests), „Vergleichen“ (#1779), Seite des Builds. Umgesetzt in Atlas.IDE.Tracker.Shell.TestActions.
+  /// Hauptthread.</summary>
+  IAtlasTestResultsActions = interface
+    ['{C41F7A92-3E5D-4B08-9A6C-2D8E1B75F039}']
+    procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+    procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+    procedure Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+    /// <summary>„Vergleichen“ (#1779): Kennt das Modul Tests erwartet und erhalten des Fehlschlags AItem? Nur
+    /// lokale Fehlschläge; False ohne Modul.</summary>
+    function CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
+    /// <summary>Fenster „Erwartet und erhalten“ des Fehlschlags AItem über das Modul Tests.</summary>
+    procedure Compare(const AItem: TAtlasTestFailureItem);
+    procedure OpenProject(const ARow: TAtlasTestRow);
+    /// <summary>Seite des Builds ANumber; nur Web-Adressen aus der eingetragenen Adresse.</summary>
+    procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
+    /// <summary>Job aus der .atlas von AProject ohne Branch (Zugang hinterlegen).</summary>
+    function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
 
 implementation

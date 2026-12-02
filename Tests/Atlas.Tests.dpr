@@ -1894,6 +1894,7 @@ uses
   Atlas.Core.Welcome.Trends.Tests in 'IDE.Expert\Atlas.Core.Welcome.Trends.Tests.pas',
   Atlas.IDE.Tracker.Issues.TestResults in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TestResults.pas',
   Atlas.IDE.Tracker.Issues.Contract.TestResults in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.TestResults.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Welcome in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Welcome.pas',
   Atlas.IDE.Tracker.Issues.TestResults.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.TestResults.Tests.pas',
   Atlas.IDE.Tracker.Issues.MyIssues in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.MyIssues.pas',
   Atlas.IDE.Tracker.Issues.Contract.MyIssues in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.MyIssues.pas',

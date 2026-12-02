@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TestActions;
+﻿unit Atlas.IDE.Tracker.Shell.TestActions;
 
-// Aktionen der Kachel „Testergebnisse“ (#763, eigene Unit des
-// Moduls Tracker): Projekt öffnen (Willkommensseite), Test öffnen (für
+// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
+// IAtlasTestResultsActions in der Shell (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
 // Fehlschläge vom Server über die Testunit im Projekt gesucht),
 // „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
 // Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
@@ -15,13 +15,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.TestResults;
 
 type
   /// <summary>Aktionen der Kachel: Projekt öffnen, Test öffnen, ausführen und debuggen, Seite des Builds.</summary>
-  TAtlasTestResultsActions = class
+  TAtlasTestResultsActions = class(TInterfacedObject, IAtlasTestResultsActions)
   private
     FLink: TAtlasTrackerWelcomeLink;
     FAccess: IAtlasCiAccess;
@@ -41,14 +41,14 @@ type
     procedure Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
     /// <summary>„Vergleichen“ (#1779): Kennt das Modul Tests erwartet und erhalten des Fehlschlags AItem? Nur
     /// lokale Fehlschläge; False ohne Modul.</summary>
-    class function CanCompare(const AItem: TAtlasTestFailureItem): Boolean; static;
+    function CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
     /// <summary>Fenster „Erwartet und erhalten“ des Fehlschlags AItem über das Modul Tests.</summary>
-    class procedure Compare(const AItem: TAtlasTestFailureItem); static;
+    procedure Compare(const AItem: TAtlasTestFailureItem);
     procedure OpenProject(const ARow: TAtlasTestRow);
     /// <summary>Seite des Builds ANumber; nur Web-Adressen aus der eingetragenen Adresse.</summary>
     procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
     /// <summary>Job aus der .atlas von AProject ohne Branch (Zugang hinterlegen).</summary>
-    class function JobOfProject(const AProject: string): TAtlasCiJob; static;
+    function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
 
 
@@ -230,7 +230,7 @@ begin
   end;
 end;
 
-class function TAtlasTestResultsActions.CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
+function TAtlasTestResultsActions.CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
 var
   mValues: IAtlasTestValues;
 begin
@@ -239,7 +239,7 @@ begin
     TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestValues, mValues) and mValues.HasValues(AItem.Test);
 end;
 
-class procedure TAtlasTestResultsActions.Compare(const AItem: TAtlasTestFailureItem);
+procedure TAtlasTestResultsActions.Compare(const AItem: TAtlasTestFailureItem);
 var
   mValues: IAtlasTestValues;
 begin
@@ -271,7 +271,7 @@ begin
   end;
 end;
 
-class function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
+function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
 var
   mTeam: TAtlasTeamSettings;
   mProvider: string;

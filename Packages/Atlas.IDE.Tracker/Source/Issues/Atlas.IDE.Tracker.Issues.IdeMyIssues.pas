@@ -116,7 +116,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
   Atlas.IDE.Tracker.Issues.Hosting.IssueCommands,
@@ -148,7 +148,7 @@ type
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
     /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Dienste, Statuszeile und Takt anmelden; die Hooks (Context.Hooks) vorher setzen.</summary>
     procedure Start; overload;
@@ -226,7 +226,7 @@ end;
 
 { TAtlasIdeIssues }
 
-constructor TAtlasIdeIssues.Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+constructor TAtlasIdeIssues.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
 begin
   inherited Create;
   FContext := TAtlasIdeIssuesContext.Create(AWelcome, AMessage);

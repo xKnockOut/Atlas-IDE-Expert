@@ -19,7 +19,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.CommentAssist,
   Atlas.IDE.Tracker.Issues.TimeTracking,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -178,7 +178,7 @@ type
     /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
     cTargetCacheMs = 5000;
   private
-    FWelcome: TAtlasTrackerWelcomeLink;
+    FWelcome: IAtlasTrackerWelcome;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     // Normierter Pfad → Abschnitt "issues" (nicht bei jedem Zeichnen die Datei lesen).
@@ -194,7 +194,7 @@ type
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer).
     /// AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Inhalt der Kachel geändert: der Willkommensseite melden.</summary>
     procedure Changed;
@@ -224,7 +224,7 @@ type
     function CanEnterCredentials: Boolean;
     function CanAssign: Boolean;
     /// <summary>Gehört dem Aufrufer; Stop setzt nil.</summary>
-    property Welcome: TAtlasTrackerWelcomeLink read FWelcome write FWelcome;
+    property Welcome: IAtlasTrackerWelcome read FWelcome write FWelcome;
     property Started: Boolean read FStarted write FStarted;
     property Hooks: TAtlasIdeIssuesHooks read FHooks write FHooks;
     property Notice: TAtlasIssuesNotice read FNotice write FNotice;
@@ -617,7 +617,7 @@ end;
 
 { TAtlasIdeIssuesContext }
 
-constructor TAtlasIdeIssuesContext.Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+constructor TAtlasIdeIssuesContext.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
 begin
   inherited Create;
   FWelcome := AWelcome;

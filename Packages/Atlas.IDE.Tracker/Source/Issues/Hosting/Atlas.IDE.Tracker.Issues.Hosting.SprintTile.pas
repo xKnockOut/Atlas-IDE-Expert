@@ -25,7 +25,6 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.Vcl.Theme.Canvas,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
   Atlas.IDE.Tracker.Issues.Contract.SprintView;
@@ -93,7 +92,6 @@ type
     class function NumberValue(const ATile: TAtlasSprintTile; AIndex: Integer): string; static;
     /// <summary>Tooltip zum Tag ADay.</summary>
     class function DayHint(const ATile: TAtlasSprintTile; ADay: Integer): string; static;
-    class function ErrorText(AError: TAtlasCiFetchError): string; static;
     property Source: IAtlasSprintSource read FSource write SetSource;
     property Tile: TAtlasSprintTile read FTile;
     property PaintBox: TAtlasStyledCanvas read FBox;
@@ -111,8 +109,7 @@ uses
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Sprint,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 const
   cFullPercent = 100;
@@ -722,7 +719,7 @@ begin
       Result := TAtlasSprintStrings.Text(TAtlasSprintTextId.WelcomeSprintLoading);
     // Noch nie geladen und keine Antwort: der Grund statt „lädt …“.
     TAtlasSprintTileStatus.Failed:
-      Result := ErrorText(ATile.Error);
+      Result := ATile.ErrorText;
   else
     Result := '';
   end;
@@ -810,11 +807,11 @@ begin
   if ATile.Stale and (ATile.Sprint.Fetched > 0) then
   begin
     Result := TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintStale, [FormatDateTime(cStaleFormat,
-      TTimeZone.Local.ToLocalTime(ATile.Sprint.Fetched), FormatSettings), ErrorText(ATile.Error)]);
+      TTimeZone.Local.ToLocalTime(ATile.Sprint.Fetched), FormatSettings), ATile.ErrorText]);
   end
   else if ATile.Stale and not (ATile.Status in [TAtlasSprintTileStatus.Loading, TAtlasSprintTileStatus.Failed]) then
   begin
-    Result := ErrorText(ATile.Error);
+    Result := ATile.ErrorText;
   end;
 end;
 
@@ -1026,20 +1023,6 @@ begin
   begin
     Result := Result + cPartSeparator + TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintDayHintPrevious,
       [NumberText(ATile.Sprint.Previous[ADay])]);
-  end;
-end;
-
-class function TAtlasTrackerSprintView.ErrorText(AError: TAtlasCiFetchError): string;
-begin
-  case AError of
-    TAtlasCiFetchError.Unauthorized:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
-    TAtlasCiFetchError.Timeout:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
-    TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
-  else
-    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
   end;
 end;
 

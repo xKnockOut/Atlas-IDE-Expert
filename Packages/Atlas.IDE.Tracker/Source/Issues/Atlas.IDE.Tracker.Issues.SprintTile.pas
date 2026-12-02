@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.SprintLoad,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.SprintView;
 
 type
@@ -55,7 +55,7 @@ type
     /// <summary>„zuordnen …“ (#1261).</summary>
     Assign: TProc;
     /// <summary>Meldungen an die Willkommensseite (gehört dem Aufrufer); nil ohne.</summary>
-    Welcome: TAtlasTrackerWelcomeLink;
+    Welcome: IAtlasTrackerWelcome;
   end;
 
   TAtlasIdeSprint = class(TInterfacedObject)
@@ -132,13 +132,27 @@ uses
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
-  Atlas.IDE.Tracker.Issues.Hosting.SprintTile,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cStopWaitMs = 1000;
   cLogAborted = 'Sprint: Abfrage mit %s abgebrochen';
   cLogOutcome = 'Sprint: %s, %s';
+
+/// <summary>Grund einer fehlgeschlagenen Abfrage für die Kachel.</summary>
+function ErrorText(AError: TAtlasCiFetchError): string;
+begin
+  case AError of
+    TAtlasCiFetchError.Unauthorized:
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
+    TAtlasCiFetchError.Timeout:
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
+    TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
+  else
+    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
+  end;
+end;
 
 { TAtlasIdeSprint }
 
@@ -173,7 +187,7 @@ begin
   begin
     Exit;
   end;
-  mTitle := TAtlasTrackerSprintView.TitleText;
+  mTitle := TAtlasSprintMessages.Text(TAtlasSprintMessageId.WelcomeSprintTitle);
   // Nur beim ersten Mal, nach einem Sprachwechsel bzw. mit umgeschaltetem welcomePage.sprint.
   if (mTitle <> FTitle) or (FActive <> Active) then
   begin
@@ -477,6 +491,7 @@ begin
   Result.Loading := FLoading;
   Result.Stale := FState.Stale;
   Result.Error := FState.Error;
+  Result.ErrorText := ErrorText(FState.Error);
   if not FState.HasSnapshot then
   begin
     Result.Status := MissingStatus(FState, FLoading);

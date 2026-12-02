@@ -1,20 +1,23 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink;
+﻿unit Atlas.IDE.Tracker.Shell.WelcomeLink;
 
 // Verbindung der Kacheln des Trackers zur Willkommensseite (#1455,
-// Modulregeln 2 und 6) über Atlas.IDE.Base.Foundation.WelcomeTiles: Projekte und gewähltes
+// Modulregeln 2 und 6), Umsetzung von IAtlasTrackerWelcome (#3093) in der Shell,
+// über Atlas.IDE.Base.Foundation.WelcomeTiles: Projekte und gewähltes
 // Projekt (IAtlasWelcomeProjects), geänderte Kacheln (IAtlasWelcomeBoard).
 // Beide fragt die Verbindung bei jedem Gebrauch neu über die Haken der
 // Komposition; fehlt die Willkommensseite, ist die Liste leer, „Öffnen“ geht
 // direkt an die IDE und Meldungen entfallen. Branch und Versionsverwaltung
 // kommen aus den Projekt-Zusammenfassungen von Base, auch ohne
-// Willkommensseite. Alles im Hauptthread.
+// Willkommensseite; dort liest und schreibt die Verbindung auch die
+// Zusammenfassung eines Projekts. Alles im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
-  Atlas.IDE.Base.Foundation.WelcomeTiles;
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.IDE.Base.Foundation.WelcomeTiles,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome;
 
 type
   /// <summary>Wie die Verbindung die Dienste der Willkommensseite findet; jedes Feld darf fehlen.</summary>
@@ -23,7 +26,7 @@ type
     Board: TFunc<IAtlasWelcomeBoard>;
   end;
 
-  TAtlasTrackerWelcomeLink = class
+  TAtlasTrackerWelcomeLink = class(TInterfacedObject, IAtlasTrackerWelcome)
   private
     FLookup: TAtlasTrackerWelcomeLookup;
     function ProjectsService: IAtlasWelcomeProjects;
@@ -39,9 +42,13 @@ type
     /// <summary>AProject öffnen: über die Willkommensseite, ohne sie direkt in der IDE.</summary>
     procedure Open(const AProject: string);
     /// <summary>Stand der Versionsverwaltung von AProject neu abfragen (nach „Beginnen“).</summary>
-    class procedure Refresh(const AProject: string); static;
+    procedure Refresh(const AProject: string);
     /// <summary>Branch und Art der Versionsverwaltung von AProject aus der Zusammenfassung.</summary>
-    class function VcsOf(const AProject: string): TAtlasProjectVcs; static;
+    function VcsOf(const AProject: string): TAtlasProjectVcs;
+    /// <summary>Gespeicherte Zusammenfassung von AProject; False ohne.</summary>
+    function LoadSummary(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean;
+    /// <summary>Zusammenfassung von AProject lesen, mit AChange ändern und speichern.</summary>
+    procedure UpdateSummary(const AProject: string; const AChange: TAtlasTrackerSummaryChange);
     /// <summary>Inhalt der Kachel AId geändert.</summary>
     procedure TileChanged(const AId: string);
     /// <summary>Titel oder Schalter der Kachel AId geändert.</summary>
@@ -58,6 +65,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.Core.Projects.Summary,
   Atlas.IDE.Projects.Summaries;
 
 // Dienste der Willkommensseite aus der Registry.
@@ -184,7 +192,7 @@ begin
   end;
 end;
 
-class procedure TAtlasTrackerWelcomeLink.Refresh(const AProject: string);
+procedure TAtlasTrackerWelcomeLink.Refresh(const AProject: string);
 var
   mSummaries: TAtlasIdeProjectSummaries;
 begin
@@ -195,7 +203,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerWelcomeLink.VcsOf(const AProject: string): TAtlasProjectVcs;
+function TAtlasTrackerWelcomeLink.VcsOf(const AProject: string): TAtlasProjectVcs;
 var
   mSummaries: TAtlasIdeProjectSummaries;
 begin
@@ -205,6 +213,24 @@ begin
   begin
     Result := mSummaries.VcsOf(AProject);
   end;
+end;
+
+function TAtlasTrackerWelcomeLink.LoadSummary(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean;
+begin
+  Result := TAtlasProjectSummaries.Load(TAtlasIdeProjectSummaries.Folder, AProject, ASummary);
+end;
+
+procedure TAtlasTrackerWelcomeLink.UpdateSummary(const AProject: string; const AChange: TAtlasTrackerSummaryChange);
+var
+  mChange: TAtlasTrackerSummaryChange;
+begin
+  mChange := AChange;
+  // Eigene Methodenreferenz: Delphi 12 nimmt TAtlasTrackerSummaryChange nicht als TAtlasProjectSummaryChange.
+  TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, AProject,
+    procedure(var ASummary: TAtlasProjectSummary)
+    begin
+      mChange(ASummary);
+    end);
 end;
 
 procedure TAtlasTrackerWelcomeLink.TileChanged(const AId: string);

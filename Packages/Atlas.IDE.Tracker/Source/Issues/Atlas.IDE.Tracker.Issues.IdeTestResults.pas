@@ -24,9 +24,10 @@
 // - Rot geworden (neuer Build rot, voriger nicht): Hinweis in der
 //   Benachrichtigungszentrale (#601, Quelle buildServer) mit „Im Browser“,
 //   abschaltbar mit welcomePage.tests.ci.notify.
-// - Aktionen (Atlas.IDE.Tracker.Issues.Hosting.TestActions): Projekt und Test öffnen,
+// - Aktionen (IAtlasTestResultsActions aus der Shell): Projekt und Test öffnen,
 //   „Fehlgeschlagene erneut ausführen“, „Im Debugger“, „Vergleichen“ (#1779)
-//   und „Im Browser“.
+//   und „Im Browser“. Willkommensseite und Zusammenfassungen kommen über
+//   IAtlasTrackerWelcome, die .atlas über TAtlasTestResultsServices.TeamOf.
 // - Geänderte Zusammenfassungen (Testlauf, Branch) meldet Base über
 //   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Adapters.TestResults);
 //   die Kachel liest dann neu.
@@ -41,8 +42,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Tracker.Issues.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.TestActions,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
@@ -50,6 +50,20 @@ uses
 
 type
   TAtlasIdeTestResults = class;
+
+  /// <summary>Was die Kachel von außen braucht; die Shell füllt es.</summary>
+  TAtlasTestResultsServices = record
+    /// <summary>Projekte und Kacheln der Willkommensseite, Zusammenfassungen.</summary>
+    Welcome: IAtlasTrackerWelcome;
+    /// <summary>Anbieter, Transport und Zugang des Build-Servers; nil ohne.</summary>
+    Access: IAtlasCiAccess;
+    /// <summary>Aktionen der Kachel in der IDE.</summary>
+    Actions: IAtlasTestResultsActions;
+    /// <summary>Stand der .atlas eines Projekts.</summary>
+    TeamOf: TAtlasTestResultsTeamLookup;
+    /// <summary>Zeile in die Meldungsansicht.</summary>
+    Message: TProc<string>;
+  end;
 
   /// <summary>Abfrage beim Build-Server im Hintergrund; Keep hält die Quelle, bis die Ergebnisse im Hauptthread
   /// angekommen sind.</summary>
@@ -76,11 +90,11 @@ type
     /// </summary>
     cOrder = 23;
   private
-    FLink: TAtlasTrackerWelcomeLink;
+    FLink: IAtlasTrackerWelcome;
     FAccess: IAtlasCiAccess;
     FMessage: TAtlasMessageSink;
     FData: TAtlasTestResultsData;
-    FActions: TAtlasTestResultsActions;
+    FActions: IAtlasTestResultsActions;
     FStarted: Boolean;
     FActive: Boolean;
     FWorker: TAtlasWorkerSlot;
@@ -92,9 +106,7 @@ type
     procedure TurnedRed(const AProject: string; const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild);
     procedure Guarded(const AProc: TProc);
   public
-    /// <summary>ALink: Projekte und Kacheln der Willkommensseite (gehört dem Aufrufer). AAccess: Anbieter,
-    /// Transport und Zugang des Build-Servers. AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess; const AMessage: TProc<string>);
+    constructor Create(const AServices: TAtlasTestResultsServices);
     destructor Destroy; override;
     procedure Start;
     /// <summary>Alles lösen und auf die Abfrage warten (beim Entladen); danach wirkungslos.</summary>
@@ -143,15 +155,14 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Tracker.Issues.Hosting.TestResults,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
+  /// <summary>Zwischen Ergebnis und Branch im Hinweis „rot geworden“.</summary>
+  cSeparator = ' · ';
   cLogFetched = 'Testergebnisse: %s-Build %s, Tests %d/%d/%d';
   cLogNotFetched = 'Testergebnisse: %s nicht abgefragt (%s)';
   cLogAborted = 'Testergebnisse: Abfrage beim Build-Server mit %s abgebrochen';
@@ -239,15 +250,14 @@ end;
 
 { TAtlasIdeTestResults }
 
-constructor TAtlasIdeTestResults.Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess;
-  const AMessage: TProc<string>);
+constructor TAtlasIdeTestResults.Create(const AServices: TAtlasTestResultsServices);
 begin
   inherited Create;
-  FLink := ALink;
-  FAccess := AAccess;
-  FMessage := TAtlasMessageSink.Create(AMessage);
-  FData := TAtlasTestResultsData.Create(ALink);
-  FActions := TAtlasTestResultsActions.Create(ALink, AAccess, AMessage);
+  FLink := AServices.Welcome;
+  FAccess := AServices.Access;
+  FActions := AServices.Actions;
+  FMessage := TAtlasMessageSink.Create(AServices.Message);
+  FData := TAtlasTestResultsData.Create(AServices.Welcome, AServices.TeamOf);
   FWorker := TAtlasWorkerSlot.Create(HInstance);
 end;
 
@@ -255,7 +265,6 @@ destructor TAtlasIdeTestResults.Destroy;
 begin
   Stop;
   FWorker.Free;
-  FActions.Free;
   FData.Free;
   inherited;
 end;
@@ -346,8 +355,8 @@ begin
   // Die Abfrage bricht beim Abbruchsignal ab (Transport); kurz warten, dann sich selbst überlassen.
   FWorker.Stop(TAtlasShutdown.cStopMs);
   FLink := nil;
-  FActions.Release;
-  FData.Link := nil;
+  FActions := nil;
+  FData.Release;
 end;
 
 procedure TAtlasIdeTestResults.Refresh;
@@ -396,7 +405,11 @@ begin
   mRed := False;
   for mProject in AFetch.Projects do
   begin
-    TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, mProject,
+    if FLink = nil then
+    begin
+      Break;
+    end;
+    FLink.UpdateSummary(mProject,
       procedure(var ASummary: TAtlasProjectSummary)
       begin
         mRed := mRed or ASucceeded and TAtlasTestResults.TurnedRed(ASummary.Ci, mJob, mBuild);
@@ -433,7 +446,10 @@ begin
   end
   else
   begin
-    EnterCredentials(TAtlasTestResultsActions.JobOfProject(mProject));
+    if FActions <> nil then
+    begin
+      EnterCredentials(FActions.JobOfProject(mProject));
+    end;
   end;
 end;
 
@@ -468,13 +484,13 @@ begin
 end;
 
 /// <summary>„Im Browser“ des Hinweises; eigene Routine, damit die Methodenreferenz nur ihre Werte hält.</summary>
-function BrowseAction(const AKeep: IInterface; AActions: TAtlasTestResultsActions;
+function BrowseAction(const AKeep: IInterface; const AActions: IAtlasTestResultsActions;
   const AJob: TAtlasCiJob; ANumber: Integer): TProc;
 begin
   Result :=
     procedure
     begin
-      if AKeep <> nil then
+      if (AKeep <> nil) and (AActions <> nil) then
       begin
         AActions.OpenBuildPage(AJob, ANumber);
       end;
@@ -493,14 +509,14 @@ begin
   end;
   mTitle := TAtlasTestResultsMessages.Fmt(TAtlasTestResultsMessageId.NotificationsBuildServerRed,
     [TAtlasTestResults.ProviderCaption(AJob.Provider), ABuild.Number, ChangeFileExt(ExtractFileName(AProject), '')]);
-  mText := TAtlasTrackerTestResultsText.BuildText(ABuild);
+  mText := TAtlasTestResultsMessages.BuildText(ABuild);
   if AJob.JobBranch <> '' then
   begin
-    mText := mText + TAtlasTrackerTestResultsText.cSeparator + AJob.JobBranch;
+    mText := mText + cSeparator + AJob.JobBranch;
   end;
   mMode := TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cBuildServer,
     TAtlasNotificationSeverity.Error, mTitle, mText,
-    [TAtlasNotificationCenter.Action(TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsBrowse),
+    [TAtlasNotificationCenter.Action(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.WelcomeTestsBrowse),
     BrowseAction(Self, FActions, AJob, ABuild.Number))]);
   // „Einblenden“ (oder Zentrale aus): auch eine Zeile in der Meldungsansicht.
   if mMode = TAtlasNotificationMode.Show then
@@ -579,7 +595,7 @@ end;
 
 function TAtlasIdeTestResults.CanCompare(const AFailure: TAtlasTestFailureItem): Boolean;
 begin
-  Result := TAtlasTestResultsActions.CanCompare(AFailure);
+  Result := (FActions <> nil) and FActions.CanCompare(AFailure);
 end;
 
 procedure TAtlasIdeTestResults.Compare(const AFailure: TAtlasTestFailureItem);
@@ -590,7 +606,7 @@ begin
   Guarded(
     procedure
     begin
-      TAtlasTestResultsActions.Compare(mItem);
+      FActions.Compare(mItem);
     end);
 end;
 
