@@ -265,6 +265,7 @@ Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`
+Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorPreview	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorPreview.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
@@ -349,7 +350,6 @@ Atlas.IDE.Base	Atlas.IDE.Files.Reloader	IDE/Files/Atlas.IDE.Files.Reloader.pas	O
 Atlas.IDE.Base	Atlas.IDE.Forms.Designer	IDE/Forms/Atlas.IDE.Forms.Designer.pas	Ordner `IDE/Forms`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.ActiveEditor	IDE/Foundation/Atlas.IDE.Foundation.Adapters.ActiveEditor.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.EditorFiles	IDE/Foundation/Atlas.IDE.Foundation.Adapters.EditorFiles.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.EditorPreview	IDE/Foundation/Atlas.IDE.Foundation.Adapters.EditorPreview.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.RegistryStore	IDE/Foundation/Atlas.IDE.Foundation.Adapters.RegistryStore.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.EditorPreview	IDE/Foundation/Atlas.IDE.Foundation.EditorPreview.pas	Ordner `IDE/Foundation`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
 Atlas.IDE.Base	Atlas.IDE.Foundation.EditorSettings	IDE/Foundation/Atlas.IDE.Foundation.EditorSettings.pas	Ordner `IDE/Foundation`; Schalter des Editors aus den wirksamen Einstellungen

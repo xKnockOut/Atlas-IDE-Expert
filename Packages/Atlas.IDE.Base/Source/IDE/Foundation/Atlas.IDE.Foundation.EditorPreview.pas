@@ -8,7 +8,7 @@
 // des Texts wird nur die betroffene Zeile neu gezeichnet. Die gezeichnete
 // Vorschau meldet sich bei TAtlasIdeElements (#628, nur „überall
 // ausblenden“: Einstellung Preview). Features erreichen sie nur über den Vertrag
-// Atlas.IDE.Base.Foundation.EditorPreview (Atlas.IDE.Foundation.Adapters.EditorPreview).
+// Atlas.IDE.Base.Foundation.EditorPreview (Atlas.IDE.CodeInsight.Adapters.EditorPreview).
 
 interface
 

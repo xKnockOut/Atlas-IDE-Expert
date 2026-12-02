@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Foundation.Adapters.EditorPreview;
+﻿unit Atlas.IDE.CodeInsight.Adapters.EditorPreview;
 
 // Vorschautext im Editor (Atlas.IDE.Foundation.EditorPreview) als Vertrag für die Features
 // (Atlas.IDE.Base.Foundation.EditorPreview): jede Vorschau besitzt ihren Zeichner und gibt ihn mit der letzten

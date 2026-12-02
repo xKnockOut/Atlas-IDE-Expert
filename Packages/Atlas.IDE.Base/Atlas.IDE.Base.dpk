@@ -206,7 +206,7 @@ contains
   Atlas.ToolsApi.Editor.Snapshot in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas',
   Atlas.IDE.CodeInsight.Adapters.EditorElements in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorElements.pas',
   Atlas.IDE.Foundation.Adapters.EditorFiles in 'Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorFiles.pas',
-  Atlas.IDE.Foundation.Adapters.EditorPreview in 'Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.EditorPreview.pas',
+  Atlas.IDE.CodeInsight.Adapters.EditorPreview in 'Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.EditorPreview.pas',
   Atlas.IDE.Foundation.Adapters.ActiveEditor in 'Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.ActiveEditor.pas',
   Atlas.ToolsApi.Editor.Navigation in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Navigation.pas',
   Atlas.IDE.EditorServices.WorkspaceEdit in 'Source\IDE\EditorServices\Atlas.IDE.EditorServices.WorkspaceEdit.pas',

@@ -6,7 +6,7 @@
 // (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasProblemsCommands) samt den Befunden der Dateien
 // (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
 // (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
-// (IAtlasDebugValueLookup).
+// (IAtlasDebugValueLookup), dazu den Vorschautext im Editor (IAtlasEditorPreviews).
 // Atlas.IDE.CodeInsight.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
@@ -34,6 +34,8 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
+  Atlas.IDE.Base.Foundation.EditorPreview,
+  Atlas.IDE.CodeInsight.Adapters.EditorPreview,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StructureSwitch,
@@ -46,6 +48,8 @@ var
   GEditorElements: IAtlasRegistration;
   /// <summary>Anmeldung von IAtlasCodeEdits bis RevokeBaseContracts.</summary>
   GCodeEdits: IAtlasRegistration;
+  /// <summary>Anmeldung von IAtlasEditorPreviews bis RevokeBaseContracts.</summary>
+  GEditorPreviews: IAtlasRegistration;
   /// <summary>Anmeldungen der Befehle (Rückgängig, Ergebnisfenster, Prüfung) bis RevokeBaseContracts.</summary>
   GCommands: TArray<IAtlasRegistration>;
 
@@ -138,6 +142,11 @@ begin
   begin
     GCodeEdits := AtlasModuleRegistry.Provide(IAtlasCodeEdits, TAtlasIdeCodeEdits.Create as IAtlasCodeEdits);
   end;
+  if GEditorPreviews = nil then
+  begin
+    GEditorPreviews := AtlasModuleRegistry.Provide(IAtlasEditorPreviews,
+      TAtlasEditorPreviews.Create as IAtlasEditorPreviews);
+  end;
   if GCommands = nil then
   begin
     GCommands := [
@@ -166,6 +175,11 @@ begin
     GCommands[mIndex].Revoke;
   end;
   GCommands := nil;
+  if GEditorPreviews <> nil then
+  begin
+    GEditorPreviews.Revoke;
+    GEditorPreviews := nil;
+  end;
   if GCodeEdits <> nil then
   begin
     GCodeEdits.Revoke;
