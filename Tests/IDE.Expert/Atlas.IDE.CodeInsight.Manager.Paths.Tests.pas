@@ -3,6 +3,7 @@
 // Server ohne eingestellten Pfad (#3164): Im Release-Ordner gilt der Server in
 // <Ziel>, den das Update ersetzt, vor einer Kopie neben der BPL; im
 // Ausgabeordner des Repos zuerst dieselbe Konfiguration wie die BPL.
+// Zeilen des Diagnoselogs ohne Pfade und ohne Namen von Projektdateien.
 
 interface
 
@@ -21,6 +22,9 @@ type
     procedure OutputFolderUsesSameConfiguration;
     [Test]
     procedure OutputFolderFallsBackToDebug;
+    /// <summary>Namen von Units und Projekten fallen weg, die Endung bleibt; Atlas-Units und Module bleiben.</summary>
+    [Test]
+    procedure WithoutPathsHidesProjectFileNames;
   end;
 
 implementation
@@ -101,6 +105,17 @@ begin
   Assert.AreEqual('C:\Repo\Output\Win64\Release\Bin\AtlasServer.exe',
     TAtlasCodeInsightPaths.DefaultServerPathIn('C:\Repo\Output\Win32\Release\Bpl\', Existing(nil)),
     'Nichts vorhanden: Pfad in derselben Konfiguration');
+end;
+
+procedure TAtlasCodeInsightPathsTests.WithoutPathsHidesProjectFileNames;
+begin
+  Assert.AreEqual('Meldungsfenster: <datei>.pas Zeile 3',
+    TAtlasCodeInsightPaths.WithoutPaths('Meldungsfenster: Wartung232.FormGross.pas Zeile 3'));
+  Assert.AreEqual('<datei>.dproj, <datei>.dfm und <datei>.groupproj',
+    TAtlasCodeInsightPaths.WithoutPaths('Wartung232.dproj, Größe.dfm und Alle.groupproj'));
+  Assert.AreEqual('<pfad>', TAtlasCodeInsightPaths.WithoutPaths('C:\Projekte\Wartung\Unit1.pas'));
+  Assert.AreEqual('Atlas.IDE.Base.Watchdog.pas Atlas.IDE.Base370.bpl+1A2B coreide370.bpl+FF',
+    TAtlasCodeInsightPaths.WithoutPaths('Atlas.IDE.Base.Watchdog.pas Atlas.IDE.Base370.bpl+1A2B coreide370.bpl+FF'));
 end;
 
 initialization

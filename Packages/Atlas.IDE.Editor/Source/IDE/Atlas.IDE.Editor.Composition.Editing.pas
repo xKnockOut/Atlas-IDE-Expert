@@ -121,11 +121,12 @@ begin
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, TypingBusy);
   // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
-  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible);
+  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible,
+    PatternPreview);
   // Gelernte Vorschläge (#1890): nach dem Muster, nur wenn es nichts vorschlägt; nie neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider);
-  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus);
+  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus, PatternPreview);
 end;
 
 /// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
