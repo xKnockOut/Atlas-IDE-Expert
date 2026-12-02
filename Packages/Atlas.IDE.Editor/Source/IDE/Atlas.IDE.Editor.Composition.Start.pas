@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Editor.Composition.EditorDrawing,
   Atlas.IDE.Editor.Composition.EditorPalette,
   Atlas.IDE.Editor.Composition.EditorTools,
-  Atlas.IDE.Editor.Composition.Sources;
+  Atlas.IDE.Editor.Composition.Sources,
+  Atlas.IDE.Editor.Composition.Refactoring;
 
 var
   GFeatureSource: IAtlasRegistration;
@@ -130,6 +131,7 @@ begin
   begin
     TAtlasCodeEdits.Use(mItem as IAtlasCodeEdits);
   end;
+  StartRefactoringServices;
   UseWorkbench;
   InstallEditorAdapters;
   if GFeatureSource = nil then
@@ -179,6 +181,7 @@ begin
   TAtlasProblemsCommands.Use(nil);
   TAtlasResultsCommands.Use(nil);
   TAtlasUndoCommands.Use(nil);
+  StopRefactoringServices;
   TAtlasCodeEdits.Use(nil);
   TAtlasEditorElements.Use(nil);
 end;

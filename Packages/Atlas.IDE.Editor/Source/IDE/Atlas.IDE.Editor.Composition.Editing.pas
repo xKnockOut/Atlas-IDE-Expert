@@ -60,7 +60,7 @@ uses
   Atlas.IDE.Editor.Unwrap.Providers.Answer,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
   Atlas.IDE.Editor.ExpressionType.Providers.Answer,
-  Atlas.IDE.Editor.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.LineMove.Contract,

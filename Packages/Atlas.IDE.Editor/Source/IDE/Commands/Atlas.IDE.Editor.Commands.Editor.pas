@@ -103,7 +103,7 @@ uses
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.Unwrap.Contract,
-  Atlas.IDE.Editor.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.EditorMenu;
 

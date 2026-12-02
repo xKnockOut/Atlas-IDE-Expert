@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.NewLine,
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
-  Atlas.IDE.Editor.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,

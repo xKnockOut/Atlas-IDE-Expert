@@ -45,7 +45,7 @@ type
     [Test]
     procedure ReportsConflicts;
     [Test]
-    procedure KnowsReservedWords;
+    procedure KnowsNames;
   end;
 
 implementation
@@ -325,13 +325,8 @@ begin
   mConflicts := nil;
 end;
 
-procedure TAtlasLinkedEditingTests.KnowsReservedWords;
+procedure TAtlasLinkedEditingTests.KnowsNames;
 begin
-  Assert.IsTrue(TAtlasLinkedEditing.IsReserved('begin'));
-  Assert.IsTrue(TAtlasLinkedEditing.IsReserved('RESOURCESTRING'));
-  Assert.IsTrue(TAtlasLinkedEditing.IsReserved('out'));
-  Assert.IsFalse(TAtlasLinkedEditing.IsReserved('Result'));
-  Assert.IsFalse(TAtlasLinkedEditing.IsReserved('Zeilen'));
   Assert.IsTrue(TAtlasLinkedEditing.IsName(''));
   Assert.IsTrue(TAtlasLinkedEditing.IsName('_a1'));
   Assert.IsFalse(TAtlasLinkedEditing.IsName('1a'));

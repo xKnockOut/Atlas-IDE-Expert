@@ -38,8 +38,6 @@ type
     class function Matches(const ALines: TArray<string>; const ARanges: TAtlasLinkedRanges): Boolean; static;
     /// <summary>'' oder ein Bezeichner (erstes Zeichen keine Ziffer).</summary>
     class function IsName(const AName: string): Boolean; static;
-    /// <summary>Reserviertes Wort von Delphi (ohne Rücksicht auf Groß-/Kleinschreibung).</summary>
-    class function IsReserved(const AName: string): Boolean; static;
     /// <summary>Taste AKind an AOffset (0 = vor dem ersten Zeichen) im Namen AName; AInsert ist der getippte
     /// Text. False, wenn die Taste den Namen verließe oder kein Bezeichner entstünde.</summary>
     class function Key(const AName: string; AOffset: Integer; AKind: TAtlasLinkedKey; const AInsert: string;
@@ -65,19 +63,11 @@ type
 implementation
 
 uses
-  System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Chars,
-  Atlas.Text.Lines;
-
-const
-  cReserved: array[0..64] of string = ('and', 'array', 'as', 'asm', 'begin', 'case', 'class', 'const', 'constructor',
-    'destructor', 'dispinterface', 'div', 'do', 'downto', 'else', 'end', 'except', 'exports', 'file', 'finalization',
-    'finally', 'for', 'function', 'goto', 'if', 'implementation', 'in', 'inherited', 'initialization', 'inline',
-    'interface', 'is', 'label', 'library', 'mod', 'nil', 'not', 'object', 'of', 'or', 'packed', 'procedure', 'program',
-    'property', 'raise', 'record', 'repeat', 'resourcestring', 'set', 'shl', 'shr', 'string', 'then', 'threadvar',
-    'to', 'try', 'type', 'unit', 'until', 'uses', 'var', 'while', 'with', 'xor', 'out');
+  Atlas.Text.Lines,
+  Atlas.Text.Names;
 
 { TAtlasLinkedEditing }
 
@@ -224,11 +214,6 @@ begin
       Exit(False);
     end;
   end;
-end;
-
-class function TAtlasLinkedEditing.IsReserved(const AName: string): Boolean;
-begin
-  Result := IndexText(AName, cReserved) >= 0;
 end;
 
 class function TAtlasLinkedEditing.Key(const AName: string; AOffset: Integer; AKind: TAtlasLinkedKey;
@@ -395,7 +380,7 @@ begin
   begin
     Exit;
   end;
-  if IsReserved(AName) then
+  if TTextNames.IsReservedWord(AName) then
   begin
     Exit(TAtlasLinkedProblem.Reserved);
   end;
