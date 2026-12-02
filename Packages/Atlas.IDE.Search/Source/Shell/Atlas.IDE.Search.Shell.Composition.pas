@@ -41,7 +41,6 @@ uses
   Atlas.IDE.Search.Query.Contract,
   Atlas.IDE.Search.Query.Model,
   Atlas.IDE.Settings.Project,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions,

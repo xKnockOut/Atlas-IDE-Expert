@@ -2,8 +2,8 @@
 
 // Modulklasse der Suche (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
 // (Atlas.IDE.Search.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle und Menüeinträge von
-// Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene Einstellungen,
-// das Thema und die übernommene IDE-Aktion von Strg+F12.
+// Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene
+// Einstellungen, das Thema und die übernommene IDE-Aktion von Strg+F12.
 // Was die Beiträge tun, reicht die Shell (Atlas.IDE.Search.Shell.Composition) als Methodenreferenzen im Konstruktor
 // (TAtlasSearchModuleParts); die Modulklasse kennt keine Unit der Features.
 

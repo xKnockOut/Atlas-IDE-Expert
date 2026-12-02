@@ -39,9 +39,6 @@ type
 implementation
 
 uses
-;
-
-uses
   System.StrUtils,
   Atlas.Text.Chars,
   Atlas.Text.Lines,

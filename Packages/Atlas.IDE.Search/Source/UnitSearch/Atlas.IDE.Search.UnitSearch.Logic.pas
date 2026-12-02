@@ -346,51 +346,51 @@ begin
   Result := TAtlasPreviewSections.IsOpen(AState);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.UseUnitArguments(const AUri: string): string;
+function TAtlasUseUnitLogic.UseUnitArguments(const AUri: string): string;
 begin
   Result := TAtlasUseUnit.Arguments(AUri);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.ParseUseUnit(const AJson: string; out AInfo: TAtlasUseUnitInfo): Boolean;
+function TAtlasUseUnitLogic.ParseUseUnit(const AJson: string; out AInfo: TAtlasUseUnitInfo): Boolean;
 begin
   Result := TAtlasUseUnit.Parse(AJson, AInfo);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.UseUnitMarks(const AInfo: TAtlasUseUnitInfo;
+function TAtlasUseUnitLogic.UseUnitMarks(const AInfo: TAtlasUseUnitInfo;
   const AEntries: TAtlasUnitEntries): TArray<TAtlasUseUnitMark>;
 begin
   Result := TAtlasUseUnit.Marks(AInfo, AEntries);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.CycleState(const ACycle: TAtlasUseUnitCycle;
+function TAtlasUseUnitLogic.CycleState(const ACycle: TAtlasUseUnitCycle;
   ASection: TAtlasUseUnitSection): TAtlasUseUnitCycleState;
 begin
   Result := TAtlasUseUnit.CycleState(ACycle, ASection);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.CyclePath(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+function TAtlasUseUnitLogic.CyclePath(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
 begin
   Result := TAtlasUseUnit.CyclePath(ACycle, ASection);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.CycleVia(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+function TAtlasUseUnitLogic.CycleVia(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
 begin
   Result := TAtlasUseUnit.CycleVia(ACycle, ASection);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.Addable(const AInfo: TAtlasUseUnitInfo;
+function TAtlasUseUnitLogic.Addable(const AInfo: TAtlasUseUnitInfo;
   const AEntries: TArray<TAtlasUnitEntry>): TArray<TAtlasUnitEntry>;
 begin
   Result := TAtlasUseUnit.Addable(AInfo, AEntries);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.UseUnitAddUsesArguments(const AUri: string; const ANames: TArray<string>;
+function TAtlasUseUnitLogic.UseUnitAddUsesArguments(const AUri: string; const ANames: TArray<string>;
   ASection: TAtlasUseUnitSection): string;
 begin
   Result := TAtlasUseUnit.AddUsesArguments(AUri, ANames, ASection);
 end;
 
-function TAtlasUseUnitLogic.UseUnit.SectionText(ASection: TAtlasUseUnitSection): string;
+function TAtlasUseUnitLogic.SectionText(ASection: TAtlasUseUnitSection): string;
 begin
   Result := TAtlasUseUnit.SectionText(ASection);
 end;
