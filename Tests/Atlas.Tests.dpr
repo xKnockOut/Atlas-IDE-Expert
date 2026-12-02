@@ -1458,6 +1458,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Workflow.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas',
   Atlas.IDE.Base.Foundation.DebugReport in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas',
+  Atlas.IDE.Base.Foundation.IssueWork in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas',
   Atlas.ToolsApi.Theme.Style in '..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas',
   Atlas.IDE.Tracker.Issues.CommentKeyPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentKeyPlan.pas',
   Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests.pas',

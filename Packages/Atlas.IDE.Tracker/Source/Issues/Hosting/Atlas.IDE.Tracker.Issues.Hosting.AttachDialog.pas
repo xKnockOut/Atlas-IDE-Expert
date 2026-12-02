@@ -120,7 +120,7 @@ type
   TAtlasAttachDialogs = class(TInterfacedObject, IAtlasAttachDialogs)
   private
     FReport: TFunc<IAtlasDebugReportSource>;
-    function Report: IAtlasDebugReportSource;
+    function DebugReport: IAtlasDebugReportSource;
   public
     /// <summary>AReport liefert den Bericht des Debuggers (#1455) oder nil, solange kein Modul eine Debug-Sitzung
     /// kennt.</summary>
@@ -529,7 +529,7 @@ begin
   FReport := AReport;
 end;
 
-function TAtlasAttachDialogs.Report: IAtlasDebugReportSource;
+function TAtlasAttachDialogs.DebugReport: IAtlasDebugReportSource;
 begin
   Result := nil;
   if Assigned(FReport) then
@@ -540,7 +540,7 @@ end;
 
 function TAtlasAttachDialogs.LaunchProject: string;
 begin
-  Result := TAtlasIdeAttachSources.LaunchProject(Report);
+  Result := TAtlasIdeAttachSources.LaunchProject(DebugReport);
 end;
 
 /// <summary>Eingaben des Dialogs aus AAsk und den Quellen der IDE: Prozess, Debug-Notiz, Exceptions und Bild des
@@ -580,7 +580,7 @@ var
   mDialog: TAtlasAttachDialog;
 begin
   AAnswer := Default(TAtlasAttachAnswer);
-  mInput := DialogInput(AAsk, Report);
+  mInput := DialogInput(AAsk, DebugReport);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, AAsk.Temp);
   finally

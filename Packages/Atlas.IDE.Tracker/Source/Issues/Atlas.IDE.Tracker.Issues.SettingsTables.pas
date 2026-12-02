@@ -2,7 +2,7 @@
 
 // Tabellen der Seite Issue-Tracker im Optionsdialog (#1455), ohne VCL: Zeilen,
 // gewählte Zeile und alles, was beim Bearbeiten geprüft wird. Die Oberfläche
-// (Atlas.UI.Tracker.Settings*) zeigt nur, was diese Klassen sagen.
+// (Atlas.IDE.Tracker.Shell.Settings*) zeigt nur, was diese Klassen sagen.
 // - TAtlasTrackerConnectionTable: Verbindungen (#1260), persönliche zuerst,
 //   dahinter die aus der .atlas (schreibgeschützt); Anbieter, laufende
 //   Prüfungen, Werte für Zustand und Zuständigkeit (#1266).

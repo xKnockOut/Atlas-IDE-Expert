@@ -52,8 +52,6 @@ type
   TAtlasCodeLinksTargetHook = reference to function(out ATarget: TAtlasTrackerTarget): Boolean;
   TAtlasCodeLinksIssueHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string);
 
-  /// <summary>Was die Kennungen von „Meine Issues“ brauchen; die Komposition setzt es (kein Zyklus
-  /// Tracker ↔ Welcome).</summary>
   /// <summary>Zeile AId der Ergebnisliste AList angeklickt bzw. doppelt angeklickt.</summary>
   TAtlasCodeLinksListAction = reference to procedure(AList, AId: Integer);
   /// <summary>Liste AList mit Titel und Issues im Ergebnisfenster zeigen.</summary>
@@ -64,6 +62,8 @@ type
   /// <summary>Klick und Doppelklick der Issue-Liste anmelden; nil löst.</summary>
   TAtlasCodeLinksIssueActions = reference to procedure(const AOpen, ACommit: TAtlasCodeLinksListAction);
 
+  /// <summary>Was die Kennungen von „Meine Issues“ brauchen; die Komposition setzt es (kein Zyklus
+  /// Tracker ↔ Welcome).</summary>
   TAtlasCodeLinksHooks = record
     Target: TAtlasCodeLinksTargetHook;
     /// <summary>issues.commitPattern.</summary>
