@@ -1541,8 +1541,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueCache.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Preview.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueViewRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.IssueView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.CommentRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Services.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Preview.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas"/>
@@ -1672,6 +1674,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TimePlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.TimePlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Vcs.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueViewRules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BoardPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BoardPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.StartPlan.pas"/>

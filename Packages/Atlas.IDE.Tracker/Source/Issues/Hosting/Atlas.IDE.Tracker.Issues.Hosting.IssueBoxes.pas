@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Contract.Links;
 
@@ -146,20 +146,21 @@ type
     class procedure Enlarge(ASource: TAtlasIssueImageBox); static;
   end;
 
-  /// <summary>Texte des Verknüpfungsbaums (#1279).</summary>
+  /// <summary>Texte des Verknüpfungsbaums (#1279); Symbol, Gruppen und Fortschritt entscheidet ARules.</summary>
   TAtlasIssueLinkText = class
   public
     /// <summary>Zeile des Baums: Symbol, Kennung, Titel, Zustand.</summary>
-    class function Row(const ALink: TAtlasTrackerLink): string; static;
+    class function Row(const ARules: IAtlasIssueViewRules; const ALink: TAtlasTrackerLink): string; static;
     /// <summary>Überschrift einer Gruppe, bei Unteraufgaben mit Fortschritt „2/3“.</summary>
-    class function Group(const AGroup: TAtlasTrackerLinkGroup): string; static;
+    class function Group(const ARules: IAtlasIssueViewRules; const AGroup: TAtlasTrackerLinkGroup): string; static;
     /// <summary>ALinks ergeben mindestens eine Gruppe des Baums.</summary>
-    class function HasGroups(const ALinks: TArray<TAtlasTrackerLink>): Boolean; static;
+    class function HasGroups(const ARules: IAtlasIssueViewRules; const ALinks: TArray<TAtlasTrackerLink>): Boolean;
+      static;
     /// <summary>Baum aus den Gruppen von ALinks füllen: Gruppen mit Node.Data = nil, Verknüpfungen mit
     /// Node.Data = Index + 1 in ATreeLinks (dort angehängt). Duplikate, „bezieht sich auf“ und Erwähnungen bleiben
     /// eingeklappt.</summary>
-    class procedure FillTree(ATree: TTreeView; const ALinks: TArray<TAtlasTrackerLink>;
-      var ATreeLinks: TArray<TAtlasTrackerLink>); static;
+    class procedure FillTree(const ARules: IAtlasIssueViewRules; ATree: TTreeView;
+      const ALinks: TArray<TAtlasTrackerLink>; var ATreeLinks: TArray<TAtlasTrackerLink>); static;
   end;
 
   /// <summary>Zeiten im Fenster: relativ im Text, absolut im Tooltip.</summary>
@@ -711,11 +712,11 @@ end;
 
 { TAtlasIssueLinkText }
 
-class function TAtlasIssueLinkText.Row(const ALink: TAtlasTrackerLink): string;
+class function TAtlasIssueLinkText.Row(const ARules: IAtlasIssueViewRules; const ALink: TAtlasTrackerLink): string;
 var
   mSymbol, mState: string;
 begin
-  case TAtlasTrackerLinks.Mark(ALink) of
+  case ARules.LinkMark(ALink) of
     TAtlasTrackerLinkMark.Done:
       mSymbol := '✓';
     TAtlasTrackerLinkMark.Open:
@@ -754,13 +755,14 @@ begin
   Result := Result + '  — ' + mState;
 end;
 
-class function TAtlasIssueLinkText.Group(const AGroup: TAtlasTrackerLinkGroup): string;
+class function TAtlasIssueLinkText.Group(const ARules: IAtlasIssueViewRules;
+  const AGroup: TAtlasTrackerLinkGroup): string;
 var
   mId: TAtlasIssueTextId;
 begin
   if AGroup.Kind = TAtlasTrackerLinkKind.Subtask then
   begin
-    Exit(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinksSubtasks, [TAtlasTrackerLinks.ProgressText(AGroup.Done,
+    Exit(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinksSubtasks, [ARules.LinkProgressText(AGroup.Done,
       AGroup.Total)]));
   end;
   case AGroup.Kind of
@@ -786,13 +788,14 @@ begin
   Result := TAtlasIssueStrings.Text(mId) + ' (' + IntToStr(AGroup.Total) + ')';
 end;
 
-class function TAtlasIssueLinkText.HasGroups(const ALinks: TArray<TAtlasTrackerLink>): Boolean;
+class function TAtlasIssueLinkText.HasGroups(const ARules: IAtlasIssueViewRules;
+  const ALinks: TArray<TAtlasTrackerLink>): Boolean;
 begin
-  Result := Length(TAtlasTrackerLinks.Groups(ALinks)) > 0;
+  Result := Length(ARules.LinkGroups(ALinks)) > 0;
 end;
 
-class procedure TAtlasIssueLinkText.FillTree(ATree: TTreeView; const ALinks: TArray<TAtlasTrackerLink>;
-  var ATreeLinks: TArray<TAtlasTrackerLink>);
+class procedure TAtlasIssueLinkText.FillTree(const ARules: IAtlasIssueViewRules; ATree: TTreeView;
+  const ALinks: TArray<TAtlasTrackerLink>; var ATreeLinks: TArray<TAtlasTrackerLink>);
 var
   mGroup: TAtlasTrackerLinkGroup;
   mLink: TAtlasTrackerLink;
@@ -800,14 +803,14 @@ var
 begin
   ATree.Items.BeginUpdate;
   try
-    for mGroup in TAtlasTrackerLinks.Groups(ALinks) do
+    for mGroup in ARules.LinkGroups(ALinks) do
     begin
-      mNode := ATree.Items.AddChild(nil, Group(mGroup));
+      mNode := ATree.Items.AddChild(nil, Group(ARules, mGroup));
       mNode.Data := nil;
       for mLink in mGroup.Links do
       begin
         ATreeLinks := ATreeLinks + [mLink];
-        mChild := ATree.Items.AddChild(mNode, Row(mLink));
+        mChild := ATree.Items.AddChild(mNode, Row(ARules, mLink));
         mChild.Data := Pointer(NativeInt(Length(ATreeLinks)));
       end;
       mNode.Expanded := not mGroup.Collapsed;

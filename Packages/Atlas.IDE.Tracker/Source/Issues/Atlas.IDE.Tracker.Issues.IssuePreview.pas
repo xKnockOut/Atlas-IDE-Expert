@@ -150,6 +150,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeIssuePreview }
@@ -477,6 +478,7 @@ var
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
+  AView.SetRules(TAtlasIssueViewRules.Create);
   mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);

@@ -15,7 +15,8 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.Vcl.Documentation.View;
+  Atlas.Vcl.Documentation.View,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Eine gesetzte Doku in voller Höhe (Beschreibung bzw. Kommentar).</summary>
@@ -27,8 +28,10 @@ type
     FMono: TFont;
     FBuiltWidth: Integer;
     FOnLink: TProc<string>;
+    FRules: IAtlasIssueViewRules;
     FTaskHint: string;
     FTasksLocked: Boolean;
+    function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
     procedure Rebuild;
     function TaskAt(AX, AY: Integer): Boolean;
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
@@ -51,6 +54,8 @@ type
     function HasTasks: Boolean;
     property View: TAtlasDocView read FView;
     property OnLink: TProc<string> read FOnLink write FOnLink;
+    /// <summary>Erkennt die Kästchen der Checkliste; ohne gibt es keine.</summary>
+    property Rules: IAtlasIssueViewRules read FRules write FRules;
     /// <summary>Tooltip über einem Kästchen; TasksLocked: Kästchen nur lesend (Pfeil statt Hand, kein Klick).
     /// </summary>
     property TaskHint: string read FTaskHint write FTaskHint;
@@ -67,8 +72,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Documentation.Layout,
-  Atlas.Plugin.Documentation.Typeset,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Documentation.Typeset;
 
 const
   /// <summary>Höhe vor dem ersten Inhalt (96 dpi); danach richtet sie sich nach dem Text.</summary>
@@ -257,13 +261,19 @@ begin
   Invalidate;
 end;
 
+function TAtlasIssueDocBox.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+begin
+  AIndex := -1;
+  Result := (FRules <> nil) and FRules.TaskIndexOf(ATarget, AIndex);
+end;
+
 function TAtlasIssueDocBox.TaskAt(AX, AY: Integer): Boolean;
 var
   mLink, mIndex: Integer;
 begin
   mLink := FView.LinkAt(AX, AY);
   Result := (mLink >= 0) and (FView.Link(mLink).Kind = TAtlasDocLinkKind.Url) and
-    TAtlasTrackerMarkdown.TaskIndexOf(FView.Link(mLink).Url, mIndex);
+    TaskIndexOf(FView.Link(mLink).Url, mIndex);
 end;
 
 procedure TAtlasIssueDocBox.WMGetDlgCode(var AMessage: TWMGetDlgCode);
@@ -300,7 +310,7 @@ begin
   begin
     for mRun in mSection.Runs do
     begin
-      if (mRun.Kind = TAtlasDocRunKind.Bullet) and TAtlasTrackerMarkdown.TaskIndexOf(mRun.Target, mIndex) then
+      if (mRun.Kind = TAtlasDocRunKind.Bullet) and TaskIndexOf(mRun.Target, mIndex) then
       begin
         Exit(True);
       end;

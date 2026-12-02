@@ -86,6 +86,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   Vcl.Forms,
@@ -146,6 +147,22 @@ begin
 end;
 
 /// <summary>AUpper steht ganz über ALower (mit Abstand der Margins).</summary>
+/// <summary>Entscheidungen der Vorschau wie im Fenster.</summary>
+function ViewRules: IAtlasIssueViewRules;
+begin
+  Result := TAtlasIssueViewRules.Create;
+end;
+
+/// <summary>Frame mit den Entscheidungen der Vorschau, wie ihn die Steuerung anbindet.</summary>
+function NewFrame(AHost: TForm): TAtlasIssueFrame;
+var
+  mRules: IAtlasIssueViewRules;
+begin
+  mRules := ViewRules;
+  Result := TAtlasIssueFrame.Create(AHost);
+  Result.SetRules(mRules);
+end;
+
 procedure AssertApart(AUpper, ALower: TControl; const AMessage: string);
 begin
   Assert.IsTrue(AUpper.Top + AUpper.Height + AUpper.Margins.Bottom + ALower.Margins.Top <= ALower.Top, AMessage);
@@ -263,7 +280,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mFrame.ShowEmpty;
     Assert.IsFalse(mFrame.State.HasDetails);
@@ -292,7 +309,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mEvents := mFrame.Events;
     mEvents.Images :=
@@ -340,7 +357,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mFrame.ShowDetails(Sample(TAtlasIssuePreview.cShownComments + 2), cNow, '', False);
     Assert.IsNotNull(mFrame.Content.Older);
@@ -365,7 +382,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
     mFrame.ShowDetails(mDetails, cNow, '', False);
@@ -396,7 +413,7 @@ begin
   mBack := 0;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mEvents := mFrame.Events;
     mEvents.Fix :=
@@ -445,7 +462,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mFrame.ShowDetails(Sample(5), cNow, '', True);
     Assert.IsNull(mFrame.Content.Older);
@@ -465,7 +482,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     // Ohne Checkliste: Kopfzeile wie bisher, kein „Punkt hinzufügen …“.
     mFrame.ShowDetails(Sample(0), cNow, '', False);
@@ -508,7 +525,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mDetails := Sample(0);
     mDetails.Description := '- [x] a' + #10 + '- [ ] b';
@@ -566,7 +583,7 @@ begin
   Assert.AreEqual('Hängt ab von (1)', mNode.Text);
   Assert.IsTrue(mNode.Expanded);
   Assert.AreEqual(1, Integer(mNode.Count));
-  Assert.AreEqual(TAtlasIssueLinkText.Row(TreeSample.Links[2]), mNode.Item[0].Text);
+  Assert.AreEqual(TAtlasIssueLinkText.Row(ViewRules, TreeSample.Links[2]), mNode.Item[0].Text);
   mNode := mNode.getNextSibling;
   Assert.AreEqual('Unteraufgaben 2/3', mNode.Text);
   Assert.IsTrue(mNode.Expanded);
@@ -591,7 +608,7 @@ begin
   try
     mHost.Width := 700;
     mHost.Height := 600;
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mEvents := mFrame.Events;
     mEvents.CreateSubtask :=
@@ -637,23 +654,23 @@ var
 begin
   mLink := TreeSample.Links[2];
   Assert.AreEqual('⛔  ATL-129  Tracker-Anbindung  — In Progress · blockiert dieses Issue',
-    TAtlasIssueLinkText.Row(mLink));
+    TAtlasIssueLinkText.Row(ViewRules, mLink));
   mLink.Resolved := True;
   mLink.State := '';
-  Assert.AreEqual('✓  ATL-129  Tracker-Anbindung  — erledigt', TAtlasIssueLinkText.Row(mLink));
+  Assert.AreEqual('✓  ATL-129  Tracker-Anbindung  — erledigt', TAtlasIssueLinkText.Row(ViewRules, mLink));
   mLink.Kind := TAtlasTrackerLinkKind.Subtask;
   mLink.Resolved := False;
   mLink.Title := '';
-  Assert.AreEqual('○  ATL-129  — offen', TAtlasIssueLinkText.Row(mLink));
+  Assert.AreEqual('○  ATL-129  — offen', TAtlasIssueLinkText.Row(ViewRules, mLink));
   mLink.StateKnown := False;
-  Assert.AreEqual('?  ATL-129  — Zustand unbekannt', TAtlasIssueLinkText.Row(mLink));
+  Assert.AreEqual('?  ATL-129  — Zustand unbekannt', TAtlasIssueLinkText.Row(ViewRules, mLink));
   mGroup := Default(TAtlasTrackerLinkGroup);
   mGroup.Kind := TAtlasTrackerLinkKind.Mentioned;
   mGroup.Total := 4;
-  Assert.AreEqual('Erwähnt in (4)', TAtlasIssueLinkText.Group(mGroup));
+  Assert.AreEqual('Erwähnt in (4)', TAtlasIssueLinkText.Group(ViewRules, mGroup));
   mGroup.Kind := TAtlasTrackerLinkKind.Subtask;
   mGroup.Done := 0;
-  Assert.AreEqual('Unteraufgaben 0/4', TAtlasIssueLinkText.Group(mGroup));
+  Assert.AreEqual('Unteraufgaben 0/4', TAtlasIssueLinkText.Group(ViewRules, mGroup));
 end;
 
 procedure TAtlasIssueFrameTests.DevelopmentTabAndSwitch;
@@ -666,7 +683,7 @@ begin
   mShown := 0;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mEvents := mFrame.Events;
     mEvents.DevelopmentShown :=
@@ -714,7 +731,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.Events;
@@ -754,7 +771,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.Events;
@@ -949,7 +966,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
     mEvents := mFrame.Events;
@@ -989,7 +1006,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasIssueFrame.Create(mHost);
+    mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mOpened := '';
     mEvents := mFrame.Events;

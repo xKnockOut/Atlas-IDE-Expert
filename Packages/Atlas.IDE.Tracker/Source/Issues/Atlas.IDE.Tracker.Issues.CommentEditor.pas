@@ -26,41 +26,23 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
   System.Generics.Collections,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>None: kein Vorschlag; Mention: "@…"; Issue: "#…" bzw. "ATL-…".</summary>
-  TAtlasCommentTriggerKind = (None, Mention, Issue);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Getipptes Wort, zu dem die Liste Vorschläge zeigt.</summary>
-  TAtlasCommentTrigger = record
-    Kind: TAtlasCommentTriggerKind;
-    /// <summary>Zeichen vor dem Wort (wie SelStart eines Memos, ab 0), einschließlich "@" bzw. "#".</summary>
-    Start: Integer;
-    /// <summary>Länge des Worts bis zur Schreibmarke.</summary>
-    Length: Integer;
-    /// <summary>Mention: Text nach "@" ("an"); Issue: das Wort ("#42", "ATL-Speicher").</summary>
-    Text: string;
-    /// <summary>Issue: Anfrage wie in der Befehlspalette (Key, Text oder Recent).</summary>
-    Query: TAtlasIssueSearchQuery;
-    class function None: TAtlasCommentTrigger; static;
-    /// <summary>Gleiche Art und gleicher Text (ohne Groß-/Kleinschreibung).</summary>
-    function SameAs(const AOther: TAtlasCommentTrigger): Boolean;
-  end;
-
   TAtlasCommentEditing = class
   public const
     /// <summary>Höchstens so viele Einträge in der Vorschlagsliste.</summary>
-    cMaxSuggestions = 8;
+    cMaxSuggestions = TAtlasCommentEdit.cMaxSuggestions;
     /// <summary>Sprache des Code-Blocks (Strg+Umschalt+K).</summary>
     cCodeLanguage = 'pascal';
-    cBoldMarker = '**';
-    cItalicMarker = '_';
+    cBoldMarker = TAtlasCommentEdit.cBoldMarker;
+    cItalicMarker = TAtlasCommentEdit.cItalicMarker;
     /// <summary>Zeilenumbruch im Memo.</summary>
     cLineBreak = #13#10;
   public
@@ -89,6 +71,27 @@ type
     class function UserRow(const AUser: TAtlasTrackerUser): string; static;
     /// <summary>Zeile der Liste: "ATL-12 · Titel · In Arbeit".</summary>
     class function IssueRow(const AIssue: TAtlasTrackerIssue): string; static;
+  end;
+
+  /// <summary>Entscheidungen des Kommentarfelds (IAtlasCommentRules) über TAtlasCommentEditing,
+  /// TAtlasCommentSnippets, das Markdown und die Tasten (TAtlasCommentKeyPlan).</summary>
+  TAtlasCommentRules = class(TInterfacedObject, IAtlasCommentRules)
+  public
+    function Trigger(const AText: string; ACaret: Integer; const ATarget: TAtlasTrackerTarget): TAtlasCommentTrigger;
+    function Replace(const AText: string; const ATrigger: TAtlasCommentTrigger; const AValue: string;
+      out ACaret: Integer): string;
+    function Insert(const AText: string; ASelStart, ASelLength: Integer; const AValue: string;
+      out ACaret: Integer): string;
+    function ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;
+      out AStart, ALength: Integer): string;
+    function CodeBlock(const AText: string; ASelStart, ASelLength: Integer; out AStart, ALength: Integer): string;
+    function MentionText(const AUser: TAtlasTrackerUser): string;
+    function UserRow(const AUser: TAtlasTrackerUser): string;
+    function IssueRow(const AIssue: TAtlasTrackerIssue): string;
+    function Expand(const AText: string; const AValues: TAtlasCommentValues): string;
+    function Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
+    function KeyAction(AKey: Word; AShift: TShiftState; AEnhanced, AListShown: Boolean): TAtlasCommentKey;
+    function KeySwallows(AAction: TAtlasCommentKey): Boolean;
   end;
 
   TAtlasCommentSnippets = class
@@ -167,7 +170,6 @@ type
     property Kind: string read FKind;
   end;
 
-
 implementation
 
 uses
@@ -176,7 +178,9 @@ uses
   System.JSON,
   System.Math,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.PaletteSearch;
+  Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.IDE.Tracker.Issues.CommentKeyPlan;
 
 const
   cMention = '@';
@@ -266,22 +270,6 @@ begin
   begin
     Result := IssueTrigger(ATarget, cHash + AWord, AMarkIndex - 1);
   end;
-end;
-
-{ TAtlasCommentTrigger }
-
-class function TAtlasCommentTrigger.None: TAtlasCommentTrigger;
-begin
-  Result.Kind := TAtlasCommentTriggerKind.None;
-  Result.Start := 0;
-  Result.Length := 0;
-  Result.Text := '';
-  Result.Query := TAtlasIssueSearchQuery.None;
-end;
-
-function TAtlasCommentTrigger.SameAs(const AOther: TAtlasCommentTrigger): Boolean;
-begin
-  Result := (Kind = AOther.Kind) and SameText(Text, AOther.Text);
 end;
 
 { TAtlasCommentEditing }
@@ -770,6 +758,74 @@ end;
 class function TAtlasCommentDrafts.TrackerKey(const ATarget: TAtlasTrackerTarget): string;
 begin
   Result := TAtlasRecentIssues.TrackerKey(ATarget);
+end;
+
+{ TAtlasCommentRules }
+
+function TAtlasCommentRules.Trigger(const AText: string; ACaret: Integer;
+  const ATarget: TAtlasTrackerTarget): TAtlasCommentTrigger;
+begin
+  Result := TAtlasCommentEditing.Trigger(AText, ACaret, ATarget);
+end;
+
+function TAtlasCommentRules.Replace(const AText: string; const ATrigger: TAtlasCommentTrigger; const AValue: string;
+  out ACaret: Integer): string;
+begin
+  Result := TAtlasCommentEditing.Replace(AText, ATrigger, AValue, ACaret);
+end;
+
+function TAtlasCommentRules.Insert(const AText: string; ASelStart, ASelLength: Integer; const AValue: string;
+  out ACaret: Integer): string;
+begin
+  Result := TAtlasCommentEditing.Insert(AText, ASelStart, ASelLength, AValue, ACaret);
+end;
+
+function TAtlasCommentRules.ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;
+  out AStart, ALength: Integer): string;
+begin
+  Result := TAtlasCommentEditing.ToggleInline(AText, ASelStart, ASelLength, AMarker, AStart, ALength);
+end;
+
+function TAtlasCommentRules.CodeBlock(const AText: string; ASelStart, ASelLength: Integer;
+  out AStart, ALength: Integer): string;
+begin
+  Result := TAtlasCommentEditing.CodeBlock(AText, ASelStart, ASelLength, AStart, ALength);
+end;
+
+function TAtlasCommentRules.MentionText(const AUser: TAtlasTrackerUser): string;
+begin
+  Result := TAtlasCommentEditing.MentionText(AUser);
+end;
+
+function TAtlasCommentRules.UserRow(const AUser: TAtlasTrackerUser): string;
+begin
+  Result := TAtlasCommentEditing.UserRow(AUser);
+end;
+
+function TAtlasCommentRules.IssueRow(const AIssue: TAtlasTrackerIssue): string;
+begin
+  Result := TAtlasCommentEditing.IssueRow(AIssue);
+end;
+
+function TAtlasCommentRules.Expand(const AText: string; const AValues: TAtlasCommentValues): string;
+begin
+  Result := TAtlasCommentSnippets.Expand(AText, AValues);
+end;
+
+function TAtlasCommentRules.Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
+begin
+  Result := TAtlasTrackerMarkdown.Segments(AText);
+end;
+
+function TAtlasCommentRules.KeyAction(AKey: Word; AShift: TShiftState; AEnhanced, AListShown: Boolean):
+  TAtlasCommentKey;
+begin
+  Result := TAtlasCommentKeyPlan.Action(AKey, AShift, AEnhanced, AListShown);
+end;
+
+function TAtlasCommentRules.KeySwallows(AAction: TAtlasCommentKey): Boolean;
+begin
+  Result := TAtlasCommentKeyPlan.Swallows(AAction);
 end;
 
 end.
