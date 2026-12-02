@@ -913,7 +913,7 @@ begin
   AAction.Kind := mItem.GetValue<string>('kind', '');
   AAction.Preferred := mItem.GetValue<Boolean>('isPreferred', False);
   AAction.Disabled := mItem.GetValue<string>('disabled.reason', '');
-  AAction.Edit := TLspWorkspaceEdit.FromJson(mItem.GetValue('edit'));
+  AAction.Edit := TLspWorkspaceEditReader.FromJson(mItem.GetValue('edit'));
   AAction.Tag := mItem.GetValue<string>('data.tag', '');
   AAction.Preview := mItem.GetValue<string>('data.preview', '');
   ReadChoices(mItem, AAction);

@@ -23,35 +23,13 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Editor.Contract.Anchors;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Ergebnis von TAtlasLineAnchors.Locate.</summary>
-  TAtlasLineMatch = (
-    /// <summary>Die Zeile steht noch an derselben Stelle.</summary>
-    Same,
-    /// <summary>Gleicher Inhalt an anderer Stelle (Zeilen davor eingefügt oder entfernt).</summary>
-    Moved,
-    /// <summary>Inhalt der Zeile geändert, die Nachbarzeilen stimmen: Der Anker bleibt dort.</summary>
-    Changed,
-    /// <summary>Nicht mehr zuordenbar („verwaist“).</summary>
-    Orphaned);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Codezeile mit Umfeld; Texte normiert (TAtlasLineAnchors.Normalize).</summary>
-  TAtlasLineAnchor = record
-    /// <summary>0-basiert.</summary>
-    Line: Integer;
-    /// <summary>Inhalt der Zeile.</summary>
-    Text: string;
-    /// <summary>Zeilen davor, die nächste zuerst (Before[0] = Line - 1); höchstens ContextLines.</summary>
-    Before: TArray<string>;
-    /// <summary>Zeilen danach, die nächste zuerst (After[0] = Line + 1); höchstens ContextLines.</summary>
-    After: TArray<string>;
-    /// <summary>Gleiche Zeile, gleicher Inhalt, gleiches Umfeld.</summary>
-    function SameAs(const AOther: TAtlasLineAnchor): Boolean;
-  end;
+  /// <summary>Die Werttypen liegen in Atlas.Plugin.Editor.Contract.Anchors.</summary>
+  TAtlasLineMatch = Atlas.Plugin.Editor.Contract.Anchors.TAtlasLineMatch;
+  TAtlasLineAnchor = Atlas.Plugin.Editor.Contract.Anchors.TAtlasLineAnchor;
 
   TAtlasLineAnchors = class
   public const
@@ -75,17 +53,6 @@ type
   end;
 
 implementation
-
-uses
-  Atlas.Text.Arrays;
-
-{ TAtlasLineAnchor }
-
-function TAtlasLineAnchor.SameAs(const AOther: TAtlasLineAnchor): Boolean;
-begin
-  Result := (Line = AOther.Line) and (Text = AOther.Text) and TTextArrays.Same<string>(Before, AOther.Before) and
-    TTextArrays.Same<string>(After, AOther.After);
-end;
 
 { TAtlasLineAnchors }
 

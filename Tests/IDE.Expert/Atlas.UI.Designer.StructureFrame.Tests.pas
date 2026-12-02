@@ -25,14 +25,20 @@ type
     /// ein Reiter, eine Leiste oder der Desktop das Fenster wieder zeigt.</summary>
     [Test]
     procedure PaintedOnlyWhenVisible;
+    /// <summary>Symbole erst beim Zeichnen: Beim Füllen kostete das Setzen je Knoten Nachrichten an den Baum
+    /// (Hänger von Sekunden bei vielen Komponenten).</summary>
+    [Test]
+    procedure ImagesOnlyForDrawnRows;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
+  Atlas.Core.Designer.Structure,
   Atlas.UI.Designer.StructureFrame;
 
 { TAtlasStructureFrameTests }
@@ -108,6 +114,60 @@ begin
   finally
     mHost.Free;
   end;
+end;
+
+procedure TAtlasStructureFrameTests.ImagesOnlyForDrawnRows;
+const
+  cRows = 2000;
+var
+  mHost: TForm;
+  mFrame: TAtlasStructureFrame;
+  mImages: TImageList;
+  mNodes: TArray<TAtlasStructureNode>;
+  mIndex, mCount: Integer;
+  mBitmap: TBitmap;
+begin
+  mCount := 0;
+  SetLength(mNodes, cRows);
+  for mIndex := 0 to High(mNodes) do
+  begin
+    mNodes[mIndex] := Default(TAtlasStructureNode);
+    mNodes[mIndex].Kind := TAtlasStructureNodeKind.Component;
+    mNodes[mIndex].Name := 'Button' + IntToStr(mIndex);
+    mNodes[mIndex].ClassName := 'TButton';
+    mNodes[mIndex].Key := mNodes[mIndex].Name;
+  end;
+  mHost := TForm.CreateNew(nil);
+  try
+    mHost.SetBounds(0, 0, 300, 300);
+    mImages := TImageList.Create(mHost);
+    mFrame := TAtlasStructureFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Align := alClient;
+    mFrame.Images := mImages;
+    mHost.HandleNeeded;
+    mFrame.ShowNodes(mNodes,
+      function(ANode: TAtlasStructureNode): Integer
+      begin
+        Inc(mCount);
+        Result := -1;
+      end);
+    Assert.IsTrue(mCount < cRows div 4, Format('Symbole beim Füllen: %d', [mCount]));
+    mCount := 0;
+    mBitmap := TBitmap.Create;
+    try
+      mBitmap.SetSize(mHost.ClientWidth, mHost.ClientHeight);
+      mFrame.PaintTo(mBitmap.Canvas, 0, 0);
+    finally
+      mBitmap.Free;
+    end;
+    Assert.IsTrue(mCount > 0, 'sichtbare Zeilen fragen ihr Symbol');
+    Assert.IsTrue(mCount < cRows div 4, Format('Symbole beim Zeichnen: %d', [mCount]));
+    mFrame.ShowNodes(nil, nil);
+  finally
+    mHost.Free;
+  end;
+  mNodes := nil;
 end;
 
 end.

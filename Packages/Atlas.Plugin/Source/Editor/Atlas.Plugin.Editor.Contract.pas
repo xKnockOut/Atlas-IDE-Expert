@@ -3,8 +3,8 @@
 // Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
 // Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 // Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507). Die Root-Units des
-// Features führen die Typen als Alias weiter.
+// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507) und die Abschnitte einer Unit. Die
+// Root-Units des Features führen die Typen als Alias weiter.
 
 interface
 
@@ -14,6 +14,11 @@ uses
   Atlas.Plugin.Files.Contract;
 
 type
+  /// <summary>Sprungziele der Editorleiste.</summary>
+  TAtlasSectionTarget = (InterfacePart, ImplementationPart, UsesClause, Initialization_);
+  /// <summary>Abschnitt der Unit an einer Stelle (Editorleiste, Brotkrumen).</summary>
+  TAtlasCodeSection = (None, InterfacePart, ImplementationPart, UsesClause, Initialization_, Finalization_);
+
   /// <summary>Art einer Marke; die Reihenfolge ist zugleich die Zeichenreihenfolge (spätere liegen oben).</summary>
   TAtlasOverviewMarkKind = (Cursor, Added, Modified, Deleted, Search, Bookmark, Breakpoint, Info, Warning, Error);
 

@@ -1,0 +1,75 @@
+﻿unit Atlas.IDE.Tests.Testing.Contract.Dialogs;
+
+// Dialoge des Features Testing (#3093): Die Abläufe öffnen ihre Fenster nur über IAtlasTestsDialogs. Die Fenster
+// stehen in Atlas.IDE.Tests.Testing.Hosting.Dialogs; die Shell gibt sie über TAtlasTestsHost weiter. Ohne Fenster
+// (Modul abgemeldet) bricht jeder Dialog ab. Nur im Hauptthread verwenden.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Types,
+  Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
+  Atlas.IDE.Tests.Testing.Contract.CaseTable,
+  Atlas.IDE.Tests.Testing.Contract.Compare,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup,
+  Atlas.IDE.Tests.Testing.Contract.Lists;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Antwort auf den Dialog der Grenzfälle.</summary>
+  TAtlasBoundaryAnswer = (
+    /// <summary>Abgebrochen.</summary>
+    Cancel,
+    /// <summary>Gewählte Fälle übernehmen.</summary>
+    Apply,
+    /// <summary>Übernehmen und das heutige Ergebnis als Erwartung eintragen.</summary>
+    ApplyToday);
+{$SCOPEDENUMS OFF}
+
+  IAtlasTestsDialogs = interface
+    ['{B700180E-B2EC-425F-8D67-F9A58B2BC936}']
+    /// <summary>Erwartet und erhalten von ATest nebeneinander; AActual für „Kopieren“.</summary>
+    procedure Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+    /// <summary>Freigegeben und erhalten von ATest nebeneinander, mit Übernehmen und Sprung zum Test.</summary>
+    function CompareApproval(const ATest, AReceived: string;
+      const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+    /// <summary>Test aus dem Halt im Debugger; True mit „Test anlegen“, Auswahl dann in ADescription und
+    /// AChoice. ALocation ist „Datei:Zeile“ des Halts.</summary>
+    function FromDebugStop(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
+      const ALocation: string): Boolean;
+    /// <summary>Lecksuche einrichten; True mit „Einrichten“.</summary>
+    function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
+      out AFileReport: Boolean): Boolean;
+    /// <summary>Langsamste Tests; Index der gewählten Zeile in ARows, sonst -1.</summary>
+    function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    /// <summary>Grenzfälle wählen; ATodayLocked sperrt „Heutiges Ergebnis“ (kein Testprojekt). Die gewählten
+    /// Fälle in ACases.</summary>
+    function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
+      out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+    /// <summary>Fenster der Fall-Tabelle (noch nicht gezeigt); nil ohne Fenster.</summary>
+    function CaseTable(const ATable: TAtlasTestCaseTable;
+      const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+    /// <summary>Testliste bearbeiten (ANew: neu anlegen); ATaken sind die Namen der anderen Listen, ACategories
+    /// die Kategorien zur Auswahl. True mit OK, AList dann geändert.</summary>
+    function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+    /// <summary>Anzahl für „N-mal ausführen …“ (#1782) erfragen, vorbelegt mit ADefault; AMin und AMax nennt
+    /// die Frage. False, wenn der Benutzer abbricht; AText ist die Eingabe (prüft der Aufrufer).</summary>
+    function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+    /// <summary>Testunit aus ANames wählen (Unitnamen), vorgewählt AIndex; True mit OK, AIndex dann die Wahl.
+    /// </summary>
+    function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    /// <summary>Bericht der Testabdeckung wählen; ALoaded ist der geladene ('' ohne, dann Ordner des aktiven
+    /// Projekts). True mit OK, APath dann die Wahl.</summary>
+    function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+    /// <summary>Kontextmenü mit ACaptions ('-' Trennlinie, '&amp;' wörtlich) an APoint (Bildschirm); AEnabled je
+    /// Eintrag (fehlt: an). AChosen bekommt den Index des gewählten Eintrags, auch nach der Rückkehr.</summary>
+    procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
+      const AChosen: TProc<Integer>);
+  end;
+
+implementation
+
+end.

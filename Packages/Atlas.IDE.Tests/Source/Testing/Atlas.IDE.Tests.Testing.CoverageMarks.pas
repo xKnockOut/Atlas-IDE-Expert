@@ -1,0 +1,221 @@
+﻿unit Atlas.IDE.Tests.Testing.CoverageMarks;
+
+// Testabdeckung im Editor (#275), Marken für die gemeinsame Rinne (IAtlasTestsMarks; die Shell zeichnet sie):
+// - „Testabdeckung laden …“ wählt einen Bericht von DelphiCodeCoverage
+//   (CodeCoverage_Summary.xml mit -xmllines oder jacoco.xml, Startordner das
+//   aktive Projekt) und liest ihn ohne neuen Build ein; die Meldungsansicht
+//   nennt Dateien und abgedeckte Zeilen. „Testabdeckung ausblenden“ vergisst
+//   ihn.
+// - Rinne: je Zeile mit Code eine Marke, gut durchlaufen, schlecht nicht
+//   durchlaufen. Der Tooltip nennt Treffer, die Abdeckung der Datei und den
+//   Bericht; ist die Datei nach dem Bericht gespeichert worden, warnt er, dass
+//   die Zeilen verschoben sein können.
+// - Ändert sich der Bericht auf der Platte (neuer Lauf), liest die Schicht
+//   ihn beim nächsten Verankern neu und zeichnet die Rinne neu.
+// Den Zustand hält Atlas.IDE.Tests.Testing.Coverage. Abschaltbar über tests.coverage.
+// Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Tests.Testing.Contract.Marks,
+  Atlas.IDE.Tests.Testing.Coverage;
+
+type
+  TAtlasTestsCoverageMarks = class(TInterfacedObject, IAtlasTestsMarks)
+  private class var
+    FState: TAtlasCoverageState;
+  public
+    function Wanted: Boolean;
+    procedure Track(const AFileName, AText: string; AOpened: Boolean);
+    function HasMarks(const AFileName: string): Boolean;
+    function MarkAt(const AFileName: string; ALine: Integer; out ATone: TAtlasTestMarkTone): Boolean;
+    function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
+    /// <summary>Zustand anlegen (Start des Teils) bzw. freigeben.</summary>
+    class procedure Start; static;
+    class procedure Stop; static;
+    class function Started: Boolean; static;
+    /// <summary>Ist ein Bericht geladen (für „Testabdeckung ausblenden“)?</summary>
+    class function Loaded: Boolean; static;
+    /// <summary>Bericht wählen und laden; Ergebnis in der Meldungsansicht.</summary>
+    class procedure Choose; static;
+    /// <summary>Bericht AFileName laden; Ergebnis in der Meldungsansicht.</summary>
+    class procedure LoadFile(const AFileName: string); static;
+    class procedure Clear; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Text.Coverage,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Texts;
+
+{ TAtlasTestsCoverageMarks }
+
+function TAtlasTestsCoverageMarks.Wanted: Boolean;
+begin
+  Result := TAtlasSettings.Current.TestCoverage and Loaded;
+end;
+
+procedure TAtlasTestsCoverageMarks.Track(const AFileName, AText: string; AOpened: Boolean);
+begin
+  if Loaded and FState.Reload then
+  begin
+    TAtlasTestsHost.InvalidateGutter;
+  end;
+end;
+
+function TAtlasTestsCoverageMarks.HasMarks(const AFileName: string): Boolean;
+begin
+  Result := Loaded and FState.HasFile(AFileName);
+end;
+
+function TAtlasTestsCoverageMarks.MarkAt(const AFileName: string; ALine: Integer;
+  out ATone: TAtlasTestMarkTone): Boolean;
+var
+  mHits: Integer;
+begin
+  ATone := TAtlasTestMarkTone.Neutral;
+  mHits := -1;
+  if Loaded then
+  begin
+    mHits := FState.HitsAt(AFileName, ALine);
+  end;
+  Result := mHits >= 0;
+  if mHits > 0 then
+  begin
+    ATone := TAtlasTestMarkTone.Good;
+  end
+  else if mHits = 0 then
+  begin
+    ATone := TAtlasTestMarkTone.Bad;
+  end;
+end;
+
+function TAtlasTestsCoverageMarks.TipText(const AFileName: string; ALine: Integer;
+  out ATitle, AText: string): Boolean;
+var
+  mHits, mCovered, mLines: Integer;
+  mTotals: TAtlasCoverageTotals;
+begin
+  ATitle := '';
+  AText := '';
+  mHits := -1;
+  if Loaded then
+  begin
+    mHits := FState.HitsAt(AFileName, ALine);
+  end;
+  Result := mHits >= 0;
+  if not Result then
+  begin
+    Exit;
+  end;
+  // Ohne -lcl zählt DelphiCodeCoverage keine Durchläufe: 1 heißt durchlaufen, mehr kommt von mehreren
+  // Code-Adressen einer Zeile (oder echten Zählungen mit -lcl). JaCoCo kennt nur 0 und 1.
+  if mHits = 0 then
+  begin
+    ATitle := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageTipMissed);
+  end
+  else if mHits = 1 then
+  begin
+    ATitle := TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageTipHit);
+  end
+  else
+  begin
+    ATitle := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageTipHits, [mHits]);
+  end;
+  FState.FileTotals(AFileName, mCovered, mLines);
+  mTotals := Default(TAtlasCoverageTotals);
+  mTotals.Lines := mLines;
+  mTotals.Covered := mCovered;
+  AText := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageTipFile, [mCovered, mLines, mTotals.Percent]);
+  if FState.SourceNewer(AFileName) then
+  begin
+    AText := AText + #10 + TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageTipOutdated);
+  end;
+  AText := AText + #10 + TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageTipReport, [FState.Path]);
+end;
+
+class procedure TAtlasTestsCoverageMarks.Start;
+begin
+  if FState = nil then
+  begin
+    FState := TAtlasCoverageState.Create;
+  end;
+end;
+
+class procedure TAtlasTestsCoverageMarks.Stop;
+begin
+  FreeAndNil(FState);
+  TAtlasTestsHost.InvalidateGutter;
+end;
+
+class function TAtlasTestsCoverageMarks.Started: Boolean;
+begin
+  Result := FState <> nil;
+end;
+
+class function TAtlasTestsCoverageMarks.Loaded: Boolean;
+begin
+  Result := (FState <> nil) and FState.Loaded;
+end;
+
+class procedure TAtlasTestsCoverageMarks.Choose;
+var
+  mLoaded, mPath: string;
+begin
+  if FState = nil then
+  begin
+    Exit;
+  end;
+  mLoaded := '';
+  if FState.Loaded then
+  begin
+    mLoaded := FState.Path;
+  end;
+  if TAtlasTestsHost.Dialogs.ChooseCoverageReport(mLoaded, mPath) then
+  begin
+    LoadFile(mPath);
+  end;
+end;
+
+class procedure TAtlasTestsCoverageMarks.LoadFile(const AFileName: string);
+var
+  mProblem: TCoverageProblem;
+  mTotals: TAtlasCoverageTotals;
+begin
+  if FState = nil then
+  begin
+    Exit;
+  end;
+  if not FState.Load(AFileName, mProblem) then
+  begin
+    if mProblem = TCoverageProblem.NoLines then
+    begin
+      TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageNoLines, [AFileName]));
+    end
+    else
+    begin
+      TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageNotAReport, [AFileName]));
+    end;
+    Exit;
+  end;
+  mTotals := FState.Totals;
+  TAtlasTestsHost.Message(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageLoaded,
+    [mTotals.Files, mTotals.Covered, mTotals.Lines, mTotals.Percent, AFileName]));
+  TAtlasTestsHost.InvalidateGutter;
+end;
+
+class procedure TAtlasTestsCoverageMarks.Clear;
+begin
+  if FState <> nil then
+  begin
+    FState.Clear;
+    TAtlasTestsHost.InvalidateGutter;
+  end;
+end;
+
+end.

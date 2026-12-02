@@ -27,6 +27,11 @@ type
     procedure PathShowsBlockBehindSection;
     [Test]
     procedure TypeTextSkipsCommentsAndStrings;
+    [Test]
+    procedure UnitTokensSkipNestedRanges;
+    [Test]
+    [Category('Benchmark')]
+    procedure UnitTokensStayLinear;
   end;
 
 implementation
@@ -35,6 +40,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
+  System.Diagnostics,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
@@ -221,6 +227,81 @@ begin
   Assert.AreEqual(1, mTypeWords);
   Assert.IsTrue(TAtlasTypeText.Before(1, 5, 2, 0));
   Assert.IsFalse(TAtlasTypeText.Before(2, 0, 2, 0));
+end;
+
+/// <summary>Unit mit ARoutines Routinen zu je vier Zeilen nach „const cA = 1;“, dazu ihre Knoten.</summary>
+procedure RoutineUnit(ARoutines: Integer; out ALines: TArray<string>; out ANodes: TAtlasOutlineNodes);
+var
+  mIndex: Integer;
+begin
+  ALines := nil;
+  ANodes := nil;
+  SetLength(ALines, 1 + ARoutines * 4);
+  SetLength(ANodes, ARoutines);
+  ALines[0] := 'const cA = 1;';
+  for mIndex := 0 to ARoutines - 1 do
+  begin
+    ALines[1 + mIndex * 4] := 'procedure P' + IntToStr(mIndex) + ';';
+    ALines[2 + mIndex * 4] := 'begin';
+    ALines[3 + mIndex * 4] := '  X := ''{'';';
+    ALines[4 + mIndex * 4] := 'end;';
+    ANodes[mIndex] := Default(TAtlasOutlineNode);
+    ANodes[mIndex].Category := TAtlasOutlineCategory.Routine;
+    ANodes[mIndex].Parent := -1;
+    ANodes[mIndex].StartLine := 1 + mIndex * 4;
+    ANodes[mIndex].EndLine := 4 + mIndex * 4;
+    ANodes[mIndex].EndCharacter := Length('end;');
+  end;
+end;
+
+function TokenText(const ATokens: TAtlasTypeTokens): string;
+var
+  mToken: TAtlasTypeToken;
+begin
+  Result := '';
+  for mToken in ATokens do
+  begin
+    Result := Result + mToken.Text + ' ';
+  end;
+end;
+
+procedure TAtlasMemberBlocksTests.UnitTokensSkipNestedRanges;
+var
+  mLines: TArray<string>;
+  mNodes: TAtlasOutlineNodes;
+begin
+  RoutineUnit(3, mLines, mNodes);
+  // Knoten absichtlich nicht nach Anfang sortiert, einer im anderen.
+  mNodes[0].EndLine := mNodes[1].EndLine;
+  mNodes := TAtlasOutlineNodes.Create(mNodes[2], mNodes[1], mNodes[0]);
+  Assert.AreEqual('const ca = 1 ; ', TokenText(TAtlasTypeText.UnitTokens(mNodes, mLines)));
+  mLines := mLines + ['var vB: Integer;'];
+  Assert.AreEqual('const ca = 1 ; var vb : integer ; ', TokenText(TAtlasTypeText.UnitTokens(mNodes, mLines)));
+  mLines := nil;
+  mNodes := nil;
+end;
+
+procedure TAtlasMemberBlocksTests.UnitTokensStayLinear;
+const
+  cRoutines = 20000;
+  cLimitMs = 1000;
+var
+  mLines: TArray<string>;
+  mNodes: TAtlasOutlineNodes;
+  mWatch: TStopwatch;
+  mTokens: TAtlasTypeTokens;
+begin
+  // Große Unit (Hänger-Bericht, Brotkrumenleiste): Jedes Wort wurde gegen alle Routinen geprüft und an die Liste
+  // angehängt, beides quadratisch.
+  RoutineUnit(cRoutines, mLines, mNodes);
+  mWatch := TStopwatch.StartNew;
+  mTokens := TAtlasTypeText.UnitTokens(mNodes, mLines);
+  mWatch.Stop;
+  Assert.AreEqual(5, Integer(Length(mTokens)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mLines := nil;
+  mNodes := nil;
+  mTokens := nil;
 end;
 
 initialization

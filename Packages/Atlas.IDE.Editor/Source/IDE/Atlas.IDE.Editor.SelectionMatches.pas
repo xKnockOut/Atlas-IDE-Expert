@@ -107,7 +107,7 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
   Atlas.UI.Editor.Strings,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
