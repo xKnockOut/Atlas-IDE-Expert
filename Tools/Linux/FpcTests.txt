@@ -697,7 +697,7 @@ Atlas.Core.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Core.Problems.Findings.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
-Atlas.Core.Projects.VcsSettings.Tests
+Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
 Atlas.Core.Problems.Prompt.Tests
 Atlas.Core.Hover.View.Tests
@@ -858,7 +858,11 @@ Atlas.UI.Tests.Strings.Tests
 Atlas.UI.Tracker.Strings.Tests
 Atlas.UI.Tracker.GitHubStrings.Tests
 Atlas.UI.Undo.Strings.Tests
-Atlas.UI.VersionControl.Strings.Tests
+Atlas.IDE.VersionControl.Shell.Texts.Tests
+Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.UI.Welcome.Strings.Tests
 Atlas.Core.Hover.Layout.Tests
 Atlas.Core.Hover.Layout.Painter.Tests
@@ -944,8 +948,9 @@ Atlas.Core.StartProfiles.Picker.Tests
 Atlas.Core.Build.OpenBuild.Tests
 Atlas.Core.Bookmarks.ColumnPlan.Tests
 Atlas.Core.Bookmarks.Plan.Tests
-Atlas.Core.VersionControl.LineChangesPlan.Tests
-Atlas.Core.VersionControl.Plan.Tests
+Atlas.IDE.VersionControl.LineChanges.Plan.Tests
+Atlas.IDE.VersionControl.Repository.Plan.Tests
+Atlas.IDE.VersionControl.Branching.Plan.Tests
 Atlas.Core.UnitRelations.Plan.Tests
 Atlas.Core.UnitRelations.InterfaceCost.Tests
 Atlas.Core.Debug.VariablesFlow.Tests
