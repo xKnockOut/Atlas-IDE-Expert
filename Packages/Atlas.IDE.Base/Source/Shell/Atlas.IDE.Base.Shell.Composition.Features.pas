@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Undo.Changes,
-  Atlas.IDE.Diagnostics.KnownPackages,
+  Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,

@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Setup.Contract,
   Atlas.Plugin.Status.Contract,
-  Atlas.Core.Status.FieldFlow;
+  Atlas.Plugin.Status.FieldFlow;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
 /// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), dazu die
@@ -59,7 +59,7 @@ uses
   Atlas.IDE.Base.Setup.Hosting.Environment,
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Status.Adapters.FieldSurface,
+  Atlas.IDE.Base.Adapters.Status.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
   Atlas.Plugin.Editor.Contract;

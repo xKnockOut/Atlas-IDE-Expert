@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Welcome.Page.AccountName,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
-  Atlas.IDE.Status.Lines,
+  Atlas.IDE.Base.Platform.Status.Lines,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Shell.Areas;
 

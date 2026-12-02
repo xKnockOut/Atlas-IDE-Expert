@@ -78,6 +78,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.ToolsApi.Windows.Messages,
+  Atlas.Plugin.Notifications.Strings,
   Atlas.IDE.Base.Platform.Files.Texts;
 
 /// <summary>Text der Datei auf der Platte in ihrer Kodierung; False, wenn sie fehlt, gesperrt oder nicht lesbar
@@ -240,7 +241,7 @@ end;
 class function TAtlasFileReloader.CompareAction(const AFileName: string): TAtlasNotificationAction;
 begin
   Result := TAtlasNotificationCenter.Action(
-    TAtlasFilesStrings.Text(TAtlasFilesTextId.NotificationsCompare),
+    TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsCompare),
     procedure
     begin
       ShowDiff(AFileName, True);
@@ -419,8 +420,8 @@ var
 begin
   mName := ExtractFileName(AFileName);
   if ACenter.Notify(TAtlasNotificationSources.cReload, TAtlasNotificationSeverity.Warning,
-    TAtlasFilesStrings.Fmt(TAtlasFilesTextId.NotificationsReloadKept, [mName]),
-    TAtlasFilesStrings.Fmt(TAtlasFilesTextId.NotificationsReloadKeptText, [mName]),
+    TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsReloadKept, [mName]),
+    TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsReloadKeptText, [mName]),
     [TAtlasFileReloader.CompareAction(AFileName)]) = TAtlasNotificationMode.Show then
   begin
     TAtlasIdeMessages.Add(TAtlasFilesStrings.Fmt(TAtlasFilesTextId.ReloadKeptModified, [mName]));
@@ -434,7 +435,7 @@ var
 begin
   mName := ExtractFileName(AFileName);
   if ACenter.Notify(TAtlasNotificationSources.cReload, TAtlasNotificationSeverity.Warning,
-    TAtlasFilesStrings.Fmt(TAtlasFilesTextId.NotificationsReloadDeleted, [mName]), AFileName) =
+    TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsReloadDeleted, [mName]), AFileName) =
     TAtlasNotificationMode.Show then
   begin
     TAtlasIdeMessages.Add(TAtlasFilesStrings.Fmt(TAtlasFilesTextId.ReloadDeleted, [mName]));
@@ -455,7 +456,7 @@ begin
   end;
   mNames := string.Join(', ', mShort);
   if ACenter.Notify(TAtlasNotificationSources.cReload, TAtlasNotificationSeverity.Info,
-    TAtlasFilesStrings.Fmt(TAtlasFilesTextId.NotificationsReloaded, [Length(AReloaded)]), mNames) =
+    TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsReloaded, [Length(AReloaded)]), mNames) =
     TAtlasNotificationMode.Show then
   begin
     TAtlasIdeMessages.Add(TAtlasFilesStrings.Fmt(TAtlasFilesTextId.ReloadDone, [Length(AReloaded)]));

@@ -138,7 +138,7 @@ uses
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Updates.Check,
+  Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.ToolsApi.Theme.Style,

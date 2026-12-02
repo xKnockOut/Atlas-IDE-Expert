@@ -120,7 +120,7 @@ uses
   Atlas.IDE.Hover.DebugSource,
   Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Results.Peek,
-  Atlas.IDE.Notifications.Service,
+  Atlas.IDE.Base.Platform.Notifications.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
   Atlas.IDE.Base.Core.LineChanges,
