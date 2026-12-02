@@ -143,7 +143,9 @@ type
     // Erneut anhängen (Debugger): Taste in der Übersicht.
     DebugReattachCommand,
     // Auswahl an den Assistenten (KI-Assistenten): Taste in der Übersicht.
-    AssistantsMentionCommand);
+    AssistantsMentionCommand,
+    // Strg+Z nur für Textänderungen (#3412): Tasten in der Übersicht.
+    TextUndoCommand, TextRedoCommand);
 
   TAtlasStrings = class
   private
@@ -416,7 +418,9 @@ const
      'Vergleichen',
      'Tests: zuletzt benutzte Testliste ausführen',
      'Debugger: erneut an Prozess anhängen',
-     'KI-Assistenten: Auswahl an den Assistenten'),
+     'KI-Assistenten: Auswahl an den Assistenten',
+     'Textänderung zurücknehmen',
+     'Textänderung wiederherstellen'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
      'Open log', 'Reset completion history',
@@ -632,7 +636,9 @@ const
      'Compare',
      'Tests: run last used test list',
      'Debugger: reattach to process',
-     'AI assistants: selection to the assistant'));
+     'AI assistants: selection to the assistant',
+     'Undo text change',
+     'Redo text change'));
 
 { TAtlasStrings }
 

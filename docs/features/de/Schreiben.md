@@ -175,3 +175,4 @@ Außerdem (#849):
 - **mehrere Einfügemarken** *(experimentell)*
 - **Bezeichner live mitziehen** *(experimentell)*
 - **Einfügen mit uses-Ergänzung** *(experimentell)*
+- **Mausrad und Rückgängig** (#3412, Seite *Editor*, Unterpunkt *Mausrad und Rückgängig*): Umschalt+Mausrad scrollt waagerecht, so viele Zeichen je Raste wie in Windows eingestellt (`editor.shiftWheelHScroll`, an); dreht man beim Markieren mit gedrückter linker Maustaste das Mausrad, scrollt der Editor und die Markierung wächst mit, auch als Spaltenblock (`editor.selectWhileWheel`, an); Strg+Z überspringt die reinen Cursorschritte im Rückgängig-Puffer der IDE und nimmt sofort die letzte Textänderung zurück, Umschalt+Strg+Z stellt entsprechend wieder her (`editor.undoSingleStep`, aus). Strg+Mausrad, Alt+Mausrad und das Neigerad bleiben der IDE.

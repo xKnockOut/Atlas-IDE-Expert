@@ -27,6 +27,9 @@ type
     procedure ContinuePatternOptions;
     [Test]
     procedure MultiCursorOptions;
+    /// <summary>Mausrad und Rückgängig im Editor (#3412): Vorgaben, Speichern und Laden.</summary>
+    [Test]
+    procedure WheelAndUndoOptions;
     [Test]
     procedure CommandKeysMoveOldMultiCursorDefault;
     [Test]
@@ -227,6 +230,28 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual($4044, mLoaded.MultiCursorNextKey, 'bewusst gewählt');
   Assert.AreEqual('', mLoaded.CommandKeys, 'leere Liste bleibt leer');
+end;
+
+procedure TAtlasEditingSettingsTests.WheelAndUndoOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  // #3412: Mausrad an, Strg+Z nur für Textänderungen aus (ändert das gewohnte Verhalten der IDE).
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.ShiftWheelHScroll);
+  Assert.IsTrue(mSettings.SelectWhileWheel);
+  Assert.IsFalse(mSettings.UndoSingleStep);
+  mSettings.ShiftWheelHScroll := False;
+  mSettings.SelectWhileWheel := False;
+  mSettings.UndoSingleStep := True;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.ShiftWheelHScroll);
+  Assert.IsFalse(mLoaded.SelectWhileWheel);
+  Assert.IsTrue(mLoaded.UndoSingleStep);
 end;
 
 procedure TAtlasEditingSettingsTests.MultiCursorOptions;
