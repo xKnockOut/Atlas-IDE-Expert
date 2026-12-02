@@ -672,9 +672,9 @@ Atlas.Plugin.Notifications.MessageSink.Tests
 Atlas.Plugin.Notifications.Listeners.Tests
 Atlas.Plugin.Notifications.OrderedItems.Tests
 Atlas.Plugin.Projects.Contract.Summary.Tests
-Atlas.Core.Welcome.Contract.Tests
-Atlas.Core.Welcome.ContinueQueries.Tests
-Atlas.Core.Welcome.ContinueWork.Tests
+Atlas.IDE.Welcome.Page.Contract.Tests
+Atlas.IDE.Welcome.Page.ContinueQueries.Tests
+Atlas.IDE.Welcome.Page.ContinueWork.Tests
 Atlas.Plugin.Projects.Summary.Json.Tests
 Atlas.Plugin.Problems.IdeErrors.Tests
 Atlas.Core.Problems.AtCaret.Tests
@@ -866,7 +866,8 @@ Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
-Atlas.UI.Welcome.Strings.Tests
+Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
+Atlas.IDE.Welcome.Shell.Texts.Tests
 Atlas.Core.Hover.Layout.Tests
 Atlas.Core.Hover.Layout.Painter.Tests
 Atlas.Core.Hover.Layout.Members.Tests

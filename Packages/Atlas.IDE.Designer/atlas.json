@@ -88,8 +88,7 @@
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",
@@ -195,8 +194,7 @@
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",
