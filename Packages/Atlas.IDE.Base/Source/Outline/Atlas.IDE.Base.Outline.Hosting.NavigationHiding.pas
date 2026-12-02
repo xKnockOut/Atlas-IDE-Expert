@@ -37,7 +37,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Outline.Hosting.NavigationOption,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeNavigationHiding }
 
@@ -59,7 +59,7 @@ var
   mHide: Boolean;
 begin
   // Die Leiste blendet die IDE über ihre Option aus; umgehängt wird nur ohne diese Option (Netz).
-  mHide := TAtlasIdeSettings.Current.BreadcrumbsHideIdeToolbar;
+  mHide := TAtlasSettings.Current.BreadcrumbsHideIdeToolbar;
   FByIde := TAtlasIdeNavigationOption.Apply(mHide);
   if FByIde or not mHide then
   begin
@@ -79,7 +79,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasIdeSettings.Current.BreadcrumbsHideIdeToolbar then
+  if TAtlasSettings.Current.BreadcrumbsHideIdeToolbar then
   begin
     FToolbars.Apply(AParent, True);
   end;

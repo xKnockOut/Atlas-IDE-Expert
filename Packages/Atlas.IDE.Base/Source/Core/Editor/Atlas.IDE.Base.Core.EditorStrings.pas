@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Base.Core.EditorStrings;
 
-// Oberflächentexte des Features Editor-Dienste von Base auf Deutsch und Englisch. Die Sprache bestimmt
+// Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
 // `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
 
@@ -11,10 +11,10 @@ interface
 type
   TAtlasEditorServiceTextId = (
     RenameTitle, RenamePrompt, RenameNothing, RenameFailed, RenameDone, RenamePreviewTitle, RenamePreviewHint,
-    UndoActionRename, NavListPrompt, NavKindBack, NavKindAhead, NavKindEdit, NavEmpty, PeekImplementation,
-    PeekKeysHint, UnitRenameNotice, UnitRenameNoticeOne, UnitRenameGroupCount, UnitRenameProject, UnitRenameGroup,
-    UnitRenamePreviewHint, UnitRenameApply, UnitRenameDone, UnitRenameNothing, UnitRenameReport, ExitPointsOne,
-    ExitPointsCount, ExitPointsResultMissing, UnitRenameFailed);
+    UndoActionRename, NavListPrompt, NavKindBack, NavKindAhead, NavKindEdit, NavEmpty, UnitRenameNotice,
+    UnitRenameNoticeOne, UnitRenameGroupCount, UnitRenameProject, UnitRenameGroup, UnitRenamePreviewHint,
+    UnitRenameApply, UnitRenameDone, UnitRenameNothing, UnitRenameReport, ExitPointsOne, ExitPointsCount,
+    ExitPointsResultMissing, UnitRenameFailed);
 
   TAtlasEditorServiceStrings = class
   public
@@ -44,8 +44,6 @@ const
      'vor',
      'Änderung',
      'Noch kein Verlauf',
-     'Implementierung · %s:%d',
-     'Esc schließt · Enter öffnet · Bild auf/ab scrollt',
      '%d Units verwenden noch %s. Anpassen?',
      'Eine Unit verwendet noch %s. Anpassen?',
      'In der Projektgruppe: %d Units.',
@@ -73,8 +71,6 @@ const
      'forward',
      'edit',
      'No history yet',
-     'Implementation · %s:%d',
-     'Esc closes · Enter opens · Page Up/Down scrolls',
      '%d units still use %s. Update them?',
      'One unit still uses %s. Update it?',
      'In the project group: %d units.',

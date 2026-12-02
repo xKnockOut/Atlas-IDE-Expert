@@ -59,11 +59,11 @@ uses
   System.Classes,
   System.Win.Registry,
   ToolsAPI,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Guides,
   Atlas.IDE.Base.Core.CodeInsightKeys,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Host;
 
 const
@@ -398,7 +398,7 @@ var
   mOwn, mOwnTooltip, mOwnValues: Boolean;
   mTexts: TArray<string>;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := TAtlasSettings.Current;
   mOwn := mSettings.PairColors and mSettings.PairGuides;
   mOwnTooltip := mSettings.Enabled and mSettings.HoverTooltip;
   mOwnValues := mOwnTooltip and mSettings.DebugHoverValues;

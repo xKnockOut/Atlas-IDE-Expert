@@ -843,6 +843,7 @@
         <DCCReference Include="Source\Core\Editor\Atlas.IDE.Base.Core.MouseButtons.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Model.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Plan.pas"/>
+        <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Strings.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.View.pas"/>
         <DCCReference Include="Source\Core\Editor\Atlas.IDE.Base.Core.EditorStrings.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Commands.pas"/>

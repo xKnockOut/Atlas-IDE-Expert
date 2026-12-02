@@ -132,7 +132,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.EditorStrings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Core.Rename,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -492,7 +492,7 @@ begin
   if TAtlasIdeRename.Confirm(TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), mHint,
     TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.UnitRenameApply),
     mReply.Edit) and TAtlasIdeRename.ApplyEdit(mReply.Edit,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+    TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
     TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), Reporter(), mOutcome) then
   begin
     Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName,

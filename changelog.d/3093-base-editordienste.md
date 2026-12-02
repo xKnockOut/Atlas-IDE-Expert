@@ -1,0 +1,3 @@
+### Geändert
+
+- Editordienste von Base nach Rollen benannt: Mechanismen, die Module und die Komposition direkt nutzen (Rinne, gezeichnete Elemente, Editor-Schalter, Strukturhervorhebung, Vorschau, Workspace-Edits, Umbenennen, uses nachziehen, Austrittspunkte, Navigationsverlauf, Maustasten, Metriken, Code-Vorlagen, Debugwerte), heißen `Atlas.IDE.Base.Core.*` bzw. `Atlas.IDE.Base.Adapters.*`; Brotkrumenleiste und „Definition und Referenzen einblenden“ sind die Features `Atlas.IDE.Base.Outline` und `Atlas.IDE.Base.Peek` (nur `Hosting`, Dienste von Base reicht die Shell herein); die Logik der Live Templates und des Vorlagenkatalogs liegt in `Atlas.Plugin.Completion` (#3093).

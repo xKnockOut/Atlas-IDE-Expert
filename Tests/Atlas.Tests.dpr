@@ -1223,6 +1223,8 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.Texts.Tests.pas',
   Atlas.IDE.Base.Core.EditorStrings in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.IDE.Base.Core.EditorStrings.pas',
   Atlas.IDE.Base.Core.EditorStrings.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.EditorStrings.Tests.pas',
+  Atlas.IDE.Base.Peek.Hosting.Strings in '..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.Strings.pas',
+  Atlas.IDE.Base.Peek.Hosting.Strings.Tests in 'IDE.Expert\Atlas.IDE.Base.Peek.Hosting.Strings.Tests.pas',
   Atlas.IDE.Editor.Shell.Texts in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas',
   Atlas.IDE.Editor.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.Texts.Tests.pas',
   Atlas.IDE.Editor.LineMove.Hosting.Texts in '..\Packages\Atlas.IDE.Editor\Source\LineMove\Atlas.IDE.Editor.LineMove.Hosting.Texts.pas',

@@ -172,6 +172,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Outline.Hosting.Strings	Outline/Atlas.IDE.Base.Out
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Commands	Peek/Atlas.IDE.Base.Peek.Hosting.Commands.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Model	Peek/Atlas.IDE.Base.Peek.Hosting.Model.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Plan	Peek/Atlas.IDE.Base.Peek.Hosting.Plan.pas	Ordner `Peek`
+Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Strings	Peek/Atlas.IDE.Base.Peek.Hosting.Strings.pas	Ordner `Peek`; Texte von „Definition und Referenzen einblenden“
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.View	Peek/Atlas.IDE.Base.Peek.Hosting.View.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition	Shell/Atlas.IDE.Base.Shell.Composition.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Appearance	Shell/Atlas.IDE.Base.Shell.Composition.Appearance.pas	Ordner `Shell`

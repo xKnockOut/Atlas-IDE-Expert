@@ -134,7 +134,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.ToolsApi.Editor.Windows;
 
@@ -198,7 +198,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Breadcrumbs and not TAtlasGuard.Disabled(TAtlasFeature.Breadcrumbs);
+  Result := TAtlasSettings.Current.Breadcrumbs and not TAtlasGuard.Disabled(TAtlasFeature.Breadcrumbs);
 end;
 
 { TBreadcrumbsState }
@@ -246,7 +246,7 @@ end;
 
 function TBreadcrumbsState.HasCard(ABar: TAtlasBreadcrumbBar; AIndex: Integer): Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.BreadcrumbsMetrics and (ABar = FActiveBar) and (AIndex >= 0) and
+  Result := TAtlasSettings.Current.BreadcrumbsMetrics and (ABar = FActiveBar) and (AIndex >= 0) and
     (AIndex <= High(ABar.Crumbs)) and TAtlasIdeCrumbCard.HasCard(FSource, ABar.Crumbs[AIndex].Node);
 end;
 
@@ -279,7 +279,7 @@ end;
 
 procedure TBreadcrumbsState.Tick(Sender: TObject);
 begin
-  if not TAtlasIdeSettings.Current.Breadcrumbs then
+  if not TAtlasSettings.Current.Breadcrumbs then
   begin
     Exit;
   end;
@@ -420,7 +420,7 @@ var
 begin
   mBar := TAtlasBreadcrumbBar.Create(nil);
   mHost := FHost;
-  mBar.SetColors(TAtlasIdeStyle.BarColors(TAtlasIdeSettings.Current.BreadcrumbsIdeColors));
+  mBar.SetColors(TAtlasIdeStyle.BarColors(TAtlasSettings.Current.BreadcrumbsIdeColors));
   mBar.EmptyText := TAtlasOutlineStrings.Text(TAtlasOutlineTextId.BreadcrumbsEmpty);
   mSetup := BarTexts;
   mSetup.OnOpenMenu := ListEvent(Self, mBar, TAtlasCrumbList.Siblings);
@@ -520,7 +520,7 @@ end;
 /// <summary>Kontextmenü am Glied AIndex (#1786); nur mit editor.breadcrumbsContextMenu.</summary>
 procedure TBreadcrumbsState.ContextMenu(ABar: TAtlasBreadcrumbBar; AIndex: Integer; const APoint: TPoint);
 begin
-  if (ABar <> FActiveBar) or (FSource.FileName = '') or not TAtlasIdeSettings.Current.BreadcrumbsContextMenu then
+  if (ABar <> FActiveBar) or (FSource.FileName = '') or not TAtlasSettings.Current.BreadcrumbsContextMenu then
   begin
     Exit;
   end;
@@ -584,7 +584,7 @@ var
   mKey: TAtlasCrumbKey;
   mLines: TArray<string>;
 begin
-  mKey := TAtlasCrumbKey.Create(ASnapshot.FileName, ASnapshot.Stamp, TAtlasIdeSettings.Current);
+  mKey := TAtlasCrumbKey.Create(ASnapshot.FileName, ASnapshot.Stamp, TAtlasSettings.Current);
   Result := not FShown or (ABar <> FActiveBar) or (ASnapshot.Status <> FKey.Status) or not mKey.Same(FKey.Path);
   if (ASnapshot.Stamp <> FKey.Path.Stamp) or (Pointer(ASnapshot.Nodes) <> Pointer(FSource.Nodes)) then
   begin
@@ -645,7 +645,7 @@ begin
   end;
   mView := TAtlasEditorBuffer.ActiveView;
   // Interface-Marke (#1785): Der Cache holt die Angaben mit der Gliederung.
-  TAtlasIdeOutlineCache.WithInterfaces := TAtlasIdeSettings.Current.BreadcrumbsInterfaces;
+  TAtlasIdeOutlineCache.WithInterfaces := TAtlasSettings.Current.BreadcrumbsInterfaces;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
   mChanged := Remember(mBar, mSnapshot);
   if not ShowsPath(mBar, mSnapshot.Status) or not CaretOf(mView, mLine, mCharacter) then
@@ -674,7 +674,7 @@ procedure TBreadcrumbsState.ApplyTheme;
 var
   mColors: TAtlasColors;
 begin
-  mColors := TAtlasIdeStyle.BarColors(TAtlasIdeSettings.Current.BreadcrumbsIdeColors);
+  mColors := TAtlasIdeStyle.BarColors(TAtlasSettings.Current.BreadcrumbsIdeColors);
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
@@ -694,7 +694,7 @@ class procedure TAtlasIdeBreadcrumbs.WantMetrics;
 var
   mWants: Boolean;
 begin
-  mWants := (FState <> nil) and TAtlasIdeSettings.Current.BreadcrumbsMetrics;
+  mWants := (FState <> nil) and TAtlasSettings.Current.BreadcrumbsMetrics;
   if (mWants = FWantsMetrics) or not Assigned(FCardHooks.WantMetrics) then
   begin
     Exit;
@@ -777,7 +777,7 @@ end;
 
 class function TAtlasIdeBreadcrumbs.Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Breadcrumbs;
+  Result := TAtlasSettings.Current.Breadcrumbs;
 end;
 
 end.

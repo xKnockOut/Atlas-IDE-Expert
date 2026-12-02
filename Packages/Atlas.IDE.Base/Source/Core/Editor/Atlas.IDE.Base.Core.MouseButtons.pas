@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.MouseButtons,
   Atlas.IDE.Base.Core.MouseHistory,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.NavHistory;
 
 type
@@ -60,7 +60,7 @@ var
   mWindow: HWND;
   mTaken: Boolean;
 begin
-  if AHandled or not TAtlasIdeSettings.Current.MouseNavButtons then
+  if AHandled or not TAtlasSettings.Current.MouseNavButtons then
   begin
     Exit;
   end;

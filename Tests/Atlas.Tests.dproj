@@ -1366,6 +1366,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.IDE.Base.Core.EditorStrings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.EditorStrings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.Strings.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LineMove\Atlas.IDE.Editor.LineMove.Hosting.Texts.pas"/>

@@ -88,8 +88,8 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.EditorLines.LensSession,
@@ -213,7 +213,7 @@ var
   mView: IOTAEditView;
 begin
   try
-    if not Fetching(TAtlasIdeSettings.Current, Demand) then
+    if not Fetching(TAtlasSettings.Current, Demand) then
     begin
       Clear;
       Exit;

@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Base.Core.EditorSettings;
 
-// Schalter der Problem-Markierungen aus den wirksamen Einstellungen (TAtlasIdeSettings), für häufige Abfragen beim
+// Schalter der Problem-Markierungen aus den wirksamen Einstellungen (TAtlasSettings), für häufige Abfragen beim
 // Zeichnen: Markierungen, Zeilen sofort folgen, Fehlertext am Zeilenende. Jeder Schalter gilt nur mit
-// eingeschaltetem Plugin; gelesen wird ohne Kopie des Einstellungsrecords (TAtlasIdeSettings.CurrentRef). Die
+// eingeschaltetem Plugin; gelesen wird ohne Kopie des Einstellungsrecords (TAtlasSettings.CurrentRef). Die
 // Schalter der Editor-Funktionen liest TAtlasEditorSettings (Atlas.Plugin.Editor.Settings, #2929). Nur im
 // Hauptthread.
 
@@ -28,21 +28,21 @@ implementation
 
 uses
   Atlas.Core.Problems.Switches,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 class function TAtlasIdeEditorSettings.ProblemMarksOn: Boolean;
 begin
-  Result := TAtlasIdeSettings.CurrentRef.ProblemMarksOn;
+  Result := TAtlasSettings.CurrentRef.ProblemMarksOn;
 end;
 
 class function TAtlasIdeEditorSettings.TrackLinesOn: Boolean;
 begin
-  Result := TAtlasIdeSettings.CurrentRef.TrackLinesOn;
+  Result := TAtlasSettings.CurrentRef.TrackLinesOn;
 end;
 
 class function TAtlasIdeEditorSettings.InlineDiagnosticsMode: TAtlasInlineDiagnosticsMode;
 begin
-  Result := TAtlasProblemSwitches.InlineDiagnostics(TAtlasIdeSettings.CurrentRef^);
+  Result := TAtlasProblemSwitches.InlineDiagnostics(TAtlasSettings.CurrentRef^);
 end;
 
 end.

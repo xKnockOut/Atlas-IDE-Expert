@@ -866,6 +866,7 @@ Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
 Atlas.UI.Diagnostics.Strings.Tests
 Atlas.IDE.Base.Core.EditorStrings.Tests
+Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.IDE.Editor.Shell.Texts.Tests
 Atlas.IDE.Editor.LineMove.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hide.Hosting.Texts.Tests

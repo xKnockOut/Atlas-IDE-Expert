@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.VisibilitySections,
   Atlas.IDE.Base.Outline.Hosting.SectionEditPlan,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Outline.Cache;
@@ -114,7 +114,7 @@ end;
 
 class function TAtlasIdeSectionEdit.AppendEnabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Breadcrumbs and TAtlasIdeSettings.Current.BreadcrumbsSectionAppend;
+  Result := TAtlasSettings.Current.Breadcrumbs and TAtlasSettings.Current.BreadcrumbsSectionAppend;
 end;
 
 class procedure TAtlasIdeSectionEdit.AppendAtCursor;

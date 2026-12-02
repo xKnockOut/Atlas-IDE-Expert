@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.Access;
 
 const
   cMenuWidth = 380;
@@ -126,7 +126,7 @@ begin
     mCommand.Caption := TAtlasBreadcrumbs.ShortName(ANodes[mNode].Name);
     mCommand.Path := ANodes[mNode].Detail;
     // Überladungen (#1784) mit Parametern, gekürzt; der Hinweis zeigt die volle Liste.
-    if AOverloads or (TAtlasIdeSettings.Current.BreadcrumbsOverloads and
+    if AOverloads or (TAtlasSettings.Current.BreadcrumbsOverloads and
       (Length(TAtlasOverloads.Find(ANodes, mNode)) > 0)) then
     begin
       mCommand.Caption := TAtlasOverloads.Caption(ANodes, ALines, mNode, cOverloadCaptionMax);
@@ -336,7 +336,7 @@ var
   mKeyword: string;
 begin
   Result := nil;
-  if TAtlasIdeSettings.Current.BreadcrumbsSectionAppend then
+  if TAtlasSettings.Current.BreadcrumbsSectionAppend then
   begin
     for mIndex := 0 to High(APlaces) do
     begin
@@ -350,7 +350,7 @@ begin
       end;
     end;
   end;
-  if TAtlasIdeSettings.Current.BreadcrumbsSectionCreate then
+  if TAtlasSettings.Current.BreadcrumbsSectionCreate then
   begin
     for mKeyword in AMissing do
     begin
@@ -418,7 +418,7 @@ begin
   mSource := ASource;
   mPlaces := ACrumb.Places;
   mCurrent := ACrumb.Current;
-  mCounts := TAtlasIdeSettings.Current.BreadcrumbsSectionCounts;
+  mCounts := TAtlasSettings.Current.BreadcrumbsSectionCounts;
   // Nur das Sichtbarkeitsglied bekommt die Einträge zum Ändern.
   mEditable := ACrumb.SectionType >= 0;
   mMissing := nil;

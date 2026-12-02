@@ -758,6 +758,7 @@ contains
   Atlas.IDE.Base.Core.MouseButtons in 'Source\Core\Editor\Atlas.IDE.Base.Core.MouseButtons.pas',
   Atlas.IDE.Base.Peek.Hosting.Model in 'Source\Peek\Atlas.IDE.Base.Peek.Hosting.Model.pas',
   Atlas.IDE.Base.Peek.Hosting.Plan in 'Source\Peek\Atlas.IDE.Base.Peek.Hosting.Plan.pas',
+  Atlas.IDE.Base.Peek.Hosting.Strings in 'Source\Peek\Atlas.IDE.Base.Peek.Hosting.Strings.pas',
   Atlas.IDE.Base.Peek.Hosting.View in 'Source\Peek\Atlas.IDE.Base.Peek.Hosting.View.pas',
   Atlas.IDE.Base.Core.EditorStrings in 'Source\Core\Editor\Atlas.IDE.Base.Core.EditorStrings.pas',
   Atlas.IDE.Base.Peek.Hosting.Commands in 'Source\Peek\Atlas.IDE.Base.Peek.Hosting.Commands.pas',

@@ -16,20 +16,39 @@
 // - Ein Zeitgeber schließt das Fenster, sobald sich Editor, Cursor oder
 //   oberste Zeile ändern oder die IDE nicht mehr aktiv ist; so bleibt es beim
 //   Weitertippen nicht stehen.
+// Dienste von Base (Symbol am Cursor, Sitzung, Meldungsansicht, aktueller Text einer Datei) reicht die Shell beim
+// Install als TAtlasPeekServices herein.
 // Nur im Hauptthread; die Anfragen gehen mit den Zeitgrenzen der Sitzung.
 
 interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Plugin.Lsp.Session;
 
 type
+  /// <summary>Symbol am Cursor: Datei, Position und Name; False (mit Meldung) ohne Server oder Editor.</summary>
+  TAtlasPeekSymbolAt = reference to function(out AFileName: string; out ALine, ACharacter: Integer;
+    out AName: string): Boolean;
+
+  /// <summary>Dienste von Base für das Einblenden; setzt die Shell.</summary>
+  TAtlasPeekServices = record
+    /// <summary>Symbol am Cursor; gleicht vorher alle offenen Puffer mit dem Server ab.</summary>
+    SymbolAt: TAtlasPeekSymbolAt;
+    /// <summary>Laufende Sitzung; nil ohne Server.</summary>
+    Session: TFunc<TLspSession>;
+    /// <summary>Zeile für die Meldungsansicht.</summary>
+    Say: TProc<string>;
+    /// <summary>Aktueller Text einer Datei: offener Puffer, offenes Formular, sonst die Platte.</summary>
+    CurrentText: TFunc<string, string>;
+  end;
+
   TAtlasIdePeek = class
   private class var
     FState: TObject;
   public
-    class procedure Install; static;
+    class procedure Install(const AServices: TAtlasPeekServices); static;
     class procedure Uninstall; static;
     class procedure PeekDefinition; static;
     class procedure PeekReferences; static;
@@ -49,19 +68,16 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Peek.Hosting.Model,
   Atlas.IDE.Base.Peek.Hosting.Plan,
-  Atlas.UI.Results.Strings,
+  Atlas.IDE.Base.Peek.Hosting.Strings,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Base.Peek.Hosting.View,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
-  Atlas.IDE.Results.Commands,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.Text.Files,
   Atlas.Plugin.Files.Contract;
@@ -73,6 +89,10 @@ const
   /// <summary>Höchstens so viele Referenzen in der Liste.</summary>
   cMaxReferences = 500;
   cSymbolTimeoutMs = 3000;
+
+var
+  /// <summary>Dienste von Base, gesetzt von Install bis Uninstall.</summary>
+  GServices: TAtlasPeekServices;
 
 type
   TPeekState = class;
@@ -273,7 +293,7 @@ begin
   end;
   TAtlasIdeStyle.Apply(FWindow, mCaret);
   mArea := TAtlasPopupWindow.WorkAreaAt(mCaret.CenterPoint);
-  mHeight := FWindow.HeightForLines(TAtlasIdeSettings.Current.PeekHeightLines);
+  mHeight := FWindow.HeightForLines(TAtlasSettings.Current.PeekHeightLines);
   // Unter der Cursorzeile, sonst darüber; nie größer als der Platz.
   mBounds := TAtlasPeekPlan.Bounds(mCaret, mEditor, mArea, mHeight);
   FShownView := Pointer(mView);
@@ -324,7 +344,7 @@ begin
     Exit;
   end;
   try
-    mText := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    mText := GServices.CurrentText(AFileName);
   except
     // Nicht lesbar: leerer Ausschnitt statt Fehler.
     on E: Exception do
@@ -407,7 +427,7 @@ var
   mShow: Boolean;
 begin
   mTargets := PairDefinitions(ASession, DeclarationPlaces(ASession, ADeclaration));
-  mShow := TAtlasIdeSettings.Current.PeekShowImplementation;
+  mShow := TAtlasSettings.Current.PeekShowImplementation;
   mTabs := TabWidth;
   mCache := TLineCache.Create;
   try
@@ -490,13 +510,13 @@ begin
     begin
       Result := DefinitionEntries(ACurrent, ToPlace(mFound[0]));
     end;
-    ATitle := TAtlasResultsStrings.Fmt(TAtlasResultsTextId.PeekTitleDefinition, [ASpot.Name]);
+    ATitle := TAtlasPeekStrings.Fmt(TAtlasPeekTextId.TitleDefinition, [ASpot.Name]);
   end
   else
   begin
     mFound := ACurrent.References(ASpot.FileName, ASpot.Line, ASpot.Character);
     Result := ReferenceEntries(mFound);
-    ATitle := TAtlasResultsStrings.Fmt(TAtlasResultsTextId.PeekTitleReferences, [ASpot.Name, Length(mFound)]);
+    ATitle := TAtlasPeekStrings.Fmt(TAtlasPeekTextId.TitleReferences, [ASpot.Name, Length(mFound)]);
   end;
 end;
 
@@ -504,11 +524,11 @@ procedure SayNothingFound(AMode: TAtlasPeekMode; const AName: string);
 begin
   if AMode = TAtlasPeekMode.Definition then
   begin
-    TAtlasIdeResults.Say(TAtlasResultsStrings.Fmt(TAtlasResultsTextId.PeekNoDefinition, [AName]));
+    GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoDefinition, [AName]));
   end
   else
   begin
-    TAtlasIdeResults.Say(TAtlasResultsStrings.Fmt(TAtlasResultsTextId.PeekNoReferences, [AName]));
+    GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoReferences, [AName]));
   end;
 end;
 
@@ -522,15 +542,15 @@ var
   mCursor: TCursor;
 begin
   mOwner := State;
-  if (mOwner = nil) or not TAtlasIdeSettings.Current.Peek then
+  if (mOwner = nil) or not TAtlasSettings.Current.Peek then
   begin
     Exit;
   end;
   mOwner.Hide;
   mCurrent := nil;
-  if TAtlasIdeResults.AtCursor(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
+  if Assigned(GServices.SymbolAt) and GServices.SymbolAt(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
   begin
-    mCurrent := TAtlasIdeResults.Session;
+    mCurrent := GServices.Session();
   end;
   if mCurrent = nil then
   begin
@@ -544,7 +564,7 @@ begin
     except
       on E: ELspClientError do
       begin
-        TAtlasIdeResults.Say(TAtlasResultsStrings.Fmt(TAtlasResultsTextId.ResultsFailed, [E.Message]));
+        GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.Failed, [E.Message]));
         Exit;
       end;
     end;
@@ -563,8 +583,9 @@ end;
 
 { TAtlasIdePeek }
 
-class procedure TAtlasIdePeek.Install;
+class procedure TAtlasIdePeek.Install(const AServices: TAtlasPeekServices);
 begin
+  GServices := AServices;
   if FState = nil then
   begin
     FState := TPeekState.Create(nil);
@@ -577,6 +598,7 @@ var
 begin
   mOwner := State;
   FState := nil;
+  GServices := Default(TAtlasPeekServices);
   if mOwner = nil then
   begin
     Exit;

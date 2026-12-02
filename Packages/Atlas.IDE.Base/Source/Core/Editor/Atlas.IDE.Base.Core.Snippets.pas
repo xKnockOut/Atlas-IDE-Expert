@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Foundation.Host;
 
@@ -94,7 +94,7 @@ begin
   FChecked := TThread.GetTickCount64;
   mFolder := SnippetFolder;
   mIdeFolder := '';
-  if TAtlasIdeSettings.Current.ImportIdeTemplates then
+  if TAtlasSettings.Current.ImportIdeTemplates then
   begin
     mIdeFolder := IdeTemplateFolder;
   end;
@@ -146,7 +146,7 @@ end;
 class function TAtlasIdeSnippets.Snippets: TAtlasSnippetList;
 begin
   Result := nil;
-  if not TAtlasIdeSettings.Current.Snippets then
+  if not TAtlasSettings.Current.Snippets then
   begin
     Exit;
   end;
@@ -157,7 +157,7 @@ end;
 class function TAtlasIdeSnippets.FileSnippets: TAtlasSnippetList;
 begin
   Result := nil;
-  if not TAtlasIdeSettings.Current.Snippets then
+  if not TAtlasSettings.Current.Snippets then
   begin
     Exit;
   end;

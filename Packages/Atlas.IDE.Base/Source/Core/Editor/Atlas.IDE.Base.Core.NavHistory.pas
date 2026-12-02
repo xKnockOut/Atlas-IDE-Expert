@@ -61,7 +61,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.Host;
 
 const
@@ -141,7 +141,7 @@ end;
 
 function Enabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.NavHistory;
+  Result := TAtlasSettings.Current.NavHistory;
 end;
 
 { TEditNotifier }
