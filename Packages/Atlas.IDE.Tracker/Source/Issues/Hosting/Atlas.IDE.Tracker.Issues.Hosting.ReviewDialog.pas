@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.Review;
 
 type
@@ -131,7 +132,11 @@ type
   /// <summary>IAtlasReviewDialogs der IDE: öffnet TAtlasTrackerReviewDialog (Shell setzt ihn in die Views).
   /// </summary>
   TAtlasReviewDialogs = class(TInterfacedObject, IAtlasReviewDialogs)
+  private
+    FCommentRules: IAtlasCommentRules;
   public
+    /// <summary>ACommentRules: Entscheidungen des Kommentarfelds; nil = schlichtes Textfeld.</summary>
+    constructor Create(const ACommentRules: IAtlasCommentRules);
     function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
 
@@ -661,12 +666,19 @@ end;
 
 { TAtlasReviewDialogs }
 
+constructor TAtlasReviewDialogs.Create(const ACommentRules: IAtlasCommentRules);
+begin
+  inherited Create;
+  FCommentRules := ACommentRules;
+end;
+
 function TAtlasReviewDialogs.Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
 var
   mDialog: TAtlasTrackerReviewDialog;
 begin
   mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, AAsk.State, AAsk.Rules, AAsk.Template);
   // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
+  mDialog.Parts.Editor.Rules := FCommentRules;
   mDialog.Parts.Editor.Enhanced := AAsk.Assist <> nil;
   mDialog.Parts.Editor.Bind(AAsk.Assist);
   Result := TAtlasReviewDialogView.Create(mDialog);

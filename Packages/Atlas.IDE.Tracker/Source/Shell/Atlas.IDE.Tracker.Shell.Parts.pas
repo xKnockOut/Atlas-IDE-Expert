@@ -697,7 +697,7 @@ begin
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create;
-  Result.Review := TAtlasReviewDialogs.Create;
+  Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
