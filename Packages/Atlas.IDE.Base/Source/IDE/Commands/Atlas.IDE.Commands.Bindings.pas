@@ -110,7 +110,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Keys,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Commands.Contract,
   Atlas.Core.Commands.CustomKeys,
   Atlas.Core.Commands.KeyMap;

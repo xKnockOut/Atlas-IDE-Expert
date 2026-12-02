@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Problems.Switches,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Base.Platform.Problems.Controller,

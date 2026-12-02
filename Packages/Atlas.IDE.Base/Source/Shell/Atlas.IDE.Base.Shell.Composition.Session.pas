@@ -17,7 +17,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Palette,
-  Atlas.IDE.CodeInsight.Manager;
+  Atlas.IDE.Base.Shell.Session.Manager;
 
 /// <summary>Code Insight-Manager von Atlas; nil, solange er nicht angemeldet ist.</summary>
 function Manager: TAtlasCodeInsightManager;
@@ -97,15 +97,15 @@ procedure AddCommand(APalette: TAtlasIdePalette; const AId: string; ATextId: TAt
 implementation
 
 uses
-  Atlas.UI.CodeInsight.Strings,
-  Atlas.IDE.CodeInsight.Manager.Paths,
+  Atlas.IDE.Base.Core.Session.Strings,
+  Atlas.IDE.Base.Core.Session.Paths,
   ToolsAPI,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.UnloadSafety;
 
 const

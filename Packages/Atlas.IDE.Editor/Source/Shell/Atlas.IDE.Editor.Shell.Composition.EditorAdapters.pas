@@ -60,7 +60,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Tip,
   Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Snippets.Collection;
 
 procedure InstallEditorAdapters;
