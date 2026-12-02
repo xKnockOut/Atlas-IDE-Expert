@@ -89,9 +89,6 @@ begin
   Assert.IsFalse(cSummaryTrendDecimals[TAtlasTrendSeries.Todos]);
 end;
 
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasSummaryJsonTests);
-
 procedure TAtlasSummaryJsonTests.KeyIsTheHashOfTheNormalizedPath;
 begin
   Assert.AreEqual('cea7b8ab83412c7a', SummaryKeyOf('C:\Projekte\Demo.dproj'));
@@ -99,5 +96,7 @@ begin
   // Nur ASCII-Buchstaben werden groß; Umlaute zählen wie geschrieben.
   Assert.AreEqual('dfab3d8087a2e100', SummaryKeyOf('C:\Projekte\Über.dproj'));
 end;
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasSummaryJsonTests);
 
 end.
