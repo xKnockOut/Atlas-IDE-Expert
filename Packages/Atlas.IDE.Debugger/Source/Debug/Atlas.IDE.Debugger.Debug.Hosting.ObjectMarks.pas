@@ -101,7 +101,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>

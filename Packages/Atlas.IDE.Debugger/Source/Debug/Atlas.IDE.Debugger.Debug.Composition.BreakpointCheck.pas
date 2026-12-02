@@ -21,7 +21,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.BreakpointCheck;
 
 function BreakpointCheckLogic: TAtlasBreakpointCheckLogic;

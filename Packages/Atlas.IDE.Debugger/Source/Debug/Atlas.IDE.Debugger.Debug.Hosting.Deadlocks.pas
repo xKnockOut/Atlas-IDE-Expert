@@ -53,7 +53,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Results.Items,

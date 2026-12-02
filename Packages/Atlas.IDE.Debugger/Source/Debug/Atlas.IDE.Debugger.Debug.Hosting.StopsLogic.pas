@@ -1,0 +1,58 @@
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+
+// Plätze der Logik für Sitzung, Halt, Exceptions und Threads (#3093). Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur
+// über diese Namen zugreifen.
+
+interface
+
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Contract.Session,
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Modules,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed,
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
+
+type
+  /// <summary>Logik der Debug-Sitzung.</summary>
+  TAtlasDebugSessionSlot = TAtlasDebugLogic<TAtlasDebugSessionLogic>;
+  /// <summary>Logik: Threads.</summary>
+  TAtlasDebugThreadsSlot = TAtlasDebugLogic<TAtlasDebugThreadsLogic>;
+  /// <summary>Logik: Exceptions.</summary>
+  TAtlasDebugExceptionsSlot = TAtlasDebugLogic<TAtlasDebugExceptionsLogic>;
+  /// <summary>Logik: ExceptionRules.</summary>
+  TAtlasDebugExceptionRulesSlot = TAtlasDebugLogic<TAtlasDebugExceptionRulesLogic>;
+  /// <summary>Logik: ExceptionBar.</summary>
+  TAtlasDebugExceptionBarSlot = TAtlasDebugLogic<TAtlasDebugExceptionBarLogic>;
+  /// <summary>Logik: Modules.</summary>
+  TAtlasDebugModulesSlot = TAtlasDebugLogic<TAtlasDebugModulesLogic>;
+  /// <summary>Logik: AsyncOrigin.</summary>
+  TAtlasDebugAsyncOriginSlot = TAtlasDebugLogic<TAtlasDebugAsyncOriginLogic>;
+  /// <summary>Logik: NoSource.</summary>
+  TAtlasDebugNoSourceSlot = TAtlasDebugLogic<TAtlasDebugNoSourceLogic>;
+  /// <summary>Logik: StopProgress.</summary>
+  TAtlasDebugStopProgressSlot = TAtlasDebugLogic<TAtlasDebugStopProgressLogic>;
+  /// <summary>Logik: Elapsed.</summary>
+  TAtlasDebugElapsedSlot = TAtlasDebugLogic<TAtlasDebugElapsedLogic>;
+  /// <summary>Logik: Note.</summary>
+  TAtlasDebugNoteSlot = TAtlasDebugLogic<TAtlasDebugNoteLogic>;
+  /// <summary>Logik: WhyHere.</summary>
+  TAtlasDebugWhyHereSlot = TAtlasDebugLogic<TAtlasDebugWhyHereLogic>;
+  /// <summary>Logik: AssistantControl.</summary>
+  TAtlasDebugAssistantControlSlot = TAtlasDebugLogic<TAtlasDebugAssistantControlLogic>;
+  /// <summary>Logik: OpenedFiles.</summary>
+  TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<TAtlasDebugOpenedFilesLogic>;
+  /// <summary>Logik: EventLog.</summary>
+  TAtlasDebugEventLogSlot = TAtlasDebugLogic<TAtlasDebugEventLogLogic>;
+
+implementation
+
+end.

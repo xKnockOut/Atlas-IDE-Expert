@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cRefreshMs = 150;

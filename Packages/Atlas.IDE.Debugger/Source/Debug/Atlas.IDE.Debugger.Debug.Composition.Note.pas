@@ -20,7 +20,7 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Note;
 
 function NoteLogic: TAtlasDebugNoteLogic;

@@ -206,6 +206,8 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Leaks.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ReturnValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ParallelWatch.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DialogCompletion.pas"/>
@@ -594,6 +596,9 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesLists.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Variables.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

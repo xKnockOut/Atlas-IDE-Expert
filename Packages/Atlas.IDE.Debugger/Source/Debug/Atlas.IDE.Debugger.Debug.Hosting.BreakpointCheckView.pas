@@ -84,7 +84,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
   cDialogWidth = 620;

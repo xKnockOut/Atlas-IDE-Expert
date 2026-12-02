@@ -94,7 +94,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,

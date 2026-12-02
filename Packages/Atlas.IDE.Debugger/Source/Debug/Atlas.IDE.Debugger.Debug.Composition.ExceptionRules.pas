@@ -20,7 +20,7 @@ implementation
 uses
   System.JSON,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.IDE.Debugger.Debug.IgnoreList;
 

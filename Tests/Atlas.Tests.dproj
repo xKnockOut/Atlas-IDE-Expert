@@ -3963,6 +3963,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.HoverTree.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ReturnValues.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ParallelWatch.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Composition.Session.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Composition.Leaks.Tests.pas"/>
@@ -4404,6 +4406,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Atlas.UI.Designer.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Atlas.UI.Designer.AnchorDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\UI\Atlas.UI.Designer.DuplicateDialog.pas"/>

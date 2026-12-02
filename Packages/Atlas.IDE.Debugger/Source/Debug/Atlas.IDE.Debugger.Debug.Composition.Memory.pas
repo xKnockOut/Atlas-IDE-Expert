@@ -18,7 +18,7 @@ procedure ReleaseMemoryLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.MemoryTimeline;
 

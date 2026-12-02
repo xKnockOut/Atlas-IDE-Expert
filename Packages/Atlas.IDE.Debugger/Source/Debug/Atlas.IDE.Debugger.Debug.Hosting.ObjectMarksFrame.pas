@@ -72,7 +72,7 @@ uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 {$R *.dfm}
 

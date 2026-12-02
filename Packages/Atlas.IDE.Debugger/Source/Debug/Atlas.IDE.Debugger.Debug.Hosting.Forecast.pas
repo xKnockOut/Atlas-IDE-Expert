@@ -52,7 +52,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   System.SysUtils,
   Atlas.Plugin.Settings.Values,

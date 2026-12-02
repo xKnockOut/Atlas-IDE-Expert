@@ -74,7 +74,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 /// <summary>Alle Ausdrücke der Überwachung als Text, ohne Rücksicht auf ihre Bindung: Die Notiz hält jeden fest.
 /// </summary>

@@ -153,7 +153,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 /// <summary>Stapeltiefe von AThread; False ohne: im Takt neu versuchen oder (nach StackRetries) abbrechen.</summary>
 function ReadDepth(const AThread: IOTAThread; out ADepth: Integer): Boolean;

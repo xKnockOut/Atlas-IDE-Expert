@@ -102,7 +102,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,

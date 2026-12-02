@@ -18,7 +18,7 @@ procedure ReleaseWhyHereLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Forecast,
   Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.IDE.Debugger.Debug.WhyHereFlow;

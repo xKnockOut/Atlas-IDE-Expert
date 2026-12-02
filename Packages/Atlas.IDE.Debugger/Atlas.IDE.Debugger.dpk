@@ -233,6 +233,8 @@ contains
   Atlas.IDE.Debugger.Debug.Composition.Leaks in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Leaks.pas',
   Atlas.IDE.Debugger.Debug.Composition.ReturnValues in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ReturnValues.pas',
   Atlas.IDE.Debugger.Debug.Composition.Values in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas',
+  Atlas.IDE.Debugger.Debug.Composition.Breakpoints in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas',
+  Atlas.IDE.Debugger.Debug.Composition.Stops in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas',
   Atlas.IDE.Debugger.Debug.Composition.ParallelWatch in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ParallelWatch.pas',
   Atlas.IDE.Debugger.Debug.Composition in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas',
   Atlas.IDE.Debugger.Debug.IgnoreList in 'Source\Debug\Atlas.IDE.Debugger.Debug.IgnoreList.pas',
@@ -478,6 +480,9 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchActive in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchActive.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.pas';
 
 end.

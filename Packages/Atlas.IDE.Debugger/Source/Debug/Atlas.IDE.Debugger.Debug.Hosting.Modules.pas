@@ -49,7 +49,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.SysUtils,
   Winapi.Windows,
   Winapi.PsAPI,

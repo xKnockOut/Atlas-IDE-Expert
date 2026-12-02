@@ -93,7 +93,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,

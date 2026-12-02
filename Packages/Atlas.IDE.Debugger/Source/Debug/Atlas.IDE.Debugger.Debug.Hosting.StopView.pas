@@ -74,7 +74,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 { TAtlasIdeDebugStopView.TListener }
 

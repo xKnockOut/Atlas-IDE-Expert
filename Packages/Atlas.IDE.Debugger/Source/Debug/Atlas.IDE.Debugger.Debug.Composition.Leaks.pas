@@ -19,7 +19,7 @@ procedure ReleaseLeaksLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Text.LeakReport.Contract,
   Atlas.IDE.Debugger.Debug.LeakCapture,
   Atlas.IDE.Debugger.Debug.LeakFlow,

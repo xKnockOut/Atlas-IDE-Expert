@@ -18,7 +18,7 @@ procedure ReleaseRuntimeReportLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.RuntimeReport;
 
 function RuntimeReportLogic: TAtlasDebugRuntimeReportLogic;

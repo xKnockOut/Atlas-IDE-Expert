@@ -195,7 +195,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 function IsStoppedState(AState: TOTAProcessState): Boolean;
 begin

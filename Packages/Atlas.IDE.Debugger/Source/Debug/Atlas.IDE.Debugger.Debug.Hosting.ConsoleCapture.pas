@@ -178,7 +178,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 const
   cTickMs = 50;

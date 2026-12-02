@@ -101,7 +101,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 { TAtlasIdeDebugMemoryTimeline.TListener }
 

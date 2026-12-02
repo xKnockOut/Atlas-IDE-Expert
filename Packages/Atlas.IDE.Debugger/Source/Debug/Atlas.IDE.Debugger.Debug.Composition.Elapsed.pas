@@ -18,7 +18,7 @@ procedure ReleaseElapsedLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Elapsed;
 
 function ElapsedLogic: TAtlasDebugElapsedLogic;

@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 const
   cMessageGroup = 'Atlas';

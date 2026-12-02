@@ -51,7 +51,7 @@ implementation
 uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 { TAtlasProcessChoiceDialog }
 

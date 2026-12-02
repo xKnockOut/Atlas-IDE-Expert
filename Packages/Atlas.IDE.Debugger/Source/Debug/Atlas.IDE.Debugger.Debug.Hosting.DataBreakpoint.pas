@@ -108,7 +108,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 { TAtlasIdeDataBreakpoint.TListener }
 

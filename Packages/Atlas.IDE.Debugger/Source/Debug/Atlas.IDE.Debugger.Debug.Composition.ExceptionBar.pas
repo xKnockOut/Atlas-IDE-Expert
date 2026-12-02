@@ -19,7 +19,7 @@ implementation
 
 uses
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.ExceptionBarFlow,
   Atlas.IDE.Debugger.Debug.KnownErrors;

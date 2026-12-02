@@ -15,124 +15,25 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Composition.Values,
-  Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
-  Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
-  Atlas.IDE.Debugger.Debug.Composition.Elapsed,
-  Atlas.IDE.Debugger.Debug.Composition.EventLog,
-  Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
-  Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Composition.Exceptions,
-  Atlas.IDE.Debugger.Debug.Composition.Modules,
-  Atlas.IDE.Debugger.Debug.Composition.NoSource,
-  Atlas.IDE.Debugger.Debug.Composition.Note,
-  Atlas.IDE.Debugger.Debug.Composition.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Composition.Session,
-  Atlas.IDE.Debugger.Debug.Composition.StopProgress,
-  Atlas.IDE.Debugger.Debug.Composition.Threads,
-  Atlas.IDE.Debugger.Debug.Composition.WhyHere,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Composition.BreakpointTags,
-  Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.Composition.Logpoint,
-  Atlas.IDE.Debugger.Debug.Composition.RunTo,
-  Atlas.IDE.Debugger.Debug.Composition.NextStatement,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreak,
-  Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak,
-  Atlas.IDE.Debugger.Debug.Composition.Console,
-  Atlas.IDE.Debugger.Debug.Composition.Launch,
-  Atlas.IDE.Debugger.Debug.Composition.Reattach,
-  Atlas.IDE.Debugger.Debug.Composition.Memory,
-  Atlas.IDE.Debugger.Debug.Composition.Restart,
-  Atlas.IDE.Debugger.Debug.Composition.RuntimeReport,
-  Atlas.IDE.Debugger.Debug.Composition.StepInto,
-  Atlas.IDE.Debugger.Debug.Composition.Profiler,
-  Atlas.IDE.Debugger.Debug.Composition.StepFilter,
-  Atlas.IDE.Debugger.Debug.Composition.Leaks;
+  Atlas.IDE.Debugger.Debug.Composition.Stops,
+  Atlas.IDE.Debugger.Debug.Composition.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Composition.Run;
 
 procedure UseDebugLogic;
 begin
   UseCallStackLogic;
   UseValuesLogic;
-  UseSessionLogic;
-  UseThreadsLogic;
-  UseExceptionsLogic;
-  UseExceptionRulesLogic;
-  UseExceptionBarLogic;
-  UseModulesLogic;
-  UseAsyncOriginLogic;
-  UseNoSourceLogic;
-  UseStopProgressLogic;
-  UseElapsedLogic;
-  UseNoteLogic;
-  UseWhyHereLogic;
-  UseAssistantControlLogic;
-  UseOpenedFilesLogic;
-  UseEventLogLogic;
-  UseBreakpointCheckLogic;
-  UseBreakpointRulesLogic;
-  UseBreakpointTagsLogic;
-  UseMethodBreakpointsLogic;
-  UseLogpointLogic;
-  UseRunToLogic;
-  UseNextStatementLogic;
-  UseDataBreakLogic;
-  UseDataBreakpointLogic;
-  UseInstanceBreakpointLogic;
-  UseEventBreakLogic;
-  UseConsoleLogic;
-  UseLaunchLogic;
-  UseReattachLogic;
-  UseMemoryLogic;
-  UseRestartLogic;
-  UseRuntimeReportLogic;
-  UseStepIntoLogic;
-  UseProfilerLogic;
-  UseStepFilterLogic;
-  UseLeaksLogic;
+  UseStopsLogic;
+  UseBreakpointsLogic;
+  UseRunLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
-  ReleaseLeaksLogic;
-  ReleaseStepFilterLogic;
-  ReleaseProfilerLogic;
-  ReleaseStepIntoLogic;
-  ReleaseRuntimeReportLogic;
-  ReleaseRestartLogic;
-  ReleaseMemoryLogic;
-  ReleaseReattachLogic;
-  ReleaseLaunchLogic;
-  ReleaseConsoleLogic;
-  ReleaseEventBreakLogic;
-  ReleaseInstanceBreakpointLogic;
-  ReleaseDataBreakpointLogic;
-  ReleaseDataBreakLogic;
-  ReleaseNextStatementLogic;
-  ReleaseRunToLogic;
-  ReleaseLogpointLogic;
-  ReleaseMethodBreakpointsLogic;
-  ReleaseBreakpointTagsLogic;
-  ReleaseBreakpointRulesLogic;
-  ReleaseBreakpointCheckLogic;
-  ReleaseEventLogLogic;
-  ReleaseOpenedFilesLogic;
-  ReleaseAssistantControlLogic;
-  ReleaseWhyHereLogic;
-  ReleaseNoteLogic;
-  ReleaseElapsedLogic;
-  ReleaseStopProgressLogic;
-  ReleaseNoSourceLogic;
-  ReleaseAsyncOriginLogic;
-  ReleaseModulesLogic;
-  ReleaseExceptionBarLogic;
-  ReleaseExceptionRulesLogic;
-  ReleaseExceptionsLogic;
-  ReleaseThreadsLogic;
-  ReleaseSessionLogic;
+  ReleaseRunLogic;
+  ReleaseBreakpointsLogic;
+  ReleaseStopsLogic;
   ReleaseValuesLogic;
   ReleaseCallStackLogic;
 end;

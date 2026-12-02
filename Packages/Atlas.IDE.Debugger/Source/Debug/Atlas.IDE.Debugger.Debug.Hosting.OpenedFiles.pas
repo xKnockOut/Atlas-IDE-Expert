@@ -86,7 +86,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.Types,
   Winapi.Windows,
   Vcl.Forms,

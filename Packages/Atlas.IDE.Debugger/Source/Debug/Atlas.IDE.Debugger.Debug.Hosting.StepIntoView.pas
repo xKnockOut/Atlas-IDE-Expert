@@ -74,7 +74,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Vcl.Popup.Accessibility,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 const
   cPad = 10;
