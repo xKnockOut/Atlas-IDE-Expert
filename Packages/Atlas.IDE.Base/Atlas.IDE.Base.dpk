@@ -372,7 +372,7 @@ contains
   Atlas.IDE.Settings.ServerActions in 'Source\IDE\Settings\Atlas.IDE.Settings.ServerActions.pas',
   Atlas.IDE.Settings.ModuleNodes in 'Source\IDE\Settings\Atlas.IDE.Settings.ModuleNodes.pas' {AtlasModuleNodePage: TFrame},
   Atlas.IDE.Settings.SubPages in 'Source\IDE\Settings\Atlas.IDE.Settings.SubPages.pas',
-  Atlas.Core.Commands.KeyConflicts in 'Source\Core\Commands\Atlas.Core.Commands.KeyConflicts.pas',
+  Atlas.Plugin.Commands.KeyConflicts in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyConflicts.pas',
   Atlas.IDE.Foundation.Keys in 'Source\IDE\Foundation\Atlas.IDE.Foundation.Keys.pas',
   Atlas.Core.Commands.KeyMap in 'Source\Core\Commands\Atlas.Core.Commands.KeyMap.pas',
   Atlas.Core.Commands.KeyScan in 'Source\Core\Commands\Atlas.Core.Commands.KeyScan.pas',

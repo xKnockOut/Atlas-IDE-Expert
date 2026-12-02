@@ -1,7 +1,6 @@
 Package	Unit	Datei	Grund
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.KeyConflicts	Core/Commands/Atlas.Core.Commands.KeyConflicts.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyFallback	Core/Commands/Atlas.Core.Commands.KeyFallback.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyMap	Core/Commands/Atlas.Core.Commands.KeyMap.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyScan	Core/Commands/Atlas.Core.Commands.KeyScan.pas	Ordner `Core/Commands`

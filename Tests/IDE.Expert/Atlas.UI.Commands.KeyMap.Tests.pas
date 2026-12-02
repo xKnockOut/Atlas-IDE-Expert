@@ -50,7 +50,7 @@ uses
   Vcl.Forms,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Theme.Service,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.KeyMap;
