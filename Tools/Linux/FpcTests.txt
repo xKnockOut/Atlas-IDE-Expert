@@ -1051,3 +1051,10 @@ Atlas.IDE.EditorSettings.Reader.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests
+Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
+Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
+Atlas.IDE.Editor.Refactoring.DisableWarning.Tests
+Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
+Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
+Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
+Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests

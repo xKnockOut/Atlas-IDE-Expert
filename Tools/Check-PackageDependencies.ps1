@@ -365,7 +365,7 @@ $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
     'Atlas.Core.Tracker.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
     'Atlas.IDE.Search.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.Core.Editor.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
 }
 
@@ -454,7 +454,7 @@ $TokenAllowedLocal = @{
 # Die Liste soll nur schrumpfen.
 $AllowedJsonFormLocal = @{
     'Atlas.IDE.Search.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.Core.Editor.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
     'Mcp.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Count'  = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'

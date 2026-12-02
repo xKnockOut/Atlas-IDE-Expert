@@ -1,0 +1,81 @@
+﻿unit Atlas.IDE.Editor.Refactoring.TypeAliasAction;
+
+// Typ-Alias einführen und auflösen (#681): Der Server bietet „Typ-Alias
+// einführen (Ausdruck)“ als Client-Befehl atlas.typeAlias mit URI, Position,
+// vorgeschlagenem Namen und Reichweite an; Atlas fragt den Namen ab und holt
+// das WorkspaceEdit (atlas.server.typeAlias). „Alias auflösen (X)“ kommt als
+// atlas.inlineTypeAlias mit URI und Position und geht ohne Namensabfrage an
+// atlas.server.inlineTypeAlias. Ein Grund dagegen kommt als Fehler zurück.
+// Vorschau mit allen Stellen und den Warnungen, erst nach Bestätigung
+// übernommen, je Datei ein Rückgängig-Schritt; der Ablauf liegt in
+// TAtlasIdeNamedRefactoring. Abschaltbar über refactoring.typeAlias. Nur im
+// Hauptthread.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Editor.WorkspacePlan;
+
+type
+  TAtlasIdeTypeAlias = class
+  public const
+    cClientCommand = 'atlas.typeAlias';
+    cInlineClientCommand = 'atlas.inlineTypeAlias';
+  public
+    /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, name, reichweite]); ASession: laufende
+    /// Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
+    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
+      const AMessage: TProc<string>); static;
+    /// <summary>Wie Execute für „Alias auflösen“ ([uri, position]), ohne Namensabfrage.</summary>
+    class procedure ExecuteInline(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
+      const AMessage: TProc<string>); static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Refactoring.NamedAction,
+  Atlas.IDE.Editor.Refactoring.Texts;
+
+const
+  cApplyCommand = 'atlas.server.typeAlias';
+  cInlineApplyCommand = 'atlas.server.inlineTypeAlias';
+
+{ TAtlasIdeTypeAlias }
+
+class procedure TAtlasIdeTypeAlias.Execute(ASession: TLspSession; const AArgumentsJson: string;
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+var
+  mTexts: TAtlasNamedRefactoringTexts;
+begin
+  mTexts.Title := TAtlasRefactoringTextId.TypeAliasTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.TypeAliasPrompt;
+  mTexts.Failed := TAtlasRefactoringTextId.TypeAliasFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.TypeAliasNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.TypeAliasPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.TypeAliasApply;
+  mTexts.Done := TAtlasRefactoringTextId.TypeAliasDone;
+  mTexts.Warning := TAtlasRefactoringTextId.TypeAliasWarning;
+  TAtlasIdeNamedRefactoring.Execute(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
+end;
+
+class procedure TAtlasIdeTypeAlias.ExecuteInline(ASession: TLspSession; const AArgumentsJson: string;
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+var
+  mTexts: TAtlasNamedRefactoringTexts;
+begin
+  mTexts.Title := TAtlasRefactoringTextId.InlineTypeAliasTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.InlineTypeAliasTitle;
+  mTexts.Failed := TAtlasRefactoringTextId.InlineTypeAliasFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.InlineTypeAliasNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.TypeAliasPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.InlineTypeAliasApply;
+  mTexts.Done := TAtlasRefactoringTextId.InlineTypeAliasDone;
+  mTexts.Warning := TAtlasRefactoringTextId.TypeAliasWarning;
+  TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cInlineApplyCommand, mTexts, APolicy,
+    AMessage);
+end;
+
+end.
