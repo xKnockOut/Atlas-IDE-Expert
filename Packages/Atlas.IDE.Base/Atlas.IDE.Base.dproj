@@ -436,7 +436,7 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.SubPages.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyConflicts.pas"/>
+        <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.KeyConflicts.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Keys.pas"/>
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.KeyMap.pas"/>
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.KeyScan.pas"/>
@@ -588,7 +588,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\CiBuild\Atlas.Plugin.CiBuild.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Credentials\Atlas.Plugin.Credentials.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Credentials\Atlas.Plugin.Credentials.Providers.Windows.pas"/>
-        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.TeamFile.pas"/>
+        <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.TeamFile.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>

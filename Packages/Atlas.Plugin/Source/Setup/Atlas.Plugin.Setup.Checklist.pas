@@ -30,7 +30,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
-  Atlas.Plugin.Commands.KeyConflicts,
+  Atlas.Core.Commands.KeyConflicts,
   Atlas.Plugin.Setup.Contract;
 
 type

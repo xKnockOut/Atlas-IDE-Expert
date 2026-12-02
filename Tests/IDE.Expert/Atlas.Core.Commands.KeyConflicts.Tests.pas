@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Commands.KeyConflicts.Tests;
+﻿unit Atlas.Core.Commands.KeyConflicts.Tests;
 
 interface
 
@@ -30,7 +30,7 @@ implementation
 
 uses
   Atlas.Core.Settings.Plugin,
-  Atlas.Plugin.Commands.KeyConflicts;
+  Atlas.Core.Commands.KeyConflicts;
 
 { TAtlasKeyConflictsTests }
 

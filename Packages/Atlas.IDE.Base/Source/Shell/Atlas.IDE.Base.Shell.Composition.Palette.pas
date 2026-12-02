@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.Generate.Commands,
   Atlas.IDE.Settings.Transfer,
   Atlas.IDE.Settings.Project,

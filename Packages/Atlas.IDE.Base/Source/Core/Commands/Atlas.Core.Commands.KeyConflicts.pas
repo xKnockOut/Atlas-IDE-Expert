@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Commands.KeyConflicts;
+﻿unit Atlas.Core.Commands.KeyConflicts;
 
 // Verträglichkeit mit anderen Erweiterungen (#494), Teil ohne Open Tools API:
 // - Tastenkürzel von Atlas gegen bekannte Belegungen prüfen (Aktionen der IDE
@@ -31,7 +31,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Values,
+  Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Commands.Contract;
 
 type
@@ -810,6 +810,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Commands.KeyConflicts', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.Core.Commands.KeyConflicts', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

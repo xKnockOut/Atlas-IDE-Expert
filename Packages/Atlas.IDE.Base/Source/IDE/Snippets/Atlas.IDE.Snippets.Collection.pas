@@ -51,7 +51,7 @@ uses
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.Host;
 
 const

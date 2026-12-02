@@ -15,7 +15,7 @@ uses
   Winapi.Windows,
   System.Generics.Collections,
   Vcl.ActnList,
-  Atlas.Plugin.Commands.KeyConflicts,
+  Atlas.Core.Commands.KeyConflicts,
   Atlas.Core.Commands.ShortcutTable;
 
 type

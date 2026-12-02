@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Commands.KeyConflicts,
+  Atlas.Core.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.Plugin.Commands.Contract,
   Atlas.Core.Commands.CustomKeys;

@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Settings.Options,
   Atlas.UI.Settings.Page.Sections,
   Atlas.IDE.Settings.Project,

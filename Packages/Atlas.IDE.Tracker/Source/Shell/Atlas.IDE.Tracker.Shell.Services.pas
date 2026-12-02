@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.Projects.Context,
   Atlas.IDE.Problems.Files,
