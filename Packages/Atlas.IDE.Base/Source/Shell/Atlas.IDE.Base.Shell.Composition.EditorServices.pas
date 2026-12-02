@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.CodeInsight.Manager.Editors,
-  Atlas.IDE.Base.Adapters.BaseServices,
+  Atlas.IDE.Base.Shell.Adapters.BaseServices,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 function ManagerAdapters: TAtlasCodeInsightAdapters;

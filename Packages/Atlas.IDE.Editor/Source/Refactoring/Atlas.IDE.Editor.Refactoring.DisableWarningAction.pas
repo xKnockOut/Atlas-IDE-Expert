@@ -74,7 +74,7 @@ begin
   Result := False;
   AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAllWarnings := False;
-  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers;
   try
     mAnswer := ASession.RunCommand(cApplyCommand, ARequest.ApplyArguments(AReason), cTimeoutMs);
     try

@@ -40,8 +40,8 @@ type
     /// drei Argumenten.</summary>
     class function AskName(const AArgumentsJson: string; ATitle, APrompt: TAtlasRefactoringTextId; out AName,
       AArguments: string): Boolean; static;
-    /// <summary>Schickt ASession den Text der offenen Puffer.</summary>
-    class procedure SyncOpenBuffers(ASession: TLspSession); static;
+    /// <summary>Schickt der laufenden Sitzung den Text der offenen Puffer.</summary>
+    class procedure SyncOpenBuffers; static;
     /// <summary>Übernimmt AEdit als Aktion AAction; ohne Dienst ein Ergebnis mit Fehler.</summary>
     class function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult; static;
@@ -114,14 +114,14 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeServerEdit.SyncOpenBuffers(ASession: TLspSession);
+class procedure TAtlasIdeServerEdit.SyncOpenBuffers;
 var
   mEdits: IAtlasCodeEdits;
 begin
   mEdits := TAtlasRefactoringHost.Services.CodeEdits;
   if mEdits <> nil then
   begin
-    mEdits.SyncOpenBuffers(ASession);
+    mEdits.SyncOpenBuffers;
   end;
 end;
 
@@ -145,7 +145,7 @@ class function TAtlasIdeServerEdit.Fetch(ASession: TLspSession; const ACommand: 
 var
   mError: string;
 begin
-  SyncOpenBuffers(ASession);
+  SyncOpenBuffers;
   Result := TAtlasServerEdits.Fetch(ASession, TAtlasServerCommand.Create(ACommand.Command, ACommand.Arguments,
     ACommand.TimeoutMs), ARead, AReply, mError);
   if not Result then

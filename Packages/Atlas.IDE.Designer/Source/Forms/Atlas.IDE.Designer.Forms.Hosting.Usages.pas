@@ -415,7 +415,7 @@ begin
   AUsages := nil;
   mScope := ScopeOf(TAtlasSettings.Current);
   mProjectFiles := TAtlasDesignerAccess.ProjectUnits(False, False);
-  TAtlasFormsServices.SyncOpenBuffers(ASession);
+  TAtlasFormsServices.SyncOpenBuffers;
   try
     for mTarget in ATargets do
     begin

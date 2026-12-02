@@ -94,13 +94,7 @@
       ],
       "allow": [
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
-        "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json",
-        "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
-        "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Plugin.Files.Providers.FolderWatcher",
-        "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Plugin.Lsp.Providers.ServerProcess",
-        "Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.IDE.Undo.Adapters.*",
-        "Atlas.IDE.Base.Shell.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*",
-        "Atlas.IDE.Base.Shell.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*"
+        "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json"
       ]
     },
     "architecture-contract-content": {

@@ -37,15 +37,15 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.EditorPreview,
-  Atlas.IDE.Base.Adapters.EditorPreview,
+  Atlas.IDE.Base.Shell.Adapters.EditorPreview,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Base.Adapters.EditorElements,
-  Atlas.IDE.Base.Adapters.CodeEdits,
-  Atlas.IDE.Base.Adapters.ResultsItems,
-  Atlas.IDE.Base.Adapters.Workbench,
-  Atlas.IDE.Base.Adapters.HostServices;
+  Atlas.IDE.Base.Shell.Adapters.EditorElements,
+  Atlas.IDE.Base.Shell.Adapters.CodeEdits,
+  Atlas.IDE.Base.Shell.Adapters.ResultsItems,
+  Atlas.IDE.Base.Shell.Adapters.Workbench,
+  Atlas.IDE.Base.Shell.Adapters.HostServices;
 
 var
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>

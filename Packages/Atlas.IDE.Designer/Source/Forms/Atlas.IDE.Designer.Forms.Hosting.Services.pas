@@ -60,8 +60,8 @@ type
     /// <summary>AEdit übernehmen; ohne Dienst mit Error.</summary>
     class function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult; static;
-    /// <summary>Offene Puffer und Formulare an ASession schicken.</summary>
-    class procedure SyncOpenBuffers(ASession: TLspSession); static;
+    /// <summary>Offene Puffer und Formulare an die laufende Sitzung schicken.</summary>
+    class procedure SyncOpenBuffers; static;
     /// <summary>Laufende Serversitzung; nil ohne Server oder Dienst.</summary>
     class function Session: TLspSession; static;
     /// <summary>Feld AId im Atlas-Statusfeld; leerer Text entfernt es. Ohne Dienst nichts.</summary>
@@ -166,14 +166,14 @@ begin
   Result := mEdits.Apply(AEdit, APolicy, AAction);
 end;
 
-class procedure TAtlasFormsServices.SyncOpenBuffers(ASession: TLspSession);
+class procedure TAtlasFormsServices.SyncOpenBuffers;
 var
   mEdits: IAtlasCodeEdits;
 begin
   mEdits := CodeEdits;
   if mEdits <> nil then
   begin
-    mEdits.SyncOpenBuffers(ASession);
+    mEdits.SyncOpenBuffers;
   end;
 end;
 

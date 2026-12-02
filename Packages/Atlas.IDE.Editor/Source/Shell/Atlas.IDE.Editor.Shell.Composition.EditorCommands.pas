@@ -21,6 +21,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorKeys,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Editor.Adapters.EditorKeys,
   Atlas.IDE.Editor.Adapters.EditorMenu,
   Atlas.IDE.Editor.Shell.Commands.EditorMenuActions,
@@ -31,18 +32,21 @@ var
   GKeyGroups: IAtlasRegistration;
   GMenu: IAtlasRegistration;
 
-procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink;
-  const ASettings: TAtlasPluginSettings);
+/// <summary>Tasten der Gruppe AGroup nach den wirksamen Einstellungen; Base belegt nur im Hauptthread neu.</summary>
+procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
+var
+  mSettings: PAtlasPluginSettings;
 begin
+  mSettings := TAtlasSettings.CurrentRef;
   case AGroup of
-    TAtlasEditorKeyGroup.Basics: TAtlasEditingKeys.AddBasics(AKeys, ASettings);
-    TAtlasEditorKeyGroup.Checks: TAtlasEditingKeys.AddChecks(AKeys, ASettings);
-    TAtlasEditorKeyGroup.TextEdits: TAtlasEditingKeys.AddTextEdits(AKeys, ASettings);
-    TAtlasEditorKeyGroup.Search: TAtlasEditingKeys.AddSearch(AKeys, ASettings);
-    TAtlasEditorKeyGroup.Jumps: TAtlasNavigationKeys.AddJumps(AKeys, ASettings);
-    TAtlasEditorKeyGroup.Windows: TAtlasNavigationKeys.AddWindows(AKeys, ASettings);
-    TAtlasEditorKeyGroup.LineEdits: TAtlasEditingKeys.AddLineEdits(AKeys, ASettings);
-    TAtlasEditorKeyGroup.CursorAndUndo: TAtlasEditingKeys.AddCursorAndUndo(AKeys, ASettings);
+    TAtlasEditorKeyGroup.Basics: TAtlasEditingKeys.AddBasics(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.Checks: TAtlasEditingKeys.AddChecks(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.TextEdits: TAtlasEditingKeys.AddTextEdits(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.Search: TAtlasEditingKeys.AddSearch(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.Jumps: TAtlasNavigationKeys.AddJumps(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.Windows: TAtlasNavigationKeys.AddWindows(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.LineEdits: TAtlasEditingKeys.AddLineEdits(AKeys, mSettings^);
+    TAtlasEditorKeyGroup.CursorAndUndo: TAtlasEditingKeys.AddCursorAndUndo(AKeys, mSettings^);
   end;
 end;
 

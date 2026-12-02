@@ -9,7 +9,6 @@ interface
 
 uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
@@ -30,8 +29,9 @@ type
     /// <summary>Aktueller Text: offener Puffer, offenes Formular, sonst die Datei auf der Platte; '' wenn sie fehlt.
     /// </summary>
     class function CurrentText(const AFileName: string): string; static;
-    /// <summary>Schickt ASession den aktuellen Text aller offenen Dateien und Formulare (#402).</summary>
-    class procedure SyncOpenBuffers(ASession: TLspSession); static;
+    /// <summary>Schickt der laufenden Sitzung den aktuellen Text aller offenen Dateien und Formulare (#402).
+    /// </summary>
+    class procedure SyncOpenBuffers; static;
     /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
     /// übliche Beschriftung).</summary>
     class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
@@ -48,7 +48,7 @@ type
     function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult;
     function CurrentText(const AFileName: string): string;
-    procedure SyncOpenBuffers(ASession: TLspSession);
+    procedure SyncOpenBuffers;
     function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
   end;
 
@@ -65,9 +65,9 @@ begin
   Result := TAtlasCodeEdits.CurrentText(AFileName);
 end;
 
-procedure TCodeEditsProxy.SyncOpenBuffers(ASession: TLspSession);
+procedure TCodeEditsProxy.SyncOpenBuffers;
 begin
-  TAtlasCodeEdits.SyncOpenBuffers(ASession);
+  TAtlasCodeEdits.SyncOpenBuffers;
 end;
 
 function TCodeEditsProxy.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
@@ -108,11 +108,11 @@ begin
   end;
 end;
 
-class procedure TAtlasCodeEdits.SyncOpenBuffers(ASession: TLspSession);
+class procedure TAtlasCodeEdits.SyncOpenBuffers;
 begin
   if FSource <> nil then
   begin
-    FSource.SyncOpenBuffers(ASession);
+    FSource.SyncOpenBuffers;
   end;
 end;
 
