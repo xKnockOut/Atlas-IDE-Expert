@@ -194,7 +194,9 @@ try {
     Test-Passes 'Unveränderter Stand' {}
 
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
-        Add-Assigned 'Atlas.IDE.Analysis' 'IDE' 'Atlas.IDE.Analysis.Probe' @('Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
+        # Analysis ist nach Host-Rollen umgestellt: Die Shell-Unit braucht keine Zeile der Zuordnung.
+        Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @(
+            'Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
