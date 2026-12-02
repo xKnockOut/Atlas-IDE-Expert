@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Editor.MethodPlacement,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,

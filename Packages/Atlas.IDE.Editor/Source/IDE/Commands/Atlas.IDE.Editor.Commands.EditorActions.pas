@@ -59,12 +59,17 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Editor.Strings,
   Atlas.Vcl.Commands.Palette,
-  Atlas.UI.Editor.ActionChoices,
+  Atlas.IDE.Editor.Refactoring.Contract,
+  Atlas.IDE.Editor.Refactoring.Services,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Commands.ClientCommands,
+  Atlas.IDE.Editor.Refactoring.OverloadsAction,
+  Atlas.IDE.Editor.Commands.EditorContext,
+  Atlas.Plugin.Completion.Snippets,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.Vcl.Popup.Area;
 
 function KindCaption(const AKind: string): string;
@@ -148,6 +153,23 @@ begin
   end;
 end;
 
+/// <summary>Platzhalter-Modus in der aktiven Ansicht, wenn sie die Datei zeigt (nach „Überladung anlegen“).</summary>
+function PlaceholdersInFile(const APlaceholders: TAtlasPlaceholdersProc): TAtlasOverloadPlaceholdersProc;
+begin
+  Result :=
+    procedure(const AFileName, ABefore: string; AOffset: Integer; const AExpansion: TAtlasSnippetExpansion)
+    var
+      mView: IOTAEditView;
+    begin
+      mView := TAtlasEditorBuffer.ActiveView;
+      if Assigned(APlaceholders) and (mView <> nil) and (mView.Buffer <> nil) and
+        SameText(mView.Buffer.FileName, AFileName) then
+      begin
+        APlaceholders(mView, ABefore, AOffset, AExpansion);
+      end;
+    end;
+end;
+
 { TAtlasEditorActionCommands }
 
 class procedure TAtlasEditorActionCommands.Apply(const AAction: TLspCodeAction);
@@ -206,10 +228,17 @@ var
   mTitles: TArray<string>;
   mChoice: TLspCodeActionChoice;
   mChosen: TArray<Boolean>;
+  mDialogs: IAtlasRefactoringDialogs;
 begin
   Result := True;
   if AAction.Choices = nil then
   begin
+    Exit;
+  end;
+  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
+  if mDialogs = nil then
+  begin
+    Result := False;
     Exit;
   end;
   mTitles := nil;
@@ -217,7 +246,7 @@ begin
   begin
     mTitles := mTitles + [mChoice.Title];
   end;
-  Result := TAtlasActionChoicesDialog.Choose(AAction.Title, AAction.Preview, mTitles, mChosen);
+  Result := mDialogs.ChooseActions(AAction.Title, AAction.Preview, mTitles, mChosen);
   if Result then
   begin
     AAction := AAction.WithChoices(mChosen);
@@ -242,7 +271,7 @@ begin
     end;
   mHost.SignatureHelp := FOnSignatureHelp;
   mHost.UnitRelations := FOnUnitRelations;
-  mHost.Placeholders := FOnPlaceholders;
+  mHost.Placeholders := PlaceholdersInFile(FOnPlaceholders);
   if TAtlasClientCommands.TryRun(ACommand, AArgumentsJson, mHost) then
   begin
     Exit;
