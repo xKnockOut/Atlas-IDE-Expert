@@ -6,6 +6,23 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.3.3] - 2026-12-02
+
+### Behoben
+- Diagnose-Log (#3373): Hänger-Einträge nannten den Titel des Vordergrundfensters, also Projekt- und Formularnamen oder den Titel eines fremden Programms. Jetzt steht nur die Art darin (IDE-Hauptfenster, Editorfenster, Systemdialog, Atlas-Fenster, anderes IDE-Fenster, fremdes Programm). Rahmen nennen nur noch Module von Atlas, der IDE und Windows, andere Packages heißen `<modul>`; Dateinamen aus Projekten (`Unit1.pas`) werden zu `<datei>.pas`.
+- SVN „Beginnen“ (#3410): Gibt es den Branch schon, schaltet Atlas mit `vcs.branch.svn.after = checkout` nicht mehr die Haupt-Arbeitskopie um, sondern checkt ihn in den Ordner aus `vcs.branch.svn.checkoutFolder` aus (eine Arbeitskopie dort wird übernommen, ein anderer Ordner dort bricht ab); mit `after = none` wird nur gemerkt. Eine Arbeitskopie an der Wurzel des Repositorys (trunk, branches und tags in einem Checkout) wird nie mehr umgeschaltet. Die Tabelle „Server“ zeigt für einen Ordner ohne Arbeitskopie „keine Arbeitskopie im Ordner“ statt „kein Server“. Der Hilfetext zu den Arbeitskopien eines Tracker-Projekts verspricht nicht mehr, dass weitere Arbeitskopien den Branch mitbekommen.
+- Diagnosebericht: Ein offenes Menü der IDE (Hauptmenü, Kontextmenüs im IDE-Stil) zählte als Hänger. Die Menüs holen nur Eingaben ab und ließen die Messnachricht des Wächters liegen; sie geht jetzt als gesendete Nachricht, die jede Nachrichtenschleife beim Warten abarbeitet. Echte Hänger (Rechnen, Platte, Sperre) meldet der Wächter weiter.
+- Einstellungen speichern war bei rund tausend Einstellungen quadratisch (Liste der Namen über `IndexOf`); kurze Hänger beim Speichern und Vergleichen der Einstellungen.
+- Schließen der Atlas-Seiten in Tools › Optionen: Jedes freigegebene Element meldete sich bei allen übrigen der Seite ab (quadratisch, bis knapp 1 s).
+- Sprung zu Atlas › Module › … in Tools › Optionen (Suche, Übersicht) suchte im Baum der Atlas-Seite statt im Baum des Dialogs und schrieb „Optionen: Knoten Atlas › Module › … nicht im Baum TTreeView“ ins Protokoll.
+- Ein im Editor offenes Diagnoseprotokoll meldete sich im Sekundentakt als „extern geändert“: Die Protokollzeile über die Änderung war selbst wieder eine Änderung. Für die eigene Protokolldatei schreibt Atlas keine solche Zeile mehr.
+- Menü Atlas und Einstellungspalette: Der Zustand der Schnellschalter las für jeden Schalter alle Einstellungen neu und das Öffnen des Menüs dauerte bis zu einer Sekunde. Die Einstellungen werden jetzt einmal je Abfrage gelesen.
+- Atlas-Struktur: Beim Neuaufbau des Baums (z. B. Formular mit rund 1 500 Komponenten) setzte Atlas das Symbol jeder Zeile einzeln, das dauerte mehrere Sekunden. Symbole kommen jetzt erst beim Zeichnen und nur für sichtbare Zeilen.
+- Ereignis-Karte: Für jeden Handler wurde die ganze Unit nach seinem Rumpf durchsucht, bei großen Formularen sekundenlang und bei jeder Änderung der Unit erneut. Die Rümpfe werden jetzt in einem Durchlauf gefunden.
+- Brotkrumenleiste: In großen Units wurde jedes Wort gegen alle Routinen geprüft und einzeln an die Liste angehängt (bis 0,6 s je Änderung). Beides ist jetzt linear.
+- Fehler der IDE (`problems.ideErrors`): Der Abruf lässt Delphi im Hauptthread kompilieren und hielt die IDE in großen Projekten bis 30 s an. Dauert ein Abruf länger als 2 s, fragt Atlas in dieser Sitzung nicht mehr nach und sagt es einmal im Meldungsfenster.
+- Inlay-Hints mit Parameternamen nehmen bei überladenen Routinen dieselbe Überladung wie der Hover, gewählt nach Anzahl und Typen der Argumente. Bisher galt die erste Überladung mit genug Parametern, sodass etwa vor `''` der Name eines Parameters aus einer anderen Überladung stand.
+
 ## [2.3.2] - 2026-12-01
 
 ### Geändert
