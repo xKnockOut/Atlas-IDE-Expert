@@ -1038,3 +1038,4 @@ Atlas.Plugin.Settings.Access.Tests
 Atlas.IDE.Workbench.Access.Tests
 Atlas.Core.Problems.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
+Atlas.IDE.Tracker.Issues.Vcs.Tests

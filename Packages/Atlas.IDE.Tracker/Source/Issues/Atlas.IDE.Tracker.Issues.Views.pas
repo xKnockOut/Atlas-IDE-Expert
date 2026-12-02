@@ -15,7 +15,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Review,
-  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Services;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -41,6 +43,10 @@ type
     NewIssue: IAtlasNewIssueDialogs;
     /// <summary>Editor für „Issue anlegen“; nil = still (kein Editor, nichts geschrieben).</summary>
     NewIssueEditor: IAtlasNewIssueEditor;
+    /// <summary>Fenster „Atlas-Issue“; nil = still (kein Fenster, kein Inhalt).</summary>
+    Issue: IAtlasIssueWindow;
+    /// <summary>Dienste von Base (KI, Projektgruppe, …); leere Felder ohne.</summary>
+    Services: TAtlasTrackerServices;
   end;
 
   TAtlasTrackerViews = class
@@ -76,6 +82,12 @@ type
     class function NewIssue: IAtlasNewIssueDialogs; static;
     /// <summary>Editor für „Issue anlegen“; ohne IDE die stille Fassung (nie nil).</summary>
     class function NewIssueEditor: IAtlasNewIssueEditor; static;
+    /// <summary>Fenster „Atlas-Issue“; ohne IDE die stille Fassung (nie nil).</summary>
+    class function Issue: IAtlasIssueWindow; static;
+    /// <summary>Inhalt des Fensters „Atlas-Issue“, falls es existiert; nil ohne Fenster.</summary>
+    class function IssueView: IAtlasIssueView; static;
+    /// <summary>Dienste von Base; ohne Anmeldung leer.</summary>
+    class function Services: TAtlasTrackerServices; static;
   end;
 
 implementation
@@ -165,9 +177,40 @@ type
     function WriteLine(const APlace: TAtlasNewIssuePlace; const ANew: string): Boolean;
   end;
 
+  /// <summary>Ohne IDE: kein Fenster, kein Inhalt.</summary>
+  TSilentIssueWindow = class(TInterfacedObject, IAtlasIssueWindow)
+  public
+    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
+    procedure Release;
+    function Show: IAtlasIssueView;
+    function Existing: IAtlasIssueView;
+  end;
+
 { TSilentReview }
 
 function TSilentReview.Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
+begin
+  Result := nil;
+end;
+
+{ TSilentIssueWindow }
+
+procedure TSilentIssueWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
+begin
+  // Ohne Fenster entsteht kein Inhalt.
+end;
+
+procedure TSilentIssueWindow.Release;
+begin
+  // Nichts angemeldet.
+end;
+
+function TSilentIssueWindow.Show: IAtlasIssueView;
+begin
+  Result := nil;
+end;
+
+function TSilentIssueWindow.Existing: IAtlasIssueView;
 begin
   Result := nil;
 end;
@@ -454,6 +497,25 @@ begin
   begin
     Result := TSilentNewIssueEditor.Create;
   end;
+end;
+
+class function TAtlasTrackerViews.Issue: IAtlasIssueWindow;
+begin
+  Result := FWindows.Issue;
+  if Result = nil then
+  begin
+    Result := TSilentIssueWindow.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.IssueView: IAtlasIssueView;
+begin
+  Result := Issue.Existing;
+end;
+
+class function TAtlasTrackerViews.Services: TAtlasTrackerServices;
+begin
+  Result := FWindows.Services;
 end;
 
 end.

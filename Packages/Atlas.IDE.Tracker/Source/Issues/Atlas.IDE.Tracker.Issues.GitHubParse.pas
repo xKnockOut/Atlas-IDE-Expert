@@ -132,7 +132,8 @@ uses
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown;
 
 /// <summary>Name eines Labels (Objekt mit "name" oder Text), gekürzt; '' ohne.</summary>
 function LabelNameOf(AValue: TJSONValue): string;

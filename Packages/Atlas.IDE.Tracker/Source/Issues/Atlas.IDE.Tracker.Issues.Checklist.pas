@@ -47,7 +47,8 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown;
 
 { Zeilen }
 

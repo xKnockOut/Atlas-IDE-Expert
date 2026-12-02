@@ -42,7 +42,7 @@ uses
   ToolsAPI.Editor,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
 
 type

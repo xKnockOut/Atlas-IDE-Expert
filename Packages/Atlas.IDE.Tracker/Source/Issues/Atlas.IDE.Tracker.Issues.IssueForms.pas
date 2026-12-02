@@ -75,6 +75,10 @@ type
     /// überschrieben von ATeamFields (tracker.templateFields der .atlas).</summary>
     class function MappingsOf(const AGitHubFields: string; const ATeamFields: TArray<TAtlasTeamVariable>):
       TAtlasIssueFormMappings; static;
+    /// <summary>Zuordnung aus AGitHubFields (issues.github.templateFields), ergänzt und überschrieben von ATeam
+    /// (tracker.templateFields der .atlas).</summary>
+    class function MappingsWith(const AGitHubFields: string; const ATeam: TAtlasIssueFormMappings):
+      TAtlasIssueFormMappings; static;
     /// <summary>Platzhalter in ATemplate ersetzen; ARendered: Ziel ist ein Codeblock (render).</summary>
     class function Expand(const ATemplate: string; const AFacts: TAtlasIssueFormFacts; ARendered: Boolean): string;
       static;
@@ -665,7 +669,13 @@ begin
   begin
     mTeam[mIndex] := TAtlasIssueFormMapping.Create(ATeamFields[mIndex].Name, ATeamFields[mIndex].Value);
   end;
-  Result := Merge(ParseMapping(AGitHubFields), mTeam);
+  Result := MappingsWith(AGitHubFields, mTeam);
+end;
+
+class function TAtlasIssueForms.MappingsWith(const AGitHubFields: string;
+  const ATeam: TAtlasIssueFormMappings): TAtlasIssueFormMappings;
+begin
+  Result := Merge(ParseMapping(AGitHubFields), ATeam);
 end;
 
 /// <summary>Codeblock "pascal" um ACode; enthält ACode selbst ```, dann mit ~~~.</summary>

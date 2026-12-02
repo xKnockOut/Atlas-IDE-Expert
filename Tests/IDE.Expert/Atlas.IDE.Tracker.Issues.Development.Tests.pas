@@ -58,7 +58,8 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
   /// <summary>Versionsverwaltung mit festen Antworten für IAtlasVcsHistory; zählt die Aufrufe.</summary>

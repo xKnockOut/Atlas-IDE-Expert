@@ -48,7 +48,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Links;
+  Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 function Link(const AKey: string; AKind: TAtlasTrackerLinkKind; AKnown, AResolved: Boolean): TAtlasTrackerLink;
 begin

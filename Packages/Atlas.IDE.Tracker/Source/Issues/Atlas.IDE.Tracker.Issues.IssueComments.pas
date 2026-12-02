@@ -67,22 +67,18 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
-procedure BindComment(AOwner: TAtlasIdeIssueComments; AFrame: TAtlasIssueFrame; AWrite: Boolean);
+procedure BindComment(AOwner: TAtlasIdeIssueComments; AView: IAtlasIssueView; AWrite: Boolean);
 var
   mKey: string;
   mActive: Boolean;
   mAssist: IAtlasCommentAssist;
-  mEditor: TAtlasCommentEditor;
   mCurrent: TAtlasIssueHistoryEntry;
 begin
   mCurrent := AOwner.FContext.Current;
@@ -97,14 +93,6 @@ begin
   begin
     Exit;
   end;
-  mEditor := AFrame.Parts.Comment;
-  // Der Entwurf des bisherigen Issues bleibt gespeichert; das Feld beginnt leer. Ohne Bindung (Editor aus)
-  // bleibt der Text wie bisher stehen.
-  if mEditor.Assist <> nil then
-  begin
-    mEditor.Unbind;
-    mEditor.SetText('');
-  end;
   AOwner.FBoundKey := mKey;
   AOwner.FBoundActive := mActive;
   mAssist := nil;
@@ -112,27 +100,26 @@ begin
   begin
     mAssist := AOwner.FHooks.CommentAssist(mCurrent.Target, mCurrent.Key);
   end;
-  mEditor.Enhanced := mAssist <> nil;
-  mEditor.Bind(mAssist);
+  AView.BindComment(mAssist);
 end;
 
 /// <summary>Senden ist zurück (Hauptthread): Feld, Entwurf und Neuladen.</summary>
 procedure CommentSent(AOwner: TAtlasIdeIssueComments; const ATarget: TAtlasTrackerTarget; const AKey: string;
   const AResult: TAtlasTrackerWriteResult);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mSame: Boolean;
 begin
-  mFrame := AOwner.FContext.Frame;
+  mView := AOwner.FContext.View;
   mSame := AOwner.FContext.HasCurrent and SameText(AOwner.FContext.Current.Key, AKey);
   // Zeigt das Feld inzwischen ein anderes Issue, gehört sein Text nicht zum gesendeten Kommentar.
-  if mSame and (mFrame <> nil) then
+  if mSame and (mView <> nil) then
   begin
-    mFrame.CommentDone(TAtlasWorkflowMessages.WriteError(AKey, AResult));
+    mView.CommentDone(TAtlasWorkflowMessages.WriteError(AKey, AResult));
   end
-  else if mFrame <> nil then
+  else if mView <> nil then
   begin
-    mFrame.SetFlag(TAtlasIssueFlag.CommentSending, False);
+    mView.SetFlag(TAtlasIssueFlag.CommentSending, False);
   end;
   if not mSame and AResult.Succeeded and Assigned(AOwner.FHooks.CommentSent) then
   begin
@@ -164,20 +151,20 @@ end;
 
 procedure TAtlasIdeIssueComments.UpdateWrite;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mWrite: Boolean;
 begin
-  mFrame := FContext.Frame;
-  if mFrame = nil then
+  mView := FContext.View;
+  if mView = nil then
   begin
     Exit;
   end;
   mWrite := FContext.Started and FContext.HasCurrent and Assigned(FHooks.CanWrite);
   mWrite := mWrite and FHooks.CanWrite(FContext.Current.Target);
-  mFrame.SetFlag(TAtlasIssueFlag.CanWrite, mWrite);
-  mFrame.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
+  mView.SetFlag(TAtlasIssueFlag.CanWrite, mWrite);
+  mView.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
     FHooks.IsActive(FContext.Current.Key));
-  BindComment(Self, mFrame, mWrite);
+  BindComment(Self, mView, mWrite);
 end;
 
 procedure TAtlasIdeIssueComments.Unbind;
@@ -188,14 +175,14 @@ end;
 
 procedure TAtlasIdeIssueComments.Send(const AText: string);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueComments;
   mKey: string;
   mTarget: TAtlasTrackerTarget;
 begin
-  mFrame := FContext.Frame;
-  if (mFrame = nil) or not FContext.Started or not FContext.HasCurrent or not Assigned(FHooks.Comment) then
+  mView := FContext.View;
+  if (mView = nil) or not FContext.Started or not FContext.HasCurrent or not Assigned(FHooks.Comment) then
   begin
     Exit;
   end;
@@ -203,7 +190,7 @@ begin
   mOwner := Self;
   mKey := FContext.Current.Key;
   mTarget := FContext.Current.Target;
-  mFrame.SetFlag(TAtlasIssueFlag.CommentSending, True);
+  mView.SetFlag(TAtlasIssueFlag.CommentSending, True);
   FHooks.Comment(mTarget, mKey, AText,
     procedure(const AResult: TAtlasTrackerWriteResult)
     begin

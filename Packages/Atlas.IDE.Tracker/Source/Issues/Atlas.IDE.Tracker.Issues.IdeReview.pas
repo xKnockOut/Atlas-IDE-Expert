@@ -12,14 +12,14 @@
 // - Build über IAtlasBuildRequests des Moduls Build-Pipeline (aktive
 //   Konfiguration, issues.reviewBuild), danach der Befehl
 //   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
-//   TAtlasReviewServices herein. Das Ende meldet das Modul Tests über
+//   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
 //   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
 //   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
 // - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 //   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
 // - Regel 3: Nach Stop erreicht kein Rückruf mehr den Ablauf (FStopped,
 //   Laufnummer, Forget beim Build); der Dialog schließt.
-// Hauptthread; Versionsverwaltung im Hintergrund (TAtlasIdeVcs.Run). Protokoll
+// Hauptthread; Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run). Protokoll
 // ohne Kennung, Branch oder Pfad.
 
 interface
@@ -27,14 +27,15 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Requests,
+  Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Review;
+  Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
   /// <summary>Was der Hintergrund über die Arbeitskopie herausfindet.</summary>
@@ -53,25 +54,10 @@ type
       const AOptions: TAtlasIssuesOptions; const AIssue: TAtlasTrackerIssue);
   end;
 
-  /// <summary>Was „Prüfen“ von der IDE braucht; die Shell setzt es über TAtlasIdeIssueReview.Use. nil = fehlt.
-  /// </summary>
-  TAtlasReviewServices = record
-    /// <summary>Builds des Moduls Build-Pipeline; nil, solange es fehlt oder nicht läuft.</summary>
-    BuildRequests: TFunc<IAtlasBuildRequests>;
-    /// <summary>Gibt es den Befehl in der Palette (etwa vom Modul Tests)?</summary>
-    HasCommand: TFunc<string, Boolean>;
-    /// <summary>Befehl der Palette ausführen.</summary>
-    ExecuteCommand: TProc<string>;
-    /// <summary>Aktives Projekt der IDE; '' ohne.</summary>
-    ActiveProjectFile: TFunc<string>;
-  end;
-
   TAtlasIdeIssueReview = class(TInterfacedObject, IAtlasReviewTests)
   public const
     /// <summary>Befehl des Moduls Tests: betroffene Tests des aktiven Projekts ausführen (#1353).</summary>
     cAffectedTests = 'Atlas.RunAffectedTests';
-  private class var
-    FServices: TAtlasReviewServices;
   private
     FContext: TAtlasIdeIssuesContext;
     FSync: TAtlasIdeTrackerSync;
@@ -108,9 +94,6 @@ type
     class function BuildRequests: IAtlasBuildRequests; static;
     class function HasCommand(const AId: string): Boolean; static;
   public
-    /// <summary>Dienste der IDE setzen (Shell beim Anmelden) bzw. mit Default(TAtlasReviewServices) leeren.
-    /// </summary>
-    class procedure Use(const AServices: TAtlasReviewServices); static;
     /// <summary>AContext und ASync (nicht nil) gehören „Meine Issues“ und leben bis Stop.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
     /// <summary>„Prüfen“ für AIssue im Projekt des Bereichs; läuft schon eine Prüfung, kommt ihr Dialog nach vorn.
@@ -132,7 +115,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
@@ -152,7 +135,7 @@ var
   mBranching: IAtlasVcsBranching;
 begin
   Result := TAtlasVcsOutcome.Failed;
-  if Supports(TAtlasIdeVcs.ForFolder(AFolder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs)), IAtlasVcsBranching,
+  if Supports(TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), IAtlasVcsBranching,
     mBranching) then
   begin
     Result := mBranching.SwitchBranch(ABranch, ASvn);
@@ -169,7 +152,7 @@ var
   mItems: TArray<TAtlasVcsChange>;
   mRefs: TArray<TAtlasVcsRef>;
 begin
-  mVcs := TAtlasIdeVcs.ForFolder(AFolder, TAtlasIdeVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
   if mVcs = nil then
   begin
     Exit;
@@ -194,23 +177,18 @@ end;
 
 { TAtlasIdeIssueReview }
 
-class procedure TAtlasIdeIssueReview.Use(const AServices: TAtlasReviewServices);
-begin
-  FServices := AServices;
-end;
-
 class function TAtlasIdeIssueReview.BuildRequests: IAtlasBuildRequests;
 begin
   Result := nil;
-  if Assigned(FServices.BuildRequests) then
+  if Assigned(TAtlasTrackerViews.Services.BuildRequests) then
   begin
-    Result := FServices.BuildRequests();
+    Result := TAtlasTrackerViews.Services.BuildRequests();
   end;
 end;
 
 class function TAtlasIdeIssueReview.HasCommand(const AId: string): Boolean;
 begin
-  Result := Assigned(FServices.HasCommand) and FServices.HasCommand(AId);
+  Result := Assigned(TAtlasTrackerViews.Services.HasCommand) and TAtlasTrackerViews.Services.HasCommand(AId);
 end;
 
 constructor TAtlasIdeIssueReview.Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
@@ -323,7 +301,7 @@ begin
   mRequest := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, AIssue.Key, nil, nil);
   mOptions := AOptions;
   mIssue := AIssue;
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     begin
       mFound.Inspect(mFolder, mRequest, mOptions, mIssue);
@@ -406,9 +384,9 @@ begin
   mRun := FRun;
   mFolder := FFolder;
   mBranch := ABranch;
-  mSvn := TAtlasIdeVcs.Dialogs.SvnOptions(FProject);
+  mSvn := TAtlasTrackerVcs.Dialogs.SvnOptions(FProject);
   mOutcome := TAtlasVcsOutcome.Failed;
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     begin
       mOutcome := SwitchTo(mFolder, mBranch, mSvn);
@@ -514,7 +492,7 @@ begin
     Exit;
   end;
   // Ohne Modul Tests gibt es den Befehl nicht: ausgelassen.
-  if not HasCommand(cAffectedTests) then
+  if not HasCommand(cAffectedTests) or not Assigned(TAtlasTrackerViews.Services.ExecuteCommand) then
   begin
     FState.Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Skipped;
     ShowState;
@@ -522,7 +500,7 @@ begin
   end;
   FState.Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Running;
   ShowState;
-  FServices.ExecuteCommand(cAffectedTests);
+  TAtlasTrackerViews.Services.ExecuteCommand(cAffectedTests);
 end;
 
 procedure TAtlasIdeIssueReview.Send(const AChange: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
@@ -575,9 +553,9 @@ begin
   mOwner := Self;
   mState := AState;
   mFolder := FFolder;
-  mSvn := TAtlasIdeVcs.Dialogs.SvnOptions(FProject);
+  mSvn := TAtlasTrackerVcs.Dialogs.SvnOptions(FProject);
   mOutcome := TAtlasVcsOutcome.Failed;
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     begin
       mOutcome := SwitchTo(mFolder, mState.OwnBranch, mSvn);
@@ -647,9 +625,9 @@ end;
 function TAtlasIdeIssueReview.BuildProject: string;
 begin
   // Ein Ordner als Tracker-Projekt (#1927) lässt sich nicht bauen: dann das aktive Projekt der IDE.
-  if Assigned(FServices.ActiveProjectFile) then
+  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
   begin
-    Result := TAtlasTrackerReview.BuildProject(FProject, FServices.ActiveProjectFile());
+    Result := TAtlasTrackerReview.BuildProject(FProject, TAtlasTrackerViews.Services.ActiveProjectFile());
   end
   else
   begin

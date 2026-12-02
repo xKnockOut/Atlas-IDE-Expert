@@ -24,7 +24,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Baut den Inhalt eines Issues in den Bildlauf; Links aus Beschreibung und Kommentaren gehen an
@@ -35,7 +37,7 @@ type
     FOnLink: TProc<string>;
     FContent: TAtlasIssueFrameContent;
     /// <summary>Zustand und Schalter des laufenden bzw. letzten Build.</summary>
-    FState: TAtlasIssueFrameState;
+    FState: TAtlasIssueViewState;
     FFlags: TAtlasIssueFlags;
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
     procedure PrepareTasks(ADoc: TAtlasIssueDocBox);
@@ -71,7 +73,7 @@ type
     destructor Destroy; override;
     /// <summary>Bisherigen Inhalt freigeben und zu AState neu bauen (ohne Details leer). Liegt der Anker bei den
     /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded).</summary>
-    procedure Build(var AState: TAtlasIssueFrameState; AFlags: TAtlasIssueFlags);
+    procedure Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
     /// <summary>Adressen der Bilder, die geladen werden sollen.</summary>
     function ImageUrls: TArray<string>;
     /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
@@ -98,10 +100,10 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 const
   /// <summary>Deckkraft der Schrift über der Fläche für den Kopf und die Kommentarkarten.</summary>
@@ -684,7 +686,7 @@ begin
   end;
 end;
 
-procedure TAtlasIssueSections.Build(var AState: TAtlasIssueFrameState; AFlags: TAtlasIssueFlags);
+procedure TAtlasIssueSections.Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
 begin
   FState := AState;
   FFlags := AFlags;

@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.DevelopmentPlan,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 function LogFile(const APath, ARepositoryPath: string): TAtlasVcsLogFile;
 begin

@@ -24,10 +24,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 

@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssuePreview;
+﻿unit Atlas.IDE.Tracker.Issues.IssuePreview;
 
 // Steuerung des Fensters „Atlas-Issue“ (#1264): ein Fenster, dessen Inhalt
-// wechselt (TAtlasIdeIssueWindow, TAtlasIssueFrame).
+// wechselt (TAtlasTrackerViews.Issue, IAtlasIssueView).
 // - Show(Ziel, Kennung): Verlauf (Zurück/Vor), sofort der letzte Stand aus dem
 //   Zwischenspeicher (Speicher bzw. %LOCALAPPDATA%\Atlas\issues, höchstens 7
 //   Tage), dann Laden im Hintergrund (Zeitgrenze 10 s, abbrechbar über
@@ -36,20 +36,18 @@
 interface
 
 uses
-  Winapi.Windows,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIssuePreviewCredentialsHook = reference to function(const AProvider: IAtlasTrackerProvider;
@@ -95,22 +93,19 @@ type
     FHistory: TAtlasIssueHistory;
     FParts: TAtlasIdeIssueParts;
     FLoad: TAtlasIdeIssueLoad;
-    /// <summary>Anmeldung bei den Maustasten Zurück/Vor (#1889); -1 ohne.</summary>
-    FMouseHistory: Integer;
-    function MouseStep(AWindow: HWND; AForward: Boolean): Boolean;
     procedure CreateParts(const ACacheFolder: string);
-    procedure Wire(AFrame: TAtlasIssueFrame);
+    procedure Wire(AView: IAtlasIssueView);
     procedure Fix(AFix: TAtlasIssueFix);
     /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Browser.</summary>
-    procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
-    procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Beginnen, Beenden, Kennung kopieren und Anhängen.</summary>
-    procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Verknüpftes Issue, Beheben, Anhang, Adresse und Bilder öffnen bzw. laden.</summary>
-    procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Kommentar, Checkliste (#1273) und Verknüpfungen (#1279) schreiben.</summary>
-    procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+    procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     function GetLookups: TAtlasIdeIssueLookups;
     function GetChecklists: TAtlasIdeIssueChecklists;
     function GetLinkWrites: TAtlasIdeIssueLinkWrites;
@@ -153,35 +148,9 @@ type
 implementation
 
 uses
-  ToolsAPI,
-  Vcl.Graphics,
-  Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.MouseHistory,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
-
-/// <summary>Editorschrift der IDE für Code im Fenster (Vorgabe Consolas 10).</summary>
-procedure ApplyMonoFont(AFrame: TAtlasIssueFrame);
-var
-  mMono: TFont;
-  mEditor: IOTAEditorServices;
-begin
-  mMono := TFont.Create;
-  try
-    mMono.Name := 'Consolas';
-    mMono.Size := 10;
-    if Supports(BorlandIDEServices, IOTAEditorServices, mEditor) and (mEditor.EditOptions <> nil) then
-    begin
-      mMono.Name := mEditor.EditOptions.FontName;
-      mMono.Size := mEditor.EditOptions.FontSize;
-    end;
-    AFrame.SetMonoFont(mMono);
-  finally
-    mMono.Free;
-  end;
-end;
+  Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeIssuePreview }
 
@@ -190,7 +159,6 @@ var
   mLoad: TAtlasIssueLoadHooks;
 begin
   inherited Create;
-  FMouseHistory := -1;
   FHooks := AHooks;
   FHistory := TAtlasIssueHistory.Create;
   CreateParts(ACacheFolder);
@@ -232,27 +200,6 @@ begin
   Result := FParts.LinkWrites;
 end;
 
-function TAtlasIdeIssuePreview.MouseStep(AWindow: HWND; AForward: Boolean): Boolean;
-var
-  mFrame: TAtlasIssueFrame;
-begin
-  mFrame := FParts.Context.Frame;
-  Result := FParts.Context.Started and (mFrame <> nil) and mFrame.HandleAllocated and
-    ((AWindow = mFrame.Handle) or IsChild(mFrame.Handle, AWindow));
-  if not Result then
-  begin
-    Exit;
-  end;
-  if AForward then
-  begin
-    GoForward;
-  end
-  else
-  begin
-    GoBack;
-  end;
-end;
-
 procedure TAtlasIdeIssuePreview.CreateParts(const ACacheFolder: string);
 var
   mOwner: TAtlasIdeIssuePreview;
@@ -291,7 +238,7 @@ begin
   FParts := TAtlasIdeIssueParts.Create(Self, mHooks, ACacheFolder);
 end;
 
-procedure TAtlasIdeIssuePreview.AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssuePreview.AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -352,7 +299,7 @@ begin
     end;
 end;
 
-procedure TAtlasIdeIssuePreview.AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssuePreview.AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -362,17 +309,17 @@ begin
   AEvents.Review :=
     procedure
     var
-      mFrame: TAtlasIssueFrame;
+      mView: IAtlasIssueView;
     begin
-      mFrame := mOwner.FParts.Context.Frame;
-      if (mKeep <> nil) and (mFrame <> nil) and mFrame.State.HasDetails and Assigned(mOwner.FHooks.Review) then
+      mView := mOwner.FParts.Context.View;
+      if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Review) then
       begin
-        mOwner.FHooks.Review(mFrame.State.Details.Issue);
+        mOwner.FHooks.Review(mView.State.Details.Issue);
       end;
     end;
 end;
 
-procedure TAtlasIdeIssuePreview.AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssuePreview.AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -382,12 +329,12 @@ begin
   AEvents.Start :=
     procedure
     var
-      mFrame: TAtlasIssueFrame;
+      mView: IAtlasIssueView;
     begin
-      mFrame := mOwner.FParts.Context.Frame;
-      if (mKeep <> nil) and (mFrame <> nil) and mFrame.State.HasDetails and Assigned(mOwner.FHooks.Start) then
+      mView := mOwner.FParts.Context.View;
+      if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Start) then
       begin
-        mOwner.FHooks.Start(mFrame.State.Details.Issue);
+        mOwner.FHooks.Start(mView.State.Details.Issue);
       end;
     end;
   AEvents.Finish :=
@@ -401,12 +348,12 @@ begin
   AEvents.CopyKey :=
     procedure
     var
-      mFrame: TAtlasIssueFrame;
+      mView: IAtlasIssueView;
     begin
-      mFrame := mOwner.FParts.Context.Frame;
-      if (mKeep <> nil) and (mFrame <> nil) and mFrame.State.HasDetails then
+      mView := mOwner.FParts.Context.View;
+      if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails then
       begin
-        Clipboard.AsText := mFrame.State.Details.Key;
+        TAtlasTrackerViews.Prompts.CopyText(mView.State.Details.Key);
       end;
     end;
   AEvents.Attach :=
@@ -419,7 +366,7 @@ begin
     end;
 end;
 
-procedure TAtlasIdeIssuePreview.AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssuePreview.AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -474,7 +421,7 @@ begin
     end;
 end;
 
-procedure TAtlasIdeIssuePreview.AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueFrameEvents);
+procedure TAtlasIdeIssuePreview.AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -523,25 +470,23 @@ begin
     end;
 end;
 
-procedure TAtlasIdeIssuePreview.Wire(AFrame: TAtlasIssueFrame);
+procedure TAtlasIdeIssuePreview.Wire(AView: IAtlasIssueView);
 var
   mKeep: IInterface;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
-  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
-  ApplyMonoFont(AFrame);
-  mEvents := Default(TAtlasIssueFrameEvents);
+  mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);
   AddReviewEvent(mKeep, mEvents);
   AddOpenEvents(mKeep, mEvents);
   AddWriteEvents(mKeep, mEvents);
   FParts.Summary.AddEvents(mKeep, mEvents);
-  AFrame.Events := mEvents;
-  FParts.Development.Wire(AFrame);
-  FLoad.ApplyHookFlags(AFrame);
+  AView.Events := mEvents;
+  FParts.Development.Wire(AView);
+  FLoad.ApplyHookFlags(AView);
   FLoad.ShowCurrent;
 end;
 
@@ -592,24 +537,18 @@ begin
   end;
   mKeep := Self;
   mOwner := Self;
-  TAtlasIdeIssueWindow.OnFrame :=
-    procedure(AFrame: TAtlasIssueFrame)
+  FParts.Development.Start;
+  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879); die
+  // Maustasten Zurück/Vor über dem Fenster lösen dessen Zurück bzw. Vor aus (#1889).
+  TAtlasTrackerViews.Issue.Prepare(
+    procedure(AView: IAtlasIssueView)
     begin
       if (mKeep <> nil) and mOwner.FParts.Context.Started then
       begin
-        mOwner.Wire(AFrame);
+        mOwner.Wire(AView);
       end;
-    end;
-  FParts.Development.Start;
-  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeIssueWindow.Prepare;
-  FParts.Context.Start;
-  // Zurück-/Vor-Taste der Maus über dem Fenster blättern in dessen Verlauf (#1889).
-  FMouseHistory := TAtlasMouseHistory.Register(
-    function(AWindow: THandle; AForward: Boolean): Boolean
-    begin
-      Result := mOwner.MouseStep(AWindow, AForward);
     end);
+  FParts.Context.Start;
 end;
 
 procedure TAtlasIdeIssuePreview.Stop;
@@ -618,8 +557,6 @@ begin
   begin
     Exit;
   end;
-  TAtlasMouseHistory.Unregister(FMouseHistory);
-  FMouseHistory := -1;
   FParts.Context.Stop;
   FLoad.CancelLoad;
   FParts.Media.Cancel;
@@ -630,7 +567,7 @@ begin
   FParts.Comments.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
-  TAtlasIdeIssueWindow.Release;
+  TAtlasTrackerViews.Issue.Release;
   FLoad.Stop;
   FHooks := Default(TAtlasIssuePreviewHooks);
 end;
@@ -651,15 +588,14 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var
-      mFrame: TAtlasIssueFrame;
+      mView: IAtlasIssueView;
     begin
       mEntry := TAtlasIssueHistoryEntry.Create(ATarget, AKey);
       FHistory.Visit(mEntry);
-      mFrame := TAtlasIdeIssueWindow.Show;
-      if mFrame <> nil then
+      mView := TAtlasTrackerViews.Issue.Show;
+      if mView <> nil then
       begin
-        TAtlasIdeIssueWindow.ApplyTheme;
-        mFrame.SetAnchor(AAnchor);
+        mView.SetAnchor(AAnchor);
       end;
       FLoad.Load(mEntry);
     end);
@@ -702,13 +638,13 @@ end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   Show(ATarget, AKey);
-  mFrame := FParts.Context.Frame;
-  if mFrame <> nil then
+  mView := FParts.Context.View;
+  if mView <> nil then
   begin
-    mFrame.RevealChecklist;
+    mView.RevealChecklist;
   end;
 end;
 

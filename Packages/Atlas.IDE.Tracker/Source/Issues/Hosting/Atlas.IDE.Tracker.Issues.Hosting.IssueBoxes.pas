@@ -19,7 +19,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Links,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
   /// <summary>Bild in Fensterbreite (höchstens Originalgröße); Klick vergrößert.</summary>

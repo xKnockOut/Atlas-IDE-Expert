@@ -4,7 +4,7 @@
 // für den Hover (#1265), Checklisten (#1273), Verknüpfungen (#1279), Bilder
 // und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
 // „Zusammenfassen“ mit KI (#2462).
-// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.Hosting.IssuePreview)
+// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 // und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.
 
 interface
@@ -12,15 +12,16 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Development,
+  Atlas.IDE.Tracker.Issues.IssueDevelopment,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueMedia,
+  Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueSummary,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.IssueSummary,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Was die Teile von außen brauchen.</summary>
@@ -70,8 +71,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
+  Atlas.IDE.Tracker.Issues.Contract;
 
 { TAtlasIdeIssueParts }
 
@@ -141,10 +141,10 @@ begin
     begin
       TAtlasIssuePreview.Browse(AUrl);
     end;
-  mHooks.Frame :=
-    function: TAtlasIssueFrame
+  mHooks.View :=
+    function: IAtlasIssueView
     begin
-      Result := mContext.Frame;
+      Result := mContext.View;
     end;
   FDevelopment := TAtlasIdeIssueDevelopment.Create(mHooks);
   FDevelopmentRef := FDevelopment;

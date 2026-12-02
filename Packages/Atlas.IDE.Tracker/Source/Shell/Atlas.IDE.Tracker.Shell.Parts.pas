@@ -60,7 +60,7 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Settings.Options,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssuesContext,
@@ -88,8 +88,18 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
-  Atlas.IDE.Tracker.Issues.IdeReview,
-  Atlas.IDE.Tracker.Shell.IssueServices;
+  Atlas.IDE.Tracker.Shell.IssueServices,
+  Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.IDE.Base.Core.MouseHistory,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.AiText,
+  Atlas.IDE.Problems.Files,
+  ToolsAPI,
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.Services;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -568,6 +578,107 @@ begin
   Result := TAtlasSettings.Current.IssuesAttach and SessionAvailable;
 end;
 
+/// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base.</summary>
+function IssueMouse: TAtlasIssueMouseHooks;
+begin
+  Result.Register :=
+    function(AHandler: TAtlasMouseHistoryHandler): Integer
+    begin
+      Result := TAtlasMouseHistory.Register(AHandler);
+    end;
+  Result.Unregister :=
+    procedure(AId: Integer)
+    begin
+      TAtlasMouseHistory.Unregister(AId);
+    end;
+end;
+
+/// <summary>Projekte der Projektgruppe mit ihren Dateien (Hauptthread).</summary>
+function GroupProjects: TArray<TAtlasIssueProject>;
+var
+  mServices: IOTAModuleServices;
+  mGroup: IOTAProjectGroup;
+  mProject: IOTAProject;
+  mIndex, mModule: Integer;
+  mFiles: TArray<string>;
+  mName: string;
+begin
+  Result := nil;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mGroup := mServices.MainProjectGroup;
+  if mGroup = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mGroup.ProjectCount - 1 do
+  begin
+    mProject := mGroup.Projects[mIndex];
+    if mProject = nil then
+    begin
+      Continue;
+    end;
+    // Module samt Projektquelltext (.dpr bzw. .dpk); Formulare kommen über die .pas dazu.
+    mFiles := nil;
+    for mModule := 0 to mProject.GetModuleCount - 1 do
+    begin
+      mName := mProject.GetModule(mModule).FileName;
+      if mName <> '' then
+      begin
+        mFiles := mFiles + [mName];
+      end;
+    end;
+    Result := Result + [TAtlasIssueProject.Create(mProject.FileName, mFiles)];
+  end;
+end;
+
+/// <summary>Dienste von Base für die Steuerung: bereiter KI-Anbieter (#2462), Dateien und Projekte der
+/// Projektgruppe, Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base).</summary>
+function Services: TAtlasTrackerServices;
+begin
+  Result := Default(TAtlasTrackerServices);
+  Result.AiText :=
+    function: IAtlasAiText
+    var
+      mItem: IInterface;
+    begin
+      Result := nil;
+      for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasAiText) do
+      begin
+        if Supports(mItem, IAtlasAiText, Result) and Result.Ready then
+        begin
+          Exit;
+        end;
+      end;
+      Result := nil;
+    end;
+  Result.GroupFiles :=
+    function: TArray<string>
+    var
+      mKey: string;
+    begin
+      Result := TAtlasIdeProblemFiles.GroupFiles(mKey);
+    end;
+  Result.GroupProjects :=
+    function: TArray<TAtlasIssueProject>
+    begin
+      Result := GroupProjects;
+    end;
+  Result.Vcs :=
+    function: IAtlasVcsService
+    begin
+      Result := TAtlasIdeVcs.Service;
+    end;
+  Result.VcsDialogs :=
+    function: IAtlasVcsDialogs
+    begin
+      Result := TAtlasIdeVcs.Dialogs;
+    end;
+  TAtlasTrackerIssueServices.AddTo(Result);
+end;
+
 /// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
 function Windows: TAtlasTrackerWindows;
 begin
@@ -583,6 +694,8 @@ begin
   Result.Review := TAtlasReviewDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
+  Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
+  Result.Services := Services;
 end;
 
 { TAtlasTrackerParts }
@@ -594,14 +707,10 @@ begin
   GAccess := AAccess;
   GCiAccess := ACiAccess;
   TAtlasTrackerViews.Use(Windows);
-  TAtlasIdeIssueReview.Use(TAtlasTrackerIssueServices.Review);
-  TAtlasIdeNewIssue.Use(TAtlasTrackerIssueServices.NewIssue);
 end;
 
 class procedure TAtlasTrackerParts.Uninstall;
 begin
-  TAtlasIdeNewIssue.Use(Default(TAtlasNewIssueServices));
-  TAtlasIdeIssueReview.Use(Default(TAtlasReviewServices));
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   GScope := nil;
   GCiAccess := nil;

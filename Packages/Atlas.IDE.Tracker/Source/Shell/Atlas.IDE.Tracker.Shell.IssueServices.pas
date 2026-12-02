@@ -2,33 +2,33 @@
 
 // Dienste der IDE für „Prüfen“ (#2126, Atlas.IDE.Tracker.Issues.IdeReview) und „Issue anlegen“ (#1268,
 // Atlas.IDE.Tracker.Issues.IdeNewIssue), Rolle Shell: Builds des Moduls Build-Pipeline über die Registry,
-// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts setzt
-// sie in Install und nimmt sie in Uninstall zurück.
+// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts trägt
+// sie in TAtlasTrackerServices ein.
 
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.IdeReview,
-  Atlas.IDE.Tracker.Issues.IdeNewIssue;
+  Atlas.IDE.Tracker.Issues.Contract.Services;
 
 type
   TAtlasTrackerIssueServices = class
   public
-    class function Review: TAtlasReviewServices; static;
-    class function NewIssue: TAtlasNewIssueServices; static;
+    /// <summary>Felder für „Prüfen“ und „Issue anlegen“ in AServices setzen.</summary>
+    class procedure AddTo(var AServices: TAtlasTrackerServices); static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Commands.Palette,
+  Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.ToolsApi.Files.Service;
 
 /// <summary>Builds des Moduls Build-Pipeline; nil, solange es fehlt oder nicht läuft.</summary>
@@ -57,44 +57,38 @@ begin
   TAtlasIdeHost.ExecuteCommand(AId);
 end;
 
-function ActiveProjectFile: string;
+/// <summary>tracker.templateFields aus der .atlas von AProject als Zuordnung.</summary>
+function TeamTemplateFields(AProject: string): TAtlasIssueFormMappings;
+var
+  mFields: TArray<TAtlasTeamVariable>;
+  mIndex: Integer;
 begin
-  Result := TAtlasIdeFiles.ActiveProjectFile;
-end;
-
-function TeamTemplateFields(AProject: string): TArray<TAtlasTeamVariable>;
-begin
-  Result := TAtlasIdeTeamFile.ForProject(AProject).Tracker.TemplateFields;
+  mFields := TAtlasIdeTeamFile.ForProject(AProject).Tracker.TemplateFields;
+  Result := nil;
+  SetLength(Result, Length(mFields));
+  for mIndex := 0 to High(mFields) do
+  begin
+    Result[mIndex] := TAtlasIssueFormMapping.Create(mFields[mIndex].Name, mFields[mIndex].Value);
+  end;
 end;
 
 { TAtlasTrackerIssueServices }
 
-class function TAtlasTrackerIssueServices.Review: TAtlasReviewServices;
+class procedure TAtlasTrackerIssueServices.AddTo(var AServices: TAtlasTrackerServices);
 begin
-  Result := Default(TAtlasReviewServices);
-  Result.BuildRequests :=
+  AServices.BuildRequests :=
     function: IAtlasBuildRequests
     begin
       Result := BuildRequests;
     end;
-  Result.HasCommand := HasCommand;
-  Result.ExecuteCommand := ExecuteCommand;
-  Result.ActiveProjectFile :=
+  AServices.HasCommand := HasCommand;
+  AServices.ExecuteCommand := ExecuteCommand;
+  AServices.ActiveProjectFile :=
     function: string
     begin
-      Result := ActiveProjectFile;
+      Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
-end;
-
-class function TAtlasTrackerIssueServices.NewIssue: TAtlasNewIssueServices;
-begin
-  Result := Default(TAtlasNewIssueServices);
-  Result.ActiveProjectFile :=
-    function: string
-    begin
-      Result := ActiveProjectFile;
-    end;
-  Result.TeamTemplateFields := TeamTemplateFields;
+  AServices.TeamTemplateFields := TeamTemplateFields;
 end;
 
 end.

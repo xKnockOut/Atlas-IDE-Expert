@@ -15,7 +15,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.IssueContext;
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Schreibender Auftrag im Hintergrund (#1279); AKey: Kennung des angelegten bzw. verknüpften Issues.
@@ -64,8 +65,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
@@ -86,15 +85,15 @@ end;
 /// <summary>Gezeigtes Issue mit Inhalt; sonst False.</summary>
 function ShownKey(AOwner: TAtlasIdeIssueLinkWrites; out AKey: string): Boolean;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   AKey := '';
-  mFrame := AOwner.FContext.Frame;
-  Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and (mFrame <> nil);
-  Result := Result and mFrame.State.HasDetails;
+  mView := AOwner.FContext.View;
+  Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and (mView <> nil);
+  Result := Result and mView.State.HasDetails;
   if Result then
   begin
-    AKey := mFrame.State.Details.Key;
+    AKey := mView.State.Details.Key;
   end;
 end;
 
@@ -112,17 +111,17 @@ end;
 
 procedure WriteFailed(AOwner: TAtlasIdeIssueLinkWrites; const AText: string; AError: TAtlasCiFetchError);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   if not AOwner.FContext.Started then
   begin
     Exit;
   end;
   TAtlasGuard.Log('Issue-Vorschau: Schreiben nicht möglich (' + TAtlasCiBuild.ErrorKey(AError) + ')');
-  mFrame := AOwner.FContext.Frame;
-  if mFrame <> nil then
+  mView := AOwner.FContext.View;
+  if mView <> nil then
   begin
-    mFrame.ShowError(AText, TAtlasIssuePreview.FixOf(AError));
+    mView.ShowError(AText, TAtlasIssuePreview.FixOf(AError));
   end;
 end;
 
@@ -176,7 +175,7 @@ var
   mProvider: IAtlasTrackerProvider;
   mWriter: IAtlasTrackerLinkWriter;
   mTransport: IAtlasCiTransport;
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   mProvider := AOwner.FContext.ProviderOf(ATarget);
   if not Supports(mProvider, IAtlasTrackerLinkWriter, mWriter) or not AOwner.FContext.CanTransport then
@@ -191,10 +190,10 @@ begin
     ADone(False, '', TAtlasCiFetchError.Unauthorized);
     Exit;
   end;
-  mFrame := AOwner.FContext.Frame;
-  if mFrame <> nil then
+  mView := AOwner.FContext.View;
+  if mView <> nil then
   begin
-    mFrame.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueLinkWorking), TAtlasIssueFix.None);
+    mView.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueLinkWorking), TAtlasIssueFix.None);
   end;
   AOwner.FContext.ReleaseThreads(False);
   StartWrite(AOwner, mWriter, mTransport, AWork, ADone);
@@ -211,12 +210,12 @@ begin
   else if AKey <> '' then
   begin
     WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskNotLinked, [AKey,
-      TAtlasIssueTip.ErrorText(AError, AParent)]), AError);
+      TAtlasIssueMessages.FetchError(AError, AParent)]), AError);
   end
   else
   begin
     WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskFailed,
-      [TAtlasIssueTip.ErrorText(AError, AParent)]), AError);
+      [TAtlasIssueMessages.FetchError(AError, AParent)]), AError);
   end;
 end;
 
@@ -373,7 +372,7 @@ begin
       else
       begin
         WriteFailed(mOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueLinkFailed,
-          [TAtlasIssueTip.ErrorText(AError, mOther)]), AError);
+          [TAtlasIssueMessages.FetchError(AError, mOther)]), AError);
       end;
     end);
 end;

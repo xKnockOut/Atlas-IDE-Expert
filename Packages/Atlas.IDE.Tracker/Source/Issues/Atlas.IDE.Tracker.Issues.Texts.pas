@@ -36,8 +36,11 @@ type
 
   TAtlasIssueMessageId = (IssuePreviewStale, IssuePreviewStaleOffline, IssueLinkWorking, IssueSubtaskCreated,
     IssueSubtaskNotLinked, IssueSubtaskFailed, IssueLinkAdded, IssueLinkFailed, IssuePreviewErrorToken,
-    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid, IssuePreviewNoTracker, IssueFetchNotFound,
-    IssueFetchConfig);
+    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid, IssuePreviewNoTracker,
+    IssueFetchNotFound, IssueFetchConfig, IssueChecklistChanged, IssueChecklistDenied, IssueChecklistFailed,
+    IssueChecklistAddPrompt, IssuePreviewAttachmentFailed, IssueSummaryConsent, IssueSummaryUnreadable,
+    IssueChecklistAddTitle, IssueDevDiffEmpty, IssueDevDiffFailed, IssueDevDiffTitle, IssueDevNoProject,
+    IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing);
 
   TAtlasIssueMessages = class
   public
@@ -274,7 +277,24 @@ const
      'Unerwartete Antwort des Trackers.',
      'Für das aktive Projekt ist kein Issue-Tracker eingetragen (.atlas, Abschnitt tracker).',
      'Issue %s nicht gefunden.',
-     'Kein Issue-Tracker eingetragen.'),
+     'Kein Issue-Tracker eingetragen.',
+     'Beschreibung wurde geändert, bitte erneut.',
+     'Keine Schreibrechte für dieses Issue; die Checkliste ist nur lesbar.',
+     'Checkliste nicht gespeichert: %s',
+     'Neuer Punkt der Checkliste:',
+     'Anhang %s konnte nicht geladen werden.',
+     'Titel, Beschreibung, Kommentare und verknüpfte Issues gehen an den KI-Anbieter (%s).%s' +
+       'Für diese Tracker-Verbindung fortfahren und nicht mehr fragen?',
+     'Die Antwort des KI-Anbieters ließ sich nicht lesen.',
+     'Punkt hinzufügen …',
+     'Der Commit ändert keinen Text in der Arbeitskopie.',
+     'Der Diff zu %s konnte nicht gelesen werden (%s).',
+     'Commit %s: %s',
+     'Kein Projekt geöffnet: Branches und Commits kommen aus der Arbeitskopie des Projekts.',
+     'Die Arbeitskopie hat %d lokale Änderungen. Trotzdem zu %s wechseln?',
+     'Wechsel zu %s ist gescheitert (%s).',
+     'Gewechselt zu %s.',
+     '%s gibt es in der Arbeitskopie nicht.'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -289,7 +309,24 @@ const
      'Unexpected answer from the tracker.',
      'No issue tracker is set for the active project (.atlas, section tracker).',
      'Issue %s not found.',
-     'No issue tracker set.'));
+     'No issue tracker set.',
+     'The description has changed, please try again.',
+     'No write permission for this issue; the checklist is read-only.',
+     'Checklist not saved: %s',
+     'New checklist item:',
+     'Attachment %s could not be loaded.',
+     'Title, description, comments and linked issues go to the AI provider (%s).%s' +
+       'Continue for this tracker connection and do not ask again?',
+     'The AI provider''s answer could not be read.',
+     'Add item…',
+     'The commit changes no text in the working copy.',
+     'The diff for %s could not be read (%s).',
+     'Commit %s: %s',
+     'No project open: branches and commits come from the project’s working copy.',
+     'The working copy has %d local changes. Switch to %s anyway?',
+     'Switching to %s failed (%s).',
+     'Switched to %s.',
+     '%s does not exist in the working copy.'));
 
 { TAtlasIssueMessages }
 

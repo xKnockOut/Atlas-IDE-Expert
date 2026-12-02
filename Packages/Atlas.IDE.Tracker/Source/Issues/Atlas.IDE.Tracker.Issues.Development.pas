@@ -36,115 +36,10 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
-  /// <summary>Branch zum Issue; lokal und entfernt gleichen Namens zusammen.</summary>
-  TAtlasIssueBranch = record
-    /// <summary>Name ohne Remote, zum Wechseln ("feature/753-x"; SVN: Name unter ^/branches).</summary>
-    Name: string;
-    /// <summary>Entfernter Name ("origin/feature/753-x"); '' ohne. SVN: wie Name.</summary>
-    RemoteName: string;
-    Local: Boolean;
-    Remote: Boolean;
-    /// <summary>Die Arbeitskopie steht auf diesem Branch.</summary>
-    Current: Boolean;
-    /// <summary>Basis des Vergleichs ("main", "origin/main"); '' ohne.</summary>
-    Base: string;
-    /// <summary>Commits vor bzw. hinter der Basis; -1 unbekannt (SVN, keine Basis).</summary>
-    Ahead: Integer;
-    Behind: Integer;
-    /// <summary>Letzter Commit (UTC); 0 unbekannt.</summary>
-    TipDate: TDateTime;
-    /// <summary>Beim Tracker mit dem Issue verknüpft (#2138).</summary>
-    Linked: Boolean;
-  end;
-
-  /// <summary>Geänderte Datei in der Vereinigung aller Commits.</summary>
-  TAtlasIssueUnit = record
-    /// <summary>Vollständiger Pfad in der Arbeitskopie.</summary>
-    Path: string;
-    /// <summary>Der jüngste Commit hat die Datei gelöscht.</summary>
-    Deleted: Boolean;
-    /// <summary>In so vielen Commits geändert.</summary>
-    Commits: Integer;
-  end;
-
-  /// <summary>Dateien eines Projekts.</summary>
-  TAtlasIssueUnitGroup = record
-    /// <summary>Anzeigename des Projekts; '' = keinem Projekt zugeordnet.</summary>
-    Project: string;
-    /// <summary>Projektdatei (.dproj); '' ohne.</summary>
-    ProjectFile: string;
-    /// <summary>Nach Pfad sortiert.</summary>
-    Units: TArray<TAtlasIssueUnit>;
-  end;
-
-  /// <summary>Projekt der Projektgruppe für die Zuordnung der Dateien.</summary>
-  TAtlasIssueProject = record
-    Name: string;
-    FileName: string;
-    /// <summary>Ordner der Projektdatei ohne Trenner am Ende.</summary>
-    Folder: string;
-    /// <summary>Dateien des Projekts (Module), vollständige Pfade.</summary>
-    Files: TArray<string>;
-    class function Create(const AFileName: string; const AFiles: TArray<string>): TAtlasIssueProject; static;
-  end;
-
-  /// <summary>Was gesucht wird.</summary>
-  TAtlasIssueDevelopmentRequest = record
-  public const
-    /// <summary>Höchstens so viele Commits bzw. Branches.</summary>
-    cDefaultMaxCommits = 200;
-    cMaxBranches = 10;
-  public
-    /// <summary>Anbieter des Trackers ("github", "youtrack").</summary>
-    Provider: string;
-    /// <summary>Projekt im Tracker (YouTrack-Kürzel, GitHub "owner/repo"); für die Kennung im Branch-Namen.</summary>
-    Project: string;
-    /// <summary>Kennung wie im Tracker ("#753", "ATL-123").</summary>
-    Key: string;
-    /// <summary>Basis-Branches in der Reihenfolge des Versuchs; leer = ohne Vergleich.</summary>
-    Bases: TArray<string>;
-    Projects: TArray<TAtlasIssueProject>;
-    MaxCommits: Integer;
-    /// <summary>Beim Tracker mit dem Issue verknüpfte Branches (#2138), Namen ohne Remote; leer ohne.</summary>
-    Linked: TArray<string>;
-    class function Create(const AProvider, AProject, AKey: string; const ABases: TArray<string>;
-      const AProjects: TArray<TAtlasIssueProject>): TAtlasIssueDevelopmentRequest; static;
-  end;
-
-  /// <summary>Alles für den Reiter „Entwicklung“.</summary>
-  TAtlasIssueDevelopment = record
-    Key: string;
-    VcsKind: TAtlasVcsKind;
-    /// <summary>Ergebnis der Suche in der Versionsverwaltung (Ok, NoWorkingCopy, Disabled, ToolMissing …).</summary>
-    VcsOutcome: TAtlasVcsOutcome;
-    Branches: TArray<TAtlasIssueBranch>;
-    /// <summary>Commits mit der Kennung, neueste zuerst.</summary>
-    Commits: TArray<TAtlasVcsLogEntry>;
-    /// <summary>Die Suche stieß an MaxCommits: Es kann ältere geben.</summary>
-    Truncated: Boolean;
-    Units: TArray<TAtlasIssueUnitGroup>;
-    /// <summary>Teil des Trackers; TrackerLoaded False, wenn nicht abgefragt bzw. gescheitert (TrackerError).</summary>
-    Tracker: TAtlasTrackerDevelopment;
-    TrackerLoaded: Boolean;
-    TrackerError: TAtlasCiFetchError;
-    /// <summary>Zeitpunkt der Abfrage (UTC).</summary>
-    Fetched: TDateTime;
-    class function Empty: TAtlasIssueDevelopment; static;
-    /// <summary>Anzahl der Dateien über alle Gruppen.</summary>
-    function UnitCount: Integer;
-  end;
-
-  /// <summary>Datei mit Inhalt vor und nach einem Commit, für den Diff.</summary>
-  TAtlasIssueFileDiff = record
-    /// <summary>Anzeigename (relativer Pfad).</summary>
-    Caption: string;
-    Before: string;
-    After: string;
-  end;
-
   TAtlasIssueDevelopmentQuery = class
   public
     /// <summary>Text für die grobe Suche in der Versionsverwaltung: die Kennung wie im Tracker.</summary>
@@ -227,53 +122,6 @@ var
 begin
   mFolder := IncludeTrailingPathDelimiter(AFolder);
   Result := (AFolder <> '') and SameText(Copy(APath, 1, Length(mFolder)), mFolder);
-end;
-
-{ TAtlasIssueProject }
-
-class function TAtlasIssueProject.Create(const AFileName: string; const AFiles: TArray<string>): TAtlasIssueProject;
-begin
-  Result.FileName := AFileName;
-  Result.Files := AFiles;
-  Result.Name := ChangeFileExt(ExtractFileName(AFileName), '');
-  Result.Folder := ExcludeTrailingPathDelimiter(ExtractFilePath(AFileName));
-end;
-
-{ TAtlasIssueDevelopmentRequest }
-
-class function TAtlasIssueDevelopmentRequest.Create(const AProvider, AProject, AKey: string;
-  const ABases: TArray<string>; const AProjects: TArray<TAtlasIssueProject>): TAtlasIssueDevelopmentRequest;
-begin
-  Result.Provider := LowerCase(Trim(AProvider));
-  Result.Project := Trim(AProject);
-  Result.Key := Trim(AKey);
-  Result.Bases := ABases;
-  Result.Projects := AProjects;
-  Result.MaxCommits := cDefaultMaxCommits;
-  Result.Linked := nil;
-end;
-
-{ TAtlasIssueDevelopment }
-
-class function TAtlasIssueDevelopment.Empty: TAtlasIssueDevelopment;
-begin
-  Result := Default(TAtlasIssueDevelopment);
-  Result.Branches := nil;
-  Result.Commits := nil;
-  Result.Units := nil;
-  Result.Tracker := TAtlasTrackerDevelopment.Empty;
-  Result.VcsOutcome := TAtlasVcsOutcome.NoWorkingCopy;
-end;
-
-function TAtlasIssueDevelopment.UnitCount: Integer;
-var
-  mGroup: TAtlasIssueUnitGroup;
-begin
-  Result := 0;
-  for mGroup in Units do
-  begin
-    Inc(Result, Length(mGroup.Units));
-  end;
 end;
 
 { TAtlasIssueDevelopmentQuery }

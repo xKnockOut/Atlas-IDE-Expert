@@ -24,7 +24,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.PreviewLoad,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
@@ -63,15 +62,15 @@ type
     procedure StartLoad(AGeneration: Integer; const AEntry: TAtlasIssueHistoryEntry;
       const AProvider: IAtlasTrackerProvider; const ATransport: IAtlasCiTransport);
     /// <summary>Frisch geladen: Zwischenspeicher, zuletzt geöffnet und Fenster mit den Meldungen der Teile.</summary>
-    procedure ShowLoaded(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry;
+    procedure ShowLoaded(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry;
       const ADetails: TAtlasTrackerDetails);
     /// <summary>Nicht geladen: ohne Netz der letzte Stand mit Grund, sonst die Meldung; abgebrochen nichts.</summary>
-    procedure ShowFailed(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
+    procedure ShowFailed(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
     /// <summary>Sofort der letzte Stand aus dem Zwischenspeicher; frisch geladen ersetzt ihn.</summary>
     procedure ShowCached(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Issue im Frame zeigen; Baum oder Liste (#1279), die Knöpfe nur, wenn der Anbieter schreiben kann.
     /// </summary>
-    procedure ShowOn(AFrame: TAtlasIssueFrame; const ADetails: TAtlasTrackerDetails; const AStatus: string);
+    procedure ShowOn(AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails; const AStatus: string);
     procedure UpdateHistory;
   public
     /// <summary>AParts und AHistory gehören dem Aufrufer.</summary>
@@ -82,7 +81,7 @@ type
     /// <summary>Gezeigtes Issue aus dem Zwischenspeicher zeigen (neuer Frame).</summary>
     procedure ShowCurrent;
     /// <summary>Schalter aus den Hooks: „Beginnen“ und „Anhängen …“.</summary>
-    procedure ApplyHookFlags(AFrame: TAtlasIssueFrame);
+    procedure ApplyHookFlags(AView: IAtlasIssueView);
     /// <summary>Laufende Abfrage abbrechen, wartenden Wunsch vergessen.</summary>
     procedure CancelLoad;
     /// <summary>Beendete Threads freigeben; AWait: auf alle warten (Anhalten).</summary>
@@ -98,11 +97,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
 var
@@ -170,16 +168,16 @@ end;
 
 procedure TAtlasIdeIssueLoad.UpdateHistory;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
-  mFrame := FParts.Context.Frame;
-  if mFrame <> nil then
+  mView := FParts.Context.View;
+  if mView <> nil then
   begin
-    mFrame.SetHistory(FHistory.CanBack, FHistory.CanForward);
+    mView.SetHistory(FHistory.CanBack, FHistory.CanForward);
   end;
 end;
 
-procedure TAtlasIdeIssueLoad.ShowOn(AFrame: TAtlasIssueFrame; const ADetails: TAtlasTrackerDetails;
+procedure TAtlasIdeIssueLoad.ShowOn(AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails;
   const AStatus: string);
 var
   mContext: TAtlasIdeIssueContext;
@@ -193,26 +191,26 @@ begin
     mProvider := mContext.ProviderOf(mContext.Current.Target);
   end;
   mLinks := TAtlasSettings.Current.IssuesPreviewLinks;
-  AFrame.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
-  AFrame.SetFlag(TAtlasIssueFlag.CanWriteLinks, mLinks and Supports(mProvider, IAtlasTrackerLinkWriter));
-  AFrame.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
+  AView.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
+  AView.SetFlag(TAtlasIssueFlag.CanWriteLinks, mLinks and Supports(mProvider, IAtlasTrackerLinkWriter));
+  AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
-  AFrame.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
+  AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
-  FParts.Summary.Shown(AFrame, ADetails);
+  FParts.Summary.Shown(AView, ADetails);
 end;
 
-procedure TAtlasIdeIssueLoad.ApplyHookFlags(AFrame: TAtlasIssueFrame);
+procedure TAtlasIdeIssueLoad.ApplyHookFlags(AView: IAtlasIssueView);
 begin
   if Assigned(FHooks.CanStart) then
   begin
-    AFrame.SetFlag(TAtlasIssueFlag.CanStart, FHooks.CanStart());
+    AView.SetFlag(TAtlasIssueFlag.CanStart, FHooks.CanStart());
   end;
-  AFrame.SetFlag(TAtlasIssueFlag.CanAttach, Assigned(FHooks.CanAttach) and FHooks.CanAttach());
+  AView.SetFlag(TAtlasIssueFlag.CanAttach, Assigned(FHooks.CanAttach) and FHooks.CanAttach());
 end;
 
-procedure TAtlasIdeIssueLoad.ShowLoaded(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry;
+procedure TAtlasIdeIssueLoad.ShowLoaded(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry;
   const ADetails: TAtlasTrackerDetails);
 var
   mDetails: TAtlasTrackerDetails;
@@ -224,65 +222,65 @@ begin
   FParts.Context.Remember(AEntry.Target, mDetails.Issue);
   // Nach einem abgewiesenen Abhaken (Beschreibung geändert): Hinweis über dem neuen Stand.
   mNotice := FParts.Checklists.TakeNotice;
-  if AFrame = nil then
+  if AView = nil then
   begin
     FParts.LinkWrites.TakeNotice;
     Exit;
   end;
-  AFrame.SetFlag(TAtlasIssueFlag.Loading, False);
-  ApplyHookFlags(AFrame);
-  FParts.Checklists.Prepare(AFrame, AEntry);
+  AView.SetFlag(TAtlasIssueFlag.Loading, False);
+  ApplyHookFlags(AView);
+  FParts.Checklists.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
-  ShowOn(AFrame, mDetails, FParts.LinkWrites.TakeNotice);
+  ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice);
   FParts.Comments.UpdateWrite;
   if mNotice <> '' then
   begin
-    AFrame.ShowNotice(mNotice);
+    AView.ShowNotice(mNotice);
   end;
 end;
 
-procedure TAtlasIdeIssueLoad.ShowFailed(AFrame: TAtlasIssueFrame; const AEntry: TAtlasIssueHistoryEntry;
+procedure TAtlasIdeIssueLoad.ShowFailed(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry;
   AError: TAtlasCiFetchError);
 var
   mCached: TAtlasTrackerDetails;
 begin
   FParts.Checklists.TakeNotice;
-  if AFrame = nil then
+  if AView = nil then
   begin
     Exit;
   end;
-  AFrame.SetFlag(TAtlasIssueFlag.Loading, False);
+  AView.SetFlag(TAtlasIssueFlag.Loading, False);
   if AError = TAtlasCiFetchError.Cancelled then
   begin
     Exit;
   end;
   if FParts.Context.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mCached) then
   begin
-    ShowOn(AFrame, mCached, StaleText(mCached, TAtlasIssueTip.ErrorText(AError, AEntry.Key)));
+    ShowOn(AView, mCached, StaleText(mCached, TAtlasIssueMessages.FetchError(AError, AEntry.Key)));
   end
   else
   begin
-    AFrame.ShowError(TAtlasIssueTip.ErrorText(AError, AEntry.Key), TAtlasIssuePreview.FixOf(AError));
+    AView.ShowError(TAtlasIssueMessages.FetchError(AError, AEntry.Key), TAtlasIssuePreview.FixOf(AError));
   end;
 end;
 
 procedure TAtlasIdeIssueLoad.ShowCached(const AEntry: TAtlasIssueHistoryEntry);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mDetails: TAtlasTrackerDetails;
 begin
-  mFrame := FParts.Context.Frame;
-  if mFrame = nil then
+  mView := FParts.Context.View;
+  if mView = nil then
   begin
     Exit;
   end;
-  FParts.Checklists.Prepare(mFrame, AEntry);
+  FParts.Checklists.Prepare(mView, AEntry);
   if FParts.Context.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
-    ShowOn(mFrame, mDetails, StaleText(mDetails, ''));
+    ShowOn(mView, mDetails, StaleText(mDetails, ''));
     FParts.Context.Remember(AEntry.Target, mDetails.Issue);
   end;
-  mFrame.SetFlag(TAtlasIssueFlag.Loading, True);
+  mView.SetFlag(TAtlasIssueFlag.Loading, True);
 end;
 
 procedure TAtlasIdeIssueLoad.StartLoad(AGeneration: Integer; const AEntry: TAtlasIssueHistoryEntry;
@@ -408,9 +406,9 @@ begin
   end;
   case AStep of
     TAtlasIssueLoadStep.Show:
-      ShowLoaded(mContext.Frame, AAnswer.Entry, AAnswer.Details);
+      ShowLoaded(mContext.View, AAnswer.Entry, AAnswer.Details);
     TAtlasIssueLoadStep.Fail:
-      ShowFailed(mContext.Frame, AAnswer.Entry, AAnswer.Error);
+      ShowFailed(mContext.View, AAnswer.Entry, AAnswer.Error);
     TAtlasIssueLoadStep.Pending:
       begin
         // Ein anderer Wunsch wartet und folgt gleich: nichts zeigen.
@@ -441,13 +439,13 @@ end;
 procedure TAtlasIdeIssueLoad.ShowCurrent;
 var
   mContext: TAtlasIdeIssueContext;
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
   mDetails: TAtlasTrackerDetails;
   mCurrent: TAtlasIssueHistoryEntry;
 begin
   mContext := FParts.Context;
-  mFrame := mContext.Frame;
-  if mFrame = nil then
+  mView := mContext.View;
+  if mView = nil then
   begin
     Exit;
   end;
@@ -455,14 +453,14 @@ begin
   FParts.Comments.UpdateWrite;
   if not mContext.HasCurrent then
   begin
-    mFrame.ShowEmpty;
+    mView.ShowEmpty;
     Exit;
   end;
   mCurrent := mContext.Current;
-  FParts.Checklists.Prepare(mFrame, mCurrent);
+  FParts.Checklists.Prepare(mView, mCurrent);
   if mContext.Cache.Get(mCurrent.Target, mCurrent.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
-    ShowOn(mFrame, mDetails, '');
+    ShowOn(mView, mDetails, '');
   end;
 end;
 

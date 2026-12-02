@@ -49,7 +49,9 @@ uses
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function Root: string;
 begin
@@ -175,8 +177,8 @@ begin
     mView.ShowDevelopment(Sample, '');
     Assert.IsTrue(mView.HasDevelopment);
     Assert.AreEqual('', TAtlasIssueDevelopmentProbe.StatusText(mView));
-    mView.ShowNote(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevNoProject));
-    Assert.AreEqual(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevNoProject),
+    mView.ShowNote(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevNoProject));
+    Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevNoProject),
       TAtlasIssueDevelopmentProbe.StatusText(mView));
     Assert.IsNull(mView.Parts.Branches, 'alter Inhalt weg');
   finally
@@ -383,8 +385,8 @@ begin
       TAtlasIssueDevelopmentProbe.StatusText(mView));
     mDevelopment.VcsOutcome := TAtlasVcsOutcome.Ok;
     mView.ShowDevelopment(mDevelopment, 'kein Netz',
-      TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevNoProject));
-    Assert.AreEqual(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevNoProject),
+      TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevNoProject));
+    Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevNoProject),
       TAtlasIssueDevelopmentProbe.StatusText(mView), 'ohne Projekt');
     Assert.IsNull(mView.Parts.Commits);
     Assert.IsNull(mView.Parts.Pulls, 'Fehler des Trackers statt der Liste');

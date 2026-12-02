@@ -30,6 +30,24 @@ type
       out ADontAsk: Boolean): TAtlasSprintAnswer;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Symbol einer Zeile im Baum: Zustand unbekannt, offen, erledigt bzw. offen und blockiert das gezeigte
+  /// Issue.</summary>
+  TAtlasTrackerLinkMark = (Unknown, Open, Done, Blocking);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Eine Gruppe des Baums.</summary>
+  TAtlasTrackerLinkGroup = record
+    Kind: TAtlasTrackerLinkKind;
+    Links: TArray<TAtlasTrackerLink>;
+    /// <summary>Anfangs eingeklappt (Duplikate, „bezieht sich auf“, Erwähnungen, Pull Requests, sonstige).
+    /// </summary>
+    Collapsed: Boolean;
+    /// <summary>Erledigte bzw. alle Einträge der Gruppe (Fortschritt der Unteraufgaben).</summary>
+    Done: Integer;
+    Total: Integer;
+  end;
+
 implementation
 
 end.

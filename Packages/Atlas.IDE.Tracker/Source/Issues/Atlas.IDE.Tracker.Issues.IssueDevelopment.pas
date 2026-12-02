@@ -1,10 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Development;
+﻿unit Atlas.IDE.Tracker.Issues.IssueDevelopment;
 
 // Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269): Steuerung zwischen
-// TAtlasIssueDevelopmentView und Versionsverwaltung bzw. Tracker.
+// IAtlasIssueDevelopmentView und Versionsverwaltung bzw. Tracker.
 // - Gesucht wird erst, wenn der Reiter sichtbar ist (bzw. beim Wechsel des
 //   Issues mit sichtbarem Reiter), im Hintergrund: Log, Branches und Abstand
-//   aus der Arbeitskopie des aktuellen Projekts (TAtlasIdeVcs.ForFolder),
+//   aus der Arbeitskopie des aktuellen Projekts (TAtlasTrackerVcs.ForFolder),
 //   dazu Pull Requests bzw. VCS-Änderungen vom Tracker. Ergebnis je Tracker
 //   und Kennung im Speicher; „Aktualisieren“ fragt neu.
 // - Klick auf einen Commit: Diff der Dateien (vorher/nachher) im Diff-Fenster
@@ -25,9 +25,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.Plugin.Diagnostics.WorkerSlot;
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
   TAtlasIssueDevelopmentProviderHook = reference to function(const ATarget: TAtlasTrackerTarget):
@@ -44,7 +43,7 @@ type
     /// <summary>Seite im Browser öffnen (prüft die Adresse).</summary>
     Browse: TProc<string>;
     /// <summary>Frame des Fensters „Atlas-Issue“, falls angelegt.</summary>
-    Frame: TFunc<TAtlasIssueFrame>;
+    View: TFunc<IAtlasIssueView>;
   end;
 
   TAtlasIdeIssueDevelopment = class(TInterfacedObject)
@@ -65,7 +64,7 @@ type
     FGeneration: Integer;
     FCancel: IAtlasCiCancel;
     FWorkers: TAtlasWorkerSlot;
-    function View: TAtlasIssueDevelopmentView;
+    function View: IAtlasIssueDevelopmentView;
     function ProjectFile: string;
     procedure Load(AForce: Boolean);
     procedure Loaded(AGeneration: Integer; ANoProject: Boolean; const ADevelopment: TAtlasIssueDevelopment);
@@ -86,7 +85,7 @@ type
     /// <summary>Abbrechen und kurz warten; danach wirkungslos.</summary>
     procedure Stop;
     /// <summary>Frame des Fensters anbinden (Schalter, Ereignisse der Ansicht).</summary>
-    procedure Wire(AFrame: TAtlasIssueFrame);
+    procedure Wire(AView: IAtlasIssueView);
     /// <summary>Anderes Issue im Fenster: sofort suchen, wenn der Reiter sichtbar ist.</summary>
     procedure Select(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Reiter gewählt: suchen, wenn das Issue noch nicht gezeigt ist.</summary>
@@ -97,7 +96,7 @@ type
     procedure Cancel;
     /// <summary>issues.preview.development an?</summary>
     class function Active: Boolean; static;
-    /// <summary>Projekte der Projektgruppe mit ihren Dateien (Hauptthread).</summary>
+    /// <summary>Projekte der Projektgruppe mit ihren Dateien (Hauptthread, Dienst der Shell; leer ohne).</summary>
     class function GroupProjects: TArray<TAtlasIssueProject>; static;
     /// <summary>Inhalt einer Datei im Commit bzw. davor als Text (Kodierung erkannt).</summary>
     class function ReadContent(const AHistory: IAtlasVcsHistory; const ARevision: string;
@@ -111,25 +110,22 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.DevelopmentPlan,
-  ToolsAPI,
   System.DateUtils,
-  System.UITypes,
-  Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Forms.DiffView,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 { TAtlasIdeIssueDevelopment }
 
@@ -153,19 +149,19 @@ begin
   Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
-function TAtlasIdeIssueDevelopment.View: TAtlasIssueDevelopmentView;
+function TAtlasIdeIssueDevelopment.View: IAtlasIssueDevelopmentView;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   Result := nil;
-  if not Assigned(FHooks.Frame) then
+  if not Assigned(FHooks.View) then
   begin
     Exit;
   end;
-  mFrame := FHooks.Frame();
-  if mFrame <> nil then
+  mView := FHooks.View();
+  if mView <> nil then
   begin
-    Result := mFrame.Parts.Development;
+    Result := mView.DevelopmentView;
   end;
 end;
 
@@ -180,16 +176,16 @@ end;
 
 procedure TAtlasIdeIssueDevelopment.Notice(const AText: string);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
-  if not Assigned(FHooks.Frame) then
+  if not Assigned(FHooks.View) then
   begin
     Exit;
   end;
-  mFrame := FHooks.Frame();
-  if mFrame <> nil then
+  mView := FHooks.View();
+  if mView <> nil then
   begin
-    mFrame.ShowError(AText, TAtlasIssueFix.None);
+    mView.ShowError(AText, TAtlasIssueFix.None);
   end;
 end;
 
@@ -211,12 +207,12 @@ begin
   mOutcome := TAtlasVcsOutcome.Failed;
   mKeep := Self;
   mOwner := Self;
-  TAtlasIdeVcs.Run(
+  TAtlasTrackerVcs.Run(
     procedure
     var
       mHistory: IAtlasVcsHistory;
     begin
-      if Supports(TAtlasIdeVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) then
+      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) then
       begin
         mOutcome := CommitDiff(mHistory, mEntry, mFiles);
       end
@@ -239,21 +235,25 @@ procedure TAtlasIdeIssueDevelopment.DiffLoaded(const AEntry: TAtlasVcsLogEntry; 
 var
   mLines: TArray<string>;
   mShort: string;
+  mView: IAtlasIssueDevelopmentView;
 begin
   mShort := TAtlasIssueDevelopmentPlan.ShortRevision(AEntry.Revision);
   if AOutcome <> TAtlasVcsOutcome.Ok then
   begin
-    Notice(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevDiffFailed, [mShort, AtlasVcsOutcomeName(AOutcome)]));
+    Notice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevDiffFailed, [mShort, AtlasVcsOutcomeName(AOutcome)]));
     Exit;
   end;
   mLines := TAtlasIssueDevelopmentQuery.DiffLines(AFiles);
   if Length(mLines) = 0 then
   begin
-    Notice(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevDiffEmpty));
+    Notice(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevDiffEmpty));
     Exit;
   end;
-  TAtlasUndoDiffView.Execute(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevDiffTitle,
-    [mShort, AEntry.Summary]), mLines);
+  mView := View;
+  if mView <> nil then
+  begin
+    mView.ShowDiff(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevDiffTitle, [mShort, AEntry.Summary]), mLines);
+  end;
 end;
 
 procedure TAtlasIdeIssueDevelopment.OpenCommit(const AEntry: TAtlasVcsLogEntry);
@@ -272,12 +272,12 @@ begin
   end;
   if not TAtlasIssueDevelopmentQuery.OpenTarget(AEntry, mFile) then
   begin
-    Notice(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevDiffEmpty));
+    Notice(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevDiffEmpty));
     Exit;
   end;
   if not FileExists(mFile.Path) then
   begin
-    Notice(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevUnitMissing, [ExtractFileName(mFile.Path)]));
+    Notice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevUnitMissing, [ExtractFileName(mFile.Path)]));
     Exit;
   end;
   mEntry := AEntry;
@@ -285,13 +285,13 @@ begin
   mKeep := Self;
   mOwner := Self;
   // Die Zeile kommt aus dem Commit; heute kann sie verschoben sein, die Stelle stimmt dann ungefähr.
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasTrackerVcs.Run(
     procedure
     var
       mHistory: IAtlasVcsHistory;
       mBefore, mAfter: string;
     begin
-      if Supports(TAtlasIdeVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) and
+      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsHistory, mHistory) and
         (ReadContent(mHistory, mEntry.Revision, mFile, True, mBefore) = TAtlasVcsOutcome.Ok) and
         (ReadContent(mHistory, mEntry.Revision, mFile, False, mAfter) = TAtlasVcsOutcome.Ok) then
       begin
@@ -318,7 +318,7 @@ begin
   end;
   if not FileExists(AUnit.Path) then
   begin
-    Notice(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevUnitMissing, [ExtractFileName(AUnit.Path)]));
+    Notice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevUnitMissing, [ExtractFileName(AUnit.Path)]));
     Exit;
   end;
   TAtlasIdeNavigation.GoToLocation(AUnit.Path, 0, 0);
@@ -342,13 +342,13 @@ begin
   mKeep := Self;
   mOwner := Self;
   // Erst zählen, was lokal geändert ist; gefragt wird im Hauptthread.
-  TAtlasIdeVcs.Run(
+  TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mList: TArray<TAtlasVcsChange>;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(mFolder, cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Changes(mList) = TAtlasVcsOutcome.Ok) then
       begin
         mChanges := Length(mList);
@@ -418,9 +418,8 @@ var
   mOwner: TAtlasIdeIssueDevelopment;
 begin
   if TAtlasIssueDevelopmentPlan.AsksSwitch(AChanges) and
-    (MessageDlg(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevSwitchAsk,
-    [AChanges, ABranch.Name]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+    not TAtlasTrackerViews.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevSwitchAsk,
+    [AChanges, ABranch.Name])) then
   begin
     Exit;
   end;
@@ -433,12 +432,12 @@ begin
   mOutcome := TAtlasVcsOutcome.Failed;
   mKeep := Self;
   mOwner := Self;
-  TAtlasIdeVcs.Run(
+  TAtlasTrackerVcs.Run(
     procedure
     var
       mBranching: IAtlasVcsBranching;
     begin
-      if Supports(TAtlasIdeVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsBranching, mBranching) then
+      if Supports(TAtlasTrackerVcs.ForFolder(mFolder, cVcsTimeoutMs), IAtlasVcsBranching, mBranching) then
       begin
         mOutcome := mBranching.SwitchBranch(mBranch.Name);
       end
@@ -461,11 +460,11 @@ begin
   TAtlasGuard.Log('Issue-Entwicklung: Wechseln ' + AtlasVcsOutcomeName(AOutcome));
   if AOutcome <> TAtlasVcsOutcome.Ok then
   begin
-    Notice(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevSwitchFailed,
+    Notice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevSwitchFailed,
       [ABranch.Name, AtlasVcsOutcomeName(AOutcome)]));
     Exit;
   end;
-  Notice(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevSwitched, [ABranch.Name]));
+  Notice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueDevSwitched, [ABranch.Name]));
   // Aktueller Branch und Abstand haben sich geändert.
   FShown := False;
   Load(True);
@@ -489,16 +488,16 @@ begin
   FHooks := Default(TAtlasIssueDevelopmentHooks);
 end;
 
-procedure TAtlasIdeIssueDevelopment.Wire(AFrame: TAtlasIssueFrame);
+procedure TAtlasIdeIssueDevelopment.Wire(AView: IAtlasIssueView);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
 begin
   mKeep := Self;
   mOwner := Self;
-  AFrame.SetFlag(TAtlasIssueFlag.Development, Active);
-  mEvents := AFrame.Events;
+  AView.SetFlag(TAtlasIssueFlag.Development, Active);
+  mEvents := AView.Events;
   mEvents.DevelopmentShown :=
     procedure
     begin
@@ -507,8 +506,8 @@ begin
         mOwner.Shown;
       end;
     end;
-  AFrame.Events := mEvents;
-  AFrame.Parts.Development.Events := DevelopmentEvents(Self, mKeep);
+  AView.Events := mEvents;
+  AView.DevelopmentView.Events := DevelopmentEvents(Self, mKeep);
   FShown := False;
 end;
 
@@ -523,7 +522,7 @@ begin
     TAtlasIssueDevNote.Timeout:
       Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
     TAtlasIssueDevNote.Config:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig);
+      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueFetchConfig);
     TAtlasIssueDevNote.Invalid:
       Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
   else
@@ -535,7 +534,7 @@ procedure TAtlasIdeIssueDevelopment.Loaded(AGeneration: Integer; ANoProject: Boo
   const ADevelopment: TAtlasIssueDevelopment);
 var
   mDevelopment: TAtlasIssueDevelopment;
-  mView: TAtlasIssueDevelopmentView;
+  mView: IAtlasIssueDevelopmentView;
 begin
   FWorkers.Release(False);
   if not FStarted or (AGeneration <> FGeneration) then
@@ -555,7 +554,7 @@ begin
     begin
       FShown := True;
       mView.ShowDevelopment(mDevelopment, TrackerNote(mDevelopment),
-        TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevNoProject));
+        TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevNoProject));
     end;
     Exit;
   end;
@@ -582,7 +581,7 @@ begin
   try
     if AJob.Project <> '' then
     begin
-      TAtlasIssueDevelopmentQuery.Collect(TAtlasIdeVcs.ForFolder(AJob.Folder,
+      TAtlasIssueDevelopmentQuery.Collect(TAtlasTrackerVcs.ForFolder(AJob.Folder,
         TAtlasIdeIssueDevelopment.cVcsTimeoutMs), AJob.Request, AResult);
     end;
   except
@@ -664,7 +663,7 @@ end;
 
 procedure TAtlasIdeIssueDevelopment.Load(AForce: Boolean);
 var
-  mView: TAtlasIssueDevelopmentView;
+  mView: IAtlasIssueDevelopmentView;
   mCached: TAtlasIssueDevelopment;
   mJob: TLoadJob;
 begin
@@ -715,7 +714,7 @@ end;
 
 procedure TAtlasIdeIssueDevelopment.Show(const ADevelopment: TAtlasIssueDevelopment);
 var
-  mView: TAtlasIssueDevelopmentView;
+  mView: IAtlasIssueDevelopmentView;
 begin
   mView := View;
   if mView = nil then
@@ -728,7 +727,7 @@ end;
 
 procedure TAtlasIdeIssueDevelopment.Select(const ATarget: TAtlasTrackerTarget; const AKey: string);
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   if TAtlasIssueDevelopmentPlan.SameIssue(FHasCurrent, FTarget, FKey, ATarget, AKey) then
   begin
@@ -740,18 +739,18 @@ begin
   FShown := False;
   Inc(FGeneration);
   FForce := False;
-  if not Assigned(FHooks.Frame) then
+  if not Assigned(FHooks.View) then
   begin
     Exit;
   end;
-  mFrame := FHooks.Frame();
-  if mFrame = nil then
+  mView := FHooks.View();
+  if mView = nil then
   begin
     Exit;
   end;
   // Schalter erst beim nächsten Issue: Der Reiter verschwindet nicht unter der Maus.
-  mFrame.SetFlag(TAtlasIssueFlag.Development, Active);
-  if mFrame.DevelopmentActive then
+  mView.SetFlag(TAtlasIssueFlag.Development, Active);
+  if mView.DevelopmentActive then
   begin
     Load(False);
   end;
@@ -767,7 +766,7 @@ end;
 
 procedure TAtlasIdeIssueDevelopment.Refresh;
 var
-  mFrame: TAtlasIssueFrame;
+  mView: IAtlasIssueView;
 begin
   if not FHasCurrent then
   begin
@@ -775,12 +774,12 @@ begin
   end;
   FShown := False;
   FForce := True;
-  if not Assigned(FHooks.Frame) then
+  if not Assigned(FHooks.View) then
   begin
     Exit;
   end;
-  mFrame := FHooks.Frame();
-  if (mFrame <> nil) and mFrame.DevelopmentActive then
+  mView := FHooks.View();
+  if (mView <> nil) and mView.DevelopmentActive then
   begin
     Load(True);
   end;
@@ -798,41 +797,13 @@ end;
 
 class function TAtlasIdeIssueDevelopment.GroupProjects: TArray<TAtlasIssueProject>;
 var
-  mServices: IOTAModuleServices;
-  mGroup: IOTAProjectGroup;
-  mProject: IOTAProject;
-  mIndex, mModule: Integer;
-  mFiles: TArray<string>;
-  mName: string;
+  mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  mServices := TAtlasTrackerViews.Services;
+  if Assigned(mServices.GroupProjects) then
   begin
-    Exit;
-  end;
-  mGroup := mServices.MainProjectGroup;
-  if mGroup = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mGroup.ProjectCount - 1 do
-  begin
-    mProject := mGroup.Projects[mIndex];
-    if mProject = nil then
-    begin
-      Continue;
-    end;
-    // Module samt Projektquelltext (.dpr bzw. .dpk); Formulare kommen über die .pas dazu.
-    mFiles := nil;
-    for mModule := 0 to mProject.GetModuleCount - 1 do
-    begin
-      mName := mProject.GetModule(mModule).FileName;
-      if mName <> '' then
-      begin
-        mFiles := mFiles + [mName];
-      end;
-    end;
-    Result := Result + [TAtlasIssueProject.Create(mProject.FileName, mFiles)];
+    Result := mServices.GroupProjects();
   end;
 end;
 

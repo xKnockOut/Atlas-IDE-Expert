@@ -31,20 +31,10 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
-  /// <summary>Wünsche der Ansicht an die IDE-Schicht.</summary>
-  TAtlasIssueDevelopmentEvents = record
-    /// <summary>Klick auf einen Commit: Diff zeigen.</summary>
-    ShowDiff: TProc<TAtlasVcsLogEntry>;
-    /// <summary>Doppelklick bzw. Eingabe auf einen Commit: erste geänderte Unit an der Stelle öffnen.</summary>
-    OpenCommit: TProc<TAtlasVcsLogEntry>;
-    SwitchBranch: TProc<TAtlasIssueBranch>;
-    OpenUnit: TProc<TAtlasIssueUnit>;
-    OpenPull: TProc<TAtlasTrackerPull>;
-  end;
 
   /// <summary>Steuerelemente des gezeigten Inhalts; nil, solange der Abschnitt fehlt. Status ist die Zeile über dem
   /// Inhalt bzw. die einzige Zeile.</summary>
@@ -111,7 +101,7 @@ type
     function Waiting: Boolean;
   end;
 
-  TAtlasIssueDevelopmentView = class(TScrollBox)
+  TAtlasIssueDevelopmentView = class(TScrollBox, IAtlasIssueDevelopmentView)
   private
     FStack: TAtlasIssueDevelopmentStack;
     FCommitClicks: TAtlasIssueCommitClicks;
@@ -146,7 +136,12 @@ type
     /// <summary>Wie oben; AVcsNote ersetzt Branches, Commits und Units (z. B. kein Projekt geöffnet).</summary>
     procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
       overload;
+    procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
     procedure ApplyColors(const AColors: TAtlasColors);
+    function GetDevelopment: TAtlasIssueDevelopment;
+    function GetHasDevelopment: Boolean;
+    function GetEvents: TAtlasIssueDevelopmentEvents;
+    procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
     property Development: TAtlasIssueDevelopment read FDevelopment;
     property HasDevelopment: Boolean read FHasDevelopment;
     property Parts: TAtlasIssueDevelopmentParts read FParts;
@@ -174,6 +169,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
+  Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
 
 const
@@ -929,6 +925,11 @@ begin
   FParts.Status := FStack.AddNote(AText);
 end;
 
+procedure TAtlasIssueDevelopmentView.ShowDiff(const ATitle: string; const ALines: TArray<string>);
+begin
+  TAtlasUndoDiffView.Execute(ATitle, ALines);
+end;
+
 procedure TAtlasIssueDevelopmentView.ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment;
   const ATrackerNote: string);
 begin
@@ -985,6 +986,26 @@ begin
   begin
     FParts.Status.Font.Color := ToColor(AColors.Muted);
   end;
+end;
+
+function TAtlasIssueDevelopmentView.GetDevelopment: TAtlasIssueDevelopment;
+begin
+  Result := FDevelopment;
+end;
+
+function TAtlasIssueDevelopmentView.GetHasDevelopment: Boolean;
+begin
+  Result := FHasDevelopment;
+end;
+
+function TAtlasIssueDevelopmentView.GetEvents: TAtlasIssueDevelopmentEvents;
+begin
+  Result := FEvents;
+end;
+
+procedure TAtlasIssueDevelopmentView.SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+begin
+  FEvents := AEvents;
 end;
 
 end.

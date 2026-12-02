@@ -103,7 +103,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary,
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 const
   cNow = 46323.5;
@@ -281,7 +284,7 @@ procedure TAtlasIssueFrameTests.ShowsHeaderBadgesAndLists;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mRequested: TArray<string>;
 begin
   mRequested := nil;
@@ -385,7 +388,7 @@ procedure TAtlasIssueFrameTests.LoadingErrorAndHistory;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mFix: TAtlasIssueFix;
   mBack: Integer;
 begin
@@ -579,7 +582,7 @@ procedure TAtlasIssueFrameTests.LinksAsTree;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mSubtask, mLink: Integer;
 begin
   mSubtask := 0;
@@ -657,7 +660,7 @@ procedure TAtlasIssueFrameTests.DevelopmentTabAndSwitch;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mShown: Integer;
 begin
   mShown := 0;
@@ -706,7 +709,7 @@ procedure TAtlasIssueFrameTests.AttachButtonAndMenu;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mCalls: Integer;
 begin
   mHost := TForm.CreateNew(nil);
@@ -736,7 +739,7 @@ begin
     Assert.AreEqual(2, mCalls);
     mFrame.SetFlag(TAtlasIssueFlag.CanAttach, False);
     Assert.IsFalse(mFrame.Parts.Attach.Visible);
-    mFrame.Events := Default(TAtlasIssueFrameEvents);
+    mFrame.Events := Default(TAtlasIssueViewEvents);
   finally
     mHost.Free;
   end;
@@ -746,7 +749,7 @@ procedure TAtlasIssueFrameTests.ReviewButton;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mCalls: Integer;
 begin
   mHost := TForm.CreateNew(nil);
@@ -771,7 +774,7 @@ begin
     Assert.AreEqual(1, mCalls);
     mFrame.SetFlag(TAtlasIssueFlag.CanReview, False);
     Assert.IsFalse(mFrame.Parts.Review.Visible, 'kein Prüfzustand');
-    mFrame.Events := Default(TAtlasIssueFrameEvents);
+    mFrame.Events := Default(TAtlasIssueViewEvents);
   finally
     mHost.Free;
   end;
@@ -883,7 +886,7 @@ procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
 var
   mHost: TForm;
   mDeferred: TAtlasIssueDeferred;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mLink: TAtlasTrackerLink;
   mLog: string;
   mRebuild: TProc;
@@ -893,7 +896,7 @@ begin
   try
     // Ohne Fenster bleibt die Nachricht aus; Run führt aus, was gemerkt ist.
     mDeferred := TAtlasIssueDeferred.Create(mHost, cWM_ATLAS_ISSUE_DEFERRED);
-    mEvents := Default(TAtlasIssueFrameEvents);
+    mEvents := Default(TAtlasIssueViewEvents);
     mEvents.OpenLink :=
       procedure(ALink: TAtlasTrackerLink)
       begin
@@ -932,7 +935,7 @@ begin
     Assert.AreEqual('Neuaufbau;Link ATL-7;Kästchen 2;Punkt;Zusammenfassen;', mLog, 'nur einmal');
   finally
     mHost.Free;
-    mEvents := Default(TAtlasIssueFrameEvents);
+    mEvents := Default(TAtlasIssueViewEvents);
     mRebuild := nil;
   end;
 end;
@@ -941,7 +944,7 @@ procedure TAtlasIssueFrameTests.SummarizeButtonAndMenu;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mCalls: Integer;
 begin
   mHost := TForm.CreateNew(nil);
@@ -970,7 +973,7 @@ begin
     mFrame.Parts.Summarize.Click;
     mFrame.Parts.SummarizeItem.Click;
     Assert.AreEqual(2, mCalls);
-    mFrame.Events := Default(TAtlasIssueFrameEvents);
+    mFrame.Events := Default(TAtlasIssueViewEvents);
   finally
     mHost.Free;
   end;
@@ -980,7 +983,7 @@ procedure TAtlasIssueFrameTests.SummaryCardSectionsAndLinks;
 var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueFrameEvents;
+  mEvents: TAtlasIssueViewEvents;
   mOpened: string;
   mLink: TLabel;
 begin
@@ -1014,7 +1017,7 @@ begin
     Assert.IsNotNull(mLink, 'Als Kommentar übernehmen');
     mLink.OnClick(mLink);
     Assert.IsTrue(string(mFrame.Parts.CommentEdit.Text).Contains('Fix liegt im PR.'), 'Entwurf im Kommentarfeld');
-    mFrame.Events := Default(TAtlasIssueFrameEvents);
+    mFrame.Events := Default(TAtlasIssueViewEvents);
   finally
     mHost.Free;
   end;

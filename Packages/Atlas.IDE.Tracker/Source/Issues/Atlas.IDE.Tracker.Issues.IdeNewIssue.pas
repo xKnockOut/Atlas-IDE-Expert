@@ -4,11 +4,11 @@
 // Atlas.CreateIssue, Taste keys.createIssue) und aus Befunden des Fensters
 // „Atlas-Prüfung“. Abschaltbar mit issues.create.
 // - Vorschlag: Datei, Zeile, Methode und Auswahl aus der aktiven
-//   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasIdeVcs.Run
+//   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasTrackerVcs.Run
 //   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.NewIssue.
 // - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
 //   dahinter die übrigen persönlichen Verbindungen (issues.connections).
-// - Dialog TAtlasNewIssueDialog: nichts geht ohne „Anlegen“ hinaus. Listen
+// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
 //   (Typ, Priorität, Zuständig) und das Anlegen laufen in eigenen Threads mit
 //   höchstens 10 s, die Ergebnisse kommen über TAtlasMainThread.
 // - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),
@@ -34,7 +34,7 @@
 // IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
 // und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
 // TAtlasTrackerViews.Prompts, aktives Projekt und .atlas über
-// TAtlasNewIssueServices (Shell). Base erreicht „Issue anlegen“ über
+// TAtlasTrackerViews.Services (Shell). Base erreicht „Issue anlegen“ über
 // IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
 // bereitgestellt von der Komposition des Moduls, #1455).
 
@@ -42,28 +42,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
-  /// <summary>Was „Issue anlegen“ von der IDE braucht; die Shell setzt es über TAtlasIdeNewIssue.Use. nil = fehlt.
-  /// </summary>
-  TAtlasNewIssueServices = record
-    /// <summary>Aktives Projekt der IDE; '' ohne.</summary>
-    ActiveProjectFile: TFunc<string>;
-    /// <summary>tracker.templateFields aus der .atlas von AProject (#2137); leer ohne.</summary>
-    TeamTemplateFields: TFunc<string, TArray<TAtlasTeamVariable>>;
-  end;
-
   TAtlasIdeNewIssue = class
-  private class var
-    FServices: TAtlasNewIssueServices;
   public
-    /// <summary>Dienste der IDE setzen (Shell beim Anmelden) bzw. mit Default(TAtlasNewIssueServices) leeren.
-    /// </summary>
-    class procedure Use(const AServices: TAtlasNewIssueServices); static;
     /// <summary>Aktives Projekt der IDE über die Dienste; '' ohne.</summary>
     class function ActiveProject: string; static;
     /// <summary>AIssues: Bereich „Meine Issues“ (Anbieter, Transport, Beginnen); AMessage: Zeile in die
@@ -97,6 +82,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
@@ -112,7 +98,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -399,13 +385,13 @@ begin
   mBranch := '';
   mCommit := '';
   mThen := AThen;
-  if (AFolder = '') or not TAtlasIdeVcs.Run(
+  if (AFolder = '') or not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(AFolder, cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(AFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
         mBranch := mHead.Branch;
@@ -441,12 +427,12 @@ begin
   end;
 end;
 
-function TeamFields(const AProject: string): TArray<TAtlasTeamVariable>;
+function TeamFields(const AProject: string): TAtlasIssueFormMappings;
 begin
   Result := nil;
-  if Assigned(TAtlasIdeNewIssue.FServices.TeamTemplateFields) then
+  if Assigned(TAtlasTrackerViews.Services.TeamTemplateFields) then
   begin
-    Result := TAtlasIdeNewIssue.FServices.TeamTemplateFields(AProject);
+    Result := TAtlasTrackerViews.Services.TeamTemplateFields(AProject);
   end;
 end;
 
@@ -458,7 +444,7 @@ begin
   Result.IncludeCode := TAtlasSettings.Current.IssuesCreateIncludeCode;
   Result.CanStart := (Issues <> nil) and Issues.Context.CanStart;
   Result.Facts := TAtlasIssueForms.FactsOf(CompilerVersion, cIdeBits);
-  Result.Mappings := TAtlasIssueForms.MappingsOf(TAtlasSettings.Current.IssuesGitHubTemplateFields,
+  Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
     TeamFields(AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
   Result.OnBrowse :=
@@ -470,17 +456,12 @@ end;
 
 { TAtlasIdeNewIssue }
 
-class procedure TAtlasIdeNewIssue.Use(const AServices: TAtlasNewIssueServices);
-begin
-  FServices := AServices;
-end;
-
 class function TAtlasIdeNewIssue.ActiveProject: string;
 begin
   Result := '';
-  if Assigned(FServices.ActiveProjectFile) then
+  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
   begin
-    Result := FServices.ActiveProjectFile();
+    Result := TAtlasTrackerViews.Services.ActiveProjectFile();
   end;
 end;
 

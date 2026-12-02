@@ -53,7 +53,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Markdown.Spans;
+  Atlas.IDE.Tracker.Issues.Markdown.Spans,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown;
 
 function Lines(const AParts: TArray<string>): string;
 begin
