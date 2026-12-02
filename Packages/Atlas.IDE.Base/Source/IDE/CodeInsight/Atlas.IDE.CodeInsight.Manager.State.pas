@@ -19,6 +19,7 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Notifications.Contract,
+  Atlas.Plugin.Problems.Store,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
@@ -28,8 +29,8 @@ type
     /// EOSError aus.</summary>
     NewServer: TFunc<string, string, TAtlasLspConnect, IAtlasLspServer>;
     NewFolderWatcher: TFunc<TAtlasWatchedChanges, IAtlasFolderWatcher>;
-    /// <summary>Probleme an einer Stelle als IAtlasProblemsAt anmelden (#2935); nil = nicht.</summary>
-    ProvideProblemsAt: TAtlasProblemsAtProvider;
+    /// <summary>Probleme (#398), Code-Metriken (#66) und deren Anmeldung als IAtlasProblemsAt (#2935).</summary>
+    Editors: TAtlasEditorSessionParts;
     /// <summary>Sprung zur Definition als IAtlasDefinitionJump anmelden (#2935); nil = nicht.</summary>
     ProvideDefinitionJump: TAtlasDefinitionJumpProvider;
   end;
@@ -88,6 +89,8 @@ type
     procedure Diagnose(const AMessage: string);
     /// <summary>Server läuft und die Sitzung ist initialisiert, auch während StopSession.</summary>
     function ReadySession: TLspSession;
+    /// <summary>Speicher der laufenden Probleme; nil ohne Editor-Anbindungen.</summary>
+    function ProblemStore: TAtlasProblemStore;
   public
     constructor Create(const AAdapters: TAtlasCodeInsightAdapters);
     destructor Destroy; override;
@@ -253,6 +256,15 @@ begin
   if (FServer <> nil) and FServer.Running and (FSession <> nil) and FSession.Initialized then
   begin
     Result := FSession;
+  end;
+end;
+
+function TAtlasCodeInsightState.ProblemStore: TAtlasProblemStore;
+begin
+  Result := nil;
+  if FEditors <> nil then
+  begin
+    Result := FEditors.ProblemStore;
   end;
 end;
 

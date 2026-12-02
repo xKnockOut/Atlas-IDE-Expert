@@ -234,7 +234,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasServerHandlers.UpdateCrashProblems(FCrashSkips);
+  TAtlasServerHandlers.UpdateCrashProblems(ProblemStore, FCrashSkips);
   mName := TAtlasServerHandlers.SkipName(ASkip);
   if ASkip.Active then
   begin

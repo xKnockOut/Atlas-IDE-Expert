@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.CodeInsight.Manager.Paths,
@@ -237,7 +237,7 @@ begin
   if FCrashSkips.Count > 0 then
   begin
     FCrashSkips.Clear;
-    TAtlasServerHandlers.UpdateCrashProblems(FCrashSkips);
+    TAtlasServerHandlers.UpdateCrashProblems(ProblemStore, FCrashSkips);
   end;
   // Abgestürzter oder hängender Server: Was die alte Sitzung abgeglichen hatte, bekommt der neue Server sofort
   // wieder, nicht erst bei der nächsten Anfrage je Datei (#393).
@@ -705,7 +705,7 @@ begin
     Exit;
   end;
   // Hauptschalter (#407): ausgeschaltet übernimmt die eingebaute Code Insight; ebenso ohne Server.
-  Result := TAtlasIdeSettings.Current.Enabled and not TAtlasGuard.Disabled(TAtlasFeature.Completion) and
+  Result := TAtlasSettings.Current.Enabled and not TAtlasGuard.Disabled(TAtlasFeature.Completion) and
     TAtlasCodeInsightPlan.HandlesExtension(AFileName) and ServerAvailable;
 end;
 

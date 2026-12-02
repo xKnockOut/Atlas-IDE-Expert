@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,
@@ -157,7 +157,7 @@ begin
   inherited Create(AAdapters);
   // Gemeinsamer Pufferstand für Probleme und Inlay-Hints.
   TAtlasEditorSnapshots.Install;
-  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.ProvideProblemsAt);
+  FEditors := TAtlasCodeInsightEditors.Create(EditorHooks, FAdapters.Editors);
   // Strg+Klick im mitlaufenden Kopf springt über den Manager (#2935).
   if Assigned(FAdapters.ProvideDefinitionJump) then
   begin
@@ -218,7 +218,7 @@ end;
 
 class function TAtlasCodeInsightManager.OwnTooltip: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.HoverTooltip;
+  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.HoverTooltip;
 end;
 
 procedure TAtlasCodeInsightManager.JumpToDefinition(const AFileName: string; ALine, ACharacter: Integer);
@@ -575,7 +575,7 @@ begin
     Exit;
   end;
   Diagnose(Format('GetHintText(%d, %d) aufgerufen', [HintLine, HintCol]));
-  if TAtlasIdeSettings.Current.HoverTooltip then
+  if TAtlasSettings.Current.HoverTooltip then
   begin
     Exit;
   end;

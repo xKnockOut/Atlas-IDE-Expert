@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.CrashCases,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Notifications.Contract;
 
 type
@@ -31,8 +32,8 @@ type
   /// <summary>Antworten auf den Server im Hauptthread.</summary>
   TAtlasServerHandlers = record
   public
-    /// <summary>workspace/applyEdit in die Puffer übernehmen (#397); False mit AReason, wenn nicht übernommen.
-    /// </summary>
+    /// <summary>workspace/applyEdit über IAtlasCodeEdits aus der Registry in die Puffer übernehmen (#397); False mit
+    /// AReason, wenn nicht übernommen.</summary>
     class function ApplyEdit(const AEdit: TLspWorkspaceEdit; const ADiagnose: TProc<string>;
       out AReason: string): Boolean; static;
     /// <summary>Fehler (1) rot, Warnung (2) gelb in die Benachrichtigungszentrale (#601); im Meldungsfenster nur
@@ -44,8 +45,8 @@ type
     /// <summary>„Fall öffnen“, „Issue anlegen“ (nur mit AIssue) und „Ausblenden“ (#1355).</summary>
     class function CrashActions(const ACase: TAtlasCrashCase;
       const AIssue: TProc<TAtlasCrashCase>): TArray<TAtlasNotificationAction>; static;
-    /// <summary>Übersprungene Anfragen als Warnungen ins Prüffenster.</summary>
-    class procedure UpdateCrashProblems(ASkips: TAtlasCrashSkips); static;
+    /// <summary>Übersprungene Anfragen als Warnungen ins Prüffenster (AStore; nil = keine Probleme).</summary>
+    class procedure UpdateCrashProblems(AStore: TAtlasProblemStore; ASkips: TAtlasCrashSkips); static;
     /// <summary>Name einer übersprungenen Anfrage für die Meldung: Datei, sonst Uri.</summary>
     class function SkipName(const ASkip: TAtlasCrashSkip): string; static;
   end;
@@ -62,14 +63,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Foundation.Host;
 
@@ -97,6 +97,7 @@ class function TAtlasServerHandlers.ApplyEdit(const AEdit: TLspWorkspaceEdit; co
   out AReason: string): Boolean;
 var
   mOutcome: TAtlasWorkspaceEditResult;
+  mEdits: IAtlasCodeEdits;
 begin
   Result := False;
   if AEdit.Unsupported > 0 then
@@ -104,9 +105,15 @@ begin
     AReason := UiText(THandlersText.FileOperationsCreateRenameDelete);
     Exit;
   end;
+  // Base stellt IAtlasCodeEdits ab der Kompositionswurzel bereit; ohne gibt es keine Puffer zum Übernehmen.
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mEdits) then
+  begin
+    AReason := 'Code edits are not available.';
+    Exit;
+  end;
   try
-    mOutcome := TAtlasIdeWorkspaceEdit.Apply(AEdit,
-      TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+    mOutcome := mEdits.Apply(AEdit,
+      TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
       TAtlasCodeInsightStrings.Text(TAtlasCodeInsightTextId.UndoActionServer));
     ADiagnose(Format('workspace/applyEdit: %d Änderungen in %d Dateien %s', [mOutcome.Edits, mOutcome.Files,
       mOutcome.Error]));
@@ -237,13 +244,13 @@ begin
     ASkip.ExceptionClass, ExtractFileName(ASkip.Folder)]);
 end;
 
-class procedure TAtlasServerHandlers.UpdateCrashProblems(ASkips: TAtlasCrashSkips);
+class procedure TAtlasServerHandlers.UpdateCrashProblems(AStore: TAtlasProblemStore; ASkips: TAtlasCrashSkips);
 var
   mStore: TAtlasProblemStore;
   mSkip: TAtlasCrashSkip;
   mProblems: TArray<TPair<string, TAtlasProblem>>;
 begin
-  mStore := TAtlasProblemsController.Current;
+  mStore := AStore;
   if mStore = nil then
   begin
     Exit;
