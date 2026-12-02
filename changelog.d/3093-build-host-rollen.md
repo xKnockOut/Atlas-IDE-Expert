@@ -1,0 +1,3 @@
+### Geändert
+
+- Modul Build-Werkzeuge nach Host-Rollen und Features benannt: Features `OpenBuild`, `CompilerSwitches`, `RunningProgram`, `StartProfiles` und `Tasks` mit Contract, Root und Hosting; IDE-Seite in `Atlas.IDE.Build.Shell.*` (`Composition`, `Commands`, `Tasks`, `StartProfiles`), die Modulklasse bekommt alles über Hooks der Shell. Ablauf der Startprofile und Läufer der Projektaufgaben ohne IDE testbar, Texte je Feature in `Texts` bzw. `Hosting.Texts`, aus `layerPackages` gestrichen. Lesen einer Einstellungsdatei, die fehlen darf (`TAtlasTextFile.LoadIfExists`), und Schlüssel der Projekt-Zusammenfassung liegen jetzt in Platform (#3093).

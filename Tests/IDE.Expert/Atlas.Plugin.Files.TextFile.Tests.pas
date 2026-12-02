@@ -24,6 +24,8 @@ type
     [Test]
     procedure LoadTextAndLines;
     [Test]
+    procedure LoadIfExistsAllowsMissingFile;
+    [Test]
     procedure ReplacesFileHeldOpenByOthers;
     /// <summary>Hält ein fremdes Programm die Datei ohne FILE_SHARE_DELETE offen, scheitert Save nach dem Netz
     /// und lässt die Datei, wie sie war (früher: an Ort und Stelle überschrieben).</summary>
@@ -148,6 +150,29 @@ begin
     Assert.AreEqual(2, Integer(Length(mLines)));
     Assert.AreEqual('a'#$E4, mLines[0]);
     Assert.AreEqual('b', mLines[1]);
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasTextFileTests.LoadIfExistsAllowsMissingFile;
+var
+  mFolder, mFileName: string;
+  mHasBom: Boolean;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-TextFile-' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    mFileName := TPath.Combine(mFolder, 'atlas.json');
+    Assert.AreEqual('', TAtlasTextFile.LoadIfExists(mFileName, mHasBom), 'ohne Datei leer');
+    Assert.IsFalse(mHasBom);
+    Assert.AreEqual('', TAtlasTextFile.LoadIfExists('', mHasBom), 'ohne Namen leer');
+    TFile.WriteAllBytes(mFileName, TBytes.Create($EF, $BB, $BF, $7B, $7D));
+    Assert.AreEqual('{}', TAtlasTextFile.LoadIfExists(mFileName, mHasBom));
+    Assert.IsTrue(mHasBom, 'BOM erkannt');
+    TFile.WriteAllBytes(mFileName, TBytes.Create($7B, $7D));
+    Assert.AreEqual('{}', TAtlasTextFile.LoadIfExists(mFileName, mHasBom));
+    Assert.IsFalse(mHasBom, 'ohne BOM');
   finally
     TDirectory.Delete(mFolder, True);
   end;
