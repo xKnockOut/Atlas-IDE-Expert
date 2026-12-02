@@ -108,7 +108,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Core.StartProfiles.Store,
+  Atlas.Plugin.StartProfiles.Store,
   Atlas.Core.Debug.Reattach,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Foundation.Settings,

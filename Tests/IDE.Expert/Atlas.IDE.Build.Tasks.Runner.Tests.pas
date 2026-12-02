@@ -1,0 +1,261 @@
+﻿unit Atlas.IDE.Build.Tasks.Runner.Tests;
+
+// Tests für den Läufer der Projektaufgaben (#900) ohne IDE: Palette mit den Aufgaben des aktiven Projekts, Start
+// über die Wahl, Gründe für „nicht gestartet“ und Einträge des Menüs. Ausgabe, Starter und Meldungen sind
+// Fälschungen im Host-Record.
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.Plugin.Commands.Contract,
+  Atlas.IDE.Build.Tasks.Contract,
+  Atlas.IDE.Build.Tasks.Runner,
+  Atlas.Tests.TaskLauncherFake;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Build')]
+  TAtlasTaskRunnerTests = class
+  private
+    FFolder: string;
+    FProject: string;
+    FFake: TAtlasTaskLauncherFake;
+    FLauncher: IAtlasTaskLauncher;
+    FSaid: TArray<string>;
+    FCommands: TArray<TAtlasCommand>;
+    FPick: TProc<string>;
+    function NewRunner: TAtlasTaskRunner;
+    function Host: TAtlasTaskRunnerHost;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Palette nennt die Aufgaben des Projekts; die Wahl startet den Lauf.</summary>
+    [Test]
+    procedure ChooseShowsTasksAndPickRuns;
+    /// <summary>Unbekannte oder abgelehnte Aufgaben laufen nicht, der Grund kommt zurück.</summary>
+    [Test]
+    procedure RunByNameGivesReasons;
+    /// <summary>Ohne Projekt und ohne Aufgaben keine Palette, sondern eine Meldung.</summary>
+    [Test]
+    procedure ChooseWithoutTasksSays;
+    /// <summary>Menü: ein Eintrag je Aufgabe mit Namen.</summary>
+    [Test]
+    procedure MenuItemsNameTasks;
+  end;
+
+implementation
+
+uses
+  System.IOUtils,
+  Atlas.Plugin.Problems.Store;
+
+const
+  cTask = 'AtlasRunnerLint';
+
+type
+  /// <summary>Ausgabe, die nichts zeigt.</summary>
+  TOutputFake = class(TInterfacedObject, IAtlasTaskOutput)
+  private
+    FOnlyFindings: Boolean;
+  public
+    procedure Started(AId: Integer; const AName, ACommandLine: string; ATimeoutSec: Integer; AShow: Boolean);
+    procedure Lines(AId: Integer; const ALines: TArray<string>; const AFindings: TAtlasTaskFindings);
+    procedure Finished(AId: Integer; const ARun: TAtlasTaskRun);
+    procedure Clear;
+    function GetOnlyFindings: Boolean;
+    procedure SetOnlyFindings(AValue: Boolean);
+  end;
+
+{ TOutputFake }
+
+procedure TOutputFake.Started(AId: Integer; const AName, ACommandLine: string; ATimeoutSec: Integer;
+  AShow: Boolean);
+begin
+end;
+
+procedure TOutputFake.Lines(AId: Integer; const ALines: TArray<string>; const AFindings: TAtlasTaskFindings);
+begin
+end;
+
+procedure TOutputFake.Finished(AId: Integer; const ARun: TAtlasTaskRun);
+begin
+end;
+
+procedure TOutputFake.Clear;
+begin
+end;
+
+function TOutputFake.GetOnlyFindings: Boolean;
+begin
+  Result := FOnlyFindings;
+end;
+
+procedure TOutputFake.SetOnlyFindings(AValue: Boolean);
+begin
+  FOnlyFindings := AValue;
+end;
+
+{ TAtlasTaskRunnerTests }
+
+procedure TAtlasTaskRunnerTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasTaskRunner' + IntToStr(Random(1000000)));
+  TDirectory.CreateDirectory(FFolder);
+  FProject := TPath.Combine(FFolder, 'App.dproj');
+  TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'), '{"tasks":[{"name":"' + cTask +
+    '","command":"lint.exe","group":"check"}]}', TEncoding.UTF8);
+  FFake := TAtlasTaskLauncherFake.Create;
+  FLauncher := FFake;
+  FSaid := nil;
+  FCommands := nil;
+  FPick := nil;
+end;
+
+procedure TAtlasTaskRunnerTests.TearDown;
+begin
+  if DirectoryExists(FFolder) then
+  begin
+    TDirectory.Delete(FFolder, True);
+  end;
+  FFolder := '';
+  FProject := '';
+  FLauncher := nil;
+  FFake := nil;
+  FSaid := nil;
+  FCommands := nil;
+  FPick := nil;
+end;
+
+function TAtlasTaskRunnerTests.Host: TAtlasTaskRunnerHost;
+var
+  mOutput: IAtlasTaskOutput;
+begin
+  Result := Default(TAtlasTaskRunnerHost);
+  mOutput := TOutputFake.Create;
+  Result.Output := mOutput;
+  Result.NewLauncher :=
+    function(const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded;
+      const AAlive: TFunc<Boolean>): IAtlasTaskLauncher
+    begin
+      Result := FLauncher;
+    end;
+  Result.Say :=
+    procedure(const AText: string; AShow: Boolean)
+    begin
+      FSaid := FSaid + [AText];
+    end;
+  Result.ShowPalette :=
+    procedure(const ACommands: TArray<TAtlasCommand>; const APrompt: string; const APick: TProc<string>)
+    begin
+      FCommands := ACommands;
+      FPick := APick;
+    end;
+  Result.SaveModified :=
+    procedure
+    begin
+    end;
+  Result.ProblemStore :=
+    function: TAtlasProblemStore
+    begin
+      Result := nil;
+    end;
+  Result.ActiveProject :=
+    function: string
+    begin
+      Result := FProject;
+    end;
+  Result.ReadLines :=
+    function(const AFileName: string; out ALines: TArray<string>): Boolean
+    begin
+      ALines := nil;
+      Result := False;
+    end;
+end;
+
+function TAtlasTaskRunnerTests.NewRunner: TAtlasTaskRunner;
+begin
+  Result := TAtlasTaskRunner.Create(Host);
+end;
+
+procedure TAtlasTaskRunnerTests.ChooseShowsTasksAndPickRuns;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.Choose;
+    Assert.IsTrue(Length(FCommands) >= 1, 'Palette gezeigt');
+    Assert.AreEqual(cTask, FCommands[0].Id);
+    Assert.AreNotEqual('', FCommands[0].Path, 'Gruppe als Pfad');
+    FPick(cTask);
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+    Assert.IsTrue(mRunner.Busy, 'Lauf gilt als laufend, bis sein Ende kommt');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.RunByNameGivesReasons;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  mRunner := NewRunner;
+  try
+    Assert.IsFalse(mRunner.RunByName('AtlasRunnerUnbekannt', mReason));
+    Assert.AreNotEqual('', mReason, 'unbekannt');
+    FFake.Refused.Add(cTask);
+    Assert.IsFalse(mRunner.RunByName(cTask, mReason));
+    Assert.AreEqual(cTask + ' fehlt', mReason);
+    Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ChooseWithoutTasksSays;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  TDirectory.Delete(FFolder, True);
+  mRunner := NewRunner;
+  try
+    mRunner.Choose;
+    // Die globale Datei des Rechners kann Aufgaben haben: dann zeigt die Palette diese ohne Meldung.
+    if Length(FCommands) = 0 then
+    begin
+      Assert.AreEqual(1, Integer(Length(FSaid)), 'Meldung statt Palette');
+    end
+    else
+    begin
+      Assert.AreEqual(0, Integer(Length(FSaid)), 'Palette ohne Meldung');
+    end;
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.MenuItemsNameTasks;
+var
+  mRunner: TAtlasTaskRunner;
+  mItems: TArray<TAtlasTaskMenuItem>;
+begin
+  mRunner := NewRunner;
+  try
+    mItems := mRunner.MenuItems;
+    Assert.IsTrue(Length(mItems) >= 1);
+    Assert.AreEqual(cTask, mItems[0].Name);
+    Assert.IsTrue(mItems[0].Caption.Contains(cTask), mItems[0].Caption);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasTaskRunnerTests);
+
+end.

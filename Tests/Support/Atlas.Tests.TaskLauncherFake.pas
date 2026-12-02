@@ -12,7 +12,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.Core.Tasks.Contract;
+  Atlas.IDE.Build.Tasks.Contract;
 
 type
   TAtlasTaskLauncherFake = class(TInterfacedObject, IAtlasTaskLauncher)

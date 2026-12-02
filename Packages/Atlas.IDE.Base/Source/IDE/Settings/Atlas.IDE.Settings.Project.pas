@@ -247,18 +247,8 @@ begin
 end;
 
 class function TAtlasProjectSettings.ReadText(const AFileName: string; out AHasBom: Boolean): string;
-var
-  mContent: TAtlasTextFileContent;
 begin
-  Result := '';
-  AHasBom := False;
-  if (AFileName = '') or not TFile.Exists(AFileName) then
-  begin
-    Exit;
-  end;
-  mContent := TAtlasTextFile.Load(AFileName);
-  AHasBom := mContent.Encoding = TAtlasTextEncoding.Utf8Bom;
-  Result := mContent.Text;
+  Result := TAtlasTextFile.LoadIfExists(AFileName, AHasBom);
 end;
 
 class function TAtlasProjectSettings.ReadProject: TJSONObject;
