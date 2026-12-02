@@ -718,7 +718,7 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     // Knoten: Prüffenster und Compiler vorab; die Wege zu den Regeln, Baseline und Unterdrückungen bringt das
-    // Modul Prüfregeln als Abschnitt mit (#1755, Atlas.UI.Rules.SettingsSection.Tests).
+    // Modul Prüfregeln als Abschnitt mit (#1755, Atlas.IDE.Rules.Shell.SettingsSection.Tests).
     AssertRulesNodes(mPage);
     // Einstellungen des Prüffensters im Rundweg.
     mSettings := TAtlasPluginSettings.Defaults;
