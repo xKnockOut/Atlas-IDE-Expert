@@ -14,7 +14,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Text.IdeContext,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Assistants.ContextState;
 

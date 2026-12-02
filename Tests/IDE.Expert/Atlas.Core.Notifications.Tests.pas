@@ -12,7 +12,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.SysUtils,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Notifications.Center;
 
 type
