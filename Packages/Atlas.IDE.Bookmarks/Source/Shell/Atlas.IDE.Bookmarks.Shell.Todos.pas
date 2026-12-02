@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Results.Todos,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Shell.Texts;
 
