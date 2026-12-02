@@ -2,8 +2,8 @@
 
 // Entscheidungen der Methodenhaltepunkte (#855) außerhalb von Suche und Speicher, ohne IDE prüfbar (#1967): mit
 // welcher Gruppe der Dialog beginnt, welche schon gesehenen Treffer eine Gruppe behält, ob „Umschalten“ ein- oder
-// ausschaltet und wie die neuen Treffer in der Meldung heißen. Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints fragt Debugger,
-// Editor und Server.
+// ausschaltet und wie die neuen Treffer in der Meldung heißen. Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints
+// fragt Debugger, Editor und Server und erreicht diese Entscheidungen über TAtlasMethodBreakpointsLogic.
 
 interface
 

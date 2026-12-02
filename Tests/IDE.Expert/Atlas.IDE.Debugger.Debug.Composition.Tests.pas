@@ -84,6 +84,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.BreakpointRules,
   Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.MethodGroupFlow,
   Atlas.IDE.Debugger.Debug.RunTo,
   Atlas.IDE.Debugger.Debug.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
@@ -160,6 +161,8 @@ begin
   finally
     mStore := nil;
   end;
+  Assert.IsTrue(TAtlasDebugMethodBreakpointsSlot.Get.ToggleTo(TArray<Boolean>.Create(True, False)));
+  Assert.AreEqual(TAtlasMethodGroupFlow.HitNames(nil), TAtlasDebugMethodBreakpointsSlot.Get.HitNames(nil));
 end;
 
 procedure TAtlasDebugCompositionTests.RunLogicFollowsRoot;

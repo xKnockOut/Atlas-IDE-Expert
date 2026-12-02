@@ -106,6 +106,15 @@ type
   TAtlasMethodStartPattern = reference to function(const AExpression, ALine: string): string;
   /// <summary>Gehört ein Formular der IDE (Name, Klasse) zur Haltepunktliste?</summary>
   TAtlasMethodIsBreakpointList = reference to function(const AName, AClassName: string): Boolean;
+  /// <summary>Gruppe beim Öffnen des Dialogs aus der letzten ALast und dem Muster AStart.</summary>
+  TAtlasMethodStartGroup = reference to function(const ALast: TAtlasMethodGroup;
+    const AStart: string): TAtlasMethodGroup;
+  /// <summary>Schon gesehene Treffer AKnown zu AGroup dazunehmen (ohne Doppelte).</summary>
+  TAtlasMethodMergeKnown = reference to procedure(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);
+  /// <summary>Neuer Zustand beim Umschalten: alle ein, außer alle sind schon ein.</summary>
+  TAtlasMethodToggleTo = reference to function(const AEnabled: TArray<Boolean>): Boolean;
+  /// <summary>Namen neuer Treffer für die Meldung.</summary>
+  TAtlasMethodHitNames = reference to function(const AHits: TAtlasMethodHits): string;
 
   /// <summary>Logik der Methoden-Haltepunkte für das Hosting.</summary>
   TAtlasMethodBreakpointsLogic = record
@@ -120,6 +129,10 @@ type
     IsBreakpointList: TAtlasMethodIsBreakpointList;
     /// <summary>Neue, leere Ablage der Gruppen.</summary>
     NewStore: TFunc<IAtlasMethodGroupStore>;
+    StartGroup: TAtlasMethodStartGroup;
+    MergeKnown: TAtlasMethodMergeKnown;
+    ToggleTo: TAtlasMethodToggleTo;
+    HitNames: TAtlasMethodHitNames;
   end;
 
 implementation

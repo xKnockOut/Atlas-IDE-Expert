@@ -95,7 +95,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.MethodGroupFlow,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -301,7 +300,7 @@ begin
     mEnabled[mIndex] := mBreakpoints[mIndex].Enabled;
   end;
   // Alle an: alle aus; sonst alle an.
-  mState := TAtlasMethodGroupFlow.ToggleTo(mEnabled);
+  mState := TAtlasDebugMethodBreakpointsSlot.Get.ToggleTo(mEnabled);
   for mIndex := 0 to High(mBreakpoints) do
   begin
     mBreakpoints[mIndex].Enabled := mState;
@@ -417,7 +416,7 @@ begin
     mChanged := True;
     FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsGrown, [Length(mNew),
       mGroup.Pattern,
-      TAtlasMethodGroupFlow.HitNames(mNew)]));
+      TAtlasDebugMethodBreakpointsSlot.Get.HitNames(mNew)]));
   end;
   if mChanged then
   begin
@@ -511,7 +510,7 @@ begin
   // Das Wort am Cursor gibt das Muster vor; ein neues Muster beginnt ohne Bedingung und Mitwachsen.
   mStart := CursorPattern;
   // Gesehen ist, was diese Gruppe schon kannte; der Dialog nimmt die neuen Treffer dazu.
-  mGroup := TAtlasMethodGroupFlow.StartGroup(FLastGroup, mStart);
+  mGroup := TAtlasDebugMethodBreakpointsSlot.Get.StartGroup(FLastGroup, mStart);
   if not TAtlasMethodBreakpointsDialog.Execute(mGroup, SearchFunc(), mSelected) then
   begin
     Exit;
@@ -520,7 +519,7 @@ begin
   // Schon gesehene Treffer einer gleichnamigen Gruppe bleiben gesehen.
   if FStore.Find(mProject, mGroup.Pattern, mKnown) then
   begin
-    TAtlasMethodGroupFlow.MergeKnown(mGroup, mKnown.Known);
+    TAtlasDebugMethodBreakpointsSlot.Get.MergeKnown(mGroup, mKnown.Known);
   end;
   FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsCreated, [Place(mGroup,
     mSelected),

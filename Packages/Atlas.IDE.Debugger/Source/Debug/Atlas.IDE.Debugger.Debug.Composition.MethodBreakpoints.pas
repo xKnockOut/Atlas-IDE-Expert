@@ -22,7 +22,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.MethodGroupFlow;
 
 function MethodBreakpointsLogic: TAtlasMethodBreakpointsLogic;
 begin
@@ -65,6 +66,26 @@ begin
     function: IAtlasMethodGroupStore
     begin
       Result := TAtlasMethodGroupStore.Create;
+    end;
+  Result.StartGroup :=
+    function(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup
+    begin
+      Result := TAtlasMethodGroupFlow.StartGroup(ALast, AStart);
+    end;
+  Result.MergeKnown :=
+    procedure(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>)
+    begin
+      TAtlasMethodGroupFlow.MergeKnown(AGroup, AKnown);
+    end;
+  Result.ToggleTo :=
+    function(const AEnabled: TArray<Boolean>): Boolean
+    begin
+      Result := TAtlasMethodGroupFlow.ToggleTo(AEnabled);
+    end;
+  Result.HitNames :=
+    function(const AHits: TAtlasMethodHits): string
+    begin
+      Result := TAtlasMethodGroupFlow.HitNames(AHits);
     end;
 end;
 
