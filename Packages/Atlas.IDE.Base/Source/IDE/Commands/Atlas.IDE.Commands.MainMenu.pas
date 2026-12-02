@@ -214,6 +214,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   ToolsAPI,
   Atlas.IDE.Settings.Project,
+  Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Settings.QuickToggles,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Results.Impact,
@@ -824,18 +825,21 @@ procedure TAtlasMainMenu.RootClick(Sender: TObject);
 var
   mToggle: TAtlasToggle;
   mNames: string;
+  mItems: TArray<TAtlasQuickToggleItem>;
 begin
   try
     // Falls der Themenwechsel nicht gemeldet wurde.
     UpdateImage;
     UpdateKeyMap;
     FModules.Update;
+    // Zustände einmal ermitteln, nicht je Menüeintrag (jedes Mal alle Einstellungen und atlas.json).
+    mItems := TAtlasIdeQuickToggles.Items;
     for mToggle := Low(TAtlasToggle) to High(TAtlasToggle) do
     begin
-      FToggles[mToggle].Checked := TAtlasIdeQuickToggles.Checked(ToggleKey(mToggle));
+      FToggles[mToggle].Checked := TAtlasIdeQuickToggles.Checked(mItems, ToggleKey(mToggle));
     end;
     // Anweisungen mitfärben wirkt nur mit der Paarfärbung (#653).
-    FToggles[TAtlasToggle.PairOwners].Enabled := TAtlasIdeQuickToggles.Checked('PairColors');
+    FToggles[TAtlasToggle.PairOwners].Enabled := TAtlasIdeQuickToggles.Checked(mItems, 'PairColors');
     mNames := DisabledNames;
     FEnableAll.Visible := mNames <> '';
     FEnableAll.Caption := TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.MenuEnableAll, [mNames]);
