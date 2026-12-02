@@ -156,9 +156,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasIdeDebugInlineValues.TEvents }
 
@@ -314,7 +313,7 @@ begin
   end;
   FFileName := mBuffer.FileName;
   FContext := TAtlasDebugInlineValuesSlot.Get.ContextOf(FFileName,
-    TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header));
+    TAtlasDebugInlineValuesSlot.Get.RoutineOf(mFrames[0].Header));
   FLine := mFrames[0].Line - 1;
   FText := TAtlasEditorBuffer.Text(mBuffer);
   FLines := FText.Split([#13#10, #10]);

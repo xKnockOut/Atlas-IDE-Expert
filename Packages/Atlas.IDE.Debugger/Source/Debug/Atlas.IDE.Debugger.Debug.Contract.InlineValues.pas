@@ -78,6 +78,8 @@ type
   TAtlasInlineSliceDone = reference to function(const ADeferredName: string; AHasPending: Boolean): Boolean;
   /// <summary>Kennung der Routine des Halts für die gemerkten Werte.</summary>
   TAtlasInlineContextOf = reference to function(const AFileName, ARoutine: string): string;
+  /// <summary>Name der Routine aus der Kopfzeile AHeader eines Rahmens der IDE.</summary>
+  TAtlasInlineRoutineOf = reference to function(const AHeader: string): string;
   /// <summary>Editorspalte (1-basiert) zum Zeichenindex (0-basiert) in ALine; Tabs aufgelöst.</summary>
   TAtlasInlineColumnOf = reference to function(const ALine: string; ACharacter, ATabWidth: Integer): Integer;
   /// <summary>Entspricht die Zeile im Editor AEditor der abgeglichenen AStored?</summary>
@@ -91,6 +93,7 @@ type
     DeferredExpired: TAtlasInlineDeferredExpired;
     SliceDone: TAtlasInlineSliceDone;
     ContextOf: TAtlasInlineContextOf;
+    RoutineOf: TAtlasInlineRoutineOf;
     ColumnOf: TAtlasInlineColumnOf;
     SameLine: TAtlasInlineSameLine;
   end;

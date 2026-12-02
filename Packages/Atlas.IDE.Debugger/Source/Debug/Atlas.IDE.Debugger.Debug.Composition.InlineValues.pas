@@ -20,6 +20,7 @@ implementation
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.InlineValues,
   Atlas.IDE.Debugger.Debug.InlineValuesFlow;
 
@@ -46,6 +47,11 @@ end;
 /// <summary>Ablauf der Auswertung und Lage im Editor.</summary>
 procedure FillFlow(var ALogic: TAtlasDebugInlineValuesLogic);
 begin
+  ALogic.RoutineOf :=
+    function(const AHeader: string): string
+    begin
+      Result := TAtlasDebugCallStack.RoutineOf(AHeader);
+    end;
   ALogic.StepOf :=
     function(AState: TAtlasDebugValueState): TAtlasInlineStep
     begin

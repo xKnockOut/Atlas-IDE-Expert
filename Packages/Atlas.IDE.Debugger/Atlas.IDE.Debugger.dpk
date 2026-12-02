@@ -447,7 +447,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchActive in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchActive.pas',
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.pas';
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.pas';
 
 end.

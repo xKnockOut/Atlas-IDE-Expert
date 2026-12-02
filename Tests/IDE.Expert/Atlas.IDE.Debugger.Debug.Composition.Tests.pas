@@ -90,7 +90,8 @@ uses
   Atlas.IDE.Debugger.Debug.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.EventBreak,
-  Atlas.IDE.Debugger.Debug.Composition;
+  Atlas.IDE.Debugger.Debug.Composition,
+  Atlas.IDE.Debugger.Debug.CallStack;
 
 procedure TAtlasDebugCompositionTests.TearDown;
 begin
@@ -281,6 +282,8 @@ begin
   UseDebugLogic;
   Assert.IsTrue(TAtlasDebugInlineValuesSlot.Assigned);
   Assert.IsTrue(TAtlasDebugInlineValuesSlot.Get.IsPlainIdentifier('FCount'));
+  Assert.AreEqual(TAtlasDebugCallStack.RoutineOf('Unit1.TForm1.Button1Click(Self=$1234)'),
+    TAtlasDebugInlineValuesSlot.Get.RoutineOf('Unit1.TForm1.Button1Click(Self=$1234)'));
   mValues := TAtlasDebugInlineValuesSlot.Get.NewValues();
   Assert.IsFalse(mValues.Active);
 end;
