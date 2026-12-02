@@ -588,6 +588,8 @@
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.TeamFile.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>

@@ -522,6 +522,8 @@ contains
   Atlas.IDE.Foundation.TeamFile in 'Source\IDE\Foundation\Atlas.IDE.Foundation.TeamFile.pas',
   Atlas.IDE.Base.Core.FeatureTable in 'Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas',
   Atlas.IDE.Base.Foundation.Modules in 'Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas',
+  Atlas.IDE.Base.Foundation.ModuleContributions in 'Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas',
+  Atlas.IDE.Base.Adapters.ModuleContributions in 'Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas',
   Atlas.IDE.Base.Core.ModuleHost in 'Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas',
   Atlas.IDE.Base.Core.Modules.Registry in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas',
   Atlas.IDE.Base.Core.Modules.FeatureParts in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas',

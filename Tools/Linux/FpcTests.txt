@@ -649,6 +649,7 @@ Atlas.Common.Updates.Tests
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
+Atlas.IDE.Base.Adapters.ModuleContributions.Tests
 Atlas.IDE.Assistants.Access.EditPlan.Tests
 Atlas.IDE.Assistants.Access.EditChange.Tests
 Atlas.IDE.Assistants.Access.Queue.Tests
