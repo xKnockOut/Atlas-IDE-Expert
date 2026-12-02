@@ -105,7 +105,10 @@ type
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
-    TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll);
+    TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll,
+    WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
+    WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
+    WelcomeIssuesFollowFailed);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -618,7 +621,15 @@ const
      'Token (leer = Zugang entfernen):',
      'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Mir zugewiesen',
-     'Alle Tracker-Projekte'),
+     'Alle Tracker-Projekte',
+     'Weitere Arbeitskopie %s: Branch %s angelegt.',
+     'Weitere Arbeitskopie %s: auf Branch %s umgeschaltet.',
+     'Weitere Arbeitskopie %s: Branch %s nach %s ausgecheckt.',
+     'Weitere Arbeitskopie %s: Branch %s gibt es schon, nichts geändert.',
+     'Weitere Arbeitskopie %s: andere Versionsverwaltung als die Haupt-Arbeitskopie, nicht mitverzweigt.',
+     'Weitere Arbeitskopie %s: lokale Änderungen, nicht umgeschaltet.',
+     'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
+     'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -671,7 +682,15 @@ const
      'Token (empty = remove access):',
      'Issue tracker: access removed from the Windows Credential Manager.',
      'Assigned to me',
-     'All tracker projects'));
+     'All tracker projects',
+     'Further working copy %s: branch %s created.',
+     'Further working copy %s: switched to branch %s.',
+     'Further working copy %s: branch %s checked out to %s.',
+     'Further working copy %s: branch %s already exists, nothing changed.',
+     'Further working copy %s: different version control than the main working copy, not branched.',
+     'Further working copy %s: local changes, not switched.',
+     'Further working copy %s: no working copy found.',
+     'Further working copy %s: branch %s not created (%s).'));
 
 { TAtlasMyIssuesMessages }
 

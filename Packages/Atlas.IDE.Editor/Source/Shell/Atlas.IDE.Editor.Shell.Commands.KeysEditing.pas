@@ -44,6 +44,8 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.KeyCodes,
+  Atlas.IDE.Editor.Shell.Texts,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -105,6 +107,18 @@ end;
 function MultiCursorNext: Boolean;
 begin
   Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
+end;
+
+/// <summary>Strg+Z nur für Textänderungen (#3412); False gibt die Taste an die IDE.</summary>
+function TextUndo: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.TextUndo.TryUndo);
+end;
+
+/// <summary>Umschalt+Strg+Z entsprechend (#3412).</summary>
+function TextRedo: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.TextUndo.TryRedo);
 end;
 
 /// <summary>Einfügemarken an den Zeilenenden der Markierung (#589); False gibt die Taste an die IDE.</summary>
@@ -322,6 +336,15 @@ begin
       Text(TAtlasTextId.MultiCursorAboveCommand), Vertical(True), False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,
       Text(TAtlasTextId.MultiCursorBelowCommand), Vertical(False), False);
+  end;
+  // Strg+Z nur für Textänderungen (#3412): nur eingeschaltet belegt, mit Rückfall an die IDE und ohne
+  // Konfliktprüfung, weil Strg+Z und Umschalt+Strg+Z der IDE gehören und genau die gemeint sind.
+  if ASettings.UndoSingleStep then
+  begin
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyCtrl + Ord('Z'),
+      TAtlasEditorStrings.Text(TAtlasEditorTextId.TextUndoCommand), TextUndo, False);
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyShift + cKeyCtrl + Ord('Z'),
+      TAtlasEditorStrings.Text(TAtlasEditorTextId.TextRedoCommand), TextRedo, False);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu),
     TAtlasUndoCommands.UndoLast);

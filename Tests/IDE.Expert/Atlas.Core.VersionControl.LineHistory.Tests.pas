@@ -402,7 +402,7 @@ begin
   mRunnerRef := mRunner;
   mRunner.Answer('--diff', cSvnLogDiff);
   mRunner.Answer('--xml', cSvnLogXml);
-  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn.exe', 5000);
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn.exe', 5000, '');
   Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mHistory), 'SVN bietet IAtlasVcsLineHistory');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.LineHistory(Under('f.pas'), 1, 3, 200, mCommits));
   Assert.AreEqual('log --xml -l 200 f.pas@ --non-interactive', mRunner.Calls[0]);

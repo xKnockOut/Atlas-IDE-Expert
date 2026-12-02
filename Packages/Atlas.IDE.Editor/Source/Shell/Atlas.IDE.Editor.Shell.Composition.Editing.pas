@@ -5,6 +5,7 @@
 // gelernte Vorschläge (#1890),
 // mehrere Einfügemarken (#589), Bezeichner mitziehen (#658), Markierung umschließen (#672), Einfügen mit uses
 // (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
+// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412),
 // dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
 // Teil „Commands“.
 
@@ -26,6 +27,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.LineMove.Composition,
+  Atlas.IDE.Editor.Shell.Composition.WheelUndo,
   Atlas.IDE.Editor.Typing.Composition,
   Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
@@ -201,6 +203,9 @@ begin
   TAtlasEditorFeatureActions.Folds := TAtlasFoldsComposition.Actions;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
+  // Mausrad im Editor und Strg+Z nur für Textänderungen (#3412); Strg+Z bleibt der IDE neben Vervollständigung,
+  // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
+  InstallWheelUndo(TypingBusy);
   // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
   ProvideEditorCommands(AScope);
 end;
@@ -209,6 +214,7 @@ procedure UninstallEditing;
 begin
   RevokeEditorCommands;
   TAtlasEditorFeatureActions.ClearEditing;
+  UninstallWheelUndo;
   TAtlasIdeBlockFolds.Uninstall;
   TAtlasFoldsComposition.Uninstall;
   TAtlasIdeMethodPlacement.Uninstall;
