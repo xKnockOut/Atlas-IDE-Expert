@@ -120,7 +120,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 { TAtlasIdeDebugEditValue.TListener }
 

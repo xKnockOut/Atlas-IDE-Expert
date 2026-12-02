@@ -19,7 +19,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Pins,
   Atlas.IDE.Debugger.Debug.PinsFlow;
 

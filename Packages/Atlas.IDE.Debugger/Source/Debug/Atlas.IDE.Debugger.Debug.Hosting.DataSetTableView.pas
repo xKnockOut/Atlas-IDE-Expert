@@ -125,7 +125,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Winapi.CommCtrl,
   System.Types,

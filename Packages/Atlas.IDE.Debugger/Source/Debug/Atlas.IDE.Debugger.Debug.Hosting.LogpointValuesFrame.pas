@@ -98,7 +98,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 {$R *.dfm}
 

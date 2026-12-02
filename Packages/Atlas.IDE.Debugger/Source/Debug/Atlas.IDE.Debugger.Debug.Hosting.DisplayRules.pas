@@ -115,7 +115,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cVisualizerIdentifier = 'Atlas.Visualizer.DisplayRules';

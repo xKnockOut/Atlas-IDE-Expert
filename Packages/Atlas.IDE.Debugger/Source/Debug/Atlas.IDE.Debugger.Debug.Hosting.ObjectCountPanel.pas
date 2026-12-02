@@ -63,6 +63,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,

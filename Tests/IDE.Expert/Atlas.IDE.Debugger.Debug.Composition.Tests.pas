@@ -82,6 +82,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.NextStatement,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.BreakpointRules,
   Atlas.IDE.Debugger.Debug.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.MethodGroupFlow,

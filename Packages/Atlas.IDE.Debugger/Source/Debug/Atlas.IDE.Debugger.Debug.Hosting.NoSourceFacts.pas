@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cFoldersWhat = 'debug source folders';

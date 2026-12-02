@@ -80,7 +80,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 { TAtlasIdeLogpointValues.TListener }
 

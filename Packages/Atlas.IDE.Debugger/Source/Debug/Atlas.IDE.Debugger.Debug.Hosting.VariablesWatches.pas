@@ -72,7 +72,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeVariablesWatches }

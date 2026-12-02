@@ -21,7 +21,7 @@ implementation
 uses
   System.JSON,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Evaluate,
   Atlas.IDE.Debugger.Debug.EvalSlices,
   Atlas.IDE.Debugger.Debug.EvaluateRows;

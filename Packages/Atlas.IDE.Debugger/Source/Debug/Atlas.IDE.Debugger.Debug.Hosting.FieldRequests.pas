@@ -49,7 +49,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 /// <summary>AFields im Hauptthread an AArrived.</summary>
 procedure Deliver(const AArrived: TAtlasDebugFieldsArrived; const AFields: TArray<string>);

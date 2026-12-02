@@ -1,4 +1,4 @@
-unit Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
+﻿unit Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
 
 // Logik der Rückgabewerte für das Hosting (#3093): füllt TAtlasDebugReturnValuesLogic mit TAtlasReturnValues und
 // TAtlasReturnFlow (Root) und legt sie in TAtlasDebugReturnValuesSlot ab.
@@ -19,7 +19,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.ReturnValues,
   Atlas.IDE.Debugger.Debug.ReturnFlow;
 

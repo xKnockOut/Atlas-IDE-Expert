@@ -66,7 +66,8 @@ implementation
 uses
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cWidth = 460;

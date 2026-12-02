@@ -60,7 +60,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cWidth = 420;

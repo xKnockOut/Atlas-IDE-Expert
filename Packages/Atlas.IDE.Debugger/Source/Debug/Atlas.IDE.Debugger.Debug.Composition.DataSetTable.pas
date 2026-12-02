@@ -19,7 +19,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.DataSetTable;
 
 /// <summary>Untersuchen, Weg wählen und Seiten lesen.</summary>

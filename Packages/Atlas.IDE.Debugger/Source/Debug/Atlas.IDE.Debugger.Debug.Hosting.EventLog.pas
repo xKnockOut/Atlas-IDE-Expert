@@ -115,7 +115,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cFiltersWhat = 'Event log filters';

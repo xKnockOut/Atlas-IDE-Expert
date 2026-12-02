@@ -203,6 +203,7 @@ contains
   Atlas.IDE.Debugger.Debug.Composition.StepFilter in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.StepFilter.pas',
   Atlas.IDE.Debugger.Debug.Composition.Leaks in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Leaks.pas',
   Atlas.IDE.Debugger.Debug.Composition.ReturnValues in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ReturnValues.pas',
+  Atlas.IDE.Debugger.Debug.Composition.Values in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas',
   Atlas.IDE.Debugger.Debug.Composition in 'Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas',
   Atlas.IDE.Debugger.Debug.IgnoreList in 'Source\Debug\Atlas.IDE.Debugger.Debug.IgnoreList.pas',
   Atlas.IDE.Debugger.Debug.ExceptionDialog in 'Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionDialog.pas',
@@ -447,5 +448,6 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchActive in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchActive.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.pas';
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.pas',
 
 end.

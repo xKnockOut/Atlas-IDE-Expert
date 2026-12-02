@@ -18,7 +18,7 @@ procedure ReleaseHoverTreeLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.HoverTree;
 
 function HoverTreeLogic: TAtlasDebugHoverTreeLogic;

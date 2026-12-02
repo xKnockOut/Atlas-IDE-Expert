@@ -20,7 +20,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.DialogCompletion,
   Atlas.IDE.Debugger.Debug.DialogInput;
 

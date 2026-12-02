@@ -157,7 +157,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   /// <summary>Maße bei 96 dpi: Knöpfe der Leiste, Eingabezeile, Haken „Nebenwirkungen“, Ansicht unten.</summary>

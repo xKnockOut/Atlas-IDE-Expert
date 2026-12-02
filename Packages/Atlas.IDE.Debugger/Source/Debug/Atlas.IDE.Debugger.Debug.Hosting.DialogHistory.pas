@@ -39,7 +39,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>

@@ -20,7 +20,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Logpoint,
   Atlas.IDE.Debugger.Debug.ValueSeries;
 

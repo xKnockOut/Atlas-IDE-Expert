@@ -19,7 +19,7 @@ implementation
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.InlineValues,
   Atlas.IDE.Debugger.Debug.InlineValuesFlow;
 

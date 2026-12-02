@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Visualizers,
   Atlas.IDE.Debugger.Debug.Visualizers.Format,
   Atlas.IDE.Debugger.Debug.VisualizerFlow,

@@ -105,7 +105,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   // Zusätzliche Plätze beim Vergrößern der Eintragsliste und Spielraum, bevor sie neu nummeriert wird.

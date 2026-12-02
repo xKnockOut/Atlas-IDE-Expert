@@ -14,19 +14,8 @@ procedure ReleaseDebugLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Composition.Values,
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
-  Atlas.IDE.Debugger.Debug.Composition.Evaluate,
-  Atlas.IDE.Debugger.Debug.Composition.Variables,
-  Atlas.IDE.Debugger.Debug.Composition.Dialogs,
-  Atlas.IDE.Debugger.Debug.Composition.Visualizers,
-  Atlas.IDE.Debugger.Debug.Composition.EditValue,
-  Atlas.IDE.Debugger.Debug.Composition.InlineValues,
-  Atlas.IDE.Debugger.Debug.Composition.Pins,
-  Atlas.IDE.Debugger.Debug.Composition.ValueSeries,
-  Atlas.IDE.Debugger.Debug.Composition.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Composition.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Composition.DataSetTable,
-  Atlas.IDE.Debugger.Debug.Composition.HoverTree,
   Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Composition.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Composition.BreakpointTags,
@@ -47,24 +36,12 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.StepInto,
   Atlas.IDE.Debugger.Debug.Composition.Profiler,
   Atlas.IDE.Debugger.Debug.Composition.StepFilter,
-  Atlas.IDE.Debugger.Debug.Composition.Leaks,
-  Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Composition.Leaks;
 
 procedure UseDebugLogic;
 begin
   UseCallStackLogic;
-  UseEvaluateLogic;
-  UseVariablesLogic;
-  UseDialogsLogic;
-  UseVisualizersLogic;
-  UseEditValueLogic;
-  UseInlineValuesLogic;
-  UsePinsLogic;
-  UseValueSeriesLogic;
-  UseObjectMarksLogic;
-  UseObjectCountLogic;
-  UseDataSetTableLogic;
-  UseHoverTreeLogic;
+  UseValuesLogic;
   UseBreakpointCheckLogic;
   UseBreakpointRulesLogic;
   UseBreakpointTagsLogic;
@@ -86,12 +63,10 @@ begin
   UseProfilerLogic;
   UseStepFilterLogic;
   UseLeaksLogic;
-  UseReturnValuesLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
-  ReleaseReturnValuesLogic;
   ReleaseLeaksLogic;
   ReleaseStepFilterLogic;
   ReleaseProfilerLogic;
@@ -113,18 +88,7 @@ begin
   ReleaseBreakpointTagsLogic;
   ReleaseBreakpointRulesLogic;
   ReleaseBreakpointCheckLogic;
-  ReleaseHoverTreeLogic;
-  ReleaseDataSetTableLogic;
-  ReleaseObjectCountLogic;
-  ReleaseObjectMarksLogic;
-  ReleaseValueSeriesLogic;
-  ReleasePinsLogic;
-  ReleaseInlineValuesLogic;
-  ReleaseEditValueLogic;
-  ReleaseVisualizersLogic;
-  ReleaseDialogsLogic;
-  ReleaseVariablesLogic;
-  ReleaseEvaluateLogic;
+  ReleaseValuesLogic;
   ReleaseCallStackLogic;
 end;
 

@@ -20,7 +20,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Variables,
   Atlas.IDE.Debugger.Debug.VariablesFlow,
   Atlas.IDE.Debugger.Debug.WatchScopes,

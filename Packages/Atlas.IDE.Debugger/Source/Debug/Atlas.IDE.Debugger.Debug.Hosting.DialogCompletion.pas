@@ -136,7 +136,7 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 type
   // FocusControl ist in TCustomLabel geschützt.

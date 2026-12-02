@@ -31,7 +31,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cActiveWhat = 'debug launch groups';

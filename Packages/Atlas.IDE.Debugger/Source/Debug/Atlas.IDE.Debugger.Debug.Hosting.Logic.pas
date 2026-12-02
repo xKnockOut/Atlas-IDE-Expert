@@ -7,24 +7,13 @@
 // ihn hier ab, die Shell ruft sie beim Anmelden des Moduls und nimmt ihn beim Abmelden zurück (Regel 3).
 // Jede Ausprägung TAtlasDebugLogic<T> hat ihren eigenen Platz. Nur im Hauptthread setzen.
 // Jeder Bereich benennt seine Ausprägung hier (TAtlasDebug<Bereich>Slot); nur über diesen Namen zugreifen: Free Pascal
-// legt sonst je Unit eine eigene Ausprägung mit eigenen Klassenvariablen an.
+// legt sonst je Unit eine eigene Ausprägung mit eigenen Klassenvariablen an. Die Plätze der Werte und Auswertung
+// (Teil B) benennt Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic.
 
 interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.Variables,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
-  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
-  Atlas.IDE.Debugger.Debug.Contract.EditValue,
-  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
-  Atlas.IDE.Debugger.Debug.Contract.Pins,
-  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
-  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
-  Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
@@ -45,8 +34,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.IDE.Debugger.Debug.Contract.Profiler,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter,
-  Atlas.IDE.Debugger.Debug.Contract.Leaks,
-  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -67,30 +55,6 @@ type
 
   /// <summary>Logik des Aufrufstapels.</summary>
   TAtlasDebugCallStackSlot = TAtlasDebugLogic<TAtlasDebugCallStackLogic>;
-  /// <summary>Logik der Fenster „Auswerten“ und „Variablen“.</summary>
-  TAtlasDebugEvaluateSlot = TAtlasDebugLogic<TAtlasDebugEvaluateLogic>;
-  /// <summary>Logik des Fensters „Variablen“.</summary>
-  TAtlasDebugVariablesSlot = TAtlasDebugLogic<TAtlasDebugVariablesLogic>;
-  /// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke.</summary>
-  TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
-  /// <summary>Logik der Visualisierer und der eigenen Wertdarstellung.</summary>
-  TAtlasDebugVisualizersSlot = TAtlasDebugLogic<TAtlasDebugVisualizersLogic>;
-  /// <summary>Logik von „Werte ändern“.</summary>
-  TAtlasDebugEditValueSlot = TAtlasDebugLogic<TAtlasDebugEditValueLogic>;
-  /// <summary>Logik der Inline-Werte.</summary>
-  TAtlasDebugInlineValuesSlot = TAtlasDebugLogic<TAtlasDebugInlineValuesLogic>;
-  /// <summary>Logik der angehefteten Werte.</summary>
-  TAtlasDebugPinsSlot = TAtlasDebugLogic<TAtlasDebugPinsLogic>;
-  /// <summary>Logik des Werteverlaufs aus Logpunkten.</summary>
-  TAtlasDebugValueSeriesSlot = TAtlasDebugLogic<TAtlasDebugValueSeriesLogic>;
-  /// <summary>Logik der markierten Objekte (#839).</summary>
-  TAtlasDebugObjectMarksSlot = TAtlasDebugLogic<TAtlasDebugObjectMarksLogic>;
-  /// <summary>Logik der Objektzählung (#858).</summary>
-  TAtlasDebugObjectCountSlot = TAtlasDebugLogic<TAtlasDebugObjectCountLogic>;
-  /// <summary>Logik der Datenmenge als Tabelle (#3024).</summary>
-  TAtlasDebugDataSetTableSlot = TAtlasDebugLogic<TAtlasDebugDataSetTableLogic>;
-  /// <summary>Logik des Hover-Baums (#895).</summary>
-  TAtlasDebugHoverTreeSlot = TAtlasDebugLogic<TAtlasDebugHoverTreeLogic>;
   /// <summary>Logik der Prüfung der Haltepunkte.</summary>
   TAtlasDebugBreakpointCheckSlot = TAtlasDebugLogic<TAtlasBreakpointCheckLogic>;
   /// <summary>Logik der Regeln an Haltepunkten.</summary>
@@ -133,8 +97,6 @@ type
   TAtlasDebugStepFilterSlot = TAtlasDebugLogic<TAtlasDebugStepFilterLogic>;
   /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
   TAtlasDebugLeaksSlot = TAtlasDebugLogic<TAtlasDebugLeaksLogic>;
-  /// <summary>Logik der Rückgabewerte (#844).</summary>
-  TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<TAtlasDebugReturnValuesLogic>;
 
 implementation
 

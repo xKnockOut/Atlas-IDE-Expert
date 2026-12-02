@@ -96,7 +96,7 @@ uses
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cViewerWidth = 560;

@@ -143,7 +143,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
 function Frame: TAtlasDebugVariablesFrame;

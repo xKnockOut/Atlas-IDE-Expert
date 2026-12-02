@@ -70,7 +70,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cHistoryWhat = 'Verlauf des Fensters „Auswerten“';

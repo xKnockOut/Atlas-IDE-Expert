@@ -18,7 +18,7 @@ procedure ReleaseObjectMarksLogic;
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.ObjectMarks;
 
 /// <summary>Tabelle und Etiketten.</summary>
