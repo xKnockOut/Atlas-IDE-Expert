@@ -28,10 +28,8 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
@@ -51,8 +49,9 @@ const
 procedure FoldCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.CollapseRegions: TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
-    TAtlasEditorMenuCommand.ExpandRegions: TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
+    TAtlasEditorMenuCommand.CollapseRegions:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
+    TAtlasEditorMenuCommand.ExpandRegions: TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     TAtlasEditorMenuCommand.FoldBlock: TAtlasIdeBlockFolds.FoldAtCursor;
     TAtlasEditorMenuCommand.FoldLargeBlocks: TAtlasIdeBlockFolds.FoldLarge;
   else
@@ -90,13 +89,13 @@ end;
 procedure SectionCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.GotoInterface: TAtlasIdeEditorToolbar.GotoInterface;
-    TAtlasEditorMenuCommand.GotoImplementation: TAtlasIdeEditorToolbar.GotoImplementation;
-    TAtlasEditorMenuCommand.GotoUses: TAtlasIdeEditorToolbar.GotoUses;
-    TAtlasEditorMenuCommand.GotoInitialization: TAtlasIdeEditorToolbar.GotoInitialization;
-    TAtlasEditorMenuCommand.ReturnFromSection: TAtlasIdeEditorToolbar.ReturnFromSection;
+    TAtlasEditorMenuCommand.GotoInterface: TAtlasEditorFeatureActions.ToolbarGotoInterface;
+    TAtlasEditorMenuCommand.GotoImplementation: TAtlasEditorFeatureActions.ToolbarGotoImplementation;
+    TAtlasEditorMenuCommand.GotoUses: TAtlasEditorFeatureActions.ToolbarGotoUses;
+    TAtlasEditorMenuCommand.GotoInitialization: TAtlasEditorFeatureActions.ToolbarGotoInitialization;
+    TAtlasEditorMenuCommand.ReturnFromSection: TAtlasEditorFeatureActions.ToolbarReturnFromSection;
   else
-    TAtlasIdeEditorToolbar.FindMethod;
+    TAtlasEditorFeatureActions.ToolbarFindMethod;
   end;
 end;
 

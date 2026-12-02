@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Bar.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Bar.Tests;
 
 // Atlas-Editorleiste (#1101), Darstellung: feste Höhe, Knöpfe von links,
 // Rücksprung hinter den angehefteten Abschnittssymbolen, Überlauf » mit den
@@ -12,7 +12,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.UI.EditorToolbar.Bar;
+  Atlas.IDE.Editor.Toolbar.Hosting.Bar;
 
 type
   [TestFixture]

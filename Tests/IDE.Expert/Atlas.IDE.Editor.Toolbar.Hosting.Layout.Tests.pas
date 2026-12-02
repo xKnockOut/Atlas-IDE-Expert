@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Layout.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests;
 
 // Atlas-Editorleiste (#1101): Überlauf-Layout. Alles passt ohne »; sonst
 // Platz für », vordere Knöpfe bleiben, ab dem ersten zu breiten alles ins
@@ -33,7 +33,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.EditorToolbar.Layout;
+  Atlas.IDE.Editor.Toolbar.Hosting.Layout;
 
 const
   cButton = 24;

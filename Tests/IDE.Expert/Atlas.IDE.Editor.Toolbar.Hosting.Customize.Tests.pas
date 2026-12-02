@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Customize.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customize.Tests;
 
 // Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links nur, was noch
 // nicht in der Leiste steht (Trennstrich immer), hinzufügen, entfernen,
@@ -27,7 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.UI.EditorToolbar.Customize;
+  Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 function Commands: TArray<TAtlasToolbarCommandInfo>;
 begin
