@@ -89,9 +89,7 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",
@@ -119,9 +117,7 @@
         "Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*",
-        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Composition"
+        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner"
       ]
     },
     "architecture-contract-content": {
@@ -200,9 +196,7 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.Tracker",
-        "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"
+        "Atlas.IDE.Tracker"
       ],
       "frameworks": [
         "Vcl",

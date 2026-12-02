@@ -37,7 +37,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,
   Atlas.Core.Settings.QuickToggles,
-  Atlas.Core.Welcome.Sections;
+  Atlas.IDE.Welcome.Page.Sections;
 
 { TAtlasDrawnElementsTests }
 

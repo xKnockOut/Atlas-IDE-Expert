@@ -1,0 +1,710 @@
+﻿unit Atlas.IDE.VersionControl.Repository.Service;
+
+// Versionsverwaltung in der IDE (#571): Einstieg für alle Funktionen des
+// Plugins, die Branch, Revision, geänderte Dateien, Dateiinhalt einer
+// Revision oder Zeilenherkunft brauchen (Willkommensseite: Projektzustand
+// #592, nicht gesicherte Arbeit #762 …).
+//   - ForFolder: Umsetzung für einen Ordner nach vcs.provider aus
+//     %APPDATA%\Atlas\settings.json (neu gelesen, wenn sich die Datei ändert);
+//     prüft nur Dateien und darf im Hauptthread laufen
+//   - vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (#1285) kommen aus
+//     derselben Datei: Die Pfade gehen an TAtlasVcsTools.Configure (ein neuer
+//     Pfad gilt ohne Neustart), das Zeitlimit gilt für jeden Aufruf ohne
+//     eigenes Limit
+//   - vcs.projects und der Abschnitt vcs der .atlas (#1286): Art und
+//     Hauptbranch je Projekt bzw. Ordner über TAtlasVcsProjects (gemeinsame
+//     Auflösung mit der Tracker-Zuordnung). ForFolder löst je Ordner auf
+//     (.atlas über dem Ordner, längste passende Zeile, sonst vcs.provider);
+//     die .atlas wird je Datei nach Zeitstempel gemerkt. Ob die .atlas gilt
+//     (Einstellung TeamFile), übernimmt der Hauptthread bei Start und Reload,
+//     weil ForFolder auch in Hintergrund-Threads läuft
+//   - Run: Aufruf im Hintergrund, Ergebnis im Hauptthread; der Prozessläufer
+//     lehnt den Hauptthread ab, beendet git bzw. svn nach dem Zeitlimit und
+//     beim Entladen (TAtlasShutdown)
+//   - Serverzugang (#1287): CheckServer prüft auf Klick einmal im
+//     Hintergrund (Atlas.VersionControl.Repository.ServerCheck), das Ergebnis merkt sich die
+//     Sitzung je Ordner (nur im Speicher); OpenServerLogin öffnet eine
+//     sichtbare Konsole mit git fetch bzw. svn info ^/ und meldet ihr Ende
+//     (beobachtet von Repository.Hosting.LoginWatch, den die Shell einsetzt)
+//   - fehlt git bzw. svn bei einer gefundenen Arbeitskopie, steht das einmal
+//     je Sitzung in der Meldungsansicht und im Protokoll (bei eigenem Pfad mit
+//     dem Pfad, nur in der Meldungsansicht); Atlas arbeitet ohne
+//     Versionsangaben weiter
+// Start und Stop ruft die Komposition beim Laden bzw. Entladen; sie setzt
+// dabei auch die Umsetzung des Kerns ein (TAtlasIdeVcsBackend).
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Projects.Contract.VersionControl,
+  Atlas.Plugin.Projects.VersionControl;
+
+type
+  TAtlasIdeVcsMessage = TProc<string>;
+  /// <summary>Umsetzung für AFolder; ATimeoutMs = 0: Vorgabe-Zeitlimit.</summary>
+  TAtlasIdeVcsOpen = reference to function(const AFolder: string; AProvider: TAtlasVcsProvider;
+    const ARunner: IAtlasVcsRunner; ATimeoutMs: Cardinal): IAtlasVersionControl;
+  /// <summary>Beobachtet den Prozess AProcess (Handle gehört danach dem Beobachter) und ruft AClosed im Hauptthread,
+  /// sobald er endet.</summary>
+  TAtlasIdeVcsWatchLogin = reference to procedure(AProcess: THandle; const AClosed: TProc);
+
+  /// <summary>Was die Kompositionswurzel aus dem Kern einsetzt (Prozessläufer, Auswahl, Meldung).</summary>
+  TAtlasIdeVcsBackend = record
+    /// <summary>Neuer Prozessläufer; ACancelled = nil: ohne Abbruch.</summary>
+    NewRunner: TFunc<TFunc<Boolean>, IAtlasVcsRunner>;
+    Open: TAtlasIdeVcsOpen;
+    /// <summary>Setzt (oder mit nil löscht) die Meldung „git bzw. svn fehlt“.</summary>
+    SetToolMissing: TProc<TProc<TAtlasVcsKind>>;
+    /// <summary>Gilt die .atlas des Projekts (Einstellung TeamFile)? Nur im Hauptthread.</summary>
+    TeamFileWanted: TFunc<Boolean>;
+    /// <summary>Offene Konsole von „Anmelden …“ beobachten (#1287).</summary>
+    WatchLogin: TAtlasIdeVcsWatchLogin;
+  end;
+
+  TAtlasIdeVcsCore = class
+  public
+    /// <summary>Beim Laden: AMessage zeigt eine Zeile in der Meldungsansicht (Hauptthread).</summary>
+    class procedure Start(const AMessage: TAtlasIdeVcsMessage; const ABackend: TAtlasIdeVcsBackend); static;
+    /// <summary>Beim Entladen: laufende Aufrufe abbrechen, keine Ergebnisse mehr zustellen.</summary>
+    class procedure Stop; static;
+    /// <summary>Eine Zeile in der Meldungsansicht (#1288, Fortschritt beim Anlegen eines Branchs); aus jedem
+    /// Thread, gezeigt im Hauptthread, nach Stop wirkungslos.</summary>
+    class procedure Report(const AText: string); static;
+    /// <summary>Wirksamer Wert von vcs.provider.</summary>
+    class function Provider: TAtlasVcsProvider; static;
+    /// <summary>Zeitlimit je Aufruf aus vcs.timeoutSeconds (#1285) in Millisekunden.</summary>
+    class function TimeoutMs: Cardinal; static;
+    /// <summary>Das größere aus AMinimumMs und TimeoutMs: für Aufrufe, die länger dauern dürfen (Branch anlegen,
+    /// Pull, #765).</summary>
+    class function AtLeast(AMinimumMs: Cardinal): Cardinal; static;
+    /// <summary>Settings.json neu lesen, auch wenn sich der Zeitstempel nicht geändert hat (nach dem Speichern der
+    /// Optionsseite).</summary>
+    class procedure Reload; static;
+    /// <summary>Umsetzung für AFolder (z. B. Ordner des Projekts); leer, wenn abgeschaltet oder ohne
+    /// Arbeitskopie.</summary>
+    class function ForFolder(const AFolder: string): IAtlasVersionControl; overload; static;
+    /// <summary>Wie oben mit eigenem Zeitlimit je Aufruf (Willkommensseite: 1 s, #592); ATimeoutMs = 0: Zeitlimit
+    /// aus vcs.timeoutSeconds.</summary>
+    class function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
+    /// <summary>Was für den Ordner AFolder gilt (#1286): Art, Hauptbranch und woher; nur Dateiprüfung.</summary>
+    class function ForFolderResolution(const AFolder: string): TAtlasVcsProjectResolution; static;
+    /// <summary>Was für das Projekt AProjectFile (.dproj) mit geöffneter .groupproj AGroupFile ('' = keine) gilt
+    /// (#1286, Reihenfolge .atlas → .dproj → .groupproj → längster Ordner → vcs.provider).</summary>
+    class function ForProjectResolution(const AProjectFile, AGroupFile: string): TAtlasVcsProjectResolution;
+      static;
+    /// <summary>Hauptbranch für AProjectFile (.dproj) aus .atlas bzw. vcs.projects; '' = raten.</summary>
+    class function MainBranchOf(const AProjectFile, AGroupFile: string): string; static;
+    /// <summary>Persönliche Zeilen aus vcs.projects (settings.json).</summary>
+    class function Projects: TArray<TAtlasVcsProjectMapping>; static;
+    /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; nach Stop wirkungslos. False, wenn nichts
+    /// gestartet wurde (vor Start, nach Stop): Dann kommt ADone nie.</summary>
+    class function Run(const AWork, ADone: TProc): Boolean; static;
+    /// <summary>Fundort von git bzw. svn für den eingetragenen, noch nicht gespeicherten Pfad APath (#1285), nur
+    /// Dateiprüfung; darf im Hauptthread laufen.</summary>
+    class function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation; static;
+    /// <summary>„Prüfen“ (#1285): git --version bzw. svn --version --quiet im Hintergrund, ADone im Hauptthread.
+    /// False, wenn nichts gestartet wurde.</summary>
+    class function CheckTool(AKind: TAtlasVcsKind; const APath: string;
+      const ADone: TProc<TAtlasVcsToolCheck>): Boolean; static;
+    /// <summary>Stand für das Projekt AProjectFile (.groupproj bzw. .dproj; Arbeitskopie seines Ordners) im
+    /// Hintergrund, ADone im Hauptthread (#1285, „Aktuelles Projekt“). Ohne Projekt, ohne Arbeitskopie oder
+    /// abgeschaltet kommt ADone sofort. False, wenn nichts gestartet wurde.
+    /// Für das aktive Projekt AProjectFile (.dproj) in der geöffneten .groupproj AGroupFile (leer ohne): Art
+    /// und Hauptbranch nach vcs.projects und .atlas (#1286); ProjectFile im Ergebnis ist die Gruppe, sonst die
+    /// .dproj.</summary>
+    class function QueryProject(const AProjectFile, AGroupFile: string;
+      const ADone: TProc<TAtlasVcsProjectState>): Boolean; static;
+    /// <summary>Zugang zum Server für die Arbeitskopie von AFolder prüfen (#1287): einmal im Hintergrund,
+    /// Zeitgrenze 10 s, ohne Rückfrage; ADone im Hauptthread, das Ergebnis merkt sich die Sitzung. Ohne
+    /// Arbeitskopie kommt ADone sofort. False, wenn nichts gestartet wurde.</summary>
+    class function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean; static;
+    /// <summary>Letztes Ergebnis von CheckServer für AFolder in dieser Sitzung; State Unknown ohne.</summary>
+    class function ServerState(const AFolder: string): TAtlasVcsServerCheck; static;
+    /// <summary>„Anmelden …“ (#1287): sichtbare Konsole im Wurzelordner mit git fetch &lt;Remote&gt; bzw. svn info
+    /// ^/, damit Git Credential Manager bzw. svn fragen und speichern; AClosed im Hauptthread, sobald man das
+    /// Fenster schließt. False, wenn nichts gestartet wurde.</summary>
+    class function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Diagnostics.MainThread,
+  System.Classes,
+  System.SyncObjs,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.VersionControl.Repository.Texts,
+  Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.VersionControl.Repository.Detection,
+  Atlas.IDE.VersionControl.Repository.Plan,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
+  System.Generics.Collections,
+  Winapi.Windows,
+  Atlas.WinBase.Process,
+  Atlas.Plugin.Projects.Matching,
+  Atlas.Plugin.Settings.Layers,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Projects.VcsSettings,
+  Atlas.VersionControl.Repository.Tools,
+  Atlas.VersionControl.Repository.ToolCheck,
+  Atlas.VersionControl.Repository.ServerCheck;
+
+type
+  /// <summary>Werte aus settings.json (#571, #1285); Lesen und Vorgaben in Core (#1967).</summary>
+  TVcsSettings = TAtlasVcsPluginSettings;
+
+  /// <summary>Abschnitt vcs einer .atlas mit Zeitstempel der Datei.</summary>
+  TTeamEntry = record
+    Age: TDateTime;
+    Vcs: TAtlasTeamVcs;
+  end;
+
+const
+  /// <summary>Zeitstempel für CachedAge: noch nichts gemerkt bzw. ohne Einstellungsdatei (dann gelten die
+  /// Vorgaben, und der Unterschied zu cNotCached hält sie im Zwischenspeicher).</summary>
+  cNotCached = -1;
+  cNoSettingsFile = -2;
+
+var
+  Worker: TAtlasBackgroundJobs;
+  Runner: IAtlasVcsRunner;
+  Backend: TAtlasIdeVcsBackend;
+  Message_: TAtlasIdeVcsMessage;
+  Lock: TCriticalSection;
+  // vcs.* mit Zeitstempel der Datei, aus der die Werte stammen.
+  Cached: TVcsSettings;
+  CachedAge: TDateTime = cNotCached;
+  // .atlas je Datei (klein geschrieben); gilt die Datei (Einstellung TeamFile)?
+  TeamCache: TDictionary<string, TTeamEntry>;
+  TeamFileOn: Boolean;
+  // Serverzugang je Ordner (klein geschrieben), nur in dieser Sitzung (#1287); nur im Hauptthread.
+  ServerStates: TDictionary<string, TAtlasVcsServerCheck>;
+
+function ReadSettings(const AFileName: string): TVcsSettings;
+begin
+  try
+    Result := TVcsSettings.Parse(TAtlasTextFile.Load(AFileName).Text);
+  except
+    // Gesperrt oder unlesbar: Vorgaben.
+    on E: Exception do
+    begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
+      Result := TVcsSettings.Default;
+    end;
+  end;
+end;
+
+/// <summary>Globale Einstellungsdatei (%APPDATA%\Atlas\settings.json); beim Umbau nach Core (#1967) mit
+/// ReadSettings entfallen, von Current aber weiter gebraucht.</summary>
+function SettingsFile: string;
+begin
+  Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+end;
+
+function Current: TVcsSettings;
+var
+  mFileName: string;
+  mAge: TDateTime;
+begin
+  mFileName := SettingsFile;
+  if (mFileName = '') or not FileAge(mFileName, mAge) then
+  begin
+    Result := TVcsSettings.Default;
+    mAge := cNoSettingsFile;
+  end
+  else
+  begin
+    Lock.Enter;
+    try
+      if mAge = CachedAge then
+      begin
+        Exit(Cached);
+      end;
+    finally
+      Lock.Leave;
+    end;
+    Result := ReadSettings(mFileName);
+  end;
+  // Ein geänderter Pfad gilt ohne Neustart: Configure vergisst dann das gemerkte Programm.
+  TAtlasVcsTools.Configure(TAtlasVcsKind.Git, Result.GitPath);
+  TAtlasVcsTools.Configure(TAtlasVcsKind.Svn, Result.SvnPath);
+  Lock.Enter;
+  try
+    Cached := Result;
+    CachedAge := mAge;
+  finally
+    Lock.Leave;
+  end;
+end;
+
+{ TAtlasIdeVcsCore }
+
+class procedure TAtlasIdeVcsCore.Stop;
+begin
+  if Assigned(Backend.SetToolMissing) then
+  begin
+    Backend.SetToolMissing(nil);
+  end;
+  Message_ := nil;
+  if Worker <> nil then
+  begin
+    Worker.Stop(TAtlasShutdown.cStopMs);
+  end;
+  FreeAndNil(Worker);
+  Runner := nil;
+end;
+
+class procedure TAtlasIdeVcsCore.Report(const AText: string);
+var
+  mText: string;
+begin
+  mText := AText;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Status,
+    procedure
+    begin
+      if Assigned(Message_) and not TAtlasShutdown.Signalled then
+      begin
+        Message_(mText);
+      end;
+    end);
+end;
+
+class function TAtlasIdeVcsCore.Provider: TAtlasVcsProvider;
+begin
+  Result := Current.Provider;
+end;
+
+class function TAtlasIdeVcsCore.TimeoutMs: Cardinal;
+begin
+  Result := Current.TimeoutMs;
+end;
+
+function TeamPathExists(const APath: string): Boolean;
+begin
+  // .git ist ein Ordner oder bei Worktrees eine Datei.
+  Result := FileExists(APath) or DirectoryExists(APath);
+end;
+
+/// <summary>Abschnitt vcs der .atlas AFileName in AVcs (leer, wenn sie ungültig ist); False, wenn sie gesperrt
+/// (gerade gespeichert) oder gelöscht ist: ohne Abschnitt, beim nächsten Mal neu.</summary>
+function ReadTeamVcs(const AFileName: string; out AVcs: TAtlasTeamVcs): Boolean;
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  AVcs := Default(TAtlasTeamVcs);
+  Result := True;
+  try
+    mTeam := TAtlasTeamFile.Parse(TAtlasTextFile.Load(AFileName).Text, AFileName,
+      TAtlasTeamFile.RootOf(ExtractFileDir(AFileName), TeamPathExists));
+    if mTeam.Valid then
+    begin
+      AVcs := mTeam.Vcs;
+    end;
+  except
+    on E: Exception do
+    begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
+      Result := False;
+    end;
+  end;
+end;
+
+/// <summary>Abschnitt vcs der .atlas für AFolder (dort, sonst in der Wurzel des Repositorys); leer ohne Datei,
+/// wenn sie nicht lesbar ist oder die Einstellung TeamFile aus ist.</summary>
+function TeamVcsOf(const AFolder: string): TAtlasTeamVcs;
+var
+  mFileName, mKey: string;
+  mAge: TDateTime;
+  mEntry: TTeamEntry;
+begin
+  Result := Default(TAtlasTeamVcs);
+  if not TeamFileOn or (AFolder = '') then
+  begin
+    Exit;
+  end;
+  mFileName := TAtlasTeamFile.Locate(ExcludeTrailingPathDelimiter(AFolder), TeamPathExists);
+  if (mFileName = '') or not FileAge(mFileName, mAge) then
+  begin
+    Exit;
+  end;
+  mKey := LowerCase(mFileName);
+  Lock.Enter;
+  try
+    if TeamCache.TryGetValue(mKey, mEntry) and (mEntry.Age = mAge) then
+    begin
+      Exit(mEntry.Vcs);
+    end;
+  finally
+    Lock.Leave;
+  end;
+  if not ReadTeamVcs(mFileName, Result) then
+  begin
+    Exit;
+  end;
+  mEntry.Age := mAge;
+  mEntry.Vcs := Result;
+  Lock.Enter;
+  try
+    TeamCache.AddOrSetValue(mKey, mEntry);
+  finally
+    Lock.Leave;
+  end;
+end;
+
+class function TAtlasIdeVcsCore.AtLeast(AMinimumMs: Cardinal): Cardinal;
+begin
+  Result := TAtlasVcsPlan.AtLeast(TimeoutMs, AMinimumMs);
+end;
+
+class procedure TAtlasIdeVcsCore.Reload;
+begin
+  // Hauptthread: ob die .atlas gilt, kann sich mit den Einstellungen geändert haben.
+  TeamFileOn := Assigned(Backend.TeamFileWanted) and Backend.TeamFileWanted();
+  Lock.Enter;
+  try
+    CachedAge := cNotCached;
+    TeamCache.Clear;
+  finally
+    Lock.Leave;
+  end;
+  Current;
+end;
+
+class function TAtlasIdeVcsCore.ForFolder(const AFolder: string): IAtlasVersionControl;
+begin
+  Result := ForFolder(AFolder, 0);
+end;
+
+class function TAtlasIdeVcsCore.ForFolderResolution(const AFolder: string): TAtlasVcsProjectResolution;
+var
+  mSettings: TVcsSettings;
+  mTeam: TAtlasTeamVcs;
+begin
+  mSettings := Current;
+  mTeam := TeamVcsOf(AFolder);
+  Result := TAtlasVcsProjects.ResolveFolder(mTeam.Provider, mTeam.MainBranch, mSettings.Projects,
+    mSettings.Provider, AFolder);
+end;
+
+/// <summary>Umsetzung für AFolder mit der Art AProvider; nil vor dem ersten Start.</summary>
+function OpenFolder(const AFolder: string; AProvider: TAtlasVcsProvider; ATimeoutMs: Cardinal): IAtlasVersionControl;
+var
+  mRunner: IAtlasVcsRunner;
+  mTimeoutMs: Cardinal;
+begin
+  Result := nil;
+  if not Assigned(Backend.Open) then
+  begin
+    Exit;
+  end;
+  mRunner := Runner;
+  if mRunner = nil then
+  begin
+    mRunner := Backend.NewRunner(nil);
+  end;
+  mTimeoutMs := ATimeoutMs;
+  if mTimeoutMs = 0 then
+  begin
+    mTimeoutMs := Current.TimeoutMs;
+  end;
+  Result := Backend.Open(AFolder, AProvider, mRunner, mTimeoutMs);
+end;
+
+procedure ToolMissing(AKind: TAtlasVcsKind);
+var
+  mName, mText, mConfigured: string;
+begin
+  mName := AtlasVcsKindName(AKind);
+  TAtlasGuard.Log(Format('Versionsverwaltung: %s nicht gefunden, weiter ohne', [mName]));
+  // Eigener Pfad (#1285): Der Pfad steht nur in der Meldungsansicht, nie im Protokoll.
+  mConfigured := TAtlasVcsTools.Configured(AKind);
+  if mConfigured <> '' then
+  begin
+    mText := Format(TAtlasVcsRepositoryTexts.Text(TAtlasVcsRepositoryTextId.VcsToolConfiguredMissing), [mName,
+      mConfigured]);
+  end
+  else
+  begin
+    mText := Format(TAtlasVcsRepositoryTexts.Text(TAtlasVcsRepositoryTextId.VcsToolMissing), [mName, mName]);
+  end;
+  // Kann aus einem Hintergrund-Thread kommen; die Meldungsansicht nur im Hauptthread.
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Status,
+    procedure
+    begin
+      if Assigned(Message_) and not TAtlasShutdown.Signalled then
+      begin
+        Message_(mText);
+      end;
+    end);
+end;
+
+class procedure TAtlasIdeVcsCore.Start(const AMessage: TAtlasIdeVcsMessage; const ABackend: TAtlasIdeVcsBackend);
+begin
+  Message_ := AMessage;
+  Backend := ABackend;
+  TeamFileOn := Assigned(Backend.TeamFileWanted) and Backend.TeamFileWanted();
+  if Runner = nil then
+  begin
+    Runner := Backend.NewRunner(
+      function: Boolean
+      begin
+        Result := TAtlasShutdown.Signalled;
+      end);
+  end;
+  if Worker = nil then
+  begin
+    Worker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Status);
+  end;
+  Backend.SetToolMissing(ToolMissing);
+end;
+
+class function TAtlasIdeVcsCore.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+begin
+  // Vor dem ersten Start ist keine Umsetzung eingesetzt. Art je Ordner (#1286): „Aus“ liefert die leere Umsetzung.
+  Result := OpenFolder(AFolder, ForFolderResolution(AFolder).Provider, ATimeoutMs);
+end;
+
+class function TAtlasIdeVcsCore.ForProjectResolution(const AProjectFile,
+  AGroupFile: string): TAtlasVcsProjectResolution;
+var
+  mSettings: TVcsSettings;
+  mTeam: TAtlasTeamVcs;
+begin
+  mSettings := Current;
+  mTeam := TeamVcsOf(ExtractFileDir(AProjectFile));
+  Result := TAtlasVcsProjects.Resolve(mTeam.Provider, mTeam.MainBranch, mSettings.Projects, mSettings.Provider,
+    AProjectFile, AGroupFile);
+end;
+
+class function TAtlasIdeVcsCore.MainBranchOf(const AProjectFile, AGroupFile: string): string;
+begin
+  Result := '';
+  if AProjectFile <> '' then
+  begin
+    Result := ForProjectResolution(AProjectFile, AGroupFile).MainBranch;
+  end;
+end;
+
+class function TAtlasIdeVcsCore.Projects: TArray<TAtlasVcsProjectMapping>;
+begin
+  Result := Current.Projects;
+end;
+
+class function TAtlasIdeVcsCore.Run(const AWork, ADone: TProc): Boolean;
+begin
+  Result := (Worker <> nil) and Worker.Run(AWork, ADone);
+end;
+
+class function TAtlasIdeVcsCore.Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+begin
+  Result := TAtlasVcsTools.Probe(AKind, APath);
+end;
+
+class function TAtlasIdeVcsCore.CheckTool(AKind: TAtlasVcsKind; const APath: string;
+  const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+var
+  mRunner: IAtlasVcsRunner;
+  mLocation: TAtlasVcsToolLocation;
+  mCheck: TAtlasVcsToolCheck;
+begin
+  mRunner := Runner;
+  if (mRunner = nil) or (AKind = TAtlasVcsKind.None) then
+  begin
+    Exit(False);
+  end;
+  mLocation := Locate(AKind, APath);
+  mCheck := TAtlasVcsToolChecks.Missing(AKind, mLocation);
+  // Arbeit und Ergebnis teilen sich mCheck; das Ergebnis kommt erst nach der Arbeit.
+  Result := Run(
+    procedure
+    begin
+      mCheck := TAtlasVcsToolChecks.Check(AKind, mLocation, mRunner);
+    end,
+    procedure
+    begin
+      ADone(mCheck);
+    end);
+end;
+
+class function TAtlasIdeVcsCore.CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+var
+  mRunner: IAtlasVcsRunner;
+  mCopy: TAtlasVcsWorkingCopy;
+  mExecutable, mKey: string;
+  mCheck: TAtlasVcsServerCheck;
+begin
+  mRunner := Runner;
+  if mRunner = nil then
+  begin
+    Exit(False);
+  end;
+  mKey := LowerCase(AFolder);
+  // Art und Wurzel ohne Prozess; „Aus“ und keine Arbeitskopie: sofort „kein Server“.
+  mCopy := ForFolder(AFolder).WorkingCopy;
+  mExecutable := '';
+  if mCopy.Kind <> TAtlasVcsKind.None then
+  begin
+    mExecutable := TAtlasVcsTools.Find(mCopy.Kind);
+  end;
+  mCheck := TAtlasVcsServerCheck.Empty;
+  if mCopy.Kind = TAtlasVcsKind.None then
+  begin
+    mCheck := TAtlasVcsServerChecks.Check(mRunner, mCopy.Kind, mExecutable, mCopy.Root,
+      TAtlasVcsServerChecks.cTimeoutMs, Now);
+    ServerStates.AddOrSetValue(mKey, mCheck);
+    ADone(mCheck);
+    Exit(True);
+  end;
+  // Arbeit und Ergebnis teilen sich mCheck; das Ergebnis kommt erst nach der Arbeit.
+  Result := Run(
+    procedure
+    begin
+      mCheck := TAtlasVcsServerChecks.Check(mRunner, mCopy.Kind, mExecutable, mCopy.Root,
+        TAtlasVcsServerChecks.cTimeoutMs, Now);
+    end,
+    procedure
+    begin
+      if ServerStates <> nil then
+      begin
+        ServerStates.AddOrSetValue(mKey, mCheck);
+      end;
+      ADone(mCheck);
+    end);
+end;
+
+class function TAtlasIdeVcsCore.ServerState(const AFolder: string): TAtlasVcsServerCheck;
+begin
+  if (ServerStates = nil) or not ServerStates.TryGetValue(LowerCase(AFolder), Result) then
+  begin
+    Result := TAtlasVcsServerCheck.Empty;
+  end;
+end;
+
+class function TAtlasIdeVcsCore.OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
+var
+  mShell, mCommandLine: string;
+  mLaunch: TAtlasProcessLaunch;
+  mProcess: TProcessInformation;
+begin
+  Result := False;
+  if (Runner = nil) or not ACheck.CanLogin or not DirectoryExists(ACheck.Root) then
+  begin
+    Exit;
+  end;
+  mShell := System.SysUtils.GetEnvironmentVariable('ComSpec');
+  if mShell = '' then
+  begin
+    mShell := 'cmd.exe';
+  end;
+  mCommandLine := TAtlasVcsServerChecks.LoginCommandLine(mShell, TAtlasVcsTools.Find(ACheck.Kind), ACheck.Kind,
+    ACheck.Remote);
+  if mCommandLine = '' then
+  begin
+    Exit;
+  end;
+  // Sichtbar und mit eigener Konsole: Hier dürfen git, Git Credential Manager und svn nachfragen. Ohne
+  // Standard-Handles erbt die Konsole nichts.
+  mLaunch := TAtlasProcessLaunch.Create('', mCommandLine, ACheck.Root, 0, 0, 0);
+  mLaunch.Flags := CREATE_NEW_CONSOLE;
+  if not TAtlasProcessLauncher.Launch(mLaunch, mProcess) then
+  begin
+    Exit;
+  end;
+  CloseHandle(mProcess.hThread);
+  if not Assigned(Backend.WatchLogin) then
+  begin
+    // Ohne Beobachter bleibt die Konsole offen; nur das Handle schließen, ohne Rückruf.
+    CloseHandle(mProcess.hProcess);
+    Exit;
+  end;
+  Backend.WatchLogin(mProcess.hProcess, AClosed);
+  Result := True;
+end;
+
+/// <summary>Art, Wurzel und Outcome ohne Prozess; die leere Umsetzung kennt sie nicht, die Erkennung schon.</summary>
+procedure LocalState(const AFolder: string; const AVcs: IAtlasVersionControl; var AState: TAtlasVcsProjectState);
+var
+  mVcsKind: TAtlasVcsKind;
+begin
+  if AState.Provider <> TAtlasVcsProvider.Off then
+  begin
+    AState.WorkingCopy := TAtlasVcsDetection.Find(AFolder, AState.Provider);
+  end;
+  mVcsKind := TAtlasVcsKind.None;
+  if AVcs <> nil then
+  begin
+    mVcsKind := AVcs.Kind;
+  end;
+  AState.Outcome := TAtlasVcsPlan.LocalOutcome(AState.Provider, AState.WorkingCopy.Kind, mVcsKind);
+end;
+
+class function TAtlasIdeVcsCore.QueryProject(const AProjectFile, AGroupFile: string;
+  const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+var
+  mState: TAtlasVcsProjectState;
+  mResolution: TAtlasVcsProjectResolution;
+  mVcs: IAtlasVersionControl;
+  mHead: TAtlasVcsHead;
+  mOutcome: TAtlasVcsOutcome;
+  mFolder: string;
+begin
+  mState := TAtlasVcsProjectState.Empty;
+  mState.ProjectFile := TAtlasProjectMatching.CurrentMatch(AProjectFile, AGroupFile);
+  if AProjectFile = '' then
+  begin
+    mState.Provider := Provider;
+    ADone(mState);
+    Exit(True);
+  end;
+  // Welche Zeile gilt (#1286): .atlas, .dproj, .groupproj, längster Ordner, sonst vcs.provider.
+  mResolution := ForProjectResolution(AProjectFile, AGroupFile);
+  mState.Provider := mResolution.Provider;
+  mState.Source := mResolution.Source;
+  mState.SourceMatch := mResolution.SourceMatch;
+  mState.MainBranch := mResolution.MainBranch;
+  mFolder := ExtractFileDir(AProjectFile);
+  mVcs := OpenFolder(mFolder, mState.Provider, 0);
+  LocalState(mFolder, mVcs, mState);
+  if mState.Outcome <> TAtlasVcsOutcome.Ok then
+  begin
+    ADone(mState);
+    Exit(True);
+  end;
+  mHead := TAtlasVcsHead.Empty;
+  mOutcome := TAtlasVcsOutcome.Failed;
+  Result := Run(
+    procedure
+    begin
+      mOutcome := mVcs.Head(mHead);
+    end,
+    procedure
+    begin
+      mState.Outcome := mOutcome;
+      mState.Head := mHead;
+      ADone(mState);
+    end);
+end;
+
+initialization
+  Lock := TCriticalSection.Create;
+  Cached := TVcsSettings.Default;
+  TeamCache := TDictionary<string, TTeamEntry>.Create;
+  ServerStates := TDictionary<string, TAtlasVcsServerCheck>.Create;
+
+finalization
+  TAtlasIdeVcsCore.Stop;
+  FreeAndNil(ServerStates);
+  FreeAndNil(TeamCache);
+  FreeAndNil(Lock);
+
+end.

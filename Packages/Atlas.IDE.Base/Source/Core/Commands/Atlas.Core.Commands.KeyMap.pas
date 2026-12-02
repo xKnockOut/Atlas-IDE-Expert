@@ -218,7 +218,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Commands.Usage,
+  Atlas.Plugin.Commands.Usage,
   Atlas.Core.Commands.CustomKeys;
 
 const
