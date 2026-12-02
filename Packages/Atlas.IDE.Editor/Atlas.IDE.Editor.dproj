@@ -225,6 +225,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas"/>
         <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Composition.pas"/>
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Editing.pas"/>

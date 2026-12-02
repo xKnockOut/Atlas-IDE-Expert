@@ -97,6 +97,23 @@ type
     cGuideMargin = 4;
   end;
 
+  /// <summary>Was am Mauspunkt im Editor liegt: kein Kopf; Kopf mit Quelltext an dieser Stelle; Kopf ohne
+  /// Quelltext (Zusammenfassung, Einrückung, gekürzte Parameterliste „(…)“).</summary>
+  TAtlasStickyHit = (None, Source, Covered);
+
+  /// <summary>Was der Kopf am letzten Mauspunkt in Spalte AColumn (1-basiert) der Ansicht von Code Insight zeigt;
+  /// bei Source die Stelle ALine (1-basiert), AIndex (0-basiert).</summary>
+  TAtlasStickyMouseSource = reference to function(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
+  /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag; gilt einmal je Klick.</summary>
+  TAtlasStickyCtrlClick = reference to function(const AFileName: string): Boolean;
+
+  /// <summary>Was der CodeInsight-Manager (IAtlasStickyHeader) vom Kopf braucht; die Composition des Features füllt
+  /// es aus dem Hosting.</summary>
+  TAtlasStickyHeaderSource = record
+    MouseSourceAt: TAtlasStickyMouseSource;
+    TakeCtrlClick: TAtlasStickyCtrlClick;
+  end;
+
   /// <summary>Entscheidungen des mitlaufenden Kopfs ohne VCL und Open Tools API (siehe TAtlasStickyScroll und
   /// TAtlasStickyPlan).</summary>
   IAtlasStickyPlan = interface

@@ -1037,6 +1037,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.LearnedGhost	IDE/Atlas.IDE.Editor.Ada
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.Module	IDE/Atlas.IDE.Editor.Adapters.Module.pas	Modulklasse: `IAtlasModule` des Editors, #2929
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.ProblemFixes	IDE/Atlas.IDE.Editor.Adapters.ProblemFixes.pas	Code-Aktionen am Befund als IAtlasProblemFixes
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.Sources	IDE/Atlas.IDE.Editor.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
+Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.StickyHeader	IDE/Atlas.IDE.Editor.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
 Atlas.IDE.Editor	Atlas.IDE.Editor.BlockComment	IDE/Atlas.IDE.Editor.BlockComment.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.BlockFolds	IDE/Commands/Atlas.IDE.Editor.Commands.BlockFolds.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.ClientCommands	IDE/Commands/Atlas.IDE.Editor.Commands.ClientCommands.pas	Ordner `IDE/Commands`

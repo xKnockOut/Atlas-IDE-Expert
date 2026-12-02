@@ -70,12 +70,6 @@ uses
   Atlas.IDE.Editor.Structure.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Was am Mauspunkt im Editor liegt: kein Kopf; Kopf mit Quelltext an dieser Stelle; Kopf ohne
-  /// Quelltext (Zusammenfassung, Einrückung, gekürzte Parameterliste „(…)“).</summary>
-  TAtlasStickyHit = (None, Source, Covered);
-  {$SCOPEDENUMS OFF}
-
   /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
   TAtlasStickyJump = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
 

@@ -173,6 +173,7 @@ contains
   Atlas.IDE.Editor.Adapters.ElementHiding in 'Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas',
   Atlas.IDE.Editor.Adapters.ProblemFixes in 'Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas',
   Atlas.IDE.Editor.Adapters.Sources in 'Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas',
+  Atlas.IDE.Editor.Adapters.StickyHeader in 'Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas',
   Atlas.IDE.Editor.Structure.Composition in 'Source\Structure\Atlas.IDE.Editor.Structure.Composition.pas',
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer in 'Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas',
   Atlas.IDE.Editor.Composition.Editing in 'Source\IDE\Atlas.IDE.Editor.Composition.Editing.pas',

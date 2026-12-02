@@ -1,15 +1,16 @@
 ﻿unit Atlas.IDE.Editor.Structure.Composition;
 
 // Setzt das Feature Struktur zusammen: Die Rechnung des mitlaufenden Kopfs (Providers) geht ins Hosting
-// (TAtlasIdeStickyScroll); der Kopf meldet sich als IAtlasStickyHeader beim CodeInsight-Manager (#2935), damit
-// Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight fragen. Die Paarfarben und Blocklinien
+// (TAtlasIdeStickyScroll); HeaderSource reicht den Kopf dem Adapter IAtlasStickyHeader des Moduls für den
+// CodeInsight-Manager (#2935), damit Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight
+// fragen. Die Paarfarben und Blocklinien
 // im Editor (#514) startet und stoppt die Feature-Tabelle des Moduls. Nur im Hauptthread.
 
 interface
 
 uses
   ToolsAPI,
-  Atlas.IDE.Base.Foundation.CodeInsight;
+  Atlas.IDE.Editor.Structure.Contract;
 
 type
   /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
@@ -27,8 +28,8 @@ type
     class procedure ThemeChanged; static;
     /// <summary>Sprung für Strg+Klick auf einen Bezeichner im Kopf; nil meldet ab.</summary>
     class procedure SetDefinitionJump(const AJump: TAtlasStructureJump); static;
-    /// <summary>Der Kopf für den CodeInsight-Manager.</summary>
-    class function NewStickyHeader: IAtlasStickyHeader; static;
+    /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls).</summary>
+    class function HeaderSource: TAtlasStickyHeaderSource; static;
     /// <summary>Was der Kopf von AView am Mauspunkt AX, AY in Spalte AColumn (1-basiert) zeigt; bei Source die Stelle
     /// ALine (1-basiert), AIndex (0-basiert).</summary>
     class function SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
@@ -44,42 +45,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.Providers.Plan,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Editor.Structure.Hosting.Pairs;
-
-type
-  /// <summary>Der mitlaufende Kopf als IAtlasStickyHeader, in der Ansicht, in der Code Insight läuft.</summary>
-  TStickyHeaderAdapter = class(TInterfacedObject, IAtlasStickyHeader)
-  public
-    function MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
-    function TakeCtrlClick(const AFileName: string): Boolean;
-  end;
-
-function HitOf(AHit: Atlas.IDE.Editor.Structure.Hosting.StickyScroll.TAtlasStickyHit): TAtlasStickyHit;
-begin
-  case AHit of
-    Atlas.IDE.Editor.Structure.Hosting.StickyScroll.TAtlasStickyHit.Source:
-      Result := TAtlasStickyHit.Source;
-    Atlas.IDE.Editor.Structure.Hosting.StickyScroll.TAtlasStickyHit.Covered:
-      Result := TAtlasStickyHit.Covered;
-  else
-    Result := TAtlasStickyHit.None;
-  end;
-end;
-
-{ TStickyHeaderAdapter }
-
-function TStickyHeaderAdapter.MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
-begin
-  Result := HitOf(TAtlasIdeStickyScroll.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex));
-end;
-
-function TStickyHeaderAdapter.TakeCtrlClick(const AFileName: string): Boolean;
-begin
-  Result := TAtlasIdeStickyScroll.TakeCtrlClick(AFileName);
-end;
 
 { TAtlasStructureComposition }
 
@@ -122,15 +90,24 @@ begin
   TAtlasIdeStickyScroll.SetDefinitionJump(mJump);
 end;
 
-class function TAtlasStructureComposition.NewStickyHeader: IAtlasStickyHeader;
+class function TAtlasStructureComposition.HeaderSource: TAtlasStickyHeaderSource;
 begin
-  Result := TStickyHeaderAdapter.Create;
+  Result.MouseSourceAt :=
+    function(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit
+    begin
+      Result := TAtlasIdeStickyScroll.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex);
+    end;
+  Result.TakeCtrlClick :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TAtlasIdeStickyScroll.TakeCtrlClick(AFileName);
+    end;
 end;
 
 class function TAtlasStructureComposition.SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
   AIndex: Integer): TAtlasStickyHit;
 begin
-  Result := HitOf(TAtlasIdeStickyScroll.SourceAt(AView, AX, AY, AColumn, ALine, AIndex));
+  Result := TAtlasIdeStickyScroll.SourceAt(AView, AX, AY, AColumn, ALine, AIndex);
 end;
 
 class procedure TAtlasStructureComposition.StartPairs;

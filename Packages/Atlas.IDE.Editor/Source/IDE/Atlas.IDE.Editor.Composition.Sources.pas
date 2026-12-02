@@ -44,6 +44,7 @@ uses
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Structure.Composition,
+  Atlas.IDE.Editor.Adapters.StickyHeader,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Toolbar.Composition,
@@ -174,7 +175,7 @@ begin
       end;
     end);
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
-    TAtlasStructureComposition.NewStickyHeader);
+    TAtlasStickyHeaderAdapter.Create(TAtlasStructureComposition.HeaderSource) as IAtlasStickyHeader);
   GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
     TAtlasToolbarComposition.NewCustomizer);
 end;
