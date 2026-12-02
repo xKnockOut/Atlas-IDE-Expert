@@ -28,9 +28,9 @@ uses
   System.SysUtils,
   Atlas.Core.Settings.History,
   Atlas.Core.Settings.QueryMigration,
-  Atlas.Core.Tracker.Queries,
+  Atlas.IDE.Tracker.Issues.Queries,
   Atlas.Core.Settings.Contract,
-  Atlas.Core.Tracker.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Core.Tracker.TestSupport;
 
 { TAtlasSettingsQueryMigrationTests }

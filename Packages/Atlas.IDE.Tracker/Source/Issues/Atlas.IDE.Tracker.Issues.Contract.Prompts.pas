@@ -1,0 +1,32 @@
+﻿unit Atlas.IDE.Tracker.Issues.Contract.Prompts;
+
+// Rückfragen und Zwischenablage für die Steuerung des Trackers (#3093): Die Logik fragt über IAtlasTrackerPrompts,
+// das Fenster (Hosting) zeigt die Abfrage. Ohne Fenster (Tests) antwortet eine stille Fassung mit „Nein“.
+
+interface
+
+type
+  /// <summary>Abfragen an den Benutzer; modal im Hauptthread.</summary>
+  IAtlasTrackerPrompts = interface
+    ['{5544677A-31D3-4ECB-93E7-9C8C7E5347D1}']
+    /// <summary>Frage mit „Ja“ und „Nein“; True bei „Ja“.</summary>
+    function Confirm(const AText: string): Boolean;
+    /// <summary>Hinweis mit „OK“.</summary>
+    procedure Inform(const AText: string);
+    /// <summary>Warnung mit „OK“.</summary>
+    procedure Warn(const AText: string);
+    /// <summary>Einzeiliger Text mit Titel ACaption und Beschriftung APrompt; AValue vorbelegt. False bei Abbruch.
+    /// </summary>
+    function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
+    /// <summary>Benutzer und API-Token für den Build-Server AServer (#763); das Token verdeckt und nie vorbelegt.
+    /// False bei Abbruch; beide leer = Zugang entfernen.</summary>
+    function AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+    /// <summary>Nur ein Token, verdeckt (Issue-Tracker, #765). False bei Abbruch; leer = Zugang entfernen.</summary>
+    function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
+    /// <summary>Text in die Zwischenablage; False, wenn sie gerade belegt ist.</summary>
+    function CopyText(const AText: string): Boolean;
+  end;
+
+implementation
+
+end.

@@ -28,6 +28,8 @@ type
     Sources: TAtlasCompletionSourcesFactory;
     /// <summary>Enter auf einem nicht sichtbaren Mitglied (#2108): dieselbe Auswahl wie Strg+.</summary>
     OfferActions: TAtlasOfferActionsProc;
+    /// <summary>Überladung aus dem Detailpanel für den nächsten Parameter-Hint merken (#425).</summary>
+    PreferOverload: TProc<string, Integer>;
   end;
 
   TAtlasCompletionFeature = class(TInterfacedObject, IAtlasCompletionFeature, IAtlasEditorCompletion,
@@ -96,6 +98,7 @@ begin
       end,
       FParts.Sources);
     FCompletion.OnOfferActions := FParts.OfferActions;
+    FCompletion.OnPreferOverload := FParts.PreferOverload;
     // Nach "Add(|)" den Parameter-Hint öffnen (#430).
     FCompletion.OnOpenSignature :=
       procedure

@@ -6,10 +6,10 @@
 interface
 
 uses
-  Atlas.Core.Ci.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Tracker.Contract,
-  Atlas.Core.Tracker.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
   /// <summary>Transport ohne Inhalte: jede Leseanfrage endet mit Status 404.</summary>

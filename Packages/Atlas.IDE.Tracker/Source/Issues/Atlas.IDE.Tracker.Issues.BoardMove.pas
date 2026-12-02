@@ -1,0 +1,316 @@
+﻿unit Atlas.IDE.Tracker.Issues.BoardMove;
+
+// Verschieben im Fenster „Atlas-Board“ (#1272): Prüfen, ob die Karte in die
+// Spalte darf (ohne Verbindung gesperrt, Workflow von YouTrack nennt die
+// erlaubten Übergänge), Rückfrage (issues.board.confirmMove; „Nicht mehr
+// fragen“ schaltet sie aus), die Karte sofort in der Zielspalte zeigen und im
+// Hintergrund über IAtlasTrackerBoards.MoveCard schreiben. Moving sperrt schon
+// während der Rückfrage Aktualisieren und weiteres Ziehen; danach werden Karte
+// und Spalte über Kennung und Namen im gezeigten Stand wiedergefunden
+// (TAtlasBoardPlan.Relocate). Bei einem Fehler
+// springt sie zurück und die Statuszeile nennt den Grund; nach dem Erfolg lädt
+// das Board neu (der Tracker kann mehr geändert haben).
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Tracker.Issues.BoardLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Board;
+
+type
+  TAtlasIdeBoardMove = class(TInterfacedObject)
+  private
+    type
+      /// <summary>Verschieben im Hintergrund: was der Worker braucht.</summary>
+      TMoveJob = record
+        Target: TAtlasTrackerTarget;
+        Boards: IAtlasTrackerBoards;
+        Transport: IAtlasCiTransport;
+        /// <summary>Stand vor dem Verschieben.</summary>
+        Snapshot: TAtlasBoardSnapshot;
+        Card: TAtlasBoardCard;
+        Column: Integer;
+        ColumnName: string;
+        Comment: string;
+        /// <summary>Wert vor dem Verschieben (zum Zurückspringen).</summary>
+        Old: string;
+      end;
+  private
+    FLoad: TAtlasIdeBoardLoad;
+    FLoadRef: IInterface;
+    FTransport: TAtlasBoardTransportHook;
+    FMessage: TAtlasMessageSink;
+    FWorker: TAtlasBackgroundJobs;
+    FStopped: Boolean;
+    FMoving: Boolean;
+    function Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+    function Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
+    function Relocated(const AFrame: IAtlasBoardView; var AJob: TMoveJob; out ACard: Integer): Boolean;
+    procedure Run(const AJob: TMoveJob);
+    procedure Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
+      const AResult: TAtlasTrackerWriteResult);
+  public
+    /// <summary>ALoad liefert Tracker und Verbindung und lädt nach dem Verschieben neu; AWorker gehört dem
+    /// Board.</summary>
+    constructor Create(ALoad: TAtlasIdeBoardLoad; const AHooks: TAtlasBoardHooks; AWorker: TAtlasBackgroundJobs);
+    /// <summary>Karte ACard nach Spalte AColumn ziehen (Ereignis des Frames).</summary>
+    procedure Move(ACard, AColumn: Integer);
+    /// <summary>Danach wirkungslos (auf den Worker wartet das Board).</summary>
+    procedure Stop;
+    /// <summary>Ein Verschieben läuft noch.</summary>
+    property Moving: Boolean read FMoving;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.BoardPlan,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Board;
+
+{ TAtlasIdeBoardMove }
+
+constructor TAtlasIdeBoardMove.Create(ALoad: TAtlasIdeBoardLoad; const AHooks: TAtlasBoardHooks;
+  AWorker: TAtlasBackgroundJobs);
+begin
+  inherited Create;
+  FLoad := ALoad;
+  FLoadRef := ALoad;
+  FTransport := AHooks.Transport;
+  FMessage := TAtlasMessageSink.Create(AHooks.Message);
+  FWorker := AWorker;
+end;
+
+procedure TAtlasIdeBoardMove.Stop;
+begin
+  if FStopped then
+  begin
+    Exit;
+  end;
+  FStopped := True;
+  FTransport := nil;
+  FMessage.Clear;
+end;
+
+/// <summary>Darf ACard nach AColumn? Ohne Verbindung kein Schreiben (#1272: Ziehen ohne Netz gesperrt); verbietet es
+/// der Workflow des Trackers, nennt die Statuszeile die erlaubten Übergänge.</summary>
+function TAtlasIdeBoardMove.Allowed(const AFrame: IAtlasBoardView; ACard,
+  AColumn: Integer; out AJob: TMoveJob): Boolean;
+var
+  mCard: TAtlasBoardCard;
+  mCheck: TAtlasBoardMoveCheck;
+begin
+  AJob := Default(TMoveJob);
+  AJob.Snapshot := AFrame.Snapshot;
+  mCheck := TAtlasBoardPlan.MoveCheck(FLoad.Online, FLoad.CanWrite, AJob.Snapshot, ACard, AColumn);
+  Result := mCheck = TAtlasBoardMoveCheck.Allowed;
+  case mCheck of
+    TAtlasBoardMoveCheck.Allowed:
+      begin
+        AJob.Card := AJob.Snapshot.Cards[ACard];
+        AJob.Column := AColumn;
+        AJob.ColumnName := AFrame.ColumnCaption(AColumn);
+      end;
+    TAtlasBoardMoveCheck.Locked:
+      AFrame.SetStatus(TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardMoveLocked));
+    TAtlasBoardMoveCheck.Refused:
+      // Gleiche Spalte oder Spalte ohne Wert: ohne Meldung.
+      ;
+    TAtlasBoardMoveCheck.NoTransition:
+      begin
+        // Die Zustandsmaschine von YouTrack lässt diese Spalte nicht zu: gleich sagen, welche gehen.
+        mCard := AJob.Snapshot.Cards[ACard];
+        AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveNoTransition, [mCard.Key, mCard.State]));
+      end;
+    TAtlasBoardMoveCheck.NotAllowed:
+      begin
+        mCard := AJob.Snapshot.Cards[ACard];
+        AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveNotAllowed, [mCard.Key,
+          AFrame.ColumnCaption(AColumn), mCard.State, TAtlasBoardTransitions.Names(mCard)]));
+      end;
+  end;
+end;
+
+/// <summary>Rückfrage (issues.board.confirmMove) mit Kommentar; False = abgebrochen.</summary>
+function ConfirmMove(const AKey, AColumn: string; out AComment: string): Boolean;
+var
+  mDontAsk: Boolean;
+  mNext: TAtlasPluginSettings;
+  mWindow: IAtlasBoardWindow;
+begin
+  AComment := '';
+  Result := True;
+  mWindow := TAtlasTrackerViews.Board;
+  if TAtlasSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
+  begin
+    Result := mWindow.AskMove(AKey, AColumn, AComment, mDontAsk);
+    if Result and mDontAsk then
+    begin
+      mNext := TAtlasSettings.Stored;
+      mNext.IssuesBoardConfirmMove := False;
+      TAtlasSettings.Update(mNext);
+    end;
+  end;
+end;
+
+/// <summary>Board-Zugriff und Transport für das Verschieben; ohne Schreibweg False und Grund in der
+/// Statuszeile.</summary>
+function TAtlasIdeBoardMove.Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  AJob.Target := FLoad.Target;
+  mProvider := FLoad.ProviderOf(AJob.Target);
+  AJob.Boards := TAtlasIdeBoardLoad.BoardsOf(mProvider);
+  AJob.Transport := nil;
+  if (mProvider <> nil) and Assigned(FTransport) then
+  begin
+    AJob.Transport := FTransport(mProvider, AJob.Target);
+  end;
+  Result := (AJob.Boards <> nil) and (AJob.Transport <> nil);
+  if not Result then
+  begin
+    AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveFailed, [AJob.Card.Key,
+      TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured)]));
+  end;
+end;
+
+/// <summary>Karte im Hintergrund verschieben; das Ergebnis geht im Hauptthread an Moved.</summary>
+procedure TAtlasIdeBoardMove.Run(const AJob: TMoveJob);
+var
+  mJob: TMoveJob;
+  mKeep: IInterface;
+  mOwner: TAtlasIdeBoardMove;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mJob := AJob;
+  mKeep := Self;
+  mOwner := Self;
+  mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
+  if not FWorker.Run(
+    procedure
+    begin
+      try
+        mResult := mJob.Boards.MoveCard(TAtlasBoardMove.Create(mJob.Target, mJob.Transport, mJob.Card, mJob.Column,
+          mJob.Comment, TAtlasTrackerBoard.cMoveTimeoutMs), mJob.Snapshot);
+      except
+        on E: Exception do
+        begin
+          mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
+          TAtlasGuard.Log('Atlas-Board: Verschieben mit ' + E.ClassName + ' abgebrochen');
+        end;
+      end;
+      mJob.Transport := nil;
+    end,
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.Moved(mJob.Card, mJob.ColumnName, mJob.Old, mResult);
+      end;
+    end) then
+  begin
+    Moved(mJob.Card, mJob.ColumnName, mJob.Old, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Cancelled, 0, ''));
+  end;
+end;
+
+/// <summary>Nach der Rückfrage: Karte und Spalte im jetzt gezeigten Stand über Kennung und Spaltennamen (kann
+/// inzwischen neu geladen sein) und dort erneut prüfen; fehlt eine, Grund in der Statuszeile.</summary>
+function TAtlasIdeBoardMove.Relocated(const AFrame: IAtlasBoardView; var AJob: TMoveJob; out ACard: Integer): Boolean;
+var
+  mColumn: Integer;
+  mComment: string;
+  mKey: string;
+begin
+  mKey := AJob.Card.Key;
+  mComment := AJob.Comment;
+  Result := TAtlasBoardPlan.Relocate(AFrame.Snapshot, mKey, AJob.Snapshot.Columns[AJob.Column].Name, ACard,
+    mColumn);
+  if not Result then
+  begin
+    AFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveStale, [mKey]));
+    Exit;
+  end;
+  Result := Allowed(AFrame, ACard, mColumn, AJob);
+  AJob.Comment := mComment;
+end;
+
+procedure TAtlasIdeBoardMove.Move(ACard, AColumn: Integer);
+var
+  mFrame: IAtlasBoardView;
+  mJob: TMoveJob;
+  mCard: Integer;
+  mGo: Boolean;
+begin
+  mFrame := TAtlasTrackerViews.BoardView;
+  if FStopped or (mFrame = nil) or FMoving or not Allowed(mFrame, ACard, AColumn, mJob) then
+  begin
+    Exit;
+  end;
+  // Schon während der Rückfrage gesperrt: Aktualisieren ersetzt den Stand nicht, ein zweites Ziehen wartet.
+  FMoving := True;
+  try
+    mGo := ConfirmMove(mJob.Card.Key, mJob.ColumnName, mJob.Comment) and Relocated(mFrame, mJob, mCard) and
+      Prepare(mFrame, mJob);
+  except
+    FMoving := False;
+    raise;
+  end;
+  if not mGo then
+  begin
+    FMoving := False;
+    Exit;
+  end;
+  // Sofort in der Zielspalte; bei einem Fehler springt die Karte zurück.
+  mJob.Old := mFrame.MoveCard(mCard, mJob.Column);
+  mFrame.SetStatus(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoving, [mJob.Card.Key]));
+  Run(mJob);
+end;
+
+/// <summary>Text der Statuszeile, wenn das Verschieben scheiterte.</summary>
+function MoveFailedText(const ACard: TAtlasBoardCard; const AResult: TAtlasTrackerWriteResult): string;
+begin
+  Result := TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveFailed, [ACard.Key,
+    TAtlasWorkflowMessages.WriteError(ACard.Key, AResult)]);
+  // Abgelehnt (400) unter einer Zustandsmaschine: die erlaubten Übergänge dazu.
+  if TAtlasBoardPlan.ShowsTransitions(ACard, AResult) then
+  begin
+    Result := TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoveTransitions, [Result, ACard.State,
+      TAtlasBoardTransitions.Names(ACard)]);
+  end;
+end;
+
+procedure TAtlasIdeBoardMove.Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
+  const AResult: TAtlasTrackerWriteResult);
+var
+  mFrame: IAtlasBoardView;
+begin
+  FMoving := False;
+  mFrame := TAtlasTrackerViews.BoardView;
+  if FStopped or (mFrame = nil) then
+  begin
+    Exit;
+  end;
+  TAtlasGuard.Log('Atlas-Board: verschoben, ' + TAtlasCiBuild.ErrorKey(AResult.Error));
+  if not AResult.Succeeded then
+  begin
+    mFrame.RevertMove(ACard.Key, AOldState);
+    mFrame.SetStatus(MoveFailedText(ACard, AResult));
+    Exit;
+  end;
+  FMessage.Say(TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoved, [ACard.Key, AColumn]));
+  // Der Tracker kann mehr geändert haben (Workflow-Regeln): neu laden.
+  FLoad.Reload;
+end;
+
+end.

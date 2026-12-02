@@ -1,0 +1,569 @@
+﻿unit Atlas.IDE.Bookmarks.Marks.NoteService;
+
+// Persönliche Notizen an Codezeilen (#545), Ablauf ohne VCL und Open Tools API: hält je Projekt ein
+// Notizbuch (TAtlasNoteBook) im Speicher, liest und schreibt es unter
+// %LOCALAPPDATA%\Atlas\Notes\<Schlüssel>.json (TAtlasNotes, nie im Projekt-
+// oder Repository-Ordner) und führt die Befehle aus:
+// - „Notiz an dieser Zeile…“: Dialog für die Zeile, die zuletzt per Rechtsklick
+//   in der Rinne gewählt wurde (TAtlasMarksBase.TakeLine: höchstens eine
+//   Minute alt, gleiche Datei), sonst für die Cursorzeile. Gibt es dort schon eine Notiz, wird sie
+//   bearbeitet.
+// - „Notiz an dieser Zeile löschen“ mit Rückfrage.
+// - „Notizen des Projekts“: verankert alle Notizen gegen den aktuellen Text
+//   (offener Puffer, sonst Platte; fehlende Datei = verwaist), speichert und
+//   zeigt die Liste im Ergebnisfenster (#400, IAtlasResultsItems von Base).
+//   Bearbeiten und Löschen dort gehen an EditNote und DeleteNote.
+// Das Projekt einer Datei ist das Projekt der Projektgruppe, das sie enthält,
+// sonst das aktive Projekt. Meldungen nur als Zeile in der Meldungsansicht.
+// Dienste von Base und der IDE setzt Start, Release nimmt sie zurück. Nur im
+// Hauptthread verwenden.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.NoteStore;
+
+type
+  TAtlasIdeNotes = class
+  private class var
+    FBooks: TDictionary<string, TAtlasNoteBook>;
+    /// <summary>Datei (klein) → Projekt; gefüllt von Track und den Befehlen.</summary>
+    FProjectOf: TDictionary<string, string>;
+    FFolder: string;
+    FBase: TAtlasMarksBase;
+    FIde: IAtlasMarksIde;
+    FResults: IAtlasResultsItems;
+    /// <summary>Projekt der zuletzt gezeigten Liste.</summary>
+    FListProject: string;
+  private
+    class function Key(const APath: string): string; static;
+    class procedure Say(const AText: string); static;
+    class function NowUtc: TDateTime; static;
+    class function ResolveProject(const AFileName: string): string; static;
+    class function Book(const AProject: string): TAtlasNoteBook; static;
+    class procedure Put(const ABook: TAtlasNoteBook); static;
+    class function Store(const ABook: TAtlasNoteBook): Boolean; static;
+    /// <summary>Datei und Zeile (0-basiert) für die Befehle; False mit Meldung.</summary>
+    class function Target(out AFileName: string; out ALine: Integer): Boolean; static;
+    class function CurrentLines(const AFileName: string): TArray<string>; static;
+    class function Confirm(const ANote: TAtlasNote): Boolean; static;
+    /// <summary>Notizdialog für ANote bzw. eine neue Notiz an ALine (0-basiert) von AFileName.</summary>
+    class function Ask(const AFileName: string; ALine: Integer; var AText: string;
+      AExisting: Boolean): TAtlasNoteChoice; static;
+    class function ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList; static;
+    class procedure RefreshList(const ASelectId: string); static;
+    class procedure Invalidate; static;
+  public
+    /// <summary>ABase: Dienste von Base (Meldungen, Text, Rinne); AIde: Dialoge; AResults: Ergebnisfenster.</summary>
+    class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde;
+      const AResults: IAtlasResultsItems); static;
+    class procedure Release; static;
+    /// <summary>Ordner der Notizbücher; Vorgabe TAtlasNotes.DefaultFolder.</summary>
+    class property Folder: string read FFolder write FFolder;
+    /// <summary>Oberer Editor zeigt AFileName mit AText: Projekt merken und dessen Notizen der Datei neu
+    /// verankern (gespeichert, wenn sich etwas ändert). True, wenn sich Notizen bewegt haben.</summary>
+    class function Track(const AFileName, AText: string): Boolean; static;
+    /// <summary>Hat AFileName Notizen (aus dem Speicher, ohne IDE-Aufrufe; erst nach Track bekannt)?</summary>
+    class function HasNotes(const AFileName: string): Boolean; static;
+    /// <summary>Nicht verwaiste Notizen an ALine (0-basiert); ohne IDE-Aufrufe, zum Zeichnen.</summary>
+    class function NotesAt(const AFileName: string; ALine: Integer): TArray<TAtlasNoteView>; static;
+    /// <summary>Zeichnet die Rinne eine Notiz an ALine? Nur, wenn die Zeile im Editor (ALineText, falls
+    /// AHasText) noch zum Anker passt; nach dem Tippen folgt die Verankerung.</summary>
+    class function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
+      AHasText: Boolean): Boolean; static;
+    /// <summary>Notiz an der Zeile anlegen oder bearbeiten (Dialog).</summary>
+    class procedure AddOrEdit; static;
+    /// <summary>Notiz an der Zeile löschen (mit Rückfrage).</summary>
+    class procedure DeleteAtLine; static;
+    /// <summary>Liste aller Notizen des Projekts im Ergebnisfenster.</summary>
+    class procedure ShowList; static;
+    /// <summary>Notiz der Liste bearbeiten bzw. löschen.</summary>
+    class procedure EditNote(const AId: string); static;
+    class procedure DeleteNote(const AId: string); static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Bookmarks.Marks.Texts,
+  System.DateUtils,
+  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.IDE.Bookmarks.Marks.NoteList,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Files.Service,
+  Atlas.ToolsApi.Editor.Refresh,
+  Atlas.Plugin.Calls.Optional;
+
+{ TAtlasIdeNotes }
+
+class function TAtlasIdeNotes.Key(const APath: string): string;
+begin
+  Result := LowerCase(Trim(APath)).Replace('/', '\');
+end;
+
+class procedure TAtlasIdeNotes.Say(const AText: string);
+begin
+  TAtlasCalls.Send(FBase.Message, AText);
+end;
+
+class function TAtlasIdeNotes.NowUtc: TDateTime;
+begin
+  Result := TTimeZone.Local.ToUniversalTime(Now);
+end;
+
+class function TAtlasIdeNotes.ResolveProject(const AFileName: string): string;
+begin
+  Result := TAtlasIdeFiles.ProjectOfFile(AFileName);
+  if Result = '' then
+  begin
+    Result := TAtlasIdeFiles.ActiveProjectFile;
+  end;
+  if (Result <> '') and (FProjectOf <> nil) then
+  begin
+    FProjectOf.AddOrSetValue(Key(AFileName), Result);
+  end;
+end;
+
+class function TAtlasIdeNotes.Book(const AProject: string): TAtlasNoteBook;
+begin
+  if (FBooks <> nil) and FBooks.TryGetValue(Key(AProject), Result) then
+  begin
+    Exit;
+  end;
+  // Ohne Datei oder bei ungültigem Inhalt: leeres Buch zu diesem Projekt.
+  TAtlasNotes.Load(FFolder, AProject, Result);
+  if FBooks <> nil then
+  begin
+    FBooks.AddOrSetValue(Key(AProject), Result);
+  end;
+end;
+
+class procedure TAtlasIdeNotes.Put(const ABook: TAtlasNoteBook);
+begin
+  if FBooks <> nil then
+  begin
+    FBooks.AddOrSetValue(Key(ABook.Project), ABook);
+  end;
+end;
+
+class function TAtlasIdeNotes.Store(const ABook: TAtlasNoteBook): Boolean;
+begin
+  Put(ABook);
+  Result := (FFolder <> '') and TAtlasNotes.Save(FFolder, ABook);
+  if not Result then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesSaveFailed));
+  end;
+end;
+
+class function TAtlasIdeNotes.Target(out AFileName: string; out ALine: Integer): Boolean;
+var
+  mCursor: Integer;
+begin
+  AFileName := '';
+  ALine := -1;
+  Result := False;
+  if FBooks = nil then
+  begin
+    Exit;
+  end;
+  if not TAtlasSettings.Current.Notes then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesDisabled));
+    Exit;
+  end;
+  // Auch aus Palette und Menü, wenn der Fokus nicht im Editor liegt.
+  if (FIde = nil) or not FIde.ActiveFile(AFileName, mCursor) or (AFileName = '') then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNoEditor));
+    Exit;
+  end;
+  // Rechtsklick in die Rinne (#545) gilt vor dem Cursor, solange er frisch ist und zur Datei passt.
+  if not Assigned(FBase.TakeLine) or not FBase.TakeLine(AFileName, ALine) then
+  begin
+    ALine := mCursor;
+  end;
+  Result := ALine >= 0;
+end;
+
+class function TAtlasIdeNotes.CurrentLines(const AFileName: string): TArray<string>;
+begin
+  Result := nil;
+  if Assigned(FBase.CurrentText) then
+  begin
+    Result := TAtlasLineAnchors.Lines(FBase.CurrentText(AFileName));
+  end;
+end;
+
+class function TAtlasIdeNotes.Confirm(const ANote: TAtlasNote): Boolean;
+begin
+  Result := (FIde <> nil) and FIde.Confirm(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.NotesDeleteConfirm, [ANote.Title]));
+end;
+
+class function TAtlasIdeNotes.Ask(const AFileName: string; ALine: Integer; var AText: string;
+  AExisting: Boolean): TAtlasNoteChoice;
+begin
+  Result := TAtlasNoteChoice.Cancel;
+  if FIde <> nil then
+  begin
+    Result := FIde.AskNote(AFileName, ALine, AText, AExisting);
+  end;
+end;
+
+class function TAtlasIdeNotes.ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList;
+begin
+  Result := TAtlasNotesList.Build(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.NotesListTitle,
+    [ExtractFileName(ABook.Project), ABook.Count, ABook.OrphanCount]), ABook.Groups, ASelectId,
+    procedure(const ANoteId: string)
+    begin
+      TAtlasIdeNotes.EditNote(ANoteId);
+    end,
+    procedure(const ANoteId: string)
+    begin
+      TAtlasIdeNotes.DeleteNote(ANoteId);
+    end);
+end;
+
+class procedure TAtlasIdeNotes.RefreshList(const ASelectId: string);
+begin
+  // Nur, wenn das Fenster gerade die Notizen zeigt; sonst bleibt seine Liste.
+  if (FResults = nil) or (FListProject = '') then
+  begin
+    Exit;
+  end;
+  FResults.RefreshItems(ListOf(Book(FListProject), ASelectId));
+end;
+
+class procedure TAtlasIdeNotes.Invalidate;
+begin
+  TAtlasIdeEditorRefresh.RepaintTop;
+end;
+
+class procedure TAtlasIdeNotes.Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde;
+  const AResults: IAtlasResultsItems);
+begin
+  FBase := ABase;
+  FIde := AIde;
+  FResults := AResults;
+  if FFolder = '' then
+  begin
+    FFolder := TAtlasNotes.DefaultFolder;
+  end;
+  if FBooks = nil then
+  begin
+    FBooks := TDictionary<string, TAtlasNoteBook>.Create;
+  end;
+  if FProjectOf = nil then
+  begin
+    FProjectOf := TDictionary<string, string>.Create;
+  end;
+end;
+
+class procedure TAtlasIdeNotes.Release;
+begin
+  // Die Liste im Ergebnisfenster darf das Modul danach nicht mehr erreichen (Regel 3).
+  if FResults <> nil then
+  begin
+    FResults.ReleaseItems(TAtlasNotesList.cOwner);
+  end;
+  FBase := Default(TAtlasMarksBase);
+  FIde := nil;
+  FResults := nil;
+  FreeAndNil(FBooks);
+  FreeAndNil(FProjectOf);
+  FListProject := '';
+end;
+
+class function TAtlasIdeNotes.Track(const AFileName, AText: string): Boolean;
+var
+  mProject: string;
+  mCurrent: TAtlasNoteBook;
+begin
+  Result := False;
+  if (FBooks = nil) or (AFileName = '') then
+  begin
+    Exit;
+  end;
+  mProject := ResolveProject(AFileName);
+  if mProject = '' then
+  begin
+    Exit;
+  end;
+  mCurrent := Book(mProject);
+  if Length(mCurrent.ForFile(AFileName)) = 0 then
+  begin
+    Exit;
+  end;
+  Result := mCurrent.Relocate(AFileName, TAtlasLineAnchors.Lines(AText));
+  if Result then
+  begin
+    Store(mCurrent);
+  end;
+end;
+
+class function TAtlasIdeNotes.HasNotes(const AFileName: string): Boolean;
+var
+  mProject: string;
+  mCurrent: TAtlasNoteBook;
+begin
+  Result := (FProjectOf <> nil) and FProjectOf.TryGetValue(Key(AFileName), mProject) and
+    FBooks.TryGetValue(Key(mProject), mCurrent) and (Length(mCurrent.ForFile(AFileName)) > 0);
+end;
+
+class function TAtlasIdeNotes.NotesAt(const AFileName: string; ALine: Integer): TArray<TAtlasNoteView>;
+var
+  mProject: string;
+  mCurrent: TAtlasNoteBook;
+  mNote: TAtlasNote;
+begin
+  Result := nil;
+  if (FProjectOf <> nil) and FProjectOf.TryGetValue(Key(AFileName), mProject) and
+    FBooks.TryGetValue(Key(mProject), mCurrent) then
+  begin
+    for mNote in mCurrent.AtLine(AFileName, ALine) do
+    begin
+      Result := Result + [mNote.View];
+    end;
+  end;
+end;
+
+class function TAtlasIdeNotes.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
+  AHasText: Boolean): Boolean;
+var
+  mNotes: TArray<TAtlasNoteView>;
+begin
+  mNotes := NotesAt(AFileName, ALine);
+  Result := (Length(mNotes) > 0) and
+    (not AHasText or (TAtlasLineAnchors.Normalize(ALineText) = mNotes[0].AnchorText));
+end;
+
+class procedure TAtlasIdeNotes.AddOrEdit;
+var
+  mFileName, mProject, mText: string;
+  mLine, mIndex: Integer;
+  mLines: TArray<string>;
+  mCurrent: TAtlasNoteBook;
+  mChoice: TAtlasNoteChoice;
+begin
+  if not Target(mFileName, mLine) then
+  begin
+    Exit;
+  end;
+  mProject := ResolveProject(mFileName);
+  if mProject = '' then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNoProject));
+    Exit;
+  end;
+  mLines := CurrentLines(mFileName);
+  mCurrent := Book(mProject);
+  // Erst neu verankern, damit die Notiz an dieser Zeile gefunden wird.
+  mCurrent.Relocate(mFileName, mLines);
+  mIndex := mCurrent.IndexAt(mFileName, mLine);
+  mText := '';
+  if mIndex >= 0 then
+  begin
+    mText := mCurrent.Notes[mIndex].Text;
+  end;
+  mChoice := Ask(mFileName, mLine, mText, mIndex >= 0);
+  case mChoice of
+    TAtlasNoteChoice.Save:
+      if mIndex >= 0 then
+      begin
+        mCurrent.SetText(mCurrent.Notes[mIndex].Id, mText, NowUtc);
+      end
+      else
+      begin
+        mCurrent.Add(mFileName, mLines, mLine, mText, NowUtc);
+      end;
+    TAtlasNoteChoice.Delete:
+      if mIndex >= 0 then
+      begin
+        mCurrent.Remove(mCurrent.Notes[mIndex].Id);
+      end;
+  else
+    // Abbrechen: nur die neue Verankerung behalten.
+    Put(mCurrent);
+    Exit;
+  end;
+  Store(mCurrent);
+  Invalidate;
+  RefreshList('');
+end;
+
+// Projekt der Liste: das der Datei im Editor, sonst das aktive. Auch aus Palette und Menü, wenn der Fokus nicht
+// im Editor liegt.
+function ListProject: string;
+var
+  mFileName: string;
+  mLine: Integer;
+begin
+  Result := '';
+  if (TAtlasIdeNotes.FIde <> nil) and TAtlasIdeNotes.FIde.ActiveFile(mFileName, mLine) and (mFileName <> '') then
+  begin
+    Result := TAtlasIdeNotes.ResolveProject(mFileName);
+  end;
+  if Result = '' then
+  begin
+    Result := TAtlasIdeFiles.ActiveProjectFile;
+  end;
+end;
+
+// Notizen aller Dateien des Notizbuchs an den aktuellen Text anpassen; True, wenn sich etwas geändert hat.
+function RelocateBook(var ABook: TAtlasNoteBook; const AProject: string): Boolean;
+var
+  mFileName, mText: string;
+begin
+  Result := False;
+  for mFileName in ABook.Files do
+  begin
+    mText := '';
+    if Assigned(TAtlasIdeNotes.FBase.CurrentText) then
+    begin
+      mText := TAtlasIdeNotes.FBase.CurrentText(mFileName);
+    end;
+    // Leer heißt: Datei fehlt (oder ist leer); ihre Notizen sind dann nicht zuordenbar.
+    if mText = '' then
+    begin
+      Result := ABook.OrphanFile(mFileName) or Result;
+    end
+    else
+    begin
+      Result := ABook.Relocate(mFileName, TAtlasLineAnchors.Lines(mText)) or Result;
+    end;
+    if TAtlasIdeNotes.FProjectOf <> nil then
+    begin
+      TAtlasIdeNotes.FProjectOf.AddOrSetValue(TAtlasIdeNotes.Key(mFileName), AProject);
+    end;
+  end;
+end;
+
+class procedure TAtlasIdeNotes.DeleteAtLine;
+var
+  mFileName, mProject: string;
+  mLine, mIndex: Integer;
+  mCurrent: TAtlasNoteBook;
+begin
+  if not Target(mFileName, mLine) then
+  begin
+    Exit;
+  end;
+  mProject := ResolveProject(mFileName);
+  if mProject = '' then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNoProject));
+    Exit;
+  end;
+  mCurrent := Book(mProject);
+  mCurrent.Relocate(mFileName, CurrentLines(mFileName));
+  Put(mCurrent);
+  mIndex := mCurrent.IndexAt(mFileName, mLine);
+  if mIndex < 0 then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNone));
+    Exit;
+  end;
+  if not Confirm(mCurrent.Notes[mIndex]) then
+  begin
+    Exit;
+  end;
+  mCurrent.Remove(mCurrent.Notes[mIndex].Id);
+  Store(mCurrent);
+  Invalidate;
+  RefreshList('');
+end;
+
+class procedure TAtlasIdeNotes.ShowList;
+var
+  mProject: string;
+  mCurrent: TAtlasNoteBook;
+begin
+  if FBooks = nil then
+  begin
+    Exit;
+  end;
+  if not TAtlasSettings.Current.Notes then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesDisabled));
+    Exit;
+  end;
+  mProject := ListProject;
+  if mProject = '' then
+  begin
+    Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNoProject));
+    Exit;
+  end;
+  mCurrent := Book(mProject);
+  if RelocateBook(mCurrent, mProject) then
+  begin
+    Store(mCurrent);
+  end
+  else
+  begin
+    Put(mCurrent);
+  end;
+  FListProject := mProject;
+  if FResults <> nil then
+  begin
+    FResults.ShowItems(ListOf(mCurrent, ''));
+  end;
+end;
+
+class procedure TAtlasIdeNotes.EditNote(const AId: string);
+var
+  mCurrent: TAtlasNoteBook;
+  mIndex: Integer;
+  mText: string;
+  mNote: TAtlasNote;
+begin
+  if (FBooks = nil) or (FListProject = '') then
+  begin
+    Exit;
+  end;
+  mCurrent := Book(FListProject);
+  mIndex := mCurrent.IndexOf(AId);
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  mNote := mCurrent.Notes[mIndex];
+  mText := mNote.Text;
+  case Ask(mNote.FileName, mNote.Line, mText, True) of
+    TAtlasNoteChoice.Save:
+      mCurrent.SetText(AId, mText, NowUtc);
+    TAtlasNoteChoice.Delete:
+      mCurrent.Remove(AId);
+  else
+    Exit;
+  end;
+  Store(mCurrent);
+  Invalidate;
+  RefreshList(AId);
+end;
+
+class procedure TAtlasIdeNotes.DeleteNote(const AId: string);
+var
+  mCurrent: TAtlasNoteBook;
+  mIndex: Integer;
+begin
+  if (FBooks = nil) or (FListProject = '') then
+  begin
+    Exit;
+  end;
+  mCurrent := Book(FListProject);
+  mIndex := mCurrent.IndexOf(AId);
+  if (mIndex < 0) or not Confirm(mCurrent.Notes[mIndex]) then
+  begin
+    Exit;
+  end;
+  mCurrent.Remove(AId);
+  Store(mCurrent);
+  Invalidate;
+  RefreshList('');
+end;
+
+end.

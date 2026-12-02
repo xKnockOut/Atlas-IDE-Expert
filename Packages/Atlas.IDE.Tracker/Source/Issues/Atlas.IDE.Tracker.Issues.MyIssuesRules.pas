@@ -1,0 +1,53 @@
+﻿unit Atlas.IDE.Tracker.Issues.MyIssuesRules;
+
+// Regeln der Ansicht „Meine Issues“ (#765, #3093): „Prüfen …“ statt „Beginnen“
+// (#2126), Felder einer Zeile und Branch für „Beginnen“. Die Ansicht in
+// Hosting sieht sie nur über IAtlasMyIssuesRules (Contract.MyIssuesView);
+// gerechnet wird hier mit TAtlasTrackerReview und TAtlasMyIssues.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
+
+type
+  TAtlasMyIssuesRules = class(TInterfacedObject, IAtlasMyIssuesRules)
+  public
+    function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Review;
+
+{ TAtlasMyIssuesRules }
+
+function TAtlasMyIssuesRules.Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+begin
+  Result := TAtlasTrackerReview.Reviews(AView, AIssue);
+end;
+
+function TAtlasMyIssuesRules.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+begin
+  Result := TAtlasMyIssues.Fields(AIssue);
+end;
+
+function TAtlasMyIssuesRules.StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+var
+  mPlan: TAtlasIssueStartPlan;
+begin
+  Result := '';
+  mPlan := TAtlasMyIssues.PlanStart(AView.VcsKind, AView.Options, AIssue);
+  if (mPlan.Mode = TAtlasIssueStart.Branch) and mPlan.Valid then
+  begin
+    Result := mPlan.Branch;
+  end;
+end;
+
+end.

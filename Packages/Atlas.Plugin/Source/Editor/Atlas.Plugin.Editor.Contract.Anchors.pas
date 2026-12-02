@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Editor.Contract.Anchors;
 
 // Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
-// (#3093): Atlas.Plugin.Editor.LineAnchor (Suchen) und Atlas.Core.EditorServices.MethodAnchor (Erfassen) führen
+// (#3093): Atlas.Plugin.Editor.LineAnchor (Suchen) und Atlas.Plugin.Editor.MethodAnchor (Erfassen) führen
 // die Typen als Alias weiter.
 
 interface
