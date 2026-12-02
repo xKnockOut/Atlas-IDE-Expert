@@ -52,8 +52,7 @@
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"],
+        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.Welcome"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
@@ -71,9 +70,7 @@
         "Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*",
-        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Composition"
+        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner"
       ]
     },
     "architecture-contract-content": {
@@ -93,8 +90,7 @@
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.VersionControl",
-        "Atlas.IDE.Welcome"],
+        "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.Welcome"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": ["Atlas.Common.Dfm.Contract.TDfm*"]
