@@ -282,7 +282,7 @@ var
   mFound: TArray<TRuleFinding>;
 begin
   // cRand = 2 * TDialogBasis.cAbstand in der Deklaration eines Nachfahren: dcc übersetzt das (Delphi 13,
-  // Atlas.UI.Designer.PropertyDialog); in einer Routine außerhalb der Klasse bleibt es E2362.
+  // Atlas.IDE.Designer.Forms.Hosting.PropertyDialog); in einer Routine außerhalb der Klasse bleibt es E2362.
   mIndex := BasisIndex;
   mIndex.AddUnit(TIndexExtractor.ExtractText('unit Dialog;'#10'interface'#10'type'#10'  TDialogBasis = class'#10 +
     '  protected const'#10'    cAbstand = 10;'#10'  end;'#10'implementation'#10'end.', 'C:\Projekt\Dialog.pas', nil));

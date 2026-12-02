@@ -85,7 +85,6 @@
         "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
-        "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
       ],
@@ -188,7 +187,6 @@
         "Atlas.IDE.Bookmarks",
         "Atlas.IDE.Build",
         "Atlas.IDE.Debugger",
-        "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
         "Atlas.IDE.Tracker"
       ],

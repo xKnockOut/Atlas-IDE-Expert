@@ -18,8 +18,8 @@ uses
   System.Classes,
   System.TypInfo,
   System.Generics.Collections,
-  Atlas.Core.Designer.Contract,
-  Atlas.Core.Designer.Surface;
+  Atlas.IDE.Designer.Forms.Contract,
+  Atlas.IDE.Designer.Forms.Surface;
 
 type
   /// <summary>Gewollter Fehler der Fälschung (FailModified).</summary>

@@ -1,0 +1,48 @@
+﻿unit Atlas.IDE.Designer.Forms.Contract.ToolLogic;
+
+// Logik des Features Forms für das Hosting, Gruppe Tool (Werkzeuge der Leiste; #3093): je Bereich die Schnittstelle
+// aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.ToolLogic), die Shell reicht ihn beim Anmelden an
+// TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) und nimmt ihn beim Abmelden zurück.
+
+interface
+
+uses
+  Atlas.IDE.Designer.Forms.Contract.DuplicateRow,
+  Atlas.IDE.Designer.Forms.Contract.IconAlpha,
+  Atlas.IDE.Designer.Forms.Contract.InlineCaption,
+  Atlas.IDE.Designer.Forms.Contract.LabelPairs,
+  Atlas.IDE.Designer.Forms.Contract.Layers,
+  Atlas.IDE.Designer.Forms.Contract.Magnifier,
+  Atlas.IDE.Designer.Forms.Contract.Measure,
+  Atlas.IDE.Designer.Forms.Contract.NearAlign,
+  Atlas.IDE.Designer.Forms.Contract.PropertyPainter,
+  Atlas.IDE.Designer.Forms.Contract.SelectionBar,
+  Atlas.IDE.Designer.Forms.Contract.TabOrder,
+  Atlas.IDE.Designer.Forms.Contract.Wrap;
+
+type
+  TAtlasDesignerToolLogic = record
+    BarItems: IAtlasBarItems;
+    SelectionBar: IAtlasSelectionBar;
+    CaptionLayout: IAtlasCaptionLayout;
+    InlineCaption: IAtlasInlineCaption;
+    ContainerWrap: IAtlasContainerWrap;
+    WrapOrder: IAtlasWrapOrder;
+    DuplicateRow: IAtlasDuplicateRow;
+    LabelPairs: IAtlasLabelPairs;
+    NearAlign: IAtlasNearAlign;
+    NearExceptionStores: IAtlasNearExceptionStores;
+    Magnifier: IAtlasMagnifier;
+    Measure: IAtlasMeasure;
+    Layers: IAtlasLayers;
+    TabMarks: IAtlasTabMarks;
+    TabOrder: IAtlasTabOrder;
+    TabClickStates: IAtlasTabClickStates;
+    IconAlpha: IAtlasIconAlpha;
+    PropertyPainter: IAtlasPropertyPainter;
+    PaintMemories: IAtlasPaintMemories;
+  end;
+
+implementation
+
+end.
