@@ -48,27 +48,36 @@ uses
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.Plugin.Editor.LineMove,
-  Atlas.IDE.Editor.LineMove,
-  Atlas.IDE.Editor.StatementCompletion,
-  Atlas.IDE.Editor.MultiCursor,
-  Atlas.IDE.Editor.BlockComment,
-  Atlas.Core.Editor.NewLine,
-  Atlas.IDE.Editor.NewLine,
-  Atlas.IDE.Editor.Unwrap,
-  Atlas.IDE.Editor.ExpressionType;
+  Atlas.IDE.Editor.LineMove.Contract,
+  Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 function Text(AId: TAtlasTextId): string;
 begin
   Result := TAtlasStrings.Text(AId);
 end;
 
+// Die Tasten lesen die Befehle der Features erst beim Drücken aus TAtlasEditorFeatureActions: Rebind kann vor dem
+// Start der Features laufen, und ein gestopptes Feature lässt seine Taste leer.
+
 /// <summary>Zeilen verschieben bzw. duplizieren (#634).</summary>
 function LineMove(AKind: TAtlasLineMoveKind): TProc;
 begin
   Result :=
     procedure
+    var
+      mActions: TAtlasLineMoveActions;
     begin
-      TAtlasIdeLineMove.Run(AKind);
+      mActions := TAtlasEditorFeatureActions.LineMove;
+      case AKind of
+        TAtlasLineMoveKind.MoveUp:
+          TAtlasEditorFeatureActions.Run(mActions.MoveUp);
+        TAtlasLineMoveKind.MoveDown:
+          TAtlasEditorFeatureActions.Run(mActions.MoveDown);
+        TAtlasLineMoveKind.DuplicateUp:
+          TAtlasEditorFeatureActions.Run(mActions.DuplicateUp);
+        TAtlasLineMoveKind.DuplicateDown:
+          TAtlasEditorFeatureActions.Run(mActions.DuplicateDown);
+      end;
     end;
 end;
 
@@ -78,7 +87,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasIdeNewLine.Run(ADirection);
+      TAtlasEditorFeatureActions.Typing.RunNewLine(ADirection);
     end;
 end;
 
@@ -88,8 +97,44 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := TAtlasIdeMultiCursor.TryVertical(AUp);
+      Result := TAtlasEditorFeatureActions.MultiCursor.RunVertical(AUp);
     end;
+end;
+
+/// <summary>Nächste Fundstelle als weitere Einfügemarke (#589); False gibt die Taste an die IDE.</summary>
+function MultiCursorNext: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
+end;
+
+/// <summary>Einfügemarken an den Zeilenenden der Markierung (#589); False gibt die Taste an die IDE.</summary>
+function MultiCursorLineEnds: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryLineEnds);
+end;
+
+/// <summary>Blockkommentar umschalten (#703).</summary>
+procedure RunBlockComment;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ToggleBlockComment);
+end;
+
+/// <summary>Anweisung vervollständigen (#697).</summary>
+procedure RunCompleteStatement;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
+end;
+
+/// <summary>Umschließung entfernen (#657).</summary>
+procedure RunUnwrap;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Unwrap.Command);
+end;
+
+/// <summary>Typ des markierten Ausdrucks (#689).</summary>
+procedure RunExpressionType;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Command);
 end;
 
 /// <summary>Austrittspunkte (#698), sonst Markierung suchen; False gibt die Taste an „Erneut suchen“ der IDE.
@@ -199,7 +244,7 @@ begin
   if ASettings.ToggleBlockComment then
   begin
     AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ToggleBlockCommentKey,
-      Text(TAtlasTextId.ToggleBlockCommentCommand), TAtlasIdeBlockComment.Run);
+      Text(TAtlasTextId.ToggleBlockCommentCommand), RunBlockComment);
   end;
   // Neue Zeile ober- oder unterhalb (#700): aus = die Tasten gehören der IDE.
   if ASettings.NewLineAround then
@@ -212,7 +257,7 @@ begin
   // Umschließung entfernen (#657): aus = das Kürzel gehört der IDE.
   if ASettings.Unwrap then
   begin
-    AKeys.AddKey(TAtlasFeature.Unwrap, ASettings.UnwrapKey, Text(TAtlasTextId.UnwrapCommand), TAtlasIdeUnwrap.Run);
+    AKeys.AddKey(TAtlasFeature.Unwrap, ASettings.UnwrapKey, Text(TAtlasTextId.UnwrapCommand), RunUnwrap);
   end;
 end;
 
@@ -229,7 +274,7 @@ begin
   if ASettings.ExpressionType then
   begin
     AKeys.AddPriorityKey(TAtlasFeature.ExpressionType, ASettings.ExpressionTypeKey,
-      Text(TAtlasTextId.ExpressionTypeCommand), TAtlasIdeExpressionType.Run, True);
+      Text(TAtlasTextId.ExpressionTypeCommand), RunExpressionType, True);
   end;
   // Sicher löschen (#716): aus = das Kürzel gehört der IDE.
   if ASettings.SafeDelete then
@@ -258,7 +303,7 @@ begin
   if ASettings.CompleteStatement then
   begin
     AKeys.AddPriorityKey(TAtlasFeature.EditorCommands, ASettings.CompleteStatementKey,
-      Text(TAtlasTextId.CompleteStatementCommand), TAtlasIdeStatementCompletion.Run, True);
+      Text(TAtlasTextId.CompleteStatementCommand), RunCompleteStatement, True);
   end;
 end;
 
@@ -270,9 +315,9 @@ begin
   if ASettings.MultiCursor then
   begin
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorNextKey,
-      Text(TAtlasTextId.MultiCursorNextCommand), TAtlasIdeMultiCursor.TryNext, False);
+      Text(TAtlasTextId.MultiCursorNextCommand), MultiCursorNext, False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorLineEndsKey,
-      Text(TAtlasTextId.MultiCursorLineEndsCommand), TAtlasIdeMultiCursor.TryLineEnds, False);
+      Text(TAtlasTextId.MultiCursorLineEndsCommand), MultiCursorLineEnds, False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorAboveKey,
       Text(TAtlasTextId.MultiCursorAboveCommand), Vertical(True), False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,

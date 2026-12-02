@@ -2,7 +2,7 @@
 
 // Zuordnung „Gilt für“ (#1261, #1286): welche Zeile einer persönlichen Liste
 // für ein Delphi-Projekt oder einen Ordner gilt. Gemeinsame Auflösung für die
-// Tracker-Zuordnung (issues.projects, Atlas.Core.Tracker.Projects) und die
+// Tracker-Zuordnung (issues.projects, Atlas.IDE.Tracker.Issues.Projects) und die
 // Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl); die
 // Nutzlast einer Zeile (Verbindung, Art, Hauptbranch) kennt diese Unit nicht.
 // Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie zählen darf;

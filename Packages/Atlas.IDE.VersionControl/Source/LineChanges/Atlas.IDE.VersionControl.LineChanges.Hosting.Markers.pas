@@ -26,7 +26,7 @@
 //   Blockende-Beschriftungen und Fehlertext (TAtlasLineTail).
 // - Beide Elemente lassen sich je Datei in .atlas ausblenden (#628).
 // - Issues in der Zeilenhistorie (#1275) kommen über TAtlasBlameHooks aus der
-//   Komposition (Atlas.IDE.Tracker.BlameLinks; der Editor kennt den Tracker
+//   Komposition (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks; der Editor kennt den Tracker
 //   nicht): Messages lädt im Hintergrund nach jedem blame die ganzen
 //   Nachrichten, Suffix hängt die Kennungen an die Randanzeige, Describe und
 //   Link ergänzen den Hover. BlameAt sagt, welcher Commit unter der Maus

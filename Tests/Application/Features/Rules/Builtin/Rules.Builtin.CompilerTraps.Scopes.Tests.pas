@@ -13,7 +13,7 @@ type
   [TestFixture]
   TCompilerTrapsScopesTests = class
   public
-    /// <summary>Fall aus Atlas.IDE.Tracker.WorkingCopies: cHeadCacheMs aus TWorkingCopies in TWorkingHeads.</summary>
+    /// <summary>Fall aus Atlas.IDE.Tracker.Issues.WorkingCopies: cHeadCacheMs aus TWorkingCopies in TWorkingHeads.</summary>
     [Test]
     procedure ForeignClassConstant;
     /// <summary>cRows = 2 * cGap in der Deklaration der abgeleiteten Klasse.</summary>
@@ -24,12 +24,12 @@ type
     /// <summary>Unbekannter Vorfahr: still, wenn der Index den Namen anderswo kennt.</summary>
     [Test]
     procedure UnknownAncestorWithIndex;
-    /// <summary>Fall aus Atlas.IDE.Tracker.Reopened: (Continue, Dismiss, Reason).</summary>
+    /// <summary>Fall aus Atlas.IDE.Tracker.Issues.IdeReopened: (Continue, Dismiss, Reason).</summary>
     [Test]
     procedure EnumHidesKeyword;
     [Test]
     procedure EnumWithScopedEnumsIsSilent;
-    /// <summary>Fall aus Atlas.IDE.Tracker.Reopened: Peek: reference to function(…): Boolean im Record.</summary>
+    /// <summary>Fall aus Atlas.IDE.Tracker.Issues.IdeReopened: Peek: reference to function(…): Boolean im Record.</summary>
     [Test]
     procedure InlineReferenceType;
     [Test]

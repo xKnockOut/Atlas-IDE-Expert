@@ -51,7 +51,7 @@
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis",
-        "Atlas.IDE.Designer", "Atlas.IDE.Editor", "Atlas.IDE.Tracker"],
+        "Atlas.IDE.Designer", "Atlas.IDE.Editor"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
@@ -64,8 +64,7 @@
         "Atlas.IDE.CodeInsight.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.Editor.Composition.EditorAdapters -> Atlas.UI.*.Adapters.*",
-        "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
-        "Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*"
+        "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*"
       ]
     },
     "architecture-contract-content": {
@@ -84,7 +83,7 @@
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis",
-        "Atlas.IDE.Designer", "Atlas.IDE.Editor", "Atlas.IDE.Tracker"],
+        "Atlas.IDE.Designer", "Atlas.IDE.Editor"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": ["Atlas.Common.Dfm.Contract.TDfm*"]

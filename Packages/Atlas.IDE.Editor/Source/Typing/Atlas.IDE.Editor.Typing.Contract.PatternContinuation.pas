@@ -1,0 +1,46 @@
+﻿unit Atlas.IDE.Editor.Typing.Contract.PatternContinuation;
+
+// Vertrag von „Muster fortsetzen“ (#671): die Typen und Rechnungen, die der Editorteil
+// (Atlas.IDE.Editor.Typing.Hosting.PatternContinuation) braucht. Gerechnet wird in
+// Atlas.IDE.Editor.Typing.PatternContinuation; Atlas.IDE.Editor.Typing.Providers.PatternContinuation stellt das als
+// IAtlasPatternContinuationRules bereit.
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  /// <summary>Werte des Aufzählungstyps, zu dem AMember gehört (in Deklarationsreihenfolge); nil, wenn unbekannt.
+  /// ALine, ACharacter: Stelle des Werts im Text (0-basiert).</summary>
+  TAtlasEnumLookup = reference to function(const AMember: string; ALine, ACharacter: Integer): TArray<string>;
+
+  /// <summary>Gibt es den Bezeichner AName im Text bzw. Projekt?</summary>
+  TAtlasNameExists = reference to function(const AName: string): Boolean;
+
+  TAtlasPatternSuggestion = record
+    /// <summary>Die neue Zeile ohne Einzug.</summary>
+    Text: string;
+    /// <summary>Einzug der Musterzeilen.</summary>
+    Indent: string;
+    /// <summary>Freie Felder: Zeichen in Text vor der Stelle zwischen den Hochkommas eines leeren Strings.</summary>
+    Fields: TArray<Integer>;
+  end;
+
+  /// <summary>Rechnungen für den Editorteil.</summary>
+  IAtlasPatternContinuationRules = interface
+    ['{4B151D9F-B069-4D04-AACC-41FA5D660D5A}']
+    /// <summary>Vorschlag für die leere Zeile ALine (0-basiert) aus den Zeilen darüber; False ohne Muster.
+    /// AEnums und AExists dürfen nil sein.</summary>
+    function Suggest(const ALines: TArray<string>; ALine, AMinLines: Integer; const AEnums: TAtlasEnumLookup;
+      const AExists: TAtlasNameExists; out ASuggestion: TAtlasPatternSuggestion): Boolean;
+    /// <summary>Werte eines Aufzählungstyps aus AText, der AMember enthält ("TState = (stA, stB);"); nil ohne.
+    /// </summary>
+    function LocalEnumValues(const AText, AMember: string): TArray<string>;
+    /// <summary>Kommt AName in AText als ganzes Wort vor (Groß-/Kleinschreibung egal)?</summary>
+    function ContainsWord(const AText, AName: string): Boolean;
+  end;
+
+implementation
+
+end.

@@ -19,25 +19,25 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.UI.Editor.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Texts,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
-  Atlas.Core.Editor.NewLine,
+  Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Editor.LineMove,
-  Atlas.IDE.Editor.StatementCompletion,
-  Atlas.IDE.Editor.BlockComment,
-  Atlas.IDE.Editor.NewLine,
-  Atlas.IDE.Editor.Unwrap,
-  Atlas.IDE.Editor.ExpressionType,
+  Atlas.IDE.Editor.LineMove.Hosting.Editor,
+  Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
+  Atlas.IDE.Editor.Typing.Hosting.BlockComment,
+  Atlas.IDE.Editor.Typing.Hosting.NewLine,
+  Atlas.IDE.Editor.Unwrap.Hosting.Command,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Command,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
-  Atlas.IDE.Editor.MultiCursor,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.IDE.Editor.LearnedSuggestions;
+  Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 function JumpToMatchVisible: Boolean;
 begin
@@ -339,7 +339,7 @@ end;
 procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
 begin
   // Gelernte Vorschläge (#1890): Liste mit Schaltern und „Vergessen“.
-  AList.AddText('Atlas.LearnedSuggestions', TAtlasLearnedTexts.Text(TAtlasLearnedText.Command),
+  AList.AddText('Atlas.LearnedSuggestions', TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand),
     TAtlasGuard.Wrap(TAtlasFeature.LearnedSuggestions, ShowLearnedSuggestions), LearnedSuggestionsVisible);
   AddLineCommands(AList);
   AddCodeCommands(AList);

@@ -1,0 +1,276 @@
+﻿unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
+
+// Entscheidungen von „Issue anlegen …“ (#1268) ohne IDE prüfbar (#1967); die Steuerung
+// (Atlas.IDE.Tracker.Issues.IdeNewIssue) ruft nur noch Editor, Dialog, Hintergrund und Benachrichtigung:
+// - Auswahl der Tracker: der des aktiven Projekts zuerst, dahinter die übrigen persönlichen Verbindungen, und ihre
+//   Beschriftung („Firma (GitHub · github.com)“);
+// - ob GitHub-Vorlagen der Arbeitskopie gelten (#2137) und ob eine Seite im Browser öffnen darf;
+// - Regeln des Dialogs (TAtlasNewIssueRules) und Texte zum Ergebnis.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
+
+type
+  /// <summary>Eintrag der Tracker-Auswahl im Dialog.</summary>
+  TAtlasNewIssueChoice = record
+    Caption: string;
+    Target: TAtlasTrackerTarget;
+  end;
+
+  TAtlasNewIssuePlan = class
+  public
+    /// <summary>„Anbieter · Server“, mit Verbindungsnamen AConnection davor.</summary>
+    class function CaptionOf(const AConnection: string; const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Tracker des Projekts AResolved (Verbindung AConnection, ohne Anbieter keiner; Sprache aus
+    /// AConnections) zuerst, dahinter die übrigen AConnections; AIndex der vorgewählte (der erste), -1 ohne
+    /// Einträge.</summary>
+    class function Choices(const AResolved: TAtlasTrackerTarget; const AConnection: string;
+      const AConnections: TArray<TAtlasTrackerConnection>; out AIndex: Integer): TArray<TAtlasNewIssueChoice>;
+      static;
+    /// <summary>Wie Choices mit den Verbindungen aus issues.connections (AConnectionsJson).</summary>
+    class function ChoicesFor(const AResolved: TAtlasTrackerTarget; const AConnection, AConnectionsJson: string;
+      out AIndex: Integer): TArray<TAtlasNewIssueChoice>; static;
+    /// <summary>Gleicher Tracker: Anbieter, Server und Projekt ohne Groß-/Kleinschreibung.</summary>
+    class function SameTracker(const A, B: TAtlasTrackerTarget): Boolean; static;
+    /// <summary>Kommen Vorlagen aus der Arbeitskopie in Frage: mit Projekt (AHasProject), GitHub und
+    /// issues.create.templates (AEnabled)? Ob ATarget der Tracker des Projekts ist, prüft der Aufrufer.</summary>
+    class function TemplatesPossible(AHasProject, AEnabled: Boolean; const ATarget: TAtlasTrackerTarget): Boolean;
+      static;
+    /// <summary>Darf die Seite APage im Browser öffnen (nur https)?</summary>
+    class function Opens(const APage: string): Boolean; static;
+  end;
+
+  /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
+  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Texte zum Ergebnis.</summary>
+  TAtlasNewIssueRules = class(TInterfacedObject, IAtlasNewIssueRules)
+  public
+    function TitleOf(const AForm: TAtlasIssueForm; const ASuggested: string): string;
+    function Prefill(const AForm: TAtlasIssueForm; const AMappings: TAtlasIssueFormMappings;
+      const AFacts: TAtlasIssueFormFacts): TAtlasIssueFormAnswers;
+    function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
+    function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
+    function BrowserUrl(const ALink: TAtlasIssueFormLink): string;
+    function RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
+    function Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+    function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
+    function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+    /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
+    class function ResultTextOf(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+      static;
+    /// <summary>"Meilenstein, Typ, Projekt x" aus ADropped; '' ohne.</summary>
+    class function DroppedText(const ADropped: TAtlasGitHubDropped): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.NewIssue,
+  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Texts;
+
+const
+  cGitHubName = 'GitHub';
+  cYouTrackName = 'YouTrack';
+  cHttps = 'https://';
+
+function Choice(const ACaption: string; const ATarget: TAtlasTrackerTarget): TAtlasNewIssueChoice;
+begin
+  Result.Caption := ACaption;
+  Result.Target := ATarget;
+end;
+
+class function TAtlasNewIssuePlan.CaptionOf(const AConnection: string; const ATarget: TAtlasTrackerTarget): string;
+var
+  mProvider: string;
+begin
+  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    mProvider := cGitHubName;
+  end
+  else
+  begin
+    mProvider := cYouTrackName;
+  end;
+  Result := mProvider + ' · ' + ATarget.Server;
+  if AConnection <> '' then
+  begin
+    Result := AConnection + ' (' + Result + ')';
+  end;
+end;
+
+class function TAtlasNewIssuePlan.Choices(const AResolved: TAtlasTrackerTarget; const AConnection: string;
+  const AConnections: TArray<TAtlasTrackerConnection>; out AIndex: Integer): TArray<TAtlasNewIssueChoice>;
+var
+  mResolved, mTarget: TAtlasTrackerTarget;
+  mItem: TAtlasTrackerConnection;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AConnections) + 1);
+  mCount := 0;
+  mResolved := AResolved;
+  mResolved.Language := TAtlasTrackerConnections.LanguageOf(AConnections, mResolved);
+  if mResolved.Provider <> '' then
+  begin
+    Result[0] := Choice(CaptionOf(AConnection, mResolved), mResolved);
+    mCount := 1;
+  end;
+  for mItem in AConnections do
+  begin
+    if (AConnection <> '') and SameText(mItem.Name, AConnection) then
+    begin
+      Continue;
+    end;
+    mTarget := TAtlasTrackerTarget.Create(mItem.Provider, mItem.Url, '', '');
+    mTarget.Language := mItem.Language;
+    Result[mCount] := Choice(CaptionOf(mItem.Name, mTarget), mTarget);
+    Inc(mCount);
+  end;
+  SetLength(Result, mCount);
+  AIndex := -1;
+  if mCount > 0 then
+  begin
+    AIndex := 0;
+  end;
+end;
+
+class function TAtlasNewIssuePlan.ChoicesFor(const AResolved: TAtlasTrackerTarget; const AConnection,
+  AConnectionsJson: string; out AIndex: Integer): TArray<TAtlasNewIssueChoice>;
+begin
+  Result := Choices(AResolved, AConnection, TAtlasTrackerConnections.Read(AConnectionsJson), AIndex);
+end;
+
+class function TAtlasNewIssuePlan.SameTracker(const A, B: TAtlasTrackerTarget): Boolean;
+begin
+  Result := SameText(A.Provider, B.Provider) and SameText(A.Server, B.Server) and SameText(A.Project, B.Project);
+end;
+
+class function TAtlasNewIssuePlan.TemplatesPossible(AHasProject, AEnabled: Boolean;
+  const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := AHasProject and SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) and AEnabled;
+end;
+
+class function TAtlasNewIssuePlan.Opens(const APage: string): Boolean;
+begin
+  Result := APage.StartsWith(cHttps, True);
+end;
+
+{ TAtlasNewIssueRules }
+
+function TAtlasNewIssueRules.TitleOf(const AForm: TAtlasIssueForm; const ASuggested: string): string;
+begin
+  Result := TAtlasIssueForms.TitleOf(AForm, ASuggested);
+end;
+
+function TAtlasNewIssueRules.Prefill(const AForm: TAtlasIssueForm; const AMappings: TAtlasIssueFormMappings;
+  const AFacts: TAtlasIssueFormFacts): TAtlasIssueFormAnswers;
+begin
+  Result := TAtlasIssueForms.Prefill(AForm, AMappings, AFacts);
+end;
+
+function TAtlasNewIssueRules.Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers):
+  TArray<string>;
+begin
+  Result := TAtlasIssueForms.Missing(AForm, AAnswers);
+end;
+
+function TAtlasNewIssueRules.Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+begin
+  Result := TAtlasIssueForms.Body(AForm, AAnswers);
+end;
+
+function TAtlasNewIssueRules.LinkFields(const AForm: TAtlasIssueForm;
+  const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
+begin
+  Result := TAtlasIssueForms.LinkFields(AForm, AAnswers);
+end;
+
+function TAtlasNewIssueRules.BrowserUrl(const ALink: TAtlasIssueFormLink): string;
+begin
+  Result := TAtlasIssueForms.BrowserUrl(ALink);
+end;
+
+function TAtlasNewIssueRules.RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := TAtlasGitHubNewIssue.RepositoryPage(ATarget);
+end;
+
+function TAtlasNewIssueRules.Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+begin
+  Result := TAtlasNewIssues.Compose(ADescription, ACode, AIncludeCode);
+end;
+
+function TAtlasNewIssueRules.ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
+begin
+  Result := TAtlasGitHubNewIssue.ValidValue(AField, AValue);
+end;
+
+function TAtlasNewIssueRules.ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+begin
+  Result := ResultTextOf(AResult, AProject, AServer);
+end;
+
+class function TAtlasNewIssueRules.DroppedText(const ADropped: TAtlasGitHubDropped): string;
+var
+  mParts: TArray<string>;
+begin
+  mParts := nil;
+  if ADropped.Milestone then
+  begin
+    mParts := mParts + [TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedMilestone)];
+  end;
+  if ADropped.IssueType then
+  begin
+    mParts := mParts + [TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedType)];
+  end;
+  if Length(ADropped.Projects) > 0 then
+  begin
+    mParts := mParts + [TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.DroppedProjects,
+      [string.Join(', ', ADropped.Projects)])];
+  end;
+  Result := string.Join(', ', mParts);
+end;
+
+class function TAtlasNewIssueRules.ResultTextOf(const AResult: TAtlasNewIssueResult;
+  const AProject, AServer: string): string;
+begin
+  case AResult.Outcome of
+    TAtlasNewIssueOutcome.Created:
+      begin
+        Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Created, [AResult.Key]);
+        // GitHub setzt Typ und Meilenstein nur mit Schreibrechten und schweigt sonst (#2137).
+        if AResult.Dropped.Any then
+        begin
+          Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Dropped, [AResult.Key,
+            DroppedText(AResult.Dropped)]);
+        end;
+      end;
+    TAtlasNewIssueOutcome.NoToken:
+      Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.NoToken, [AServer]);
+    TAtlasNewIssueOutcome.NotConfigured:
+      Result := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NotConfigured);
+    TAtlasNewIssueOutcome.Rejected:
+      Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Rejected, [AResult.HttpStatus]);
+    TAtlasNewIssueOutcome.ProjectUnknown:
+      Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.ProjectUnknown, [AProject]);
+    TAtlasNewIssueOutcome.Invalid:
+      Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Invalid, [AResult.TrackerMessage]);
+    TAtlasNewIssueOutcome.Unreadable:
+      Result := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreadable);
+    TAtlasNewIssueOutcome.ServerError:
+      Result := TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.ServerError, [AResult.HttpStatus]);
+  else
+    Result := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreachable);
+  end;
+end;
+
+end.
