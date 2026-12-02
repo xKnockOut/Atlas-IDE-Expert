@@ -97,7 +97,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Commands.Usage,
+  Atlas.Plugin.Commands.Usage,
   Atlas.Core.Commands.ShortcutTips;
 
 const
