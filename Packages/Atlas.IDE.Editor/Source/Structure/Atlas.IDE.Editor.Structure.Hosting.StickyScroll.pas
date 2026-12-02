@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Outline.StickyScroll;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 // Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
-// stehen, rechnet Atlas.Core.Outline.StickyScroll; hier bleiben Gliederung,
+// stehen, rechnet Atlas.IDE.Editor.Structure.StickyBlocks; hier bleiben Gliederung,
 // Zeichnen und Klick.
 // - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
 //   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und
@@ -66,15 +66,10 @@ interface
 
 uses
   ToolsAPI,
-  ToolsAPI.Editor;
+  ToolsAPI.Editor,
+  Atlas.IDE.Editor.Structure.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Was am Mauspunkt im Editor liegt: kein Kopf; Kopf mit Quelltext an dieser Stelle; Kopf ohne
-  /// Quelltext (Zusammenfassung, Einrückung, gekürzte Parameterliste „(…)“).</summary>
-  TAtlasStickyHit = (None, Source, Covered);
-  {$SCOPEDENUMS OFF}
-
   /// <summary>Sprung zur Definition des Bezeichners in AFileName an ALine, ACharacter (0-basiert).</summary>
   TAtlasStickyJump = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
 
@@ -83,8 +78,9 @@ type
     FState: TObject;
     FDefinitionJump: TAtlasStickyJump;
   public
-    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren).</summary>
-    class procedure Install; static;
+    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan.
+    /// </summary>
+    class procedure Install(const APlan: IAtlasStickyPlan); static;
     class procedure Uninstall; static;
     /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
     class procedure ApplySettings; static;
@@ -130,8 +126,6 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.Outline.StickyScroll,
-  Atlas.Core.Editor.StickyPlan,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
@@ -140,9 +134,9 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Outline.StickyPaint,
+  Atlas.IDE.Editor.Structure.Hosting.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.Core.Editor.GuideStroke;
+  Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 const
   cTickMs = 100;
@@ -170,6 +164,8 @@ type
   /// <summary>Stand des Kopfs: Gliederung, Zeilen, Paaranalyse und Farbschema der Datei FFileName.</summary>
   TStickyData = class
   private
+    /// <summary>Entscheidungen des Kopfs (Rechnung im Root des Features).</summary>
+    FPlan: IAtlasStickyPlan;
     FFileName: string;
     FStamp: Cardinal;
     FNodes: TAtlasOutlineNodes;
@@ -270,7 +266,7 @@ type
     function HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer; out ARow: TAtlasStickyRow): Boolean;
     procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
   public
-    constructor Create;
+    constructor Create(const APlan: IAtlasStickyPlan);
     destructor Destroy; override;
     procedure ApplySettings;
     procedure ThemeChanged;
@@ -308,11 +304,12 @@ end;
 
 { TStickyState }
 
-constructor TStickyState.Create;
+constructor TStickyState.Create(const APlan: IAtlasStickyPlan);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FPlan := APlan;
   FIndex := -1;
   FRowsTop := -1;
   FPaintedTop := -1;
@@ -402,7 +399,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
-  case TAtlasStickyPlan.Refresh(mSnapshot.Status in [TAtlasOutlineStatus.NoFile, TAtlasOutlineStatus.NoServer],
+  case FPlan.Refresh(mSnapshot.Status in [TAtlasOutlineStatus.NoFile, TAtlasOutlineStatus.NoServer],
     mSnapshot.Status = TAtlasOutlineStatus.Waiting,
     not SameText(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FStamp), mView.TopRow - 1 <> FPaintedTop,
     (FPaintedRows > 0) or (Length(FNodes) > 0)) of
@@ -516,7 +513,7 @@ begin
   FBlocks := nil;
   FGuidesKey := '';
   mSettings := TAtlasEditorSettings.Current;
-  mKinds := TAtlasStickyPlan.Kinds(mSettings) - TAtlasStickyScroll.cOutlineKinds;
+  mKinds := FPlan.Kinds - TAtlasStickyLimits.cOutlineKinds;
   if not mSettings.PairColors and (mKinds = []) then
   begin
     Exit;
@@ -525,10 +522,10 @@ begin
   FBlocks := mBlocks;
   if mSettings.PairColors then
   begin
-    FPairs := TAtlasStickyPlan.PairsPerLine(mTokens, Length(FLines));
+    FPairs := FPlan.PairsPerLine(mTokens, Length(FLines));
   end;
   // Routinen und Klassen liefert die Gliederung.
-  FBranches := TAtlasStickyPlan.BranchesOf(mBlocks, FLines, mKinds);
+  FBranches := FPlan.BranchesOf(mBlocks, FLines, mKinds);
 end;
 
 procedure TStickyData.EnsureGuides(ATabWidth: Integer; AOwners: Boolean);
@@ -555,9 +552,9 @@ begin
     Exit;
   end;
   mSettings := TAtlasEditorSettings.Current;
-  mBranches := TAtlasStickyPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
-  FRows := TAtlasStickyScroll.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
-    TAtlasStickyPlan.Kinds(mSettings) * TAtlasStickyScroll.cOutlineKinds), ATop, FMaxLines,
+  mBranches := FPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
+  FRows := FPlan.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
+    FPlan.Kinds * TAtlasStickyLimits.cOutlineKinds), ATop, FMaxLines,
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   FRowsTop := ATop;
   FRowsMax := FMaxLines;
@@ -565,7 +562,7 @@ end;
 
 function TStickyPainter.Painted(ATop, AHeight: Integer): Boolean;
 begin
-  Result := TAtlasStickyPlan.Scrolled(FPaintedTop, ATop, FPaintedRows, Length(FRows));
+  Result := FPlan.Scrolled(FPaintedTop, ATop, FPaintedRows, Length(FRows));
   FPaintedTop := ATop;
   FPaintedRows := Length(FRows);
   FRowHeight := AHeight;
@@ -624,7 +621,7 @@ end;
 
 function TStickyPainter.RowAt(AX, AY: Integer; out ARow: Integer): Boolean;
 begin
-  Result := TAtlasStickyPlan.RowAt(TAtlasStickyGrid.Create(FPaintedRows, Length(FRows), FRowHeight, FCodeLeft), AX,
+  Result := FPlan.RowAt(TAtlasStickyGrid.Create(FPaintedRows, Length(FRows), FRowHeight, FCodeLeft), AX,
     AY, ARow);
 end;
 
@@ -658,13 +655,13 @@ var
 begin
   // Das Element der Linie: die Kopfzeile, deren Zeile die erste der Linie ist (Anweisung bzw. Öffner). Ohne
   // Kopfzeile blendet die Linie in der letzten Kopfzeile ein, sonst käme sie ohne Anfang darunter hervor.
-  mStart := TAtlasStickyScroll.GuideStart(FRows, AGuide.FirstLine);
+  mStart := FPlan.GuideStart(FRows, AGuide.FirstLine);
   if (mStart.Row < 0) or (ARowIndex < mStart.Row) then
   begin
     Exit;
   end;
   mCell := APaint.Context.EditorState.GetCharacterPosPx(AGuide.Column, APaint.Context.EditorLineNum);
-  X := TAtlasStickyPlan.GuideX(mCell.Left, mCell.Width, APaint.Width, APaint.Code.Left, APaint.Code.Right);
+  X := FPlan.GuideX(mCell.Left, mCell.Width, APaint.Width, APaint.Code.Left, APaint.Code.Right);
   mLineColor := TAtlasStickyPaint.GuideColor(APaint, AGuide);
   if not mStart.FadeIn then
   begin
@@ -683,14 +680,14 @@ begin
   else if X + APaint.Width > APaint.Context.EditorState.GetCharacterPosPx(FRows[mStart.Row].Indent,
     APaint.Context.EditorLineNum).Left then
   begin
-    if not TAtlasStickyPlan.HasColumn(FTaperColumns, AGuide.Column) then
+    if not FPlan.HasColumn(FTaperColumns, AGuide.Column) then
     begin
       FTaperColumns := FTaperColumns + [AGuide.Column];
     end;
   end
   else
   begin
-    TAtlasStickyPaint.DrawFade(APaint, X, mLineColor);
+    TAtlasStickyPaint.DrawFade(APaint, X, mLineColor, FPlan);
   end;
 end;
 
@@ -718,7 +715,7 @@ begin
   try
     if mPaint.Code.Right > mPaint.Code.Left then
     begin
-      IntersectClipRect(mPaint.DC, mPaint.Code.Left - TAtlasStickyPlan.cGuideMargin, ARect.Top, ARect.Right,
+      IntersectClipRect(mPaint.DC, mPaint.Code.Left - TAtlasStickyLimits.cGuideMargin, ARect.Top, ARect.Right,
         ARect.Bottom);
     end;
     for mGuide in FGuides do
@@ -758,7 +755,7 @@ begin
     mCharColors[mIndex] := ATextColor;
     mCharStyles[mIndex] := [];
   end;
-  TAtlasStickyPaint.ApplySyntax(ARow.Text, FSyntax, mCharColors, mCharStyles);
+  TAtlasStickyPaint.ApplySyntax(FPlan.Syntax(ARow.Text), FSyntax, mCharColors, mCharStyles);
   // Paarfarben wie im Editor (#1229).
   mSpans := RowSpans(ARow);
   if Length(mSpans) > 0 then
@@ -891,7 +888,7 @@ var
   mClick: TAtlasStickyClick;
 begin
   try
-    mClick := TAtlasStickyPlan.Click(Button = mbLeft, ssShift in Shift, ssCtrl in Shift, ssAlt in Shift);
+    mClick := FPlan.Click(Button = mbLeft, ssShift in Shift, ssCtrl in Shift, ssAlt in Shift);
     if not FOn or (mClick = TAtlasStickyClick.Ignore) or not RowAt(X, Y, mRow) then
     begin
       Exit;
@@ -933,7 +930,7 @@ begin
   mSettings := TAtlasEditorSettings.Current;
   mWas := FOn;
   FOn := mSettings.Enabled and mSettings.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
-  FMaxLines := TAtlasStickyScroll.ClampLines(mSettings.StickyScrollMaxLines);
+  FMaxLines := FPlan.ClampLines(mSettings.StickyScrollMaxLines);
   StickyShown := FOn;
   // Paarfarben an oder aus: beim nächsten Takt neu analysieren.
   FStamp := 0;
@@ -975,11 +972,11 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeStickyScroll.Install;
+class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan);
 begin
   if FState = nil then
   begin
-    FState := TStickyState.Create;
+    FState := TStickyState.Create(APlan);
     TAtlasIdeEditorCover.SetCovers(StickyCovers());
   end;
 end;
@@ -1034,7 +1031,7 @@ begin
   end;
   mState := TStickyState(FState);
   Result := mState.FOn and (mState.FPaintedRows > 0) and SameText(mState.FFileName, AFileName) and
-    TAtlasStickyPlan.HasColumn(mState.FTaperColumns, AColumn);
+    mState.FPlan.HasColumn(mState.FTaperColumns, AColumn);
 end;
 
 class function TAtlasIdeStickyScroll.SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
@@ -1053,7 +1050,7 @@ begin
   Result := TAtlasStickyHit.Covered;
   // Der Kopf zeigt die Zeile ab ihrer Einrückung in Spalte Indent + 1, Zeichen für Zeichen wie im Editor; verglichen
   // wird mit dem Puffer, nicht mit dem Stand der Gliederung.
-  if (mHeader.Line >= 0) and TAtlasStickyScroll.SourceIndex(mHeader, TAtlasEditorBuffer.LineText(AView,
+  if (mHeader.Line >= 0) and TStickyState(FState).FPlan.SourceIndex(mHeader, TAtlasEditorBuffer.LineText(AView,
     mHeader.Line + 1), AColumn - mHeader.Indent - 1, AIndex) then
   begin
     ALine := mHeader.Line + 1;
@@ -1095,7 +1092,7 @@ begin
     Exit;
   end;
   mState := TStickyState(FState);
-  Result := TAtlasStickyPlan.CtrlClickFresh(mState.FPointer.CtrlFile, AFileName, mState.FPointer.CtrlTick,
+  Result := mState.FPlan.CtrlClickFresh(mState.FPointer.CtrlFile, AFileName, mState.FPointer.CtrlTick,
     GetTickCount64);
   mState.FPointer.CtrlFile := '';
 end;

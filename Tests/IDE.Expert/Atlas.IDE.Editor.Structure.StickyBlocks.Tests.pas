@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Outline.StickyScroll.Tests;
+﻿unit Atlas.IDE.Editor.Structure.StickyBlocks.Tests;
 
 // Mitlaufender Kopf (#506): Kopf einer langen Methode, äußerer und innerer
 // Kopf untereinander, nach inneren Routinen nur der äußere, Zusammenfassung
@@ -76,7 +76,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.StickyBlocks,
   Atlas.Plugin.Editor.Pairs;
 
 type

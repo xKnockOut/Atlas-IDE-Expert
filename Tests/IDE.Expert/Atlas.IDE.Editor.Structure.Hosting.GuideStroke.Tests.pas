@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.GuideStroke.Tests;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests;
 
 // Blocklinien in einer Zeile (#514, #653): Bildschirmzeile, Ende am Rand und unter dem Kopf, Lage des Strichs.
 
@@ -35,7 +35,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.GuideStroke;
+  Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 function Row(ATop, ABottom, AClient: Integer): TAtlasGuideRow;
 begin

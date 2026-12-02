@@ -106,7 +106,7 @@
         <DCCReference Include="Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Answer.pas"/>
         <DCCReference Include="Source\Format\Atlas.IDE.Editor.Format.Log.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.GhostKeys.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.GuideStroke.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Plan.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Contract.pas"/>
         <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Panel.pas"/>
@@ -137,7 +137,7 @@
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.SmartPaste.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDelete.pas"/>
-        <DCCReference Include="Source\Core\Atlas.Core.Editor.StickyPlan.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas"/>
         <DCCReference Include="Source\Unwrap\Atlas.IDE.Editor.Unwrap.Answer.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Wrap.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
@@ -174,7 +174,10 @@
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.View.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Store.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Providers.Rules.pas"/>
-        <DCCReference Include="Source\Core\Outline\Atlas.Core.Outline.StickyScroll.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.StickyBlocks.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Contract.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Composition.pas"/>
         <DCCReference Include="Source\ExpressionType\Atlas.IDE.Editor.ExpressionType.Hosting.Tip.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.LearnedList.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.CallScanner.pas"/>
@@ -296,7 +299,7 @@
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Contract.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Composition.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Ruler.pas"/>
-        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Pairs.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Hosting.Pairs.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.PatternContinuation.pas"/>
         <DCCReference Include="Source\Reassigned\Atlas.IDE.Editor.Reassigned.Hosting.Painter.pas"/>
         <DCCReference Include="Source\Reassigned\Atlas.IDE.Editor.Reassigned.Contract.pas"/>
@@ -398,8 +401,8 @@
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Service.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Composition.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Contract.pas"/>
-        <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.StickyPaint.pas"/>
-        <DCCReference Include="Source\IDE\Outline\Atlas.IDE.Outline.StickyScroll.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Hosting.StickyPaint.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Window.pas"/>
         <DCCReference Include="Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Module.pas"/>

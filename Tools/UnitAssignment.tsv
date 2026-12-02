@@ -435,9 +435,6 @@ Atlas.IDE.Base	Atlas.UI.Updates.Offer	UI/Updates/Atlas.UI.Updates.Offer.pas	Ordn
 Atlas.IDE.Base	Atlas.UI.Updates.Selection	UI/Updates/Atlas.UI.Updates.Selection.pas	Ordner `UI/Updates`
 Atlas.IDE.Base	Atlas.UI.Updates.Strings	UI/Updates/Atlas.UI.Updates.Strings.pas	Ordner `UI/Updates`
 Atlas.IDE.Base	Atlas.UI.Updates.Texts	UI/Updates/Atlas.UI.Updates.Texts.pas	Ordner `UI/Updates`
-Atlas.IDE.Editor	Atlas.Core.Editor.GuideStroke	Core/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.StickyPlan	Core/Atlas.Core.Editor.StickyPlan.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.StickyScroll.pas	Ordner `Core/Outline`
 Atlas.IDE.Editor	Atlas.IDE.CodeEdits.Access	IDE/CodeEdits/Atlas.IDE.CodeEdits.Access.pas	Ordner `IDE/CodeEdits`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.EditorCommands	IDE/Atlas.IDE.Editor.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.EditorContributions	IDE/Atlas.IDE.Editor.Adapters.EditorContributions.pas	Beiträge der Editor-Funktionen (IAtlasAppliesSettings)
@@ -599,7 +596,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapView	Overview/Atlas.ID
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Ruler	Overview/Atlas.IDE.Editor.Overview.Hosting.Ruler.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.RulerView	Overview/Atlas.IDE.Editor.Overview.Hosting.RulerView.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Texts	Overview/Atlas.IDE.Editor.Overview.Hosting.Texts.pas	Feature Overview, Texte
-Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned.Contract	Reassigned/Atlas.IDE.Editor.Reassigned.Contract.pas	Vertrag des Features Reassigned (#3093)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned.Hosting.Painter	Reassigned/Atlas.IDE.Editor.Reassigned.Hosting.Painter.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned.Marks	Reassigned/Atlas.IDE.Editor.Reassigned.Marks.pas	Ordner `Core`
@@ -661,6 +657,15 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.Hint	Signature/Atlas.IDE.Edi
 Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.HintView	Signature/Atlas.IDE.Editor.Signature.Hosting.HintView.pas	Ordner `Signature`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Providers.Rules	Signature/Atlas.IDE.Editor.Signature.Providers.Rules.pas	Ordner `Signature`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Providers.Server	Signature/Atlas.IDE.Editor.Signature.Providers.Server.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Composition	Structure/Atlas.IDE.Editor.Structure.Composition.pas	Feature Structure, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Contract	Structure/Atlas.IDE.Editor.Structure.Contract.pas	Feature Structure, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.GuideStroke	Structure/Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.Pairs	Structure/Atlas.IDE.Editor.Structure.Hosting.Pairs.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyPaint	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyPaint.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyScroll	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Providers.Plan	Structure/Atlas.IDE.Editor.Structure.Providers.Plan.pas	Feature Structure, Providers
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyBlocks	Structure/Atlas.IDE.Editor.Structure.StickyBlocks.pas	Feature Structure, Root
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyPlan	Structure/Atlas.IDE.Editor.Structure.StickyPlan.pas	Feature Structure, Root
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
@@ -732,7 +737,5 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Hosting.Texts	Unwrap/Atlas.IDE.Editor.U
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Hosting.Window	Unwrap/Atlas.IDE.Editor.Unwrap.Hosting.Window.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Providers.Answer	Unwrap/Atlas.IDE.Editor.Unwrap.Providers.Answer.pas	Rechnungen als Vertrag für den Editorteil (#3093)
 Atlas.IDE.Editor	Atlas.IDE.EditorElements.Access	IDE/EditorElements/Atlas.IDE.EditorElements.Access.pas	Ordner `IDE/EditorElements`
-Atlas.IDE.Editor	Atlas.IDE.Outline.StickyPaint	IDE/Outline/Atlas.IDE.Outline.StickyPaint.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Outline.StickyScroll	IDE/Outline/Atlas.IDE.Outline.StickyScroll.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Workbench.Access	IDE/Workbench/Atlas.IDE.Workbench.Access.pas	Ordner `IDE/Workbench`
 Atlas.IDE.Editor	Atlas.UI.Editor.Strings	UI/Atlas.UI.Editor.Strings.pas	Ordner `UI`

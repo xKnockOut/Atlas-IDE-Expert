@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Settings.Options,
-  Atlas.IDE.Editor.Pairs,
+  Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
@@ -51,7 +51,6 @@ var
   GRegistrations: TArray<IAtlasRegistration>;
   // Solange das Ausblenden läuft (#628).
   GHiding: IAtlasRegistration;
-  Pairs: TAtlasEditorPairs;
   // Atlas-Spalte in der Zeilenleiste (#768).
   GutterColumn: TAtlasIdeGutterColumn;
   // Gleichen Text wie die Markierung hervorheben (#709).
@@ -124,17 +123,17 @@ end;
 
 procedure StartPairs;
 begin
-  Pairs := TAtlasEditorPairs.Create;
+  TAtlasStructureComposition.StartPairs;
 end;
 
 procedure StopPairs;
 begin
-  FreeAndNil(Pairs);
+  TAtlasStructureComposition.StopPairs;
 end;
 
 function PairsStarted: Boolean;
 begin
-  Result := Pairs <> nil;
+  Result := TAtlasStructureComposition.PairsStarted;
 end;
 
 function GutterColumnWanted(ALevel: TAtlasSafeLevel): Boolean;

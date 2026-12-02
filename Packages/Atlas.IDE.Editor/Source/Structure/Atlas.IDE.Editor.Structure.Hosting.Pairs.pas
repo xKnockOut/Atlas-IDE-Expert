@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Pairs;
+﻿unit Atlas.IDE.Editor.Structure.Hosting.Pairs;
 
 // Klammer- und Blockpaare farbig (#514). Die Analyse (TAtlasPairs) läuft je
 // Datei einmal, wenn sich der Puffer geändert hat; geprüft wird zu Beginn
@@ -210,7 +210,7 @@ implementation
 
 uses
   Atlas.Plugin.Editor.Guides,
-  Atlas.Core.Editor.GuideStroke,
+  Atlas.IDE.Editor.Structure.Hosting.GuideStroke,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   Atlas.Plugin.Diagnostics.Hangs,
@@ -220,7 +220,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.EditorElements.Access,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Workbench.Access,
   Atlas.Text.Columns;
 

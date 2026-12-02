@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Editor.Adapters.Sources,
-  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.Adapters.StickyHeader,
   Atlas.IDE.Editor.Toolbar.Composition,
@@ -111,7 +111,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeStickyScroll.SetDefinitionJump(
+  TAtlasStructureComposition.SetDefinitionJump(
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     var
       mJump: IAtlasDefinitionJump;
@@ -123,7 +123,7 @@ begin
       end;
     end);
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
-    TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
+    TAtlasStickyHeaderAdapter.Create(TAtlasStructureComposition.HeaderSource) as IAtlasStickyHeader);
   GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
     TAtlasToolbarComposition.NewCustomizer);
 end;
@@ -138,7 +138,7 @@ begin
   GToolbarCustomizer := nil;
   GStickyHeader.Revoke;
   GStickyHeader := nil;
-  TAtlasIdeStickyScroll.SetDefinitionJump(nil);
+  TAtlasStructureComposition.SetDefinitionJump(nil);
 end;
 
 end.

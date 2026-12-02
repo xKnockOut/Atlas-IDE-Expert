@@ -1,11 +1,11 @@
-﻿unit Atlas.Core.Editor.StickyPlan;
+﻿unit Atlas.IDE.Editor.Structure.StickyPlan;
 
 // Entscheidungen des mitlaufenden Kopfs (#506) ohne VCL und Open Tools API:
 // welche Arten nach den Einstellungen eine eigene Kopfzeile bekommen, welche
 // Anweisungsblöcke der Paaranalyse dazu zählen (#1230), welche Kopfzeile am
 // Mauspunkt liegt, wann der Kopf nach einem Bildlauf ganz neu zu zeichnen ist,
 // welcher Klick was auslöst und wohin eine Blocklinie im Kopf rückt.
-// Zeichnen, Zeitgeber und Ereignisse bleiben in Atlas.IDE.Outline.StickyScroll.
+// Zeichnen, Zeitgeber und Ereignisse bleiben in Atlas.IDE.Editor.Structure.Hosting.StickyScroll.
 
 {$SCOPEDENUMS ON}
 
@@ -14,33 +14,13 @@ interface
 uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Core.Outline.StickyScroll;
+  Atlas.IDE.Editor.Structure.Contract;
 
 type
-  /// <summary>Was ein Mausklick auf den Kopf auslöst: nichts; Sprung zum Namen im Kopf; Strg+Klick (Sprung zur
-  /// Definition des Bezeichners, wo der Kopf Quelltext zeigt).</summary>
-  TAtlasStickyClick = (Ignore, Jump, Definition);
-
-  /// <summary>Was ein Takt nach dem Stand der Gliederung tun muss: nichts; Kopf leeren (ohne Datei oder Server);
-  /// neuen Stand übernehmen; nur neu zeichnen (Bildlauf ohne Malen der oberen Zeilen).</summary>
-  TAtlasStickyRefresh = (Keep, Clear, Reload, Repaint);
-
-  /// <summary>Wie der Kopf zuletzt gezeichnet steht: gezeichnete Zeilen, gerechnete Köpfe, Zeilenhöhe und linker
-  /// Rand des Codebereichs (Pixel).</summary>
-  TAtlasStickyGrid = record
-    PaintedRows: Integer;
-    RowCount: Integer;
-    RowHeight: Integer;
-    CodeLeft: Integer;
-    class function Create(APaintedRows, ARowCount, ARowHeight, ACodeLeft: Integer): TAtlasStickyGrid; static;
-  end;
-
   TAtlasStickyPlan = record
   public const
     /// <summary>So lange nach einem Strg+Klick auf den Kopf gilt Gehe zu Definition der IDE als dessen Folge.</summary>
     cCtrlClickMs = 2000;
-    /// <summary>Abstand der Blocklinie links vom Codebereich, wie die Blocklinien des Editors.</summary>
-    cGuideMargin = 4;
     /// <summary>Die Blocklinie steht mindestens so viele Pixel vor der Zelle, sonst ein Drittel der Zellbreite.
     /// </summary>
     cGuideMinGap = 2;
@@ -85,17 +65,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
-
-{ TAtlasStickyGrid }
-
-class function TAtlasStickyGrid.Create(APaintedRows, ARowCount, ARowHeight, ACodeLeft: Integer): TAtlasStickyGrid;
-begin
-  Result.PaintedRows := APaintedRows;
-  Result.RowCount := ARowCount;
-  Result.RowHeight := ARowHeight;
-  Result.CodeLeft := ACodeLeft;
-end;
+  System.Math,
+  Atlas.IDE.Editor.Structure.StickyBlocks;
 
 { TAtlasStickyPlan }
 
@@ -281,7 +252,7 @@ var
   mLeftmost: Integer;
 begin
   Result := ACellLeft - Max(cGuideMinGap, ACellWidth div cGuideGapPart) - (APenWidth - 1) div 2;
-  mLeftmost := ACodeLeft - cGuideMargin + APenWidth div 2;
+  mLeftmost := ACodeLeft - TAtlasStickyLimits.cGuideMargin + APenWidth div 2;
   if (ACodeRight > ACodeLeft) and (Result < mLeftmost) then
   begin
     Result := mLeftmost;

@@ -1,42 +1,53 @@
 ﻿unit Atlas.IDE.Editor.Adapters.StickyHeader;
 
-// Der mitlaufende Kopf (TAtlasIdeStickyScroll) als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip
-// und Gehe zu Definition der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Composition.Sources meldet
-// ihn nach dem Installieren an und vor dem Deinstallieren ab. Nur im Hauptthread.
+// Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip und Gehe zu Definition
+// der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Den Kopf reicht die Composition des Features Struktur
+// als TAtlasStickyHeaderSource; Composition.Sources legt den Adapter an und meldet ihn an und ab. Nur im Hauptthread.
 
 interface
 
 uses
+  Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight;
 
 type
   TAtlasStickyHeaderAdapter = class(TInterfacedObject, IAtlasStickyHeader)
+  private
+    FSource: TAtlasStickyHeaderSource;
   public
+    constructor Create(const ASource: TAtlasStickyHeaderSource);
     function MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
     function TakeCtrlClick(const AFileName: string): Boolean;
   end;
 
 implementation
 
-uses
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Outline.StickyScroll;
+constructor TAtlasStickyHeaderAdapter.Create(const ASource: TAtlasStickyHeaderSource);
+begin
+  inherited Create;
+  FSource := ASource;
+end;
 
 function TAtlasStickyHeaderAdapter.MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
 begin
-  case TAtlasIdeStickyScroll.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex) of
-    Atlas.IDE.Outline.StickyScroll.TAtlasStickyHit.Source:
+  ALine := 0;
+  AIndex := -1;
+  Result := TAtlasStickyHit.None;
+  if not Assigned(FSource.MouseSourceAt) then
+  begin
+    Exit;
+  end;
+  case FSource.MouseSourceAt(AColumn, ALine, AIndex) of
+    Atlas.IDE.Editor.Structure.Contract.TAtlasStickyHit.Source:
       Result := TAtlasStickyHit.Source;
-    Atlas.IDE.Outline.StickyScroll.TAtlasStickyHit.Covered:
+    Atlas.IDE.Editor.Structure.Contract.TAtlasStickyHit.Covered:
       Result := TAtlasStickyHit.Covered;
-  else
-    Result := TAtlasStickyHit.None;
   end;
 end;
 
 function TAtlasStickyHeaderAdapter.TakeCtrlClick(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeStickyScroll.TakeCtrlClick(AFileName);
+  Result := Assigned(FSource.TakeCtrlClick) and FSource.TakeCtrlClick(AFileName);
 end;
 
 end.

@@ -31,7 +31,8 @@ uses
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Composition.EditorAdapters,
-  Atlas.IDE.Outline.StickyScroll,
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Hosting.Editor,
   Atlas.IDE.Editor.Signature.Providers.Rules,
@@ -121,14 +122,14 @@ begin
     end;
 end;
 
-/// <summary>Quelltext unter dem mitlaufenden Kopf (TAtlasIdeStickyScroll) für den Hover.</summary>
+/// <summary>Quelltext unter dem mitlaufenden Kopf (Composition des Features Struktur) für den Hover.</summary>
 function StickySource: TAtlasHoverStickySource;
 begin
   Result :=
     function(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine, AIndex: Integer):
       TAtlasHoverStickyHit
     begin
-      case TAtlasIdeStickyScroll.SourceAt(AView, AX, AY, AColumn, ALine, AIndex) of
+      case TAtlasStructureComposition.SourceAt(AView, AX, AY, AColumn, ALine, AIndex) of
         TAtlasStickyHit.Source:
           Result := TAtlasHoverStickyHit.Source;
         TAtlasStickyHit.Covered:
