@@ -831,6 +831,12 @@ begin
   Result := SvnLocation(AFacts, ASvn, ARequest.Name, mPath);
   ARequest.Location := mPath;
   ARequest.After := ASvn.After;
+  // Gesamt-Checkout (#3410): Die Arbeitskopie ist die Wurzel des Repositorys (kein Pfad, kein Layout); switch
+  // stellte trunk, branches und tags zusammen auf den Branch. Dann nur anlegen.
+  if (ARequest.After = TAtlasVcsSvnAfter.Switch) and not AFacts.LayoutKnown and (AFacts.Current = '') then
+  begin
+    ARequest.After := TAtlasVcsSvnAfter.None;
+  end;
   ARequest.CheckoutFolder := '';
   if ASvn.After = TAtlasVcsSvnAfter.Checkout then
   begin

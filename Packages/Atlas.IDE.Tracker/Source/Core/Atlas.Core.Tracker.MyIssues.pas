@@ -281,7 +281,8 @@ uses
   Atlas.Core.Tracker.Naming,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.VersionControl.Repository.BranchPlan;
+  Atlas.VersionControl.Repository.BranchPlan,
+  Atlas.VersionControl.Repository.Internals.SvnLayout;
 
 const
   cStartNames: array[TAtlasIssueStart] of string = ('branch', 'remember');
@@ -302,8 +303,15 @@ type
       AUseRequest: Boolean; const ARequest: TAtlasVcsBranchRequest): TAtlasIssueStartRun; static;
     /// <summary>Nur merken endet hier; sonst gültiger Name und Arbeitskopie mit Branches.</summary>
     function Named: Boolean;
-    /// <summary>Gibt es den Branch schon, wird auf ihn geschaltet und der Lauf endet.</summary>
+    /// <summary>Gibt es den Branch schon, wird auf ihn geschaltet und der Lauf endet (SVN nach
+    /// vcs.branch.svn.after, siehe Existing).</summary>
     function Missing: Boolean;
+    /// <summary>SVN, Branch vorhanden (#3410): after = checkout holt ihn in den eigenen Ordner (eine Arbeitskopie
+    /// dort wird nur übernommen, anderer Inhalt bricht ab), after = none merkt nur; die Haupt-Arbeitskopie bleibt
+    /// in beiden Fällen. after = switch schaltet wie bisher um.</summary>
+    procedure Existing(const ASvn: TAtlasVcsSvnBranchOptions);
+    /// <summary>SVN, Branch vorhanden, after = checkout: Ort und Ordner wie beim Anlegen.</summary>
+    procedure CheckoutExisting(const ASvn: TAtlasVcsSvnBranchOptions);
     /// <summary>Ohne Dialog die Vorgabe aus dem Plan (#1288): erster Kandidat, den es gibt.</summary>
     function Resolved: Boolean;
     /// <summary>Eigener Ordner (#1289): gibt es ihn schon, nichts anlegen; ohne Schritte ebenso.</summary>
@@ -381,21 +389,90 @@ begin
   // SVN sucht und schaltet am Ort aus den Optionen (#1290), an dem auch angelegt wird; mit Dialog am Ort der
   // Anfrage.
   mSvn := Plan.Svn;
-  if UseRequest and (Request.Kind = TAtlasVcsKind.Svn) and (Request.Location <> '') then
+  if UseRequest and (Request.Kind = TAtlasVcsKind.Svn) then
   begin
-    mSvn.Location := '^/' + Request.Location;
+    if Request.Location <> '' then
+    begin
+      mSvn.Location := '^/' + Request.Location;
+    end;
+    mSvn.After := Request.After;
+    if Request.CheckoutFolder <> '' then
+    begin
+      mSvn.CheckoutFolder := Request.CheckoutFolder;
+    end;
   end;
   mExists := False;
   Outcome.Reason := Branching.BranchExists(Request.Name, mSvn, mExists);
   Result := (Outcome.Reason = TAtlasVcsOutcome.Ok) and not mExists;
   if (Outcome.Reason = TAtlasVcsOutcome.Ok) and mExists then
   begin
-    Outcome.Reason := Branching.SwitchBranch(Request.Name, mSvn);
-    if Outcome.Reason = TAtlasVcsOutcome.Ok then
+    Existing(mSvn);
+  end;
+end;
+
+procedure TAtlasIssueStartRun.Existing(const ASvn: TAtlasVcsSvnBranchOptions);
+begin
+  if (Vcs.Kind = TAtlasVcsKind.Svn) and (ASvn.After = TAtlasVcsSvnAfter.None) then
+  begin
+    Outcome.Outcome := TAtlasIssueStartOutcome.Remembered;
+    Exit;
+  end;
+  if (Vcs.Kind = TAtlasVcsKind.Svn) and (ASvn.After = TAtlasVcsSvnAfter.Checkout) then
+  begin
+    CheckoutExisting(ASvn);
+    Exit;
+  end;
+  Outcome.Reason := Branching.SwitchBranch(Request.Name, ASvn);
+  if Outcome.Reason = TAtlasVcsOutcome.Ok then
+  begin
+    Outcome.Outcome := TAtlasIssueStartOutcome.Switched;
+  end;
+end;
+
+procedure TAtlasIssueStartRun.CheckoutExisting(const ASvn: TAtlasVcsSvnBranchOptions);
+var
+  mUrl, mPath, mFolder: string;
+  mStep: TAtlasVcsBranchStep;
+begin
+  mUrl := '';
+  Outcome.Reason := TAtlasVcsOutcome.Ok;
+  if TAtlasSvnLayout.NeedsRoot(ASvn.Location) then
+  begin
+    Outcome.Reason := Branching.RepositoryPath(mUrl);
+  end;
+  mFolder := TAtlasSvnLayout.CheckoutFolder(ASvn.CheckoutFolder, Vcs.WorkingCopy.Root, ASvn.Project, Request.Name,
+    ASvn.Key);
+  if (Outcome.Reason <> TAtlasVcsOutcome.Ok) or (mFolder = '') or
+    not TAtlasSvnLayout.Resolve(ASvn, mUrl, Request.Name, mPath) then
+  begin
+    Outcome.Reason := TAtlasVcsOutcome.Failed;
+    Exit;
+  end;
+  // Ein Ordner mit eigener Arbeitskopie ist der frühere Checkout dieses Branchs: nur übernehmen.
+  if DirectoryExists(mFolder) and not DirectoryExists(IncludeTrailingPathDelimiter(mFolder) + '.svn') then
+  begin
+    Outcome.FolderTaken := True;
+    Outcome.Folder := mFolder;
+    Outcome.Reason := TAtlasVcsOutcome.Failed;
+    Exit;
+  end;
+  if not DirectoryExists(mFolder) then
+  begin
+    mStep := TAtlasVcsBranchStep.Make(TArray<string>.Create('checkout', '^/' + mPath + '@', mFolder), True, False,
+      True);
+    Outcome.Steps := [mStep];
+    Outcome.Reason := Branching.RunStep(mStep);
+    Outcome.Run.Done := Ord(Outcome.Reason = TAtlasVcsOutcome.Ok);
+    if Outcome.Reason <> TAtlasVcsOutcome.Ok then
     begin
-      Outcome.Outcome := TAtlasIssueStartOutcome.Switched;
+      Outcome.Run.Outcome := Outcome.Reason;
+      Outcome.Run.Failed := 0;
+      Exit;
     end;
   end;
+  Outcome.Outcome := TAtlasIssueStartOutcome.Switched;
+  Outcome.CheckoutFolder := mFolder;
+  Outcome.WorkingRoot := Vcs.WorkingCopy.Root;
 end;
 
 function TAtlasIssueStartRun.Resolved: Boolean;
