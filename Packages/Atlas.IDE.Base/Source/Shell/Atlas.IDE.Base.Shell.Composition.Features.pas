@@ -28,7 +28,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.FeatureTable,
@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
   Atlas.IDE.Base.Shell.Composition.Startup,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 var
   // Teile des Plugins in Startreihenfolge; gefüllt beim ersten RegisterFeatures.

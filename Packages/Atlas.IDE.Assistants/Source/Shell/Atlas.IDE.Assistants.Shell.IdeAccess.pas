@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Assistants.Access.ContextState,

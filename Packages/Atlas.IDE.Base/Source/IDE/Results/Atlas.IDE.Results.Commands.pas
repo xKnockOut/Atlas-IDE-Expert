@@ -118,7 +118,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Notifications.MessageSink;
 
 const

@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Foundation.ResultsWindow,

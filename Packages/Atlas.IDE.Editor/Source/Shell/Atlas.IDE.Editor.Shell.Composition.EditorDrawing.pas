@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.Adapters.ProblemFixes,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.EditorLines.Lens;
 
 var

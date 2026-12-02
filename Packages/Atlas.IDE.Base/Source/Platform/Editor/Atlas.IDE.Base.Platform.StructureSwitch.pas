@@ -63,7 +63,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Guides,
   Atlas.IDE.Base.Platform.CodeInsightKeys,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Settings.Access;
 
 const

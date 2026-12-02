@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.BuildRequests,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.BuildIntake,
   Atlas.IDE.Assistants.Access.EditIntake,

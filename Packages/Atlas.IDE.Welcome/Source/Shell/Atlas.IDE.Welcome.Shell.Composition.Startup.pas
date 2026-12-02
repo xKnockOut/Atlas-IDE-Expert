@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,

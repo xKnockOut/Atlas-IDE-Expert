@@ -25,7 +25,7 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.Rename;
 

@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
   Atlas.IDE.BuildPipeline.Shell.Builds,

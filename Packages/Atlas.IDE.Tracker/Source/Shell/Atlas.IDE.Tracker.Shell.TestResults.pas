@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Registration.Contract,

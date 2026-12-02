@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Platform.MetricsSource,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Problems.Files,
   Atlas.IDE.Generate.NewFile,

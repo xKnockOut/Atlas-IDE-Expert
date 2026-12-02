@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.Plugin.Settings.TeamFile;
 
