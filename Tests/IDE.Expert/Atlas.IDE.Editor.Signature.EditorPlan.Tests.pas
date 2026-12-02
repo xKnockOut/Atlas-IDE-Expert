@@ -39,7 +39,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.Signature.CallScanner,
+  Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.EditorPlan;
 
 function Site(AFound: Boolean; AOpenParen: Integer): TAtlasCallSite;

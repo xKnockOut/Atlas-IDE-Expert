@@ -12,21 +12,11 @@
 interface
 
 uses
-  Atlas.IDE.Editor.Hover.Contract;
+  Atlas.IDE.Editor.Hover.Contract,
+  Atlas.IDE.Editor.Hover.Contract.Rules;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Folge eines Klicks: nichts zu zeigen, schon angezeigt, Inhalt holen.</summary>
-  TAtlasHoverOpenStep = (None, Shown, Fetch);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Eintrag der Pfadzeile: Index im Verlauf, -1 für "…".</summary>
-  TAtlasHoverPathItem = record
-    Index: Integer;
-    Caption: string;
-  end;
-
-  TAtlasHoverHistory = class
+  TAtlasHoverHistory = class(TInterfacedObject, IAtlasHoverHistory)
   public const
     cMaxSteps = 10;
     /// <summary>Mehr Einträge zeigt die Pfadzeile nicht; davor steht "…".</summary>
@@ -39,8 +29,11 @@ type
     function GetCurrent: TAtlasHoverData;
     function GetCount: Integer;
     function GetItem(AIndex: Integer): TAtlasHoverData;
+    function GetPinned: Boolean;
+    procedure SetPinned(AValue: Boolean);
+    function GetStamp: Integer;
   public
-    /// <summary>Neuer Tooltip (Kurzform, nicht angeheftet).</summary>
+    /// <inheritdoc/>
     procedure Start(const AData: TAtlasHoverData);
     procedure Clear;
     /// <summary>Klick auf den Typ ARef: None ohne Verlauf oder Fundort; Shown bei demselben Typ (angeheftet, kein
@@ -50,9 +43,9 @@ type
     /// <summary>Hängt den geholten Inhalt AData zu ARef an. False, wenn nichts gefunden wurde oder sich der Verlauf
     /// seit AStamp geändert hat.</summary>
     function FinishOpen(const ARef: TAtlasHoverTypeRef; const AData: TAtlasHoverData; AStamp: Integer): Boolean;
-    /// <summary>Einen Schritt zurück; False am Anfang.</summary>
+    /// <inheritdoc/>
     function Back: Boolean;
-    /// <summary>Springt auf den Eintrag AIndex; spätere Einträge fallen weg.</summary>
+    /// <inheritdoc/>
     function JumpTo(AIndex: Integer): Boolean;
     function CanGoBack: Boolean;
     /// <summary>Einträge der Pfadzeile, höchstens MaxPathShown; bei mehr zuerst "…" und die letzten.</summary>
@@ -60,9 +53,9 @@ type
     property Current: TAtlasHoverData read GetCurrent;
     property Count: Integer read GetCount;
     property Items[AIndex: Integer]: TAtlasHoverData read GetItem;
-    property Pinned: Boolean read FPinned write FPinned;
-    /// <summary>Zählt jede Änderung der Einträge.</summary>
-    property Stamp: Integer read FStamp;
+    property Pinned: Boolean read GetPinned write SetPinned;
+    /// <inheritdoc/>
+    property Stamp: Integer read GetStamp;
   end;
 
 implementation
@@ -97,6 +90,21 @@ end;
 function TAtlasHoverHistory.GetItem(AIndex: Integer): TAtlasHoverData;
 begin
   Result := FItems[AIndex];
+end;
+
+function TAtlasHoverHistory.GetPinned: Boolean;
+begin
+  Result := FPinned;
+end;
+
+procedure TAtlasHoverHistory.SetPinned(AValue: Boolean);
+begin
+  FPinned := AValue;
+end;
+
+function TAtlasHoverHistory.GetStamp: Integer;
+begin
+  Result := FStamp;
 end;
 
 procedure TAtlasHoverHistory.Start(const AData: TAtlasHoverData);

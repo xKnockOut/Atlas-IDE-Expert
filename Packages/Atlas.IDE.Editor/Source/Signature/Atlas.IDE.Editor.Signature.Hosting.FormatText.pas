@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Signature.FormatText;
+﻿unit Atlas.IDE.Editor.Signature.Hosting.FormatText;
 
 // Zeile der Platzhalter im Parameter-Hint (#451) in der Sprache der Oberfläche: „Platzhalter 2 von 2 erwartet
 // ganzzahlig“ und die Probleme eines Formataufrufs. Die Texte stehen in der gemeinsamen Tabelle (TAtlasStrings).
@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.IDE.Editor.Signature.Format;
+  Atlas.IDE.Editor.Signature.Contract;
 
 type
   TAtlasSignatureFormatText = class
@@ -24,7 +24,6 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.IDE.Editor.Signature.Contract,
   Atlas.Plugin.Localization.Strings;
 
 const

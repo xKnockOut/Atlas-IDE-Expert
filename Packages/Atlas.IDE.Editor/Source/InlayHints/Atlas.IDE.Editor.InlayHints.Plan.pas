@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Editor.InlayHints.Plan;
 
-// Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API. Atlas.IDE.Editor.InlayHints.Hosting.Editor liest
-// Editor, Einstellungen und Zeitgeber und zeichnet mit GDI; was gezeichnet wird, steht hier:
+// Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API.
+// Atlas.IDE.Editor.InlayHints.Hosting.Editor liest Editor, Einstellungen und Zeitgeber und zeichnet mit GDI; was
+// gezeichnet wird, steht hier:
 //   - TAtlasInlayPlan: welche Dateien Marken bekommen, wann neu geholt wird (Tipp-Pause, Wartezeit nach einem
 //     Fehler, Code sichtbar), welche Zeilen sichtbar sind, die Marken einer Zeile aus dem Speicher und welche Arten
 //     davon bleiben (Einstellungen, Ausblenden am Element #628), ob die Zeile im Editor der im Speicher entspricht,
@@ -16,78 +17,10 @@ interface
 uses
   System.Classes,
   System.Types,
+  Atlas.IDE.Editor.InlayHints.Contract,
   Atlas.IDE.Editor.InlayHints.Store;
 
 type
-  /// <summary>Gezeichnete Blockende-Beschriftung (#620) oder Marke „braucht kein Self“ (#686) mit Ziel des
-  /// Klicks.</summary>
-  TAtlasInlayPillHit = record
-    /// <summary>Datei der Marke.</summary>
-    FileName: string;
-    /// <summary>Zeile der Marke (0-basiert).</summary>
-    Line: Integer;
-    /// <summary>Oberste Zeile des Editors beim Zeichnen; gescrollt gilt die Fläche nicht mehr.</summary>
-    TopRow: Integer;
-    /// <summary>Fläche im Editor.</summary>
-    Rect: TRect;
-    /// <summary>Ziel des Sprungs (0-basiert).</summary>
-    TargetLine: Integer;
-    TargetCharacter: Integer;
-    /// <summary>Marke einer Methode ohne Self: nach dem Sprung die Code-Aktionen öffnen.</summary>
-    Actions: Boolean;
-  end;
-
-  /// <summary>Art einer Marke; die IDE-Schicht ordnet ihr das gezeichnete Element für .atlas zu.</summary>
-  TAtlasInlayKind = (
-    /// <summary>Parameternamen (#401).</summary>
-    Parameters,
-    /// <summary>Abgeleitete Typen (#453).</summary>
-    InferredTypes,
-    /// <summary>Include-Symbole (#860).</summary>
-    Defines,
-    /// <summary>Zeichencodes.</summary>
-    Chars,
-    /// <summary>„braucht kein Self“ (#686).</summary>
-    Method,
-    /// <summary>Blockende-Beschriftung (#620).</summary>
-    BlockEnd);
-
-  /// <summary>Eine Pille je Art mit ihren Beschriftungen.</summary>
-  TAtlasInlayPillRow = record
-    Kind: TAtlasInlayKind;
-    Labels: TArray<string>;
-  end;
-
-  /// <summary>Marken einer Zeile: Pillen und die Blockende-Beschriftung.</summary>
-  TAtlasInlayLine = record
-    /// <summary>Zeile (0-basiert).</summary>
-    Line: Integer;
-    /// <summary>Text der Zeile im Speicher.</summary>
-    Stored: string;
-    TabWidth: Integer;
-    Rows: TArray<TAtlasInlayPillRow>;
-    ShowEnd: Boolean;
-    EndText: string;
-    EndLabel: string;
-    EndHint: TAtlasInlayHint;
-    /// <summary>Stelle der Marke „braucht kein Self“ (Ende des Kopfs, 0-basiert).</summary>
-    MethodCharacter: Integer;
-  end;
-
-  /// <summary>Eingeschaltete Arten.</summary>
-  TAtlasInlayKinds = set of TAtlasInlayKind;
-
-  /// <summary>Ist die Art AKind am Text AText (Codezeile bzw. Beschriftung) in .atlas ausgeblendet (#628)?</summary>
-  TAtlasInlayHiddenFunc = reference to function(AKind: TAtlasInlayKind; const AText: string): Boolean;
-
-  /// <summary>Texte der Marken in der Sprache der IDE.</summary>
-  TAtlasInlayTexts = record
-    /// <summary>„braucht kein Self“ (#686).</summary>
-    MethodWithoutSelf: string;
-    /// <summary>Vorlage „definiert %s“ für ein Include-Symbol (#860).</summary>
-    DefineFormat: string;
-  end;
-
   /// <summary>Was die Inlay-Hints holen und zeichnen.</summary>
   TAtlasInlayPlan = record
   public const
@@ -128,9 +61,6 @@ type
     class function HitStillShown(const AHit: TAtlasInlayPillHit; AEndOn, AMethodOn, AMethodStored: Boolean;
       AMethodCharacter: Integer): Boolean; static;
   end;
-
-  /// <summary>Gilt die gemerkte Fläche noch (Art an, Marke noch da)?</summary>
-  TAtlasInlayHitShownFunc = reference to function(const AHit: TAtlasInlayPillHit): Boolean;
 
   /// <summary>Gezeichnete klickbare Marken.</summary>
   TAtlasInlayPillHits = record

@@ -3,32 +3,48 @@
 // Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen (#2935): Vervollständigung (#410),
 // Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189).
 // Composition.Sources legt sie an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an;
-// die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Vervollständigung und Parameter-Hint entstehen
-// erst beim ersten Gebrauch. Nur im Hauptthread.
+// die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover, Parameter-Hint und Inlay-Hints legt die
+// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Vervollständigung und
+// Parameter-Hint entstehen erst beim ersten Gebrauch. Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,
-  Atlas.IDE.Editor.Signature.Hosting.Editor,
-  Atlas.IDE.Editor.Hover.Hosting.Editor,
-  Atlas.IDE.Editor.InlayHints.Hosting.Editor,
   Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
-  /// <summary>Quellen und Aktionen der Editor-Features aus der Komposition.</summary>
+  /// <summary>Ein Editor-Feature, das die Komposition angelegt hat (Hover, Parameter-Hint, Inlay-Hints): nur seine
+  /// Handgriffe, nicht die Klasse. Release = nil heißt: nicht angelegt.</summary>
+  TAtlasEditorFeaturePart = record
+    /// <summary>Am Editor öffnen (Parameter-Hint); nil, wenn das Feature nichts öffnet.</summary>
+    Open: TFunc<Boolean>;
+    /// <summary>Laufende Anfragen beenden, bevor die Sitzung wegfällt; nil, wenn nichts zu tun ist.</summary>
+    Shutdown: TProc;
+    /// <summary>Freigeben.</summary>
+    Release: TProc;
+  end;
+
+  /// <summary>Legt ein Editor-Feature zur Sitzung AHooks an.</summary>
+  TAtlasEditorPartFactory = reference to function(const AHooks: TAtlasCodeInsightEditorHooks):
+    TAtlasEditorFeaturePart;
+  /// <summary>Legt den Parameter-Hint an; ACompletionOpen: ist die Vervollständigung offen?</summary>
+  TAtlasEditorSignatureFactory = reference to function(const AHooks: TAtlasCodeInsightEditorHooks;
+    const ACompletionOpen: TFunc<Boolean>): TAtlasEditorFeaturePart;
+
+  /// <summary>Quellen, Features und Aktionen der Editor-Features aus der Komposition.</summary>
   TAtlasEditorFeatureFactories = record
     NewCompletionSources: TAtlasCompletionSourcesFactory;
-    NewSignatureSource: TFunc<TAtlasSessionFunc, IAtlasSignatureSource>;
-    /// <summary>Code-Aktionen an der Schreibmarke öffnen (Klick auf die Marke „braucht kein Self“, #686).</summary>
-    OpenCodeActions: TProc;
+    NewSignature: TAtlasEditorSignatureFactory;
+    NewHover: TAtlasEditorPartFactory;
+    NewInlayHints: TAtlasEditorPartFactory;
     /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
     OfferActions: TAtlasOfferActionsProc;
+    /// <summary>Überladung aus dem Detailpanel für den nächsten Parameter-Hint merken (#425).</summary>
+    PreferOverload: TProc<string, Integer>;
   end;
 
   /// <summary>Besitzt die Editor-Features einer Sitzung; Destroy gibt sie in der Reihenfolge frei, die der Abbau
@@ -38,14 +54,13 @@ type
     FHooks: TAtlasCodeInsightEditorHooks;
     FFactories: TAtlasEditorFeatureFactories;
     FCompletion: TAtlasEditorCompletion;
-    FSignature: TAtlasEditorSignature;
-    FHover: TAtlasEditorHover;
-    FInlayHints: TAtlasEditorInlayHints;
+    FSignature: TAtlasEditorFeaturePart;
+    FHover: TAtlasEditorFeaturePart;
+    FInlayHints: TAtlasEditorFeaturePart;
     FTestUnitLens: TAtlasEditorTestUnitLens;
-    procedure CreateHover;
     procedure CreateLenses;
     function NewCompletion: TAtlasEditorCompletion;
-    function NewSignature: TAtlasEditorSignature;
+    function CompletionOpen: TFunc<Boolean>;
   public
     /// <summary>Hover, Inlay-Hints und Code Lens anlegen.</summary>
     constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AFactories: TAtlasEditorFeatureFactories);
@@ -54,8 +69,8 @@ type
     function Completion: TAtlasEditorCompletion;
     /// <summary>Vervollständigung, wenn es sie schon gibt; sonst nil.</summary>
     function ExistingCompletion: TAtlasEditorCompletion;
-    /// <summary>Parameter-Hint, beim ersten Aufruf angelegt.</summary>
-    function Signature: TAtlasEditorSignature;
+    /// <summary>Parameter-Hint am Editor öffnen; beim ersten Aufruf angelegt.</summary>
+    function OpenSignature: Boolean;
     /// <summary>Laufende Anfragen von Vervollständigung und Parameter-Hint beenden.</summary>
     procedure SessionClosing;
     /// <summary>Hover-Anfragen kehren sofort zurück.</summary>
@@ -76,20 +91,27 @@ type
 implementation
 
 uses
-  ToolsAPI,
-  Atlas.Plugin.Problems.Contract,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Core.Modules.Registry;
+  Atlas.Plugin.Lsp.Session;
 
-/// <summary>Probleme an einer Stelle, wenn Base sie gerade anbietet (IAtlasProblemsAt).</summary>
-function ProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
+/// <summary>Feature freigeben, wenn es angelegt ist.</summary>
+procedure ReleasePart(var APart: TAtlasEditorFeaturePart);
 var
-  mSource: IAtlasProblemsAt;
+  mRelease: TProc;
 begin
-  Result := nil;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemsAt, mSource) then
+  mRelease := APart.Release;
+  APart := Default(TAtlasEditorFeaturePart);
+  if Assigned(mRelease) then
   begin
-    Result := mSource.ProblemsAt(AFileName, ALine, ACharacter);
+    mRelease();
+  end;
+end;
+
+/// <summary>Laufende Anfragen des Features beenden, wenn es angelegt ist.</summary>
+procedure ShutdownPart(const APart: TAtlasEditorFeaturePart);
+begin
+  if Assigned(APart.Shutdown) then
+  begin
+    APart.Shutdown();
   end;
 end;
 
@@ -101,52 +123,18 @@ begin
   inherited Create;
   FHooks := AHooks;
   FFactories := AFactories;
-  CreateHover;
+  FHover := FFactories.NewHover(FHooks);
   CreateLenses;
 end;
 
 destructor TAtlasEditorFeatureSet.Destroy;
 begin
-  FreeAndNil(FInlayHints);
+  ReleasePart(FInlayHints);
   FreeAndNil(FTestUnitLens);
-  FreeAndNil(FHover);
-  FreeAndNil(FSignature);
+  ReleasePart(FHover);
+  ReleasePart(FSignature);
   FreeAndNil(FCompletion);
   inherited;
-end;
-
-procedure TAtlasEditorFeatureSet.CreateHover;
-var
-  mEnsure: TFunc<Boolean>;
-  mRunning: TFunc<TLspSession>;
-  mDiagnose: TProc<string>;
-  mHandles: TFunc<string, Boolean>;
-begin
-  mEnsure := FHooks.EnsureSession;
-  mRunning := FHooks.RunningSession;
-  mDiagnose := FHooks.Diagnose;
-  mHandles := FHooks.Handles;
-  FHover := TAtlasEditorHover.Create(
-    function: TLspSession
-    begin
-      Result := nil;
-      if mEnsure() then
-      begin
-        Result := mRunning();
-      end;
-    end,
-    procedure(const AMessage: string)
-    begin
-      mDiagnose(AMessage);
-    end,
-    function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
-    begin
-      Result := ProblemsAt(AFileName, ALine, ACharacter);
-    end,
-    function(const AFileName: string): Boolean
-    begin
-      Result := mHandles(AFileName);
-    end);
 end;
 
 procedure TAtlasEditorFeatureSet.CreateLenses;
@@ -156,11 +144,7 @@ begin
   mReady := FHooks.ReadySession;
   // Code Lens fragt den Server im Hintergrund; der Hauptthread gibt nur den Textstand weiter.
   // Startet keinen Server: Inlay-Hints kommen erst, wenn er ohnehin läuft.
-  FInlayHints := TAtlasEditorInlayHints.Create(
-    function: TLspSession
-    begin
-      Result := mReady();
-    end, FFactories.OpenCodeActions);
+  FInlayHints := FFactories.NewInlayHints(FHooks);
   // Code Lens zur Testunit (#189); startet ebenfalls keinen Server.
   FTestUnitLens := TAtlasEditorTestUnitLens.Create(
     function: TLspSession
@@ -173,11 +157,9 @@ function TAtlasEditorFeatureSet.NewCompletion: TAtlasEditorCompletion;
 var
   mRunning: TFunc<TLspSession>;
   mDiagnose: TProc<string>;
-  mEditView: TFunc<IOTAEditView>;
 begin
   mRunning := FHooks.RunningSession;
   mDiagnose := FHooks.Diagnose;
-  mEditView := FHooks.EditView;
   Result := TAtlasEditorCompletion.Create(
     function: TLspSession
     begin
@@ -192,35 +174,21 @@ begin
   // Nach "Add(|)" den Parameter-Hint öffnen (#430).
   // Enter auf einem nicht sichtbaren Mitglied (#2108): dieselbe Auswahl wie Strg+.
   Result.OnOfferActions := FFactories.OfferActions;
+  Result.OnPreferOverload := FFactories.PreferOverload;
   Result.OnOpenSignature :=
     procedure
     begin
-      Signature.Invoke(mEditView());
+      OpenSignature;
     end;
 end;
 
-function TAtlasEditorFeatureSet.NewSignature: TAtlasEditorSignature;
-var
-  mRunning: TFunc<TLspSession>;
-  mDiagnose: TProc<string>;
+function TAtlasEditorFeatureSet.CompletionOpen: TFunc<Boolean>;
 begin
-  mRunning := FHooks.RunningSession;
-  mDiagnose := FHooks.Diagnose;
-  Result := TAtlasEditorSignature.Create(
-    FFactories.NewSignatureSource(
-      function: TLspSession
-      begin
-        // Im Hauptthread beim Öffnen des Hints: nur eine laufende Sitzung, nie ein Start.
-        Result := mRunning();
-      end),
+  Result :=
     function: Boolean
     begin
       Result := (FCompletion <> nil) and FCompletion.Visible;
-    end,
-    procedure(const AMessage: string)
-    begin
-      mDiagnose(AMessage);
-    end);
+    end;
 end;
 
 function TAtlasEditorFeatureSet.Completion: TAtlasEditorCompletion;
@@ -237,13 +205,13 @@ begin
   Result := FCompletion;
 end;
 
-function TAtlasEditorFeatureSet.Signature: TAtlasEditorSignature;
+function TAtlasEditorFeatureSet.OpenSignature: Boolean;
 begin
-  if FSignature = nil then
+  if not Assigned(FSignature.Release) then
   begin
-    FSignature := NewSignature;
+    FSignature := FFactories.NewSignature(FHooks, CompletionOpen());
   end;
-  Result := FSignature;
+  Result := FSignature.Open();
 end;
 
 procedure TAtlasEditorFeatureSet.SessionClosing;
@@ -253,19 +221,13 @@ begin
   begin
     FCompletion.Shutdown;
   end;
-  if FSignature <> nil then
-  begin
-    FSignature.Shutdown;
-  end;
+  ShutdownPart(FSignature);
 end;
 
 procedure TAtlasEditorFeatureSet.SessionClosed;
 begin
   // Hover-Anfragen halten die Sitzung als rohen Zeiger; nach Close kehren sie sofort zurück.
-  if FHover <> nil then
-  begin
-    FHover.Shutdown;
-  end;
+  ShutdownPart(FHover);
 end;
 
 { TAtlasSessionClientAdapter }

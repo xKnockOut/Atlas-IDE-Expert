@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout;
 
 // Satz des Hover-Tooltips ohne VCL: Build rechnet aus dem Inhalt (TAtlasHoverView), der Breite und einem
-// Mess-Rückruf alle Positionen, Klickflächen und Zeichenbausteine aus; das Fenster (Atlas.IDE.Editor.Hover.Hosting.Tip) zeichnet
-// nur noch die Bausteine in Reihenfolge. Gebaut wird je Inhalt, Breite und Doku-Höhe, nicht je Paint oder
+// Mess-Rückruf alle Positionen, Klickflächen und Zeichenbausteine aus; das Fenster (Atlas.IDE.Editor.Hover.Hosting.Tip)
+// zeichnet nur noch die Bausteine in Reihenfolge. Gebaut wird je Inhalt, Breite und Doku-Höhe, nicht je Paint oder
 // Mausbewegung. Der Hot-Zustand (Maus über Link, Kette, Pfad, Aktion) ändert nur Farben, Unterstreichung und
 // Linienstärke; dafür trägt ein Baustein Art und Index der Klickfläche.
 // Aufbau wie bisher: Pfadzeile (angeheftet), Wert im Debugger (#891), Probleme, Kopfzeile, Deklaration mit
@@ -10,9 +10,9 @@
 // letzte Randfläche sitzt beim Zeichnen am unteren Fensterrand (Anchor).
 // Unter dem Wert im Debugger stehen seine Aktionen (Anheften #526) als Links mit der Klickfläche DebugAction.
 // Ein aufklappbarer Wert (#895) trägt ▸/▾ vor dem Ausdruck (Klickfläche DebugRow -1), aufgeklappt folgen seine
-// Zeilen (Atlas.IDE.Editor.Hover.Layout.DebugTree); ein geänderter Wert ist hinterlegt, der alte steht gedimmt darunter.
-// Unter einem Hinweis zu einem uses-Eintrag (#621) stehen seine Aktionen als Links: Entfernen, Alle ungenutzten
-// entfernen (ab zwei), In implementation-uses verschieben; ihre Klickfläche trägt Problem und Aktion
+// Zeilen (Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree); ein geänderter Wert ist hinterlegt, der alte steht gedimmt
+// darunter. Unter einem Hinweis zu einem uses-Eintrag (#621) stehen seine Aktionen als Links: Entfernen, Alle
+// ungenutzten entfernen (ab zwei), In implementation-uses verschieben; ihre Klickfläche trägt Problem und Aktion
 // (TAtlasHoverProblemActionCode).
 // Befund-Hover (#909): Fehler zuerst, je Befund eine Schweregrad-Pille (Error, Warnung, Info) vor der Meldung,
 // darunter klein „Atlas · Regel-ID“ bzw. „dcc · W1036“, die Konfidenz, wenn sie nicht hoch ist, und mit
@@ -34,15 +34,16 @@
 // Ord(TAtlasHoverPublishedToggle); TAtlasHoverView.Toggle schaltet um. Strg+C heißt dann „Liste kopieren“.
 // Die Tabellen und die Standard-Property bilden einen Rollbereich: Ist er höher als Input.Members.MaxLines
 // Tabellenzeilen (hover.membersMaxLines) bzw. als Input.Members.Limit (Platz auf dem Bildschirm), zeigt der
-// Tooltip nur Members.View mit einem Daumen am rechten Rand (TAtlasHoverScroll, Atlas.IDE.Editor.Hover.Items, #1841).
+// Tooltip nur Members.View mit einem Daumen am rechten Rand (TAtlasHoverScroll, Atlas.IDE.Editor.Hover.Hosting.Items,
+// #1841).
 
 interface
 
 uses
   System.Types,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
   Atlas.IDE.Editor.Hover.Contract;
 
 type
@@ -84,9 +85,9 @@ function HoverBadgeKind(const ACode: string): TAtlasBadgeKind;
 implementation
 
 uses
-  Atlas.IDE.Editor.Hover.View,
-  Atlas.IDE.Editor.Hover.Texts,
-  Atlas.IDE.Editor.Hover.History,
+  Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Hover.Hosting.Texts,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Style.Color,
   System.SysUtils,
@@ -95,8 +96,8 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Colors,
-  Atlas.IDE.Editor.Hover.Layout.Painter,
-  Atlas.IDE.Editor.Hover.Layout.DebugTree;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Painter,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
 
 const
   cBandChain = 0;

@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Editor.Hover.View.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.View.Tests;
 
-// Inhalt des Hover-Tooltips (Atlas.IDE.Editor.Hover.View): Vorgaben und Schalter der published-Mitglieder (#110).
+// Inhalt des Hover-Tooltips (Atlas.IDE.Editor.Hover.Hosting.View): Vorgaben und Schalter der published-Mitglieder (#110).
 
 interface
 
@@ -22,7 +22,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.View;
+  Atlas.IDE.Editor.Hover.Hosting.View;
 
 { THoverViewTests }
 

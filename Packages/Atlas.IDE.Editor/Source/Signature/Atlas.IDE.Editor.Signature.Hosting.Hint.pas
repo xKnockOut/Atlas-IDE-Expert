@@ -35,7 +35,6 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Atlas.IDE.Editor.Signature.Contract,
-  Atlas.IDE.Editor.Signature.Format,
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Popup.Styled;
@@ -66,13 +65,11 @@ type
     FFormatPlaceholders: Boolean;
     /// <summary>Zeile der Platzhalter (#451), Kind = None ohne.</summary>
     FFormatLine: TAtlasFormatLine;
+    FRules: IAtlasSignatureRules;
     function FormatText: string;
     function CrumbHeight: Integer;
     procedure PaintCrumb;
     function LineHeight: Integer;
-    function Fits(AIndex: Integer): Boolean;
-    /// <summary>Keine Überladung hat so viele Parameter (#439).</summary>
-    function TooMany: Boolean;
     function DocRowHeight: Integer;
     function HasDocLine: Boolean;
     function DocHeight: Integer;
@@ -109,6 +106,8 @@ type
     property FormatPlaceholders: Boolean read FFormatPlaceholders write FFormatPlaceholders;
     /// <summary>Zum Testen: die gezeigte Zeile der Platzhalter.</summary>
     property FormatLine: TAtlasFormatLine read FFormatLine;
+    /// <summary>Platzhalter-Zeile und passende Überladungen; setzt der Editor nach dem Anlegen.</summary>
+    property Rules: IAtlasSignatureRules read FRules write FRules;
   end;
 
   /// <summary>Ansicht des Controllers zum Hint AHint.</summary>
@@ -131,9 +130,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Signature.FormatText,
-  Atlas.Vcl.Popup.Accessibility,
-  Atlas.IDE.Editor.Signature.Controller;
+  Atlas.IDE.Editor.Signature.Hosting.FormatText,
+  Atlas.Vcl.Popup.Accessibility;
 
 const
   cTextFlags = DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX;
@@ -350,7 +348,7 @@ begin
       Canvas.Font := Font;
       FStyled[mIndex].Draw(TAtlasStyledTarget.Create(Canvas, Colors, Scale(TAtlasStyledTarget.cRadius)),
         FLayouts[mIndex][mLine], X, Rect(mRow.Left, mRow.Top + Scale(2), mRow.Right, mRow.Bottom - Scale(2)),
-        not Fits(mIndex));
+        not FRules.CountFits(FHelp.Signatures[mIndex], FParameter));
       Inc(mRowIndex);
     end;
   end;
@@ -461,17 +459,6 @@ begin
   Result := Canvas.TextHeight('Wg') + Scale(cLineLeading);
 end;
 
-function TAtlasSignatureHint.Fits(AIndex: Integer): Boolean;
-begin
-  // Wie im Controller nach der Anzahl.
-  Result := TAtlasSignatureController.CountFits(FHelp.Signatures[AIndex], FParameter);
-end;
-
-function TAtlasSignatureHint.TooMany: Boolean;
-begin
-  Result := TAtlasSignatureController.TooManyArguments(FHelp, FParameter);
-end;
-
 function TAtlasSignatureHint.DocRowHeight: Integer;
 begin
   Canvas.Font := UIFont;
@@ -484,8 +471,8 @@ var
   mName, mText: string;
   mDocumented: Boolean;
 begin
-  Result := TooMany or ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) or
-    (FormatText <> '');
+  Result := FRules.TooManyArguments(FHelp, FParameter) or
+    ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) or (FormatText <> '');
 end;
 
 function TAtlasSignatureHint.DocHeight: Integer;
@@ -496,7 +483,7 @@ var
 begin
   // Fehlerzeile allein; sonst Überschrift, Parameter und ggf. die Beschreibung der Methode.
   mRows := 1;
-  if not TooMany then
+  if not FRules.TooManyArguments(FHelp, FParameter) then
   begin
     mRows := 2;
     if SummaryOf(FHelp, FSignature) <> '' then
@@ -508,7 +495,8 @@ begin
   if FormatText <> '' then
   begin
     Inc(mRows);
-    if not TooMany and not ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) then
+    if not FRules.TooManyArguments(FHelp, FParameter) and
+      not ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) then
     begin
       mRows := 1;
     end;
@@ -585,7 +573,8 @@ begin
     mSignature := FHelp.Signatures[mIndex];
     FStyled[mIndex] := TAtlasStyledText.Create(mSignature.Label_);
     FStyled[mIndex].ActiveFill := mIndex = FSignature;
-    if Fits(mIndex) and (FParameter >= 0) and (FParameter <= High(mSignature.Parameters)) and
+    if FRules.CountFits(FHelp.Signatures[mIndex], FParameter) and (FParameter >= 0) and
+      (FParameter <= High(mSignature.Parameters)) and
       (mSignature.Parameters[FParameter].Start >= 0) and
       (mSignature.Parameters[FParameter].Stop > mSignature.Parameters[FParameter].Start) then
     begin
@@ -660,7 +649,7 @@ begin
   begin
     Inc(mHeight, DocHeight);
   end;
-  if TooMany then
+  if FRules.TooManyArguments(FHelp, FParameter) then
   begin
     BorderColor := Colors.Error;
   end
@@ -727,7 +716,7 @@ var
   X, mRow: Integer;
   mBack, mFore: TAtlasColor;
 begin
-  if TooMany then
+  if FRules.TooManyArguments(FHelp, FParameter) then
   begin
     mBack := Colors.ErrorSoft;
     mFore := Colors.Error;
@@ -763,7 +752,7 @@ begin
     DrawText(Canvas.Handle, PChar(FormatText), -1, mPart, cTextFlags or DT_END_ELLIPSIS);
     OffsetRect(mPart, 0, mRow);
   end;
-  if TooMany then
+  if FRules.TooManyArguments(FHelp, FParameter) then
   begin
     Canvas.Font := UIFont;
     Canvas.Font.Color := ToColor(mFore);
@@ -796,11 +785,11 @@ begin
   begin
     if AParameter = AHelp.Format.ListParameter then
     begin
-      FFormatLine := TAtlasSignatureFormats.Line(AHelp.Format, AHelp.Format.ActiveArgument);
+      FFormatLine := FRules.FormatLine(AHelp.Format, AHelp.Format.ActiveArgument);
     end
     else
     begin
-      FFormatLine := TAtlasSignatureFormats.Line(AHelp.Format, -1);
+      FFormatLine := FRules.FormatLine(AHelp.Format, -1);
     end;
   end;
   Place;

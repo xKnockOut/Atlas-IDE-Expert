@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.TestSupport;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport;
 
 // Gemeinsames der Tests des Hover-Satzes: Messung mit festen Werten (Breite je Zeichen UI 7, Editorschrift 8,
 // halbfett 9, klein 6; Zeilenhöhe UI 15, Editorschrift 16, klein UI 13, klein Editorschrift 12), kurze Texte,
@@ -8,10 +8,10 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Editor.Hover.Layout,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.View,
-  Atlas.IDE.Editor.Hover.Texts,
+  Atlas.IDE.Editor.Hover.Hosting.Layout,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Hover.Hosting.Texts,
   Atlas.IDE.Editor.Hover.Contract;
 
 type

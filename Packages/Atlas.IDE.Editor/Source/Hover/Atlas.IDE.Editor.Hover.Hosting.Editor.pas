@@ -66,7 +66,7 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.Plan,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Editor.Hover.Hosting.EditorContent,
@@ -85,6 +85,17 @@ type
     Index: Integer;
     Text: string;
   end;
+
+  {$SCOPEDENUMS ON}
+  /// <summary>Was am Mauspunkt im Editor liegt: kein mitlaufender Kopf; Kopf mit Quelltext an dieser Stelle; Kopf
+  /// ohne Quelltext.</summary>
+  TAtlasHoverStickyHit = (None, Source, Covered);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Quelltext unter dem mitlaufenden Kopf an AX, AY in AView: Zeile ALine (1-basiert) und Index AIndex im
+  /// Zeilentext; die Komposition setzt die Leiste ein.</summary>
+  TAtlasHoverStickySource = reference to function(const AView: IOTAEditView; AX, AY, AColumn: Integer;
+    out ALine, AIndex: Integer): TAtlasHoverStickyHit;
 
   TAtlasEditorHover = class(TAtlasEditorHoverActions)
   private type
@@ -121,6 +132,7 @@ type
     FShown: TAtlasEditorWindowState;
     // Blendet Help Insight der IDE aus, solange der Atlas-Tooltip gilt (Delphi 12 merkt sich den Schalter nicht).
     FHelpInsight: TAtlasIdeHelpInsightGuard;
+    FStickySource: TAtlasHoverStickySource;
     function WindowState: TAtlasEditorWindowState;
     /// <summary>Wächter für Help Insight der IDE anlegen.</summary>
     procedure CreateHelpInsightGuard;
@@ -153,18 +165,17 @@ type
     procedure DebugTreeKey(ACommand: TAtlasHoverKeyCommand);
     procedure HandleKey(AKey: Word; AShift: TShiftState);
   public
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-      const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc); overload;
-    /// <summary>Wie oben mit AHandles = nil.</summary>
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-      const AProblemsAt: TAtlasHoverProblemsFunc); overload;
-    /// <summary>Wie oben ohne Probleme (AProblemsAt = nil, AHandles = nil).</summary>
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc); overload;
+    /// <summary>ARules: Entscheidungen ohne Fenster (Atlas.IDE.Editor.Hover.Providers.Rules).</summary>
+    constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+      const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
+      const AHandles: TAtlasHoverHandlesFunc);
     destructor Destroy; override;
     procedure Hide; override;
     /// <summary>Laufende Anfragen abwarten, bevor die Sitzung wegfällt (Neustart, Abschalten).
     /// Ihre Ergebnisse zeigt der Tooltip nicht mehr. Nur im Hauptthread.</summary>
     procedure Shutdown;
+    /// <summary>Mitlaufender Kopf über dem Editor; ohne Wert gilt überall TAtlasHoverStickyHit.None.</summary>
+    property StickySource: TAtlasHoverStickySource read FStickySource write FStickySource;
   end;
 
 implementation
@@ -175,12 +186,11 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Outline.StickyScroll;
+  Atlas.IDE.Workbench.Access;
 
 { TAtlasEditorHover.TEvents }
 
@@ -205,7 +215,7 @@ begin
   Result := FOwner.WantsKey(AKey, AShift);
   {$IF CompilerVersion < 37.0}
   // Ohne Tastatur-Ereignisse des Editors: andere Tasten schließen nach der Verarbeitung (wie EditorKeyDown).
-  if TAtlasHoverKeys.ClosesAfter(AKey, Result, FOwner.FHistory.Pinned) then
+  if FOwner.FRules.ClosesAfter(AKey, Result, FOwner.FHistory.Pinned) then
   begin
     TAtlasMainThread.ForceQueue(TAtlasFeature.Hover,
       procedure
@@ -228,14 +238,14 @@ end;
 
 { TAtlasEditorHover }
 
-constructor TAtlasEditorHover.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-  const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+constructor TAtlasEditorHover.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
 const
   cWatchMs = 250;
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create(ASession, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
   FIndex := -1;
   FKeys := THoverKeys.Create(Self);
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
@@ -269,7 +279,7 @@ end;
 
 procedure TAtlasEditorHover.CreateHelpInsightGuard;
 begin
-  FHelpInsight := TAtlasIdeHelpInsightGuard.Create(
+  FHelpInsight := TAtlasIdeHelpInsightGuard.Create(FRules,
     function: Boolean
     begin
       Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.HoverTooltip;
@@ -289,17 +299,6 @@ begin
     begin
       Result := Handles(AFileName);
     end);
-end;
-
-constructor TAtlasEditorHover.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-  const AProblemsAt: TAtlasHoverProblemsFunc);
-begin
-  Create(ASession, ALog, AProblemsAt, nil);
-end;
-
-constructor TAtlasEditorHover.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc);
-begin
-  Create(ASession, ALog, nil, nil);
 end;
 
 destructor TAtlasEditorHover.Destroy;
@@ -416,22 +415,25 @@ end;
 
 /// <summary>Steht an AX, AY der mitlaufende Kopf, zeigt APos auf den Quelltext darin (Zeile, Text, Index). False,
 /// wo der Kopf keinen zeigt; sonst bleibt APos, wie es ist.</summary>
-function StickyPos(var APos: TAtlasHoverMousePos; AX, AY: Integer): Boolean;
+function StickyPos(const ASource: TAtlasHoverStickySource; var APos: TAtlasHoverMousePos; AX, AY: Integer):
+  Boolean;
 var
   mLine, mIndex: Integer;
 begin
-  case TAtlasIdeStickyScroll.SourceAt(APos.View, AX, AY, APos.Column, mLine, mIndex) of
-    TAtlasStickyHit.Source:
+  Result := True;
+  if not Assigned(ASource) then
+  begin
+    Exit;
+  end;
+  case ASource(APos.View, AX, AY, APos.Column, mLine, mIndex) of
+    TAtlasHoverStickyHit.Source:
       begin
         APos.Line := mLine;
         APos.Text := TAtlasEditorBuffer.LineText(APos.View, mLine);
         APos.Index := mIndex;
-        Result := True;
       end;
-    TAtlasStickyHit.Covered:
+    TAtlasHoverStickyHit.Covered:
       Result := False;
-  else
-    Result := True;
   end;
 end;
 
@@ -461,7 +463,7 @@ begin
   begin
     APos.Text := TAtlasEditorBuffer.LineText(APos.View, APos.Line);
     APos.Index := TLspSession.ColumnToIndex(APos.Text, APos.Column, TAtlasEditorBuffer.TabWidth(APos.View.Buffer));
-    Result := StickyPos(APos, AX, AY);
+    Result := StickyPos(FStickySource, APos, AX, AY);
   end;
 end;
 
@@ -471,11 +473,11 @@ var
   mFirst, mLast: TRect;
 begin
   Result := '';
-  if not TAtlasHoverPlan.WordAt(APos.Text, APos.Index, mStart, mStop) then
+  if not FRules.WordAt(APos.Text, APos.Index, mStart, mStop) then
   begin
     Exit;
   end;
-  Result := TAtlasHoverPlan.WordKey(APos.View.Buffer.FileName, APos.Line, mStart);
+  Result := FRules.WordKey(APos.View.Buffer.FileName, APos.Line, mStart);
   if Result = FKey then
   begin
     Exit;
@@ -509,7 +511,7 @@ begin
     Exit;
   end;
   // Kein Bezeichner, aber ein Problem (etwa ein fehlendes Semikolon): nur das Problem zeigen.
-  Result := TAtlasHoverPlan.ProblemKey(APos.View.Buffer.FileName, APos.Line, APos.Index);
+  Result := FRules.ProblemKey(APos.View.Buffer.FileName, APos.Line, APos.Index);
   if Result = FKey then
   begin
     Exit;
@@ -528,7 +530,7 @@ end;
 
 procedure TAtlasEditorHover.TrackKey(const AKey: string);
 begin
-  case TAtlasHoverKeys.Track(AKey, FShownKey, FKey) of
+  case FRules.Track(AKey, FShownKey, FKey) of
     TAtlasHoverTrack.Leave:
       begin
         // Kein Bezeichner: offenen Tooltip nach 300 ms schließen, wartenden verwerfen.
@@ -585,7 +587,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasHoverPlan.HasContent(AData.Found, Length(FProblems), FDebugValue.Visible) then
+  if not FRules.HasContent(AData.Found, Length(FProblems), FDebugValue.Visible) then
   begin
     Hide;
     Exit;
@@ -713,7 +715,7 @@ begin
   try
     FHideTimer.Enabled := False;
     // Angeheftet bleibt der Tooltip; sonst darf die Maus in den Tooltip wandern (#442).
-    case TAtlasHoverKeys.HideStep(FTip.IsShown, FHistory.Pinned, MouseOverTip, Application.Active) of
+    case FRules.HideStep(FTip.IsShown, FHistory.Pinned, MouseOverTip, Application.Active) of
       TAtlasHoverHideStep.Close:
         Hide;
       TAtlasHoverHideStep.Recheck:
@@ -770,7 +772,7 @@ end;
 
 function TAtlasEditorHover.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := TAtlasHoverKeys.Command(AKey, AShift, KeyState) <> TAtlasHoverKeyCommand.None;
+  Result := FRules.KeyCommand(AKey, AShift, KeyState) <> TAtlasHoverKeyCommand.None;
 end;
 
 procedure TAtlasEditorHover.DebugTreeKey(ACommand: TAtlasHoverKeyCommand);
@@ -795,7 +797,7 @@ procedure TAtlasEditorHover.EditorKeyDown(const Editor: TWinControl; Key: Word; 
 begin
   try
     // Umschalt, Strg und Alt allein schließen nicht: Strg+Klick und die Kürzel brauchen sie.
-    if TAtlasHoverKeys.IsModifier(Key) then
+    if FRules.IsModifier(Key) then
     begin
       Exit;
     end;
@@ -811,7 +813,7 @@ procedure TAtlasEditorHover.HandleKey(AKey: Word; AShift: TShiftState);
 var
   mCommand: TAtlasHoverKeyCommand;
 begin
-  mCommand := TAtlasHoverKeys.Command(AKey, AShift, KeyState);
+  mCommand := FRules.KeyCommand(AKey, AShift, KeyState);
   if mCommand = TAtlasHoverKeyCommand.None then
   begin
     Exit;

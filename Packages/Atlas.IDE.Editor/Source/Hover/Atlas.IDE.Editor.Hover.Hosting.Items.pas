@@ -1,6 +1,6 @@
-﻿unit Atlas.IDE.Editor.Hover.Items;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Items;
 
-// Bausteine und Klickflächen des Hover-Satzes ohne VCL: Atlas.IDE.Editor.Hover.Layout
+// Bausteine und Klickflächen des Hover-Satzes ohne VCL: Atlas.IDE.Editor.Hover.Hosting.Layout
 // legt sie an, Atlas.IDE.Editor.Hover.Hosting.Tip zeichnet sie. Dazu der Rollbereich (#1841), in dem
 // die published-Mitglieder großer Komponenten scrollen: Fit begrenzt ihn auf
 // MaxLines Tabellenzeilen bzw. den Platz auf dem Bildschirm (mindestens MinRows

@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,

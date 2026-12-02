@@ -34,7 +34,7 @@
 // Ohne Fokus wie alle Atlas-Fenster; Klicks kommen trotzdem an (MA_NOACTIVATE).
 // Beim Wechsel des Inhalts bleibt die Position, das Fenster wächst höchstens.
 // Satz: Positionen, Klickflächen und Bausteine rechnet
-// Atlas.IDE.Editor.Hover.Layout ohne VCL einmal je Inhalt, Breite und Doku-Höhe;
+// Atlas.IDE.Editor.Hover.Hosting.Layout ohne VCL einmal je Inhalt, Breite und Doku-Höhe;
 // Paint zeichnet nur die Bausteine und färbt den Hot-Zustand. Gemessen wird über
 // Atlas.IDE.Editor.Hover.Hosting.TipMeasure (TAtlasHoverMeasures.Factory, eingesetzt von der Kompositionswurzel).
 
@@ -50,10 +50,11 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Editor.Hover.Contract,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Problems.Explanation,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.Vcl.Documentation.View,
   Atlas.Vcl.Popup.Styled,
   Atlas.Vcl.Popup.Window;
@@ -253,7 +254,6 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Editor.Hover.Texts,
   Atlas.Plugin.Diagnostics.Guard,
   System.Math,
   System.StrUtils,
@@ -263,7 +263,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Texts,
   Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Popup.Accessibility,
-  Atlas.IDE.Editor.Hover.Layout.Input;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
 
 const
   /// <summary>Programmierfehler: Die Komposition hat TAtlasHoverMeasures.Factory nicht gesetzt.</summary>

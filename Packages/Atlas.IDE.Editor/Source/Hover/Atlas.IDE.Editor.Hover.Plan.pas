@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Hover.Plan;
 
 // Entscheidungen des Hover-Tooltips im Editor (#442), ohne VCL und Open Tools API. Die IDE-Schicht
-// (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor, Maus und Einstellungen und ruft nur
-// noch diese Funktionen:
+// (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor, Maus und
+// Einstellungen und ruft nur noch diese Funktionen:
 //   - TAtlasHoverPlan: Wort unter der Maus und seine Schlüssel, ob der Tooltip etwas zu zeigen hat, neu
 //     zugewiesene Variablen (#712), Typkette für die Visualisierer (#835), Erklärung „kein Zugriff“ (#840),
 //     Zeile des aufgeklappten Werts als Ziel der Aktionen (#895), Beispiel aus dem Katalog (#145), Kopieren,
@@ -18,69 +18,10 @@ uses
   System.Classes,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Problems.Explanation;
 
 type
-  /// <summary>Woher Strg+C im Tooltip den Text nimmt.</summary>
-  TAtlasHoverCopySource = (
-    /// <summary>Markierter Doku-Text (#654).</summary>
-    Selection,
-    /// <summary>Gezeigte Liste der published-Mitglieder (#110).</summary>
-    Members,
-    /// <summary>Deklaration.</summary>
-    Declaration);
-
-  /// <summary>Was der Bezeichner unter der Maus mit den Zeitgebern macht.</summary>
-  TAtlasHoverTrack = (
-    /// <summary>Kein Bezeichner: Warten verwerfen, offenen Tooltip verzögert schließen.</summary>
-    Leave,
-    /// <summary>Derselbe wie im offenen Tooltip: offen lassen.</summary>
-    Stay,
-    /// <summary>Neuer Bezeichner: Anzeigen neu abwarten, offenen Tooltip verzögert schließen.</summary>
-    Restart,
-    /// <summary>Derselbe, auf den schon gewartet wird: nichts ändern.</summary>
-    Wait);
-
-  /// <summary>Ergebnis des Zeitgebers zum Schließen.</summary>
-  TAtlasHoverHideStep = (
-    /// <summary>Schließen.</summary>
-    Close,
-    /// <summary>Angeheftet: offen lassen, nicht weiter prüfen.</summary>
-    KeepPinned,
-    /// <summary>Maus über dem Tooltip: offen lassen und später wieder prüfen.</summary>
-    Recheck);
-
-  /// <summary>Befehl einer Taste im offenen Tooltip.</summary>
-  TAtlasHoverKeyCommand = (None, Close, Back, Navigate, Usages, Help, Copy, NextAction, PreviousAction, ApplyFix,
-    ActivateAction, DebugUp, DebugDown, DebugExpand, DebugCollapse);
-
-  /// <summary>Zustand des Tooltips, den die Tastenauswahl braucht.</summary>
-  TAtlasHoverKeyState = record
-    /// <summary>Tooltip sichtbar.</summary>
-    Shown: Boolean;
-    /// <summary>Angeheftet (#588).</summary>
-    Pinned: Boolean;
-    /// <summary>Verlauf hat einen vorigen Typ.</summary>
-    CanGoBack: Boolean;
-    /// <summary>Maus steht über dem Tooltip.</summary>
-    MouseOverTip: Boolean;
-    /// <summary>Doku-Text markiert (#654).</summary>
-    HasSelection: Boolean;
-    /// <summary>Ein Befund hat eine Korrektur (#909).</summary>
-    HasFix: Boolean;
-    /// <summary>Unter einem Befund stehen Aktionen (#909).</summary>
-    HasProblemActions: Boolean;
-    /// <summary>Eine Aktion unter einem Befund ist markiert.</summary>
-    ProblemActionMarked: Boolean;
-    /// <summary>Der Wert im Debugger lässt sich aufklappen (#895).</summary>
-    DebugExpandable: Boolean;
-    /// <summary>Der gezeigte Typ hat einen Fundort.</summary>
-    HasLocation: Boolean;
-    /// <summary>Der gezeigte Typ hat eine Hilfeseite.</summary>
-    HasHelp: Boolean;
-  end;
-
   /// <summary>Inhalt und Aktionen des Tooltips.</summary>
   TAtlasHoverPlan = record
   public

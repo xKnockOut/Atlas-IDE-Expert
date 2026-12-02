@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Tests;
 
 // Tests für den Satz des Hover-Tooltips ohne VCL. Die erwarteten Zahlen
 // sind mit festen Messwerten nachgerechnet; so bleibt das Aussehen
@@ -11,10 +11,10 @@ interface
 uses
   DUnitX.TestFramework,
   System.Types,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.View;
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.View;
 
 type
   [TestFixture]
@@ -99,15 +99,15 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Hover.Texts,
+  Atlas.IDE.Editor.Hover.Hosting.Texts,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.History,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Editor.Hover.Layout.TestSupport;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport;
 
 function Unavailable(const AReason: string): TAtlasDebugValue;
 begin

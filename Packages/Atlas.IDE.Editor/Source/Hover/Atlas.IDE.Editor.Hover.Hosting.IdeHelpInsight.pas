@@ -19,12 +19,14 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Hover.Contract.Rules;
 
 type
   TAtlasIdeHelpInsightGuard = class
   private
     FHook: THandle;
+    FRules: IAtlasHoverRules;
     FOwnTooltip: TFunc<Boolean>;
     FTopFile: TFunc<string>;
     FHandles: TFunc<string, Boolean>;
@@ -32,9 +34,9 @@ type
     FSeen: Boolean;
   public
     /// <summary>Haken anlegen; nur im Hauptthread. AOwnTooltip: zeigt Atlas den Tooltip selbst? ATopFile: Datei im
-    /// obersten Editor ('' ohne); AHandles: bedient Atlas diese Datei?</summary>
-    constructor Create(const AOwnTooltip: TFunc<Boolean>; const ATopFile: TFunc<string>;
-      const AHandles: TFunc<string, Boolean>);
+    /// obersten Editor ('' ohne); AHandles: bedient Atlas diese Datei? ARules entscheidet.</summary>
+    constructor Create(const ARules: IAtlasHoverRules; const AOwnTooltip: TFunc<Boolean>;
+      const ATopFile: TFunc<string>; const AHandles: TFunc<string, Boolean>);
     destructor Destroy; override;
     /// <summary>Die Maus steht im Editor mit AFileName (aus der Mausbewegung des Hovers).</summary>
     procedure MouseOver(const AFileName: string);
@@ -46,8 +48,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Editor.Hover.IdeHelpInsight;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   // Fehlen in älteren Fassungen von Winapi.Windows; selbst deklariert.
@@ -89,10 +90,11 @@ end;
 
 { TAtlasIdeHelpInsightGuard }
 
-constructor TAtlasIdeHelpInsightGuard.Create(const AOwnTooltip: TFunc<Boolean>; const ATopFile: TFunc<string>;
-  const AHandles: TFunc<string, Boolean>);
+constructor TAtlasIdeHelpInsightGuard.Create(const ARules: IAtlasHoverRules; const AOwnTooltip: TFunc<Boolean>;
+  const ATopFile: TFunc<string>; const AHandles: TFunc<string, Boolean>);
 begin
   inherited Create;
+  FRules := ARules;
   FOwnTooltip := AOwnTooltip;
   FTopFile := ATopFile;
   FHandles := AHandles;
@@ -116,10 +118,10 @@ begin
   begin
     Guard := nil;
   end;
-  if TAtlasIdeHelpInsight.ReportUnseen(FHook <> 0, FMouseFile <> '', FSeen) then
+  if FRules.HelpInsightUnseen(FHook <> 0, FMouseFile <> '', FSeen) then
   begin
     TAtlasGuard.Log('Help Insight: Fenster der Klasse ' + // german-ok: Protokoll
-      TAtlasIdeHelpInsight.cWindowClass + ' in dieser Sitzung nie gesehen; ' + // german-ok: Protokoll
+      FRules.HelpInsightClass + ' in dieser Sitzung nie gesehen; ' + // german-ok: Protokoll
       'heißt es in dieser IDE anders, wirkt der Wächter nicht'); // german-ok: Protokoll
   end;
   if FHook <> 0 then
@@ -146,7 +148,7 @@ begin
   try
     // Zuerst die Klasse: Jedes Fenster der IDE, das sichtbar wird, kommt hier vorbei.
     mClass := WindowClassName(AWindow);
-    if not TAtlasIdeHelpInsight.IsHelpInsightWindow(mClass) then
+    if not FRules.IsHelpInsightWindow(mClass) then
     begin
       Exit;
     end;
@@ -156,8 +158,8 @@ begin
     begin
       Exit;
     end;
-    mFile := TAtlasIdeHelpInsight.FileToDecide(FMouseFile, FTopFile());
-    if TAtlasIdeHelpInsight.ShouldHide(mClass, FOwnTooltip(), (mFile <> '') and FHandles(mFile)) then
+    mFile := FRules.HelpInsightFile(FMouseFile, FTopFile());
+    if FRules.HidesHelpInsight(mClass, FOwnTooltip(), (mFile <> '') and FHandles(mFile)) then
     begin
       ShowWindow(AWindow, SW_HIDE);
     end;

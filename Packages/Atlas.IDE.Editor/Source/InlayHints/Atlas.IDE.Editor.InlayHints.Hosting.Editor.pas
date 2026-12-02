@@ -5,7 +5,7 @@
 // - Abruf: Ein Zeitgeber prüft den oberen Editor. 300 ms nach der letzten
 //   Änderung gilt der neue Text; dann holt er textDocument/inlayHint nur für
 //   die sichtbaren Zeilen (mit Rand), die im Zwischenspeicher noch fehlen
-//   (TAtlasInlayHintStore, je Datei und Textstand). Startet keinen Server.
+//   (IAtlasInlayHintStore, je Datei und Textstand). Startet keinen Server.
 //   Der Abruf läuft im Hintergrund (TAtlasBackgroundRequest), höchstens einer
 //   zugleich; nach einem Fehler wartet er einige Sekunden. Wartete der
 //   Hauptthread (etwa bis zu 800 ms), hinge die IDE bei beschäftigtem Server
@@ -60,8 +60,8 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.IDE.Editor.InlayHints.Store,
-  Atlas.IDE.Editor.InlayHints.Plan,
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.Editor.InlayHints.Contract,
   Atlas.Plugin.Diagnostics.Deadline;
 
 type
@@ -72,9 +72,10 @@ type
   /// Marke „braucht kein Self“ ans Ende des Methodenkopfs und öffnet dort die Code-Aktionen.</summary>
   TAtlasInlayHintClicks = class
   private
-    FStore: TAtlasInlayHintStore;
+    FRules: IAtlasInlayRules;
+    FStore: IAtlasInlayHintStore;
     FMethodActions: TProc;
-    FHits: TAtlasInlayPillHits;
+    FHits: IAtlasInlayPillHits;
     /// <summary>Ist die Art von AHit noch an, und steht eine Marke „braucht kein Self“ noch im Speicher?</summary>
     function StillShown(const AHit: TAtlasInlayPillHit): Boolean;
     /// <summary>Gemerkte Fläche unter X, Y in der Ansicht AView, die noch gilt.</summary>
@@ -82,9 +83,10 @@ type
     /// <summary>Sprung zum Ziel von AHit, bei einer Marke „braucht kein Self“ danach die Code-Aktionen.</summary>
     procedure Open(const AHit: TAtlasInlayPillHit);
   public
-    /// <summary>AStore gehört dem Aufrufer. AMethodActions: Code-Aktionen an der Schreibmarke öffnen (wie Strg+.);
-    /// nil = nur der Sprung.</summary>
-    constructor Create(AStore: TAtlasInlayHintStore; const AMethodActions: TProc);
+    /// <summary>ARules: Entscheidungen ohne Fenster; AStore: Speicher des Zeichners. AMethodActions: Code-Aktionen an
+    /// der Schreibmarke öffnen (wie Strg+.); nil = nur der Sprung.</summary>
+    constructor Create(const ARules: IAtlasInlayRules; const AStore: IAtlasInlayHintStore;
+      const AMethodActions: TProc);
     procedure Remember(const AHit: TAtlasInlayPillHit);
     procedure Clear;
     /// <summary>Mausklick im Editor an X, Y; nur ein Linksklick ohne Umschalt, Strg und Alt zählt.</summary>
@@ -103,7 +105,8 @@ type
     cRetryMs = 5000;
   private
     FSession: TAtlasInlayHintsSessionFunc;
-    FStore: TAtlasInlayHintStore;
+    FRules: IAtlasInlayRules;
+    FStore: IAtlasInlayHintStore;
     FRequest: TAtlasBackgroundRequest;
     FTimer: TTimer;
     FEvents: TEvents;
@@ -149,9 +152,11 @@ type
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     class procedure Invalidate; static;
   public
-    /// <summary>AMethodActions: Code-Aktionen an der Schreibmarke öffnen (wie Strg+.), für den Klick auf die Marke
-    /// „braucht kein Self“; nil = nur der Sprung.</summary>
-    constructor Create(const ASession: TAtlasInlayHintsSessionFunc; const AMethodActions: TProc);
+    /// <summary>ARules: Entscheidungen ohne Fenster, eingesetzt von der Komposition. AMethodActions: Code-Aktionen an
+    /// der Schreibmarke öffnen (wie Strg+.), für den Klick auf die Marke „braucht kein Self“; nil = nur der Sprung.
+    /// </summary>
+    constructor Create(const ASession: TAtlasInlayHintsSessionFunc; const ARules: IAtlasInlayRules;
+      const AMethodActions: TProc);
     destructor Destroy; override;
   end;
 
@@ -219,7 +224,8 @@ end;
 
 { TAtlasEditorInlayHints }
 
-constructor TAtlasEditorInlayHints.Create(const ASession: TAtlasInlayHintsSessionFunc; const AMethodActions: TProc);
+constructor TAtlasEditorInlayHints.Create(const ASession: TAtlasInlayHintsSessionFunc; const ARules: IAtlasInlayRules;
+  const AMethodActions: TProc);
 const
   cTickMs = 150;
 var
@@ -227,8 +233,9 @@ var
 begin
   inherited Create;
   FSession := ASession;
-  FStore := TAtlasInlayHintStore.Create;
-  FClicks := TAtlasInlayHintClicks.Create(FStore, AMethodActions);
+  FRules := ARules;
+  FStore := ARules.NewStore;
+  FClicks := TAtlasInlayHintClicks.Create(ARules, FStore, AMethodActions);
   FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.InlayHints);
   FIndex := -1;
   FHintFont := TFont.Create;
@@ -267,7 +274,7 @@ begin
   FreeColors;
   FHintFont.Free;
   FClicks.Free;
-  FStore.Free;
+  FStore := nil;
   inherited Destroy;
 end;
 
@@ -281,7 +288,7 @@ begin
     Exit;
   end;
   FHintFont.Assign(AEditorFont);
-  FHintFont.Size := TAtlasInlayPlan.FontSize(AEditorFont.Size);
+  FHintFont.Size := FRules.FontSize(AEditorFont.Size);
   FHintFont.Style := [];
   FFontKey := mKey;
 end;
@@ -297,10 +304,10 @@ begin
 end;
 
 /// <summary>Vorderste Ansicht, wenn sie eine Pascal-Datei zeigt; sonst nil.</summary>
-function TopInlaySourceView: IOTAEditView;
+function TopInlaySourceView(const ARules: IAtlasInlayRules): IOTAEditView;
 begin
   Result := TAtlasEditorBuffer.TopSourceView;
-  if (Result <> nil) and not TAtlasInlayPlan.IsSource(Result.Buffer.FileName) then
+  if (Result <> nil) and not ARules.IsSource(Result.Buffer.FileName) then
   begin
     Result := nil;
   end;
@@ -358,11 +365,11 @@ begin
     mView := nil;
     if Application.Active then
     begin
-      mView := TopInlaySourceView;
+      mView := TopInlaySourceView(FRules);
     end;
     // Erst nach der Tipp-Pause; bis dahin bleiben die Marken unveränderter Zeilen stehen.
     // Im Designer und auf der Willkommensseite ist der Code nicht zu sehen: keine Anfragen an den Server.
-    if (mView <> nil) and TAtlasInlayPlan.FetchDue(True, SnapshotChanged(mView), TAtlasTicks.Since(FChangedAt),
+    if (mView <> nil) and FRules.FetchDue(True, SnapshotChanged(mView), TAtlasTicks.Since(FChangedAt),
       FRetryAt.Reached, TAtlasIdeCodeView.InFront) then
     begin
       Fetch(mView);
@@ -420,7 +427,7 @@ var
   mHints: TArray<TAtlasInlayHint>;
 begin
   FStore.SetText(FFileName, FText);
-  TAtlasInlayPlan.VisibleLines(AView.TopRow, AView.ViewSize.cy, mFirst, mLast);
+  FRules.VisibleLines(AView.TopRow, AView.ViewSize.cy, mFirst, mLast);
   if FRequest.Busy or not FStore.Missing(FFileName, mFirst, mLast, mFrom, mTill) then
   begin
     Exit;
@@ -530,8 +537,8 @@ begin
 end;
 
 /// <summary>Nur, wenn die Zeile im Editor der im Speicher entspricht; setzt Stored und TabWidth.</summary>
-function LineMatches(AStore: TAtlasInlayHintStore; const AContext: INTACodeEditorPaintContext;
-  var AHints: TAtlasInlayLine): Boolean;
+function LineMatches(const ARules: IAtlasInlayRules; const AStore: IAtlasInlayHintStore;
+  const AContext: INTACodeEditorPaintContext; var AHints: TAtlasInlayLine): Boolean;
 var
   mLineState: INTACodeEditorLineState;
 begin
@@ -543,7 +550,7 @@ begin
     Exit;
   end;
   AHints.TabWidth := TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer);
-  Result := TAtlasInlayPlan.SameLine(mLineState.Text, AHints.Stored, AHints.TabWidth);
+  Result := ARules.SameLine(mLineState.Text, AHints.Stored, AHints.TabWidth);
 end;
 
 /// <summary>Blockende-Beschriftung (#620): gedämpfter Text wie ein Kommentar, ohne Rahmen; liefert ihre Fläche.
@@ -577,15 +584,15 @@ begin
   end;
   try
     // Einstellungen erst, wenn die Zeile Marken hat: die meisten Zeilen haben keine.
-    if not TAtlasInlayPlan.StoredLine(FStore, Context.FileName, Context.LogicalLineNum - 1, InlayTexts, mHints) then
+    if not FStore.StoredLine(Context.FileName, Context.LogicalLineNum - 1, InlayTexts, mHints) then
     begin
       Exit;
     end;
     mOn := KindsOn;
     // .atlas erst, wenn die Zeile im Editor der im Speicher entspricht (Stored ist dann gesetzt).
-    if TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, nil) and
-      LineMatches(FStore, Context, mHints) and
-      TAtlasInlayPlan.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, HiddenIn(Context.FileName)) then
+    if FRules.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, nil) and
+      LineMatches(FRules, FStore, Context, mHints) and
+      FRules.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, HiddenIn(Context.FileName)) then
     begin
       DrawHints(Rect, Context, mHints);
     end;
@@ -622,7 +629,7 @@ var
 begin
   mDC := AContext.Canvas.Handle;
   // Zwei Zeichen Abstand hinter dem letzten Zeichen der Zeile.
-  mCell := AContext.EditorState.GetCharacterPosPx(TAtlasInlayPlan.TailColumn(AHints.Stored, AHints.TabWidth),
+  mCell := AContext.EditorState.GetCharacterPosPx(FRules.TailColumn(AHints.Stored, AHints.TabWidth),
     AContext.EditorLineNum);
   mTailKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
   mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);
@@ -689,10 +696,13 @@ end;
 
 { TAtlasInlayHintClicks }
 
-constructor TAtlasInlayHintClicks.Create(AStore: TAtlasInlayHintStore; const AMethodActions: TProc);
+constructor TAtlasInlayHintClicks.Create(const ARules: IAtlasInlayRules; const AStore: IAtlasInlayHintStore;
+  const AMethodActions: TProc);
 begin
   inherited Create;
+  FRules := ARules;
   FStore := AStore;
+  FHits := ARules.NewHits;
   FMethodActions := AMethodActions;
 end;
 
@@ -703,7 +713,7 @@ var
 begin
   mCharacter := -1;
   mStored := AHit.Actions and FStore.MethodOnLine(AHit.FileName, AHit.Line, mCharacter);
-  Result := TAtlasInlayPlan.HitStillShown(AHit, TAtlasEditorSettings.BlockEndLabelsOn,
+  Result := FRules.HitStillShown(AHit, TAtlasEditorSettings.BlockEndLabelsOn,
     TAtlasEditorSettings.InlayMethodHintsOn, mStored, mCharacter);
 end;
 
@@ -752,7 +762,7 @@ var
   mView: IOTAEditView;
   mHit: TAtlasInlayPillHit;
 begin
-  if not TAtlasInlayPlan.CountsAsClick(AButton = mbLeft, AShift) or (FHits.Count = 0) then
+  if not FRules.CountsAsClick(AButton = mbLeft, AShift) or (FHits.Count = 0) then
   begin
     Exit;
   end;

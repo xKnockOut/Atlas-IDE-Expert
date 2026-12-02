@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.Painter.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests;
 
 // Tests der Zeichenbausteine des Hover-Satzes: Klickflächen und Hervorhebung, neue Bausteine, Skalierung und
-// gekürzter Text. Messwerte wie in Atlas.IDE.Editor.Hover.Layout.TestSupport (Editorschrift 8 Pixel je Zeichen).
+// gekürzter Text. Messwerte wie in Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport (Editorschrift 8 Pixel je Zeichen).
 
 interface
 
@@ -35,10 +35,10 @@ implementation
 uses
   System.Types,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.Layout.Painter,
-  Atlas.IDE.Editor.Hover.Layout.TestSupport;
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Painter,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport;
 
 type
   /// <summary>Macht die geschützten Bausteine des Malers für die Tests erreichbar.</summary>

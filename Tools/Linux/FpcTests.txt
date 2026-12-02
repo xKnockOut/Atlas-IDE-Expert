@@ -700,9 +700,12 @@ Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Core.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
 Atlas.Core.Problems.Prompt.Tests
-Atlas.IDE.Editor.Hover.View.Tests
+Atlas.IDE.Editor.Hover.Hosting.View.Tests
 Atlas.IDE.Editor.Hover.Plan.Tests
 Atlas.IDE.Editor.Hover.IdeHelpInsight.Tests
+Atlas.IDE.Editor.Hover.Providers.Rules.Tests
+Atlas.IDE.Editor.Signature.Providers.Rules.Tests
+Atlas.IDE.Editor.InlayHints.Providers.Rules.Tests
 Atlas.Core.Debug.WhyHere.Tests
 Atlas.Core.Debug.Variables.Tests
 Atlas.Core.Debug.Forecast.Tests
@@ -843,7 +846,7 @@ Atlas.UI.Setup.Strings.Tests
 Atlas.UI.Status.Strings.Tests
 Atlas.UI.StatusBar.Strings.Tests
 Atlas.Plugin.Localization.Strings.Tests
-Atlas.IDE.Editor.Signature.FormatText.Tests
+Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
 Atlas.UI.SymbolPath.Strings.Tests
 Atlas.UI.Tests.Strings.Tests
 Atlas.UI.Tracker.Strings.Tests
@@ -851,10 +854,10 @@ Atlas.UI.Tracker.GitHubStrings.Tests
 Atlas.UI.Undo.Strings.Tests
 Atlas.UI.VersionControl.Strings.Tests
 Atlas.UI.Welcome.Strings.Tests
-Atlas.IDE.Editor.Hover.Layout.Tests
-Atlas.IDE.Editor.Hover.Layout.Painter.Tests
-Atlas.IDE.Editor.Hover.Layout.Members.Tests
-Atlas.IDE.Editor.Hover.Layout.DebugTree.Tests
+Atlas.IDE.Editor.Hover.Hosting.Layout.Tests
+Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests
+Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests
+Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests
 Atlas.Core.Settings.Tests
 Atlas.Core.Tracker.Transitions.Tests
 Atlas.Core.Tracker.CommentKeyPlan.Tests

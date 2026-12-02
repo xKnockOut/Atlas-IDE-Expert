@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.Painter;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Painter;
 
 // Grundlage des Hover-Satzes ohne VCL: Zeichenbausteine und Klickflächen sammeln, Schriften und Maße über den
 // Mess-Rückruf, Linien, Balken, umbrochener Block und Fließtext mit Verweisen und Hervorhebung unter der Maus.
-// Die Abschnitte setzt Atlas.IDE.Editor.Hover.Layout, die published-Mitglieder Atlas.IDE.Editor.Hover.Layout.Members.
+// Die Abschnitte setzt Atlas.IDE.Editor.Hover.Hosting.Layout, die published-Mitglieder
+// Atlas.IDE.Editor.Hover.Hosting.Layout.Members.
 
 interface
 
@@ -11,8 +12,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout.Input;
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
 
 const
   // Maße des Satzes bei 96 dpi, gemeinsam für alle Abschnitte.
@@ -106,7 +107,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.Plugin.Style.Scaling,
   System.SysUtils,
   System.Math;

@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.Members.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests;
 
 // Tests der published-Mitglieder im Hover-Satz (#110, #1841): Tabellen mit Schaltern, Rollbereich und
-// Klickflächen außerhalb des Rollbereichs. Messwerte wie in Atlas.IDE.Editor.Hover.Layout.TestSupport.
+// Klickflächen außerhalb des Rollbereichs. Messwerte wie in Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport.
 
 interface
 
@@ -37,12 +37,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.Layout.Members,
-  Atlas.IDE.Editor.Hover.View,
-  Atlas.IDE.Editor.Hover.Layout.TestSupport;
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Members,
+  Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport;
 
 type
   /// <summary>Ruft den Maler der published-Mitglieder ohne den übrigen Satz auf.</summary>

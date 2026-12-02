@@ -11,22 +11,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Signature.Contract;
 
 type
-  TAtlasCallSite = record
-    Found: Boolean;
-    /// <summary>0-basierter Zeichenoffset der öffnenden Klammer im Text.</summary>
-    OpenParen: Integer;
-    /// <summary>0-basiert: Zahl der Kommas auf der Ebene des Aufrufs vor dem Caret.</summary>
-    ActiveParameter: Integer;
-    /// <summary>Name vor der Klammer (letzter Bezeichner, z. B. Create in TStringList.Create); '' nach ")" oder
-    /// "]".</summary>
-    Name: string;
-    /// <summary>Namen der umschließenden Aufrufe, äußerster zuerst (#438).</summary>
-    Outer: TArray<string>;
-  end;
-
   TAtlasCallScanner = class
   public const
     cMaxLookBack = 8000;

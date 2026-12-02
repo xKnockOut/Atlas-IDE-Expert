@@ -79,8 +79,8 @@ uses
   System.Classes,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.IDE.Editor.Hover.Plan,
-  Atlas.IDE.Editor.Hover.View,
   Atlas.Plugin.Problems.Explanation;
 
 function ShownState(APinned: Boolean): TAtlasHoverKeyState;

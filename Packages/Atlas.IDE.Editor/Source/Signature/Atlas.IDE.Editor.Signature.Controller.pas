@@ -21,7 +21,7 @@ uses
 
 type
 
-  TAtlasSignatureController = class
+  TAtlasSignatureController = class(TInterfacedObject, IAtlasSignatureController)
   private
     FView: IAtlasSignatureView;
     FHelp: TAtlasSignatureHelp;
@@ -31,17 +31,19 @@ type
     function Fits(ASignature, AParameter: Integer): Boolean;
     function FirstFitting(AParameter: Integer): Integer;
     procedure Update;
+    function GetActive: Boolean;
+    function GetHelp: TAtlasSignatureHelp;
   public
     constructor Create(const AView: IAtlasSignatureView);
-    /// <summary>Zeigt AHelp; AParameter ist der lokal gezählte aktive Parameter.</summary>
+    /// <inheritdoc/>
     procedure Show(const AHelp: TAtlasSignatureHelp; AParameter: Integer);
-    /// <summary>Der aktive Parameter hat sich beim Tippen geändert.</summary>
+    /// <inheritdoc/>
     procedure UpdateParameter(AParameter: Integer);
-    /// <summary>Neue Platzhalter-Zuordnung zum selben Aufruf (#451).</summary>
+    /// <inheritdoc/>
     procedure UpdateFormat(const AFormat: TAtlasSignatureFormat);
     procedure NextOverload;
     procedure PreviousOverload;
-    /// <summary>Wählt die Überladung AIndex (Klick im Hint).</summary>
+    /// <inheritdoc/>
     procedure SelectOverload(AIndex: Integer);
     /// <summary>Passt der aktive Parameter zur Überladung AIndex (sonst gedämpft gezeigt)?</summary>
     function OverloadFits(AIndex: Integer): Boolean;
@@ -65,6 +67,16 @@ constructor TAtlasSignatureController.Create(const AView: IAtlasSignatureView);
 begin
   inherited Create;
   FView := AView;
+end;
+
+function TAtlasSignatureController.GetActive: Boolean;
+begin
+  Result := FActive;
+end;
+
+function TAtlasSignatureController.GetHelp: TAtlasSignatureHelp;
+begin
+  Result := FHelp;
 end;
 
 function TAtlasSignatureController.Fits(ASignature, AParameter: Integer): Boolean;

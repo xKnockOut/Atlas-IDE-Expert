@@ -10,7 +10,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Classes;
 
 type
   TAtlasSignatureParameter = record
@@ -113,6 +114,150 @@ type
     procedure HideSignature;
   end;
 
+  TAtlasCallSite = record
+    Found: Boolean;
+    /// <summary>0-basierter Zeichenoffset der öffnenden Klammer im Text.</summary>
+    OpenParen: Integer;
+    /// <summary>0-basiert: Zahl der Kommas auf der Ebene des Aufrufs vor dem Caret.</summary>
+    ActiveParameter: Integer;
+    /// <summary>Name vor der Klammer (letzter Bezeichner, z. B. Create in TStringList.Create); '' nach ")" oder
+    /// "]".</summary>
+    Name: string;
+    /// <summary>Namen der umschließenden Aufrufe, äußerster zuerst (#438).</summary>
+    Outer: TArray<string>;
+  end;
+
+  {$SCOPEDENUMS ON}
+  /// <summary>Taste im offenen Hint.</summary>
+  TAtlasSignatureKey = (
+    /// <summary>Nicht nehmen.</summary>
+    None,
+    /// <summary>Esc: schließen und für diesen Aufruf nicht wieder von selbst öffnen.</summary>
+    Dismiss,
+    /// <summary>Alt+↑: vorige Überladung.</summary>
+    PreviousOverload,
+    /// <summary>Alt+↓: nächste Überladung.</summary>
+    NextOverload);
+
+  /// <summary>Was nach einer Bewegung des Cursors mit dem offenen Hint geschieht.</summary>
+  TAtlasSignatureStep = (
+    /// <summary>Aufruf verlassen (auch durch „)“) oder in einen anderen gewechselt.</summary>
+    Close,
+    /// <summary>Inneren Aufruf nach vorn verlassen: den äußeren zeigen (#438).</summary>
+    ShowOuter,
+    /// <summary>Im selben Aufruf: Parameter nachziehen.</summary>
+    Update);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Zeile vor der letzten Änderung (Wieder öffnen nach entfernter „)“).</summary>
+  TAtlasSignatureLastLine = record
+    FileName: string;
+    Line: Integer;
+    Text: string;
+  end;
+
+  /// <summary>Mit Esc geschlossener Aufruf.</summary>
+  TAtlasSignatureDismissed = record
+    FileName: string;
+    OpenParen: Integer;
+  end;
+
+  /// <summary>Stand der letzten Platzhalter-Anfrage (#451): Text, Cursor und Takte bis zur nächsten.</summary>
+  TAtlasSignatureFormatState = record
+    Text: string;
+    Caret: Integer;
+    Due: Integer;
+  end;
+
+  {$SCOPEDENUMS ON}
+  TAtlasFormatLineKind = (None, Placeholder, Width, Precision, Unused, Problem);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Inhalt der Hint-Zeile; die Texte baut die Oberfläche.</summary>
+  TAtlasFormatLine = record
+    Kind: TAtlasFormatLineKind;
+    /// <summary>Platzhalter ab 0 und ihre Zahl.</summary>
+    Placeholder: Integer;
+    Count: Integer;
+    /// <summary>Typbuchstabe des Platzhalters bzw. "*" für Breite und Genauigkeit.</summary>
+    TypeChar: Char;
+    PlaceholderText: string;
+    /// <summary>Argument ab 0 (Unused, Problem).</summary>
+    Argument: Integer;
+    Problem: TAtlasFormatProblem;
+    /// <summary>Art des Literals beim Typkonflikt.</summary>
+    ProblemKind: string;
+    function IsError: Boolean;
+  end;
+
+  /// <summary>Eine einzufärbende Stelle in einer Zeile (Zeichen ab 0, Stop exklusiv).</summary>
+  TAtlasFormatMark = record
+    Line: Integer;
+    Start: Integer;
+    Stop: Integer;
+    Slot: Integer;
+  end;
+
+  /// <summary>Ablauf des offenen Hints (TAtlasSignatureController): Signaturen, aktiver Parameter, gezeigte
+  /// Überladung.</summary>
+  IAtlasSignatureController = interface
+    ['{9295D627-0606-4145-AE59-3C47138A67DD}']
+    function GetActive: Boolean;
+    function GetHelp: TAtlasSignatureHelp;
+    /// <summary>Zeigt AHelp; AParameter ist der lokal gezählte aktive Parameter.</summary>
+    procedure Show(const AHelp: TAtlasSignatureHelp; AParameter: Integer);
+    /// <summary>Der aktive Parameter hat sich beim Tippen geändert.</summary>
+    procedure UpdateParameter(AParameter: Integer);
+    /// <summary>Neue Platzhalter-Zuordnung zum selben Aufruf (#451).</summary>
+    procedure UpdateFormat(const AFormat: TAtlasSignatureFormat);
+    procedure NextOverload;
+    procedure PreviousOverload;
+    /// <summary>Wählt die Überladung AIndex (Klick im Hint).</summary>
+    procedure SelectOverload(AIndex: Integer);
+    procedure Close;
+    property Active: Boolean read GetActive;
+    property Help: TAtlasSignatureHelp read GetHelp;
+  end;
+
+  /// <summary>Entscheidungen des Parameter-Hints ohne Fenster für Editor und Hint (Hosting): Aufruf am Cursor,
+  /// Tasten, Schritte, Platzhalter-Zeile und -Farben, passende Überladungen. Die Komposition setzt die Umsetzung
+  /// aus Atlas.IDE.Editor.Signature.Providers.Rules ein.</summary>
+  IAtlasSignatureRules = interface
+    ['{E857D9EF-9CEE-4504-9F74-9CDCAC3A0EAD}']
+    /// <summary>Innerster offener Aufruf vor ACaret (0-basierter Zeichenoffset in AText).</summary>
+    function Scan(const AText: string; ACaret: Integer): TAtlasCallSite;
+    /// <summary>Taste AKey mit AShift bei offenem Hint (AActive) mit ACount Überladungen.</summary>
+    function Key(AKey: Word; AShift: TShiftState; AActive: Boolean; ACount: Integer): TAtlasSignatureKey;
+    /// <summary>Schritt für den Aufruf ASite am Cursor, wenn der Hint an der Klammer AOpenParen hängt.</summary>
+    function Step(const ASite: TAtlasCallSite; AOpenParen: Integer): TAtlasSignatureStep;
+    /// <summary>Gilt die Antwort des Servers noch? Der Cursor steht im selben Aufruf (Klammer AOpenParen).</summary>
+    function StillAtCall(const ASite: TAtlasCallSite; AOpenParen: Integer): Boolean;
+    /// <summary>Im Detailpanel gewählte Überladung übernehmen (#425)?</summary>
+    function TakesOverload(const APreferredName, AName: string; AIndex, ACount: Integer): Boolean;
+    /// <summary>Nach einer entfernten „)“ wieder öffnen, nicht für den mit Esc geschlossenen Aufruf?</summary>
+    function Reopens(const ASite: TAtlasCallSite; const ADismissed: TAtlasSignatureDismissed;
+      const AFileName: string): Boolean;
+    /// <summary>Hat die Änderung bei geschlossenem Hint genau eine „)“ entfernt?</summary>
+    function RemovedParen(const ALast: TAtlasSignatureLastLine; const AFileName: string; ALine: Integer;
+      const ALineText: string; AActive: Boolean): Boolean;
+    /// <summary>Nächster Takt für die Platzhalter (#451): True, wenn nach Ruhe jetzt neu angefragt wird.</summary>
+    function FormatDue(var AState: TAtlasSignatureFormatState; const AText: string; ACaret: Integer): Boolean;
+    /// <summary>Text von der öffnenden Klammer bis zum Cursor in derselben Zeile; sonst ''.</summary>
+    function ParenRun(const AText: string; ACaret, AOpenParen, ACharacter: Integer): string;
+    /// <summary>Verschiebung des Hints in Pixeln beim Scrollen.</summary>
+    function ScrollShift(AOpenedTop, ANowTop, ARowHeight: Integer): Integer;
+    /// <summary>Platzhalter-Zeile zum Eintrag AArgument (-1 außerhalb der Liste: nur ein Problem, #451).</summary>
+    function FormatLine(const AFormat: TAtlasSignatureFormat; AArgument: Integer): TAtlasFormatLine;
+    /// <summary>Alle einzufärbenden Stellen, nach Zeile und Anfang sortiert (#451).</summary>
+    function FormatMarks(const AFormat: TAtlasSignatureFormat): TArray<TAtlasFormatMark>;
+    /// <summary>Reicht ASignature für so viele Argumente (AParameter 0-basiert)?</summary>
+    function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
+    /// <summary>Keine Überladung erlaubt so viele Argumente (#439).</summary>
+    function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+    /// <summary>Neuer Ablauf für die Ansicht AView.</summary>
+    function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
+  end;
+
 implementation
 
 { TAtlasSignatureParameter }
@@ -141,6 +286,13 @@ end;
 function TAtlasSignatureHelp.IsEmpty: Boolean;
 begin
   Result := Length(Signatures) = 0;
+end;
+
+{ TAtlasFormatLine }
+
+function TAtlasFormatLine.IsError: Boolean;
+begin
+  Result := Kind in [TAtlasFormatLineKind.Problem, TAtlasFormatLineKind.Unused];
 end;
 
 end.

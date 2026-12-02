@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.Members;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Members;
 
 // published-Mitglieder einer Komponentenklasse im Hover (#110): Übersicht „published: n Properties · m Ereignisse“
 // mit den Schaltern „geerbte“ und „nur mit default“, die Tabellen PROPERTIES und EREIGNISSE (auf- und zuklappbar,
@@ -10,10 +10,10 @@ uses
   System.Types,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.View,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.Layout.Painter;
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Painter;
 
 type
   /// <summary>Spalten der Tabelle der published-Mitglieder.</summary>

@@ -123,7 +123,6 @@ uses
   Atlas.ToolsApi.Editor.Windows,
   Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.IDE.Editor.Signature.Hosting.Editor,
   Atlas.UI.Completion.Strings,
   Atlas.Core.Completion.Contract;
 
@@ -275,9 +274,15 @@ begin
   inherited Create(ASession, ALog, ASources);
   FController.OnCommit :=
     procedure(const AItem: TAtlasCompletionItem)
+    var
+      mPrefer: TProc<string, Integer>;
     begin
       // Die zuletzt gezeigte Überladung gilt auch im Parameter-Hint (#425, #437).
-      TAtlasEditorSignature.PreferOverload(AItem.Name, FDetails.OverloadIndex);
+      mPrefer := OnPreferOverload;
+      if Assigned(mPrefer) then
+      begin
+        mPrefer(AItem.Name, FDetails.OverloadIndex);
+      end;
       Commit(AItem);
       if FController.Usage <> nil then
       begin

@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Editor.Signature.Hosting.Editor;
 
 // Parameter-Hint im Editor der IDE (#436, #437, #440): verbindet die Signaturen
-// des Servers, den Ablauf (TAtlasSignatureController) und das Hint-Fenster mit
+// des Servers, den Ablauf (IAtlasSignatureController) und das Hint-Fenster mit
 // dem Editor. Der Code Insight-Manager ruft Invoke bei "(", "," und
 // Strg+Umschalt+Leer statt der eingebauten Parameterhilfe.
-//   - Start: Aufruf am Caret lokal suchen (TAtlasCallScanner), Signaturen beim
+//   - Start: Aufruf am Caret lokal suchen (IAtlasSignatureRules.Scan), Signaturen beim
 //     Server anfragen, Hint an der öffnenden Klammer zeigen.
 //   - Weitertippen: EditorViewModified und ein Zeitgeber zählen den aktiven
 //     Parameter lokal neu; der Hint wechselt bei Bedarf die Überladung.
@@ -34,8 +34,6 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.Editor.Signature.Contract,
-  Atlas.IDE.Editor.Signature.Controller,
-  Atlas.IDE.Editor.Signature.EditorPlan,
   Atlas.IDE.Editor.Signature.Hosting.Hint,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.ToolsApi.Keys.Hook,
@@ -49,8 +47,9 @@ type
   TAtlasEditorSignature = class
   private
     FProvider: IAtlasSignatureSource;
+    FRules: IAtlasSignatureRules;
     FHint: TAtlasSignatureHint;
-    FController: TAtlasSignatureController;
+    FController: IAtlasSignatureController;
     FTimer: TTimer;
     FKeys: TAtlasKeyClient;
     FLog: TAtlasLogFunc;
@@ -88,9 +87,10 @@ type
   public
     /// <summary>Beim nächsten Hint für AName die Überladung AIndex wählen (aus dem Detailpanel, #425).</summary>
     class procedure PreferOverload(const AName: string; AIndex: Integer); static;
-    /// <summary>ASource: Server-Anbieter, eingesetzt von der Kompositionswurzel; ALog: Protokoll, nie nil.</summary>
-    constructor Create(const ASource: IAtlasSignatureSource; const ACompletionOpen: TAtlasBoolFunc;
-      const ALog: TAtlasLogFunc);
+    /// <summary>ASource: Server-Anbieter, ARules: Entscheidungen ohne Fenster, beide eingesetzt von der Komposition;
+    /// ALog: Protokoll, nie nil.</summary>
+    constructor Create(const ASource: IAtlasSignatureSource; const ARules: IAtlasSignatureRules;
+      const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc);
     destructor Destroy; override;
     /// <summary>Öffnet den Hint für den Aufruf am Cursor von AView; False ohne Aufruf.</summary>
     function Invoke(const AView: IOTAEditView): Boolean;
@@ -109,8 +109,6 @@ uses
   Atlas.Plugin.Lsp.Client,
   Vcl.Forms,
   DockForm,
-  Atlas.IDE.Editor.Signature.CallScanner,
-  Atlas.IDE.Editor.Signature.Format,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorSettings.Reader,
@@ -249,8 +247,8 @@ end;
 
 { TAtlasEditorSignature }
 
-constructor TAtlasEditorSignature.Create(const ASource: IAtlasSignatureSource; const ACompletionOpen: TAtlasBoolFunc;
-  const ALog: TAtlasLogFunc);
+constructor TAtlasEditorSignature.Create(const ASource: IAtlasSignatureSource; const ARules: IAtlasSignatureRules;
+  const ACompletionOpen: TAtlasBoolFunc; const ALog: TAtlasLogFunc);
 const
   cTickMs = 50;
 var
@@ -267,8 +265,10 @@ begin
   FFormat.Caret := -1;
   FProvider := ASource;
   FMarks := TAtlasIdeFormatMarks.Create;
+  FRules := ARules;
   FHint := TAtlasSignatureHint.Create(nil);
-  FController := TAtlasSignatureController.Create(TAtlasSignatureViews.ViewOf(FHint));
+  FHint.Rules := ARules;
+  FController := FRules.NewController(TAtlasSignatureViews.ViewOf(FHint));
   FHint.OnSelect :=
     procedure(AIndex: Integer)
     begin
@@ -298,7 +298,7 @@ begin
   end;
   FTimer.Free;
   Shutdown;
-  FController.Free;
+  FController := nil;
   FHint.Free;
   FMarks.Free;
   FProvider := nil;
@@ -311,7 +311,7 @@ begin
   if FHint.FormatPlaceholders and AFormat.Found and (FView <> nil) and (FView.Buffer <> nil) then
   begin
     FMarks.Show(FView.Buffer.FileName, AText, TAtlasEditorBuffer.TabWidth(FView.Buffer),
-      TAtlasSignatureFormats.Marks(AFormat));
+      FRules.FormatMarks(AFormat));
   end
   else
   begin
@@ -327,7 +327,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSignatureEditorPlan.FormatDue(FFormat, AText, ACaret) then
+  if not FRules.FormatDue(FFormat, AText, ACaret) then
   begin
     Exit;
   end;
@@ -355,8 +355,8 @@ begin
     Exit;
   end;
   mSpot := CursorSpot(AView);
-  mSite := TAtlasCallScanner.Scan(mSpot.Text, mSpot.Caret);
-  if not TAtlasSignatureEditorPlan.Reopens(mSite, FDismissed, AView.Buffer.FileName) then
+  mSite := FRules.Scan(mSpot.Text, mSpot.Caret);
+  if not FRules.Reopens(mSite, FDismissed, AView.Buffer.FileName) then
   begin
     Exit;
   end;
@@ -376,8 +376,8 @@ begin
   end;
   // Seit der Anfrage weitergetippt: Parameter lokal neu zählen.
   mSpot := CursorSpot(FView);
-  mCurrent := TAtlasCallScanner.Scan(mSpot.Text, mSpot.Caret);
-  if not TAtlasSignatureEditorPlan.StillAtCall(mCurrent, FOpenParen) then
+  mCurrent := FRules.Scan(mSpot.Text, mSpot.Caret);
+  if not FRules.StillAtCall(mCurrent, FOpenParen) then
   begin
     Close;
     Exit;
@@ -386,7 +386,7 @@ begin
   FHint.SetPath(mCurrent.Outer, mCurrent.Name);
   FController.Show(AHelp, mCurrent.ActiveParameter);
   // Im Detailpanel gewählte Überladung übernehmen (#425), einmalig.
-  if TAtlasSignatureEditorPlan.TakesOverload(FPreferredName, mCurrent.Name, FPreferredIndex,
+  if FRules.TakesOverload(FPreferredName, mCurrent.Name, FPreferredIndex,
     Length(AHelp.Signatures)) then
   begin
     FController.SelectOverload(FPreferredIndex);
@@ -442,13 +442,13 @@ begin
   if mMove then
   begin
     mAnchor := FHint.Anchor;
-    mAnchor.Offset(0, TAtlasSignatureEditorPlan.ScrollShift(FOpened.TopRow, mNow.TopRow, mAnchor.Height));
+    mAnchor.Offset(0, FRules.ScrollShift(FOpened.TopRow, mNow.TopRow, mAnchor.Height));
     FHint.MoveTo(mAnchor);
     FOpened.TopRow := mNow.TopRow;
   end;
   mSpot := CursorSpot(FView);
-  mSite := TAtlasCallScanner.Scan(mSpot.Text, mSpot.Caret);
-  mStep := TAtlasSignatureEditorPlan.Step(mSite, FOpenParen);
+  mSite := FRules.Scan(mSpot.Text, mSpot.Caret);
+  mStep := FRules.Step(mSite, FOpenParen);
   // Aufruf verlassen (auch durch ")") oder in einen anderen gewechselt.
   if mStep = TAtlasSignatureStep.Close then
   begin
@@ -496,13 +496,13 @@ end;
 
 function TAtlasEditorSignature.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := TAtlasSignatureEditorPlan.Key(AKey, AShift, FController.Active, Length(FController.Help.Signatures)) <>
+  Result := FRules.Key(AKey, AShift, FController.Active, Length(FController.Help.Signatures)) <>
     TAtlasSignatureKey.None;
 end;
 
 procedure TAtlasEditorSignature.HandleKey(AKey: Word; AShift: TShiftState);
 begin
-  case TAtlasSignatureEditorPlan.Key(AKey, AShift, FController.Active, Length(FController.Help.Signatures)) of
+  case FRules.Key(AKey, AShift, FController.Active, Length(FController.Help.Signatures)) of
     TAtlasSignatureKey.None:
       Exit;
     TAtlasSignatureKey.Dismiss:
@@ -542,7 +542,7 @@ begin
     Exit;
   end;
   mSpot := CursorSpot(AView);
-  mSite := TAtlasCallScanner.Scan(mSpot.Text, mSpot.Caret);
+  mSite := FRules.Scan(mSpot.Text, mSpot.Caret);
   if not mSite.Found then
   begin
     Close;
@@ -561,7 +561,7 @@ begin
   ApplyStyle(mAnchor);
   // Linke Kante an der öffnenden Klammer, wenn sie in derselben Zeile vor dem Caret steht.
   FHint.Canvas.Font := FHint.Font;
-  mAnchor.Left := mAnchor.Left - FHint.Canvas.TextWidth(TAtlasSignatureEditorPlan.ParenRun(mSpot.Text, mSpot.Caret,
+  mAnchor.Left := mAnchor.Left - FHint.Canvas.TextWidth(FRules.ParenRun(mSpot.Text, mSpot.Caret,
     mSite.OpenParen, mSpot.Character));
   FHint.Anchor := mAnchor;
   FHint.Above := Assigned(FCompletionOpen) and FCompletionOpen();
@@ -614,7 +614,7 @@ begin
   mFileName := AView.Buffer.FileName;
   mLine := AView.CursorPos.Line;
   mLineText := TAtlasEditorBuffer.LineText(AView, mLine);
-  mRemoved := TAtlasSignatureEditorPlan.RemovedParen(FLast, mFileName, mLine, mLineText, Active);
+  mRemoved := FRules.RemovedParen(FLast, mFileName, mLine, mLineText, Active);
   FLast.FileName := mFileName;
   FLast.Line := mLine;
   FLast.Text := mLineText;

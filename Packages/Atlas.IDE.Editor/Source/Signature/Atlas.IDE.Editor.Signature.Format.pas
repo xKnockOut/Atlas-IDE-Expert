@@ -15,35 +15,6 @@ uses
   Atlas.IDE.Editor.Signature.Contract;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasFormatLineKind = (None, Placeholder, Width, Precision, Unused, Problem);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Inhalt der Hint-Zeile; die Texte baut die Oberfläche.</summary>
-  TAtlasFormatLine = record
-    Kind: TAtlasFormatLineKind;
-    /// <summary>Platzhalter ab 0 und ihre Zahl.</summary>
-    Placeholder: Integer;
-    Count: Integer;
-    /// <summary>Typbuchstabe des Platzhalters bzw. "*" für Breite und Genauigkeit.</summary>
-    TypeChar: Char;
-    PlaceholderText: string;
-    /// <summary>Argument ab 0 (Unused, Problem).</summary>
-    Argument: Integer;
-    Problem: TAtlasFormatProblem;
-    /// <summary>Art des Literals beim Typkonflikt.</summary>
-    ProblemKind: string;
-    function IsError: Boolean;
-  end;
-
-  /// <summary>Eine einzufärbende Stelle in einer Zeile (Zeichen ab 0, Stop exklusiv).</summary>
-  TAtlasFormatMark = record
-    Line: Integer;
-    Start: Integer;
-    Stop: Integer;
-    Slot: Integer;
-  end;
-
   TAtlasSignatureFormats = record
   public const
     /// <summary>Zahl der Farben; danach wiederholen sie sich.</summary>
@@ -60,13 +31,6 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults;
-
-{ TAtlasFormatLine }
-
-function TAtlasFormatLine.IsError: Boolean;
-begin
-  Result := Kind in [TAtlasFormatLineKind.Problem, TAtlasFormatLineKind.Unused];
-end;
 
 /// <summary>Zeile bei einem Problem des Formats.</summary>
 procedure ProblemLine(const AFormat: TAtlasSignatureFormat; var ALine: TAtlasFormatLine);

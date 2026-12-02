@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hover.Items.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Items.Tests;
 
 // Tests für den Rollbereich des Hover-Satzes (#1841): Grenze, Verschieben, Daumen.
 
@@ -7,7 +7,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.Types,
-  Atlas.IDE.Editor.Hover.Items;
+  Atlas.IDE.Editor.Hover.Hosting.Items;
 
 type
   [TestFixture]

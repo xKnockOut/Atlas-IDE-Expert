@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasHoverTests = class
   public
     [Test]
@@ -39,6 +40,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasHoverHistoryTests = class
   public
     [Test]
@@ -65,6 +67,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Documentation.Contract,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.IDE.Editor.Hover.History;
 
 const

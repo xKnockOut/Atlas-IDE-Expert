@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Signature.FormatText.Tests;
+﻿unit Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests;
 
 // Tests der Zeile der Platzhalter im Parameter-Hint (#451) in beiden Sprachen.
 
@@ -20,9 +20,8 @@ implementation
 
 uses
   Atlas.IDE.Editor.Signature.Contract,
-  Atlas.IDE.Editor.Signature.Format,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Signature.FormatText;
+  Atlas.IDE.Editor.Signature.Hosting.FormatText;
 
 procedure TAtlasSignatureFormatTextTests.Lines;
 var

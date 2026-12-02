@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasCallScannerTests = class
   public
     [Test]
@@ -30,6 +31,7 @@ type
   end;
 
   [TestFixture]
+  [Category('Atlas.IDE.Editor')]
   TAtlasSignatureControllerTests = class
   public
     [Test]

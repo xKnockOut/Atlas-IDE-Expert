@@ -1,9 +1,9 @@
-﻿unit Atlas.IDE.Editor.Hover.View;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.View;
 
 // Inhalt des Hover-Tooltips ohne VCL: was er zeigt (TAtlasHoverView), die
 // Schalter der published-Mitglieder (#110), die Aktionen unter Problemen
 // (#621, #896) und die Erklärungen zu Compilermeldungen (#54). Den Satz
-// rechnet Atlas.IDE.Editor.Hover.Layout.
+// rechnet Atlas.IDE.Editor.Hover.Hosting.Layout.
 // Beispiele aus dem Regelkatalog (#145): Examples hat je Problem den Katalogtext;
 // ist seine Id gesetzt, zeigt der Satz Beschreibung und Beispiel falsch/richtig
 // über der Aktionszeile und der Link heißt „Beispiel ausblenden“.
@@ -12,7 +12,7 @@ interface
 
 uses
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.History,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Documentation.Contract,
@@ -24,12 +24,6 @@ type
   /// <summary>Schalter der published-Mitglieder (#110): geerbte zeigen, nur mit Vorgabe, Abschnitte zu- bzw.
   /// aufklappen, alle Zeilen zeigen.</summary>
   TAtlasHoverPublishedToggle = (ShowInherited, OnlyDefaults, Properties, Events, MoreProperties, MoreEvents);
-  /// <summary>Aktion unter einem Problem im Tooltip (#621). Related: Sprung zu einer weiteren Stelle (#896),
-  /// ShowGraph: Unit-Beziehungen zeigen (#896), Explain: Erklärung im Dialog, DocWiki: Seite im Browser (#54),
-  /// Example: Beschreibung und Beispiel auf- bzw. zuklappen (#145), Compare: erwartet und erhalten eines
-  /// fehlgeschlagenen Tests vergleichen (#1779).</summary>
-  TAtlasHoverProblemAction = (RemoveUses, RemoveAllUses, MoveUses, Fix, SuppressLine, Configure, Related, ShowGraph,
-    Explain, DocWiki, Example, Compare);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Index der Klickfläche ProblemAction (#621): Problem in View.Problems, Aktion und Stelle AItem in

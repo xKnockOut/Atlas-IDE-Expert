@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Editor.Signature.EditorPlan;
 
-// Entscheidungen des Parameter-Hints im Editor (Atlas.IDE.Editor.Signature.Hosting.Editor), ohne VCL und Open Tools API: welche Taste
-// der Hint nimmt, was nach einer Bewegung des Cursors geschieht (schließen, äußeren Aufruf zeigen, Parameter
-// nachziehen, #438), ob die Antwort des Servers noch passt, die im Detailpanel gewählte Überladung (#425), Wieder
-// öffnen nach entfernter „)“ (nicht nach Esc), die Ruhe vor einer neuen Platzhalter-Anfrage (#451), die linke Kante
-// an der öffnenden Klammer und das Mitwandern beim Scrollen.
+// Entscheidungen des Parameter-Hints im Editor (Atlas.IDE.Editor.Signature.Hosting.Editor), ohne VCL und Open Tools
+// API: welche Taste der Hint nimmt, was nach einer Bewegung des Cursors geschieht (schließen, äußeren Aufruf zeigen,
+// Parameter nachziehen, #438), ob die Antwort des Servers noch passt, die im Detailpanel gewählte Überladung (#425),
+// Wieder öffnen nach entfernter „)“ (nicht nach Esc), die Ruhe vor einer neuen Platzhalter-Anfrage (#451), die linke
+// Kante an der öffnenden Klammer und das Mitwandern beim Scrollen.
 
 {$SCOPEDENUMS ON}
 
@@ -12,49 +12,9 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.Signature.CallScanner;
+  Atlas.IDE.Editor.Signature.Contract;
 
 type
-  /// <summary>Taste im offenen Hint.</summary>
-  TAtlasSignatureKey = (
-    /// <summary>Nicht nehmen.</summary>
-    None,
-    /// <summary>Esc: schließen und für diesen Aufruf nicht wieder von selbst öffnen.</summary>
-    Dismiss,
-    /// <summary>Alt+↑: vorige Überladung.</summary>
-    PreviousOverload,
-    /// <summary>Alt+↓: nächste Überladung.</summary>
-    NextOverload);
-
-  /// <summary>Was nach einer Bewegung des Cursors mit dem offenen Hint geschieht.</summary>
-  TAtlasSignatureStep = (
-    /// <summary>Aufruf verlassen (auch durch „)“) oder in einen anderen gewechselt.</summary>
-    Close,
-    /// <summary>Inneren Aufruf nach vorn verlassen: den äußeren zeigen (#438).</summary>
-    ShowOuter,
-    /// <summary>Im selben Aufruf: Parameter nachziehen.</summary>
-    Update);
-
-  /// <summary>Zeile vor der letzten Änderung (Wieder öffnen nach entfernter „)“).</summary>
-  TAtlasSignatureLastLine = record
-    FileName: string;
-    Line: Integer;
-    Text: string;
-  end;
-
-  /// <summary>Mit Esc geschlossener Aufruf.</summary>
-  TAtlasSignatureDismissed = record
-    FileName: string;
-    OpenParen: Integer;
-  end;
-
-  /// <summary>Stand der letzten Platzhalter-Anfrage (#451): Text, Cursor und Takte bis zur nächsten.</summary>
-  TAtlasSignatureFormatState = record
-    Text: string;
-    Caret: Integer;
-    Due: Integer;
-  end;
-
   TAtlasSignatureEditorPlan = record
   public const
     /// <summary>Tastencodes wie in Winapi.Windows.</summary>
@@ -98,7 +58,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Editor.Signature.CallScanner;
 
 { TAtlasSignatureEditorPlan }
 

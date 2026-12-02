@@ -2,7 +2,7 @@
 
 // Farbige Platzhalter im Editor (#451): Solange der Parameter-Hint einer Formatroutine offen ist, bekommen jeder
 // Platzhalter im Formatstring und sein Argument in der Liste [...] dieselbe Farbe (Palette Placeholders). Welche
-// Stellen welche Farbe bekommen, rechnet TAtlasSignatureFormats.Marks aus; hier bleibt das Zeichnen.
+// Stellen welche Farbe bekommen, rechnet IAtlasSignatureRules.FormatMarks aus; hier bleibt das Zeichnen.
 // - Show übernimmt die Stellen mit dem Text, auf den sie sich beziehen; Clear nimmt sie weg (Hint zu).
 // - PaintLine (plsEndPaint) überzieht die Stellen halb durchsichtig, aber nur in Zeilen, die im Editor noch dem
 //   angefragten Stand entsprechen. Nach einer Änderung bleibt die Zeile ungefärbt, bis die neue Antwort da ist.
@@ -20,7 +20,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Editor.Signature.Format;
+  Atlas.IDE.Editor.Signature.Contract;
 
 type
   TAtlasIdeFormatMarks = class

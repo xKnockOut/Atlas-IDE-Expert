@@ -57,6 +57,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Atlas.IDE.Editor.InlayHints.Contract,
   Atlas.IDE.Editor.InlayHints.Store,
   Atlas.IDE.Editor.InlayHints.Plan,
   Atlas.IDE.Editor.InlayHints.TestSupport;

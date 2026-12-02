@@ -9,6 +9,7 @@
 interface
 
 uses
+  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Completion.Contract,
   Atlas.Core.Completion.CommitPlan,
@@ -24,6 +25,7 @@ type
   TAtlasEditorCompletionCommit = class(TAtlasEditorCompletionOpen)
   private
     FOnOfferActions: TAtlasOfferActionsProc;
+    FOnPreferOverload: TProc<string, Integer>;
     /// <summary>Stand des Editors AView fürs Übernehmen (TAtlasCommitPlan).</summary>
     function CommitContext(const AView: IOTAEditView): TAtlasCommitContext;
     /// <summary>AEdits mit einem Schreiber in den Puffer von AView.</summary>
@@ -52,6 +54,9 @@ type
     /// <summary>Zeigt die Aktionen für ein nicht sichtbares Mitglied (#2108); nil = Enter darauf tut nichts.
     /// </summary>
     property OnOfferActions: TAtlasOfferActionsProc read FOnOfferActions write FOnOfferActions;
+    /// <summary>Beim nächsten Parameter-Hint für den Namen die Überladung (Index) wählen (#425, #437); setzt die
+    /// Komposition.</summary>
+    property OnPreferOverload: TProc<string, Integer> read FOnPreferOverload write FOnPreferOverload;
     /// <summary>Setzt ASnippet am Cursor von AView ein, mit Einrückung der Zeile und Platzhaltern (#719).</summary>
     procedure InsertSnippet(const AView: IOTAEditView; const ASnippet: TAtlasSnippet);
     /// <summary>Platzhalter-Modus für schon eingesetzten Text, etwa ein ///-Gerüst (#88). ABefore: Puffertext vor
@@ -63,7 +68,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.MainThread,

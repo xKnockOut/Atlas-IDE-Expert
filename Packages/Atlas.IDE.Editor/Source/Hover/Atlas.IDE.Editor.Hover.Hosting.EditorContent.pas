@@ -28,8 +28,8 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Editor.Hover.Contract,
-  Atlas.IDE.Editor.Hover.History,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Contract.Rules,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
@@ -73,7 +73,8 @@ type
     FOnComparable: TAtlasHoverComparableFunc;
   protected
     FTip: TAtlasHoverTip;
-    FHistory: TAtlasHoverHistory;
+    FHistory: IAtlasHoverHistory;
+    FRules: IAtlasHoverRules;
     FUsagesCount: Integer;
     FSession: TAtlasHoverSessionFunc;
     FLog: TAtlasHoverLogFunc;
@@ -111,8 +112,9 @@ type
     function MouseOverEditor: Boolean;
   public
     /// <summary>ALog: Protokoll, nie nil.</summary>
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-      const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+    constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+      const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
+      const AHandles: TAtlasHoverHandlesFunc);
     destructor Destroy; override;
     procedure Hide; virtual;
     /// <summary>Erklärungen zu Compilermeldungen und Regeln (#54, hover.explainMessages); setzt die
@@ -165,8 +167,9 @@ type
     procedure EvaluateDebugValue;
     function CurrentView: TAtlasHoverView; override;
   public
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-      const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+    constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+      const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
+      const AHandles: TAtlasHoverHandlesFunc);
     destructor Destroy; override;
     procedure Hide; override;
     /// <summary>Ersatztext der Visualisierer (#835); setzt die Kompositionswurzel.</summary>
@@ -212,8 +215,9 @@ type
     procedure TipBack(Sender: TObject);
     procedure Execute(AAction: TAtlasHoverAction);
   public
-    constructor Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-      const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+    constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+      const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
+      const AHandles: TAtlasHoverHandlesFunc);
     destructor Destroy; override;
     /// <summary>Aktion unter einem uses-Hinweis (#621); setzt die Kompositionswurzel (der Tooltip kennt die
     /// Editorbefehle nicht), ohne Zuweisung keine.</summary>
@@ -232,7 +236,6 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Editor.Hover.Plan,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.EditorSettings.Reader,
@@ -242,17 +245,18 @@ uses
 
 { TAtlasEditorHoverContent }
 
-constructor TAtlasEditorHoverContent.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-  const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+constructor TAtlasEditorHoverContent.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
 begin
   inherited Create;
   FSession := ASession;
+  FRules := ARules;
   FLog := ALog;
   FProblemsAt := AProblemsAt;
   FHandles := AHandles;
   FUsagesCount := -1;
   FTip := TAtlasHoverTip.Create(nil);
-  FHistory := TAtlasHoverHistory.Create;
+  FHistory := ARules.NewHistory;
   FAlive := TAtlasHoverAlive.Create;
   FAlive.Alive := True;
   FAliveRef := FAlive;
@@ -265,7 +269,7 @@ begin
     FAlive.Alive := False;
   end;
   FTip.Free;
-  FHistory.Free;
+  FHistory := nil;
   inherited Destroy;
 end;
 
@@ -293,7 +297,7 @@ var
 begin
   mEnabled := TAtlasEditorSettings.ReassignedOn(mTargets, mStyle, mColor) and
     not TAtlasGuard.Disabled(TAtlasFeature.Reassigned);
-  Result := TAtlasHoverPlan.ShowsReassigned(mEnabled, mTargets, AData.ReassignedTarget);
+  Result := FRules.ShowsReassigned(mEnabled, mTargets, AData.ReassignedTarget);
 end;
 
 function TAtlasEditorHoverContent.CurrentView: TAtlasHoverView;
@@ -412,10 +416,10 @@ end;
 
 { TAtlasEditorHoverDebug }
 
-constructor TAtlasEditorHoverDebug.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-  const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+constructor TAtlasEditorHoverDebug.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
 begin
-  inherited Create(ASession, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
   FTip.OnDebugFix := TipDebugFix;
   FTip.OnDebugAction := TipDebugAction;
   FTip.OnDebugRow := TipDebugRow;
@@ -451,7 +455,7 @@ begin
       Result.DebugValue := mDetails.Decorate(Result.DebugValue, FView.Buffer.FileName, FLine, DebugTreeRefresh());
     end;
     // Aktionen wirken auf die gewählte Zeile (#895).
-    Result.DebugValue.Actions := mDetails.Actions(TAtlasHoverPlan.Subject(Result.DebugValue, FTip.DebugSelectedIndex));
+    Result.DebugValue.Actions := mDetails.Actions(FRules.Subject(Result.DebugValue, FTip.DebugSelectedIndex));
   end;
 end;
 
@@ -477,7 +481,7 @@ begin
     Exit;
   end;
   // Kein Wert (Fehler, weitergelaufen) und sonst nichts zu zeigen: schließen.
-  if not TAtlasHoverPlan.HasContent(FHistory.Current.Found, Length(FProblems), FDebugValue.Visible) then
+  if not FRules.HasContent(FHistory.Current.Found, Length(FProblems), FDebugValue.Visible) then
   begin
     Hide;
   end
@@ -495,7 +499,7 @@ var
   mDetails: IAtlasDebugValueDetails;
 begin
   Result := AValue;
-  if not TAtlasHoverPlan.NeedsExplanation(AValue) or (AKey <> FKey) or
+  if not FRules.NeedsExplanation(AValue) or (AKey <> FKey) or
     not TAtlasDebugValues.Details(mDetails) then
   begin
     Exit;
@@ -530,11 +534,11 @@ begin
     Exit;
   end;
   // Einmal je Wert und Typ: Die Visualisierer werten im Debugger aus, Refresh kommt öfter.
-  mKey := TAtlasHoverPlan.VisualizeKey(FDebugValue, mData.Declaration);
+  mKey := FRules.VisualizeKey(FDebugValue, mData.Declaration);
   if mKey <> FVisualizedKey then
   begin
     FVisualizedKey := mKey;
-    FVisualized := FOnVisualize(FDebugValue.Expression, TAtlasHoverPlan.TypeChain(mData), FDebugValue.Text);
+    FVisualized := FOnVisualize(FDebugValue.Expression, FRules.TypeChain(mData), FDebugValue.Text);
   end;
   if FVisualized <> '' then
   begin
@@ -577,7 +581,7 @@ var
   mDetails: IAtlasDebugValueDetails;
 begin
   try
-    mValue := TAtlasHoverPlan.Subject(FTip.View.DebugValue, FTip.DebugSelectedIndex);
+    mValue := FRules.Subject(FTip.View.DebugValue, FTip.DebugSelectedIndex);
     if not TAtlasDebugValues.Details(mDetails) or (FView = nil) or (AIndex < 0) or
       (AIndex > High(mValue.Actions)) then
     begin
@@ -730,10 +734,10 @@ end;
 
 { TAtlasEditorHoverActions }
 
-constructor TAtlasEditorHoverActions.Create(const ASession: TAtlasHoverSessionFunc; const ALog: TAtlasHoverLogFunc;
-  const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
+constructor TAtlasEditorHoverActions.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
+  const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
 begin
-  inherited Create(ASession, ALog, AProblemsAt, AHandles);
+  inherited Create(ASession, ARules, ALog, AProblemsAt, AHandles);
   FLinkRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.Hover);
   FTip.OnLink := TipLink;
   FTip.OnPath := TipPath;
@@ -790,6 +794,8 @@ end;
 
 procedure TAtlasEditorHoverActions.ExampleDone(const AKey: string; AProblem: Integer; const ARule: string;
   const AExplanation: TAtlasRuleExplanation);
+var
+  mExample: TAtlasRuleExplanation;
 begin
   try
     if not FTip.IsShown or (AKey <> FShownKey) or (AProblem > High(FTip.View.Problems)) or
@@ -798,7 +804,9 @@ begin
       Exit;
     end;
     // Ohne Katalogeintrag trotzdem aufklappen: Der Tooltip sagt dann, dass der Katalog nichts zur Regel hat.
-    SetExample(AProblem, TAtlasHoverPlan.ExampleOf(ARule, AExplanation));
+    mExample := AExplanation;
+    mExample.Id := FRules.ExampleId(ARule, AExplanation.Id);
+    SetExample(AProblem, mExample);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Hover, E);
@@ -950,7 +958,7 @@ procedure TAtlasEditorHoverActions.TipUrl(Sender: TObject; const AUrl: string);
 begin
   try
     // Nur Web- und Mail-Adressen.
-    if TAtlasHoverPlan.OpensUrl(AUrl) then
+    if FRules.OpensUrl(AUrl) then
     begin
       ShellExecute(0, 'open', PChar(AUrl), nil, nil, SW_SHOWNORMAL);
     end;
@@ -987,7 +995,7 @@ begin
       end;
       Exit;
     end;
-    mTag := TAtlasHoverPlan.ProblemActionTag(AAction, AItem);
+    mTag := FRules.ProblemActionTag(AAction, AItem);
     Hide;
     FOnProblemAction(mProblem, mTag);
   except
@@ -1046,7 +1054,7 @@ procedure TAtlasEditorHoverActions.CopyToClipboard(const AData: TAtlasHoverData)
 begin
   // Markierter Doku-Text (#654) hat Vorrang, bei Komponentenklassen die gezeigte Liste (#110), sonst die
   // Deklaration.
-  case TAtlasHoverPlan.CopySource(FTip.HasSelection, Length(AData.Members)) of
+  case FRules.CopySource(FTip.HasSelection, Length(AData.Members)) of
     TAtlasHoverCopySource.Selection:
       Clipboard.AsText := FTip.SelectedText;
     TAtlasHoverCopySource.Members:

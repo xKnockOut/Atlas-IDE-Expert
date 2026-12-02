@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.DebugTree;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
 
 // Aufgeklappter Wert im Debug-Hover (#895) ohne VCL: je sichtbarer Zeile (TAtlasDebugValueRow) eingerückt
 // „▸ Name = Wert“, aufklappbare mit ▸ bzw. ▾, Getter („auswerten“) und „weitere …“ in der Akzentfarbe, geänderte
@@ -10,10 +10,10 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Editor.Hover.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.Layout.Members,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Members,
   Atlas.IDE.Editor.Hover.Contract;
 
 type

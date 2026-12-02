@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Editor.Hover.Layout.DebugTree.Tests;
+﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests;
 
 // Tests des aufgeklappten Debug-Werts im Hover-Satz (#895): Zeichen vor dem Ausdruck, eingerückte Zeilen mit
 // Klickflächen, geänderte Werte mit altem Wert, gewählte Zeile und Rollbereich. Messwerte wie in
-// Atlas.IDE.Editor.Hover.Layout.TestSupport (Editorschrift 8 Pixel je Zeichen, 16 hoch).
+// Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport (Editorschrift 8 Pixel je Zeichen, 16 hoch).
 
 interface
 
@@ -43,12 +43,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Hover.Items,
-  Atlas.IDE.Editor.Hover.Layout,
-  Atlas.IDE.Editor.Hover.Layout.Input,
-  Atlas.IDE.Editor.Hover.View,
+  Atlas.IDE.Editor.Hover.Hosting.Items,
+  Atlas.IDE.Editor.Hover.Hosting.Layout,
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Input,
+  Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Editor.Hover.Layout.TestSupport;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport;
 
 function Row(const AName, AText: string; ADepth: Integer): TAtlasDebugValueRow;
 begin
