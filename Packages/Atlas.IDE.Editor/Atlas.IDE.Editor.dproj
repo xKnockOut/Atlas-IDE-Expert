@@ -153,6 +153,9 @@
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Providers.XmlDoc.pas"/>
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Plan.pas"/>
+        <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Contract.pas"/>
+        <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Composition.pas"/>
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.ReturnPoint.pas"/>
         <DCCReference Include="Source\Core\Hover\Atlas.Core.Hover.Contract.pas"/>
         <DCCReference Include="Source\Core\Hover\Atlas.Core.Hover.Declaration.pas"/>

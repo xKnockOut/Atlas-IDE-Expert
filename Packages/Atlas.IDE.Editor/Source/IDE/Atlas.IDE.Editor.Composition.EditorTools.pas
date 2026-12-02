@@ -29,7 +29,8 @@ uses
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Outline.StickyScroll,
-  Atlas.IDE.Editor.Toolbar.Hosting.Service,
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Editor.Contract,
@@ -99,9 +100,9 @@ end;
 /// Die Palette von Base entsteht später; die Hooks fragen sie erst beim Aufruf über TAtlasIdeHost.</summary>
 procedure StartEditorToolbar;
 var
-  mHooks: TAtlasIdeEditorToolbar.THooks;
+  mHooks: TAtlasToolbarHooks;
 begin
-  mHooks := Default(TAtlasIdeEditorToolbar.THooks);
+  mHooks := Default(TAtlasToolbarHooks);
   mHooks.Commands := TAtlasIdeHost.PaletteCommands;
   mHooks.Execute :=
     procedure(AId: string)
@@ -118,7 +119,7 @@ begin
   mHooks.CanGoBack := CanGoBack;
   mHooks.CanGoForward := CanGoForward;
   mHooks.Message := TAtlasIdeMessages.Sink();
-  TAtlasIdeEditorToolbar.Install(mHooks);
+  TAtlasToolbarComposition.Install(mHooks);
 end;
 
 procedure StartEditorTools(const AScope: IAtlasModuleScope);
@@ -142,7 +143,7 @@ procedure StopEditorTools;
 begin
   DisconnectEditorBars;
   TAtlasIdeStickyScroll.Uninstall;
-  TAtlasIdeEditorToolbar.Uninstall;
+  TAtlasToolbarComposition.Uninstall;
   TAtlasOverviewComposition.Uninstall;
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);

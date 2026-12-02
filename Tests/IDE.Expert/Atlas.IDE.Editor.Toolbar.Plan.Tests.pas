@@ -46,6 +46,7 @@ uses
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Settings.ToolbarItems,
+  Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Plan;
 
 { TAtlasToolbarPlanTests }
@@ -67,7 +68,7 @@ var
   mIdle, mIndex: Integer;
 begin
   mIdle := 0;
-  for mIndex := 1 to TAtlasToolbarPlan.cSlowTicks - 1 do
+  for mIndex := 1 to TAtlasToolbarLimits.cSlowTicks - 1 do
   begin
     Assert.AreEqual<TAtlasToolbarTick>(TAtlasToolbarTick.Wait, TAtlasToolbarPlan.Tick(True, 0, False, mIdle));
   end;

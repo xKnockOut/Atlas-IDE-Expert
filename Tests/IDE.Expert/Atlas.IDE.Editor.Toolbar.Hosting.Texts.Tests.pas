@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
-  TAtlasEditorToolbarStringsTests = class
+  TAtlasEditorToolbarTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -25,9 +25,9 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.Toolbar.Hosting.Texts;
 
-{ TAtlasEditorToolbarStringsTests }
+{ TAtlasEditorToolbarTextsTests }
 
-procedure TAtlasEditorToolbarStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasEditorToolbarTextsTests.EveryTextExistsInBothLanguages;
 var
   mId: TAtlasEditorToolbarTextId;
   mGerman: string;
@@ -40,9 +40,9 @@ begin
     for mId := Low(TAtlasEditorToolbarTextId) to High(TAtlasEditorToolbarTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasEditorToolbarStrings.Text(mId);
+      mGerman := TAtlasEditorToolbarTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasEditorToolbarStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasEditorToolbarTexts.Text(mId), Ord(mId));
       Inc(mCount);
     end;
   finally
@@ -51,7 +51,7 @@ begin
   Assert.AreEqual(Ord(High(TAtlasEditorToolbarTextId)) + 1, mCount, 'jede Id geprüft');
 end;
 
-procedure TAtlasEditorToolbarStringsTests.FollowsLanguageOfBase;
+procedure TAtlasEditorToolbarTextsTests.FollowsLanguageOfBase;
 var
   mId: TAtlasEditorToolbarTextId;
   mGerman: string;
@@ -65,9 +65,9 @@ begin
     for mId := Low(TAtlasEditorToolbarTextId) to High(TAtlasEditorToolbarTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasEditorToolbarStrings.Text(mId);
+      mGerman := TAtlasEditorToolbarTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasEditorToolbarStrings.Text(mId) then
+      if mGerman <> TAtlasEditorToolbarTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -79,6 +79,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasEditorToolbarStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasEditorToolbarTextsTests);
 
 end.

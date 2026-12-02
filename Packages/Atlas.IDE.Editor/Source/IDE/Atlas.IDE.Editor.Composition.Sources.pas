@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Adapters.StickyHeader,
-  Atlas.IDE.Editor.Toolbar.Hosting.Customizer,
+  Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
@@ -177,7 +177,7 @@ begin
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
     TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
   GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
-    TAtlasToolbarCustomizerAdapter.Create as IAtlasToolbarCustomizer);
+    TAtlasToolbarComposition.NewCustomizer);
 end;
 
 procedure DisconnectEditorBars;

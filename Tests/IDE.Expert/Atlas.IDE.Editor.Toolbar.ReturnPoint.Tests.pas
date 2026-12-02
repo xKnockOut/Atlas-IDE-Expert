@@ -43,6 +43,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.ReturnPoint;
 
 const

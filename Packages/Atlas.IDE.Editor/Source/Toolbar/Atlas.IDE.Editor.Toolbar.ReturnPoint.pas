@@ -20,18 +20,10 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Outline.Model;
+  Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Toolbar.Contract;
 
 type
-  TAtlasReturnPoint = record
-    FileName: string;
-    Line: Integer;
-    /// <summary>Methode bzw. Routine der Ausgangszeile, z. B. „TfrmKunde.btnSpeichernClick“; leer ohne.</summary>
-    Context: string;
-    /// <summary>Der Cursor war seit dem Sprung woanders; erst dann zählt die Rückkehr auf die Zeile.</summary>
-    Away: Boolean;
-  end;
-
   TAtlasReturnPoints = class
   private
     FPoints: TDictionary<string, TAtlasReturnPoint>;

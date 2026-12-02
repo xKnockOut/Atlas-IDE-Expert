@@ -124,7 +124,7 @@ begin
   end;
   if Length(mRoutines) = 0 then
   begin
-    ASay(TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.FindMethodNoOutline));
+    ASay(TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.FindMethodNoOutline));
     Exit;
   end;
   // Kopien: Das Popup lebt länger als der aktuelle Stand.
@@ -135,7 +135,7 @@ begin
   end;
   mCommands := RoutineCommands(mSnapshot.Nodes, mRoutines);
   mWindow := TAtlasPaletteWindow.CreatePalette(Application, mCommands, nil, TAtlasIdeStyle.Colors);
-  mWindow.Prompt := Format(TAtlasEditorToolbarStrings.Text(TAtlasEditorToolbarTextId.FindMethodPrompt),
+  mWindow.Prompt := Format(TAtlasEditorToolbarTexts.Text(TAtlasEditorToolbarTextId.FindMethodPrompt),
     [ExtractFileName(mSnapshot.FileName)]);
   // Ohne Eingabe in Quelltextreihenfolge, die innerste Routine am Caret vorgewählt.
   mWindow.KeepOrder := True;

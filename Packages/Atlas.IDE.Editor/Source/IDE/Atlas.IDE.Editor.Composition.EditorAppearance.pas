@@ -16,7 +16,7 @@ implementation
 uses
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Outline.StickyScroll,
-  Atlas.IDE.Editor.Toolbar.Hosting.Service,
+  Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Overview.Composition;
 
@@ -24,7 +24,7 @@ procedure EditorThemeChanged;
 begin
   TAtlasIdeOutline.ThemeChanged;
   TAtlasIdeStickyScroll.ThemeChanged;
-  TAtlasIdeEditorToolbar.ThemeChanged;
+  TAtlasToolbarComposition.ThemeChanged;
   TAtlasOverviewComposition.ThemeChanged;
 end;
 
@@ -33,7 +33,7 @@ begin
   TAtlasIdeOutline.ApplySettings;
   // navigation.symbolPath (#1117): Kontextmenü „Weg von hier nach …“.
   TAtlasIdeEditorCommands.ApplySettings;
-  TAtlasIdeEditorToolbar.ApplySettings;
+  TAtlasToolbarComposition.ApplySettings;
   TAtlasIdeStickyScroll.ApplySettings;
   // editor.overviewRuler, editor.overviewRulerKinds (#519), editor.minimap* (#873, experimentell).
   TAtlasOverviewComposition.ApplySettings;

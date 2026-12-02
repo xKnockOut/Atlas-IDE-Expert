@@ -1265,6 +1265,8 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.StatementCompletion	IDE/Atlas.IDE.Editor.State
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
+Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Composition	Toolbar/Atlas.IDE.Editor.Toolbar.Composition.pas	Feature Toolbar, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Contract	Toolbar/Atlas.IDE.Editor.Toolbar.Contract.pas	Feature Toolbar, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Bar	Toolbar/Atlas.IDE.Editor.Toolbar.Hosting.Bar.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Customize	Toolbar/Atlas.IDE.Editor.Toolbar.Hosting.Customize.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Customizer	Toolbar/Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas	Editorleiste als IAtlasToolbarCustomizer
@@ -1273,6 +1275,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Layout	Toolbar/Atlas.IDE.Edito
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Service	Toolbar/Atlas.IDE.Editor.Toolbar.Hosting.Service.pas	Ordner `IDE/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Hosting.Texts	Toolbar/Atlas.IDE.Editor.Toolbar.Hosting.Texts.pas	Ordner `UI/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Plan	Toolbar/Atlas.IDE.Editor.Toolbar.Plan.pas	Ordner `Core/EditorToolbar`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.Providers.Plan	Toolbar/Atlas.IDE.Editor.Toolbar.Providers.Plan.pas	Feature Toolbar, Providers
 Atlas.IDE.Editor	Atlas.IDE.Editor.Toolbar.ReturnPoint	Toolbar/Atlas.IDE.Editor.Toolbar.ReturnPoint.pas	Ordner `Core/EditorToolbar`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap	IDE/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.WrapSelection	IDE/Atlas.IDE.Editor.WrapSelection.pas	Ordner `IDE`

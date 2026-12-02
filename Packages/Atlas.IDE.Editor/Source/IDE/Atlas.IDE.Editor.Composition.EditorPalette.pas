@@ -21,7 +21,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Outline.Hosting.Service,
-  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Composition.PaletteEditing;
@@ -43,19 +42,19 @@ end;
 procedure AddToolbarCommands(var AList: TAtlasEditorCommandList);
 begin
   AList.Add('Atlas.GotoInterface', TAtlasTextId.GotoInterfaceCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInterface));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoInterface));
   AList.Add('Atlas.GotoImplementation', TAtlasTextId.GotoImplementationCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoImplementation));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoImplementation));
   AList.Add('Atlas.GotoUses', TAtlasTextId.GotoUsesCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoUses));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoUses));
   AList.Add('Atlas.GotoInitialization', TAtlasTextId.GotoInitializationCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInitialization));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoInitialization));
   AList.Add('Atlas.ReturnFromSection', TAtlasTextId.ReturnFromSectionCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.ReturnFromSection));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarReturnFromSection));
   AList.Add('Atlas.FindMethod', TAtlasTextId.FindMethodCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.FindMethod));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarFindMethod));
   AList.Add('Atlas.EditorToolbarCustomize', TAtlasTextId.EditorToolbarCustomizeCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.Customize));
+    TAtlasGuard.Wrap(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarCustomize));
 end;
 
 procedure NextProblem;

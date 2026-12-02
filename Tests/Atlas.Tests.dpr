@@ -2628,6 +2628,7 @@ uses
   Atlas.Plugin.Editor.Sections in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas',
   Atlas.Plugin.Editor.Sections.Tests in 'IDE.Expert\Atlas.Plugin.Editor.Sections.Tests.pas',
   Atlas.IDE.Editor.Toolbar.Plan in '..\Packages\Atlas.IDE.Editor\Source\Toolbar\Atlas.IDE.Editor.Toolbar.Plan.pas',
+  Atlas.IDE.Editor.Toolbar.Contract in '..\Packages\Atlas.IDE.Editor\Source\Toolbar\Atlas.IDE.Editor.Toolbar.Contract.pas',
   Atlas.IDE.Editor.Toolbar.Plan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Toolbar.Plan.Tests.pas',
   Atlas.Plugin.Settings.ToolbarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas',
   Atlas.Plugin.Settings.ToolbarItems.Tests in 'IDE.Expert\Atlas.Plugin.Settings.ToolbarItems.Tests.pas',
