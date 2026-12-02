@@ -101,7 +101,8 @@ begin
   Assert.AreEqual('Typ des Ausdrucks', TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.ExpressionType));
   Assert.AreEqual('Fenster „Atlas-Prüfung“', TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.ProblemsWindow));
   Assert.AreEqual('Zum interface-Teil', TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.SectionInterface));
-  Assert.AreEqual('Zum implementation-Teil', TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.SectionImplementation));
+  Assert.AreEqual('Zum implementation-Teil',
+    TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.SectionImplementation));
   Assert.AreEqual('Lesezeichen 1–9 setzen', TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.QuickBookmarkSet));
   Assert.AreEqual('Zu Lesezeichen 1–9 springen',
     TAtlasKeyCaptions.FunctionCaption(TAtlasKeyFunction.QuickBookmarkJump));
