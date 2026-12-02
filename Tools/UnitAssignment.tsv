@@ -72,6 +72,7 @@ Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pa
 Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Compile.CheckOnSave	Core/Compile/Atlas.IDE.Base.Core.Compile.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
@@ -119,6 +120,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.HostServices	Foundation/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Foundation.IssueWork.pas	Vertrag Arbeitsstand je Issue zwischen Willkommensseite und Tracker (#2052)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.Foundation.KnownErrors.pas	Vertrag bekannte Fehler beim Exception-Halt zwischen Debugger und Tracker (#2460)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ModuleContributions	Foundation/Atlas.IDE.Base.Foundation.ModuleContributions.pas	Beiträge der Module als Vertrag für Features von Base, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Modules	Foundation/Atlas.IDE.Base.Foundation.Modules.pas	Allgemeine Verträge (Modul, Registry, Scope, Beiträge), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.MouseHistory	Foundation/Atlas.IDE.Base.Foundation.MouseHistory.pas	Vertrag (Haken) Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Navigation	Foundation/Atlas.IDE.Base.Foundation.Navigation.pas	Vertrag zwischen Base und den Editor-Funktionen (#2929)
@@ -147,6 +149,16 @@ Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Checklist	Setup/Atlas.IDE.Base.Setup
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Environment	Setup/Atlas.IDE.Base.Setup.Hosting.Environment.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Texts	Setup/Atlas.IDE.Base.Setup.Hosting.Texts.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Window	Setup/Atlas.IDE.Base.Setup.Hosting.Window.pas	Ordner `Setup`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BaseServices	Shell/Atlas.IDE.Base.Shell.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BuildNotifications	Shell/Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.CodeEdits	Shell/Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.EditorElements	Shell/Atlas.IDE.Base.Shell.Adapters.EditorElements.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.EditorPreview	Shell/Atlas.IDE.Base.Shell.Adapters.EditorPreview.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.HostServices	Shell/Atlas.IDE.Base.Shell.Adapters.HostServices.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.KeySink	Shell/Atlas.IDE.Base.Shell.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.ResultsItems	Shell/Atlas.IDE.Base.Shell.Adapters.ResultsItems.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.SettingsPalette	Shell/Atlas.IDE.Base.Shell.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.Workbench	Shell/Atlas.IDE.Base.Shell.Adapters.Workbench.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition	Shell/Atlas.IDE.Base.Shell.Composition.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Appearance	Shell/Atlas.IDE.Base.Shell.Composition.Appearance.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Background	Shell/Atlas.IDE.Base.Shell.Composition.Background.pas	Ordner `Shell`
@@ -170,16 +182,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SettingsPalette	Shell/Atlas.IDE.
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Startup	Shell/Atlas.IDE.Base.Shell.Composition.Startup.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Status	Shell/Atlas.IDE.Base.Shell.Composition.Status.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Tools	Shell/Atlas.IDE.Base.Shell.Composition.Tools.pas	Ordner `Shell`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BaseServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.BuildNotifications	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.CodeEdits	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.CodeEdits.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorElements	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorElements.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.EditorPreview	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.EditorPreview.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.HostServices	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.HostServices.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.KeySink	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.ResultsItems	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.ResultsItems.pas	Ordner `IDE/CodeInsight`
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.SettingsPalette	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
-Atlas.IDE.Base	Atlas.IDE.CodeInsight.Adapters.Workbench	IDE/CodeInsight/Atlas.IDE.CodeInsight.Adapters.Workbench.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeMembers	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeMembers.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.IdeTypes	IDE/CodeInsight/Atlas.IDE.CodeInsight.IdeTypes.pas	Ordner `IDE/CodeInsight`
 Atlas.IDE.Base	Atlas.IDE.CodeInsight.Manager	IDE/CodeInsight/Atlas.IDE.CodeInsight.Manager.pas	Ordner `IDE/CodeInsight`

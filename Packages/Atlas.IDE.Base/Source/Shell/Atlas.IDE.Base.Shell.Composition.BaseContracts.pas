@@ -1,4 +1,4 @@
-unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
+﻿unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
 
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
 // (Atlas.Plugin.Settings.Access, #3093), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
@@ -37,15 +37,17 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.EditorPreview,
-  Atlas.IDE.CodeInsight.Adapters.EditorPreview,
+  Atlas.IDE.Base.Foundation.ModuleContributions,
+  Atlas.IDE.Base.Adapters.ModuleContributions,
+  Atlas.IDE.Base.Shell.Adapters.EditorPreview,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.CodeInsight.Adapters.EditorElements,
-  Atlas.IDE.CodeInsight.Adapters.CodeEdits,
-  Atlas.IDE.CodeInsight.Adapters.ResultsItems,
-  Atlas.IDE.CodeInsight.Adapters.Workbench,
-  Atlas.IDE.CodeInsight.Adapters.HostServices;
+  Atlas.IDE.Base.Shell.Adapters.EditorElements,
+  Atlas.IDE.Base.Shell.Adapters.CodeEdits,
+  Atlas.IDE.Base.Shell.Adapters.ResultsItems,
+  Atlas.IDE.Base.Shell.Adapters.Workbench,
+  Atlas.IDE.Base.Shell.Adapters.HostServices;
 
 var
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>
@@ -54,8 +56,20 @@ var
   GCodeEdits: IAtlasRegistration;
   /// <summary>Anmeldung von IAtlasEditorPreviews bis RevokeBaseContracts.</summary>
   GEditorPreviews: IAtlasRegistration;
+  /// <summary>Anmeldung von IAtlasModuleContributions bis RevokeBaseContracts.</summary>
+  GModuleContributions: IAtlasRegistration;
   /// <summary>Anmeldungen der Befehle (Rückgängig, Ergebnisfenster, Prüfung) bis RevokeBaseContracts.</summary>
   GCommands: TArray<IAtlasRegistration>;
+
+/// <summary>Registry von Base für IAtlasModuleContributions; bei jedem Aufruf neu gelesen.</summary>
+function RegistrySource: TFunc<IAtlasModuleRegistry>;
+begin
+  Result :=
+    function: IAtlasModuleRegistry
+    begin
+      Result := AtlasModuleRegistry;
+    end;
+end;
 
 /// <summary>Schnellschalter für die Quelle von TAtlasSettings: Sitzungswerte, Beschriftung, Abgleich mit der IDE.
 /// </summary>
@@ -151,6 +165,11 @@ begin
     GEditorPreviews := AtlasModuleRegistry.Provide(IAtlasEditorPreviews,
       TAtlasEditorPreviews.Create as IAtlasEditorPreviews);
   end;
+  if GModuleContributions = nil then
+  begin
+    GModuleContributions := AtlasModuleRegistry.Provide(IAtlasModuleContributions,
+      TAtlasModuleContributionsAdapter.Create(RegistrySource()) as IAtlasModuleContributions);
+  end;
   if GCommands = nil then
   begin
     GCommands := [
@@ -181,6 +200,11 @@ begin
     GCommands[mIndex].Revoke;
   end;
   GCommands := nil;
+  if GModuleContributions <> nil then
+  begin
+    GModuleContributions.Revoke;
+    GModuleContributions := nil;
+  end;
   if GEditorPreviews <> nil then
   begin
     GEditorPreviews.Revoke;

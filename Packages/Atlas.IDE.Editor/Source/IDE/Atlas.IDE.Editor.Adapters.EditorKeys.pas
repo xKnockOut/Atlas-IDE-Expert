@@ -7,20 +7,17 @@
 interface
 
 uses
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorKeys;
 
 type
-  TAtlasEditorKeysProc = reference to procedure(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink;
-    const ASettings: TAtlasPluginSettings);
+  TAtlasEditorKeysProc = reference to procedure(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
 
   TAtlasEditorKeyGroupsAdapter = class(TInterfacedObject, IAtlasEditorKeyGroups)
   private
     FAddKeys: TAtlasEditorKeysProc;
   public
     constructor Create(const AAddKeys: TAtlasEditorKeysProc);
-    procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink;
-      const ASettings: TAtlasPluginSettings);
+    procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
   end;
 
 implementation
@@ -31,10 +28,9 @@ begin
   FAddKeys := AAddKeys;
 end;
 
-procedure TAtlasEditorKeyGroupsAdapter.AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink;
-  const ASettings: TAtlasPluginSettings);
+procedure TAtlasEditorKeyGroupsAdapter.AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
 begin
-  FAddKeys(AGroup, AKeys, ASettings);
+  FAddKeys(AGroup, AKeys);
 end;
 
 end.
