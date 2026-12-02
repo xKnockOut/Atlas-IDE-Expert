@@ -31,7 +31,7 @@ uses
   Atlas.Core.Projects.Baseline,
   Atlas.Core.Projects.VcsQueries,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Foundation.Projects;
 

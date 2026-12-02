@@ -14,7 +14,7 @@ procedure ApplyEditorSettings;
 implementation
 
 uses
-  Atlas.IDE.Outline.Service,
+  Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,

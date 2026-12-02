@@ -1,0 +1,418 @@
+﻿unit Atlas.IDE.BuildPipeline.Shell.Checks;
+
+// Prüfung vor dem Kompilieren (#529) und Release-Build-Wächter (#533) des Moduls Build-Pipeline: setzt die
+// Teilnehmer an den Compile-Ereignissen aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate,
+// .ReleaseGuard) und dem Hosting (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur
+// Base kennt: laufende Sitzung, Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
+// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease).
+// Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.Plugin.Build.Events;
+
+type
+  TAtlasPipelineChecks = class
+  public
+    /// <summary>Release-Build-Wächter und Prüfung bei AEvents anmelden (Teil BuildPipeline).</summary>
+    class procedure Start(AEvents: TAtlasCompileEvents); static;
+    /// <summary>Beide Teilnehmer abmelden (AEvents nil = Base hat die Ereignisse schon abgebaut).</summary>
+    class procedure Stop(AEvents: TAtlasCompileEvents); static;
+    /// <summary>Befehl „Release-Build prüfen“: aktives Projekt ohne Build prüfen.</summary>
+    class procedure CheckRelease; static;
+    /// <summary>Befehl nur sichtbar, solange build.releaseGuard an ist.</summary>
+    class function CheckReleaseVisible: Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.DateUtils,
+  ToolsAPI,
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Core.Projects.Summary,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard;
+
+var
+  /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529); beim Stoppen abgemeldet.</summary>
+  GReleaseGuard: TAtlasCompileParticipant;
+  GGate: TAtlasCompileParticipant;
+
+{ Prüfung vor dem Kompilieren (#529) }
+
+/// <summary>Einstellungen der Prüfung aus den aktuellen Plugin-Einstellungen.</summary>
+function GateSettings: TAtlasGateSettings;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  Result := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
+end;
+
+function GateSettingsFunc: TAtlasGateSettingsFunc;
+begin
+  Result :=
+    function: TAtlasGateSettings
+    begin
+      Result := GateSettings();
+    end;
+end;
+
+/// <summary>Zählt die Prüfung die Datei als Quelltext?</summary>
+function PascalFiles: TFunc<string, Boolean>;
+begin
+  Result :=
+    function(AFileName: string): Boolean
+    begin
+      Result := TAtlasBuildPipelinePlan.IsPascalFile(AFileName);
+    end;
+end;
+
+function GateUnits: TAtlasGateUnitsFunc;
+begin
+  Result :=
+    function(const AProject: TAtlasCompileProject; out AUnits: TAtlasGateUnits; out AOutputTime: TDateTime): Boolean
+    begin
+      AUnits := nil;
+      AOutputTime := 0;
+      Result := False;
+      // Ohne laufenden Server keine Prüfung; Atlas startet ihn dafür nicht (#874).
+      if TAtlasIdeHost.RunningSession = nil then
+      begin
+        Exit;
+      end;
+      try
+        Result := TAtlasIdeBuildGate.ReadUnits(TAtlasIdeStartOptions.FindProject(AProject.FileName),
+          AProject.OutputFile, PascalFiles(), AUnits, AOutputTime);
+      except
+        // Nicht lesbar: keine Prüfung, der Compile läuft (#493).
+        on E: Exception do
+          TAtlasGuard.Report(TAtlasFeature.Build, E);
+      end;
+    end;
+end;
+
+function GateCheck: TAtlasGateCheckFunc;
+begin
+  Result :=
+    function(const AFileName: string; ATimeoutMs: Integer; out AProblems: TArray<TAtlasProblem>): Boolean
+    begin
+      Result := TAtlasIdeBuildGate.CheckUnit(TAtlasIdeHost.RunningSession, AFileName, ATimeoutMs, AProblems);
+    end;
+end;
+
+function GateReport: TAtlasGateReportFunc;
+begin
+  Result :=
+    function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
+      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean): string
+    begin
+      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, ACheckedUnits, AOutcome, ANotifyTimeout,
+        GateSettings().TimeoutMs);
+    end;
+end;
+
+{ Release-Build-Wächter (#533) }
+
+/// <summary>Einstellungen des Wächters aus den aktuellen Plugin-Einstellungen.</summary>
+function ReleaseSettings: TAtlasReleaseSettings;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  Result := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
+    mSettings.ReleaseChecks);
+end;
+
+function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;
+begin
+  Result :=
+    function: TAtlasReleaseSettings
+    begin
+      Result := ReleaseSettings();
+    end;
+end;
+
+function NowUtc: TDateTime;
+begin
+  Result := TTimeZone.Local.ToUniversalTime(Now);
+end;
+
+/// <summary>Projektoptionen aus der laufenden IDE (#396).</summary>
+function ProjectAccess: TAtlasReleaseProjectAccess;
+begin
+  Result := Default(TAtlasReleaseProjectAccess);
+  Result.Value :=
+    function(const AProject: IOTAProject; const AConfiguration, APlatform, AName: string): string
+    begin
+      Result := TAtlasIdeProjectContext.ConfigurationValue(AProject, AConfiguration, APlatform, AName);
+    end;
+  Result.HasConfiguration :=
+    function(const AProject: IOTAProject; const AName: string): Boolean
+    begin
+      Result := TAtlasIdeProjectContext.HasConfiguration(AProject, AName);
+    end;
+end;
+
+/// <summary>Version des letzten erfolgreichen Release-Builds aus der Projekt-Zusammenfassung; '' = keiner.</summary>
+function LastVersion(const AFolder, AProject, AConfiguration, APlatform: string): string;
+var
+  mSummary: TAtlasProjectSummary;
+begin
+  Result := '';
+  if (AFolder <> '') and TAtlasProjectSummaries.Load(AFolder, AProject, mSummary) then
+  begin
+    Result := mSummary.Release.VersionOf(AConfiguration, APlatform);
+  end;
+end;
+
+/// <summary>Optionen von AProject samt Version des letzten Release-Builds; False, wenn nicht lesbar.</summary>
+function ReadRelease(const AFolder: string; const AProject: IOTAProject; const AConfiguration, APlatform: string;
+  out AOptions: TAtlasReleaseOptions): Boolean;
+begin
+  Result := TAtlasIdeReleaseGuard.ReadOptions(AProject, AConfiguration, APlatform, ProjectAccess, AOptions);
+  if Result then
+  begin
+    AOptions.LastVersion := LastVersion(AFolder, AOptions.Project, AConfiguration, APlatform);
+  end;
+end;
+
+/// <summary>Regel-IDs der Verstöße ohne Doppelte.</summary>
+function RulesOf(const AFindings: TAtlasReleaseFindings): TArray<string>;
+var
+  mRules: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mRules, Length(AFindings));
+  for mIndex := 0 to High(AFindings) do
+  begin
+    mRules[mIndex] := AFindings[mIndex].Rule;
+  end;
+  Result := TAtlasBuildPipelinePlan.UniqueRules(mRules);
+end;
+
+/// <summary>Projekt-Zusammenfassung (#592): letzte Prüfung, auch ohne Befund.</summary>
+procedure RecordSummary(const AFolder: string; const AOptions: TAtlasReleaseOptions; ACount: Integer;
+  ABlocked: Boolean; const ARules: TArray<string>);
+var
+  mOptions: TAtlasReleaseOptions;
+  mStamp: TDateTime;
+begin
+  mOptions := AOptions;
+  mStamp := NowUtc;
+  TAtlasGuard.Run(TAtlasFeature.Build,
+    procedure
+    begin
+      TAtlasProjectSummaries.Update(AFolder, mOptions.Project,
+        procedure(var ASummary: TAtlasProjectSummary)
+        begin
+          ASummary.Release.Known := True;
+          ASummary.Release.CheckedAt := mStamp;
+          ASummary.Release.Configuration := mOptions.Configuration;
+          ASummary.Release.Platform := mOptions.Platform;
+          ASummary.Release.Findings := ACount;
+          ASummary.Release.Blocked := ABlocked;
+          ASummary.Release.Rules := ARules;
+        end);
+    end);
+end;
+
+/// <summary>Meldungsfenster und Projekt-Zusammenfassung; liefert bei Blocked den Grund für den Abbruch.</summary>
+function ReportRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions;
+  const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome): string;
+var
+  mRules: TArray<string>;
+begin
+  mRules := RulesOf(AFindings);
+  if AFolder <> '' then
+  begin
+    RecordSummary(AFolder, AOptions, Length(AFindings), AOutcome = TAtlasReleaseOutcome.Blocked, mRules);
+  end;
+  Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules);
+end;
+
+/// <summary>Version eines erfolgreichen Release-Builds in der Projekt-Zusammenfassung merken.</summary>
+procedure RememberRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions; const AVersion: string);
+var
+  mOptions: TAtlasReleaseOptions;
+  mVersion: string;
+  mStamp: TDateTime;
+begin
+  if (AFolder = '') or (AVersion = '') then
+  begin
+    Exit;
+  end;
+  mOptions := AOptions;
+  mVersion := AVersion;
+  mStamp := NowUtc;
+  TAtlasGuard.Run(TAtlasFeature.Build,
+    procedure
+    begin
+      TAtlasProjectSummaries.Update(AFolder, mOptions.Project,
+        procedure(var ASummary: TAtlasProjectSummary)
+        begin
+          ASummary.Release.Remember(mOptions.Configuration, mOptions.Platform, mVersion, mStamp);
+        end);
+    end);
+end;
+
+function ReleaseRead(const AFolder: string): TAtlasReleaseReadFunc;
+var
+  mFolder: string;
+begin
+  mFolder := AFolder;
+  Result :=
+    function(const AProject: TAtlasCompileProject; out AOptions: TAtlasReleaseOptions): Boolean
+    begin
+      AOptions := Default(TAtlasReleaseOptions);
+      Result := False;
+      try
+        Result := ReadRelease(mFolder, TAtlasIdeStartOptions.FindProject(AProject.FileName), AProject.Configuration,
+          AProject.Platform, AOptions);
+      except
+        // Nicht lesbar: keine Prüfung, der Build läuft (#493).
+        on E: Exception do
+          TAtlasGuard.Report(TAtlasFeature.Build, E);
+      end;
+      if not Result then
+      begin
+        TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Unreadable, AProject.FileName, '', '');
+      end;
+    end;
+end;
+
+function ReleaseReport(const AFolder: string): TAtlasReleaseReportFunc;
+var
+  mFolder: string;
+begin
+  mFolder := AFolder;
+  Result :=
+    function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
+      AOutcome: TAtlasReleaseOutcome): string
+    begin
+      Result := ReportRelease(mFolder, AOptions, AFindings, AOutcome);
+    end;
+end;
+
+function ReleaseRemember(const AFolder: string): TAtlasReleaseRememberProc;
+var
+  mFolder: string;
+begin
+  mFolder := AFolder;
+  Result :=
+    procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string)
+    begin
+      RememberRelease(mFolder, AOptions, AVersion);
+    end;
+end;
+
+/// <summary>Konfiguration für den Befehl: aktive, wenn Release; sonst „Release“ bzw. die erste aus
+/// build.releaseConfigs, die das Projekt hat; '' ohne.</summary>
+function CheckConfiguration(const AProject: IOTAProject; const ASettings: TAtlasReleaseSettings): string;
+var
+  mSettings: TAtlasReleaseSettings;
+begin
+  mSettings := ASettings;
+  Result := TAtlasBuildPipelinePlan.CheckConfiguration(AProject.CurrentConfiguration,
+    TAtlasIdeProjectContext.Configurations(AProject), TAtlasBuildPipelineSettings.cReleaseConfiguration,
+    function(AName: string): Boolean
+    begin
+      Result := mSettings.IsRelease(AName);
+    end);
+end;
+
+/// <summary>Aktives Projekt ohne Build prüfen, in der aktiven Konfiguration, wenn sie Release ist, sonst in
+/// „Release“ bzw. der ersten Konfiguration aus build.releaseConfigs.</summary>
+procedure CheckActive(const AFolder: string; const ASettings: TAtlasReleaseSettings);
+var
+  mProject: IOTAProject;
+  mConfiguration: string;
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mProject := GetActiveProject;
+  if mProject = nil then
+  begin
+    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoProject, '', '', '');
+    Exit;
+  end;
+  mConfiguration := CheckConfiguration(mProject, ASettings);
+  if mConfiguration = '' then
+  begin
+    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoConfiguration, mProject.FileName, '', '');
+    Exit;
+  end;
+  if not ReadRelease(AFolder, mProject, mConfiguration, mProject.CurrentPlatform, mOptions) then
+  begin
+    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Unreadable, mProject.FileName, '', '');
+    Exit;
+  end;
+  mFindings := TAtlasReleaseGuard.Evaluate(ASettings, mOptions);
+  if Length(mFindings) = 0 then
+  begin
+    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Clean, mOptions.Project, mOptions.Configuration,
+      mOptions.Platform);
+  end;
+  ReportRelease(AFolder, mOptions, mFindings, TAtlasReleaseOutcome.Reported);
+end;
+
+{ TAtlasPipelineChecks }
+
+class procedure TAtlasPipelineChecks.Start(AEvents: TAtlasCompileEvents);
+var
+  mFolder: string;
+begin
+  mFolder := TAtlasIdeProjectSummaries.Folder;
+  // Release-Build-Wächter (#533): prüft vor make und build in einer Release-Konfiguration, auch für Aufträge des
+  // Läufers (#261, #764); mit build.gate = block bricht er ab.
+  GReleaseGuard := TAtlasReleaseGuardParticipant.Create(ReleaseSettingsFunc(), ReleaseRead(mFolder),
+    ReleaseReport(mFolder), ReleaseRemember(mFolder), nil);
+  AEvents.Add(GReleaseGuard);
+  // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
+  GGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
+  AEvents.Add(GGate);
+end;
+
+class procedure TAtlasPipelineChecks.Stop(AEvents: TAtlasCompileEvents);
+begin
+  if AEvents <> nil then
+  begin
+    // Remove gibt die Teilnehmer frei.
+    AEvents.Remove(GGate);
+    AEvents.Remove(GReleaseGuard);
+  end;
+  GGate := nil;
+  GReleaseGuard := nil;
+end;
+
+class procedure TAtlasPipelineChecks.CheckRelease;
+begin
+  TAtlasGuard.Run(TAtlasFeature.Build,
+    procedure
+    begin
+      CheckActive(TAtlasIdeProjectSummaries.Folder, ReleaseSettings());
+    end);
+end;
+
+class function TAtlasPipelineChecks.CheckReleaseVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.ReleaseGuard;
+end;
+
+end.
