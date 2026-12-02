@@ -26,7 +26,7 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.CrumbMenu,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.StatusBar.Service,
   Atlas.IDE.EditorServices.MetricsSource,

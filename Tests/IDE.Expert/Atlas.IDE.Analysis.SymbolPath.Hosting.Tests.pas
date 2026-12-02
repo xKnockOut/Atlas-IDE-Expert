@@ -47,13 +47,13 @@ uses
   System.Types,
   Winapi.Windows,
   Vcl.Controls,
-  Atlas.UI.SymbolPath.Strings,
+  Atlas.Plugin.SymbolPath.Strings,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.Plugin.SymbolPath.Model.Tests,
-  Atlas.UI.SymbolPath.Chain,
+  Atlas.IDE.Base.Platform.Results.PathChain,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog,
-  Atlas.UI.Results.Frame;
+  Atlas.IDE.Base.Platform.Results.Frame;
 
 type
   /// <summary>Zugriff auf KeyDown und DblClick.</summary>

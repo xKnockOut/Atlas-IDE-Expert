@@ -120,7 +120,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.Usage,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Discover;
 

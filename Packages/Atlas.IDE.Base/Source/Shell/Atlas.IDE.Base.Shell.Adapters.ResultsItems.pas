@@ -19,9 +19,9 @@ type
 implementation
 
 uses
-  Atlas.UI.Results.Items,
-  Atlas.UI.Results.Frame,
-  Atlas.IDE.Foundation.ResultsWindow;
+  Atlas.IDE.Base.Platform.Results.Items,
+  Atlas.IDE.Base.Platform.Results.Frame,
+  Atlas.IDE.Base.Platform.Results.Window;
 
 { TAtlasIdeResultsItems }
 
