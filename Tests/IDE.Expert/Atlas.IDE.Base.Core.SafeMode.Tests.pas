@@ -54,6 +54,14 @@ type
     procedure SessionWithoutMarkerLeavesNoTrace;
     [Test]
     procedure TrackedSessionKeepsItsBook;
+    /// <summary>Speicher der Einstellungen: ein Name in anderer Schreibweise ist derselbe Name.</summary>
+    [Test]
+    procedure MemoryStoreNamesIgnoreCase;
+    /// <summary>Viele Namen schreiben bleibt linear: 20 000 Namen in unter einer Sekunde (vorher quadratisch über
+    /// IndexOf, Hänger beim Speichern der Einstellungen).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure MemoryStoreManyNamesStayLinear;
   end;
 
 implementation
@@ -62,9 +70,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.IOUtils,
+  System.Diagnostics,
   System.DateUtils,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,
+  Atlas.Core.Settings.Contract,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Core.Settings.QuickToggles,
   Atlas.IDE.Base.Foundation.Modules,
@@ -616,6 +626,43 @@ begin
       TDirectory.Delete(mFolder, True);
     end;
   end;
+end;
+
+procedure TAtlasSafeModeTests.MemoryStoreNamesIgnoreCase;
+var
+  mStore: IAtlasMemorySettingsStore;
+begin
+  mStore := TAtlasMemorySettingsStore.Create;
+  mStore.WriteString('Editor.Wert', 'a');
+  mStore.WriteString('editor.wert', 'b');
+  mStore.WriteInteger('EDITOR.WERT', 1);
+  Assert.AreEqual(1, Integer(Length(mStore.Names)));
+  Assert.AreEqual('Editor.Wert', mStore.Names[0]);
+  (mStore as IAtlasSettingsNames).Remove('editor.WERT');
+  Assert.AreEqual(0, Integer(Length(mStore.Names)));
+  mStore.WriteString('editor.wert', 'c');
+  Assert.AreEqual(1, Integer(Length(mStore.Names)));
+  Assert.AreEqual('editor.wert', mStore.Names[0]);
+end;
+
+procedure TAtlasSafeModeTests.MemoryStoreManyNamesStayLinear;
+const
+  cCount = 20000;
+  cLimitMs = 1000;
+var
+  mStore: IAtlasMemorySettingsStore;
+  mWatch: TStopwatch;
+  mIndex: Integer;
+begin
+  mStore := TAtlasMemorySettingsStore.Create;
+  mWatch := TStopwatch.StartNew;
+  for mIndex := 1 to cCount do
+  begin
+    mStore.WriteInteger('bereich.einstellung' + IntToStr(mIndex), mIndex);
+  end;
+  mWatch.Stop;
+  Assert.AreEqual(cCount, Integer(Length(mStore.Names)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
 end;
 
 initialization

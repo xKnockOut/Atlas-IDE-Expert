@@ -44,7 +44,10 @@ type
     FIntegers: TDictionary<string, Integer>;
     FStrings: TDictionary<string, string>;
     FNames: TList<string>;
-    procedure Remember(const AName: string);
+    /// <summary>Namen in FNames, klein geschrieben: Remember prüft in konstanter Zeit statt mit IndexOf.</summary>
+    FKnown: TDictionary<string, Byte>;
+    /// <summary>AName (mit ALower klein geschrieben) beim ersten Schreiben in die Liste der Namen.</summary>
+    procedure Remember(const AName, ALower: string);
   public
     constructor Create;
     destructor Destroy; override;
@@ -122,20 +125,25 @@ begin
   FIntegers := TDictionary<string, Integer>.Create;
   FStrings := TDictionary<string, string>.Create;
   FNames := TList<string>.Create;
+  FKnown := TDictionary<string, Byte>.Create;
 end;
 
 destructor TAtlasMemorySettingsStore.Destroy;
 begin
+  FKnown.Free;
   FNames.Free;
   FStrings.Free;
   FIntegers.Free;
   inherited;
 end;
 
-procedure TAtlasMemorySettingsStore.Remember(const AName: string);
+procedure TAtlasMemorySettingsStore.Remember(const AName, ALower: string);
 begin
-  if FNames.IndexOf(AName) < 0 then
+  // Vorher TList.IndexOf je Schreiben: Speichern aller Einstellungen (FromSettings, rund tausend Namen) war
+  // quadratisch und kostete im Hauptthread je Aufruf spürbar Zeit (Hänger beim Speichern der Einstellungen).
+  if not FKnown.ContainsKey(ALower) then
   begin
+    FKnown.Add(ALower, 0);
     FNames.Add(AName);
   end;
 end;
@@ -149,9 +157,12 @@ begin
 end;
 
 procedure TAtlasMemorySettingsStore.WriteInteger(const AName: string; AValue: Integer);
+var
+  mLower: string;
 begin
-  FIntegers.AddOrSetValue(LowerCase(AName), AValue);
-  Remember(AName);
+  mLower := LowerCase(AName);
+  FIntegers.AddOrSetValue(mLower, AValue);
+  Remember(AName, mLower);
 end;
 
 function TAtlasMemorySettingsStore.ReadString(const AName, ADefault: string): string;
@@ -163,9 +174,12 @@ begin
 end;
 
 procedure TAtlasMemorySettingsStore.WriteString(const AName, AValue: string);
+var
+  mLower: string;
 begin
-  FStrings.AddOrSetValue(LowerCase(AName), AValue);
-  Remember(AName);
+  mLower := LowerCase(AName);
+  FStrings.AddOrSetValue(mLower, AValue);
+  Remember(AName, mLower);
 end;
 
 function TAtlasMemorySettingsStore.HasInteger(const AName: string): Boolean;
@@ -243,6 +257,7 @@ var
 begin
   FIntegers.Remove(LowerCase(AName));
   FStrings.Remove(LowerCase(AName));
+  FKnown.Remove(LowerCase(AName));
   for mIndex := FNames.Count - 1 downto 0 do
   begin
     if SameText(FNames[mIndex], AName) then
