@@ -22,12 +22,12 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.Calls.Optional;
+
 class procedure TAtlasPlatformMessages.Say(const AText: string);
 begin
-  if Assigned(FOnMessage) then
-  begin
-    FOnMessage(AText);
-  end;
+  TAtlasCalls.Send(FOnMessage, AText);
 end;
 
 end.

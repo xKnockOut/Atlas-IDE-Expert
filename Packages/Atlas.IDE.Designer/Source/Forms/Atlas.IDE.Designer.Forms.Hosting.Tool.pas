@@ -62,6 +62,7 @@ implementation
 
 uses
   Vcl.Forms,
+  Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Theme.Style;
 
 { TAtlasIdeDesignerTool }
@@ -102,10 +103,7 @@ end;
 
 procedure TAtlasIdeDesignerTool.Say(const AText: string);
 begin
-  if Assigned(FOnMessage) then
-  begin
-    FOnMessage(AText);
-  end;
+  TAtlasCalls.Send(FOnMessage, AText);
 end;
 
 function TAtlasIdeDesignerTool.Outlines: TAtlasDesignerOutlines;
