@@ -1319,7 +1319,7 @@ begin
   mRunner := TFakeRunner.Create;
   mRunnerRef := mRunner;
   mScope := Under('trunk' + PathDelim + 'Src');
-  mVcs := TAtlasSvnVersionControl.Create(Root, mScope, mRunnerRef, 'svn.exe', 5000);
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn.exe', 5000, mScope);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsBranching, mBranching));
   mRunner.Answer('info', '^/' + #10);
   mRunner.Answer('info ' + mScope, '^/trunk/Src' + #10);

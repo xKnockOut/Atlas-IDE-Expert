@@ -165,7 +165,7 @@ begin
   end
   else
   begin
-    Result := TAtlasSvnVersionControl.Create(AWorkingCopy.Root, AFolder, ARunner, AExecutable, ATimeoutMs);
+    Result := TAtlasSvnVersionControl.Create(AWorkingCopy.Root, ARunner, AExecutable, ATimeoutMs, AFolder);
   end;
 end;
 

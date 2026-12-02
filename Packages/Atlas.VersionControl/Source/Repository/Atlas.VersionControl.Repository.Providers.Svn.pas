@@ -148,22 +148,15 @@ type
     /// neu gelesen: switch ändert sie.</summary>
     FScope: string;
     function Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
-    /// <summary>Pfad von ATarget im Repository ohne "^/" ('' = Wurzel des Repositorys).</summary>
-    function RelativeUrl(const ATarget: string; out APath: string): TAtlasVcsOutcome;
-    /// <summary>Ordner und Pfad des Branchs: die Wurzel, im Gesamt-Checkout der Branch-Ordner über dem Scope
-    /// (#3410); Failed an der Wurzel des Repositorys ohne Branch-Ordner.</summary>
-    function BranchTarget(out ADir, APath: string): TAtlasVcsOutcome;
     /// <summary>Ort für AName nach AOptions (#1290); Failed ohne auflösbaren Ort.</summary>
     function BranchLocation(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
       out APath: string): TAtlasVcsOutcome;
   public
-    /// <summary>ARoot: Ordner mit .svn. AExecutable: vollständiger Pfad von svn ('' = nicht installiert).</summary>
+    /// <summary>ARoot: Ordner mit .svn. AExecutable: vollständiger Pfad von svn ('' = nicht installiert).
+    /// AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
-      ATimeoutMs: Cardinal); overload;
+      ATimeoutMs: Cardinal; const AScope: string = ''); overload;
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string); overload;
-    /// <summary>Wie oben; AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
-    constructor Create(const ARoot, AScope: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
-      ATimeoutMs: Cardinal); overload;
     destructor Destroy; override;
     function Kind: TAtlasVcsKind;
     function WorkingCopy: TAtlasVcsWorkingCopy;
@@ -246,10 +239,17 @@ end;
 { TAtlasSvnVersionControl }
 
 constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
-  const AExecutable: string; ATimeoutMs: Cardinal);
+  const AExecutable: string; ATimeoutMs: Cardinal; const AScope: string);
+var
+  mRelative: string;
 begin
   inherited Create;
   FRoot := VcsNormalizeDir(ARoot);
+  FScope := '';
+  if (Trim(AScope) <> '') and VcsRelativePath(FRoot, VcsNormalizeDir(AScope), mRelative) then
+  begin
+    FScope := VcsNormalizeDir(AScope);
+  end;
   FRunner := ARunner;
   FCommand := TAtlasVcsCommand.Create(ARunner, AExecutable, FRoot, ATimeoutMs);
   FWorkingCopyPart := TAtlasSvnWorkingCopyPart.Create(Self, FRoot, FRunner, FCommand);
@@ -260,19 +260,6 @@ constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: I
   const AExecutable: string);
 begin
   Create(ARoot, ARunner, AExecutable, TAtlasVcsCommand.cDefaultTimeoutMs);
-end;
-
-constructor TAtlasSvnVersionControl.Create(const ARoot, AScope: string; const ARunner: IAtlasVcsRunner;
-  const AExecutable: string; ATimeoutMs: Cardinal);
-var
-  mRelative: string;
-begin
-  Create(ARoot, ARunner, AExecutable, ATimeoutMs);
-  FScope := '';
-  if (Trim(AScope) <> '') and VcsRelativePath(FRoot, VcsNormalizeDir(AScope), mRelative) then
-  begin
-    FScope := VcsNormalizeDir(AScope);
-  end;
 end;
 
 destructor TAtlasSvnVersionControl.Destroy;
@@ -582,12 +569,13 @@ begin
   end;
 end;
 
-function TAtlasSvnVersionControl.RelativeUrl(const ATarget: string; out APath: string): TAtlasVcsOutcome;
+/// <summary>Pfad von ATarget im Repository ohne "^/" ('' = Wurzel des Repositorys).</summary>
+function SvnRelativeUrl(ACommand: TAtlasVcsCommand; const ATarget: string; out APath: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   APath := '';
-  Result := Svn(['info', '--show-item', 'relative-url', ATarget], mOutput);
+  Result := ACommand.Run(['info', '--show-item', 'relative-url', ATarget, '--non-interactive'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -599,28 +587,31 @@ begin
   end;
 end;
 
-function TAtlasSvnVersionControl.BranchTarget(out ADir, APath: string): TAtlasVcsOutcome;
+/// <summary>Ordner und Pfad des Branchs: die Wurzel ARoot, im Gesamt-Checkout der Branch-Ordner über dem
+/// gefragten Ordner AScope (#3410); Failed an der Wurzel des Repositorys ohne Branch-Ordner.</summary>
+function SvnBranchTarget(ACommand: TAtlasVcsCommand; const ARoot, AScope: string;
+  out ADir, APath: string): TAtlasVcsOutcome;
 var
   mProject, mScopePath, mPrefix, mDir, mRelative: string;
   mDepth, mIndex: Integer;
 begin
-  ADir := FRoot;
-  Result := RelativeUrl('.', APath);
+  ADir := ARoot;
+  Result := SvnRelativeUrl(ACommand, '.', APath);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   // Gesamt-Checkout (#3410): Hat die Wurzel kein Layout, gilt der Branch-Ordner über dem gefragten Ordner.
-  if (FScope <> '') and not TAtlasSvnLayout.ProjectRoot(APath, mProject) and
-    (RelativeUrl(FScope, mScopePath) = TAtlasVcsOutcome.Ok) and
+  if (AScope <> '') and not TAtlasSvnLayout.ProjectRoot(APath, mProject) and
+    (SvnRelativeUrl(ACommand, AScope, mScopePath) = TAtlasVcsOutcome.Ok) and
     TAtlasSvnLayout.BranchPart(mScopePath, mPrefix, mDepth) then
   begin
-    mDir := FScope;
+    mDir := AScope;
     for mIndex := 1 to mDepth do
     begin
       mDir := ExtractFileDir(mDir);
     end;
-    if VcsRelativePath(FRoot, mDir, mRelative) then
+    if VcsRelativePath(ARoot, mDir, mRelative) then
     begin
       ADir := mDir;
       APath := mPrefix;
@@ -628,7 +619,7 @@ begin
   end;
   if APath = '' then
   begin
-    ADir := FRoot;
+    ADir := ARoot;
     Result := TAtlasVcsOutcome.Failed;
   end;
 end;
@@ -637,7 +628,7 @@ function TAtlasSvnVersionControl.RepositoryPath(out APath: string): TAtlasVcsOut
 var
   mDir: string;
 begin
-  Result := BranchTarget(mDir, APath);
+  Result := SvnBranchTarget(FCommand, FRoot, FScope, mDir, APath);
 end;
 
 function TAtlasSvnVersionControl.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
@@ -646,7 +637,7 @@ var
 begin
   // Gesamt-Checkout (#3410): switch "." gilt dem Branch-Ordner, nie der Wurzel.
   mDir := FRoot;
-  if (FScope <> '') and (BranchTarget(mDir, mPath) <> TAtlasVcsOutcome.Ok) then
+  if (FScope <> '') and (SvnBranchTarget(FCommand, FRoot, FScope, mDir, mPath) <> TAtlasVcsOutcome.Ok) then
   begin
     mDir := FRoot;
   end;
