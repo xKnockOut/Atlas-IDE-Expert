@@ -91,7 +91,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.EnterWatch,

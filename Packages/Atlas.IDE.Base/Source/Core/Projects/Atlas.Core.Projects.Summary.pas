@@ -207,8 +207,6 @@ type
     cMetricKeys: array[0..4] of string = ('length', 'nesting', 'cyclomatic', 'cognitive', 'parameters');
     /// <summary>Namen der Reihen im Abschnitt "trends" und in welcomePage.trends.series (#758).</summary>
     cTrendKeys: array[TAtlasTrendSeries] of string = ('warnings', 'ruleHits', 'todos', 'duration', 'methodLength');
-    /// <summary>Reihen mit einer Nachkommastelle in der Datei; die übrigen sind ganze Zahlen.</summary>
-    cTrendDecimals: array[TAtlasTrendSeries] of Boolean = (False, False, False, True, True);
     /// <summary>Unterordner von %LOCALAPPDATA%\Atlas.</summary>
     cFolderName = 'projects';
   public
@@ -530,7 +528,7 @@ begin
       begin
         Continue;
       end;
-      if TAtlasProjectSummaries.cTrendDecimals[mSeries] then
+      if cSummaryTrendDecimals[mSeries] then
       begin
         mItem.AddPair(TAtlasProjectSummaries.cTrendKeys[mSeries], TJSONNumber.Create(mPoint.Values[mSeries] / 10));
       end

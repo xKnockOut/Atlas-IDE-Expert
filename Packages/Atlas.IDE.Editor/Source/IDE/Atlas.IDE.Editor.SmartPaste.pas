@@ -120,7 +120,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -361,7 +361,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  AEdit := TLspWorkspaceEdit.FromJson(nil);
+  AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAdded := nil;
   AMoved := nil;
   try
@@ -371,7 +371,7 @@ begin
     try
       if mAnswer is TJSONObject then
       begin
-        AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(mAnswer).GetValue('edit'));
+        AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mAnswer).GetValue('edit'));
         AAdded := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('added'));
         AMoved := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('toImplementation'));
       end;
