@@ -63,7 +63,6 @@ uses
   Atlas.IDE.Base.Adapters.Status.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
-  Atlas.IDE.Base.Shell.Composition.Commands,
   Atlas.Plugin.Editor.Contract;
 
 /// <summary>Text und Abgleich der Puffer für die Befehle des Ergebnisfensters (TAtlasIdeResults.UseEditing).
@@ -101,13 +100,11 @@ begin
     end;
   TAtlasIdeResults.UseEditing(ResultsEditing);
   ProvideBaseContracts;
-  InstallCommandsServices;
   InstallProblemsAdapters;
 end;
 
 procedure RevokeIdeAdapters;
 begin
-  RevokeCommandsServices;
   RevokeBaseContracts;
   TAtlasIdeResults.UseEditing(Default(TAtlasResultsEditing));
 end;
