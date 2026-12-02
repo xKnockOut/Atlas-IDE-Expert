@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.ExitPointAsk;
+﻿unit Atlas.IDE.Base.Platform.ExitPointAsk;
 
 // Wann Atlas den Server nach Austrittspunkten fragt (#698), ohne Open Tools API: je Wort eine Anfrage, erst wenn
 // der Cursor einige Takte auf demselben Wort ruht. Cursorbewegungen innerhalb des Worts ändern den Schlüssel

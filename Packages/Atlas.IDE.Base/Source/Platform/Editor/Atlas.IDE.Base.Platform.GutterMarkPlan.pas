@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Base.Core.GutterMarkPlan;
+﻿unit Atlas.IDE.Base.Platform.GutterMarkPlan;
 
 // Entscheidungen der gemeinsamen Zeichenschicht der Rinne (#401, #1967), ohne VCL und Open Tools API.
-// Atlas.IDE.Base.Core.GutterMarks liest den oberen Editor und zeichnet; hier fällt:
+// Atlas.IDE.Base.Platform.GutterMarks liest den oberen Editor und zeichnet; hier fällt:
 // - TAtlasGutterTracker: wann die Schichten die Datei vorn neu verankern. Eine neue Datei sofort (AOpened), eine
 //   Änderung erst nach einer Tipp-Pause von cQuietMs, und nur einmal je Stand des Textes.
 // - TAtlasGutterClickLine: Rechtsklick in die Rinne gilt für die Befehle des Kontextmenüs, höchstens cLineMs lang

@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Base.Core.ExitPoints;
+﻿unit Atlas.IDE.Base.Platform.ExitPoints;
 
 // Austrittspunkte hervorheben (#698) im Editor. Welche Stellen zählen, rechnet
 // der Server (atlas.server.exitPoints, Atlas.Common.Semantics.ExitPoints);
-// Antwort lesen, Auslöser und Sprünge rechnet Atlas.IDE.Base.Core.ExitPointPlan.
+// Antwort lesen, Auslöser und Sprünge rechnet Atlas.IDE.Base.Platform.ExitPointPlan.
 // Hier bleiben Zeitgeber, Anfrage, Zeichnen und F3.
 // - Ein Zeitgeber (100 ms) liest den Cursor der Ansicht vorn. Steht er auf
 //   einem Auslöser (TAtlasExitPoints.Triggers) und ruht zwei Takte, fragt Atlas
@@ -37,8 +37,8 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Core.ExitPointPlan,
-  Atlas.IDE.Base.Core.ExitPointAsk,
+  Atlas.IDE.Base.Platform.ExitPointPlan,
+  Atlas.IDE.Base.Platform.ExitPointAsk,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Vcl.Theme.EditorFont;
@@ -127,7 +127,7 @@ uses
   Atlas.IDE.Base.Platform.EditorSettings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Core.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.IDE.Base.Platform.EditorStrings;

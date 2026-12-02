@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.GutterMarkPlan.Tests;
+﻿unit Atlas.IDE.Base.Platform.GutterMarkPlan.Tests;
 
 // Tests für die Entscheidungen der Zeichenschicht der Rinne (#401, #1967): wann die Schichten neu verankern,
 // wie lange ein Rechtsklick in die Rinne gilt und wo die Symbole einer Rinnenzeile liegen.
@@ -40,7 +40,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Base.Core.GutterMarkPlan;
+  Atlas.IDE.Base.Platform.GutterMarkPlan;
 
 { TAtlasGutterMarksTests }
 

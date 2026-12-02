@@ -3,7 +3,7 @@
 // Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): Änderungen des Servers am Code übernehmen
 // (#397, #721). Base stellt IAtlasCodeEdits ab der Unit-Initialisierung bereit (TAtlasIdeWorkspaceEdit,
 // TAtlasIdeRename); die Code-Aktionen der Editor-Funktionen schreiben darüber in Puffer, Designer und Platte,
-// ohne Atlas.IDE.Base.Core.WorkspaceEdit einzubinden. Nur Interfaces und Records, kein Code.
+// ohne Atlas.IDE.Base.Platform.WorkspaceEdit einzubinden. Nur Interfaces und Records, kein Code.
 
 interface
 

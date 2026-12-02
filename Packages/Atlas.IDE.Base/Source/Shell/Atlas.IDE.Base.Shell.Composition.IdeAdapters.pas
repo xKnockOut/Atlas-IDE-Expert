@@ -46,12 +46,13 @@ uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Undo.Contract,
+  Atlas.IDE.Undo.Changes,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
   Atlas.IDE.Foundation.Adapters.RegistryStore,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditEnvironment,
   Atlas.IDE.Base.Adapters.EditSurface,
@@ -61,6 +62,21 @@ uses
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
   Atlas.Plugin.Editor.Contract;
+
+/// <summary>Änderungsprotokoll von Base für das Anwenden von Änderungen des Servers.</summary>
+function WorkspaceUndo: TAtlasWorkspaceUndo;
+begin
+  Result.NewTarget :=
+    function: IAtlasUndoTarget
+    begin
+      Result := TAtlasIdeUndo.NewTarget;
+    end;
+  Result.Add :=
+    procedure(const AAction: string; const AFiles: TArray<TAtlasFileChange>)
+    begin
+      TAtlasIdeUndo.Add(AAction, AFiles);
+    end;
+end;
 
 procedure InstallIdeAdapters;
 begin
@@ -74,6 +90,7 @@ begin
     begin
       Result := TAtlasIdeEditEnvironment.Create(ATarget);
     end;
+  TAtlasIdeWorkspaceEdit.Undo := WorkspaceUndo;
   TAtlasIdeEditSurfaces.Factory :=
     function(const AView: IOTAEditView): IAtlasEditSurface
     begin

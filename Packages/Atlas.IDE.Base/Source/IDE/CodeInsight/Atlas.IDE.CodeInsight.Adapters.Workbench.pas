@@ -116,7 +116,7 @@ uses
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Platform.NavHistory,
-  Atlas.IDE.Base.Core.ExitPoints,
+  Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.DebugSource,
   Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Base.Peek.Hosting.Commands,

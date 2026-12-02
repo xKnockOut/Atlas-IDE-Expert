@@ -14,7 +14,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Core.GutterMarks;
+  Atlas.IDE.Base.Platform.GutterMarks;
 
 type
   TAtlasIdeDebugThreadsGutter = class(TAtlasGutterLayer)

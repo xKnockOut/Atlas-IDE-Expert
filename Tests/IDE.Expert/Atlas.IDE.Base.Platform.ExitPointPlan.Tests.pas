@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.ExitPointPlan.Tests;
+﻿unit Atlas.IDE.Base.Platform.ExitPointPlan.Tests;
 
 // Tests der Austrittspunkte im Plugin (#698): Antwort von
 // atlas.server.exitPoints lesen, Auslöser am Cursor, Stellen je Zeile, Halten
@@ -39,7 +39,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Base.Core.ExitPointPlan,
+  Atlas.IDE.Base.Platform.ExitPointPlan,
   Atlas.Plugin.Editor.Elements,
   Atlas.Core.Settings.Plugin;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.EditorPreview;
+﻿unit Atlas.IDE.Base.Platform.EditorPreview;
 
 // Vorschau des gewählten Eintrags im Editor (#434): Der noch fehlende Teil
 // steht kursiv und gedämpft hinter dem Cursor. Ebenso der Vorschlag von
@@ -63,7 +63,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Core.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasEditorPreview.TEvents }

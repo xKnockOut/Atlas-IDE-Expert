@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Rename;
+﻿unit Atlas.IDE.Base.Platform.Rename;
 
 // „Symbol umbenennen…“ (#397, erster Nutzer der WorkspaceEdits) im Menü
 // Atlas und in der Befehlspalette: Symbol am Cursor über prepareRename
@@ -54,7 +54,7 @@ uses
   Atlas.UI.Results.RenamePreview,
   Atlas.UI.Results.View,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Forms.Designer,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation;

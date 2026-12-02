@@ -29,9 +29,9 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.Elements,
-  Atlas.IDE.Base.Core.GutterMarks,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.Elements,
+  Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Results.Commands;
 
 const

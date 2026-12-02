@@ -81,15 +81,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditorFiles	Adapters/Atlas.IDE.Base.Adapt
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditSurface	Adapters/Atlas.IDE.Base.Adapters.EditSurface.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.DebugSource	Core/Editor/Atlas.IDE.Base.Core.DebugSource.pas	Ordner `Core/Editor`; Quelle der Debugwerte aus der Registry
-Atlas.IDE.Base	Atlas.IDE.Base.Core.EditorPreview	Core/Editor/Atlas.IDE.Base.Core.EditorPreview.pas	Ordner `Core/Editor`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Elements	Core/Editor/Atlas.IDE.Base.Core.Elements.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.ExitPointAsk	Core/Editor/Atlas.IDE.Base.Core.ExitPointAsk.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.ExitPointPlan	Core/Editor/Atlas.IDE.Base.Core.ExitPointPlan.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.ExitPoints	Core/Editor/Atlas.IDE.Base.Core.ExitPoints.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.GutterMarkPlan	Core/Editor/Atlas.IDE.Base.Core.GutterMarkPlan.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.GutterMarks	Core/Editor/Atlas.IDE.Base.Core.GutterMarks.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.LineChanges	Core/Modules/Atlas.IDE.Base.Core.LineChanges.pas	Zugang zu den Änderungsmarken und der Zeilenhistorie, Null-Objekt (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.MetricsReport	Core/Editor/Atlas.IDE.Base.Core.MetricsReport.pas	Ordner `Core/Editor`; Metrikbericht (#66): Dateiname und Markdown aus der Antwort
 Atlas.IDE.Base	Atlas.IDE.Base.Core.ModuleHost	Core/Modules/Atlas.IDE.Base.Core.ModuleHost.pas	gemeinsame Beschreibung, Zulassung und Abmeldung der Module, #1455
@@ -101,13 +94,9 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Handshake	Core/Modules/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.KnownPackages	Core/Modules/Atlas.IDE.Base.Core.Modules.KnownPackages.pas	Module unter „Known Packages“ prüfen (Meldung 05.11.2026)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Registry	Core/Modules/Atlas.IDE.Base.Core.Modules.Registry.pas	Registry der Module (Regel 1), #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Watch	Core/Modules/Atlas.IDE.Base.Core.Modules.Watch.pas	Liste bereitgestellter Objekte, folgt der Registry, #1455
-Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseButtons	Core/Editor/Atlas.IDE.Base.Core.MouseButtons.pas	Ordner `Core/Editor`; Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseHistory	Core/Modules/Atlas.IDE.Base.Core.MouseHistory.pas	Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor anmelden (#1889)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Rename	Core/Editor/Atlas.IDE.Base.Core.Rename.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SafeMode	Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas	Ordner `Core/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.UnitRename	Core/Editor/Atlas.IDE.Base.Core.UnitRename.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
-Atlas.IDE.Base	Atlas.IDE.Base.Core.WorkspaceEdit	Core/Editor/Atlas.IDE.Base.Core.WorkspaceEdit.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildRequests	Foundation/Atlas.IDE.Base.Foundation.BuildRequests.pas	Vertrag zwischen Modulen: Builds auf Auftrag samt Compilermeldungen für den Eingang der KI-Assistenten (#1888)
@@ -167,13 +156,24 @@ Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Plan	Peek/Atlas.IDE.Base.Peek.Hosting
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.Strings	Peek/Atlas.IDE.Base.Peek.Hosting.Strings.pas	Ordner `Peek`; Texte von „Definition und Referenzen einblenden“
 Atlas.IDE.Base	Atlas.IDE.Base.Peek.Hosting.View	Peek/Atlas.IDE.Base.Peek.Hosting.View.pas	Ordner `Peek`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.CodeInsightKeys	Platform/Editor/Atlas.IDE.Base.Platform.CodeInsightKeys.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorPreview	Platform/Editor/Atlas.IDE.Base.Platform.EditorPreview.pas	Ordner `Platform/Editor`; gemeinsame Vorschau im Editor (Vervollständigung, Muster, Schattentext)
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorSettings	Platform/Editor/Atlas.IDE.Base.Platform.EditorSettings.pas	Ordner `Platform/Editor`; Schalter des Editors aus den wirksamen Einstellungen
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.EditorStrings	Platform/Editor/Atlas.IDE.Base.Platform.EditorStrings.pas	Ordner `Platform/Editor`; Texte der Editor-Dienste von Base, #2929
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Elements	Platform/Editor/Atlas.IDE.Base.Platform.Elements.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointAsk	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointAsk.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPointPlan	Platform/Editor/Atlas.IDE.Base.Platform.ExitPointPlan.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.ExitPoints	Platform/Editor/Atlas.IDE.Base.Platform.ExitPoints.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarkPlan	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarkPlan.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.GutterMarks	Platform/Editor/Atlas.IDE.Base.Platform.GutterMarks.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.MetricsSource	Platform/Editor/Atlas.IDE.Base.Platform.MetricsSource.pas	Ordner `Platform/Editor`; Abruf der Metriken für Statusleiste und Metrik-Lens (#1756)
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.MouseButtons	Platform/Editor/Atlas.IDE.Base.Platform.MouseButtons.pas	Ordner `Platform/Editor`; Maustasten Zurück/Vor (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistory	Platform/Editor/Atlas.IDE.Base.Platform.NavHistory.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.NavHistoryList	Platform/Editor/Atlas.IDE.Base.Platform.NavHistoryList.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Rename	Platform/Editor/Atlas.IDE.Base.Platform.Rename.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Snippets	Platform/Editor/Atlas.IDE.Base.Platform.Snippets.pas	Ordner `Platform/Editor`; Code-Vorlagen der IDE
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.StructureSwitch	Platform/Editor/Atlas.IDE.Base.Platform.StructureSwitch.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.UnitRename	Platform/Editor/Atlas.IDE.Base.Platform.UnitRename.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.WorkspaceEdit	Platform/Editor/Atlas.IDE.Base.Platform.WorkspaceEdit.pas	Ordner `Platform/Editor`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition	Shell/Atlas.IDE.Base.Shell.Composition.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Appearance	Shell/Atlas.IDE.Base.Shell.Composition.Appearance.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Background	Shell/Atlas.IDE.Base.Shell.Composition.Background.pas	Ordner `Shell`

@@ -729,7 +729,7 @@ Atlas.IDE.Debugger.Debug.Profiler.Tests
 Atlas.IDE.Debugger.Debug.ObjectCount.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.IDE.Editor.Typing.GhostKeys.Tests
-Atlas.IDE.Base.Core.ExitPointAsk.Tests
+Atlas.IDE.Base.Platform.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests
@@ -746,7 +746,7 @@ Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.IDE.Editor.MultiCursor.Keys.Tests
-Atlas.IDE.Base.Core.ExitPointPlan.Tests
+Atlas.IDE.Base.Platform.ExitPointPlan.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
@@ -994,7 +994,7 @@ Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Core.CodeInsight.Plan.Tests
 Atlas.Core.Problems.Switches.Tests
 Atlas.Core.Forms.PropertyValues.Tests
-Atlas.IDE.Base.Core.GutterMarkPlan.Tests
+Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests

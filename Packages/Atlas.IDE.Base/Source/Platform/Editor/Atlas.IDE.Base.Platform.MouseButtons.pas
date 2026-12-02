@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.MouseButtons;
+﻿unit Atlas.IDE.Base.Platform.MouseButtons;
 
 // Zurück- und Vor-Taste der Maus (#1889) im Code-Editor, im Formular-Designer
 // und in den übrigen Fenstern der IDE:
@@ -14,11 +14,16 @@
 interface
 
 type
+  /// <summary>Atlas-Fenster mit eigenem Verlauf (die Shell reicht TAtlasMouseHistory.Route herein): True, wenn
+  /// AWindow den Schritt übernommen hat.</summary>
+  TAtlasMouseRoute = reference to function(AWindow: THandle; AForward: Boolean): Boolean;
+
   TAtlasIdeMouseButtons = class
   private class var
     FEvents: TObject;
+    FRoute: TAtlasMouseRoute;
   public
-    class procedure Install; static;
+    class procedure Install(const ARoute: TAtlasMouseRoute); static;
     class procedure Uninstall; static;
   end;
 
@@ -32,7 +37,6 @@ uses
   Vcl.AppEvnts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.MouseButtons,
-  Atlas.IDE.Base.Core.MouseHistory,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.NavHistory;
 
@@ -74,7 +78,8 @@ begin
   TAtlasGuard.Run(TAtlasFeature.NavHistory,
     procedure
     begin
-      mTaken := TAtlasMouseHistory.Route(mWindow, mDirection = TAtlasNavDirection.Forward) or
+      mTaken := (Assigned(TAtlasIdeMouseButtons.FRoute) and
+        TAtlasIdeMouseButtons.FRoute(mWindow, mDirection = TAtlasNavDirection.Forward)) or
         TAtlasIdeNavHistory.Step(mDirection = TAtlasNavDirection.Forward);
     end);
   AHandled := mTaken;
@@ -82,15 +87,17 @@ end;
 
 { TAtlasIdeMouseButtons }
 
-class procedure TAtlasIdeMouseButtons.Install;
+class procedure TAtlasIdeMouseButtons.Install(const ARoute: TAtlasMouseRoute);
 begin
   FreeAndNil(FEvents);
+  FRoute := ARoute;
   FEvents := TMouseEvents.Create(nil);
 end;
 
 class procedure TAtlasIdeMouseButtons.Uninstall;
 begin
   FreeAndNil(FEvents);
+  FRoute := nil;
 end;
 
 end.

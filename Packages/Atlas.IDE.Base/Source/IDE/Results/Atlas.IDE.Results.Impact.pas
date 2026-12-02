@@ -64,7 +64,7 @@ uses
   Atlas.UI.Results.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.ResultsWindow,
-  Atlas.IDE.Base.Core.Rename,
+  Atlas.IDE.Base.Platform.Rename,
   Atlas.IDE.Results.Commands;
 
 { TAtlasIdeImpact }

@@ -87,7 +87,7 @@ uses
   Atlas.UI.Generate.Window,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Foundation.Settings,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Editor.Caret,

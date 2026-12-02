@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.WorkspaceEdit;
+﻿unit Atlas.IDE.Base.Platform.WorkspaceEdit;
 
 // Textänderungen des Servers in die Puffer der IDE (#397), nicht auf die
 // Platte: Sonst überschreibt die IDE sie beim nächsten Speichern.
@@ -32,7 +32,7 @@
 // Prüfungen: neue Dateien anlegen, dann die Textänderungen, zuletzt alte
 // Dateien schließen, austragen und in den Papierkorb verschieben.
 // Jede Änderung mehrerer Dateien landet als ein Satz im Änderungsprotokoll
-// (#721, TAtlasIdeUndo) mit dem Inhalt vorher und nachher und der Kodierung
+// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
 // der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
 // auf einmal zurück. Die Aktion beschreibt AAction.
 // Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
@@ -55,9 +55,20 @@ type
   /// </summary>
   TAtlasEditEnvironmentFactory = reference to function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment;
 
+  /// <summary>Einen Satz unter AAction ins Änderungsprotokoll schreiben.</summary>
+  TAtlasWorkspaceUndoAdd = reference to procedure(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
+
+  /// <summary>Änderungsprotokoll (#721), reicht die Shell herein: NewTarget liest wie das Protokoll, Add
+  /// schreibt einen Satz.</summary>
+  TAtlasWorkspaceUndo = record
+    NewTarget: TFunc<IAtlasUndoTarget>;
+    Add: TAtlasWorkspaceUndoAdd;
+  end;
+
   TAtlasIdeWorkspaceEdit = class
   private class var
     FEnvironmentFactory: TAtlasEditEnvironmentFactory;
+    FUndo: TAtlasWorkspaceUndo;
   public
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
@@ -70,6 +81,8 @@ type
     /// (Atlas.IDE.Base.Adapters.EditEnvironment).</summary>
     class property EnvironmentFactory: TAtlasEditEnvironmentFactory read FEnvironmentFactory
       write FEnvironmentFactory;
+    /// <summary>Änderungsprotokoll; setzt die Kompositionswurzel.</summary>
+    class property Undo: TAtlasWorkspaceUndo read FUndo write FUndo;
   end;
 
 implementation
@@ -82,7 +95,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Forms.Designer,
-  Atlas.IDE.Undo.Changes,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -447,7 +459,10 @@ begin
       end;
     finally
       // Auch nach einem Fehler: Was schon geschrieben ist, lässt sich so gemeinsam zurücknehmen.
-      TAtlasIdeUndo.Add(AAction, mRecorded.ToArray);
+      if Assigned(TAtlasIdeWorkspaceEdit.FUndo.Add) then
+      begin
+        TAtlasIdeWorkspaceEdit.FUndo.Add(AAction, mRecorded.ToArray);
+      end;
     end;
   finally
     mRecorded.Free;
@@ -507,7 +522,11 @@ var
   mFiles: TArray<TPreparedFile>;
 begin
   Result := Default(TAtlasWorkspaceEditResult);
-  mTarget := TAtlasIdeUndo.NewTarget;
+  mTarget := nil;
+  if Assigned(FUndo.NewTarget) then
+  begin
+    mTarget := FUndo.NewTarget();
+  end;
   mEnvironment := EditEnvironment(mTarget);
   // 1. Prüfen: Dateioperationen und alle Texte planen, noch nichts ändern.
   mPlan := TAtlasEditPlanner.Plan(AEdit, mEnvironment);
@@ -526,7 +545,7 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.WorkspaceEdit', cTexts[TAtlasLanguage.German],
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.WorkspaceEdit', cTexts[TAtlasLanguage.German],
     cTexts[TAtlasLanguage.English]);
 
 end.

@@ -119,7 +119,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Platform.EditorSettings,
-  Atlas.IDE.Base.Core.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Problems.InlineHints,

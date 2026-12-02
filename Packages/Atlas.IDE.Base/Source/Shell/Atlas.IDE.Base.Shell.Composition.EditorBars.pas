@@ -22,13 +22,14 @@ uses
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Platform.NavHistory,
-  Atlas.IDE.Base.Core.MouseButtons,
+  Atlas.IDE.Base.Platform.MouseButtons,
+  Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Base.Peek.Hosting.Commands,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.CrumbMenu,
   Atlas.IDE.Results.Commands,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.StatusBar.Service,
   Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Commands.QuickOpen,
@@ -165,7 +166,11 @@ begin
   // Navigationsverlauf (#504): Sprünge und Bearbeitungsstellen der Sitzung.
   TAtlasIdeNavHistory.Install;
   // Zurück-/Vor-Taste der Maus durch denselben Verlauf (#1889).
-  TAtlasIdeMouseButtons.Install;
+  TAtlasIdeMouseButtons.Install(
+    function(AWindow: THandle; AForward: Boolean): Boolean
+    begin
+      Result := TAtlasMouseHistory.Route(AWindow, AForward);
+    end);
   // Definition und Referenzen einblenden (#505).
   TAtlasIdePeek.Install(PeekServices);
   // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.

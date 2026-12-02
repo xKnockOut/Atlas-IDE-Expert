@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.UnitRename;
+﻿unit Atlas.IDE.Base.Platform.UnitRename;
 
 // uses nachziehen nach dem Umbenennen einer Unit (#512), IDE-Teil:
 // - Erkennung: An jedem Projekt der Projektgruppe hängt ein Projekt-Notifier
@@ -134,7 +134,7 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Core.Rename,
+  Atlas.IDE.Base.Platform.Rename,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Lsp.ServerEdits;
 

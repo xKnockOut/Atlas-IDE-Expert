@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.ExitPointPlan;
+﻿unit Atlas.IDE.Base.Platform.ExitPointPlan;
 
 // Austrittspunkte hervorheben (#698), ohne VCL und Open Tools API:
 // - FromJson liest die Antwort von atlas.server.exitPoints (siehe

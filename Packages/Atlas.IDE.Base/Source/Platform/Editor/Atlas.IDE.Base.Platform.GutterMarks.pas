@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.GutterMarks;
+﻿unit Atlas.IDE.Base.Platform.GutterMarks;
 
 // Gemeinsame Zeichenschicht der Rinne (#401) für Markierungen an Codezeilen,
 // genutzt von den persönlichen Notizen (#545) und den benannten Lesezeichen
@@ -26,7 +26,7 @@
 // ausgeblendetes Symbol (Datei oder Zeilentext) entfällt, jedes gezeichnete
 // meldet sich bei TAtlasIdeElements.
 // Die Entscheidungen (wann neu verankern, Rechtsklickzeile, Lage der Symbole) liegen in
-// Atlas.IDE.Base.Core.GutterMarkPlan.
+// Atlas.IDE.Base.Platform.GutterMarkPlan.
 // Nur im Hauptthread verwenden.
 
 interface
@@ -45,8 +45,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Core.GutterMarkPlan,
-  Atlas.IDE.Base.Core.Modules.Watch,
+  Atlas.IDE.Base.Platform.GutterMarkPlan,
   Atlas.Vcl.Popup.TitledTip;
 
 type
@@ -80,6 +79,9 @@ type
     /// <summary>Klick auf Link Nummer AIndex (ab 0) des Tooltips an ALine.</summary>
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer);
   end;
+
+  /// <summary>Die angemeldeten Schichten der Module in ihrer Reihenfolge.</summary>
+  TAtlasGutterModuleLayers = reference to function: TArray<IAtlasGutterLayer>;
 
   /// <summary>Grundlage einer Schicht: ohne Links im Tooltip.</summary>
   TAtlasGutterLayer = class abstract(TInterfacedObject, IAtlasGutterLayer)
@@ -135,10 +137,10 @@ type
   private class var
     FClick: TAtlasGutterClickLine;
   private
-    /// <summary>Schichten von Base (Add) und der Module (FWatch); FLayers ist beides in dieser Reihenfolge:
+    /// <summary>Schichten von Base (Add) und der Module (FModuleLayers); FLayers ist beides in dieser Reihenfolge:
     /// Module zuerst, wie bis #1455 Notizen und Lesezeichen vor den Rekursionssymbolen.</summary>
     FOwn: TArray<IAtlasGutterLayer>;
-    FWatch: TAtlasProvidedWatch;
+    FModuleLayers: TAtlasGutterModuleLayers;
     FLayers: TArray<IAtlasGutterLayer>;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
@@ -150,7 +152,6 @@ type
     FTracker: TAtlasGutterTracker;
     FHover: THover;
     FShowing: Boolean;
-    procedure LayersChanged;
     function AnyActive: Boolean;
     function GuardFeature: TAtlasFeature;
     function RowAt(AX, AY: Integer; out ARow: TRow): Boolean;
@@ -164,12 +165,14 @@ type
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   public
-    constructor Create;
+    /// <summary>AModuleLayers liefert die Schichten der Module (die Shell fragt die Registry); nach jeder
+    /// Änderung ruft die Shell LayersChanged.</summary>
+    constructor Create(const AModuleLayers: TAtlasGutterModuleLayers);
     destructor Destroy; override;
+    /// <summary>Schichten neu sammeln: die der Module, dann die eigenen (Add).</summary>
+    procedure LayersChanged;
     /// <summary>Schicht von Base anmelden. Die Reihenfolge bestimmt die Lage der Symbole.</summary>
     procedure Add(const ALayer: IAtlasGutterLayer);
-    /// <summary>Will eine der Schichten der Module zeichnen (für den abgesicherten Start, #722)?</summary>
-    class function ModuleLayersWanted: Boolean; static;
     /// <summary>Editor neu zeichnen (etwa nach einer Änderung über einen Befehl).</summary>
     class procedure Invalidate; static;
     /// <summary>Rechteck des Symbols Nummer ASlot (0 = ganz links) in einer Rinnenzeile AGutter: senkrecht
@@ -187,11 +190,10 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Base.Core.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.ToolsApi.Editor.Refresh;
 
 function LayerActive(const ALayer: IAtlasGutterLayer): Boolean;
@@ -299,15 +301,14 @@ end;
 
 { TAtlasIdeGutterMarks }
 
-constructor TAtlasIdeGutterMarks.Create;
+constructor TAtlasIdeGutterMarks.Create(const AModuleLayers: TAtlasGutterModuleLayers);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FIndex := -1;
   FHover.Layer := -1;
-  FWatch := TAtlasProvidedWatch.Create(AtlasModuleRegistry, IAtlasGutterLayer);
-  FWatch.OnChanged := LayersChanged;
+  FModuleLayers := AModuleLayers;
   FRows := TDictionary<Integer, TRow>.Create;
   FTip := TAtlasTitledTip.Create(nil);
   FEvents := TEvents.Create;
@@ -347,7 +348,7 @@ begin
   FTip.OnLink := nil;
   FTip.Free;
   FRows.Free;
-  FreeAndNil(FWatch);
+  FModuleLayers := nil;
   FLayers := nil;
   FOwn := nil;
   ForgetLine;
@@ -355,9 +356,6 @@ begin
 end;
 
 procedure TAtlasIdeGutterMarks.LayersChanged;
-var
-  mItem: IInterface;
-  mLayer: IAtlasGutterLayer;
 begin
   // Gemerkte Zeilen und der Tooltip zeigen auf Schichten nach ihrer Nummer; nach einer Änderung gilt keine mehr.
   HideTip;
@@ -368,15 +366,9 @@ begin
   FHover.Active := False;
   FHover.Layer := -1;
   FLayers := nil;
-  if FWatch <> nil then
+  if Assigned(FModuleLayers) then
   begin
-    for mItem in FWatch.Items do
-    begin
-      if Supports(mItem, IAtlasGutterLayer, mLayer) then
-      begin
-        FLayers := FLayers + [mLayer];
-      end;
-    end;
+    FLayers := FModuleLayers();
   end;
   FLayers := FLayers + FOwn;
   if FRows <> nil then
@@ -709,25 +701,6 @@ procedure TAtlasIdeGutterMarks.Add(const ALayer: IAtlasGutterLayer);
 begin
   FOwn := FOwn + [ALayer];
   LayersChanged;
-end;
-
-class function TAtlasIdeGutterMarks.ModuleLayersWanted: Boolean;
-var
-  mItem: IInterface;
-  mLayer: IAtlasGutterLayer;
-begin
-  Result := False;
-  if AtlasModuleRegistry = nil then
-  begin
-    Exit;
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasGutterLayer) do
-  begin
-    if Supports(mItem, IAtlasGutterLayer, mLayer) and mLayer.Wanted then
-    begin
-      Exit(True);
-    end;
-  end;
 end;
 
 class procedure TAtlasIdeGutterMarks.Invalidate;

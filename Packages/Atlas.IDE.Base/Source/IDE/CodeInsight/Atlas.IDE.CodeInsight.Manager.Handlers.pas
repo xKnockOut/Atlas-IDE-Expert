@@ -67,7 +67,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Base.Core.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Problems.Controller,
   Atlas.Plugin.Localization.Language,

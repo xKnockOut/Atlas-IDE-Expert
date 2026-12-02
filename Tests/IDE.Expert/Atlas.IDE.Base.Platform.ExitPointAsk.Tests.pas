@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.ExitPointAsk.Tests;
+﻿unit Atlas.IDE.Base.Platform.ExitPointAsk.Tests;
 
 // Wann Atlas nach Austrittspunkten fragt (#698): je Wort einmal nach einigen ruhigen Takten; Argumente.
 
@@ -6,7 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Base.Core.ExitPointAsk;
+  Atlas.IDE.Base.Platform.ExitPointAsk;
 
 type
   [TestFixture]
