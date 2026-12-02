@@ -313,7 +313,7 @@ begin
   begin
     Exit;
   end;
-  mEvents := mFrame.Events;
+  mEvents := mFrame.GetEvents;
   if AForward then
   begin
     TAtlasCalls.Call(mEvents.Forward);

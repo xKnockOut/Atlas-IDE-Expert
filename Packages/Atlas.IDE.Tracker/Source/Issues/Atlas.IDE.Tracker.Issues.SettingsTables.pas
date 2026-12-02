@@ -22,7 +22,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -244,7 +243,8 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Queries,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.CommentEditor;
 
 const
   cNoRow = -1;

@@ -155,11 +155,11 @@ type
     destructor Destroy; override;
     /// <summary>%TEMP%\Atlas\attach.</summary>
     class function DefaultRoot: string; static;
-    /// <summary>Ordner dieses Laufs; wird beim ersten Aufruf angelegt.</summary>
+    /// <inheritdoc/>
     function Folder: string;
-    /// <summary>AFile in den Ordner schreiben; liefert den Pfad, '' wenn das Schreiben scheitert.</summary>
+    /// <inheritdoc/>
     function Write(const AFile: TAtlasAttachFile): string;
-    /// <summary>Ordner dieses Laufs samt Inhalt löschen; danach legt Folder einen neuen an.</summary>
+    /// <inheritdoc/>
     procedure Cleanup;
     /// <summary>Ordner unter ARoot löschen, die älter als AMaxAgeHours sind (gemessen an ANow).</summary>
     class procedure PruneStale(const ARoot: string; ANow: TDateTime; AMaxAgeHours: Integer); static;

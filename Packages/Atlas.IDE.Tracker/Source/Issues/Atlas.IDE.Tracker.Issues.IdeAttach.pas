@@ -140,7 +140,8 @@ begin
     TAtlasAttachReport.Fallback:
       Fallback(ARequest, AOutcome);
     TAtlasAttachReport.DoneComment:
-      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDoneComment, [ARequest.Key, AOutcome.Uploaded]));
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDoneComment, [ARequest.Key,
+        AOutcome.Uploaded]));
     TAtlasAttachReport.Done:
       FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDone, [ARequest.Key, AOutcome.Uploaded]));
     TAtlasAttachReport.Commented:

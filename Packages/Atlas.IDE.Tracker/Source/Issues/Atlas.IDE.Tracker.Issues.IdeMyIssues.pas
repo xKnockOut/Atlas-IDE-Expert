@@ -144,8 +144,6 @@ type
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
     FRules: IAtlasMyIssuesRules;
-    /// <summary>Bei „Alle“: das Projekt der Gruppe mit AIssue gilt für die folgende Aktion.</summary>
-    procedure FocusIssue(const AIssue: TAtlasTrackerIssue);
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
     /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
@@ -159,8 +157,6 @@ type
     procedure Refresh;
     /// <summary>Titel der Kachel: „Meine Issues · Projekt“, mit Punkt bei neuen Änderungen (#1271).</summary>
     function TileTitle: string;
-    /// <summary>welcomePage.issues an?</summary>
-    class function Active: Boolean; static;
     { IAtlasIdeIssuesActions }
     procedure UpdateTileInfo;
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
@@ -228,6 +224,30 @@ begin
   end;
 end;
 
+/// <summary>Bei „Alle“: das Projekt der Gruppe mit AIssue gilt für die folgende Aktion.</summary>
+procedure FocusIssue(AIssues: TAtlasIdeIssues; const AIssue: TAtlasTrackerIssue);
+var
+  mView: TAtlasIssuesView;
+  mIndex, mGroup: Integer;
+begin
+  if not AIssues.Context.Selection.AllMode then
+  begin
+    Exit;
+  end;
+  mView := AIssues.View;
+  for mIndex := 0 to High(mView.Items) do
+  begin
+    mGroup := TAtlasMyIssues.GroupOf(mView, mIndex);
+    // Kennung und Titel: „#12“ kann es in zwei Repositorys geben.
+    if SameText(mView.Items[mIndex].Key, AIssue.Key) and (mView.Items[mIndex].Title = AIssue.Title) and
+      (mGroup >= 0) then
+    begin
+      AIssues.Context.Selection.Focus(mView.Groups[mGroup].Project);
+      Exit;
+    end;
+  end;
+end;
+
 { TAtlasIdeIssues }
 
 constructor TAtlasIdeIssues.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
@@ -259,29 +279,6 @@ begin
   FServices.Free;
   FContext.Free;
   inherited;
-end;
-
-procedure TAtlasIdeIssues.FocusIssue(const AIssue: TAtlasTrackerIssue);
-var
-  mView: TAtlasIssuesView;
-  mIndex, mGroup: Integer;
-begin
-  if not FContext.Selection.AllMode then
-  begin
-    Exit;
-  end;
-  mView := View;
-  for mIndex := 0 to High(mView.Items) do
-  begin
-    mGroup := TAtlasMyIssues.GroupOf(mView, mIndex);
-    // Kennung und Titel: „#12“ kann es in zwei Repositorys geben.
-    if SameText(mView.Items[mIndex].Key, AIssue.Key) and (mView.Items[mIndex].Title = AIssue.Title) and
-      (mGroup >= 0) then
-    begin
-      FContext.Selection.Focus(mView.Groups[mGroup].Project);
-      Exit;
-    end;
-  end;
 end;
 
 procedure TAtlasIdeIssues.Start;
@@ -340,11 +337,6 @@ end;
 function TAtlasIdeIssues.TileTitle: string;
 begin
   Result := FTitle.Text;
-end;
-
-class function TAtlasIdeIssues.Active: Boolean;
-begin
-  Result := TAtlasIdeIssuesTargets.Active;
 end;
 
 procedure TAtlasIdeIssues.UpdateTileInfo;
@@ -469,25 +461,25 @@ end;
 procedure TAtlasIdeIssues.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
 begin
   // Bei „Alle“ nimmt „Beginnen“ das Tracker-Projekt der Zeile und dessen Arbeitskopie (#1928).
-  FocusIssue(AIssue);
+  FocusIssue(Self, AIssue);
   FStarter.Start(AIssue, AMode);
 end;
 
 procedure TAtlasIdeIssues.Browse(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(AIssue);
+  FocusIssue(Self, AIssue);
   FCommands.Browse(AIssue);
 end;
 
 procedure TAtlasIdeIssues.Preview(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(AIssue);
+  FocusIssue(Self, AIssue);
   FCommands.Preview(AIssue);
 end;
 
 procedure TAtlasIdeIssues.BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(AIssue);
+  FocusIssue(Self, AIssue);
   FCommands.BrowsePullRequest(AIssue);
 end;
 
@@ -557,7 +549,7 @@ var
   mReopen: TAtlasTrackerReopen;
   mProject: string;
 begin
-  FocusIssue(AIssue);
+  FocusIssue(Self, AIssue);
   mProject := FContext.Selection.CurrentProject;
   case TAtlasMyIssuesPlan.StepOf(cRowActions[AAction], FServices.Reopened <> nil) of
     TAtlasIssueRowStep.Review:

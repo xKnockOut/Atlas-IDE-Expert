@@ -91,7 +91,7 @@ begin
   try
     Assert.IsTrue(mFrame.OnlyMine, 'Vorgabe „Nur meine“');
     mFrame.SetSnapshot(SampleBoard, 'Stand vom 28.10.');
-    Assert.IsTrue(mFrame.HasSnapshot);
+    Assert.IsTrue(mFrame.GetHasSnapshot);
     Assert.AreEqual('Stand vom 28.10.', mFrame.StatusText);
     Assert.AreEqual(2, Integer(Length(mFrame.VisibleCards)), 'ATL-1 und ATL-3');
     mFrame.SetOnlyMine(False);
@@ -119,9 +119,9 @@ begin
     mOld := mFrame.MoveCard(0, 1);
     Assert.AreEqual('Open', mOld);
     Assert.AreEqual('In Progress', mFrame.Card(0).State, 'erster Wert der Spalte');
-    Assert.AreEqual(1, mFrame.Snapshot.CardColumn(0));
+    Assert.AreEqual(1, mFrame.GetSnapshot.CardColumn(0));
     mFrame.RevertMove('ATL-1', mOld);
-    Assert.AreEqual(0, mFrame.Snapshot.CardColumn(0), 'zurückgesprungen');
+    Assert.AreEqual(0, mFrame.GetSnapshot.CardColumn(0), 'zurückgesprungen');
     Assert.AreEqual('', mFrame.MoveCard(9, 1), 'unbekannte Karte');
     Assert.AreEqual('', mFrame.MoveCard(0, 7), 'unbekannte Spalte');
     mFrame.RevertMove('ATL-99', 'Done');
@@ -163,8 +163,8 @@ begin
   try
     mFrame.SetSnapshot(SampleBoard, '');
     mFrame.ShowNotice('Kein Tracker');
-    Assert.IsFalse(mFrame.HasSnapshot);
-    Assert.IsFalse(mFrame.View.Visible);
+    Assert.IsFalse(mFrame.GetHasSnapshot);
+    Assert.IsFalse(mFrame.Parts.View.Visible);
     Assert.AreEqual('Kein Tracker', mFrame.Parts.Empty.Caption);
     Assert.AreEqual(0, Integer(Length(mFrame.VisibleCards)));
   finally

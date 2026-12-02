@@ -85,23 +85,52 @@ const
   cWM_ATLAS_ISSUE_DEFERRED = WM_APP + 1264;
 
 type
+  /// <summary>Zustand, Schalter und Ereignisse der Ansicht (IAtlasIssueView).</summary>
+  TAtlasIssueFrameModel = record
+    State: TAtlasIssueViewState;
+    Flags: TAtlasIssueFlags;
+    Events: TAtlasIssueViewEvents;
+  end;
+  PAtlasIssueFrameModel = ^TAtlasIssueFrameModel;
+
+  /// <summary>Übersetzt Klicks im Frame (Werkzeuge der Leiste, Teile des Inhalts, Links) in Wünsche an die
+  /// Ereignisse des Modells; was erst nach dem Klick geschehen darf, merkt TAtlasIssueDeferred.</summary>
+  TAtlasIssueFrameClicks = class
+  private
+    FModel: PAtlasIssueFrameModel;
+    FChrome: TAtlasIssueChrome;
+    FSections: TAtlasIssueSections;
+    FDeferred: TAtlasIssueDeferred;
+    /// <summary>Klick in der Karte der Zusammenfassung (#2462): Unit öffnen, neu fragen, als Kommentar übernehmen.
+    /// </summary>
+    procedure RunSummaryPart(APart: TAtlasIssuePart; ASender: TObject);
+  public
+    /// <summary>AModel: Zustand, Schalter und Ereignisse des Frames (lebt mit ihm).</summary>
+    constructor Create(AModel: PAtlasIssueFrameModel);
+    /// <summary>Teile des Frames, sobald sie angelegt sind.</summary>
+    procedure Attach(AChrome: TAtlasIssueChrome; ASections: TAtlasIssueSections; ADeferred: TAtlasIssueDeferred);
+    /// <summary>Klick auf Knopf, Label, Liste, Bild, Reiter oder Aktion (Tag: Werkzeug bzw. Teil des Inhalts).
+    /// </summary>
+    procedure ControlClick(Sender: TObject);
+    /// <summary>Werkzeug ATool der Leiste ausführen.</summary>
+    procedure RunTool(ATool: TAtlasIssueTool);
+    /// <summary>Teil APart des Inhalts angeklickt.</summary>
+    procedure RunPart(APart: TAtlasIssuePart; ASender: TObject);
+    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) melden nach dem Klick.
+    /// </summary>
+    procedure LinkOpened(const AUrl: string);
+    /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
+    function DevelopmentActive: Boolean;
+  end;
+
   TAtlasIssueFrame = class(TFrame, IAtlasIssueView)
   private
     /// <summary>Teile des Frames; sie gehören ihm (TComponent) und gehen mit ihm.</summary>
     FChrome: TAtlasIssueChrome;
     FSections: TAtlasIssueSections;
     FDeferred: TAtlasIssueDeferred;
-    FState: TAtlasIssueViewState;
-    FFlags: TAtlasIssueFlags;
-    FEvents: TAtlasIssueViewEvents;
-    /// <summary>Klick auf Knopf, Label, Liste, Bild, Reiter oder Aktion (Tag: Werkzeug bzw. Teil des Inhalts).
-    /// </summary>
-    procedure ControlClick(Sender: TObject);
-    procedure RunTool(ATool: TAtlasIssueTool);
-    procedure RunPart(APart: TAtlasIssuePart; ASender: TObject);
-    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) melden nach dem Klick.
-    /// </summary>
-    procedure LinkOpened(AUrl: string);
+    FClicks: TAtlasIssueFrameClicks;
+    FView: TAtlasIssueFrameModel;
     /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen.</summary>
     procedure Rebuild;
     function GetParts: TAtlasIssueFrameParts;
@@ -127,8 +156,6 @@ type
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <summary>Hinweis über dem Inhalt ohne Knopf (#1273: „Beschreibung wurde geändert …“).</summary>
     procedure ShowNotice(const AText: string);
-    /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
-    procedure SetImage(const AUrl: string; AGraphic: TGraphic); overload;
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Zusammenfassung zeigen bzw. ändern (#2462); Kind None nimmt sie weg. Bildlauf bleibt.</summary>
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
@@ -155,16 +182,13 @@ type
     property Content: TAtlasIssueFrameContent read GetContent;
     /// <summary>Bilddaten zu AUrl lesen (PNG, JPEG, GIF, BMP, TIFF über WIC) und zeigen; False bei Unlesbarem.
     /// </summary>
-    function SetImage(const AUrl: string; const AData: TBytes): Boolean; overload;
+    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     procedure BindComment(const AAssist: IAtlasCommentAssist);
     function DevelopmentView: IAtlasIssueDevelopmentView;
     function GetState: TAtlasIssueViewState;
     function GetFlags: TAtlasIssueFlags;
     function GetEvents: TAtlasIssueViewEvents;
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
-    property State: TAtlasIssueViewState read FState;
-    property Flags: TAtlasIssueFlags read FFlags;
-    property Events: TAtlasIssueViewEvents read FEvents write FEvents;
   end;
 
 implementation
@@ -198,112 +222,6 @@ begin
   end;
 end;
 
-{ TAtlasIssueFrame }
-
-constructor TAtlasIssueFrame.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
-  Name := '';
-  FState.Details := TAtlasTrackerDetails.Empty;
-  FFlags := [TAtlasIssueFlag.Checklists, TAtlasIssueFlag.Development];
-  FChrome := TAtlasIssueChrome.Create(Self, ControlClick);
-  FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, ControlClick, LinkOpened);
-  FDeferred := TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED);
-  FChrome.UpdateButtons(False, FFlags);
-end;
-
-destructor TAtlasIssueFrame.Destroy;
-begin
-  // Entwurf sichern, solange das Memo sein Fenster hat.
-  if FChrome <> nil then
-  begin
-    FChrome.Parts.Comment.Unbind;
-  end;
-  TAtlasCalls.Call(FEvents.Hidden);
-  FEvents := Default(TAtlasIssueViewEvents);
-  inherited;
-end;
-
-procedure TAtlasIssueFrame.CreateWnd;
-begin
-  inherited CreateWnd;
-  if FChrome <> nil then
-  begin
-    FChrome.ApplyTabs(TAtlasIssueFlag.Development in FFlags);
-  end;
-end;
-
-function TAtlasIssueFrame.GetParts: TAtlasIssueFrameParts;
-begin
-  Result := FChrome.Parts;
-end;
-
-function TAtlasIssueFrame.GetContent: TAtlasIssueFrameContent;
-begin
-  Result := FSections.Content;
-end;
-
-procedure TAtlasIssueFrame.ControlClick(Sender: TObject);
-var
-  mTag: NativeInt;
-begin
-  mTag := (Sender as TComponent).Tag;
-  if mTag >= cAtlasIssuePartTag then
-  begin
-    RunPart(TAtlasIssuePart(mTag - cAtlasIssuePartTag), Sender);
-  end
-  else if mTag >= cAtlasIssueToolTag then
-  begin
-    RunTool(TAtlasIssueTool(mTag - cAtlasIssueToolTag));
-  end;
-end;
-
-procedure TAtlasIssueFrame.RunTool(ATool: TAtlasIssueTool);
-var
-  mHas, mLoading: Boolean;
-begin
-  mHas := FState.HasDetails;
-  mLoading := TAtlasIssueFlag.Loading in FFlags;
-  case ATool of
-    TAtlasIssueTool.Back:
-      FireIf(FChrome.Parts.Back.Enabled, FEvents.Back);
-    TAtlasIssueTool.Forward:
-      FireIf(FChrome.Parts.Forward.Enabled, FEvents.Forward);
-    TAtlasIssueTool.Start:
-      TAtlasCalls.Call(FEvents.Start);
-    TAtlasIssueTool.Finish:
-      FireIf(mHas and (TAtlasIssueFlag.CanEnd in FFlags), FEvents.Finish);
-    TAtlasIssueTool.Review:
-      FireIf(mHas and (TAtlasIssueFlag.CanReview in FFlags), FEvents.Review);
-    TAtlasIssueTool.Browse:
-      TAtlasCalls.Call(FEvents.Browse);
-    TAtlasIssueTool.CopyKey:
-      TAtlasCalls.Call(FEvents.CopyKey);
-    TAtlasIssueTool.Attach:
-      FireIf(mHas and (TAtlasIssueFlag.CanAttach in FFlags), FEvents.Attach);
-    TAtlasIssueTool.Refresh:
-      begin
-        FireIf(mLoading, FEvents.Cancel);
-        FireIf(not mLoading, FEvents.Refresh);
-      end;
-    TAtlasIssueTool.Fix:
-      begin
-        if Assigned(FEvents.Fix) then
-        begin
-          FEvents.Fix(FChrome.FixKind);
-        end;
-      end;
-    TAtlasIssueTool.CommentSend:
-      SendComment(FEvents, FChrome.CommentText, mHas and (FFlags * [TAtlasIssueFlag.CanWrite,
-        TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
-    TAtlasIssueTool.Pages:
-      FireIf(DevelopmentActive, FEvents.DevelopmentShown);
-    TAtlasIssueTool.Summarize:
-      FireIf(mHas and (TAtlasIssueFlag.CanSummarize in FFlags), FEvents.Summarize);
-  end;
-end;
-
 /// <summary>Zusammenfassung als Entwurf für das Kommentarfeld (#2462).</summary>
 function SummaryComment(const ARules: IAtlasIssueViewRules; const ASummary: TAtlasIssueSummary): string;
 var
@@ -323,44 +241,126 @@ begin
   end;
 end;
 
-/// <summary>Klick in der Karte der Zusammenfassung (#2462): Unit öffnen, neu fragen, als Kommentar übernehmen.
-/// </summary>
-procedure RunSummaryPart(AFrame: TAtlasIssueFrame; APart: TAtlasIssuePart; ASender: TObject;
-  ADeferred: TAtlasIssueDeferred; AChrome: TAtlasIssueChrome);
+{ TAtlasIssueFrameClicks }
+
+constructor TAtlasIssueFrameClicks.Create(AModel: PAtlasIssueFrameModel);
+begin
+  inherited Create;
+  FModel := AModel;
+end;
+
+procedure TAtlasIssueFrameClicks.Attach(AChrome: TAtlasIssueChrome; ASections: TAtlasIssueSections;
+  ADeferred: TAtlasIssueDeferred);
+begin
+  FChrome := AChrome;
+  FSections := ASections;
+  FDeferred := ADeferred;
+end;
+
+function TAtlasIssueFrameClicks.DevelopmentActive: Boolean;
+begin
+  Result := (TAtlasIssueFlag.Development in FModel^.Flags) and FChrome.DevelopmentSelected;
+end;
+
+procedure TAtlasIssueFrameClicks.ControlClick(Sender: TObject);
+var
+  mTag: NativeInt;
+begin
+  mTag := (Sender as TComponent).Tag;
+  if mTag >= cAtlasIssuePartTag then
+  begin
+    RunPart(TAtlasIssuePart(mTag - cAtlasIssuePartTag), Sender);
+  end
+  else if mTag >= cAtlasIssueToolTag then
+  begin
+    RunTool(TAtlasIssueTool(mTag - cAtlasIssueToolTag));
+  end;
+end;
+
+procedure TAtlasIssueFrameClicks.RunSummaryPart(APart: TAtlasIssuePart; ASender: TObject);
 begin
   if APart = TAtlasIssuePart.SummaryAgain then
   begin
     // Die Karte samt Label wird dabei neu gebaut: nicht im Klick.
-    ADeferred.Summarize;
+    FDeferred.Summarize;
   end
   else if APart = TAtlasIssuePart.SummaryComment then
   begin
-    AChrome.SetCommentDraft(SummaryComment(AFrame.Rules, AFrame.State.Summary.Summary));
+    FChrome.SetCommentDraft(SummaryComment(FSections.Rules, FModel^.State.Summary.Summary));
   end
-  else if Assigned(AFrame.Events.OpenUnit) then
+  else if Assigned(FModel^.Events.OpenUnit) then
   begin
-    AFrame.Events.OpenUnit((ASender as TControl).Hint);
+    FModel^.Events.OpenUnit((ASender as TControl).Hint);
   end;
 end;
 
-procedure TAtlasIssueFrame.RunPart(APart: TAtlasIssuePart; ASender: TObject);
+procedure TAtlasIssueFrameClicks.RunTool(ATool: TAtlasIssueTool);
+var
+  mHas, mLoading: Boolean;
+  mEvents: TAtlasIssueViewEvents;
+  mFlags: TAtlasIssueFlags;
+begin
+  mEvents := FModel^.Events;
+  mFlags := FModel^.Flags;
+  mHas := FModel^.State.HasDetails;
+  mLoading := TAtlasIssueFlag.Loading in mFlags;
+  case ATool of
+    TAtlasIssueTool.Back:
+      FireIf(FChrome.Parts.Back.Enabled, mEvents.Back);
+    TAtlasIssueTool.Forward:
+      FireIf(FChrome.Parts.Forward.Enabled, mEvents.Forward);
+    TAtlasIssueTool.Start:
+      TAtlasCalls.Call(mEvents.Start);
+    TAtlasIssueTool.Finish:
+      FireIf(mHas and (TAtlasIssueFlag.CanEnd in mFlags), mEvents.Finish);
+    TAtlasIssueTool.Review:
+      FireIf(mHas and (TAtlasIssueFlag.CanReview in mFlags), mEvents.Review);
+    TAtlasIssueTool.Browse:
+      TAtlasCalls.Call(mEvents.Browse);
+    TAtlasIssueTool.CopyKey:
+      TAtlasCalls.Call(mEvents.CopyKey);
+    TAtlasIssueTool.Attach:
+      FireIf(mHas and (TAtlasIssueFlag.CanAttach in mFlags), mEvents.Attach);
+    TAtlasIssueTool.Refresh:
+      begin
+        FireIf(mLoading, mEvents.Cancel);
+        FireIf(not mLoading, mEvents.Refresh);
+      end;
+    TAtlasIssueTool.Fix:
+      begin
+        if Assigned(mEvents.Fix) then
+        begin
+          mEvents.Fix(FChrome.FixKind);
+        end;
+      end;
+    TAtlasIssueTool.CommentSend:
+      SendComment(mEvents, FChrome.CommentText,
+        mHas and (mFlags * [TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
+    TAtlasIssueTool.Pages:
+      FireIf(DevelopmentActive, mEvents.DevelopmentShown);
+    TAtlasIssueTool.Summarize:
+      FireIf(mHas and (TAtlasIssueFlag.CanSummarize in mFlags), mEvents.Summarize);
+  end;
+end;
+
+procedure TAtlasIssueFrameClicks.RunPart(APart: TAtlasIssuePart; ASender: TObject);
 var
   mLink: TAtlasTrackerLink;
   mAttachment: TAtlasTrackerAttachment;
 begin
   case APart of
     TAtlasIssuePart.Title:
-      TAtlasCalls.Call(FEvents.Browse);
+      TAtlasCalls.Call(FModel^.Events.Browse);
     TAtlasIssuePart.Older:
       begin
         // Nicht im Klick des Labels, das dabei freigegeben wird.
-        FState.CommentsExpanded := True;
+        FModel^.State.CommentsExpanded := True;
         FDeferred.Rebuild;
       end;
     TAtlasIssuePart.AddTask:
       begin
         // Der Dialog und das Neuzeichnen kommen nach dem Klick: Das Label gehört zum Inhalt.
-        if FFlags * [TAtlasIssueFlag.ChecklistBusy, TAtlasIssueFlag.ChecklistReadOnly] = [] then
+        if FModel^.Flags * [TAtlasIssueFlag.ChecklistBusy, TAtlasIssueFlag.ChecklistReadOnly] = [] then
         begin
           FDeferred.AddTask;
         end;
@@ -369,9 +369,9 @@ begin
       TAtlasIssueImageWindow.Enlarge(ASender as TAtlasIssueImageBox);
     TAtlasIssuePart.Attachment:
       begin
-        if FSections.SelectedAttachment(mAttachment) and Assigned(FEvents.OpenAttachment) then
+        if FSections.SelectedAttachment(mAttachment) and Assigned(FModel^.Events.OpenAttachment) then
         begin
-          FEvents.OpenAttachment(mAttachment);
+          FModel^.Events.OpenAttachment(mAttachment);
         end;
       end;
     TAtlasIssuePart.Link, TAtlasIssuePart.LinkTree:
@@ -383,32 +383,93 @@ begin
         end;
       end;
     TAtlasIssuePart.CreateSubtask:
-      TAtlasCalls.Call(FEvents.CreateSubtask);
+      TAtlasCalls.Call(FModel^.Events.CreateSubtask);
     TAtlasIssuePart.AddLink:
-      TAtlasCalls.Call(FEvents.AddLink);
+      TAtlasCalls.Call(FModel^.Events.AddLink);
     TAtlasIssuePart.SummaryUnit, TAtlasIssuePart.SummaryAgain, TAtlasIssuePart.SummaryComment:
-      RunSummaryPart(Self, APart, ASender, FDeferred, FChrome);
+      RunSummaryPart(APart, ASender);
   end;
 end;
 
-procedure TAtlasIssueFrame.LinkOpened(AUrl: string);
+procedure TAtlasIssueFrameClicks.LinkOpened(const AUrl: string);
 var
   mTask: Integer;
 begin
   if (FSections.Rules = nil) or not FSections.Rules.TaskIndexOf(AUrl, mTask) then
   begin
-    if Assigned(FEvents.OpenUrl) then
+    if Assigned(FModel^.Events.OpenUrl) then
     begin
-      FEvents.OpenUrl(AUrl);
+      FModel^.Events.OpenUrl(AUrl);
     end;
   end
-  else if (TAtlasIssueFlag.Checklists in FFlags) and
-    (FFlags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = []) then
+  else if (TAtlasIssueFlag.Checklists in FModel^.Flags) and
+    (FModel^.Flags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = []) then
   begin
     // Das Zurückschreiben baut den Inhalt neu: nicht im Klick.
     FDeferred.ToggleTask(mTask);
   end;
 end;
+
+/// <summary>Links des Inhalts an AClicks.</summary>
+function LinkHandler(AClicks: TAtlasIssueFrameClicks): TProc<string>;
+begin
+  Result :=
+    procedure(AUrl: string)
+    begin
+      AClicks.LinkOpened(AUrl);
+    end;
+end;
+
+{ TAtlasIssueFrame }
+
+constructor TAtlasIssueFrame.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
+  Name := '';
+  FView.State.Details := TAtlasTrackerDetails.Empty;
+  FView.Flags := [TAtlasIssueFlag.Checklists, TAtlasIssueFlag.Development];
+  FClicks := TAtlasIssueFrameClicks.Create(@FView);
+  FChrome := TAtlasIssueChrome.Create(Self, FClicks.ControlClick);
+  FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, LinkHandler(FClicks));
+  FDeferred := TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED);
+  FClicks.Attach(FChrome, FSections, FDeferred);
+  FChrome.UpdateButtons(False, FView.Flags);
+end;
+
+destructor TAtlasIssueFrame.Destroy;
+begin
+  // Entwurf sichern, solange das Memo sein Fenster hat.
+  if FChrome <> nil then
+  begin
+    FChrome.Parts.Comment.Unbind;
+  end;
+  TAtlasCalls.Call(FView.Events.Hidden);
+  FView.Events := Default(TAtlasIssueViewEvents);
+  // Vor dem Vorfahren: Die Teile lösen beim Freigeben keine Klicks mehr aus.
+  FreeAndNil(FClicks);
+  inherited;
+end;
+
+procedure TAtlasIssueFrame.CreateWnd;
+begin
+  inherited CreateWnd;
+  if FChrome <> nil then
+  begin
+    FChrome.ApplyTabs(TAtlasIssueFlag.Development in FView.Flags);
+  end;
+end;
+
+function TAtlasIssueFrame.GetParts: TAtlasIssueFrameParts;
+begin
+  Result := FChrome.Parts;
+end;
+
+function TAtlasIssueFrame.GetContent: TAtlasIssueFrameContent;
+begin
+  Result := FSections.Content;
+end;
+
 
 procedure TAtlasIssueFrame.Rebuild;
 var
@@ -416,21 +477,21 @@ var
 begin
   FChrome.Parts.Scroll.DisableAlign;
   try
-    FChrome.Parts.Empty.Visible := not FState.HasDetails;
-    FSections.Build(FState, FFlags);
+    FChrome.Parts.Empty.Visible := not FView.State.HasDetails;
+    FSections.Build(FView.State, FView.Flags);
   finally
     FChrome.Parts.Scroll.EnableAlign;
   end;
   mUrls := FSections.ImageUrls;
-  if (Length(mUrls) > 0) and Assigned(FEvents.Images) then
+  if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
   begin
-    FEvents.Images(mUrls);
+    FView.Events.Images(mUrls);
   end;
 end;
 
 procedure TAtlasIssueFrame.WMDeferred(var AMessage: TMessage);
 begin
-  FDeferred.Run(FEvents,
+  FDeferred.Run(FView.Events,
     procedure
     begin
       Rebuild;
@@ -441,21 +502,21 @@ procedure TAtlasIssueFrame.CMShowingChanged(var AMessage: TMessage);
 begin
   inherited;
   // Das X versteckt die Form samt Frame: wie Schließen.
-  FireIf(not Showing, FEvents.Hidden);
+  FireIf(not Showing, FView.Events.Hidden);
 end;
 
 procedure TAtlasIssueFrame.ShowEmpty;
 begin
-  FState.HasDetails := False;
-  FState.Details := TAtlasTrackerDetails.Empty;
+  FView.State.HasDetails := False;
+  FView.State.Details := TAtlasTrackerDetails.Empty;
   FChrome.HideStatus;
   Rebuild;
-  FChrome.UpdateButtons(FState.HasDetails, FFlags);
+  FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
 procedure TAtlasIssueFrame.SetAnchor(AAnchor: TDateTime);
 begin
-  FState.Anchor := AAnchor;
+  FView.State.Anchor := AAnchor;
 end;
 
 procedure TAtlasIssueFrame.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime;
@@ -466,7 +527,7 @@ var
 begin
   // Anderes Issue: ältere Kommentare wieder eingeklappt, oben anfangen. Dasselbe frisch geladen (auch nach dem
   // Zwischenspeicher): Bildlauf bleibt, z. B. an der Checkliste (#1273).
-  mSame := FState.HasDetails and SameText(FState.Details.Key, ADetails.Key);
+  mSame := FView.State.HasDetails and SameText(FView.State.Details.Key, ADetails.Key);
   mPosition := 0;
   if mSame then
   begin
@@ -474,30 +535,30 @@ begin
   end
   else
   begin
-    FState.CommentsExpanded := False;
+    FView.State.CommentsExpanded := False;
   end;
-  FState.Details := ADetails;
-  FState.HasDetails := True;
-  FState.Now := ANow;
-  FState.CommentsOff := ACommentsOff;
+  FView.State.Details := ADetails;
+  FView.State.HasDetails := True;
+  FView.State.Now := ANow;
+  FView.State.CommentsOff := ACommentsOff;
   FChrome.ShowStatusLine(AStale, AStale <> '');
   Rebuild;
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
-  if FState.RevealTasks and FSections.ScrollToTasks then
+  if FView.State.RevealTasks and FSections.ScrollToTasks then
   begin
-    FState.RevealTasks := False;
+    FView.State.RevealTasks := False;
   end;
   if FSections.RevealAnchor then
   begin
-    FState.Anchor := 0;
+    FView.State.Anchor := 0;
   end;
-  FChrome.UpdateButtons(FState.HasDetails, FFlags);
+  FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
 procedure TAtlasIssueFrame.ShowError(const AText: string; AFix: TAtlasIssueFix);
 begin
   FChrome.ShowError(AText, AFix);
-  FChrome.UpdateButtons(FState.HasDetails, FFlags);
+  FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
 procedure TAtlasIssueFrame.ShowNotice(const AText: string);
@@ -505,23 +566,19 @@ begin
   ShowError(AText, TAtlasIssueFix.None);
 end;
 
-procedure TAtlasIssueFrame.SetImage(const AUrl: string; AGraphic: TGraphic);
-begin
-  FSections.SetImage(AUrl, AGraphic);
-end;
 
 procedure TAtlasIssueFrame.SetHistory(ACanBack, ACanForward: Boolean);
 begin
   FChrome.SetHistory(ACanBack, ACanForward);
-  FChrome.UpdateButtons(FState.HasDetails, FFlags);
+  FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
 procedure TAtlasIssueFrame.ShowSummary(const AShown: TAtlasIssueSummaryShown);
 var
   mPosition: Integer;
 begin
-  FState.Summary := AShown;
-  if not FState.HasDetails then
+  FView.State.Summary := AShown;
+  if not FView.State.HasDetails then
   begin
     Exit;
   end;
@@ -540,22 +597,22 @@ procedure TAtlasIssueFrame.ReplaceDescription(const AText: string);
 var
   mPosition: Integer;
 begin
-  if not FState.HasDetails then
+  if not FView.State.HasDetails then
   begin
     Exit;
   end;
   mPosition := FChrome.Parts.Scroll.VertScrollBar.Position;
-  FState.Details.Description := AText;
+  FView.State.Details.Description := AText;
   Rebuild;
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
 end;
 
 procedure TAtlasIssueFrame.RevealChecklist;
 begin
-  FState.RevealTasks := True;
-  if FState.HasDetails and FSections.ScrollToTasks then
+  FView.State.RevealTasks := True;
+  if FView.State.HasDetails and FSections.ScrollToTasks then
   begin
-    FState.RevealTasks := False;
+    FView.State.RevealTasks := False;
   end;
 end;
 
@@ -563,7 +620,7 @@ procedure TAtlasIssueFrame.ApplyColors(const AColors: TAtlasColors);
 begin
   FChrome.ApplyColors(AColors);
   FSections.Layout.Colors := AColors;
-  if FState.HasDetails then
+  if FView.State.HasDetails then
   begin
     Rebuild;
   end;
@@ -591,19 +648,19 @@ procedure TAtlasIssueFrame.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
 var
   mChanged: Boolean;
 begin
-  mChanged := (AFlag in FFlags) <> AValue;
+  mChanged := (AFlag in FView.Flags) <> AValue;
   if AValue then
   begin
-    Include(FFlags, AFlag);
+    Include(FView.Flags, AFlag);
   end
   else
   begin
-    Exclude(FFlags, AFlag);
+    Exclude(FView.Flags, AFlag);
   end;
   case AFlag of
     TAtlasIssueFlag.Checklists, TAtlasIssueFlag.ChecklistReadOnly:
       begin
-        if mChanged and FState.HasDetails then
+        if mChanged and FView.State.HasDetails then
         begin
           Rebuild;
         end;
@@ -613,7 +670,7 @@ begin
     TAtlasIssueFlag.CommentSending:
       FChrome.SendingChanged(AValue);
     TAtlasIssueFlag.Loading:
-      FChrome.LoadingChanged(AValue, FState.HasDetails);
+      FChrome.LoadingChanged(AValue, FView.State.HasDetails);
     TAtlasIssueFlag.Development:
       begin
         if mChanged then
@@ -628,14 +685,14 @@ begin
         // Nur die Knöpfe; Baum und Knöpfe darüber gelten ab dem nächsten ShowDetails.
       end;
   end;
-  FChrome.UpdateButtons(FState.HasDetails, FFlags);
+  FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
 procedure TAtlasIssueFrame.SetMonoFont(AValue: TFont);
 begin
   FSections.Layout.Mono.Assign(AValue);
   FChrome.Parts.Comment.Preview.Mono := AValue;
-  if FState.HasDetails then
+  if FView.State.HasDetails then
   begin
     Rebuild;
   end;
@@ -648,7 +705,7 @@ end;
 
 function TAtlasIssueFrame.DevelopmentActive: Boolean;
 begin
-  Result := (TAtlasIssueFlag.Development in FFlags) and FChrome.DevelopmentSelected;
+  Result := FClicks.DevelopmentActive;
 end;
 
 procedure TAtlasIssueFrame.SelectTab(ADevelopment: Boolean);
@@ -657,9 +714,9 @@ begin
   begin
     FChrome.SelectPage(False);
   end
-  else if (TAtlasIssueFlag.Development in FFlags) and FChrome.SelectPage(True) then
+  else if (TAtlasIssueFlag.Development in FView.Flags) and FChrome.SelectPage(True) then
   begin
-    RunTool(TAtlasIssueTool.Pages);
+    FClicks.RunTool(TAtlasIssueTool.Pages);
   end;
 end;
 
@@ -695,8 +752,8 @@ begin
     end;
     if Result then
     begin
-      // SetImage übernimmt das Bild.
-      SetImage(AUrl, mImage);
+      // Die Abschnitte übernehmen das Bild.
+      FSections.SetImage(AUrl, mImage);
       mImage := nil;
     end;
   finally
@@ -727,22 +784,22 @@ end;
 
 function TAtlasIssueFrame.GetState: TAtlasIssueViewState;
 begin
-  Result := FState;
+  Result := FView.State;
 end;
 
 function TAtlasIssueFrame.GetFlags: TAtlasIssueFlags;
 begin
-  Result := FFlags;
+  Result := FView.Flags;
 end;
 
 function TAtlasIssueFrame.GetEvents: TAtlasIssueViewEvents;
 begin
-  Result := FEvents;
+  Result := FView.Events;
 end;
 
 procedure TAtlasIssueFrame.SetEvents(const AEvents: TAtlasIssueViewEvents);
 begin
-  FEvents := AEvents;
+  FView.Events := AEvents;
 end;
 
 end.

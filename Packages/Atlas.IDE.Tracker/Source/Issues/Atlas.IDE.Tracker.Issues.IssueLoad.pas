@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.PreviewLoad,
   Atlas.IDE.Tracker.Issues.IssueParts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Schalter aus „Meine Issues“ für das gezeigte Issue.</summary>
@@ -99,8 +100,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
 var

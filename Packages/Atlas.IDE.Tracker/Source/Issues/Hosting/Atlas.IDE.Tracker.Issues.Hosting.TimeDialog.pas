@@ -70,9 +70,9 @@ type
     procedure ShowNote(const AText: string; AError: Boolean);
   public
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTimeRequest);
-    /// <summary>Arbeitstypen vom Tracker für die Klappliste.</summary>
+    /// <inheritdoc/>
     procedure SetWorkTypes(const ATypes: TArray<string>);
-    /// <summary>Zeiterfassung im Projekt aus: Hinweis, „Buchen“ gesperrt.</summary>
+    /// <inheritdoc/>
     procedure SetTrackingOff;
     /// <summary>Erkennt am Fehler des Buchens „Zeiterfassung im Projekt aus“ (wie IsTrackingOff).</summary>
     procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);

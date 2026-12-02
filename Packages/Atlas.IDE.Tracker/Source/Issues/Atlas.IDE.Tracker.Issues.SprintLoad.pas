@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.SprintLoad;
 
-// Abfrage des Bereichs „Sprint“ (#1277) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.SprintTile) ruft nur
-// noch Hintergrundarbeiter, Willkommensseite und Einstellungen:
+// Abfrage des Bereichs „Sprint“ (#1277) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.SprintTile) ruft
+// nur noch Hintergrundarbeiter, Willkommensseite und Einstellungen:
 // - Eine Abfrage im Hintergrund: aktueller Sprint (gewähltes Board, ist es weg: das erste des Projekts),
 //   Arbeitstage und mit Vergleich die Vorsprints, abgeschlossene nur einmal (Zwischenspeicher), höchstens so
 //   lange, wie Zeit übrig ist.
@@ -15,7 +15,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
@@ -102,7 +101,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.DateUtils;
+  System.DateUtils,
+  Atlas.IDE.Tracker.Issues.Board;
 
 { TAtlasSprintResult }
 

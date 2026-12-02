@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.SyncPlan;
 
-// Entscheidungen von „Tracker nachführen“ (#1266) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.IdeWorkflow)
-// ruft nur noch Dialog, Meldungsansicht und Hintergrundarbeiter:
+// Entscheidungen von „Tracker nachführen“ (#1266) ohne IDE prüfbar (#1967); die IDE
+// (Atlas.IDE.Tracker.Issues.IdeWorkflow) ruft nur noch Dialog, Meldungsansicht und Hintergrundarbeiter:
 // - Zugriffe auf ein Issue im Hintergrund über die Verträge des Anbieters: „Beginnen“ unter einer
 //   Zustandsmaschine (#2122, erst Regeln lesen, dann FitStart, nach einem Übergang den Zustand einmal lesen),
 //   Werte für den Beenden-Dialog (Benutzer, Zustände, Regeln, Felder und Zeiterfassung, #2123) und für „Prüfen“
@@ -16,7 +16,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
@@ -141,7 +140,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Workflow;
 
 const
   // Protokoll anonym: Anbieter, Art und Ergebnis.

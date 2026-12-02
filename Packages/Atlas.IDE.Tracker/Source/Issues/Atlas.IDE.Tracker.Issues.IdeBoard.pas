@@ -32,7 +32,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.BoardLoad,
@@ -93,7 +92,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Board;
 
 const
   /// <summary>So lange wartet Stop höchstens auf eine laufende Abfrage.</summary>

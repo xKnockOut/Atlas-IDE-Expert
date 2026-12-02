@@ -187,20 +187,32 @@ type
     procedure Lock(ABusy: Boolean; const AProgress: TAtlasTrackerEndProgress);
   end;
 
+  /// <summary>Was der Beenden-Dialog bekommt: Issue, Optionen, Zustände und Regeln.</summary>
+  TAtlasEndDialogInput = record
+    Key: string;
+    Options: TAtlasTrackerSyncOptions;
+    /// <summary>Regeln des Zustandsfeldes vom Tracker (#2122).</summary>
+    StateRules: TAtlasTrackerStateRules;
+    States: TArray<string>;
+    /// <summary>Entscheidungen aus Request.Rules.</summary>
+    EndRules: IAtlasEndRules;
+  end;
+
+  /// <summary>Lauf des Sendens: Plan, Fortschritt und Stand.</summary>
+  TAtlasEndDialogRun = record
+    Plan: TAtlasTrackerEndPlan;
+    Progress: TAtlasTrackerEndProgress;
+    Sending: Boolean;
+    Sent: Boolean;
+  end;
+
   TAtlasTrackerEndDialog = class(TAtlasDialog, IAtlasEndView)
   private
-    FKey: string;
-    FOptions: TAtlasTrackerSyncOptions;
     FRows: TAtlasEndStepRows;
     FParts: TAtlasEndDialogParts;
     FOnSend: TAtlasTrackerEndSendEvent;
-    FSending: Boolean;
-    FSent: Boolean;
-    FPlan: TAtlasTrackerEndPlan;
-    FProgress: TAtlasTrackerEndProgress;
-    FRules: TAtlasTrackerStateRules;
-    FStates: TArray<string>;
-    FEndRules: IAtlasEndRules;
+    FInput: TAtlasEndDialogInput;
+    FRun: TAtlasEndDialogRun;
     procedure AddState;
     procedure AddComment(const AComment: string);
     function AddHandOver: TPanel;
@@ -227,7 +239,7 @@ type
     procedure SetUsers(const AUsers: TArray<string>);
     /// <summary>Namen der Feldzeilen (IAtlasEndView).</summary>
     function FieldNames: TArray<string>;
-    /// <summary>Der Dialog zeigt den Abschnitt „Zeit“.</summary>
+    /// <inheritdoc/>
     function ShowsTime: Boolean;
     procedure SetFieldValues(const AName: string; const AValues: TArray<string>);
     procedure SetKnownFields(const ANames: TArray<string>);
@@ -246,13 +258,11 @@ type
     /// <summary>Abschnitte „Zeit“ und Felder (#2123).</summary>
     property Rows: TAtlasEndStepRows read FRows;
     /// <summary>Senden war erfolgreich.</summary>
-    property Sent: Boolean read FSent;
-    property Sending: Boolean read FSending;
+    property Sent: Boolean read FRun.Sent;
+    property Sending: Boolean read FRun.Sending;
     /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
-    property SentChange: TAtlasTrackerWrite read FPlan.Change;
+    property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
     property Parts: TAtlasEndDialogParts read FParts;
-    /// <summary>Entscheidungen aus Request.Rules.</summary>
-    property EndRules: IAtlasEndRules read FEndRules;
   end;
 
   /// <summary>Beenden- und Zustandsdialog als Fenster (IAtlasWorkflowDialogs).</summary>
@@ -288,7 +298,6 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Graphics,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Style.Signal,
@@ -464,7 +473,7 @@ var
   mParts: TAtlasEndDialogParts;
 begin
   mParts := FDialog.FParts;
-  if (mParts.BookTime = nil) or FDialog.FProgress.TimeBooked then
+  if (mParts.BookTime = nil) or FDialog.FRun.Progress.TimeBooked then
   begin
     Exit;
   end;
@@ -576,7 +585,7 @@ begin
   Result := AProgress.FailedField;
   if Result = '' then
   begin
-    Result := FDialog.EndRules.MentionedField(AProgress.Outcome.Message, mShown);
+    Result := FDialog.FInput.EndRules.MentionedField(AProgress.Outcome.Message, mShown);
   end;
   for mRow in mParts.Fields do
   begin
@@ -590,7 +599,7 @@ begin
   FMissingField := '';
   if Result = '' then
   begin
-    FMissingField := FDialog.EndRules.MentionedField(AProgress.Outcome.Message, FKnownFields);
+    FMissingField := FDialog.FInput.EndRules.MentionedField(AProgress.Outcome.Message, FKnownFields);
     Result := FMissingField;
   end;
   mParts.AddField.Visible := FMissingField <> '';
@@ -692,7 +701,7 @@ var
   mKey, mText: string;
 begin
   // „Duplikat von #n.“ in den Kommentar, solange der Benutzer ihn nicht selbst geändert hat.
-  if not FDialog.EndRules.DuplicateKey(FDialog.FKey, FDialog.FParts.DuplicateOf.Text, mKey) or
+  if not FDialog.FInput.EndRules.DuplicateKey(FDialog.FInput.Key, FDialog.FParts.DuplicateOf.Text, mKey) or
     (CommentText <> FFilled) then
   begin
     Exit;
@@ -753,7 +762,7 @@ begin
   end
   else
   begin
-    Result := FDialog.EndRules.DefaultClose(FDialog.FParts.State.Value);
+    Result := FDialog.FInput.EndRules.DefaultClose(FDialog.FParts.State.Value);
   end;
 end;
 
@@ -815,11 +824,11 @@ begin
   begin
     Exit;
   end;
-  if not FDialog.EndRules.DuplicateKey(FDialog.FKey, FDialog.FParts.DuplicateOf.Text, mKey) then
+  if not FDialog.FInput.EndRules.DuplicateKey(FDialog.FInput.Key, FDialog.FParts.DuplicateOf.Text, mKey) then
   begin
     mKey := Trim(FDialog.FParts.DuplicateOf.Text);
   end;
-  Result := FDialog.EndRules.WithClose(AChange, mClose, mKey,
+  Result := FDialog.FInput.EndRules.WithClose(AChange, mClose, mKey,
     TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateComment, [mKey]));
 end;
 
@@ -828,7 +837,7 @@ var
   mKey: string;
 begin
   Result := (Chosen = TAtlasTrackerClose.Duplicate) and not AProgress.TransitionDone and
-    not FDialog.EndRules.DuplicateKey(FDialog.FKey, FDialog.FParts.DuplicateOf.Text, mKey);
+    not FDialog.FInput.EndRules.DuplicateKey(FDialog.FInput.Key, FDialog.FParts.DuplicateOf.Text, mKey);
   if Result then
   begin
     ShowErrorNote(FDialog.FParts.Note, TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndDuplicateMissing));
@@ -878,17 +887,17 @@ var
   mRow: TAtlasEndFieldRow;
 begin
   inherited CreateDialog(AOwner, '', cDialogWidth);
-  FKey := ARequest.Key;
-  FEndRules := ARequest.Rules;
-  FOptions := ARequest.Options;
-  FPlan := TAtlasTrackerEndPlan.Create(TAtlasTrackerWrite.Empty);
-  FProgress := TAtlasTrackerEndProgress.Empty;
-  Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndCaption, [FKey]);
+  FInput.Key := ARequest.Key;
+  FInput.EndRules := ARequest.Rules;
+  FInput.Options := ARequest.Options;
+  FRun.Plan := TAtlasTrackerEndPlan.Create(TAtlasTrackerWrite.Empty);
+  FRun.Progress := TAtlasTrackerEndProgress.Empty;
+  Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndCaption, [FInput.Key]);
   KeyPreview := True;
   OnKeyDown := DialogKeyDown;
   OnCloseQuery := DialogCloseQuery;
   // Reihenfolge wie beim Schreiben: Zeit, Felder, Übergang; Kommentar darunter.
-  FRows := TAtlasEndStepRows.CreateRows(Self, ARequest.Time, FOptions.EndFields);
+  FRows := TAtlasEndStepRows.CreateRows(Self, ARequest.Time, FInput.Options.EndFields);
   AddState;
   FParts.Close := TAtlasEndCloseRows.CreateRows(Self, ARequest.CloseReasons);
   FParts.Pull := TAtlasEndPullRows.CreateRows(Self, ARequest.Pull);
@@ -941,7 +950,7 @@ begin
   FParts.State.Left := ScaleValue(cFieldLeft);
   FParts.State.Top := 0;
   FParts.State.Width := ScaleValue(cFieldWidth);
-  mChoices := TAtlasTrackerEndTexts.StateChoices(FOptions);
+  mChoices := TAtlasTrackerEndTexts.StateChoices(FInput.Options);
   FParts.State.SetValues(mChoices);
   FParts.State.Value := mChoices[Min(1, High(mChoices))];
 end;
@@ -1033,23 +1042,23 @@ procedure TAtlasTrackerEndDialog.SendClick(Sender: TObject);
 var
   mDialog: TAtlasTrackerEndDialog;
 begin
-  if FSending then
+  if FRun.Sending then
   begin
     Exit;
   end;
-  if not Plan(FPlan) then
+  if not Plan(FRun.Plan) then
   begin
     ShowErrorNote(FParts.Note, TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookInvalid));
     Exit;
   end;
-  if FParts.Close.Blocked(FProgress) then
+  if FParts.Close.Blocked(FRun.Progress) then
   begin
     Exit;
   end;
   // Nichts (mehr) zu schreiben: nur beenden.
-  if FProgress.Finished(FPlan) or not Assigned(FOnSend) then
+  if FRun.Progress.Finished(FRun.Plan) or not Assigned(FOnSend) then
   begin
-    FSent := True;
+    FRun.Sent := True;
     FParts.Editor.Sent;
     ModalResult := mrOk;
     Exit;
@@ -1059,7 +1068,7 @@ begin
   FParts.Note.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndSending);
   SetBusy(True);
   mDialog := Self;
-  FOnSend(FPlan, FProgress,
+  FOnSend(FRun.Plan, FRun.Progress,
     procedure(const AProgress: TAtlasTrackerEndProgress)
     begin
       mDialog.StepsDone(AProgress);
@@ -1090,7 +1099,7 @@ end;
 procedure TAtlasTrackerEndDialog.DialogCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   // Während des Sendens nicht schließen: Das Ergebnis kommt noch an diesen Dialog.
-  CanClose := not FSending;
+  CanClose := not FRun.Sending;
 end;
 
 procedure TAtlasTrackerEndDialog.DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -1111,68 +1120,68 @@ procedure TAtlasTrackerEndDialog.SetBusy(AValue: Boolean);
 var
   mOpen: Boolean;
 begin
-  FSending := AValue;
+  FRun.Sending := AValue;
   // Geschriebenes bleibt gesperrt: Beim erneuten Senden wird es übersprungen.
-  FRows.Lock(AValue, FProgress);
-  mOpen := not AValue and not FProgress.CommentDone;
+  FRows.Lock(AValue, FRun.Progress);
+  mOpen := not AValue and not FRun.Progress.CommentDone;
   FParts.State.Enabled := not AValue;
   FParts.Comment.ReadOnly := not mOpen;
   FParts.HandOver.Enabled := mOpen;
   FParts.Assignee.Enabled := mOpen;
   FParts.Send.Enabled := not AValue;
   FParts.Cancel.Enabled := not AValue;
-  FParts.Close.Lock(AValue, FProgress);
-  FParts.Pull.Lock(AValue, FProgress.Pull.Stands);
+  FParts.Close.Lock(AValue, FRun.Progress);
+  FParts.Pull.Lock(AValue, FRun.Progress.Pull.Stands);
 end;
 
 procedure TAtlasTrackerEndDialog.EditorCancel(Sender: TObject);
 begin
   // Esc im Kommentarfeld (ohne offene Vorschlagsliste); der Editor hat den Entwurf schon gesichert.
-  if not FSending then
+  if not FRun.Sending then
   begin
     ModalResult := mrCancel;
   end;
 end;
 
-/// <summary>Klappliste und Beschriftung nach FRules; Vorwahl nach issues.endStates, Hinweis, wenn der erste Wunsch
-/// ab hier nicht erlaubt ist.</summary>
+/// <summary>Klappliste und Beschriftung nach den Regeln des Zustandsfeldes; Vorwahl nach issues.endStates,
+/// Hinweis, wenn der erste Wunsch ab hier nicht erlaubt ist.</summary>
 procedure TAtlasTrackerEndDialog.ShowTransitions;
 var
   mChoices, mKnown: TArray<string>;
   mPreferred: Integer;
 begin
-  if FRules.Current <> '' then
+  if FInput.StateRules.Current <> '' then
   begin
     FParts.StateLabel.Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndTransitionFrom,
-      [FRules.Current]);
+      [FInput.StateRules.Current]);
   end
   else
   begin
     FParts.StateLabel.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndTransition);
   end;
   FParts.StateLabel.Hint := FParts.StateLabel.Caption;
-  mKnown := FOptions.EndStates + FStates;
-  mChoices := TAtlasTrackerEndTexts.TransitionChoices(FRules, mKnown);
+  mKnown := FInput.Options.EndStates + FInput.States;
+  mChoices := TAtlasTrackerEndTexts.TransitionChoices(FInput.StateRules, mKnown);
   FParts.State.SetValues(mChoices);
-  mPreferred := TAtlasTrackerTransitions.Preferred(FRules, FOptions.EndStates);
+  mPreferred := TAtlasTrackerTransitions.Preferred(FInput.StateRules, FInput.Options.EndStates);
   FParts.State.Value := mChoices[mPreferred + 1];
   FParts.Note.Caption := '';
-  if (Length(FOptions.EndStates) > 0) and (FRules.Current <> '') and
-    (TAtlasTrackerTransitions.Into(FRules, TArray<string>.Create(FOptions.EndStates[0])) < 0) then
+  if (Length(FInput.Options.EndStates) > 0) and (FInput.StateRules.Current <> '') and
+    (TAtlasTrackerTransitions.Into(FInput.StateRules, TArray<string>.Create(FInput.Options.EndStates[0])) < 0) then
   begin
     FParts.Note.Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndNotAllowed,
-      [FOptions.EndStates[0], FRules.Current]);
+      [FInput.Options.EndStates[0], FInput.StateRules.Current]);
   end;
 end;
 
-/// <summary>Gewählter Übergang (Index in FRules.Transitions); -1 = Zustand nicht ändern bzw. von Hand
+/// <summary>Gewählter Übergang (Index in StateRules.Transitions); -1 = Zustand nicht ändern bzw. von Hand
 /// eingetragener Text, zu dem kein Übergang passt.</summary>
 function TAtlasTrackerEndDialog.ChosenTransition: Integer;
 var
   mChoices: TArray<string>;
   mIndex: Integer;
 begin
-  mChoices := TAtlasTrackerEndTexts.TransitionChoices(FRules, FOptions.EndStates + FStates);
+  mChoices := TAtlasTrackerEndTexts.TransitionChoices(FInput.StateRules, FInput.Options.EndStates + FInput.States);
   for mIndex := 1 to High(mChoices) do
   begin
     if SameText(Trim(FParts.State.Value), mChoices[mIndex]) then
@@ -1181,19 +1190,19 @@ begin
     end;
   end;
   // Von Hand eingetragen: Name, Kennung oder Ziel eines Übergangs.
-  Result := TAtlasTrackerTransitions.Preferred(FRules, TArray<string>.Create(Trim(FParts.State.Value)));
+  Result := TAtlasTrackerTransitions.Preferred(FInput.StateRules, TArray<string>.Create(Trim(FParts.State.Value)));
 end;
 
 procedure TAtlasTrackerEndDialog.StepsDone(const AProgress: TAtlasTrackerEndProgress);
 var
   mField: string;
 begin
-  FProgress := AProgress;
+  FRun.Progress := AProgress;
   SetBusy(False);
-  FParts.Steps.Caption := TAtlasTrackerEndTexts.StepsText(FPlan, FProgress);
-  if FProgress.Finished(FPlan) then
+  FParts.Steps.Caption := TAtlasTrackerEndTexts.StepsText(FRun.Plan, FRun.Progress);
+  if FRun.Progress.Finished(FRun.Plan) then
   begin
-    FSent := True;
+    FRun.Sent := True;
     // Geschrieben: Der Entwurf hat sich erledigt.
     FParts.Editor.Sent;
     FParts.Note.Caption := '';
@@ -1201,24 +1210,24 @@ begin
     Exit;
   end;
   // Kein neuer Versuch von selbst: Der Benutzer ändert und sendet erneut oder bricht ab.
-  if FProgress.DuplicateMissing then
+  if FRun.Progress.DuplicateMissing then
   begin
     ShowErrorNote(FParts.Note, TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateUnknown,
-      [FPlan.Change.DuplicateOf]));
+      [FRun.Plan.Change.DuplicateOf]));
     Exit;
   end;
-  ShowErrorNote(FParts.Note, EndRules.ErrorText(FKey, FProgress.Outcome));
-  if FProgress.FailedStep = TAtlasTrackerEndStep.PullRequest then
+  ShowErrorNote(FParts.Note, FInput.EndRules.ErrorText(FInput.Key, FRun.Progress.Outcome));
+  if FRun.Progress.FailedStep = TAtlasTrackerEndStep.PullRequest then
   begin
     // Kein Pull Request: ungesicherte Änderungen, Fork bzw. Push gescheitert (#2136).
-    mField := EndRules.PullProblem(FProgress.Pull, FPlan.Pull.Head, FParts.Pull.Offer.Repository);
+    mField := FInput.EndRules.PullProblem(FRun.Progress.Pull, FRun.Plan.Pull.Head, FParts.Pull.Offer.Repository);
     if mField <> '' then
     begin
       ShowErrorNote(FParts.Note, mField);
     end;
     Exit;
   end;
-  mField := FRows.MarkRejected(FProgress);
+  mField := FRows.MarkRejected(FRun.Progress);
   if mField <> '' then
   begin
     FParts.Note.Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndFixField,
@@ -1230,15 +1239,15 @@ function TAtlasTrackerEndDialog.Plan(out APlan: TAtlasTrackerEndPlan): Boolean;
 var
   mBooked: TAtlasTrackerWorkItem;
 begin
-  // Vor dem Überschreiben merken: SendClick plant in FPlan selbst.
-  mBooked := FPlan.Time;
+  // Vor dem Überschreiben merken: SendClick plant in FRun.Plan selbst.
+  mBooked := FRun.Plan.Time;
   APlan := TAtlasTrackerEndPlan.Create(Change);
   // Bei „Nicht geplant“ und „Duplikat“ kein Pull Request (#2136).
   if not (APlan.Change.Close in [TAtlasTrackerClose.NotPlanned, TAtlasTrackerClose.Duplicate]) then
   begin
     APlan.Pull := FParts.Pull.Spec;
   end;
-  Result := FRows.Fill(APlan, mBooked, FProgress.TimeBooked);
+  Result := FRows.Fill(APlan, mBooked, FRun.Progress.TimeBooked);
 end;
 
 procedure TAtlasTrackerEndDialog.SetStates(const AStates: TArray<string>);
@@ -1247,14 +1256,14 @@ var
   mState, mChoice: string;
   mFound: Boolean;
 begin
-  FStates := Copy(AStates);
+  FInput.States := Copy(AStates);
   // Unter einer Zustandsmaschine nur die Übergänge; die Zustände verraten deren Ziele.
-  if FRules.StateMachine then
+  if FInput.StateRules.StateMachine then
   begin
     ShowTransitions;
     Exit;
   end;
-  mChoices := TAtlasTrackerEndTexts.StateChoices(FOptions);
+  mChoices := TAtlasTrackerEndTexts.StateChoices(FInput.Options);
   for mState in AStates do
   begin
     mFound := False;
@@ -1328,7 +1337,7 @@ begin
   begin
     Exit;
   end;
-  FRules := ARules;
+  FInput.StateRules := ARules;
   ShowTransitions;
 end;
 
@@ -1346,13 +1355,13 @@ var
 begin
   mState := FParts.State.Value;
   mKeep := SameText(mState, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndKeepState));
-  if FRules.StateMachine and not mKeep then
+  if FInput.StateRules.StateMachine and not mKeep then
   begin
     mTransition := ChosenTransition;
     // Ohne passenden Übergang geht der Text als Wert hinaus; YouTrack begründet die Ablehnung.
     if mTransition >= 0 then
     begin
-      Exit(FParts.Close.Apply(EndRules.EndTransition(FOptions, FRules, mTransition,
+      Exit(FParts.Close.Apply(FInput.EndRules.EndTransition(FInput.Options, FInput.StateRules, mTransition,
         StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]), FParts.HandOver.Checked,
         FParts.Assignee.Value)));
     end;
@@ -1361,7 +1370,7 @@ begin
   begin
     mState := '';
   end;
-  Result := FParts.Close.Apply(EndRules.EndChange(FOptions, mState,
+  Result := FParts.Close.Apply(FInput.EndRules.EndChange(FInput.Options, mState,
     StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]), FParts.HandOver.Checked,
     FParts.Assignee.Value));
 end;
@@ -1380,8 +1389,8 @@ begin
       APrepare(mDialog);
     end;
     Result := (mDialog.ShowModal = mrOk) and mDialog.Sent;
-    AOutcome.Plan := mDialog.FPlan;
-    AOutcome.Progress := mDialog.FProgress;
+    AOutcome.Plan := mDialog.FRun.Plan;
+    AOutcome.Progress := mDialog.FRun.Progress;
     AOutcome.Finished := Result;
     AOutcome.TimeSeconds := ARequest.Time.Seconds;
     // Entwurf sichern, solange das Fenster noch lebt (nach Senden ist er schon gelöscht).

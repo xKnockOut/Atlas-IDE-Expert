@@ -176,8 +176,8 @@ begin
     begin
       mReason := TAtlasTrackerPathReason.Worktree;
     end;
-    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot, cKindNames[TAtlasVcsKind.Git],
-      mReason, mUrl), AKnown);
+    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot,
+      cKindNames[TAtlasVcsKind.Git], mReason, mUrl), AKnown);
   end;
 end;
 

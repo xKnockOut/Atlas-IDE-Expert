@@ -1010,7 +1010,8 @@ end;
 class function TAtlasGitHubMessages.PullLines(const AKey: string;
   const APull: TAtlasTrackerPullResult): TArray<string>;
 const
-  cDraft: array[Boolean] of TAtlasGitHubMessageId = (TAtlasGitHubMessageId.PullDraftNo, TAtlasGitHubMessageId.PullDraftYes);
+  cDraft: array[Boolean] of TAtlasGitHubMessageId = (TAtlasGitHubMessageId.PullDraftNo,
+    TAtlasGitHubMessageId.PullDraftYes);
 begin
   Result := nil;
   case APull.Outcome of
@@ -1096,7 +1097,8 @@ begin
     TAtlasTrackerAssign.Me:
       mParts := mParts + [TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerPartAssigned)];
     TAtlasTrackerAssign.User:
-      mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartHandedOver, [AChange.Assignee])];
+      mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartHandedOver,
+        [AChange.Assignee])];
   else
     // Keep: Zuständigkeit bleibt.
   end;
@@ -1133,7 +1135,8 @@ begin
   end;
   if Length(mNames) > 0 then
   begin
-    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartFields, [string.Join(', ', mNames)])];
+    mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartFields, [string.Join(', ',
+      mNames)])];
   end;
   if AProgress.Pull.Stands then
   begin

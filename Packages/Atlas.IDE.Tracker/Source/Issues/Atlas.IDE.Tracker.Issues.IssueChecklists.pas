@@ -18,11 +18,10 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Checklist,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIdeIssueChecklists = class
@@ -70,9 +69,10 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.IDE.Tracker.Issues.Preview;
 
 type
   {$SCOPEDENUMS ON}

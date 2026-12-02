@@ -50,7 +50,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Reopened,

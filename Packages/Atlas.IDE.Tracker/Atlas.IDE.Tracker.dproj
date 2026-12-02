@@ -100,6 +100,9 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CodeLinkHooks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestResults.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.MyIssues.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Ci.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.CodeLinks.pas"/>
@@ -292,6 +295,8 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Parts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Services.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Windows.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.HostAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsBranches.pas"/>

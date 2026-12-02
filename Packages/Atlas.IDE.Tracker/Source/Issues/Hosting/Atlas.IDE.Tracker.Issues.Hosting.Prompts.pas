@@ -67,7 +67,7 @@ begin
     Clipboard.AsText := AText;
   except
     // Zwischenablage gerade von einem anderen Programm belegt.
-    on Exception do
+    on EClipboardException do
     begin
       Result := False;
     end;

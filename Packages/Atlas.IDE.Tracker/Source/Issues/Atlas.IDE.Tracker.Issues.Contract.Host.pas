@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Contract.Host;
 
-// Was die Steuerung des Trackers von der IDE braucht, ohne VCL und Open Tools API: Takt, ob die IDE vorn ist,
-// laufender Debugger-Prozess, ein Kontextmenü an einem Punkt und das Nachrichtenfeld des Commit-Dialogs. In der IDE liefert es das Hosting
-// (Atlas.IDE.Tracker.Issues.Hosting.Host), ohne IDE ist es still.
+// Was die Steuerung des Trackers von der IDE braucht, ohne VCL und Open Tools API: Takt, ob die IDE vorn ist, laufender
+// Debugger-Prozess, ein Kontextmenü an einem Punkt und das Nachrichtenfeld des Commit-Dialogs. In der IDE liefert es
+// das Hosting (Atlas.IDE.Tracker.Issues.Hosting.Host), ohne IDE ist es still.
 
 interface
 

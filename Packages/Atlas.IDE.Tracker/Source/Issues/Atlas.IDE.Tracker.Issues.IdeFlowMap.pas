@@ -24,7 +24,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Flow;
 
@@ -88,7 +87,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.FlowMap;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.
@@ -165,8 +165,8 @@ end;
 
 procedure TAtlasIdeFlowMap.Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
 begin
-  AFrame.SetMap(TAtlasTrackerFlow.BuildMap(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays), FTarget.Project,
-    TAtlasSettings.Current.IssuesFlowMapStuckDays, AStatus);
+  AFrame.SetMap(TAtlasTrackerFlow.BuildMap(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays),
+    FTarget.Project, TAtlasSettings.Current.IssuesFlowMapStuckDays, AStatus);
 end;
 
 procedure TAtlasIdeFlowMap.CancelLoad;

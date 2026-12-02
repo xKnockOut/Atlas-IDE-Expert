@@ -38,6 +38,7 @@ type
   TFakeVcsService = class(TInterfacedObject, IAtlasVcsService)
   public
     Runs: Integer;
+    LastTimeoutMs: Cardinal;
     procedure Report(const AText: string);
     function Provider: TAtlasVcsProvider;
     function TimeoutMs: Cardinal;
@@ -76,6 +77,7 @@ end;
 
 function TFakeVcsService.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 begin
+  LastTimeoutMs := ATimeoutMs;
   Result := nil;
 end;
 
@@ -184,8 +186,10 @@ begin
   mWindows.Services.Vcs := ServiceOf(mService);
   TAtlasTrackerViews.Use(mWindows);
   Assert.AreEqual('main', TAtlasTrackerVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
-  Assert.AreEqual(Cardinal(5000), TAtlasTrackerVcs.AtLeast(1000));
-  Assert.AreEqual(Cardinal(60000), TAtlasTrackerVcs.AtLeast(60000));
+  Assert.IsNotNull(TAtlasTrackerVcs.ForFolderAtLeast('C:\Projekt', 1000));
+  Assert.AreEqual(Cardinal(5000), mFake.LastTimeoutMs);
+  Assert.IsNotNull(TAtlasTrackerVcs.ForFolderAtLeast('C:\Projekt', 60000));
+  Assert.AreEqual(Cardinal(60000), mFake.LastTimeoutMs);
   Assert.IsTrue(TAtlasTrackerVcs.Run(nil, nil));
   Assert.AreEqual(1, mFake.Runs);
   Assert.IsNotNull(TAtlasTrackerVcs.ForFolder('C:\Projekt'), 'Dienst ohne Arbeitskopie: leere');

@@ -1,12 +1,10 @@
 ﻿unit Atlas.IDE.Tracker.Issues.TrackerAccess;
 
-// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260):
-// TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
-// Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine
-// Issues“ und den Abschnitt Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
-// "Atlas:tracker:<Server>", Benutzer = Anbieter), verdeckter Dialog,
-// „Authorization: Bearer“ nur über https an die API des Trackers. Meldungen
-// anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
+// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260): TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
+// Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine Issues“ und den Abschnitt
+// Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
+// "Atlas:tracker:<Server>", Benutzer = Anbieter), verdeckter Dialog, „Authorization: Bearer“ nur über https an die API
+// des Trackers. Meldungen anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
 
 interface
 

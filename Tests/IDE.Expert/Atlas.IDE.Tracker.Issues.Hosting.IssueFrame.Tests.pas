@@ -283,7 +283,7 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mFrame.ShowEmpty;
-    Assert.IsFalse(mFrame.State.HasDetails);
+    Assert.IsFalse(mFrame.GetState.HasDetails);
     Assert.IsTrue(mFrame.Parts.Empty.Visible);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewEmpty), mFrame.Parts.Empty.Caption);
     Assert.IsFalse(mFrame.Parts.Start.Enabled);
@@ -311,16 +311,16 @@ begin
     mHost.Height := 600;
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.Images :=
       procedure(AUrls: TArray<string>)
       begin
         mRequested := AUrls;
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.SetFlag(TAtlasIssueFlag.CanStart, True);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
-    Assert.IsTrue(mFrame.State.HasDetails);
+    Assert.IsTrue(mFrame.GetState.HasDetails);
     Assert.IsFalse(mFrame.Parts.Empty.Visible);
     Assert.AreEqual('ATL-123', mFrame.Content.KeyLabel.Caption);
     Assert.AreEqual('Tracker im Plugin anbinden', mFrame.Content.TitleLabel.Caption);
@@ -363,7 +363,7 @@ begin
     Assert.IsNotNull(mFrame.Content.Older);
     Assert.AreEqual(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewOlderComments, [2]),
       mFrame.Content.Older.Caption);
-    Assert.IsFalse(mFrame.State.CommentsExpanded);
+    Assert.IsFalse(mFrame.GetState.CommentsExpanded);
     // Beschreibung (zwei Stücke) und die neuesten Kommentare.
     Assert.AreEqual(2 + TAtlasIssuePreview.cShownComments, Integer(mFrame.Content.Docs.Count));
     mFrame.ShowDetails(Sample(TAtlasIssuePreview.cShownComments + 1), cNow, '', False);
@@ -391,7 +391,7 @@ begin
     mFrame.SetAnchor(mDetails.Comments[1].Created);
     mFrame.ShowDetails(mDetails, cNow, '', False);
     Assert.AreEqual(Integer(1), mFrame.Content.AnchorComment);
-    Assert.IsTrue(mFrame.State.CommentsExpanded);
+    Assert.IsTrue(mFrame.GetState.CommentsExpanded);
     Assert.IsNull(mFrame.Content.Older, 'alle Kommentare sichtbar');
     // Gefunden: Ein erneutes Laden springt nicht noch einmal.
     mFrame.ShowDetails(mDetails, cNow, '', False);
@@ -415,7 +415,7 @@ begin
   try
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.Fix :=
       procedure(AFix: TAtlasIssueFix)
       begin
@@ -426,10 +426,10 @@ begin
       begin
         Inc(mBack);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.ShowEmpty;
     mFrame.SetFlag(TAtlasIssueFlag.Loading, True);
-    Assert.IsTrue((TAtlasIssueFlag.Loading in mFrame.Flags));
+    Assert.IsTrue((TAtlasIssueFlag.Loading in mFrame.GetFlags));
     Assert.IsTrue(mFrame.Parts.Progress.Visible);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewLoading), mFrame.StatusText);
     Assert.IsTrue(mFrame.Parts.Refresh.Enabled, 'Abbrechen');
@@ -505,13 +505,13 @@ begin
     // Geschrieben: neuer Text ohne Neuladen.
     mFrame.ReplaceDescription('- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c');
     Assert.AreEqual('3/3', mFrame.Content.ProgressText);
-    Assert.AreEqual('- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c', mFrame.State.Details.Description);
+    Assert.AreEqual('- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c', mFrame.GetState.Details.Description);
     // Während des Schreibens die Meldung „Wird gespeichert …“.
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, True);
-    Assert.IsTrue((TAtlasIssueFlag.ChecklistBusy in mFrame.Flags));
+    Assert.IsTrue((TAtlasIssueFlag.ChecklistBusy in mFrame.GetFlags));
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistSaving), mFrame.StatusText);
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, False);
-    Assert.IsFalse((TAtlasIssueFlag.ChecklistBusy in mFrame.Flags));
+    Assert.IsFalse((TAtlasIssueFlag.ChecklistBusy in mFrame.GetFlags));
   finally
     mHost.Free;
   end;
@@ -610,7 +610,7 @@ begin
     mHost.Height := 600;
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.CreateSubtask :=
       procedure
       begin
@@ -621,7 +621,7 @@ begin
       begin
         Inc(mLink);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.SetFlag(TAtlasIssueFlag.LinksAsTree, True);
     mFrame.SetFlag(TAtlasIssueFlag.CanWriteLinks, True);
     mFrame.ShowDetails(TreeSample, cNow, '', False);
@@ -685,20 +685,20 @@ begin
   try
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.DevelopmentShown :=
       procedure
       begin
         Inc(mShown);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
     Assert.AreEqual(2, mFrame.Parts.Pages.PageCount);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDetails),
       mFrame.Parts.Pages.Pages[0].Caption);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDevelopment),
       mFrame.Parts.Pages.Pages[1].Caption);
-    Assert.IsTrue((TAtlasIssueFlag.Development in mFrame.Flags), 'Vorgabe an');
+    Assert.IsTrue((TAtlasIssueFlag.Development in mFrame.GetFlags), 'Vorgabe an');
     Assert.IsFalse(mFrame.DevelopmentActive, 'Details zuerst');
     Assert.AreEqual(0, mShown, 'gesucht wird erst beim Zeigen');
     mFrame.SelectTab(True);
@@ -708,7 +708,7 @@ begin
     Assert.AreEqual(1, mShown, 'schon sichtbar');
     // Aus: zurück auf Details, der Reiter fehlt und lässt sich nicht wählen.
     mFrame.SetFlag(TAtlasIssueFlag.Development, False);
-    Assert.IsFalse((TAtlasIssueFlag.Development in mFrame.Flags));
+    Assert.IsFalse((TAtlasIssueFlag.Development in mFrame.GetFlags));
     Assert.IsFalse(mFrame.DevelopmentActive);
     Assert.IsFalse(mFrame.Parts.Pages.Pages[1].TabVisible);
     mFrame.SelectTab(True);
@@ -734,13 +734,13 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.Attach :=
       procedure
       begin
         Inc(mCalls);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.ShowEmpty;
     Assert.IsFalse(mFrame.Parts.Attach.Visible, 'issues.attach aus');
     Assert.IsFalse(mFrame.Parts.AttachItem.Visible);
@@ -756,7 +756,7 @@ begin
     Assert.AreEqual(2, mCalls);
     mFrame.SetFlag(TAtlasIssueFlag.CanAttach, False);
     Assert.IsFalse(mFrame.Parts.Attach.Visible);
-    mFrame.Events := Default(TAtlasIssueViewEvents);
+    mFrame.SetEvents(Default(TAtlasIssueViewEvents));
   finally
     mHost.Free;
   end;
@@ -774,13 +774,13 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.Review :=
       procedure
       begin
         Inc(mCalls);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.ShowEmpty;
     mFrame.SetFlag(TAtlasIssueFlag.CanReview, True);
     Assert.IsFalse(mFrame.Parts.Review.Visible, 'ohne Issue');
@@ -791,7 +791,7 @@ begin
     Assert.AreEqual(1, mCalls);
     mFrame.SetFlag(TAtlasIssueFlag.CanReview, False);
     Assert.IsFalse(mFrame.Parts.Review.Visible, 'kein Prüfzustand');
-    mFrame.Events := Default(TAtlasIssueViewEvents);
+    mFrame.SetEvents(Default(TAtlasIssueViewEvents));
   finally
     mHost.Free;
   end;
@@ -969,13 +969,13 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mCalls := 0;
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.Summarize :=
       procedure
       begin
         Inc(mCalls);
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
     Assert.IsFalse(mFrame.Parts.Summarize.Visible, 'ohne KI kein Knopf');
     Assert.IsFalse(mFrame.Parts.SummarizeItem.Visible, 'ohne KI kein Menüeintrag');
@@ -990,7 +990,7 @@ begin
     mFrame.Parts.Summarize.Click;
     mFrame.Parts.SummarizeItem.Click;
     Assert.AreEqual(2, mCalls);
-    mFrame.Events := Default(TAtlasIssueViewEvents);
+    mFrame.SetEvents(Default(TAtlasIssueViewEvents));
   finally
     mHost.Free;
   end;
@@ -1009,13 +1009,13 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.Parent := mHost;
     mOpened := '';
-    mEvents := mFrame.Events;
+    mEvents := mFrame.GetEvents;
     mEvents.OpenUnit :=
       procedure(APath: string)
       begin
         mOpened := APath;
       end;
-    mFrame.Events := mEvents;
+    mFrame.SetEvents(mEvents);
     mFrame.SetFlag(TAtlasIssueFlag.CanWrite, True);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
     mFrame.ShowSummary(SampleSummary('ATL-999', False));
@@ -1034,7 +1034,7 @@ begin
     Assert.IsNotNull(mLink, 'Als Kommentar übernehmen');
     mLink.OnClick(mLink);
     Assert.IsTrue(string(mFrame.Parts.CommentEdit.Text).Contains('Fix liegt im PR.'), 'Entwurf im Kommentarfeld');
-    mFrame.Events := Default(TAtlasIssueViewEvents);
+    mFrame.SetEvents(Default(TAtlasIssueViewEvents));
   finally
     mHost.Free;
   end;

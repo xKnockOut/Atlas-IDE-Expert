@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.SprintTile;
 
-// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint der Willkommensseite.
+// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint
+// der Willkommensseite.
 // - Tracker wie „Meine Issues“ (Projekt des Bereichs: .atlas, sonst Zuordnung
 //   #1261); Board-Zugriff wie das Fenster „Atlas-Board“ (#1272,
 //   TAtlasIdeBoard.BoardsOf). Ohne Tracker bzw. Board der Hinweis mit

@@ -164,7 +164,7 @@ var
   mBranching: IAtlasVcsBranching;
   mExists: Boolean;
 begin
-  mVcs := TAtlasTrackerVcs.ForFolder(Folder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolderAtLeast(Folder, cVcsTimeoutMs);
   mKind := TAtlasVcsKind.None;
   if mVcs <> nil then
   begin
@@ -207,12 +207,12 @@ begin
   mDir := Folder;
   if State.UseRequest then
   begin
-    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolder(mDir, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), State.Plan,
+    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolderAtLeast(mDir, cVcsTimeoutMs), State.Plan,
       State.Request, TAtlasTrackerVcs.Dialogs.Progress(State.Request.Kind));
   end
   else
   begin
-    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolder(mDir, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), State.Plan);
+    Outcome := TAtlasMyIssues.Execute(TAtlasTrackerVcs.ForFolderAtLeast(mDir, cVcsTimeoutMs), State.Plan);
   end;
   // worktree (#1289): Hook und Präfix-Datei gehören zum neuen Ordner (eigener Verwaltungsordner).
   if (Outcome.Outcome <> TAtlasIssueStartOutcome.Started) or (Outcome.Folder = '') then
@@ -221,7 +221,7 @@ begin
   end;
   Outcome.Hooks := '';
   Outcome.GitDir := '';
-  mVcs := TAtlasTrackerVcs.ForFolder(Outcome.Folder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolderAtLeast(Outcome.Folder, cVcsTimeoutMs);
   if Supports(mVcs, IAtlasVcsBranching, mBranching) and
     (mBranching.HookFolders(mHooks, mGitDir) = TAtlasVcsOutcome.Ok) then
   begin
@@ -469,8 +469,8 @@ end;
 
 class function TAtlasIdeIssueStart.RecreateGone(const AJob: TAtlasIssueStartJob): Boolean;
 begin
-  Result := TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesContinueBranchGone,
-    [AJob.State.Plan.Branch]));
+  Result := TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+    TAtlasMyIssuesMessageId.WelcomeIssuesContinueBranchGone, [AJob.State.Plan.Branch]));
 end;
 
 procedure TAtlasIdeIssueStart.Inspect(const AJob: TAtlasIssueStartJob; const AOptions: TAtlasIssuesOptions);
@@ -608,8 +608,9 @@ function TAtlasIdeIssueStart.ConfirmChanges(const AJob: TAtlasIssueStartJob; AAs
 begin
   // Lokale Änderungen: vorher fragen (Git nimmt sie mit, wenn sie nicht kollidieren). Nicht, wenn sie schon
   // entschieden sind: im Dialog (Git), bei stash oder worktree (#1289).
-  Result := not AJob.State.ChangesOpen(AAsked) or TAtlasTrackerViews.Prompts.Confirm(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges, [AJob.State.Changes, AJob.State.Plan.Branch,
-    sLineBreak + sLineBreak]));
+  Result := not AJob.State.ChangesOpen(AAsked)
+    or TAtlasTrackerViews.Prompts.Confirm(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges,
+    [AJob.State.Changes, AJob.State.Plan.Branch, sLineBreak + sLineBreak]));
 end;
 
 procedure TAtlasIdeIssueStart.Run(const AJob: TAtlasIssueStartJob);
@@ -832,8 +833,8 @@ begin
   begin
     AState.Hook := TAtlasMyIssues.cHookYes;
   end
-  else if not TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesHookPrompt,
-    [sLineBreak + sLineBreak])) then
+  else if not TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+    TAtlasMyIssuesMessageId.WelcomeIssuesHookPrompt, [sLineBreak + sLineBreak])) then
   begin
     AState.Hook := TAtlasMyIssues.cHookNo;
   end
@@ -974,8 +975,8 @@ begin
       begin
         EndWithTracker(mProject, mBranch, mCurrent.Key, mProvider, mTarget, mState);
       end
-      else if TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm,
-        [mCurrent.Key])) then
+      else if TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+        TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm, [mCurrent.Key])) then
       begin
         EndedLocally(mProject, mBranch, mCurrent.Key, '', False);
       end;

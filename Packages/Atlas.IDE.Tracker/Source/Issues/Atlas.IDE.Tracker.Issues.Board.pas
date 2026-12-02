@@ -24,9 +24,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -120,7 +118,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json,
   System.StrUtils,
-  Atlas.Text.Timestamps;
+  Atlas.Text.Timestamps,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 { TAtlasTrackerBoard }
 

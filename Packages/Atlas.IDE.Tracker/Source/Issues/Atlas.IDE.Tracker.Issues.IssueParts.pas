@@ -11,7 +11,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.IssueDevelopment,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
@@ -20,8 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueSummary,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Was die Teile von außen brauchen.</summary>
@@ -71,7 +69,9 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 { TAtlasIdeIssueParts }
 

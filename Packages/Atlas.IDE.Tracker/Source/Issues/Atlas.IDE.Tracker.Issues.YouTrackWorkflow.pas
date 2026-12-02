@@ -31,7 +31,6 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -67,12 +66,14 @@ type
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.Generics.Collections,
+  // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Plugin.CiBuild.Contract,
   System.SysUtils,
   System.Diagnostics,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Board;
 
 { TAtlasYouTrackWorkflow }
 

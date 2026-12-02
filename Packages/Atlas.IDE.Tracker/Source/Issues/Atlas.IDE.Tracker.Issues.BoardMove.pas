@@ -16,7 +16,6 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.BoardLoad,
@@ -76,7 +75,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Board;
 
 { TAtlasIdeBoardMove }
 
@@ -104,7 +104,8 @@ end;
 
 /// <summary>Darf ACard nach AColumn? Ohne Verbindung kein Schreiben (#1272: Ziehen ohne Netz gesperrt); verbietet es
 /// der Workflow des Trackers, nennt die Statuszeile die erlaubten Übergänge.</summary>
-function TAtlasIdeBoardMove.Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+function TAtlasIdeBoardMove.Allowed(const AFrame: IAtlasBoardView; ACard,
+  AColumn: Integer; out AJob: TMoveJob): Boolean;
 var
   mCard: TAtlasBoardCard;
   mCheck: TAtlasBoardMoveCheck;

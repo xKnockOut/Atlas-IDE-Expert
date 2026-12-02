@@ -162,6 +162,13 @@ type
     property Menu: TPopupMenu read FMenu;
   end;
 
+  /// <summary>Gezeigter Stand des Boards und Filter „Nur meine“.</summary>
+  TAtlasBoardFrameState = record
+    Snapshot: TAtlasBoardSnapshot;
+    HasSnapshot: Boolean;
+    OnlyMine: Boolean;
+  end;
+
   TAtlasBoardFrame = class(TFrame, IAtlasBoardView)
   private
     FRules: IAtlasBoardRules;
@@ -169,9 +176,7 @@ type
     FChoices: TAtlasBoardChoices;
     FCardMenu: TAtlasBoardCardMenu;
     FColors: TAtlasColors;
-    FSnapshot: TAtlasBoardSnapshot;
-    FHasSnapshot: Boolean;
-    FOnlyMine: Boolean;
+    FBoard: TAtlasBoardFrameState;
     FEvents: TAtlasBoardFrameEvents;
     /// <summary>Kopfleiste: Board, Sprint, „Nur meine“/„Alle“, Suche, Aktualisieren.</summary>
     procedure AddHead;
@@ -190,27 +195,27 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure ApplyColors(const AColors: TAtlasColors);
-    /// <summary>Stand zeigen; AStatus: Zeile über den Karten ("Stand vom …", Fehler), '' = keine.</summary>
+    /// <inheritdoc/>
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
-    /// <summary>Kein Board zu zeigen (kein Tracker, kein Board): Text in der Mitte.</summary>
+    /// <inheritdoc/>
     procedure ShowNotice(const AText: string);
     procedure SetStatus(const AText: string);
     procedure SetLoading(AValue: Boolean);
-    /// <summary>Karte ACard steht sofort in Spalte AColumn (vor dem Schreiben); liefert den alten Wert.</summary>
+    /// <inheritdoc/>
     function MoveCard(ACard, AColumn: Integer): string;
-    /// <summary>Karte AKey springt zurück auf den Wert AState.</summary>
+    /// <inheritdoc/>
     procedure RevertMove(const AKey, AState: string);
-    /// <summary>Kennung des aktuellen Issues (#765): Rahmen in Akzentfarbe.</summary>
+    /// <inheritdoc/>
     procedure SetActiveKey(const AKey: string);
-    /// <summary>Ziehen erlaubt (Verbindung und Schreibweg da).</summary>
+    /// <inheritdoc/>
     procedure SetCanDrag(AValue: Boolean);
-    /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
+    /// <inheritdoc/>
     procedure SetOnlyMine(AValue: Boolean);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
     function StatusText: string;
     function Card(AIndex: Integer): TAtlasBoardCard;
-    /// <summary>Beschriftung der Spalte AColumn (-1 = „Ohne Spalte“; GitHub ohne Projekt übersetzt).</summary>
+    /// <inheritdoc/>
     function ColumnCaption(AColumn: Integer): string;
     { IAtlasBoardView }
     procedure SetRules(const ARules: IAtlasBoardRules);
@@ -220,10 +225,7 @@ type
     function GetHasSnapshot: Boolean;
     /// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
     class function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>; static;
-    property Snapshot: TAtlasBoardSnapshot read FSnapshot;
-    property HasSnapshot: Boolean read FHasSnapshot;
-    property OnlyMine: Boolean read FOnlyMine;
-    property View: TAtlasBoardView read FParts.View;
+    property OnlyMine: Boolean read FBoard.OnlyMine;
     property Parts: TAtlasBoardFrameParts read FParts;
     property Events: TAtlasBoardFrameEvents read FEvents write FEvents;
   end;
@@ -686,7 +688,7 @@ begin
       FireCard(mEvents.Browse, FCard);
     TBoardMenu.Copy:
       begin
-        if (FCard >= 0) and (FCard <= High(FFrame.Snapshot.Cards)) then
+        if (FCard >= 0) and (FCard <= High(FFrame.FBoard.Snapshot.Cards)) then
         begin
           Clipboard.AsText := FFrame.Card(FCard).Key;
         end;
@@ -838,7 +840,7 @@ constructor TAtlasBoardFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FColors := TAtlasColors.Light;
-  FOnlyMine := True;
+  FBoard.OnlyMine := True;
   AddHead;
   AddBody;
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
@@ -866,12 +868,12 @@ begin
       FEvents.Refresh();
     end;
   end
-  else if FParts.Mine.Down <> FOnlyMine then
+  else if FParts.Mine.Down <> FBoard.OnlyMine then
   begin
     SetOnlyMine(FParts.Mine.Down);
     if Assigned(FEvents.OnlyMine) then
     begin
-      FEvents.OnlyMine(FOnlyMine);
+      FEvents.OnlyMine(FBoard.OnlyMine);
     end;
   end;
 end;
@@ -904,12 +906,12 @@ end;
 
 function TAtlasBoardFrame.GetSnapshot: TAtlasBoardSnapshot;
 begin
-  Result := FSnapshot;
+  Result := FBoard.Snapshot;
 end;
 
 function TAtlasBoardFrame.GetHasSnapshot: Boolean;
 begin
-  Result := FHasSnapshot;
+  Result := FBoard.HasSnapshot;
 end;
 
 class function TAtlasBoardFrame.AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
@@ -967,12 +969,12 @@ var
   mVisible: TArray<Integer>;
 begin
   mVisible := VisibleCards;
-  FParts.View.SetData(FSnapshot, mVisible);
-  FParts.View.Visible := FHasSnapshot;
+  FParts.View.SetData(FBoard.Snapshot, mVisible);
+  FParts.View.Visible := FBoard.HasSnapshot;
   FParts.View.Relayout(ScrollWidth(FParts.Scroll));
-  if FHasSnapshot and (Length(mVisible) = 0) then
+  if FBoard.HasSnapshot and (Length(mVisible) = 0) then
   begin
-    if FOnlyMine and (Length(FSnapshot.Cards) > 0) then
+    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
     begin
       FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
     end
@@ -983,7 +985,7 @@ begin
     FParts.Empty.Visible := True;
     FParts.Empty.Top := FParts.View.Height + ScaleValue(cEmptyGap);
   end
-  else if FHasSnapshot then
+  else if FBoard.HasSnapshot then
   begin
     FParts.Empty.Visible := False;
   end;
@@ -992,7 +994,7 @@ end;
 
 procedure TAtlasBoardFrame.ScrollResize(Sender: TObject);
 begin
-  if FHasSnapshot then
+  if FBoard.HasSnapshot then
   begin
     FParts.View.Relayout(ScrollWidth(FParts.Scroll));
   end;
@@ -1001,13 +1003,13 @@ end;
 
 procedure TAtlasBoardFrame.SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
 begin
-  FSnapshot := ASnapshot;
-  FHasSnapshot := True;
+  FBoard.Snapshot := ASnapshot;
+  FBoard.HasSnapshot := True;
   FParts.Empty.Visible := False;
   // Klapplisten brauchen ein Fenster; ohne Form bleibt die Auswahl leer (Tests).
   if GetParentForm(Self) <> nil then
   begin
-    FChoices.Fill(FSnapshot);
+    FChoices.Fill(FBoard.Snapshot);
   end;
   SetStatus(AStatus);
   UpdateView;
@@ -1015,9 +1017,9 @@ end;
 
 procedure TAtlasBoardFrame.ShowNotice(const AText: string);
 begin
-  FHasSnapshot := False;
-  FSnapshot := TAtlasBoardSnapshot.Empty;
-  FParts.View.SetData(FSnapshot, nil);
+  FBoard.HasSnapshot := False;
+  FBoard.Snapshot := TAtlasBoardSnapshot.Empty;
+  FParts.View.SetData(FBoard.Snapshot, nil);
   FParts.View.Visible := False;
   FParts.Empty.Caption := AText;
   FParts.Empty.Top := ScaleValue(cEmptyTop);
@@ -1028,14 +1030,15 @@ end;
 function TAtlasBoardFrame.MoveCard(ACard, AColumn: Integer): string;
 begin
   Result := '';
-  if (ACard < 0) or (ACard > High(FSnapshot.Cards)) or (AColumn < 0) or (AColumn > High(FSnapshot.Columns)) then
+  if (ACard < 0) or (ACard > High(FBoard.Snapshot.Cards)) or (AColumn < 0)
+    or (AColumn > High(FBoard.Snapshot.Columns)) then
   begin
     Exit;
   end;
-  Result := FSnapshot.Cards[ACard].State;
-  if Length(FSnapshot.Columns[AColumn].Values) > 0 then
+  Result := FBoard.Snapshot.Cards[ACard].State;
+  if Length(FBoard.Snapshot.Columns[AColumn].Values) > 0 then
   begin
-    FSnapshot.Cards[ACard].State := FSnapshot.Columns[AColumn].Values[0];
+    FBoard.Snapshot.Cards[ACard].State := FBoard.Snapshot.Columns[AColumn].Values[0];
   end;
   UpdateView;
 end;
@@ -1044,12 +1047,12 @@ procedure TAtlasBoardFrame.RevertMove(const AKey, AState: string);
 var
   mCard: Integer;
 begin
-  mCard := FSnapshot.CardIndex(AKey);
+  mCard := FBoard.Snapshot.CardIndex(AKey);
   if mCard < 0 then
   begin
     Exit;
   end;
-  FSnapshot.Cards[mCard].State := AState;
+  FBoard.Snapshot.Cards[mCard].State := AState;
   UpdateView;
 end;
 
@@ -1066,10 +1069,10 @@ end;
 
 procedure TAtlasBoardFrame.SetOnlyMine(AValue: Boolean);
 begin
-  FOnlyMine := AValue;
+  FBoard.OnlyMine := AValue;
   FParts.Mine.Down := AValue;
   FParts.All.Down := not AValue;
-  if FHasSnapshot then
+  if FBoard.HasSnapshot then
   begin
     UpdateView;
   end;
@@ -1079,10 +1082,10 @@ function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
 begin
   if FRules = nil then
   begin
-    Result := TAtlasBoardFrame.AllCards(FSnapshot);
+    Result := TAtlasBoardFrame.AllCards(FBoard.Snapshot);
     Exit;
   end;
-  Result := FRules.Visible(FSnapshot, FOnlyMine, FParts.Search.Text);
+  Result := FRules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);
 end;
 
 function TAtlasBoardFrame.StatusText: string;
@@ -1096,7 +1099,7 @@ var
 begin
   if Sender = FParts.Search then
   begin
-    if FHasSnapshot then
+    if FBoard.HasSnapshot then
     begin
       UpdateView;
     end;
@@ -1114,23 +1117,23 @@ end;
 function TAtlasBoardFrame.Card(AIndex: Integer): TAtlasBoardCard;
 begin
   Result := Default(TAtlasBoardCard);
-  if (AIndex >= 0) and (AIndex <= High(FSnapshot.Cards)) then
+  if (AIndex >= 0) and (AIndex <= High(FBoard.Snapshot.Cards)) then
   begin
-    Result := FSnapshot.Cards[AIndex];
+    Result := FBoard.Snapshot.Cards[AIndex];
   end;
 end;
 
 function TAtlasBoardFrame.ColumnCaption(AColumn: Integer): string;
 begin
-  if (AColumn < 0) or (AColumn > High(FSnapshot.Columns)) then
+  if (AColumn < 0) or (AColumn > High(FBoard.Snapshot.Columns)) then
   begin
     Exit(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardNoColumn));
   end;
-  Result := FSnapshot.Columns[AColumn].Name;
+  Result := FBoard.Snapshot.Columns[AColumn].Name;
   // GitHub ohne Projekt: Zustände des Issues in der Sprache der Oberfläche.
-  if FSnapshot.Kind = TAtlasBoardKind.Repository then
+  if FBoard.Snapshot.Kind = TAtlasBoardKind.Repository then
   begin
-    if FSnapshot.Columns[AColumn].Resolved then
+    if FBoard.Snapshot.Columns[AColumn].Resolved then
     begin
       Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardColumnClosed);
     end

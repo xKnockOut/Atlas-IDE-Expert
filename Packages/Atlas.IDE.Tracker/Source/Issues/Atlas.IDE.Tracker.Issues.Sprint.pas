@@ -23,7 +23,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
@@ -123,7 +122,8 @@ uses
   System.DateUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Board;
 
 { TAtlasSprintCalendar }
 

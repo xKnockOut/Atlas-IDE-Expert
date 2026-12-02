@@ -13,7 +13,6 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type

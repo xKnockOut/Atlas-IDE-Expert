@@ -136,9 +136,9 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure ApplyColors(const AColors: TAtlasColors);
-    /// <summary>Karte zeigen; AProject für die Kopfzeile, AStatus: Zeile darunter ('' = keine).</summary>
+    /// <inheritdoc/>
     procedure SetMap(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer; const AStatus: string);
-    /// <summary>Keine Karte (kein Tracker, Fehler): Text in der Mitte.</summary>
+    /// <inheritdoc/>
     procedure ShowNotice(const AText: string);
     procedure SetStatus(const AText: string);
     procedure SetLoading(AValue: Boolean);

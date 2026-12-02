@@ -70,7 +70,6 @@ var
   mItems: TArray<IInterface>;
 begin
   AWork := nil;
-  Result := False;
   mItems := TAtlasTrackerViews.Registered(IAtlasIssueWork);
   Result := (Length(mItems) > 0) and Supports(mItems[0], IAtlasIssueWork, AWork) and AWork.Enabled;
 end;

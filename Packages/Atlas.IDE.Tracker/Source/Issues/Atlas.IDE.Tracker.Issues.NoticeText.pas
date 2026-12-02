@@ -65,7 +65,8 @@ begin
   end
   else if ANotice.AssignedTo <> '' then
   begin
-    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyAssignedOther, [ANotice.AssignedTo])];
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyAssignedOther,
+      [ANotice.AssignedTo])];
   end;
   if ANotice.Comments = 1 then
   begin
@@ -79,7 +80,8 @@ begin
   end;
   if ANotice.State <> '' then
   begin
-    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyState, [StateText(ANotice.State)])];
+    mParts := mParts + [TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyState, 
+      [StateText(ANotice.State)])];
   end;
   // „ATL-123 dir zugewiesen“, „ATL-123 geändert“ lesen sich ohne Doppelpunkt.
   mPlain := ANotice.AssignedToMe;
@@ -166,8 +168,8 @@ begin
   Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyErrorText);
   if Trim(AMessage) <> '' then
   begin
-    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorReason, [Trim(AMessage)]) + sLineBreak +
-      Result;
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorReason, [Trim(AMessage)])
+      + sLineBreak + Result;
   end;
 end;
 

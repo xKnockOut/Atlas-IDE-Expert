@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
 
-// Typen des Fensters „Atlas-Issue“ (#1264) für Frame und IDE-Schicht: Schalter (SetFlag), Knöpfe und Teile des
-// Inhalts (Tag der Steuerelemente), feste Steuerelemente, Inhalt des gezeigten Issues, Zustand zwischen den Aufrufen
-// und Wünsche an die IDE-Schicht. Der Frame selbst steht in Atlas.IDE.Tracker.Issues.Hosting.IssueFrame, seine Teile in
-// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome (feste Steuerelemente), .Layout und .Sections (Inhalt) und .Deferred
-// (Wünsche nach dem Klick).
+// Typen des Fensters „Atlas-Issue“ (#1264) für Frame und IDE-Schicht: Schalter (SetFlag), Knöpfe und Teile des Inhalts
+// (Tag der Steuerelemente), feste Steuerelemente, Inhalt des gezeigten Issues, Zustand zwischen den Aufrufen und
+// Wünsche an die IDE-Schicht. Der Frame selbst steht in Atlas.IDE.Tracker.Issues.Hosting.IssueFrame, seine Teile in
+// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome (feste Steuerelemente), .Layout und .Sections (Inhalt) und
+// .Deferred (Wünsche nach dem Klick).
 
 interface
 
@@ -22,9 +22,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
-  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.AiSummary;
+  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
 
 type
   {$SCOPEDENUMS ON}

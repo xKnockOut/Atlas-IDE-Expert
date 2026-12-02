@@ -41,6 +41,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.IssuesContext,
   System.Types,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Base.Foundation.Tests,
@@ -188,7 +189,7 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeIssues.Active;
+      Result := TAtlasIdeIssuesTargets.Active;
     end;
   Result.CreateView :=
     function(AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView

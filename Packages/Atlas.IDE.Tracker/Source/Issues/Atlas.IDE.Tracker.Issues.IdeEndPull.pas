@@ -97,7 +97,7 @@ begin
       mRequest: TAtlasEndPullRequest;
     begin
       mRequest := Default(TAtlasEndPullRequest);
-      mRequest.Vcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
+      mRequest.Vcs := TAtlasTrackerVcs.ForFolderAtLeast(mFolder, cVcsTimeoutMs);
       mRequest.Pulls := mPulls;
       mRequest.Call := TAtlasTrackerCall.Create(mTarget, mTransport, cTrackerTimeoutMs);
       mRequest.Key := mKey;

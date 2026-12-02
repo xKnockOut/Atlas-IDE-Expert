@@ -158,8 +158,7 @@ uses
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
-  Atlas.VersionControl.Repository.BranchNames,
-  Atlas.Text.Lines;
+  Atlas.VersionControl.Repository.BranchNames;
 
 { TAtlasTrackerPlaceholders }
 

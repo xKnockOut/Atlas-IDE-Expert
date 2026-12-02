@@ -21,11 +21,11 @@ type
     /// <summary>Dialoge des Moduls; nil ohne.</summary>
     class function Dialogs: IAtlasVcsDialogs; static;
     class function TimeoutMs: Cardinal; static;
-    /// <summary>Zeitlimit der Einstellung, mindestens AMinimumMs.</summary>
-    class function AtLeast(AMinimumMs: Cardinal): Cardinal; static;
     /// <summary>Arbeitskopie zu AFolder; ohne Dienst eine leere (nie nil).</summary>
     class function ForFolder(const AFolder: string): IAtlasVersionControl; overload; static;
     class function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
+    /// <summary>Arbeitskopie zu AFolder mit dem Zeitlimit der Einstellung, mindestens AMinimumMs.</summary>
+    class function ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl; static;
     class function MainBranchOf(const AProjectFile, AGroupFile: string): string; static;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
     class function Run(const AWork, ADone: TProc): Boolean; static;
@@ -74,15 +74,6 @@ begin
   end;
 end;
 
-class function TAtlasTrackerVcs.AtLeast(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := TimeoutMs;
-  if AMinimumMs > Result then
-  begin
-    Result := AMinimumMs;
-  end;
-end;
-
 class function TAtlasTrackerVcs.ForFolder(const AFolder: string): IAtlasVersionControl;
 begin
   // 0: Zeitlimit des Dienstes.
@@ -103,6 +94,18 @@ begin
   begin
     Result := TAtlasNullVersionControl.Create;
   end;
+end;
+
+class function TAtlasTrackerVcs.ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl;
+var
+  mTimeoutMs: Cardinal;
+begin
+  mTimeoutMs := TimeoutMs;
+  if mTimeoutMs < AMinimumMs then
+  begin
+    mTimeoutMs := AMinimumMs;
+  end;
+  Result := ForFolder(AFolder, mTimeoutMs);
 end;
 
 class function TAtlasTrackerVcs.MainBranchOf(const AProjectFile, AGroupFile: string): string;

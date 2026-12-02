@@ -99,6 +99,8 @@ type
     procedure PlaceList;
     procedure ListClick(Sender: TObject);
     procedure TimerTick(Sender: TObject);
+    procedure MemoClick(Sender: TObject);
+    procedure MemoExit(Sender: TObject);
   public
     constructor Create(AEditor: TAtlasCommentEditor);
     destructor Destroy; override;
@@ -221,8 +223,6 @@ type
     /// <summary>Text des Memos setzen, ohne dass es als Eingabe zählt.</summary>
     procedure SetMemoText(const AText: string);
     procedure MemoChange(Sender: TObject);
-    procedure MemoClick(Sender: TObject);
-    procedure MemoExit(Sender: TObject);
     /// <summary>Vorschau und Textbaustein-Knopf.</summary>
     procedure ButtonClick(Sender: TObject);
     procedure SetEnhanced(AValue: Boolean);
@@ -382,14 +382,40 @@ begin
   end;
 end;
 
+procedure TAtlasCommentSuggest.MemoClick(Sender: TObject);
+begin
+  // Die Schreibmarke kann in ein anderes Wort gesprungen sein.
+  if Shown or (FTrigger.Kind <> TAtlasCommentTriggerKind.None) then
+  begin
+    Check;
+  end;
+end;
+
+procedure TAtlasCommentSuggest.MemoExit(Sender: TObject);
+var
+  mForm: TCustomForm;
+begin
+  // Ein Klick in die Liste nimmt dem Memo den Fokus: dann bleibt sie offen.
+  mForm := GetParentForm(FEditor);
+  if (FList <> nil) and (mForm <> nil) and (mForm.ActiveControl = FList) then
+  begin
+    Exit;
+  end;
+  Hide;
+end;
+
+/// <summary>Erweitertes Feld mit Anfragen und Regeln (sonst keine Vorschläge).</summary>
+function AssistReady(AEditor: TAtlasCommentEditor): Boolean;
+begin
+  Result := AEditor.Enhanced and (AEditor.Assist <> nil) and (AEditor.Rules <> nil);
+end;
+
 function TAtlasCommentSuggest.TriggerAt: TAtlasCommentTrigger;
 var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
-  if not FEditor.Enhanced or (FEditor.Assist = nil) or (FEditor.Rules = nil) or mMemo.ReadOnly or
-    FEditor.Previewing or
-    (mMemo.SelLength > 0) then
+  if not AssistReady(FEditor) or mMemo.ReadOnly or FEditor.Previewing or (mMemo.SelLength > 0) then
   begin
     Result := TAtlasCommentTrigger.None;
   end
@@ -1157,8 +1183,6 @@ begin
   FParts.Memo.Hint := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.CommentEditorHint);
   FParts.Memo.ShowHint := True;
   FParts.Memo.OnChange := MemoChange;
-  FParts.Memo.OnClick := MemoClick;
-  FParts.Memo.OnExit := MemoExit;
   FParts.Preview := TScrollBox.Create(Self);
   FParts.Preview.Parent := Self;
   FParts.Preview.Align := alClient;
@@ -1176,6 +1200,8 @@ begin
   AddBar;
   AddMemo;
   FSuggest := TAtlasCommentSuggest.Create(Self);
+  FParts.Memo.OnClick := FSuggest.MemoClick;
+  FParts.Memo.OnExit := FSuggest.MemoExit;
   FDraft := TAtlasCommentDraft.Create(Self);
   FPreview := TAtlasCommentPreview.Create(FParts.Preview);
   FCommands := TAtlasCommentCommands.Create(Self);
@@ -1295,28 +1321,6 @@ begin
   end;
   FDraft.Restart;
   FSuggest.Check;
-end;
-
-procedure TAtlasCommentEditor.MemoClick(Sender: TObject);
-begin
-  // Die Schreibmarke kann in ein anderes Wort gesprungen sein.
-  if FSuggest.Shown or (FSuggest.Trigger.Kind <> TAtlasCommentTriggerKind.None) then
-  begin
-    FSuggest.Check;
-  end;
-end;
-
-procedure TAtlasCommentEditor.MemoExit(Sender: TObject);
-var
-  mForm: TCustomForm;
-begin
-  // Ein Klick in die Liste nimmt dem Memo den Fokus: dann bleibt sie offen.
-  mForm := GetParentForm(Self);
-  if (FSuggest.FList <> nil) and (mForm <> nil) and (mForm.ActiveControl = FSuggest.FList) then
-  begin
-    Exit;
-  end;
-  FSuggest.Hide;
 end;
 
 procedure TAtlasCommentEditor.Bind(const AAssist: IAtlasCommentAssist);

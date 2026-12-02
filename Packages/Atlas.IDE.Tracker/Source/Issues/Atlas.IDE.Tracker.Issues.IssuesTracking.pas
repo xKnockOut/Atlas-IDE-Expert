@@ -10,7 +10,6 @@
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.IssueState,
@@ -62,7 +61,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.TimePlan,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.TimeLog;
 
 { TAtlasIdeIssuesTracking }
 

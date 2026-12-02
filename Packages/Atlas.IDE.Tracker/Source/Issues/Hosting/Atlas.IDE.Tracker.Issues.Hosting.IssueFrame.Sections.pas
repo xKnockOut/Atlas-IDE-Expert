@@ -87,7 +87,6 @@ type
     /// <summary>Zur Checkliste blättern; False ohne Checkliste.</summary>
     function ScrollToTasks: Boolean;
     property Content: TAtlasIssueFrameContent read FContent;
-    property Layout: TAtlasIssueLayout read FLayout;
     /// <summary>Entscheidungen der Ansicht; ohne baut Build keinen Inhalt.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;
   end;

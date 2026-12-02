@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
-// Entscheidungen von „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.IdeMyIssues) ruft
-// nur noch Kontext, Dienste und Fenster:
+// Entscheidungen von „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.IdeMyIssues)
+// ruft nur noch Kontext, Dienste und Fenster:
 // - „Alle Tracker-Projekte“ (#1928): Gruppen aus den Ansichten je Tracker-Projekt, nur gemeinsame Abfragen, die
 //   gewählte Abfrage nach Namen;
 // - was nur für ein Projekt gilt (laufende Abfrage, Filter der Sprint-Kachel);

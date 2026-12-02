@@ -26,7 +26,8 @@ uses
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tracker.Issues.Contract.Development;
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIssueDevelopmentProviderHook = reference to function(const ATarget: TAtlasTrackerTarget):
@@ -124,8 +125,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 { TAtlasIdeIssueDevelopment }
 
@@ -722,7 +722,7 @@ begin
     Exit;
   end;
   FShown := True;
-  mView.ShowDevelopment(ADevelopment, TrackerNote(ADevelopment));
+  mView.ShowDevelopment(ADevelopment, TrackerNote(ADevelopment), '');
 end;
 
 procedure TAtlasIdeIssueDevelopment.Select(const ATarget: TAtlasTrackerTarget; const AKey: string);

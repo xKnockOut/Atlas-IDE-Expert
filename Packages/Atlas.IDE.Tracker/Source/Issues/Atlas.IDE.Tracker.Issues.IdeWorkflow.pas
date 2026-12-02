@@ -54,9 +54,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.SyncPlan,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -205,7 +203,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.EndSteps,
+  Atlas.IDE.Tracker.Issues.Workflow;
 
 const
   /// <summary>So lange wartet Stop höchstens auf ein laufendes Schreiben.</summary>
@@ -475,7 +475,8 @@ begin
   end;
   case mNote.Block of
     TAtlasTrackerStartBlock.NoTransitions:
-      FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransitionNone, [AKey, mNote.Current]));
+      FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransitionNone, [AKey,
+        mNote.Current]));
     TAtlasTrackerStartBlock.Transitions:
       begin
         mNames := Copy(mNote.Transitions);

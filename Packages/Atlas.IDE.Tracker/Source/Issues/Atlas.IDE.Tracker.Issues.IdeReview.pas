@@ -134,7 +134,7 @@ var
   mBranching: IAtlasVcsBranching;
 begin
   Result := TAtlasVcsOutcome.Failed;
-  if Supports(TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs)), IAtlasVcsBranching,
+  if Supports(TAtlasTrackerVcs.ForFolderAtLeast(AFolder, cVcsTimeoutMs), IAtlasVcsBranching,
     mBranching) then
   begin
     Result := mBranching.SwitchBranch(ABranch, ASvn);
@@ -151,7 +151,7 @@ var
   mItems: TArray<TAtlasVcsChange>;
   mRefs: TArray<TAtlasVcsRef>;
 begin
-  mVcs := TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
+  mVcs := TAtlasTrackerVcs.ForFolderAtLeast(AFolder, cVcsTimeoutMs);
   if mVcs = nil then
   begin
     Exit;

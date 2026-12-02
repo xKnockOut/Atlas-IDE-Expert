@@ -94,7 +94,7 @@ begin
     mTransport := ASetup.Transports(ASetup.Provider, ASetup.Target);
   end;
   mRequest := Default(TAtlasLinkedStartRequest);
-  mRequest.Vcs := TAtlasTrackerVcs.ForFolder(AFolder, TAtlasTrackerVcs.AtLeast(cVcsTimeoutMs));
+  mRequest.Vcs := TAtlasTrackerVcs.ForFolderAtLeast(AFolder, cVcsTimeoutMs);
   mRequest.Linker := ASetup.Linker;
   mRequest.Call := TAtlasTrackerCall.Create(ASetup.Target, mTransport, cTrackerTimeoutMs);
   mRequest.Key := AKey;

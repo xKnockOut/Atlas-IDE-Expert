@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.BoardPlan;
 
-// Entscheidungen des Fensters „Atlas-Board“ (#1272) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.IdeBoard)
-// ruft nur noch Fenster, Dialog und Hintergrundarbeiter:
+// Entscheidungen des Fensters „Atlas-Board“ (#1272) ohne IDE prüfbar (#1967); die IDE
+// (Atlas.IDE.Tracker.Issues.IdeBoard) ruft nur noch Fenster, Dialog und Hintergrundarbeiter:
 // - Was nach dem Laden erscheint: frischer Stand (bei GitHub ohne Recht auf Projekte mit Hinweis), der letzte Stand
 //   aus dem Zwischenspeicher, nur ein Hinweis oder nichts (abgebrochen), und welcher Grund genannt wird.
 // - Karten aus einem anderen Repository (GitHub „owner/repo#12“) öffnen nur im Browser; Beginnen, Prüfen und
@@ -17,7 +17,6 @@ interface
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -91,7 +90,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Board;
 
 class function TAtlasBoardPlan.Foreign(const AKey: string): Boolean;
 begin
