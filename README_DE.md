@@ -8,6 +8,8 @@ Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die ein
 
 Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
+<!-- Bild folgt: ![Atlas in RAD Studio: Brotkrumenleiste, Sticky Header, Minimap, Inlay Hints und das Fenster Atlas Findings](docs/images/hero.png) -->
+
 ## Schnellstart
 
 Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), eine kurze zweisprachige Fassung zu 2.2.0 in [docs/Release-Notizen/2.2.0.md](docs/Release-Notizen/2.2.0.md).
@@ -57,6 +59,8 @@ Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 14 Modulen. Man installiert
 Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit *(experimentell)* markierte Funktionen sind standardmäßig aus und lassen sich unter *Tools › Optionen › Drittanbieter › Atlas* einschalten, sobald der Hauptschalter „Experimentell“ an ist. Was sich je Version geändert hat: [CHANGELOG](CHANGELOG.md).
 
 ### [Schreiben](docs/features/de/Schreiben.md)
+
+<!-- Bild folgt: ![Atlas-Vervollständigung mit Detailbereich](docs/images/completion.png) -->
 - **Vervollständigung** im eigenen Popup mit Detailpanel, unscharfer Suche, Favoriten und `+ Unit` für fehlende uses; nach `X.` stehen die im Projekt meistverwendeten Mitglieder oben („im Projekt 214×“)
 - **Vervollständigung nach erwartetem Typ:** In `mList := |` mit `mList: TStrings` passen die Nachfahren der erwarteten Klasse (konkrete vor abstrakten, auch aus noch nicht eingebundenen Units) und Klassen, die ein erwartetes Interface implementieren; übernommen wird `TStringList.Create` (bei erwarteter Metaklasse und in Typpositionen nur der Name); Objekte mit einem öffentlichen Mitglied dieses Typs stehen als `Memo1.Lines` in der Liste; das Ziel der Zuweisung selbst passt nicht, und ist es schon belegt, stehen Typen mit `.Create` hinter den passenden Werten
 - **Vervollständigung nach dem Verlauf der Routine:** Werte, die die Routine vor dem Cursor freigegeben hat (`Free`, `FreeAndNil`, `:= nil`), stehen hinter den übrigen passenden und sind als freigegeben markiert; bei `Result := |` steht die mit `.Create` angelegte lokale Variable vorn; zuletzt zugewiesene oder verwendete Werte stehen vor den übrigen; ein im Konstruktor angelegtes Feld gilt in anderen Methoden als belegt (nicht im Destruktor oder nach `FreeAndNil`), in `if X = nil then X := |` bleibt `.Create` vorn; `TButton.Create(|` bietet `Self` zuerst und `nil` als Eintrag an, und `.Create` bekommt nur Klammern, wenn der Konstruktor Parameter hat; das Tippen von `try` in der Zeile nach `X := TK.Create;` bietet `try … finally X.Free; end` an (nicht bei `Result`)
@@ -74,6 +78,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **KI-Anbieter mit Smart CodeInsight teilen (ab Delphi 12.2):** Einfache KI-Aufgaben (eine Frage, eine Antwort, z. B. ein Issue zusammenfassen) können einen schon in der IDE eingerichteten KI-Anbieter mitbenutzen (Tools › Optionen › Smart CodeInsight) statt eines zweiten Schlüssels, und Atlas kann seinen eigenen Anbieter dort als „Atlas (…)“ für Chat und Anweisungen der IDE anmelden, mit derselben Tagesgrenze; beides Vorgabe aus, nie im Kreis
 
 ### [Verstehen](docs/features/de/Verstehen.md)
+
+<!-- Bild folgt: ![Atlas-Hover mit Typ, Parametern und Doku](docs/images/hover.png) -->
 - **Hover** mit Deklaration, XMLDoc, Vererbung, Werten von Konstanten und Werten beim Debuggen; bei Mitgliedern generischer Typen mit eingesetzten Typargumenten (`Add(const Value: TFinding)`, `hints.genericBindings`); über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code (`hints.eventBindings`); über Records, Klassen und Interfaces die von der Stelle aus sichtbaren Mitglieder, geerbte mit deklarierendem Typ (`hints.typeMembers`); über Routinen die Exceptions, die sie auslösen können, auch über aufgerufene Routinen bis Tiefe 3, mit dem kürzesten Weg (`hints.raises`); die aufgeklappten published-Mitglieder großer Komponenten scrollen mit dem Mausrad (`hover.membersMaxLines`, Vorgabe 15 Zeilen); Parameter und Rückgabe einer Routine stehen wie bei Help Insight immer untereinander unter der Deklaration, auch ohne XMLDoc (`hover.signatureParams`); über einem uses-Eintrag listet er die Typen der Unit nach Art gruppiert und anklickbar, die in der Datei benutzten zuerst (`hints.unitContents`); unter einem Befund klappt „Beispiel zeigen“ Beschreibung und Beispiel falsch/richtig aus dem Regelkatalog auf (`hover.ruleExamples`)
 - **Typhinweise, Code-Metriken und Rekursionsmarken** im Editor; inaktive `{$IFDEF}`-Zweige und ungenutzte uses-Einträge abgeblendet, uses-Einträge im interface, die nur die implementation braucht, in Hinweisfarbe (`editor.highlightMovableUses`)
 - **Paarfarben und Blocklinien** nach Tiefe; lokale Routinen heben sich ab (eine Stufe tiefer oder eigene Farbe, auf Wunsch hinterlegt)
@@ -91,6 +97,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Große Blöcke einklappen:** `if`/`else`-Zweige, Schleifen, `try`-, `repeat`- und `case`-Blöcke ab 15 Zeilen (`editor.blockFolds.minLines`) über vorübergehende Regionsmarken in denselben Zeilen einklappen; vor dem Speichern entfernt
 
 ### [Code-Analyse](docs/features/de/Code-Analyse.md)
+
+<!-- Bild folgt: ![Fenster Atlas Findings mit Marken im Editor](docs/images/findings.png) -->
 - **376 Prüfregeln** schon beim Tippen: 248 Fehler, 117 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
 - **„Compiler vorab“:** Fehler und Warnungen von dcc vor dem Build, mit Schnellkorrekturen; Units sucht Atlas wie dcc, samt Namespaces und Unit-Aliasen (`WinTypes`, `WinProcs`)
 - **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`)
@@ -105,6 +113,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Linter für CI** mit Ausgabe als Text, JSON oder SARIF. Alle Regeln: [docs/Regeln.md](docs/Regeln.md)
 
 ### [Umbauen und Code-Aktionen](docs/features/de/Umbauen.md)
+
+<!-- Bild folgt: ![Glühbirne mit Code-Aktionen auf einem unbekannten Bezeichner](docs/images/code-actions.png) -->
 - **Umbenennen** projektweit samt Formularen, **Signatur ändern**, **Typ ändern** über den Datenfluss, **sicheres Löschen**
 - **Methode extrahieren, Variable einführen, `if` ⇄ `case`** und viele weitere Umwandlungen; *Methode extrahieren* ersetzt auf Wunsch auch gleiche Stellen der Unit, jede in der Vorschau abwählbar; **out-Parameter ⇄ Rückgabewert** samt aller Aufrufer
 - **Klassenaktionen:** Interface implementieren, Interface, Basisklasse oder eigene Klasse herauslösen, Properties erzeugen, Sichtbarkeit eines Mitglieds anheben
@@ -112,6 +122,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Schnellkorrekturen** für viele Regeln (Alt+Enter) und **Atlas-Änderungen rückgängig** über Dateien hinweg
 
 ### [Formulare](docs/features/de/Formulare.md)
+
+<!-- Bild folgt: ![Designerleiste „Arrange“ an einem Formular](docs/images/designer.png) -->
 - **Designer-Ansichten** mit eigenen Knöpfen in der Designer-Leiste: Abstände messen beim Ziehen und mit Alt, Formulargröße ausprobieren, Skalierung und lange Texte prüfen, sprechende Namen vorschlagen, Fenster „Atlas-Struktur“ mit Verknüpfungen der Komponenten, Datenbindung der Auswahl als Brotkrumenleiste unter dem Designer, Auswahl in einen Frame auslagern, Ereignis-Karte, Rückgängig mit Strg+Z und Schrittliste (experimentell); eigenes Desktop-Layout beim Wechsel in den Designer; Umschaltknöpfe behalten ihren Zustand über IDE-Neustarts
 - **Ungespeicherter Stand des Designers** zählt für Referenzen, Umbenennen und Prüfungen
 - **Tab-Reihenfolge** in der Designer-Leiste: Marken mit Rücksprüngen, Lücken und Doppelten, verschachtelte Container in Farben, per Klick neu vergeben, nach Lesereihenfolge sortieren
@@ -124,6 +136,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Designer-Werkzeuge** in der Designer-Leiste: gleiche Komponenten auswählen (Klasse, Elternelement, Eigenschaftswert, Handler), benannte Auswahlsätze je Formular mit Strg+Umschalt+1…9, Alt+Pfeil zum benachbarten Steuerelement, Menü „Anordnen“ (Breite nach Text, Knopfleiste, in Reihe duplizieren, Platz einfügen und entfernen, an Inhalt anpassen, fast bündige Kanten, Standardgrößen je Klasse, Ebenen schrittweise ordnen, Format-Pinsel, Anchors vorschlagen, alle Texte des Formulars als Tabelle, Label und Feld als Paar, als Formularraster anordnen, in Container einpacken und auflösen, Schriften und Farben vereinheitlichen, Gruppen ohne Container), Beschriftungen mit F2 oder langsamem Doppelklick direkt bearbeiten, Abstandsgriffe für eine Reihe oder Spalte, gemeinsame Größengriffe, Schnellleiste für eine Mehrfachauswahl, Lupe
 
 ### [Bauen, Testen, Debuggen](docs/features/de/Bauen-Testen-Debuggen.md)
+
+<!-- Bild folgt: ![Fenster Atlas Tests mit DUnitX-Ergebnissen](docs/images/tests.png) -->
 - **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build
 - **Laufendes Programm vor dem Build beenden** statt F2039 am Ende des Builds
 - **Ohne Kommandozeilen-Compiler** (Starter, Community): Atlas erkennt das beim Start, sagt es einmal, und Projektaufgaben mit dcc oder MSBuild nennen den Grund, statt zu scheitern (`diagnostics.editionCheck`)
@@ -160,6 +174,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Speicherverlauf beim Debuggen:** Das Fenster „Atlas: Speicher“ zeigt privaten Speicher, Arbeitssatz, Handles, GDI- und USER-Objekte des Programms über die Sitzung mit Marken bei jedem Halt; ein gezogener Bereich zeigt den Zuwachs, „CSV kopieren“ den Verlauf (`debug.memoryTimeline`). Experimentell zählt „Objekte zählen“ im angehaltenen Programm lebende Objekte je Klasse und vergleicht mit der vorigen Zählung, Zuwächse oben (`debug.memoryTimeline.objectCount`)
 
 ### [IDE-Komfort](docs/features/de/IDE-Komfort.md)
+
+<!-- Bild folgt: ![Atlas-Willkommensseite](docs/images/welcome.png) -->
 - **Atlas-Willkommensseite** mit Projekten, Verlauf, Issues und Neuigkeiten; „Weiterarbeiten“ merkt sich den Arbeitsstand je Issue (Reiter „Issues“) und setzt ihn mit „Fortsetzen“ auf dem Branch des Issues fort
 - **Issue-Tracker** (GitHub, YouTrack) und **Versionsverwaltung** (Git, SVN) in der IDE; „Meine Issues“ zeigt auf Wunsch ein festes oder alle Tracker-Projekte, mit Arbeitskopien je Tracker-Projekt; „Beginnen“ und „Beenden“ halten sich an die Zustandsmaschine von YouTrack und bieten nur die ab dem aktuellen Zustand erlaubten Übergänge an; wieder geöffnete Issues bekommen eine Marke mit Grund und „Weiterarbeiten auf <Branch>“; „Beenden“ bucht die erfasste Zeit, setzt Pflichtfelder (`issues.endFields`) und schreibt in der Reihenfolge der Workflow-Regeln (Zeit, Felder, Kommentar, Übergang), mit Schrittanzeige und Fortsetzen nach einer Ablehnung; das Statusfeld zeigt den Zustand des aktuellen Issues („ATL-2052 · In Bearbeitung · 1:25“) und bietet per Klick die erlaubten Übergänge, „Mit Kommentar …“ und „Beenden …“, die Befehlspalette dieselben Übergänge (`issues.statusState`); steht das Issue in keinem laufenden Sprint des Boards, fragt „Beginnen“, ob es aufgenommen werden soll (`issues.sprintOnStart`: fragen, immer, nie); „Prüfen …“ checkt den Branch eines Issues im Prüfzustand aus, baut, führt die betroffenen Tests aus und verifiziert oder gibt zurück, danach geht es zurück auf den eigenen Branch; bei GitHub fragt „Beenden“ nach dem Abschluss (erledigt, nicht geplant, Duplikat von #n oder offen lassen) und schließt mit diesem Grund; bei „nicht geplant“ und „Duplikat“ bietet Atlas keine Zeitbuchung an und vergisst den Arbeitsstand des Issues; liegt ein GitHub-Issue in einem Projekt, setzen „Beginnen“ und „Beenden“ dort das Feld „Status“ statt eines Labels (`issues.github.stateTarget`), auf Wunsch nach Aufnahme ins eingestellte Projekt (`issues.github.project`, `issues.github.addToProject`), und melden „#2122: Status im Projekt „Atlas 2.1“ Todo → In Progress“; mit `issues.github.linkBranch` legt „Beginnen“ den Branch auf GitHub an, verknüpft ihn mit dem Issue (Bereich „Development“) und checkt ihn mit Upstream aus, der Reiter „Entwicklung“ kennzeichnet verknüpfte Branches auch mit abweichendem Namen; bei GitHub pusht „Beenden“ auf Wunsch den Branch und legt einen Pull Request an („Closes #n“, Ziel `issues.github.prBase` oder der Standard-Branch, Text aus `issues.github.prBody`, Labels und Meilenstein des Issues, ein Prüfer, Entwurf) bzw. nennt den schon offenen; mit ungesicherten Änderungen oder einem `origin` auf einen Fork wird nichts gepusht (`issues.github.createPr`)
 - **„Issue anlegen …“** mit GitHub-Issue-Formularen: Die Vorlagen aus `.github/ISSUE_TEMPLATE` (aus der Arbeitskopie, sonst aus dem Repository) stehen als Klappliste „Vorlage“ mit ihren Feldern (Text, mehrzeilig, Auswahl, Kontrollkästchen, Hinweise) im Dialog, Pflichtfelder werden vor dem Senden geprüft, und die Beschreibung sieht aus wie aus dem Formular von GitHub; Präfix, Labels, Zuständige, Issue-Typ und Projekte der Vorlage werden übernommen, Version, IDE, Code und Fundstelle vorbelegt (`issues.github.templateFields`, `tracker.templateFields` in der `.atlas`); Meilenstein, Issue-Typ und Issue-Felder erscheinen nur, wenn das Repository sie hat; „Im Browser fortsetzen“ öffnet das Formular von GitHub mit den Werten (`issues.create.templates`)
@@ -172,6 +188,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Robustheit:** Fehler erreichen nie die IDE, sicherer Start, nachspielbare Absturzfälle
 
 ### [Einstellungen](docs/features/de/Einstellungen.md)
+
+<!-- Bild folgt: ![Atlas-Optionen als Baum mit Suche](docs/images/settings.png) -->
 - **Optionsseite als Baum**, jede Funktion mit eigenem Schalter
 - **Einstellungen suchen** über dem Baum (Strg+F) und mit `@` in der Befehlspalette, auch nach Schlüssel, Synonym oder mit Tippfehler; Alt+Enter schaltet Schnellschalter direkt um
 - **Modulschalter** für ganze Bereiche wie Debuggen, Tests oder Issue-Tracker; jedes Modul bringt seine Einstellungen selbst mit, ohne installiertes Modul fehlen sie

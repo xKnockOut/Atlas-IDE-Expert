@@ -8,6 +8,8 @@ Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-
 
 Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
+<!-- Screenshot pending: ![Atlas in RAD Studio: breadcrumb bar, sticky header, minimap, inlay hints and the Atlas Findings window](docs/images/hero.png) -->
+
 ## Quick start
 
 You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); a short bilingual summary of 2.2.0 is in [docs/Release-Notizen/2.2.0.md](docs/Release-Notizen/2.2.0.md).
@@ -57,6 +59,8 @@ The plugin consists of the core `Atlas.IDE.Base` and 14 modules. Install Base pl
 Short overview; each heading links to the full description. Features marked *(experimental)* are off by default and can be switched on under *Tools › Options › Third Party › Atlas* once the master switch "Experimental" is on. What changed per version: [CHANGELOG](CHANGELOG.md) (German).
 
 ### [Writing](docs/features/en/Writing.md)
+
+<!-- Screenshot pending: ![Atlas code completion with detail panel](docs/images/completion.png) -->
 - **Code completion** in its own popup with detail panel, fuzzy matching, favourites and `+ Unit` for missing uses; after `X.` the members your project uses most come first (“in project 214×”)
 - **Completion by expected type:** in `mList := |` with `mList: TStrings` the descendants of the expected class (concrete before abstract, also from units not yet in uses) and classes implementing an expected interface fit and are taken over as `TStringList.Create` (only the name for an expected metaclass or in type positions); objects with a public member of that type are offered as `Memo1.Lines`; the assignment target itself does not fit, and if it was already assigned, types with `.Create` come after the fitting values
 - **Completion follows the routine:** values the routine released before the cursor (`Free`, `FreeAndNil`, `:= nil`) move behind the other fitting values and are marked as released; in `Result := |` the local variable created with `.Create` comes first; recently assigned or used values come before the others; a field created in the constructor counts as assigned in other methods (not in the destructor or after `FreeAndNil`), while `if X = nil then X := |` keeps `.Create` in front; `TButton.Create(|` offers `Self` first and `nil` as an entry, and `.Create` gets parentheses only if the constructor has parameters; typing `try` on the line after `X := TK.Create;` offers `try … finally X.Free; end` (not for `Result`)
@@ -74,6 +78,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Share AI providers with Smart CodeInsight (Delphi 12.2 or later):** simple AI tasks (one question, one answer, e.g. summarizing an issue) can use an AI provider already set up in the IDE (Tools › Options › Smart CodeInsight) instead of a second key, and Atlas can register its own provider there as “Atlas (…)” for the IDE's chat and instructions, with the same daily limit; both off by default, never in a loop
 
 ### [Understanding](docs/features/en/Understanding.md)
+
+<!-- Screenshot pending: ![Atlas hover with type, parameters and documentation](docs/images/hover.png) -->
 - **Hover** with declaration, XMLDoc, inheritance, constant values and debugger values; for members of generic types with the type arguments filled in (`Add(const Value: TFinding)`, `hints.genericBindings`); over event properties the wired handlers from form and code (`hints.eventBindings`); over records, classes and interfaces the members visible from that spot, inherited ones with their declaring type (`hints.typeMembers`); over routines the exceptions they can raise, also through called routines up to depth 3, with the shortest path (`hints.raises`); the expanded published members of large components scroll with the mouse wheel (`hover.membersMaxLines`, default 15 rows); parameters and return value of a routine are always listed one per line below the declaration like Help Insight, also without XMLDoc (`hover.signatureParams`); over a uses entry it lists the unit's types grouped by kind and clickable, the ones used in the file first (`hints.unitContents`); below a finding, “Show example” expands the description and the wrong/right example from the rule catalog (`hover.ruleExamples`)
 - **Type hints, code metrics and recursion marks** in the editor; inactive `{$IFDEF}` branches and unused uses entries dimmed, interface uses entries only needed in the implementation shown in a hint colour (`editor.highlightMovableUses`)
 - **Pair colours and block lines** by depth; local routines stand out (one level deeper or their own colour, optionally shaded)
@@ -91,6 +97,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Fold large blocks:** collapse `if`/`else` branches, loops, `try`, `repeat` and `case` blocks from 15 lines (`editor.blockFolds.minLines`) through temporary region markers on the same lines, removed again before saving
 
 ### [Code analysis](docs/features/en/Code-analysis.md)
+
+<!-- Screenshot pending: ![Atlas Findings window with marks in the editor](docs/images/findings.png) -->
 - **376 check rules** while you type: 248 bugs, 117 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
 - **"Compiler ahead":** dcc errors and warnings before you build, with quick fixes; Atlas finds units like dcc, including namespaces and unit aliases (`WinTypes`, `WinProcs`)
 - **Window "Atlas Findings"** for file, project or group, with bulk fixes; with a group open, the scope list also offers each project of the group; optionally the IDE errors (Error Insight) appear next to them, with a "Source" column and filter (`problems.ideErrors`)
@@ -105,6 +113,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Linter for CI** with text, JSON or SARIF output. All rules: [docs/Regeln.md](docs/Regeln.md)
 
 ### [Refactorings and code actions](docs/features/en/Refactorings.md)
+
+<!-- Screenshot pending: ![Light bulb with code actions on an unknown identifier](docs/images/code-actions.png) -->
 - **Rename** project-wide including forms, **change signature**, **change type** along the data flow, **safe delete**
 - **Extract method, introduce variable, convert `if` ⇄ `case`** and many more conversions; *Extract method* also replaces equal places in the unit on request, each one deselectable in the preview; **out parameter ⇄ result** including all callers
 - **Class actions:** implement interface, extract interface, superclass or class, generate properties, raise the visibility of a member
@@ -112,6 +122,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Quick fixes** for many rules (Alt+Enter) and **undo Atlas changes** across files
 
 ### [Forms](docs/features/en/Forms.md)
+
+<!-- Screenshot pending: ![Designer bar “Arrange” on a form](docs/images/designer.png) -->
 - **Designer views** with their own buttons in the designer bar: measure distances while dragging and with Alt, try form sizes, check scaling and long texts, suggest meaningful names, Atlas Structure window with links between components, data binding of the selection as a breadcrumb bar below the designer, extract the selection to a frame, event map, undo with Ctrl+Z and a step list (experimental); own desktop layout when switching to the designer; toggle buttons keep their state across IDE restarts
 - **Unsaved designer state** is seen by references, renames and checks
 - **Tab order** in the designer bar: badges with jumps, gaps and duplicates, nested containers in colours, click-to-renumber, sort by reading order
@@ -124,6 +136,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Designer tools** in the designer bar: select similar components (class, parent, property value, handler), named selection sets per form with Ctrl+Shift+1…9, Alt+Arrow to the neighbouring control, Arrange menu (width from text, button bar, duplicate in row, insert and remove space, fit to content, near-aligned edges, default sizes per class, layers step by step, format painter, suggest anchors, all form texts as a table, label and field as a pair, arrange as a form grid, wrap in a container and dissolve it, unify fonts and colors, groups without a container), edit captions in place with F2 or a slow double click, gap handles for a row or column, shared resize handles, quick bar for a multiple selection, magnifier
 
 ### [Build, test, debug](docs/features/en/Build-test-debug.md)
+
+<!-- Screenshot pending: ![Atlas Tests window with DUnitX results](docs/images/tests.png) -->
 - **Build gate** for hints and warnings, quick fixes for compiler messages, release build guard
 - **Stop the running program before the build** instead of F2039 at the end of the build
 - **Without a command-line compiler** (Starter, Community): Atlas detects it at startup, says so once, and project tasks using dcc or MSBuild give the reason instead of failing (`diagnostics.editionCheck`)
@@ -160,6 +174,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Memory timeline while debugging:** the window “Atlas: Memory” shows private bytes, working set, handles, GDI and USER objects of the program over the session with a mark at every stop; a dragged range shows the growth, “Copy CSV” the timeline (`debug.memoryTimeline`). Experimental: “Count objects” counts live objects per class in the paused program and compares with the previous count, growth on top (`debug.memoryTimeline.objectCount`)
 
 ### [IDE comfort](docs/features/en/IDE-comfort.md)
+
+<!-- Screenshot pending: ![Atlas welcome page](docs/images/welcome.png) -->
 - **Atlas welcome page** with projects, history, issues and news; "Continue" remembers the work state per issue ("Issues" tab) and resumes it with "Resume" on the branch of the issue
 - **Issue tracker** (GitHub, YouTrack) and **version control** (Git, SVN) inside the IDE; "My issues" can show a fixed tracker project or all of them, with working copies per tracker project; "Start" and "Finish" follow the YouTrack state machine and offer only the transitions allowed from the current state; reopened issues get a mark with the reason and "Continue on <branch>"; "Finish" books the tracked time, sets required fields (`issues.endFields`) and writes in the order of the workflow rules (time, fields, comment, transition), with step display and resume after a rejection; the status panel shows the state of the current issue ("ATL-2052 · In Progress · 1:25") with the allowed transitions, "With comment …" and "Finish …" on click, and the command palette offers the same transitions (`issues.statusState`); if the issue is in no running sprint of the board, "Start" asks whether to add it (`issues.sprintOnStart`: ask, always, never); "Review…" checks out the branch of an issue under review, builds, runs the affected tests and verifies or hands it back, then returns to your own branch; with GitHub, "Finish" asks how to close the issue (completed, not planned, duplicate of #n or keep open) and closes it with that reason; for "not planned" and "duplicate" Atlas offers no time booking and forgets the saved work state of the issue; if a GitHub issue is in a project, "Start" and "Finish" set its "Status" field there instead of a label (`issues.github.stateTarget`), optionally after adding it to the configured project (`issues.github.project`, `issues.github.addToProject`), and report "#2122: status in project "Atlas 2.1" Todo → In Progress"; with `issues.github.linkBranch` "Start" creates the branch on GitHub, links it to the issue ("Development" section) and checks it out with upstream, and the "Development" tab marks linked branches even when their name differs; with GitHub "Finish" can also push the branch and open a pull request ("Closes #n", target `issues.github.prBase` or the default branch, text from `issues.github.prBody`, labels and milestone of the issue, one reviewer, draft), or names the pull request that is already open; with uncommitted changes or an `origin` that points to a fork nothing is pushed (`issues.github.createPr`)
 - **"Create issue …"** with GitHub issue forms: the issue templates from `.github/ISSUE_TEMPLATE` (from the working copy, otherwise from the repository) appear as a "Template" drop-down list with their fields (text, multi-line, drop-down, checkboxes, hints), required fields are checked before sending, and the description looks like the one from GitHub's own form; title prefix, labels, assignees, issue type and projects of the template are taken over, version, IDE, code and finding are filled in (`issues.github.templateFields`, `tracker.templateFields` in the `.atlas`); milestone, issue type and issue fields appear only if the repository has them; "Continue in browser" opens GitHub's form with the values (`issues.create.templates`)
@@ -172,6 +188,8 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Robustness:** errors never reach the IDE, safe start, crash cases you can replay
 
 ### [Settings](docs/features/en/Settings.md)
+
+<!-- Screenshot pending: ![Atlas options as a tree with search](docs/images/settings.png) -->
 - **Options page as a tree**, every feature with its own switch
 - **Search settings** above the tree (Ctrl+F) and with `@` in the command palette, also by key, synonym or with a typo; Alt+Enter flips quick toggles directly
 - **Module switches** for whole areas such as debugging, tests or the issue tracker; each module brings its own settings, which are absent while the module is not installed
