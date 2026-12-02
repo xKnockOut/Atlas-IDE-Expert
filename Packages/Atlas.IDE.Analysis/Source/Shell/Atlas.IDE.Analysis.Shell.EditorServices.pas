@@ -1,0 +1,178 @@
+﻿unit Atlas.IDE.Analysis.Shell.EditorServices;
+
+// Dienste von Base für die Features des Moduls Analyse am Editor (#3093): Abruf der Metriken und gezeichnete
+// Elemente für die Code Lens mit Code-Metriken (#66, #1756), Änderungen am Code für die Unit-Beziehungen (#593) und
+// die Dienste des Assistenten „Unit nach Architekturrolle“ (#1821). Die Komposition reicht sie beim Start herein und
+// löst sie beim Abmelden.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Analysis.MetricsLens.Hosting.Lens;
+
+/// <summary>Teile der Metrik-Lens: Abruf über Base, Beschriftung aus dem Feature.</summary>
+function MetricsLensParts: TAtlasMetricsLensParts;
+
+/// <summary>Änderungen am Code von Base (IAtlasCodeEdits); nil, wenn Base sie nicht anbietet.</summary>
+function CodeEdits: IAtlasCodeEdits;
+
+/// <summary>Regeln und Dienste des Assistenten ab der Anmeldung: Er steht in Datei › Neu › Weitere, auch ohne
+/// laufende Teile.</summary>
+procedure UseRoleUnit;
+
+/// <summary>Dienste des Assistenten lösen (Regel 3).</summary>
+procedure ReleaseRoleUnit;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Text.Json,
+  Atlas.Plugin.Metrics.Values,
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.EditorServices.MetricsSource,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Generate.NewFile,
+  Atlas.IDE.Analysis.MetricsLens.Caption,
+  Atlas.IDE.Analysis.RoleUnit.Contract,
+  Atlas.IDE.Analysis.RoleUnit.Providers.Rules,
+  Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
+
+const
+  /// <summary>Kennung der Metrik-Lens beim Abruf von Base.</summary>
+  cMetricsLensClient = 'atlas.analysis.metricsLens';
+
+{ Code Lens mit Code-Metriken (#66, #1756) }
+
+procedure WantMetrics(AShow: Boolean);
+begin
+  if AShow then
+  begin
+    TAtlasEditorMetricsSource.Want(cMetricsLensClient, TAtlasMetricsDemand.Paint);
+  end
+  else
+  begin
+    TAtlasEditorMetricsSource.Want(cMetricsLensClient, TAtlasMetricsDemand.None);
+  end;
+end;
+
+function MetricsVersion: Cardinal;
+begin
+  Result := TAtlasEditorMetricsSource.Version;
+end;
+
+function FetchedMetrics(out AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean;
+begin
+  Result := TAtlasEditorMetricsSource.Fetched(AFileName, AMetrics);
+end;
+
+function MetricsLensAt(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
+  out AOver: Boolean): Boolean;
+begin
+  Result := TAtlasMetricsLens.LensAt(AMetrics, ALine, AName, AText, AOver);
+end;
+
+function MetricsLineMatches(ALine, AName: string): Boolean;
+begin
+  Result := TAtlasMetricsLens.LineMatches(ALine, AName);
+end;
+
+/// <summary>Gezeichnete Elemente von Base (#628); nil, wenn Base sie nicht anbietet.</summary>
+function EditorElements: IAtlasEditorElements;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorElements) do
+  begin
+    Result := mItem as IAtlasEditorElements;
+  end;
+end;
+
+function MetricsLensParts: TAtlasMetricsLensParts;
+begin
+  Result := Default(TAtlasMetricsLensParts);
+  Result.Want := WantMetrics;
+  Result.Version := MetricsVersion;
+  Result.Fetched := FetchedMetrics;
+  Result.LensAt := MetricsLensAt;
+  Result.LineMatches := MetricsLineMatches;
+  Result.Elements := EditorElements;
+end;
+
+{ Unit-Beziehungen (#593) }
+
+function CodeEdits: IAtlasCodeEdits;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasCodeEdits) do
+  begin
+    Result := mItem as IAtlasCodeEdits;
+  end;
+end;
+
+{ Unit nach Architekturrolle (#1821) }
+
+/// <summary>JSON-Text von "rules" aus atlas.json des aktiven Projekts; '' ohne.</summary>
+function ProjectRules: string;
+var
+  mRoot: TJSONObject;
+  mRules: TJSONValue;
+begin
+  mRoot := TAtlasProjectSettings.ReadProject;
+  try
+    mRules := TJsonRead.Value(mRoot, 'rules');
+    Result := '';
+    if mRules <> nil then
+    begin
+      Result := mRules.ToJSON;
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+function GroupFiles: TArray<string>;
+var
+  mKey: string;
+begin
+  Result := TAtlasIdeProblemFiles.GroupFiles(mKey);
+end;
+
+procedure HostMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+function CreateUnit(const AFileName, AText: string; out AError: string): Boolean;
+begin
+  Result := TAtlasIdeNewFile.CreateUnit(AFileName, AText, AError);
+end;
+
+procedure UseRoleUnit;
+var
+  mRules: IAtlasRoleUnitRules;
+  mServices: TAtlasRoleUnitServices;
+begin
+  mRules := TAtlasRoleUnitRules.Create;
+  mServices := Default(TAtlasRoleUnitServices);
+  mServices.ProjectRules := ProjectRules;
+  mServices.GroupFiles := GroupFiles;
+  mServices.Message := HostMessage;
+  mServices.CreateUnit := CreateUnit;
+  TAtlasIdeRoleUnit.Use(mRules, mServices);
+end;
+
+procedure ReleaseRoleUnit;
+begin
+  TAtlasIdeRoleUnit.Use(nil, Default(TAtlasRoleUnitServices));
+end;
+
+end.

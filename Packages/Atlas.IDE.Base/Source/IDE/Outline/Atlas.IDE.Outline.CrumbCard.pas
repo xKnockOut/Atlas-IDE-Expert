@@ -10,7 +10,7 @@ interface
 
 uses
   System.Types,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.IDE.Outline.CrumbLists,
   Atlas.UI.Popup.CrumbCard;
 

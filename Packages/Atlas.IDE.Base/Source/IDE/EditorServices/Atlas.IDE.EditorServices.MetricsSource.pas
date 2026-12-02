@@ -2,7 +2,7 @@
 
 // Code-Metriken des oberen Editors (#66) für alle Leser: die Atlas-Statusleiste
 // von Base (#1155), die Kennzahlen-Karte der Brotkrumen (#1787) und die Code Lens mit Code-Metriken im Modul Analyse
-// (Atlas.IDE.Analysis.MetricsLens, #1756). Eine Anfrage je Stand, nicht eine
+// (Atlas.IDE.Analysis.MetricsLens.Hosting.Lens, #1756). Eine Anfrage je Stand, nicht eine
 // je Leser.
 // - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
 //   er atlas.server.metrics für die Datei (nur, wenn der Server ohnehin läuft)
@@ -26,7 +26,7 @@ uses
   System.JSON,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type

@@ -49,7 +49,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Core.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,

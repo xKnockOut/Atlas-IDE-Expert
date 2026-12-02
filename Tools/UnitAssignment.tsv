@@ -1,42 +1,4 @@
 Package	Unit	Datei	Grund
-Atlas.IDE.Analysis	Atlas.Core.Analysis.MetricsLens	Core/Atlas.Core.Analysis.MetricsLens.pas	Ordner `Core`; Beschriftung der Metrik-Lens (#66, #1756)
-Atlas.IDE.Analysis	Atlas.Core.Architecture.Commands	Core/Architecture/Atlas.Core.Architecture.Commands.pas	Ordner `Core/Architecture`
-Atlas.IDE.Analysis	Atlas.Core.Architecture.MapMarks	Core/Architecture/Atlas.Core.Architecture.MapMarks.pas	Ordner `Core/Architecture`
-Atlas.IDE.Analysis	Atlas.Core.Architecture.MapState	Core/Architecture/Atlas.Core.Architecture.MapState.pas	Ordner `Core/Architecture`
-Atlas.IDE.Analysis	Atlas.Core.Architecture.Model	Core/Architecture/Atlas.Core.Architecture.Model.pas	Ordner `Core/Architecture`
-Atlas.IDE.Analysis	Atlas.Core.Architecture.Palette	Core/Architecture/Atlas.Core.Architecture.Palette.pas	Ordner `Core/Architecture`; Farben der Teilsysteme
-Atlas.IDE.Analysis	Atlas.Core.Architecture.Resolution	Core/Architecture/Atlas.Core.Architecture.Resolution.pas	Ordner `Core/Architecture`; Feinheit der Teilsysteme (Regler, settings.json)
-Atlas.IDE.Analysis	Atlas.Core.Architecture.RoleUnit	Core/Architecture/Atlas.Core.Architecture.RoleUnit.pas	Ordner `Core/Architecture`: Unit nach Architekturrolle, #1821
-Atlas.IDE.Analysis	Atlas.Core.Architecture.View	Core/Architecture/Atlas.Core.Architecture.View.pas	Ordner `Core/Architecture`
-Atlas.IDE.Analysis	Atlas.Core.Hotspots.Model	Core/Hotspots/Atlas.Core.Hotspots.Model.pas	Ordner `Core/Hotspots`
-Atlas.IDE.Analysis	Atlas.Core.UnitRelations.InterfaceCost	Core/UnitRelations/Atlas.Core.UnitRelations.InterfaceCost.pas	Ordner `Core/UnitRelations`
-Atlas.IDE.Analysis	Atlas.Core.UnitRelations.Model	Core/UnitRelations/Atlas.Core.UnitRelations.Model.pas	Ordner `Core/UnitRelations`
-Atlas.IDE.Analysis	Atlas.Core.UnitRelations.Plan	Core/UnitRelations/Atlas.Core.UnitRelations.Plan.pas	Ordner `Core/UnitRelations`
-Atlas.IDE.Analysis	Atlas.IDE.Analysis.Adapters.Module	IDE/Atlas.IDE.Analysis.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehle und Menüeinträge der Analyse, Einstellungen und Thema an die Fenster
-Atlas.IDE.Analysis	Atlas.IDE.Analysis.Composition	IDE/Atlas.IDE.Analysis.Composition.pas	Anmeldung des Moduls `atlas.analysis`, #1455
-Atlas.IDE.Analysis	Atlas.IDE.Analysis.MetricsLens	IDE/Atlas.IDE.Analysis.MetricsLens.pas	Ordner `IDE`; Code Lens mit Code-Metriken (#66), bis #1756 in Base
-Atlas.IDE.Analysis	Atlas.IDE.Architecture.RoleUnit	IDE/Architecture/Atlas.IDE.Architecture.RoleUnit.pas	Ordner `IDE/Architecture`: Unit nach Architekturrolle, #1821
-Atlas.IDE.Analysis	Atlas.IDE.Architecture.Service	IDE/Architecture/Atlas.IDE.Architecture.Service.pas	Ordner `IDE/Architecture`
-Atlas.IDE.Analysis	Atlas.IDE.Architecture.Window	IDE/Architecture/Atlas.IDE.Architecture.Window.pas	Ordner `IDE/Architecture`
-Atlas.IDE.Analysis	Atlas.IDE.Hotspots.Service	IDE/Hotspots/Atlas.IDE.Hotspots.Service.pas	Ordner `IDE/Hotspots`
-Atlas.IDE.Analysis	Atlas.IDE.Hotspots.Window	IDE/Hotspots/Atlas.IDE.Hotspots.Window.pas	Ordner `IDE/Hotspots`
-Atlas.IDE.Analysis	Atlas.IDE.SymbolPath.Service	IDE/SymbolPath/Atlas.IDE.SymbolPath.Service.pas	Ordner `IDE/SymbolPath`
-Atlas.IDE.Analysis	Atlas.IDE.UnitRelations.Service	IDE/UnitRelations/Atlas.IDE.UnitRelations.Service.pas	Ordner `IDE/UnitRelations`
-Atlas.IDE.Analysis	Atlas.IDE.UnitRelations.Window	IDE/UnitRelations/Atlas.IDE.UnitRelations.Window.pas	Ordner `IDE/UnitRelations`
-Atlas.IDE.Analysis	Atlas.UI.Analysis.FormLayout	UI/Atlas.UI.Analysis.FormLayout.pas	Ordner `UI`; gemeinsame Maße der Eingabedialoge des Moduls
-Atlas.IDE.Analysis	Atlas.UI.Analysis.SettingsSection	UI/Atlas.UI.Analysis.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.Analysis	Atlas.UI.Analysis.Strings	UI/Atlas.UI.Analysis.Strings.pas	Texte des Moduls (Analyse), Sprache von Base, #1455
-Atlas.IDE.Analysis	Atlas.UI.Architecture.Assignment	UI/Architecture/Atlas.UI.Architecture.Assignment.pas	Ordner `UI/Architecture`
-Atlas.IDE.Analysis	Atlas.UI.Architecture.Frame	UI/Architecture/Atlas.UI.Architecture.Frame.pas	Ordner `UI/Architecture`
-Atlas.IDE.Analysis	Atlas.UI.Architecture.Map	UI/Architecture/Atlas.UI.Architecture.Map.pas	Ordner `UI/Architecture`
-Atlas.IDE.Analysis	Atlas.UI.Architecture.RoleUnitDialog	UI/Architecture/Atlas.UI.Architecture.RoleUnitDialog.pas	Ordner `UI/Architecture`: Dialog Unit nach Architekturrolle, #1821
-Atlas.IDE.Analysis	Atlas.UI.Architecture.Slider	UI/Architecture/Atlas.UI.Architecture.Slider.pas	Ordner `UI/Architecture`
-Atlas.IDE.Analysis	Atlas.UI.Architecture.Texts	UI/Architecture/Atlas.UI.Architecture.Texts.pas	Ordner `UI/Architecture`
-Atlas.IDE.Analysis	Atlas.UI.Hotspots.Chart	UI/Hotspots/Atlas.UI.Hotspots.Chart.pas	Ordner `UI/Hotspots`
-Atlas.IDE.Analysis	Atlas.UI.Hotspots.Frame	UI/Hotspots/Atlas.UI.Hotspots.Frame.pas	Ordner `UI/Hotspots`
-Atlas.IDE.Analysis	Atlas.UI.SymbolPath.Dialog	UI/SymbolPath/Atlas.UI.SymbolPath.Dialog.pas	Ordner `UI/SymbolPath`
-Atlas.IDE.Analysis	Atlas.UI.SymbolPath.Suggestions	UI/SymbolPath/Atlas.UI.SymbolPath.Suggestions.pas	Ordner `UI/SymbolPath`
-Atlas.IDE.Analysis	Atlas.UI.UnitRelations.Frame	UI/UnitRelations/Atlas.UI.UnitRelations.Frame.pas	Ordner `UI/UnitRelations`
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
@@ -63,7 +25,7 @@ Atlas.IDE.Base	Atlas.Core.EditorServices.CrumbCard	Core/EditorServices/Atlas.Cor
 Atlas.IDE.Base	Atlas.Core.EditorServices.ExitPointAsk	Core/EditorServices/Atlas.Core.EditorServices.ExitPointAsk.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.ExitPoints	Core/EditorServices/Atlas.Core.EditorServices.ExitPoints.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.GutterMarks	Core/EditorServices/Atlas.Core.EditorServices.GutterMarks.pas	Ordner `Core/Editor`
-Atlas.IDE.Base	Atlas.Core.EditorServices.Metrics	Core/EditorServices/Atlas.Core.EditorServices.Metrics.pas	Ordner `Core/Editor`; Antwort von `atlas.server.metrics` für Statusleiste, Metrikbericht und Metrik-Lens (#1756)
+Atlas.IDE.Base	Atlas.Core.EditorServices.Metrics	Core/EditorServices/Atlas.Core.EditorServices.Metrics.pas	Ordner `Core/Editor`; Metrikbericht (#66): Dateiname und Markdown aus der Antwort
 Atlas.IDE.Base	Atlas.Core.EditorServices.NavHistory	Core/EditorServices/Atlas.Core.EditorServices.NavHistory.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.Peek	Core/EditorServices/Atlas.Core.EditorServices.Peek.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.EditorServices.PeekPlan	Core/EditorServices/Atlas.Core.EditorServices.PeekPlan.pas	Ordner `Core/Editor`
@@ -119,7 +81,6 @@ Atlas.IDE.Base	Atlas.Core.Status.FieldFlow	Core/Status/Atlas.Core.Status.FieldFl
 Atlas.IDE.Base	Atlas.Core.Status.FieldPlan	Core/Status/Atlas.Core.Status.FieldPlan.pas	Ordner `Core/Status`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Content	Core/StatusBar/Atlas.Core.StatusBar.Content.pas	Ordner `Core/StatusBar`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Layout	Core/StatusBar/Atlas.Core.StatusBar.Layout.pas	Ordner `Core/StatusBar`
-Atlas.IDE.Base	Atlas.Core.SymbolPath.Model	Core/SymbolPath/Atlas.Core.SymbolPath.Model.pas	Darstellung eines Wegs zwischen Symbolen im Ergebnisfenster von Base (#1117); das Modul Analyse sucht den Weg, #1455
 Atlas.IDE.Base	Atlas.Core.Undo.Contract	Core/Undo/Atlas.Core.Undo.Contract.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.Core.Undo.Journal	Core/Undo/Atlas.Core.Undo.Journal.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.Core.Undo.Names	Core/Undo/Atlas.Core.Undo.Names.pas	Ordner `Core/Undo`

@@ -52,7 +52,7 @@ uses
   Atlas.Core.Problems.Findings,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Core.StatusBar.Content;
 
 function Problem(ALine, ACharacter: Integer; ASeverity: TAtlasProblemSeverity;
