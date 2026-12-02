@@ -16,17 +16,20 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Evaluate,
-  Atlas.IDE.Debugger.Debug.Composition.Variables;
+  Atlas.IDE.Debugger.Debug.Composition.Variables,
+  Atlas.IDE.Debugger.Debug.Composition.Dialogs;
 
 procedure UseDebugLogic;
 begin
   UseCallStackLogic;
   UseEvaluateLogic;
   UseVariablesLogic;
+  UseDialogsLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseDialogsLogic;
   ReleaseVariablesLogic;
   ReleaseEvaluateLogic;
   ReleaseCallStackLogic;

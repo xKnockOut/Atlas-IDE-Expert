@@ -20,15 +20,12 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasDebugDialog = (None, Evaluate, Watch, Breakpoint);
-
-  TAtlasDebugField = (None, Expression, Condition, LogExpression, FileName, LineNumber);
-
   TAtlasDebugDialogs = class
   public
     /// <summary>Dialog zu Fensterklasse und Titel; None, wenn keiner passt.</summary>
@@ -56,9 +53,10 @@ type
       out ANewText: string; out ANewCaret: Integer); static;
   end;
 
-  TAtlasExpressionHistory = class
+  /// <summary>Verlauf je Projekt (IAtlasExpressionHistory).</summary>
+  TAtlasExpressionHistory = class(TInterfacedObject, IAtlasExpressionHistory)
   public const
-    cMaxPerProject = 20;
+    cMaxPerProject = cAtlasExpressionHistoryLimit;
   private
     FProjects: TDictionary<string, TArray<string>>;
     FMax: Integer;
@@ -76,7 +74,8 @@ type
     function Items(const AProject: string): TArray<string>;
     /// <summary>AExpression (getrimmt) entfernen; True, wenn es ihn gab.</summary>
     function Remove(const AProject, AExpression: string): Boolean;
-    property Limit: Integer read FMax;
+    /// <inheritdoc/>
+    function GetLimit: Integer;
     procedure Clear;
     /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
     function LoadFromText(const AText: string): Boolean;
@@ -475,6 +474,11 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+function TAtlasExpressionHistory.GetLimit: Integer;
+begin
+  Result := FMax;
 end;
 
 end.

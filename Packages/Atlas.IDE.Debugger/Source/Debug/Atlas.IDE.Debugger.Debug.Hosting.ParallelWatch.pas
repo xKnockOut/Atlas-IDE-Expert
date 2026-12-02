@@ -22,7 +22,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.ParallelWatch,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame;
@@ -46,7 +46,7 @@ type
     FInstance: TAtlasIdeDebugParallelWatch;
   private
     FPanel: TAtlasIdeDebugDockPanel;
-    FStore: TAtlasExpressionHistory;
+    FStore: IAtlasExpressionHistory;
     FLoaded: Boolean;
     FWritable: Boolean;
     FStep: TStep;
@@ -105,7 +105,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Für das Protokoll beim Lesen und Schreiben der Datei.</summary>
@@ -141,7 +142,7 @@ end;
 constructor TAtlasIdeDebugParallelWatch.Create;
 begin
   inherited Create;
-  FStore := TAtlasExpressionHistory.Create(cLimit);
+  FStore := TAtlasDebugDialogsSlot.Get.NewHistory(cLimit);
   FPanel := TAtlasIdeDebugDockPanel.Create('AtlasDebugParallelWatch', TAtlasDebugParallelWatchFrame,
     function: string
     begin
@@ -153,7 +154,7 @@ end;
 destructor TAtlasIdeDebugParallelWatch.Destroy;
 begin
   FreeAndNil(FPanel);
-  FreeAndNil(FStore);
+  FStore := nil;
   FStacks := nil;
   FRows := nil;
   inherited Destroy;

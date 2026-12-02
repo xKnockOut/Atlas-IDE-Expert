@@ -38,7 +38,8 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.DialogInput;
+  Atlas.IDE.Debugger.Debug.DialogInput,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 function Field: TRect;
 begin

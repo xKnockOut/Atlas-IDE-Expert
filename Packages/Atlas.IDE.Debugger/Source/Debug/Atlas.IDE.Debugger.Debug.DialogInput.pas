@@ -8,48 +8,12 @@
 interface
 
 uses
-  System.Types;
+  System.Types,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Sichtbares Label im Container des Felds: Beschriftung und Lage.</summary>
-  TAtlasDialogLabel = record
-    Caption: string;
-    Bounds: TRect;
-    class function Create(const ACaption: string; const ABounds: TRect): TAtlasDialogLabel; static;
-  end;
-
-  /// <summary>Offene Liste nach einer Eingabe: schließen, neu fragen oder nur das Präfix nachführen.</summary>
-  TAtlasDialogFollow = (Close, Query, UpdatePrefix);
-
-  /// <summary>Zustand beim Druck einer Taste im verfolgten Feld.</summary>
-  TAtlasDialogKeyInput = record
-    /// <summary>Feld verfolgt, hat den Fokus und die Vervollständigung ist an.</summary>
-    Tracked: Boolean;
-    /// <summary>Leertaste mit Strg (ohne weitere Umschalter).</summary>
-    CtrlSpace: Boolean;
-    /// <summary>Ohne Umschalttasten.</summary>
-    Plain: Boolean;
-    /// <summary>Taste bewegt bzw. bestätigt in der Liste.</summary>
-    Navigation: Boolean;
-    /// <summary>Pfeil nach unten.</summary>
-    Down: Boolean;
-    ListVisible: Boolean;
-    ListActive: Boolean;
-    /// <summary>Eingabefeld des Fensters „Auswerten“ mit eigenem Verlauf.</summary>
-    OwnField: Boolean;
-    FieldEmpty: Boolean;
-  end;
-
-  /// <summary>Auswahl im Feld beim Übernehmen: ersetzt wird SelStart bis SelStop, danach steht die Schreibmarke
-  /// auf Caret.</summary>
-  TAtlasDialogCommit = record
-    SelStart: Integer;
-    SelStop: Integer;
-    Caret: Integer;
-  end;
-
   TAtlasDialogInput = class
   public
     /// <summary>Abstand des Labels ABounds zum Feld AOwn: links in derselben Höhe oder direkt darüber; False sonst.
@@ -82,14 +46,6 @@ uses
 const
   // So weit darf ein Label in das Feld hineinragen.
   cLabelOverlap = 4;
-
-{ TAtlasDialogLabel }
-
-class function TAtlasDialogLabel.Create(const ACaption: string; const ABounds: TRect): TAtlasDialogLabel;
-begin
-  Result.Caption := ACaption;
-  Result.Bounds := ABounds;
-end;
 
 { TAtlasDialogInput }
 

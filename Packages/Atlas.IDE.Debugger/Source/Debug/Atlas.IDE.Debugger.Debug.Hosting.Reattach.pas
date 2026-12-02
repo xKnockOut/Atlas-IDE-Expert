@@ -27,7 +27,7 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -65,7 +65,7 @@ type
     FMessage: TProc<string>;
     FRegistry: IAtlasStatusRegistry;
     FStatus: IAtlasStatusItem;
-    FHistory: TAtlasExpressionHistory;
+    FHistory: IAtlasExpressionHistory;
     FHistoryKept: Boolean;
     FAttachedPath: string;
     FWaiter: TAtlasIdeReattachWaiter;
@@ -77,7 +77,7 @@ type
     FMenuWait: TMenuItem;
     FMenuGroup: string;
     class procedure Say(const AText: string); static;
-    class function History: TAtlasExpressionHistory; static;
+    class function History: IAtlasExpressionHistory; static;
     class procedure Remember(const APath: string); static;
     class function ProjectTarget: string; static;
     class procedure ShowStatus(const AText, ASummary: string; const AAction: TProc); static;
@@ -126,7 +126,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cHistoryWhat = 'debug reattach';
@@ -212,11 +213,11 @@ begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-class function TAtlasIdeDebugReattach.History: TAtlasExpressionHistory;
+class function TAtlasIdeDebugReattach.History: IAtlasExpressionHistory;
 begin
   if FHistory = nil then
   begin
-    FHistory := TAtlasExpressionHistory.Create(cPerGroup);
+    FHistory := TAtlasDebugDialogsSlot.Get.NewHistory(cPerGroup);
     FHistoryKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryWhat,
       function(const AText: string): Boolean
       begin
@@ -432,7 +433,7 @@ begin
   FListener := nil;
   FreeAndNil(FGroupTimer);
   FreeAndNil(FHandler);
-  FreeAndNil(FHistory);
+  FHistory := nil;
   FHistoryKept := False;
   FRegistry := nil;
   FMessage := nil;

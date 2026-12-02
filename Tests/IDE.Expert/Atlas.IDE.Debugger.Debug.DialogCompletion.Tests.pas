@@ -39,7 +39,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 { TAtlasDebugDialogCompletionTests }
 
@@ -126,7 +127,7 @@ end;
 
 procedure TAtlasDebugDialogCompletionTests.HistoryKeepsTwentyNewestFirst;
 var
-  mHistory: TAtlasExpressionHistory;
+  mHistory: IAtlasExpressionHistory;
   mIndex: Integer;
   mItems: TArray<string>;
 begin
@@ -148,13 +149,13 @@ begin
     Assert.IsFalse(mHistory.Add('C:\P\Haupt.dproj', '  '), 'leer');
     Assert.AreEqual(0, Integer(Length(mHistory.Items('C:\P\Anderes.dproj'))), 'je Projekt');
   finally
-    mHistory.Free;
+    mHistory := nil;
   end;
 end;
 
 procedure TAtlasDebugDialogCompletionTests.HistoryRoundTrip;
 var
-  mHistory, mLoaded: TAtlasExpressionHistory;
+  mHistory, mLoaded: IAtlasExpressionHistory;
   mItems: TArray<string>;
 begin
   mHistory := nil;
@@ -175,14 +176,14 @@ begin
     Assert.IsTrue(mLoaded.LoadFromText('{"projects":{"b":["x", 3, "", "y"]}}'), 'einzelne Fehler übersprungen');
     Assert.AreEqual(2, Integer(Length(mLoaded.Items('b'))));
   finally
-    mLoaded.Free;
-    mHistory.Free;
+    mLoaded := nil;
+    mHistory := nil;
   end;
 end;
 
 procedure TAtlasDebugDialogCompletionTests.HistoryLimitAndRemove;
 var
-  mHistory: TAtlasExpressionHistory;
+  mHistory: IAtlasExpressionHistory;
   mIndex: Integer;
 begin
   mHistory := TAtlasExpressionHistory.Create(50);
@@ -198,7 +199,7 @@ begin
     Assert.IsFalse(mHistory.Remove('P', 'W60'), 'schon weg');
     Assert.IsFalse(mHistory.Remove('Q', 'W1'), 'anderes Projekt');
   finally
-    mHistory.Free;
+    mHistory := nil;
   end;
 end;
 

@@ -14,7 +14,8 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -39,6 +40,8 @@ type
   TAtlasDebugEvaluateSlot = TAtlasDebugLogic<TAtlasDebugEvaluateLogic>;
   /// <summary>Logik des Fensters „Variablen“.</summary>
   TAtlasDebugVariablesSlot = TAtlasDebugLogic<TAtlasDebugVariablesLogic>;
+  /// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke.</summary>
+  TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
 
 implementation
 

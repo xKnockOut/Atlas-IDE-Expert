@@ -41,10 +41,10 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Debugger.Debug.Hosting.DialogHistory;
+  Atlas.IDE.Debugger.Debug.Hosting.DialogHistory,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -130,13 +130,13 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.DialogInput,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   // FocusControl ist in TCustomLabel geschützt.
@@ -242,7 +242,7 @@ begin
     end;
   end;
   SetLength(mLabels, mCount);
-  Result := TAtlasDialogInput.NearestLabel(mLabels, AControl.BoundsRect);
+  Result := TAtlasDebugDialogsSlot.Get.NearestLabel(mLabels, AControl.BoundsRect);
 end;
 
 /// <summary>Beschriftung von AControl: Label mit FocusControl, sonst das nächste links bzw. darüber.</summary>
@@ -272,13 +272,13 @@ begin
       TWinControl(mComponent).HandleAllocated then
     begin
       mControl := TWinControl(mComponent);
-      case TAtlasDebugDialogs.FieldOf(ADialog, LabelOf(AForm, mControl)) of
+      case TAtlasDebugDialogsSlot.Get.FieldOf(ADialog, LabelOf(AForm, mControl)) of
         TAtlasDebugField.FileName: mFileText := Trim(WindowText(mControl.Handle));
         TAtlasDebugField.LineNumber: mLineText := WindowText(mControl.Handle);
       end;
     end;
   end;
-  ALine := TAtlasDebugDialogs.ScopeLine(mLineText);
+  ALine := TAtlasDebugDialogsSlot.Get.ScopeLine(mLineText);
   AFileName := '';
   if mFileText <> '' then
   begin
@@ -346,7 +346,7 @@ begin
   AContext.FileName := mFileName;
   AContext.Line := mLine;
   // Nach "." Mitgliederliste (#497).
-  if TAtlasDialogInput.MemberTrigger(AContext.Text, AContext.Character, AContext.Prefix) then
+  if TAtlasDebugDialogsSlot.Get.MemberTrigger(AContext.Text, AContext.Character, AContext.Prefix) then
   begin
     AContext.Trigger := '.';
   end;
@@ -506,7 +506,7 @@ begin
   end;
   mText := WindowText(FEdit);
   Selection(FEdit, mStart, mStop);
-  mAllSelected := TAtlasDialogInput.AllSelected(mText, mStart, mStop);
+  mAllSelected := TAtlasDebugDialogsSlot.Get.AllSelected(mText, mStart, mStop);
   // Ausgewertet: Die IDE markiert danach das ganze Feld.
   if (mText = FText) and mAllSelected and not FAllSelected then
   begin
@@ -525,10 +525,10 @@ var
   mOpens: Boolean;
   mList: IAtlasExpressionCompletion;
 begin
-  mOpens := TAtlasExpressionEdit.OpensAfter(FText, AText, ACaret);
+  mOpens := TAtlasDebugDialogsSlot.Get.OpensAfter(FText, AText, ACaret);
   FText := AText;
   FCaret := ACaret;
-  mPrefix := TAtlasExpressionEdit.PrefixAt(AText, ACaret);
+  mPrefix := TAtlasDebugDialogsSlot.Get.PrefixAt(AText, ACaret);
   mList := List;
   if mList = nil then
   begin
@@ -536,7 +536,7 @@ begin
   end;
   if mList.Active then
   begin
-    case TAtlasDialogInput.Follow(FHistoryMode, ACaret - Length(mPrefix) = FWordStart,
+    case TAtlasDebugDialogsSlot.Get.Follow(FHistoryMode, ACaret - Length(mPrefix) = FWordStart,
       mList.NeedsQuery(mPrefix)) of
       TAtlasDialogFollow.Close:
         mList.Close;
@@ -579,15 +579,15 @@ begin
   end
   else
   begin
-    mDialog := TAtlasDebugDialogs.DialogOf(mForm.ClassName, mForm.Caption);
+    mDialog := TAtlasDebugDialogsSlot.Get.DialogOf(mForm.ClassName, mForm.Caption);
     if mDialog = TAtlasDebugDialog.None then
     begin
       Exit;
     end;
     LogDialog(mForm);
-    mField := TAtlasDebugDialogs.FieldOf(mDialog, LabelOf(mForm, mControl));
+    mField := TAtlasDebugDialogsSlot.Get.FieldOf(mDialog, LabelOf(mForm, mControl));
   end;
-  if not TAtlasDebugDialogs.Completes(mField) then
+  if not TAtlasDebugDialogsSlot.Get.Completes(mField) then
   begin
     Exit;
   end;
@@ -596,7 +596,7 @@ begin
   FDialog := mDialog;
   FText := WindowText(FEdit);
   Selection(FEdit, mStart, mStop);
-  FAllSelected := TAtlasDialogInput.AllSelected(FText, mStart, mStop);
+  FAllSelected := TAtlasDebugDialogsSlot.Get.AllSelected(FText, mStart, mStop);
   FCaret := Max(mStop, 0);
   FWordStart := -1;
   FHistoryMode := False;
@@ -663,7 +663,7 @@ begin
   mContext.Automatic := AAutomatic;
   mContext.Text := FText;
   mContext.Character := FCaret;
-  mContext.Prefix := TAtlasExpressionEdit.PrefixAt(FText, FCaret);
+  mContext.Prefix := TAtlasDebugDialogsSlot.Get.PrefixAt(FText, FCaret);
   FHistory.UseProject(TAtlasIdeEvaluateStore.CurrentProject);
   if AHistory then
   begin
@@ -711,7 +711,7 @@ begin
   begin
     Exit;
   end;
-  mCommit := TAtlasDialogInput.Commit(FText, FCaret, FWordStart, AInsert, FHistoryMode);
+  mCommit := TAtlasDebugDialogsSlot.Get.Commit(FText, FCaret, FWordStart, AInsert, FHistoryMode);
   SendMessage(FEdit, EM_SETSEL, WPARAM(mCommit.SelStart), LPARAM(mCommit.SelStop));
   // Mit Rückgängig-Eintrag (wParam = 1): Strg+Z im Feld nimmt es zurück.
   SendMessage(FEdit, EM_REPLACESEL, 1, LPARAM(PChar(AInsert)));
@@ -742,7 +742,7 @@ begin
   mInput.ListActive := (mList <> nil) and mList.Active;
   mInput.OwnField := FOwnField;
   mInput.FieldEmpty := WindowText(FEdit) = '';
-  Result := TAtlasDialogInput.WantsKey(mInput);
+  Result := TAtlasDebugDialogsSlot.Get.WantsKey(mInput);
 end;
 
 procedure TAtlasIdeDebugDialogCompletion.HandleKey(AKey: Word);

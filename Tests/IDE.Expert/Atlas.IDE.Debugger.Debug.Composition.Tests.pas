@@ -18,12 +18,21 @@ type
     procedure UseSetsCallStackLogic;
     [Test]
     procedure ReleaseClearsLogic;
+    [Test]
+    procedure UseSetsEvaluateLogic;
+    [Test]
+    procedure UseSetsVariablesLogic;
+    [Test]
+    procedure UseSetsDialogsLogic;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Composition;
 
@@ -55,6 +64,39 @@ begin
   Assert.IsFalse(TAtlasDebugCallStackSlot.Assigned);
   mLogic := TAtlasDebugCallStackSlot.Get;
   Assert.IsFalse(Assigned(mLogic.RoutineOf));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsEvaluateLogic;
+var
+  mList: IAtlasEvalList;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugEvaluateSlot.Assigned);
+  Assert.AreEqual('Summe', TAtlasDebugEvaluateSlot.Get.ExpressionAt('  Summe := Kunde.Adresse;', 2));
+  mList := TAtlasDebugEvaluateSlot.Get.NewList();
+  Assert.IsNotNull(mList);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsVariablesLogic;
+var
+  mStore: IAtlasWatchStore;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugVariablesSlot.Assigned);
+  Assert.IsNotNull(TAtlasDebugVariablesSlot.Get.NewSearch());
+  mStore := TAtlasDebugVariablesSlot.Get.NewWatchStore(5);
+  Assert.IsNotNull(mStore);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsDialogsLogic;
+var
+  mHistory: IAtlasExpressionHistory;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugDialogsSlot.Assigned);
+  Assert.AreEqual('Kun', TAtlasDebugDialogsSlot.Get.PrefixAt('Kunde', 3));
+  mHistory := TAtlasDebugDialogsSlot.Get.NewHistory(3);
+  Assert.AreEqual(3, mHistory.Limit);
 end;
 
 initialization

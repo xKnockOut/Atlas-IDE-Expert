@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.Logpoint,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -59,7 +59,7 @@ type
     FServices: TAtlasEventLogServices;
     FListener: IAtlasDebugListener;
     FLog: TAtlasEventLog;
-    FFilters: TAtlasExpressionHistory;
+    FFilters: IAtlasExpressionHistory;
     FFiltersKept: Boolean;
     FFiltersLoaded: Boolean;
     FTimer: TTimer;
@@ -114,7 +114,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cFiltersWhat = 'Event log filters';
@@ -445,7 +446,7 @@ begin
   end;
   if FFilters = nil then
   begin
-    FFilters := TAtlasExpressionHistory.Create(cFiltersPerProject);
+    FFilters := TAtlasDebugDialogsSlot.Get.NewHistory(cFiltersPerProject);
     FFiltersLoaded := False;
   end;
   if GMirror = nil then
@@ -489,7 +490,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FreeAndNil(GMirror);
-  FreeAndNil(FFilters);
+  FFilters := nil;
   FreeAndNil(FLog);
   FreeAndNil(FMerger);
   FServices := Default(TAtlasEventLogServices);
