@@ -9,17 +9,15 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI,
-  Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.Signature.Editor;
+  Atlas.IDE.Base.Foundation.CodeInsight;
 
 type
+  /// <summary>Parameter-Hint: AOpen öffnet ihn am Editor (legt ihn beim ersten Mal an).</summary>
   TAtlasSignatureSourceAdapter = class(TInterfacedObject, IAtlasEditorSignature)
   private
-    FGet: TFunc<TAtlasEditorSignature>;
-    FEditView: TFunc<IOTAEditView>;
+    FOpen: TFunc<Boolean>;
   public
-    constructor Create(const AGet: TFunc<TAtlasEditorSignature>; const AEditView: TFunc<IOTAEditView>);
+    constructor Create(const AOpen: TFunc<Boolean>);
     function Open: Boolean;
   end;
 
@@ -27,17 +25,15 @@ implementation
 
 { TAtlasSignatureSourceAdapter }
 
-constructor TAtlasSignatureSourceAdapter.Create(const AGet: TFunc<TAtlasEditorSignature>;
-  const AEditView: TFunc<IOTAEditView>);
+constructor TAtlasSignatureSourceAdapter.Create(const AOpen: TFunc<Boolean>);
 begin
   inherited Create;
-  FGet := AGet;
-  FEditView := AEditView;
+  FOpen := AOpen;
 end;
 
 function TAtlasSignatureSourceAdapter.Open: Boolean;
 begin
-  Result := FGet().Invoke(FEditView());
+  Result := FOpen();
 end;
 
 end.

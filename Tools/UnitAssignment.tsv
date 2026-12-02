@@ -583,29 +583,8 @@ Atlas.IDE.Designer	Atlas.UI.Designer.TextsDialog	UI/Atlas.UI.Designer.TextsDialo
 Atlas.IDE.Designer	Atlas.UI.Designer.ToolStrings	UI/Atlas.UI.Designer.ToolStrings.pas	Texte der Werkzeuge mit eigenem Knopf in der Designer-Leiste, Sprache von Base
 Atlas.IDE.Designer	Atlas.UI.Designer.ViewStrings	UI/Atlas.UI.Designer.ViewStrings.pas	Texte der eigenen Knöpfe der Designer-Leiste (#605 ff.), Sprache von Base
 Atlas.IDE.Editor	Atlas.Core.Editor.GuideStroke	Core/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.InlayPlan	Core/Atlas.Core.Editor.InlayPlan.pas	Ordner `Core`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Editor	Atlas.Core.Editor.StickyPlan	Core/Atlas.Core.Editor.StickyPlan.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Hover.Contract	Core/Hover/Atlas.Core.Hover.Contract.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Declaration	Core/Hover/Atlas.Core.Hover.Declaration.pas	Ordner `Core/Hover`; Typ aus der Hover-Deklaration, bis #1455 im Debugger-Kern
-Atlas.IDE.Editor	Atlas.Core.Hover.History	Core/Hover/Atlas.Core.Hover.History.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.IdeHelpInsight	Core/Hover/Atlas.Core.Hover.IdeHelpInsight.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Items	Core/Hover/Atlas.Core.Hover.Items.pas	Ordner `Core/Hover`; Bausteine, Klickflächen und Rollbereich des Hover-Satzes (#1841)
-Atlas.IDE.Editor	Atlas.Core.Hover.Layout	Core/Hover/Atlas.Core.Hover.Layout.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Layout.DebugTree	Core/Hover/Atlas.Core.Hover.Layout.DebugTree.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Layout.Input	Core/Hover/Atlas.Core.Hover.Layout.Input.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Layout.Members	Core/Hover/Atlas.Core.Hover.Layout.Members.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Layout.Painter	Core/Hover/Atlas.Core.Hover.Layout.Painter.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.Plan	Core/Hover/Atlas.Core.Hover.Plan.pas	Ordner `Core/Hover`; Entscheidungen des Hover-Tooltips (Tasten, Zeitgeber, Aktionen), #1967
-Atlas.IDE.Editor	Atlas.Core.Hover.Texts	Core/Hover/Atlas.Core.Hover.Texts.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.Hover.View	Core/Hover/Atlas.Core.Hover.View.pas	Ordner `Core/Hover`
-Atlas.IDE.Editor	Atlas.Core.InlayHints.Store	Core/InlayHints/Atlas.Core.InlayHints.Store.pas	Ordner `Core/InlayHints`
 Atlas.IDE.Editor	Atlas.Core.Outline.StickyScroll	Core/Outline/Atlas.Core.Outline.StickyScroll.pas	Ordner `Core/Outline`
-Atlas.IDE.Editor	Atlas.Core.Signature.CallScanner	Core/Signature/Atlas.Core.Signature.CallScanner.pas	Ordner `Core/Signature`
-Atlas.IDE.Editor	Atlas.Core.Signature.Contract	Core/Signature/Atlas.Core.Signature.Contract.pas	Ordner `Core/Signature`
-Atlas.IDE.Editor	Atlas.Core.Signature.Controller	Core/Signature/Atlas.Core.Signature.Controller.pas	Ordner `Core/Signature`
-Atlas.IDE.Editor	Atlas.Core.Signature.EditorPlan	Core/Signature/Atlas.Core.Signature.EditorPlan.pas	Ordner `Core/Signature`; Entscheidungen des Parameter-Hints im Editor (Tasten, Schritte, Wieder öffnen), #1967
-Atlas.IDE.Editor	Atlas.Core.Signature.Format	Core/Signature/Atlas.Core.Signature.Format.pas	Ordner `Core/Signature`
-Atlas.IDE.Editor	Atlas.Core.Signature.Providers.Server	Core/Signature/Atlas.Core.Signature.Providers.Server.pas	Ordner `Core/Signature`
 Atlas.IDE.Editor	Atlas.IDE.CodeEdits.Access	IDE/CodeEdits/Atlas.IDE.CodeEdits.Access.pas	Ordner `IDE/CodeEdits`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.EditorCommands	IDE/Atlas.IDE.Editor.Adapters.EditorCommands.pas	Befehle am Editor als IAtlasEditorCommands (#2929)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.EditorContributions	IDE/Atlas.IDE.Editor.Adapters.EditorContributions.pas	Beiträge der Editor-Funktionen (IAtlasAppliesSettings)
@@ -667,6 +646,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorCommands	IDE/Atlas.IDE.Edito
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorDrawing	IDE/Atlas.IDE.Editor.Composition.EditorDrawing.pas	Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorPalette	IDE/Atlas.IDE.Editor.Composition.EditorPalette.pas	Befehle der Editor-Funktionen für Palette und Tasten (IAtlasCommandSource)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorTools	IDE/Atlas.IDE.Editor.Composition.EditorTools.pas	Teil „EditorTools“ der Editor-Funktionen in der Feature-Tabelle
+Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Features	IDE/Atlas.IDE.Editor.Composition.Features.pas	Hover, Parameter-Hint und Inlay-Hints mit ihren Entscheidungen anlegen
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Navigation	IDE/Atlas.IDE.Editor.Composition.Navigation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.PaletteEditing	IDE/Atlas.IDE.Editor.Composition.PaletteEditing.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Refactoring	IDE/Atlas.IDE.Editor.Composition.Refactoring.pas	Dienste der Refactorings beim Start des Moduls setzen, #3093
@@ -700,6 +680,31 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Service	Hide/Atlas.IDE.Editor.Hid
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Texts	Hide/Atlas.IDE.Editor.Hide.Hosting.Texts.pas	Feature Hide, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Providers.TeamFile	Hide/Atlas.IDE.Editor.Hide.Providers.TeamFile.pas	Feature Hide, Providers
 Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.TeamFile	Hide/Atlas.IDE.Editor.Hide.TeamFile.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Contract	Hover/Atlas.IDE.Editor.Hover.Contract.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Contract.Rules	Hover/Atlas.IDE.Editor.Hover.Contract.Rules.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Declaration	Hover/Atlas.IDE.Editor.Hover.Declaration.pas	Ordner `Hover`; Typ aus der Hover-Deklaration, bis #1455 im Debugger-Kern
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.History	Hover/Atlas.IDE.Editor.Hover.History.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Editor	Hover/Atlas.IDE.Editor.Hover.Hosting.Editor.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.EditorContent	Hover/Atlas.IDE.Editor.Hover.Hosting.EditorContent.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight	Hover/Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Items	Hover/Atlas.IDE.Editor.Hover.Hosting.Items.pas	Ordner `Hover`; Bausteine, Klickflächen und Rollbereich des Hover-Satzes (#1841)
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Layout	Hover/Atlas.IDE.Editor.Hover.Hosting.Layout.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree	Hover/Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Layout.Input	Hover/Atlas.IDE.Editor.Hover.Hosting.Layout.Input.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Layout.Members	Hover/Atlas.IDE.Editor.Hover.Hosting.Layout.Members.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Layout.Painter	Hover/Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Texts	Hover/Atlas.IDE.Editor.Hover.Hosting.Texts.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.Tip	Hover/Atlas.IDE.Editor.Hover.Hosting.Tip.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.TipMeasure	Hover/Atlas.IDE.Editor.Hover.Hosting.TipMeasure.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Hosting.View	Hover/Atlas.IDE.Editor.Hover.Hosting.View.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.IdeHelpInsight	Hover/Atlas.IDE.Editor.Hover.IdeHelpInsight.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Plan	Hover/Atlas.IDE.Editor.Hover.Plan.pas	Ordner `Hover`; Entscheidungen des Hover-Tooltips (Tasten, Zeitgeber, Aktionen), #1967
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hover.Providers.Rules	Hover/Atlas.IDE.Editor.Hover.Providers.Rules.pas	Ordner `Hover`
+Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Contract	InlayHints/Atlas.IDE.Editor.InlayHints.Contract.pas	Ordner `InlayHints`
+Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Hosting.Editor	InlayHints/Atlas.IDE.Editor.InlayHints.Hosting.Editor.pas	Ordner `InlayHints`
+Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Plan	InlayHints/Atlas.IDE.Editor.InlayHints.Plan.pas	Ordner `InlayHints`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
+Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Providers.Rules	InlayHints/Atlas.IDE.Editor.InlayHints.Providers.Rules.pas	Ordner `InlayHints`
+Atlas.IDE.Editor	Atlas.IDE.Editor.InlayHints.Store	InlayHints/Atlas.IDE.Editor.InlayHints.Store.pas	Ordner `InlayHints`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Composition	LineMove/Atlas.IDE.Editor.LineMove.Composition.pas	Feature LineMove, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Contract	LineMove/Atlas.IDE.Editor.LineMove.Contract.pas	Feature LineMove, Contract
 Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove.Hosting.Editor	LineMove/Atlas.IDE.Editor.LineMove.Hosting.Editor.pas	Ordner `IDE`
@@ -791,6 +796,18 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Selection.Hosting.Occurrences	Selection/Atlas.
 Atlas.IDE.Editor	Atlas.IDE.Editor.Selection.Hosting.Texts	Selection/Atlas.IDE.Editor.Selection.Hosting.Texts.pas	Texte des Editorteils
 Atlas.IDE.Editor	Atlas.IDE.Editor.Selection.JumpToMatch	Selection/Atlas.IDE.Editor.Selection.JumpToMatch.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Selection.Steps	Selection/Atlas.IDE.Editor.Selection.Steps.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.CallScanner	Signature/Atlas.IDE.Editor.Signature.CallScanner.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Contract	Signature/Atlas.IDE.Editor.Signature.Contract.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Controller	Signature/Atlas.IDE.Editor.Signature.Controller.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.EditorPlan	Signature/Atlas.IDE.Editor.Signature.EditorPlan.pas	Ordner `Signature`; Entscheidungen des Parameter-Hints im Editor (Tasten, Schritte, Wieder öffnen), #1967
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Format	Signature/Atlas.IDE.Editor.Signature.Format.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.Editor	Signature/Atlas.IDE.Editor.Signature.Hosting.Editor.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.FormatMarks	Signature/Atlas.IDE.Editor.Signature.Hosting.FormatMarks.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.FormatText	Signature/Atlas.IDE.Editor.Signature.Hosting.FormatText.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.Hint	Signature/Atlas.IDE.Editor.Signature.Hosting.Hint.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Hosting.HintView	Signature/Atlas.IDE.Editor.Signature.Hosting.HintView.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Providers.Rules	Signature/Atlas.IDE.Editor.Signature.Providers.Rules.pas	Ordner `Signature`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Signature.Providers.Server	Signature/Atlas.IDE.Editor.Signature.Providers.Server.pas	Ordner `Signature`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
@@ -862,19 +879,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Hosting.Texts	Unwrap/Atlas.IDE.Editor.U
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Hosting.Window	Unwrap/Atlas.IDE.Editor.Unwrap.Hosting.Window.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap.Providers.Answer	Unwrap/Atlas.IDE.Editor.Unwrap.Providers.Answer.pas	Rechnungen als Vertrag für den Editorteil (#3093)
 Atlas.IDE.Editor	Atlas.IDE.EditorElements.Access	IDE/EditorElements/Atlas.IDE.EditorElements.Access.pas	Ordner `IDE/EditorElements`
-Atlas.IDE.Editor	Atlas.IDE.Hover.Editor	IDE/Hover/Atlas.IDE.Hover.Editor.pas	Ordner `IDE/Hover`
-Atlas.IDE.Editor	Atlas.IDE.Hover.EditorContent	IDE/Hover/Atlas.IDE.Hover.EditorContent.pas	Ordner `IDE/Hover`
-Atlas.IDE.Editor	Atlas.IDE.Hover.IdeHelpInsight	IDE/Hover/Atlas.IDE.Hover.IdeHelpInsight.pas	Ordner `IDE/Hover`
-Atlas.IDE.Editor	Atlas.IDE.InlayHints.Editor	IDE/InlayHints/Atlas.IDE.InlayHints.Editor.pas	Ordner `IDE/InlayHints`
 Atlas.IDE.Editor	Atlas.IDE.Outline.StickyPaint	IDE/Outline/Atlas.IDE.Outline.StickyPaint.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Outline.StickyScroll	IDE/Outline/Atlas.IDE.Outline.StickyScroll.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Signature.Editor	IDE/Signature/Atlas.IDE.Signature.Editor.pas	Ordner `IDE/Signature`
-Atlas.IDE.Editor	Atlas.IDE.Signature.FormatMarks	IDE/Signature/Atlas.IDE.Signature.FormatMarks.pas	Ordner `IDE/Signature`
 Atlas.IDE.Editor	Atlas.IDE.Workbench.Access	IDE/Workbench/Atlas.IDE.Workbench.Access.pas	Ordner `IDE/Workbench`
 Atlas.IDE.Editor	Atlas.UI.Editor.Strings	UI/Atlas.UI.Editor.Strings.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Hover.Adapters.TipMeasure	UI/Hover/Atlas.UI.Hover.Adapters.TipMeasure.pas	Ordner `UI/Hover`
-Atlas.IDE.Editor	Atlas.UI.Hover.Strings	UI/Hover/Atlas.UI.Hover.Strings.pas	Ordner `UI/Hover`
-Atlas.IDE.Editor	Atlas.UI.Hover.Tip	UI/Hover/Atlas.UI.Hover.Tip.pas	Ordner `UI/Hover`
-Atlas.IDE.Editor	Atlas.UI.Signature.Adapters.HintView	UI/Signature/Atlas.UI.Signature.Adapters.HintView.pas	Ordner `UI/Signature`
-Atlas.IDE.Editor	Atlas.UI.Signature.FormatText	UI/Signature/Atlas.UI.Signature.FormatText.pas	Ordner `UI/Signature`
-Atlas.IDE.Editor	Atlas.UI.Signature.Hint	UI/Signature/Atlas.UI.Signature.Hint.pas	Ordner `UI/Signature`

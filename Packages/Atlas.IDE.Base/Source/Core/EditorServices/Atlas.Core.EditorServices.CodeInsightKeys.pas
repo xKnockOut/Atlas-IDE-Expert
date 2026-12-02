@@ -15,7 +15,7 @@
 // hat.
 // Für den Manager „Atlas IDE Expert“ selbst hilft das unter Delphi 12 nicht:
 // Die IDE speichert dessen Schalter nirgends und beginnt jeden Start mit „an“.
-// Help Insight blendet dort Atlas.IDE.Hover.IdeHelpInsight aus.
+// Help Insight blendet dort Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight aus.
 
 interface
 

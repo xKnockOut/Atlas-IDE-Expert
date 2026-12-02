@@ -888,7 +888,7 @@ Flagged:
 ```pascal
 unit Atlas.Core.Lsp.Session;
 interface
-uses Atlas.Core.Hover.Contract; // Atlas.Core.Hover.View uses Atlas.Core.Lsp.Contract
+uses Atlas.IDE.Editor.Hover.Contract; // Atlas.IDE.Editor.Hover.View uses Atlas.Core.Lsp.Contract
 ```
 
 Correct:
