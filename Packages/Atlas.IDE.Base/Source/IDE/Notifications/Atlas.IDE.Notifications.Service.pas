@@ -25,7 +25,7 @@ uses
   System.Classes,
   System.Types,
   System.Generics.Collections,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,

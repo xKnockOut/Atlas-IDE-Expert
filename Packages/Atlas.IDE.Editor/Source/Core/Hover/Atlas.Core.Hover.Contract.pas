@@ -109,6 +109,9 @@ type
     /// <summary>Zeile „Neu zugewiesen: …“ (#712) mit 1-basierten Zeilen, höchstens MaxReassignedLines, dann
     /// „…“; AOne mit %s für die Zeile, ACount mit %d und %s. '' ohne Angabe.</summary>
     function ReassignedText(const AOne, ACount: string): string;
+    /// <summary>ReassignedText ohne die Zeilenliste, für Zeilen als Verweise (#3331): Text davor und danach.
+    /// False ohne Angabe.</summary>
+    function ReassignedSplit(const AOne, ACount: string; out ABefore, AAfter: string): Boolean;
     /// <summary>Angabe verwerfen (Einstellung aus oder Art nicht gewählt).</summary>
     procedure ClearReassigned;
     /// <summary>Zahl der published-Properties bzw. -Ereignisse (#110).</summary>
@@ -236,14 +239,47 @@ begin
   Result := Declaration <> '';
 end;
 
+function TAtlasHoverData.ReassignedSplit(const AOne, ACount: string; out ABefore, AAfter: string): Boolean;
+const
+  // Platzhalter der Zeilenliste; kommt in den Texten nicht vor.
+  cMark = #1;
+var
+  mText: string;
+  mAt: Integer;
+begin
+  ABefore := '';
+  AAfter := '';
+  Result := (ReassignedTarget <> '') and (ReassignedWrites > 0);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if ReassignedWrites = 1 then
+  begin
+    mText := Format(AOne, [cMark]);
+  end
+  else
+  begin
+    mText := Format(ACount, [ReassignedWrites, cMark]);
+  end;
+  mAt := Pos(cMark, mText);
+  if mAt = 0 then
+  begin
+    ABefore := mText;
+    Exit;
+  end;
+  ABefore := Copy(mText, 1, mAt - 1);
+  AAfter := Copy(mText, mAt + 1, MaxInt);
+end;
+
 function TAtlasHoverData.ReassignedText(const AOne, ACount: string): string;
 var
   mIndex: Integer;
   mParts: TArray<string>;
-  mLines: string;
+  mBefore, mAfter: string;
 begin
   Result := '';
-  if (ReassignedTarget = '') or (ReassignedWrites <= 0) then
+  if not ReassignedSplit(AOne, ACount, mBefore, mAfter) then
   begin
     Exit;
   end;
@@ -257,15 +293,7 @@ begin
     SetLength(mParts, Length(mParts) + 1);
     mParts[High(mParts)] := '…';
   end;
-  mLines := string.Join(', ', mParts);
-  if ReassignedWrites = 1 then
-  begin
-    Result := Format(AOne, [mLines]);
-  end
-  else
-  begin
-    Result := Format(ACount, [ReassignedWrites, mLines]);
-  end;
+  Result := mBefore + string.Join(', ', mParts) + mAfter;
 end;
 
 procedure TAtlasHoverData.ClearReassigned;
