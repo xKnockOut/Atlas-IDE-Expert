@@ -629,7 +629,7 @@ contains
   Atlas.Plugin.Projects.Contract.VersionControl in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.VersionControl.pas',
   Atlas.Plugin.Projects.Matching in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas',
   Atlas.Plugin.Projects.VersionControl in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas',
-  Atlas.Core.Projects.VcsSettings in 'Source\Core\Projects\Atlas.Core.Projects.VcsSettings.pas',
+  Atlas.Plugin.Projects.VcsSettings in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas',
   Atlas.Plugin.Results.Model in '..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas',
   Atlas.Core.Results.Plan in 'Source\Core\Results\Atlas.Core.Results.Plan.pas',
   Atlas.Core.Results.CallDiagramTemplate in 'Source\Core\Results\Atlas.Core.Results.CallDiagramTemplate.pas',
