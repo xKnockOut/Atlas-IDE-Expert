@@ -25,20 +25,14 @@ uses
   System.Types,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.LineMove,
-  Atlas.IDE.Editor.BlockComment,
-  Atlas.IDE.Editor.StatementCompletion,
-  Atlas.IDE.Editor.CommentContinuation,
-  Atlas.IDE.Editor.SmartIndent,
-  Atlas.IDE.Editor.PatternContinuation,
-  Atlas.IDE.Editor.GhostSuggestions,
-  Atlas.IDE.Editor.LearnedSuggestions,
-  Atlas.IDE.Editor.MultiCursor,
-  Atlas.IDE.Editor.LinkedEditing,
-  Atlas.IDE.Editor.WrapSelection,
-  Atlas.IDE.Editor.SmartPaste,
-  Atlas.IDE.Editor.Unwrap,
-  Atlas.IDE.Editor.ExpressionType,
+  Atlas.IDE.Editor.LineMove.Composition,
+  Atlas.IDE.Editor.Typing.Composition,
+  Atlas.IDE.Editor.MultiCursor.Composition,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
+  Atlas.IDE.Editor.LinkedEditing.Composition,
+  Atlas.IDE.Editor.LinkedEditing.Hosting.Editor,
+  Atlas.IDE.Editor.Unwrap.Composition,
+  Atlas.IDE.Editor.ExpressionType.Composition,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Commands.BlockFolds,
@@ -104,29 +98,14 @@ begin
   Result := TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits);
 end;
 
-/// <summary>Änderungsmarken (#507), Zeilen verschieben (#634), Blockkommentar (#703), Anweisung (#697), Kommentar
-/// (#696) fortsetzen, Einrückung beim Tippen (#1827), Muster (#671) fortsetzen.</summary>
-procedure InstallLineHelpers;
+/// <summary>Was das Feature der Tipphilfen aus dem Modul braucht.</summary>
+function TypingHost: TAtlasTypingHost;
 begin
-  // Änderungsmarken und Zeilenhistorie (#507) installiert das Modul Versionsverwaltung (#1905).
-  // Zeilen verschieben und duplizieren (#634): Meldung ohne Nachbarmethode.
-  TAtlasIdeLineMove.Install(Warnings());
-  // Blockkommentar umschalten (#703): Meldung beim Ablehnen.
-  TAtlasIdeBlockComment.Install(Warnings());
-  // Anweisung vervollständigen (#697): Rumpf und case-Zweige vom Server.
-  TAtlasIdeStatementCompletion.Install(TAtlasIdeHost.ActiveSession, Warnings());
-  // Kommentar beim Enter fortsetzen (#696): beobachtet Enter, ohne die Taste zu binden.
-  TAtlasIdeCommentContinuation.Install;
-  // Einrückung beim Tippen (#1827): nach dem Kommentar, übernimmt die Zeile nie; nie neben Vervollständigung,
-  // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
-  TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, TypingBusy);
-  // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
-  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible,
-    PatternPreview);
-  // Gelernte Vorschläge (#1890): nach dem Muster, nur wenn es nichts vorschlägt; nie neben Vervollständigung,
-  // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
-  TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider);
-  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus, PatternPreview);
+  Result.Warning := Warnings();
+  Result.Busy := TypingBusy;
+  Result.CompletionVisible := CompletionVisible;
+  Result.GhostStatus := GhostStatus;
+  Result.Preview := PatternPreview;
 end;
 
 /// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
@@ -153,16 +132,16 @@ end;
 procedure InstallEditing(const AScope: IAtlasModuleScope);
 begin
   TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
-  InstallLineHelpers;
-  TAtlasIdeMultiCursor.Install(MultiCursorBusy, MultiCursorStatus);
-  TAtlasIdeLinkedEditing.Install(LinkedEditingBusy, TAtlasIdeHost.RunningSession, LinkedEditingStatus);
-  TAtlasIdeWrapSelection.Install(TypingBusy);
-  // Einfügen mit uses-Ergänzung (#515, experimentell): Ergebnis nur in der Meldungsansicht.
-  TAtlasIdeSmartPaste.Install(TypingBusy, TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
-  // Umschließung entfernen (#657): Liste und Vorschau; Ergebnis in der Meldungsansicht.
-  TAtlasIdeUnwrap.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
-  // Typ des markierten Ausdrucks (#689): Tooltip und Hervorhebung; Fehler in der Meldungsansicht.
-  TAtlasIdeExpressionType.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
+  // Änderungsmarken und Zeilenhistorie (#507) installiert das Modul Versionsverwaltung (#1905).
+  // Zeilen verschieben und duplizieren (#634): Meldung ohne Nachbarmethode.
+  TAtlasLineMoveComposition.Install(Warnings());
+  // Tipphilfen: nie neben Vervollständigung, Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
+  TAtlasTypingComposition.Install(TypingHost);
+  TAtlasMultiCursorComposition.Install(MultiCursorBusy, MultiCursorStatus);
+  TAtlasLinkedEditingComposition.Install(LinkedEditingBusy, LinkedEditingStatus);
+  TAtlasMultiCursorComposition.InstallWrap(TypingBusy);
+  TAtlasUnwrapComposition.Install;
+  TAtlasExpressionTypeComposition.Install;
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
   TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
@@ -176,23 +155,16 @@ end;
 procedure UninstallEditing;
 begin
   RevokeEditorCommands;
-  TAtlasIdeLineMove.Uninstall;
-  TAtlasIdeBlockComment.Uninstall;
-  TAtlasIdeUnwrap.Uninstall;
-  TAtlasIdeExpressionType.Uninstall;
-  TAtlasIdeMethodPlacement.Uninstall;
   TAtlasIdeBlockFolds.Uninstall;
   TAtlasFoldsComposition.Uninstall;
-  TAtlasIdeSmartPaste.Uninstall;
-  TAtlasIdeWrapSelection.Uninstall;
-  TAtlasIdeLinkedEditing.Uninstall;
-  TAtlasIdeMultiCursor.Uninstall;
-  TAtlasIdeGhostSuggestions.Uninstall;
-  TAtlasIdeLearnedSuggestions.Uninstall;
-  TAtlasIdePatternContinuation.Uninstall;
-  TAtlasIdeSmartIndent.Uninstall;
-  TAtlasIdeCommentContinuation.Uninstall;
-  TAtlasIdeStatementCompletion.Uninstall;
+  TAtlasIdeMethodPlacement.Uninstall;
+  TAtlasExpressionTypeComposition.Uninstall;
+  TAtlasUnwrapComposition.Uninstall;
+  TAtlasMultiCursorComposition.UninstallWrap;
+  TAtlasLinkedEditingComposition.Uninstall;
+  TAtlasMultiCursorComposition.Uninstall;
+  TAtlasTypingComposition.Uninstall;
+  TAtlasLineMoveComposition.Uninstall;
 end;
 
 end.

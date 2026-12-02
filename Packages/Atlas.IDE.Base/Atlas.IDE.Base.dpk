@@ -659,6 +659,7 @@ contains
   Atlas.UI.Results.RenamePreview in 'Source\UI\Results\Atlas.UI.Results.RenamePreview.pas',
   Atlas.IDE.Foundation.ResultsWindow in 'Source\IDE\Foundation\Atlas.IDE.Foundation.ResultsWindow.pas',
   Atlas.IDE.Results.Commands in 'Source\IDE\Results\Atlas.IDE.Results.Commands.pas',
+  Atlas.Plugin.Editor.CommentLexer in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CommentLexer.pas',
   Atlas.Plugin.Editor.Conditionals in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Conditionals.pas',
   Atlas.Plugin.Editor.MethodToggle in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodToggle.pas',
   Atlas.IDE.Commands.MenuContext in 'Source\IDE\Commands\Atlas.IDE.Commands.MenuContext.pas',

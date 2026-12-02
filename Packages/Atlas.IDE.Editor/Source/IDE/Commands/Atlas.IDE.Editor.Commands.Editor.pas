@@ -98,15 +98,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Editor.EnterWatch,
-  Atlas.IDE.Editor.SmartIndent,
-  Atlas.IDE.Editor.PatternContinuation,
-  Atlas.IDE.Editor.GhostSuggestions,
-  Atlas.IDE.Editor.MultiCursor,
-  Atlas.IDE.Editor.LinkedEditing,
-  Atlas.IDE.Editor.SmartPaste,
-  Atlas.IDE.Editor.Unwrap,
-  Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.EditorMenu;
@@ -169,35 +160,35 @@ begin
   TAtlasGuard.Run(TAtlasFeature.ContinueLines,
     procedure
     begin
-      TAtlasIdePatternContinuation.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.PatternDismiss);
     end);
   // Gelernte Vorschläge (#1890) ebenso.
   TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
     procedure
     begin
-      TAtlasIdeGhostSuggestions.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.GhostDismiss);
     end);
   TAtlasGuard.Run(TAtlasFeature.MultiCursor,
     procedure
     begin
-      TAtlasIdeMultiCursor.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.MultiCursor.Dismiss);
     end);
   TAtlasGuard.Run(TAtlasFeature.LinkedEditing,
     procedure
     begin
-      TAtlasIdeLinkedEditing.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.LinkedEditing.Dismiss);
     end);
   // Einfügen mit uses-Ergänzung (#515): Das Fenster gilt nur in seiner Ansicht.
   TAtlasGuard.Run(TAtlasFeature.SmartPaste,
     procedure
     begin
-      TAtlasIdeSmartPaste.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.SmartPasteDismiss);
     end);
   // Umschließung entfernen (#657): Liste und Vorschau ebenso.
   TAtlasGuard.Run(TAtlasFeature.Unwrap,
     procedure
     begin
-      TAtlasIdeUnwrap.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Unwrap.Dismiss);
     end);
   // Module (#1455), z. B. „Gezielt hineinspringen“: Listen gehören zur bisherigen Ansicht.
   TAtlasGuard.Run(TAtlasFeature.EditorCommands,
@@ -214,7 +205,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.ExpressionType,
     procedure
     begin
-      TAtlasIdeExpressionType.Dismiss;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Dismiss);
     end);
   // Methodenreihenfolge (#660): Neue Rümpfe zählen gegen den Stand der neuen Ansicht.
   TAtlasGuard.Run(TAtlasFeature.MethodPlacement,
@@ -241,49 +232,49 @@ begin
   TAtlasGuard.Run(TAtlasFeature.ContinueLines,
     procedure
     begin
-      TAtlasIdePatternContinuation.EditorModified;
-      TAtlasEnterWatch.EditorModified(mView);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.PatternModified);
+      TAtlasEditorFeatureActions.RunView(TAtlasEditorFeatureActions.Typing.EnterModified, mView);
     end);
   // begin beim Tippen zurückrücken (#3322).
   TAtlasGuard.Run(TAtlasFeature.SmartIndent,
     procedure
     begin
-      TAtlasIdeSmartIndent.EditorModified(mView);
+      TAtlasEditorFeatureActions.RunView(TAtlasEditorFeatureActions.Typing.SmartIndentModified, mView);
     end);
   TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
     procedure
     begin
-      TAtlasIdeGhostSuggestions.EditorModified;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.GhostModified);
     end);
   // Mehrfachmarken (#589): fremde Änderungen an allen Marken nachziehen.
   TAtlasGuard.Run(TAtlasFeature.MultiCursor,
     procedure
     begin
-      TAtlasIdeMultiCursor.EditorModified(mView);
+      TAtlasEditorFeatureActions.RunView(TAtlasEditorFeatureActions.MultiCursor.Modified, mView);
     end);
   // Bezeichner live mitziehen (#658): Änderungen der IDE am Namen nachziehen, sonst die Antwort verwerfen.
   TAtlasGuard.Run(TAtlasFeature.LinkedEditing,
     procedure
     begin
-      TAtlasIdeLinkedEditing.EditorModified(mView);
+      TAtlasEditorFeatureActions.RunView(TAtlasEditorFeatureActions.LinkedEditing.Modified, mView);
     end);
   // Einfügen mit uses-Ergänzung (#515): nach einem Einfügen sehen, ein offenes Fenster schließen.
   TAtlasGuard.Run(TAtlasFeature.SmartPaste,
     procedure
     begin
-      TAtlasIdeSmartPaste.EditorModified;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.SmartPasteModified);
     end);
   // Umschließung entfernen (#657): Jede Änderung schließt die Liste ohne Änderung.
   TAtlasGuard.Run(TAtlasFeature.Unwrap,
     procedure
     begin
-      TAtlasIdeUnwrap.EditorModified;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Unwrap.Modified);
     end);
   // Typ des Ausdrucks (#689): Jede Änderung schließt den Tooltip.
   TAtlasGuard.Run(TAtlasFeature.ExpressionType,
     procedure
     begin
-      TAtlasIdeExpressionType.EditorModified;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Modified);
     end);
   // Methodenreihenfolge (#660): nach der Ruhezeit auf neue Rümpfe sehen.
   TAtlasGuard.Run(TAtlasFeature.MethodPlacement,
