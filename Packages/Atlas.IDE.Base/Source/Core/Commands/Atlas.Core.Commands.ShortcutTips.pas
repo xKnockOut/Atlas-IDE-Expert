@@ -18,7 +18,7 @@
 // - der letzte Tipp mindestens 30 s her ist (MinGapSeconds).
 // Kürzel mit zwei Schritten („Strg+K, Strg+D“) zeigt der Tipp mit beiden
 // Schritten; Steps zerlegt den Text der IDE in Schritte und Tasten.
-// Die Zählung je Befehl liegt in Atlas.Core.Commands.Usage.
+// Die Zählung je Befehl liegt in Atlas.Plugin.Commands.Usage.
 
 interface
 
@@ -26,7 +26,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Core.Commands.KeyConflicts,
-  Atlas.Core.Commands.Usage;
+  Atlas.Plugin.Commands.Usage;
 
 type
   {$SCOPEDENUMS ON}

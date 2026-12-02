@@ -68,7 +68,7 @@ uses
   Vcl.Dialogs,
   Vcl.Forms,
   Atlas.Plugin.Settings.ProfileData,
-  Atlas.Core.Projects.Setup,
+  Atlas.Plugin.Projects.Setup,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.Transfer,
