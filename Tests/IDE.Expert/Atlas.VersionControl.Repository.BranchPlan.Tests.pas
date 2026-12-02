@@ -990,6 +990,20 @@ begin
   // Ort mit „..“: keine Schritte.
   mRequest.Location := 'Kasse/../trunk';
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchPlan.Steps(mRequest))));
+  // #3410: Gesamt-Checkout (Wurzel des Repositorys, kein Pfad): fester Ort legt an, schaltet aber nicht um.
+  mFacts.Current := '';
+  mOptions.After := TAtlasVcsSvnAfter.Switch;
+  mOptions.Location := '^/branches/{name}';
+  Assert.IsTrue(TAtlasVcsBranchPlan.ApplySvn(mRequest, mFacts, mOptions));
+  Assert.AreEqual<TAtlasVcsSvnAfter>(TAtlasVcsSvnAfter.None, mRequest.After);
+  mSteps := TAtlasVcsBranchPlan.Steps(mRequest);
+  Assert.AreEqual(1, Integer(Length(mSteps)));
+  Assert.AreEqual('copy', mSteps[0].Arguments[0]);
+  // Mit Pfad ohne Layout (^/Kasse/Quellen) bleibt switch, der Ort ist dann ausdrücklich angegeben.
+  mFacts.Current := 'Kasse/Quellen';
+  Assert.IsTrue(TAtlasVcsBranchPlan.ApplySvn(mRequest, mFacts, mOptions));
+  Assert.AreEqual<TAtlasVcsSvnAfter>(TAtlasVcsSvnAfter.Switch, mRequest.After);
+  mOptions := TAtlasVcsSvnBranchOptions.Default;
   // Git: ApplySvn ändert nichts.
   mRequest := TAtlasVcsBranchRequest.Make(TAtlasVcsKind.Git, 'feature/1-x',
     Base(TAtlasVcsBranchBaseKind.LocalMain, 'main', ''), '');

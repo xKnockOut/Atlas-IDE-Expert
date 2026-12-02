@@ -68,7 +68,7 @@ type
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerLoginNeeded,
     SettingsVcsServerUnreachable, SettingsVcsServerNoServer, SettingsVcsServerToolMissing,
-    SettingsVcsServerLoginOpen);
+    SettingsVcsServerLoginOpen, SettingsVcsServerNoWorkingCopy);
 
   TAtlasVcsStrings = class
   public
@@ -318,7 +318,8 @@ const
      'nicht erreichbar',
      'kein Server',
      'Programm fehlt',
-     'Konsole offen – nach dem Schließen prüft Atlas erneut.'),
+     'Konsole offen – nach dem Schließen prüft Atlas erneut.',
+     'keine Arbeitskopie im Ordner'),
     ('Atlas: %s not found (not installed?); Atlas continues without %s information (vcs.provider).',
      'Version in the repository',
      'Revert',
@@ -552,7 +553,8 @@ const
      'not reachable',
      'no server',
      'program missing',
-     'Console open – Atlas checks again after it is closed.'));
+     'Console open – Atlas checks again after it is closed.',
+     'no working copy in the folder'));
 
 { TAtlasVcsStrings }
 

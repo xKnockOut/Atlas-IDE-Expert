@@ -1092,7 +1092,15 @@ begin
     TAtlasVcsServerState.Unreachable:
       Result := TAtlasVcsStrings.Text(TAtlasVcsTextId.SettingsVcsServerUnreachable);
     TAtlasVcsServerState.NoServer:
-      Result := TAtlasVcsStrings.Text(TAtlasVcsTextId.SettingsVcsServerNoServer);
+      // Ordner ohne Arbeitskopie (#3410), etwa der übergeordnete Ordner von Trunk und Branch-Ordnern.
+      if ACheck.Kind = TAtlasVcsKind.None then
+      begin
+        Result := TAtlasVcsStrings.Text(TAtlasVcsTextId.SettingsVcsServerNoWorkingCopy);
+      end
+      else
+      begin
+        Result := TAtlasVcsStrings.Text(TAtlasVcsTextId.SettingsVcsServerNoServer);
+      end;
     TAtlasVcsServerState.ToolMissing:
       Result := TAtlasVcsStrings.Text(TAtlasVcsTextId.SettingsVcsServerToolMissing);
     TAtlasVcsServerState.Failed:
