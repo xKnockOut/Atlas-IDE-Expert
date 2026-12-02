@@ -53,11 +53,14 @@ type
     procedure WatchLogicFollowsRoot;
     [Test]
     procedure UseSetsReturnValuesLogic;
+    [Test]
+    procedure UseSetsParallelWatchLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
@@ -91,7 +94,9 @@ uses
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.EventBreak,
   Atlas.IDE.Debugger.Debug.Composition,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 procedure TAtlasDebugCompositionTests.TearDown;
 begin
@@ -400,6 +405,18 @@ begin
   mFlow := TAtlasDebugReturnValuesSlot.Get.NewFlow();
   Assert.IsFalse(mFlow.Active);
   Assert.AreEqual(Ord(TAtlasReturnAction.Pass), Ord(mFlow.Stopped(TAtlasReturnStop.Create('A.pas', 1, 0))));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsParallelWatchLogic;
+var
+  mRows: TAtlasParallelRows;
+begin
+  UseDebugLogic;
+  Assert.AreEqual(TAtlasParallelTable.Automatic(3), TAtlasDebugParallelWatchSlot.Get.Automatic(3));
+  mRows := TAtlasDebugParallelWatchSlot.Get.Rows(nil, 2, Default(TAtlasDebugThreadSet));
+  Assert.AreEqual(Integer(0), Integer(Length(mRows)));
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasDebugParallelWatchSlot.Get.View(mRows, True,
+    TAtlasParallelFilter.None, TAtlasParallelOrder.None))));
 end;
 
 initialization

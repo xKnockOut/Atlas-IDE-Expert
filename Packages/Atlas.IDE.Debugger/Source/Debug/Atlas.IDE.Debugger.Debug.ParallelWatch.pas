@@ -9,74 +9,18 @@
 //   - Filter je Spalte: Zeilen, deren Text in der Spalte den Filtertext enthält (ohne Groß-/Kleinschreibung).
 //   - Markierte Threads (#852) stehen oben; darunter nach der gewählten Spalte, Zahlen nach Wert, sonst nach Text;
 //     bei Gleichstand bleibt die Reihenfolge der IDE.
-//   - Ab cAutoLimit Threads wertet Atlas erst auf Knopfdruck aus.
+//   - Ab TAtlasParallelWatch.cAutoLimit Threads wertet Atlas erst auf Knopfdruck aus.
+//   - Zellen, Zeilen, Filter, Reihenfolge und Spalten stehen in Atlas.IDE.Debugger.Debug.Contract.ParallelWatch.
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasParallelCellState = (Pending, Value, Invalid);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasParallelCell = record
-    State: TAtlasParallelCellState;
-    /// <summary>Wert; bei Invalid die Meldung des Debuggers (für den Hinweis), angezeigt wird „–“.</summary>
-    Text: string;
-    class function Create(AOk: Boolean; const AText: string): TAtlasParallelCell; static;
-    /// <summary>Text in der Tabelle: Wert, „–“ oder '' solange offen.</summary>
-    function Shown: string;
-  end;
-
-  TAtlasParallelRow = record
-    /// <summary>Index in der Stapelliste der IDE.</summary>
-    Thread: Integer;
-    ThreadId: Cardinal;
-    Name: string;
-    /// <summary>Rahmen, in dem ausgewertet wird: oberster eigener, sonst oberster mit Quelltext ('' ohne).</summary>
-    FileName: string;
-    /// <summary>1-basiert; 0 ohne.</summary>
-    Line: Integer;
-    /// <summary>„Routine (Datei.pas:42)“; ohne Quelltext die Routine des obersten Rahmens.</summary>
-    Place: string;
-    HasOwn: Boolean;
-    Flagged: Boolean;
-    Cells: TArray<TAtlasParallelCell>;
-    /// <summary>Text der Spalte AColumn (siehe Kopf).</summary>
-    function ColumnText(AColumn: Integer): string;
-  end;
-
-  TAtlasParallelRows = TArray<TAtlasParallelRow>;
-
-  TAtlasParallelFilter = record
-    /// <summary>Spalte (siehe Kopf); -1 ohne Filter.</summary>
-    Column: Integer;
-    Text: string;
-    class function None: TAtlasParallelFilter; static;
-    function Active: Boolean;
-    function Matches(const ARow: TAtlasParallelRow): Boolean;
-  end;
-
-  TAtlasParallelOrder = record
-    /// <summary>Spalte (siehe Kopf); -1: Reihenfolge der IDE.</summary>
-    Column: Integer;
-    Descending: Boolean;
-    class function None: TAtlasParallelOrder; static;
-    /// <summary>Klick auf AColumn: dieselbe Spalte kehrt die Richtung um, eine andere sortiert aufsteigend.</summary>
-    function Toggled(AColumn: Integer): TAtlasParallelOrder;
-  end;
-
-  TAtlasParallelWatch = record
-  public const
-    cThreadColumn = 0;
-    cPlaceColumn = 1;
-    cFirstValue = 2;
-    /// <summary>Ab so vielen Threads erst auf Knopfdruck auswerten.</summary>
-    cAutoLimit = 32;
-    cInvalidText = '–';
+  /// <summary>Tabelle von „Parallel auswerten“ (siehe Kopf).</summary>
+  TAtlasParallelTable = record
   public
     /// <summary>Zeilen aus AStacks mit AColumns offenen Zellen; AFlagged: markierte Threads (#852).</summary>
     class function Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
@@ -98,91 +42,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.Threads;
 
-{ TAtlasParallelCell }
-
-class function TAtlasParallelCell.Create(AOk: Boolean; const AText: string): TAtlasParallelCell;
-begin
-  Result := Default(TAtlasParallelCell);
-  Result.Text := AText;
-  Result.State := TAtlasParallelCellState.Invalid;
-  if AOk then
-  begin
-    Result.State := TAtlasParallelCellState.Value;
-  end;
-end;
-
-function TAtlasParallelCell.Shown: string;
-begin
-  case State of
-    TAtlasParallelCellState.Value:
-      Result := Text;
-    TAtlasParallelCellState.Invalid:
-      Result := TAtlasParallelWatch.cInvalidText;
-  else
-    Result := '';
-  end;
-end;
-
-{ TAtlasParallelRow }
-
-function TAtlasParallelRow.ColumnText(AColumn: Integer): string;
-begin
-  Result := '';
-  if AColumn = TAtlasParallelWatch.cThreadColumn then
-  begin
-    Result := Name;
-    if Result = '' then
-    begin
-      Result := IntToStr(ThreadId);
-    end;
-  end
-  else if AColumn = TAtlasParallelWatch.cPlaceColumn then
-  begin
-    Result := Place;
-  end
-  else if (AColumn >= TAtlasParallelWatch.cFirstValue) and
-    (AColumn - TAtlasParallelWatch.cFirstValue <= High(Cells)) then
-  begin
-    Result := Cells[AColumn - TAtlasParallelWatch.cFirstValue].Shown;
-  end;
-end;
-
-{ TAtlasParallelFilter }
-
-class function TAtlasParallelFilter.None: TAtlasParallelFilter;
-begin
-  Result := Default(TAtlasParallelFilter);
-  Result.Column := -1;
-end;
-
-function TAtlasParallelFilter.Active: Boolean;
-begin
-  Result := (Column >= 0) and (Trim(Text) <> '');
-end;
-
-function TAtlasParallelFilter.Matches(const ARow: TAtlasParallelRow): Boolean;
-begin
-  Result := not Active or (Pos(LowerCase(Trim(Text)), LowerCase(ARow.ColumnText(Column))) > 0);
-end;
-
-{ TAtlasParallelOrder }
-
-class function TAtlasParallelOrder.None: TAtlasParallelOrder;
-begin
-  Result := Default(TAtlasParallelOrder);
-  Result.Column := -1;
-end;
-
-function TAtlasParallelOrder.Toggled(AColumn: Integer): TAtlasParallelOrder;
-begin
-  Result := Default(TAtlasParallelOrder);
-  Result.Column := AColumn;
-  Result.Descending := (AColumn = Column) and not Descending;
-end;
-
-{ TAtlasParallelWatch }
+{ TAtlasParallelTable }
 
 /// <summary>„Routine (Datei.pas:42)“ des Rahmens AFrame.</summary>
 function PlaceOf(const AFrame: TAtlasDebugFrame): string;
@@ -196,7 +59,7 @@ begin
   end;
 end;
 
-class function TAtlasParallelWatch.Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
+class function TAtlasParallelTable.Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
   const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows;
 var
   mIndex, mFrame: Integer;
@@ -241,7 +104,7 @@ begin
   mCompare := 0;
   if AOrder.Column >= 0 then
   begin
-    mCompare := TAtlasParallelWatch.CompareText(ARows[A].ColumnText(AOrder.Column),
+    mCompare := TAtlasParallelTable.CompareText(ARows[A].ColumnText(AOrder.Column),
       ARows[B].ColumnText(AOrder.Column));
     if AOrder.Descending then
     begin
@@ -255,7 +118,7 @@ begin
   Result := mCompare < 0;
 end;
 
-class function TAtlasParallelWatch.View(const ARows: TAtlasParallelRows; AShowAll: Boolean;
+class function TAtlasParallelTable.View(const ARows: TAtlasParallelRows; AShowAll: Boolean;
   const AFilter: TAtlasParallelFilter; const AOrder: TAtlasParallelOrder): TArray<Integer>;
 var
   mIndex, mAt, mCount: Integer;
@@ -281,12 +144,12 @@ begin
   SetLength(Result, mCount);
 end;
 
-class function TAtlasParallelWatch.Automatic(AThreadCount: Integer): Boolean;
+class function TAtlasParallelTable.Automatic(AThreadCount: Integer): Boolean;
 begin
-  Result := AThreadCount < cAutoLimit;
+  Result := AThreadCount < TAtlasParallelWatch.cAutoLimit;
 end;
 
-class function TAtlasParallelWatch.CompareText(const A, B: string): Integer;
+class function TAtlasParallelTable.CompareText(const A, B: string): Integer;
 var
   mA, mB: Double;
   mNumberA, mNumberB: Boolean;
@@ -315,7 +178,7 @@ begin
   end;
 end;
 
-class procedure TAtlasParallelWatch.DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
+class procedure TAtlasParallelTable.DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
 var
   mIndex: Integer;
 begin

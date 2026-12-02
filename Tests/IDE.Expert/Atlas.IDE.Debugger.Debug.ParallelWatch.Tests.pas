@@ -50,7 +50,8 @@ uses
   Atlas.IDE.Debugger.Debug.Threads,
   Atlas.IDE.Debugger.Debug.Threads.Tests,
   Atlas.IDE.Debugger.Debug.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 function Worker(AThreadId: Cardinal; const AName: string): TAtlasDebugThreadStack;
 begin
@@ -78,7 +79,7 @@ begin
     mStacks := mStacks + [Worker(100 + Cardinal(mIndex), 'Arbeiter ' + IntToStr(mIndex))];
   end;
   mStacks := mStacks + [Idle(999)];
-  Result := TAtlasParallelWatch.Rows(mStacks, 1, Default(TAtlasDebugThreadSet));
+  Result := TAtlasParallelTable.Rows(mStacks, 1, Default(TAtlasDebugThreadSet));
   for mIndex := 0 to High(AValues) do
   begin
     Result[mIndex].Cells[0] := TAtlasParallelCell.Create(True, AValues[mIndex]);
@@ -150,7 +151,7 @@ procedure TAtlasParallelWatchTests.PendingCellIsEmpty;
 var
   mRows: TAtlasParallelRows;
 begin
-  mRows := TAtlasParallelWatch.Rows([Worker(1, '')], 2, Default(TAtlasDebugThreadSet));
+  mRows := TAtlasParallelTable.Rows([Worker(1, '')], 2, Default(TAtlasDebugThreadSet));
   Assert.AreEqual('', mRows[0].ColumnText(TAtlasParallelWatch.cFirstValue + 1));
   Assert.AreEqual('', mRows[0].ColumnText(TAtlasParallelWatch.cFirstValue + 5));
 end;
@@ -160,9 +161,9 @@ var
   mRows: TAtlasParallelRows;
 begin
   mRows := Table(['1', '2']);
-  Assert.AreEqual('100 101', Ids(mRows, TAtlasParallelWatch.View(mRows, False, TAtlasParallelFilter.None,
+  Assert.AreEqual('100 101', Ids(mRows, TAtlasParallelTable.View(mRows, False, TAtlasParallelFilter.None,
     TAtlasParallelOrder.None)));
-  Assert.AreEqual('100 101 999', Ids(mRows, TAtlasParallelWatch.View(mRows, True, TAtlasParallelFilter.None,
+  Assert.AreEqual('100 101 999', Ids(mRows, TAtlasParallelTable.View(mRows, True, TAtlasParallelFilter.None,
     TAtlasParallelOrder.None)));
 end;
 
@@ -171,10 +172,10 @@ var
   mRows: TAtlasParallelRows;
 begin
   mRows := Table(['True', 'False', 'True', 'False']);
-  Assert.AreEqual('100 102', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('100 102', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     Filter(TAtlasParallelWatch.cFirstValue, 'True'), TAtlasParallelOrder.None)));
   // Leerer Filter: alles.
-  Assert.AreEqual('100 101 102 103', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('100 101 102 103', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     Filter(TAtlasParallelWatch.cFirstValue, '  '), TAtlasParallelOrder.None)));
 end;
 
@@ -183,7 +184,7 @@ var
   mRows: TAtlasParallelRows;
 begin
   mRows := Table(['1', '2']);
-  Assert.AreEqual('101', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('101', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     Filter(TAtlasParallelWatch.cThreadColumn, 'ARBEITER 1'), TAtlasParallelOrder.None)));
 end;
 
@@ -193,7 +194,7 @@ var
 begin
   // Als Text stünde 10 vor 9; Text nach den Zahlen.
   mRows := Table(['10', 'abc', '9', '-1']);
-  Assert.AreEqual('103 102 100 101', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('103 102 100 101', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     TAtlasParallelFilter.None, Order(TAtlasParallelWatch.cFirstValue, False))));
 end;
 
@@ -203,7 +204,7 @@ var
 begin
   mRows := Table(['1', '2', '1', '2']);
   // Gleichstand: Reihenfolge der IDE, auch absteigend.
-  Assert.AreEqual('101 103 100 102', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('101 103 100 102', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     TAtlasParallelFilter.None, Order(TAtlasParallelWatch.cFirstValue, True))));
 end;
 
@@ -214,14 +215,14 @@ var
 begin
   mFlagged := Default(TAtlasDebugThreadSet);
   mFlagged.Add(103);
-  mRows := TAtlasParallelWatch.Rows([Worker(100, ''), Worker(101, ''), Worker(102, ''), Worker(103, '')], 1,
+  mRows := TAtlasParallelTable.Rows([Worker(100, ''), Worker(101, ''), Worker(102, ''), Worker(103, '')], 1,
     mFlagged);
   mRows[0].Cells[0] := TAtlasParallelCell.Create(True, '1');
   mRows[1].Cells[0] := TAtlasParallelCell.Create(True, '2');
   mRows[2].Cells[0] := TAtlasParallelCell.Create(True, '3');
   mRows[3].Cells[0] := TAtlasParallelCell.Create(True, '4');
   Assert.IsTrue(mRows[3].Flagged);
-  Assert.AreEqual('103 100 101 102', Ids(mRows, TAtlasParallelWatch.View(mRows, False,
+  Assert.AreEqual('103 100 101 102', Ids(mRows, TAtlasParallelTable.View(mRows, False,
     TAtlasParallelFilter.None, Order(TAtlasParallelWatch.cFirstValue, False))));
 end;
 
@@ -241,23 +242,23 @@ end;
 
 procedure TAtlasParallelWatchTests.AutomaticBelowLimit;
 begin
-  Assert.IsTrue(TAtlasParallelWatch.Automatic(TAtlasParallelWatch.cAutoLimit - 1));
-  Assert.IsFalse(TAtlasParallelWatch.Automatic(TAtlasParallelWatch.cAutoLimit));
+  Assert.IsTrue(TAtlasParallelTable.Automatic(TAtlasParallelWatch.cAutoLimit - 1));
+  Assert.IsFalse(TAtlasParallelTable.Automatic(TAtlasParallelWatch.cAutoLimit));
 end;
 
 procedure TAtlasParallelWatchTests.DeleteColumnRemovesCells;
 var
   mRows: TAtlasParallelRows;
 begin
-  mRows := TAtlasParallelWatch.Rows([Worker(1, '')], 3, Default(TAtlasDebugThreadSet));
+  mRows := TAtlasParallelTable.Rows([Worker(1, '')], 3, Default(TAtlasDebugThreadSet));
   mRows[0].Cells[0] := TAtlasParallelCell.Create(True, 'a');
   mRows[0].Cells[1] := TAtlasParallelCell.Create(True, 'b');
   mRows[0].Cells[2] := TAtlasParallelCell.Create(True, 'c');
-  TAtlasParallelWatch.DeleteColumn(mRows, 1);
+  TAtlasParallelTable.DeleteColumn(mRows, 1);
   Assert.AreEqual(2, Integer(Length(mRows[0].Cells)));
   Assert.AreEqual('c', mRows[0].Cells[1].Text);
   // Außerhalb: nichts.
-  TAtlasParallelWatch.DeleteColumn(mRows, 5);
+  TAtlasParallelTable.DeleteColumn(mRows, 5);
   Assert.AreEqual(2, Integer(Length(mRows[0].Cells)));
 end;
 
@@ -265,7 +266,7 @@ procedure TAtlasParallelWatchTests.ThreadColumnFallsBackToId;
 var
   mRows: TAtlasParallelRows;
 begin
-  mRows := TAtlasParallelWatch.Rows([Worker(4711, ''), Worker(1, 'Haupt')], 0, Default(TAtlasDebugThreadSet));
+  mRows := TAtlasParallelTable.Rows([Worker(4711, ''), Worker(1, 'Haupt')], 0, Default(TAtlasDebugThreadSet));
   Assert.AreEqual('4711', mRows[0].ColumnText(TAtlasParallelWatch.cThreadColumn));
   Assert.AreEqual('Haupt', mRows[1].ColumnText(TAtlasParallelWatch.cThreadColumn));
 end;

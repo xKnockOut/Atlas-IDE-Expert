@@ -2,7 +2,7 @@
 
 // Plätze der Logik für Werte und Auswertung (#3093): Auswerten, Variablen, Dialoge, Visualisierer, Werte ändern,
 // Inline-Werte, angeheftete Werte, Werteverlauf, Objektmarken und -zählung, DataSet-Tabelle, Hover-Baum und
-// Rückgabewerte. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diese Namen zugreifen.
+// Rückgabewerte, Parallel auswerten. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diese Namen zugreifen.
 
 interface
 
@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
-  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 type
   /// <summary>Logik der Fenster „Auswerten“ und „Variablen“.</summary>
@@ -49,6 +50,8 @@ type
   TAtlasDebugHoverTreeSlot = TAtlasDebugLogic<TAtlasDebugHoverTreeLogic>;
   /// <summary>Logik der Rückgabewerte (#844).</summary>
   TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<TAtlasDebugReturnValuesLogic>;
+  /// <summary>Logik von „Parallel auswerten“ (#866).</summary>
+  TAtlasDebugParallelWatchSlot = TAtlasDebugLogic<TAtlasDebugParallelWatchLogic>;
 
 implementation
 

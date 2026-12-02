@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.ObjectCount,
   Atlas.IDE.Debugger.Debug.Composition.DataSetTable,
   Atlas.IDE.Debugger.Debug.Composition.HoverTree,
-  Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Composition.ReturnValues,
+  Atlas.IDE.Debugger.Debug.Composition.ParallelWatch;
 
 procedure UseValuesLogic;
 begin
@@ -42,10 +43,12 @@ begin
   UseDataSetTableLogic;
   UseHoverTreeLogic;
   UseReturnValuesLogic;
+  UseParallelWatchLogic;
 end;
 
 procedure ReleaseValuesLogic;
 begin
+  ReleaseParallelWatchLogic;
   ReleaseReturnValuesLogic;
   ReleaseHoverTreeLogic;
   ReleaseDataSetTableLogic;

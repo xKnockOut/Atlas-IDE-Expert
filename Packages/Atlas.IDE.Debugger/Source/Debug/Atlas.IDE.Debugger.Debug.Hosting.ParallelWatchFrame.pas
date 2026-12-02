@@ -19,7 +19,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 type
   /// <summary>Ausdruck AIndex (ab 0) mit neuem Text AExpression; bei OnRemove ist AExpression leer.</summary>
@@ -98,7 +98,8 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 {$R *.dfm}
 
@@ -216,8 +217,8 @@ begin
   Fill;
 end;
 
-/// <summary>Titel der Spalte AColumn (siehe Atlas.IDE.Debugger.Debug.ParallelWatch); Ausdrücke aus AExpressions.
-/// </summary>
+/// <summary>Titel der Spalte AColumn (siehe Atlas.IDE.Debugger.Debug.Contract.ParallelWatch); Ausdrücke aus
+/// AExpressions.</summary>
 function ColumnTitle(const AExpressions: TArray<string>; AColumn: Integer): string;
 begin
   case AColumn of
@@ -281,7 +282,7 @@ begin
   mSelected := SelectedRow;
   FList.HandleNeeded;
   BuildColumns;
-  FView := TAtlasParallelWatch.View(FRows, FShowAll.Checked, FFilter, FOrder);
+  FView := TAtlasDebugParallelWatchSlot.Get.View(FRows, FShowAll.Checked, FFilter, FOrder);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;

@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
@@ -313,10 +313,10 @@ end;
 
 procedure TAtlasIdeDebugParallelWatch.StartValues;
 begin
-  FRows := TAtlasParallelWatch.Rows(FStacks, Length(Expressions), Flagged);
+  FRows := TAtlasDebugParallelWatchSlot.Get.Rows(FStacks, Length(Expressions), Flagged);
   FNext := 0;
   FStep := TStep.Idle;
-  if (Expressions <> nil) and (TAtlasParallelWatch.Automatic(Length(FStacks)) or FAsked) then
+  if (Expressions <> nil) and (TAtlasDebugParallelWatchSlot.Get.Automatic(Length(FStacks)) or FAsked) then
   begin
     FStep := TStep.Evaluate;
     Show(TAtlasParallelWatchStrings.Fmt(TAtlasParallelWatchTextId.ParallelWatchEvaluating,
@@ -462,7 +462,7 @@ begin
   Save;
   // Die übrigen Werte bleiben; eine laufende Auswertung beginnt neu.
   FTimer.Enabled := False;
-  TAtlasParallelWatch.DeleteColumn(FRows, AIndex);
+  TAtlasDebugParallelWatchSlot.Get.DeleteColumn(FRows, AIndex);
   if FStep = TStep.Evaluate then
   begin
     StartValues;
