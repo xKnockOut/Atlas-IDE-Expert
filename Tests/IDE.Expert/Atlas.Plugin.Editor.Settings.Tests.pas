@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.EditorSettings.Reader.Tests;
+﻿unit Atlas.Plugin.Editor.Settings.Tests;
 
 // Fassade der Plugin-Einstellungen für die Editor-Funktionen: liest über TAtlasSettings; ohne Quelle gelten die
 // Vorgaben, die Schalter gelten nur mit eingeschaltetem Plugin.
@@ -11,7 +11,6 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Editor')]
   TAtlasEditorSettingsReaderTests = class
   private
     FPrevious: TAtlasSettingsSource;
@@ -30,7 +29,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 { TAtlasEditorSettingsReaderTests }
 

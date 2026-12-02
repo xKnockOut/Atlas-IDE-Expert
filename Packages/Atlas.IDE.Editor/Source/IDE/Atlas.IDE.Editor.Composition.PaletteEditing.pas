@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
   Atlas.Core.Editor.NewLine,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.LineMove,

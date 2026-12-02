@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 const
   cKeys: array[TAtlasExpressionKey] of TAtlasNavigationKey = (TAtlasNavigationKey.Up, TAtlasNavigationKey.Down,

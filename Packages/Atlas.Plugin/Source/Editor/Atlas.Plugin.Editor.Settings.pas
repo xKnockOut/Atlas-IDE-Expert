@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.EditorSettings.Reader;
+﻿unit Atlas.Plugin.Editor.Settings;
 
 // Einstellungen des Plugins für die Editor-Funktionen (#2929): liest über TAtlasSettings
 // (Atlas.Plugin.Settings.Access), dessen Quelle Base setzt (#3093). Ohne Quelle gelten die Vorgaben, Update tut

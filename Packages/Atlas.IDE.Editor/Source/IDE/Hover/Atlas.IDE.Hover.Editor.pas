@@ -178,7 +178,7 @@ uses
   Atlas.Core.Hover.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Outline.StickyScroll;
 
