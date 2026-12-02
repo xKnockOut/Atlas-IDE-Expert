@@ -101,24 +101,21 @@ type
   public
     constructor Create(const AChains: TAtlasAvChains; const AMessage: TAtlasAvMessage; APointerSize: Integer;
       AAllowCalls: Boolean);
-    /// <summary>Nächste Frage an den Debugger; False, wenn die Analyse fertig ist.</summary>
+    /// <inheritdoc/>
     function Next(out ARequest: TAtlasAvRequest): Boolean;
-    /// <summary>Antwort auf die letzte Frage; AOk = False bei Fehler der Auswertung.</summary>
+    /// <inheritdoc/>
     procedure Answer(AOk: Boolean; const AText: string);
-    /// <summary>Abbrechen (weitergelaufen): Offenes bleibt „nicht ausgewertet“, das Ergebnis steht fest.</summary>
+    /// <inheritdoc/>
     procedure Abort;
     function Done: Boolean;
     function Verdict: TAtlasAvVerdict;
-    /// <summary>Glied zur Prüfung ACheck (Index in Checks).</summary>
+    /// <inheritdoc/>
     function LinkOf(ACheck: Integer): TAtlasAvLink;
     function GetChecks: TArray<TAtlasAvCheck>;
     function GetChains: TAtlasAvChains;
     function GetAllowCalls: Boolean;
     function GetAccessMessage: TAtlasAvMessage;
     property Checks: TArray<TAtlasAvCheck> read FChecks;
-    property Chains: TAtlasAvChains read FChains;
-    property AllowCalls: Boolean read FAllowCalls;
-    property AccessMessage: TAtlasAvMessage read FMessage;
   end;
 
   /// <summary>Werte des Debuggers lesen und deuten (für TAtlasAvAnalysis und die Anzeige).</summary>

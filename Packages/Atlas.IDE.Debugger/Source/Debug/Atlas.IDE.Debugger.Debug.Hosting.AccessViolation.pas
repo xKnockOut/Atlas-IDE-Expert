@@ -28,7 +28,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Types,
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Winapi.Windows,
