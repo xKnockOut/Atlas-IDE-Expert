@@ -30,7 +30,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Text.Profile,
-  Atlas.IDE.Debugger.Debug.Profiler,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame;
 
 type
@@ -103,7 +103,7 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.ProfilerFlow,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Foundation.Host,
@@ -112,7 +112,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.LaunchProbe,
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
   Atlas.Plugin.Calls.Optional;
@@ -150,7 +150,7 @@ begin
     Exit;
   end;
   mPid := ATarget.ProcessId;
-  FRun.Busy := Request(TAtlasProfilerProtocol.cStartCommand, TAtlasProfilerProtocol.StartArguments(ATarget),
+  FRun.Busy := Request(cAtlasProfilerStartCommand, TAtlasDebugProfilerSlot.Get.StartArguments(ATarget),
     procedure(AJson: string)
     begin
       StartAnswered(AJson, mPid);
@@ -166,7 +166,7 @@ var
   mAnswer: TAtlasProfilerStartAnswer;
 begin
   FRun.Busy := False;
-  if not TAtlasProfilerProtocol.ReadStart(AJson, mAnswer) then
+  if not TAtlasDebugProfilerSlot.Get.ReadStart(AJson, mAnswer) then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileServerFailed));
     Exit;
@@ -183,7 +183,7 @@ end;
 
 class procedure TAtlasIdeDebugProfiler.Stop;
 begin
-  FRun.Busy := Request(TAtlasProfilerProtocol.cStopCommand, TAtlasProfilerProtocol.cEmptyArguments,
+  FRun.Busy := Request(cAtlasProfilerStopCommand, cAtlasProfilerEmptyArguments,
     procedure(AJson: string)
     begin
       Stopped(AJson);
@@ -199,7 +199,7 @@ var
   mAnswer: TAtlasProfilerStopAnswer;
 begin
   FRun.Busy := False;
-  if not TAtlasProfilerProtocol.ReadStop(AJson, mAnswer) then
+  if not TAtlasDebugProfilerSlot.Get.ReadStop(AJson, mAnswer) then
   begin
     // Das Programm kann gerade geendet haben; dann kennt der Status die Datei.
     PollStatus;
@@ -207,7 +207,7 @@ begin
   end;
   Say(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileStopped, [mAnswer.FileName, mAnswer.Samples]));
   SetRunning(False);
-  Finished(TAtlasProfilerFlow.ResultFile(mAnswer.Path, mAnswer.FileName));
+  Finished(TAtlasDebugProfilerSlot.Get.ResultFile(mAnswer.Path, mAnswer.FileName));
 end;
 
 class procedure TAtlasIdeDebugProfiler.PollStatus;
@@ -216,7 +216,7 @@ begin
   begin
     Exit;
   end;
-  FRun.Busy := Request(TAtlasProfilerProtocol.cStatusCommand, TAtlasProfilerProtocol.cEmptyArguments,
+  FRun.Busy := Request(cAtlasProfilerStatusCommand, cAtlasProfilerEmptyArguments,
     procedure(AJson: string)
     begin
       StatusArrived(AJson);
@@ -229,7 +229,7 @@ var
   mFrame: TAtlasDebugProfileFrame;
 begin
   FRun.Busy := False;
-  if not TAtlasProfilerProtocol.ReadStatus(AJson, mAnswer) then
+  if not TAtlasDebugProfilerSlot.Get.ReadStatus(AJson, mAnswer) then
   begin
     Exit;
   end;
@@ -337,7 +337,7 @@ end;
 
 class function TAtlasIdeDebugProfiler.Load(const APath: string; var ALoaded: TLoaded): Boolean;
 begin
-  Result := TAtlasProfilerFlow.IsLoaded(ALoaded.Path, APath);
+  Result := TAtlasDebugProfilerSlot.Get.IsLoaded(ALoaded.Path, APath);
   if Result then
   begin
     Exit;
@@ -392,7 +392,7 @@ begin
     Say(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileNoSource, [ARow.FileName]));
     Exit;
   end;
-  TAtlasIdeNavigation.GoToLocation(mPath, TAtlasProfilerFlow.EditorLine(ARow.Line), 0);
+  TAtlasIdeNavigation.GoToLocation(mPath, TAtlasDebugProfilerSlot.Get.EditorLine(ARow.Line), 0);
 end;
 
 class procedure TAtlasIdeDebugProfiler.Start(const AScopeOf: TFunc<IAtlasModuleScope>;
@@ -476,7 +476,7 @@ class procedure TAtlasIdeDebugProfiler.RunWithProfile;
 var
   mTarget: TAtlasProfilerTarget;
 begin
-  if TAtlasProfilerFlow.ActsAsToggle(FRun.Busy, FRun.Running) then
+  if TAtlasDebugProfilerSlot.Get.ActsAsToggle(FRun.Busy, FRun.Running) then
   begin
     Toggle;
   end
@@ -503,7 +503,7 @@ begin
       mPid := mProcess.ProcessId;
     end;
   end;
-  case TAtlasProfilerFlow.Toggle(FRun.Busy, FRun.Running, mPid) of
+  case TAtlasDebugProfilerSlot.Get.Toggle(FRun.Busy, FRun.Running, mPid) of
     TAtlasProfilerToggle.Stop:
       Stop;
     TAtlasProfilerToggle.NoProcess:
@@ -537,9 +537,9 @@ begin
   SetLength(mTitles, Length(FRuns));
   for mIndex := 0 to High(FRuns) do
   begin
-    mTitles[mIndex] := TAtlasProfileTable.RunTitle(FRuns[mIndex]);
+    mTitles[mIndex] := TAtlasDebugProfilerSlot.Get.RunTitle(FRuns[mIndex]);
   end;
-  mFrame.SetRuns(mTitles, TAtlasProfilerFlow.SelectedRun(FRuns, ASelect));
+  mFrame.SetRuns(mTitles, TAtlasDebugProfilerSlot.Get.SelectedRun(FRuns, ASelect));
   // Neu einlesen: Eine Datei gleichen Namens kann neu geschrieben sein.
   FCurrent := Default(TLoaded);
   FPrevious := Default(TLoaded);
@@ -572,17 +572,17 @@ begin
   mPrevious := '';
   if mFrame.CompareWanted then
   begin
-    mPrevious := TAtlasProfileTable.PreviousRun(FRuns, FCurrent.Path);
+    mPrevious := TAtlasDebugProfilerSlot.Get.PreviousRun(FRuns, FCurrent.Path);
   end;
   if (mPrevious <> '') and Load(mPrevious, FPrevious) then
   begin
-    mFrame.ShowRows(TAtlasProfileTable.CompareRows(FPrevious.Profile, FCurrent.Profile, mFrame.OwnOnly,
+    mFrame.ShowRows(TAtlasDebugProfilerSlot.Get.CompareRows(FPrevious.Profile, FCurrent.Profile, mFrame.OwnOnly,
       FormatSettings), True);
     mFrame.SetSummary(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileCompareSummary,
-      [TAtlasProfileTable.RunTitle(FPrevious.Path), TAtlasProfileTable.RunTitle(FCurrent.Path)]));
+      [TAtlasDebugProfilerSlot.Get.RunTitle(FPrevious.Path), TAtlasDebugProfilerSlot.Get.RunTitle(FCurrent.Path)]));
     Exit;
   end;
-  mFrame.ShowRows(TAtlasProfileTable.MethodRows(FCurrent.Profile, mFrame.OwnOnly, FormatSettings), False);
+  mFrame.ShowRows(TAtlasDebugProfilerSlot.Get.MethodRows(FCurrent.Profile, mFrame.OwnOnly, FormatSettings), False);
   if mFrame.CompareWanted then
   begin
     mFrame.SetSummary(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileNoPrevious));

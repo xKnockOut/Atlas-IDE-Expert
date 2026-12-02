@@ -22,7 +22,7 @@ uses
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.IDE.Debugger.Debug.RunToColumnFlow,
+  Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
   Atlas.Vcl.Popup.TitledTip;
 
 type

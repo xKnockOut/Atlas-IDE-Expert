@@ -35,13 +35,13 @@ begin
   Result.CanRecord :=
     function(const ATemplate: string): Boolean
     begin
-      Result := TAtlasLogpointValue.CanRecord(TAtlasLogpointTemplate.Parse(ATemplate));
+      Result := TAtlasLogpointValue.CanRecord(TAtlasLogpoints.Parse(ATemplate));
     end;
   Result.PointOf :=
     function(const ATemplate, AMessage: string; AAtMs: Int64; const AThread, ALine: string;
       out APoint: TAtlasValuePoint): Boolean
     begin
-      Result := TAtlasLogpointValue.PointOf(TAtlasLogpointTemplate.Parse(ATemplate), AMessage, AAtMs, AThread, ALine,
+      Result := TAtlasLogpointValue.PointOf(TAtlasLogpoints.Parse(ATemplate), AMessage, AAtMs, AThread, ALine,
         APoint);
     end;
   Result.ValueText :=

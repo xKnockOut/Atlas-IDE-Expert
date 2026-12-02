@@ -20,7 +20,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Hosting.StopColumn;
 
 type
@@ -38,8 +38,7 @@ type
     // Text der oberen Datei für CodeLine, höchstens alle cTextMs gelesen.
     FCodeFile: string;
     FCodeText: string;
-    FCodeLines: TArray<string>;
-    FCodePlaces: TArray<TAtlasMethodPlace>;
+    FCode: IAtlasRunToCode;
     FCodeReadAt: UInt64;
     procedure ReadText;
     function IsCode(const AFileName: string; ALine: Integer): Boolean;
@@ -65,9 +64,8 @@ uses
   ToolsAPI,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.RunToColumnFlow,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.IDE.Debugger.Debug.RunTo,
+  Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -118,13 +116,12 @@ begin
   end;
   FCodeFile := mView.Buffer.FileName;
   FCodeText := mText;
-  FCodeLines := TAtlasLineAnchors.Lines(mText);
-  FCodePlaces := TAtlasMethodToggle.Places(mText);
+  FCode := TAtlasDebugRunToSlot.Get.CodeOf(mText);
 end;
 
 function TAtlasIdeRunToColumn.IsCode(const AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := SameText(AFileName, FCodeFile) and TAtlasRunTo.CodeLine(FCodeLines, FCodePlaces, ALine);
+  Result := SameText(AFileName, FCodeFile) and (FCode <> nil) and FCode.IsCode(ALine);
 end;
 
 procedure TAtlasIdeRunToColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);

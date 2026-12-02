@@ -16,12 +16,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.DataBreak;
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
 type
-  /// <summary>Wertet AExpression im angehaltenen Programm aus; False bei Fehler.</summary>
-  TAtlasDataEvaluate = reference to function(const AExpression: string; out AValue: string): Boolean;
-
   TAtlasDataWatch = record
     Active: Boolean;
     /// <summary>Lief das Programm seit dem letzten Weiterlaufen bzw. Halt?</summary>
@@ -39,13 +36,6 @@ type
     procedure Held(const AFileName: string; ALine: Integer);
     procedure Running;
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
-  end;
-
-  TAtlasDataVerdict = record
-    Outcome: TAtlasDataOutcome;
-    /// <summary>Stelle (Index in den Stellen der Antwort), -1 ohne.</summary>
-    Site: Integer;
-    Values: TAtlasDataValues;
   end;
 
   TAtlasDataBreakWatch = class
@@ -71,11 +61,35 @@ type
       const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict; static;
   end;
 
+  /// <summary>Beobachtung als IAtlasDataWatch für das Hosting (#3093).</summary>
+  TAtlasDataWatcher = class(TInterfacedObject, IAtlasDataWatch)
+  private
+    FWatch: TAtlasDataWatch;
+  public
+    /// <inheritdoc/>
+    function Active: Boolean;
+    /// <inheritdoc/>
+    function LastFile: string;
+    /// <inheritdoc/>
+    function LastLine: Integer;
+    /// <inheritdoc/>
+    procedure Start(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
+    procedure Resumed(const AFileName: string; ALine: Integer; ANow: UInt64);
+    /// <inheritdoc/>
+    procedure Held(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
+    procedure Running;
+    /// <inheritdoc/>
+    function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
+  end;
+
 implementation
 
 uses
   System.Math,
-  Atlas.IDE.Debugger.Debug.DataBreakPatterns;
+  Atlas.IDE.Debugger.Debug.DataBreakPatterns,
+  Atlas.IDE.Debugger.Debug.DataBreak;
 
 { TAtlasDataWatch }
 
@@ -240,6 +254,48 @@ begin
       Exit;
     end;
   end;
+end;
+
+{ TAtlasDataWatcher }
+
+function TAtlasDataWatcher.Active: Boolean;
+begin
+  Result := FWatch.Active;
+end;
+
+function TAtlasDataWatcher.LastFile: string;
+begin
+  Result := FWatch.LastFile;
+end;
+
+function TAtlasDataWatcher.LastLine: Integer;
+begin
+  Result := FWatch.LastLine;
+end;
+
+procedure TAtlasDataWatcher.Start(const AFileName: string; ALine: Integer);
+begin
+  FWatch.Start(AFileName, ALine);
+end;
+
+procedure TAtlasDataWatcher.Resumed(const AFileName: string; ALine: Integer; ANow: UInt64);
+begin
+  FWatch.Resumed(AFileName, ALine, ANow);
+end;
+
+procedure TAtlasDataWatcher.Held(const AFileName: string; ALine: Integer);
+begin
+  FWatch.Held(AFileName, ALine);
+end;
+
+procedure TAtlasDataWatcher.Running;
+begin
+  FWatch.Running;
+end;
+
+function TAtlasDataWatcher.StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
+begin
+  Result := FWatch.StoppedAnew(AFileName, ALine, ANow);
 end;
 
 end.

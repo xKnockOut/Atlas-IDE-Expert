@@ -11,7 +11,7 @@
 //   Haltepunkt des Benutzers, fragt Atlas die Routine (je Datei und Zeile
 //   einmal je Debug-Sitzung). Ist sie gefiltert, setzt Atlas „Bis zur
 //   Rückkehr“ fort (ormRunUntilReturn) und springt danach auf derselben Tiefe
-//   erneut hinein, höchstens TAtlasStepFilter.cMaxSkips-mal je F7. Hält das
+//   erneut hinein, höchstens cAtlasStepFilterMaxSkips-mal je F7. Hält das
 //   Programm dabei tiefer oder flacher (Haltepunkt, Exception, Ende der
 //   Ausgangsroutine), bleibt es dort stehen.
 // - Umschalt+F7 (Bis zur nächsten Quelltextzeile) und der Befehl „Trotzdem
@@ -34,7 +34,7 @@ uses
   ToolsAPI,
   Atlas.Text.StepFilter,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.StepFilter,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
@@ -90,8 +90,8 @@ type
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
-    FCache: TAtlasStepRoutineCache;
-    FRun: TAtlasStepFilterRun;
+    FCache: IAtlasStepRoutineCache;
+    FRun: IAtlasStepFilterRun;
     FStep: TStepState;
     // Übersprungen in dieser Debug-Sitzung.
     FSkips: TSkipStats;
@@ -146,14 +146,14 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Debugger.Debug.StepFilterEdit,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow;
+  Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Stapeltiefe von AThread; False ohne: im Takt neu versuchen oder (nach StackRetries) abbrechen.</summary>
 function ReadDepth(const AThread: IOTAThread; out ADepth: Integer): Boolean;
@@ -227,10 +227,11 @@ var
 begin
   ACounts := Default(TAtlasStepCounts);
   try
-    mAnswer := ASession.RunCommand(TAtlasStepFilter.cCountsCommand, TAtlasStepFilter.CountsArguments(APatterns),
+    mAnswer := ASession.RunCommand(cAtlasStepFilterCountsCommand,
+      TAtlasDebugStepFilterSlot.Get.CountsArguments(APatterns),
       TAtlasIdeDebugStepFilter.cCountsTimeoutMs);
     try
-      Result := TAtlasStepFilter.ReadCounts(mAnswer, Length(APatterns), ACounts);
+      Result := TAtlasDebugStepFilterSlot.Get.ReadCounts(mAnswer, Length(APatterns), ACounts);
     finally
       mAnswer.Free;
     end;
@@ -288,7 +289,7 @@ class procedure TAtlasIdeDebugStepFilter.Traced(AKind: TAtlasTraceKind; AOrigin:
 var
   mDepth: Integer;
 begin
-  case TAtlasStepFilterEdit.Trace(AKind = TAtlasTraceKind.TraceToSource, FStep.Bypass,
+  case TAtlasDebugStepFilterSlot.Get.Trace(AKind = TAtlasTraceKind.TraceToSource, FStep.Bypass,
     AOrigin = TAtlasTraceOrigin.Atlas) of
     TAtlasStepTrace.Bypass:
       begin
@@ -329,7 +330,7 @@ begin
     Exit;
   end;
   // Nur der Halt direkt nach dem Schritt bzw. nach „Bis zur Rückkehr“ gehört dazu.
-  if not TAtlasStepFilterEdit.BelongsToRun(TAtlasIdeDebugSession.StopCount, FStep.Stop) then
+  if not TAtlasDebugStepFilterSlot.Get.BelongsToRun(TAtlasIdeDebugSession.StopCount, FStep.Stop) then
   begin
     FRun.Cancel;
     Exit;
@@ -393,12 +394,12 @@ begin
   end;
   if FCache.TryGet(mResolved, mLine, ARoutine) then
   begin
-    Result := TAtlasStepFilter.Verdict(Options, ARoutine);
+    Result := TAtlasDebugStepFilterSlot.Get.Verdict(Options, ARoutine);
   end
   else if Lookup(mResolved, mLine, ARoutine) then
   begin
     FCache.Add(mResolved, mLine, ARoutine);
-    Result := TAtlasStepFilter.Verdict(Options, ARoutine);
+    Result := TAtlasDebugStepFilterSlot.Get.Verdict(Options, ARoutine);
   end;
 end;
 
@@ -427,7 +428,7 @@ begin
     end;
   end;
   SetLength(mBreakpoints, mCount);
-  Result := TAtlasStepFilterEdit.BreakpointAt(mBreakpoints, AFileName, AResolved, ALine);
+  Result := TAtlasDebugStepFilterSlot.Get.BreakpointAt(mBreakpoints, AFileName, AResolved, ALine);
 end;
 
 class function TAtlasIdeDebugStepFilter.Lookup(const AFileName: string; ALine: Integer;
@@ -456,10 +457,10 @@ begin
     begin
       mSession.Sync(AFileName, TAtlasEditorBuffer.Text(mBuffer));
     end;
-    mAnswer := mSession.RunCommand(TAtlasStepFilter.cCommand,
-      TAtlasStepFilter.Arguments(TLspSession.PathToUri(AFileName), ALine), cTimeoutMs);
+    mAnswer := mSession.RunCommand(cAtlasStepFilterCommand,
+      TAtlasDebugStepFilterSlot.Get.Arguments(TLspSession.PathToUri(AFileName), ALine), cTimeoutMs);
     try
-      Result := TAtlasStepFilter.ReadRoutine(mAnswer, ARoutine);
+      Result := TAtlasDebugStepFilterSlot.Get.ReadRoutine(mAnswer, ARoutine);
     finally
       mAnswer.Free;
     end;
@@ -497,10 +498,10 @@ begin
   mFileName := mView.Buffer.FileName;
   try
     mSession.Sync(mFileName, TAtlasEditorBuffer.Text(mView.Buffer));
-    mAnswer := mSession.RunCommand(TAtlasStepFilter.cCommand,
-      TAtlasStepFilter.Arguments(TLspSession.PathToUri(mFileName), mView.CursorPos.Line - 1), cTimeoutMs);
+    mAnswer := mSession.RunCommand(cAtlasStepFilterCommand,
+      TAtlasDebugStepFilterSlot.Get.Arguments(TLspSession.PathToUri(mFileName), mView.CursorPos.Line - 1), cTimeoutMs);
     try
-      Result := TAtlasStepFilter.ReadRoutine(mAnswer, ARoutine) and ARoutine.Found;
+      Result := TAtlasDebugStepFilterSlot.Get.ReadRoutine(mAnswer, ARoutine) and ARoutine.Found;
     finally
       mAnswer.Free;
     end;
@@ -706,7 +707,11 @@ begin
   end;
   if FCache = nil then
   begin
-    FCache := TAtlasStepRoutineCache.Create;
+    FCache := TAtlasDebugStepFilterSlot.Get.NewCache();
+  end;
+  if FRun = nil then
+  begin
+    FRun := TAtlasDebugStepFilterSlot.Get.NewRun();
   end;
   FRun.Cancel;
   FStep.Bypass := False;
@@ -734,8 +739,8 @@ begin
   TAtlasIdeDebugTrace.RemoveHandler(cTraceHandler);
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
-  FreeAndNil(FCache);
-  FRun.Cancel;
+  FCache := nil;
+  FRun := nil;
   FStep.Bypass := False;
   UpdateSession;
 end;
@@ -750,7 +755,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasStepFilterOptions.Create(mSettings.Enabled and mSettings.DebugStepFilters,
+  Result := TAtlasDebugStepFilterSlot.Get.OptionsOf(mSettings.Enabled and mSettings.DebugStepFilters,
     mSettings.DebugStepFilterKinds, mSettings.DebugStepFilterPatterns);
 end;
 
@@ -781,8 +786,9 @@ begin
     Exit;
   end;
   mStored := TAtlasSettings.Stored;
-  mOptions := TAtlasStepFilterOptions.Create(True, mStored.DebugStepFilterKinds, mStored.DebugStepFilterPatterns);
-  mEdit := TAtlasStepFilterEdit.Skip(mOptions, mRoutine);
+  mOptions := TAtlasDebugStepFilterSlot.Get.OptionsOf(True, mStored.DebugStepFilterKinds,
+    mStored.DebugStepFilterPatterns);
+  mEdit := TAtlasDebugStepFilterSlot.Get.Skip(mOptions, mRoutine);
   case mEdit.Outcome of
     TAtlasStepSkipOutcome.Already:
       FMessage.Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.StepFilterAlready,
@@ -811,8 +817,9 @@ begin
     Exit;
   end;
   mStored := TAtlasSettings.Stored;
-  mOptions := TAtlasStepFilterOptions.Create(True, mStored.DebugStepFilterKinds, mStored.DebugStepFilterPatterns);
-  mEdit := TAtlasStepFilterEdit.Unskip(mOptions, mRoutine);
+  mOptions := TAtlasDebugStepFilterSlot.Get.OptionsOf(True, mStored.DebugStepFilterKinds,
+    mStored.DebugStepFilterPatterns);
+  mEdit := TAtlasDebugStepFilterSlot.Get.Unskip(mOptions, mRoutine);
   if mEdit.Changed then
   begin
     SaveOptions(mStored.DebugStepFilters, mOptions.Kinds, mEdit.Patterns);

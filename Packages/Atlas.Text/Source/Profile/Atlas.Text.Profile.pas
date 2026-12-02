@@ -13,39 +13,13 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Profile.Contract;
 
 type
-  /// <summary>Eine aufgelöste Stelle: Routine, Unit, Datei und Zeile (0 = ohne); IsLibrary für RTL/VCL usw.
-  /// </summary>
-  TAtlasProfileFrame = record
-    Routine: string;
-    UnitName: string;
-    FileName: string;
-    Line: Integer;
-    IsLibrary: Boolean;
-    /// <summary>Schlüssel für das Zusammenfassen gleicher Rahmen.</summary>
-    function Key: string;
-  end;
-
-  /// <summary>Ein Aufrufstapel als Indizes in TAtlasProfile.Frames (0 = innerster) und wie oft er vorkam.</summary>
-  TAtlasProfileStack = record
-    Frames: TArray<Integer>;
-    Count: Integer;
-  end;
-
-  TAtlasProfile = record
-    ProgramName: string;
-    Project: string;
-    Platform: string;
-    StartedAt: TDateTime;
-    DurationMs: Int64;
-    IntervalMs: Integer;
-    /// <summary>Proben, in denen ein Thread gerechnet hat (Summe der Count aller Stapel).</summary>
-    Samples: Integer;
-    Frames: TArray<TAtlasProfileFrame>;
-    Stacks: TArray<TAtlasProfileStack>;
-  end;
+  TAtlasProfileFrame = Atlas.Text.Profile.Contract.TAtlasProfileFrame;
+  TAtlasProfileStack = Atlas.Text.Profile.Contract.TAtlasProfileStack;
+  TAtlasProfile = Atlas.Text.Profile.Contract.TAtlasProfile;
 
   /// <summary>Sammelt Proben und fasst gleiche Rahmen und Stapel zusammen.</summary>
   TAtlasProfileBuilder = class
@@ -107,13 +81,6 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   System.IOUtils;
-
-{ TAtlasProfileFrame }
-
-function TAtlasProfileFrame.Key: string;
-begin
-  Result := Routine + #1 + FileName + #1 + IntToStr(Line);
-end;
 
 { TAtlasProfileBuilder }
 

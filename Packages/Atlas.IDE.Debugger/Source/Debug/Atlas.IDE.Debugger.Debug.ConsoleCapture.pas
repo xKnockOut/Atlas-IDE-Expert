@@ -28,31 +28,13 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Processes.OutputLines;
+  Atlas.Plugin.Processes.OutputLines,
+  Atlas.IDE.Debugger.Debug.Contract.Console;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Herkunft einer Zeile: Ausgabe (stdout), Fehler (stderr), Eingabe, Hinweis von Atlas.</summary>
-  TAtlasConsoleStream = (Output, Error, Input, Note);
-  /// <summary>Art der EXE nach dem PE-Kopf.</summary>
-  TAtlasImageKind = (Unknown, Console, Gui);
-  /// <summary>Wer startet: die IDE wie immer, Atlas mit Pipes, oder niemand (ein Lauf ist noch im Fenster).</summary>
-  TAtlasConsoleLaunchChoice = (Ide, Capture, Busy);
-  /// <summary>Nach dem Anhängen: weiter warten, fortsetzen, nach der Wartezeit trotzdem fortsetzen, Prozess weg.
-  /// </summary>
-  TAtlasConsoleAttachStep = (Wait, Resume, ResumeLate, Gone);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasConsoleLine = record
-    Text: string;
-    Stream: TAtlasConsoleStream;
-    /// <summary>Bei einer Eingabe: Länge der Frage des Programms davor (in der Farbe der Ausgabe).</summary>
-    PromptLength: Integer;
-  end;
-
-  TAtlasConsoleBuffer = class
+  TAtlasConsoleBuffer = class(TInterfacedObject, IAtlasConsoleBuffer)
   public const
-    cDefaultMaxLines = 20000;
+    cDefaultMaxLines = cAtlasConsoleMaxLines;
   private
     FOutput: TAtlasOutputLines;
     FError: TAtlasOutputLines;
@@ -67,23 +49,24 @@ type
     /// <summary>ACodePage für Ausgaben, die kein UTF-8 sind (0 = nur UTF-8); AMaxLines ab 100.</summary>
     constructor Create(ACodePage, AMaxLines: Integer);
     destructor Destroy; override;
-    /// <summary>Bytes aus stdout (Output) bzw. stderr (Error); Ergebnis: Zahl der neuen fertigen Zeilen.</summary>
+    /// <inheritdoc/>
     function Add(AStream: TAtlasConsoleStream; const ABytes: TBytes; ACount: Integer): Integer;
-    /// <summary>Eingabe AText (ohne Zeilenende): schließt eine angefangene Zeile der Ausgabe ab.</summary>
+    /// <inheritdoc/>
     procedure AddInput(const AText: string);
-    /// <summary>Hinweis von Atlas (Start, Ende mit Exit-Code).</summary>
+    /// <inheritdoc/>
     procedure AddNote(const AText: string);
-    /// <summary>Prozess beendet: angefangene Zeilen werden fertige.</summary>
+    /// <inheritdoc/>
     procedure Finish;
     procedure Clear;
     function Count: Integer;
     function Line(AIndex: Integer): TAtlasConsoleLine;
-    /// <summary>Angefangene Zeilen von stdout und stderr, ohne leere.</summary>
+    /// <inheritdoc/>
     function PendingLines: TArray<TAtlasConsoleLine>;
-    /// <summary>Alle Zeilen als Text (Kopieren), angefangene am Ende.</summary>
+    /// <inheritdoc/>
     function Text: string;
     /// <summary>Wegen AMaxLines weggefallene Zeilen.</summary>
-    property Dropped: Integer read FDropped;
+    function GetDropped: Integer;
+    property Dropped: Integer read GetDropped;
   end;
 
   TAtlasConsoleImage = record
@@ -96,32 +79,10 @@ type
     class function KindOfFile(const AFileName: string): TAtlasImageKind; static;
   end;
 
-  /// <summary>Fundstelle in einer Zeile; Line und Column 1-basiert (Column 0 = keine), Start 1-basiert im Text.
-  /// </summary>
-  TAtlasConsoleLocation = record
-    FileName: string;
-    Line: Integer;
-    Column: Integer;
-    Start: Integer;
-    Length: Integer;
-  end;
-
   TAtlasConsoleLocations = record
   public
     /// <summary>Erste Fundstelle in AText; False ohne.</summary>
     class function Find(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean; static;
-  end;
-
-  /// <summary>Was vor dem Start bekannt ist.</summary>
-  TAtlasConsoleLaunchFacts = record
-    Enabled: Boolean;
-    /// <summary>Plattform des Projekts (Win32, Win64, Win64x, Linux64 …).</summary>
-    Platform: string;
-    Kind: TAtlasImageKind;
-    /// <summary>Host-Anwendung aus den Startoptionen ('' = keine).</summary>
-    Host: string;
-    /// <summary>Ein Lauf im Fenster läuft noch.</summary>
-    Busy: Boolean;
   end;
 
   TAtlasConsoleLaunch = record
@@ -139,16 +100,6 @@ type
   public
     /// <summary>Farbe für AStream auf ABackground; ADefault ist die Schrift der Liste (Ausgabe).</summary>
     class function ForStream(AStream: TAtlasConsoleStream; ABackground, ADefault: TAtlasColor): TAtlasColor; static;
-  end;
-
-  /// <summary>Stand nach dem Anhängen.</summary>
-  TAtlasConsoleAttachFacts = record
-    ElapsedMs: UInt64;
-    TimeoutMs: UInt64;
-    /// <summary>Der Debugger der IDE führt den Prozess und er läuft oder steht (Anhängen fertig).</summary>
-    IdeReady: Boolean;
-    /// <summary>Der Prozess lebt noch.</summary>
-    Alive: Boolean;
   end;
 
   TAtlasConsoleAttach = record
@@ -330,6 +281,11 @@ begin
     end;
   end;
   SetLength(Result, mCount);
+end;
+
+function TAtlasConsoleBuffer.GetDropped: Integer;
+begin
+  Result := FDropped;
 end;
 
 function TAtlasConsoleBuffer.Text: string;

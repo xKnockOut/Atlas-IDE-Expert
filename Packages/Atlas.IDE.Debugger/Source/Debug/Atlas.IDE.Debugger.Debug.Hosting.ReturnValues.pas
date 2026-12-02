@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValues;
 
 // Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE. Betroffene Funktionen,
-// end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und Atlas.IDE.Debugger.Debug.ReturnFlow;
+// end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und
+// Atlas.IDE.Debugger.Debug.ReturnFlow;
 // Zeichnen und Klick in der Basis TAtlasIdeDebugLineNote. Hier bleiben Debugger, Server und Editor:
 // - Bei jedem Halt im eigenen Code: Ort, Stapeltiefe (LLDB liefert sie verzögert, dann erneut über den Takt) und
 //   die Funktion um den Ausführungspunkt (für Umschalt+F8); die Aufrufe der Zeile fragt Atlas im Hintergrund beim
@@ -102,14 +103,15 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.StopProgress,
-  Atlas.IDE.Debugger.Debug.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Text von AFileName aus dem Editor bzw. von der Platte; False ohne.</summary>
 function SourceOf(const AFileName: string; out AText: string): Boolean;
@@ -303,7 +305,7 @@ begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FPrepared.Stop.FileName, FPrepared.Text);
   mRequest := FProgress.NextRequest;
-  FRun(TAtlasStepInto.cCommand, TAtlasStepInto.Arguments(TLspSession.PathToUri(FPrepared.Stop.FileName),
+  FRun(cAtlasStepIntoCommand, TAtlasDebugStepIntoSlot.Get.Arguments(TLspSession.PathToUri(FPrepared.Stop.FileName),
     FPrepared.Stop.Line), cRequestTimeoutMs,
     procedure(AAnswer: string)
     begin
@@ -325,7 +327,7 @@ begin
   end;
   mJson := TJSONObject.ParseJSONValue(AAnswer);
   try
-    if TAtlasStepInto.ReadAnswer(mJson, mAnswer) then
+    if TAtlasDebugStepIntoSlot.Get.ReadAnswer(mJson, mAnswer) then
     begin
       FPrepared.Calls := TAtlasReturnValues.Watches(mAnswer, SourceOf, IsOwn);
     end;

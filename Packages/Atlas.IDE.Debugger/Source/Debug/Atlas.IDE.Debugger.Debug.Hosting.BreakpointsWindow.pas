@@ -44,7 +44,7 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.BreakpointList,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Windows.DockWindow;

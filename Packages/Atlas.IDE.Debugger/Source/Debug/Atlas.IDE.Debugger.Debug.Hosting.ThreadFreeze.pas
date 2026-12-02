@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ThreadFreeze;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze;
 
 // Threads einfrieren (#852, experimentell): Die ToolsAPI kann einzelne Threads nicht anhalten. Atlas öffnet den
 // Thread des Programms mit OpenThread(THREAD_SUSPEND_RESUME) und hält ihn mit SuspendThread an; beim Fortsetzen läuft

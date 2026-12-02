@@ -31,7 +31,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.CheckLst,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -146,7 +146,8 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cDialogWidth = 640;
@@ -452,7 +453,7 @@ begin
   Result.Condition := Trim(FCondition.Text);
   Result.LogOnly := FLogOnly.Checked;
   // Auch abgewählte Treffer gelten als gesehen: „Mitwachsen“ bringt sie nicht wieder.
-  Result.Learn(FAnswer.Hits);
+  TAtlasDebugMethodBreakpointsSlot.Get.Learn(Result, FAnswer.Hits);
 end;
 
 function TAtlasMethodBreakpointsDialog.Selected: TAtlasMethodHits;

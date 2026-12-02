@@ -48,7 +48,7 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cFormDetail = ' form %s (%s)';
@@ -149,7 +149,7 @@ begin
     for mIndex := 0 to Screen.CustomFormCount - 1 do
     begin
       mForm := Screen.CustomForms[mIndex];
-      if not TAtlasMethodBreakpoints.IsBreakpointList(mForm.Name, mForm.ClassName) then
+      if not TAtlasDebugMethodBreakpointsSlot.Get.IsBreakpointList(mForm.Name, mForm.ClassName) then
       begin
         Continue;
       end;

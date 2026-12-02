@@ -93,7 +93,6 @@ uses
   Vcl.Forms,
   Vcl.Dialogs,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Access,
@@ -101,7 +100,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
+  Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>
 function PointerSize: Integer;
@@ -254,7 +254,8 @@ begin
   end;
   Result := 0;
   if EvaluateQuietly(Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
-    TAtlasVisualizerEvaluation.Fields, mText) and not TAtlasDebugObjectMarksSlot.Get.TryParseAddress(mText, Result) then
+    TAtlasVisualizerEvaluation.Fields, mText) and not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mText,
+      Result) then
   begin
     Result := 0;
   end;
@@ -324,8 +325,8 @@ begin
   end;
   mAddress := 0;
   if not EvaluateQuietly(Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
-    TAtlasVisualizerEvaluation.Fields, mText) or
-    not TAtlasDebugObjectMarksSlot.Get.TryParseAddress(mText, mAddress) then
+    TAtlasVisualizerEvaluation.Fields, mText) or not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mText,
+      mAddress) then
   begin
     FInstance.FMessage(TAtlasObjectMarksStrings.Fmt(TAtlasObjectMarksTextId.MarkObjectNoObject, [AExpression]));
     Exit;
@@ -356,7 +357,7 @@ begin
     FInstance.Refresh;
     // Werte im Editor und Fenster zeigen das Etikett beim nächsten Halt; der Hover sofort.
     FInstance.FMessage(TAtlasObjectMarksStrings.Fmt(TAtlasObjectMarksTextId.MarkObjectDone,
-      [mCaption, TAtlasDebugObjectMarksSlot.Get.AddressText(mAddress)]));
+      [mCaption, TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mAddress)]));
   end;
 end;
 

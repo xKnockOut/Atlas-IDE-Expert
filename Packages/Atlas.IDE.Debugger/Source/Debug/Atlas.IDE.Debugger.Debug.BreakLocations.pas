@@ -8,17 +8,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.BreakLocations;
 
 type
-  TAtlasBreakLocation = record
-    FileName: string;
-    /// <summary>Zeile (ab 0) des Haltepunkts.</summary>
-    Line: Integer;
-    /// <summary>Indizes der Einträge an dieser Stelle.</summary>
-    Items: TArray<Integer>;
-  end;
-
   TAtlasBreakLocations = class
   public
     /// <summary>Haltestelle an AFileName/ALine (Datei ohne Rücksicht auf Groß-/Kleinschreibung); -1 ohne.</summary>

@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -138,7 +138,7 @@ class procedure TAtlasIdeBreakpointRules.Load;
 var
   mText: string;
 begin
-  if not (TAtlasDataFile.TryRead(StateFile, mText) and TAtlasBreakpointRules.Parse(mText, FRules)) then
+  if not (TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugBreakpointRulesSlot.Get.Parse(mText, FRules)) then
   begin
     FRules := nil;
   end;
@@ -148,7 +148,7 @@ class procedure TAtlasIdeBreakpointRules.Save;
 begin
   try
     ForceDirectories(ExtractFileDir(StateFile));
-    TAtlasDataFile.Write(StateFile, TAtlasBreakpointRules.ToJson(FRules));
+    TAtlasDataFile.Write(StateFile, TAtlasDebugBreakpointRulesSlot.Get.ToJson(FRules));
   except
     // Ohne Datei gelten die Regeln nur bis zum Neustart.
     on E: Exception do
@@ -158,7 +158,7 @@ end;
 
 class function TAtlasIdeBreakpointRules.StateOf(const ARule: TAtlasBreakpointRule): TAtlasRuleState;
 begin
-  if not FStates.TryGetValue(TAtlasBreakpointRules.Key(ARule.FileName, ARule.Line), Result) then
+  if not FStates.TryGetValue(TAtlasDebugBreakpointRulesSlot.Get.Key(ARule.FileName, ARule.Line), Result) then
   begin
     Result := TAtlasRuleState.Start(ARule);
   end;
@@ -166,7 +166,7 @@ end;
 
 class procedure TAtlasIdeBreakpointRules.SetState(const ARule: TAtlasBreakpointRule; const AState: TAtlasRuleState);
 begin
-  FStates.AddOrSetValue(TAtlasBreakpointRules.Key(ARule.FileName, ARule.Line), AState);
+  FStates.AddOrSetValue(TAtlasDebugBreakpointRulesSlot.Get.Key(ARule.FileName, ARule.Line), AState);
 end;
 
 class procedure TAtlasIdeBreakpointRules.SetEnabled(const ARule: TAtlasBreakpointRule; AEnabled: Boolean);
@@ -220,7 +220,7 @@ begin
       mState.Armed := True;
     end;
     SetState(mRule, mState);
-    SetEnabled(mRule, TAtlasBreakpointRules.ShouldBeEnabled(mRule, mState));
+    SetEnabled(mRule, TAtlasDebugBreakpointRulesSlot.Get.ShouldBeEnabled(mRule, mState));
   end;
 end;
 
@@ -260,7 +260,7 @@ begin
       Continue;
     end;
     mState := StateOf(mRule);
-    if TAtlasBreakpointRules.Arm(mRule, mState) then
+    if TAtlasDebugBreakpointRulesSlot.Get.Arm(mRule, mState) then
     begin
       FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesArmed,
         [PlaceText(mRule.FileName, mRule.Line), PlaceText(AFileName, ALine)]));
@@ -303,7 +303,7 @@ var
   mStop: TAtlasStopThread;
 begin
   Result := TAtlasRuleDecision.Stop;
-  mIndex := TAtlasBreakpointRules.IndexOf(FRules, AFileName, ALine);
+  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, AFileName, ALine);
   if mIndex < 0 then
   begin
     Exit;
@@ -315,13 +315,13 @@ begin
     Exit;
   end;
   mState := StateOf(FRules[mIndex]);
-  Result := TAtlasBreakpointRules.Decide(FRules[mIndex], mState, mStop);
+  Result := TAtlasDebugBreakpointRulesSlot.Get.Decide(FRules[mIndex], mState, mStop);
   if FRules[mIndex].HasCaller and (Result = TAtlasRuleDecision.Continue) then
   begin
     CountCallerSkip(FRules[mIndex]);
   end;
   SetState(FRules[mIndex], mState);
-  SetEnabled(FRules[mIndex], TAtlasBreakpointRules.ShouldBeEnabled(FRules[mIndex], mState));
+  SetEnabled(FRules[mIndex], TAtlasDebugBreakpointRulesSlot.Get.ShouldBeEnabled(FRules[mIndex], mState));
 end;
 
 class procedure TAtlasIdeBreakpointRules.SessionEnded;
@@ -456,7 +456,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesNoBreakpoint, [mLine + 1]));
     Exit;
   end;
-  mIndex := TAtlasBreakpointRules.IndexOf(FRules, mFileName, mLine);
+  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, mFileName, mLine);
   mRule := Default(TAtlasBreakpointRule);
   mRule.FileName := mFileName;
   mRule.Line := mLine;
@@ -468,7 +468,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasBreakpointRules.Put(FRules, mChosen);
+  TAtlasDebugBreakpointRulesSlot.Get.Put(FRules, mChosen);
   Save;
   TAtlasIdeEditorRefresh.RepaintTop;
   if mChosen.IsEmpty then
@@ -486,7 +486,7 @@ class procedure TAtlasIdeBreakpointRules.Moved(const AFileName: string; AFromLin
 begin
   if Started and (FRules <> nil) then
   begin
-    TAtlasBreakpointRules.Moved(FRules, AFileName, AFromLine, AToLine);
+    TAtlasDebugBreakpointRulesSlot.Get.Moved(FRules, AFileName, AFromLine, AToLine);
     Save;
   end;
 end;
@@ -496,7 +496,7 @@ class function TAtlasIdeBreakpointRules.RuleAt(const AFileName: string; ALine: I
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasBreakpointRules.IndexOf(FRules, AFileName, ALine);
+  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, AFileName, ALine);
   Result := mIndex >= 0;
   if Result then
   begin

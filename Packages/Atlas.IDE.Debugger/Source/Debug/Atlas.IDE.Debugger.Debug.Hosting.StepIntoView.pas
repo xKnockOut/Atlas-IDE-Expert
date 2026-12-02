@@ -21,7 +21,7 @@ uses
   System.Types,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.IDE.Debugger.Debug.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.Vcl.Popup.Window;
 
 type
@@ -73,7 +73,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.Vcl.Popup.Accessibility;
+  Atlas.Vcl.Popup.Accessibility,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cPad = 10;
@@ -290,7 +291,7 @@ begin
     Exit;
   end;
   Result := ARows[AIndex].Caption;
-  if AIndex < TAtlasStepInto.cMaxDigit then
+  if AIndex < cAtlasStepMaxDigit then
   begin
     Result := IntToStr(AIndex + 1) + '  ' + Result;
   end
@@ -312,7 +313,7 @@ var
   mLeft, mTop: Integer;
 begin
   FRows := ARows;
-  FRow := TAtlasStepInto.NextAvailable(FRows, 0, 1);
+  FRow := TAtlasDebugStepIntoSlot.Get.NextAvailable(FRows, 0, 1);
   HandleNeeded;
   mSize := Layout(False);
   mArea := WorkAreaAt(APoint);
@@ -335,7 +336,7 @@ function TAtlasStepIntoWindow.MoveRow(ADelta: Integer): Boolean;
 var
   mNext: Integer;
 begin
-  mNext := TAtlasStepInto.NextAvailable(FRows, FRow + ADelta, ADelta);
+  mNext := TAtlasDebugStepIntoSlot.Get.NextAvailable(FRows, FRow + ADelta, ADelta);
   Result := mNext >= 0;
   if Result then
   begin
@@ -347,7 +348,7 @@ function TAtlasStepIntoWindow.AcceptDigit(ADigit: Integer): Boolean;
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasStepInto.DigitRow(FRows, ADigit);
+  mIndex := TAtlasDebugStepIntoSlot.Get.DigitRow(FRows, ADigit);
   Result := mIndex >= 0;
   if not Result then
   begin

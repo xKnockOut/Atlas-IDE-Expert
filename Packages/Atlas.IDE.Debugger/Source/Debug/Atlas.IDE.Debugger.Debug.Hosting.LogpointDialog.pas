@@ -18,7 +18,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -64,9 +64,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cWidth = 460;
@@ -153,7 +153,7 @@ var
   mTemplate: TAtlasLogpointTemplate;
   mError: string;
 begin
-  mTemplate := TAtlasLogpointTemplate.Parse(FText.Text);
+  mTemplate := TAtlasDebugLogpointSlot.Get.Parse(FText.Text);
   mError := ErrorText(mTemplate);
   if mError <> '' then
   begin

@@ -42,11 +42,21 @@ type
     procedure UseSetsDataSetTableLogic;
     [Test]
     procedure UseSetsHoverTreeLogic;
+    /// <summary>Haltepunktbereiche (Prüfung, Regeln, Etiketten, Methoden) rechnen wie die Root.</summary>
+    [Test]
+    procedure BreakpointLogicFollowsRoot;
+    /// <summary>Logpunkte, „Ausführen bis“ und nächste Anweisung rechnen wie die Root.</summary>
+    [Test]
+    procedure RunLogicFollowsRoot;
+    /// <summary>Daten-, Objekt- und Ereignishaltepunkte rechnen wie die Root.</summary>
+    [Test]
+    procedure WatchLogicFollowsRoot;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
@@ -60,7 +70,21 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.RunTo,
+  Atlas.IDE.Debugger.Debug.Contract.NextStatement,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.RunTo,
+  Atlas.IDE.Debugger.Debug.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.EventBreak,
   Atlas.IDE.Debugger.Debug.Composition;
 
 procedure TAtlasDebugCompositionTests.TearDown;
@@ -91,6 +115,98 @@ begin
   Assert.IsFalse(TAtlasDebugCallStackSlot.Assigned);
   mLogic := TAtlasDebugCallStackSlot.Get;
   Assert.IsFalse(Assigned(mLogic.RoutineOf));
+  Assert.IsFalse(TAtlasDebugBreakpointCheckSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugBreakpointRulesSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugBreakpointTagsSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugMethodBreakpointsSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugLogpointSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugRunToSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugNextStatementSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugDataBreakSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugDataBreakpointSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugInstanceBreakpointSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugEventBreakSlot.Assigned);
+end;
+
+procedure TAtlasDebugCompositionTests.BreakpointLogicFollowsRoot;
+var
+  mProblems: TAtlasBreakpointProblems;
+  mTags: IAtlasBreakpointTagStore;
+  mStore: IAtlasMethodGroupStore;
+begin
+  UseDebugLogic;
+  mProblems := [Default(TAtlasBreakpointProblem), Default(TAtlasBreakpointProblem)];
+  mProblems[1].Reason := TAtlasBreakpointReason.NoCode;
+  mProblems[1].Line := 3;
+  mProblems[1].NextLine := 5;
+  Assert.AreEqual(1, TAtlasDebugBreakpointCheckSlot.Get.Movable(mProblems));
+  Assert.AreEqual(TAtlasBreakpointRules.Key('Unit1.pas', 7), TAtlasDebugBreakpointRulesSlot.Get.Key('Unit1.pas', 7));
+  mTags := TAtlasDebugBreakpointTagsSlot.Get.Load(IncludeTrailingPathDelimiter(GetCurrentDir) + 'fehlt-' +
+    IntToStr(Random(MaxInt)));
+  try
+    Assert.IsNotNull(mTags);
+    Assert.AreEqual(Integer(0), Integer(Length(mTags.AllTags('Projekt'))));
+  finally
+    mTags := nil;
+  end;
+  Assert.AreEqual(TAtlasMethodBreakpoints.GroupName('TKunde.*'),
+    TAtlasDebugMethodBreakpointsSlot.Get.GroupName('TKunde.*'));
+  mStore := TAtlasDebugMethodBreakpointsSlot.Get.NewStore();
+  try
+    Assert.AreEqual(Integer(0), Integer(Length(mStore.Groups('Projekt'))));
+  finally
+    mStore := nil;
+  end;
+end;
+
+procedure TAtlasDebugCompositionTests.RunLogicFollowsRoot;
+const
+  cRoutine = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
+var
+  mMerger: IAtlasLogpointMerger;
+  mCode: IAtlasRunToCode;
+  mCheck: IAtlasNextStatementCheck;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugLogpointSlot.Get.Parse('x={x}').Valid);
+  mMerger := TAtlasDebugLogpointSlot.Get.NewMerger('[LOG]');
+  try
+    Assert.AreEqual('[LOG]', mMerger.Prefix);
+  finally
+    mMerger := nil;
+  end;
+  Assert.AreEqual(TAtlasRunTo.ToJson(Default(TAtlasRunToState)),
+    TAtlasDebugRunToSlot.Get.ToJson(Default(TAtlasRunToState)));
+  mCode := TAtlasDebugRunToSlot.Get.CodeOf(cRoutine);
+  try
+    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 2), mCode.IsCode(2));
+    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 0), mCode.IsCode(0));
+  finally
+    mCode := nil;
+  end;
+  mCheck := TAtlasDebugNextStatementSlot.Get.NewCheck('');
+  try
+    Assert.IsNotNull(mCheck);
+  finally
+    mCheck := nil;
+  end;
+end;
+
+procedure TAtlasDebugCompositionTests.WatchLogicFollowsRoot;
+var
+  mWatch: IAtlasDataWatch;
+begin
+  UseDebugLogic;
+  mWatch := TAtlasDebugDataBreakSlot.Get.NewWatch();
+  try
+    Assert.IsFalse(mWatch.Active);
+  finally
+    mWatch := nil;
+  end;
+  Assert.AreEqual(TAtlasDataBreakpoint.FreeSlots(1), TAtlasDebugDataBreakpointSlot.Get.FreeSlots(1));
+  Assert.AreEqual(TAtlasInstanceBreakpoint.AddressText($10), TAtlasDebugInstanceBreakpointSlot.Get.AddressText($10));
+  Assert.AreEqual(TAtlasEventBreak.FormCountExpression, TAtlasDebugEventBreakSlot.Get.FormCountExpression());
+  Assert.AreEqual(TAtlasEventBreak.Unquote('''a'''), TAtlasDebugEventBreakSlot.Get.Unquote('''a'''));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsEvaluateLogic;
@@ -196,8 +312,8 @@ var
 begin
   UseDebugLogic;
   Assert.IsTrue(TAtlasDebugObjectMarksSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugObjectMarksSlot.Get.TryParseAddress('$0A3F1C20', mAddress));
-  Assert.AreEqual('$0A3F1C20', TAtlasDebugObjectMarksSlot.Get.AddressText(mAddress));
+  mAddress := $0A3F1C20;
+  Assert.AreEqual('Kunden.pas:42', TAtlasDebugObjectMarksSlot.Get.PlaceText('C:\Src\Kunden.pas', 42));
   Assert.AreEqual('Kunde Meier', TAtlasDebugObjectMarksSlot.Get.Suggest('TKunde', '''Meier'''));
   mMarks := TAtlasDebugObjectMarksSlot.Get.NewMarks();
   Assert.IsTrue(mMarks.Mark(mAddress, 'Kunde', 'TKunde', 'K', 'A.pas:1'));

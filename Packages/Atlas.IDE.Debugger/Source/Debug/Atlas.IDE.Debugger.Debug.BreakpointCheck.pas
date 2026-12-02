@@ -17,41 +17,13 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasBreakpointReason = (NoCode, Inactive, NoDebugInfo, NotInProject, Unreadable);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Ein aktiver Quelltext-Haltepunkt: Datei, URI für den Server und Zeile ab 0.</summary>
-  TAtlasBreakpointSpot = record
-    FileName: string;
-    Uri: string;
-    Line: Integer;
-    class function Create(const AFileName, AUri: string; ALine: Integer): TAtlasBreakpointSpot; static;
-  end;
-
-  TAtlasBreakpointSpots = TArray<TAtlasBreakpointSpot>;
-
-  TAtlasBreakpointProblem = record
-    FileName: string;
-    /// <summary>Zeile ab 0.</summary>
-    Line: Integer;
-    Reason: TAtlasBreakpointReason;
-    /// <summary>Bedingung des Zweigs, Herkunft von $D- bzw. ''.</summary>
-    Detail: string;
-    /// <summary>Nächste Zeile mit Code (ab 0) bei NoCode; -1 ohne.</summary>
-    NextLine: Integer;
-    /// <summary>Lässt sich der Haltepunkt auf die nächste Codezeile verschieben?</summary>
-    function CanMove: Boolean;
-  end;
-
-  TAtlasBreakpointProblems = TArray<TAtlasBreakpointProblem>;
-
   TAtlasBreakpointCheck = class
   public const
-    cCommand = 'atlas.server.breakpointCheck';
+    cCommand = cAtlasBreakpointCheckCommand;
   public
     /// <summary>JSON-Argumente [[{"uri", "lines"}, …]] für Command; Zeilen je Datei zusammengefasst.</summary>
     class function Arguments(const ASpots: TAtlasBreakpointSpots): string; static;
@@ -79,22 +51,6 @@ uses
 
 const
   cFormat = 1;
-
-{ TAtlasBreakpointSpot }
-
-class function TAtlasBreakpointSpot.Create(const AFileName, AUri: string; ALine: Integer): TAtlasBreakpointSpot;
-begin
-  Result.FileName := AFileName;
-  Result.Uri := AUri;
-  Result.Line := ALine;
-end;
-
-{ TAtlasBreakpointProblem }
-
-function TAtlasBreakpointProblem.CanMove: Boolean;
-begin
-  Result := (Reason = TAtlasBreakpointReason.NoCode) and (NextLine > Line);
-end;
 
 { TAtlasBreakpointCheck }
 

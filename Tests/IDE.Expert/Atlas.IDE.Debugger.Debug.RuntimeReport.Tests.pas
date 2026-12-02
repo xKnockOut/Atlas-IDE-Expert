@@ -33,7 +33,8 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.RuntimeReport;
+  Atlas.IDE.Debugger.Debug.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 
 const
   cCrash = '{"kind":"crash","source":"madExcept","title":"EAccessViolation: Zugriff","mapStatus":"matches",' +

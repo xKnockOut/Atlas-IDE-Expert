@@ -31,6 +31,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.EventLogFlow;
 
 function Symbol(const AContainer, AName, AFileName: string; ALine: Integer): TAtlasSymbol;
@@ -55,7 +56,7 @@ end;
 
 procedure TAtlasEventLogFlowTests.MergerFollowsPrefix;
 var
-  mMerger: TAtlasLogpointMerger;
+  mMerger: IAtlasLogpointMerger;
 begin
   Assert.IsTrue(TAtlasEventLogFlow.NeedsMerger(nil, '[LOG]'));
   mMerger := TAtlasLogpointMerger.Create('[LOG]');
@@ -63,13 +64,13 @@ begin
     Assert.IsFalse(TAtlasEventLogFlow.NeedsMerger(mMerger, '[LOG]'));
     Assert.IsTrue(TAtlasEventLogFlow.NeedsMerger(mMerger, '[TRACE]'));
   finally
-    mMerger.Free;
+    mMerger := nil;
   end;
 end;
 
 procedure TAtlasEventLogFlowTests.LogpointSteps;
 var
-  mMerger: TAtlasLogpointMerger;
+  mMerger: IAtlasLogpointMerger;
   mOutput: string;
 begin
   mMerger := TAtlasLogpointMerger.Create('[LOG]');
@@ -86,7 +87,7 @@ begin
       TAtlasEventLogFlow.LogpointStep(mMerger, TAtlasEventKind.Output, 'x: 42', mOutput));
     Assert.AreEqual('[LOG] x=42 · Unit1.pas:12', mOutput);
   finally
-    mMerger.Free;
+    mMerger := nil;
   end;
 end;
 

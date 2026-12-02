@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Composition.ObjectMarks;
 
 // Logik der markierten Objekte für das Hosting (#3093): füllt TAtlasDebugObjectMarksLogic mit TAtlasObjectMarks und
-// den Adressen aus TAtlasInstanceBreakpoint (Root) und legt sie in TAtlasDebugObjectMarksSlot ab.
+// TAtlasObjectMarks (Root) und legt sie in TAtlasDebugObjectMarksSlot ab.
 
 interface
 
@@ -19,7 +19,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.ObjectMarks;
 
 /// <summary>Tabelle und Etiketten.</summary>
@@ -52,23 +51,13 @@ begin
     end;
 end;
 
-/// <summary>Speicher und Adressen.</summary>
-procedure FillAddresses(var ALogic: TAtlasDebugObjectMarksLogic);
+/// <summary>Klassenname aus dem Speicher.</summary>
+procedure FillMemory(var ALogic: TAtlasDebugObjectMarksLogic);
 begin
   ALogic.ReadClassName :=
     function(AAddress: UInt64; APointerSize: Integer; const ARead: TAtlasMemoryReader): string
     begin
       Result := TAtlasObjectMarks.ReadClassName(AAddress, APointerSize, ARead);
-    end;
-  ALogic.TryParseAddress :=
-    function(const AValue: string; out AAddress: UInt64): Boolean
-    begin
-      Result := TAtlasInstanceBreakpoint.TryParseAddress(AValue, AAddress);
-    end;
-  ALogic.AddressText :=
-    function(AAddress: UInt64): string
-    begin
-      Result := TAtlasInstanceBreakpoint.AddressText(AAddress);
     end;
 end;
 
@@ -76,7 +65,7 @@ function ObjectMarksLogic: TAtlasDebugObjectMarksLogic;
 begin
   Result := Default(TAtlasDebugObjectMarksLogic);
   FillMarks(Result);
-  FillAddresses(Result);
+  FillMemory(Result);
 end;
 
 procedure UseObjectMarksLogic;

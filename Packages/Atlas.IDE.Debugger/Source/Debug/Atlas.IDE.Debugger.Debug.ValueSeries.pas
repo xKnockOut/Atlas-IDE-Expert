@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Settings.Values.Debug,
-  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 
 type

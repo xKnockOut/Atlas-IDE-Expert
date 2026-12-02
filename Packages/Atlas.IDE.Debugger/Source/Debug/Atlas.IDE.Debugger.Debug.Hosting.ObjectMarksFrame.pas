@@ -70,9 +70,9 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 {$R *.dfm}
 
@@ -186,7 +186,7 @@ begin
       mItem := FList.Items.Add;
       mItem.Caption := mMark.Caption;
       mItem.SubItems.Add(mMark.TypeName);
-      mItem.SubItems.Add(TAtlasDebugObjectMarksSlot.Get.AddressText(mMark.Address));
+      mItem.SubItems.Add(TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mMark.Address));
       mItem.SubItems.Add(SeenText(mMark));
       mState := '';
       if mMark.Freed then

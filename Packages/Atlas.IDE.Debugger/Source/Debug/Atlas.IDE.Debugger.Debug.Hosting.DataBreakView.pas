@@ -23,7 +23,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.DataBreak,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar;
 

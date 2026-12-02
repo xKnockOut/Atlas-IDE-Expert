@@ -33,7 +33,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Restart;
+  Atlas.IDE.Debugger.Debug.Restart,
+  Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 function Captions: TAtlasRestartCaptions;
 begin

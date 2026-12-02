@@ -30,7 +30,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Debugger.Debug.StepInto,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.StepIntoView;
+  Atlas.IDE.Debugger.Debug.Hosting.StepIntoView,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 function Row(const ACaption: string; AKind: TAtlasStepKind; AAvailable: Boolean): TAtlasStepRow;
 begin

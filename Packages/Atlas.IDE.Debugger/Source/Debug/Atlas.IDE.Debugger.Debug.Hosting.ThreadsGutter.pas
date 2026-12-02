@@ -47,7 +47,7 @@ uses
   System.Math,
   Atlas.IDE.Debugger.Debug.ThreadMarks,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.ThreadFreeze,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
 

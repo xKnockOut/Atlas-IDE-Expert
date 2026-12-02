@@ -19,7 +19,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryChart,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
 
@@ -56,7 +56,7 @@ type
   private
     FControls: TControls;
     FEvents: TEvents;
-    FTimeline: TAtlasMemoryTimeline;
+    FTimeline: IAtlasMemoryTimeline;
     procedure FillSeries;
     procedure UpdateLabels;
     procedure SeriesChange(Sender: TObject);
@@ -69,7 +69,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Verlauf zeigen (nicht im Besitz; nil = leer).</summary>
-    procedure SetTimeline(ATimeline: TAtlasMemoryTimeline);
+    procedure SetTimeline(ATimeline: IAtlasMemoryTimeline);
     /// <summary>Neue Messung oder Marke: Linie und Werte neu.</summary>
     procedure Refresh;
     /// <summary>Bereich „Objekte zählen“ zeigen oder verbergen (debug.memoryTimeline.objectCount).</summary>
@@ -93,7 +93,8 @@ uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 {$R *.dfm}
 
@@ -135,7 +136,7 @@ begin
   SetLength(mParts, Ord(High(TAtlasMemorySeries)) + 1);
   for mSeries := Low(TAtlasMemorySeries) to High(TAtlasMemorySeries) do
   begin
-    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasMemoryFormat.Value(mSeries, AValues[mSeries],
+    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasDebugMemorySlot.Get.Value(mSeries, AValues[mSeries],
       FormatSettings);
   end;
   Result := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.MemoryNow, [string.Join(cSeparator, mParts)]);
@@ -154,7 +155,7 @@ begin
   SetLength(mParts, Ord(High(TAtlasMemorySeries)) + 1);
   for mSeries := Low(TAtlasMemorySeries) to High(TAtlasMemorySeries) do
   begin
-    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasMemoryFormat.Signed(mSeries,
+    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasDebugMemorySlot.Get.Signed(mSeries,
       AGrowth.Deltas[mSeries], FormatSettings);
   end;
   Result := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.MemoryRange, [Seconds(AGrowth.FromMs), Seconds(AGrowth.ToMs),
@@ -352,7 +353,7 @@ begin
   UpdateLabels;
 end;
 
-procedure TAtlasDebugMemoryFrame.SetTimeline(ATimeline: TAtlasMemoryTimeline);
+procedure TAtlasDebugMemoryFrame.SetTimeline(ATimeline: IAtlasMemoryTimeline);
 begin
   FTimeline := ATimeline;
   FControls.Chart.Timeline := ATimeline;

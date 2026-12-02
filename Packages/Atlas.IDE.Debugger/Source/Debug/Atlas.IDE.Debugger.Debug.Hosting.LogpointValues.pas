@@ -73,14 +73,14 @@ implementation
 
 uses
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeLogpointValues.TListener }
 

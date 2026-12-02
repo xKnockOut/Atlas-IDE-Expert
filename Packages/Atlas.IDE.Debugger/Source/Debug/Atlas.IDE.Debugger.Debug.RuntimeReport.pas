@@ -14,61 +14,15 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasRuntimeReportKind = (None, Leaks, Crash);
-  /// <summary>Stand der Map: keine, fehlt, ohne EXE nicht geprüft, passt, passt nicht.</summary>
-  TAtlasRuntimeMapStatus = (None, Missing, Unchecked, Matches, Differs);
-{$SCOPEDENUMS OFF}
-
-  TAtlasRuntimeFrame = record
-    /// <summary>Hex mit $ oder ''.</summary>
-    Address: string;
-    Module: string;
-    UnitName: string;
-    Routine: string;
-    /// <summary>Zeile ab 1; 0 ohne.</summary>
-    Line: Integer;
-    /// <summary>Datei im Projekt; '' außerhalb.</summary>
-    FileName: string;
-    /// <summary>„Unit.Routine“, ohne doppelten Unitnamen; sonst Adresse und Modul.</summary>
-    function Location: string;
-  end;
-
   /// <summary>Leckgruppe bzw. Thread.</summary>
-  TAtlasRuntimeStack = record
-    Name: string;
-    /// <summary>Nur Lecks: instance, string, unknown.</summary>
-    LeakKind: string;
-    Count: Integer;
-    Size: Int64;
-    Crashed: Boolean;
-    /// <summary>Index der Erzeugungs- bzw. Absturzstelle in Frames; -1 ohne.</summary>
-    Site: Integer;
-    Frames: TArray<TAtlasRuntimeFrame>;
-  end;
-
-  TAtlasRuntimeReport = record
-    Kind: TAtlasRuntimeReportKind;
-    Source: string;
-    Title: string;
-    MapStatus: TAtlasRuntimeMapStatus;
-    MapName: string;
-    /// <summary>Zahl der Diagnosen, die der Server an Stellen im Projekt gehängt hat.</summary>
-    Diagnostics: Integer;
-    ExceptionClass: string;
-    ExceptionMessage: string;
-    Address: string;
-    Module: string;
-    Stacks: TArray<TAtlasRuntimeStack>;
-  end;
-
   TAtlasRuntimeReports = class
   public const
-    cCommand = 'atlas.server.runtimeReport';
-    cClearCommand = 'atlas.server.runtimeReport.clear';
+    cCommand = cAtlasRuntimeReportCommand;
+    cClearCommand = cAtlasRuntimeReportClearCommand;
   public
     /// <summary>[uri, {text}] für den Bericht AText zum Projekt AProject.</summary>
     class function ArgumentsJson(const AProject, AText: string): string; static;
@@ -82,32 +36,12 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  System.StrUtils,
   Atlas.Text.Json,
   Atlas.Plugin.Lsp.Uris;
 
 const
   cMapNames: array[TAtlasRuntimeMapStatus] of string = ('none', 'missing', 'unchecked', 'matches', '');
   cKindNames: array[TAtlasRuntimeReportKind] of string = ('none', 'leaks', 'crash');
-
-{ TAtlasRuntimeFrame }
-
-function TAtlasRuntimeFrame.Location: string;
-begin
-  Result := Routine;
-  if (UnitName <> '') and (Routine = '') then
-  begin
-    Result := UnitName;
-  end
-  else if (UnitName <> '') and not StartsText(UnitName + '.', Routine) then
-  begin
-    Result := UnitName + '.' + Routine;
-  end;
-  if Result = '' then
-  begin
-    Result := Trim(Address + ' ' + Module);
-  end;
-end;
 
 { Lesen }
 

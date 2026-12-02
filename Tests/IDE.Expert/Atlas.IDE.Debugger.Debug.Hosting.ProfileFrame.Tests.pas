@@ -37,7 +37,8 @@ uses
   System.Classes, // Inline-Funktion TCollection.GetCount (H2443)
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Profiler,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 function Row(const ARoutine: string): TAtlasProfileRow;
 begin

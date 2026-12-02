@@ -7,45 +7,19 @@
 // - Growth rechnet den Zuwachs je Wert zwischen zwei Zeitpunkten (gewählter Bereich im Fenster).
 // - ToCsv liefert den Verlauf zum Kopieren; Marken stehen bei der ersten Messung danach.
 // Die Abbildung auf die Zeichenfläche teilt der Verlauf mit dem Logpunkt-Verlauf (#2552):
-// TAtlasTimeChartScale in Atlas.IDE.Debugger.Debug.TimeChart.
-// Gemessen wird in Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline, gezeichnet in Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.
+// TAtlasTimeChartScale in Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.
+// Gemessen wird in Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline, gezeichnet in
+// Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.
 
 interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasMemorySeries = (PrivateBytes, WorkingSet, Handles, GdiObjects, UserObjects);
-  TAtlasMemoryMarkKind = (Stop, Exception, Custom);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasMemoryValues = array[TAtlasMemorySeries] of Int64;
-
-  TAtlasMemorySample = record
-    /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
-    AtMs: Int64;
-    Values: TAtlasMemoryValues;
-  end;
-
-  TAtlasMemoryMark = record
-    AtMs: Int64;
-    Kind: TAtlasMemoryMarkKind;
-    Name: string;
-  end;
-
-  TAtlasMemoryGrowth = record
-    /// <summary>False, wenn im Bereich weniger als zwei Messungen liegen.</summary>
-    Valid: Boolean;
-    FromMs: Int64;
-    ToMs: Int64;
-    Deltas: TAtlasMemoryValues;
-    function DurationMs: Int64;
-  end;
-
-  TAtlasMemoryTimeline = class
+  TAtlasMemoryTimeline = class(TInterfacedObject, IAtlasMemoryTimeline)
   public const
     /// <summary>Einen Tag lang je Sekunde.</summary>
     cMaxSamples = 86400;
@@ -70,12 +44,11 @@ type
     procedure Clear;
     procedure AddSample(const ASample: TAtlasMemorySample);
     procedure AddMark(AAtMs: Int64; AKind: TAtlasMemoryMarkKind; const AName: string);
-    /// <summary>Zuwachs zwischen der ersten Messung ab AFromMs und der letzten bis AToMs (Reihenfolge egal).
-    /// </summary>
+    /// <inheritdoc/>
     function Growth(AFromMs, AToMs: Int64): TAtlasMemoryGrowth;
-    /// <summary>Größter Wert der Reihe; 0 ohne Messung.</summary>
+    /// <inheritdoc/>
     function MaxOf(ASeries: TAtlasMemorySeries): Int64;
-    /// <summary>Verlauf als CSV (Komma, Punkt als Dezimaltrenner) mit Kopfzeile.</summary>
+    /// <inheritdoc/>
     function ToCsv: string;
     property Count: Integer read GetCount;
     property Samples[AIndex: Integer]: TAtlasMemorySample read GetSample; default;
@@ -100,13 +73,6 @@ implementation
 
 uses
   System.Math;
-
-{ TAtlasMemoryGrowth }
-
-function TAtlasMemoryGrowth.DurationMs: Int64;
-begin
-  Result := ToMs - FromMs;
-end;
 
 { TAtlasMemoryTimeline }
 

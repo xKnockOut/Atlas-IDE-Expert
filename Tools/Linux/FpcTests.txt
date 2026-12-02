@@ -33,8 +33,10 @@ Atlas.Text.LogMarks.Tests
 Atlas.Text.MapFile.Tests
 Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
+Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
 Atlas.Text.StepFilter.Tests
+Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -406,6 +408,7 @@ Rules.Builtin.DuplicateBodies.Tests
 Atlas.Common.Monitor.Servers.Tests
 Atlas.Common.Monitor.Assistants.Tests
 Atlas.Text.Profile.Tests
+Atlas.Text.Profile.Contract.Tests
 Atlas.Text.ProfileReport.Tests
 Atlas.Common.Profiling.Sampling.Tests
 Lsp.Profiler.Tests
@@ -784,6 +787,7 @@ Atlas.IDE.Debugger.Debug.ParallelWatch.Tests
 Atlas.IDE.Debugger.Debug.CallStackParams.Tests
 Atlas.IDE.Debugger.Debug.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
+Atlas.IDE.Debugger.Debug.Composition.Leaks.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests
@@ -795,7 +799,7 @@ Atlas.IDE.Debugger.Debug.LeakCapture.Tests
 Atlas.IDE.Debugger.Debug.LeakView.Tests
 Atlas.IDE.Debugger.Debug.Note.Tests
 Atlas.IDE.Debugger.Debug.OpenedFiles.Tests
-Atlas.IDE.Debugger.Debug.TimeChart.Tests
+Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.Tests
 Atlas.IDE.Debugger.Debug.ValueSeries.Tests
 Atlas.IDE.Debugger.Debug.Logpoint.Tests
 Atlas.IDE.Debugger.Debug.NoSource.Tests
@@ -909,7 +913,7 @@ Atlas.Core.Tests.UnitScans.Tests
 Atlas.Core.Tests.Flaky.Tests
 Atlas.Core.Tests.LastRun.Tests
 Atlas.Core.Tests.StatusField.Tests
-Atlas.IDE.Debugger.Debug.BreakpointList.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
 Atlas.Core.Tests.CaseTable.Tests
 Atlas.Core.Tests.BoundaryCases.Tests
 Atlas.Core.Tests.Untested.Tests
@@ -983,7 +987,7 @@ Atlas.IDE.Debugger.Debug.NoSourceFlow.Tests
 Atlas.IDE.Debugger.Debug.LeakFlow.Tests
 Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow.Tests
 Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow.Tests
-Atlas.IDE.Debugger.Debug.RunToColumnFlow.Tests
+Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests
 Atlas.IDE.Debugger.Debug.ReturnValues.Tests
 Atlas.IDE.Debugger.Debug.ReturnFlow.Tests
 Atlas.IDE.Debugger.Debug.ExceptionDialogFlow.Tests

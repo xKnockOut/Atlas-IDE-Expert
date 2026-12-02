@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.MemoryCounters;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters;
 
 // Speicherwerte eines fremden Prozesses für den Speicherverlauf (#858), dünner
 // Adapter auf Windows: privater Speicher und Arbeitssatz
@@ -15,7 +15,7 @@ interface
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline;
+  Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 type
   TAtlasIdeMemoryCounters = class

@@ -94,11 +94,11 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Graphics,
-  Atlas.IDE.Debugger.Debug.TimeChart,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 {$R *.dfm}
 

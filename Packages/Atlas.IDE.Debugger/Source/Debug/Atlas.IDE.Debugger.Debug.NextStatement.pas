@@ -17,35 +17,17 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Ergebnis der Prüfung eines Ziels.</summary>
-  TAtlasNextStatementVerdict = (Allowed, SameLine, OutsideRoutine, NoCode, OtherBlock, ForHead);
-  /// <summary>Folge des Setzens: keine, Zeilen laufen erneut, Zeilen werden übersprungen.</summary>
-  TAtlasNextStatementEffect = (None, Rerun, Skip);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Zielzeile Line (ab 0) in FileName, gesucht zwischen den Adressen der Routine FirstLine..LastLine.
-  /// </summary>
-  TAtlasNextStatementTarget = record
-    FileName: string;
-    Line: Integer;
-    FirstLine: Integer;
-    LastLine: Integer;
-  end;
-
-  /// <summary>Zeile zu einer Adresse: False, wenn die IDE keine kennt; AFileName und ALine (ab 0) sonst.</summary>
-  TAtlasLineAtAddress = reference to function(AAddress: UInt64; out AFileName: string; out ALine: Integer): Boolean;
-
   /// <summary>Ein Wort des Rumpfs, klein, mit Zeile (ab 0).</summary>
   TAtlasNextStatementWord = record
     Text: string;
     Line: Integer;
   end;
 
-  TAtlasNextStatement = class
+  TAtlasNextStatement = class(TInterfacedObject, IAtlasNextStatementCheck)
   public const
     /// <summary>So viele Adressen sucht FindAddress höchstens je Richtung.</summary>
     cMaxSearch = 65536;
@@ -65,9 +47,9 @@ type
   public
     /// <summary>Text der Datei mit dem Ausführungspunkt.</summary>
     constructor Create(const AText: string);
-    /// <summary>Ziel ATo für den Ausführungspunkt in AFrom (Zeilen ab 0).</summary>
+    /// <inheritdoc/>
     function Check(AFrom, ATo: Integer): TAtlasNextStatementVerdict;
-    /// <summary>Innerste Routine um ALine (ab 0): Zeilen AFirst..ALast samt Kopf; False außerhalb jeder.</summary>
+    /// <inheritdoc/>
     function RoutineAt(ALine: Integer; out AFirst, ALast: Integer): Boolean;
     /// <summary>Ab 0: Rerun = AFirst..ALast laufen erneut, Skip = AFirst..ALast werden übersprungen.</summary>
     class function Effect(AFrom, ATo: Integer; out AFirst, ALast: Integer): TAtlasNextStatementEffect; static;

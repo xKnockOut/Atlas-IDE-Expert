@@ -78,10 +78,6 @@ type
     const ARead: TAtlasMemoryReader): string;
   /// <summary>„Kunden.pas:42“ (ALine ab 1); ohne Datei ''.</summary>
   TAtlasObjectPlaceText = reference to function(const AFileName: string; ALine: Integer): string;
-  /// <summary>Adresse aus dem Ergebnis des Debuggers; False für nil, 0 und alles andere.</summary>
-  TAtlasObjectParseAddress = reference to function(const AValue: string; out AAddress: UInt64): Boolean;
-  /// <summary>„$0A3F1C20“: mindestens acht Stellen, groß.</summary>
-  TAtlasObjectAddressText = reference to function(AAddress: UInt64): string;
 
   /// <summary>Logik der markierten Objekte für das Hosting.</summary>
   TAtlasDebugObjectMarksLogic = record
@@ -91,8 +87,6 @@ type
     Decorate: TAtlasObjectDecorate;
     ReadClassName: TAtlasObjectReadClassName;
     PlaceText: TAtlasObjectPlaceText;
-    TryParseAddress: TAtlasObjectParseAddress;
-    AddressText: TAtlasObjectAddressText;
   end;
 
 implementation

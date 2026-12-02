@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Processes;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.Processes;
 
 // Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines
 // Programms mit Pfad, Startzeit und Befehlszeile.
@@ -15,7 +15,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Reattach;
+  Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 type
   TAtlasIdeDebugProcesses = record

@@ -8,30 +8,11 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.LaunchGroups;
-
-{$SCOPEDENUMS ON}
+  Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 type
-  TAtlasLaunchProcessState = (Running, Paused, Ended);
-
   /// <summary>Gestartetes Programm: Beschriftung, Programmdatei, Prozess (0, solange unbekannt), mit Debugger.
   /// </summary>
-  TAtlasLaunchStarted = record
-    Caption: string;
-    Exe: string;
-    Pid: Cardinal;
-    Debug: Boolean;
-  end;
-
-  TAtlasLaunchStartedList = TArray<TAtlasLaunchStarted>;
-
-  TAtlasLaunchStateTexts = record
-    Running: string;
-    Paused: string;
-    Ended: string;
-  end;
-
   TAtlasLaunchProcesses = class
   public
     /// <summary>Zustand eines Programms: lebt es (AAlive) und steht es im Debugger (APaused)?</summary>

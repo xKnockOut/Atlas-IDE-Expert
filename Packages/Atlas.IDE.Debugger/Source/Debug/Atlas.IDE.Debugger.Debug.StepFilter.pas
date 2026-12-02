@@ -26,59 +26,18 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Text.StepFilter;
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasStepVerdictKind = (None, Kind, Pattern);
-  TAtlasStepFilterPhase = (Idle, Stepping, Returning);
-  /// <summary>Was die IDE-Schicht nach einem Halt tut: stehen lassen, „Bis zur Rückkehr“, erneut hineinspringen.
-  /// </summary>
-  TAtlasStepFilterAction = (Keep, Return, StepInto);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasStepRoutine = record
-    Found: Boolean;
-    /// <summary>Unit.TKlasse.Methode.</summary>
-    Name: string;
-    Container: string;
-    Routine: string;
-    StartLine: Integer;
-    EndLine: Integer;
-    Kinds: TStepFilterKinds;
-  end;
-
-  TAtlasStepCounts = record
-    Files: Integer;
-    Routines: Integer;
-    Kinds: array[TStepFilterKind] of Integer;
-    /// <summary>Treffer je Muster in der Reihenfolge der Anfrage.</summary>
-    Patterns: TArray<Integer>;
-    Truncated: Boolean;
-  end;
-
-  TAtlasStepVerdict = record
-    Kind: TAtlasStepVerdictKind;
-    FilterKind: TStepFilterKind;
-    Pattern: string;
-    function Filtered: Boolean;
-  end;
-
-  TAtlasStepFilterOptions = record
-    Enabled: Boolean;
-    Kinds: TStepFilterKinds;
-    Patterns: TArray<string>;
-    /// <summary>Aus den Einstellungen debug.stepFilters, .kinds und .patterns.</summary>
-    class function Create(AEnabled: Boolean; const AKinds, APatterns: string): TAtlasStepFilterOptions; static;
-  end;
-
   TAtlasStepFilter = class
   public const
-    cCommand = 'atlas.server.stepFilter';
-    cCountsCommand = 'atlas.server.stepFilterCounts';
+    cCommand = cAtlasStepFilterCommand;
+    cCountsCommand = cAtlasStepFilterCountsCommand;
     /// <summary>So viele gefilterte Routinen überspringt Atlas je F7 höchstens.</summary>
-    cMaxSkips = 16;
+    cMaxSkips = cAtlasStepFilterMaxSkips;
   public
+    /// <summary>Optionen aus den Einstellungen debug.stepFilters, .kinds und .patterns.</summary>
+    class function OptionsOf(AEnabled: Boolean; const AKinds, APatterns: string): TAtlasStepFilterOptions; static;
     /// <summary>JSON-Argumente [uri, line] für Command.</summary>
     class function Arguments(const AUri: string; ALine: Integer): string; static;
     /// <summary>JSON-Argumente [[Muster …]] für CountsCommand.</summary>
@@ -114,8 +73,27 @@ type
     property Skips: Integer read FSkips;
   end;
 
-  /// <summary>Antworten des Servers je Datei und Zeile, für eine Debug-Sitzung.</summary>
-  TAtlasStepRoutineCache = class
+  /// <summary>Schrittfilter eines F7 als Objekt für das Hosting (IAtlasStepFilterRun).</summary>
+  TAtlasStepFilterRunner = class(TInterfacedObject, IAtlasStepFilterRun)
+  private
+    FRun: TAtlasStepFilterRun;
+  public
+    /// <inheritdoc/>
+    procedure Start(ADepth: Integer);
+    /// <inheritdoc/>
+    procedure Cancel;
+    /// <inheritdoc/>
+    function Entered(ADepth: Integer): Boolean;
+    /// <inheritdoc/>
+    function AfterStep(ADepth: Integer; AFiltered: Boolean): TAtlasStepFilterAction;
+    /// <inheritdoc/>
+    function AfterReturn(ADepth: Integer): TAtlasStepFilterAction;
+    /// <inheritdoc/>
+    function Phase: TAtlasStepFilterPhase;
+  end;
+
+  /// <inheritdoc/>
+  TAtlasStepRoutineCache = class(TInterfacedObject, IAtlasStepRoutineCache)
   private
     FItems: TDictionary<string, TAtlasStepRoutine>;
     class function Key(const AFileName: string; ALine: Integer): string; static;
@@ -131,26 +109,18 @@ type
 implementation
 
 uses
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.StepFilter;
 
-{ TAtlasStepVerdict }
+{ TAtlasStepFilter }
 
-function TAtlasStepVerdict.Filtered: Boolean;
-begin
-  Result := Kind <> TAtlasStepVerdictKind.None;
-end;
-
-{ TAtlasStepFilterOptions }
-
-class function TAtlasStepFilterOptions.Create(AEnabled: Boolean;
-  const AKinds, APatterns: string): TAtlasStepFilterOptions;
+class function TAtlasStepFilter.OptionsOf(AEnabled: Boolean; const AKinds, APatterns: string):
+  TAtlasStepFilterOptions;
 begin
   Result.Enabled := AEnabled;
   Result.Kinds := TStepFilterNames.ParseKinds(AKinds);
   Result.Patterns := TStepFilterNames.ParsePatterns(APatterns);
 end;
-
-{ TAtlasStepFilter }
 
 class function TAtlasStepFilter.Arguments(const AUri: string; ALine: Integer): string;
 begin
@@ -341,6 +311,38 @@ begin
 end;
 
 { TAtlasStepRoutineCache }
+
+{ TAtlasStepFilterRunner }
+
+procedure TAtlasStepFilterRunner.Start(ADepth: Integer);
+begin
+  FRun.Start(ADepth);
+end;
+
+procedure TAtlasStepFilterRunner.Cancel;
+begin
+  FRun.Cancel;
+end;
+
+function TAtlasStepFilterRunner.Entered(ADepth: Integer): Boolean;
+begin
+  Result := FRun.Entered(ADepth);
+end;
+
+function TAtlasStepFilterRunner.AfterStep(ADepth: Integer; AFiltered: Boolean): TAtlasStepFilterAction;
+begin
+  Result := FRun.AfterStep(ADepth, AFiltered);
+end;
+
+function TAtlasStepFilterRunner.AfterReturn(ADepth: Integer): TAtlasStepFilterAction;
+begin
+  Result := FRun.AfterReturn(ADepth);
+end;
+
+function TAtlasStepFilterRunner.Phase: TAtlasStepFilterPhase;
+begin
+  Result := FRun.Phase;
+end;
 
 constructor TAtlasStepRoutineCache.Create;
 begin

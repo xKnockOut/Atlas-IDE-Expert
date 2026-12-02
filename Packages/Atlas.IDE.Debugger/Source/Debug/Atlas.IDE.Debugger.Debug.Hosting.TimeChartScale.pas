@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.TimeChart;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale;
 
 // Abbildung für Liniendiagramme über der Zeit (Speicherverlauf #858,
 // Werteverlauf aus Logpunkten #2552), ohne VCL: Zeit seit Sitzungsbeginn

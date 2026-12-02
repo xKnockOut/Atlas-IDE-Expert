@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 type
   TAtlasMethodGroupFlow = class

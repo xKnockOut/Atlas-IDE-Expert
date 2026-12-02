@@ -43,13 +43,15 @@ type
 implementation
 
 uses
-  System.Classes, // Inline-Funktion TCollection.GetCount (H2443)
+  System.Classes,
+  // Inline-Funktion TCollection.GetCount (H2443)
   System.SysUtils,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.BreakpointList,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
+  Atlas.Tests.DebugLogic;
 
 type
   TCommandLog = class

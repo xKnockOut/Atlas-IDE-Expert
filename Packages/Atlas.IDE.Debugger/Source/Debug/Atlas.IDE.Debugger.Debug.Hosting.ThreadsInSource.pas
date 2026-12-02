@@ -113,7 +113,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
-  Atlas.IDE.Debugger.Debug.ThreadFreeze,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
 
 { TAtlasIdeDebugThreadsInSource.TListener }

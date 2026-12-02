@@ -42,7 +42,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Profile,
-  Atlas.IDE.Debugger.Debug.Profiler;
+  Atlas.IDE.Debugger.Debug.Profiler,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 function Invariant: TFormatSettings;
 begin

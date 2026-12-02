@@ -32,8 +32,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.StepInto,
-  Atlas.IDE.Debugger.Debug.StepIntoJump,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.ToolsApi.Editor.CaretPopup;
@@ -123,7 +122,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Taste AKey in der offenen Liste ausführen; False, wenn die Liste sie nicht kennt.</summary>
 function ListKey(AWindow: TAtlasStepIntoWindow; AKey: Word): Boolean;
@@ -131,7 +131,7 @@ var
   mDigit: Integer;
 begin
   Result := True;
-  case TAtlasStepIntoJump.KeyOf(AKey, mDigit) of
+  case TAtlasDebugStepIntoSlot.Get.KeyOf(AKey, mDigit) of
     TAtlasStepKey.Accept:
       AWindow.Accept;
     TAtlasStepKey.Cancel:
@@ -231,10 +231,10 @@ begin
   end;
   try
     mSession.Sync(FFileName, AText);
-    mAnswer := mSession.RunCommand(TAtlasStepInto.cCommand,
-      TAtlasStepInto.Arguments(TLspSession.PathToUri(FFileName), ALine), cTimeoutMs);
+    mAnswer := mSession.RunCommand(cAtlasStepIntoCommand,
+      TAtlasDebugStepIntoSlot.Get.Arguments(TLspSession.PathToUri(FFileName), ALine), cTimeoutMs);
     try
-      if not TAtlasStepInto.ReadAnswer(mAnswer, FAnswer) then
+      if not TAtlasDebugStepIntoSlot.Get.ReadAnswer(mAnswer, FAnswer) then
       begin
         FAnswer := Default(TAtlasStepAnswer);
       end;
@@ -252,7 +252,7 @@ end;
 
 procedure TAtlasIdeStepInto.Offer;
 begin
-  FRows := TAtlasStepInto.Rows(FAnswer,
+  FRows := TAtlasDebugStepIntoSlot.Get.Rows(FAnswer,
     function(const AExpression: string; out AValue: string): Boolean
     begin
       Result := Evaluate(AExpression, AValue);
@@ -262,7 +262,7 @@ begin
       Result := CanBreak(AFileName);
     end);
   // Höchstens ein Aufruf: wie F7.
-  case TAtlasStepIntoJump.Offer(FRows) of
+  case TAtlasDebugStepIntoSlot.Get.Offer(FRows) of
     TAtlasStepOffer.StepInto:
       StepInto;
     TAtlasStepOffer.Nothing:
@@ -353,7 +353,8 @@ var
   mArrival: TAtlasStepArrival;
 begin
   TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
-  mArrival := FJump.Arrival(mFileName, mLine, FFileName, AProcess.ProcessState = psStopped);
+  mArrival := TAtlasDebugStepIntoSlot.Get.Arrival(FJump, mFileName, mLine, FFileName,
+    AProcess.ProcessState = psStopped);
   // Noch am Start und nie gelaufen: Run ist noch nicht angekommen.
   if mArrival = TAtlasStepArrival.NotYet then
   begin
@@ -374,7 +375,7 @@ end;
 
 procedure TAtlasIdeStepInto.Accept(AIndex: Integer);
 begin
-  if not TAtlasStepIntoJump.CanAccept(FRows, AIndex) then
+  if not TAtlasDebugStepIntoSlot.Get.CanAccept(FRows, AIndex) then
   begin
     Close;
     Exit;
@@ -399,7 +400,7 @@ begin
   FJump.FollowLine := FAnswer.FollowLine;
   FBreaks := [TAtlasIdeBreakpoints.Add(FJump.Target.FileName, FJump.Target.Line)];
   // Hält das Programm zuerst an der Folgeanweisung, ist der Aufruf nicht erfolgt.
-  if FJump.NeedsFollowBreak(FFileName) then
+  if TAtlasDebugStepIntoSlot.Get.NeedsFollowBreak(FJump, FFileName) then
   begin
     FBreaks := FBreaks + [TAtlasIdeBreakpoints.Add(FFileName, FJump.FollowLine)];
   end;
@@ -453,7 +454,7 @@ begin
     Exit;
   end;
   mRoot := mServices.GetRootDirectory;
-  if not TAtlasStepInto.IsLibraryFile(AFileName, mRoot) then
+  if not TAtlasDebugStepIntoSlot.Get.IsLibraryFile(AFileName, mRoot) then
   begin
     Exit;
   end;
@@ -470,7 +471,7 @@ begin
   end;
   mValue := TAtlasIdeProjectContext.ConfigurationValue(mProject, mProject.CurrentConfiguration,
     mProject.CurrentPlatform, 'DCC_DebugDCUs');
-  Result := TAtlasStepIntoJump.DebugDcus(mValue);
+  Result := TAtlasDebugStepIntoSlot.Get.DebugDcus(mValue);
 end;
 
 class function TAtlasIdeStepInto.Evaluate(const AExpression: string; out AValue: string): Boolean;

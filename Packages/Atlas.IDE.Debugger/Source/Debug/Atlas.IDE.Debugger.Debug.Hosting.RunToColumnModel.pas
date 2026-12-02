@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.RunToColumnFlow;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel;
 
 // Entscheidungen der Spalte „Bis hier ausführen“ in der Rinne (#851) außerhalb der Codezeilen, ohne IDE prüfbar
 // (#1967): wann die Spalte neu angefordert und der Text neu gelesen wird, ob die Maus noch auf derselben Zeile steht,
-// wann der Tooltip erscheint und wo das ▶ liegt. Atlas.IDE.Debugger.Debug.Hosting.RunToColumn zeichnet und fragt Editor und Debugger.
+// wann der Tooltip erscheint und wo das ▶ liegt. Atlas.IDE.Debugger.Debug.Hosting.RunToColumn zeichnet und fragt Editor
+// und Debugger.
 
 interface
 

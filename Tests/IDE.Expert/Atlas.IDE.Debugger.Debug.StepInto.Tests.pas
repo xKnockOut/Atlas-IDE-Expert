@@ -4,7 +4,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.StepInto;
+  Atlas.IDE.Debugger.Debug.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 type
   [TestFixture]
