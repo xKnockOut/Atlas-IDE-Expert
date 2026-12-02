@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.MessageList;
+﻿unit Atlas.IDE.Base.Platform.Problems.MessageList;
 
 // Liste der Probleme im Meldungsfenster (#398): eigene Gruppe „Atlas-Probleme“,
 // je Problem eine Zeile mit Datei, Zeile und Spalte (Doppelklick springt hin).
@@ -33,7 +33,7 @@ implementation
 uses
   Atlas.Plugin.Problems.Contract,
   ToolsAPI,
-  Atlas.IDE.Base.Core.Problems.Texts;
+  Atlas.IDE.Base.Platform.Problems.Texts;
 
 function SeverityText(ASeverity: TAtlasProblemSeverity): string;
 begin

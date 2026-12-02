@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Painter;
+﻿unit Atlas.IDE.Base.Platform.Problems.Painter;
 
 // Unterstreicht Probleme im Editor (#398): nach dem Zeichnen jeder Zeile
 // (PaintLine, plsEndPaint) eine Wellenlinie unter dem Bereich jedes Problems,
@@ -41,17 +41,30 @@ uses
   System.SysUtils,
   System.Types,
   System.Classes,
-  Vcl.Controls,
   Vcl.ExtCtrls,
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineTracking,
   Atlas.Vcl.Theme.EditorFont;
 
 type
+  /// <summary>Element AElement an AAnchor in AFileName per .atlas ausgeblendet (#628)?</summary>
+  TAtlasProblemsElementHidden = reference to function(AElement: TAtlasDrawnElement;
+    const AFileName, AAnchor: string): Boolean;
+  /// <summary>Gezeichnetes Element melden, damit es sich ausblenden lässt (#628).</summary>
+  TAtlasProblemsElementPainted = reference to procedure(const ATarget: TAtlasHideTarget; const ARect: TRect;
+    ATopRow, ALineHeight: Integer);
+
+  /// <summary>Ausblenden am Element (#628); setzt die Shell. Ohne gilt nichts als ausgeblendet.</summary>
+  TAtlasProblemsElementHooks = record
+    Hidden: TAtlasProblemsElementHidden;
+    Painted: TAtlasProblemsElementPainted;
+  end;
+
   TAtlasProblemsPainter = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -104,6 +117,9 @@ type
     class procedure Invalidate; static;
     /// <summary>Nichts zeichnen (#2962, beim Debuggen); der Aufrufer lässt danach neu zeichnen.</summary>
     property Hidden: Boolean read FHidden write FHidden;
+  public class var
+    /// <summary>Ausblenden am Element (#628); setzt die Shell ab der Unit-Initialisierung.</summary>
+    Elements: TAtlasProblemsElementHooks;
   end;
 
 implementation
@@ -118,8 +134,8 @@ uses
   Atlas.Text.Columns,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.EditorSettings,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Problems.InlineHints,
@@ -127,6 +143,22 @@ uses
   Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.EditorLines.Tracker;
+
+/// <summary>Element per .atlas ausgeblendet (#628); False ohne Dienst.</summary>
+function ElementHidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
+begin
+  Result := Assigned(TAtlasProblemsPainter.Elements.Hidden) and
+    TAtlasProblemsPainter.Elements.Hidden(AElement, AFileName, AAnchor);
+end;
+
+/// <summary>Gezeichnetes Element melden (#628); ohne Dienst nichts.</summary>
+procedure ElementPainted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
+begin
+  if Assigned(TAtlasProblemsPainter.Elements.Painted) then
+  begin
+    TAtlasProblemsPainter.Elements.Painted(ATarget, ARect, ATopRow, ALineHeight);
+  end;
+end;
 
 { TAtlasProblemsPainter.TEvents }
 
@@ -284,7 +316,7 @@ begin
   // Nur, wenn die Zeile im Editor der im Speicher entspricht; nicht in .atlas ausgeblendet (#628).
   Result := (TrimRight(TTextColumns.DisplayLine(mLineState.Text, ATabWidth)) =
     TrimRight(TTextColumns.DisplayLine(AText, ATabWidth))) and
-    not TAtlasIdeElements.Hidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
+    not ElementHidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
 end;
 
 procedure TAtlasProblemsPainter.PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
@@ -303,7 +335,7 @@ var
   mFront: TAtlasColor;
   mSize: TSize;
 begin
-  mMode := TAtlasIdeEditorSettings.InlineDiagnosticsMode;
+  mMode := TAtlasProblemSwitches.InlineDiagnostics(TAtlasSettings.CurrentRef^);
   if (mMode = TAtlasInlineDiagnosticsMode.Off) or
     not TAtlasInlineDiagnostics.Pick(AProblems, ALine, mMode, mFound) then
   begin
@@ -311,7 +343,7 @@ begin
   end;
   mCaption := TAtlasInlineDiagnostics.Caption(mFound);
   // In .atlas ausgeblendet (#628): an dieser Codezeile oder in der Datei.
-  if (mCaption = '') or TAtlasIdeElements.Hidden(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AText) then
+  if (mCaption = '') or ElementHidden(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AText) then
   begin
     Exit;
   end;
@@ -348,8 +380,8 @@ begin
     RestoreDC(mDC, mSaved);
   end;
   TAtlasLineTail.Finish(Self, mKey, X + mSize.cx);
-  TAtlasIdeElements.Painted(
-    TAtlasIdeElements.Target(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AContext.LogicalLineNum - 1,
+  ElementPainted(
+    TAtlasHideTarget.Create(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AContext.LogicalLineNum - 1,
     AText), TRect.Create(X, mTop, X + mSize.cx, mTop + mSize.cy), AContext.EditView.TopRow, ARect.Height);
 end;
 
@@ -457,7 +489,7 @@ begin
       mLeft := mFirst.Left;
       mRight := Max(mLast.Left, mLeft + Max(cMinMarkWidth, mFirst.Width));
       DrawMark(mDC, TColor(ProblemColor(mColors, mProblem)), mProblem, mLeft, mRight, ARect);
-      TAtlasIdeElements.Painted(TAtlasHideTarget.ForProblem(AContext.FileName, mProblem, mLine, AText),
+      ElementPainted(TAtlasHideTarget.ForProblem(AContext.FileName, mProblem, mLine, AText),
         TRect.Create(mLeft, ARect.Top, mRight, ARect.Bottom), AContext.EditView.TopRow, ARect.Height);
     end;
   finally
@@ -494,7 +526,7 @@ begin
     end;
     mProblems := FStore.OnLine(Context.FileName, mSource);
     // Einstellung erst hier, ohne Kopie des Einstellungsrecords: die meisten Zeilen haben keine Probleme.
-    if (Length(mProblems) > 0) and TAtlasIdeEditorSettings.ProblemMarksOn and
+    if (Length(mProblems) > 0) and TAtlasSettings.CurrentRef.ProblemMarksOn and
       LineToPaint(Context, mSource, mText, mTabWidth, mBusy) then
     begin
       PaintMarks(Rect, Context, mProblems, mSource, mText, mTabWidth);
@@ -517,7 +549,7 @@ var
   mFileName: string;
 begin
   Result := nil;
-  if not TAtlasIdeEditorSettings.TrackLinesOn then
+  if not TAtlasSettings.CurrentRef.TrackLinesOn then
   begin
     Exit;
   end;

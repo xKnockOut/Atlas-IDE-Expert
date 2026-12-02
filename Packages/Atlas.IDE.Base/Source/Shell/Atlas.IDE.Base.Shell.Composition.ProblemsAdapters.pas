@@ -3,7 +3,8 @@
 // Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel: Sitzung und Holthreads
 // (TAtlasIdeProblemsServer) sowie Editor, Module, Debugger und Fehler der IDE (TAtlasIdeProblemsEditors). Nur diese
 // Unit erzeugt die Adapter; der Controller bekommt sie über die Fabriken TAtlasProblemsController.ServerFactory und
-// EditorsFactory. Dazu F1 im Fenster „Atlas-Prüfung“: Hilfe zur Regel des markierten Befunds.
+// EditorsFactory, der Zeichner das Ausblenden am Element (TAtlasIdeElements, #628). Dazu F1 im Fenster
+// „Atlas-Prüfung“: Hilfe zur Regel des markierten Befunds.
 
 interface
 
@@ -21,13 +22,28 @@ uses
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.ElementHelp.Keys,
-  Atlas.IDE.Base.Core.Problems.Controller,
-  Atlas.IDE.Base.Core.Problems.Window,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Window,
+  Atlas.IDE.Base.Platform.Problems.Painter,
+  System.Types,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Adapters.ProblemsEditors,
   Atlas.IDE.Base.Adapters.ProblemsServer;
 
 procedure InstallProblemsAdapters;
 begin
+  TAtlasProblemsPainter.Elements.Hidden :=
+    function(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean
+    begin
+      Result := TAtlasIdeElements.Hidden(AElement, AFileName, AAnchor);
+    end;
+  TAtlasProblemsPainter.Elements.Painted :=
+    procedure(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer)
+    begin
+      TAtlasIdeElements.Painted(ATarget, ARect, ATopRow, ALineHeight);
+    end;
   TAtlasProblemsController.ServerFactory :=
     function(const ASession: TAtlasProblemsSessionFunc; const ADocument: TAtlasProblemsDocumentProc;
       const AWorkspace: TAtlasProblemsWorkspaceProc; const ALog: TAtlasProblemsLogProc): IAtlasProblemsServer
@@ -37,7 +53,11 @@ begin
   TAtlasProblemsController.EditorsFactory :=
     function: IAtlasProblemsEditors
     begin
-      Result := TAtlasIdeProblemsEditors.Create;
+      Result := TAtlasIdeProblemsEditors.Create(
+        procedure(AText: string)
+        begin
+          TAtlasIdeHost.Message(AText);
+        end);
     end;
 end;
 
@@ -45,8 +65,15 @@ procedure InstallProblemsHelp;
 begin
   TAtlasIdeHelp.SetWindowTopic('AtlasProblems',
     function(out ATopic: TAtlasHelpTopic): Boolean
+    var
+      mRule: string;
     begin
-      Result := TAtlasIdeProblemsWindow.SelectedRule(ATopic);
+      Result := TAtlasIdeProblemsWindow.SelectedRule(mRule);
+      if Result then
+      begin
+        ATopic.Kind := TAtlasHelpKind.Rule;
+        ATopic.Id := mRule;
+      end;
     end);
 end;
 

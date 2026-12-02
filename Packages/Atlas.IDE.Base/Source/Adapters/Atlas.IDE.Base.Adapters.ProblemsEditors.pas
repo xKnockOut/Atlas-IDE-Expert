@@ -3,19 +3,25 @@
 // Die IDE für den Ablauf der Probleme (IAtlasProblemsEditors, #398): oberer
 // Editor mit gemeinsamem Pufferstand (TAtlasEditorSnapshots), geöffnete
 // Module, Text angeforderter Dateien aus Puffer oder Platte (#1817),
-// Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819).
+// Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819);
+// den Hinweis auf deren Pause gibt AReport aus der Shell weiter.
 // Nur die Kompositionswurzel legt den Adapter an
 // (Atlas.IDE.Base.Shell.Composition.IdeAdapters). Nur im Hauptthread.
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Contract.Sync;
 
 type
   TAtlasIdeProblemsEditors = class(TInterfacedObject, IAtlasProblemsEditors)
+  private
+    FReport: TProc<string>;
   public
+    /// <summary>AReport erhält Hinweise für das Meldungsfenster (Pause der Fehler der IDE).</summary>
+    constructor Create(const AReport: TProc<string>);
     function ActiveEditor(out AEditor: TAtlasProblemsEditor): Boolean;
     function IsOpen(const AFileName: string): Boolean;
     function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -27,7 +33,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.Forms,
   ToolsAPI,
@@ -36,9 +41,15 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.CodeView,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
-  Atlas.IDE.Base.Core.Problems.Controller;
+  Atlas.IDE.Base.Platform.Problems.Controller;
 
 { TAtlasIdeProblemsEditors }
+
+constructor TAtlasIdeProblemsEditors.Create(const AReport: TProc<string>);
+begin
+  inherited Create;
+  FReport := AReport;
+end;
 
 function TAtlasIdeProblemsEditors.ActiveEditor(out AEditor: TAtlasProblemsEditor): Boolean;
 var
@@ -120,7 +131,7 @@ end;
 
 function TAtlasIdeProblemsEditors.IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
 begin
-  Result := TAtlasIdeErrorSource.Query(AFileName, AErrors);
+  Result := TAtlasIdeErrorSource.Query(AFileName, FReport, AErrors);
 end;
 
 end.

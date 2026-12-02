@@ -9,11 +9,12 @@
 // keine Fehler der IDE. Nur im Hauptthread verwenden.
 // Der Abruf lässt die IDE im Hauptthread kompilieren; dauert er einmal zu
 // lange (TAtlasIdeErrorPause), fragt Atlas in dieser Sitzung nicht mehr nach
-// und sagt es einmal im Meldungsfenster.
+// und sagt es einmal über AReport (der Adapter schreibt ins Meldungsfenster).
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.IdeErrors;
 
@@ -25,22 +26,22 @@ type
     /// <summary>Plugin und Probleme an und problems.ideErrors an (#1819).</summary>
     class function Enabled: Boolean; static;
     /// <summary>Fehler der IDE zu AFileName als Probleme mit Quelle "IDE"; False ohne Modul oder wenn die IDE die
-    /// Datei nicht kennt (dann ist AProblems nil).</summary>
-    class function Query(const AFileName: string; out AProblems: TArray<TAtlasProblem>): Boolean; static;
+    /// Datei nicht kennt (dann ist AProblems nil). Pausiert die Quelle wegen eines zu langen Abrufs, erhält
+    /// AReport (falls gesetzt) einmal den Hinweis.</summary>
+    class function Query(const AFileName: string; const AReport: TProc<string>;
+      out AProblems: TArray<TAtlasProblem>): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.Problems.Texts;
+  Atlas.IDE.Base.Platform.Problems.Texts;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>
 function Find(out ASource: IAtlasIdeErrors): Boolean;
@@ -68,7 +69,8 @@ begin
   Result := mSettings.Enabled and mSettings.Problems and mSettings.ProblemsIdeErrors;
 end;
 
-class function TAtlasIdeErrorSource.Query(const AFileName: string; out AProblems: TArray<TAtlasProblem>): Boolean;
+class function TAtlasIdeErrorSource.Query(const AFileName: string; const AReport: TProc<string>;
+  out AProblems: TArray<TAtlasProblem>): Boolean;
 var
   mSource: IAtlasIdeErrors;
   mErrors: TArray<TAtlasIdeError>;
@@ -81,9 +83,9 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   Result := mSource.ErrorsOf(AFileName, mErrors);
-  if FPause.Took(mWatch.ElapsedMilliseconds) then
+  if FPause.Took(mWatch.ElapsedMilliseconds) and Assigned(AReport) then
   begin
-    TAtlasIdeHost.Message(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsIdeErrorsPaused,
+    AReport(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsIdeErrorsPaused,
       [mWatch.ElapsedMilliseconds]));
   end;
   if Result then

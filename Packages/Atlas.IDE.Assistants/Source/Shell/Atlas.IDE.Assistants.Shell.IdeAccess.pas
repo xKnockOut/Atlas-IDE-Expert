@@ -62,7 +62,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Base.Core.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Assistants.Access.ContextState,
   Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,

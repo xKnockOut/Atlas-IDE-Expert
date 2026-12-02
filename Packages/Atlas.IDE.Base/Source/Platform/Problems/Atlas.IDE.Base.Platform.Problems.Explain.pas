@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Explain;
+﻿unit Atlas.IDE.Base.Platform.Problems.Explain;
 
 // „Regel erklären“ (#909): Katalogtext einer Prüfregel aus dem Fenster
 // „Atlas-Prüfung“. Oben Name und Kennung, bei experimentellen Regeln die
@@ -107,7 +107,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.Problems.Texts;
+  Atlas.IDE.Base.Platform.Problems.Texts;
 
 const
   cGap = 8;

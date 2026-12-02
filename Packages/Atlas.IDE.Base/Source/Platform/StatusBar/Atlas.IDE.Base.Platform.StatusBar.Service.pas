@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StatusBar.Service;
+﻿unit Atlas.IDE.Base.Platform.StatusBar.Service;
 
 // Atlas-Statusleiste (#1155) in der IDE:
 // - Unter dem Eltern-Steuerelement des Editors jedes Editorfensters (daneben,
@@ -52,7 +52,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Core.Status.FieldFlow,
-  Atlas.IDE.Base.Core.StatusBar.View,
+  Atlas.IDE.Base.Platform.StatusBar.View,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -103,15 +103,15 @@ uses
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.StatusBar.Content,
   Atlas.ToolsApi.EditorBars.Order,
-  Atlas.IDE.Base.Core.StatusBar.Texts,
-  Atlas.IDE.Base.Core.StatusBar.Bar,
+  Atlas.IDE.Base.Platform.StatusBar.Texts,
+  Atlas.IDE.Base.Platform.StatusBar.Bar,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.Problems.Controller,
-  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Status.ServerWindow,
   Atlas.Plugin.Notifications.MessageSink;
 

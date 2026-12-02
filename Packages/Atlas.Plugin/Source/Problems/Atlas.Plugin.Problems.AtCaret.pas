@@ -3,7 +3,7 @@
 // Atlas-Befund unter der Schreibmarke des oberen Editors (#1886, F1 im Editor), ohne IDE prüfbar (#1967):
 // Regel aus demselben Speicher wie Wellenlinien und Hover. Meldungen des Compilers zählen nicht, sie haben
 // keine Regelseite; Befunde ohne Code ebenso wenig. Die IDE liefert nur die Schreibmarke über
-// IAtlasActiveEditor (Atlas.IDE.Base.Core.Problems.Caret).
+// IAtlasActiveEditor (F1 im Editor, Shell des Moduls Hilfe).
 
 interface
 

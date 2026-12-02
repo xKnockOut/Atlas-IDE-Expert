@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Service;
+﻿unit Atlas.IDE.Base.Platform.Problems.Service;
 
 // Fenster „Atlas-Prüfung“ (#909), IDE-Seite: füllt den Frame aus demselben
 // Speicher wie Wellenlinien und Hover (TAtlasProblemsController.Current);
@@ -21,7 +21,7 @@
 // „Regel erklären“ zeigt den Katalogtext (Hook Command,
 // atlas.server.settingsCatalog im Hintergrund, #874). „Regel einstellen…“,
 // „Für diese Zeile unterdrücken“ und „Regel abschalten“ liefert das Modul
-// Prüfregeln (TAtlasRuleActions, #1755); ohne Modul fehlen die Einträge. „Alle sicheren Treffer
+// Prüfregeln (Hooks.Rules, #1755); ohne Modul fehlen die Einträge. „Alle sicheren Treffer
 // von <Regel> korrigieren …“ (#1352) bietet das Modul Prüfregeln über
 // IAtlasBulkFixer an (#1455); ohne laufendes Modul fehlt der Eintrag. „Als Auftrag für KI-Assistenten
 // kopieren“ (#2570) schickt die Argumente des Fensters (markierte Befunde) an atlas.server.findingsPrompt (Hook
@@ -55,6 +55,19 @@ type
   /// <summary>Baut der Server gerade den Index auf? APercent: Fortschritt, -1 = unbekannt.</summary>
   TAtlasProblemsIndexingFunc = reference to function(out APercent: Integer): Boolean;
 
+  /// <summary>„Regel einstellen…“, „Für diese Zeile unterdrücken“ und „Regel abschalten“ (#1755): Beiträge des
+  /// Moduls Prüfregeln, die die Shell über die Registry fragt; nil bzw. False = ohne Modul.</summary>
+  TAtlasProblemsRuleHooks = record
+    /// <summary>Bietet ein laufendes Modul die Aktionen an?</summary>
+    Available: TFunc<Boolean>;
+    /// <summary>Einstellungen der Regel zeigen.</summary>
+    Configure: TProc<string>;
+    /// <summary>Befund in der Datei (Name, Befund) für diese Zeile unterdrücken.</summary>
+    Suppress: TProc<string, TAtlasProblem>;
+    /// <summary>Regel abschalten.</summary>
+    Disable: TProc<string>;
+  end;
+
   /// <summary>Was das Fenster von anderen Features braucht; setzt die Composition (keine Zyklen).</summary>
   TAtlasIdeProblemsHooks = record
     /// <summary>Code-Aktion mit Kennung (data.tag) am Befund im oberen Editor anwenden.</summary>
@@ -73,6 +86,12 @@ type
     CanCreateIssue: TFunc<Boolean>;
     /// <summary>Webadresse im Browser öffnen: DocWiki-Link im Dialog „Erklären“ (#54); nil = kein Knopf.</summary>
     OpenUrl: TProc<string>;
+    /// <summary>Aktionen der Regeln des Moduls Prüfregeln (#1755).</summary>
+    Rules: TAtlasProblemsRuleHooks;
+    /// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; nil ohne. Beim Klick neu fragen (Regel 3).</summary>
+    BulkFixer: TFunc<IAtlasBulkFixer>;
+    /// <summary>Fehler der IDE werden gezeigt (problems.ideErrors und Modul Prüfregeln, #1819).</summary>
+    IdeErrorsEnabled: TFunc<Boolean>;
   end;
 
   TAtlasIdeProblems = class
@@ -127,16 +146,12 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.Problems.Texts,
-  Atlas.IDE.Base.Core.Problems.Frame,
-  Atlas.IDE.Base.Core.Problems.Explain,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Problems.Controller,
-  Atlas.IDE.Base.Core.Problems.RuleActions,
-  Atlas.IDE.Base.Core.Problems.IdeErrors,
-  Atlas.IDE.Base.Core.Problems.Window,
-  Atlas.IDE.Base.Core.Problems.Files,
+  Atlas.IDE.Base.Platform.Problems.Texts,
+  Atlas.IDE.Base.Platform.Problems.Frame,
+  Atlas.IDE.Base.Platform.Problems.Explain,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Window,
+  Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Language;
@@ -581,18 +596,25 @@ end;
 
 /// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; False ohne.</summary>
 function BulkFixer(out AFixer: IAtlasBulkFixer): Boolean;
-var
-  mItem: IInterface;
 begin
   AFixer := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBulkFixer) do
+  if (State <> nil) and Assigned(State.Hooks.BulkFixer) then
   begin
-    if Supports(mItem, IAtlasBulkFixer, AFixer) then
-    begin
-      Exit(True);
-    end;
+    AFixer := State.Hooks.BulkFixer();
   end;
-  Result := False;
+  Result := AFixer <> nil;
+end;
+
+/// <summary>Fehler der IDE zeigen (#1819); False ohne Dienst.</summary>
+function IdeErrorsShown: Boolean;
+begin
+  Result := (State <> nil) and Assigned(State.Hooks.IdeErrorsEnabled) and State.Hooks.IdeErrorsEnabled();
+end;
+
+/// <summary>Aktionen der Regeln (#1755) verfügbar?</summary>
+function RuleActionsAvailable: Boolean;
+begin
+  Result := (State <> nil) and Assigned(State.Hooks.Rules.Available) and State.Hooks.Rules.Available();
 end;
 
 /// <summary>Einstellungen des Fensters aus den Plugin-Einstellungen.</summary>
@@ -602,7 +624,7 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   AFrame.ShowCompilerCode := mSettings.ProblemsShowCompilerCode;
-  AFrame.ShowIdeErrors := TAtlasIdeErrorSource.Enabled;
+  AFrame.ShowIdeErrors := IdeErrorsShown;
   AFrame.ApplySettings(ScopeOf(mSettings.ProblemsWindowScope), GroupingOf(mSettings.ProblemsWindowGroupBy),
     mSettings.ProblemsWindowColumns, mSettings.ProblemsWindowCompiler);
   AFrame.ApplyScopeSettings(mSettings.ProblemsWindowScopeProjects, mSettings.ProblemsWindowScopeProject);
@@ -661,7 +683,7 @@ begin
   AFrame.CanRuleActions :=
     function: Boolean
     begin
-      Result := (State <> nil) and TAtlasRuleActions.Available;
+      Result := RuleActionsAvailable;
     end;
   AFrame.OnSuppress :=
     procedure(const AFinding: TAtlasFinding)
@@ -670,7 +692,10 @@ begin
         procedure
         begin
           // Die Code-Aktion gilt für den oberen Editor: Das Modul springt erst hin.
-          TAtlasRuleActions.Suppress(TAtlasRuleActions.Place(AFinding.FileName, AFinding.Problem));
+          if RuleActionsAvailable and Assigned(State.Hooks.Rules.Suppress) then
+          begin
+            State.Hooks.Rules.Suppress(AFinding.FileName, AFinding.Problem);
+          end;
         end);
     end;
   AFrame.OnConfigure :=
@@ -679,7 +704,10 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Problems,
         procedure
         begin
-          TAtlasRuleActions.Configure(AFinding.Rule);
+          if RuleActionsAvailable and Assigned(State.Hooks.Rules.Configure) then
+          begin
+            State.Hooks.Rules.Configure(AFinding.Rule);
+          end;
         end);
     end;
   AFrame.OnDisable :=
@@ -688,7 +716,10 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Problems,
         procedure
         begin
-          TAtlasRuleActions.Disable(AFinding.Rule);
+          if RuleActionsAvailable and Assigned(State.Hooks.Rules.Disable) then
+          begin
+            State.Hooks.Rules.Disable(AFinding.Rule);
+          end;
         end);
     end;
 end;
@@ -876,7 +907,7 @@ begin
   if mFrame <> nil then
   begin
     mFrame.ShowCompilerCode := Settings.ProblemsShowCompilerCode;
-    mFrame.ShowIdeErrors := TAtlasIdeErrorSource.Enabled;
+    mFrame.ShowIdeErrors := IdeErrorsShown;
     mFrame.ApplySettings(ScopeOf(Settings.ProblemsWindowScope), GroupingOf(Settings.ProblemsWindowGroupBy),
       Settings.ProblemsWindowColumns, Settings.ProblemsWindowCompiler);
     mFrame.ApplyScopeSettings(Settings.ProblemsWindowScopeProjects, Settings.ProblemsWindowScopeProject);
@@ -1060,6 +1091,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Problems.Service', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Platform.Problems.Service', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

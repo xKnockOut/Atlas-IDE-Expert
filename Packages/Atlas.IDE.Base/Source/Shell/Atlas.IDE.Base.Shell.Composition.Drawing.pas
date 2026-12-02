@@ -47,7 +47,9 @@ uses
   Atlas.IDE.Foundation.Elements,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Foundation.Host;
 
@@ -116,6 +118,53 @@ begin
   end;
 end;
 
+/// <summary>Aktionen der Regeln des Moduls Prüfregeln (#1755) für das Fenster „Atlas-Prüfung“.</summary>
+function ProblemsRuleHooks: TAtlasProblemsRuleHooks;
+begin
+  Result.Available :=
+    function: Boolean
+    begin
+      Result := TAtlasRuleActions.Available;
+    end;
+  Result.Configure :=
+    procedure(ARule: string)
+    begin
+      TAtlasRuleActions.Configure(ARule);
+    end;
+  Result.Suppress :=
+    procedure(AFileName: string; AProblem: TAtlasProblem)
+    begin
+      // Die Code-Aktion gilt für den oberen Editor: Das Modul springt erst hin.
+      TAtlasRuleActions.Suppress(TAtlasRuleActions.Place(AFileName, AProblem));
+    end;
+  Result.Disable :=
+    procedure(ARule: string)
+    begin
+      TAtlasRuleActions.Disable(ARule);
+    end;
+end;
+
+/// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; nil ohne.</summary>
+function ProblemsBulkFixer: IAtlasBulkFixer;
+var
+  mItem: IInterface;
+begin
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBulkFixer) do
+  begin
+    if Supports(mItem, IAtlasBulkFixer, Result) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+/// <summary>Fehler der IDE im Fenster zeigen (#1819)?</summary>
+function ProblemsIdeErrorsEnabled: Boolean;
+begin
+  Result := TAtlasIdeErrorSource.Enabled;
+end;
+
 procedure StartProblemsWindow;
 const
   cCommandTimeoutMs = 10000;
@@ -134,6 +183,9 @@ begin
   mHooks.CreateIssue := CreateIssue;
   mHooks.CanCreateIssue := CanCreateIssue;
   mHooks.OpenUrl := OpenWebUrl;
+  mHooks.Rules := ProblemsRuleHooks;
+  mHooks.BulkFixer := ProblemsBulkFixer;
+  mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;
 end;

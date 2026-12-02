@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Texts;
+﻿unit Atlas.IDE.Base.Platform.Problems.Texts;
 
 // Oberflächentexte des Features Problemliste auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht

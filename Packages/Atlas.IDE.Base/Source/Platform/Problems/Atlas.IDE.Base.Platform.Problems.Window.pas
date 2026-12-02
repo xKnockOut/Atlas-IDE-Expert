@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Window;
+﻿unit Atlas.IDE.Base.Platform.Problems.Window;
 
 // Andockbares Fenster „Atlas-Prüfung“ (#909): verankerbar wie das
 // Lesezeichen-Fenster (#622) über INTAServices.CreateDockableForm, Inhalt
@@ -15,8 +15,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.Base.Core.Problems.Frame;
+  Atlas.IDE.Base.Platform.Problems.Frame;
 
 type
   TAtlasIdeProblemsWindow = class
@@ -37,9 +36,9 @@ type
     /// (#879).</summary>
     class procedure Prepare; static;
     class procedure Release; static;
-    /// <summary>Hilfe zur Regel des ersten markierten Atlas-Befunds (#1886); False ohne Fenster oder ohne solchen
-    /// Befund (Compilermeldungen haben keine Regelseite). Die Shell meldet sie als F1 des Fensters an.</summary>
-    class function SelectedRule(out ATopic: TAtlasHelpTopic): Boolean; static;
+    /// <summary>Regel des ersten markierten Atlas-Befunds (#1886); False ohne Fenster oder ohne solchen Befund
+    /// (Compilermeldungen haben keine Regelseite). Die Shell meldet sie als F1 des Fensters an.</summary>
+    class function SelectedRule(out ARule: string): Boolean; static;
   end;
 
 implementation
@@ -236,11 +235,12 @@ begin
   FreeAndNil(Host);
 end;
 
-class function TAtlasIdeProblemsWindow.SelectedRule(out ATopic: TAtlasHelpTopic): Boolean;
+class function TAtlasIdeProblemsWindow.SelectedRule(out ARule: string): Boolean;
 var
   mFinding: TAtlasFinding;
 begin
   Result := False;
+  ARule := '';
   if (Host = nil) or not (Host.Frame is TAtlasProblemsFrame) then
   begin
     Exit;
@@ -249,8 +249,7 @@ begin
   begin
     if (mFinding.Problem.Source <> TAtlasProblem.cCompilerSource) and (mFinding.Rule <> '') then
     begin
-      ATopic.Kind := TAtlasHelpKind.Rule;
-      ATopic.Id := mFinding.Rule;
+      ARule := mFinding.Rule;
       Exit(True);
     end;
   end;

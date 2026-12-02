@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Texts.Tests;
+﻿unit Atlas.IDE.Base.Platform.Problems.Texts.Tests;
 
 // Texte des Features Problemliste: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -22,7 +22,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Base.Core.Problems.Texts;
+  Atlas.IDE.Base.Platform.Problems.Texts;
 
 { TAtlasProblemsStringsTests }
 

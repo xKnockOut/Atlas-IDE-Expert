@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Controller;
+﻿unit Atlas.IDE.Base.Platform.Problems.Controller;
 
 // Probleme im Editor (#398, Rest von #528/#548): Takt und Anzeige der
 // Diagnosen des Servers. Was wann geholt und wie eingeordnet wird, entscheidet
@@ -38,8 +38,8 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Flow,
-  Atlas.IDE.Base.Core.Problems.Painter,
-  Atlas.IDE.Base.Core.Problems.MessageList,
+  Atlas.IDE.Base.Platform.Problems.Painter,
+  Atlas.IDE.Base.Platform.Problems.MessageList,
   Atlas.Plugin.Diagnostics.Deadline;
 
 type
@@ -125,7 +125,7 @@ uses
   Atlas.Plugin.Problems.Plan,
   Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Problems.Texts,
+  Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Plugin.Settings.Access;
 
 const

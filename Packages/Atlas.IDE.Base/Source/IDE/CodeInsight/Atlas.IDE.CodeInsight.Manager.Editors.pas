@@ -20,7 +20,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.EditorServices.MetricsSource,
-  Atlas.IDE.Base.Core.Problems.Controller;
+  Atlas.IDE.Base.Platform.Problems.Controller;
 
 type
   /// <summary>Was die Anbindungen und die Editor-Features vom Manager brauchen.</summary>

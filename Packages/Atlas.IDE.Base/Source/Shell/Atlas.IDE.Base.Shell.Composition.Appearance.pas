@@ -30,9 +30,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Status.ServerWindow,
-  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Outline.Breadcrumbs,
-  Atlas.IDE.Base.Core.StatusBar.Service,
+  Atlas.IDE.Base.Platform.StatusBar.Service,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools;
 

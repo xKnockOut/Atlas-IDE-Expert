@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Files;
+﻿unit Atlas.IDE.Base.Platform.Problems.Files;
 
 // Projekte und Dateien für die Bereiche des Fensters „Atlas-Prüfung“ (#909,
 // #1843) aus der Open Tools API, dazu die Zeilen ungeöffneter Dateien von der

@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Elements,
-  Atlas.IDE.Base.Core.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Rules.BulkFix.Contract,
   Atlas.IDE.Rules.BulkFix.Preview,

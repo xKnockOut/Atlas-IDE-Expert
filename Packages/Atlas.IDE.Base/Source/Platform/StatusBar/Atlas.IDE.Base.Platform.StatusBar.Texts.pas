@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StatusBar.Texts;
+﻿unit Atlas.IDE.Base.Platform.StatusBar.Texts;
 
 // Oberflächentexte des Features Statusleiste auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht

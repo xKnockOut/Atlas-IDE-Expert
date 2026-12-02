@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Frame;
+﻿unit Atlas.IDE.Base.Platform.Problems.Frame;
 
 // Inhalt des Fensters „Atlas-Prüfung“ (#909), reine VCL. Oben die
 // Werkzeugleiste: Bereich (aktuelle Datei, aktuelles Projekt, Projektgruppe,
@@ -36,7 +36,7 @@
 // Spalte „Quelle“ (Atlas, Atlas + IDE, IDE) und rechts neben dem Textfilter
 // die Auswahl „Atlas und IDE“, „nur Atlas“, „nur IDE“; ohne fehlen beide.
 // Ereignisse, Steuerelemente und die virtuelle Liste mit Spalten und Zellen stehen in
-// Atlas.IDE.Base.Core.Problems.FrameList; hier Aufbau, Leiste, Tasten und Kontextmenü.
+// Atlas.IDE.Base.Platform.Problems.FrameList; hier Aufbau, Leiste, Tasten und Kontextmenü.
 // Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 // Ressource verlangt; aufgebaut wird im Code.
 
@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
-  Atlas.IDE.Base.Core.Problems.FrameList;
+  Atlas.IDE.Base.Platform.Problems.FrameList;
 
 type
   /// <summary>Kontextmenü und Aktionen auf markierten Befunden.</summary>
@@ -181,7 +181,7 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Prompt,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.Problems.Texts,
+  Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}

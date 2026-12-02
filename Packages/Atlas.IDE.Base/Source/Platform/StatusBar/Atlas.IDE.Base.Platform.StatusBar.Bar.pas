@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StatusBar.Bar;
+﻿unit Atlas.IDE.Base.Platform.StatusBar.Bar;
 
 // Atlas-Statusleiste (#1155), Darstellung: eine Zeile unten am Editor, über der
 // Statuszeile der IDE. Die Höhe hängt nur von der DPI ab, nie vom Inhalt.

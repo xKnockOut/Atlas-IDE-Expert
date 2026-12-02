@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Editor,
   Atlas.IDE.Generate.Commands,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Localization.Strings;

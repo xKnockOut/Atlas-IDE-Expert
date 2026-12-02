@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Problems.Frame.Tests;
+﻿unit Atlas.IDE.Base.Platform.Problems.Frame.Tests;
 
 // Fenster „Atlas-Prüfung“ (#909), Oberfläche: Spalten, Gruppenzeilen mit
 // Anzahl, Umschalter je Art mit Zählern, Textfilter, Enter springt, Alt+Enter
@@ -87,8 +87,8 @@ uses
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
-  Atlas.IDE.Base.Core.Problems.Frame,
-  Atlas.IDE.Base.Core.Problems.Explain;
+  Atlas.IDE.Base.Platform.Problems.Frame,
+  Atlas.IDE.Base.Platform.Problems.Explain;
 
 type
   /// <summary>Zählt die Abrufe der virtuellen Liste und reicht sie weiter.</summary>

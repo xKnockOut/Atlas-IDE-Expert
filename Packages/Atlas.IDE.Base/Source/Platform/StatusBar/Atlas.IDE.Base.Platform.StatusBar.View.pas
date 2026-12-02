@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StatusBar.View;
+﻿unit Atlas.IDE.Base.Platform.StatusBar.View;
 
 // Inhalt der Atlas-Statusleiste (#1155) für eine Editoransicht, wie ihn TAtlasIdeStatusBar je Takt setzt:
 // - Status aus dem Atlas-Feld (Text, Zustand, Tooltip) samt Plakette der Benachrichtigungen (#1234) und den
@@ -17,7 +17,7 @@ uses
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.StatusBar.Content,
-  Atlas.IDE.Base.Core.StatusBar.Bar,
+  Atlas.IDE.Base.Platform.StatusBar.Bar,
   Atlas.Core.Status.FieldFlow;
 
 type
@@ -56,12 +56,12 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.StatusBar.Texts,
+  Atlas.IDE.Base.Platform.StatusBar.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Base.Core.Problems.Controller,
-  Atlas.IDE.Base.Core.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Status.ServerWindow;
 
 function LiveTexts: TAtlasStatusLiveTexts;

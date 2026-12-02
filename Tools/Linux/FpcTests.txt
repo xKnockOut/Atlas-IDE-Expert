@@ -884,7 +884,7 @@ Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
 Atlas.UI.Notifications.Strings.Tests
 Atlas.UI.Outline.Strings.Tests
 Atlas.UI.Popup.Strings.Tests
-Atlas.IDE.Base.Core.Problems.Texts.Tests
+Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.UI.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
 Atlas.IDE.Search.Shell.Texts.Tests
@@ -894,7 +894,7 @@ Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.UI.Settings.Strings.Tests
 Atlas.UI.Setup.Strings.Tests
 Atlas.UI.Status.Strings.Tests
-Atlas.IDE.Base.Core.StatusBar.Texts.Tests
+Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
 Atlas.Plugin.Localization.Strings.Tests
 Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
 Atlas.UI.SymbolPath.Strings.Tests

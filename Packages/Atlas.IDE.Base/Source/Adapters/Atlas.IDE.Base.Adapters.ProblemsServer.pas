@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.ToolsApi.Build.Target,
-  Atlas.IDE.Base.Core.Problems.Controller;
+  Atlas.IDE.Base.Platform.Problems.Controller;
 
 type
   TAtlasIdeProblemsServer = class(TInterfacedObject, IAtlasProblemsServer)

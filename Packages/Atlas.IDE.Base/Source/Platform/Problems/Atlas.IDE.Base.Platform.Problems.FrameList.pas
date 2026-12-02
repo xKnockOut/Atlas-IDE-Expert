@@ -1,9 +1,9 @@
-﻿unit Atlas.IDE.Base.Core.Problems.FrameList;
+﻿unit Atlas.IDE.Base.Platform.Problems.FrameList;
 
 // Grundlage des Fensters „Atlas-Prüfung“ (#909) ohne Leiste und Kontextmenü: Ereignisse, Steuerelemente und
 // ihre Texte, dazu die virtuelle Liste mit Spalten (Reihenfolge, Breite, Sichtbarkeit für
 // problems.window.columns), Zellen, Gruppen- und Trennzeilen und dem Zeichnen offener und nicht geöffneter
-// Units (#1108). Aufbau, Leiste, Tasten und Menü stehen in Atlas.IDE.Base.Core.Problems.Frame.
+// Units (#1108). Aufbau, Leiste, Tasten und Menü stehen in Atlas.IDE.Base.Platform.Problems.Frame.
 
 interface
 
@@ -213,7 +213,7 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Problems.Colors,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.Problems.Texts,
+  Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Problems.KindIcon,
   Atlas.Plugin.Problems.IdeErrors;
 

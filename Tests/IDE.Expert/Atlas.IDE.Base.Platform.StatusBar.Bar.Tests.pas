@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.StatusBar.Bar.Tests;
+﻿unit Atlas.IDE.Base.Platform.StatusBar.Bar.Tests;
 
 // Atlas-Statusleiste (#1155), Darstellung: feste Höhe einer Zeile, Elemente in
 // der Reihenfolge der Einstellung, Zahnrad rechts, schmale Leiste kürzt erst
@@ -11,7 +11,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.IDE.Base.Core.StatusBar.Bar;
+  Atlas.IDE.Base.Platform.StatusBar.Bar;
 
 type
   [TestFixture]
