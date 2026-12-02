@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.HoverTree,
+  Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.StopView;
 
@@ -36,8 +36,8 @@ type
   private class var
     FInstance: TAtlasIdeDebugHoverTree;
   private
-    FChanges: TAtlasValueChanges;
-    FTree: TAtlasHoverTree;
+    FChanges: IAtlasValueChanges;
+    FTree: IAtlasHoverTree;
     FDebug: TAtlasIdeDebugValues;
     FRequest: TAtlasHoverTreeRequestRunner;
     FRefresh: TProc;
@@ -88,6 +88,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Vcl.Clipbrd,
   ToolsAPI,
@@ -107,8 +108,8 @@ var
 begin
   inherited Create;
   FRequest := ARequest;
-  FChanges := TAtlasValueChanges.Create;
-  FTree := TAtlasHoverTree.Create(FChanges);
+  FChanges := TAtlasDebugHoverTreeSlot.Get.NewChanges();
+  FTree := TAtlasDebugHoverTreeSlot.Get.NewTree(FChanges);
   FDebug := TAtlasIdeDebugValues.Create;
   mTexts := Default(TAtlasHoverTreeTexts);
   mTexts.Evaluate := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeEvaluate);
@@ -126,8 +127,8 @@ begin
     FDebug.Cancel;
   end;
   FreeAndNil(FDebug);
-  FreeAndNil(FTree);
-  FreeAndNil(FChanges);
+  FTree := nil;
+  FChanges := nil;
   FRequest := nil;
   FRefresh := nil;
   inherited Destroy;
@@ -238,7 +239,7 @@ begin
   mGeneration := FGeneration;
   mKey := ARequest.Key;
   FBusy := True;
-  if Assigned(FRequest) and FRequest('atlas/expressionCompletion', TAtlasHoverTree.CompletionParams(
+  if Assigned(FRequest) and FRequest('atlas/expressionCompletion', TAtlasDebugHoverTreeSlot.Get.CompletionParams(
     TLspSession.PathToUri(FFileName), FLine - 1, ARequest.Expression),
     procedure(AAnswer: string)
     begin
@@ -246,7 +247,7 @@ begin
       begin
         Exit;
       end;
-      FInstance.FTree.SetProperties(mKey, TAtlasHoverTree.PropertiesOf(AAnswer));
+      FInstance.FTree.SetProperties(mKey, TAtlasDebugHoverTreeSlot.Get.PropertiesOf(AAnswer));
       FInstance.Answered(mGeneration);
     end) then
   begin

@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Contract.HoverTree;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -66,6 +67,8 @@ type
   TAtlasDebugObjectCountSlot = TAtlasDebugLogic<TAtlasDebugObjectCountLogic>;
   /// <summary>Logik der Datenmenge als Tabelle (#3024).</summary>
   TAtlasDebugDataSetTableSlot = TAtlasDebugLogic<TAtlasDebugDataSetTableLogic>;
+  /// <summary>Logik des Hover-Baums (#895).</summary>
+  TAtlasDebugHoverTreeSlot = TAtlasDebugLogic<TAtlasDebugHoverTreeLogic>;
 
 implementation
 

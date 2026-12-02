@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.HoverTree;
 
 type
@@ -14,7 +15,7 @@ type
   [Category('Atlas.IDE.Debugger')]
   TAtlasHoverTreeTests = class
   private
-    FChanges: TAtlasValueChanges;
+    FChanges: IAtlasValueChanges;
     FTree: TAtlasHoverTree;
     /// <summary>Nächste Anfrage beantworten: Ausdruck AExpected, Ergebnis AText.</summary>
     procedure Answer(const AExpected, AText: string);
@@ -110,7 +111,7 @@ end;
 procedure TAtlasHoverTreeTests.TearDown;
 begin
   FTree.Free;
-  FChanges.Free;
+  FChanges := nil;
 end;
 
 procedure TAtlasHoverTreeTests.RootExpandsWithFieldNames;

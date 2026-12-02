@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.ValueSeries,
   Atlas.IDE.Debugger.Debug.Composition.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Composition.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Composition.DataSetTable;
+  Atlas.IDE.Debugger.Debug.Composition.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Composition.HoverTree;
 
 procedure UseDebugLogic;
 begin
@@ -41,10 +42,12 @@ begin
   UseObjectMarksLogic;
   UseObjectCountLogic;
   UseDataSetTableLogic;
+  UseHoverTreeLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseHoverTreeLogic;
   ReleaseDataSetTableLogic;
   ReleaseObjectCountLogic;
   ReleaseObjectMarksLogic;

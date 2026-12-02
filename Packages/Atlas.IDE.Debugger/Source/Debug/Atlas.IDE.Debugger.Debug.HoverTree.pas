@@ -23,13 +23,14 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Hover.Contract.DebugValue;
+  Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Debugger.Debug.Contract.HoverTree;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Werte früherer Halte je Kontext und Ausdruck (#895).</summary>
-  TAtlasValueChanges = class
+  TAtlasValueChanges = class(TInterfacedObject, IAtlasValueChanges)
   private
     FContext: string;
     /// <summary>Zuletzt gesehener Wert vor diesem Halt, Schlüssel Kontext #0 Ausdruck.</summary>
@@ -39,13 +40,11 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Neuer Halt im Kontext AContext (Thread und Methode): Werte des vorigen Halts werden die alten.
-    /// </summary>
+    /// <inheritdoc/>
     procedure BeginStop(const AContext: string);
-    /// <summary>AText ist der Wert von AExpression in diesem Halt. Ergebnis: Wert eines früheren Halts im selben
-    /// Kontext, wenn er anders war; sonst ''.</summary>
+    /// <inheritdoc/>
     function Observe(const AExpression, AText: string): string;
-    /// <summary>Alles vergessen (Ende der Debug-Sitzung).</summary>
+    /// <inheritdoc/>
     procedure Clear;
   end;
 
@@ -103,31 +102,12 @@ type
     property Limit: Integer read FLimit write FLimit;
   end;
 
-  /// <summary>Auswertung, die der Baum braucht. Properties: Eigenschaften aus dem Index für „Expression.“ statt
-  /// einer Auswertung im Debugger; SideEffects: Getter, Funktionsaufrufe erlaubt. Key nennt den Knoten.</summary>
-  TAtlasHoverTreeRequest = record
-    Key: string;
-    Expression: string;
-    Properties: Boolean;
-    SideEffects: Boolean;
-  end;
-
-  /// <summary>Texte der Zeilen, die nicht vom Debugger kommen.</summary>
-  TAtlasHoverTreeTexts = record
-    /// <summary>Getter, noch nicht ausgewertet.</summary>
-    Evaluate: string;
-    /// <summary>Auswertung läuft.</summary>
-    Pending: string;
-    /// <summary>„weitere %d …“.</summary>
-    More: string;
-  end;
-
-  TAtlasHoverTree = class
+  TAtlasHoverTree = class(TInterfacedObject, IAtlasHoverTree)
   public const
     cDefaultMaxChildren = 100;
   private
     FRoot: TAtlasHoverTreeNode;
-    FChanges: TAtlasValueChanges;
+    FChanges: IAtlasValueChanges;
     FMaxChildren: Integer;
     FTexts: TAtlasHoverTreeTexts;
     FShowChanges: Boolean;
@@ -158,30 +138,35 @@ type
     /// <summary>Zeile ohne Knoten („…“, „weitere …“) unter ANode.</summary>
     class function PlainRow(ANode: TAtlasHoverTreeNode; const AText: string): TAtlasDebugValueRow; static;
     function RowOf(ANode: TAtlasHoverTreeNode): TAtlasDebugValueRow;
+    function GetMaxChildren: Integer;
+    procedure SetMaxChildren(AValue: Integer);
+    function GetTexts: TAtlasHoverTreeTexts;
+    procedure SetTexts(const AValue: TAtlasHoverTreeTexts);
+    function GetShowChanges: Boolean;
+    procedure SetShowChanges(AValue: Boolean);
+    function GetAllowCalls: Boolean;
+    procedure SetAllowCalls(AValue: Boolean);
   public
-    /// <summary>AChanges vergleicht mit früheren Halten (nicht übernommen, nil = ohne).</summary>
-    constructor Create(AChanges: TAtlasValueChanges);
+    /// <summary>AChanges vergleicht mit früheren Halten (nil = ohne).</summary>
+    constructor Create(const AChanges: IAtlasValueChanges);
     destructor Destroy; override;
-    /// <summary>Wert im Hover: anderer Ausdruck oder Wert = neuer Baum (aufgeklappt, was es vorher war);
-    /// sonst bleibt er.</summary>
+    /// <inheritdoc/>
     procedure Bind(const AExpression, AText: string);
-    /// <summary>AValue mit Zeilen, altem Wert und Aufklappzustand der Wurzel; unverändert ohne passenden Baum.
-    /// </summary>
+    /// <inheritdoc/>
     function Decorate(const AValue: TAtlasDebugValue): TAtlasDebugValue;
-    /// <summary>Sichtbare Zeilen unter der Wurzel (leer, solange sie zugeklappt ist).</summary>
+    /// <inheritdoc/>
     function Rows: TArray<TAtlasDebugValueRow>;
-    /// <summary>Klick auf Zeile ARow aus Rows (-1 die Wurzel): auf- bzw. zuklappen, Getter auswerten, weitere
-    /// zeigen. False, wenn sich nichts ändert.</summary>
+    /// <inheritdoc/>
     function Click(ARow: Integer): Boolean;
-    /// <summary>Nächste ausstehende Auswertung in Anzeigereihenfolge; False ohne.</summary>
+    /// <inheritdoc/>
     function NextRequest(out ARequest: TAtlasHoverTreeRequest): Boolean;
-    /// <summary>Ergebnis der Auswertung zu AKey (Wert bzw. Fehlermeldung).</summary>
+    /// <inheritdoc/>
     procedure SetResult(const AKey: string; AOk: Boolean; const AText: string);
-    /// <summary>Eigenschaften zu AKey aus dem Index; die nicht schon Felder sind, werden Getter.</summary>
+    /// <inheritdoc/>
     procedure SetProperties(const AKey: string; const ANames: TArray<string>);
-    /// <summary>Baum verwerfen (neuer Halt); aufgeklappte Ausdrücke bleiben.</summary>
+    /// <inheritdoc/>
     procedure Reset;
-    /// <summary>Baum und aufgeklappte Ausdrücke verwerfen (Ende der Sitzung).</summary>
+    /// <inheritdoc/>
     procedure Clear;
     property Root: TAtlasHoverTreeNode read FRoot;
     property MaxChildren: Integer read FMaxChildren write FMaxChildren;
@@ -192,9 +177,9 @@ type
     /// <summary>Namen der Eigenschaften (ohne Felder) aus der Antwort von atlas/expressionCompletion; nil, wenn sie
     /// fehlt oder kein JSON ist.</summary>
     class function PropertiesOf(const AAnswer: string): TArray<string>; static;
-    /// <summary>Alte Werte zeigen (debug.hoverChanges).</summary>
+    /// <inheritdoc/>
     property ShowChanges: Boolean read FShowChanges write FShowChanges;
-    /// <summary>Ausdrücke mit Aufruf („(“) mit Nebenwirkungen auswerten (#3110).</summary>
+    /// <inheritdoc/>
     property AllowCalls: Boolean read FAllowCalls write FAllowCalls;
   end;
 
@@ -322,7 +307,7 @@ end;
 
 { TAtlasHoverTree }
 
-constructor TAtlasHoverTree.Create(AChanges: TAtlasValueChanges);
+constructor TAtlasHoverTree.Create(const AChanges: IAtlasValueChanges);
 begin
   inherited Create;
   FChanges := AChanges;
@@ -336,6 +321,46 @@ begin
   FRoot.Free;
   FExpanded.Free;
   inherited Destroy;
+end;
+
+function TAtlasHoverTree.GetMaxChildren: Integer;
+begin
+  Result := FMaxChildren;
+end;
+
+procedure TAtlasHoverTree.SetMaxChildren(AValue: Integer);
+begin
+  FMaxChildren := AValue;
+end;
+
+function TAtlasHoverTree.GetTexts: TAtlasHoverTreeTexts;
+begin
+  Result := FTexts;
+end;
+
+procedure TAtlasHoverTree.SetTexts(const AValue: TAtlasHoverTreeTexts);
+begin
+  FTexts := AValue;
+end;
+
+function TAtlasHoverTree.GetShowChanges: Boolean;
+begin
+  Result := FShowChanges;
+end;
+
+procedure TAtlasHoverTree.SetShowChanges(AValue: Boolean);
+begin
+  FShowChanges := AValue;
+end;
+
+function TAtlasHoverTree.GetAllowCalls: Boolean;
+begin
+  Result := FAllowCalls;
+end;
+
+procedure TAtlasHoverTree.SetAllowCalls(AValue: Boolean);
+begin
+  FAllowCalls := AValue;
 end;
 
 procedure TAtlasHoverTree.SetValue(ANode: TAtlasHoverTreeNode; const AText: string);

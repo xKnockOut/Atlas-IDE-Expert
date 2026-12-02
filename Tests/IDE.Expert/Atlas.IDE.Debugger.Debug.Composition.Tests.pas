@@ -40,11 +40,14 @@ type
     procedure UseSetsObjectCountLogic;
     [Test]
     procedure UseSetsDataSetTableLogic;
+    [Test]
+    procedure UseSetsHoverTreeLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
@@ -235,6 +238,22 @@ begin
   mRows[0].Nulls := TArray<Boolean>.Create(False);
   Assert.AreEqual('Nr' + sLineBreak + '1' + sLineBreak,
     TAtlasDebugDataSetTableSlot.Get.ToCsv(TArray<string>.Create('Nr'), mRows));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsHoverTreeLogic;
+var
+  mChanges: IAtlasValueChanges;
+  mTree: IAtlasHoverTree;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugHoverTreeSlot.Assigned);
+  mChanges := TAtlasDebugHoverTreeSlot.Get.NewChanges();
+  mChanges.BeginStop('T1');
+  Assert.AreEqual('', mChanges.Observe('X', '1'));
+  mTree := TAtlasDebugHoverTreeSlot.Get.NewTree(mChanges);
+  mTree.MaxChildren := 5;
+  Assert.AreEqual(5, mTree.MaxChildren);
+  Assert.AreEqual(0, Integer(Length(TAtlasDebugHoverTreeSlot.Get.PropertiesOf(''))));
 end;
 
 initialization
