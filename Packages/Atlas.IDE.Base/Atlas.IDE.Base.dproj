@@ -276,8 +276,8 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CaretPopup.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
         <DCCReference Include="Source\Core\EditorServices\Atlas.Core.EditorServices.Metrics.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Todos.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineItems.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Todos.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.UnitRename.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Baseline.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Trends.pas"/>
@@ -823,6 +823,7 @@
         <DCCReference Include="Source\IDE\EditorServices\Atlas.IDE.EditorServices.Adapters.EditSurface.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Anchors.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Pairs.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>

@@ -187,7 +187,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Jsonc,
   Atlas.Text.Checkin,
-  Atlas.Plugin.Projects.Summary,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile;
 
 function FolderOf(const AFileName: string): string;
@@ -334,7 +334,7 @@ end;
 
 class function TAtlasStartProfiles.FileFor(const AFolder, AProject: string): string;
 begin
-  Result := TAtlasProjectSummaries.FileFor(AFolder, AProject);
+  Result := SummaryFileFor(AFolder, AProject);
 end;
 
 class function TAtlasStartProfiles.Parse(const AText, AProject: string; out AValid: Boolean): TAtlasStartProfileState;

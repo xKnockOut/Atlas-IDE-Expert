@@ -695,7 +695,7 @@ Atlas.Core.Status.Tests
 Atlas.Core.Status.FieldPlan.Tests
 Atlas.Core.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
-Atlas.Core.EditorToolbar.Plan.Tests
+Atlas.IDE.Editor.Toolbar.Plan.Tests
 Atlas.Core.EditorServices.PeekPlan.Tests
 Atlas.Core.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
@@ -795,7 +795,6 @@ Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests
 Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView.Tests
-Atlas.Core.Build.RunningProgram.Tests
 Atlas.IDE.Debugger.Debug.EventLog.Tests
 Atlas.IDE.Debugger.Debug.LeakCapture.Tests
 Atlas.IDE.Debugger.Debug.LeakView.Tests
@@ -809,6 +808,7 @@ Atlas.IDE.Debugger.Debug.Restart.Tests
 Atlas.IDE.Debugger.Debug.Reattach.Tests
 Atlas.IDE.Debugger.Debug.LaunchGroups.Tests
 Atlas.IDE.Debugger.Debug.ConsoleCapture.Tests
+Atlas.IDE.Build.RunningProgram.Plan.Tests
 Atlas.Plugin.Processes.OutputLines.Tests
 Atlas.Core.Settings.BuildDebug.Tests
 Atlas.Plugin.Settings.KeyCodes.Tests
@@ -818,6 +818,10 @@ Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView.Tests
 Atlas.UI.Analysis.FormLayout.Tests
 Atlas.UI.Analysis.Strings.Tests
+Atlas.IDE.Bookmarks.Marks.Texts.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.Texts.Tests
+Atlas.IDE.Bookmarks.Shell.Texts.Tests
+Atlas.IDE.Bookmarks.Todos.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Access.Texts.Tests
 Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests
 Atlas.IDE.Assistants.Access.Hosting.Texts.Tests
@@ -825,8 +829,12 @@ Atlas.IDE.Assistants.Ai.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Ai.Texts.Tests
 Atlas.IDE.Assistants.Instructions.Texts.Tests
 Atlas.IDE.Assistants.Shell.Texts.Tests
-Atlas.UI.Bookmarks.Strings.Tests
-Atlas.UI.Build.Strings.Tests
+Atlas.IDE.Build.Shell.Texts.Tests
+Atlas.IDE.Build.StartProfiles.Texts.Tests
+Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
+Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
+Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
+Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
 Atlas.UI.CodeInsight.Strings.Tests
@@ -848,7 +856,7 @@ Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
 Atlas.IDE.Editor.Folds.Texts.Tests
 Atlas.IDE.Editor.Folds.Regions.Tests
 Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
-Atlas.UI.EditorToolbar.Strings.Tests
+Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests
 Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
@@ -964,12 +972,13 @@ Atlas.Core.CodeInsight.Plan.Tests
 Atlas.Core.Problems.Switches.Tests
 Atlas.Core.Forms.PropertyValues.Tests
 Atlas.Core.EditorServices.GutterMarks.Tests
-Atlas.Core.Tasks.Plan.Tests
-Atlas.Core.Tasks.RunFlow.Tests
-Atlas.Core.StartProfiles.Picker.Tests
-Atlas.Core.Build.OpenBuild.Tests
-Atlas.Core.Bookmarks.ColumnPlan.Tests
-Atlas.Core.Bookmarks.Plan.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
+Atlas.IDE.Bookmarks.Marks.Plan.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
+Atlas.IDE.Build.Tasks.Plan.Tests
+Atlas.IDE.Build.Tasks.RunFlow.Tests
+Atlas.IDE.Build.StartProfiles.Picker.Tests
+Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
 Atlas.IDE.VersionControl.Branching.Plan.Tests
@@ -1076,6 +1085,7 @@ Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests
 Atlas.Plugin.Editor.Contract.Anchors.Tests
+Atlas.Plugin.Editor.Contract.Pairs.Tests
 Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
 Atlas.Plugin.Outline.Contract.Tests
 Atlas.Plugin.Lsp.Contract.AccessChains.Tests

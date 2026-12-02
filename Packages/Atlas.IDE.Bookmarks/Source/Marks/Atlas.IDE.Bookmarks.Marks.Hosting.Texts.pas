@@ -1,0 +1,134 @@
+﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
+
+// Ansichtstexte der Notizen und Lesezeichen (Fenster, Dialoge, Rinne, Spalte der schnellen Lesezeichen) auf
+// Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+// keine eigene Meldung.
+
+interface
+
+type
+  TAtlasMarksViewTextId = (
+    NotesDialogTitle, NotesDialogHint, NotesDialogSave, NotesDialogCancel, NotesDialogDelete, NotesTipTitle,
+    NotesTipMore, BookmarksMenuGoTo, BookmarksCaption, BookmarksDialogTitle, BookmarksDialogPrompt,
+    BookmarksDialogOk, BookmarksDialogCancel, BookmarksFilterHint, BookmarksColumnName, BookmarksColumnFile,
+    BookmarksColumnMethod, BookmarksColumnLine, BookmarksLost, BookmarksEmpty, BookmarksRename, BookmarksDelete,
+    BookmarksTipTitle, BookmarksTipMore, QuickBookmarkTipTitle, QuickBookmarkTipUnnumbered, QuickBookmarkTipMore,
+    QuickBookmarkTipJump, QuickBookmarkTipFree, QuickBookmarkMenuNumber, QuickBookmarkMenuNumberUsed,
+    QuickBookmarkMenuName, QuickBookmarkMenuRemove, QuickBookmarkMenuRemoveFile, QuickBookmarkMenuWindow,
+    QuickBookmarkMenuGoToLine, GoToLineTitle, GoToLinePrompt, GoToLineOk, QuickBookmarkChordFailed,
+    BookmarksColumnNumber, BookmarksOnlyFile);
+
+  TAtlasMarksViewTexts = class
+  public
+    class function Text(AId: TAtlasMarksViewTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasMarksViewTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasMarksViewTextId] of string = (
+    ('Notiz – %s, Zeile %d',
+     'Nur für Sie: Die Notiz steht nicht im Quelltext und in keinem Commit. Strg+Enter speichert.',
+     'Speichern',
+     'Abbrechen',
+     'Löschen',
+     'Notiz vom %s',
+     '%d Notizen an dieser Zeile',
+     'Gehe zu Lesezeichen…',
+     'Atlas-Lesezeichen',
+     'Lesezeichen – %s, Zeile %d',
+     'Name des Lesezeichens:',
+     'Setzen',
+     'Abbrechen',
+     'Filtern: Name, Datei, Methode oder Zeile',
+     'Name',
+     'Datei',
+     'Methode',
+     'Zeilenvorschau',
+     'nicht gefunden',
+     'Noch keine Lesezeichen: „Lesezeichen setzen…“ im Kontextmenü des Editors, im Menü Atlas oder per Tastenkürzel.',
+     'Umbenennen',
+     'Löschen',
+     'Lesezeichen',
+     '%d Lesezeichen an dieser Zeile',
+     'Lesezeichen %d',
+     'Lesezeichen',
+     '%d Lesezeichen',
+     'Springen: %s',
+     'Klick setzt ein Lesezeichen',
+     'Nummer vergeben',
+     '%d → %s',
+     'Namen geben …',
+     'Lesezeichen entfernen',
+     'Alle Lesezeichen der Datei entfernen',
+     'Fenster „Lesezeichen“ öffnen',
+     'Gehe zu Zeile …',
+     'Gehe zu Zeile',
+     'Zeilennummer (1–%d):',
+     'Springen',
+     'Faltungsakkord Strg+Umschalt+K, %s ließ sich nicht an die IDE weiterreichen.',
+     'Nr.',
+     'nur diese Datei'),
+    ('Note – %s, line %d',
+     'Only for you: the note is not part of the source and never committed. Ctrl+Enter saves.',
+     'Save',
+     'Cancel',
+     'Delete',
+     'Note from %s',
+     '%d notes on this line',
+     'Go to bookmark…',
+     'Atlas bookmarks',
+     'Bookmark – %s, line %d',
+     'Bookmark name:',
+     'Set',
+     'Cancel',
+     'Filter: name, file, method or line',
+     'Name',
+     'File',
+     'Method',
+     'Line preview',
+     'not found',
+     'No bookmarks yet: use “Set bookmark…” in the editor context menu, the Atlas menu or its shortcut.',
+     'Rename',
+     'Delete',
+     'Bookmark',
+     '%d bookmarks on this line',
+     'Bookmark %d',
+     'Bookmark',
+     '%d bookmarks',
+     'Go to: %s',
+     'Click sets a bookmark',
+     'Assign number',
+     '%d → %s',
+     'Give a name …',
+     'Remove bookmark',
+     'Remove all bookmarks of the file',
+     'Open the “Bookmarks” window',
+     'Go to line …',
+     'Go to line',
+     'Line number (1–%d):',
+     'Go',
+     'Folding chord Ctrl+Shift+K, %s could not be passed on to the IDE.',
+     'No.',
+     'this file only'));
+
+{ TAtlasMarksViewTexts }
+
+class function TAtlasMarksViewTexts.Text(AId: TAtlasMarksViewTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasMarksViewTexts.Fmt(AId: TAtlasMarksViewTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.
