@@ -282,7 +282,7 @@
         <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Trends.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.Setup.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Setup.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Contract.pas"/>
         <DCCReference Include="Source\Core\Generate\Atlas.Core.Generate.Menu.pas"/>
         <DCCReference Include="Source\Core\Generate\Atlas.Core.Generate.Protocol.pas"/>
@@ -438,8 +438,8 @@
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.CustomKeys.pas"/>
         <DCCReference Include="Source\UI\Commands\Atlas.UI.Commands.KeyAssign.pas"/>
         <DCCReference Include="Source\IDE\Commands\Atlas.IDE.Commands.KeyMap.pas"/>
-        <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.Usage.pas"/>
-        <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.Tips.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Usage.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Tips.pas"/>
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.KeyFallback.pas"/>
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.KeyStroke.pas"/>
         <DCCReference Include="Source\Core\Commands\Atlas.Core.Commands.MenuSlots.pas"/>
@@ -710,7 +710,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.Core.Projects.VcsSettings.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas"/>
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.Plan.pas"/>
         <DCCReference Include="Source\Core\Results\Atlas.Core.Results.CallDiagramTemplate.pas"/>
