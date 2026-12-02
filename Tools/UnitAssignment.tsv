@@ -251,6 +251,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SettingsPalette	Shell/Atlas.IDE.
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Startup	Shell/Atlas.IDE.Base.Shell.Composition.Startup.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Status	Shell/Atlas.IDE.Base.Shell.Composition.Status.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Tools	Shell/Atlas.IDE.Base.Shell.Composition.Tools.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.WorkspaceEdits	Shell/Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Commands	Shell/Session/Atlas.IDE.Base.Shell.Session.Commands.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Crashes	Shell/Session/Atlas.IDE.Base.Shell.Session.Crashes.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Editors	Shell/Session/Atlas.IDE.Base.Shell.Session.Editors.pas	Ordner `Shell/Session`
