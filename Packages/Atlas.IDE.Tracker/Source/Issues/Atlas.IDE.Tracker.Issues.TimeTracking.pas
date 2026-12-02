@@ -125,7 +125,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.TimePlan,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.UserIdle,
   Atlas.IDE.Tracker.Issues.Texts;

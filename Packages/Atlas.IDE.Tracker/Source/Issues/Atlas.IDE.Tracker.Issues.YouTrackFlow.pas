@@ -25,7 +25,6 @@ uses
   System.JSON,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 type

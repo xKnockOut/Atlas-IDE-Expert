@@ -46,7 +46,8 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.AiSummary;
+  Atlas.IDE.Tracker.Issues.AiSummary,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 function CommentOf(const AAuthor, AText: string; ADay: Integer): TAtlasTrackerComment;
 begin

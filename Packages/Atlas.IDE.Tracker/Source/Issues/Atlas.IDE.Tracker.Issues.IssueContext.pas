@@ -16,7 +16,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Preview;

@@ -63,7 +63,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
 
 function Ref(const AName, ALocalName: string; ARemote: Boolean): TAtlasVcsRef;
 begin

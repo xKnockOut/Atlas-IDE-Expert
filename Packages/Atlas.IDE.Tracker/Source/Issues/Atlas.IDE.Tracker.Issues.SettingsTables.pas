@@ -239,7 +239,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   System.Math,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 

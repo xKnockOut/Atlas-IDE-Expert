@@ -177,8 +177,7 @@ uses
   Atlas.Text.Encoding,
   Atlas.Text.Anonymize,
   Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Preview;
+  Atlas.IDE.Tracker.Issues.Files;
 
 const
   cLineFeed = 10;

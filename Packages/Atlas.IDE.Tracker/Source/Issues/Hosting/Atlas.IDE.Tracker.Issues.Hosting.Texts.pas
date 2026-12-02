@@ -8,8 +8,7 @@
 interface
 
 uses
-  Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
 
