@@ -806,7 +806,7 @@ contains
   Atlas.Plugin.Notifications.Center in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas',
   Atlas.Plugin.Notifications.Listeners in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Listeners.pas',
   Atlas.Plugin.Notifications.OrderedItems in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.OrderedItems.pas',
-  Atlas.Core.Build.Notices in 'Source\Core\Build\Atlas.Core.Build.Notices.pas',
+  Atlas.Plugin.Build.Notices in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Notices.pas',
   Atlas.Plugin.Notifications.MessageSink in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas',
   Atlas.IDE.Base.Platform.Notifications.Window in 'Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas',
   Atlas.Vcl.Notifications.Notice in '..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas',

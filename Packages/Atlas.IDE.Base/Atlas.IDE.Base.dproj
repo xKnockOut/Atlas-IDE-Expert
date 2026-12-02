@@ -891,7 +891,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Listeners.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.OrderedItems.pas"/>
-        <DCCReference Include="Source\Core\Build\Atlas.Core.Build.Notices.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Notices.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas"/>
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas"/>

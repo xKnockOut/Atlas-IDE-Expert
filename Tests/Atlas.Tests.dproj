@@ -963,15 +963,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.KnownPackages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Texts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Area.pas"/>
-        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Foundation\Atlas.IDE.Foundation.Settings.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Foundation\Atlas.IDE.Foundation.Keys.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Compile\Atlas.IDE.Compile.IdleGate.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\Compile\Atlas.IDE.Compile.CheckOnSave.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Edition.pas"/>
@@ -2321,7 +2314,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Listeners.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.OrderedItems.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Build\Atlas.Core.Build.Notices.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Notices.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Notifications.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.Listeners.Tests.pas"/>

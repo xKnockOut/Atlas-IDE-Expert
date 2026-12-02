@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Build.Notices;
+﻿unit Atlas.Plugin.Build.Notices;
 
 // Einträge der Quellen „Build fertig“ (#535) und „Hintergrundprüfung“ (#548)
 // für die Benachrichtigungszentrale (#601), ohne VCL und Open Tools API: aus

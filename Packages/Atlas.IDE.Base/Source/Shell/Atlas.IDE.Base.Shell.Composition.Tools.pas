@@ -292,12 +292,13 @@ end;
 
 procedure StartDiagnosticMode;
 begin
-  DiagnosticModeInstance := TAtlasIdeDiagnosticMode.Create(TAtlasStatusRegistry.Default);
+  DiagnosticModeInstance := TAtlasIdeDiagnosticMode.Create(TAtlasStatusRegistry.Default, DiagnosticModeHost);
 end;
 
 procedure StopDiagnosticMode;
 begin
   FreeAndNil(DiagnosticModeInstance);
+  ReleaseDiagnosticModeHost;
 end;
 
 function DiagnosticModeStarted: Boolean;

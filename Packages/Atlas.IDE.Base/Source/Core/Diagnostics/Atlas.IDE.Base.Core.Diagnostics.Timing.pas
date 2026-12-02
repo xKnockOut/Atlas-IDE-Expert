@@ -12,7 +12,7 @@
 //   (#591; Klick öffnet das Fenster; die Zustandskachel #754 liest dieselbe
 //   Zeile), ein Zeitgeber zeichnet das Fenster bei neuem Stand neu (alle
 //   500 ms) und schreibt höchstens alle 30 s die letzten Diagnosedaten.
-//   Das Fenster öffnet erst, wenn kein Compile läuft (TAtlasIdeBuildIdleGate):
+//   Das Fenster öffnet erst, wenn kein Compile läuft (RunWhenIdle der Shell):
 //   Lädt die IDE das Plugin mitten in einem Gruppen-Build neu, stürzte sie
 //   sonst am nächsten Projekt ab.
 // - Aus: keine Messung, kein Zeitgeber, Fenster zu, keine Statuszeile; die
@@ -35,13 +35,22 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
-  Atlas.IDE.Foundation.Keys,
-  Atlas.IDE.Compile.IdleGate,
   Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
   Atlas.Plugin.Commands.Contract;
 
 type
+  /// <summary>Taste des Diagnosemodus neu belegen (Taste, Vorrang vor der IDE, Beschriftung für Konflikte).</summary>
+  TAtlasDiagnosticKeyRebind = reference to procedure(AKey: Word; APriority: Boolean; const AWhat: string);
+
+  /// <summary>Was der Diagnosemodus von der IDE braucht (#3093); setzt die Shell. Die Taste löst
+  /// TAtlasIdeDiagnosticMode.Toggle aus. Nicht zugewiesene Teile tun nichts.</summary>
+  TAtlasDiagnosticModeHost = record
+    RebindKey: TAtlasDiagnosticKeyRebind;
+    /// <summary>Prozedur ausführen, sobald kein Compile läuft.</summary>
+    RunWhenIdle: TProc<TProc>;
+  end;
+
   TAtlasIdeDiagnosticMode = class
   public const
     /// <summary>Dieselbe Kennung liest die Zustandskachel (#754).</summary>
@@ -58,10 +67,8 @@ type
     FRegistry: IAtlasStatusRegistry;
     FLine: TAtlasStatusLine;
     FLineRef: IAtlasStatusItem;
-    FKey: TAtlasIdeKeyBinding;
+    FHost: TAtlasDiagnosticModeHost;
     FTimer: TTimer;
-    /// <summary>Öffnet das Fenster erst ohne laufenden Compile.</summary>
-    FGate: TAtlasIdeBuildIdleGate;
     FActive: Boolean;
     FPlugin: TAtlasIdePluginTimings;
     FShownVersion: Integer;
@@ -77,7 +84,7 @@ type
     procedure RemoveStatusLine;
     procedure SaveLastData;
   public
-    constructor Create(const ARegistry: IAtlasStatusRegistry);
+    constructor Create(const ARegistry: IAtlasStatusRegistry; const AHost: TAtlasDiagnosticModeHost);
     destructor Destroy; override;
     /// <summary>Einstellung diagnosticMode.enabled übernehmen (nach jeder Änderung der Einstellungen).</summary>
     procedure ApplySettings;
@@ -120,11 +127,13 @@ uses
 
 { TAtlasIdeDiagnosticMode }
 
-constructor TAtlasIdeDiagnosticMode.Create(const ARegistry: IAtlasStatusRegistry);
+constructor TAtlasIdeDiagnosticMode.Create(const ARegistry: IAtlasStatusRegistry;
+  const AHost: TAtlasDiagnosticModeHost);
 begin
   inherited Create;
   FInstance := Self;
   FRegistry := ARegistry;
+  FHost := AHost;
   FSavedVersion := -1;
   FShownVersion := -1;
   FPlugin := TAtlasIdePluginTimings.Create;
@@ -132,7 +141,6 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := cRefreshMs;
   FTimer.OnTimer := TimerTick;
-  FGate := TAtlasIdeBuildIdleGate.Create(TAtlasFeature.Settings);
   TAtlasIdeTimingWindow.OnFrame :=
     procedure(AFrame: TAtlasDiagnosticsFrame)
     begin
@@ -143,11 +151,6 @@ begin
     end;
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   TAtlasIdeTimingWindow.Prepare;
-  FKey := TAtlasIdeKeyBinding.Create('Atlas.DiagnosticMode', 'Atlas-Diagnosemodus', TAtlasFeature.Settings,
-    procedure
-    begin
-      Toggle;
-    end);
   Rebind;
   ApplySettings;
 end;
@@ -158,9 +161,6 @@ begin
   begin
     FInstance := nil;
   end;
-  // Erst abmelden, dann freigeben (#493).
-  FreeAndNil(FKey);
-  FreeAndNil(FGate);
   FTimer.Free;
   if FActive then
   begin
@@ -349,14 +349,17 @@ begin
     AddStatusLine;
     // Nicht mitten im Laden des Packages, im Optionsdialog oder während eines Compiles andocken: Nach dem
     // Neuladen mitten im Gruppen-Build ließe ein neues Dockfenster die IDE am nächsten Projekt abstürzen.
-    FGate.Run(
-      procedure
-      begin
-        if (FInstance <> nil) and FInstance.FActive then
+    if Assigned(FHost.RunWhenIdle) then
+    begin
+      FHost.RunWhenIdle(
+        procedure
         begin
-          FInstance.ShowWindow;
-        end;
-      end);
+          if (FInstance <> nil) and FInstance.FActive then
+          begin
+            FInstance.ShowWindow;
+          end;
+        end);
+    end;
   end
   else
   begin
@@ -372,8 +375,12 @@ procedure TAtlasIdeDiagnosticMode.Rebind;
 var
   mSettings: TAtlasPluginSettings;
 begin
+  if not Assigned(FHost.RebindKey) then
+  begin
+    Exit;
+  end;
   mSettings := TAtlasSettings.Current;
-  FKey.Rebind(Word(mSettings.DiagnosticModeKey), mSettings.DiagnosticModeKeyPriority,
+  FHost.RebindKey(Word(mSettings.DiagnosticModeKey), mSettings.DiagnosticModeKeyPriority,
     TAtlasStrings.Text(TAtlasTextId.SettingsDiagnosticModeKey));
 end;
 

@@ -2,7 +2,8 @@
 
 // Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base, die sie selbst nicht einbinden darf: die
 // Einstellungen samt Schnellschaltern (#604) und Verlauf für den abgesicherten Start (#722), die
-// experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten des Diagnosemodus (#479) und Ordner
+// experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten, die Taste und das Warten auf das Ende
+// eines Compiles für den Diagnosemodus (#479) und Ordner
 // und Registrierungsschlüssel der IDE für das Update.
 // Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.
 
@@ -10,12 +11,19 @@ interface
 
 uses
   Atlas.IDE.Base.Core.Diagnostics.SafeMode,
+  Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.IDE.Base.Platform.Updates.Service;
 
 /// <summary>Einstellungen für den abgesicherten Start.</summary>
 function SafeModeSettings: TAtlasSafeModeSettings;
 /// <summary>Ordner der Packages und Registrierungsschlüssel der IDE für das Update.</summary>
 function UpdateHost: TAtlasIdeUpdateHost;
+/// <summary>Taste und Compile-Sperre für den Diagnosemodus anlegen; ReleaseDiagnosticModeHost gibt sie frei.
+/// </summary>
+function DiagnosticModeHost: TAtlasDiagnosticModeHost;
+/// <summary>Taste zuerst abmelden (#493), danach die Compile-Sperre freigeben; nach dem Diagnosemodus aufrufen.
+/// </summary>
+procedure ReleaseDiagnosticModeHost;
 
 implementation
 
@@ -26,8 +34,15 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Settings.QuickToggles,
-  Atlas.IDE.Base.Core.Diagnostics.Timing,
+  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Compile.IdleGate,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
+
+var
+  DiagnosticModeKey: TAtlasIdeKeyBinding;
+  /// <summary>Öffnet das Fenster des Diagnosemodus erst ohne laufenden Compile.</summary>
+  DiagnosticModeGate: TAtlasIdeBuildIdleGate;
 
 function EnabledFeatures: TArray<string>;
 var
@@ -115,6 +130,41 @@ begin
   Result.RegistryKey := TAtlasIdeHost.BaseRegistryKey;
 end;
 
+function DiagnosticModeHost: TAtlasDiagnosticModeHost;
+begin
+  ReleaseDiagnosticModeHost;
+  DiagnosticModeGate := TAtlasIdeBuildIdleGate.Create(TAtlasFeature.Settings);
+  DiagnosticModeKey := TAtlasIdeKeyBinding.Create('Atlas.DiagnosticMode', 'Atlas-Diagnosemodus',
+    TAtlasFeature.Settings,
+    procedure
+    begin
+      TAtlasIdeDiagnosticMode.Toggle;
+    end);
+  Result := Default(TAtlasDiagnosticModeHost);
+  Result.RebindKey :=
+    procedure(AKey: Word; APriority: Boolean; const AWhat: string)
+    begin
+      if DiagnosticModeKey <> nil then
+      begin
+        DiagnosticModeKey.Rebind(AKey, APriority, AWhat);
+      end;
+    end;
+  Result.RunWhenIdle :=
+    procedure(AProc: TProc)
+    begin
+      if DiagnosticModeGate <> nil then
+      begin
+        DiagnosticModeGate.Run(AProc);
+      end;
+    end;
+end;
+
+procedure ReleaseDiagnosticModeHost;
+begin
+  FreeAndNil(DiagnosticModeKey);
+  FreeAndNil(DiagnosticModeGate);
+end;
+
 /// <summary>Zugänge für Fehlerbericht und Diagnosemodus setzen.</summary>
 procedure ProvideAccess;
 begin
@@ -134,6 +184,7 @@ initialization
   ProvideAccess;
 
 finalization
+  ReleaseDiagnosticModeHost;
   TAtlasIdeDiagnosticMode.OnSwitch := nil;
   TAtlasIdeBugReport.Experimental := nil;
 
