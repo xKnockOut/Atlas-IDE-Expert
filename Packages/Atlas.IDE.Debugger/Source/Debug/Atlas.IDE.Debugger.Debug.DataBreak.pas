@@ -20,87 +20,17 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Settings.DataBreakClasses,
-  Atlas.IDE.Debugger.Debug.BreakLocations;
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasDataKind = (Sql, Http);
-  /// <summary>Was beim Halt mit passendem Text geschieht: anhalten mit Leiste oder nur protokollieren.</summary>
-  TAtlasDataMode = (Stop, Log);
-  /// <summary>Ergebnis an einer Haltestelle: still weiter, anhalten oder protokollieren und weiter.</summary>
-  TAtlasDataOutcome = (Continue, Stop, Log);
-  {$SCOPEDENUMS OFF}
-  TAtlasDataKinds = set of TAtlasDataKind;
-
-  TAtlasDataClass = record
-    Name: string;
-    Kind: TAtlasDataKind;
-    Methods: TArray<string>;
-    /// <summary>Text (SQL bzw. URL) ohne Argument, mit %R für den Empfänger.</summary>
-    TextExpression: string;
-    /// <summary>Methoden, deren erstes Argument der Text ist; leer = keine.</summary>
-    TextArgumentMethods: TArray<string>;
-    /// <summary>HTTP-Methode, wenn sie nicht im Namen des Aufrufs steht (TRESTRequest).</summary>
-    MethodExpression: string;
-    /// <summary>SQL-Parameter: Anzahl, Name und Wert (%I = Index); leer = keine.</summary>
-    ParamCountExpression: string;
-    ParamNameExpression: string;
-    ParamValueExpression: string;
-  end;
-
-  TAtlasDataSite = record
-    FileName: string;
-    /// <summary>Zeile (ab 0) des Methodennamens.</summary>
-    Line: Integer;
-    /// <summary>Zeile (ab 0) des Haltepunkts.</summary>
-    BreakLine: Integer;
-    WatchedClass: string;
-    Kind: TAtlasDataKind;
-    Method: string;
-    Receiver: string;
-    ReceiverType: string;
-    Arguments: TArray<string>;
-    Routine: string;
-  end;
-
-  TAtlasDataAnswer = record
-    Sites: TArray<TAtlasDataSite>;
-    Unresolved: Integer;
-  end;
-
-  /// <summary>Haltestelle: Datei, Zeile und die Stellen (Indizes in Items) dieser Zeile.</summary>
-  TAtlasDataLocation = TAtlasBreakLocation;
-
-  TAtlasDataChoice = record
-    Kinds: TAtlasDataKinds;
-    SqlPattern: string;
-    /// <summary>„POST */api/auftrag*“; Methoden vorn sind wahlweise.</summary>
-    HttpPattern: string;
-    IgnoreCase: Boolean;
-    Mode: TAtlasDataMode;
-    class function Defaults: TAtlasDataChoice; static;
-  end;
-
-  /// <summary>Was Atlas an einer Stelle ausgewertet hat.</summary>
-  TAtlasDataValues = record
-    /// <summary>Text auswertbar? Sonst gilt die Stelle als Treffer (lieber einmal zu oft anhalten).</summary>
-    Evaluated: Boolean;
-    /// <summary>SQL-Text bzw. URL.</summary>
-    Text: string;
-    /// <summary>HTTP-Methode in Großbuchstaben.</summary>
-    HttpMethod: string;
-    /// <summary>SQL-Parameter als „Name=Wert“.</summary>
-    Params: TArray<string>;
-  end;
-
   TAtlasDataBreak = class
   public const
-    cCommand = 'atlas.server.dataAccessSites';
+    cCommand = cAtlasDataBreakCommand;
     cKindNames: array[TAtlasDataKind] of string = ('sql', 'http');
     /// <summary>Mehr SQL-Parameter wertet Atlas nicht aus.</summary>
     cMaxParams = 20;
     /// <summary>Ab so vielen Haltepunkten weist Atlas auf die Laufzeit hin.</summary>
-    cManyBreakpoints = 200;
+    cManyBreakpoints = cAtlasDataBreakManyBreakpoints;
   private
     class function KnownClass(const AName: string; out AClass: TAtlasDataClass): Boolean; static;
     class function GenericClass(const AName: string; AKind: TAtlasDataKind): TAtlasDataClass; static;
@@ -160,7 +90,8 @@ uses
   System.StrUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
-  Atlas.IDE.Debugger.Debug.DataBreakPatterns;
+  Atlas.IDE.Debugger.Debug.DataBreakPatterns,
+  Atlas.IDE.Debugger.Debug.BreakLocations;
 
 type
   TKnownClass = record
@@ -253,16 +184,6 @@ begin
     Result.ParamNameExpression := '%R.' + mParts[0] + '[%I].Name';
     Result.ParamValueExpression := '%R.' + mParts[0] + '[%I].' + mParts[1];
   end;
-end;
-
-{ TAtlasDataChoice }
-
-class function TAtlasDataChoice.Defaults: TAtlasDataChoice;
-begin
-  Result := Default(TAtlasDataChoice);
-  Result.Kinds := [TAtlasDataKind.Sql, TAtlasDataKind.Http];
-  Result.IgnoreCase := True;
-  Result.Mode := TAtlasDataMode.Stop;
 end;
 
 { TAtlasDataBreak }

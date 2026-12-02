@@ -10,7 +10,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.Plugin.DebugControl.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl;

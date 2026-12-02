@@ -50,7 +50,9 @@ uses
   Vcl.Forms,
   Vcl.ComCtrls,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
+  Atlas.Tests.DebugLogic;
 
 type
   /// <summary>Baum mit Fenster auf einem eigenen Formular.</summary>
@@ -94,8 +96,8 @@ end;
 
 procedure TAtlasEvalTreeSyncTests.NodeTexts;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -115,14 +117,14 @@ begin
     Assert.AreEqual(Integer(Length('Summe = ') + TAtlasEvalTreeSync.cMaxTreeValue + 1),
       Integer(Length(TAtlasEvalTreeSync.NodeText(mNode))), 'gekürzt mit …');
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.LongValuesCutLikeBefore;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mBreaks: string;
   mIndex: Integer;
 begin
@@ -145,15 +147,15 @@ begin
     Assert.AreEqual('L = ' + StringOfChar(' ', TAtlasEvalTreeSync.cMaxTreeValue), TAtlasEvalTreeSync.NodeText(mNode),
       'genau die Grenze: ohne …');
   finally
-    mList.Free;
+    mList := nil;
   end;
   mBreaks := '';
 end;
 
 procedure TAtlasEvalTreeSyncTests.ExpanderWhilePending;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -170,15 +172,15 @@ begin
     mList.SetResult(mNode, False, 'E2003 (Undeclared identifier)');
     Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(mNode), 'Fehler');
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.SyncKeepsItems;
 var
   mHost: TTreeHost;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mRoot, mField: TTreeNode;
 begin
   mList := TAtlasEvalList.Create;
@@ -215,14 +217,14 @@ begin
     Assert.IsNull(mHost.Sync.ItemOf('weg'));
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.SyncRemovesAndAddsRows;
 var
   mHost: TTreeHost;
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
   mFirst, mThird: TTreeNode;
 begin
   mList := TAtlasEvalList.Create;
@@ -247,15 +249,15 @@ begin
     Assert.AreEqual(0, Integer(mHost.Tree.Items.Count), 'ohne Liste leer');
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.LooksAndPlaceholders;
 var
   mHost: TTreeHost;
-  mList: TAtlasEvalList;
-  mNode, mOther: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode, mOther: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   mHost := TTreeHost.Create;
@@ -277,7 +279,7 @@ begin
     mHost.Sync.Sync(mList);
     Assert.IsFalse(mHost.Sync.InfoOf(mHost.Tree.Items[0]).Bold);
     // Aufgeklappt ohne Felder: Platzhalter „(keine Felder)“, grau, ohne Schlüssel.
-    mList.SetFields(mOther, nil);
+    TAtlasEvalList.SetFields(mOther, nil);
     mHost.Sync.Sync(mList);
     Assert.AreEqual('(keine Felder)', mHost.Tree.Items[2].Text);
     Assert.AreEqual<TAtlasEvalLook>(TAtlasEvalLook.Gray, mHost.Sync.InfoOf(mHost.Tree.Items[2]).Look);
@@ -285,15 +287,15 @@ begin
     Assert.AreEqual<TAtlasEvalLook>(TAtlasEvalLook.Gray, mHost.Sync.InfoOf(nil).Look, 'nil');
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.KeysSurviveManyStops;
 var
   mHost: TTreeHost;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mStop: Integer;
 begin
   mList := TAtlasEvalList.Create;
@@ -319,15 +321,15 @@ begin
     Assert.AreEqual('Y = 201', mHost.Tree.Items[2].Text);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalTreeSyncTests.VisibleEmphasisAndCollapse;
 var
   mHost: TTreeHost;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   mHost := TTreeHost.Create;
@@ -337,12 +339,12 @@ begin
     mList.SetResult(mNode, True, '(Name: ''Meier''; Ort: ''Berlin'')');
     mList.SetResult(mList.Add('Summe'), True, '42');
     mHost.Sync.Visible :=
-      function(ANode: TAtlasEvalNode): Boolean
+      function(ANode: IAtlasEvalNode): Boolean
       begin
         Result := ANode.Name <> 'Name';
       end;
     mHost.Sync.Emphasis :=
-      function(ANode: TAtlasEvalNode): Boolean
+      function(ANode: IAtlasEvalNode): Boolean
       begin
         Result := ANode.Name = 'Ort';
       end;
@@ -359,7 +361,7 @@ begin
     Assert.AreEqual(4, Integer(mHost.Tree.Items.Count), 'ohne Filter alle');
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
 end;
 

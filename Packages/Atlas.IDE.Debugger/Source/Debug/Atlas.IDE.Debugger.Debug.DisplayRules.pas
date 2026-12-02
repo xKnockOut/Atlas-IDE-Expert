@@ -26,31 +26,10 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.DebugDisplay,
-  Atlas.IDE.Debugger.Debug.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
-  TAtlasDisplayRule = record
-    /// <summary>Unit.Typ vom Server bzw. der Name aus der Projektdatei.</summary>
-    TypeName: string;
-    /// <summary>Typ ohne Unit.</summary>
-    Name: string;
-    Template: string;
-    Children: TArray<string>;
-    Origin: TDebugDisplayOrigin;
-    FileName: string;
-    /// <summary>0-basierte Zeile der Regel; -1 ohne (Projektdatei).</summary>
-    Line: Integer;
-    function HasTemplate: Boolean;
-  end;
-
-  TAtlasDisplayRuleOptions = record
-    /// <summary>debug.displayRules.allowCalls: Getter und Funktionsaufrufe auswerten.</summary>
-    AllowCalls: Boolean;
-    /// <summary>Höchstlänge des Ersatztexts; 0 = ohne Grenze.</summary>
-    MaxLength: Integer;
-  end;
-
-  TAtlasDisplayRules = class
+  TAtlasDisplayRules = class(TInterfacedObject, IAtlasDisplayRules)
   public const
     cServerFormat = 1;
   private
@@ -73,15 +52,15 @@ type
     procedure Clear;
     procedure Add(const ARule: TAtlasDisplayRule);
     procedure AddInherit(const ATypeName, AFrom: string);
-    /// <summary>Antwort von atlas.server.debugDisplayRules hinzufügen; False bei falschem Format.</summary>
+    /// <inheritdoc/>
     function LoadJson(const AJson: string): Boolean;
     function Find(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
     function FindChain(const AChain: array of string; out ARule: TAtlasDisplayRule): Boolean;
-    /// <summary>Typnamen für die Anmeldung beim Debugger: Regeln und Erben, voll und kurz, ohne doppelte.</summary>
+    /// <inheritdoc/>
     function TypeNames: TArray<string>;
     function Rules: TArray<TAtlasDisplayRule>;
     function Count: Integer;
-    /// <summary>Namen der Regeln aus der Projektdatei (für die Erben über den Server).</summary>
+    /// <inheritdoc/>
     function ProjectNames: TArray<string>;
   end;
 
@@ -112,13 +91,6 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Arrays,
   Atlas.Text.Names;
-
-{ TAtlasDisplayRule }
-
-function TAtlasDisplayRule.HasTemplate: Boolean;
-begin
-  Result := Template <> '';
-end;
 
 { TAtlasDisplayRules }
 

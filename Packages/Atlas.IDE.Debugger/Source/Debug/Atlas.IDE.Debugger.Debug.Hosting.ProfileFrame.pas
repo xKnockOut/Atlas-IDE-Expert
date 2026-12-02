@@ -18,7 +18,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Profiler;
+  Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 type
   TAtlasDebugProfileFrame = class(TFrame)

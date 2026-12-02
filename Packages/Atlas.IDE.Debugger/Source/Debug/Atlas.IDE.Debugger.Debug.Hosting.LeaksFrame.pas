@@ -20,7 +20,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.LeakView,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks,
   Atlas.Vcl.Forms.FillFrame;
 
 type
@@ -68,6 +68,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Helpers,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
   Atlas.Vcl.Theme.Service;
@@ -236,7 +237,7 @@ var
   mRow: Integer;
 begin
   mRow := SelectedRow;
-  if (mRow >= 0) and (mRow <= High(FRows)) and TAtlasLeakViews.CanOpen(FRows[mRow]) and Assigned(FOnOpen) then
+  if (mRow >= 0) and (mRow <= High(FRows)) and TAtlasDebugLeaksSlot.Get.CanOpen(FRows[mRow]) and Assigned(FOnOpen) then
   begin
     FOnOpen(FRows[mRow]);
   end;

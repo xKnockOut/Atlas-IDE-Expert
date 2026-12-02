@@ -23,22 +23,12 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasEvalPart = record
-    Name: string;
-    Value: string;
-    /// <summary>Ohne Namen im Ergebnis (Array): Index ab 0.</summary>
-    Indexed: Boolean;
-  end;
-
-  TAtlasEvalParts = TArray<TAtlasEvalPart>;
-
-  TAtlasEvalView = (Text, Lines, Json, Hex);
-
   TAtlasEvalText = class
   public
     /// <summary>Wert in runden Klammern mit Teilen.</summary>
@@ -72,9 +62,8 @@ type
     class function Render(const AValue: string; AView: TAtlasEvalView; out AText: string): Boolean; static;
   end;
 
-  TAtlasEvalState = (Pending, Value, Error, Unavailable);
-
-  TAtlasEvalNode = class
+  /// <summary>Zeile als Knoten (IAtlasEvalNode); die Kinder gehören ihm, der Elternknoten nicht.</summary>
+  TAtlasEvalNode = class(TInterfacedObject, IAtlasEvalNode)
   private
     FValue: string;
     FState: TAtlasEvalState;
@@ -84,96 +73,100 @@ type
     FFromParts: Boolean;
     FPinned: Boolean;
     FParent: TAtlasEvalNode;
-    FChildren: TObjectList<TAtlasEvalNode>;
+    FChildren: TList<IAtlasEvalNode>;
     FName: string;
     FExpression: string;
     FKey: string;
-    function GetChildCount: Integer;
-    function GetChild(AIndex: Integer): TAtlasEvalNode;
   public
-    property Value: string read FValue write FValue;
-    property State: TAtlasEvalState read FState write FState;
-    /// <summary>Seit dem letzten Halt geändert.</summary>
-    property Changed: Boolean read FChanged write FChanged;
-    property Expanded: Boolean read FExpanded write FExpanded;
-    /// <summary>Kinder geholt (Felder bzw. Teile); bis dahin nur ein Platzhalter im Baum.</summary>
-    property ChildrenLoaded: Boolean read FChildrenLoaded write FChildrenLoaded;
-    /// <summary>Kinder aus den Teilen des Ergebnis-Strings statt eigener Auswertung.</summary>
-    property FromParts: Boolean read FFromParts write FFromParts;
-    /// <summary>Festgeheftet (Strg+Enter): bleibt über Halte und Sitzungen.</summary>
-    property Pinned: Boolean read FPinned write FPinned;
     constructor Create(AParent: TAtlasEvalNode; const AName, AExpression, AKey: string);
     destructor Destroy; override;
+    /// <inheritdoc/>
+    function GetValue: string;
+    /// <inheritdoc/>
+    procedure SetValue(const AValue: string);
+    /// <inheritdoc/>
+    function GetState: TAtlasEvalState;
+    /// <inheritdoc/>
+    procedure SetState(AValue: TAtlasEvalState);
+    /// <inheritdoc/>
+    function GetChanged: Boolean;
+    /// <inheritdoc/>
+    procedure SetChanged(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetExpanded: Boolean;
+    /// <inheritdoc/>
+    procedure SetExpanded(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetChildrenLoaded: Boolean;
+    /// <inheritdoc/>
+    procedure SetChildrenLoaded(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetFromParts: Boolean;
+    /// <inheritdoc/>
+    procedure SetFromParts(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetPinned: Boolean;
+    /// <inheritdoc/>
+    procedure SetPinned(AValue: Boolean);
+    /// <inheritdoc/>
+    function GetParent: IAtlasEvalNode;
+    /// <inheritdoc/>
+    function GetName: string;
+    /// <inheritdoc/>
+    function GetExpression: string;
+    /// <inheritdoc/>
+    function GetKey: string;
+    /// <inheritdoc/>
+    function GetChildCount: Integer;
+    /// <inheritdoc/>
+    function GetChild(AIndex: Integer): IAtlasEvalNode;
+    /// <inheritdoc/>
     procedure ClearChildren;
-    function AddChild(const AName, AExpression: string): TAtlasEvalNode;
-    /// <summary>Lässt sich aufklappen: Wert ausgewertet und nicht einfach.</summary>
+    /// <inheritdoc/>
+    function AddChild(const AName, AExpression: string): IAtlasEvalNode;
+    /// <inheritdoc/>
     function CanExpand: Boolean;
-    property Parent: TAtlasEvalNode read FParent;
-    property Name: string read FName;
-    /// <summary>'' bei Kindern aus Teilen: Wert steht schon fest.</summary>
-    property Expression: string read FExpression;
-    property Key: string read FKey;
-    property ChildCount: Integer read GetChildCount;
-    property Children[AIndex: Integer]: TAtlasEvalNode read GetChild;
   end;
 
-  TAtlasEvalList = class
+  /// <summary>Die Zeilen eines Fensters (IAtlasEvalList).</summary>
+  TAtlasEvalList = class(TInterfacedObject, IAtlasEvalList)
   private
-    FRoots: TObjectList<TAtlasEvalNode>;
+    FRoots: TList<IAtlasEvalNode>;
     FPrevious: TDictionary<string, string>;
     FCurrent: TDictionary<string, string>;
-    procedure CollectPending(ANode: TAtlasEvalNode; AList: TList<TAtlasEvalNode>);
-    procedure Restart(ANode: TAtlasEvalNode);
-    function GetCount: Integer;
-    function GetRoot(AIndex: Integer): TAtlasEvalNode;
+    procedure CollectPending(const ANode: IAtlasEvalNode; AList: TList<IAtlasEvalNode>);
+    procedure Restart(const ANode: IAtlasEvalNode);
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Neue Zeile mit AExpression (getrimmt) am Ende; nil bei leerem Ausdruck.</summary>
-    function Add(const AExpression: string): TAtlasEvalNode;
+    /// <inheritdoc/>
+    function GetCount: Integer;
+    /// <inheritdoc/>
+    function GetRoot(AIndex: Integer): IAtlasEvalNode;
+    /// <inheritdoc/>
+    function Add(const AExpression: string): IAtlasEvalNode;
+    /// <inheritdoc/>
     procedure Delete(AIndex: Integer);
-    /// <summary>Wurzeln auf AExpressions bringen, in deren Reihenfolge und ohne Doppelte: gleiche Ausdrücke behalten
-    /// ihren Knoten samt Wert und Aufklappzustand, übrige fallen weg, neue kommen offen dazu. Für Listen, die Atlas
-    /// selbst füllt (Fenster „Variablen“, #853).</summary>
+    /// <inheritdoc/>
     procedure Replace(const AExpressions: TArray<string>);
-    function IndexOf(ANode: TAtlasEvalNode): Integer;
-    /// <summary>Neuer Halt: Werte dieses Halts werden die vorigen, alle Knoten mit Ausdruck sind wieder offen.
-    /// Kinder aus Teilen fallen weg und entstehen mit dem neuen Wert des Elternknotens.</summary>
+    /// <inheritdoc/>
+    function IndexOf(const ANode: IAtlasEvalNode): Integer;
+    /// <inheritdoc/>
     procedure BeginStop;
-    /// <summary>Kein angehaltener Prozess: alle Knoten Unavailable, die Werte bleiben für den Vergleich.</summary>
+    /// <inheritdoc/>
     procedure Unavailable;
-    /// <summary>Ergebnis für ANode; markiert Changed gegenüber dem vorigen Halt. Ist der Knoten aufgeklappt
-    /// und hat Teile statt Felder, entstehen die Kinder neu.</summary>
-    procedure SetResult(ANode: TAtlasEvalNode; AOk: Boolean; const AText: string);
+    /// <inheritdoc/>
+    procedure SetResult(const ANode: IAtlasEvalNode; AOk: Boolean; const AText: string);
     /// <summary>Kinder aus Feldnamen (einzeln auszuwerten).</summary>
-    class procedure SetFields(ANode: TAtlasEvalNode; const AFields: TArray<string>); static;
-    /// <summary>Kinder aus den Teilen des Werts (ohne Server); False, wenn der Wert keine hat.</summary>
-    function SetParts(ANode: TAtlasEvalNode): Boolean;
-    /// <summary>Offene Knoten in Anzeigereihenfolge: Wurzeln und Kinder aufgeklappter Knoten.</summary>
-    function Pending: TArray<TAtlasEvalNode>;
-    /// <summary>Knoten zum Schlüssel; nil, wenn es ihn nicht mehr gibt.</summary>
-    function Find(const AKey: string): TAtlasEvalNode;
-    /// <summary>Ausdrücke der festgehefteten Zeilen in Reihenfolge.</summary>
+    class procedure SetFields(const ANode: IAtlasEvalNode; const AFields: TArray<string>); static;
+    /// <inheritdoc/>
+    function SetParts(const ANode: IAtlasEvalNode): Boolean;
+    /// <inheritdoc/>
+    function Pending: TAtlasEvalNodes;
+    /// <inheritdoc/>
+    function Find(const AKey: string): IAtlasEvalNode;
+    /// <inheritdoc/>
     function PinnedExpressions: TArray<string>;
-    property Count: Integer read GetCount;
-    property Roots[AIndex: Integer]: TAtlasEvalNode read GetRoot;
-  end;
-
-  /// <summary>Was die Ansicht unten zeigt: gewählter Knoten, sein Zustand und Wert, Ansicht und Wert von „.Text“.
-  /// Gleich wie beim letzten Mal: nichts neu berechnen. Der Frame gleicht nach jeder Zeitscheibe der Auswertung
-  /// ab; JSON formatieren und den Text des Memos lesen kostet bei langen Werten sonst jedes Mal.</summary>
-  TAtlasEvalDetailInput = record
-    Valid: Boolean;
-    Key: string;
-    State: TAtlasEvalState;
-    Value: string;
-    View: TAtlasEvalView;
-    LinesOk: Boolean;
-    Lines: string;
-    /// <summary>Eingabe für ANode (nil: keine Auswahl).</summary>
-    class function ForNode(ANode: TAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
-      const ALines: string): TAtlasEvalDetailInput; static;
-    function Same(const AOther: TAtlasEvalDetailInput): Boolean;
   end;
 
 implementation
@@ -769,7 +762,7 @@ begin
   FName := AName;
   FExpression := AExpression;
   FKey := AKey;
-  FChildren := TObjectList<TAtlasEvalNode>.Create(True);
+  FChildren := TList<IAtlasEvalNode>.Create;
 end;
 
 destructor TAtlasEvalNode.Destroy;
@@ -778,12 +771,103 @@ begin
   inherited;
 end;
 
+function TAtlasEvalNode.GetValue: string;
+begin
+  Result := FValue;
+end;
+
+procedure TAtlasEvalNode.SetValue(const AValue: string);
+begin
+  FValue := AValue;
+end;
+
+function TAtlasEvalNode.GetState: TAtlasEvalState;
+begin
+  Result := FState;
+end;
+
+procedure TAtlasEvalNode.SetState(AValue: TAtlasEvalState);
+begin
+  FState := AValue;
+end;
+
+function TAtlasEvalNode.GetChanged: Boolean;
+begin
+  Result := FChanged;
+end;
+
+procedure TAtlasEvalNode.SetChanged(AValue: Boolean);
+begin
+  FChanged := AValue;
+end;
+
+function TAtlasEvalNode.GetExpanded: Boolean;
+begin
+  Result := FExpanded;
+end;
+
+procedure TAtlasEvalNode.SetExpanded(AValue: Boolean);
+begin
+  FExpanded := AValue;
+end;
+
+function TAtlasEvalNode.GetChildrenLoaded: Boolean;
+begin
+  Result := FChildrenLoaded;
+end;
+
+procedure TAtlasEvalNode.SetChildrenLoaded(AValue: Boolean);
+begin
+  FChildrenLoaded := AValue;
+end;
+
+function TAtlasEvalNode.GetFromParts: Boolean;
+begin
+  Result := FFromParts;
+end;
+
+procedure TAtlasEvalNode.SetFromParts(AValue: Boolean);
+begin
+  FFromParts := AValue;
+end;
+
+function TAtlasEvalNode.GetPinned: Boolean;
+begin
+  Result := FPinned;
+end;
+
+procedure TAtlasEvalNode.SetPinned(AValue: Boolean);
+begin
+  FPinned := AValue;
+end;
+
+function TAtlasEvalNode.GetParent: IAtlasEvalNode;
+begin
+  // Der Elternknoten hält seine Kinder; die Rückrichtung zählt nicht mit (sonst hielten sich beide fest).
+  Result := FParent;
+end;
+
+function TAtlasEvalNode.GetName: string;
+begin
+  Result := FName;
+end;
+
+function TAtlasEvalNode.GetExpression: string;
+begin
+  Result := FExpression;
+end;
+
+function TAtlasEvalNode.GetKey: string;
+begin
+  Result := FKey;
+end;
+
 function TAtlasEvalNode.GetChildCount: Integer;
 begin
   Result := FChildren.Count;
 end;
 
-function TAtlasEvalNode.GetChild(AIndex: Integer): TAtlasEvalNode;
+function TAtlasEvalNode.GetChild(AIndex: Integer): IAtlasEvalNode;
 begin
   Result := FChildren[AIndex];
 end;
@@ -791,11 +875,11 @@ end;
 procedure TAtlasEvalNode.ClearChildren;
 begin
   FChildren.Clear;
-  ChildrenLoaded := False;
-  FromParts := False;
+  FChildrenLoaded := False;
+  FFromParts := False;
 end;
 
-function TAtlasEvalNode.AddChild(const AName, AExpression: string): TAtlasEvalNode;
+function TAtlasEvalNode.AddChild(const AName, AExpression: string): IAtlasEvalNode;
 begin
   Result := TAtlasEvalNode.Create(Self, AName, AExpression, FKey + #1 + AName);
   FChildren.Add(Result);
@@ -803,7 +887,7 @@ end;
 
 function TAtlasEvalNode.CanExpand: Boolean;
 begin
-  Result := (State = TAtlasEvalState.Value) and not TAtlasEvalText.IsSimple(Value);
+  Result := (FState = TAtlasEvalState.Value) and not TAtlasEvalText.IsSimple(FValue);
 end;
 
 { TAtlasEvalList }
@@ -811,7 +895,7 @@ end;
 constructor TAtlasEvalList.Create;
 begin
   inherited Create;
-  FRoots := TObjectList<TAtlasEvalNode>.Create(True);
+  FRoots := TList<IAtlasEvalNode>.Create;
   FPrevious := TDictionary<string, string>.Create;
   FCurrent := TDictionary<string, string>.Create;
 end;
@@ -829,12 +913,12 @@ begin
   Result := FRoots.Count;
 end;
 
-function TAtlasEvalList.GetRoot(AIndex: Integer): TAtlasEvalNode;
+function TAtlasEvalList.GetRoot(AIndex: Integer): IAtlasEvalNode;
 begin
   Result := FRoots[AIndex];
 end;
 
-procedure TAtlasEvalList.CollectPending(ANode: TAtlasEvalNode; AList: TList<TAtlasEvalNode>);
+procedure TAtlasEvalList.CollectPending(const ANode: IAtlasEvalNode; AList: TList<IAtlasEvalNode>);
 var
   mIndex: Integer;
 begin
@@ -851,7 +935,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalList.Restart(ANode: TAtlasEvalNode);
+procedure TAtlasEvalList.Restart(const ANode: IAtlasEvalNode);
 var
   mIndex: Integer;
 begin
@@ -871,7 +955,7 @@ begin
   end;
 end;
 
-function TAtlasEvalList.Add(const AExpression: string): TAtlasEvalNode;
+function TAtlasEvalList.Add(const AExpression: string): IAtlasEvalNode;
 var
   mExpression: string;
   mIndex, mNumber: Integer;
@@ -909,32 +993,24 @@ end;
 
 procedure TAtlasEvalList.Replace(const AExpressions: TArray<string>);
 var
-  mOld: TDictionary<string, TAtlasEvalNode>;
-  mPrevious: TArray<TAtlasEvalNode>;
-  mNode: TAtlasEvalNode;
+  mOld: TDictionary<string, IAtlasEvalNode>;
+  mPrevious: TArray<IAtlasEvalNode>;
+  mNode: IAtlasEvalNode;
   mExpression: string;
 begin
-  mOld := TDictionary<string, TAtlasEvalNode>.Create;
+  mOld := TDictionary<string, IAtlasEvalNode>.Create;
   try
-    // Bisherige Wurzeln lösen, ohne sie freizugeben; Schlüssel ist der Ausdruck.
+    // Bisherige Wurzeln lösen; Schlüssel ist der Ausdruck. Doppelte und nicht mehr genannte fallen mit mOld weg.
     mPrevious := FRoots.ToArray;
-    FRoots.OwnsObjects := False;
-    try
-      FRoots.Clear;
-    finally
-      FRoots.OwnsObjects := True;
-    end;
+    FRoots.Clear;
     for mNode in mPrevious do
     begin
-      if mOld.ContainsKey(mNode.Key) then
-      begin
-        mNode.Free;
-      end
-      else
+      if not mOld.ContainsKey(mNode.Key) then
       begin
         mOld.Add(mNode.Key, mNode);
       end;
     end;
+    mPrevious := nil;
     for mExpression in AExpressions do
     begin
       if (Trim(mExpression) = '') or (Find(Trim(mExpression)) <> nil) then
@@ -952,15 +1028,11 @@ begin
       end;
     end;
   finally
-    for mNode in mOld.Values do
-    begin
-      mNode.Free;
-    end;
     mOld.Free;
   end;
 end;
 
-function TAtlasEvalList.IndexOf(ANode: TAtlasEvalNode): Integer;
+function TAtlasEvalList.IndexOf(const ANode: IAtlasEvalNode): Integer;
 begin
   Result := FRoots.IndexOf(ANode);
 end;
@@ -984,7 +1056,7 @@ end;
 
 procedure TAtlasEvalList.Unavailable;
 
-  procedure Mark(ANode: TAtlasEvalNode);
+  procedure Mark(const ANode: IAtlasEvalNode);
   var
     mIndex: Integer;
   begin
@@ -1005,7 +1077,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalList.SetResult(ANode: TAtlasEvalNode; AOk: Boolean; const AText: string);
+procedure TAtlasEvalList.SetResult(const ANode: IAtlasEvalNode; AOk: Boolean; const AText: string);
 var
   mPrevious: string;
 begin
@@ -1030,7 +1102,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEvalList.SetFields(ANode: TAtlasEvalNode; const AFields: TArray<string>);
+class procedure TAtlasEvalList.SetFields(const ANode: IAtlasEvalNode; const AFields: TArray<string>);
 var
   mField: string;
 begin
@@ -1043,11 +1115,11 @@ begin
   ANode.ChildrenLoaded := True;
 end;
 
-function TAtlasEvalList.SetParts(ANode: TAtlasEvalNode): Boolean;
+function TAtlasEvalList.SetParts(const ANode: IAtlasEvalNode): Boolean;
 var
   mParts: TAtlasEvalParts;
   mPart: TAtlasEvalPart;
-  mChild: TAtlasEvalNode;
+  mChild: IAtlasEvalNode;
 begin
   mParts := TAtlasEvalText.Parts(ANode.Value);
   Result := Length(mParts) > 0;
@@ -1065,12 +1137,12 @@ begin
   ANode.FromParts := True;
 end;
 
-function TAtlasEvalList.Pending: TArray<TAtlasEvalNode>;
+function TAtlasEvalList.Pending: TAtlasEvalNodes;
 var
-  mList: TList<TAtlasEvalNode>;
+  mList: TList<IAtlasEvalNode>;
   mIndex: Integer;
 begin
-  mList := TList<TAtlasEvalNode>.Create;
+  mList := TList<IAtlasEvalNode>.Create;
   try
     for mIndex := 0 to FRoots.Count - 1 do
     begin
@@ -1091,9 +1163,9 @@ begin
   Result := (Length(AKey) > mLength) and (AKey[mLength + 1] = #1) and AKey.StartsWith(AParentKey);
 end;
 
-function TAtlasEvalList.Find(const AKey: string): TAtlasEvalNode;
+function TAtlasEvalList.Find(const AKey: string): IAtlasEvalNode;
 
-  function Search(ANode: TAtlasEvalNode): TAtlasEvalNode;
+  function Search(const ANode: IAtlasEvalNode): IAtlasEvalNode;
   var
     mIndex: Integer;
   begin
@@ -1144,31 +1216,6 @@ begin
       Result := Result + [FRoots[mIndex].Expression];
     end;
   end;
-end;
-
-{ TAtlasEvalDetailInput }
-
-class function TAtlasEvalDetailInput.ForNode(ANode: TAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
-  const ALines: string): TAtlasEvalDetailInput;
-begin
-  Result := Default(TAtlasEvalDetailInput);
-  Result.Valid := True;
-  Result.View := AView;
-  Result.LinesOk := ALinesOk;
-  Result.Lines := ALines;
-  if ANode <> nil then
-  begin
-    Result.Key := ANode.Key;
-    Result.State := ANode.State;
-    Result.Value := ANode.Value;
-  end;
-end;
-
-function TAtlasEvalDetailInput.Same(const AOther: TAtlasEvalDetailInput): Boolean;
-begin
-  // Strings derselben Instanz vergleicht Delphi über den Zeiger: ein unveränderter langer Wert kostet nichts.
-  Result := Valid and AOther.Valid and (Key = AOther.Key) and (State = AOther.State) and (View = AOther.View) and
-    (LinesOk = AOther.LinesOk) and (Value = AOther.Value) and (Lines = AOther.Lines);
 end;
 
 end.

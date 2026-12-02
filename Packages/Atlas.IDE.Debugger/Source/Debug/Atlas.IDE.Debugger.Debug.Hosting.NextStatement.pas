@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.NextStatement,
+  Atlas.IDE.Debugger.Debug.Contract.NextStatement,
   Atlas.Plugin.Notifications.MessageSink;
 
 type
@@ -25,13 +25,13 @@ type
   private class var
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
-    FCheck: TAtlasNextStatement;
+    FCheck: IAtlasNextStatementCheck;
     FCheckText: string;
     FMovedFile: string;
     FMovedLine: Integer;
     FMovedStop: Integer;
     /// <summary>Prüfung für AText, nur bei geändertem Text neu gelesen.</summary>
-    class function CheckFor(const AText: string): TAtlasNextStatement; static;
+    class function CheckFor(const AText: string): IAtlasNextStatementCheck; static;
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
     class function Confirmed: Boolean; static;
     class function ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean; static;
@@ -77,7 +77,8 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cWin32 = 'Win32';
@@ -112,7 +113,7 @@ class procedure TAtlasIdeNextStatement.Release;
 begin
   FStarted := False;
   FMessage.Clear;
-  FreeAndNil(FCheck);
+  FCheck := nil;
   FCheckText := '';
   FMovedFile := '';
   FMovedStop := -1;
@@ -131,12 +132,11 @@ begin
   Result := FStarted and mSettings.Enabled and mSettings.DebugDragNextStatement;
 end;
 
-class function TAtlasIdeNextStatement.CheckFor(const AText: string): TAtlasNextStatement;
+class function TAtlasIdeNextStatement.CheckFor(const AText: string): IAtlasNextStatementCheck;
 begin
   if (FCheck = nil) or (AText <> FCheckText) then
   begin
-    FreeAndNil(FCheck);
-    FCheck := TAtlasNextStatement.Create(AText);
+    FCheck := TAtlasDebugNextStatementSlot.Get.NewCheck(AText);
     FCheckText := AText;
   end;
   Result := FCheck;
@@ -168,7 +168,7 @@ var
   mEffect: TAtlasNextStatementEffect;
   mId: TAtlasNextStatementTextId;
 begin
-  mEffect := TAtlasNextStatement.Effect(AFrom, ATo, mFirst, mLast);
+  mEffect := TAtlasDebugNextStatementSlot.Get.Effect(AFrom, ATo, mFirst, mLast);
   if mEffect = TAtlasNextStatementEffect.None then
   begin
     Exit(TAtlasNextStatementStrings.Text(TAtlasNextStatementTextId.SameLine));
@@ -352,7 +352,8 @@ begin
   mTarget.FileName := AFileName;
   mTarget.Line := ALine;
   Result := ReadAddress(AThread, mCurrent) and FCheck.RoutineAt(ALine, mTarget.FirstLine, mTarget.LastLine) and
-    TAtlasNextStatement.FindAddress(mCurrent, mTarget, LineLookup(TAtlasIdeBreakpoints.StoppedProcess, AFileName),
+    TAtlasDebugNextStatementSlot.Get.FindAddress(mCurrent, mTarget, LineLookup(TAtlasIdeBreakpoints.StoppedProcess,
+      AFileName),
     AAddress);
   if not Result then
   begin

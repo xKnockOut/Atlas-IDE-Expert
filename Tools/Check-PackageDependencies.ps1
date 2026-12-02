@@ -530,7 +530,7 @@ $PluginLock = @(
         Home    = 'TAtlasMessageSink.Say in Atlas.Plugin.Notifications.MessageSink'
         Allowed = @{
             'Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin:TAtlasIdeDebugAsyncOrigin.Report'  = 'zeigt den Ursprung als Meldung oder in der Ergebnisliste'
-            'Atlas.IDE.Debugger.Debug.ReattachWait:TAtlasIdeReattachWaiter.Report'   = 'meldet einen gefundenen Prozess, keine Textzeile'
+            'Atlas.IDE.Debugger.Debug.Hosting.ReattachWait:TAtlasIdeReattachWaiter.Report'   = 'meldet einen gefundenen Prozess, keine Textzeile'
         }
     }
     [pscustomobject]@{

@@ -7,7 +7,7 @@
 //     Steht darin ein Leckbericht (Meldungsfenster von
 //     ReportMemoryLeaksOnShutdown), merkt Atlas ihn.
 //   - Am Ende liest Atlas die FastMM-Logdatei neben der EXE, wenn sie nach dem
-//     Start geschrieben wurde, und wählt (Atlas.IDE.Debugger.Debug.LeakCapture).
+//     Start geschrieben wurde, und wählt (über TAtlasDebugLeaksSlot).
 //   - Vergleich mit dem letzten Lauf (debug.leakReport.compare): Stand in
 //     .atlas-local neben der .dproj je Konfiguration und Plattform; „bekannt“
 //     bleibt erhalten.
@@ -26,8 +26,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Debugger.Debug.LeakCapture,
-  Atlas.IDE.Debugger.Debug.LeakView,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
@@ -94,7 +93,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.LeakFlow,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
@@ -212,7 +211,7 @@ begin
   begin
     mFiles[mIndex] := mProject.GetModule(mIndex).FileName;
   end;
-  Result := TAtlasLeakFlow.FileNamed(mFiles, AFileName);
+  Result := TAtlasDebugLeaksSlot.Get.FileNamed(mFiles, AFileName);
 end;
 
 { TAtlasIdeDebugLeaks.TListener }
@@ -262,7 +261,7 @@ var
 begin
   FTimer.Enabled := False;
   // Letzter Blick: Das Meldungsfenster steht bis zum Klick, das Ende kommt danach.
-  mCapture := TAtlasLeakCaptures.Choose(FBox, ReadLogFile);
+  mCapture := TAtlasDebugLeaksSlot.Get.Choose(FBox, ReadLogFile);
   FBox := Default(TAtlasLeakCapture);
   if mCapture.IsEmpty then
   begin
@@ -284,7 +283,7 @@ begin
   mTexts := Default(TWindowTexts);
   mTexts.ProcessId := FProcessId;
   EnumWindows(@CollectWindow, LPARAM(@mTexts));
-  if TAtlasLeakCaptures.FromWindowTexts(mTexts.Texts, mCapture) then
+  if TAtlasDebugLeaksSlot.Get.FromWindowTexts(mTexts.Texts, mCapture) then
   begin
     FBox := mCapture;
   end;
@@ -300,13 +299,13 @@ begin
   begin
     Exit;
   end;
-  mFile := TAtlasLeakCaptures.LogFileOf(FExeFile);
+  mFile := TAtlasDebugLeaksSlot.Get.LogFileOf(FExeFile);
   if not FileAge(mFile, mWritten) then
   begin
     Exit;
   end;
   try
-    TAtlasLeakCaptures.FromLogFile(mFile, TFile.ReadAllText(mFile, TEncoding.ANSI), mWritten, FStarted, Result);
+    TAtlasDebugLeaksSlot.Get.FromLogFile(mFile, TFile.ReadAllText(mFile, TEncoding.ANSI), mWritten, FStarted, Result);
   except
     on EInOutError do
     begin
@@ -321,8 +320,8 @@ end;
 
 class function TAtlasIdeDebugLeaks.HistoryFile: string;
 begin
-  Result := TAtlasLeakFlow.HistoryPath(FProject, cLocalFolder,
-    TAtlasLeakCaptures.HistoryFileName(FConfiguration, FPlatform));
+  Result := TAtlasDebugLeaksSlot.Get.HistoryPath(FProject, cLocalFolder,
+    TAtlasDebugLeaksSlot.Get.HistoryFileName(FConfiguration, FPlatform));
 end;
 
 class procedure TAtlasIdeDebugLeaks.RequestCandidates;
@@ -336,17 +335,17 @@ begin
   mDone :=
     procedure(AAnswer: string)
     begin
-      FPlaces := TAtlasLeakViews.PlacesFromJson(AAnswer);
+      FPlaces := TAtlasDebugLeaksSlot.Get.PlacesFromJson(AAnswer);
       FStatus := TAtlasLeakTexts.Summary(FCapture);
       Refresh;
     end;
-  FStatus := TAtlasLeakFlow.StatusWith(TAtlasLeakTexts.Summary(FCapture),
+  FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
     TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksSearching));
   if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(FScope, TAtlasFeature.Debugger,
-    TAtlasLeakViews.cCandidatesCommand, TAtlasLeakViews.CandidateArgumentsJson(FProject, FCapture.Text), cTimeoutMs,
+    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FProject, FCapture.Text), cTimeoutMs,
     mDone) then
   begin
-    FStatus := TAtlasLeakFlow.StatusWith(TAtlasLeakTexts.Summary(FCapture),
+    FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
       TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksNoServer));
   end;
   Refresh;
@@ -365,7 +364,7 @@ begin
   begin
     FStatus := TAtlasLeakTexts.Summary(FCapture);
   end;
-  mFrame.SetRows(TAtlasLeakViews.Rows(FEntries, FPlaces, FCapture.Report.Groups, mFrame.HideKnown), FStatus);
+  mFrame.SetRows(TAtlasDebugLeaksSlot.Get.Rows(FEntries, FPlaces, FCapture.Report.Groups, mFrame.HideKnown), FStatus);
 end;
 
 class procedure TAtlasIdeDebugLeaks.Open(const ARow: TAtlasLeakRow);
@@ -374,7 +373,7 @@ var
   mFrame: TLeakFrame;
   mFile: string;
 begin
-  mOpen := TAtlasLeakFlow.OpenOf(ARow);
+  mOpen := TAtlasDebugLeaksSlot.Get.OpenOf(ARow);
   if mOpen = TAtlasLeakOpen.Place then
   begin
     TAtlasIdeNavigation.GoToLocation(ARow.Place.FileName, ARow.Place.Line, ARow.Place.Character);
@@ -384,7 +383,7 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasLeakFlow.SiteOf(ARow);
+  mFrame := TAtlasDebugLeaksSlot.Get.SiteOf(ARow);
   mFile := mFrame.FileName;
   if not FileExists(mFile) then
   begin
@@ -402,7 +401,7 @@ begin
   if (AFileName <> '') and FileExists(AFileName) then
   begin
     try
-      Result := TAtlasLeakCaptures.HistoryFromText(TFile.ReadAllText(AFileName, TEncoding.UTF8));
+      Result := TAtlasDebugLeaksSlot.Get.HistoryFromText(TFile.ReadAllText(AFileName, TEncoding.UTF8));
     except
       on EInOutError do
       begin
@@ -424,7 +423,7 @@ begin
   end;
   try
     ForceDirectories(ExtractFileDir(AFileName));
-    TFile.WriteAllText(AFileName, TAtlasLeakCaptures.HistoryToText(AHistory), TEncoding.UTF8);
+    TFile.WriteAllText(AFileName, TAtlasDebugLeaksSlot.Get.HistoryToText(AHistory), TEncoding.UTF8);
   except
     // Ohne schreibbaren Ordner gibt es keinen Vergleich; der Bericht bleibt sichtbar.
     on EInOutError do
@@ -443,9 +442,9 @@ var
   mPrevious: TAtlasLeakHistory;
 begin
   mPrevious := ReadHistory(HistoryFile);
-  FHistory := TAtlasLeakFlow.Compared(mPrevious, TAtlasSettings.Current.DebugLeakReportCompare);
-  FEntries := TAtlasLeakCaptures.Compare(FCapture.Report, FHistory);
-  FHistory := TAtlasLeakCaptures.NextHistory(FCapture.Report, mPrevious);
+  FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasSettings.Current.DebugLeakReportCompare);
+  FEntries := TAtlasDebugLeaksSlot.Get.Compare(FCapture.Report, FHistory);
+  FHistory := TAtlasDebugLeaksSlot.Get.NextHistory(FCapture.Report, mPrevious);
   WriteHistory(HistoryFile, FHistory);
   FPlaces := nil;
   FStatus := TAtlasLeakTexts.Summary(FCapture);
@@ -471,9 +470,9 @@ end;
 
 class procedure TAtlasIdeDebugLeaks.ToggleKnown(const AName: string);
 begin
-  FHistory := TAtlasLeakCaptures.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
+  FHistory := TAtlasDebugLeaksSlot.Get.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
   WriteHistory(HistoryFile, FHistory);
-  TAtlasLeakFlow.ApplyKnown(FEntries, FHistory);
+  TAtlasDebugLeaksSlot.Get.ApplyKnown(FEntries, FHistory);
   Refresh;
 end;
 

@@ -24,7 +24,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -83,7 +83,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cDialogWidth = 620;
@@ -145,7 +146,7 @@ var
   mMovable: Integer;
 begin
   mButtons := AddButtonRow;
-  mMovable := TAtlasBreakpointCheck.Movable(FProblems);
+  mMovable := TAtlasDebugBreakpointCheckSlot.Get.Movable(FProblems);
   FMove := mButtons.AddButton(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointCheckMove, [mMovable]));
   FMove.Enabled := mMovable > 0;
   FMove.OnClick := MoveClick;

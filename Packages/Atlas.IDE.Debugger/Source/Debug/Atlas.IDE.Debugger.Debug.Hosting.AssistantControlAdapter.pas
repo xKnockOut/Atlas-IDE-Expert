@@ -82,7 +82,7 @@ uses
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Debugger.Debug.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView,

@@ -16,7 +16,7 @@ interface
 
 uses
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.DialogCompletion;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
   TAtlasIdeEvaluateStore = class
@@ -26,8 +26,8 @@ type
     cHistoryFileName = 'debug-evaluate-history.json';
     cPinnedFileName = 'debug-evaluate-pinned.json';
   private
-    FHistory: TAtlasExpressionHistory;
-    FPinned: TAtlasExpressionHistory;
+    FHistory: IAtlasExpressionHistory;
+    FPinned: IAtlasExpressionHistory;
     FLoaded: Boolean;
     FHistoryKept: Boolean;
     FPinnedKept: Boolean;
@@ -41,10 +41,10 @@ type
     class function CurrentProject: string; static;
     /// <summary>AStore aus %LOCALAPPDATA%\Atlas\AFileName lesen (AWhat für das Protokoll); False: Datei gesperrt,
     /// nicht überschreiben.</summary>
-    class function LoadFile(AStore: TAtlasExpressionHistory; const AFileName, AWhat: string): Boolean; static;
+    class function LoadFile(const AStore: IAtlasExpressionHistory; const AFileName, AWhat: string): Boolean; static;
     /// <summary>AStore nach AFileName schreiben, außer die Datei war beim Lesen gesperrt (AWritable = False).
     /// </summary>
-    class procedure SaveFile(AStore: TAtlasExpressionHistory; const AFileName, AWhat: string;
+    class procedure SaveFile(const AStore: IAtlasExpressionHistory; const AFileName, AWhat: string;
       AWritable: Boolean); static;
     /// <summary>Wie LoadFile für eine Ablage eigener Form: ALoad liest den Text der Datei (False: falsche Form).
     /// </summary>
@@ -69,7 +69,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cHistoryWhat = 'Verlauf des Fensters „Auswerten“';
@@ -85,14 +86,14 @@ end;
 constructor TAtlasIdeEvaluateStore.Create;
 begin
   inherited Create;
-  FHistory := TAtlasExpressionHistory.Create(cHistoryLimit);
-  FPinned := TAtlasExpressionHistory.Create(cPinnedLimit);
+  FHistory := TAtlasDebugDialogsSlot.Get.NewHistory(cHistoryLimit);
+  FPinned := TAtlasDebugDialogsSlot.Get.NewHistory(cPinnedLimit);
 end;
 
 destructor TAtlasIdeEvaluateStore.Destroy;
 begin
-  FreeAndNil(FPinned);
-  FreeAndNil(FHistory);
+  FPinned := nil;
+  FHistory := nil;
   FProject := '';
   inherited Destroy;
 end;
@@ -129,7 +130,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeEvaluateStore.LoadFile(AStore: TAtlasExpressionHistory; const AFileName,
+class function TAtlasIdeEvaluateStore.LoadFile(const AStore: IAtlasExpressionHistory; const AFileName,
   AWhat: string): Boolean;
 begin
   Result := LoadText(AFileName, AWhat,
@@ -139,7 +140,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeEvaluateStore.SaveFile(AStore: TAtlasExpressionHistory; const AFileName, AWhat: string;
+class procedure TAtlasIdeEvaluateStore.SaveFile(const AStore: IAtlasExpressionHistory; const AFileName, AWhat: string;
   AWritable: Boolean);
 begin
   if AWritable then

@@ -23,7 +23,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.Vcl.Forms.Dialog;
 
 type

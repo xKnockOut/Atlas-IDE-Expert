@@ -12,7 +12,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.IDE.Debugger.Debug.Visualizers,
-  Atlas.Plugin.Settings.VisualizerKinds;
+  Atlas.Plugin.Settings.VisualizerKinds,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   [TestFixture]
@@ -114,7 +115,7 @@ end;
 
 function TVisualizerTests.Options(AEvaluation: TAtlasVisualizerEvaluation): TAtlasVisualizerOptions;
 begin
-  Result := TAtlasVisualizerOptions.Defaults;
+  Result := TAtlasVisualizers.DefaultOptions;
   Result.Evaluation := AEvaluation;
 end;
 
@@ -136,10 +137,10 @@ end;
 procedure TVisualizerTests.KindsAndSettings;
 begin
   // Lesen der Einstellungen prüft Atlas.Plugin.Settings.VisualizerKinds.Tests; hier die Vorgaben der Optionen.
-  Assert.IsTrue(TAtlasVisualizerKind.Graphics in TAtlasVisualizerOptions.Defaults.Kinds);
-  Assert.AreEqual(3, Integer(Length(TAtlasVisualizerOptions.Defaults.NameFields)));
-  Assert.AreEqual(120, TAtlasVisualizerOptions.Defaults.MaxLength);
-  Assert.AreEqual(Ord(TAtlasVisualizerEvaluation.Properties), Ord(TAtlasVisualizerOptions.Defaults.Evaluation));
+  Assert.IsTrue(TAtlasVisualizerKind.Graphics in TAtlasVisualizers.DefaultOptions.Kinds);
+  Assert.AreEqual(3, Integer(Length(TAtlasVisualizers.DefaultOptions.NameFields)));
+  Assert.AreEqual(120, TAtlasVisualizers.DefaultOptions.MaxLength);
+  Assert.AreEqual(Ord(TAtlasVisualizerEvaluation.Properties), Ord(TAtlasVisualizers.DefaultOptions.Evaluation));
 end;
 
 procedure TVisualizerTests.TypeNames;
@@ -276,7 +277,7 @@ begin
   Assert.AreEqual(Int64(3), mView.Total);
   // Kürzen auf maxLength.
   mText := TAtlasVisualizers.Replacement(TAtlasVisualizerKind.Lists, 'Kunden', 'TObjectList<TKunde>', '',
-    TAtlasVisualizerOptions.Defaults, Context);
+    TAtlasVisualizers.DefaultOptions, Context);
   Assert.AreEqual('TObjectList<TKunde> · Count = 3 · [Meier, Schulz, Öztürk]', mText);
 end;
 
@@ -535,7 +536,7 @@ begin
   Assert.AreEqual('100 × 50', TAtlasVisualizerFormat.GeometryText('TSize', '(cx:100; cy:50)'));
   Assert.AreEqual('(1.5, 2)', TAtlasVisualizerFormat.GeometryText('TPointF', '(X:1.5; Y:2.0)'));
   Assert.AreEqual('(10, 20)', TAtlasVisualizers.Replacement(TAtlasVisualizerKind.Geometry, 'P', 'System.Types.TPoint',
-    '(X:10; Y:20)', TAtlasVisualizerOptions.Defaults, Context));
+    '(X:10; Y:20)', TAtlasVisualizers.DefaultOptions, Context));
 end;
 
 procedure TVisualizerTests.BitmapImage;
@@ -608,7 +609,7 @@ procedure TVisualizerTests.KindSwitchedOff;
 var
   mOptions_: TAtlasVisualizerOptions;
 begin
-  mOptions_ := TAtlasVisualizerOptions.Defaults;
+  mOptions_ := TAtlasVisualizers.DefaultOptions;
   mOptions_.Kinds := [TAtlasVisualizerKind.Lists];
   Assert.AreEqual('', TAtlasVisualizers.Replacement(TAtlasVisualizerKind.Colors, 'C', 'TColor', '255', mOptions_,
     Context));

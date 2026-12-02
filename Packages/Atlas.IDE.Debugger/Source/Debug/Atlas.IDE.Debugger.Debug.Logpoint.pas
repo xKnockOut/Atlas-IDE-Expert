@@ -24,47 +24,15 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasLogpointPartKind = (Text, Expression);
-  /// <summary>Fehler im Text: fehlende „}“, einzelne „}“, leerer Platzhalter.</summary>
-  TAtlasLogpointError = (None, MissingClose, StrayClose, EmptyPlaceholder);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasLogpointPart = record
-    Kind: TAtlasLogpointPartKind;
-    /// <summary>Text bzw. Ausdruck (getrimmt).</summary>
-    Text: string;
-    /// <summary>Formatangabe nach dem letzten „:“; '' ohne.</summary>
-    Format: string;
-  end;
-
-  TAtlasLogpointTemplate = record
-    Parts: TArray<TAtlasLogpointPart>;
-    Error: TAtlasLogpointError;
-    /// <summary>Stelle des Fehlers (ab 1); 0 ohne Fehler.</summary>
-    ErrorPos: Integer;
-    class function Parse(const AText: string): TAtlasLogpointTemplate; static;
-    function Valid: Boolean;
-    function Expressions: TArray<string>;
-    /// <summary>Nur Text, keine Formatangabe, genau ein Platzhalter?</summary>
-    function SingleRaw: Boolean;
-  end;
-
-  TAtlasLogpointPlan = record
-  public const
-    /// <summary>Stelle des Werts in der Meldung, wenn die IDE den Ausdruck auswertet.</summary>
-    cValueMark = '{0}';
-    /// <summary>Trenner vor dem Ort am Ende der Meldung.</summary>
-    cPlaceMark = ' · ';
+  /// <summary>Vorlage lesen und Haltepunkt planen.</summary>
+  TAtlasLogpoints = class
   public
-    LogMessage: string;
-    /// <summary>Von der IDE auszuwertender Ausdruck; '' ohne.</summary>
-    EvalExpression: string;
-    Condition: string;
-    PassCount: Integer;
+    /// <summary>Text eines Logpunkts mit Platzhaltern {Ausdruck} bzw. {Ausdruck:Format}.</summary>
+    class function Parse(const AText: string): TAtlasLogpointTemplate; static;
     /// <summary>Eigenschaften des Haltepunkts zu ATemplate; APlace z. B. "Unit1.pas:12".</summary>
     class function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
       APassCount: Integer): TAtlasLogpointPlan; static;
@@ -74,22 +42,22 @@ type
     class function Quoted(const AText: string): string; static;
   end;
 
-  /// <summary>Führt Meldung und ausgewerteten Wert eines Logpunkts zu einer Zeile zusammen.</summary>
-  TAtlasLogpointMerger = class
+  /// <inheritdoc/>
+  TAtlasLogpointMerger = class(TInterfacedObject, IAtlasLogpointMerger)
   private
     FPrefix: string;
     FPending: string;
   public
     constructor Create(const APrefix: string);
-    /// <summary>Haltepunkt-Zeile AText (ohne Präfix der IDE). True mit AOutput, wenn eine Logpunkt-Zeile fertig ist;
-    /// False, wenn die Zeile wartet (Meldung mit „{0}“) oder kein Logpunkt ist (AIsLogpoint False).</summary>
+    /// <inheritdoc/>
     function Feed(const AText: string; out AOutput: string; out AIsLogpoint: Boolean): Boolean;
     /// <summary>Wert aus einer Ausdruckszeile der IDE: alles nach „Ausdruck:“ bzw. „Ausdruck =“, ohne
     /// Anführungszeichen eines Strings.</summary>
     class function ValueOf(const ALine: string): string; static;
-    /// <summary>Wartet eine Meldung auf ihren Wert?</summary>
+    /// <inheritdoc/>
     function Pending: Boolean;
-    property Prefix: string read FPrefix;
+    /// <inheritdoc/>
+    function Prefix: string;
   end;
 
 implementation
@@ -107,8 +75,6 @@ const
   cFormatString = 1;
   cFormatDecimal = 2;
   cFormatHex = 3;
-
-{ TAtlasLogpointTemplate }
 
 /// <summary>Tiefe der Klammern außerhalb von Anführungszeichen nach dem Zeichen AChar.</summary>
 procedure Track(AChar: Char; var ADepth: Integer; var AQuoted: Boolean);
@@ -238,92 +204,6 @@ begin
   Result := True;
 end;
 
-{ TAtlasLogpointTemplate }
-
-class function TAtlasLogpointTemplate.Parse(const AText: string): TAtlasLogpointTemplate;
-var
-  mIndex: Integer;
-  mText: TStringBuilder;
-begin
-  Result := Default(TAtlasLogpointTemplate);
-  mText := TStringBuilder.Create;
-  try
-    mIndex := 1;
-    while mIndex <= Length(AText) do
-    begin
-      if Doubled(AText, mIndex, '{') or Doubled(AText, mIndex, '}') then
-      begin
-        mText.Append(AText[mIndex]);
-        Inc(mIndex, 2);
-      end
-      else if AText[mIndex] = '}' then
-      begin
-        Exit(Fail(Result, TAtlasLogpointError.StrayClose, mIndex));
-      end
-      else if AText[mIndex] = '{' then
-      begin
-        FlushText(Result.Parts, mText);
-        if not ReadPlaceholder(AText, mIndex, Result) then
-        begin
-          Exit;
-        end;
-      end
-      else
-      begin
-        mText.Append(AText[mIndex]);
-        Inc(mIndex);
-      end;
-    end;
-    FlushText(Result.Parts, mText);
-  finally
-    mText.Free;
-  end;
-end;
-
-function TAtlasLogpointTemplate.Valid: Boolean;
-begin
-  Result := Error = TAtlasLogpointError.None;
-end;
-
-function TAtlasLogpointTemplate.Expressions: TArray<string>;
-var
-  mPart: TAtlasLogpointPart;
-begin
-  Result := nil;
-  for mPart in Parts do
-  begin
-    if mPart.Kind = TAtlasLogpointPartKind.Expression then
-    begin
-      Result := Result + [mPart.Text];
-    end;
-  end;
-end;
-
-function TAtlasLogpointTemplate.SingleRaw: Boolean;
-var
-  mPart: TAtlasLogpointPart;
-  mCount: Integer;
-begin
-  mCount := 0;
-  Result := True;
-  for mPart in Parts do
-  begin
-    if mPart.Kind = TAtlasLogpointPartKind.Expression then
-    begin
-      Inc(mCount);
-      Result := Result and (mPart.Format = '');
-    end;
-  end;
-  Result := Result and (mCount = 1);
-end;
-
-{ TAtlasLogpointPlan }
-
-class function TAtlasLogpointPlan.ConditionOf(const AText: string): string;
-begin
-  Result := Trim(AText.Replace('{', '').Replace('}', ''));
-end;
-
 /// <summary>Ausdruck AExpression nach Formatangabe AFormat als String.</summary>
 function Converted(const AExpression, AFormat: string): string;
 begin
@@ -337,11 +217,11 @@ begin
   else
     if (Pos('0', AFormat) > 0) or (Pos('#', AFormat) > 0) then
     begin
-      Result := 'FormatFloat(' + TAtlasLogpointPlan.Quoted(AFormat) + ', ' + AExpression + ')';
+      Result := 'FormatFloat(' + TAtlasLogpoints.Quoted(AFormat) + ', ' + AExpression + ')';
     end
     else
     begin
-      Result := 'Format(' + TAtlasLogpointPlan.Quoted('%' + AFormat) + ', [' + AExpression + '])';
+      Result := 'Format(' + TAtlasLogpoints.Quoted('%' + AFormat) + ', [' + AExpression + '])';
     end;
   end;
 end;
@@ -384,7 +264,7 @@ begin
   begin
     if mPart.Kind = TAtlasLogpointPartKind.Text then
     begin
-      mPieces := mPieces + [TAtlasLogpointPlan.Quoted(mPart.Text)];
+      mPieces := mPieces + [TAtlasLogpoints.Quoted(mPart.Text)];
     end
     else
     begin
@@ -394,7 +274,54 @@ begin
   Result := string.Join(' + ', mPieces);
 end;
 
-class function TAtlasLogpointPlan.Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace,
+{ TAtlasLogpoints }
+
+class function TAtlasLogpoints.Parse(const AText: string): TAtlasLogpointTemplate;
+var
+  mIndex: Integer;
+  mText: TStringBuilder;
+begin
+  Result := Default(TAtlasLogpointTemplate);
+  mText := TStringBuilder.Create;
+  try
+    mIndex := 1;
+    while mIndex <= Length(AText) do
+    begin
+      if Doubled(AText, mIndex, '{') or Doubled(AText, mIndex, '}') then
+      begin
+        mText.Append(AText[mIndex]);
+        Inc(mIndex, 2);
+      end
+      else if AText[mIndex] = '}' then
+      begin
+        Exit(Fail(Result, TAtlasLogpointError.StrayClose, mIndex));
+      end
+      else if AText[mIndex] = '{' then
+      begin
+        FlushText(Result.Parts, mText);
+        if not ReadPlaceholder(AText, mIndex, Result) then
+        begin
+          Exit;
+        end;
+      end
+      else
+      begin
+        mText.Append(AText[mIndex]);
+        Inc(mIndex);
+      end;
+    end;
+    FlushText(Result.Parts, mText);
+  finally
+    mText.Free;
+  end;
+end;
+
+class function TAtlasLogpoints.ConditionOf(const AText: string): string;
+begin
+  Result := Trim(AText.Replace('{', '').Replace('}', ''));
+end;
+
+class function TAtlasLogpoints.Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace,
   ACondition: string; APassCount: Integer): TAtlasLogpointPlan;
 var
   mText, mPlace: string;
@@ -409,7 +336,7 @@ begin
   mPlace := '';
   if APlace <> '' then
   begin
-    mPlace := cPlaceMark + APlace;
+    mPlace := TAtlasLogpointPlan.cPlaceMark + APlace;
   end;
   if (Length(ATemplate.Expressions) = 0) or ATemplate.SingleRaw then
   begin
@@ -420,11 +347,11 @@ begin
   else
   begin
     Result.EvalExpression := Concatenated(ATemplate.Parts);
-    Result.LogMessage := Trim(APrefix + ' ' + cValueMark) + mPlace;
+    Result.LogMessage := Trim(APrefix + ' ' + TAtlasLogpointPlan.cValueMark) + mPlace;
   end;
 end;
 
-class function TAtlasLogpointPlan.Quoted(const AText: string): string;
+class function TAtlasLogpoints.Quoted(const AText: string): string;
 begin
   Result := '''' + AText.Replace('''', '''''') + '''';
 end;
@@ -490,6 +417,11 @@ end;
 function TAtlasLogpointMerger.Pending: Boolean;
 begin
   Result := FPending <> '';
+end;
+
+function TAtlasLogpointMerger.Prefix: string;
+begin
+  Result := FPrefix;
 end;
 
 end.

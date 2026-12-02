@@ -3,7 +3,7 @@
 // Mehrere Programme gemeinsam debuggen (#867) in der IDE:
 // - Verbünde aus der Projektdatei .atlas ("launchGroups", TAtlasIdeTeamFile;
 //   Pfade ab ihrem Ordner). Der aktive Verbund ist persönlich und gilt je
-//   Projektgruppe (Atlas.IDE.Debugger.Debug.LaunchActive).
+//   Projektgruppe (Atlas.IDE.Debugger.Debug.Hosting.LaunchActive).
 // - Starten (F9 ohne laufende Sitzung, Befehl, Fenster): erst baut Atlas die
 //   Projekte, die die IDE als geändert meldet (ShouldBuild), dann startet es
 //   sie in Reihenfolge, ein Schritt je Takt (cTickMs): mit Debugger über
@@ -26,12 +26,11 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.LaunchGroups,
-  Atlas.IDE.Debugger.Debug.LaunchProcesses,
+  Atlas.IDE.Debugger.Debug.Contract.Launch,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.LaunchProbe,
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
 
 type
@@ -56,7 +55,7 @@ type
     FRegistry: IAtlasStatusRegistry;
     FStatus: IAtlasStatusItem;
     FStatusText: string;
-    FRun: TAtlasLaunchRun;
+    FRun: IAtlasLaunchRun;
     FFolder: string;
     FProbe: TAtlasIdeLaunchProbe;
     FBar: TAtlasStepsBar;
@@ -109,17 +108,18 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Debugger.Debug.Reattach,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Debugger.Debug.LaunchActive,
-  Atlas.IDE.Debugger.Debug.Processes,
+  Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
 
 const
   cStatusId = 'atlas.debug.launchGroups';
@@ -200,7 +200,7 @@ begin
   TAtlasIdeLaunchGroups.UpdateStatus;
   mProcess := TAtlasIdeDebugSession.Process;
   // Beim Halt nennt die Meldung den Prozess des Verbunds.
-  if (mProcess <> nil) and TAtlasLaunchProcesses.FindDebugged(FStarted, mProcess.ProcessId, mStarted) then
+  if (mProcess <> nil) and TAtlasDebugLaunchSlot.Get.FindDebugged(FStarted, mProcess.ProcessId, mStarted) then
   begin
     TAtlasIdeLaunchGroups.Say(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.LaunchStoppedAt,
       [mStarted.Caption, mStarted.Pid]));
@@ -323,7 +323,8 @@ begin
   if mItem.Debug then
   begin
     // Die Kennung kennt erst die Prozessliste: neuer Prozess mit diesem Pfad (TrackPid).
-    FKnown := TAtlasReattach.Pids(TAtlasIdeDebugProcesses.Named(TAtlasReattach.NameOf(mStarted.Exe), False));
+    FKnown := TAtlasDebugReattachSlot.Get.Pids(
+      TAtlasIdeDebugProcesses.Named(TAtlasDebugReattachSlot.Get.NameOf(mStarted.Exe), False));
     TAtlasIdeDebugger.Services.CreateProcess(mStarted.Exe, mArgs);
   end
   else
@@ -337,7 +338,7 @@ begin
     end;
   end;
   FStarted := FStarted + [mStarted];
-  if TAtlasLaunchProcesses.NeedsProbe(mItem, mPort) then
+  if TAtlasDebugLaunchSlot.Get.NeedsProbe(mItem, mPort) then
   begin
     FProbe := TAtlasIdeLaunchProbe.Create(mPort, mStarted.Pid);
   end;
@@ -354,8 +355,8 @@ begin
   begin
     Exit;
   end;
-  if TAtlasReattach.Arrival(FStarted[mLast].Exe, TAtlasIdeDebugProcesses.Named(
-    TAtlasReattach.NameOf(FStarted[mLast].Exe), False), FKnown, mProcess) then
+  if TAtlasDebugReattachSlot.Get.Arrival(FStarted[mLast].Exe, TAtlasIdeDebugProcesses.Named(
+    TAtlasDebugReattachSlot.Get.NameOf(FStarted[mLast].Exe), False), FKnown, mProcess) then
   begin
     FStarted[mLast].Pid := mProcess.Pid;
     if FProbe <> nil then
@@ -411,11 +412,11 @@ end;
 
 class procedure TAtlasIdeLaunchGroups.FinishRun;
 begin
-  if not TAtlasLaunchProcesses.DoneLongEnough(FDoneAt, NowMs, cDoneMs) then
+  if not TAtlasDebugLaunchSlot.Get.DoneLongEnough(FDoneAt, NowMs, cDoneMs) then
   begin
     Exit;
   end;
-  FreeAndNil(FRun);
+  FRun := nil;
   if FBar <> nil then
   begin
     FBar.Dismiss;
@@ -458,10 +459,10 @@ var
 begin
   if not AStarted.Debug then
   begin
-    Exit(TAtlasLaunchProcesses.StateOf(TAtlasIdeLaunchProcesses.Running(AStarted.Pid), False));
+    Exit(TAtlasDebugLaunchSlot.Get.StateOf(TAtlasIdeLaunchProcesses.Running(AStarted.Pid), False));
   end;
   mProcess := DebuggedProcess(AStarted.Pid);
-  Result := TAtlasLaunchProcesses.StateOf(mProcess <> nil, (mProcess <> nil) and
+  Result := TAtlasDebugLaunchSlot.Get.StateOf(mProcess <> nil, (mProcess <> nil) and
     (mProcess.ProcessState in [psStopped, psFault, psResFault, psException]));
 end;
 
@@ -490,7 +491,7 @@ begin
   mTexts.Running := TAtlasSessionStrings.Text(TAtlasSessionTextId.LaunchStateRunning);
   mTexts.Paused := TAtlasSessionStrings.Text(TAtlasSessionTextId.LaunchStatePaused);
   mTexts.Ended := TAtlasSessionStrings.Text(TAtlasSessionTextId.LaunchStateEnded);
-  mText := TAtlasLaunchProcesses.StatusText(FStarted, StartedStates, mTexts);
+  mText := TAtlasDebugLaunchSlot.Get.StatusText(FStarted, StartedStates, mTexts);
   if (mText = FStatusText) and ((FStatus <> nil) = (mText <> '')) then
   begin
     Exit;
@@ -556,13 +557,13 @@ begin
   begin
     mCurrentPid := mCurrent.ProcessId;
   end;
-  mServices.CurrentProcess := mCandidates[TAtlasLaunchProcesses.NextIndex(mPids, mCurrentPid)];
+  mServices.CurrentProcess := mCandidates[TAtlasDebugLaunchSlot.Get.NextIndex(mPids, mCurrentPid)];
   UpdateStatus;
 end;
 
 class function TAtlasIdeLaunchGroups.AnyRunning: Boolean;
 begin
-  Result := TAtlasLaunchProcesses.AnyRunning(StartedStates);
+  Result := TAtlasDebugLaunchSlot.Get.AnyRunning(StartedStates);
 end;
 
 class procedure TAtlasIdeLaunchGroups.Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry);
@@ -607,7 +608,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FHandler);
   FreeAndNil(FBar);
-  FreeAndNil(FRun);
+  FRun := nil;
   TAtlasIdeLaunchActive.Release;
   FMessage := nil;
   FStarted := nil;
@@ -631,7 +632,7 @@ var
 begin
   mTeam := TAtlasIdeTeamFile.Current;
   FFolder := mTeam.Folder;
-  Result := TAtlasLaunchGroups.Parse(mTeam.LaunchGroups, AProblems);
+  Result := TAtlasDebugLaunchSlot.Get.Parse(mTeam.LaunchGroups, AProblems);
 end;
 
 class procedure TAtlasIdeLaunchGroups.ShowWindow;
@@ -675,7 +676,7 @@ var
   mIndex: Integer;
 begin
   mGroups := Groups(mProblems);
-  mIndex := TAtlasLaunchGroups.IndexOf(mGroups, AName);
+  mIndex := TAtlasDebugLaunchSlot.Get.IndexOf(mGroups, AName);
   if mIndex < 0 then
   begin
     Say(TAtlasSessionStrings.Text(TAtlasSessionTextId.LaunchNoActive));
@@ -686,13 +687,13 @@ begin
     Exit;
   end;
   FreeProbe;
-  FreeAndNil(FRun);
+  FRun := nil;
   FStarted := nil;
   if not BuildChanged(mGroups[mIndex]) then
   begin
     Exit;
   end;
-  FRun := TAtlasLaunchRun.Create(mGroups[mIndex]);
+  FRun := TAtlasDebugLaunchSlot.Get.NewRun(mGroups[mIndex]);
   FDoneAt := 0;
   FTimer.Enabled := True;
   ShowBar;

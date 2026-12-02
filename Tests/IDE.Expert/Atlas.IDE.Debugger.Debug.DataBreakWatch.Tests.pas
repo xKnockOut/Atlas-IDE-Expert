@@ -8,6 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Debugger.Debug.DataBreak,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.DataBreakWatch;
 
 type

@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
@@ -25,7 +25,7 @@ type
     cFolderFileName = 'debug-source-folders.json';
     cFoldersPerProject = 20;
   private class var
-    FFolders: TAtlasExpressionHistory;
+    FFolders: IAtlasExpressionHistory;
     FFoldersKept: Boolean;
     class function Folders: TArray<string>; static;
     class function LibraryFolder: string; static;
@@ -91,7 +91,7 @@ var
 begin
   if FFolders = nil then
   begin
-    FFolders := TAtlasExpressionHistory.Create(cFoldersPerProject);
+    FFolders := TAtlasDebugDialogsSlot.Get.NewHistory(cFoldersPerProject);
     FFoldersKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(FolderFile, cFoldersWhat,
       function(const AText: string): Boolean
       begin
@@ -186,7 +186,7 @@ end;
 
 class procedure TAtlasIdeNoSourceFacts.Release;
 begin
-  FreeAndNil(FFolders);
+  FFolders := nil;
   FFoldersKept := False;
 end;
 

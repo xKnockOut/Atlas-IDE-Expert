@@ -19,35 +19,14 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
 type
-  /// <summary>Haltepunkt an Datei und Zeile (ab 0) mit seinem Aktiv-Zustand.</summary>
-  TAtlasBreakpointState = record
-    FileName: string;
-    Line: Integer;
-    Enabled: Boolean;
-    class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasBreakpointState; static;
-  end;
-
-  TAtlasBreakpointStates = TArray<TAtlasBreakpointState>;
-
-  /// <summary>Was Atlas für einen Lauf „bis hier“ geändert hat.</summary>
-  TAtlasRunToState = record
-    /// <summary>Ziel: Datei und Zeile (ab 0); '' ohne Lauf.</summary>
-    FileName: string;
-    Line: Integer;
-    /// <summary>Hat Atlas den Haltepunkt am Ziel angelegt (sonst stand dort schon einer)?</summary>
-    Created: Boolean;
-    /// <summary>Geänderte Haltepunkte mit ihrem Zustand vorher.</summary>
-    Changed: TAtlasBreakpointStates;
-    function Active: Boolean;
-  end;
-
   TAtlasRunTo = class
   public const
     /// <summary>Gruppe der einmaligen Haltepunkte (in der Haltepunktliste der IDE sichtbar).</summary>
-    cOnceGroup = 'Atlas.Einmalig';
+    cOnceGroup = cAtlasRunToOnceGroup;
     cFormat = 1;
   public
     /// <summary>Ausführbarer Code an ALine (ab 0)? ALines: Zeilen des Textes, APlaces: seine Routinen.</summary>
@@ -70,6 +49,17 @@ type
     class function Parse(const AJson: string; out AState: TAtlasRunToState): Boolean; static;
   end;
 
+  /// <summary>Codezeilen eines Textes als IAtlasRunToCode für das Hosting (#3093).</summary>
+  TAtlasRunToCode = class(TInterfacedObject, IAtlasRunToCode)
+  private
+    FLines: TArray<string>;
+    FPlaces: TArray<TAtlasMethodPlace>;
+  public
+    constructor Create(const AText: string);
+    /// <inheritdoc/>
+    function IsCode(ALine: Integer): Boolean;
+  end;
+
 implementation
 
 uses
@@ -78,23 +68,6 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Plugin.Editor.LineAnchor;
-
-{ TAtlasBreakpointState }
-
-class function TAtlasBreakpointState.Create(const AFileName: string; ALine: Integer;
-  AEnabled: Boolean): TAtlasBreakpointState;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Enabled := AEnabled;
-end;
-
-{ TAtlasRunToState }
-
-function TAtlasRunToState.Active: Boolean;
-begin
-  Result := FileName <> '';
-end;
 
 { Code ohne Kommentare }
 
@@ -467,6 +440,20 @@ begin
   finally
     mValue.Free;
   end;
+end;
+
+{ TAtlasRunToCode }
+
+constructor TAtlasRunToCode.Create(const AText: string);
+begin
+  inherited Create;
+  FLines := TAtlasLineAnchors.Lines(AText);
+  FPlaces := TAtlasMethodToggle.Places(AText);
+end;
+
+function TAtlasRunToCode.IsCode(ALine: Integer): Boolean;
+begin
+  Result := TAtlasRunTo.CodeLine(FLines, FPlaces, ALine);
 end;
 
 end.

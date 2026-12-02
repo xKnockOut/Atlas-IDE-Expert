@@ -204,7 +204,8 @@ uses
   System.Math,
   System.JSON,
   System.StrUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate;
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 { TAtlasValueChanges }
 

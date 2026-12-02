@@ -32,7 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
@@ -44,7 +44,7 @@ var
   mChain: TArray<string>;
 begin
   Result := '';
-  if (AExpression = '') or not TAtlasEvalText.IsStructured(AText) or
+  if (AExpression = '') or not TAtlasDebugEvaluateSlot.Get.IsStructured(AText) or
     (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
     Exit;

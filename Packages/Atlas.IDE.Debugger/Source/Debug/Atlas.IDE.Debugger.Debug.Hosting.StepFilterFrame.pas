@@ -20,7 +20,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Debugger.Debug.StepFilter,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns;
 
 type

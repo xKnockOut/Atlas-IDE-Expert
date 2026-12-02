@@ -37,6 +37,7 @@ implementation
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.EvaluateRows;
 
 function Value(AState: TAtlasDebugValueState; const AText: string): TAtlasDebugValue;
@@ -67,8 +68,8 @@ end;
 
 procedure TAtlasEvalRowsTests.PutValueSetsValueErrorOrUnavailable;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -83,14 +84,14 @@ begin
     TAtlasEvalRows.PutValue(mList, mNode, Value(TAtlasDebugValueState.None, ''), NoMark);
     Assert.AreEqual<TAtlasEvalState>(TAtlasEvalState.Unavailable, mNode.State);
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalRowsTests.MarkPendingDropsPartsAndKeepsFields;
 var
-  mList: TAtlasEvalList;
-  mParts, mFields: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mParts, mFields: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -99,7 +100,7 @@ begin
     Assert.IsTrue(mList.SetParts(mParts));
     mFields := mList.Add('F');
     mList.SetResult(mFields, True, '(A: 1)');
-    mList.SetFields(mFields, ['A']);
+    TAtlasEvalList.SetFields(mFields, ['A']);
     mFields.Children[0].State := TAtlasEvalState.Value;
     TAtlasEvalRows.MarkPending(mParts);
     TAtlasEvalRows.MarkPending(mFields);
@@ -109,23 +110,23 @@ begin
     Assert.AreEqual(1, mFields.ChildCount);
     Assert.AreEqual<TAtlasEvalState>(TAtlasEvalState.Pending, mFields.Children[0].State);
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalRowsTests.IndexFieldKeysClearsLoadedIndexFields;
 var
-  mList: TAtlasEvalList;
-  mOpen, mClosed, mParts: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mOpen, mClosed, mParts: IAtlasEvalNode;
   mKeys: TArray<string>;
 begin
   mList := TAtlasEvalList.Create;
   try
     mOpen := mList.Add('Offen');
     mOpen.Expanded := True;
-    mList.SetFields(mOpen, ['A', 'B']);
+    TAtlasEvalList.SetFields(mOpen, ['A', 'B']);
     mClosed := mList.Add('Zu');
-    mList.SetFields(mClosed, ['A']);
+    TAtlasEvalList.SetFields(mClosed, ['A']);
     mParts := mList.Add('Teile');
     mList.SetResult(mParts, True, '(A: 1)');
     mParts.Expanded := True;
@@ -137,7 +138,7 @@ begin
     Assert.AreEqual(1, mClosed.ChildCount);
     Assert.AreEqual(1, mParts.ChildCount);
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
@@ -151,8 +152,8 @@ end;
 
 procedure TAtlasEvalRowsTests.AcceptFieldsPrefersFieldsThenParts;
 var
-  mList: TAtlasEvalList;
-  mNode, mEmpty: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode, mEmpty: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -171,30 +172,30 @@ begin
     Assert.IsTrue(mEmpty.ChildrenLoaded);
     Assert.AreEqual(0, mEmpty.ChildCount);
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalRowsTests.AcceptFieldsIgnoresLoadedIndexFields;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
     mNode := mList.Add('R');
-    mList.SetFields(mNode, ['A']);
+    TAtlasEvalList.SetFields(mNode, ['A']);
     Assert.IsFalse(TAtlasEvalRows.AcceptFields(mList, mNode, ['A', 'B']));
     Assert.AreEqual(1, mNode.ChildCount);
     Assert.IsFalse(TAtlasEvalRows.AcceptFields(mList, nil, ['A']));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasEvalRowsTests.ReplacePinnedKeepsOtherRows;
 var
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -212,7 +213,7 @@ begin
     Assert.AreEqual(2, Integer(mList.Count));
     Assert.AreEqual<TAtlasEvalState>(TAtlasEvalState.Pending, mList.Roots[1].State);
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 

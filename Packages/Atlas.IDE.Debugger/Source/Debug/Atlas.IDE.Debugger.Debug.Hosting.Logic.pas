@@ -25,7 +25,32 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.RunTo,
+  Atlas.IDE.Debugger.Debug.Contract.NextStatement,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
+  Atlas.IDE.Debugger.Debug.Contract.Console,
+  Atlas.IDE.Debugger.Debug.Contract.Launch,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
+  Atlas.IDE.Debugger.Debug.Contract.Restart,
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -46,6 +71,56 @@ type
 
   /// <summary>Logik des Aufrufstapels.</summary>
   TAtlasDebugCallStackSlot = TAtlasDebugLogic<TAtlasDebugCallStackLogic>;
+  /// <summary>Logik der Fenster „Auswerten“ und „Variablen“.</summary>
+  TAtlasDebugEvaluateSlot = TAtlasDebugLogic<TAtlasDebugEvaluateLogic>;
+  /// <summary>Logik des Fensters „Variablen“.</summary>
+  TAtlasDebugVariablesSlot = TAtlasDebugLogic<TAtlasDebugVariablesLogic>;
+  /// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke.</summary>
+  TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
+  /// <summary>Logik der Visualisierer und der eigenen Wertdarstellung.</summary>
+  TAtlasDebugVisualizersSlot = TAtlasDebugLogic<TAtlasDebugVisualizersLogic>;
+  /// <summary>Logik der Prüfung der Haltepunkte.</summary>
+  TAtlasDebugBreakpointCheckSlot = TAtlasDebugLogic<TAtlasBreakpointCheckLogic>;
+  /// <summary>Logik der Regeln an Haltepunkten.</summary>
+  TAtlasDebugBreakpointRulesSlot = TAtlasDebugLogic<TAtlasBreakpointRulesLogic>;
+  /// <summary>Logik der Etiketten an Haltepunkten.</summary>
+  TAtlasDebugBreakpointTagsSlot = TAtlasDebugLogic<TAtlasBreakpointTagsLogic>;
+  /// <summary>Logik der Haltepunkte auf Methoden.</summary>
+  TAtlasDebugMethodBreakpointsSlot = TAtlasDebugLogic<TAtlasMethodBreakpointsLogic>;
+  /// <summary>Logik der Logpunkte.</summary>
+  TAtlasDebugLogpointSlot = TAtlasDebugLogic<TAtlasLogpointLogic>;
+  /// <summary>Logik von „Ausführen bis“.</summary>
+  TAtlasDebugRunToSlot = TAtlasDebugLogic<TAtlasRunToLogic>;
+  /// <summary>Logik der nächsten Anweisung.</summary>
+  TAtlasDebugNextStatementSlot = TAtlasDebugLogic<TAtlasNextStatementLogic>;
+  /// <summary>Logik des Anhaltens bei Datenänderung.</summary>
+  TAtlasDebugDataBreakSlot = TAtlasDebugLogic<TAtlasDataBreakLogic>;
+  /// <summary>Logik der Datenhaltepunkte.</summary>
+  TAtlasDebugDataBreakpointSlot = TAtlasDebugLogic<TAtlasDataBreakpointLogic>;
+  /// <summary>Logik der Haltepunkte je Objekt.</summary>
+  TAtlasDebugInstanceBreakpointSlot = TAtlasDebugLogic<TAtlasInstanceBreakpointLogic>;
+  /// <summary>Logik des Anhaltens beim nächsten Ereignis.</summary>
+  TAtlasDebugEventBreakSlot = TAtlasDebugLogic<TAtlasEventBreakLogic>;
+  /// <summary>Logik der Konsole im Fenster.</summary>
+  TAtlasDebugConsoleSlot = TAtlasDebugLogic<TAtlasDebugConsoleLogic>;
+  /// <summary>Logik der Startverbünde.</summary>
+  TAtlasDebugLaunchSlot = TAtlasDebugLogic<TAtlasDebugLaunchLogic>;
+  /// <summary>Logik von „Erneut anhängen“.</summary>
+  TAtlasDebugReattachSlot = TAtlasDebugLogic<TAtlasDebugReattachLogic>;
+  /// <summary>Logik des Speicherverlaufs.</summary>
+  TAtlasDebugMemorySlot = TAtlasDebugLogic<TAtlasDebugMemoryLogic>;
+  /// <summary>Logik des Neustarts.</summary>
+  TAtlasDebugRestartSlot = TAtlasDebugLogic<TAtlasDebugRestartLogic>;
+  /// <summary>Logik des Laufzeitberichts.</summary>
+  TAtlasDebugRuntimeReportSlot = TAtlasDebugLogic<TAtlasDebugRuntimeReportLogic>;
+  /// <summary>Logik von „Gezielt hineinspringen“.</summary>
+  TAtlasDebugStepIntoSlot = TAtlasDebugLogic<TAtlasDebugStepIntoLogic>;
+  /// <summary>Logik des Profilers.</summary>
+  TAtlasDebugProfilerSlot = TAtlasDebugLogic<TAtlasDebugProfilerLogic>;
+  /// <summary>Logik des Schrittfilters.</summary>
+  TAtlasDebugStepFilterSlot = TAtlasDebugLogic<TAtlasDebugStepFilterLogic>;
+  /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
+  TAtlasDebugLeaksSlot = TAtlasDebugLogic<TAtlasDebugLeaksLogic>;
 
   /// <summary>Logik der Debug-Sitzung.</summary>
   TAtlasDebugSessionSlot = TAtlasDebugLogic<TAtlasDebugSessionLogic>;

@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 

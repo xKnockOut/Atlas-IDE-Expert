@@ -32,7 +32,8 @@ uses
   Atlas.Text.LeakReport,
   Atlas.IDE.Debugger.Debug.LeakCapture,
   Atlas.IDE.Debugger.Debug.LeakView,
-  Atlas.IDE.Debugger.Debug.LeakFlow;
+  Atlas.IDE.Debugger.Debug.LeakFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 function GroupRow(ASite: Integer): TAtlasLeakRow;
 var

@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.MethodBreakpoints,
+  Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsView;
 
 type
@@ -47,7 +47,8 @@ implementation
 
 uses
   System.SysUtils,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.Tests.DebugLogic;
 
 function NewHit(const AContainer, AName: string; ALine: Integer; AReason: TAtlasMethodHitReason;
   const AVia: string): TAtlasMethodHit;

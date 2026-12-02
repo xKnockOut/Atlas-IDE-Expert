@@ -10,8 +10,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.WatchScopes,
-  Atlas.IDE.Debugger.Debug.WatchStore;
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   TAtlasIdeVariablesStore = class
@@ -21,7 +20,7 @@ type
     cLimit = 200;
     cFileName = 'debug-variables-watches.json';
   private
-    FWatches: TAtlasWatchStore;
+    FWatches: IAtlasWatchStore;
     FLoaded: Boolean;
     FWritable: Boolean;
     FProject: string;
@@ -46,7 +45,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Was in der Datei steht, für die Meldung, wenn sie sich nicht schreiben lässt.</summary>
 function What: string;
@@ -59,12 +59,12 @@ end;
 constructor TAtlasIdeVariablesStore.Create;
 begin
   inherited Create;
-  FWatches := TAtlasWatchStore.Create(cLimit);
+  FWatches := TAtlasDebugVariablesSlot.Get.NewWatchStore(cLimit);
 end;
 
 destructor TAtlasIdeVariablesStore.Destroy;
 begin
-  FreeAndNil(FWatches);
+  FWatches := nil;
   FProject := '';
   inherited Destroy;
 end;

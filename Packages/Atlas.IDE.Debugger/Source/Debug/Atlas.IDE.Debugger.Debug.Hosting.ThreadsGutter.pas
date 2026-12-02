@@ -46,7 +46,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.ThreadFreeze,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Contract.Threads,

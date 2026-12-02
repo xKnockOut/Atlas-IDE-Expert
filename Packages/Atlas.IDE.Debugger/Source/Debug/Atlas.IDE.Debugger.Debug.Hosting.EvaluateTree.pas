@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Evaluate;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
   {$SCOPEDENUMS ON}
@@ -47,10 +47,10 @@ type
   end;
 
   /// <summary>Prüft einen Knoten der Liste.</summary>
-  TAtlasEvalNodeTest = reference to function(ANode: TAtlasEvalNode): Boolean;
+  TAtlasEvalNodeTest = reference to function(ANode: IAtlasEvalNode): Boolean;
 
   /// <summary>Text zu einem Knoten der Liste.</summary>
-  TAtlasEvalNodeText = reference to function(ANode: TAtlasEvalNode): string;
+  TAtlasEvalNodeText = reference to function(ANode: IAtlasEvalNode): string;
 
   TAtlasEvalTreeSync = class
   public const
@@ -65,7 +65,7 @@ type
     FVisible: TAtlasEvalNodeTest;
     FEmphasis: TAtlasEvalNodeTest;
     FSuffix: TAtlasEvalNodeText;
-    function Filtered(const ANodes: TArray<TAtlasEvalNode>): TArray<TAtlasEvalNode>;
+    function Filtered(const ANodes: TAtlasEvalNodes): TAtlasEvalNodes;
     function InfoIndex(AItem: TTreeNode): Integer;
     function NewInfo(const AKey: string): Pointer;
     procedure Structure;
@@ -73,14 +73,14 @@ type
     function DeleteItem(AItem: TTreeNode): TTreeNode;
     procedure DeleteFrom(AItem: TTreeNode);
     procedure SyncPlaceholder(AItem: TTreeNode; const AText: string);
-    procedure SyncLevel(AParent: TTreeNode; const ANodes: TArray<TAtlasEvalNode>);
-    procedure SyncItem(AItem: TTreeNode; ANode: TAtlasEvalNode);
-    procedure SyncChildren(AItem: TTreeNode; ANode: TAtlasEvalNode);
+    procedure SyncLevel(AParent: TTreeNode; const ANodes: TAtlasEvalNodes);
+    procedure SyncItem(AItem: TTreeNode; ANode: IAtlasEvalNode);
+    procedure SyncChildren(AItem: TTreeNode; ANode: IAtlasEvalNode);
     procedure Compact;
   public
     constructor Create(ATree: TTreeView);
     /// <summary>Baum an AList angleichen (nil: leer). Der Baum braucht ein Fenster.</summary>
-    procedure Sync(AList: TAtlasEvalList);
+    procedure Sync(AList: IAtlasEvalList);
     /// <summary>Schlüssel des Knotens; '' bei nil und Platzhaltern.</summary>
     function KeyOf(AItem: TTreeNode): string;
     /// <summary>Darstellung des Knotens; Platzhalter grau.</summary>
@@ -88,11 +88,11 @@ type
     /// <summary>Baumknoten zum Schlüssel; nil, wenn es keinen gibt.</summary>
     function ItemOf(const AKey: string): TTreeNode;
     /// <summary>Text im Baum: „Name = Wert“, Wert gekürzt und einzeilig.</summary>
-    class function NodeText(ANode: TAtlasEvalNode): string; static;
-    class function LookOf(ANode: TAtlasEvalNode): TAtlasEvalLook; static;
+    class function NodeText(ANode: IAtlasEvalNode): string; static;
+    class function LookOf(ANode: IAtlasEvalNode): TAtlasEvalLook; static;
     /// <summary>Zeigt das Aufklappzeichen ohne geholte Kinder: aufklappbarer Wert oder, solange neu ausgewertet
     /// wird, aufklappbarer Wert des letzten Halts.</summary>
-    class function ShowsExpander(ANode: TAtlasEvalNode): Boolean; static;
+    class function ShowsExpander(ANode: IAtlasEvalNode): Boolean; static;
     /// <summary>Zeigt der Baum den Knoten? nil: alle.</summary>
     property Visible: TAtlasEvalNodeTest read FVisible write FVisible;
     /// <summary>Steht der Knoten fett? nil: festgeheftete Zeilen.</summary>
@@ -104,14 +104,15 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   // Zusätzliche Plätze beim Vergrößern der Eintragsliste und Spielraum, bevor sie neu nummeriert wird.
   cInfoGrowth = 16;
   cRenumberSlack = 64;
 
-function RootsOf(AList: TAtlasEvalList): TArray<TAtlasEvalNode>;
+function RootsOf(AList: IAtlasEvalList): TAtlasEvalNodes;
 var
   mIndex: Integer;
 begin
@@ -127,7 +128,7 @@ begin
   end;
 end;
 
-function ChildrenOf(ANode: TAtlasEvalNode): TArray<TAtlasEvalNode>;
+function ChildrenOf(ANode: IAtlasEvalNode): TAtlasEvalNodes;
 var
   mIndex: Integer;
 begin
@@ -159,9 +160,9 @@ begin
   FTree := ATree;
 end;
 
-function TAtlasEvalTreeSync.Filtered(const ANodes: TArray<TAtlasEvalNode>): TArray<TAtlasEvalNode>;
+function TAtlasEvalTreeSync.Filtered(const ANodes: TAtlasEvalNodes): TAtlasEvalNodes;
 var
-  mNode: TAtlasEvalNode;
+  mNode: IAtlasEvalNode;
   mCount: Integer;
 begin
   if not Assigned(FVisible) then
@@ -271,7 +272,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalTreeSync.SyncLevel(AParent: TTreeNode; const ANodes: TArray<TAtlasEvalNode>);
+procedure TAtlasEvalTreeSync.SyncLevel(AParent: TTreeNode; const ANodes: TAtlasEvalNodes);
 var
   mPositions: TDictionary<string, Integer>;
   mItem, mCurrent: TTreeNode;
@@ -309,7 +310,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalTreeSync.SyncItem(AItem: TTreeNode; ANode: TAtlasEvalNode);
+procedure TAtlasEvalTreeSync.SyncItem(AItem: TTreeNode; ANode: IAtlasEvalNode);
 var
   mText: string;
   mIndex: Integer;
@@ -353,7 +354,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalTreeSync.SyncChildren(AItem: TTreeNode; ANode: TAtlasEvalNode);
+procedure TAtlasEvalTreeSync.SyncChildren(AItem: TTreeNode; ANode: IAtlasEvalNode);
 begin
   if ANode.ChildrenLoaded and (ANode.ChildCount = 0) then
   begin
@@ -403,7 +404,7 @@ begin
   FInfoCount := mCount;
 end;
 
-procedure TAtlasEvalTreeSync.Sync(AList: TAtlasEvalList);
+procedure TAtlasEvalTreeSync.Sync(AList: IAtlasEvalList);
 begin
   FUpdating := False;
   FRepaint := False;
@@ -465,7 +466,7 @@ begin
   Result := mItem;
 end;
 
-class function TAtlasEvalTreeSync.NodeText(ANode: TAtlasEvalNode): string;
+class function TAtlasEvalTreeSync.NodeText(ANode: IAtlasEvalNode): string;
 var
   mValue: string;
 begin
@@ -496,7 +497,7 @@ begin
   Result := ANode.Name + ' = ' + mValue;
 end;
 
-class function TAtlasEvalTreeSync.LookOf(ANode: TAtlasEvalNode): TAtlasEvalLook;
+class function TAtlasEvalTreeSync.LookOf(ANode: IAtlasEvalNode): TAtlasEvalLook;
 begin
   Result := TAtlasEvalLook.Normal;
   if ANode.Changed then
@@ -509,10 +510,10 @@ begin
   end;
 end;
 
-class function TAtlasEvalTreeSync.ShowsExpander(ANode: TAtlasEvalNode): Boolean;
+class function TAtlasEvalTreeSync.ShowsExpander(ANode: IAtlasEvalNode): Boolean;
 begin
   Result := ANode.CanExpand or ((ANode.State = TAtlasEvalState.Pending) and (ANode.Value <> '') and
-    not TAtlasEvalText.IsSimple(ANode.Value));
+    not TAtlasDebugEvaluateSlot.Get.IsSimple(ANode.Value));
 end;
 
 end.

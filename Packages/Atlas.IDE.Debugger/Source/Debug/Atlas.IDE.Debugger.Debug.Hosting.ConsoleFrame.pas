@@ -3,7 +3,7 @@
 // Inhalt des Seitenfensters „Konsolenausgabe“ (#581), reine VCL: oben der
 // Zustand (läuft, Debugger hängt sich an, beendet mit Exit-Code) mit
 // „Beenden“ und „Leeren“, darunter die virtuelle Liste der Zeilen aus dem
-// TAtlasConsoleBuffer der IDE-Schicht in fester Schrift (stderr rot,
+// IAtlasConsoleBuffer der IDE-Schicht in fester Schrift (stderr rot,
 // Eingaben blau, Hinweise grau; Farben aus TAtlasConsoleColors), unten das
 // Eingabefeld mit „Senden“ (Enter) und „Eingabe beenden“ (Ende der Datei für
 // Readln). Fundstellen wie „Datei.pas(12)“ sind unterstrichen; ein Klick darauf
@@ -31,14 +31,14 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Debugger.Debug.ConsoleCapture;
+  Atlas.IDE.Debugger.Debug.Contract.Console;
 
 type
   /// <summary>Virtuelle Liste der Zeilen in fester Schrift: Farben je Strom, Fundstellen unterstrichen, Klick auf
   /// eine Fundstelle meldet OnOpen, Strg+C kopiert die Zeile, Enter öffnet die Fundstelle.</summary>
   TAtlasConsoleList = class(TAtlasListBox)
   private
-    FBuffer: TAtlasConsoleBuffer;
+    FBuffer: IAtlasConsoleBuffer;
     FOnOpen: TProc<TAtlasConsoleLocation>;
     function RowCount: Integer;
     function TextLeft: Integer;
@@ -59,7 +59,7 @@ type
     function RowAt(AIndex: Integer; out ALine: TAtlasConsoleLine): Boolean;
     /// <summary>Fundstelle der gewählten Zeile.</summary>
     function SelectedLocation(out ALocation: TAtlasConsoleLocation): Boolean;
-    procedure SetBuffer(ABuffer: TAtlasConsoleBuffer);
+    procedure SetBuffer(ABuffer: IAtlasConsoleBuffer);
     /// <summary>Zeilenzahl neu lesen und neu zeichnen; rollt mit, wenn die letzte Zeile zu sehen war.</summary>
     procedure Refill;
     procedure CopyLine;
@@ -111,7 +111,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeilen der IDE-Schicht (sie gehört ihr; nil = leer).</summary>
-    procedure SetBuffer(ABuffer: TAtlasConsoleBuffer);
+    procedure SetBuffer(ABuffer: IAtlasConsoleBuffer);
     /// <summary>Zeilenzahl neu lesen und neu zeichnen; rollt mit, wenn die letzte Zeile zu sehen war.</summary>
     procedure Refill;
     /// <summary>Zustandszeile; ARunning gibt Eingabe und „Beenden“ frei.</summary>
@@ -135,7 +135,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 {$R *.dfm}
 
@@ -248,7 +249,7 @@ var
     Result := TColor(mDefault);
     if not mSelected then
     begin
-      Result := TColor(TAtlasConsoleColors.ForStream(AStream, mBackground, mDefault));
+      Result := TColor(TAtlasDebugConsoleSlot.Get.ColorFor(AStream, mBackground, mDefault));
     end;
   end;
 
@@ -287,7 +288,7 @@ begin
   Canvas.Font.Color := ColorOf(mLine.Stream);
   Canvas.TextOut(mX, mY, Copy(mLine.Text, mLine.PromptLength + 1, MaxInt));
   if (mLine.Stream in [TAtlasConsoleStream.Output, TAtlasConsoleStream.Error]) and
-    TAtlasConsoleLocations.Find(mLine.Text, mLocation) then
+    TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, mLocation) then
   begin
     // Fundstelle unterstreichen: Linie unter dem Text der Fundstelle.
     mX := ARect.Left + TextLeft + Canvas.TextWidth(Copy(mLine.Text, 1, mLocation.Start - 1));
@@ -306,7 +307,7 @@ begin
   ALocation := Default(TAtlasConsoleLocation);
   mIndex := ItemAtPos(TPoint.Create(AX, AY), True);
   Result := RowAt(mIndex, mLine) and (mLine.Stream in [TAtlasConsoleStream.Output, TAtlasConsoleStream.Error]) and
-    TAtlasConsoleLocations.Find(mLine.Text, ALocation);
+    TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, ALocation);
   if not Result then
   begin
     Exit;
@@ -371,7 +372,7 @@ var
   mLine: TAtlasConsoleLine;
 begin
   ALocation := Default(TAtlasConsoleLocation);
-  Result := RowAt(ItemIndex, mLine) and TAtlasConsoleLocations.Find(mLine.Text, ALocation);
+  Result := RowAt(ItemIndex, mLine) and TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, ALocation);
 end;
 
 procedure TAtlasConsoleList.OpenSelected;
@@ -402,7 +403,7 @@ begin
   end;
 end;
 
-procedure TAtlasConsoleList.SetBuffer(ABuffer: TAtlasConsoleBuffer);
+procedure TAtlasConsoleList.SetBuffer(ABuffer: IAtlasConsoleBuffer);
 begin
   FBuffer := ABuffer;
   Refill;
@@ -633,7 +634,7 @@ begin
   FOpenItem.Enabled := FList.SelectedLocation(mLocation);
 end;
 
-procedure TAtlasDebugConsoleFrame.SetBuffer(ABuffer: TAtlasConsoleBuffer);
+procedure TAtlasDebugConsoleFrame.SetBuffer(ABuffer: IAtlasConsoleBuffer);
 begin
   FList.SetBuffer(ABuffer);
 end;

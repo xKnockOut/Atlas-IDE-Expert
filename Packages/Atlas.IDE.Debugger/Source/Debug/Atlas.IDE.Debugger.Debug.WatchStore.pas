@@ -10,10 +10,11 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.WatchScopes;
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
-  TAtlasWatchStore = class
+  /// <summary>Ablage der Überwachungen (IAtlasWatchStore).</summary>
+  TAtlasWatchStore = class(TInterfacedObject, IAtlasWatchStore)
   private
     FProjects: TDictionary<string, TAtlasScopedWatches>;
     FLimit: Integer;
@@ -24,26 +25,28 @@ type
   public
     constructor Create(ALimit: Integer);
     destructor Destroy; override;
-    /// <summary>AExpression (getrimmt) mit AScope vorn; schon da: unverändert. True, wenn er neu ist.</summary>
+    /// <inheritdoc/>
     function Add(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
-    /// <summary>True, wenn es AExpression gab.</summary>
+    /// <inheritdoc/>
     function Remove(const AProject, AExpression: string): Boolean;
-    /// <summary>Bindung von AExpression ändern; True, wenn sie sich geändert hat.</summary>
+    /// <inheritdoc/>
     function SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
-    /// <summary>Ausdrücke von AProject in der Reihenfolge des Hinzufügens (ältester zuerst).</summary>
+    /// <inheritdoc/>
     function Items(const AProject: string): TAtlasScopedWatches;
     procedure Clear;
-    /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
+    /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
     function ToText: string;
-    property Limit: Integer read FLimit;
+    /// <inheritdoc/>
+    function GetLimit: Integer;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.WatchScopes;
 
 /// <summary>Eintrag der Datei: String oder Objekt mit expression und scope; False bei allem anderen.</summary>
 function ReadEntry(AValue: TJSONValue; out AWatch: TAtlasScopedWatch): Boolean;
@@ -66,7 +69,7 @@ begin
     end;
     if (mScope is TJSONString) and not (mScope is TJSONNumber) then
     begin
-      AWatch.Scope := TAtlasWatchScope.Parse(mScope.Value);
+      AWatch.Scope := TAtlasWatchScopes.Parse(mScope.Value);
     end;
   end;
   Result := AWatch.Expression <> '';
@@ -83,7 +86,7 @@ begin
   end;
   mEntry := TJSONObject.Create;
   mEntry.AddPair('expression', AWatch.Expression);
-  mEntry.AddPair('scope', AWatch.Scope.ToText);
+  mEntry.AddPair('scope', TAtlasWatchScopes.ToText(AWatch.Scope));
   Result := mEntry;
 end;
 
@@ -289,6 +292,11 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+function TAtlasWatchStore.GetLimit: Integer;
+begin
+  Result := FLimit;
 end;
 
 end.

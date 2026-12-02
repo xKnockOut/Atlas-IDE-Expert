@@ -46,7 +46,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint;
 
 const
   cAddress = UInt64($0A3F1C20);

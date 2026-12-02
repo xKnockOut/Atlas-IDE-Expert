@@ -36,7 +36,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.WatchScopes,
-  Atlas.IDE.Debugger.Debug.WatchStore;
+  Atlas.IDE.Debugger.Debug.WatchStore,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 function ExpressionsOf(const AWatches: TAtlasScopedWatches): string;
 var
@@ -52,7 +53,7 @@ begin
     Result := Result + mWatch.Expression;
     if mWatch.Scope.Kind <> TAtlasWatchScopeKind.Everywhere then
     begin
-      Result := Result + '@' + mWatch.Scope.ToText;
+      Result := Result + '@' + TAtlasWatchScopes.ToText(mWatch.Scope);
     end;
   end;
 end;
@@ -61,7 +62,7 @@ end;
 
 procedure TAtlasWatchStoreTests.ItemsInOrderOfAdding;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
@@ -71,13 +72,13 @@ begin
     Assert.AreEqual('A,B@class:TB', ExpressionsOf(mStore.Items('P')));
     Assert.AreEqual('', ExpressionsOf(mStore.Items('Q')));
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.AddKeepsExistingAndLimit;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(2);
   try
@@ -87,13 +88,13 @@ begin
     mStore.Add('P', 'C', TAtlasWatchScope.Everywhere);
     Assert.AreEqual('B,C', ExpressionsOf(mStore.Items('P')), 'der älteste fällt weg');
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.SetScopeAndRemove;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
@@ -107,26 +108,26 @@ begin
     Assert.IsFalse(mStore.Remove('P', 'A'));
     Assert.AreEqual('B', ExpressionsOf(mStore.Items('P')));
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.ProjectsIgnoreCase;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
     mStore.Add('C:\P\Haupt.dproj', 'A', TAtlasWatchScope.Everywhere);
     Assert.AreEqual('A', ExpressionsOf(mStore.Items('c:\p\HAUPT.dproj')));
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.WritesStringsWithoutScope;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
@@ -136,26 +137,26 @@ begin
     Assert.AreEqual('{"projects":{"p":[{"expression":"FFilter","scope":"class:TAuftragsLauf"},"Now"]}}',
       mStore.ToText);
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.ReadsOldFileWithoutScope;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
     Assert.IsTrue(mStore.LoadFromText('{"projects":{"p":["B","A"]}}'));
     Assert.AreEqual('A,B', ExpressionsOf(mStore.Items('p')), 'alle gelten überall');
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.ReadsScopedEntriesAndSkipsJunk;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
@@ -166,13 +167,13 @@ begin
     // Unverändert wieder geschrieben: Die Datei ändert sich nur mit der Liste.
     Assert.AreEqual('{"projects":{"p":[{"expression":"F","scope":"unit:Auftrag.Lauf"},"G"]}}', mStore.ToText);
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 
 procedure TAtlasWatchStoreTests.BrokenTextIsEmpty;
 var
-  mStore: TAtlasWatchStore;
+  mStore: IAtlasWatchStore;
 begin
   mStore := TAtlasWatchStore.Create(10);
   try
@@ -181,7 +182,7 @@ begin
     Assert.IsFalse(mStore.LoadFromText('[]'));
     Assert.AreEqual('', ExpressionsOf(mStore.Items('p')));
   finally
-    mStore.Free;
+    mStore := nil;
   end;
 end;
 

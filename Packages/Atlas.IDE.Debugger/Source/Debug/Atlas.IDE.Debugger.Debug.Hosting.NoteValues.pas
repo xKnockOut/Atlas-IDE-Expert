@@ -4,7 +4,7 @@
 // überwachten Ausdrücke des Fensters „Variablen“ (#853) am aktuellen Halt,
 // auch wenn das Fenster zu ist.
 //   - Die Namen der lokalen Variablen liefert der Server (wie im Fenster,
-//     TAtlasVariables.cCommand), die Ausdrücke kommen aus der Ablage des
+//     cAtlasVariablesCommand), die Ausdrücke kommen aus der Ablage des
 //     Fensters (je Projekt).
 //   - Ausgewertet wird über TAtlasIdeVariablesLists in Zeitscheiben ohne
 //     Nebenwirkungen; Werte strukturierter Typen gehen als Ganzes in die
@@ -69,13 +69,12 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Variables,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.WatchScopes,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Alle Ausdrücke der Überwachung als Text, ohne Rücksicht auf ihre Bindung: Die Notiz hält jeden fest.
@@ -185,8 +184,9 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FFileName, mText);
-  if not FRun(TAtlasVariables.cCommand, TAtlasVariables.Arguments(TLspSession.PathToUri(FFileName), FLine, -1),
-    cRequestTimeoutMs, Answered(Self, mRequest)) then
+  if not FRun(cAtlasVariablesCommand,
+    TAtlasDebugVariablesSlot.Get.Arguments(TLspSession.PathToUri(FFileName), FLine, -1), cRequestTimeoutMs,
+    Answered(Self, mRequest)) then
   begin
     Accept(mRequest, '');
   end;
@@ -205,7 +205,7 @@ begin
     Finish;
     Exit;
   end;
-  if TAtlasVariables.ReadAnswerText(AAnswer, mAnswer) then
+  if TAtlasDebugVariablesSlot.Get.ReadAnswerText(AAnswer, mAnswer) then
   begin
     FLists[TAtlasVariablesTab.Locals].Replace(mAnswer.Locals);
   end;

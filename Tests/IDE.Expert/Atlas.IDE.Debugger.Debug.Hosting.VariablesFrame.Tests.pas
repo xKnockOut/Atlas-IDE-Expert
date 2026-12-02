@@ -34,9 +34,12 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesParts,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.Tests.DebugLogic;
 
 { TAtlasDebugVariablesFrameTests }
 
@@ -44,9 +47,9 @@ procedure TAtlasDebugVariablesFrameTests.SearchFiltersAndHighlights;
 var
   mHost: TForm;
   mFrame: TAtlasDebugVariablesFrame;
-  mList: TAtlasEvalList;
-  mSearch: TAtlasVariableSearch;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mSearch: IAtlasVariableSearch;
+  mNode: IAtlasEvalNode;
 begin
   mList := nil;
   mSearch := nil;
@@ -75,8 +78,8 @@ begin
     Assert.AreEqual(0, Integer(mFrame.Tree.Items.Count));
   finally
     mHost.Free;
-    mSearch.Free;
-    mList.Free;
+    mSearch := nil;
+    mList := nil;
   end;
 end;
 
@@ -84,7 +87,7 @@ procedure TAtlasDebugVariablesFrameTests.WatchTab;
 var
   mHost: TForm;
   mFrame: TAtlasDebugVariablesFrame;
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
   mAdded, mRemoved: string;
   mKey: Word;
 begin
@@ -102,7 +105,7 @@ begin
         mAdded := AExpression;
       end;
     mFrame.Hooks.RemoveWatch :=
-      procedure(ANode: TAtlasEvalNode)
+      procedure(ANode: IAtlasEvalNode)
       begin
         mRemoved := ANode.Key;
       end;
@@ -126,7 +129,7 @@ begin
     mFrame.SetList(nil, nil);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
   mAdded := '';
   mRemoved := '';
@@ -134,8 +137,8 @@ end;
 
 procedure TAtlasDebugVariablesFrameTests.ValueTextOnlyWithValue;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -147,7 +150,7 @@ begin
     Assert.AreEqual('', TAtlasVariablesRowActions.ValueText(mNode), 'Fehler ist kein Wert');
     Assert.AreEqual('', TAtlasVariablesRowActions.ValueText(nil));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
@@ -155,7 +158,7 @@ procedure TAtlasDebugVariablesFrameTests.EditValueWithF2;
 var
   mHost: TForm;
   mFrame: TAtlasDebugVariablesFrame;
-  mList: TAtlasEvalList;
+  mList: IAtlasEvalList;
   mEdited: string;
   mCanEdit: Boolean;
   mKey: Word;
@@ -169,7 +172,7 @@ begin
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.EditValue :=
-      procedure(ANode: TAtlasEvalNode)
+      procedure(ANode: IAtlasEvalNode)
       begin
         mEdited := ANode.Expression;
       end;
@@ -197,7 +200,7 @@ begin
     mFrame.SetList(nil, nil);
   finally
     mHost.Free;
-    mList.Free;
+    mList := nil;
   end;
   mEdited := '';
 end;

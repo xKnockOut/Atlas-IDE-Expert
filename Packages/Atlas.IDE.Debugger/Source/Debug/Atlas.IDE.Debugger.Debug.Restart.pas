@@ -14,26 +14,12 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasRestartStep = (Stop, Build, Start, Return);
-  TAtlasRestartState = (Waiting, Running, Done, Failed, Skipped);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasRestartStepInfo = record
-    Step: TAtlasRestartStep;
-    State: TAtlasRestartState;
-    StartedMs: UInt64;
-    FinishedMs: UInt64;
-    function DurationMs: UInt64;
-  end;
-
   /// <summary>Texte der Schritte (von der UI-Schicht in der Sprache der IDE).</summary>
-  TAtlasRestartCaptions = array[TAtlasRestartStep] of string;
-
-  TAtlasRestartRun = class
+  TAtlasRestartRun = class(TInterfacedObject, IAtlasRestartRun)
   private
     FSteps: TArray<TAtlasRestartStepInfo>;
     FCurrent: Integer;
@@ -43,19 +29,18 @@ type
   public
     /// <summary>Schritte für ARunning (Programm läuft) und AChanged (seit dem letzten Build geändert).</summary>
     constructor Create(ARunning, AChanged: Boolean);
-    /// <summary>Nächsten Schritt beginnen; False, wenn keiner mehr kommt oder der Lauf abgebrochen ist.</summary>
+    /// <inheritdoc/>
     function Advance(ANowMs: UInt64; out AStep: TAtlasRestartStep): Boolean;
-    /// <summary>Laufenden Schritt beenden; AOk False bricht den Lauf ab.</summary>
+    /// <inheritdoc/>
     procedure Finish(AOk: Boolean; ANowMs: UInt64);
-    /// <summary>Kommt der Schritt im Lauf vor?</summary>
+    /// <inheritdoc/>
     function Has(AStep: TAtlasRestartStep): Boolean;
     function Current: TAtlasRestartStep;
     function Running: Boolean;
     function Done: Boolean;
     function Failed: Boolean;
     function Steps: TArray<TAtlasRestartStepInfo>;
-    /// <summary>Zeile für die Leiste; ADone und AFailed sind die Zeichen für fertig und gescheitert. Dauern mit dem
-    /// Dezimaltrenner aus NumberFormat.</summary>
+    /// <inheritdoc/>
     function Text(const ACaptions: TAtlasRestartCaptions; const ADone, AFailed: string): string;
     /// <summary>Dauer als "0,3 s" (Dezimaltrenner aus AFormat).</summary>
     class function SecondsText(AMs: UInt64; const AFormat: TFormatSettings): string; static;
@@ -80,17 +65,6 @@ const
   cTenthMs = 100;
   cStepSeparator = ' · ';
   cRunningMark = ' …';
-
-{ TAtlasRestartStepInfo }
-
-function TAtlasRestartStepInfo.DurationMs: UInt64;
-begin
-  Result := 0;
-  if FinishedMs > StartedMs then
-  begin
-    Result := FinishedMs - StartedMs;
-  end;
-end;
 
 { TAtlasRestartRun }
 

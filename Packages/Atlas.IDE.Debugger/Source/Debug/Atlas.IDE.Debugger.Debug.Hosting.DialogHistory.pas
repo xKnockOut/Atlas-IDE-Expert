@@ -7,7 +7,7 @@ interface
 
 uses
   System.SyncObjs,
-  Atlas.IDE.Debugger.Debug.DialogCompletion;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
   /// <summary>Verlauf der Ausdrücke je Projekt; Items auch im Hintergrund (unter der Sperre).</summary>
@@ -15,7 +15,7 @@ type
   public const
     cFileName = 'debug-expressions.json';
   private
-    FHistory: TAtlasExpressionHistory;
+    FHistory: IAtlasExpressionHistory;
     FLock: TCriticalSection;
     FLoaded: Boolean;
     FKept: Boolean;
@@ -38,7 +38,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
@@ -55,14 +56,14 @@ end;
 constructor TAtlasIdeDebugDialogHistory.Create;
 begin
   inherited Create;
-  FHistory := TAtlasExpressionHistory.Create;
+  FHistory := TAtlasDebugDialogsSlot.Get.NewHistory(cAtlasExpressionHistoryLimit);
   FLock := TCriticalSection.Create;
 end;
 
 destructor TAtlasIdeDebugDialogHistory.Destroy;
 begin
   FLock.Free;
-  FHistory.Free;
+  FHistory := nil;
   inherited;
 end;
 

@@ -35,6 +35,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.EventBreak,
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.IDE.Debugger.Debug.EventBreakWatch;
 
 { TAtlasEventBreakWatchTests }

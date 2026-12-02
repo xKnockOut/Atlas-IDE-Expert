@@ -9,49 +9,9 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.StepFilter;
-
-{$SCOPEDENUMS ON}
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 type
-  /// <summary>Was ein Schritt hinein für den Schrittfilter bedeutet: ohne Filter (Umschalt+F7, „Trotzdem
-  /// hineinspringen“), eigener Schritt von Atlas im laufenden Lauf, neuer F7 des Benutzers.</summary>
-  TAtlasStepTrace = (Bypass, OwnStep, UserStep);
-
-  /// <summary>Ergebnis von „Routine überspringen“.</summary>
-  TAtlasStepSkipOutcome = (Already, Added);
-
-  /// <summary>Ergebnis von „nicht mehr überspringen“: filtert noch über ein Muster bzw. eine Art, Muster
-  /// entfernt, wurde gar nicht übersprungen.</summary>
-  TAtlasStepUnskipOutcome = (StillByPattern, StillByKind, Removed, NotSkipped);
-
-  TAtlasStepSkipEdit = record
-    Outcome: TAtlasStepSkipOutcome;
-    /// <summary>Urteil vor der Änderung (Already) bzw. nach ihr (Unskip).</summary>
-    Verdict: TAtlasStepVerdict;
-    /// <summary>Muster nach der Änderung.</summary>
-    Patterns: TArray<string>;
-    /// <summary>Haben sich die Muster geändert (speichern)?</summary>
-    Changed: Boolean;
-  end;
-
-  TAtlasStepUnskipEdit = record
-    Outcome: TAtlasStepUnskipOutcome;
-    Verdict: TAtlasStepVerdict;
-    Patterns: TArray<string>;
-    Changed: Boolean;
-  end;
-
-  /// <summary>Haltepunkt der IDE für BreakpointAt.</summary>
-  TAtlasStepBreakpoint = record
-    FileName: string;
-    /// <summary>1-basiert wie in der IDE.</summary>
-    Line: Integer;
-    Enabled: Boolean;
-    class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasStepBreakpoint;
-      static;
-  end;
-
   TAtlasStepFilterEdit = class
   public
     /// <summary>Art des Schritts: Bis zur nächsten Quelltextzeile (AToSource) oder ein ausdrücklicher Umweg
@@ -83,17 +43,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.StepFilter;
-
-{ TAtlasStepBreakpoint }
-
-class function TAtlasStepBreakpoint.Create(const AFileName: string; ALine: Integer;
-  AEnabled: Boolean): TAtlasStepBreakpoint;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Enabled := AEnabled;
-end;
+  Atlas.Text.StepFilter,
+  Atlas.IDE.Debugger.Debug.StepFilter;
 
 { TAtlasStepFilterEdit }
 

@@ -27,11 +27,11 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Status.Contract,
-  Atlas.IDE.Debugger.Debug.DialogCompletion,
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.ReattachWait;
+  Atlas.IDE.Debugger.Debug.Hosting.ReattachWait;
 
 type
   TAtlasIdeDebugReattach = class
@@ -65,7 +65,7 @@ type
     FMessage: TProc<string>;
     FRegistry: IAtlasStatusRegistry;
     FStatus: IAtlasStatusItem;
-    FHistory: TAtlasExpressionHistory;
+    FHistory: IAtlasExpressionHistory;
     FHistoryKept: Boolean;
     FAttachedPath: string;
     FWaiter: TAtlasIdeReattachWaiter;
@@ -77,7 +77,7 @@ type
     FMenuWait: TMenuItem;
     FMenuGroup: string;
     class procedure Say(const AText: string); static;
-    class function History: TAtlasExpressionHistory; static;
+    class function History: IAtlasExpressionHistory; static;
     class procedure Remember(const APath: string); static;
     class function ProjectTarget: string; static;
     class procedure ShowStatus(const AText, ASummary: string; const AAction: TProc); static;
@@ -116,10 +116,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Debugger.Debug.Reattach,
-  Atlas.IDE.Debugger.Debug.ReattachFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Processes,
+  Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
@@ -169,11 +169,11 @@ var
 begin
   mPath := FAttachedPath;
   FAttachedPath := '';
-  if not TAtlasReattachFlow.OffersWait(mPath, TAtlasIdeDebugReattach.Waiting) then
+  if not TAtlasDebugReattachSlot.Get.OffersWait(mPath, TAtlasIdeDebugReattach.Waiting) then
   begin
     Exit;
   end;
-  mText := TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachEnded, [TAtlasReattach.NameOf(mPath)]);
+  mText := TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachEnded, [TAtlasDebugReattachSlot.Get.NameOf(mPath)]);
   TAtlasIdeDebugReattach.ShowStatus(mText, mText,
     procedure
     begin
@@ -212,11 +212,11 @@ begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-class function TAtlasIdeDebugReattach.History: TAtlasExpressionHistory;
+class function TAtlasIdeDebugReattach.History: IAtlasExpressionHistory;
 begin
   if FHistory = nil then
   begin
-    FHistory := TAtlasExpressionHistory.Create(cPerGroup);
+    FHistory := TAtlasDebugDialogsSlot.Get.NewHistory(cPerGroup);
     FHistoryKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryWhat,
       function(const AText: string): Boolean
       begin
@@ -296,13 +296,13 @@ end;
 class procedure TAtlasIdeDebugReattach.Found(AGeneration: Integer; APid: Cardinal);
 begin
   // Ein Treffer aus einem abgebrochenen oder ersetzten Warten zählt nicht.
-  if not TAtlasReattachFlow.Counts(AGeneration, FGeneration, Waiting) then
+  if not TAtlasDebugReattachSlot.Get.Counts(AGeneration, FGeneration, Waiting) then
   begin
     Exit;
   end;
   StopWaiter;
   HideStatus;
-  AttachTo(APid, TAtlasReattach.NameOf(FWaitTarget));
+  AttachTo(APid, TAtlasDebugReattachSlot.Get.NameOf(FWaitTarget));
 end;
 
 class procedure TAtlasIdeDebugReattach.CheckGroup;
@@ -311,12 +311,12 @@ var
 begin
   mGroup := TAtlasIdeFiles.GroupFile;
   // Projektgruppe gewechselt oder geschlossen: Das Warten gehörte zur alten.
-  if TAtlasReattachFlow.GroupLeft(Waiting, mGroup, FWaitGroup) then
+  if TAtlasDebugReattachSlot.Get.GroupLeft(Waiting, mGroup, FWaitGroup) then
   begin
     CancelWait;
   end;
   // Der Menüeintrag nennt das zuletzt gemerkte Programm der Gruppe.
-  if TAtlasReattachFlow.MenuStale(mGroup, FMenuGroup) then
+  if TAtlasDebugReattachSlot.Get.MenuStale(mGroup, FMenuGroup) then
   begin
     UpdateMenu;
   end;
@@ -343,7 +343,7 @@ end;
 class procedure TAtlasIdeDebugReattach.OfferWait(const APath: string);
 begin
   if TAtlasIdeDebugUnavailableFixes.Confirm(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachOfferWait,
-    [TAtlasReattach.NameOf(APath)])) then
+    [TAtlasDebugReattachSlot.Get.NameOf(APath)])) then
   begin
     WaitFor(APath);
   end;
@@ -392,7 +392,7 @@ begin
     Exit;
   end;
   FMenuReattach.Caption := TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachCommand,
-    [TAtlasReattach.NameOf(mTarget)]);
+    [TAtlasDebugReattachSlot.Get.NameOf(mTarget)]);
 end;
 
 class procedure TAtlasIdeDebugReattach.Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry);
@@ -432,7 +432,7 @@ begin
   FListener := nil;
   FreeAndNil(FGroupTimer);
   FreeAndNil(FHandler);
-  FreeAndNil(FHistory);
+  FHistory := nil;
   FHistoryKept := False;
   FRegistry := nil;
   FMessage := nil;
@@ -449,7 +449,7 @@ end;
 
 class function TAtlasIdeDebugReattach.LastTarget: string;
 begin
-  Result := TAtlasReattachFlow.LastOf(History.Items(TAtlasIdeFiles.GroupFile));
+  Result := TAtlasDebugReattachSlot.Get.LastOf(History.Items(TAtlasIdeFiles.GroupFile));
 end;
 
 class procedure TAtlasIdeDebugReattach.Execute;
@@ -464,13 +464,13 @@ begin
     Say(TAtlasSessionStrings.Text(TAtlasSessionTextId.ReattachNothing));
     Exit;
   end;
-  case TAtlasReattach.Decide(mTarget, TAtlasIdeDebugProcesses.Named(TAtlasReattach.NameOf(mTarget), True),
-    mCandidates) of
+  case TAtlasDebugReattachSlot.Get.Decide(mTarget,
+    TAtlasIdeDebugProcesses.Named(TAtlasDebugReattachSlot.Get.NameOf(mTarget), True), mCandidates) of
     TAtlasReattachDecision.Attach:
       AttachTo(mCandidates[0].Pid, mCandidates[0].Name);
     TAtlasReattachDecision.Choose:
       begin
-        mChosen := TAtlasProcessChoiceDialog.Execute(TAtlasReattach.NameOf(mTarget), mCandidates);
+        mChosen := TAtlasProcessChoiceDialog.Execute(TAtlasDebugReattachSlot.Get.NameOf(mTarget), mCandidates);
         if mChosen >= 0 then
         begin
           AttachTo(mCandidates[mChosen].Pid, mCandidates[mChosen].Name);
@@ -486,7 +486,7 @@ var
   mDialog: TOpenDialog;
   mDefault: string;
 begin
-  mDefault := TAtlasReattachFlow.DefaultExe(LastTarget, ProjectTarget);
+  mDefault := TAtlasDebugReattachSlot.Get.DefaultExe(LastTarget, ProjectTarget);
   mDialog := TOpenDialog.Create(nil);
   try
     mDialog.Title := TAtlasSessionStrings.Text(TAtlasSessionTextId.ReattachChooseExe);
@@ -521,8 +521,8 @@ begin
     begin
       TAtlasIdeDebugReattach.Found(mGeneration, APid);
     end);
-  ShowStatus(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachWaiting, [TAtlasReattach.NameOf(APath)]),
-    TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachWaitingSummary, [TAtlasReattach.NameOf(APath)]),
+  ShowStatus(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachWaiting, [TAtlasDebugReattachSlot.Get.NameOf(APath)]),
+    TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachWaitingSummary, [TAtlasDebugReattachSlot.Get.NameOf(APath)]),
     TAtlasIdeDebugReattach.CancelWait);
 end;
 
@@ -534,7 +534,7 @@ begin
   end;
   StopWaiter;
   HideStatus;
-  Say(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachStopped, [TAtlasReattach.NameOf(FWaitTarget)]));
+  Say(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachStopped, [TAtlasDebugReattachSlot.Get.NameOf(FWaitTarget)]));
 end;
 
 class function TAtlasIdeDebugReattach.Waiting: Boolean;

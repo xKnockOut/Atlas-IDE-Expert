@@ -57,7 +57,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.Evaluate;
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 { TAtlasDebugEvaluateTests }
 
@@ -215,8 +216,8 @@ end;
 
 procedure TAtlasDebugEvaluateTests.MarksChangedAcrossStops;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -243,22 +244,22 @@ begin
     Assert.AreEqual<TAtlasEvalState>(TAtlasEvalState.Unavailable, mNode.State);
     Assert.IsNull(mList.Add('  '));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasDebugEvaluateTests.FieldsAreEvaluatedWhenExpanded;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
-  mPending: TArray<TAtlasEvalNode>;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
+  mPending: TAtlasEvalNodes;
 begin
   mList := TAtlasEvalList.Create;
   try
     mNode := mList.Add('Self');
     mList.SetResult(mNode, True, '($00A1B2C3)');
     Assert.IsTrue(mNode.CanExpand);
-    mList.SetFields(mNode, TArray<string>.Create('FName', 'FCount'));
+    TAtlasEvalList.SetFields(mNode, TArray<string>.Create('FName', 'FCount'));
     Assert.AreEqual(2, mNode.ChildCount);
     Assert.AreEqual('Self.FCount', mNode.Children[1].Expression);
     Assert.AreEqual(0, Integer(Length(mList.Pending)), 'zugeklappt nichts offen');
@@ -275,14 +276,14 @@ begin
     Assert.AreSame(mNode.Children[1], mList.Find(mNode.Children[1].Key));
     Assert.IsNull(mList.Find('weg'));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasDebugEvaluateTests.PartsWithoutServer;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -303,14 +304,14 @@ begin
     mList.SetResult(mNode, True, '7');
     Assert.IsFalse(mList.SetParts(mNode), 'einfacher Wert');
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasDebugEvaluateTests.PinnedAndDuplicates;
 var
-  mList: TAtlasEvalList;
-  mFirst, mSecond: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mFirst, mSecond: IAtlasEvalNode;
   mPinned: TArray<string>;
 begin
   mList := TAtlasEvalList.Create;
@@ -327,14 +328,14 @@ begin
     mList.Delete(mList.IndexOf(mFirst));
     Assert.AreEqual(2, Integer(mList.Count));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasDebugEvaluateTests.FindFollowsKeyPath;
 var
-  mList: TAtlasEvalList;
-  mShort, mLong, mChild, mDouble: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mShort, mLong, mChild, mDouble: IAtlasEvalNode;
 begin
   mList := TAtlasEvalList.Create;
   try
@@ -351,14 +352,14 @@ begin
     Assert.IsNull(mList.Find('A'#1'Z'));
     Assert.IsNull(mList.Find('AB'#1));
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 
 procedure TAtlasDebugEvaluateTests.DetailInputSame;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
   mFirst, mNext: TAtlasEvalDetailInput;
 begin
   mList := TAtlasEvalList.Create;
@@ -385,7 +386,7 @@ begin
     mNext := TAtlasEvalDetailInput.ForNode(mNode, TAtlasEvalView.Lines, True, 'b');
     Assert.IsFalse(mNext.Same(mFirst), 'anderer Wert von .Text');
   finally
-    mList.Free;
+    mList := nil;
   end;
 end;
 

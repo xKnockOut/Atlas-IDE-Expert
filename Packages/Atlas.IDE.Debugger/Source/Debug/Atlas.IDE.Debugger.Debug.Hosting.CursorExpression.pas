@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.ToolsApi.Editor.Buffer;
 
 { TAtlasIdeDebugCursorExpression }
@@ -48,7 +48,7 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasEvalText.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
+  Result := TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
     TAtlasEditorBuffer.TabWidth(mView.Buffer)));
 end;
 

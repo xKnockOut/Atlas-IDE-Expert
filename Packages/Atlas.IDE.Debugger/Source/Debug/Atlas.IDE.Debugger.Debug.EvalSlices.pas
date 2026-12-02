@@ -24,25 +24,11 @@ uses
   System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.EvaluateRows;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Ergebnis einer Zeitscheibe: alles ausgewertet, Zeit um, auf einen verzögerten Wert warten, kein
-  /// angehaltener Prozess mehr.</summary>
-  TAtlasEvalSliceStep = (Done, More, Wait, Stopped);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Ort der Auswertung: Datei und Zeile (0-basiert); ASideEffects erlaubt Aufrufe.</summary>
-  TAtlasEvalPlace = record
-    FileName: string;
-    Line: Integer;
-    SideEffects: Boolean;
-    class function Create(const AFileName: string; ALine: Integer; ASideEffects: Boolean): TAtlasEvalPlace; static;
-  end;
-
-  TAtlasEvalSlices = class
+  /// <summary>Auswertung in Zeitscheiben (IAtlasEvalSlices).</summary>
+  TAtlasEvalSlices = class(TInterfacedObject, IAtlasEvalSlices)
   private
     FEvaluator: IAtlasDebugEvaluator;
     FSliceMs: Cardinal;
@@ -52,56 +38,55 @@ type
     FEmptyErrorText: string;
     FOnArrived: TProc;
     /// <summary>Liste und Schlüssel des Knotens, dessen verzögerter Wert aussteht ('' ohne).</summary>
-    FWaitList: TAtlasEvalList;
+    FWaitList: IAtlasEvalList;
     FWaitKey: string;
     FWaitAt: UInt64;
     /// <summary>Nummer der Auswertung; ein Rückruf mit älterer Nummer kommt zu spät.</summary>
     FRequest: Integer;
-    procedure Put(AList: TAtlasEvalList; ANode: TAtlasEvalNode; const AValue: TAtlasDebugValue);
+    procedure Put(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode; const AValue: TAtlasDebugValue);
     procedure Arrived(ARequest: Integer; const AValue: TAtlasDebugValue);
-    function EvaluateOne(AList: TAtlasEvalList; ANode: TAtlasEvalNode;
+    function EvaluateOne(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
       const APlace: TAtlasEvalPlace): TAtlasEvalSliceStep;
   public
     constructor Create(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal);
     destructor Destroy; override;
-    /// <summary>Offene Knoten von ALists in dieser Reihenfolge auswerten; AChanged: mindestens ein Wert neu.
-    /// </summary>
-    function Slice(const ALists: TArray<TAtlasEvalList>; const APlace: TAtlasEvalPlace;
+    /// <inheritdoc/>
+    function Slice(const ALists: TAtlasEvalLists; const APlace: TAtlasEvalPlace;
       out AChanged: Boolean): TAtlasEvalSliceStep;
-    /// <summary>Wartet ein verzögerter Wert?</summary>
+    /// <inheritdoc/>
     function Waiting: Boolean;
     /// <summary>Wartet er länger als TimeoutMs?</summary>
     function Overdue: Boolean;
-    /// <summary>Den verzögerten Wert aufgeben: Zeitüberschreitung an seiner Zeile.</summary>
+    /// <inheritdoc/>
     procedure Expire;
-    /// <summary>Läuft die Auswertung der Zeile ARowKey von AList oder eines ihrer Felder: verwerfen.</summary>
-    procedure Drop(AList: TAtlasEvalList; const ARowKey: string);
+    /// <inheritdoc/>
+    procedure Drop(const AList: IAtlasEvalList; const ARowKey: string);
     /// <summary>Laufende Auswertung verwerfen.</summary>
     procedure Cancel;
-    /// <summary>Kennzeichnung „kein Zugriff“ (#840) vor passenden Fehlertexten; leer ohne.</summary>
-    property Unavailable: TAtlasEvalUnavailable read FUnavailable write FUnavailable;
-    /// <summary>Text der Zeile nach Expire.</summary>
-    property TimeoutText: string read FTimeoutText write FTimeoutText;
-    /// <summary>Text eines Fehlers ohne Meldung des Debuggers; leer: bleibt leer.</summary>
-    property EmptyErrorText: string read FEmptyErrorText write FEmptyErrorText;
-    /// <summary>Ein verzögerter Wert ist angekommen (neu zeichnen).</summary>
-    property OnArrived: TProc read FOnArrived write FOnArrived;
+    /// <inheritdoc/>
+    function GetUnavailable: TAtlasEvalUnavailable;
+    /// <inheritdoc/>
+    procedure SetUnavailable(const AValue: TAtlasEvalUnavailable);
+    /// <inheritdoc/>
+    function GetTimeoutText: string;
+    /// <inheritdoc/>
+    procedure SetTimeoutText(const AValue: string);
+    /// <inheritdoc/>
+    function GetEmptyErrorText: string;
+    /// <inheritdoc/>
+    procedure SetEmptyErrorText(const AValue: string);
+    /// <inheritdoc/>
+    function GetOnArrived: TProc;
+    /// <inheritdoc/>
+    procedure SetOnArrived(const AValue: TProc);
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Deadline;
-
-{ TAtlasEvalPlace }
-
-class function TAtlasEvalPlace.Create(const AFileName: string; ALine: Integer;
-  ASideEffects: Boolean): TAtlasEvalPlace;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.SideEffects := ASideEffects;
-end;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Debugger.Debug.Evaluate,
+  Atlas.IDE.Debugger.Debug.EvaluateRows;
 
 { TAtlasEvalSlices }
 
@@ -121,7 +106,8 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasEvalSlices.Put(AList: TAtlasEvalList; ANode: TAtlasEvalNode; const AValue: TAtlasDebugValue);
+procedure TAtlasEvalSlices.Put(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
+  const AValue: TAtlasDebugValue);
 var
   mValue: TAtlasDebugValue;
 begin
@@ -145,8 +131,8 @@ end;
 
 procedure TAtlasEvalSlices.Arrived(ARequest: Integer; const AValue: TAtlasDebugValue);
 var
-  mNode: TAtlasEvalNode;
-  mList: TAtlasEvalList;
+  mNode: IAtlasEvalNode;
+  mList: IAtlasEvalList;
 begin
   // Sofortige Werte kommen über das Ergebnis von Evaluate, verworfene gar nicht.
   if not Waiting or (ARequest <> FRequest) then
@@ -168,7 +154,7 @@ begin
   end;
 end;
 
-function TAtlasEvalSlices.EvaluateOne(AList: TAtlasEvalList; ANode: TAtlasEvalNode;
+function TAtlasEvalSlices.EvaluateOne(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
   const APlace: TAtlasEvalPlace): TAtlasEvalSliceStep;
 var
   mValue: TAtlasDebugValue;
@@ -202,12 +188,12 @@ begin
   end;
 end;
 
-function TAtlasEvalSlices.Slice(const ALists: TArray<TAtlasEvalList>; const APlace: TAtlasEvalPlace;
+function TAtlasEvalSlices.Slice(const ALists: TAtlasEvalLists; const APlace: TAtlasEvalPlace;
   out AChanged: Boolean): TAtlasEvalSliceStep;
 var
   mStartedAt: UInt64;
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   AChanged := False;
   if Waiting then
@@ -246,8 +232,8 @@ end;
 
 procedure TAtlasEvalSlices.Expire;
 var
-  mList: TAtlasEvalList;
-  mNode: TAtlasEvalNode;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
 begin
   if not Waiting then
   begin
@@ -262,7 +248,7 @@ begin
   end;
 end;
 
-procedure TAtlasEvalSlices.Drop(AList: TAtlasEvalList; const ARowKey: string);
+procedure TAtlasEvalSlices.Drop(const AList: IAtlasEvalList; const ARowKey: string);
 begin
   if Waiting and (AList = FWaitList) and TAtlasEvalRows.Covers(ARowKey, FWaitKey) then
   begin
@@ -279,6 +265,46 @@ begin
   begin
     FEvaluator.Cancel;
   end;
+end;
+
+function TAtlasEvalSlices.GetUnavailable: TAtlasEvalUnavailable;
+begin
+  Result := FUnavailable;
+end;
+
+procedure TAtlasEvalSlices.SetUnavailable(const AValue: TAtlasEvalUnavailable);
+begin
+  FUnavailable := AValue;
+end;
+
+function TAtlasEvalSlices.GetTimeoutText: string;
+begin
+  Result := FTimeoutText;
+end;
+
+procedure TAtlasEvalSlices.SetTimeoutText(const AValue: string);
+begin
+  FTimeoutText := AValue;
+end;
+
+function TAtlasEvalSlices.GetEmptyErrorText: string;
+begin
+  Result := FEmptyErrorText;
+end;
+
+procedure TAtlasEvalSlices.SetEmptyErrorText(const AValue: string);
+begin
+  FEmptyErrorText := AValue;
+end;
+
+function TAtlasEvalSlices.GetOnArrived: TProc;
+begin
+  Result := FOnArrived;
+end;
+
+procedure TAtlasEvalSlices.SetOnArrived(const AValue: TProc);
+begin
+  FOnArrived := AValue;
 end;
 
 end.

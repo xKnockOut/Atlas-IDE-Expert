@@ -25,11 +25,11 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.MemoryCounters,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
 
 type
@@ -58,7 +58,7 @@ type
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
-    FTimeline: TAtlasMemoryTimeline;
+    FTimeline: IAtlasMemoryTimeline;
     FCounters: TAtlasIdeMemoryCounters;
     FSession: TSessionState;
     FMessage: TProc<string>;
@@ -87,7 +87,7 @@ type
     /// <summary>Eigene Marke „Marke n“ jetzt (Knopf und Befehl).</summary>
     class procedure MarkNow; static;
     /// <summary>Verlauf der Sitzung (für Tests und das Fenster); nil vor Start.</summary>
-    class function Timeline: TAtlasMemoryTimeline; static;
+    class function Timeline: IAtlasMemoryTimeline; static;
   end;
 
 implementation
@@ -100,7 +100,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeDebugMemoryTimeline.TListener }
 
@@ -271,7 +272,7 @@ begin
   FMessage := AMessage;
   if FTimeline = nil then
   begin
-    FTimeline := TAtlasMemoryTimeline.Create;
+    FTimeline := TAtlasDebugMemorySlot.Get.NewTimeline();
   end;
   if FCounters = nil then
   begin
@@ -332,7 +333,7 @@ begin
   TAtlasIdeDebugMemoryWindow.OnFrame := nil;
   TAtlasIdeDebugMemoryWindow.Release;
   FreeAndNil(FCounters);
-  FreeAndNil(FTimeline);
+  FTimeline := nil;
   FSession := Default(TSessionState);
   FMessage := nil;
 end;
@@ -391,7 +392,7 @@ begin
     [FSession.NextMark]));
 end;
 
-class function TAtlasIdeDebugMemoryTimeline.Timeline: TAtlasMemoryTimeline;
+class function TAtlasIdeDebugMemoryTimeline.Timeline: IAtlasMemoryTimeline;
 begin
   Result := FTimeline;
 end;

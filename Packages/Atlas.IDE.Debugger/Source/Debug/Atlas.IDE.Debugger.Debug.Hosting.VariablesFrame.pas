@@ -23,11 +23,11 @@ uses
   Vcl.Buttons,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Evaluate,
-  Atlas.IDE.Debugger.Debug.Variables,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesParts,
-  Atlas.Vcl.Controls.WrapLabel;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 type
   TAtlasDebugVariablesFrame = class(TFrame)
@@ -44,7 +44,7 @@ type
     FView: TAtlasEvalTreeView;
     FRows: TAtlasVariablesRowActions;
     FStatus: TAtlasWrapLabel;
-    FSearch: TAtlasVariableSearch;
+    FSearch: IAtlasVariableSearch;
     FTab: TAtlasVariablesTab;
     procedure BuildTabs;
     procedure BuildWatch;
@@ -62,7 +62,7 @@ type
     destructor Destroy; override;
     /// <summary>Liste des Reiters und Suche, die der Baum zeigt; beide gehören der IDE-Schicht (nil: leer).
     /// </summary>
-    procedure SetList(AList: TAtlasEvalList; ASearch: TAtlasVariableSearch);
+    procedure SetList(AList: IAtlasEvalList; ASearch: IAtlasVariableSearch);
     /// <summary>Nach jeder Änderung der Liste oder der Suche.</summary>
     procedure Refresh;
     /// <summary>Text unten (Anzahl, Treffer, Hinweis).</summary>
@@ -73,7 +73,7 @@ type
     procedure SetHidden(ACount: Integer; AShown: Boolean);
     procedure FocusSearch;
     /// <summary>Gewählter Knoten; nil ohne Auswahl.</summary>
-    function Selected: TAtlasEvalNode;
+    function Selected: IAtlasEvalNode;
     procedure Select(const AKey: string);
     /// <summary>Meldungen an die IDE-Schicht.</summary>
     property Hooks: TAtlasVariablesFrameHooks read FHooks;
@@ -230,7 +230,7 @@ begin
   mTree.OnKeyDown := TreeKeyDown;
   FView := TAtlasEvalTreeView.Create(mTree);
   FView.OnExpand :=
-    procedure(ANode: TAtlasEvalNode)
+    procedure(ANode: IAtlasEvalNode)
     begin
       if Assigned(FHooks.Expand) then
       begin
@@ -238,17 +238,17 @@ begin
       end;
     end;
   FView.Sync.Visible :=
-    function(ANode: TAtlasEvalNode): Boolean
+    function(ANode: IAtlasEvalNode): Boolean
     begin
       Result := (FSearch = nil) or FSearch.IsShown(ANode);
     end;
   FView.Sync.Emphasis :=
-    function(ANode: TAtlasEvalNode): Boolean
+    function(ANode: IAtlasEvalNode): Boolean
     begin
       Result := (FSearch <> nil) and FSearch.IsHit(ANode);
     end;
   FView.Sync.Suffix :=
-    function(ANode: TAtlasEvalNode): string
+    function(ANode: IAtlasEvalNode): string
     begin
       Result := '';
       if (FTab = TAtlasVariablesTab.Watch) and Assigned(FHooks.ScopeText) then
@@ -348,7 +348,7 @@ begin
   end;
 end;
 
-procedure TAtlasDebugVariablesFrame.SetList(AList: TAtlasEvalList; ASearch: TAtlasVariableSearch);
+procedure TAtlasDebugVariablesFrame.SetList(AList: IAtlasEvalList; ASearch: IAtlasVariableSearch);
 begin
   FView.List := AList;
   FSearch := ASearch;
@@ -384,7 +384,7 @@ begin
   FSearchBar.FocusSearch;
 end;
 
-function TAtlasDebugVariablesFrame.Selected: TAtlasEvalNode;
+function TAtlasDebugVariablesFrame.Selected: IAtlasEvalNode;
 begin
   Result := FView.SelectedNode;
 end;

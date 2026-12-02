@@ -34,8 +34,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.EventBreak,
-  Atlas.IDE.Debugger.Debug.EventBreakWatch,
+  Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.IDE.Debugger.Debug.Hosting.EventBreakView,
   Atlas.Plugin.Notifications.MessageSink;
 
@@ -128,7 +127,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.ToolsApi.Files.Service,
-  Atlas.ToolsApi.Editor.Caret;
+  Atlas.ToolsApi.Editor.Caret,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cMenuItemName = 'AtlasBreakOnNextEventItem';
@@ -151,13 +151,14 @@ var
   mSender: string;
 begin
   Result := -1;
-  if not TAtlasEventBreakWatch.NeedsSender(ALocation) then
+  if not TAtlasDebugEventBreakSlot.Get.NeedsSender(ALocation) then
   begin
     Result := ALocation.Items[0];
   end
   else if TAtlasIdeEventBreak.Evaluate('Sender.Name', mSender) then
   begin
-    Result := TAtlasEventBreak.Identify(AAnswer.Handlers, ALocation, TAtlasEventBreak.Unquote(mSender));
+    Result := TAtlasDebugEventBreakSlot.Get.Identify(AAnswer.Handlers, ALocation,
+      TAtlasDebugEventBreakSlot.Get.Unquote(mSender));
   end;
 end;
 
@@ -239,7 +240,7 @@ begin
     Exit;
   end;
   mChoice := FChoice;
-  if not TAtlasEventBreakDialog.Execute(mChoice, TAtlasEventBreak.Forms(FAnswer.Handlers),
+  if not TAtlasEventBreakDialog.Execute(mChoice, TAtlasDebugEventBreakSlot.Get.Forms(FAnswer.Handlers),
     TAtlasSettings.Current.DebugBreakOnNextEventExcluded,
     function(const AChoice: TAtlasEventChoice): string
     begin
@@ -259,7 +260,7 @@ end;
 
 procedure TAtlasIdeEventBreak.ArmFor(const AProcess: IOTAProcess);
 begin
-  case TAtlasEventBreakWatch.ArmWay(FChoice.Scope, TAtlasIdeBreakpoints.IsStopped(AProcess)) of
+  case TAtlasDebugEventBreakSlot.Get.ArmWay(FChoice.Scope, TAtlasIdeBreakpoints.IsStopped(AProcess)) of
     TAtlasEventArmWay.Direct:
       Arm(FChoice, nil);
     TAtlasEventArmWay.VisibleNow:
@@ -315,7 +316,7 @@ begin
   end
   else if FWatch.Phase = TAtlasEventWatchPhase.Pausing then
   begin
-    mOutcome := TAtlasEventBreakWatch.PauseOutcome(TAtlasIdeBreakpoints.IsStopped(mProcess),
+    mOutcome := TAtlasDebugEventBreakSlot.Get.PauseOutcome(TAtlasIdeBreakpoints.IsStopped(mProcess),
       TAtlasTicks.Since(FWatch.PauseStarted), cPauseWaitMs);
     if mOutcome = TAtlasEventPauseOutcome.Stopped then
     begin
@@ -400,11 +401,11 @@ begin
   end;
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   try
-    mAnswer := mSession.RunCommand(TAtlasEventBreak.cCommand,
-      TAtlasEventBreak.Arguments(TLspSession.PathToUri(mProject)),
+    mAnswer := mSession.RunCommand(cAtlasEventBreakCommand,
+      TAtlasDebugEventBreakSlot.Get.Arguments(TLspSession.PathToUri(mProject)),
       cTimeoutMs);
     try
-      if not TAtlasEventBreak.ReadAnswer(mAnswer, FAnswer) then
+      if not TAtlasDebugEventBreakSlot.Get.ReadAnswer(mAnswer, FAnswer) then
       begin
         FAnswer := Default(TAtlasEventAnswer);
       end;
@@ -432,11 +433,11 @@ var
   mSelected: TArray<Integer>;
 begin
   // Welche Formulare sichtbar sind, steht erst beim Start fest: bis dahin zählen alle.
-  mChoice := TAtlasEventBreakWatch.CountChoice(AChoice);
-  mSelected := TAtlasEventBreak.Select(FAnswer.Handlers, mChoice,
+  mChoice := TAtlasDebugEventBreakSlot.Get.CountChoice(AChoice);
+  mSelected := TAtlasDebugEventBreakSlot.Get.Select(FAnswer.Handlers, mChoice,
     TAtlasEventBreakSettings.ExcludedList(TAtlasSettings.Current.DebugBreakOnNextEventExcluded), nil);
   Result := TAtlasEventBreakStrings.Fmt(TAtlasEventBreakTextId.EventBreakCount,
-    [Length(mSelected), Length(TAtlasEventBreak.Locations(FAnswer.Handlers, mSelected))]);
+    [Length(mSelected), Length(TAtlasDebugEventBreakSlot.Get.Locations(FAnswer.Handlers, mSelected))]);
 end;
 
 class function TAtlasIdeEventBreak.VisibleForms(out AForms: TArray<string>): Boolean;
@@ -445,27 +446,27 @@ var
   mCount, mIndex: Integer;
 begin
   AForms := nil;
-  Result := Evaluate(TAtlasEventBreak.FormCountExpression, mValue) and
-    TAtlasEventBreakWatch.FormCount(mValue, mCount);
+  Result := Evaluate(TAtlasDebugEventBreakSlot.Get.FormCountExpression(), mValue) and
+    TAtlasDebugEventBreakSlot.Get.FormCount(mValue, mCount);
   if not Result then
   begin
     Exit;
   end;
   for mIndex := 0 to mCount - 1 do
   begin
-    if not Evaluate(TAtlasEventBreak.FormVisibleExpression(mIndex), mValue) then
+    if not Evaluate(TAtlasDebugEventBreakSlot.Get.FormVisibleExpression(mIndex), mValue) then
     begin
       Exit(False);
     end;
-    if not TAtlasEventBreakWatch.IsTrue(mValue) then
+    if not TAtlasDebugEventBreakSlot.Get.IsTrue(mValue) then
     begin
       Continue;
     end;
-    if not Evaluate(TAtlasEventBreak.FormClassExpression(mIndex), mValue) then
+    if not Evaluate(TAtlasDebugEventBreakSlot.Get.FormClassExpression(mIndex), mValue) then
     begin
       Exit(False);
     end;
-    AForms := AForms + [TAtlasEventBreak.Unquote(mValue)];
+    AForms := AForms + [TAtlasDebugEventBreakSlot.Get.Unquote(mValue)];
   end;
 end;
 
@@ -474,10 +475,10 @@ var
   mSelected: TArray<Integer>;
 begin
   FWatch.Phase := TAtlasEventWatchPhase.Idle;
-  mSelected := TAtlasEventBreak.Select(FAnswer.Handlers, AChoice,
+  mSelected := TAtlasDebugEventBreakSlot.Get.Select(FAnswer.Handlers, AChoice,
     TAtlasEventBreakSettings.ExcludedList(TAtlasSettings.Current.DebugBreakOnNextEventExcluded), AVisibleForms);
-  FArmed.Locations := TAtlasEventBreak.Locations(FAnswer.Handlers, mSelected);
-  case TAtlasEventBreakWatch.ArmCount(Length(FArmed.Locations)) of
+  FArmed.Locations := TAtlasDebugEventBreakSlot.Get.Locations(FAnswer.Handlers, mSelected);
+  case TAtlasDebugEventBreakSlot.Get.ArmCount(Length(FArmed.Locations)) of
     TAtlasEventArmCount.Empty:
       begin
         FPace.Timer.Enabled := False;
@@ -544,7 +545,7 @@ begin
   TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
   // Erster Halt, gleich wo: eigene Haltepunkte entfernen (FArmed.Locations bleibt für „Weiter beobachten“).
   Finish;
-  mFound := TAtlasEventBreak.LocationAt(FArmed.Locations, mFileName, mLine);
+  mFound := TAtlasDebugEventBreakSlot.Get.LocationAt(FArmed.Locations, mFileName, mLine);
   if mFound < 0 then
   begin
     if AProcess.ProcessState = psStopped then
@@ -554,7 +555,7 @@ begin
     end;
     Exit;
   end;
-  mCaption := TAtlasEventBreak.Caption(FAnswer.Handlers, FArmed.Locations[mFound],
+  mCaption := TAtlasDebugEventBreakSlot.Get.Caption(FAnswer.Handlers, FArmed.Locations[mFound],
     IdentifyHandler(FAnswer, FArmed.Locations[mFound]));
   FMessage.Say(TAtlasEventBreakStrings.Fmt(TAtlasEventBreakTextId.EventBreakStopped, [mCaption]));
   ShowBar(mCaption);

@@ -31,7 +31,8 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.StepInto,
-  Atlas.IDE.Debugger.Debug.StepIntoJump;
+  Atlas.IDE.Debugger.Debug.StepIntoJump,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 const
   cStart = 'C:\P\Main.pas';
@@ -100,14 +101,14 @@ var
   mJump: TAtlasStepJump;
 begin
   mJump := Jump;
-  Assert.IsTrue(mJump.NeedsFollowBreak(cStart));
+  Assert.IsTrue(TAtlasStepIntoJump.NeedsFollowBreak(mJump, cStart));
   // Ziel ist selbst die Folgeanweisung (rekursiver Aufruf in der nächsten Zeile).
   mJump.Target.FileName := cStart;
   mJump.Target.Line := 11;
-  Assert.IsFalse(mJump.NeedsFollowBreak(cStart));
+  Assert.IsFalse(TAtlasStepIntoJump.NeedsFollowBreak(mJump, cStart));
   mJump := Jump;
   mJump.FollowLine := -1;
-  Assert.IsFalse(mJump.NeedsFollowBreak(cStart));
+  Assert.IsFalse(TAtlasStepIntoJump.NeedsFollowBreak(mJump, cStart));
 end;
 
 procedure TAtlasStepIntoJumpTests.ArrivalKinds;
@@ -115,14 +116,14 @@ var
   mJump: TAtlasStepJump;
 begin
   mJump := Jump;
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.NotYet, mJump.Arrival('c:\p\main.pas', 10, cStart, True));
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.AtTarget, mJump.Arrival(cTarget, 42, cStart, True));
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.NotCalled, mJump.Arrival(cStart, 11, cStart, True));
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Elsewhere, mJump.Arrival(cTarget, 50, cStart, True));
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Other, mJump.Arrival(cTarget, 50, cStart, False));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.NotYet, TAtlasStepIntoJump.Arrival(mJump, 'c:\p\main.pas', 10, cStart, True));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.AtTarget, TAtlasStepIntoJump.Arrival(mJump, cTarget, 42, cStart, True));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.NotCalled, TAtlasStepIntoJump.Arrival(mJump, cStart, 11, cStart, True));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Elsewhere, TAtlasStepIntoJump.Arrival(mJump, cTarget, 50, cStart, True));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Other, TAtlasStepIntoJump.Arrival(mJump, cTarget, 50, cStart, False));
   // Gelaufen und wieder am Start (Schleife): ein neuer Halt.
   mJump.SeenRunning := True;
-  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Elsewhere, mJump.Arrival(cStart, 10, cStart, True));
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Elsewhere, TAtlasStepIntoJump.Arrival(mJump, cStart, 10, cStart, True));
 end;
 
 procedure TAtlasStepIntoJumpTests.DebugDcusValue;

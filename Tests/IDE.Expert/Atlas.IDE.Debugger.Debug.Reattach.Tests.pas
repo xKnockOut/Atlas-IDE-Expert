@@ -39,7 +39,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Reattach;
+  Atlas.IDE.Debugger.Debug.Reattach,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 const
   cPath = 'C:\Bin\Kunden.exe';

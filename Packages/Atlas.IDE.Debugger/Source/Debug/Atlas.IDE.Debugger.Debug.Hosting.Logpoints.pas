@@ -85,7 +85,7 @@ implementation
 uses
   Winapi.Windows, // GetTickCount64 (in Delphi nicht über System.SysUtils)
   ToolsAPI.Editor,
-  Atlas.IDE.Debugger.Debug.Logpoint,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Foundation.GutterMarks,
@@ -93,7 +93,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 /// <summary>Ort für Meldung und Titel: "Unit1.pas:12".</summary>
 function PlaceOf(const AFileName: string; ALine: Integer): string;
@@ -214,7 +215,7 @@ begin
   begin
     Exit(False);
   end;
-  mPlan := TAtlasLogpointPlan.Build(TAtlasLogpointTemplate.Parse(AInput.Text),
+  mPlan := TAtlasDebugLogpointSlot.Get.Build(TAtlasDebugLogpointSlot.Get.Parse(AInput.Text),
     TAtlasSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
   mBreakpoint.GroupName := cGroup;
   mBreakpoint.DoBreak := False;

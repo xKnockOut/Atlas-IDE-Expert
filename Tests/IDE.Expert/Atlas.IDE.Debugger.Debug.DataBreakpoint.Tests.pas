@@ -49,7 +49,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.DataBreakpoint;
+  Atlas.IDE.Debugger.Debug.DataBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint;
 
 { TCoreDebugDataBreakpointTests }
 

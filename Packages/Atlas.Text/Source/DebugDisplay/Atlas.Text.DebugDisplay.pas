@@ -18,16 +18,17 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.DebugDisplay.Contract;
 
 type
 {$SCOPEDENUMS ON}
   TDebugDisplaySegmentKind = (Text, Placeholder);
-  /// <summary>Woher eine Regel stammt: Kommentar, Attribut oder Projektdatei .atlas.</summary>
-  TDebugDisplayOrigin = (Comment, Attribute, Project);
   /// <summary>Warum eine Vorlage nicht gilt; die Texte dazu liefert die Seite, die sie zeigt.</summary>
   TDebugDisplayError = (None, MissingClose, StrayClose, EmptyPlaceholder);
 {$SCOPEDENUMS OFF}
+  /// <summary>Woher eine Regel stammt (Atlas.Text.DebugDisplay.Contract).</summary>
+  TDebugDisplayOrigin = Atlas.Text.DebugDisplay.Contract.TDebugDisplayOrigin;
 
   TDebugDisplaySegment = record
     Kind: TDebugDisplaySegmentKind;

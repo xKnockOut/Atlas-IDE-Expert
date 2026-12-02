@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.StepInto;
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 type
   /// <summary>Funktion, deren Ergebnis Atlas an ihrer end-Zeile abholt.</summary>

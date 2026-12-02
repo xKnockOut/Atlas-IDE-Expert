@@ -2,14 +2,15 @@
 
 // Entscheidungen der Debug-Visualisierer (#835) außerhalb von Erkennung und Text, ohne IDE prüfbar (#1967): welche
 // Arten ein Ansichtsfenster haben, Optionen aus den Einstellungen, wann neu angemeldet wird, wann eine Art greift
-// und welcher Text in der Liste der IDE steht. Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE an und wertet aus.
+// und welcher Text in der Liste der IDE steht. Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE an
+// und wertet aus.
 
 interface
 
 uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 type
   TAtlasVisualizerFlow = class
@@ -40,7 +41,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Visualizers;
 
 { TAtlasVisualizerFlow }
 
@@ -51,7 +53,7 @@ end;
 
 class function TAtlasVisualizerFlow.OptionsOf(const ASettings: TAtlasPluginSettings): TAtlasVisualizerOptions;
 begin
-  Result := TAtlasVisualizerOptions.Defaults;
+  Result := TAtlasVisualizers.DefaultOptions;
   Result.Kinds := TAtlasVisualizerSettings.ParseKinds(ASettings.DebugVisualizerTypes);
   Result.NameFields := TAtlasVisualizerSettings.ParseNameFields(ASettings.DebugVisualizerNameFields);
   Result.MaxLength := ASettings.DebugVisualizerMaxLength;
