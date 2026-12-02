@@ -81,7 +81,7 @@
   "Packages/Atlas.IDE.Editor/Source/Core/Completion/Atlas.Core.Completion.Composite.pas": 2,
   "Packages/Atlas.IDE.Editor/Source/Core/Completion/Providers/Atlas.Core.Completion.Providers.Server.pas": 3,
   "Packages/Atlas.IDE.Editor/Source/Hide/Atlas.IDE.Editor.Hide.Hosting.Service.pas": 1,
-  "Packages/Atlas.IDE.Editor/Source/IDE/Atlas.IDE.Editor.MethodPlacement.pas": 1,
+  "Packages/Atlas.IDE.Editor/Source/Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacementAction.pas": 1,
   "Packages/Atlas.IDE.Editor/Source/Overview/Atlas.IDE.Editor.Overview.Hosting.Ruler.pas": 1,
   "Packages/Atlas.IDE.Editor/Source/IDE/Commands/Atlas.IDE.Editor.Commands.ContextMenu.pas": 5,
   "Packages/Atlas.IDE.Editor/Source/IDE/Completion/Atlas.IDE.Completion.Editor.pas": 4,

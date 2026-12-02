@@ -30,11 +30,13 @@ type
 implementation
 
 uses
-  Atlas.Core.Editor.ChangeSignature,
-  Atlas.Core.Editor.ClassExtraction,
-  Atlas.UI.Editor.ActionChoices,
-  Atlas.UI.Editor.ChangeSignature,
-  Atlas.UI.Editor.ExtractMembers,
+  Atlas.IDE.Editor.Refactoring.ChangeSignature,
+  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Contract.Signature,
+  Atlas.IDE.Editor.Refactoring.Contract.Extraction,
+  Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices,
+  Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog,
+  Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog,
   Atlas.UI.Editor.LearnedSuggestions,
   Atlas.Vcl.Forms.Choice,
   Atlas.UI.Settings.Transfer,
@@ -60,19 +62,16 @@ end;
 
 procedure TAtlasBaseDialogSmokeTests.ChangeSignature;
 var
-  mModel: TAtlasSignatureModel;
+  mModel: IAtlasSignatureModel;
   mDialog: TAtlasChangeSignatureDialog;
 begin
+  // Der Dialog hält das Modell über das Interface; die Variable gibt es frei.
   mModel := TAtlasSignatureModel.Create(nil);
+  mDialog := TAtlasChangeSignatureDialog.CreateDialog(nil, mModel);
   try
-    mDialog := TAtlasChangeSignatureDialog.CreateDialog(nil, mModel);
-    try
-      Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    finally
-      mDialog.Free;
-    end;
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
-    mModel.Free;
+    mDialog.Free;
   end;
 end;
 
@@ -91,19 +90,16 @@ end;
 
 procedure TAtlasBaseDialogSmokeTests.ExtractMembers;
 var
-  mModel: TAtlasClassExtractionModel;
+  mModel: IAtlasClassExtractionModel;
   mDialog: TAtlasExtractMembersDialog;
 begin
+  // Der Dialog hält das Modell über das Interface; die Variable gibt es frei.
   mModel := TAtlasClassExtractionModel.Create(nil);
+  mDialog := TAtlasExtractMembersDialog.CreateDialog(nil, mModel, 'Interface herausziehen');
   try
-    mDialog := TAtlasExtractMembersDialog.CreateDialog(nil, mModel, 'Interface herausziehen');
-    try
-      Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    finally
-      mDialog.Free;
-    end;
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
-    mModel.Free;
+    mDialog.Free;
   end;
 end;
 
