@@ -22,6 +22,8 @@ type
     [Test]
     procedure ChangeBackBeforeQuietCancels;
     [Test]
+    procedure ReportSkipsOwnLog;
+    [Test]
     procedure DiffShowsChangedLinesOnly;
     [Test]
     procedure TextDiffReportsTrailingNewline;
@@ -144,6 +146,25 @@ begin
   finally
     mChanges.Free;
   end;
+end;
+
+procedure TAtlasExternalChangesTests.ReportSkipsOwnLog;
+var
+  mDecisions: TArray<TAtlasReloadDecision>;
+  mReported: TArray<TAtlasReloadDecision>;
+begin
+  // Das offene Diagnoseprotokoll ändert sich durch die eigene Zeile: keine Zeile dafür, sonst eine Schleife.
+  SetLength(mDecisions, 2);
+  mDecisions[0].FileName := 'C:\P\A.pas';
+  mDecisions[0].Action := TAtlasReloadAction.Reload;
+  mDecisions[1].FileName := 'C:\Atlas\Atlas.IDE.Expert370.log';
+  mDecisions[1].Action := TAtlasReloadAction.Reload;
+  mReported := TAtlasExternalChanges.Reportable(mDecisions, 'c:\atlas\ATLAS.IDE.EXPERT370.LOG');
+  Assert.AreEqual(1, Integer(Length(mReported)));
+  Assert.AreEqual('C:\P\A.pas', mReported[0].FileName);
+  Assert.AreEqual(2, Integer(Length(TAtlasExternalChanges.Reportable(mDecisions, ''))));
+  mDecisions := nil;
+  mReported := nil;
 end;
 
 procedure TAtlasExternalChangesTests.DiffShowsChangedLinesOnly;

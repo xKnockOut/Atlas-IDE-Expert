@@ -17,6 +17,9 @@
 //   Bezeichner und unbekannte Typen sind Kandidaten für Fehlalarme. Je Stelle
 //   einmal eine Zeile fürs Protokoll, ohne Datei- und Bezeichnernamen (#1478):
 //   Regel, Art und Zeile.
+// - TAtlasIdeErrorPause: Der Abruf lässt die IDE im Hauptthread kompilieren
+//   (in großen Projekten bis 30 s). Dauert er einmal länger als cLimitMs,
+//   fragt Atlas in dieser Sitzung nicht mehr nach.
 
 interface
 
@@ -78,6 +81,21 @@ type
     function NewLines(const AFileName: string; const AMerged: TArray<TAtlasProblem>): TArray<string>;
     /// <summary>Gemerkte Stellen vergessen (Speicher geleert).</summary>
     procedure Clear;
+  end;
+
+  /// <summary>Abruf der IDE-Fehler für die Sitzung anhalten, sobald einer zu lange dauert (Hauptthread).
+  /// </summary>
+  TAtlasIdeErrorPause = record
+  public const
+    cLimitMs = 2000;
+  private
+    FPaused: Boolean;
+  public
+    /// <summary>Nicht mehr abrufen.</summary>
+    function Paused: Boolean;
+    /// <summary>Ein Abruf hat AMs Millisekunden gedauert; True genau bei dem Abruf, der die Pause auslöst.
+    /// </summary>
+    function Took(AMs: Int64): Boolean;
   end;
 
 implementation
@@ -352,6 +370,22 @@ end;
 procedure TAtlasIdeErrorJournal.Clear;
 begin
   FSeen.Clear;
+end;
+
+{ TAtlasIdeErrorPause }
+
+function TAtlasIdeErrorPause.Paused: Boolean;
+begin
+  Result := FPaused;
+end;
+
+function TAtlasIdeErrorPause.Took(AMs: Int64): Boolean;
+begin
+  Result := not FPaused and (AMs > cLimitMs);
+  if Result then
+  begin
+    FPaused := True;
+  end;
 end;
 
 end.

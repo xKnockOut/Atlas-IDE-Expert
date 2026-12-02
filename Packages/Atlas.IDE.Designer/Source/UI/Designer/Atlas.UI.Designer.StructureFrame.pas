@@ -21,6 +21,9 @@
 //   (TAtlasStructurePatch): bleibende Zeilen behalten ihren Knoten, nur
 //   gelöschte und neue Zeilen kosten Arbeit. Bei über 1 500 Komponenten war
 //   das Neufüllen bei jeder Änderung spürbar.
+// - Symbole erst beim Zeichnen (OnGetImageIndex): Beim Neufüllen kostete das
+//   Setzen je Knoten zwei Nachrichten an den Baum, bei vielen Komponenten
+//   Sekunden; gezeichnet werden nur die sichtbaren Zeilen.
 // - Befunde (leerer Pflichtverweis, unbenutzt) rot, Verknüpfungen grau.
 // - Klick auf eine Komponente meldet OnSelect mit ihrem Namen, auf eine
 //   Verknüpfung mit dem Ziel; Doppelklick OnOpen, Rechtsklick OnMenu (mit
@@ -58,6 +61,8 @@ type
       OnDrop: TProc;
       OnChanged: TProc<string, Boolean>;
       OnPainted: TProc;
+      /// <summary>Symbol je Zeile aus ShowNodes, gefragt beim Zeichnen.</summary>
+      ImageIndex: TFunc<TAtlasStructureNode, Integer>;
     end;
   private
     FByKind: TSpeedButton;
@@ -74,15 +79,15 @@ type
     procedure SetImages(AImages: TCustomImageList);
     /// <summary>Baum anlegen und seine Ereignisse verdrahten.</summary>
     procedure CreateTree;
-    procedure RestoreOpen;
     procedure RestoreOpenOf(ATreeNode: TTreeNode);
-    procedure FillAll(const ANodes: TArray<TAtlasStructureNode>;
-      const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
+    procedure FillAll(const ANodes: TArray<TAtlasStructureNode>);
     procedure Changed(Sender: TObject);
     procedure ExpandClick(Sender: TObject);
     procedure ImagesClick(Sender: TObject);
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
     procedure TreeToggled(Sender: TObject; Node: TTreeNode);
+    /// <summary>Symbol einer Zeile erst, wenn der Baum sie zeichnet.</summary>
+    procedure TreeGetImage(Sender: TObject; Node: TTreeNode);
     procedure TreeDblClick(Sender: TObject);
     procedure TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
     procedure TreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
@@ -95,7 +100,8 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    /// <summary>Zeilen zeigen; AImageIndex liefert das Symbol je Zeile (-1 ohne).</summary>
+    /// <summary>Zeilen zeigen; AImageIndex liefert das Symbol je Zeile (-1 ohne), auch später beim Zeichnen.
+    /// </summary>
     procedure ShowNodes(const ANodes: TArray<TAtlasStructureNode>;
       const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
     /// <summary>Markiert die Komponente AName ohne OnSelect; '' hebt die Markierung auf.</summary>
@@ -394,6 +400,7 @@ end;
 
 destructor TAtlasStructureFrame.Destroy;
 begin
+  FEvents := Default(TEvents);
   FOpen.Free;
   inherited Destroy;
 end;
@@ -427,6 +434,8 @@ begin
   FTree.OnChange := TreeChange;
   FTree.OnExpanded := TreeToggled;
   FTree.OnCollapsed := TreeToggled;
+  FTree.OnGetImageIndex := TreeGetImage;
+  FTree.OnGetSelectedIndex := TreeGetImage;
   FTree.OnDblClick := TreeDblClick;
   // Kontextmenü über WM_CONTEXTMENU (auch Menütaste, Umschalt+F10) und als behandelt melden: Sonst läuft die
   // Nachricht zum Andockfenster weiter, das zuerst sein eigenes Menü (Andockbar …) zeigt.
@@ -465,20 +474,6 @@ begin
     TAtlasStructureNodeKind.Link]) then
   begin
     Result := FNodes[mIndex].Name;
-  end;
-end;
-
-procedure TAtlasStructureFrame.RestoreOpen;
-var
-  mNode: TTreeNode;
-begin
-  // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
-  // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
-  mNode := FTree.Items.GetFirstNode;
-  while mNode <> nil do
-  begin
-    RestoreOpenOf(mNode);
-    mNode := mNode.GetNext;
   end;
 end;
 
@@ -631,8 +626,7 @@ begin
   end;
 end;
 
-procedure TAtlasStructureFrame.FillAll(const ANodes: TArray<TAtlasStructureNode>;
-  const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
+procedure TAtlasStructureFrame.FillAll(const ANodes: TArray<TAtlasStructureNode>);
 var
   mParents: TArray<TTreeNode>;
   mIndex: Integer;
@@ -646,12 +640,30 @@ begin
   for mIndex := 0 to High(ANodes) do
   begin
     SetLength(mParents, ANodes[mIndex].Level + 2);
+    // Ohne Symbol: TreeGetImage setzt es beim Zeichnen (nur sichtbare Zeilen).
     mNode := FTree.Items.AddChildObject(mParents[ANodes[mIndex].Level], TextOf(ANodes[mIndex]),
       Pointer(NativeInt(mIndex)));
-    SetNodeImage(mNode, ANodes[mIndex], AImageIndex);
     mParents[ANodes[mIndex].Level + 1] := mNode;
   end;
-  RestoreOpen;
+  // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
+  // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
+  mNode := FTree.Items.GetFirstNode;
+  while mNode <> nil do
+  begin
+    RestoreOpenOf(mNode);
+    mNode := mNode.GetNext;
+  end;
+end;
+
+procedure TAtlasStructureFrame.TreeGetImage(Sender: TObject; Node: TTreeNode);
+var
+  mIndex: Integer;
+begin
+  mIndex := NodeOf(Node);
+  if mIndex >= 0 then
+  begin
+    SetNodeImage(Node, FNodes[mIndex], FEvents.ImageIndex);
+  end;
 end;
 
 procedure TAtlasStructureFrame.ShowNodes(const ANodes: TArray<TAtlasStructureNode>;
@@ -669,6 +681,7 @@ begin
   begin
     FTree.Images := FImages;
   end;
+  FEvents.ImageIndex := AImageIndex;
   mPatch := TAtlasStructurePatch.Compute(FNodes, ANodes);
   FUpdating := True;
   FTree.Items.BeginUpdate;
@@ -676,7 +689,7 @@ begin
     // Ohne Fenster zählt der Baum keine Knoten; dann und bei großen Änderungen neu füllen.
     if mPatch.Rebuild or (FTree.Items.Count <> Length(FNodes)) then
     begin
-      FillAll(ANodes, AImageIndex);
+      FillAll(ANodes);
     end
     else
     begin

@@ -46,6 +46,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Diagnostics.Watchdog,
   Atlas.IDE.Files.Reloader,
+  Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Forms.Designer,
   Atlas.IDE.Editor.UnitRename,
@@ -203,7 +204,7 @@ end;
 
 procedure StartReloader;
 begin
-  Reloader := TAtlasFileReloader.Create(Reports());
+  Reloader := TAtlasFileReloader.Create(Reports(), TAtlasCodeInsightPaths.DiagnoseLog);
   // Gespeichert: Compilerprüfung vormerken (#548).
   Reloader.OnSaved :=
     procedure(AFileName: string)
