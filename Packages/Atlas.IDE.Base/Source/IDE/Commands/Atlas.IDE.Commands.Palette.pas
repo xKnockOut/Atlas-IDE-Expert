@@ -114,7 +114,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.IDE.Foundation.Host;

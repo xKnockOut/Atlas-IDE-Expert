@@ -34,8 +34,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Core.Settings,
   System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Rules,

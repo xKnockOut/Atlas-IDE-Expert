@@ -127,7 +127,7 @@ implementation
 uses
   System.Math,
   Vcl.Dialogs,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Diagnostics.Strings,
   Atlas.Vcl.Controls.WrapLabel,

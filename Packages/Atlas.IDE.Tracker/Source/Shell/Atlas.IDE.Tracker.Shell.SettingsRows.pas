@@ -17,7 +17,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.SettingsTables,
@@ -181,7 +181,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
-  Atlas.UI.Settings.Page.Sheets,
+  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -231,12 +231,12 @@ end;
 
 function TAtlasTrackerSettingsRows.AddPanel(AHeight: Integer): TWinControl;
 begin
-  Result := FHost.AddRow(AHeight, nil);
+  Result := FHost.AddRow(AHeight, nil) as TWinControl;
 end;
 
 function TAtlasTrackerSettingsRows.AddKeyedPanel(AHeight: Integer; const AKey: string): TWinControl;
 begin
-  Result := FHost.AddRow(AHeight, TArray<string>.Create(AKey));
+  Result := FHost.AddRow(AHeight, TArray<string>.Create(AKey)) as TWinControl;
 end;
 
 function TAtlasTrackerSettingsRows.AddCheck(const AKey, ACaption: string): TCheckBox;

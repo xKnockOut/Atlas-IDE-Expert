@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Rules.Shell.DialogProvider;
 
-// Nennt Base die Dialogklasse mit Regel-Editor (IAtlasSettingsDialogProvider aus Atlas.UI.Settings.Contract,
+// Nennt Base die Dialogklasse mit Regel-Editor (IAtlasSettingsDialogProvider aus Atlas.IDE.Base.Foundation.SettingsSections,
 // #1755). Der Dialog selbst steht in Atlas.IDE.Rules.Shell.SettingsDialog; die Komposition des Moduls meldet den
 // Anbieter an.
 
@@ -8,7 +8,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.UI.Settings.Contract;
+  Atlas.IDE.Base.Foundation.SettingsSections;
 
 type
   /// <summary>Anbieter der Dialogklasse für Base (IAtlasSettingsDialogProvider).</summary>

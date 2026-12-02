@@ -63,7 +63,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Keys;
 
 { TAtlasEditorKeyList }

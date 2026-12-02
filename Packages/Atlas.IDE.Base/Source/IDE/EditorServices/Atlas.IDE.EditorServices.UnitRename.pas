@@ -132,7 +132,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.EditorServices.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Base.Foundation.CodeEdits,

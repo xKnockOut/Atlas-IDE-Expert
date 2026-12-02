@@ -83,7 +83,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,

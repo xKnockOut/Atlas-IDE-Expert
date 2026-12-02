@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Rules.Shell.SettingsProvider;
 
 // Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln
-// (#1755; vorher Atlas.IDE.Settings.PageOptions und Atlas.IDE.Settings.SubPages
+// (#1755; vorher Atlas.IDE.Base.Settings.Hosting.PageOptions und Atlas.IDE.Base.Settings.Hosting.SubPages
 // in Base). TAtlasIdeRulesSettings ist der IAtlasSettingsSectionProvider, den
 // die Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
 // entsteht ein TAtlasRulesChecksSection mit den Haken dazu. Die Wege zu den
@@ -11,7 +11,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Contract;
+  Atlas.IDE.Base.Foundation.SettingsSections;
 
 type
   TAtlasIdeRulesSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
@@ -23,7 +23,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.Shell.SettingsSection;
 

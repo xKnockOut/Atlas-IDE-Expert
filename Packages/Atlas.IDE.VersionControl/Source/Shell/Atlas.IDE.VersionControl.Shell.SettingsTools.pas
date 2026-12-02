@@ -7,7 +7,7 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,

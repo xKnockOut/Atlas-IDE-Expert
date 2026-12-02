@@ -16,7 +16,7 @@
 //   Projekt-Zusammenfassung); ohne Klappliste (issues.queryPicker aus) oder
 //   wenn es die gewählte nicht mehr gibt, die erste passende.
 // Die Übernahme des früheren issues.query als „Standard“ liegt bei den
-// Einstellungen (Atlas.Core.Settings.QueryMigration).
+// Einstellungen (Atlas.Plugin.Settings.QueryMigration).
 // Ohne Netz, ohne Dateizugriff.
 
 interface

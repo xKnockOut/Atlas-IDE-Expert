@@ -42,7 +42,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.StrUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Diagnostics.Strings,

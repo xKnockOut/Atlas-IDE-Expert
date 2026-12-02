@@ -36,7 +36,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Notifications.Listeners,
   Atlas.Plugin.Status.Contract;
 

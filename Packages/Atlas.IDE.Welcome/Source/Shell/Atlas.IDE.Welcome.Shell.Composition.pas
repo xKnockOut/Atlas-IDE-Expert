@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Welcome.Shell.SettingsSection,
   Atlas.IDE.Welcome.Shell.Setup,
   Atlas.IDE.Welcome.Shell.Composition.Startup,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Shell.Texts,

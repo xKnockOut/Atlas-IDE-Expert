@@ -13,10 +13,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Core.Settings.Groups,
-  Atlas.Core.Settings.Search,
+  Atlas.Plugin.Settings.Groups,
+  Atlas.Plugin.Settings.Search,
   Atlas.Plugin.Commands.Contract;
 
 type

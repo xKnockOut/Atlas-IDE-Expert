@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.InlineHints,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Deadline;
 
 type

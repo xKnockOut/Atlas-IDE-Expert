@@ -134,7 +134,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.ToolsApi.Editor.Windows;
 

@@ -61,8 +61,8 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.DateUtils,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.History,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.SafeMode;

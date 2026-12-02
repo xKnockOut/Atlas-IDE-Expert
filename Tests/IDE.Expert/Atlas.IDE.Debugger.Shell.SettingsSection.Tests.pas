@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Debugger.Shell.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
@@ -52,13 +52,13 @@ implementation
 uses
   System.Classes,
   Vcl.Menus,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.PageNames,
   Atlas.Text.StepFilter,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
 
 { TDebugSettingsSectionTests }
 

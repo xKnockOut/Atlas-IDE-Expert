@@ -15,7 +15,7 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Metrics.Values,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.StatusBar.Content,
   Atlas.UI.StatusBar.Bar,
   Atlas.Core.Status.FieldFlow;
@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.StatusBar.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Problems.Service,

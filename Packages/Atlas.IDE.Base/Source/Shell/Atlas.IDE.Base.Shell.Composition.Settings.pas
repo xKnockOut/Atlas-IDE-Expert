@@ -25,15 +25,13 @@ uses
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Modules.Watch,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Settings.Options,
-  Atlas.UI.Settings.Page.Sections,
-  Atlas.IDE.Settings.Project,
-  Atlas.IDE.Settings.Experimental,
+  Atlas.IDE.Base.Core.TeamFile,
+  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.Plugin.Completion.History,
   Atlas.IDE.Snippets.Collection,
   Atlas.IDE.Generate.Gallery,
@@ -144,8 +142,6 @@ begin
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mHooks.IdeTemplateFolder := TAtlasIdeSnippets.IdeTemplateFolder;
   mHooks.SnippetFolder := TAtlasIdeSnippets.SnippetFolder;
-  // Abschnitte der Module (#1455): Die IDE legt die Seite selbst an, die Registry kommt von hier.
-  TAtlasSettingsSectionsPart.UseRegistry(AtlasModuleRegistry, TAtlasRegistryWatch.Subscribe);
   TAtlasOptionsRegistration.Register(mHooks);
 end;
 
@@ -186,7 +182,6 @@ end;
 procedure UnregisterOptions;
 begin
   TAtlasOptionsRegistration.Unregister;
-  TAtlasSettingsSectionsPart.UseRegistry(nil, nil);
   TAtlasProjectSettings.Command := nil;
 end;
 

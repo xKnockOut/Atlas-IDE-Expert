@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Outline.SectionEdit,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 const
   cMenuWidth = 380;

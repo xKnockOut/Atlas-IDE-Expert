@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.CodeInsight.Manager.Paths,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Results.Impact,

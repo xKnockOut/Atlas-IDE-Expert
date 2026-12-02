@@ -68,7 +68,7 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.Hangs,

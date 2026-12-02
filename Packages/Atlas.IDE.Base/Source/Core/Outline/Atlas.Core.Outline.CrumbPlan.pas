@@ -12,7 +12,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs;
 

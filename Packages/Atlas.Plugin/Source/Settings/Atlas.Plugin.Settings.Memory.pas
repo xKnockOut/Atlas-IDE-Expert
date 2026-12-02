@@ -2,7 +2,7 @@
 
 // Einstellungen im Arbeitsspeicher (#722, #2929): Werte unter den Namen, die TAtlasPluginSettings.SaveTo schreibt,
 // ohne Groß-/Kleinschreibung wie in der Registry, Namen in der Reihenfolge des ersten Schreibens. Grundlage von
-// TAtlasMemorySettingsStore (Atlas.Core.Settings.History) und von Teilen ohne Base, die eine Einstellung über ihren
+// TAtlasMemorySettingsStore (Atlas.Plugin.Settings.History) und von Teilen ohne Base, die eine Einstellung über ihren
 // Namen lesen oder umschalten (Atlas.Plugin.Editor.Hide).
 
 interface

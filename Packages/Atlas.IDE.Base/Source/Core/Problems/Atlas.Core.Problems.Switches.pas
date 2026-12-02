@@ -1,6 +1,6 @@
 ﻿unit Atlas.Core.Problems.Switches;
 
-// Zusammengesetzte Schalter aus den wirksamen Einstellungen des Plugins (#1967), für Atlas.IDE.Foundation.Settings:
+// Zusammengesetzte Schalter aus den wirksamen Einstellungen des Plugins (#1967), für Atlas.IDE.Base.Core.Settings:
 // - Inline-Diagnosen: nur mit Hauptschalter und Problemen an, sonst Off; die Stufe aus der Einstellung
 //   InlineDiagnostics.
 // - Zähler der Befunde in der Statusleiste der IDE: nur, wenn die eigene Statusleiste des Editors die Befunde nicht
@@ -11,7 +11,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Problems.InlineHints;
 
 type

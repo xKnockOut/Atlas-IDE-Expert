@@ -136,13 +136,13 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Projects.Recording,
   Atlas.Core.Projects.Trends,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Editor.SourceFiles,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.VersionControl;
 
 { TAtlasIdeProjectSummaries.TIdeNotifier }

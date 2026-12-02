@@ -53,7 +53,7 @@ interface
 uses
   System.Classes,
   ToolsAPI,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.EditorKeys,
   Atlas.IDE.Commands.KeyList;
@@ -108,7 +108,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Commands.Contract,

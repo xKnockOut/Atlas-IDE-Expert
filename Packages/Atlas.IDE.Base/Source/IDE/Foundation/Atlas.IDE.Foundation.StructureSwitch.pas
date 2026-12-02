@@ -59,11 +59,11 @@ uses
   System.Classes,
   System.Win.Registry,
   ToolsAPI,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Editor.Guides,
   Atlas.Core.EditorServices.CodeInsightKeys,
   Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Host;
 
 const

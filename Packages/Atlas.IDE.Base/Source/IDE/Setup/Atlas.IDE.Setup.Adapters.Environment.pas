@@ -48,13 +48,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Setup.Strings,
   Atlas.IDE.Commands.KeyMap,
   Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 { TAtlasIdeSetupEnvironment }
 

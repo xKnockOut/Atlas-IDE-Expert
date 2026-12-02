@@ -9,7 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
@@ -49,7 +49,7 @@ type
 implementation
 
 uses
-  Atlas.UI.Settings.Page.Tree,
+  Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   System.SysUtils,
   System.Classes,
   System.UITypes,
@@ -60,19 +60,19 @@ uses
   Vcl.StdCtrls,
   Vcl.Menus,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.UI.Settings.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.UI.Settings.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
 
 type
   /// <summary>Anbieter der Tests: liefert den vorbereiteten Abschnitt.</summary>

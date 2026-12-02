@@ -35,7 +35,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.Plugin.Commands.Contract;
 

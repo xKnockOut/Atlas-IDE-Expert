@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Core.Generate.Gallery,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.Plugin.Registration.Contract;
 
 type

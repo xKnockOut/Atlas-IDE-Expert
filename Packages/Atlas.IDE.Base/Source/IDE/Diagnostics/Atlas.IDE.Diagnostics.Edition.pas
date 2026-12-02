@@ -50,8 +50,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Vcl.Popup.Window,
   Atlas.UI.Diagnostics.Strings;

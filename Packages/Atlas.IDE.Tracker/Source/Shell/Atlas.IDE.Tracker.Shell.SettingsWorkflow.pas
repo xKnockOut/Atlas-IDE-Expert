@@ -20,7 +20,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,

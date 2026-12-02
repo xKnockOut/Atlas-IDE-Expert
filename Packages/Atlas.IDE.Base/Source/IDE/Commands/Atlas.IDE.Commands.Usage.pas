@@ -79,7 +79,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 function LocalAppData: string;
 begin

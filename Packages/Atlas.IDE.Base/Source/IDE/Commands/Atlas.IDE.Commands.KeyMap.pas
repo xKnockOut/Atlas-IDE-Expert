@@ -119,8 +119,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Commands.Strings,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.Core.Settings.Plugin, // TAtlasPluginSettings in AddCommandKeys (E2003)
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.StoreIo, // TAtlasPluginSettings in AddCommandKeys (E2003)
   Atlas.IDE.Foundation.Keys,
   Atlas.Plugin.Commands.Usage,
   Atlas.IDE.Commands.Usage,

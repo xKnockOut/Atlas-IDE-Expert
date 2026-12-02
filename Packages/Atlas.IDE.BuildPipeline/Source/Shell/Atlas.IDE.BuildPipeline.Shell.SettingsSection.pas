@@ -12,10 +12,10 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasBuildPipelineCompilerSection = class(TAtlasSettingsSection)

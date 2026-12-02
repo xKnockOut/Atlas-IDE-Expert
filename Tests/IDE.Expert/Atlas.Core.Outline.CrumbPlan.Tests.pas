@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,

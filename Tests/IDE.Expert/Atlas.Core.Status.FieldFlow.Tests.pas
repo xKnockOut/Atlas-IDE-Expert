@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   System.Types,
   DUnitX.TestFramework,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Status.Contract,
   Atlas.Core.Status.FieldFlow,
   Atlas.Tests.StatusFieldSurfaceFake;

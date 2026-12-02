@@ -50,8 +50,8 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Core.TeamFile,
   Atlas.IDE.Foundation.Host;
 
 const

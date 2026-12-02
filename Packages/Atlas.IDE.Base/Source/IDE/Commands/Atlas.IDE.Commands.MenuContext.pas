@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Commands.MenuContext,
   Atlas.Plugin.Settings.ContextMenuGroups,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.IDE.Problems.Controller;

@@ -105,13 +105,13 @@ uses
   Atlas.Plugin.Diagnostics.Timing,
   Atlas.Plugin.Diagnostics.Export,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Updates.Check,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Diagnostics.Strings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Settings.QuickToggles,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Diagnostics.TimingWindow,
   Atlas.IDE.Diagnostics.BugReport;
 

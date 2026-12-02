@@ -213,9 +213,9 @@ uses
   Atlas.Vcl.Controls.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   ToolsAPI,
-  Atlas.IDE.Settings.Project,
-  Atlas.Core.Settings.QuickToggles,
-  Atlas.IDE.Settings.QuickToggles,
+  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.Plugin.Settings.QuickToggles,
+  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Diagnostics.Export,
   Atlas.IDE.Results.Impact,
   Atlas.IDE.Problems.Service,
@@ -226,7 +226,7 @@ uses
   Atlas.IDE.Commands.ShortcutTips,
   Atlas.IDE.Commands.MenuActions,
   Atlas.ToolsApi.Theme.Symbol,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.Core.Setup.Checklist,
   Atlas.Plugin.Lsp.Progress;
 

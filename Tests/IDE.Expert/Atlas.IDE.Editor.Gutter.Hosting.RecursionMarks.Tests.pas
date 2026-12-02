@@ -36,7 +36,7 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.StoreIo;
 
 const
   cAnswer = '{"calls": [' +

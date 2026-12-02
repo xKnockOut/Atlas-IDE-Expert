@@ -112,7 +112,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.CodeInsight.Manager.Paths,

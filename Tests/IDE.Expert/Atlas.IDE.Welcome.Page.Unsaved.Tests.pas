@@ -89,7 +89,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Summary,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Internals.Text,

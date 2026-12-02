@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Search.Find.Replace,
   Atlas.IDE.Search.Find.ReplaceList,
   Atlas.IDE.Search.Find.Files,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyMap,
   Atlas.IDE.Search.Find.TestSupport,

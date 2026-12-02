@@ -52,7 +52,7 @@ uses
   Atlas.Core.Commands.MenuSlots,
   Atlas.Core.Commands.ProjectSelection,
   Atlas.UI.Commands.Strings,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 const
   // Name und Verb: nur Buchstaben und Ziffern (Komponentenname, siehe oben).

@@ -78,7 +78,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Core.Setup.Checklist,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Undo.Changes,
   Atlas.IDE.Commands.ProjectMenu,

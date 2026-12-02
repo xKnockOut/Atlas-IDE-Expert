@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsProvider,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Adapters.Module;
 

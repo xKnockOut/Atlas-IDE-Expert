@@ -14,7 +14,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.StoreIo;
 
 type
   /// <summary>Was beim Wechsel der Datei im Editor zu tun ist: nur merken (erste oder dieselbe Datei); warten, bis

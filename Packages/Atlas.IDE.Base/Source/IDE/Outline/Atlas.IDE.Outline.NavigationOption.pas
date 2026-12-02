@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Guides,
   Atlas.Core.Outline.NavigationOption,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 const
   cMarker = 'IdeNavigationToolbarHidden';

@@ -45,12 +45,12 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Generate.Menu,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Generate.Strings,
   Atlas.UI.Generate.Window,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 type
   /// <summary>Text der neuen Datei für die IDE.</summary>

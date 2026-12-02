@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,

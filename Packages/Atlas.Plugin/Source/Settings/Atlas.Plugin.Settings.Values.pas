@@ -7,11 +7,11 @@
 // Die Server-Einstellungen unter den Feldern (Index, Speicher, XMLDoc,
 // Inlay-Hints, Schnellbefehle, Kompilieren nach dem Speichern) liegen in
 // %APPDATA%\Atlas\settings.json; TAtlasRoutedSettingsStore leitet sie dorthin
-// (Atlas.Core.Settings.Scopes).
+// (Atlas.Plugin.Settings.Scopes).
 // Die Felder liegen je Bereich in Atlas.Plugin.Settings.Values.<Bereich> (Records je Bereich nach x-area des
 // Plugin-Schemas); TAtlasPluginSettings reicht sie als Eigenschaften durch, die Zugriffe bleiben gleich.
 // Platform (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
-// IAtlasSettingsStore bietet Atlas.Core.Settings.Plugin.
+// IAtlasSettingsStore bietet Atlas.Plugin.Settings.StoreIo.
 
 interface
 

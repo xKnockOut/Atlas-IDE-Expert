@@ -71,7 +71,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.VersionControl.Repository.Contract,

@@ -102,7 +102,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Foundation.Host,

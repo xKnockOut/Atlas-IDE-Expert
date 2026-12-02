@@ -42,7 +42,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Values.Assistants,
@@ -60,8 +60,8 @@ uses
   Atlas.Plugin.Settings.Values.Snippets,
   Atlas.Plugin.Settings.Values.VersionControl,
   Atlas.Plugin.Settings.Values.Welcome,
-  Atlas.Core.Settings.TestSupport,
-  Atlas.Core.Settings.Contract;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.Plugin.Settings.Contract.Store;
 
 type
   /// <summary>Zählt, wie oft jeder Name geschrieben wird.</summary>

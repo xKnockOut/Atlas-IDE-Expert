@@ -80,7 +80,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Generate.Protocol,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Generate.Strings,
@@ -88,7 +88,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.Plugin.Notifications.MessageSink;

@@ -24,7 +24,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Shell.SettingsBranches;
 
 { TAtlasTrackerBranchSectionTests }

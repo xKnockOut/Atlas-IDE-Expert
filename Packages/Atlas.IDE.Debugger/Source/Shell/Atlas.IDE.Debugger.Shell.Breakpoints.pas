@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.EventBreak,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreak,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,

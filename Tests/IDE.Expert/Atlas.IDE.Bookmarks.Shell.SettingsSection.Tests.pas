@@ -34,9 +34,9 @@ implementation
 
 uses
   Vcl.Menus,
-  Atlas.Core.Settings.Plugin,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Bookmarks.Shell.SettingsSection;
 
 { TBookmarksSettingsSectionTests }

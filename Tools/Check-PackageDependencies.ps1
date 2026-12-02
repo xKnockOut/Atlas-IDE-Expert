@@ -628,7 +628,7 @@ $PluginLock = @(
         Home    = 'GetActiveProject (ToolsAPI) bzw. TAtlasIdeFiles.ActiveProjectFile in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ActiveProjectFile'             = 'die eine Fassung'
-            'Atlas.IDE.Foundation.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
+            'Atlas.IDE.Base.Core.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
             'Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints:TAtlasIdeMethodBreakpoints.ActiveProject' = 'Projekt der Projektgruppe zur aktiven Datei'
             'Atlas.Common.Index.IdeProject:TIdeProjects.ActiveProject'             = 'Server: gemeldetes Projekt der IDE, kein ToolsAPI'
         }
@@ -1073,10 +1073,10 @@ foreach ($name in $RoleScheme.LayerPackages | Where-Object { $RoleScheme.DomainP
 }
 
 # Frameworks im Contract (Konzept 7.1): Ein Vertrag legt seine Konsumenten nicht auf VCL, FMX, Windows-API oder
-# Open Tools API fest. Genehmigte Einzelausnahme (docs/Architektur.md, „Genehmigte Ausnahmen“): Atlas.UI.Settings.Contract
-# reicht die Steuerelemente einer Optionsseite, die Base und Module mit derselben VCL bauen (Vcl.Controls).
+# Open Tools API fest. Genehmigte Ausnahmen (docs/Architektur.md, „Genehmigte Ausnahmen“) stehen mit Grund in
+# $ContractFrameworkAllow (je Eintrag Unit und Uses); derzeit keine.
 $ContractFrameworks = '^(?i)(Vcl|FMX|Winapi|System\.Win|ToolsAPI|DesignIntf|DesignEditors|PaletteAPI)(\.|$)'
-$ContractFrameworkAllow = @(@{ Unit = 'Atlas.UI.Settings.Contract'; Uses = 'Vcl.Controls' })
+$ContractFrameworkAllow = @()
 
 # Genehmigte Ausnahmen, die einen Verstoß abgedeckt haben. Was am Ende fehlt, deckt nichts mehr ab und wird gemeldet:
 # Eine Ausnahme, deren Anlass ein Umbau beseitigt hat, gäbe sonst still einen späteren Verstoß frei.

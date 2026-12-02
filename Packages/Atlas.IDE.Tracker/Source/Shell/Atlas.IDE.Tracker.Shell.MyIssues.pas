@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Settings.Options,
+  Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssueWorkStatus,
   Atlas.IDE.Tracker.Adapters.IssueWork,

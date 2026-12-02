@@ -7,8 +7,8 @@
 interface
 
 uses
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection;
 
 type

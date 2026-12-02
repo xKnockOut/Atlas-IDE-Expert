@@ -115,7 +115,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
   Atlas.UI.Updates.Strings,
@@ -124,7 +124,7 @@ uses
   Atlas.UI.Updates.Texts,
   Atlas.Text.UpdateRun,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 { TAtlasIdeUpdates }

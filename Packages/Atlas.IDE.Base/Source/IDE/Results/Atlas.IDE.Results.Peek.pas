@@ -59,7 +59,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Results.Commands,
   Atlas.ToolsApi.Editor.Caret,

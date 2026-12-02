@@ -10,7 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.VersionControl.Shell.SettingsSection;
 
 type
@@ -42,7 +42,7 @@ uses
   Atlas.VersionControl.Repository.ToolCheck,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Foundation.TeamFile;
+  Atlas.IDE.Base.Core.TeamFile;
 
 /// <summary>Aktives Projekt, geöffnete .groupproj (wenn es darin ist) und die Zeile aus dem Abschnitt vcs der .atlas
 /// für die Seite Versionsverwaltung (#1286).</summary>

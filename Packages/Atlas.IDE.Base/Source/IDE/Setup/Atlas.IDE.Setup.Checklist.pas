@@ -129,12 +129,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Product.Version,
   Atlas.Core.Commands.KeyConflicts,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Updates.Check,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Setup.Strings,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 { TAtlasIdeSetupChecklist }
 

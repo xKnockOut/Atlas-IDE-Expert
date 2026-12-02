@@ -161,7 +161,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Problems.Findings,
   Atlas.Core.Problems.FindingsView,
   Atlas.Core.Problems.FindingsCache,

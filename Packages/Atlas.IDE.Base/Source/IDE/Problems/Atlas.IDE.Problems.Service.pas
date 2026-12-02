@@ -125,7 +125,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Problems.Strings,
   Atlas.UI.Problems.Frame,
@@ -138,8 +138,8 @@ uses
   Atlas.IDE.Problems.Window,
   Atlas.IDE.Problems.Files,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}

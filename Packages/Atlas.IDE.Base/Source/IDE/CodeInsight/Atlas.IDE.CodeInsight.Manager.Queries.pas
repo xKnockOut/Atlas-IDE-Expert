@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Lsp.IdeMembers,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Hover.DebugSource;

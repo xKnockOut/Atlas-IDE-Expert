@@ -605,7 +605,7 @@ foreach ($Name in $Schema['properties'].Keys) {
     }
 }
 # --- Optionsseite: Unterpunkte und Hauptschalter (#890) ---
-# Wie Atlas.Core.Settings.Groups: Hauptschalter aus x-parent (x-key eines booleschen Schalters, "" = keiner),
+# Wie Atlas.Plugin.Settings.Groups: Hauptschalter aus x-parent (x-key eines booleschen Schalters, "" = keiner),
 # sonst Präfixregel (längstes Präfix P mit boolescher Einstellung P oder P.enabled, nie die Einstellung selbst);
 # Unterpunkt aus x-node (Kennung aus x-nodes, "" = Hauptknoten), sonst vom nächsten Hauptschalter geerbt.
 $GroupIssues = New-Object System.Collections.Generic.List[string]

@@ -14,7 +14,7 @@
 interface
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Status.Contract;
 
 type

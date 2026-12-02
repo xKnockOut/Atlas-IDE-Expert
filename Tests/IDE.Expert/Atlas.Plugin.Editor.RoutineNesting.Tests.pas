@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.RoutineNesting;
 

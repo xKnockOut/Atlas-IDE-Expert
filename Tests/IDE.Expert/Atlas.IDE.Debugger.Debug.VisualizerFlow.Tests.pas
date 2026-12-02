@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Visualizers,
   Atlas.IDE.Debugger.Debug.VisualizerFlow,

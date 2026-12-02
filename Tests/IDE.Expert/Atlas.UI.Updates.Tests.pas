@@ -42,17 +42,17 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Updates.Check,
-  Atlas.UI.Settings.Strings,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.IDE.Base.Settings.Hosting.Texts,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.UI.Updates.Consent,
   Atlas.UI.Updates.Strings,
   Atlas.UI.Updates.Selection,
   Atlas.UI.Updates.Texts,
   Atlas.Text.UpdateRun,
-  Atlas.UI.Settings.Page.Startup;
+  Atlas.IDE.Base.Settings.Hosting.Page.Startup;
 
 { TAtlasUpdateConsentTests }
 

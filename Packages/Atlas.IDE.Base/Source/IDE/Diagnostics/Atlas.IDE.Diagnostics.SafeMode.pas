@@ -105,10 +105,10 @@ uses
   System.TypInfo,
   Vcl.Forms,
   Atlas.Plugin.Product.Version,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.QuickToggles,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.QuickToggles,
   Atlas.UI.Diagnostics.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Diagnostics.Edition,
   Atlas.Text.Files,
   Atlas.Plugin.Files.Contract;

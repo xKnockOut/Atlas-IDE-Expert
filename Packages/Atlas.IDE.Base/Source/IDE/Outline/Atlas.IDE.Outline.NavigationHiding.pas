@@ -37,7 +37,7 @@ implementation
 
 uses
   Atlas.IDE.Outline.NavigationOption,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 { TAtlasIdeNavigationHiding }
 

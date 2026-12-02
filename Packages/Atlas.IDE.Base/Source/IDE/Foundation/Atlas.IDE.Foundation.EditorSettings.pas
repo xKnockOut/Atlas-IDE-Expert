@@ -28,7 +28,7 @@ implementation
 
 uses
   Atlas.Core.Problems.Switches,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 class function TAtlasIdeEditorSettings.ProblemMarksOn: Boolean;
 begin

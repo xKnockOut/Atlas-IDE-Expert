@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Core.Problems.Switches;
 

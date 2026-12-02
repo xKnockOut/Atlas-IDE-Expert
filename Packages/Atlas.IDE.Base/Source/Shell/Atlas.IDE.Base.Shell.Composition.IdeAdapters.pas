@@ -21,11 +21,12 @@ uses
   Atlas.Core.Status.FieldFlow;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
-/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), dazu die
-/// Adapter der Probleme (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem
-/// ersten Lesen der Einstellungen.</summary>
+/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
+/// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu die Adapter der Probleme
+/// (InstallProblemsAdapters). Ab der Unit-Initialisierung, vor dem ersten Lesen der Einstellungen.</summary>
 procedure InstallIdeAdapters;
-/// <summary>Die Verträge von Base für die Editor-Funktionen zurücknehmen (#2929); nach deren Abbau.</summary>
+/// <summary>Die Verträge von Base für die Editor-Funktionen (#2929) und die Dienste der Optionsseiten zurücknehmen;
+/// nach deren Abbau.</summary>
 procedure RevokeIdeAdapters;
 /// <summary>Aktiver Editor für TAtlasIdeHost.</summary>
 function ActiveEditorAdapter: IAtlasActiveEditor;
@@ -44,13 +45,13 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Undo.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Adapters.ActiveEditor,
   Atlas.IDE.Foundation.Adapters.EditorFiles,
-  Atlas.IDE.Foundation.Adapters.RegistryStore,
+  Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.EditorServices.Adapters.EditEnvironment,
@@ -60,6 +61,7 @@ uses
   Atlas.IDE.Status.Adapters.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.SettingsServices,
   Atlas.Plugin.Editor.Contract;
 
 procedure InstallIdeAdapters;
@@ -80,11 +82,13 @@ begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
   ProvideBaseContracts;
+  ProvideSettingsServices;
   InstallProblemsAdapters;
 end;
 
 procedure RevokeIdeAdapters;
 begin
+  RevokeSettingsServices;
   RevokeBaseContracts;
 end;
 

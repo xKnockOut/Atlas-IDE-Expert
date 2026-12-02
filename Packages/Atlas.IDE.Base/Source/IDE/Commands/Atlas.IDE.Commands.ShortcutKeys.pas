@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Core.Commands.ShortcutTips,
   Atlas.UI.Commands.KeyMap,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Commands.KeyMap,
   Atlas.Plugin.Diagnostics.UserIdle;

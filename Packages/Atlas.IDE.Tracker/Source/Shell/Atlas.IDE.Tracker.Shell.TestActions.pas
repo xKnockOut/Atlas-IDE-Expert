@@ -65,7 +65,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Core.TeamFile,
   Atlas.IDE.Results.Commands,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;

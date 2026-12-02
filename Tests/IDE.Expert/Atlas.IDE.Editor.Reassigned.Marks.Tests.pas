@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Editor.Reassigned.Contract,
   Atlas.IDE.Editor.Reassigned.Marks,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.Plugin.Style.Color;
 

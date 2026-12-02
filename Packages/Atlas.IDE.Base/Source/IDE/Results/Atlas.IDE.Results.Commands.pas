@@ -116,7 +116,7 @@ uses
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Notifications.MessageSink;

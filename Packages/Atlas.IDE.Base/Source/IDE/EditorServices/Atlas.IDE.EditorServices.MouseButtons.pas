@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.MouseButtons,
   Atlas.IDE.Base.Core.MouseHistory,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.EditorServices.NavHistory;
 
 type

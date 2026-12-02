@@ -16,7 +16,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   /// <summary>Was der Abschnitt „Prüfregeln“ von der IDE-Schicht braucht; nicht gesetzte Haken lassen ihren Knopf
@@ -162,7 +162,7 @@ end;
 
 function TAtlasRulesChecksSection.AddRow(AHeight: Integer): TWinControl;
 begin
-  Result := Host.AddRow(AHeight, nil);
+  Result := Host.AddRow(AHeight, nil) as TWinControl;
   Host.Attach(Result, FSwitch);
 end;
 

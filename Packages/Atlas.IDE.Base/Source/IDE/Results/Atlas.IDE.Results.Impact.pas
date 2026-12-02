@@ -59,10 +59,10 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Results.Strings,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Results.Commands;

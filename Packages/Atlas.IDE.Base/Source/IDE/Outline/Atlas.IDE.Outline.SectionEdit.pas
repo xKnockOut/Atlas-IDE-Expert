@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.VisibilitySections,
   Atlas.Core.Outline.SectionEdit,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Outline.Cache;

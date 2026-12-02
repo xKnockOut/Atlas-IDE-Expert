@@ -50,7 +50,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Run,

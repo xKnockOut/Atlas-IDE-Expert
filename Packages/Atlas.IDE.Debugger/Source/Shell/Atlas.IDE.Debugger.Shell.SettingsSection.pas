@@ -13,10 +13,10 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Text.StepFilter,
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasDebugSettingsSection = class(TAtlasSettingsSection)

@@ -17,8 +17,8 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Section,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.SettingsTables,

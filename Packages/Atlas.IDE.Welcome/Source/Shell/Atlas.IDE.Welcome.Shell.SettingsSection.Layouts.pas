@@ -15,8 +15,8 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Welcome.Page.Layouts;
 
@@ -346,7 +346,7 @@ var
 begin
   FHost := AHost;
   FColumns := AColumns;
-  mRow := AHost.AddRow(cRowHeight, TArray<string>.Create(cActiveKey, cLayoutsKey));
+  mRow := AHost.AddRow(cRowHeight, TArray<string>.Create(cActiveKey, cLayoutsKey)) as TWinControl;
   mCaption := TLabel.Create(AOwner);
   mCaption.Parent := mRow;
   mCaption.Caption := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeActiveLayout);

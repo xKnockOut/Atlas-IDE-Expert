@@ -41,7 +41,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Core.EditorServices.ExitPoints,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.StoreIo;
 
 const
   cAnswer = '{"query": "routine", "routine": {"name": "TFoo.Wert", "line": 6, "character": 14, "endCharacter": 18},' +

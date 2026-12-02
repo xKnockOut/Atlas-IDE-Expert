@@ -59,7 +59,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Messages,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,

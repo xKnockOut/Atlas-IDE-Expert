@@ -61,12 +61,12 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Summary,
   Atlas.Core.Projects.Trends,
   Atlas.IDE.Welcome.Page.Trends,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Settings.TestSupport;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cProject = 'C:\Projekte\Kasse\Kasse.dproj';

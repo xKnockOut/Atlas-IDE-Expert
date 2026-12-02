@@ -34,9 +34,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.History,
-  Atlas.Core.Settings.QuickToggles,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.History,
+  Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Welcome.Page.Sections;
 
 { TAtlasDrawnElementsTests }

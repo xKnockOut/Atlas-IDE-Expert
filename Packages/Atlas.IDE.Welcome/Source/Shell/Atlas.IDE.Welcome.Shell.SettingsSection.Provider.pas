@@ -18,7 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection;
 
 type

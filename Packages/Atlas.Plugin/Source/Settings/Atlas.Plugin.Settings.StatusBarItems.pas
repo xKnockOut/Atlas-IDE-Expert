@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.StatusBarItems;
 
 // Atlas-Statusleiste (#1155), Belegung ohne VCL und OTA. Gehört zu den
-// Einstellungen, weil der Parser (Atlas.Core.Settings.Plugin) die Liste
+// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
 // bereinigt.
 // - editor.statusBar.items ist die Liste der sichtbaren Elemente in
 //   Reihenfolge, durch Komma getrennt: status, findings, liveCheck, method.

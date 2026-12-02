@@ -59,8 +59,8 @@ uses
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Core.Settings;
 
 const
   // Protokollzeile (nicht übersetzt, wie das übrige Protokoll).

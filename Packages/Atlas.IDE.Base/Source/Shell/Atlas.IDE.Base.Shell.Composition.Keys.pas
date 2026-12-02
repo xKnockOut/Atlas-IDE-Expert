@@ -26,10 +26,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.Keys,
   Atlas.IDE.Commands.KeyList,
   Atlas.IDE.Commands.Bindings,

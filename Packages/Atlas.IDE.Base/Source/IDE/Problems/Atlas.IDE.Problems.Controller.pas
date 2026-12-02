@@ -126,7 +126,7 @@ uses
   Atlas.Core.Problems.Switches,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.UI.Problems.Strings,
-  Atlas.IDE.Foundation.Settings;
+  Atlas.IDE.Base.Core.Settings;
 
 const
   /// <summary>Programmierfehler beim Zusammenstecken, nie beim Benutzer.</summary>

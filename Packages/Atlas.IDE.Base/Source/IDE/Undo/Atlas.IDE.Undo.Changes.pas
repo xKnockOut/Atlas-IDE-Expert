@@ -73,13 +73,13 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   System.IOUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Core.Undo.Names,
   Atlas.UI.Undo.Strings,
   Atlas.UI.Undo.Messages,
   Atlas.Vcl.Forms.DiffView,
   Atlas.UI.Results.Frame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Foundation.ResultsWindow;
 
 const

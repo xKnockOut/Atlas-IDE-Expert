@@ -75,13 +75,13 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tracker.Issues.TestResults,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
-  Atlas.Core.Settings.TestSupport,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Core.Projects.TestSupport;
 
 const

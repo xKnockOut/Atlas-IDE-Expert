@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasHelpSettingsSection = class(TAtlasSettingsSection)
@@ -23,7 +23,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Help.Topics.Texts;
 
 { TAtlasHelpSettingsSection }

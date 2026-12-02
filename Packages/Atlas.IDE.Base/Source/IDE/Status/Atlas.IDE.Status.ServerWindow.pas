@@ -72,7 +72,7 @@ uses
   Atlas.UI.Status.Strings,
   Atlas.Vcl.Images.Symbol,
   Atlas.UI.Status.ServerFrame,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.DockWindow;
 
