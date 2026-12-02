@@ -32,7 +32,7 @@ type
     destructor Destroy; override;
     procedure Start;
     procedure Stop;
-    /// <summary>Erster Baum unter AParent; nil ohne.</summary>
+    /// <summary>Navigationsbaum des Dialogs unter AParent (nicht der einer Seite); nil ohne.</summary>
     class function FindTree(AParent: TWinControl): TCustomTreeView; static;
   end;
 
@@ -53,7 +53,8 @@ uses
   Vcl.ActnList,
   Vcl.Menus,
   ToolsAPI,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.UI.Settings.OptionsTree;
 
 type
   /// <summary>Zugriff auf Items, das TCustomTreeView geschützt hält (Baum des Optionsdialogs ist eine eigene
@@ -147,26 +148,9 @@ begin
 end;
 
 class function TAtlasOptionsSelector.FindTree(AParent: TWinControl): TCustomTreeView;
-var
-  mIndex: Integer;
 begin
-  Result := nil;
-  for mIndex := 0 to AParent.ControlCount - 1 do
-  begin
-    // TCustomTreeView: Delphi 13 nimmt eine eigene Ableitung statt TTreeView (#1903).
-    if AParent.Controls[mIndex] is TCustomTreeView then
-    begin
-      Exit(TCustomTreeView(AParent.Controls[mIndex]));
-    end;
-    if AParent.Controls[mIndex] is TWinControl then
-    begin
-      Result := FindTree(TWinControl(AParent.Controls[mIndex]));
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
+  // Baum des Dialogs vor dem eigenen Baum der Seite „Atlas“ (sonst „Knoten … nicht im Baum TTreeView“).
+  Result := TAtlasOptionsTree.Find(AParent);
 end;
 
 /// <summary>Klassen der Steuerelemente unter AParent, deren Name „Tree“ enthält (Protokoll, wenn kein Baum passt).
