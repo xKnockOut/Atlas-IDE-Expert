@@ -48,6 +48,10 @@ type
     /// <summary>#453: for var X in …, Inline-Konstanten und generische Typen.</summary>
     [Test]
     procedure InferredTypesOfForInConstAndGenerics;
+    /// <summary>Parameternamen aus derselben Überladung wie der Hover, nach den Argumenttypen gewählt, nicht aus der
+    /// ersten mit genug Parametern.</summary>
+    [Test]
+    procedure ParameterNamesFollowResolvedOverload;
   end;
 
 implementation
@@ -159,6 +163,28 @@ const
     '  begin'#10 +                                         // 8
     '  end; // Schleife'#10 +                              // 9
     'end;'#10 +                                            // 10
+    'end.';
+
+const
+  cBerichtFile = 'C:\P\Bericht.pas';
+
+  cUnitBericht =
+    'unit Bericht;'#10 +                                                                           // 0
+    'interface'#10 +                                                                               // 1
+    'type'#10 +                                                                                    // 2
+    '  TTexte = array of string;'#10 +                                                             // 3
+    '  TBerichtModus = (rmDruck, rmVorschau);'#10 +                                                // 4
+    '  TBericht = class'#10 +                                                                      // 5
+    '    class procedure Ausgabe(Liste: TTexte; Titel: string; Kopien: Integer; aModus: TBerichtModus;' +  // 6
+    ' Datei: string; Still: Boolean); overload;'#10 +
+    '    class procedure Ausgabe(Liste: TTexte; aModus: TBerichtModus; Kopien: Integer;' +        // 7
+    ' Titel, Datei: string; Still: Boolean); overload;'#10 +
+    '  end;'#10 +                                                                                  // 8
+    'implementation'#10 +                                                                          // 9
+    'procedure Drucken(Liste: TTexte);'#10 +                                                       // 10
+    'begin'#10 +                                                                                   // 11
+    '  TBericht.Ausgabe(Liste, rmDruck, 2, '''', ''x.pdf'', True);'#10 +                           // 12
+    'end;'#10 +                                                                                    // 13
     'end.';
 
 function ReadFile(const AFileName: string; out AText: string): Boolean;
@@ -469,6 +495,22 @@ begin
     // Zeile 17 hat schon einen Typ.
     Assert.AreEqual('9:7 : TDaten|10:11 : Integer|12:11 : TDaten|14:11 : Char|16:9 : Integer|',
       Describe(TLspInlayHints.InferredTypes(FResolver, mTree, cNutzerFile, WholeFile)));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspInlayHintsTests.ParameterNamesFollowResolvedOverload;
+var
+  mTree: TSyntaxTree;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBericht, cBerichtFile, nil));
+  mTree := TPascalParser.Parse(cUnitBericht);
+  try
+    // Wie der Hover die zweite Überladung: '' passt nicht zu aModus: TBerichtModus der ersten (Liste heißt schon so).
+    Assert.AreEqual('12:26 aModus:|12:35 Kopien:|12:38 Titel:|12:42 Datei:|12:51 Still:|',
+      Describe(TLspInlayHints.ParameterNames(TInlayHintSource.Create(FResolver, FIndex, mTree, cUnitBericht,
+        cBerichtFile, ReadFile), WholeFile)));
   finally
     mTree.Free;
   end;

@@ -435,7 +435,30 @@ end;
 
 procedure TAtlasSettingsPageHost.Notification(AComponent: TComponent; Operation: TOperation);
 begin
-  inherited Notification(AComponent, Operation);
+  // Beim Abbau der Seite meldet jedes freigegebene Element sich hier ab, und TComponent.Notification reichte das
+  // an alle übrigen Elemente der Seite weiter: bei tausenden Zeilen quadratisch (Hänger beim Schließen der
+  // Optionen). Die übrigen Elemente werden gleich mit freigegeben; Verweise zwischen ihnen hält die VCL über
+  // FreeNotification, nicht über diese Weitergabe. Nur die eigene Anmeldung lösen.
+  if csDestroying in ComponentState then
+  begin
+    if Operation = opRemove then
+    begin
+      RemoveFreeNotification(AComponent);
+      // Was TControl.Notification sonst selbst löst.
+      if AComponent = PopupMenu then
+      begin
+        PopupMenu := nil;
+      end;
+      if AComponent = CustomHint then
+      begin
+        CustomHint := nil;
+      end;
+    end;
+  end
+  else
+  begin
+    inherited Notification(AComponent, Operation);
+  end;
   if (Operation = opRemove) and (FSectionOwners <> nil) and (AComponent is TControl) then
   begin
     FSectionOwners.Remove(TControl(AComponent));

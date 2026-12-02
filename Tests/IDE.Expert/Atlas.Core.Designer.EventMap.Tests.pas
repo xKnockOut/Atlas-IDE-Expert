@@ -34,12 +34,17 @@ type
     procedure RemoveEmptyHandler;
     [Test]
     procedure SkeletonIgnoresComments;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyHandlersStayLinear;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.Diagnostics,
   Atlas.Core.Designer.FormModel;
 
 const
@@ -212,6 +217,44 @@ begin
   Assert.AreEqual('beginend;', TAtlasEventMap.Skeleton('begin' + #10 + '  { a }' + #10 + '  (* b *) // c' + #10 +
     'end;'));
   Assert.AreEqual('beginx:=1;end;', TAtlasEventMap.Skeleton('begin x := 1; end;'));
+end;
+
+procedure TAtlasEventMapTests.ManyHandlersStayLinear;
+const
+  cHandlers = 3000;
+  cLimitMs = 1000;
+var
+  mText: TStringBuilder;
+  mIndex: Integer;
+  mHandlers: TArray<TAtlasEventHandler>;
+  mWatch: TStopwatch;
+begin
+  // Großes Formular (Hänger-Bericht: rund 1 500 Komponenten): Die Rümpfe werden in einem Durchlauf gesucht, nicht
+  // je Handler über die ganze Unit.
+  mText := TStringBuilder.Create;
+  try
+    mText.Append('unit uGross;'#13#10'interface'#13#10'type'#13#10'  TfrmGross = class(TForm)'#13#10);
+    for mIndex := 1 to cHandlers do
+    begin
+      mText.Append('    procedure Button' + IntToStr(mIndex) + 'Click(Sender: TObject);'#13#10);
+    end;
+    mText.Append('  end;'#13#10'implementation'#13#10);
+    for mIndex := 1 to cHandlers do
+    begin
+      mText.Append('procedure TfrmGross.Button' + IntToStr(mIndex) + 'Click(Sender: TObject);'#13#10 +
+        'begin'#13#10'  Close;'#13#10'end;'#13#10#13#10);
+    end;
+    mText.Append('end.'#13#10);
+    mWatch := TStopwatch.StartNew;
+    mHandlers := TAtlasEventMap.Handlers(mText.ToString, 'TfrmGross');
+    mWatch.Stop;
+  finally
+    mText.Free;
+  end;
+  Assert.AreEqual(cHandlers, Integer(Length(mHandlers)));
+  Assert.AreEqual(4, mHandlers[cHandlers - 1].Lines);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mHandlers := nil;
 end;
 
 initialization

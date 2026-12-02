@@ -655,9 +655,17 @@ begin
     begin
       mText := '[]';
     end
-    else if ExprSymbol(mArg, mValue) and FTyping.TypeOf(mValue, mType) then
+    else if ExprSymbol(mArg, mValue) then
     begin
-      mText := mType.Name;
+      // Aufzählungswert: sein Typ ist die Aufzählung, die ihn als Container trägt (wie in der Parameterhilfe).
+      if mValue.SymbolKind = TIndexSymbolKind.EnumMember then
+      begin
+        mText := TResolverText.LastPart(mValue.Container);
+      end
+      else if FTyping.TypeOf(mValue, mType) then
+      begin
+        mText := mType.Name;
+      end;
     end;
     Result := Result + [mText];
   end;

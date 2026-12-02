@@ -794,7 +794,7 @@ const
   end;
 
 begin
-  // Atlas.IDE.Tests.Composition: GTests.OnLastFailed := LastFailed; mit TFunc<string, TArray<string>>.
+  // Atlas.IDE.Tests.Shell.Composition: GTests.OnLastFailed := LastFailed; mit TFunc<string, TArray<string>>.
   Assert.AreEqual(0, Run('unit Composition;'#10'interface'#10'implementation'#10'uses'#10'  Hooks;'#10 +
     'procedure Start;'#10'begin'#10'  GTests.OnLastFailed := LastFailed;'#10'end;'#10'end.'));
   // Als Argument.

@@ -11,15 +11,18 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Core.Signature.Contract,
+  Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Completion.Editor;
+  Atlas.IDE.Base.Foundation.EditorPreview,
+  Atlas.IDE.Editor.Completion.Hosting.Editor;
 
 /// <summary>Fabriken der Fenster-Adapter einsetzen (TAtlasCompletionViews, TAtlasSignatureViews,
 /// TAtlasHoverMeasures).</summary>
 procedure InstallEditorAdapters;
-/// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern.</summary>
+/// <summary>Quellen der Vervollständigung: Server, XML-Doku und Snippets, mit Abbau und Schaltern; dazu die Teile
+/// der Liste (TAtlasCompletionParts).</summary>
 function EditorCompletionSources(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc):
   TAtlasCompletionSources;
 /// <summary>Quelle des Parameter-Hints: der Server.</summary>
@@ -30,6 +33,11 @@ function ExpressionProvider(const AHistory: TFunc<TArray<string>>; const ACaptio
   IAtlasCompletionProvider;
 /// <summary>Vorschläge aus dem Index des Servers für den Schattentext (#1890).</summary>
 function LearnedGhostProvider: IAtlasGhostProvider;
+/// <summary>Neue Vorschau im Editor über den Vertrag von Base (IAtlasEditorPreviews); nil, wenn Base sie nicht
+/// anbietet.</summary>
+function EditorPreview(AElement: TAtlasDrawnElement; AFollowCursor: Boolean): IAtlasEditorPreview;
+/// <summary>Vorschau für Muster (#671) und Schattentext (#1890): nur in der Zeile des Cursors.</summary>
+function PatternPreview: IAtlasEditorPreview;
 
 implementation
 
@@ -39,19 +47,21 @@ uses
   Atlas.Vcl.Popup.Styled,
   Atlas.Core.Hover.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
-  Atlas.Core.Completion.Providers.Server,
-  Atlas.Core.Completion.Providers.Snippets,
-  Atlas.Core.Completion.Providers.XmlDoc,
-  Atlas.Core.Completion.Providers.Expression,
+  Atlas.IDE.Editor.Completion.Providers.Server,
+  Atlas.IDE.Editor.Completion.Providers.Snippets,
+  Atlas.IDE.Editor.Completion.Providers.XmlDoc,
+  Atlas.IDE.Editor.Completion.Providers.Expression,
   Atlas.Core.Signature.Providers.Server,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.UI.Completion.Popup,
-  Atlas.UI.Completion.Adapters.PopupView,
+  Atlas.IDE.Editor.Completion.Composition.Parts,
+  Atlas.IDE.Editor.Completion.Hosting.Popup,
+  Atlas.IDE.Editor.Completion.Hosting.PopupView,
   Atlas.UI.Signature.Hint,
   Atlas.UI.Signature.Adapters.HintView,
   Atlas.UI.Hover.Tip,
   Atlas.UI.Hover.Adapters.TipMeasure,
   Atlas.IDE.Editor.Adapters.LearnedGhost,
+  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Foundation.Host;
 
 procedure InstallEditorAdapters;
@@ -107,6 +117,9 @@ begin
     begin
       mSnippets.SetSnippets(AList);
     end;
+  // Vorschau des gewählten Eintrags (#434), auf jeder Zeile der Liste.
+  Result.Preview := EditorPreview(TAtlasDrawnElement.CompletionPreview, False);
+  TAtlasCompletionParts.AddTo(Result);
 end;
 
 function EditorSignatureSource(const ASession: TAtlasSessionFunc): IAtlasSignatureSource;
@@ -136,6 +149,22 @@ end;
 function LearnedGhostProvider: IAtlasGhostProvider;
 begin
   Result := TAtlasLearnedGhostProvider.Create;
+end;
+
+function EditorPreview(AElement: TAtlasDrawnElement; AFollowCursor: Boolean): IAtlasEditorPreview;
+var
+  mPreviews: IAtlasEditorPreviews;
+begin
+  Result := nil;
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorPreviews, mPreviews) then
+  begin
+    Result := mPreviews.NewPreview(AElement, AFollowCursor);
+  end;
+end;
+
+function PatternPreview: IAtlasEditorPreview;
+begin
+  Result := EditorPreview(TAtlasDrawnElement.PatternPreview, True);
 end;
 
 end.

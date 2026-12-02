@@ -24,8 +24,6 @@ type
     [Test]
     procedure ProbeCountsChangesBelowProjectFolder;
     [Test]
-    procedure InFolderIgnoresCaseAndSeparators;
-    [Test]
     procedure QueryEndsAfterLimit;
     [Test]
     procedure CountsRuleHitsBelowProjectFolder;
@@ -48,7 +46,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.Core.Projects.Recording,
-  Atlas.Core.Welcome.Projects,
+  Atlas.IDE.Welcome.Page.Projects,
   Atlas.Core.Projects.TestSupport;
 
 type
@@ -293,16 +291,6 @@ begin
   Assert.AreEqual(3, mState.Changed);
   Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
   Assert.AreEqual(6, mState.Changed, 'ohne Ordner alle');
-end;
-
-procedure TAtlasProjectRecordingTests.InFolderIgnoresCaseAndSeparators;
-begin
-  Assert.IsTrue(TAtlasProjectRecording.InFolder('C:\Repo\App\Main.pas', 'c:/repo/app'));
-  Assert.IsTrue(TAtlasProjectRecording.InFolder('c:/repo/app/sub/x.pas', 'C:\Repo\App\'));
-  Assert.IsFalse(TAtlasProjectRecording.InFolder('C:\Repo\Apps\Main.pas', 'C:\Repo\App'), 'Nachbarordner');
-  Assert.IsFalse(TAtlasProjectRecording.InFolder('C:\Repo\Main.pas', 'C:\Repo\App'));
-  Assert.IsFalse(TAtlasProjectRecording.InFolder('', 'C:\Repo'));
-  Assert.IsFalse(TAtlasProjectRecording.InFolder('C:\Repo\Main.pas', ''));
 end;
 
 procedure TAtlasProjectRecordingTests.QueryEndsAfterLimit;

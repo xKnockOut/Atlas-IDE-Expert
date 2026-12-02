@@ -58,11 +58,9 @@ type
 
   TAtlasChipCounts = Atlas.Plugin.Completion.Contract.TAtlasChipCounts;
 
-  /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
-  TAtlasListMode = (Filter, All, Rest);
+  TAtlasListMode = Atlas.Plugin.Completion.Contract.TAtlasListMode;
 
-  /// <summary>Wo der Listenmodus gilt (#497): nur in Mitgliederlisten nach "." oder überall.</summary>
-  TAtlasListScope = (Members, Everywhere);
+  TAtlasListScope = Atlas.Plugin.Completion.Contract.TAtlasListScope;
 
   /// <summary>Schreibweise der Listenmodi in den Einstellungen.</summary>
   TAtlasListModes = class

@@ -14,7 +14,7 @@
 //     Übernehmen.
 //   - TAtlasExpressionHistory: die letzten 20 Ausdrücke je Projekt, neuester
 //     zuerst, ohne Doppelte; als JSON { "projects": { Projekt: [ … ] } }.
-// Die Datenquelle für das Popup steht in Atlas.Core.Completion.Providers.Expression.
+// Die Datenquelle für das Popup steht in Atlas.IDE.Editor.Completion.Providers.Expression.
 
 interface
 

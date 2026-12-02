@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.UI.Welcome.TestSupport,
+  Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   System.SysUtils,
   System.Types,
   System.UITypes,
@@ -61,10 +61,10 @@ uses
   Atlas.UI.Settings.Page,
   Atlas.UI.Settings.Page.TestSupport,
   Atlas.UI.Analysis.SettingsSection,
-  Atlas.UI.Tests.SettingsSection,
+  Atlas.IDE.Tests.Shell.SettingsSection,
   Atlas.UI.Bookmarks.SettingsSection,
   Atlas.IDE.Debugger.Shell.SettingsSection,
-  Atlas.UI.Rules.SettingsSection,
+  Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.UI.Assistants.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 

@@ -93,7 +93,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Core.EditorServices.LineItems,
+  Atlas.Plugin.Editor.LineItems,
   Atlas.Text.Json;
 
 { TAtlasFileMetrics }

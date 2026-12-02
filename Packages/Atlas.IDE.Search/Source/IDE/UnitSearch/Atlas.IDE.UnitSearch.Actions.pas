@@ -446,7 +446,7 @@ begin
     if mAnswer is TJSONObject then
     begin
       mEditValue := TJSONObject(mAnswer).GetValue('edit');
-      mEdit := TLspWorkspaceEdit.FromJson(mEditValue);
+      mEdit := TLspWorkspaceEditReader.FromJson(mEditValue);
       mAddedValue := TJSONObject(mAnswer).GetValue('added');
       if mAddedValue is TJSONArray then
       begin

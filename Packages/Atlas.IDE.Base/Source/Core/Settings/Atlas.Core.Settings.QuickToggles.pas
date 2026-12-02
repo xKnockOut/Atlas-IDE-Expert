@@ -100,6 +100,8 @@ type
     /// <summary>Schalter mit Zustand für das Fenster.</summary>
     class function Items(const AToggles: TArray<TAtlasQuickToggle>; const AStored: TAtlasPluginSettings;
       const ASession: TAtlasToggleSession; AProject: TJSONObject): TArray<TAtlasQuickToggleItem>; static;
+    /// <summary>Zustand von AKey in AItems (aus Items); False, wenn es den Schalter nicht gibt.</summary>
+    class function Checked(const AItems: TArray<TAtlasQuickToggleItem>; const AKey: string): Boolean; static;
     /// <summary>AItem umschalten. Global: gespeicherte Einstellung, Sitzungswert fällt weg; Session: nur
     /// Sitzungswert; Project: Ergebnis ist der neue JSON-Wert für atlas.json (sonst '').</summary>
     class function Toggle(const AItem: TAtlasQuickToggleItem; ATarget: TAtlasToggleTarget;
@@ -419,15 +421,18 @@ begin
   Result := False;
 end;
 
+/// <summary>Wahrheitswert AKey aus einem Speicher von FromSettings; False, wenn es den Namen nicht gibt.</summary>
+function StoredFlag(const AStore: IAtlasMemorySettingsStore; const AKey: string; out AValue: Boolean): Boolean;
+begin
+  Result := AStore.HasInteger(AKey);
+  AValue := Result and (AStore.ReadInteger(AKey, 0) <> 0);
+end;
+
 class function TAtlasQuickToggles.GetFlag(const ASettings: TAtlasPluginSettings; const AKey: string;
   out AValue: Boolean): Boolean;
-var
-  mStore: IAtlasMemorySettingsStore;
 begin
   // Über Save statt eines eigenen Falls je Feld: jede neue Einstellung ist ohne Änderung hier erreichbar.
-  mStore := TAtlasMemorySettingsStore.FromSettings(ASettings);
-  Result := mStore.HasInteger(AKey);
-  AValue := Result and (mStore.ReadInteger(AKey, 0) <> 0);
+  Result := StoredFlag(TAtlasMemorySettingsStore.FromSettings(ASettings), AKey, AValue);
 end;
 
 class function TAtlasQuickToggles.SetFlag(var ASettings: TAtlasPluginSettings; const AKey: string;
@@ -487,13 +492,20 @@ var
   mToggle: TAtlasQuickToggle;
   mItem: TAtlasQuickToggleItem;
   mValue: Boolean;
+  mStore: IAtlasMemorySettingsStore;
 begin
   Result := nil;
+  // Ein Speicher für alle Schalter: FromSettings schreibt sämtliche Einstellungen (sonst je Schalter einmal).
+  mStore := nil;
+  if Length(AToggles) > 0 then
+  begin
+    mStore := TAtlasMemorySettingsStore.FromSettings(AStored);
+  end;
   for mToggle in AToggles do
   begin
     mItem := Default(TAtlasQuickToggleItem);
     mItem.Toggle := mToggle;
-    GetFlag(AStored, mToggle.Key, mItem.Checked);
+    StoredFlag(mStore, mToggle.Key, mItem.Checked);
     mItem.Project := ProjectValue(AProject, mToggle.ProjectPath, mValue);
     if mItem.Project then
     begin
@@ -506,6 +518,20 @@ begin
     end;
     Result := Result + [mItem];
   end;
+end;
+
+class function TAtlasQuickToggles.Checked(const AItems: TArray<TAtlasQuickToggleItem>; const AKey: string): Boolean;
+var
+  mItem: TAtlasQuickToggleItem;
+begin
+  for mItem in AItems do
+  begin
+    if SameText(mItem.Toggle.Key, AKey) then
+    begin
+      Exit(mItem.Checked);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TAtlasQuickToggles.Toggle(const AItem: TAtlasQuickToggleItem; ATarget: TAtlasToggleTarget;

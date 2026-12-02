@@ -93,7 +93,7 @@ begin
     '{"line":%d,"character":0},"end":{"line":%d,"character":0}},"newText":"%s\r\n"}]}}', [ALine, ALine, AText]))
     as TJSONObject;
   try
-    Result := TLspWorkspaceEdit.FromJson(mJson);
+    Result := TLspWorkspaceEditReader.FromJson(mJson);
   finally
     mJson.Free;
   end;

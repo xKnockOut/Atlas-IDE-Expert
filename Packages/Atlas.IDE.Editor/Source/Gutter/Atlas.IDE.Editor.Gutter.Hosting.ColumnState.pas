@@ -128,7 +128,7 @@ uses
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Windows,
