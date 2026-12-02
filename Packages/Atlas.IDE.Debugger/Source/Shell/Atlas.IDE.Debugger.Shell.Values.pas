@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValues,
   Atlas.IDE.Debugger.Debug.Hosting.Pins,
   Atlas.IDE.Debugger.Debug.Hosting.EditValue,

@@ -1,0 +1,3 @@
+### Geändert
+
+- Base: Ergebnisfenster (samt Symbolpfad-Kette) und dateiübergreifendes Zurücknehmen nach Host-Rollen benannt. Fenster, Teile und Befehle heißen `Atlas.IDE.Base.Core.Results.*`, die Steuerung des Änderungsprotokolls `Atlas.IDE.Base.Core.Undo.*`, das Ziel in der IDE `Atlas.IDE.Base.Adapters.UndoTarget`. Die Logik ohne VCL liegt in Platform: `Atlas.Plugin.Undo.Journal`, `.Names`, `.Providers.*` und `Atlas.Plugin.Results.CallDiagram`, `.CallDiagramTemplate`, `.DataFlow`, `.Plan`. Ziel und Speicher des Protokolls (`IAtlasUndoTarget`, `IAtlasUndoStore`) stehen jetzt in `Atlas.Plugin.Undo.Contract`; `Atlas.Core.Undo.Contract` entfällt. Einstellungen lesen diese Units über `TAtlasSettings` (#3093).

@@ -30,12 +30,12 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Files.Providers.FolderWatcher,
-  Atlas.Core.Undo.Contract,
-  Atlas.Core.Undo.Providers.DiskTarget,
-  Atlas.Core.Undo.Providers.FileStore,
+  Atlas.Plugin.Undo.Contract,
+  Atlas.Plugin.Undo.Providers.DiskTarget,
+  Atlas.Plugin.Undo.Providers.FileStore,
   Atlas.Core.Updates.Providers.HttpSource,
-  Atlas.IDE.Undo.Changes,
-  Atlas.IDE.Undo.Adapters.Target;
+  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.IDE.Base.Adapters.UndoTarget;
 
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
 begin

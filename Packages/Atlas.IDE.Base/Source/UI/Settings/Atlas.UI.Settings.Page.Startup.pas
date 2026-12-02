@@ -53,8 +53,8 @@ uses
   Atlas.UI.Diagnostics.Strings,
   Atlas.Plugin.Product.Version,
   Atlas.Core.Updates.Check,
-  Atlas.Core.Undo.Contract,
-  Atlas.Core.Undo.Names;
+  Atlas.Plugin.Undo.Contract,
+  Atlas.Plugin.Undo.Names;
 
 const
   // Auswahllisten der Updates (#1519) in der Reihenfolge der Anzeige.

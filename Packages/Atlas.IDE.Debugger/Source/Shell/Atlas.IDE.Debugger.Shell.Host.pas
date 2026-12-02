@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Projects.Context,

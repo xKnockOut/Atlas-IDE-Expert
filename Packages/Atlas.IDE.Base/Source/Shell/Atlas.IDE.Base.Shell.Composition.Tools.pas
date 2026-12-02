@@ -80,7 +80,7 @@ uses
   Atlas.Core.Setup.Checklist,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.EditorServices.Rename,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Commands.ProjectMenu,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,

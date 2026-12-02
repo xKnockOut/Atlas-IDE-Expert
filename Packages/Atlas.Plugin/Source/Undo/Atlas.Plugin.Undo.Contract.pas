@@ -1,8 +1,10 @@
 ﻿unit Atlas.Plugin.Undo.Contract;
 
 // Atlas-Änderungssätze (#721) als Daten: Art der Änderung je Datei, Satz einer Aktion, Probleme und Bericht des
-// Zurücknehmens. Ziel und Speicher (IAtlasUndoTarget, IAtlasUndoStore) stehen in Atlas.Core.Undo.Contract; die
-// Werte hier brauchen auch Pläne ohne Base (Atlas.Plugin.Editor.WorkspacePlan, #2929).
+// Zurücknehmens, dazu das Ziel (IAtlasUndoTarget) und der Speicher (IAtlasUndoStore). Das Ziel schreibt beim
+// Zurücknehmen und Wiederherstellen: in der IDE offene Dateien über ihren Puffer, Formulare über den Designer, sonst
+// die Platte; der Speicher sichert die Sätze über einen Neustart hinweg. Die Werte brauchen auch Pläne ohne Base
+// (Atlas.Plugin.Editor.WorkspacePlan, #2929).
 
 interface
 
@@ -87,6 +89,48 @@ type
     /// <summary>Etwas geändert und kein Konflikt, kein Fehler.</summary>
     function Complete: Boolean;
   end;
+
+  /// <summary>Schreibt Dateien beim Zurücknehmen und Wiederherstellen.
+  /// Ausnahmen gelten als Fehler der Datei.</summary>
+  IAtlasUndoTarget = interface
+    ['{6B1E4D27-3A95-4C08-9F72-E5D8A13C40B6}']
+    /// <summary>Aktueller Inhalt (offener Puffer, Formular im Designer, sonst Platte); False, wenn die Datei
+    /// fehlt.</summary>
+    function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;
+    /// <summary>Vorhandene Datei ändern; ein offener Puffer als ein Rückgängig-Schritt.</summary>
+    procedure Write(const AFileName: string; const AContent: TAtlasTextFileContent);
+    /// <summary>Datei anlegen (wiederherstellen) und, wenn AProject gesetzt ist, ins Projekt eintragen.</summary>
+    procedure CreateFile(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
+    /// <summary>Datei aus AProject austragen, schließen und nach AMode löschen, in den Papierkorb verschieben
+    /// oder behalten.</summary>
+    procedure RemoveFile(const AFileName, AProject: string; AMode: TAtlasNewFilesMode);
+  end;
+
+  /// <summary>Sichert Sätze über einen Neustart hinweg.</summary>
+  IAtlasUndoStore = interface
+    ['{0F3C7A52-8E41-4B6D-A2C9-71D4E06B5F83}']
+    /// <summary>Satz (neu) sichern; ältere Sätze fallen weg, bis die Größenbegrenzung passt.</summary>
+    procedure Save(const ASet: TAtlasChangeSet);
+    procedure Delete(AId: Integer);
+    /// <summary>Alle gesicherten Sätze, älteste zuerst; unlesbare werden übergangen.</summary>
+    function Load: TArray<TAtlasChangeSet>;
+    procedure Clear;
+  end;
+
+  TAtlasUndoFileProc = reference to procedure(const AFileName, AProject: string);
+
+  /// <summary>Haken des Plattenziels: Projekt und Papierkorb kennt nur die IDE-Schicht.</summary>
+  TAtlasUndoDiskHooks = record
+    OnAddToProject: TAtlasUndoFileProc;
+    OnRemoveFromProject: TAtlasUndoFileProc;
+    /// <summary>Datei in den Papierkorb verschieben; nil = löschen.</summary>
+    OnRecycle: TProc<string>;
+  end;
+
+  /// <summary>Legt das Plattenziel an; die Kompositionswurzel setzt den Adapter ein.</summary>
+  TAtlasUndoDiskFactory = reference to function(const AHooks: TAtlasUndoDiskHooks): IAtlasUndoTarget;
+  /// <summary>Legt die Sicherung im Ordner AFolder an (AMaxBytes = 0: ohne Begrenzung, nur zum Leeren).</summary>
+  TAtlasUndoStoreFactory = reference to function(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore;
 
 implementation
 
