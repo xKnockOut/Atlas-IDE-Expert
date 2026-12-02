@@ -11,13 +11,13 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.Hosting.TimeChart;
 
 type
   TAtlasDebugMemoryChart = class(TAtlasDebugTimeChart)
   private
-    FTimeline: TAtlasMemoryTimeline;
+    FTimeline: IAtlasMemoryTimeline;
     FSeries: TAtlasMemorySeries;
     procedure SetSeries(AValue: TAtlasMemorySeries);
   protected
@@ -31,7 +31,7 @@ type
     function MarkAt(AIndex: Integer): TAtlasTimeChartMark; override;
   public
     /// <summary>Verlauf (nicht im Besitz); nil zeigt EmptyText.</summary>
-    property Timeline: TAtlasMemoryTimeline read FTimeline write FTimeline;
+    property Timeline: IAtlasMemoryTimeline read FTimeline write FTimeline;
     property Series: TAtlasMemorySeries read FSeries write SetSeries;
   end;
 
@@ -40,8 +40,9 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Debugger.Debug.TimeChart,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasDebugMemoryChart }
 
@@ -83,13 +84,13 @@ end;
 
 function TAtlasDebugMemoryChart.ValueText(AValue: Double): string;
 begin
-  Result := TAtlasMemoryFormat.Value(FSeries, Round(AValue), FormatSettings);
+  Result := TAtlasDebugMemorySlot.Get.Value(FSeries, Round(AValue), FormatSettings);
 end;
 
 function TAtlasDebugMemoryChart.HoverOf(AIndex: Integer; const ASeconds: string): string;
 begin
   Result := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.MemoryHover, [ASeconds,
-    TAtlasMemoryFormat.Value(FSeries, FTimeline[AIndex].Values[FSeries], FormatSettings)]);
+    TAtlasDebugMemorySlot.Get.Value(FSeries, FTimeline[AIndex].Values[FSeries], FormatSettings)]);
 end;
 
 function TAtlasDebugMemoryChart.MarkCount: Integer;

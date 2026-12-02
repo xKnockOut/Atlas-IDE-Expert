@@ -13,41 +13,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Profile;
+  Atlas.Text.Profile,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 type
-  TAtlasProfilerStartAnswer = record
-    Started: Boolean;
-    MapFile: string;
-    /// <summary>Routinen in der Map; 0 = keine Map, die Rahmen bleiben Module.</summary>
-    Routines: Integer;
-  end;
-
-  TAtlasProfilerStatusAnswer = record
-    Running: Boolean;
-    ProcessId: Cardinal;
-    ElapsedMs: Int64;
-    Samples: Integer;
-    /// <summary>Zuletzt geschriebene Profildatei; '' ohne.</summary>
-    LastFile: string;
-  end;
-
-  TAtlasProfilerStopAnswer = record
-    FileName: string;
-    Path: string;
-    Samples: Integer;
-    DurationMs: Int64;
-  end;
-
   /// <summary>Was der Server über den Lauf wissen soll (für die Kopfdaten der Datei).</summary>
-  TAtlasProfilerTarget = record
-    ProcessId: Cardinal;
-    IntervalMs: Integer;
-    ProgramName: string;
-    Project: string;
-    Platform: string;
-  end;
-
   TAtlasProfilerProtocol = record
   public const
     cStartCommand = 'atlas.server.profilerStart';
@@ -67,15 +37,6 @@ type
   end;
 
   /// <summary>Eine Zeile der Tabelle: Zellen in Spaltenfolge und wohin ein Doppelklick führt.</summary>
-  TAtlasProfileRow = record
-    Routine: string;
-    FileName: string;
-    /// <summary>Zeile für den Sprung; 0 = Datei ohne Zeile.</summary>
-    Line: Integer;
-    IsLibrary: Boolean;
-    Cells: TArray<string>;
-  end;
-
   TAtlasProfileTable = record
   public
     /// <summary>„12.3 %“ bzw. mit AFormat „12,3 %“.</summary>

@@ -44,7 +44,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
   Atlas.IDE.Debugger.Debug.Hosting.Viewer,
   Atlas.Tests.DialogSmoke,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Launch,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 { TAtlasDebuggerDialogSmokeTests }
 

@@ -29,7 +29,17 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.DataBreak,
   Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Composition.EventBreak;
+  Atlas.IDE.Debugger.Debug.Composition.EventBreak,
+  Atlas.IDE.Debugger.Debug.Composition.Console,
+  Atlas.IDE.Debugger.Debug.Composition.Launch,
+  Atlas.IDE.Debugger.Debug.Composition.Reattach,
+  Atlas.IDE.Debugger.Debug.Composition.Memory,
+  Atlas.IDE.Debugger.Debug.Composition.Restart,
+  Atlas.IDE.Debugger.Debug.Composition.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Composition.StepInto,
+  Atlas.IDE.Debugger.Debug.Composition.Profiler,
+  Atlas.IDE.Debugger.Debug.Composition.StepFilter,
+  Atlas.IDE.Debugger.Debug.Composition.Leaks;
 
 procedure UseDebugLogic;
 begin
@@ -49,10 +59,30 @@ begin
   UseDataBreakpointLogic;
   UseInstanceBreakpointLogic;
   UseEventBreakLogic;
+  UseConsoleLogic;
+  UseLaunchLogic;
+  UseReattachLogic;
+  UseMemoryLogic;
+  UseRestartLogic;
+  UseRuntimeReportLogic;
+  UseStepIntoLogic;
+  UseProfilerLogic;
+  UseStepFilterLogic;
+  UseLeaksLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseLeaksLogic;
+  ReleaseStepFilterLogic;
+  ReleaseProfilerLogic;
+  ReleaseStepIntoLogic;
+  ReleaseRuntimeReportLogic;
+  ReleaseRestartLogic;
+  ReleaseMemoryLogic;
+  ReleaseReattachLogic;
+  ReleaseLaunchLogic;
+  ReleaseConsoleLogic;
   ReleaseEventBreakLogic;
   ReleaseInstanceBreakpointLogic;
   ReleaseDataBreakpointLogic;

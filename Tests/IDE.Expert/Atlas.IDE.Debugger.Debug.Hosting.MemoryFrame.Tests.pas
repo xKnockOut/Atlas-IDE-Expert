@@ -37,8 +37,10 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.MemoryTimeline,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
+  Atlas.Tests.DebugLogic;
 
 function Sample(AAtMs, APrivate, AHandles: Int64): TAtlasMemorySample;
 begin
@@ -94,7 +96,7 @@ end;
 procedure TAtlasDebugMemoryFrameTests.ButtonsNeedSamples;
 var
   mFrame: TAtlasDebugMemoryFrame;
-  mTimeline: TAtlasMemoryTimeline;
+  mTimeline: IAtlasMemoryTimeline;
 begin
   mTimeline := TAtlasMemoryTimeline.Create;
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
@@ -109,14 +111,14 @@ begin
     Assert.StartsWith('Jetzt: ', mFrame.NowLabel.Caption);
   finally
     mFrame.Free;
-    mTimeline.Free;
+    mTimeline := nil;
   end;
 end;
 
 procedure TAtlasDebugMemoryFrameTests.SelectionShowsGrowthAndClearResets;
 var
   mFrame: TAtlasDebugMemoryFrame;
-  mTimeline: TAtlasMemoryTimeline;
+  mTimeline: IAtlasMemoryTimeline;
   mCleared: Integer;
 begin
   mCleared := 0;
@@ -141,14 +143,14 @@ begin
     Assert.AreEqual('', mFrame.RangeLabel.Caption);
   finally
     mFrame.Free;
-    mTimeline.Free;
+    mTimeline := nil;
   end;
 end;
 
 procedure TAtlasDebugMemoryFrameTests.HoverTextShowsValueBefore;
 var
   mFrame: TAtlasDebugMemoryFrame;
-  mTimeline: TAtlasMemoryTimeline;
+  mTimeline: IAtlasMemoryTimeline;
 begin
   mTimeline := TAtlasMemoryTimeline.Create;
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
@@ -165,7 +167,7 @@ begin
       mFrame.Chart.HoverText(mFrame.Chart.Width));
   finally
     mFrame.Free;
-    mTimeline.Free;
+    mTimeline := nil;
   end;
 end;
 

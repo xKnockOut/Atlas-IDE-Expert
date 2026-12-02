@@ -16,43 +16,10 @@
 interface
 
 uses
-  Atlas.Text.LeakReport;
+  Atlas.Text.LeakReport,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasLeakSource = (None, MessageBox, LogFile);
-{$SCOPEDENUMS OFF}
-
-  TAtlasLeakCapture = record
-    Source: TAtlasLeakSource;
-    Text: string;
-    /// <summary>Logdatei; '' beim Meldungsfenster.</summary>
-    FileName: string;
-    Report: TLeakReport;
-    function IsEmpty: Boolean;
-  end;
-
-  /// <summary>Stand des letzten Laufs: Zahl je Name und als bekannt markierte Namen.</summary>
-  TAtlasLeakHistory = record
-    Names: TArray<string>;
-    Counts: TArray<Integer>;
-    Known: TArray<string>;
-    function CountOf(const AName: string): Integer;
-    function IsKnown(const AName: string): Boolean;
-  end;
-
-  /// <summary>Eine Zeile des Fensters: Name aus dem Bericht mit Vergleich zum letzten Lauf.</summary>
-  TAtlasLeakEntry = record
-    Name: string;
-    Kind: TLeakKind;
-    Count: Integer;
-    /// <summary>Zahl im letzten Lauf; 0 ohne.</summary>
-    PreviousCount: Integer;
-    /// <summary>Im letzten Lauf nicht dabei oder seitdem mehr geworden.</summary>
-    IsNew: Boolean;
-    Known: Boolean;
-  end;
-
   TAtlasLeakCaptures = class
   public const
     cLogSuffix = '_MemoryManager_EventLog.txt';
@@ -90,46 +57,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines;
-
-{ TAtlasLeakCapture }
-
-function TAtlasLeakCapture.IsEmpty: Boolean;
-begin
-  Result := (Source = TAtlasLeakSource.None) or Report.IsEmpty;
-end;
-
-function IndexOfName(const ANames: TArray<string>; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ANames) do
-  begin
-    if SameText(ANames[mIndex], AName) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-{ TAtlasLeakHistory }
-
-function TAtlasLeakHistory.CountOf(const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  mIndex := IndexOfName(Names, AName);
-  Result := 0;
-  if mIndex >= 0 then
-  begin
-    Result := Counts[mIndex];
-  end;
-end;
-
-function TAtlasLeakHistory.IsKnown(const AName: string): Boolean;
-begin
-  Result := IndexOfName(Known, AName) >= 0;
-end;
 
 { TAtlasLeakCaptures }
 
@@ -236,7 +163,7 @@ var
 begin
   Result := AHistory;
   Result.Known := Copy(AHistory.Known);
-  mIndex := IndexOfName(Result.Known, AName);
+  mIndex := TAtlasLeakHistory.IndexOfName(Result.Known, AName);
   if AKnown and (mIndex < 0) then
   begin
     Result.Known := Result.Known + [AName];

@@ -15,30 +15,11 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Was „Erneut anhängen“ tut: sofort anhängen, auswählen lassen oder Warten anbieten.</summary>
-  TAtlasReattachDecision = (Attach, Choose, Wait);
-  {$SCOPEDENUMS OFF}
-
   /// <summary>Ein laufender Prozess, wie ihn die IDE-Schicht aus Windows liest.</summary>
-  TAtlasReattachProcess = record
-    Pid: Cardinal;
-    /// <summary>Vollständiger Pfad der EXE; '' ohne Zugriff.</summary>
-    Path: string;
-    /// <summary>Name der EXE, z. B. "Kunden.exe".</summary>
-    Name: string;
-    /// <summary>Startzeit (lokal); 0 = unbekannt.</summary>
-    StartedAt: TDateTime;
-    /// <summary>Befehlszeile; '' ohne Zugriff.</summary>
-    CommandLine: string;
-    class function Create(APid: Cardinal; const APath, AName: string): TAtlasReattachProcess; static;
-  end;
-
-  TAtlasReattachProcesses = TArray<TAtlasReattachProcess>;
-
   TAtlasReattach = record
   public
     /// <summary>Name zu APath ("C:\Bin\Kunden.exe" → "Kunden.exe").</summary>
@@ -67,16 +48,6 @@ implementation
 
 const
   cSeparator = ' · ';
-
-{ TAtlasReattachProcess }
-
-class function TAtlasReattachProcess.Create(APid: Cardinal; const APath, AName: string): TAtlasReattachProcess;
-begin
-  Result := Default(TAtlasReattachProcess);
-  Result.Pid := APid;
-  Result.Path := APath;
-  Result.Name := AName;
-end;
 
 { TAtlasReattach }
 

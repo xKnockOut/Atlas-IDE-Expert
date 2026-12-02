@@ -38,7 +38,8 @@ uses
   System.SysUtils,
   Atlas.Text.StepFilter,
   Atlas.IDE.Debugger.Debug.StepFilter,
-  Atlas.IDE.Debugger.Debug.StepFilterEdit;
+  Atlas.IDE.Debugger.Debug.StepFilterEdit,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 const
   cName = 'Kunden.TKunde.GetName';

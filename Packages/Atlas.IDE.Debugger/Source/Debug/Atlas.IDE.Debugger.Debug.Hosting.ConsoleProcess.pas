@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ConsoleProcess;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess;
 
 // Konsolenprogramm mit umgeleiteter Ein- und Ausgabe (#581), Adapter zu Windows:
 // - Start legt drei Pipes an (stdin, stdout, stderr; getrennt, damit stderr
@@ -24,7 +24,7 @@ uses
   System.Classes,
   System.SyncObjs,
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.ConsoleCapture;
+  Atlas.IDE.Debugger.Debug.Contract.Console;
 
 type
   /// <summary>Gelesene Bytes aus stdout (Output) bzw. stderr (Error).</summary>

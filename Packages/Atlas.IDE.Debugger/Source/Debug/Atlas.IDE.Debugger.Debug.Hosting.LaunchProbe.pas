@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.LaunchProbe;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe;
 
 // Startverbünde (#867), Adapter zu Windows:
 // - TAtlasIdeLaunchProbe: Hintergrundthread, der alle cIntervalMs prüft, ob

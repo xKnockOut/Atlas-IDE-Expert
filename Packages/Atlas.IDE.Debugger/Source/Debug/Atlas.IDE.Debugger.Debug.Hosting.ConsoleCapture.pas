@@ -41,9 +41,9 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.ConsoleCapture,
+  Atlas.IDE.Debugger.Debug.Contract.Console,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.ConsoleProcess,
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame;
 
@@ -58,7 +58,7 @@ type
     TPhase = (Idle, Attaching, Running, Ended);
     {$SCOPEDENUMS OFF}
   private
-    FBuffer: TAtlasConsoleBuffer;
+    FBuffer: IAtlasConsoleBuffer;
     FMessage: TProc<string>;
     FProcess: TAtlasIdeConsoleProcess;
     FPhase: TPhase;
@@ -78,7 +78,7 @@ type
     procedure Finish(AExitCode: Cardinal);
   public
     /// <summary>ABuffer gehört dem Aufrufer; AMessage schreibt in die Meldungsansicht.</summary>
-    constructor Create(ABuffer: TAtlasConsoleBuffer; const AMessage: TProc<string>);
+    constructor Create(ABuffer: IAtlasConsoleBuffer; const AMessage: TProc<string>);
     /// <summary>Beendet den Lesethread; das Programm läuft weiter.</summary>
     destructor Destroy; override;
     /// <summary>Programm von AProject mit seinen Startoptionen starten, mit ADebug angehalten und mit Debugger.
@@ -122,7 +122,7 @@ type
     FTimer: TTimer;
     FPanel: TAtlasIdeDebugDockPanel;
     FRunItem: TMenuItem;
-    FBuffer: TAtlasConsoleBuffer;
+    FBuffer: IAtlasConsoleBuffer;
     FRun: TAtlasIdeConsoleRun;
     /// <summary>Vom abgelehnten Start der IDE: Projekt, das der nächste Takt startet ('' = keins).</summary>
     FQueued: string;
@@ -175,9 +175,10 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Debugger.Debug.LaunchProbe,
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cTickMs = 50;
@@ -212,7 +213,7 @@ end;
 
 { TAtlasIdeConsoleRun }
 
-constructor TAtlasIdeConsoleRun.Create(ABuffer: TAtlasConsoleBuffer; const AMessage: TProc<string>);
+constructor TAtlasIdeConsoleRun.Create(ABuffer: IAtlasConsoleBuffer; const AMessage: TProc<string>);
 begin
   inherited Create;
   FBuffer := ABuffer;
@@ -355,7 +356,7 @@ begin
   mFacts.IdeReady := IdeReady;
   mFacts.Alive := WaitForSingleObject(FProcess.ProcessHandle, 0) = WAIT_TIMEOUT;
   Result := True;
-  case TAtlasConsoleAttach.Next(mFacts) of
+  case TAtlasDebugConsoleSlot.Get.AttachNext(mFacts) of
     TAtlasConsoleAttachStep.Resume:
       begin
         FProcess.Resume;
@@ -391,7 +392,7 @@ begin
     FBuffer.AddNote(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.NoteDropped, [FBuffer.Dropped]));
   end;
   FBuffer.AddNote(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.NoteEnded,
-    [TAtlasConsoleLaunch.ExitCodeText(AExitCode)]));
+    [TAtlasDebugConsoleSlot.Get.ExitCodeText(AExitCode)]));
 end;
 
 function TAtlasIdeConsoleRun.Tick: Boolean;
@@ -430,7 +431,7 @@ begin
       Result := TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.StateRunning, [FName, FPid]);
     TPhase.Ended:
       Result := TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.StateEnded,
-        [FName, TAtlasConsoleLaunch.ExitCodeText(FExitCode)]);
+        [FName, TAtlasDebugConsoleSlot.Get.ExitCodeText(FExitCode)]);
   else
     Result := TAtlasConsoleStrings.Text(TAtlasConsoleTextId.StateIdle);
   end;
@@ -555,7 +556,7 @@ constructor TAtlasIdeConsoleCapture.Create(const AMessage: TProc<string>);
 begin
   inherited Create;
   FMessage := AMessage;
-  FBuffer := TAtlasConsoleBuffer.Create(Integer(GetACP), TAtlasConsoleBuffer.cDefaultMaxLines);
+  FBuffer := TAtlasDebugConsoleSlot.Get.NewBuffer(Integer(GetACP), cAtlasConsoleMaxLines);
   FHandler := THandler.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -596,7 +597,7 @@ begin
   end;
   FreeAndNil(FPanel);
   FreeAndNil(FHandler);
-  FreeAndNil(FBuffer);
+  FBuffer := nil;
   FMessage := nil;
   inherited Destroy;
 end;
@@ -627,10 +628,10 @@ begin
   mFacts := Default(TAtlasConsoleLaunchFacts);
   mFacts.Enabled := Enabled;
   mFacts.Platform := AProject.CurrentPlatform;
-  mFacts.Kind := TAtlasConsoleImage.KindOfFile(TargetOf(AProject));
+  mFacts.Kind := TAtlasDebugConsoleSlot.Get.KindOfFile(TargetOf(AProject));
   mFacts.Host := OptionsOf(AProject).Host;
   mFacts.Busy := Busy;
-  Result := TAtlasConsoleLaunch.Choose(mFacts);
+  Result := TAtlasDebugConsoleSlot.Get.Choose(mFacts);
 end;
 
 function TAtlasIdeConsoleCapture.Frame: TAtlasDebugConsoleFrame;

@@ -14,38 +14,12 @@ interface
 
 uses
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.LeakCapture;
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
-  /// <summary>Kandidat des Servers; Zeile und Zeichen 0-basiert.</summary>
-  TAtlasLeakPlace = record
-    ClassName: string;
-    FileName: string;
-    Line: Integer;
-    Character: Integer;
-    /// <summary>Bewertung wie der Server sie nennt (neverFreed, returned …).</summary>
-    Rating: string;
-    Target: string;
-    Routine: string;
-  end;
-
-{$SCOPEDENUMS ON}
-  TAtlasLeakRowKind = (Name, Place, Group, Hint);
-{$SCOPEDENUMS OFF}
-
-  TAtlasLeakRow = record
-    Kind: TAtlasLeakRowKind;
-    /// <summary>Zeile des Namens (Kind = Name) bzw. der Name, zu dem die Stelle gehört.</summary>
-    Entry: TAtlasLeakEntry;
-    /// <summary>Stellen unter dem Namen (Kind = Name): Kandidaten oder Gruppen.</summary>
-    PlaceCount: Integer;
-    Place: TAtlasLeakPlace;
-    Group: TLeakGroup;
-  end;
-
   TAtlasLeakViews = class
   public const
-    cCandidatesCommand = 'atlas.server.leakCandidates';
+    cCandidatesCommand = cAtlasLeakCandidatesCommand;
   public
     /// <summary>Argumente für atlas.server.leakCandidates: [uri des Projekts, {report}].</summary>
     class function CandidateArgumentsJson(const AProjectFile, AReportText: string): string; static;

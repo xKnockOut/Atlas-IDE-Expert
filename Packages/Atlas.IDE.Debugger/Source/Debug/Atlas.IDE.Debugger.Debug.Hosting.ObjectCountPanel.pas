@@ -2,9 +2,9 @@
 
 // Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“ (#858, experimentell): oben der Knopf, das Filterfeld
 // und die Zusammenfassung, darunter die Tabelle Klasse, Anzahl, Zuwachs, Größe (Zuwächse oben), unten ein
-// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie reicht das Ergebnis
-// mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster gefüllt werden
-// können.
+// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie reicht
+// das Ergebnis mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster gefüllt
+// werden können.
 
 interface
 
@@ -63,11 +63,11 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Text.Numbers,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Maße in logischen Pixeln.</summary>
@@ -180,7 +180,7 @@ begin
     begin
       FControls.Grid.Cells[cColDelta, mIndex + 1] := TTextNumbers.Signed(mRows[mIndex].Delta);
     end;
-    FControls.Grid.Cells[cColBytes, mIndex + 1] := TAtlasMemoryFormat.Bytes(mRows[mIndex].Bytes, FormatSettings);
+    FControls.Grid.Cells[cColBytes, mIndex + 1] := TAtlasDebugMemorySlot.Get.Bytes(mRows[mIndex].Bytes, FormatSettings);
   end;
 end;
 
@@ -206,7 +206,7 @@ begin
   FCounts.HasBase := AHasBase;
   FCounts.HasCurrent := True;
   mText := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.ObjectCountSummary, [ACurrent.Total,
-    Length(ACurrent.Classes), TAtlasMemoryFormat.Bytes(Int64(ACurrent.ScannedBytes), FormatSettings)]);
+    Length(ACurrent.Classes), TAtlasDebugMemorySlot.Get.Bytes(Int64(ACurrent.ScannedBytes), FormatSettings)]);
   if AHasBase then
   begin
     mText := mText + ' ' + TAtlasMemoryStrings.Text(TAtlasMemoryTextId.ObjectCountCompared);

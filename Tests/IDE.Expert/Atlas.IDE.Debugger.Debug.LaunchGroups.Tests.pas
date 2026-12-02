@@ -36,7 +36,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.LaunchGroups;
+  Atlas.IDE.Debugger.Debug.LaunchGroups,
+  Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 const
   cJson = '[{"name": "Server + Client", "items": [' +

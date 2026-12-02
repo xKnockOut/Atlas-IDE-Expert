@@ -21,7 +21,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Restart,
+  Atlas.IDE.Debugger.Debug.Contract.Restart,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -45,7 +45,7 @@ type
     FPace: TAtlasIdeDebugPace;
     FBar: TAtlasStepsBar;
     FMessage: TProc<string>;
-    FRun: TAtlasRestartRun;
+    FRun: IAtlasRestartRun;
     /// <summary>Der laufende Schritt ist abgeschlossen; der nächste Takt beginnt den folgenden.</summary>
     FStepDone: Boolean;
     FStepAt: UInt64;
@@ -93,7 +93,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   /// <summary>Zeichen hinter fertigen bzw. gescheiterten Schritten.</summary>
@@ -316,7 +317,7 @@ begin
     mBreakpoint := mServices.SourceBkpts[mIndex];
     if (mBreakpoint <> nil) and (mBreakpoint.Enabled = AEnabled) then
     begin
-      Result := Result + [TAtlasRestartBreakpoints.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)];
+      Result := Result + [TAtlasDebugRestartSlot.Get.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)];
     end;
   end;
 end;
@@ -343,7 +344,7 @@ begin
     end;
     for mKey in FReenable do
     begin
-      if SameText(mKey, TAtlasRestartBreakpoints.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)) then
+      if SameText(mKey, TAtlasDebugRestartSlot.Get.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)) then
       begin
         mBreakpoint.Enabled := True;
         Inc(Result);
@@ -377,7 +378,7 @@ begin
   FListener := nil;
   FreeAndNil(FPace);
   FreeAndNil(FBar);
-  FreeAndNil(FRun);
+  FRun := nil;
   FMessage := nil;
   FEnabledAtStart := nil;
   FReenable := nil;
@@ -412,11 +413,11 @@ begin
   FReenable := nil;
   if TAtlasSettings.Current.DebugRestartReenableBreakpoints then
   begin
-    FReenable := TAtlasRestartBreakpoints.ToReenable(FEnabledAtStart, BreakpointKeys(False));
+    FReenable := TAtlasDebugRestartSlot.Get.ToReenable(FEnabledAtStart, BreakpointKeys(False));
   end;
   mChanged := (mProject.ProjectBuilder <> nil) and mProject.ProjectBuilder.ShouldBuild;
-  FreeAndNil(FRun);
-  FRun := TAtlasRestartRun.Create(TAtlasIdeDebugSession.Active, mChanged);
+  FRun := nil;
+  FRun := TAtlasDebugRestartSlot.Get.NewRun(TAtlasIdeDebugSession.Active, mChanged);
   FDoneAt := 0;
   FStepDone := True;
   FPace.Timer.Enabled := True;

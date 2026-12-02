@@ -8,16 +8,9 @@ interface
 
 uses
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.LeakCapture,
-  Atlas.IDE.Debugger.Debug.LeakView;
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Was ein Doppelklick auf eine Zeile öffnet: nichts, den Kandidaten des Servers, die Erzeugungsstelle
-  /// einer Gruppe.</summary>
-  TAtlasLeakOpen = (None, Place, Site);
-  {$SCOPEDENUMS OFF}
-
   TAtlasLeakFlow = class
   public const
     /// <summary>Trenner zwischen Zusammenfassung und Hinweis in der Statuszeile.</summary>
