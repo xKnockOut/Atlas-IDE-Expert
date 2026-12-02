@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.DialogCompletion;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 type
   /// <summary>Aktiver Verbund je Projektgruppe, persönlich gespeichert.</summary>
@@ -14,9 +14,9 @@ type
   public const
     cFileName = 'debug-launchgroups.json';
   private class var
-    FStore: TAtlasExpressionHistory;
+    FStore: IAtlasExpressionHistory;
     FKept: Boolean;
-    class function Store: TAtlasExpressionHistory; static;
+    class function Store: IAtlasExpressionHistory; static;
   public
     /// <summary>Name des aktiven Verbunds der Projektgruppe ('' = keiner).</summary>
     class function Name: string; static;
@@ -30,7 +30,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cActiveWhat = 'debug launch groups';
@@ -43,11 +44,11 @@ end;
 
 { TAtlasIdeLaunchActive }
 
-class function TAtlasIdeLaunchActive.Store: TAtlasExpressionHistory;
+class function TAtlasIdeLaunchActive.Store: IAtlasExpressionHistory;
 begin
   if FStore = nil then
   begin
-    FStore := TAtlasExpressionHistory.Create(1);
+    FStore := TAtlasDebugDialogsSlot.Get.NewHistory(1);
     FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(ActiveFile, cActiveWhat,
       function(const AText: string): Boolean
       begin
@@ -95,7 +96,7 @@ end;
 
 class procedure TAtlasIdeLaunchActive.Release;
 begin
-  FreeAndNil(FStore);
+  FStore := nil;
   FKept := False;
 end;
 
