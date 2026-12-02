@@ -1,0 +1,20 @@
+﻿unit Atlas.IDE.Designer.Forms.Contract.IconAlpha;
+
+// Vertrag zu Atlas.IDE.Designer.Forms.IconAlpha (#3093): Datentypen und die Schnittstelle der Logik, über die das
+// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+// an das Hosting.
+
+interface
+
+type
+
+  /// <summary>Logik von TAtlasIconAlpha für das Hosting.</summary>
+  IAtlasIconAlpha = interface
+    ['{53100340-DD9F-4817-8007-982D107FD387}']
+    function Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>;
+  end;
+
+implementation
+
+end.
