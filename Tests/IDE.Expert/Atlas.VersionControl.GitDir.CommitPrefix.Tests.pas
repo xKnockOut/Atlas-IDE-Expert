@@ -2,7 +2,7 @@
 
 // Tests des Commit-Präfixes für den Git-Hook prepare-commit-msg (#765, #3092): Skript mit Marke und LF, eigener
 // und fremder Hook, Pfade und Bytes ohne BOM. Anlegen und Schreiben über den Dateizugriff des Trackers prüft
-// Atlas.Core.Tracker.Tests (TAtlasCommitHookTests).
+// Atlas.IDE.Tracker.Issues.Providers.Tests (TAtlasCommitHookTests).
 
 interface
 
