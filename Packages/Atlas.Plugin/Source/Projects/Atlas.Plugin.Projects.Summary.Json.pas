@@ -137,6 +137,7 @@ const
   // Bereichsprüfung ab.
   cOffsetHigh: UInt64 = $CBF29CE4;
   cOffsetLow: UInt64 = $84222325;
+  cHalfBits = 32;
   cPrime: UInt64 = $00000100000001B3;
 var
   mText: string;
@@ -145,7 +146,7 @@ var
   mUnit_: Word;
 begin
   mText := SummaryNormalizedPath(AProject);
-  mHash := (cOffsetHigh shl 32) or cOffsetLow;
+  mHash := (cOffsetHigh shl cHalfBits) or cOffsetLow;
   for mIndex := 1 to Length(mText) do
   begin
     // UTF-16-Einheit als zwei Bytes, das niedrige zuerst.
