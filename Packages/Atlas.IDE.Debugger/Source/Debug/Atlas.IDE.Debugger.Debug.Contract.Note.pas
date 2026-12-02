@@ -7,6 +7,7 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 const
@@ -93,6 +94,13 @@ type
   /// <summary>Leere Daten (Zeile 0, nichts gelesen).</summary>
   TAtlasDebugNoteDataEmpty = reference to function: TAtlasDebugNoteData;
 
+
+  /// <summary>Zeilen der Notiz aus den Wurzeln von AList (höchstens cMaxValues): Wert, Fehlertext bzw.
+  /// ATexts.Unavailable/Pending; Teile strukturierter Werte (TAtlasEvalText.Parts, höchstens cMaxParts) eine
+  /// Stufe tiefer.</summary>
+  TAtlasDebugNoteValuesOf = reference to function(AList: IAtlasEvalList;
+    const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
+
   /// <summary>Logik der Notiz zum Halt für das Hosting.</summary>
   TAtlasDebugNoteLogic = record
     /// <summary>Notiz als Markdown.</summary>
@@ -105,6 +113,10 @@ type
     NoteHistoryText: TAtlasDebugNoteHistoryText;
     /// <summary>Leere Daten (Zeile 0, nichts gelesen).</summary>
     EmptyNoteData: TAtlasDebugNoteDataEmpty;
+    /// <summary>Zeilen der Notiz aus den Wurzeln von AList (höchstens cMaxValues): Wert, Fehlertext bzw.
+    /// ATexts.Unavailable/Pending; Teile strukturierter Werte (TAtlasEvalText.Parts, höchstens cMaxParts) eine
+    /// Stufe tiefer.</summary>
+    NoteValuesOf: TAtlasDebugNoteValuesOf;
   end;
 
 implementation

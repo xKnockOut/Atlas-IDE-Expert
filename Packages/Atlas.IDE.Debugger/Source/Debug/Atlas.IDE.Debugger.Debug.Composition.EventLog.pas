@@ -18,6 +18,7 @@ procedure ReleaseEventLogLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
@@ -88,6 +89,17 @@ begin
     function(const AProject: string): string
     begin
       Result := TAtlasEventLogFlow.SaveName(AProject);
+    end;
+  Result.EventNeedsMerger :=
+    function(const AMerger: IAtlasLogpointMerger; const APrefix: string): Boolean
+    begin
+      Result := TAtlasEventLogFlow.NeedsMerger(AMerger, APrefix);
+    end;
+  Result.EventLogpointStep :=
+    function(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind; const AText: string;
+      out AOutput: string): TAtlasLogpointStep
+    begin
+      Result := TAtlasEventLogFlow.LogpointStep(AMerger, AKind, AText, AOutput);
     end;
 end;
 

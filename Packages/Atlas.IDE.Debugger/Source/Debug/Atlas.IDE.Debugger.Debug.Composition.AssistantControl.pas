@@ -18,6 +18,7 @@ procedure ReleaseAssistantControlLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.Plugin.DebugControl.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
@@ -54,6 +55,11 @@ begin
     function(AStop: TAtlasDebugAssistantStop): string
     begin
       Result := TAtlasDebugAssistantControl.cStopNames[AStop];
+    end;
+  Result.AssistantWarning :=
+    function(const AProblem: TAtlasBreakpointProblem; const AText: string): TAtlasDebugControlWarning
+    begin
+      Result := TAtlasDebugAssistantControl.Warning(AProblem, AText);
     end;
 end;
 

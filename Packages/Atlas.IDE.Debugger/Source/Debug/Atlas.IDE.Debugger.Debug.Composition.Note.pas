@@ -18,6 +18,7 @@ procedure ReleaseNoteLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Note;
@@ -43,6 +44,11 @@ begin
     function: TAtlasDebugNoteData
     begin
       Result := TAtlasDebugNoteData.Empty;
+    end;
+  Result.NoteValuesOf :=
+    function(AList: IAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues
+    begin
+      Result := TAtlasDebugNote.ValuesOf(AList, ATexts);
     end;
 end;
 

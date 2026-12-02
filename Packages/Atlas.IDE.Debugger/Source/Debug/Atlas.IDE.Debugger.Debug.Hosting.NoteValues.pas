@@ -8,7 +8,7 @@
 //     Fensters (je Projekt).
 //   - Ausgewertet wird über TAtlasIdeVariablesLists in Zeitscheiben ohne
 //     Nebenwirkungen; Werte strukturierter Typen gehen als Ganzes in die
-//     Notiz (Teile zerlegt TAtlasDebugNote.ValuesOf), Felder werden nicht
+//     Notiz (Teile zerlegt TAtlasDebugNoteSlot.Get.NoteValuesOf), Felder werden nicht
 //     nachgeladen.
 //   - Fertig ist die Sammlung, wenn alles ausgewertet ist, nach cTimeoutMs
 //     oder wenn das Programm weiterläuft; was dann fehlt, steht als „nicht
@@ -19,7 +19,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Note,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesLists,
@@ -265,8 +264,8 @@ begin
     Exit;
   end;
   mTexts := TAtlasIdeDebugReport.NoteTexts;
-  mDone(TAtlasDebugNote.ValuesOf(FLists[TAtlasVariablesTab.Locals], mTexts),
-    TAtlasDebugNote.ValuesOf(FLists[TAtlasVariablesTab.Watch], mTexts));
+  mDone(TAtlasDebugNoteSlot.Get.NoteValuesOf(FLists[TAtlasVariablesTab.Locals], mTexts),
+    TAtlasDebugNoteSlot.Get.NoteValuesOf(FLists[TAtlasVariablesTab.Watch], mTexts));
 end;
 
 end.

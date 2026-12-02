@@ -7,7 +7,8 @@
 interface
 
 uses
-  Atlas.Plugin.Lsp.Contract;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 {$SCOPEDENUMS ON}
 
@@ -130,6 +131,16 @@ type
   /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
   TAtlasEventLogFlowSaveName = reference to function(const AProject: string): string;
 
+
+  /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
+  TAtlasEventLogFlowNeedsMerger = reference to function(const AMerger: IAtlasLogpointMerger;
+    const APrefix: string): Boolean;
+
+  /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf
+  /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
+  TAtlasEventLogFlowLogpointStep = reference to function(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind;
+    const AText: string; out AOutput: string): TAtlasLogpointStep;
+
   /// <summary>Logik des Ereignisprotokolls für das Hosting.</summary>
   TAtlasDebugEventLogLogic = record
     /// <summary>Neues Protokoll (TAtlasEventLog).</summary>
@@ -159,6 +170,11 @@ type
     EventElapsed: TAtlasEventLogFlowElapsed;
     /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
     EventSaveName: TAtlasEventLogFlowSaveName;
+    /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
+    EventNeedsMerger: TAtlasEventLogFlowNeedsMerger;
+    /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf
+    /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
+    EventLogpointStep: TAtlasEventLogFlowLogpointStep;
   end;
 
 implementation

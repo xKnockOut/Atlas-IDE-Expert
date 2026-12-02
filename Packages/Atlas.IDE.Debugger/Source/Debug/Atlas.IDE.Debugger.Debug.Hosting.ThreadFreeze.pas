@@ -11,7 +11,7 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
   TAtlasIdeDebugThreadFreeze = class

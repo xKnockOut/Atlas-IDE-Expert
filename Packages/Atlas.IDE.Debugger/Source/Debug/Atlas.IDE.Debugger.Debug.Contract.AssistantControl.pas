@@ -7,6 +7,7 @@ interface
 
 uses
   Atlas.Plugin.DebugControl.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 {$SCOPEDENUMS ON}
@@ -39,6 +40,12 @@ type
   /// <summary>Name des Grunds für den Vertrag (pause, step, breakpoint, exception).</summary>
   TAtlasDebugAssistantStopName = reference to function(AStop: TAtlasDebugAssistantStop): string;
 
+
+  /// <summary>Fund der Haltepunkt-Prüfung (Zeilen ab 0) als Eintrag des Vertrags (Zeilen ab 1, NextLine 0 ohne);
+  /// AText ist der Grund in der Sprache der Oberfläche.</summary>
+  TAtlasDebugAssistantControlWarning = reference to function(const AProblem: TAtlasBreakpointProblem;
+    const AText: string): TAtlasDebugControlWarning;
+
   /// <summary>Logik der Steuerung des Debuggers durch einen Assistenten für das Hosting.</summary>
   TAtlasDebugAssistantControlLogic = record
     /// <summary>Startparameter: ALaunch.Arguments, sonst AExisting (die des Projekts); mit ALaunch.Test dazu
@@ -54,6 +61,9 @@ type
     AssistantStopOf: TAtlasDebugAssistantControlStopOf;
     /// <summary>Name des Grunds für den Vertrag (pause, step, breakpoint, exception).</summary>
     AssistantStopName: TAtlasDebugAssistantStopName;
+    /// <summary>Fund der Haltepunkt-Prüfung (Zeilen ab 0) als Eintrag des Vertrags (Zeilen ab 1, NextLine 0 ohne);
+    /// AText ist der Grund in der Sprache der Oberfläche.</summary>
+    AssistantWarning: TAtlasDebugAssistantControlWarning;
   end;
 
 implementation

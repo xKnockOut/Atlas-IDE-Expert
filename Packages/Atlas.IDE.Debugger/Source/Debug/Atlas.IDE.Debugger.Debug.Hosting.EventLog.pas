@@ -108,7 +108,6 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.EventLogFlow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
@@ -294,11 +293,11 @@ begin
     Exit;
   end;
   mPrefix := TAtlasSettings.Current.DebugLogpointPrefix;
-  if TAtlasEventLogFlow.NeedsMerger(FMerger, mPrefix) then
+  if TAtlasDebugEventLogSlot.Get.EventNeedsMerger(FMerger, mPrefix) then
   begin
     FMerger := TAtlasDebugLogpointSlot.Get.NewMerger(mPrefix);
   end;
-  case TAtlasEventLogFlow.LogpointStep(FMerger, AKind, AText, mOutput) of
+  case TAtlasDebugEventLogSlot.Get.EventLogpointStep(FMerger, AKind, AText, mOutput) of
     TAtlasLogpointStep.Merged:
       begin
         AKind := TAtlasEventKind.Logpoint;

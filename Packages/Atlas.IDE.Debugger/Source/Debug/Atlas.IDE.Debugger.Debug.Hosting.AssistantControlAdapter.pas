@@ -78,7 +78,6 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.AssistantControl,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
@@ -348,7 +347,7 @@ begin
   SetLength(AState.Warnings, Length(mProblems));
   for mIndex := 0 to High(mProblems) do
   begin
-    AState.Warnings[mIndex] := TAtlasDebugAssistantControl.Warning(mProblems[mIndex],
+    AState.Warnings[mIndex] := TAtlasDebugAssistantControlSlot.Get.AssistantWarning(mProblems[mIndex],
       TAtlasBreakpointCheckDialog.ReasonText(mProblems[mIndex]));
   end;
 end;
