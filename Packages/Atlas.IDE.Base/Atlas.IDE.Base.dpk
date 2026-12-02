@@ -342,6 +342,7 @@ contains
   Atlas.IDE.Foundation.EditorSettings in 'Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSettings.pas',
   Atlas.IDE.Foundation.Host in 'Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas',
   Atlas.IDE.Base.Platform.StartOptions in 'Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas',
+  Atlas.IDE.Base.Platform.Messages in 'Source\Platform\Atlas.IDE.Base.Platform.Messages.pas',
   Atlas.IDE.Base.Settings.Hosting.Options in 'Source\Settings\Atlas.IDE.Base.Settings.Hosting.Options.pas',
   Atlas.IDE.Base.Settings.Hosting.OptionsDialog in 'Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsDialog.pas',
   Atlas.IDE.Base.Settings.Hosting.PageOptions in 'Source\Settings\Atlas.IDE.Base.Settings.Hosting.PageOptions.pas',

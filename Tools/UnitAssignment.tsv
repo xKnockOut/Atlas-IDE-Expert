@@ -131,6 +131,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundat
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.VersionControl	Foundation/Atlas.IDE.Base.Foundation.VersionControl.pas	Vertrag zwischen Modulen: Dienst und Dialoge der Versionsverwaltung, Zugang TAtlasIdeVcs mit Null-Objekt ohne Modul (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.WelcomeTiles	Foundation/Atlas.IDE.Base.Foundation.WelcomeTiles.pas	Kacheln anderer Module auf der Willkommensseite, Board und Projekte der Seite (Tracker ↔ Willkommensseite), Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Messages	Platform/Atlas.IDE.Base.Platform.Messages.pas	Ordner `Platform`; Meldungen der Host-Rolle Platform über die Shell
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.StartOptions	Platform/Atlas.IDE.Base.Platform.StartOptions.pas	Ordner `Platform`; Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.TeamFile	Platform/Atlas.IDE.Base.Platform.TeamFile.pas	Ordner `Platform`; Projektdatei .atlas in der IDE
 Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Bindings	Settings/Atlas.IDE.Base.Settings.Hosting.Bindings.pas	Ordner `Settings`

@@ -399,6 +399,7 @@
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.EditorSettings.pas"/>
         <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Host.pas"/>
         <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas"/>
+        <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.Messages.pas"/>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Options.pas"/>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsPalette.pas"/>

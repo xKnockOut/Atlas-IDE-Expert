@@ -25,7 +25,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.IDE.Base.Platform.Messages,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Settings.Hosting.Services;
 
@@ -109,14 +109,12 @@ begin
   AddModuleServices(mServices);
   AddFileServices(mServices);
   TAtlasSettingsHost.Use(mServices);
-  TAtlasIdeTeamFile.OnMessage := TAtlasIdeHost.Messages();
-  TAtlasIdeStartOptions.OnMessage := TAtlasIdeHost.Messages();
+  TAtlasPlatformMessages.OnMessage := TAtlasIdeHost.Messages();
 end;
 
 procedure RevokeSettingsServices;
 begin
-  TAtlasIdeStartOptions.OnMessage := nil;
-  TAtlasIdeTeamFile.OnMessage := nil;
+  TAtlasPlatformMessages.OnMessage := nil;
   TAtlasSettingsHost.Use(Default(TAtlasSettingsServices));
 end;
 
