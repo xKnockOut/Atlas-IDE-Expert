@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.HostServices;
+﻿unit Atlas.IDE.Base.Shell.Adapters.HostServices;
 
 // IAtlasHostServices (#3093) über TAtlasIdeHost und TAtlasIdeFiles: So erreichen die Features der Module die
 // Dienste des Hosts, ohne Atlas.IDE.Base.Core.Host einzubinden. Antworten des Servers laufen gesichert über

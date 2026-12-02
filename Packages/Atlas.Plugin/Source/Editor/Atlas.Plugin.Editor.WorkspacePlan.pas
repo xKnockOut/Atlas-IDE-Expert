@@ -21,10 +21,8 @@ uses
   Atlas.Plugin.Editor.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Nicht geöffnete Dateien: im Editor öffnen oder auf die Platte schreiben.</summary>
-  TAtlasUnopenedPolicy = (OpenInEditor, WriteToDisk);
-{$SCOPEDENUMS OFF}
+  /// <summary>Nicht geöffnete Dateien (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasUnopenedPolicy = Atlas.Plugin.Editor.Contract.TAtlasUnopenedPolicy;
 
   TAtlasUnopenedPolicies = class
   public

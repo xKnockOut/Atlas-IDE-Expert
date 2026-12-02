@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.KeySink;
+﻿unit Atlas.IDE.Base.Shell.Adapters.KeySink;
 
 // Liste der Tasten der Editorbefehle (TAtlasEditorKeyList) als IAtlasEditorKeySink für die Gruppen aus
 // IAtlasEditorKeyGroups (#2935). TAtlasIdeEditorKeys legt den Adapter bei jedem Neubelegen an; er lebt nur so lange.

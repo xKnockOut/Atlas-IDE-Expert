@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Shell.Session.Editors,
-  Atlas.IDE.CodeInsight.Adapters.BaseServices,
+  Atlas.IDE.Base.Shell.Adapters.BaseServices,
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Problems.Controller,
   Atlas.IDE.Projects.Context,

@@ -264,13 +264,7 @@ Die Liste steht einmal in `atlas.json` (`allow` der beiden Regeln) und gilt für
 | `Atlas.UI.Settings.Contract -> Vcl.Controls` (im Skript `$ContractFrameworkAllow`) | Der Vertrag reicht die Bausteine einer Optionsseite, die Base und Module mit derselben VCL bauen. Er zieht nach `Atlas.Vcl`, sobald der Vertrag zwischen Modulen, auf dem er aufbaut (`Atlas.IDE.Base.Foundation.Modules`), in Base seinen Platz als Foundation hat. Eigene Interfaces je Steuerelement wären nur Hüllen. Der Code kommentiert die Ausnahme am uses. |
 | `Atlas.Common.Dfm.Contract.TDfm*` (Contract-Inhalt) | `TDfmObject` und `TDfmDocument` sind reine Datenklassen eines Baums (Besitz der Kinder, kein Verhalten); Verschieben änderte rund 20 Units ohne Abhängigkeitsgewinn. |
 
-**Composition in der Rolle eines Hosts:** Das Plugin hat keine eigene Namensgruppe für den Host. Seine Kompositionswurzel (`Atlas.IDE.Base.Shell.Composition.*` in Base) und die Composition jedes Moduls übernehmen dessen Aufgabe und erzeugen die Providers und Adapters fremder Features, die nach der Matrix nur ein Host erzeugen dürfte. Erlaubt ist genau das, nie Internals:
-
-| Ausnahme | Grund |
-|---|---|
-| `Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*`, `… -> Atlas.Plugin.Files.Providers.FolderWatcher`, `… -> Atlas.Plugin.Lsp.Providers.ServerProcess` | Der Teil der Kompositionswurzel, der die Providers der Core-Features erzeugt (Serverprozess, Ordnerbeobachter, Quellen von Vervollständigung und Parameter-Hint, Ziel und Sicherung des Änderungsprotokolls, Update-Quelle) und über Schnittstellen und Fabriken an die übrigen Teile der Wurzel und an die Features weiterreicht. |
-| `Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.IDE.Undo.Adapters.*` | Dieselbe Unit setzt das Ziel des Änderungsprotokolls auf der Platte (`Atlas.IDE.Undo.Adapters.Target`) neben dessen Sicherung ein. |
-| `Atlas.IDE.Base.Shell.Composition.IdeAdapters -> Atlas.IDE.*.Adapters.*`, `Atlas.IDE.Base.Shell.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*` | Die übrigen Teile der Wurzel von Base erzeugen Adapter von Features ohne eigene Composition: `IdeAdapters` Einstellungsspeicher in der Registry, aktiven Editor und offene Puffer, Sicht des Planers, Puffer der Editoransicht, Palette als Befehlsziel, Einrichtung und Statuszeilen des Atlas-Felds; `ProblemsAdapters` Server und IDE für den Ablauf der Probleme. Diese Features haben keine eigene Composition. |
+**Komposition als Host-Rolle:** Die Kompositionswurzel von Base heißt `Atlas.IDE.Base.Shell.*` (Host-Rolle Shell nach Konzept 8.1), die jedes Moduls `Atlas.IDE.<Modul>.Shell.*`. Als Shell erzeugen sie die Providers und Adapters fremder Features ohne genehmigte Ausnahme, nie Internals.
 
 ## Kommentare
 

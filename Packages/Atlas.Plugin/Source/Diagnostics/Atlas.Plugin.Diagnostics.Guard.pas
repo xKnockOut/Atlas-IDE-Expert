@@ -75,22 +75,13 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.LogRedaction;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasFeature = (Completion, Signature, Hover, Pairs, Problems, Reloader, Palette, CheckOnSave, Watchdog, Server,
-    Settings, Menu, Files, InlayHints, Results, EditorCommands, Forms, Build, Status, WelcomePage, ShortcutTips,
-    Notes, Bookmarks, Notifications, Breadcrumbs, Outline, StickyScroll, Minimap, LineChanges, GutterColumn,
-    RecursionMarkers, OverviewRuler, SelectionMatches, MultiCursor, LinkedEditing, CodeLens, NavHistory, Peek,
-    SmartPaste, WrapSelection, Unwrap, Hide, Search, UnitSearch, Generate, ContinueLines, SlashCommands,
-    GoToDefinition, EditorToolbar, QuickBookmarks, StatusBar, Architecture, UnitRelations, SymbolPath, Tasks, Debugger,
-    ExitPoints, Reassigned, ExpressionType, MethodPlacement, IssueLinks,
-    BlameIssues, Query, Hotspots, DesignerBar, Tracker, WelcomeUpdates, RegionFolds, SmartIndent,
-    LearnedSuggestions);
-{$SCOPEDENUMS OFF}
-
-  TAtlasFeatures = set of TAtlasFeature;
+  /// <summary>Funktion, der Fehler angerechnet werden (Atlas.Plugin.Diagnostics.Contract).</summary>
+  TAtlasFeature = Atlas.Plugin.Diagnostics.Contract.TAtlasFeature;
+  TAtlasFeatures = Atlas.Plugin.Diagnostics.Contract.TAtlasFeatures;
 
   /// <summary>Protokoll gestört: Grund des Schreibfehlers; '' = schreibt wieder.</summary>
   TAtlasLogError = reference to procedure(const AMessage: string);
