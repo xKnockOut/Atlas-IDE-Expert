@@ -37,7 +37,7 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Findings,
+  Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Rules.BulkFix.Preview;
 
 const

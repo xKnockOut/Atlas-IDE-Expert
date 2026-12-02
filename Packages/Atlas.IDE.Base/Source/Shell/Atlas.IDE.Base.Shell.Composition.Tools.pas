@@ -82,7 +82,7 @@ uses
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Commands.ProjectMenu,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
   Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,

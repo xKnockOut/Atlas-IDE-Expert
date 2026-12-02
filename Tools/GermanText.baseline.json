@@ -51,7 +51,7 @@
   "Packages/Atlas.IDE.Base/Source/IDE/Outline/Atlas.IDE.Outline.NavigationOption.pas": 7,
   "Packages/Atlas.IDE.Base/Source/IDE/Settings/Atlas.IDE.Settings.Experimental.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Setup/Atlas.IDE.Base.Setup.Hosting.Checklist.pas": 2,
-  "Packages/Atlas.IDE.Base/Source/IDE/StatusBar/Atlas.IDE.StatusBar.Service.pas": 2,
+  "Packages/Atlas.IDE.Base/Source/Platform/StatusBar/Atlas.IDE.Base.Platform.StatusBar.Service.pas": 2,
   "Packages/Atlas.IDE.Base/Source/Platform/Undo/Atlas.IDE.Base.Platform.Undo.Changes.pas": 3,
   "Packages/Atlas.IDE.Base/Source/Platform/Updates/Atlas.IDE.Base.Platform.Updates.Service.pas": 8,
   "Packages/Atlas.IDE.Base/Source/UI/Settings/Atlas.UI.Settings.Page.Sections.pas": 2,
