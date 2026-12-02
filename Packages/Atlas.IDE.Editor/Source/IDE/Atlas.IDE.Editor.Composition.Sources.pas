@@ -29,7 +29,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Hosting.Expression,
+  Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -38,7 +40,6 @@ uses
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.Adapters.StickyHeader,
   Atlas.IDE.Editor.Adapters.ToolbarCustomizer,
-  Atlas.IDE.Editor.Adapters.Expression,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Editor.Composition.Features,
@@ -58,23 +59,6 @@ begin
     begin
       AExpression.Close;
       AFeatures.Free;
-    end;
-end;
-
-/// <summary>Vervollständigung der Features; AExisting: nur, wenn es sie schon gibt.</summary>
-function CompletionOf(AFeatures: TAtlasEditorFeatureSet; AExisting: Boolean): TFunc<TAtlasEditorCompletion>;
-begin
-  Result :=
-    function: TAtlasEditorCompletion
-    begin
-      if AExisting then
-      begin
-        Result := AFeatures.ExistingCompletion;
-      end
-      else
-      begin
-        Result := AFeatures.Completion;
-      end;
     end;
 end;
 
@@ -105,21 +89,17 @@ function ProvideEditorSources(const AScope: IAtlasModuleScope;
   const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
 var
   mFeatures: TAtlasEditorFeatureSet;
-  mCompletion: TFunc<TAtlasEditorCompletion>;
-  mExisting: TFunc<TAtlasEditorCompletion>;
+  mCompletion: IAtlasCompletionFeature;
   mExpression: IAtlasExpressionCompletion;
 begin
-  mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories);
-  mExpression := TAtlasExpressionCompletionAdapter.Create(ExpressionProvider);
-  mCompletion := CompletionOf(mFeatures, False);
-  mExisting := CompletionOf(mFeatures, True);
+  mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories(AHooks));
+  mExpression := TAtlasExpressionCompletion.Create(ExpressionProvider, TAtlasCompletionParts.ControllerFactory());
+  mCompletion := mFeatures.Completion;
   Result.Registrations := TArray<IAtlasRegistration>.Create(
-    AScope.Provide(IAtlasEditorCompletion,
-      TAtlasCompletionSourceAdapter.Create(mCompletion, mExisting, AHooks.EditView) as IAtlasEditorCompletion),
+    AScope.Provide(IAtlasEditorCompletion, mCompletion as IAtlasEditorCompletion),
     AScope.Provide(IAtlasEditorSignature,
       TAtlasSignatureSourceAdapter.Create(OpenSignatureOf(mFeatures)) as IAtlasEditorSignature),
-    AScope.Provide(IAtlasSnippetEditing,
-      TAtlasSnippetEditingAdapter.Create(mCompletion, AHooks.EditView) as IAtlasSnippetEditing),
+    AScope.Provide(IAtlasSnippetEditing, mCompletion as IAtlasSnippetEditing),
     AScope.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)),
     AScope.Provide(IAtlasExpressionCompletion, mExpression));
   Result.Release := ReleaseOf(mFeatures, mExpression);

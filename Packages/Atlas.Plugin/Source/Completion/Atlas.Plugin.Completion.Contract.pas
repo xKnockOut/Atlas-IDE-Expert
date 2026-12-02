@@ -5,7 +5,7 @@
 // damit Matching und Darstellung (Atlas.Plugin.Completion.Matching,
 // .Presentation) und andere Module (Watch-Fenster des Debuggers, Suche) sie
 // ohne die Vervollständigung selbst nutzen. Quellen, Senken und Ansichten
-// stehen im Contract des Features (Atlas.Core.Completion.Contract).
+// stehen im Contract des Features (Atlas.IDE.Editor.Completion.Contract).
 
 interface
 
@@ -315,6 +315,44 @@ type
 
   TAtlasChipCounts = array[TAtlasChip] of Integer;
 
+  /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
+  TAtlasListMode = (Filter, All, Rest);
+
+  /// <summary>Wo der Listenmodus gilt (#497): nur in Mitgliederlisten nach "." oder überall.</summary>
+  TAtlasListScope = (Members, Everywhere);
+
+  /// <summary>Ergebnis von TAtlasFavorites.Toggle.</summary>
+  TAtlasFavoriteToggle = (
+    /// <summary>Angeheftet.</summary>
+    Added,
+    /// <summary>Gelöst.</summary>
+    Removed,
+    /// <summary>Schon MaxPerType Favoriten bei diesem Typ; nichts geändert.</summary>
+    Full,
+    /// <summary>Eintrag lässt sich nicht anheften (Aktion, Hinweis, „Alle Werte einfügen“ …).</summary>
+    NotAllowed);
+
+  /// <summary>Taste, die die offene Liste der Vervollständigung bedient.</summary>
+  TAtlasNavigationKey = (Up, Down, PageUp, PageDown, First, Last, Accept, Cancel, Toggle);
+
+  /// <summary>Platzhalter einer Vorlage (#51): Nummer ($1, $2 …; 0 = Endposition), Anfang und Länge als
+  /// 0-basierte Offsets in UTF-16-Einheiten im ganzen Text.</summary>
+  TAtlasPlaceholderField = record
+    Number: Integer;
+    Start: Integer;
+    Length: Integer;
+    function Stop: Integer;
+  end;
+
+  /// <summary>Ersetzt Start bis Stop (Offsets im Text vor der Änderung) durch Text.</summary>
+  TAtlasPlaceholderEdit = record
+    Start: Integer;
+    Stop: Integer;
+    Text: string;
+  end;
+
+  TAtlasPlaceholderEdits = TArray<TAtlasPlaceholderEdit>;
+
   TAtlasDocEntry = record
     /// <summary>Parametername bzw. Exception-Klasse.</summary>
     Name: string;
@@ -375,6 +413,13 @@ type
   end;
 
 implementation
+
+{ TAtlasPlaceholderField }
+
+function TAtlasPlaceholderField.Stop: Integer;
+begin
+  Result := Start + Length;
+end;
 
 { TAtlasCompletionItem }
 

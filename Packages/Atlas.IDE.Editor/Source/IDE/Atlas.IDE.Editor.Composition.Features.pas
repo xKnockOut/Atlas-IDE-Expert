@@ -8,11 +8,12 @@
 interface
 
 uses
+  Atlas.IDE.CodeInsight.Manager.Editors,
   Atlas.IDE.Editor.Adapters.EditorFeatures;
 
-/// <summary>Quellen aus dem Kern (EditorAdapters), die Features mit ihren Entscheidungen und die Code-Aktionen der
-/// Editor-Befehle.</summary>
-function FeatureFactories: TAtlasEditorFeatureFactories;
+/// <summary>Vervollständigung der Sitzung AHooks mit den Quellen aus dem Kern (EditorAdapters), die Features mit
+/// ihren Entscheidungen und die Code-Aktionen der Editor-Befehle.</summary>
+function FeatureFactories(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureFactories;
 
 implementation
 
@@ -23,8 +24,10 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.CodeInsight.Manager.Editors,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Hosting.Editor,
+  Atlas.IDE.Editor.Completion.Hosting.Feature,
+  Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.TestUnitLens.Composition,
@@ -248,28 +251,38 @@ begin
   Result := PartOf(mSignature, SignatureShutdownOf(mSignature), SignatureOpenOf(mSignature, AHooks.EditView));
 end;
 
-function FeatureFactories: TAtlasEditorFeatureFactories;
+/// <summary>Vervollständigung der Sitzung mit den Quellen aus dem Kern (EditorAdapters); Enter auf einem nicht
+/// sichtbaren Mitglied (#2108) bietet Sichtbarkeit anheben und Eigenschaft anlegen an, dieselbe Auswahl wie Strg+;
+/// die im Detailpanel gezeigte Überladung gilt auch im Parameter-Hint (#425).</summary>
+function CompletionParts(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasCompletionFeatureParts;
 begin
-  Result.NewCompletionSources :=
+  // Aufgerufen im Zeitlimit-Arbeiter (#493): nur eine laufende Sitzung, nie ein Start.
+  Result.RunningSession := AHooks.RunningSession;
+  Result.Diagnose := AHooks.Diagnose;
+  Result.EditView := AHooks.EditView;
+  Result.Sources :=
     function(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources
     begin
       Result := EditorCompletionSources(ASession, ALog);
     end;
-  Result.NewSignature := NewSignaturePart;
-  Result.NewHover := NewHoverPart;
-  Result.NewInlayHints := NewInlayHintsPart;
-  Result.PreferOverload :=
-    procedure(AName: string; AIndex: Integer)
-    begin
-      TAtlasEditorSignature.PreferOverload(AName, AIndex);
-    end;
-  // Enter auf einem nicht sichtbaren Mitglied der Vervollständigung (#2108): Sichtbarkeit anheben, Eigenschaft
-  // anlegen.
   Result.OfferActions :=
     procedure(const AActions: TArray<TLspCodeAction>)
     begin
       TAtlasIdeEditorCommands.OfferActions(AActions);
     end;
+  Result.PreferOverload :=
+    procedure(AName: string; AIndex: Integer)
+    begin
+      TAtlasEditorSignature.PreferOverload(AName, AIndex);
+    end;
+end;
+
+function FeatureFactories(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureFactories;
+begin
+  Result.NewCompletion := TAtlasCompletionParts.FeatureFactory(CompletionParts(AHooks));
+  Result.NewSignature := NewSignaturePart;
+  Result.NewHover := NewHoverPart;
+  Result.NewInlayHints := NewInlayHintsPart;
   // Code Lens zur Testunit (#189).
   Result.NewTestUnitLens :=
     function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject

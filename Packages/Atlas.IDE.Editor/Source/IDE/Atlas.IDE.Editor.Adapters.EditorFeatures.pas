@@ -4,8 +4,9 @@
 // Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189).
 // Composition.Sources legt sie an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an;
 // die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover, Parameter-Hint und Inlay-Hints legt die
-// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Vervollständigung und
-// Parameter-Hint entstehen erst beim ersten Gebrauch. Nur im Hauptthread.
+// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Die
+// Vervollständigung kommt als IAtlasCompletionFeature aus der Komposition; sie und der Parameter-Hint entstehen erst
+// beim ersten Gebrauch. Nur im Hauptthread.
 
 interface
 
@@ -14,7 +15,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.Completion.Editor,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
@@ -43,14 +44,11 @@ type
 
   /// <summary>Quellen, Features und Aktionen der Editor-Features aus der Komposition.</summary>
   TAtlasEditorFeatureFactories = record
-    NewCompletionSources: TAtlasCompletionSourcesFactory;
+    /// <summary>Vervollständigung der Sitzung (Atlas.IDE.Editor.Completion.Composition.Parts).</summary>
+    NewCompletion: TAtlasCompletionFeatureFactory;
     NewSignature: TAtlasEditorSignatureFactory;
     NewHover: TAtlasEditorPartFactory;
     NewInlayHints: TAtlasEditorPartFactory;
-    /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
-    OfferActions: TAtlasOfferActionsProc;
-    /// <summary>Überladung aus dem Detailpanel für den nächsten Parameter-Hint merken (#425).</summary>
-    PreferOverload: TProc<string, Integer>;
     /// <summary>Code Lens zur Testunit (#189).</summary>
     NewTestUnitLens: TAtlasTestUnitLensFactory;
   end;
@@ -61,22 +59,20 @@ type
   private
     FHooks: TAtlasCodeInsightEditorHooks;
     FFactories: TAtlasEditorFeatureFactories;
-    FCompletion: TAtlasEditorCompletion;
+    FCompletion: IAtlasCompletionFeature;
     FSignature: TAtlasEditorFeaturePart;
     FHover: TAtlasEditorFeaturePart;
     FInlayHints: TAtlasEditorFeaturePart;
     FTestUnitLens: TObject;
     procedure CreateLenses;
-    function NewCompletion: TAtlasEditorCompletion;
+    procedure CreateCompletion;
     function CompletionOpen: TFunc<Boolean>;
   public
-    /// <summary>Hover, Inlay-Hints und Code Lens anlegen.</summary>
+    /// <summary>Hover, Inlay-Hints, Code Lens und die (noch leere) Vervollständigung anlegen.</summary>
     constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AFactories: TAtlasEditorFeatureFactories);
     destructor Destroy; override;
-    /// <summary>Vervollständigung, beim ersten Aufruf angelegt.</summary>
-    function Completion: TAtlasEditorCompletion;
-    /// <summary>Vervollständigung, wenn es sie schon gibt; sonst nil.</summary>
-    function ExistingCompletion: TAtlasEditorCompletion;
+    /// <summary>Vervollständigung; stellt auch IAtlasEditorCompletion und IAtlasSnippetEditing bereit.</summary>
+    function Completion: IAtlasCompletionFeature;
     /// <summary>Parameter-Hint am Editor öffnen; beim ersten Aufruf angelegt.</summary>
     function OpenSignature: Boolean;
     /// <summary>Laufende Anfragen von Vervollständigung und Parameter-Hint beenden.</summary>
@@ -130,6 +126,7 @@ begin
   FFactories := AFactories;
   FHover := FFactories.NewHover(FHooks);
   CreateLenses;
+  CreateCompletion;
 end;
 
 destructor TAtlasEditorFeatureSet.Destroy;
@@ -138,7 +135,11 @@ begin
   FreeAndNil(FTestUnitLens);
   ReleasePart(FHover);
   ReleasePart(FSignature);
-  FreeAndNil(FCompletion);
+  if FCompletion <> nil then
+  begin
+    FCompletion.Release;
+    FCompletion := nil;
+  end;
   inherited;
 end;
 
@@ -158,33 +159,14 @@ begin
     end, FHooks.RunCommandAsync);
 end;
 
-function TAtlasEditorFeatureSet.NewCompletion: TAtlasEditorCompletion;
-var
-  mRunning: TFunc<TLspSession>;
-  mDiagnose: TProc<string>;
+procedure TAtlasEditorFeatureSet.CreateCompletion;
 begin
-  mRunning := FHooks.RunningSession;
-  mDiagnose := FHooks.Diagnose;
-  Result := TAtlasEditorCompletion.Create(
-    function: TLspSession
-    begin
-      // Aufgerufen im Zeitlimit-Arbeiter (#493): nur eine laufende Sitzung, nie ein Start.
-      Result := mRunning();
-    end,
-    procedure(const AMessage: string)
-    begin
-      mDiagnose(AMessage);
-    end,
-    FFactories.NewCompletionSources);
   // Nach "Add(|)" den Parameter-Hint öffnen (#430).
-  // Enter auf einem nicht sichtbaren Mitglied (#2108): dieselbe Auswahl wie Strg+.
-  Result.OnOfferActions := FFactories.OfferActions;
-  Result.OnPreferOverload := FFactories.PreferOverload;
-  Result.OnOpenSignature :=
+  FCompletion := FFactories.NewCompletion(
     procedure
     begin
       OpenSignature;
-    end;
+    end);
 end;
 
 function TAtlasEditorFeatureSet.CompletionOpen: TFunc<Boolean>;
@@ -196,16 +178,7 @@ begin
     end;
 end;
 
-function TAtlasEditorFeatureSet.Completion: TAtlasEditorCompletion;
-begin
-  if FCompletion = nil then
-  begin
-    FCompletion := NewCompletion;
-  end;
-  Result := FCompletion;
-end;
-
-function TAtlasEditorFeatureSet.ExistingCompletion: TAtlasEditorCompletion;
+function TAtlasEditorFeatureSet.Completion: IAtlasCompletionFeature;
 begin
   Result := FCompletion;
 end;

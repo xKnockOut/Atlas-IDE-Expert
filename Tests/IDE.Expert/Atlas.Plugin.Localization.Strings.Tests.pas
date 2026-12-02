@@ -54,7 +54,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Completion.Strings;
+  Atlas.IDE.Editor.Completion.Hosting.Texts;
 
 function Placeholders(const AText: string): string;
 var

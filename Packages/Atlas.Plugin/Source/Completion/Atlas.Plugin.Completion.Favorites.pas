@@ -28,16 +28,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Ergebnis von TAtlasFavorites.Toggle.</summary>
-  TAtlasFavoriteToggle = (
-    /// <summary>Angeheftet.</summary>
-    Added,
-    /// <summary>Gelöst.</summary>
-    Removed,
-    /// <summary>Schon MaxPerType Favoriten bei diesem Typ; nichts geändert.</summary>
-    Full,
-    /// <summary>Eintrag lässt sich nicht anheften (Aktion, Hinweis, „Alle Werte einfügen“ …).</summary>
-    NotAllowed);
+  TAtlasFavoriteToggle = Atlas.Plugin.Completion.Contract.TAtlasFavoriteToggle;
 
   TAtlasFavorite = record
     /// <summary>Typ wie angezeigt, z. B. "TDataSet"; auf Unit-Ebene die Unit, '' ohne beides.</summary>
