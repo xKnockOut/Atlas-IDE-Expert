@@ -38,7 +38,8 @@ type
     /// <summary>Hängt an Rahmen "Atlas…bpl+Offset" (z. B. aus dem Einfrier-Wächter) Unit, Routine und Zeile an.
     /// </summary>
     class function Symbolize(const AFrames: TArray<string>): TArray<string>; static;
-    /// <summary>Module des Prozesses mit Basis, Größe und dem ausführbaren Teil (Abschnitte mit Code).</summary>
+    /// <summary>Module des Prozesses mit Basis, Größe und dem ausführbaren Teil (Abschnitte mit Code); Name nach
+    /// TAtlasStackScan.PublicName.</summary>
     class function Modules: TArray<TAtlasModuleRange>; static;
   end;
 
@@ -444,8 +445,12 @@ var
   mInfo: TModuleInfo;
   mName: array[0..MAX_PATH] of Char;
   mRange: TAtlasModuleRange;
+  mIdeRoot, mWindowsRoot: string;
 begin
   Result := nil;
+  // Namen nur von Modulen der IDE (Ordner über bin) und von Windows; andere Packages können ein Projekt nennen.
+  mIdeRoot := ExtractFileDir(ExtractFileDir(ParamStr(0)));
+  mWindowsRoot := GetEnvironmentVariable('SystemRoot');
   if not EnumProcessModules(GetCurrentProcess, @mHandles[0], SizeOf(mHandles), mNeeded) then
   begin
     Exit;
@@ -457,7 +462,7 @@ begin
       (GetModuleFileName(mHandles[mIndex], mName, Length(mName)) > 0) then
     begin
       mRange := Default(TAtlasModuleRange);
-      mRange.Name := ExtractFileName(mName);
+      mRange.Name := TAtlasStackScan.PublicName(mName, mIdeRoot, mWindowsRoot);
       mRange.Base := NativeUInt(mInfo.lpBaseOfDll);
       mRange.Size := mInfo.SizeOfImage;
       // Nur Code zählt als Rahmen: Der Einfrier-Wächter liest den Stapel roh, mit Zeigern auf Daten.
