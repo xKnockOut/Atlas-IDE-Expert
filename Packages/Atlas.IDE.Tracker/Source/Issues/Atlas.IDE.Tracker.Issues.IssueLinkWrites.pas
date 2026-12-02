@@ -66,8 +66,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
 
 /// <summary>Projekt einer YouTrack-Kennung ("ATL-12" → "ATL"); '' ohne Bindestrich.</summary>
 function ProjectOfKey(const AKey: string): string;
@@ -310,7 +310,7 @@ begin
   begin
     mProject := ProjectOfKey(mParent);
   end;
-  if not TAtlasSubtaskDialog.Execute(mParent, mProject, mTitle, mDescription) then
+  if not TAtlasTrackerViews.Links.Subtask(mParent, mProject, mTitle, mDescription) then
   begin
     Exit;
   end;
@@ -345,7 +345,7 @@ begin
     Exit;
   end;
   mTarget := FContext.Current.Target;
-  if not TAtlasIssueLinkDialog.Execute(mKey, mTarget.Provider, mKind, mOther) then
+  if not TAtlasTrackerViews.Links.LinkIssue(mKey, mTarget.Provider, mKind, mOther) then
   begin
     Exit;
   end;

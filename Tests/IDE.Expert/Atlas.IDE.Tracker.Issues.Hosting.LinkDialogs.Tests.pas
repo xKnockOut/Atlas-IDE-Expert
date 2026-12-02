@@ -36,7 +36,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
+  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 function Blocker(const AKey: string): TAtlasTrackerLink;
 begin

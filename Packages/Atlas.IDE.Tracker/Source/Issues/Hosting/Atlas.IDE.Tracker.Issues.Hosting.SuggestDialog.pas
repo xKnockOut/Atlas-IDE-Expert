@@ -22,8 +22,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Tracker.Issues.PathSuggestions,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 type
   /// <summary>Lebt der Empfänger noch? Eine Arbeit im Hintergrund hält die Marke, nicht den Empfänger.</summary>

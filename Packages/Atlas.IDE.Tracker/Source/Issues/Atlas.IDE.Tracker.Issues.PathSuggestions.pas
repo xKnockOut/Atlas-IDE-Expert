@@ -9,38 +9,24 @@
 // Hier liegen nur die Teile, die Texte auswerten (.groupproj, .git/config,
 // Datei .git eines Worktrees, Wert der Liste „Wieder öffnen“) und die Funde
 // zusammenführen; das Lesen von Platte und Registry macht die IDE-Seite
-// (Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions).
+// (Atlas.IDE.Tracker.Shell.PathSuggestions).
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Warum ein Ordner vorgeschlagen wird.</summary>
-  TAtlasTrackerPathReason = (Project, External, Submodule, Group, Remote, Worktree);
 {$SCOPEDENUMS OFF}
-
-  /// <summary>Ein Fund für die Liste im Dialog.</summary>
-  TAtlasTrackerPathSuggestion = record
-    /// <summary>Wurzel der Arbeitskopie, ohne „\“ am Ende.</summary>
-    Folder: string;
-    /// <summary>"git" bzw. "svn".</summary>
-    Kind: string;
-    Reason: TAtlasTrackerPathReason;
-    /// <summary>Was den Fund belegt: Name der .groupproj, Ordner mit svn:externals bzw. die origin-Adresse.
-    /// </summary>
-    Detail: string;
-    /// <summary>Vorbelegung des Hakens: sicher zugehörig (Projekt, External, Submodul, origin) ja, sonst nein.
-    /// </summary>
-    Checked: Boolean;
-    class function Create(const AFolder, AKind: string; AReason: TAtlasTrackerPathReason;
-      const ADetail: string): TAtlasTrackerPathSuggestion; static;
-  end;
 
   TAtlasTrackerPathSuggestions = class
   public
+    /// <summary>Fund AFolder (ohne „\“ am Ende) mit Art, Grund und Beleg; vorbelegt (Checked) sind Projekt,
+    /// External, Submodul und origin.</summary>
+    class function Suggestion(const AFolder, AKind: string; AReason: TAtlasTrackerPathReason;
+      const ADetail: string): TAtlasTrackerPathSuggestion; static;
     /// <summary>Projekte aus dem Text AText der Gruppe AGroupFile (Projects Include="…"), absolut zu deren Ordner.
     /// </summary>
     class function GroupProjects(const AGroupFile, AText: string): TArray<string>; static;
@@ -63,17 +49,27 @@ type
     /// </summary>
     class procedure Add(var AList: TArray<TAtlasTrackerPathSuggestion>; const AItem: TAtlasTrackerPathSuggestion;
       const AKnown: TArray<string>); static;
+    /// <summary>Ordner mit .git oberhalb von AFolder (AFolder eingeschlossen); '' ohne.</summary>
+    class function GitRootOf(const AFolder: string): string; static;
+    /// <summary>origin der Arbeitskopie AFolder (mit .git); AWorktree: .git ist eine Datei.</summary>
+    class function OriginOf(const AFolder: string; out AWorktree: Boolean): string; static;
+    /// <summary>URL von origin der Git-Arbeitskopie, in der AFolder liegt (#2138); '' ohne. Liest nur .git/config.
+    /// </summary>
+    class function OriginOfFolder(const AFolder: string): string; static;
   end;
 
 implementation
 
 uses
   System.StrUtils,
+  System.IOUtils,
   System.RegularExpressions,
   Atlas.Plugin.Projects.Matching,
   Atlas.IDE.Tracker.Issues.Projects;
 
 const
+  cGitEntry = '.git';
+  cGitConfig = 'config';
   cGitHubHost = 'github.com';
   cGitSuffix = '.git';
   cGitDirPrefix = 'gitdir:';
@@ -128,19 +124,6 @@ begin
     mParts := mParts + [mPart];
   end;
   Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(mPrefix + string.Join('\', mParts));
-end;
-
-{ TAtlasTrackerPathSuggestion }
-
-class function TAtlasTrackerPathSuggestion.Create(const AFolder, AKind: string; AReason: TAtlasTrackerPathReason;
-  const ADetail: string): TAtlasTrackerPathSuggestion;
-begin
-  Result.Folder := TAtlasTrackerProjects.WithoutTrailingDelimiter(AFolder);
-  Result.Kind := AKind;
-  Result.Reason := AReason;
-  Result.Detail := ADetail;
-  Result.Checked := AReason in [TAtlasTrackerPathReason.Project, TAtlasTrackerPathReason.External,
-    TAtlasTrackerPathReason.Submodule, TAtlasTrackerPathReason.Remote];
 end;
 
 { TAtlasTrackerPathSuggestions }
@@ -294,6 +277,71 @@ begin
   begin
     AList := AList + [AItem];
   end;
+end;
+
+class function TAtlasTrackerPathSuggestions.GitRootOf(const AFolder: string): string;
+var
+  mFolder, mParent: string;
+begin
+  mFolder := ExcludeTrailingPathDelimiter(AFolder);
+  while mFolder <> '' do
+  begin
+    if DirectoryExists(TPath.Combine(mFolder, cGitEntry)) or FileExists(TPath.Combine(mFolder, cGitEntry)) then
+    begin
+      Exit(mFolder);
+    end;
+    mParent := ExtractFileDir(mFolder);
+    if SameText(mParent, mFolder) then
+    begin
+      Break;
+    end;
+    mFolder := mParent;
+  end;
+  Result := '';
+end;
+
+class function TAtlasTrackerPathSuggestions.OriginOf(const AFolder: string; out AWorktree: Boolean): string;
+var
+  mEntry, mGitDir, mConfig: string;
+begin
+  Result := '';
+  mEntry := TPath.Combine(AFolder, cGitEntry);
+  AWorktree := FileExists(mEntry);
+  mGitDir := mEntry;
+  if AWorktree then
+  begin
+    mGitDir := CommonGitDir(WorktreeGitDir(AFolder,
+      TFile.ReadAllText(mEntry, TEncoding.UTF8)));
+  end;
+  mConfig := TPath.Combine(mGitDir, cGitConfig);
+  if (mGitDir <> '') and FileExists(mConfig) then
+  begin
+    Result := OriginUrl(TFile.ReadAllText(mConfig, TEncoding.UTF8));
+  end;
+end;
+
+class function TAtlasTrackerPathSuggestions.OriginOfFolder(const AFolder: string): string;
+var
+  mRoot: string;
+  mWorktree: Boolean;
+begin
+  Result := '';
+  mRoot := GitRootOf(AFolder);
+  if mRoot <> '' then
+  begin
+    Result := OriginOf(mRoot, mWorktree);
+  end;
+end;
+
+class function TAtlasTrackerPathSuggestions.Suggestion(const AFolder, AKind: string; AReason: TAtlasTrackerPathReason;
+  const ADetail: string): TAtlasTrackerPathSuggestion;
+begin
+  Result.Folder := TAtlasTrackerProjects.WithoutTrailingDelimiter(AFolder);
+  Result.Kind := AKind;
+  Result.Reason := AReason;
+  Result.Detail := ADetail;
+  Result.Checked := AReason in [TAtlasTrackerPathReason.Project, TAtlasTrackerPathReason.External,
+    TAtlasTrackerPathReason.Submodule, TAtlasTrackerPathReason.Remote];
 end;
 
 end.

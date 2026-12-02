@@ -33,7 +33,8 @@ uses
   System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.SprintDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.SprintDialog,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 { TAtlasTrackerSprintDialogTests }
 

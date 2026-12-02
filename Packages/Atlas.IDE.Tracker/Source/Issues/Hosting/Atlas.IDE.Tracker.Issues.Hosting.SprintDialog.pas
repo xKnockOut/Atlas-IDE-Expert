@@ -16,12 +16,11 @@ uses
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Controls.WrapLabel;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Antwort: abbrechen, ohne Sprint beginnen, aufnehmen und beginnen.</summary>
-  TAtlasSprintAnswer = (Cancel, Without, Add);
 {$SCOPEDENUMS OFF}
 
   TAtlasTrackerSprintDialog = class(TAtlasDialog)

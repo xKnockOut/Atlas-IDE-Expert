@@ -127,8 +127,7 @@ type
 implementation
 
 uses
-  System.UITypes,
-  Vcl.Dialogs,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.CommitHook,
@@ -137,16 +136,15 @@ uses
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
-  Atlas.IDE.Tracker.Issues.Hosting.SprintDialog,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.WorkingCopies;
+  Atlas.IDE.Tracker.Issues.WorkingCopies,
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   /// <summary>Zeitlimit je Aufruf der Versionsverwaltung bei „Beginnen“.</summary>
@@ -280,15 +278,15 @@ begin
       Result := TAtlasStrings.Fmt(TAtlasTextId.VcsBranchWorktreeCreated, [AJob.Outcome.Branch, AJob.Outcome.Base,
         AJob.Outcome.Folder]);
     TAtlasStartNotice.Created:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesCreated,
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesCreated,
         [AJob.Outcome.Branch, AJob.Outcome.Base]);
     TAtlasStartNotice.Switched:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesSwitched, [AJob.Outcome.Branch]);
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesSwitched, [AJob.Outcome.Branch]);
     TAtlasStartNotice.RememberedPrefix:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesRememberedPrefix,
+      Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesRememberedPrefix,
         [AJob.Issue.Key, AJob.State.Plan.Prefix]);
   else
-    Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesRemembered, [AJob.Issue.Key]);
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesRemembered, [AJob.Issue.Key]);
   end;
 end;
 
@@ -319,7 +317,7 @@ begin
   // Sperrt ein zweites „Beginnen“, solange die Prüfung läuft.
   FContext.StartProject := mProject;
   FContext.Notice := TAtlasIssuesNotice.Create(mProject,
-    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStarting, [mIssue.Key]), False);
+    TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStarting, [mIssue.Key]), False);
   FContext.Changed;
   FServices.Preview.LinkWrites.CheckBlocked(mTarget, mIssue.Key,
     procedure(AKnown: Boolean; const ADetails: TAtlasTrackerDetails)
@@ -347,7 +345,7 @@ begin
   if Length(mBlockers) > 0 then
   begin
     TAtlasGuard.Log(Format(cLogBlocked, [Length(mBlockers)], TFormatSettings.Invariant));
-    mChoice := TAtlasBlockedPrompt.Ask(mBlockers);
+    mChoice := TAtlasTrackerViews.Links.AskBlocked(mBlockers);
   end;
   if mChoice = TAtlasBlockedChoice.StartAnyway then
   begin
@@ -399,7 +397,7 @@ begin
     ASprint := mFound;
     Exit;
   end;
-  mAnswer := TAtlasTrackerSprintDialog.Ask(AIssue.Key, AIssue.Title, mFound, mDontAsk);
+  mAnswer := TAtlasTrackerViews.Links.AskSprint(AIssue.Key, AIssue.Title, mFound, mDontAsk);
   Result := mAnswer <> TAtlasSprintAnswer.Cancel;
   if mAnswer = TAtlasSprintAnswer.Add then
   begin
@@ -443,7 +441,7 @@ begin
   mJob.State.LinkActive := mJob.Link.Active;
   FContext.StartProject := mJob.Project;
   FContext.Notice := TAtlasIssuesNotice.Create(mJob.Project,
-    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStarting, [AIssue.Key]), False);
+    TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStarting, [AIssue.Key]), False);
   FContext.Changed;
   Inspect(mJob, StartOptions(FServices, mJob.Project, AMode));
 end;
@@ -470,8 +468,8 @@ end;
 
 class function TAtlasIdeIssueStart.RecreateGone(const AJob: TAtlasIssueStartJob): Boolean;
 begin
-  Result := MessageDlg(TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesContinueBranchGone,
-    [AJob.State.Plan.Branch]), mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+  Result := TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesContinueBranchGone,
+    [AJob.State.Plan.Branch]));
 end;
 
 procedure TAtlasIdeIssueStart.Inspect(const AJob: TAtlasIssueStartJob; const AOptions: TAtlasIssuesOptions);
@@ -508,7 +506,7 @@ procedure TAtlasIdeIssueStart.NotStarted(const AJob: TAtlasIssueStartJob);
 begin
   FContext.StartProject := '';
   FContext.Notice := TAtlasIssuesNotice.Create(AJob.Project,
-    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesNotStarted, [AJob.Issue.Key]), True);
+    TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesNotStarted, [AJob.Issue.Key]), True);
   FContext.Changed;
 end;
 
@@ -609,10 +607,8 @@ function TAtlasIdeIssueStart.ConfirmChanges(const AJob: TAtlasIssueStartJob; AAs
 begin
   // Lokale Änderungen: vorher fragen (Git nimmt sie mit, wenn sie nicht kollidieren). Nicht, wenn sie schon
   // entschieden sind: im Dialog (Git), bei stash oder worktree (#1289).
-  Result := not AJob.State.ChangesOpen(AAsked) or (MessageDlg(TAtlasWorkflowStrings.Fmt(
-    TAtlasWorkflowTextId.WelcomeIssuesLocalChanges, [AJob.State.Changes, AJob.State.Plan.Branch,
-    sLineBreak + sLineBreak]),
-    mtConfirmation, [mbYes, mbNo], 0) = mrYes);
+  Result := not AJob.State.ChangesOpen(AAsked) or TAtlasTrackerViews.Prompts.Confirm(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges, [AJob.State.Changes, AJob.State.Plan.Branch,
+    sLineBreak + sLineBreak]));
 end;
 
 procedure TAtlasIdeIssueStart.Run(const AJob: TAtlasIssueStartJob);
@@ -709,12 +705,12 @@ begin
   if mFailure = TAtlasStartFailure.InvalidName then
   begin
     FContext.Notice := TAtlasIssuesNotice.Create(AJob.Project,
-      TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesInvalidName, [AJob.Issue.Key]), True);
+      TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesInvalidName, [AJob.Issue.Key]), True);
   end
   else if Result then
   begin
     FContext.Notice := TAtlasIssuesNotice.Create(AJob.Project,
-      TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStartFailed,
+      TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStartFailed,
       [mResult.Branch, AtlasVcsOutcomeName(mResult.Reason)]), True);
     case mFailure of
       TAtlasStartFailure.FolderTaken:
@@ -835,15 +831,15 @@ begin
   begin
     AState.Hook := TAtlasMyIssues.cHookYes;
   end
-  else if MessageDlg(TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesHookPrompt, [sLineBreak + sLineBreak]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  else if not TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesHookPrompt,
+    [sLineBreak + sLineBreak])) then
   begin
     AState.Hook := TAtlasMyIssues.cHookNo;
   end
   else if TAtlasCommitHook.State(AHooks) = TAtlasCommitHookState.Foreign then
   begin
     AState.Hook := TAtlasMyIssues.cHookForeign;
-    FContext.Messages.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHookForeign));
+    FContext.Messages.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesHookForeign));
   end
   else if TAtlasCommitHook.Install(AHooks, TAtlasStrings.Language = TAtlasLanguage.English) then
   begin
@@ -852,7 +848,7 @@ begin
   end
   else
   begin
-    FContext.Messages.Say(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHookFailed));
+    FContext.Messages.Say(TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesHookFailed));
   end;
 end;
 
@@ -886,7 +882,7 @@ begin
       not AAbandoned);
   end;
   FContext.Notice := TAtlasIssuesNotice.Create(AProject,
-    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesEnded, [AKey]),
+    TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEnded, [AKey]),
     False);
   TAtlasGuard.Log(cLogEnded);
   FStatus.Update;
@@ -977,8 +973,8 @@ begin
       begin
         EndWithTracker(mProject, mBranch, mCurrent.Key, mProvider, mTarget, mState);
       end
-      else if MessageDlg(TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesEndConfirm, [mCurrent.Key]),
-        mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+      else if TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm,
+        [mCurrent.Key])) then
       begin
         EndedLocally(mProject, mBranch, mCurrent.Key, '', False);
       end;

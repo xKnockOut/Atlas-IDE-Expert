@@ -66,7 +66,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Preview;
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Keys;
 
 type
   /// <summary>Shell, die nur mitschreibt.</summary>
@@ -330,19 +331,19 @@ end;
 
 procedure TAtlasIssuePreviewTests.KeyFromInput;
 begin
-  Assert.AreEqual('#753', TAtlasIssuePreview.KeyOf('github', '#753'));
-  Assert.AreEqual('#753', TAtlasIssuePreview.KeyOf('github', ' 0753 '));
-  Assert.AreEqual('#753', TAtlasIssuePreview.KeyOf('github', 'https://github.com/a/b/issues/753#issuecomment-1'));
-  Assert.AreEqual('', TAtlasIssuePreview.KeyOf('github', 'ATL-1'));
-  Assert.AreEqual('', TAtlasIssuePreview.KeyOf('github', '#0'));
-  Assert.AreEqual('ATL-12', TAtlasIssuePreview.KeyOf('youtrack', 'atl-12'));
-  Assert.AreEqual('ATL-12', TAtlasIssuePreview.KeyOf('youtrack', 'https://firma.youtrack.cloud/issue/ATL-12/'));
-  Assert.AreEqual('ATL-12', TAtlasIssuePreview.KeyOf('youtrack', 'https://firma.youtrack.cloud/issue/ATL-12?x=1'));
-  Assert.AreEqual('', TAtlasIssuePreview.KeyOf('youtrack', '12'));
-  Assert.AreEqual('', TAtlasIssuePreview.KeyOf('youtrack', 'ATL-'));
-  Assert.AreEqual('', TAtlasIssuePreview.KeyOf('youtrack', 'ATL 12'));
-  Assert.AreEqual('#753', TAtlasIssuePreview.KeyExample('github'));
-  Assert.AreEqual('ATL-123', TAtlasIssuePreview.KeyExample('youtrack'));
+  Assert.AreEqual('#753', TAtlasTrackerKeys.KeyOf('github', '#753'));
+  Assert.AreEqual('#753', TAtlasTrackerKeys.KeyOf('github', ' 0753 '));
+  Assert.AreEqual('#753', TAtlasTrackerKeys.KeyOf('github', 'https://github.com/a/b/issues/753#issuecomment-1'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('github', 'ATL-1'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('github', '#0'));
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack', 'atl-12'));
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack', 'https://firma.youtrack.cloud/issue/ATL-12/'));
+  Assert.AreEqual('ATL-12', TAtlasTrackerKeys.KeyOf('youtrack', 'https://firma.youtrack.cloud/issue/ATL-12?x=1'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', '12'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', 'ATL-'));
+  Assert.AreEqual('', TAtlasTrackerKeys.KeyOf('youtrack', 'ATL 12'));
+  Assert.AreEqual('#753', TAtlasTrackerKeys.KeyExample('github'));
+  Assert.AreEqual('ATL-123', TAtlasTrackerKeys.KeyExample('youtrack'));
 end;
 
 procedure TAtlasIssuePreviewTests.SafeFileNames;

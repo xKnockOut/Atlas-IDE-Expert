@@ -34,7 +34,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.PathSuggestions;
+  Atlas.IDE.Tracker.Issues.PathSuggestions,
+  Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 { TAtlasTrackerPathSuggestionsTests }
 
@@ -100,22 +101,22 @@ var
   mList: TArray<TAtlasTrackerPathSuggestion>;
 begin
   mList := nil;
-  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestion.Create('D:\SVN\Kasse\trunk\', 'svn',
+  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestions.Suggestion('D:\SVN\Kasse\trunk\', 'svn',
     TAtlasTrackerPathReason.Project, 'Kasse.groupproj'), nil);
-  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestion.Create('d:/svn/kasse/trunk', 'svn',
+  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestions.Suggestion('d:/svn/kasse/trunk', 'svn',
     TAtlasTrackerPathReason.Group, 'Kasse.groupproj'), nil);
-  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestion.Create('D:\Lib', 'git',
+  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestions.Suggestion('D:\Lib', 'git',
     TAtlasTrackerPathReason.Group, 'Kasse.groupproj'), nil);
-  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestion.Create('D:\Basis', 'svn',
+  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestions.Suggestion('D:\Basis', 'svn',
     TAtlasTrackerPathReason.External, 'D:\SVN\Kasse\trunk'), ['D:\Basis\']);
-  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestion.Create('', 'svn',
+  TAtlasTrackerPathSuggestions.Add(mList, TAtlasTrackerPathSuggestions.Suggestion('', 'svn',
     TAtlasTrackerPathReason.External, ''), nil);
   Assert.AreEqual(2, Integer(Length(mList)));
   Assert.AreEqual('D:\SVN\Kasse\trunk', mList[0].Folder);
   Assert.IsTrue(mList[0].Checked);
   Assert.AreEqual('D:\Lib', mList[1].Folder);
   Assert.IsFalse(mList[1].Checked);
-  Assert.IsFalse(TAtlasTrackerPathSuggestion.Create('C:\W', 'git', TAtlasTrackerPathReason.Worktree, '').Checked);
+  Assert.IsFalse(TAtlasTrackerPathSuggestions.Suggestion('C:\W', 'git', TAtlasTrackerPathReason.Worktree, '').Checked);
   mList := nil;
 end;
 

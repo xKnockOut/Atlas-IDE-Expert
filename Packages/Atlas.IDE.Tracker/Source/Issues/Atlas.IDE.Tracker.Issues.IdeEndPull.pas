@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.EndPull,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions;
+  Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 { TAtlasIdeEndPull }
 
@@ -103,7 +103,7 @@ begin
       mRequest.Call := TAtlasTrackerCall.Create(mTarget, mTransport, cTrackerTimeoutMs);
       mRequest.Key := mKey;
       mRequest.Spec := ASpec;
-      mRequest.Origin := TAtlasIdeTrackerPathSuggestions.OriginOfFolder(mFolder);
+      mRequest.Origin := TAtlasTrackerPathSuggestions.OriginOfFolder(mFolder);
       Result := TAtlasEndPull.Run(mRequest);
     end;
 end;

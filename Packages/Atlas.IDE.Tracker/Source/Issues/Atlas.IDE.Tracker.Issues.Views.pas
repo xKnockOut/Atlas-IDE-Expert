@@ -11,7 +11,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -27,6 +28,8 @@ type
     Time: IAtlasTimeDialogs;
     /// <summary>Dialoge von Beginnen und Beenden; nil = still (Abbrechen).</summary>
     Workflow: IAtlasWorkflowDialogs;
+    /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; nil = still (Abbrechen).</summary>
+    Links: IAtlasLinkDialogs;
   end;
 
   TAtlasTrackerViews = class
@@ -51,6 +54,9 @@ type
     class function Time: IAtlasTimeDialogs; static;
     /// <summary>Dialoge von Beginnen und Beenden; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Workflow: IAtlasWorkflowDialogs; static;
+    /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; ohne Fenster die stille Fassung (nie nil).
+    /// </summary>
+    class function Links: IAtlasLinkDialogs; static;
   end;
 
 implementation
@@ -99,6 +105,46 @@ type
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       out AEntry: Integer; out AComment: string): Boolean;
   end;
+
+  /// <summary>Ohne Fenster: alle Dialoge abgebrochen.</summary>
+  TSilentLinks = class(TInterfacedObject, IAtlasLinkDialogs)
+  public
+    function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+      out AOtherKey: string): Boolean;
+    function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+    function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+      out ADontAsk: Boolean): TAtlasSprintAnswer;
+  end;
+
+{ TSilentLinks }
+
+function TSilentLinks.Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+begin
+  ATitle := '';
+  ADescription := '';
+  Result := False;
+end;
+
+function TSilentLinks.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+  out AOtherKey: string): Boolean;
+begin
+  AKind := Default(TAtlasTrackerLinkKind);
+  AOtherKey := '';
+  Result := False;
+end;
+
+function TSilentLinks.AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+begin
+  Result := TAtlasBlockedChoice.Cancel;
+end;
+
+function TSilentLinks.AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+  out ADontAsk: Boolean): TAtlasSprintAnswer;
+begin
+  ADontAsk := False;
+  Result := TAtlasSprintAnswer.Cancel;
+end;
 
 { TSilentWorkflow }
 
@@ -259,6 +305,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentWorkflow.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Links: IAtlasLinkDialogs;
+begin
+  Result := FWindows.Links;
+  if Result = nil then
+  begin
+    Result := TSilentLinks.Create;
   end;
 end;
 

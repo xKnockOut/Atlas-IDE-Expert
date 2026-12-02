@@ -104,7 +104,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources;
+  Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources,
+  Atlas.IDE.Tracker.Issues.Contract.Keys;
 
 { TAtlasIdeIssueAttach }
 
@@ -290,7 +291,7 @@ begin
   Result.KeyOf :=
     function(AInput: string): string
     begin
-      Result := TAtlasIssuePreview.KeyOf(mName, AInput);
+      Result := TAtlasTrackerKeys.KeyOf(mName, AInput);
     end;
   Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId;
   Result.Sources.LogFiles := TAtlasAttachLog.Candidates(TAtlasSettings.Current.IssuesAttachLogFiles,

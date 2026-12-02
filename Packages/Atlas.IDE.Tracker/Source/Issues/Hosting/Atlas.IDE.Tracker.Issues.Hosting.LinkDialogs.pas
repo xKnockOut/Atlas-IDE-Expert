@@ -24,7 +24,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
   TAtlasSubtaskDialog = class(TAtlasDialog)
@@ -86,10 +87,6 @@ type
     property OkButton: TButton read FOk;
   end;
 
-{$SCOPEDENUMS ON}
-  TAtlasBlockedChoice = (Cancel, StartAnyway, ShowBlocker);
-{$SCOPEDENUMS OFF}
-
   TAtlasBlockedPrompt = class
   public
     /// <summary>„ATL-129 blockiert dieses Issue und ist noch offen.“ bzw. „ATL-129 und 2 weitere blockieren …“;
@@ -99,6 +96,17 @@ type
     class function Ask(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice; static;
   end;
 
+  /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint als Fenster (IAtlasLinkDialogs).</summary>
+  TAtlasLinkDialogs = class(TInterfacedObject, IAtlasLinkDialogs)
+  public
+    function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+      out AOtherKey: string): Boolean;
+    function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+    function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+      out ADontAsk: Boolean): TAtlasSprintAnswer;
+  end;
+
 implementation
 
 uses
@@ -106,9 +114,10 @@ uses
   System.UITypes,
   Vcl.Graphics,
   Vcl.Dialogs,
-  Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.IDE.Tracker.Issues.Hosting.SprintDialog,
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.Contract.Keys;
 
 const
   cGap = 8;
@@ -326,7 +335,7 @@ begin
   FOtherLabel.Top := FOtherLabel.ScaleValue(cOtherLabelTop);
   FOtherLabel.ShowAccelChar := False;
   FOtherLabel.Caption := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueLinkKey,
-    [TAtlasIssuePreview.KeyExample(AProvider)]);
+    [TAtlasTrackerKeys.KeyExample(AProvider)]);
 
   FOther := TEdit.Create(Self);
   FOther.Parent := Self;
@@ -381,7 +390,7 @@ end;
 
 function TAtlasIssueLinkDialog.OtherKey: string;
 begin
-  Result := TAtlasIssuePreview.KeyOf(FProvider, FOther.Text);
+  Result := TAtlasTrackerKeys.KeyOf(FProvider, FOther.Text);
   if SameText(Result, FKey) then
   begin
     Result := '';
@@ -475,6 +484,30 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+{ TAtlasLinkDialogs }
+
+function TAtlasLinkDialogs.Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+begin
+  Result := TAtlasSubtaskDialog.Execute(AParentKey, AProject, ATitle, ADescription);
+end;
+
+function TAtlasLinkDialogs.LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+  out AOtherKey: string): Boolean;
+begin
+  Result := TAtlasIssueLinkDialog.Execute(AKey, AProvider, AKind, AOtherKey);
+end;
+
+function TAtlasLinkDialogs.AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+begin
+  Result := TAtlasBlockedPrompt.Ask(ABlockers);
+end;
+
+function TAtlasLinkDialogs.AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+  out ADontAsk: Boolean): TAtlasSprintAnswer;
+begin
+  Result := TAtlasTrackerSprintDialog.Ask(AKey, ATitle, ASprint, ADontAsk);
 end;
 
 end.

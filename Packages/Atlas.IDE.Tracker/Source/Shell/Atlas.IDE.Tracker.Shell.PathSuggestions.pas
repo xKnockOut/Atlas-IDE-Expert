@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions;
+﻿unit Atlas.IDE.Tracker.Shell.PathSuggestions;
 
 // Arbeitskopien einer Zeile von issues.projects prüfen (#1926, „Prüfen“) und
 // vorschlagen (#1929, „Vorschlagen …“) in der IDE.
@@ -30,9 +30,6 @@ type
     /// <summary>„Vorschlagen …“ für AMapping; Ergebnis wie TAtlasTrackerPathsSuggestEvent.</summary>
     class function Suggest(const AMapping: TAtlasTrackerProjectMapping; out APaths: TArray<string>): Boolean;
       static;
-    /// <summary>URL von origin der Git-Arbeitskopie, in der AFolder liegt (#2138); '' ohne. Liest nur .git/config.
-    /// </summary>
-    class function OriginOfFolder(const AFolder: string): string; static;
   end;
 
 implementation
@@ -49,11 +46,10 @@ uses
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 const
-  cGitEntry = '.git';
-  cGitConfig = 'config';
   cClosedProjects = '\Closed Projects';
   cGroupExtension = '.groupproj';
   cKindNames: array[TAtlasVcsKind] of string = ('', 'git', 'svn');
@@ -116,7 +112,7 @@ begin
     Exit;
   end;
   mRoot := mVcs.WorkingCopy.Root;
-  TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestion.Create(mRoot, cKindNames[mVcs.Kind], AReason,
+  TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot, cKindNames[mVcs.Kind], AReason,
     ADetail), AKnown);
   if not AWithNested then
   begin
@@ -134,7 +130,7 @@ begin
     begin
       mReason := TAtlasTrackerPathReason.Submodule;
     end;
-    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestion.Create(mRow.Folder, cKindNames[mVcs.Kind],
+    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRow.Folder, cKindNames[mVcs.Kind],
       mReason, mRoot), AKnown);
   end;
 end;
@@ -156,49 +152,6 @@ begin
   end;
 end;
 
-/// <summary>Ordner mit .git oberhalb von AFolder (AFolder eingeschlossen); '' ohne.</summary>
-function GitRootOf(const AFolder: string): string;
-var
-  mFolder, mParent: string;
-begin
-  mFolder := ExcludeTrailingPathDelimiter(AFolder);
-  while mFolder <> '' do
-  begin
-    if DirectoryExists(TPath.Combine(mFolder, cGitEntry)) or FileExists(TPath.Combine(mFolder, cGitEntry)) then
-    begin
-      Exit(mFolder);
-    end;
-    mParent := ExtractFileDir(mFolder);
-    if SameText(mParent, mFolder) then
-    begin
-      Break;
-    end;
-    mFolder := mParent;
-  end;
-  Result := '';
-end;
-
-/// <summary>origin der Arbeitskopie AFolder (mit .git); AWorktree: .git ist eine Datei.</summary>
-function OriginOf(const AFolder: string; out AWorktree: Boolean): string;
-var
-  mEntry, mGitDir, mConfig: string;
-begin
-  Result := '';
-  mEntry := TPath.Combine(AFolder, cGitEntry);
-  AWorktree := FileExists(mEntry);
-  mGitDir := mEntry;
-  if AWorktree then
-  begin
-    mGitDir := TAtlasTrackerPathSuggestions.CommonGitDir(TAtlasTrackerPathSuggestions.WorktreeGitDir(AFolder,
-      TFile.ReadAllText(mEntry, TEncoding.UTF8)));
-  end;
-  mConfig := TPath.Combine(mGitDir, cGitConfig);
-  if (mGitDir <> '') and FileExists(mConfig) then
-  begin
-    Result := TAtlasTrackerPathSuggestions.OriginUrl(TFile.ReadAllText(mConfig, TEncoding.UTF8));
-  end;
-end;
-
 /// <summary>Zuletzt geöffnete Projekte, deren origin auf AOwnerRepo zeigt.</summary>
 procedure AddRecent(var AList: TFound; const AOwnerRepo: string; const ARecent, AKnown: TArray<string>);
 var
@@ -208,12 +161,12 @@ var
 begin
   for mProject in ARecent do
   begin
-    mRoot := GitRootOf(ExtractFileDir(mProject));
+    mRoot := TAtlasTrackerPathSuggestions.GitRootOf(ExtractFileDir(mProject));
     if mRoot = '' then
     begin
       Continue;
     end;
-    mUrl := OriginOf(mRoot, mWorktree);
+    mUrl := TAtlasTrackerPathSuggestions.OriginOf(mRoot, mWorktree);
     if not SameText(TAtlasTrackerPathSuggestions.OwnerRepo(mUrl), AOwnerRepo) then
     begin
       Continue;
@@ -223,7 +176,7 @@ begin
     begin
       mReason := TAtlasTrackerPathReason.Worktree;
     end;
-    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestion.Create(mRoot, cKindNames[TAtlasVcsKind.Git],
+    TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(mRoot, cKindNames[TAtlasVcsKind.Git],
       mReason, mUrl), AKnown);
   end;
 end;
@@ -360,19 +313,6 @@ begin
         AFill(nil);
       end;
     end, APaths) <> TAtlasTrackerSuggestAnswer.Cancel;
-end;
-
-class function TAtlasIdeTrackerPathSuggestions.OriginOfFolder(const AFolder: string): string;
-var
-  mRoot: string;
-  mWorktree: Boolean;
-begin
-  Result := '';
-  mRoot := GitRootOf(AFolder);
-  if mRoot <> '' then
-  begin
-    Result := OriginOf(mRoot, mWorktree);
-  end;
 end;
 
 end.

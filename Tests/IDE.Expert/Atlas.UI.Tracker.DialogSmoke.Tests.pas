@@ -31,7 +31,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 { TAtlasTrackerDialogSmokeTests }
 
@@ -42,7 +43,7 @@ begin
   mDialog := TAtlasTrackerSuggestDialog.CreateDialog(nil, 'Projekt');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    mDialog.Fill(TArray<TAtlasTrackerPathSuggestion>.Create(TAtlasTrackerPathSuggestion.Create('C:\Projekt', 'git',
+    mDialog.Fill(TArray<TAtlasTrackerPathSuggestion>.Create(TAtlasTrackerPathSuggestions.Suggestion('C:\Projekt', 'git',
       TAtlasTrackerPathReason.Project, 'Projekt.groupproj')));
     Assert.AreEqual(1, mDialog.List.Items.Count);
     Assert.IsTrue(mDialog.ApplyButton.Enabled);

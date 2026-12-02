@@ -7,6 +7,7 @@
 interface
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
@@ -50,7 +51,8 @@ type
     TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported, ProjectMissingOption,
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
-    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd);
+    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd,
+    WelcomeIssuesLocalChanges);
 
   TAtlasWorkflowMessages = class
   public
@@ -83,7 +85,10 @@ type
     IssueNotifyMore, IssueNotifyErrorToken, IssueNotifyErrorNetwork, IssueNotifyErrorOther, IssueNotifyErrorText,
     IssueNotifyErrorQuery, IssueNotifyErrorUnreadable, IssueNotifyErrorStatus, IssueNotifyErrorReason,
     TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, IssueReopenedNotice,
-    IssueReopenedNoticePlain);
+    IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
+    WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
+    WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
+    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone);
 
   TAtlasMyIssuesMessages = class
   public
@@ -117,7 +122,8 @@ type
     ProjectDenied, LinkCreated, LinkFound, LinkExists, LinkForeign, LinkDenied, LinkFailed, LinkFetchFailed,
     EndPullDirty, EndPullForeign, EndPullPushFailed, PullCreated, PullExisting, PullDecorateFailed,
     PullReviewersFailed, PullDraftYes, PullDraftNo, PartClosed, PartClosedNotPlanned, PartClosedDuplicate,
-    PartDuplicateFallback, PartPull);
+    PartDuplicateFallback, PartPull, LinkErrorUnauthorized, LinkErrorNoToken, LinkErrorNotFound, LinkErrorInvalid,
+    LinkErrorTimeout, LinkErrorServer, LinkErrorUnknownProvider, LinkErrorNotQueried, LinkErrorUnreachable);
 
   TAtlasGitHubMessages = class
   public
@@ -141,13 +147,14 @@ type
     /// Branch, ARepository: "owner/repo".</summary>
     class function PullProblem(const APull: TAtlasTrackerPullResult; const AHead, ARepository: string): string;
       static;
+    /// <summary>Grund, warum der verknüpfte Branch (#2138) nicht angelegt wurde, zum Fehler AError.</summary>
+    class function LinkError(AError: TAtlasCiFetchError): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.Time;
@@ -288,7 +295,8 @@ const
      'Übergänge nicht lesbar',
      'Kein Übergang erlaubt',
      'Mit Kommentar …',
-     'Beenden …'),
+     'Beenden …',
+     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -322,7 +330,8 @@ const
      'Could not read the transitions',
      'No transition allowed',
      'With comment …',
-     'End …'));
+     'End …',
+     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.'));
 
 { TAtlasWorkflowMessages }
 
@@ -401,7 +410,21 @@ const
      '„%s“, meine offen',
      '„%s“, meine erledigt',
      '%s ist wieder offen: „%s“ (%s)',
-     '%s ist wieder offen · Zustand → %s'),
+     '%s ist wieder offen · Zustand → %s',
+     'Branch %s von %s angelegt, Projekt wird geöffnet.',
+     'Branch %s ausgecheckt, Projekt wird geöffnet.',
+     '%s ist das aktuelle Issue.',
+     '%s ist das aktuelle Issue; Commit-Nachrichten beginnen mit „%s“.',
+     'Branch %s nicht angelegt (%s).',
+     'Aus dem Branch-Muster entsteht für %s kein gültiger Branch-Name.',
+     '%s wird begonnen …',
+     '%s nicht begonnen: Die Versionsverwaltung ist noch nicht bereit.',
+     'Commit-Nachrichten automatisch mit der Kennung des aktuellen Issues beginnen?%sAtlas legt dazu in diesem Projekt den Git-Hook prepare-commit-msg an. Er gilt auch für Commits außerhalb der IDE, solange in Atlas ein Issue aktuell ist; ohne aktuelles Issue tut er nichts.',
+     'Meine Issues: Das Projekt hat schon einen eigenen Hook prepare-commit-msg; Atlas ändert ihn nicht. Das Präfix kommt dann nur über den Commit-Dialog der IDE.',
+     'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
+     'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
+     '%s beendet.',
+     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -424,7 +447,21 @@ const
      '“%s”, my open',
      '“%s”, my done',
      '%s is open again: “%s” (%s)',
-     '%s is open again · state → %s'));
+     '%s is open again · state → %s',
+     'Branch %s created from %s, opening the project.',
+     'Branch %s checked out, opening the project.',
+     '%s is the current issue.',
+     '%s is the current issue; commit messages start with “%s”.',
+     'Branch %s not created (%s).',
+     'The branch pattern yields no valid branch name for %s.',
+     'Starting %s …',
+     '%s not started: version control is not ready yet.',
+     'Start commit messages automatically with the key of the current issue?%sAtlas installs the Git hook prepare-commit-msg in this project for that. It also applies to commits outside the IDE while an issue is current in Atlas; without a current issue it does nothing.',
+     'My issues: the project already has its own prepare-commit-msg hook; Atlas leaves it alone. The prefix then only comes through the IDE’s commit dialog.',
+     'My issues: the Git hook prepare-commit-msg could not be installed.',
+     'End the current issue %s? Commit messages get no prefix afterwards.',
+     '%s ended.',
+     'The branch %s no longer exists (merged or deleted). Create it again from the base?'));
 
 { TAtlasMyIssuesMessages }
 
@@ -540,7 +577,16 @@ const
      'als nicht geplant geschlossen',
      'als Duplikat von %s geschlossen',
      'GitHub nahm den Duplikat-Verweis nicht an: als nicht geplant geschlossen, Verweis als Kommentar',
-     'Pull Request #%d'),
+     'Pull Request #%d',
+     'Anmeldung vom Tracker abgelehnt: Token ungültig, abgelaufen oder ohne Rechte (Zugang zum Issue-Tracker neu hinterlegen)',
+     'Noch kein Token: Rechtsklick › Zugang zum Issue-Tracker hinterlegen …',
+     'Projekt beim Tracker nicht gefunden',
+     'Abfrage abgelehnt oder Antwort nicht lesbar',
+     'keine Antwort in 5 s',
+     'Antwort nicht lesbar',
+     'Anbieter unbekannt',
+     'noch nicht abgefragt',
+     'nicht erreichbar'),
     ('%s: status in project "%s" %s → %s',
      '%s: status in project "%s" set to %s',
      '%s: status in project "%s" already is %s',
@@ -567,7 +613,16 @@ const
      'closed as not planned',
      'closed as duplicate of %s',
      'GitHub did not accept the duplicate link: closed as not planned, link added as a comment',
-     'pull request #%d'));
+     'pull request #%d',
+     'Sign-in refused by the tracker: token invalid, expired or without rights (store issue tracker access again)',
+     'No token yet: right-click › Store issue tracker access …',
+     'Project not found at the tracker',
+     'Query refused or answer not readable',
+     'no answer within 5 s',
+     'answer not readable',
+     'unknown provider',
+     'not queried yet',
+     'not reachable'));
 
 { TAtlasGitHubMessages }
 
@@ -824,6 +879,30 @@ begin
       [AKey, TAtlasWorkflowMessages.SummaryText(mShown)])];
   end;
   Result := Result + TAtlasGitHubMessages.ProjectLines(AKey, AResult.Project);
+end;
+
+class function TAtlasGitHubMessages.LinkError(AError: TAtlasCiFetchError): string;
+begin
+  case AError of
+    TAtlasCiFetchError.Unauthorized:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorUnauthorized);
+    TAtlasCiFetchError.NoCredentials:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorNoToken);
+    TAtlasCiFetchError.NotFound:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorNotFound);
+    TAtlasCiFetchError.Invalid:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorInvalid);
+    TAtlasCiFetchError.Timeout:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorTimeout);
+    TAtlasCiFetchError.Server:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorServer);
+    TAtlasCiFetchError.UnknownProvider, TAtlasCiFetchError.NotConfigured:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorUnknownProvider);
+    TAtlasCiFetchError.None:
+      Result := Text(TAtlasGitHubMessageId.LinkErrorNotQueried);
+  else
+    Result := Text(TAtlasGitHubMessageId.LinkErrorUnreachable);
+  end;
 end;
 
 end.

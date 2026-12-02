@@ -75,7 +75,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Attach,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Keys;
 
 { TAtlasIdeIssueCommands }
 
@@ -141,12 +142,12 @@ begin
       mInput := '';
       if not InputQuery(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCaption),
         TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewPrompt,
-          [TAtlasIssuePreview.KeyExample(mTarget.Provider)]),
+          [TAtlasTrackerKeys.KeyExample(mTarget.Provider)]),
         mInput) then
       begin
         Exit;
       end;
-      mKey := TAtlasIssuePreview.KeyOf(mTarget.Provider, mInput);
+      mKey := TAtlasTrackerKeys.KeyOf(mTarget.Provider, mInput);
       if mKey = '' then
       begin
         FContext.Messages.Say(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewInvalidKey, [Trim(mInput)]));

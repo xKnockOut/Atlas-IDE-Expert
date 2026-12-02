@@ -53,11 +53,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Tracker.Issues.Hosting.PathSuggestions,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 { TAtlasIdeLinkSetup }
 
@@ -102,7 +100,7 @@ begin
   mRequest.Key := AKey;
   mRequest.Branch := ABranch;
   mRequest.Base := ABase;
-  mRequest.Origin := TAtlasIdeTrackerPathSuggestions.OriginOfFolder(AFolder);
+  mRequest.Origin := TAtlasTrackerPathSuggestions.OriginOfFolder(AFolder);
   Result := TAtlasLinkedStart.Run(mRequest);
 end;
 
@@ -120,7 +118,7 @@ begin
   end
   else if mReason = '' then
   begin
-    mReason := TAtlasTrackerIssuesText.ErrorText(AResult.Link.Error);
+    mReason := TAtlasGitHubMessages.LinkError(AResult.Link.Error);
   end;
   Result := TAtlasGitHubMessages.LinkLine(AKey, ASetup.Target.Project, mReason, AResult.Link, mFetched);
 end;

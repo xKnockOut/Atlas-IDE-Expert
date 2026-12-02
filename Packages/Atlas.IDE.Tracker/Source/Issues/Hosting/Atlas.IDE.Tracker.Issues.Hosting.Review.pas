@@ -121,7 +121,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   /// <summary>Zeitlimit je Aufruf der Versionsverwaltung.</summary>
@@ -371,7 +372,7 @@ var
   mOutcome: TAtlasVcsOutcome;
 begin
   // Lokale Änderungen: vorher fragen (Git nimmt sie mit, wenn sie nicht kollidieren).
-  if (FInspection.Changes > 0) and (MessageDlg(TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.WelcomeIssuesLocalChanges,
+  if (FInspection.Changes > 0) and (MessageDlg(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.WelcomeIssuesLocalChanges,
     [FInspection.Changes, ABranch, sLineBreak + sLineBreak]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
   begin
     AskBranch;

@@ -114,7 +114,7 @@ type
     TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater, TrackerReviewSend,
     TrackerReviewSendBack, TrackerReviewDone, TrackerReviewBackDone, TrackerReviewBackFailed, TrackerReviewBusy,
     TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep, PaletteStateGroup,
-    PaletteStateStatus, WelcomeIssuesLocalChanges);
+    PaletteStateStatus);
 
   TAtlasWorkflowStrings = class
   public
@@ -183,11 +183,8 @@ type
     WelcomeIssuesNoProject, WelcomeIssuesQuerying, WelcomeIssuesEmpty, WelcomeIssuesUnauthorized,
     WelcomeIssuesNoToken, WelcomeIssuesNotFound, WelcomeIssuesInvalid, WelcomeIssuesDraft,
     WelcomeIssuesChecksSuccess, WelcomeIssuesChecksFailure, WelcomeIssuesChecksPending, WelcomeIssuesActive,
-    WelcomeIssuesActiveFooter, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
-    WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
-    WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
-    WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest, WelcomeIssuesStartBranch, WelcomeIssuesStartRemember,
-    WelcomeIssuesQueryNow, WelcomeIssuesEnd, WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesHintKey,
+    WelcomeIssuesActiveFooter, WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest, WelcomeIssuesStartBranch,
+    WelcomeIssuesStartRemember, WelcomeIssuesQueryNow, WelcomeIssuesEnd, WelcomeIssuesHintKey,
     WelcomeIssuesHintPullRequest, WelcomeIssuesHintStart, WelcomeIssuesHintRemember, WelcomeIssuesStatusLine,
     WelcomeIssuesStatusTile, WelcomeIssuesStatusHint, TrackerLoginTitle, TrackerLoginToken, TrackerLoginInsecure,
     TrackerLoginSaved, TrackerLoginRemoved, TrackerLoginFailed, WelcomeIssuesPreview, WelcomeIssuesHintKeyPreview,
@@ -197,8 +194,7 @@ type
     IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore, IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty,
     IssuesGroupQuerying, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
     WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
-    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, WelcomeIssuesContinueBranchGone,
-    TrackerLoginCommand);
+    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
 
   TAtlasMyIssuesStrings = class
   public
@@ -923,8 +919,7 @@ const
      'Übergang:',
      'Zustand behalten (nur Kommentar)',
      'Aktuelles Issue',
-     'Enter führt den Übergang aus',
-     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.'),
+     'Enter führt den Übergang aus'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -995,8 +990,7 @@ const
      'Transition:',
      'Keep the state (comment only)',
      'Current issue',
-     'Enter runs the transition',
-     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.'));
+     'Enter runs the transition'));
 
 { TAtlasWorkflowStrings }
 
@@ -1369,25 +1363,12 @@ const
      'CI läuft',
      'aktuell',
      'Aktuelles Issue: %s',
-     'Branch %s von %s angelegt, Projekt wird geöffnet.',
-     'Branch %s ausgecheckt, Projekt wird geöffnet.',
-     '%s ist das aktuelle Issue.',
-     '%s ist das aktuelle Issue; Commit-Nachrichten beginnen mit „%s“.',
-     'Branch %s nicht angelegt (%s).',
-     'Aus dem Branch-Muster entsteht für %s kein gültiger Branch-Name.',
-     '%s wird begonnen …',
-     '%s nicht begonnen: Die Versionsverwaltung ist noch nicht bereit.',
-     'Commit-Nachrichten automatisch mit der Kennung des aktuellen Issues beginnen?%sAtlas legt dazu in diesem Projekt den Git-Hook prepare-commit-msg an. Er gilt auch für Commits außerhalb der IDE, solange in Atlas ein Issue aktuell ist; ohne aktuelles Issue tut er nichts.',
-     'Meine Issues: Das Projekt hat schon einen eigenen Hook prepare-commit-msg; Atlas ändert ihn nicht. Das Präfix kommt dann nur über den Commit-Dialog der IDE.',
-     'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
      'Im Browser öffnen',
      'Pull-Request im Browser öffnen',
      'Beginnen (Branch anlegen)',
      'Nur merken',
      'Tracker jetzt abfragen',
      'Aktuelles Issue beenden',
-     'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
-     '%s beendet.',
      'Klick öffnet das Issue im Browser',
      'Klick öffnet den Pull-Request im Browser',
      'Branch: %s',
@@ -1433,7 +1414,6 @@ const
      'Wechselt auf den Branch, auf dem du %s beendet hast, und öffnet die gemerkten Reiter wieder; der Zustand bleibt',
      'Marke „wieder offen“ entfernen',
      'Klick: in der Vorschau an diesem Kommentar öffnen',
-     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
      'Zugang zum Issue-Tracker hinterlegen …'),
     ('They carry a dot in “My issues” until you open them.',
      'Open',
@@ -1456,25 +1436,12 @@ const
      'CI running',
      'current',
      'Current issue: %s',
-     'Branch %s created from %s, opening the project.',
-     'Branch %s checked out, opening the project.',
-     '%s is the current issue.',
-     '%s is the current issue; commit messages start with “%s”.',
-     'Branch %s not created (%s).',
-     'The branch pattern yields no valid branch name for %s.',
-     'Starting %s …',
-     '%s not started: version control is not ready yet.',
-     'Start commit messages automatically with the key of the current issue?%sAtlas installs the Git hook prepare-commit-msg in this project for that. It also applies to commits outside the IDE while an issue is current in Atlas; without a current issue it does nothing.',
-     'My issues: the project already has its own prepare-commit-msg hook; Atlas leaves it alone. The prefix then only comes through the IDE’s commit dialog.',
-     'My issues: the Git hook prepare-commit-msg could not be installed.',
      'Open in browser',
      'Open pull request in browser',
      'Start (create branch)',
      'Remember only',
      'Query tracker now',
      'End current issue',
-     'End the current issue %s? Commit messages get no prefix afterwards.',
-     '%s ended.',
      'Click opens the issue in the browser',
      'Click opens the pull request in the browser',
      'Branch: %s',
@@ -1520,7 +1487,6 @@ const
      'Switches to the branch you finished %s on and reopens the remembered tabs; the state stays',
      'Remove the “reopened” mark',
      'Click: open the preview at this comment',
-     'The branch %s no longer exists (merged or deleted). Create it again from the base?',
      'Store issue tracker access …'));
 
 { TAtlasMyIssuesStrings }
