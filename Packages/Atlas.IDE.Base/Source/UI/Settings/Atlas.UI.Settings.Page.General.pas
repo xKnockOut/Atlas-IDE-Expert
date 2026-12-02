@@ -88,7 +88,7 @@ uses
   Atlas.Plugin.Commands.ShortcutTips,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.UI.Notifications.Window,
+  Atlas.Plugin.Notifications.Texts,
   Atlas.Vcl.Theme.Service;
 
 const

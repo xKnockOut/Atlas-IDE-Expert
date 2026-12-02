@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
-  Atlas.IDE.Diagnostics.Edition,
+  Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Foundation.StartOptions,
