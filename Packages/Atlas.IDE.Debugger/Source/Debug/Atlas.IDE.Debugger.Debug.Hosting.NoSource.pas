@@ -86,7 +86,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
