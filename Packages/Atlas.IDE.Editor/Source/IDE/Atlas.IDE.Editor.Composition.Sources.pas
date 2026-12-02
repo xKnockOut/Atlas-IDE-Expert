@@ -30,26 +30,19 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Hosting.Editor,
-  Atlas.IDE.Editor.Completion.Hosting.Feature,
   Atlas.IDE.Editor.Completion.Hosting.Expression,
   Atlas.IDE.Editor.Completion.Composition.Parts,
-  Atlas.IDE.Signature.Editor,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Editor.Adapters.Sources,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.ToolsApi.EditorLines.Lens,
-  Atlas.Core.Signature.Contract,
-  Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Outline.StickyScroll,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
-  Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Adapters.StickyHeader,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
+  Atlas.IDE.Editor.Composition.Features,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
@@ -69,12 +62,13 @@ begin
     end;
 end;
 
-function SignatureOf(AFeatures: TAtlasEditorFeatureSet): TFunc<TAtlasEditorSignature>;
+/// <summary>Parameter-Hint der Features öffnen (legt ihn beim ersten Mal an).</summary>
+function OpenSignatureOf(AFeatures: TAtlasEditorFeatureSet): TFunc<Boolean>;
 begin
   Result :=
-    function: TAtlasEditorSignature
+    function: Boolean
     begin
-      Result := AFeatures.Signature;
+      Result := AFeatures.OpenSignature;
     end;
 end;
 
@@ -91,66 +85,20 @@ begin
     end);
 end;
 
-/// <summary>Vervollständigung der Sitzung mit den Quellen aus dem Kern (EditorAdapters); Enter auf einem nicht
-/// sichtbaren Mitglied (#2108) bietet Sichtbarkeit anheben und Eigenschaft anlegen an, dieselbe Auswahl wie Strg+.
-/// </summary>
-function CompletionParts(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasCompletionFeatureParts;
-begin
-  // Aufgerufen im Zeitlimit-Arbeiter (#493): nur eine laufende Sitzung, nie ein Start.
-  Result.RunningSession := AHooks.RunningSession;
-  Result.Diagnose := AHooks.Diagnose;
-  Result.EditView := AHooks.EditView;
-  Result.Sources :=
-    function(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc): TAtlasCompletionSources
-    begin
-      Result := EditorCompletionSources(ASession, ALog);
-    end;
-  Result.OfferActions :=
-    procedure(const AActions: TArray<TLspCodeAction>)
-    begin
-      TAtlasIdeEditorCommands.OfferActions(AActions);
-    end;
-end;
-
-/// <summary>Vervollständigung, Quelle des Parameter-Hints und die Code-Aktionen der Editor-Befehle.</summary>
-function FeatureFactories(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureFactories;
-begin
-  Result.NewCompletion := TAtlasCompletionParts.FeatureFactory(CompletionParts(AHooks));
-  Result.NewSignatureSource :=
-    function(ASession: TAtlasSessionFunc): IAtlasSignatureSource
-    begin
-      Result := EditorSignatureSource(ASession);
-    end;
-  // Klick auf die Marke „braucht kein Self“ (#686): dieselbe Auswahl wie Strg+.
-  Result.OpenCodeActions :=
-    procedure
-    begin
-      TAtlasIdeEditorCommands.CodeActions;
-    end;
-  // Code Lens zur Testunit (#189).
-  Result.NewTestUnitLens :=
-    function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
-    begin
-      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun);
-    end;
-end;
-
 function ProvideEditorSources(const AScope: IAtlasModuleScope;
   const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
 var
   mFeatures: TAtlasEditorFeatureSet;
   mCompletion: IAtlasCompletionFeature;
-  mSignature: TFunc<TAtlasEditorSignature>;
   mExpression: IAtlasExpressionCompletion;
 begin
   mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories(AHooks));
   mExpression := TAtlasExpressionCompletion.Create(ExpressionProvider, TAtlasCompletionParts.ControllerFactory());
   mCompletion := mFeatures.Completion;
-  mSignature := SignatureOf(mFeatures);
   Result.Registrations := TArray<IAtlasRegistration>.Create(
     AScope.Provide(IAtlasEditorCompletion, mCompletion as IAtlasEditorCompletion),
     AScope.Provide(IAtlasEditorSignature,
-      TAtlasSignatureSourceAdapter.Create(mSignature, AHooks.EditView) as IAtlasEditorSignature),
+      TAtlasSignatureSourceAdapter.Create(OpenSignatureOf(mFeatures)) as IAtlasEditorSignature),
     AScope.Provide(IAtlasSnippetEditing, mCompletion as IAtlasSnippetEditing),
     AScope.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)),
     AScope.Provide(IAtlasExpressionCompletion, mExpression));

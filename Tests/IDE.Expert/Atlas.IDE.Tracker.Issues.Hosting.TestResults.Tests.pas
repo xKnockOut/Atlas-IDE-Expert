@@ -95,8 +95,8 @@ begin
   Result.Failures := [
     Failure('Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations', 'Erwartet 3 Deklarationen, gefunden 0',
       'C:\Projekte\Atlas\Atlas.Core.Index.Tests.pas', 214),
-    Failure('Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation', 'Zugriffsverletzung',
-      'C:\Projekte\Atlas\Atlas.Core.Hover.Tests.pas', 88)];
+    Failure('Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation', 'Zugriffsverletzung',
+      'C:\Projekte\Atlas\Atlas.IDE.Editor.Hover.Tests.pas', 88)];
 end;
 
 function GreenRun: TAtlasProjectTests;
@@ -395,9 +395,9 @@ begin
     Assert.AreEqual(0, Integer(Length(mFake.Calls)), 'alles über die Nachrichtenschleife');
     CheckSynchronize;
     Assert.AreEqual(9, Integer(Length(mFake.Calls)));
-    Assert.AreEqual('debug Atlas.Tests Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation', mFake.Calls[0]);
+    Assert.AreEqual('debug Atlas.Tests Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation', mFake.Calls[0]);
     Assert.AreEqual('rerun Atlas.Tests Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations,' +
-      'Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation,Atlas.Server.Tests.TServerTests.Case1', mFake.Calls[1],
+      'Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation,Atlas.Server.Tests.TServerTests.Case1', mFake.Calls[1],
       'lokal und vom Server, jeder Test einmal');
     Assert.AreEqual('browse Atlas.Tests 482', mFake.Calls[2]);
     Assert.AreEqual('open Atlas.Tests Atlas.Server.Tests.TServerTests.Case1', mFake.Calls[3],

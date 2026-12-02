@@ -112,8 +112,8 @@ begin
   Result.Failures := [
     Failure('Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations', 'Erwartet 3 Deklarationen, gefunden 0',
       'C:\Projekte\Atlas\Atlas.Core.Index.Tests.pas', 214),
-    Failure('Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation', 'Zugriffsverletzung',
-      'C:\Projekte\Atlas\Atlas.Core.Hover.Tests.pas', 88)];
+    Failure('Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation', 'Zugriffsverletzung',
+      'C:\Projekte\Atlas\Atlas.IDE.Editor.Hover.Tests.pas', 88)];
 end;
 
 function GreenRun: TAtlasProjectTests;
@@ -281,7 +281,7 @@ begin
     True);
   Assert.AreEqual(2, Integer(Length(mView.Rerun)));
   Assert.AreEqual('Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations', mView.Rerun[0]);
-  Assert.AreEqual('Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation', mView.Rerun[1]);
+  Assert.AreEqual('Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation', mView.Rerun[1]);
   // Grenze der Liste gilt nicht für „erneut ausführen“.
   mView := TAtlasTestResults.View([Project(cTestProject, LocalRun, NoJob, TAtlasProjectCi.Empty)], '', 1,
     True);

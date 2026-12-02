@@ -308,8 +308,8 @@ type
   TAtlasInlineValueRefs = TArray<TAtlasInlineValueRef>;
 
   /// <summary>Inlay-Hint aus textDocument/inlayHint (#401): Parametername, Endmarke (#620), Typmarke (#453),
-  /// Include-Symbole (#860), Steuerzeichen (#862) oder Methode ohne Self (#686); Atlas.Core.InlayHints.Store führt
-  /// ihn als Alias weiter.</summary>
+  /// Include-Symbole (#860), Steuerzeichen (#862) oder Methode ohne Self (#686);
+  /// Atlas.IDE.Editor.InlayHints.Store führt ihn als Alias weiter.</summary>
   TAtlasInlayHint = record
     /// <summary>0-basiert.</summary>
     Line: Integer;
