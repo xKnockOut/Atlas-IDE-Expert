@@ -71,6 +71,7 @@ Atlas.IDE.Base	Atlas.Core.Undo.Names	Core/Undo/Atlas.Core.Undo.Names.pas	Ordner 
 Atlas.IDE.Base	Atlas.Core.Undo.Providers.DiskTarget	Core/Undo/Atlas.Core.Undo.Providers.DiskTarget.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.Core.Undo.Providers.FileStore	Core/Undo/Atlas.Core.Undo.Providers.FileStore.pas	Ordner `Core/Undo`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Bindings	Commands/Atlas.IDE.Base.Commands.Hosting.Bindings.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.IdeKeys	Commands/Atlas.IDE.Base.Commands.Hosting.IdeKeys.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog	Commands/Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas	Ordner `Commands`
@@ -90,7 +91,6 @@ Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.B
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Texts	Commands/Atlas.IDE.Base.Commands.Hosting.Texts.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Usage	Commands/Atlas.IDE.Base.Commands.Hosting.Usage.pas	Ordner `Commands`
-Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.KnownPackages	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.KnownPackages.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.SafeMode	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas	Ordner `Core/Diagnostics`
