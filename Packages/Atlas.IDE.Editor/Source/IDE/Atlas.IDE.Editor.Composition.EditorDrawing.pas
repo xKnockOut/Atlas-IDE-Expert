@@ -32,9 +32,11 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Editor.Pairs,
-  Atlas.IDE.Editor.Hide,
-  Atlas.IDE.Editor.RecursionGutter,
-  Atlas.IDE.Editor.GutterColumn,
+  Atlas.IDE.Editor.Hide.Contract,
+  Atlas.IDE.Editor.Hide.Composition,
+  Atlas.IDE.Editor.Commands.FeatureActions,
+  Atlas.IDE.Editor.Gutter.Hosting.Recursion,
+  Atlas.IDE.Editor.Gutter.Hosting.Column,
   Atlas.IDE.Editor.Selection.Hosting.Occurrences,
   Atlas.IDE.Editor.Reassigned.Hosting.Painter,
   Atlas.IDE.Editor.Reassigned.Providers.Marks,
@@ -81,10 +83,10 @@ end;
 
 procedure StartHide(const AScope: IAtlasModuleScope);
 begin
-  TAtlasIdeHide.Start;
-  TAtlasIdeHide.OnShowSetting := ShowSetting;
+  TAtlasHideComposition.Start(ShowSetting);
+  TAtlasEditorFeatureActions.Hide := TAtlasHideComposition.Actions;
   GHiding := AScope.Provide(IAtlasElementHiding,
-    TAtlasElementHidingAdapter.Create as IAtlasElementHiding);
+    TAtlasElementHidingAdapter.Create(TAtlasEditorFeatureActions.Hide) as IAtlasElementHiding);
 end;
 
 procedure StopHide;
@@ -94,8 +96,8 @@ begin
     GHiding.Revoke;
     GHiding := nil;
   end;
-  TAtlasIdeHide.OnShowSetting := nil;
-  TAtlasIdeHide.Stop;
+  TAtlasEditorFeatureActions.Hide := Default(TAtlasHideActions);
+  TAtlasHideComposition.Stop;
 end;
 
 /// <summary>Start des Teils „Hide“: meldet das Ausblenden über AScope an.</summary>

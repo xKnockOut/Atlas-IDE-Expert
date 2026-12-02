@@ -18,7 +18,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
@@ -35,7 +35,8 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
@@ -268,17 +269,17 @@ end;
 
 function RegionFoldsVisible: Boolean;
 begin
-  Result := TAtlasIdeRegionFolds.Enabled;
+  Result := TAtlasEditorFeatureActions.Folds.IsEnabled;
 end;
 
 procedure CollapseRegions;
 begin
-  TAtlasIdeRegionFolds.CollapseAll;
+  TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
 end;
 
 procedure ExpandRegions;
 begin
-  TAtlasIdeRegionFolds.ExpandAll;
+  TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
 end;
 
 /// <summary>Alle Regionen zu- bzw. aufklappen (#1814).</summary>

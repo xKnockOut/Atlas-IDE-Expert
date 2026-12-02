@@ -49,11 +49,11 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.Editor.Hide,
   Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.IDE.EditorToolbar.Service,
@@ -90,7 +90,7 @@ end;
 /// Regionen hat.</summary>
 function RegionFoldsVisible: Boolean;
 begin
-  Result := TAtlasIdeRegionFolds.Enabled and TAtlasEditorMenuState.Applies(UnitHasRegions);
+  Result := TAtlasEditorFeatureActions.Folds.IsEnabled and TAtlasEditorMenuState.Applies(UnitHasRegions);
 end;
 
 /// <summary>Große Blöcke ein-/aufklappen (#2795) sichtbar, solange editor.blockFolds an ist.</summary>
@@ -198,13 +198,13 @@ begin
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand), nil,
     procedure
     begin
-      TAtlasIdeRegionFolds.CollapseAll;
+      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.ExpandRegions',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand), nil,
     procedure
     begin
-      TAtlasIdeRegionFolds.ExpandAll;
+      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.FoldBlock',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand), nil,
@@ -439,7 +439,7 @@ begin
     end,
     procedure
     begin
-      TAtlasIdeHide.ShowForCommand;
+      TAtlasEditorFeatureActions.Hide.RunForCommand;
     end);
 end;
 

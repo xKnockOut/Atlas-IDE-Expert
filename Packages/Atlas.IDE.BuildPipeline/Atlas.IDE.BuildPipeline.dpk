@@ -31,7 +31,7 @@
 {$LIBSUFFIX AUTO}
 
 // Modul Build-Pipeline (#1456): Build-Aufträge über IAtlasBuildJobs für andere Module.
-// Meldet sich in der Unit-Initialisierung von Atlas.IDE.BuildPipeline.Composition über die Registry
+// Meldet sich in der Unit-Initialisierung von Atlas.IDE.BuildPipeline.Shell.Composition über die Registry
 // des Kern-Packages Atlas.IDE.Base an und lässt sich ohne Neustart der IDE laden und entladen
 // (Regeln 1 bis 4). Requiret nur das Kern-Package
 // (mit den Verträgen zwischen Modulen), kein anderes Modul (Regel 9).
@@ -44,16 +44,22 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.UI.BuildPipeline.Strings in 'Source\UI\Atlas.UI.BuildPipeline.Strings.pas',
-  Atlas.IDE.BuildPipeline.Runner in 'Source\IDE\Atlas.IDE.BuildPipeline.Runner.pas',
-  Atlas.Core.BuildPipeline.ReleaseGuard in 'Source\Core\Atlas.Core.BuildPipeline.ReleaseGuard.pas',
-  Atlas.Core.BuildPipeline.Plan in 'Source\Core\Atlas.Core.BuildPipeline.Plan.pas',
-  Atlas.IDE.BuildPipeline.ReleaseGuard in 'Source\IDE\Atlas.IDE.BuildPipeline.ReleaseGuard.pas',
-  Atlas.Core.BuildPipeline.Gate in 'Source\Core\Atlas.Core.BuildPipeline.Gate.pas',
-  Atlas.IDE.BuildPipeline.Gate in 'Source\IDE\Atlas.IDE.BuildPipeline.Gate.pas',
-  Atlas.IDE.BuildPipeline.Summary in 'Source\IDE\Atlas.IDE.BuildPipeline.Summary.pas',
-  Atlas.IDE.BuildPipeline.Adapters.Module in 'Source\IDE\Atlas.IDE.BuildPipeline.Adapters.Module.pas',
-  Atlas.IDE.BuildPipeline.Composition in 'Source\IDE\Atlas.IDE.BuildPipeline.Composition.pas',
-  Atlas.UI.BuildPipeline.SettingsSection in 'Source\UI\Atlas.UI.BuildPipeline.SettingsSection.pas';
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Plan in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Gate in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.pas',
+  Atlas.IDE.BuildPipeline.Adapters.Module in 'Source\Adapters\Atlas.IDE.BuildPipeline.Adapters.Module.pas',
+  Atlas.IDE.BuildPipeline.Shell.Texts in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Texts.pas',
+  Atlas.IDE.BuildPipeline.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.SettingsSection.pas',
+  Atlas.IDE.BuildPipeline.Shell.Checks in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas',
+  Atlas.IDE.BuildPipeline.Shell.Builds in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas',
+  Atlas.IDE.BuildPipeline.Shell.Composition in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Composition.pas';
 
 end.
