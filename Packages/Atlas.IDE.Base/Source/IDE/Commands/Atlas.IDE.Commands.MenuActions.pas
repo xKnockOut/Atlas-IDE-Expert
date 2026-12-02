@@ -49,7 +49,7 @@ uses
   Atlas.Plugin.Diagnostics.Processes,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.UI.Diagnostics.ProcessesDialog,
+  Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog,
   Atlas.IDE.Files.DirtyExport,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Platform.Results.Impact,

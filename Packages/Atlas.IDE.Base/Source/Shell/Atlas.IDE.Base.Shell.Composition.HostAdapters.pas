@@ -10,7 +10,7 @@
 interface
 
 uses
-  Atlas.Core.Updates.Contract,
+  Atlas.Plugin.Updates.Contract,
   Atlas.IDE.CodeInsight.Manager.State;
 
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
@@ -33,7 +33,7 @@ uses
   Atlas.Plugin.Undo.Contract,
   Atlas.Plugin.Undo.Providers.DiskTarget,
   Atlas.Plugin.Undo.Providers.FileStore,
-  Atlas.Core.Updates.Providers.HttpSource,
+  Atlas.Plugin.Updates.Providers.HttpSource,
   Atlas.Core.Forms.Changes,
   Atlas.IDE.Forms.Designer,
   Atlas.IDE.Base.Platform.Undo.Changes,

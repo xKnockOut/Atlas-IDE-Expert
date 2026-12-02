@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Platform.Results.Window,
-  Atlas.IDE.Status.ServerWindow,
+  Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.StatusBar.Service,

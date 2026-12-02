@@ -1,7 +1,6 @@
 Package	Unit	Datei	Grund
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
-Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Commands.KeyConflicts	Core/Commands/Atlas.Core.Commands.KeyConflicts.pas	Ordner `Core/Commands`
@@ -73,17 +72,15 @@ Atlas.IDE.Base	Atlas.Core.Settings.StoreValues	Core/Settings/Atlas.Core.Settings
 Atlas.IDE.Base	Atlas.Core.Settings.Transfer	Core/Settings/Atlas.Core.Settings.Transfer.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Setup.Checklist	Core/Setup/Atlas.Core.Setup.Checklist.pas	Ordner `Core/Setup`
 Atlas.IDE.Base	Atlas.Core.Setup.Contract	Core/Setup/Atlas.Core.Setup.Contract.pas	Contract des Features Setup, Umgebung der Prüfliste, #1443
-Atlas.IDE.Base	Atlas.Core.Status.FieldFlow	Core/Status/Atlas.Core.Status.FieldFlow.pas	Ordner `Core/Status`
-Atlas.IDE.Base	Atlas.Core.Status.FieldPlan	Core/Status/Atlas.Core.Status.FieldPlan.pas	Ordner `Core/Status`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Content	Core/StatusBar/Atlas.Core.StatusBar.Content.pas	Ordner `Core/StatusBar`
 Atlas.IDE.Base	Atlas.Core.StatusBar.Layout	Core/StatusBar/Atlas.Core.StatusBar.Layout.pas	Ordner `Core/StatusBar`
-Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pas	Ordner `Core/Updates`
-Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
-Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
-Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.UndoTarget	Adapters/Atlas.IDE.Base.Adapters.UndoTarget.pas	Ordner `Adapters`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.KnownPackages	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.KnownPackages.pas	Ordner `Core/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.SafeMode	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas	Ordner `Core/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Diagnostics.Timing	Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.Timing.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.LineChanges	Core/Modules/Atlas.IDE.Base.Core.LineChanges.pas	Zugang zu den Änderungsmarken und der Zeilenhistorie, Null-Objekt (#1905)
@@ -153,6 +150,37 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.SymbolPath	Platform/Results/Atlas
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.View	Platform/Results/Atlas.IDE.Base.Platform.Results.View.pas	Ordner `Platform/Results`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Window	Platform/Results/Atlas.IDE.Base.Platform.Results.Window.pas	Ordner `Platform/Results`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Undo.Changes	Platform/Undo/Atlas.IDE.Base.Platform.Undo.Changes.pas	Ordner `Platform/Undo`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.AddressSpace	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.BugReport	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Edition	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Edition.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Export	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Export.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.ExportDialog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.ExportDialog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Grid	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Grid.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.PluginFrame	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.PluginParts	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.PluginParts.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.PluginRows	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.PluginTimings	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.PluginTimings.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.ReportDialog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.ReportDialog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.ServerPackage	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.ServerPackage.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.StackCapture	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.StackCapture.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingFrame	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.TimingWindow	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Diagnostics.Watchdog	Platform/Diagnostics/Atlas.IDE.Base.Platform.Diagnostics.Watchdog.pas	Ordner `Platform/Diagnostics`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Service	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Service.pas	Ordner `Platform/Notifications`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Notifications.Window	Platform/Notifications/Atlas.IDE.Base.Platform.Notifications.Window.pas	Ordner `Platform/Notifications`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Lines	Platform/Status/Atlas.IDE.Base.Platform.Status.Lines.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerFrame	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerWindow	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerWindow.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Window	Platform/Status/Atlas.IDE.Base.Platform.Status.Window.pas	Ordner `Platform/Status`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Consent	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Consent.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Install	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Install.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Offer	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Offer.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Selection	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Selection.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Service	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Service.pas	Ordner `Platform/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Texts	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Texts.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BaseServices	Shell/Atlas.IDE.Base.Shell.Adapters.BaseServices.pas	Dienste des Managers für die Editor-Funktionen (IAtlasProblemsAt, IAtlasDefinitionJump)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BuildNotifications	Shell/Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas	Bewertung eines Builds an die Benachrichtigungszentrale (IAtlasBuildVerdictListener)
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.CodeEdits	Shell/Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas	Ordner `Shell`
@@ -168,6 +196,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Appearance	Shell/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Background	Shell/Atlas.IDE.Base.Shell.Composition.Background.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.BaseContracts	Shell/Atlas.IDE.Base.Shell.Composition.BaseContracts.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Build	Shell/Atlas.IDE.Base.Shell.Composition.Build.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess	Shell/Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Drawing	Shell/Atlas.IDE.Base.Shell.Composition.Drawing.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.EditorBars	Shell/Atlas.IDE.Base.Shell.Composition.EditorBars.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.EditorServices	Shell/Atlas.IDE.Base.Shell.Composition.EditorServices.pas	Haken des Managers für die Editor-Funktionen (Anmeldung der Features, IAtlasProblemsAt, IAtlasDefinitionJump)
@@ -217,18 +246,6 @@ Atlas.IDE.Base	Atlas.IDE.Compile.IdleGate	IDE/Compile/Atlas.IDE.Compile.IdleGate
 Atlas.IDE.Base	Atlas.IDE.Compile.LastMessages	IDE/Compile/Atlas.IDE.Compile.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
 Atlas.IDE.Base	Atlas.IDE.Compile.MessageView	IDE/Compile/Atlas.IDE.Compile.MessageView.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Compile.Notifier	IDE/Compile/Atlas.IDE.Compile.Notifier.pas	Compile-Ereignisse (#527), Quelle für Compilermeldungen und Prüfen nach dem Speichern
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.AddressSpace	IDE/Diagnostics/Atlas.IDE.Diagnostics.AddressSpace.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.BugReport	IDE/Diagnostics/Atlas.IDE.Diagnostics.BugReport.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.Edition	IDE/Diagnostics/Atlas.IDE.Diagnostics.Edition.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.Export	IDE/Diagnostics/Atlas.IDE.Diagnostics.Export.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.KnownPackages	IDE/Diagnostics/Atlas.IDE.Diagnostics.KnownPackages.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.PluginTimings	IDE/Diagnostics/Atlas.IDE.Diagnostics.PluginTimings.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.SafeMode	IDE/Diagnostics/Atlas.IDE.Diagnostics.SafeMode.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.ServerPackage	IDE/Diagnostics/Atlas.IDE.Diagnostics.ServerPackage.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.StackCapture	IDE/Diagnostics/Atlas.IDE.Diagnostics.StackCapture.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.Timing	IDE/Diagnostics/Atlas.IDE.Diagnostics.Timing.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.TimingWindow	IDE/Diagnostics/Atlas.IDE.Diagnostics.TimingWindow.pas	Ordner `IDE/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Diagnostics.Watchdog	IDE/Diagnostics/Atlas.IDE.Diagnostics.Watchdog.pas	Ordner `IDE/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.EditorServices.Adapters.EditEnvironment	IDE/EditorServices/Atlas.IDE.EditorServices.Adapters.EditEnvironment.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.EditorServices.Adapters.EditSurface	IDE/EditorServices/Atlas.IDE.EditorServices.Adapters.EditSurface.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.EditorServices.ExitPoints	IDE/EditorServices/Atlas.IDE.EditorServices.ExitPoints.pas	Ordner `IDE/Editor`
@@ -259,7 +276,6 @@ Atlas.IDE.Base	Atlas.IDE.Generate.Commands	IDE/Generate/Atlas.IDE.Generate.Comma
 Atlas.IDE.Base	Atlas.IDE.Generate.Gallery	IDE/Generate/Atlas.IDE.Generate.Gallery.pas	Ordner `IDE/Generate`: Kategorie Atlas in Datei › Neu › Weitere, #1821
 Atlas.IDE.Base	Atlas.IDE.Generate.NewFile	IDE/Generate/Atlas.IDE.Generate.NewFile.pas	Ordner `IDE/Generate`
 Atlas.IDE.Base	Atlas.IDE.Hover.DebugSource	IDE/Hover/Atlas.IDE.Hover.DebugSource.pas	Ordner `IDE/Hover`; Quelle der Debugwerte aus der Registry
-Atlas.IDE.Base	Atlas.IDE.Notifications.Service	IDE/Notifications/Atlas.IDE.Notifications.Service.pas	Ordner `IDE/Notifications`
 Atlas.IDE.Base	Atlas.IDE.Outline.Breadcrumbs	IDE/Outline/Atlas.IDE.Outline.Breadcrumbs.pas	Ordner `IDE/Outline`
 Atlas.IDE.Base	Atlas.IDE.Outline.CrumbCard	IDE/Outline/Atlas.IDE.Outline.CrumbCard.pas	Ordner `IDE/Outline`
 Atlas.IDE.Base	Atlas.IDE.Outline.CrumbLists	IDE/Outline/Atlas.IDE.Outline.CrumbLists.pas	Ordner `IDE/Outline`
@@ -297,36 +313,18 @@ Atlas.IDE.Base	Atlas.IDE.Settings.Transfer	IDE/Settings/Atlas.IDE.Settings.Trans
 Atlas.IDE.Base	Atlas.IDE.Setup.Adapters.Environment	IDE/Setup/Atlas.IDE.Setup.Adapters.Environment.pas	Ordner `IDE/Setup`
 Atlas.IDE.Base	Atlas.IDE.Setup.Checklist	IDE/Setup/Atlas.IDE.Setup.Checklist.pas	Ordner `IDE/Setup`
 Atlas.IDE.Base	Atlas.IDE.Snippets.Collection	IDE/Snippets/Atlas.IDE.Snippets.Collection.pas	Ordner `IDE/Snippets`; Code-Vorlagen der IDE als eigenes Feature von Base
-Atlas.IDE.Base	Atlas.IDE.Status.Adapters.FieldSurface	IDE/Status/Atlas.IDE.Status.Adapters.FieldSurface.pas	Ordner `IDE/Status`
-Atlas.IDE.Base	Atlas.IDE.Status.Lines	IDE/Status/Atlas.IDE.Status.Lines.pas	Ordner `IDE/Status`
-Atlas.IDE.Base	Atlas.IDE.Status.ServerWindow	IDE/Status/Atlas.IDE.Status.ServerWindow.pas	Ordner `IDE/Status`
 Atlas.IDE.Base	Atlas.IDE.StatusBar.Service	IDE/StatusBar/Atlas.IDE.StatusBar.Service.pas	Ordner `IDE/StatusBar`
 Atlas.IDE.Base	Atlas.IDE.StatusBar.View	IDE/StatusBar/Atlas.IDE.StatusBar.View.pas	Ordner `IDE/StatusBar`
-Atlas.IDE.Base	Atlas.IDE.Updates.Check	IDE/Updates/Atlas.IDE.Updates.Check.pas	Ordner `IDE/Updates`
-Atlas.IDE.Base	Atlas.IDE.Updates.Install	IDE/Updates/Atlas.IDE.Updates.Install.pas	Ordner `IDE/Updates`
 Atlas.IDE.Base	Atlas.UI.CodeInsight.Strings	UI/CodeInsight/Atlas.UI.CodeInsight.Strings.pas	Ordner `UI/CodeInsight`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyAssign	UI/Commands/Atlas.UI.Commands.KeyAssign.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.KeyMap	UI/Commands/Atlas.UI.Commands.KeyMap.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.ShortcutTip	UI/Commands/Atlas.UI.Commands.ShortcutTip.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Commands.Strings	UI/Commands/Atlas.UI.Commands.Strings.pas	Ordner `UI/Commands`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.ExportDialog	UI/Diagnostics/Atlas.UI.Diagnostics.ExportDialog.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.Grid	UI/Diagnostics/Atlas.UI.Diagnostics.Grid.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.MainThreadPage	UI/Diagnostics/Atlas.UI.Diagnostics.MainThreadPage.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.PluginFrame	UI/Diagnostics/Atlas.UI.Diagnostics.PluginFrame.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.PluginParts	UI/Diagnostics/Atlas.UI.Diagnostics.PluginParts.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.PluginRows	UI/Diagnostics/Atlas.UI.Diagnostics.PluginRows.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.ProcessesDialog	UI/Diagnostics/Atlas.UI.Diagnostics.ProcessesDialog.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.ReportDialog	UI/Diagnostics/Atlas.UI.Diagnostics.ReportDialog.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.SafeModeNotice	UI/Diagnostics/Atlas.UI.Diagnostics.SafeModeNotice.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.Strings	UI/Diagnostics/Atlas.UI.Diagnostics.Strings.pas	Ordner `UI/Diagnostics`
-Atlas.IDE.Base	Atlas.UI.Diagnostics.TimingFrame	UI/Diagnostics/Atlas.UI.Diagnostics.TimingFrame.pas	Ordner `UI/Diagnostics`
 Atlas.IDE.Base	Atlas.UI.EditorServices.Peek	UI/EditorServices/Atlas.UI.EditorServices.Peek.pas	Ordner `UI/Editor`
 Atlas.IDE.Base	Atlas.UI.EditorServices.Strings	UI/EditorServices/Atlas.UI.EditorServices.Strings.pas	Texte der Editor-Dienste von Base, #2929
 Atlas.IDE.Base	Atlas.UI.Foundation.Strings	UI/Foundation/Atlas.UI.Foundation.Strings.pas	Ordner `UI/Foundation`
 Atlas.IDE.Base	Atlas.UI.Generate.Strings	UI/Generate/Atlas.UI.Generate.Strings.pas	Ordner `UI/Generate`
 Atlas.IDE.Base	Atlas.UI.Generate.Window	UI/Generate/Atlas.UI.Generate.Window.pas	Ordner `UI/Generate`
-Atlas.IDE.Base	Atlas.UI.Notifications.Strings	UI/Notifications/Atlas.UI.Notifications.Strings.pas	Ordner `UI/Notifications`
-Atlas.IDE.Base	Atlas.UI.Notifications.Window	UI/Notifications/Atlas.UI.Notifications.Window.pas	Ordner `UI/Notifications`
 Atlas.IDE.Base	Atlas.UI.Outline.NavigationToolbar	UI/Outline/Atlas.UI.Outline.NavigationToolbar.pas	Ordner `UI/Outline`
 Atlas.IDE.Base	Atlas.UI.Outline.Strings	UI/Outline/Atlas.UI.Outline.Strings.pas	Ordner `UI/Outline`
 Atlas.IDE.Base	Atlas.UI.Popup.CrumbCard	UI/Popup/Atlas.UI.Popup.CrumbCard.pas	Kennzahlen-Karte der Brotkrumen (#1787)
@@ -374,13 +372,5 @@ Atlas.IDE.Base	Atlas.UI.Settings.Strings	UI/Settings/Atlas.UI.Settings.Strings.p
 Atlas.IDE.Base	Atlas.UI.Settings.Transfer	UI/Settings/Atlas.UI.Settings.Transfer.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Setup.Strings	UI/Setup/Atlas.UI.Setup.Strings.pas	Ordner `UI/Setup`
 Atlas.IDE.Base	Atlas.UI.Setup.Window	UI/Setup/Atlas.UI.Setup.Window.pas	Ordner `UI/Setup`
-Atlas.IDE.Base	Atlas.UI.Status.ServerFrame	UI/Status/Atlas.UI.Status.ServerFrame.pas	Ordner `UI/Status`
-Atlas.IDE.Base	Atlas.UI.Status.Strings	UI/Status/Atlas.UI.Status.Strings.pas	Ordner `UI/Status`
-Atlas.IDE.Base	Atlas.UI.Status.Window	UI/Status/Atlas.UI.Status.Window.pas	Ordner `UI/Status`
 Atlas.IDE.Base	Atlas.UI.StatusBar.Bar	UI/StatusBar/Atlas.UI.StatusBar.Bar.pas	Ordner `UI/StatusBar`
 Atlas.IDE.Base	Atlas.UI.StatusBar.Strings	UI/StatusBar/Atlas.UI.StatusBar.Strings.pas	Ordner `UI/StatusBar`
-Atlas.IDE.Base	Atlas.UI.Updates.Consent	UI/Updates/Atlas.UI.Updates.Consent.pas	Ordner `UI/Updates`
-Atlas.IDE.Base	Atlas.UI.Updates.Offer	UI/Updates/Atlas.UI.Updates.Offer.pas	Ordner `UI/Updates`
-Atlas.IDE.Base	Atlas.UI.Updates.Selection	UI/Updates/Atlas.UI.Updates.Selection.pas	Ordner `UI/Updates`
-Atlas.IDE.Base	Atlas.UI.Updates.Strings	UI/Updates/Atlas.UI.Updates.Strings.pas	Ordner `UI/Updates`
-Atlas.IDE.Base	Atlas.UI.Updates.Texts	UI/Updates/Atlas.UI.Updates.Texts.pas	Ordner `UI/Updates`

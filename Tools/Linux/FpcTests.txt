@@ -693,8 +693,8 @@ Atlas.Core.Problems.Flow.Tests
 Atlas.Core.Problems.Marks.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
 Atlas.Core.Status.Tests
-Atlas.Core.Status.FieldPlan.Tests
-Atlas.Core.Status.FieldFlow.Tests
+Atlas.Plugin.Status.FieldPlan.Tests
+Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Plan.Tests
 Atlas.Core.EditorServices.PeekPlan.Tests
@@ -867,7 +867,7 @@ Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests
 Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
-Atlas.UI.Diagnostics.Strings.Tests
+Atlas.Plugin.Diagnostics.Strings.Tests
 Atlas.UI.EditorServices.Strings.Tests
 Atlas.IDE.Editor.Shell.Texts.Tests
 Atlas.IDE.Editor.LineMove.Hosting.Texts.Tests
@@ -883,7 +883,8 @@ Atlas.UI.Foundation.Strings.Tests
 Atlas.UI.Generate.Strings.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
-Atlas.UI.Notifications.Strings.Tests
+Atlas.Plugin.Notifications.Strings.Tests
+Atlas.Plugin.Notifications.Texts.Tests
 Atlas.UI.Outline.Strings.Tests
 Atlas.UI.Popup.Strings.Tests
 Atlas.UI.Problems.Strings.Tests
@@ -895,7 +896,7 @@ Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.UI.Settings.Strings.Tests
 Atlas.UI.Setup.Strings.Tests
-Atlas.UI.Status.Strings.Tests
+Atlas.Plugin.Status.Strings.Tests
 Atlas.UI.StatusBar.Strings.Tests
 Atlas.Plugin.Localization.Strings.Tests
 Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
