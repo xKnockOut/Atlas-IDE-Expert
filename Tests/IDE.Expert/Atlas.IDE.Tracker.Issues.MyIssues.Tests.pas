@@ -69,6 +69,15 @@ type
     /// dort bricht ab; mit after = none bleibt alles, wie es ist.</summary>
     [Test]
     procedure ExecuteSvnExistingBranchKeepsMainCopy;
+    /// <summary>#3410: Weitere Arbeitskopien folgen nur einem angelegten bzw. umgeschalteten Branch in der
+    /// Haupt-Arbeitskopie (nicht im worktree, nicht beim Merken); ihr Plan nimmt denselben Namen, ohne Hauptbranch
+    /// des Projekts und mit eigenem SVN-Projektnamen.</summary>
+    [Test]
+    procedure FollowPlanAndConditions;
+    /// <summary>#3410: Weitere Arbeitskopie: ohne Arbeitskopie, andere Art und lokale Änderungen übersprungen,
+    /// sonst angelegt bzw. umgeschaltet; SVN „nichts“ mit vorhandenem Branch ändert nichts.</summary>
+    [Test]
+    procedure FollowOtherWorkingCopy;
     /// <summary>Rückfrage nur bei Änderungen an versionierten Dateien.</summary>
     [Test]
     procedure VcsKindFromText;
@@ -123,6 +132,8 @@ type
     Calls: TArray<string>;
     Current: string;
     ExistsOutcome: TAtlasVcsOutcome;
+    /// <summary>Lokale Änderungen für Changes (#3410).</summary>
+    ChangeItems: TArray<TAtlasVcsChange>;
     /// <summary>Schritt mit diesem Befehl (z. B. "switch") scheitert (#1288).</summary>
     FailOn: string;
     /// <summary>SVN (#1290): Pfad der Arbeitskopie für RepositoryPath ('' = Current); die Überladungen mit Optionen
@@ -188,7 +199,7 @@ end;
 
 function TFakeBranchingVcs.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 begin
-  AChanges := nil;
+  AChanges := Copy(ChangeItems);
   Result := TAtlasVcsOutcome.Ok;
 end;
 
@@ -1098,6 +1109,103 @@ begin
     TTestTempFolder.Remove(mRoot);
     mFolder := '';
   end;
+end;
+
+procedure TAtlasMyIssuesTests.FollowPlanAndConditions;
+var
+  mMain: TAtlasIssueStartResult;
+  mPlan, mFollow: TAtlasIssueStartPlan;
+  mOptions: TAtlasIssuesOptions;
+begin
+  mOptions := TAtlasIssuesOptions.Create(TAtlasIssueStart.Branch, '', '', '');
+  mOptions.MainBranch := 'develop';
+  mOptions.Svn.Project := 'Kasse';
+  mPlan := TAtlasMyIssues.PlanStart(TAtlasVcsKind.Git, mOptions, Issue('#753', 753, 'Atlas-Bereiche und Layout'));
+  Assert.AreEqual('develop', mPlan.Bases[0], 'Haupt-Arbeitskopie: Hauptbranch des Projekts zuerst');
+  mMain := Default(TAtlasIssueStartResult);
+  mMain.Outcome := TAtlasIssueStartOutcome.Started;
+  Assert.IsTrue(TAtlasMyIssues.Follows(mMain, mPlan));
+  mMain.Outcome := TAtlasIssueStartOutcome.Switched;
+  Assert.IsTrue(TAtlasMyIssues.Follows(mMain, mPlan));
+  mMain.Outcome := TAtlasIssueStartOutcome.Remembered;
+  Assert.IsFalse(TAtlasMyIssues.Follows(mMain, mPlan), 'nur gemerkt');
+  mMain.Outcome := TAtlasIssueStartOutcome.Failed;
+  Assert.IsFalse(TAtlasMyIssues.Follows(mMain, mPlan), 'gescheitert');
+  mMain.Outcome := TAtlasIssueStartOutcome.Started;
+  mMain.Folder := 'C:\Repo-753';
+  Assert.IsFalse(TAtlasMyIssues.Follows(mMain, mPlan), 'neuer worktree');
+  mMain.Folder := '';
+  mPlan.Mode := TAtlasIssueStart.Remember;
+  Assert.IsFalse(TAtlasMyIssues.Follows(mMain, mPlan), 'start = remember');
+  // Plan der weiteren Arbeitskopie: Name aus der Haupt-Arbeitskopie (auch aus dem Dialog), eigene Basen.
+  mFollow := TAtlasMyIssues.PlanFollow(TAtlasVcsKind.Git, mOptions, Issue('#753', 753, 'Atlas-Bereiche und Layout'),
+    'feature/753-eigener-name');
+  Assert.AreEqual<TAtlasIssueStart>(TAtlasIssueStart.Branch, mFollow.Mode);
+  Assert.AreEqual('feature/753-eigener-name', mFollow.Branch);
+  Assert.IsFalse(TTestLists.Contains(mFollow.Bases, 'develop'), 'kein Hauptbranch des Projekts');
+  Assert.IsTrue(TTestLists.Contains(mFollow.Bases, 'main'));
+  mFollow := TAtlasMyIssues.PlanFollow(TAtlasVcsKind.Svn, mOptions, Issue('KASSE-42', 42, 'Bon drucken langsam'),
+    cExecuteSvncName);
+  Assert.AreEqual(cExecuteSvncName, mFollow.Branch);
+  Assert.AreEqual('', mFollow.Svn.Project, '{projekt} = Ordner der eigenen Arbeitskopie');
+  Assert.AreEqual('KASSE-42', mFollow.Svn.Key);
+  mFollow := Default(TAtlasIssueStartPlan);
+  mPlan := Default(TAtlasIssueStartPlan);
+  mOptions := Default(TAtlasIssuesOptions);
+end;
+
+procedure TAtlasMyIssuesTests.FollowOtherWorkingCopy;
+var
+  mFake: TFakeBranchingVcs;
+  mVcs: IAtlasVersionControl;
+  mPlan: TAtlasIssueStartPlan;
+  mResult: TAtlasIssueFollowResult;
+  mChange: TAtlasVcsChange;
+begin
+  mPlan := TAtlasMyIssues.PlanFollow(TAtlasVcsKind.Git, TAtlasIssuesOptions.Create(TAtlasIssueStart.Branch, '', '',
+    ''), Issue('#753', 753, 'Atlas-Bereiche und Layout'), cExecuteGitcName);
+  mResult := TAtlasMyIssues.Follow(nil, 'C:\Basis', TAtlasVcsKind.Git, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.NoWorkingCopy, mResult.Notice);
+  Assert.AreEqual('C:\Basis', mResult.Folder);
+  mFake := TFakeBranchingVcs.Create(TAtlasVcsKind.Git);
+  mVcs := mFake;
+  mFake.Bases := ['main'];
+  mFake.Current := 'main';
+  mResult := TAtlasMyIssues.Follow(mVcs, 'C:\Basis', TAtlasVcsKind.Svn, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.OtherKind, mResult.Notice);
+  Assert.AreEqual(0, Integer(Length(mFake.Calls)), 'andere Art: nichts aufgerufen');
+  // Lokale Änderungen: nichts umschalten; unversionierte Dateien stören nicht.
+  mChange := Default(TAtlasVcsChange);
+  mChange.Kind := TAtlasVcsChangeKind.Modified;
+  mFake.ChangeItems := [mChange];
+  mResult := TAtlasMyIssues.Follow(mVcs, 'C:\Basis', TAtlasVcsKind.Git, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.Changes, mResult.Notice);
+  Assert.AreEqual('main', mFake.Current);
+  mChange.Kind := TAtlasVcsChangeKind.Untracked;
+  mFake.ChangeItems := [mChange];
+  mResult := TAtlasMyIssues.Follow(mVcs, 'C:\Basis', TAtlasVcsKind.Git, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.Created, mResult.Notice);
+  Assert.AreEqual(cExecuteGitcName, mFake.Current);
+  Assert.AreEqual(cExecuteGitcName, mResult.Started.Branch);
+  // Gibt es ihn schon: nur umschalten.
+  mFake.Current := 'main';
+  mResult := TAtlasMyIssues.Follow(mVcs, 'C:\Basis', TAtlasVcsKind.Git, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.Switched, mResult.Notice);
+  Assert.AreEqual(cExecuteGitcName, mFake.Current);
+  // SVN „nichts“, Branch vorhanden: Haupt-Arbeitskopie bleibt; lokale Änderungen stören dabei nicht.
+  mFake := TFakeBranchingVcs.Create(TAtlasVcsKind.Svn);
+  mVcs := mFake;
+  mPlan := ExistingBranchPlan(mFake, TAtlasVcsSvnAfter.None, 'C:\Kasse-KASSE-42');
+  mChange.Kind := TAtlasVcsChangeKind.Modified;
+  mFake.ChangeItems := [mChange];
+  mResult := TAtlasMyIssues.Follow(mVcs, 'C:\Kasse', TAtlasVcsKind.Svn, mPlan);
+  Assert.AreEqual<TAtlasIssueFollowNotice>(TAtlasIssueFollowNotice.Kept, mResult.Notice);
+  Assert.AreEqual('Kasse/trunk', mFake.Current);
+  mFake.ChangeItems := nil;
+  mFake.Branches := nil;
+  mFake.Calls := nil;
+  mResult := Default(TAtlasIssueFollowResult);
+  mPlan := Default(TAtlasIssueStartPlan);
 end;
 
 procedure TAtlasMyIssuesTests.VcsKindFromText;

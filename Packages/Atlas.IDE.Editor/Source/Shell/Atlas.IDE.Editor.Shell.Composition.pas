@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Editor.Shell.Composition.Start,
+  Atlas.IDE.Editor.Shell.SettingsSection,
   Atlas.IDE.Editor.Adapters.Module;
 
 var
@@ -38,6 +39,8 @@ begin
   mModule := TAtlasEditorModule.Create;
   GScope := mRegistry.RegisterModule(mModule);
   StartEditorComposition(GScope);
+  // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412).
+  TAtlasEditorSettingsSection.ProvideIn(GScope);
   Result := True;
 end;
 
