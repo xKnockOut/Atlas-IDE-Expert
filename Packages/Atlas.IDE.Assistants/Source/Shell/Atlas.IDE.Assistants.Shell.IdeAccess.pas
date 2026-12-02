@@ -12,7 +12,6 @@ interface
 uses
   System.Types,
   Atlas.Text.IdeContext,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Assistants.Access.Services,
   Atlas.IDE.Assistants.Access.Contract.Link,
   Atlas.IDE.Assistants.Instructions.Adapters.Command;
@@ -35,6 +34,8 @@ type
     class function NoticeArea: TRect; static;
     /// <summary>Dienste der IDE für Eingänge, Protokoll und Kopplung.</summary>
     class function Services: TAtlasAccessServices; static;
+    /// <summary>Wie Services, Meldungen aber als Warnung (Eingang der Änderungen).</summary>
+    class function EditServices: TAtlasAccessServices; static;
     /// <summary>Editor, Vergleichsfenster und Menü für die Kopplung (neu je Start).</summary>
     class function LinkHost: TAtlasLinkHost; static;
     /// <summary>Meldungen und Serverbefehle für die Anweisungsdateien.</summary>
@@ -65,7 +66,8 @@ uses
   Atlas.IDE.Assistants.Access.ContextState,
   Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,
-  Atlas.IDE.Assistants.Access.Hosting.LinkMenu;
+  Atlas.IDE.Assistants.Access.Hosting.LinkMenu,
+  Atlas.IDE.Base.Foundation.Modules;
 
 /// <summary>Qualifizierter Name der Methode an ALine (0-basiert) aus dem Gliederungsstand von AView; '' ohne.
 /// </summary>
@@ -245,6 +247,12 @@ begin
   Result.NoticeArea := NoticeArea;
 end;
 
+class function TAtlasAssistantsIdeAccess.EditServices: TAtlasAccessServices;
+begin
+  Result := Services;
+  Result.Message := TAtlasIdeHost.Warnings();
+end;
+
 function OpenFiles: TArray<string>;
 begin
   Result := TAtlasDirtyExport.OpenFiles;
@@ -260,7 +268,7 @@ begin
   Result := TAtlasProblemsController.Current;
 end;
 
-function CurrentText(const AFileName: string): string;
+function CurrentText(AFileName: string): string;
 begin
   Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
 end;
@@ -277,7 +285,7 @@ begin
   mEditor.CurrentText := CurrentText;
   Result := Default(TAtlasLinkHost);
   Result.Editor := TAtlasIdeLinkEditor.Create(mEditor);
-  Result.NewDiff := TAtlasLinkDiffWindow.Factory;
+  Result.NewDiff := TAtlasLinkDiffWindow.Factory();
   Result.Menu := TAtlasLinkStatusMenu.Create;
 end;
 

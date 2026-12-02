@@ -1,19 +1,18 @@
 ﻿unit Atlas.IDE.Assistants.Access.DebugIntake;
 
-// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald der
-// Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen
-// Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der MCP-Werkzeuge
-// debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den Vertrag
-// IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2). Fehlt
-// der Debugger, lehnt der Eingang mit Grund ab.
-// Start, Weiterlaufen und Schritte beantwortet der Eingang erst beim nächsten Halt, am Ende des Programms oder nach
-// waitSeconds (TAtlasDebugWait); solange bleiben weitere Aufträge liegen. Endet die Sitzung des Assistenten oder
-// wird der Eingang abgebaut (Einstellung aus, Modul entladen), entfernt er die Haltepunkte der Gruppe Atlas-KI und
-// beantwortet einen wartenden Auftrag mit Grund; danach erreicht nichts mehr das Modul (Regel 3).
-// Jeder übernommene Auftrag bekommt eine Antwort (#2895): Scheitert er mit einer Exception (auch EAbort, wenn der
-// Start abgebrochen wird), lehnt der Eingang ihn mit Grund ab. Verarbeitet die IDE Nachrichten, während ein Auftrag
-// noch läuft (etwa beim Bauen vor dem Start), kommt der Takt verschachtelt: Dann führt der Eingang keinen weiteren
-// Auftrag aus, beantwortet ihn aber mit „beschäftigt“, statt ihn liegen zu lassen.
+// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald
+// der Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei
+// liegen gebliebenen Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der
+// MCP-Werkzeuge debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den
+// Vertrag IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2).
+// Fehlt der Debugger, lehnt der Eingang mit Grund ab. Start, Weiterlaufen und Schritte beantwortet der Eingang erst
+// beim nächsten Halt, am Ende des Programms oder nach waitSeconds (TAtlasDebugWait); solange bleiben weitere Aufträge
+// liegen. Endet die Sitzung des Assistenten oder wird der Eingang abgebaut (Einstellung aus, Modul entladen), entfernt
+// er die Haltepunkte der Gruppe Atlas-KI und beantwortet einen wartenden Auftrag mit Grund; danach erreicht nichts mehr
+// das Modul (Regel 3). Jeder übernommene Auftrag bekommt eine Antwort (#2895): Scheitert er mit einer Exception (auch
+// EAbort, wenn der Start abgebrochen wird), lehnt der Eingang ihn mit Grund ab. Verarbeitet die IDE Nachrichten,
+// während ein Auftrag noch läuft (etwa beim Bauen vor dem Start), kommt der Takt verschachtelt: Dann führt der Eingang
+// keinen weiteren Auftrag aus, beantwortet ihn aber mit „beschäftigt“, statt ihn liegen zu lassen.
 
 interface
 

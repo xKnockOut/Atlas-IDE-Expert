@@ -125,6 +125,8 @@ contains
   Atlas.IDE.Assistants.Shell.IdeAccess in 'Source\Shell\Atlas.IDE.Assistants.Shell.IdeAccess.pas',
   Atlas.IDE.Assistants.Shell.Texts in 'Source\Shell\Atlas.IDE.Assistants.Shell.Texts.pas',
   Atlas.IDE.Assistants.Shell.Ticks in 'Source\Shell\Atlas.IDE.Assistants.Shell.Ticks.pas',
+  Atlas.IDE.Assistants.Shell.AiKeys in 'Source\Shell\Atlas.IDE.Assistants.Shell.AiKeys.pas',
+  Atlas.IDE.Assistants.Shell.Parts in 'Source\Shell\Atlas.IDE.Assistants.Shell.Parts.pas',
   Atlas.IDE.Assistants.Shell.Composition in 'Source\Shell\Atlas.IDE.Assistants.Shell.Composition.pas';
 
 end.

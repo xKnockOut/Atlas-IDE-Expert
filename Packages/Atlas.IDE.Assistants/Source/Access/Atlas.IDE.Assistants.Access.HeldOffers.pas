@@ -84,7 +84,6 @@ uses
   Atlas.Plugin.Files.TextDiff,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Assistants.Access.EditPlan,
-  Atlas.IDE.Assistants.Access.EditChange,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Popup.Window,

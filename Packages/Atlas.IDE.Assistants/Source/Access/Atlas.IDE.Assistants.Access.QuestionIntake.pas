@@ -1,13 +1,14 @@
 ﻿unit Atlas.IDE.Assistants.Access.QuestionIntake;
 
 // Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
-// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur nach
-// einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das Plugin eine Frage, meldet sie in der
-// Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster „KI-Assistent fragt“. Weitere Fragen
-// warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das Statusfeld zeigt „KI: n Fragen offen“,
-// ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab, antwortet der Eingang „timeout“; bei
-// „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet er alle offenen mit „declined“;
-// Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im KI-Protokoll (#2049).
+// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms
+// abgefragt, aufgelistet nur nach einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das Plugin
+// eine Frage, meldet sie in der Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster
+// „KI-Assistent fragt“. Weitere Fragen warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das
+// Statusfeld zeigt „KI: n Fragen offen“, ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab,
+// antwortet der Eingang „timeout“; bei „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet
+// er alle offenen mit „declined“; Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im
+// KI-Protokoll (#2049).
 
 interface
 

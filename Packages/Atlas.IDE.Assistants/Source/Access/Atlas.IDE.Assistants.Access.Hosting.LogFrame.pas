@@ -338,12 +338,16 @@ begin
   FList.ReadOnly := True;
   FList.MultiSelect := False;
   FList.ColumnClick := False;
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnTime), cTimeWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnKind), cKindWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnTime),
+    cTimeWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnKind),
+    cKindWidth);
   TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnAssistant),
     cAssistantWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnPlace), cPlaceWidth);
-  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnResult), cResultWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnPlace),
+    cPlaceWidth);
+  TAtlasListView.AddColumnTo(FList, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnResult),
+    cResultWidth);
   FList.OnData := ListData;
   FList.OnCustomDrawSubItem := ListCustomDrawSubItem;
   FList.OnDblClick := ListDblClick;

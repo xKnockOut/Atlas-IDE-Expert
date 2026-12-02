@@ -22,8 +22,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Sessions,
-  Atlas.IDE.Assistants.Access.Contract.Log,
-  Atlas.IDE.Assistants.Access.EditChange;
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 type
   /// <summary>Qualifizierter Name der Methode an ALine (ab 1) in AFileName; '' unbekannt.</summary>
@@ -90,7 +89,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  Atlas.IDE.Assistants.Access.EditChange;
 
 { TAtlasAssistantsLog }
 

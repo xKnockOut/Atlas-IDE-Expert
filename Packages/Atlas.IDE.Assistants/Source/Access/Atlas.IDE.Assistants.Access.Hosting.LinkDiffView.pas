@@ -105,9 +105,11 @@ begin
   mBottom.Align := alBottom;
   mBottom.BevelOuter := bvNone;
   mBottom.Height := ScaleValue(cBottomHeight);
-  FAccept := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffAccept), 0, AcceptClick);
+  FAccept := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffAccept), 0,
+    AcceptClick);
   FAccept.Default := True;
-  FReject := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffReject), 1, RejectClick);
+  FReject := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffReject), 1,
+    RejectClick);
   FReject.Cancel := True;
   FEdit := AddButton(mBottom, TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffEdit), 2, EditClick);
   FLines := TMemo.Create(Self);

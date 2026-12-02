@@ -56,7 +56,7 @@ type
   /// Antwort geht später an alle Notifier. Alle Aufrufe im Hauptthread.</summary>
   IAtlasIdeAiBridge = interface
     ['{8A722486-4FE1-40DE-A89C-5A7FA671A9B3}']
-    /// <summary>„Atlas (<Anbieter, Modell>)“.</summary>
+    /// <summary>„Atlas (&lt;Anbieter, Modell&gt;)“.</summary>
     function Name: string;
     function Enabled: Boolean;
     function Features: TAtlasIdeAiFeatures;

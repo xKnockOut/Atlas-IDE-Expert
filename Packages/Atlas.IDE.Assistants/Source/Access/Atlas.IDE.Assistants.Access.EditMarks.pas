@@ -14,8 +14,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Sessions,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Sessions;
 
 type
   /// <summary>Angewendete Änderung eines Assistenten an AFileName von ABefore nach AAfter; ASaved: der Eingang hat
@@ -89,7 +88,8 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Lines,
-  Atlas.IDE.Assistants.Access.EditChange;
+  Atlas.IDE.Assistants.Access.EditChange,
+  Atlas.IDE.Assistants.Access.Contract.Log;
 
 { TAtlasEditMarks.TFileState }
 

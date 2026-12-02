@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Shell.HostAdapters;
 
 // Teil der Komposition des Moduls KI-Assistenten, der Adapter erzeugt: HTTP für
-// die KI-Anbieter und den Anmeldespeicher von Windows für ihre Schlüssel (#1922),
+// die KI-Anbieter (#1922; Schlüssel und Proben in Atlas.IDE.Assistants.Shell.AiKeys),
 // die Anbieter der IDE über ToolsAPI.AI als Quelle für einfache Aufgaben (#2744) und
 // den Eintrag „Atlas (…)“ bei Smart CodeInsight der IDE (#2745).
 // Nur Atlas.IDE.Assistants.Shell.Composition bindet diese Unit ein.
@@ -9,15 +9,8 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.AiText,
-  Atlas.IDE.Assistants.Shell.SettingsSection;
+  Atlas.IDE.Base.Foundation.AiText;
 
-/// <summary>Haken der Einstellungsseite für die Schlüssel der KI-Anbieter.</summary>
-function AiKeyHooks: TAtlasAssistantsKeyHooks;
-/// <summary>„Verbindung testen“ und „Modelle abrufen“ der Einstellungsseite (#2056); ab der Anmeldung.</summary>
-procedure StartAiProbe;
-/// <summary>Bricht laufende Proben ab und wartet ihre Threads ab (Regel 3).</summary>
-procedure StopAiProbe;
 /// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und bei Base anmelden.</summary>
 procedure StartAiGhost;
 /// <summary>Bricht die laufende Anfrage ab und meldet den Anbieter bei Base ab (Regel 3).</summary>
@@ -43,17 +36,12 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.Forms,
-  Vcl.ComCtrls,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Providers.Http,
-  Atlas.Core.Credentials.Contract,
-  Atlas.Core.Credentials.Providers.Windows,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Assistants.Ai.Adapters.Ghost,
-  Atlas.IDE.Assistants.Ai.Probe,
   Atlas.IDE.Assistants.Ai.Adapters.Text,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -72,11 +60,11 @@ uses
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
   Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
-  Atlas.IDE.Assistants.Ai.Hosting.IdePlugin;
+  Atlas.IDE.Assistants.Ai.Hosting.IdePlugin,
+  Atlas.IDE.Assistants.Shell.AiKeys;
 
 var
   GAiGhost: TAtlasIdeAiGhost;
-  GAiProbe: TAtlasIdeAiProbe;
   /// <summary>GAiTextRef hält den Dienst, GAiText stoppt ihn.</summary>
   GAiText: TAtlasIdeAiText;
   GAiTextRef: IAtlasAiText;
@@ -90,132 +78,6 @@ var
   GSourceRef: IAtlasAiText;
   /// <summary>Eintrag „Atlas (…)“ bei Smart CodeInsight (#2745).</summary>
   GIdePlugin: TAtlasIdeAiPluginHost;
-
-/// <summary>Schlüssel des KI-Anbieters AProviderId aus dem Anmeldespeicher; '' ohne Eintrag. Auch im
-/// Hintergrund-Thread.</summary>
-function ReadAiKey(const AProviderId: string): string;
-var
-  mStore: IAtlasCredentialStore;
-  mUser: string;
-begin
-  mStore := TAtlasWindowsCredentials.Create;
-  if not mStore.Read(TAtlasAiKeys.Target(AProviderId), mUser, Result) then
-  begin
-    Result := '';
-  end;
-end;
-
-function HasAiKey(AProviderId: string): Boolean;
-begin
-  Result := ReadAiKey(AProviderId) <> '';
-end;
-
-function StoreAiKey(AProviderId, AKey: string): Boolean;
-var
-  mStore: IAtlasCredentialStore;
-begin
-  mStore := TAtlasWindowsCredentials.Create;
-  Result := mStore.Write(TAtlasAiKeys.Target(AProviderId), cAiKeyUser, AKey, cAiKeyComment);
-end;
-
-procedure DeleteAiKey(AProviderId: string);
-var
-  mStore: IAtlasCredentialStore;
-begin
-  mStore := TAtlasWindowsCredentials.Create;
-  mStore.Delete(TAtlasAiKeys.Target(AProviderId));
-end;
-
-procedure ProbeAi(const AInput: TAtlasAssistantsProbeInput; const ADone: TAtlasAssistantsProbeDone);
-begin
-  if GAiProbe <> nil then
-  begin
-    GAiProbe.Probe(AInput, ADone);
-  end;
-end;
-
-procedure ListAiModels(const AInput: TAtlasAssistantsProbeInput; const ADone: TAtlasAssistantsModelsDone);
-begin
-  if GAiProbe <> nil then
-  begin
-    GAiProbe.Models(AInput, ADone);
-  end;
-end;
-
-const
-  /// <summary>Beschriftung der Seite der KI-Anbieter in Tools › Optionen.</summary>
-  cIdeAiOptionsPage = 'Smart CodeInsight';
-
-type
-  /// <summary>Zugriff auf Items des Baums im Optionsdialog (protected in TCustomTreeView).</summary>
-  TTreeAccess = class(TCustomTreeView);
-
-/// <summary>Im offenen Optionsdialog den Knoten ACaption wählen, gleich in welcher Tiefe.</summary>
-function SelectInOpenDialog(const ACaption: string): Boolean;
-var
-  mForm: TCustomForm;
-  mTree: TCustomTreeView;
-  mIndex: Integer;
-  mNode: TTreeNode;
-begin
-  Result := False;
-  mForm := Screen.ActiveCustomForm;
-  if mForm = nil then
-  begin
-    Exit;
-  end;
-  mTree := TAtlasOptionsSelector.FindTree(mForm);
-  if mTree = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to TTreeAccess(mTree).Items.Count - 1 do
-  begin
-    mNode := TTreeAccess(mTree).Items[mIndex];
-    if SameText(mNode.Text, ACaption) then
-    begin
-      mNode.MakeVisible;
-      mNode.Selected := True;
-      Exit(True);
-    end;
-  end;
-end;
-
-/// <summary>Seite „Smart CodeInsight“ der IDE-Optionen zeigen; False, wenn es nicht ging.</summary>
-function OpenIdeAiOptions: Boolean;
-var
-  mForm: TCustomForm;
-begin
-  // Aus dem offenen Optionsdialog (Seite Atlas) nur den Knoten wählen: ein zweiter Dialog darüber ginge nicht.
-  mForm := Screen.ActiveCustomForm;
-  if (mForm <> nil) and (TAtlasOptionsSelector.FindTree(mForm) <> nil) then
-  begin
-    Exit(SelectInOpenDialog(cIdeAiOptionsPage));
-  end;
-  Result := TAtlasIdeOptionsDialog.Open(cIdeAiOptionsPage);
-end;
-
-function AiKeyHooks: TAtlasAssistantsKeyHooks;
-begin
-  Result := Default(TAtlasAssistantsKeyHooks);
-  Result.Has := HasAiKey;
-  Result.Store := StoreAiKey;
-  Result.Delete := DeleteAiKey;
-  Result.Probe := ProbeAi;
-  Result.Models := ListAiModels;
-  Result.IdeProviders := TAtlasIdeAiEngine.List;
-  Result.OpenIdeOptions := OpenIdeAiOptions;
-end;
-
-procedure StartAiProbe;
-begin
-  GAiProbe := TAtlasIdeAiProbe.Create(TAtlasAiHttpClient.Create, ReadAiKey);
-end;
-
-procedure StopAiProbe;
-begin
-  FreeAndNil(GAiProbe);
-end;
 
 procedure StartAiGhost;
 begin

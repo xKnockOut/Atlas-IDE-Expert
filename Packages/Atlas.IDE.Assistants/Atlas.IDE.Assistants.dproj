@@ -189,6 +189,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.IdeAccess.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Ticks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.AiKeys.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Parts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

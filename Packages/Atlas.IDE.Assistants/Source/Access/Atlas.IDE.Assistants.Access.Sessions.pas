@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Assistants.Access.Sessions;
 
-// Assistenten dieser IDE-Sitzung (#2616), ohne Windows und VCL: Jeder Assistent (Client und Sitzung des
-// MCP-Prozesses, TAtlasAssistantOrigin) bekommt beim ersten Auftrag eine Nummer in der Reihenfolge seines
-// Auftretens. Aus der Nummer wählen KI-Protokoll und Randmarken die Farbe (TAtlasAssistantColors) (Nummer modulo Zahl der Farben); so haben
-// die ersten Assistenten verschiedene Farben, und ein Assistent behält seine, solange das Modul läuft. Unbekannte
-// Herkunft (älterer Server) hat keine Nummer (-1) und wird grau gezeichnet.
+// Assistenten dieser IDE-Sitzung (#2616), ohne Windows und VCL: Jeder Assistent (Client und Sitzung des MCP-Prozesses,
+// TAtlasAssistantOrigin) bekommt beim ersten Auftrag eine Nummer in der Reihenfolge seines Auftretens. Aus der Nummer
+// wählen KI-Protokoll und Randmarken die Farbe (TAtlasAssistantColors) (Nummer modulo Zahl der Farben); so haben die
+// ersten Assistenten verschiedene Farben, und ein Assistent behält seine, solange das Modul läuft. Unbekannte Herkunft
+// (älterer Server) hat keine Nummer (-1) und wird grau gezeichnet.
 
 interface
 

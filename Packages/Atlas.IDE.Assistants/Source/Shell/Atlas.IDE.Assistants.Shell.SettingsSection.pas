@@ -285,8 +285,8 @@ begin
   Switch('assistants.inlineSuggestions', T(TAtlasAssistantsShellTextId.SettingsInline));
   Host.AddHint(T(TAtlasAssistantsShellTextId.SettingsPrivacy), cPrivacyHeight);
   FProvider := Choice('assistants.provider', T(TAtlasAssistantsShellTextId.SettingsProvider),
-    TArray<string>.Create(T(TAtlasAssistantsShellTextId.ProviderNone), TAtlasAiStrings.Text(TAtlasAiTextId.ProviderAnthropic),
-    TAtlasAiStrings.Text(TAtlasAiTextId.ProviderOpenAi)),
+    TArray<string>.Create(T(TAtlasAssistantsShellTextId.ProviderNone),
+    TAtlasAiStrings.Text(TAtlasAiTextId.ProviderAnthropic), TAtlasAiStrings.Text(TAtlasAiTextId.ProviderOpenAi)),
     TArray<string>.Create(cAssistantsProviderNames[0], cAssistantsProviderNames[1], cAssistantsProviderNames[2]));
   // Anbieterwechsel gibt Schlüsselknöpfe und Felder sofort frei, nicht erst nach Speichern und neuem Öffnen.
   FProviderChanged := FProvider.OnChange;
@@ -328,7 +328,8 @@ begin
     T(TAtlasAssistantsShellTextId.TextSourceNone)),
     TArray<string>.Create(cAssistantsTextSources[0], cAssistantsTextSources[1], cAssistantsTextSources[2]));
   FHost.AddSwitch('assistants.ideProvider', T(TAtlasAssistantsShellTextId.SettingsIdeProvider));
-  FName := FHost.AddText('assistants.ideProvider.name', T(TAtlasAssistantsShellTextId.SettingsIdeProviderName)) as TEdit;
+  FName := FHost.AddText('assistants.ideProvider.name',
+    T(TAtlasAssistantsShellTextId.SettingsIdeProviderName)) as TEdit;
   AddButtons(Assigned(AProviders));
   AddList(mSource);
   FHost.AddSwitch('assistants.registerInIde', T(TAtlasAssistantsShellTextId.SettingsRegisterInIde));
@@ -487,7 +488,8 @@ begin
   FModelsButton.OnClick := ModelsClick;
   FModelsButton.Enabled := Assigned(FKeyHooks.Models);
   FModelsMenu := TPopupMenu.Create(FControls);
-  FOpenAiTimeout := Number('assistants.openaiCompatible.timeoutMs', T(TAtlasAssistantsShellTextId.SettingsOpenAiTimeout));
+  FOpenAiTimeout := Number('assistants.openaiCompatible.timeoutMs',
+    T(TAtlasAssistantsShellTextId.SettingsOpenAiTimeout));
 end;
 
 procedure TAtlasAssistantsSettingsSection.AddProbeRow;

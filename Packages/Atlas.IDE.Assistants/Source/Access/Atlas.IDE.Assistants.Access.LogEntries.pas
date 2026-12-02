@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Assistants.Access.LogEntries;
 
-// Einträge für das KI-Protokoll (#2049) aus Sicht der IDE: Zu einer Änderung kommt die Methode an der ersten
-// geänderten Zeile (TAtlasAssistantsLog.MethodAt, von der Shell aus der Gliederung des oberen Editors, wie
-// „Weiterarbeiten“ und get_ide_context); sonst bleibt sie leer. Eingänge und zurückgehaltene Änderungen tragen ihre Einträge hierüber ein.
+// Einträge für das KI-Protokoll (#2049) aus Sicht der IDE: Zu einer Änderung kommt die Methode an der ersten geänderten
+// Zeile (TAtlasAssistantsLog.MethodAt, von der Shell aus der Gliederung des oberen Editors, wie „Weiterarbeiten“ und
+// get_ide_context); sonst bleibt sie leer. Eingänge und zurückgehaltene Änderungen tragen ihre Einträge hierüber ein.
 
 interface
 

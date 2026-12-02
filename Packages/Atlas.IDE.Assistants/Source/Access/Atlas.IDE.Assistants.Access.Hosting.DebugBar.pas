@@ -11,7 +11,6 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.Assistants.Access.Contract.DebugBar,
-  Atlas.IDE.Assistants.Access.Hosting.DebugBarView,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -39,7 +38,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
 
 var
   /// <summary>Die lebende Leiste; eingereihte Klicks prüfen, ob es sie noch gibt.</summary>

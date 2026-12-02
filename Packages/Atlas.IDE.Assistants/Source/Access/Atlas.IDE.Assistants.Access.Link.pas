@@ -1,13 +1,13 @@
 ﻿unit Atlas.IDE.Assistants.Access.Link;
 
-// Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten.
-// Die IDE erreicht die Kopplung nur über TAtlasLinkHost (Editor, Vergleichsfenster, Menü) und TAtlasAccessServices
-// (Meldungen, Statusfeld, Änderungen anwenden); die Shell gibt beides beim Erzeugen mit und treibt Tick.
-// Beim Start öffnet die Kopplung den WebSocket-Server (Atlas.IDE.Assistants.Access.LinkServer) mit Zufallsport und Token je
-// IDE-Sitzung und kündigt ihn mit einer Lock-Datei im Konfigurationsordner des Clients an; Destroy löscht sie
-// wieder. Der Takt der Shell (Tick, alle cTickMs) holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine
-// TAtlasLinkSession die Nachrichten, die IDE erreicht sie über einen eigenen Adapter je Verbindung. Daneben:
-// - Auswahl im Editor alle cSelectionMs lesen; ruht sie, geht selection_changed an alle Verbindungen
+// Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten. Die IDE
+// erreicht die Kopplung nur über TAtlasLinkHost (Editor, Vergleichsfenster, Menü) und TAtlasAccessServices (Meldungen,
+// Statusfeld, Änderungen anwenden); die Shell gibt beides beim Erzeugen mit und treibt Tick. Beim Start öffnet die
+// Kopplung den WebSocket-Server (Atlas.IDE.Assistants.Access.LinkServer) mit Zufallsport und Token je IDE-Sitzung und
+// kündigt ihn mit einer Lock-Datei im Konfigurationsordner des Clients an; Destroy löscht sie wieder. Der Takt der
+// Shell (Tick, alle cTickMs) holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine TAtlasLinkSession die
+// Nachrichten, die IDE erreicht sie über einen eigenen Adapter je Verbindung. Daneben: - Auswahl im Editor alle
+// cSelectionMs lesen; ruht sie, geht selection_changed an alle Verbindungen
 //   (assistants.link.shareSelection).
 // - Vorschläge aus openDiff als Vergleichsfenster (IAtlasLinkDiffWindow). Annehmen wendet die Änderung
 //   als einen Rückgängig-Schritt an und speichert; erst dann geht die Antwort an den Assistenten. Hat sich die Datei

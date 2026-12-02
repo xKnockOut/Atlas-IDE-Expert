@@ -1,20 +1,18 @@
 ﻿unit Atlas.IDE.Assistants.Access.BuildIntake;
 
-// Eingang für Builds von KI-Assistenten (#261, Protokoll in Atlas.IDE.Assistants.Access.BuildInbox): Sobald der
-// Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen gebliebenen Aufträgen oder alle
-// zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag des MCP-Werkzeugs build_project, baut über den
-// Vertrag IAtlasBuildRequests des Moduls Build-Pipeline (#1888) und antwortet mit Ergebnis und Compilermeldungen. Fehlt
-// das Modul, lehnt der Eingang mit Grund ab. Ist das Projekt nicht offen, öffnet der Eingang es zuvor (mit „group“ die
-// ganze Projektgruppe, sonst zur aktuellen Gruppe hinzu, #1904): So baut auch eine frisch gestartete Bau-IDE
-// (Tools/Build-Ide.ps1). Das gebaute Projekt wird das aktive der Gruppe (#2895): Ein folgendes debug_start ohne
-// "project" und „Start“ des Benutzers treffen dasselbe Projekt. Ob ein nicht offenes Projekt geöffnet werden darf,
-// hat der MCP-Server vorher nach mcp.openProjects entschieden.
-// Immer nur ein Auftrag zugleich; die übrigen warten, bis der Läufer frei ist
-// (der MCP-Server zieht sie nach seiner Frist zurück). Abschaltbar über die
-// Einstellung „Builds für KI-Assistenten“ (McpBuild); dann läuft der Eingang
-// nicht, und der MCP-Server meldet „nicht angenommen“.
-// Jeder Auftrag landet im KI-Protokoll (#2049): Ergebnis mit Fehlern und Warnungen oder der Grund der Ablehnung,
-// mit dem Assistenten des Auftrags (Client und Sitzung, #2616); auch die Meldungen nennen ihn.
+// Eingang für Builds von KI-Assistenten (#261, Protokoll in Atlas.IDE.Assistants.Access.BuildInbox): Sobald der Ordner
+// sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei liegen
+// gebliebenen Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag des MCP-Werkzeugs
+// build_project, baut über den Vertrag IAtlasBuildRequests des Moduls Build-Pipeline (#1888) und antwortet mit Ergebnis
+// und Compilermeldungen. Fehlt das Modul, lehnt der Eingang mit Grund ab. Ist das Projekt nicht offen, öffnet der
+// Eingang es zuvor (mit „group“ die ganze Projektgruppe, sonst zur aktuellen Gruppe hinzu, #1904): So baut auch eine
+// frisch gestartete Bau-IDE (Tools/Build-Ide.ps1). Das gebaute Projekt wird das aktive der Gruppe (#2895): Ein
+// folgendes debug_start ohne "project" und „Start“ des Benutzers treffen dasselbe Projekt. Ob ein nicht offenes Projekt
+// geöffnet werden darf, hat der MCP-Server vorher nach mcp.openProjects entschieden. Immer nur ein Auftrag zugleich;
+// die übrigen warten, bis der Läufer frei ist (der MCP-Server zieht sie nach seiner Frist zurück). Abschaltbar über die
+// Einstellung „Builds für KI-Assistenten“ (McpBuild); dann läuft der Eingang nicht, und der MCP-Server meldet „nicht
+// angenommen“. Jeder Auftrag landet im KI-Protokoll (#2049): Ergebnis mit Fehlern und Warnungen oder der Grund der
+// Ablehnung, mit dem Assistenten des Auftrags (Client und Sitzung, #2616); auch die Meldungen nennen ihn.
 
 interface
 

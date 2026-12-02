@@ -54,7 +54,8 @@ uses
 
 const
   cKindTexts: array[TAtlasAssistantsLogKind] of TAtlasAssistantsViewTextId = (TAtlasAssistantsViewTextId.LogKindEdited,
-    TAtlasAssistantsViewTextId.LogKindRefused, TAtlasAssistantsViewTextId.LogKindHeld, TAtlasAssistantsViewTextId.LogKindDiscarded,
+    TAtlasAssistantsViewTextId.LogKindRefused, TAtlasAssistantsViewTextId.LogKindHeld,
+    TAtlasAssistantsViewTextId.LogKindDiscarded,
     TAtlasAssistantsViewTextId.LogKindBuild, TAtlasAssistantsViewTextId.LogKindQuestion,
     TAtlasAssistantsViewTextId.LogKindReverted);
 

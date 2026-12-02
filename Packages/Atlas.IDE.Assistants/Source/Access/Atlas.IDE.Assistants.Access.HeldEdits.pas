@@ -15,7 +15,6 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Assistants.Access.EditChange,
   Atlas.IDE.Assistants.Access.Queue,
   Atlas.IDE.Assistants.Access.Contract.Log;
 
@@ -68,7 +67,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Undo.LinePatch;
+  Atlas.Plugin.Undo.LinePatch,
+  Atlas.IDE.Assistants.Access.EditChange;
 
 { TAtlasHeldEdit }
 
