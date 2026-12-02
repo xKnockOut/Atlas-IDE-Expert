@@ -317,6 +317,10 @@ begin
     AddKey(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMultiCursorLineEnds)));
   BindKey('MultiCursorAboveKey', AddKey(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMultiCursorAbove)));
   BindKey('MultiCursorBelowKey', AddKey(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMultiCursorBelow)));
+  // Mausrad und Rückgängig (#3412).
+  BindCheck('ShiftWheelHScroll', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsShiftWheelHScroll)));
+  BindCheck('SelectWhileWheel', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSelectWhileWheel)));
+  BindCheck('UndoSingleStep', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsUndoSingleStep)));
   // Bezeichner live mitziehen (#658, experimentell).
   BindCheck('LinkedEditing', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsLinkedEditing)));
   // Einfügen mit uses-Ergänzung (#515, experimentell).

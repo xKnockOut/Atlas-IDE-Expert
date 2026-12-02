@@ -204,6 +204,7 @@ Atlas.IDE.Base	Atlas.Core.Editor.MethodToggle	Core/Editor/Atlas.Core.Editor.Meth
 Atlas.IDE.Base	Atlas.Core.Editor.Metrics	Core/Editor/Atlas.Core.Editor.Metrics.pas	Ordner `Core/Editor`; Antwort von `atlas.server.metrics` für Statusleiste, Metrikbericht und Metrik-Lens (#1756)
 Atlas.IDE.Base	Atlas.Core.Editor.Minimap	Core/Editor/Atlas.Core.Editor.Minimap.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.MissingUnit	Core/Editor/Atlas.Core.Editor.MissingUnit.pas	Ordner `Core/Editor`
+Atlas.IDE.Base	Atlas.Core.Editor.MouseWheel	Core/Editor/Atlas.Core.Editor.MouseWheel.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.MultiCursor	Core/Editor/Atlas.Core.Editor.MultiCursor.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.MultiCursorKeys	Core/Editor/Atlas.Core.Editor.MultiCursorKeys.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.MultiCursorSession	Core/Editor/Atlas.Core.Editor.MultiCursorSession.pas	Ordner `Core/Editor`
@@ -230,6 +231,7 @@ Atlas.IDE.Base	Atlas.Core.Editor.SourceFiles	Core/Editor/Atlas.Core.Editor.Sourc
 Atlas.IDE.Base	Atlas.Core.Editor.StatementCompletion	Core/Editor/Atlas.Core.Editor.StatementCompletion.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.StickyPlan	Core/Editor/Atlas.Core.Editor.StickyPlan.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.TestUnit	Core/Editor/Atlas.Core.Editor.TestUnit.pas	Ordner `Core/Editor`
+Atlas.IDE.Base	Atlas.Core.Editor.TextUndo	Core/Editor/Atlas.Core.Editor.TextUndo.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.Unwrap	Core/Editor/Atlas.Core.Editor.Unwrap.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.WorkspacePlan	Core/Editor/Atlas.Core.Editor.WorkspacePlan.pas	Ordner `Core/Editor`
 Atlas.IDE.Base	Atlas.Core.Editor.WrapSelection	Core/Editor/Atlas.Core.Editor.WrapSelection.pas	Ordner `Core/Editor`
@@ -527,6 +529,7 @@ Atlas.IDE.Base	Atlas.IDE.Editor.MinimapFolds	IDE/Editor/Atlas.IDE.Editor.Minimap
 Atlas.IDE.Base	Atlas.IDE.Editor.MinimapNotice	IDE/Editor/Atlas.IDE.Editor.MinimapNotice.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.MissingUnit	IDE/Editor/Atlas.IDE.Editor.MissingUnit.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.MouseButtons	IDE/Editor/Atlas.IDE.Editor.MouseButtons.pas	Ordner `IDE/Editor`; Maustasten Zurück/Vor (#1889)
+Atlas.IDE.Base	Atlas.IDE.Editor.MouseWheel	IDE/Editor/Atlas.IDE.Editor.MouseWheel.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.MoveClass	IDE/Editor/Atlas.IDE.Editor.MoveClass.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.MoveMember	IDE/Editor/Atlas.IDE.Editor.MoveMember.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.MultiCursor	IDE/Editor/Atlas.IDE.Editor.MultiCursor.pas	Ordner `IDE/Editor`
@@ -553,6 +556,7 @@ Atlas.IDE.Base	Atlas.IDE.Editor.SmartPaste	IDE/Editor/Atlas.IDE.Editor.SmartPast
 Atlas.IDE.Base	Atlas.IDE.Editor.StatementCompletion	IDE/Editor/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.Surfaces	IDE/Editor/Atlas.IDE.Editor.Surfaces.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.TestUnitLens	IDE/Editor/Atlas.IDE.Editor.TestUnitLens.pas	Ordner `IDE/Editor`
+Atlas.IDE.Base	Atlas.IDE.Editor.TextUndo	IDE/Editor/Atlas.IDE.Editor.TextUndo.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.TypeAlias	IDE/Editor/Atlas.IDE.Editor.TypeAlias.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.UnitRename	IDE/Editor/Atlas.IDE.Editor.UnitRename.pas	Ordner `IDE/Editor`
 Atlas.IDE.Base	Atlas.IDE.Editor.Unwrap	IDE/Editor/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE/Editor`

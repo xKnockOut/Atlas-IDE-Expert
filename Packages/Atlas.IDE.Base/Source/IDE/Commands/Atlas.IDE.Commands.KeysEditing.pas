@@ -7,8 +7,8 @@
 // (#189), Abschnittssprünge (#1101), Formatieren (#43), Blockkommentar (#703),
 // neue Zeile (#700), Umschließung entfernen (#657), F3/Umschalt+F3 (#698),
 // Typ des Ausdrucks (#689), Sicher löschen (#716), Zeilen verschieben (#634),
-// Anweisung vervollständigen (#697), Mehrfachmarken (#589) und
-// Atlas-Änderungen (#721). Die Reihenfolge der Gruppen bestimmt Rebind.
+// Anweisung vervollständigen (#697), Mehrfachmarken (#589), Strg+Z nur für
+// Textänderungen (#3412) und Atlas-Änderungen (#721). Die Reihenfolge der Gruppen bestimmt Rebind.
 
 interface
 
@@ -44,6 +44,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.KeyCodes,
   Atlas.IDE.Commands.Editor,
   Atlas.IDE.Results.Commands,
   Atlas.IDE.Problems.Service,
@@ -55,6 +56,7 @@ uses
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.StatementCompletion,
   Atlas.IDE.Editor.MultiCursor,
+  Atlas.IDE.Editor.TextUndo,
   Atlas.IDE.Editor.BlockComment,
   Atlas.Core.Editor.NewLine,
   Atlas.IDE.Editor.NewLine,
@@ -280,6 +282,15 @@ begin
       Text(TAtlasTextId.MultiCursorAboveCommand), Vertical(True), False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,
       Text(TAtlasTextId.MultiCursorBelowCommand), Vertical(False), False);
+  end;
+  // Strg+Z nur für Textänderungen (#3412): nur eingeschaltet belegt, mit Rückfall an die IDE und ohne
+  // Konfliktprüfung, weil Strg+Z und Umschalt+Strg+Z der IDE gehören und genau die gemeint sind.
+  if ASettings.UndoSingleStep then
+  begin
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyCtrl + Ord('Z'), Text(TAtlasTextId.TextUndoCommand),
+      TAtlasIdeTextUndo.TryUndo, False);
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyShift + cKeyCtrl + Ord('Z'), Text(TAtlasTextId.TextRedoCommand),
+      TAtlasIdeTextUndo.TryRedo, False);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu), TAtlasIdeUndo.UndoLast);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.RedoKey, Text(TAtlasTextId.RedoMenu), TAtlasIdeUndo.RedoLast);

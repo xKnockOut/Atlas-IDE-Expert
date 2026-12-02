@@ -677,6 +677,8 @@ Atlas.Core.Editor.LinkedSession.Tests
 Atlas.Core.Editor.MultiCursorSession.Tests
 Atlas.Core.Editor.MultiCursor.Tests
 Atlas.Core.Editor.LineMove.Tests
+Atlas.Core.Editor.MouseWheel.Tests
+Atlas.Core.Editor.TextUndo.Tests
 Atlas.Core.Editor.LinkedEditing.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests

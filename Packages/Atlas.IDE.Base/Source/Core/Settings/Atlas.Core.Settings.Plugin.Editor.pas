@@ -215,6 +215,14 @@ type
     SmartPaste: string;
     /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
     MultiCursorModifier: string;
+    /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412, editor.shiftWheelHScroll).</summary>
+    ShiftWheelHScroll: Boolean;
+    /// <summary>Strg+Z überspringt reine Cursorsprünge im Rückgängig-Puffer der IDE (#3412, editor.undoSingleStep).
+    /// </summary>
+    UndoSingleStep: Boolean;
+    /// <summary>Mausrad bei gedrückter linker Maustaste lässt die Markierung mitwachsen (#3412,
+    /// editor.selectWhileWheel).</summary>
+    SelectWhileWheel: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorTypingSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -1055,6 +1063,9 @@ begin
   Result.LinkedEditing := False;
   Result.SmartPaste := 'off';
   Result.MultiCursorModifier := cMultiCursorModifierAlt;
+  Result.ShiftWheelHScroll := True;
+  Result.UndoSingleStep := False;
+  Result.SelectWhileWheel := True;
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Normalize;
@@ -1109,6 +1120,9 @@ begin
   AIo.Flag('LinkedEditing', LinkedEditing);
   AIo.Text('SmartPaste', SmartPaste);
   AIo.Text('MultiCursorModifier', MultiCursorModifier);
+  AIo.Flag('ShiftWheelHScroll', ShiftWheelHScroll);
+  AIo.Flag('UndoSingleStep', UndoSingleStep);
+  AIo.Flag('SelectWhileWheel', SelectWhileWheel);
 end;
 
 { TAtlasPluginEditorInsightSettings }

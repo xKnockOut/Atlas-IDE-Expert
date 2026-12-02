@@ -158,7 +158,8 @@ type
     SettingsUpdatesTitle, SettingsBugReportTitle, SettingsTabGeneral, SettingsTabCompletion, SettingsTabEditor,
     SettingsTabIndex, SettingsTabCompiler, SettingsTabRobustness, SettingsTabColors, SettingsTabInsert,
     SettingsTabCommands, SettingsTabStartup, SettingsTabUndo, SettingsTabUnitSearch, SettingsFavoritesTitle,
-    SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules);
+    SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules, SettingsShiftWheelHScroll, SettingsSelectWhileWheel,
+    SettingsUndoSingleStep);
 
   TAtlasSettingsStrings = class
   public
@@ -744,7 +745,10 @@ const
      'Angeheftete Favoriten (höchstens 5 je Typ)',
      'Projektdatei',
      'Einstellungen übertragen',
-     'Prüfregeln'),
+     'Prüfregeln',
+     'Umschalt+Mausrad scrollt waagerecht',
+     'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
+     'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Visible rows of the list:',
@@ -1313,7 +1317,10 @@ const
      'Pinned favorites (at most 5 per type)',
      'Project file',
      'Transfer settings',
-     'Code checks'));
+     'Code checks',
+     'Shift+mouse wheel scrolls horizontally',
+     'Extend the selection with the mouse wheel (left button held)',
+     'Ctrl+Z undoes text changes only (skips caret moves)'));
 
 { TAtlasSettingsStrings }
 

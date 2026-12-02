@@ -4,7 +4,8 @@
 // Anweisung vervollständigen (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827),
 // gelernte Vorschläge (#1890),
 // mehrere Einfügemarken (#589), Bezeichner mitziehen (#658), Markierung umschließen (#672), Einfügen mit uses
-// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660).
+// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenrümpfe in Deklarationsreihenfolge (#660),
+// Mausrad und Rückgängig nur für Text (#3412).
 // Teil „Commands“.
 
 interface
@@ -37,6 +38,8 @@ uses
   Atlas.IDE.Editor.ExpressionType,
   Atlas.IDE.Editor.MethodPlacement,
   Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.MouseWheel,
+  Atlas.IDE.Editor.TextUndo,
   Atlas.IDE.Commands.BlockFolds,
   Atlas.IDE.CodeInsight.Composition.Session,
   Atlas.IDE.CodeInsight.Composition.Status,
@@ -137,10 +140,17 @@ begin
   TAtlasIdeRegionFolds.Install;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
+  // Umschalt+Mausrad, Mausrad beim Markieren (#3412).
+  TAtlasIdeWheel.Install;
+  // Strg+Z nur für Textänderungen (#3412): nie neben Vervollständigung, Platzhaltern, mehreren Einfügemarken und dem
+  // Mitziehen von Bezeichnern.
+  TAtlasIdeTextUndo.Install(TypingBusy);
 end;
 
 procedure UninstallEditing;
 begin
+  TAtlasIdeTextUndo.Uninstall;
+  TAtlasIdeWheel.Uninstall;
   TAtlasIdeLineMove.Uninstall;
   TAtlasIdeBlockComment.Uninstall;
   TAtlasIdeUnwrap.Uninstall;
