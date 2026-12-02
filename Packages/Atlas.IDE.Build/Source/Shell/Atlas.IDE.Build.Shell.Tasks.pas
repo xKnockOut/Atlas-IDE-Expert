@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Files.Service;
 

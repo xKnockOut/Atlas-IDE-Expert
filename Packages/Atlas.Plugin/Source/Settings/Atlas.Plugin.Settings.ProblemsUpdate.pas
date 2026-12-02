@@ -3,7 +3,7 @@
 // Werte der Einstellungen problems.update (live, save, manual) und
 // problems.liveDelayMs (100 bis 10000 ms), ohne VCL und Open Tools API.
 // Vor problems.update gab es nur problems.live (an = live, aus = save).
-// Wann geprüft wird, entscheidet Atlas.Core.Problems.Refresh.
+// Wann geprüft wird, entscheidet Atlas.Plugin.Problems.Refresh.
 
 interface
 

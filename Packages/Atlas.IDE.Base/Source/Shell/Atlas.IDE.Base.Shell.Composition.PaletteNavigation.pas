@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Outline.Breadcrumbs,
   Atlas.IDE.Outline.SectionEdit,
   Atlas.IDE.Base.Platform.Undo.Changes,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Tools;
 

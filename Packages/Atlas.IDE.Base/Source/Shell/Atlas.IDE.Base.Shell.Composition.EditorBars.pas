@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Outline.CrumbMenu,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.StatusBar.Service,
+  Atlas.IDE.Base.Platform.StatusBar.Service,
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Shell.Composition.Session,

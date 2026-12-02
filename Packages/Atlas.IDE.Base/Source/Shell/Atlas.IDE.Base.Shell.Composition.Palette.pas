@@ -28,7 +28,7 @@ function PaletteStarted: Boolean;
 implementation
 
 uses
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Modules.Registry,
