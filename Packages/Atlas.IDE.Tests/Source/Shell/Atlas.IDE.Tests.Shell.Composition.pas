@@ -38,8 +38,8 @@
 //   und „Testabdeckung ausblenden“; ihr Zustand ist ein eigener Teil der Feature-Tabelle (läuft auch ohne
 //   tests.run, solange tests.coverage an ist),
 // - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
-//   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü, Kontextmenü
-//   normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
+//   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü,
+//   Kontextmenü normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
 // - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
 //   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),
 // - IAtlasTestRunner (Base: Auswirkungsanalyse #1120, Willkommensseite) und
@@ -65,15 +65,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Debug, // TAtlasTestCompareHooks
   Atlas.IDE.Tests.Testing.Output,
@@ -90,8 +87,6 @@ uses
   Atlas.IDE.Tests.Shell.Coverage,
   Atlas.IDE.Tests.Shell.Results,
   Atlas.IDE.Tests.Adapters.Module,
-  Atlas.IDE.Tests.Adapters.Runs,
-  Atlas.IDE.Tests.Adapters.Values,
   Atlas.IDE.Tests.Shell.Runs,
   Atlas.IDE.Tests.Shell.Menus,
   Atlas.IDE.Tests.Testing.Hosting.Texts,
@@ -126,41 +121,6 @@ begin
 end;
 
 { Läufer }
-
-/// <summary>Abbruch des Läufers (ACancelled, Entladen) oder der Serie (AStop, #1782); AKeep hält AStop am Leben,
-/// solange der Thread des Laufs fragt.</summary>
-function StopOrCancelled(const ACancelled: TFunc<Boolean>; AStop: TAtlasIdeTestStop;
-  const AKeep: IInterface): TFunc<Boolean>;
-var
-  mCancelled: TFunc<Boolean>;
-  mStop: TAtlasIdeTestStop;
-  mKeep: IInterface;
-begin
-  mCancelled := ACancelled;
-  mStop := AStop;
-  mKeep := AKeep;
-  Result :=
-    function: Boolean
-    begin
-      Result := ((mKeep <> nil) and mStop.Requested) or (Assigned(mCancelled) and mCancelled());
-    end;
-end;
-
-/// <summary>Prozessläufer der Versionsverwaltung für das Testprogramm; eigene Routine, damit die Referenz nichts aus
-/// StartTests einfängt. Bricht auch ab, wenn eine Serie abgebrochen wird (AStop, #1782).</summary>
-function TestsProcess(AStop: TAtlasIdeTestStop): TAtlasTestsRunnerFactory;
-var
-  mStop: TAtlasIdeTestStop;
-  mKeep: IInterface;
-begin
-  mStop := AStop;
-  mKeep := AStop;
-  Result :=
-    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
-    begin
-      Result := TAtlasVcsProcessRunner.Create(False, StopOrCancelled(ACancelled, mStop, mKeep));
-    end;
-end;
 
 procedure RunAtCursor;
 begin
@@ -229,12 +189,23 @@ begin
   Result.Series := GSeries.MarkOf;
 end;
 
+/// <summary>Teile für die Marken im Editor (Shell.Lenses).</summary>
+function LensParts: TAtlasTestsLensParts;
+begin
+  Result := Default(TAtlasTestsLensParts);
+  Result.Queries := StateQueries(StaleKeys());
+  Result.Compare := CompareHooks;
+  Result.OnTable := OpenCaseTable;
+  Result.ScopeOf := ModuleScope;
+  Result.StaleKeys := StaleKeys();
+end;
+
 procedure StartTests;
 begin
   GOutput := TAtlasIdeTestsOutput.Create;
   GStop := TAtlasIdeTestStop.Create;
   GStopRef := GStop;
-  GTests := TAtlasIdeTests.Create(TestsProcess(GStop), GOutput);
+  GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(GStop), GOutput);
   GTests.OnBuild := BuildForTests;
   GTests.OnProblems := ShowProblems;
   GTests.OnFinished := AnnounceTests;
@@ -251,7 +222,7 @@ begin
   // Lauf ging schief (#2467): Fenster „Atlas-Tests“ öffnen.
   GOutput.OnEnded := ExplorerRunEnded;
   // Test-Lens mit Knopf „Tabelle“ (#1879) und Marke „getestet von“ an Methoden normaler Units (#1778).
-  StartLenses(GTests, GDebugger, StateQueries(StaleKeys()), CompareHooks, OpenCaseTable, ModuleScope, StaleKeys());
+  StartLenses(GTests, GDebugger, LensParts);
   // TestCase-Tabelle (#1879): Befehl und Marke „Tabelle“ der Lens; Grenzfälle (#2173) vorn in OnReported.
   // Ungetestete Methoden des Projekts (#1783) ebenda.
   StartCases(GScope, GTests, GDebugger, GOutput, ModuleScope);
@@ -259,7 +230,7 @@ begin
   // Betroffene Tests beim Speichern (#1775): im Hintergrund über den Läufer.
   GOnSave := TAtlasIdeTestsOnSave.Create(GTests, GOutput);
   // Mutationslauf (#1460): Projektwahl und Ausgabe des Läufers, eigener Prozessläufer, Build des Schattenprojekts.
-  StartMutation(GScope, GTests, GOutput, TestsProcess(GStop));
+  StartMutation(GScope, GTests, GOutput, TAtlasTestsShellRuns.Process(GStop));
 end;
 
 procedure StopTests;
@@ -314,27 +285,17 @@ end;
 
 { Befehle }
 
-function CaptionedCommand(const AId, ACaption: string; const ARun: TProc;
-  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
-begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := AId;
-  Result.Caption := ACaption;
-  Result.Run := ARun;
-  Result.Visible := AVisible;
-end;
-
 function Command(const AId: string; ACaption: TAtlasTestsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
-  Result := CaptionedCommand(AId, TAtlasTestsShellTexts.Text(ACaption), ARun, AVisible);
+  Result := TAtlasModuleContributions.NewCommand(AId, TAtlasTestsShellTexts.Text(ACaption), ARun, AVisible);
 end;
 
 /// <summary>Befehl, dessen Name auch eine Ansicht zeigt (Fenster, Kontextmenü der Serie).</summary>
 function ViewCommand(const AId: string; ACaption: TAtlasTestsHostingTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
-  Result := CaptionedCommand(AId, TAtlasTestsHostingTexts.Text(ACaption), ARun, AVisible);
+  Result := TAtlasModuleContributions.NewCommand(AId, TAtlasTestsHostingTexts.Text(ACaption), ARun, AVisible);
 end;
 
 procedure RunAll;
@@ -574,18 +535,15 @@ begin
   Result := GOnSave;
 end;
 
-function RunsHooks: TAtlasTestsRunsHooks;
-var
-  mParts: TAtlasTestsRunParts;
+function RunParts: TAtlasTestsRunParts;
 begin
-  mParts := Default(TAtlasTestsRunParts);
-  mParts.Tests := CurrentTests;
-  mParts.Debugger := CurrentDebugger;
-  mParts.OnSave := CurrentOnSave;
-  mParts.MutationBusy := MutationBusy;
-  mParts.WarnTestsOff := WarnTestsOff;
-  mParts.ExplorerFileSaved := ExplorerFileSaved;
-  Result := TAtlasTestsShellRuns.Hooks(mParts);
+  Result := Default(TAtlasTestsRunParts);
+  Result.Tests := CurrentTests;
+  Result.Debugger := CurrentDebugger;
+  Result.OnSave := CurrentOnSave;
+  Result.MutationBusy := MutationBusy;
+  Result.WarnTestsOff := WarnTestsOff;
+  Result.ExplorerFileSaved := ExplorerFileSaved;
 end;
 
 { Anmeldung }
@@ -619,7 +577,6 @@ var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasTestsModule;
   mRef: IInterface;
-  mRuns: IInterface;
   mPart: IAtlasFeaturePart;
 begin
   Result := False;
@@ -642,14 +599,10 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
-  mRuns := TAtlasTestsRuns.Create(RunsHooks) as IAtlasTestRunner;
-  GScope.Provide(IAtlasBuildVerdictListener, mRuns);
-  GScope.Provide(IAtlasFollowsSaves, mRuns);
-  GScope.Provide(IAtlasTestRunner, mRuns);
-  // Vertrag zwischen Modulen: Karte Tests (#763) und Schnellaktionen (#764) der Willkommensseite.
-  GScope.Provide(IAtlasTestsSource, mRuns);
+  // Läufe, Build und Speichern; Karte Tests (#763) und Schnellaktionen (#764) der Willkommensseite.
+  TAtlasTestsShellRuns.ProvideIn(GScope, RunParts);
   // „Vergleichen“ (#1779) im Befund-Hover und auf der Kachel „Testergebnisse“.
-  GScope.Provide(IAtlasTestValues, TAtlasTestsValues.Create(ValuesHooks) as IAtlasTestValues);
+  ProvideValues(GScope);
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope);
   ProvideSettingsSections;

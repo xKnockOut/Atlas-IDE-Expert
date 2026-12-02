@@ -15,7 +15,6 @@
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Lists,
   Atlas.IDE.Tests.Testing.Contract.Lists;
 
 type
@@ -56,7 +55,8 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tests.Testing.Lists;
 
 const
   cNewLine = #13#10;

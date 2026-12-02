@@ -51,6 +51,12 @@ type
       Alive: Boolean;
       Generation: Integer;
     end;
+    /// <summary>Datei und Text, zu denen Covered gehört.</summary>
+    TShown = record
+      FileName: string;
+      Text: string;
+      Covered: TAtlasCoveredUnit;
+    end;
   private const
     cQuietMs = 800;
     cTimeoutMs = 20000;
@@ -69,17 +75,14 @@ type
     FText: string;
     FChangedAt: UInt64;
     FAsked: TAtlasCoveredByAsked;
-    /// <summary>Stand, zu dem FUnit gehört, und der Text dazu.</summary>
-    FShownFile: string;
-    FShownText: string;
-    FUnit: TAtlasCoveredUnit;
+    /// <summary>Gezeigter Stand: Datei, Text und die Antwort dazu.</summary>
+    FShown: TShown;
     FVersion: Integer;
     FShowing: Boolean;
     /// <summary>Ungetestete Methoden des letzten Menüs (#1783).</summary>
     FListed: TArray<TAtlasCoveredMethod>;
     /// <summary>Tests des letzten Menüs „getestet von“.</summary>
     FListedTests: TArray<TAtlasCoveredTest>;
-    procedure Repaint;
     /// <summary>Server fragen, wenn sich Datei, Text oder Einstellungen geändert haben.</summary>
     procedure AskIfChanged(const ASettings: TAtlasPluginSettings);
     procedure Ask(const ASettings: TAtlasPluginSettings);
@@ -143,6 +146,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -231,14 +235,6 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasTestsCoveredByMarks.Repaint;
-begin
-  if Assigned(FRepaint) then
-  begin
-    FRepaint();
-  end;
-end;
-
 class function TAtlasTestsCoveredByMarks.AskWanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
   Result := (TAtlasCoveredBy.Wanted(ASettings) or TAtlasUntested.Wanted(ASettings)) and
@@ -264,10 +260,10 @@ begin
   if not SameText(FFileName, AFileName) or (FText <> AText) then
   begin
     // Zurück in der gezeigten Unit: Tests können inzwischen geändert sein (#1770).
-    if not SameText(FFileName, AFileName) and SameText(AFileName, FShownFile) then
+    if not SameText(FFileName, AFileName) and SameText(AFileName, FShown.FileName) then
     begin
       UpdateStale;
-      Repaint;
+      TAtlasCalls.Call(FRepaint);
     end;
     FFileName := AFileName;
     FText := AText;
@@ -282,7 +278,7 @@ begin
   begin
     FVersion := FTests.Version;
     UpdateStale;
-    Repaint;
+    TAtlasCalls.Call(FRepaint);
   end;
 end;
 
@@ -333,9 +329,10 @@ begin
   mText := FText;
   mSelf := Self;
   mState := FStateRef;
-  if TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.CodeLens, TAtlasCoveredBy.cMethod,
+  if TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.CodeLens,
+    TAtlasTestsServerRequest.Create(TAtlasCoveredBy.cMethod,
     TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(mFileName), FText, ASettings.TestsCoveredByDepth,
-    ASettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState, mGeneration),
+    ASettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState, mGeneration)),
     procedure(AJson: string)
     begin
       // Der Ablauf kann vor der Antwort gehen (Tests ausführen aus): dann nichts mehr anfassen (Regel 3).
@@ -364,25 +361,25 @@ begin
     Clear;
     Exit;
   end;
-  FShownFile := AFileName;
-  FShownText := AText;
-  FUnit := mUnit;
+  FShown.FileName := AFileName;
+  FShown.Text := AText;
+  FShown.Covered := mUnit;
   FShowing := Length(mUnit.Methods) > 0;
   FVersion := FTests.Version;
   UpdateStale;
-  Repaint;
+  TAtlasCalls.Call(FRepaint);
 end;
 
 procedure TAtlasTestsCoveredByMarks.Clear;
 begin
-  FUnit := Default(TAtlasCoveredUnit);
+  FShown.Covered := Default(TAtlasCoveredUnit);
   FStale := nil;
-  FShownFile := '';
-  FShownText := '';
+  FShown.FileName := '';
+  FShown.Text := '';
   if FShowing then
   begin
     FShowing := False;
-    Repaint;
+    TAtlasCalls.Call(FRepaint);
   end;
 end;
 
@@ -412,7 +409,7 @@ begin
   begin
     Exit;
   end;
-  FStale := TAtlasCoveredBy.StaleKeysOf(FUnit.AllTests, TAtlasIdeFiles.LineReader(), FStaleKeys);
+  FStale := TAtlasCoveredBy.StaleKeysOf(FShown.Covered.AllTests, TAtlasIdeFiles.LineReader(), FStaleKeys);
 end;
 
 /// <summary>Beschriftung ACount mit dem Stand ATally; ATone wird grün, rot oder gelb, ohne Ergebnis bleibt sie.
@@ -472,7 +469,7 @@ begin
       Result := WithStatus(Result, mTally, ATone);
     end;
   end;
-  if FUnit.Incomplete then
+  if FShown.Covered.Incomplete then
   begin
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoveredByIncomplete, [Result]);
   end;
@@ -490,19 +487,19 @@ end;
 
 function TAtlasTestsCoveredByMarks.FileName: string;
 begin
-  Result := FShownFile;
+  Result := FShown.FileName;
 end;
 
 function TAtlasTestsCoveredByMarks.Count: Integer;
 begin
-  Result := Length(FUnit.Methods);
+  Result := Length(FShown.Covered.Methods);
 end;
 
 function TAtlasTestsCoveredByMarks.ItemAt(ALine: Integer; const ALineText: string): Integer;
 begin
-  Result := FUnit.MethodAt(ALine);
+  Result := FShown.Covered.MethodAt(ALine);
   // Text seit der Antwort verschoben: keine Marke an einer Zeile ohne den Namen der Methode.
-  if (Result >= 0) and not TAtlasCoveredBy.HeaderShows(FUnit.Methods[Result].Name, ALineText) then
+  if (Result >= 0) and not TAtlasCoveredBy.HeaderShows(FShown.Covered.Methods[Result].Name, ALineText) then
   begin
     Result := -1;
   end;
@@ -514,13 +511,13 @@ var
   mStale: Boolean;
 begin
   Result := Default(TAtlasTestLensItem);
-  if (AIndex < 0) or (AIndex > High(FUnit.Methods)) then
+  if (AIndex < 0) or (AIndex > High(FShown.Covered.Methods)) then
   begin
     Exit;
   end;
-  Result.Line := FUnit.Methods[AIndex].Line;
-  Result.Anchor := FUnit.Methods[AIndex].Name;
-  Result.Pills[TAtlasTestLensButton.Run].Caption := Caption(FUnit.Methods[AIndex], mTone, mStale);
+  Result.Line := FShown.Covered.Methods[AIndex].Line;
+  Result.Anchor := FShown.Covered.Methods[AIndex].Name;
+  Result.Pills[TAtlasTestLensButton.Run].Caption := Caption(FShown.Covered.Methods[AIndex], mTone, mStale);
   Result.Pills[TAtlasTestLensButton.Run].Tone := mTone;
   // Veraltet (#1770): kursiv wie die Test-Lens.
   Result.Italic := mStale;
@@ -539,12 +536,12 @@ var
   mList: Boolean;
   mAt: TPoint;
 begin
-  if (AIndex < 0) or (AIndex > High(FUnit.Methods)) or not Wanted then
+  if (AIndex < 0) or (AIndex > High(FShown.Covered.Methods)) or not Wanted then
   begin
     Exit;
   end;
   mSelf := Self;
-  mMethod := FUnit.Methods[AIndex];
+  mMethod := FShown.Covered.Methods[AIndex];
   mList := AList;
   mAt := AAt;
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor danach.
@@ -611,7 +608,7 @@ var
   mIndex: Integer;
 begin
   FListed := nil;
-  for mMethod in FUnit.Methods do
+  for mMethod in FShown.Covered.Methods do
   begin
     if Length(mMethod.Tests) = 0 then
     begin
@@ -643,7 +640,7 @@ begin
   mMethod := AIndex - cUntestedHead;
   if (mMethod >= 0) and (mMethod <= High(FListed)) then
   begin
-    TAtlasIdeNavigation.GoToLocation(FShownFile, FListed[mMethod].Line, FListed[mMethod].Character);
+    TAtlasIdeNavigation.GoToLocation(FShown.FileName, FListed[mMethod].Line, FListed[mMethod].Character);
   end
   else if AIndex > cUntestedHead then
   begin
@@ -678,9 +675,9 @@ function TAtlasTestsUntestedMarks.UnitLine: Integer;
 begin
   Result := -1;
   if TAtlasUntested.Wanted(TAtlasSettings.Current) and
-    TAtlasUntested.Shown(FOwner.FUnit.HasTestUnit, Length(FOwner.FUnit.Methods)) then
+    TAtlasUntested.Shown(FOwner.FShown.Covered.HasTestUnit, Length(FOwner.FShown.Covered.Methods)) then
   begin
-    Result := TAtlasUntested.UnitLine(FOwner.FShownText);
+    Result := TAtlasUntested.UnitLine(FOwner.FShown.Text);
   end;
 end;
 
@@ -702,7 +699,7 @@ end;
 
 function TAtlasTestsUntestedMarks.FileName: string;
 begin
-  Result := FOwner.FShownFile;
+  Result := FOwner.FShown.FileName;
 end;
 
 function TAtlasTestsUntestedMarks.Count: Integer;
@@ -727,11 +724,11 @@ var
 begin
   Result := Default(TAtlasTestLensItem);
   Result.Line := UnitLine;
-  Result.Anchor := FOwner.FUnit.UnitName;
-  mTested := FOwner.FUnit.Tested;
-  mTotal := Length(FOwner.FUnit.Methods);
+  Result.Anchor := FOwner.FShown.Covered.UnitName;
+  mTested := FOwner.FShown.Covered.Tested;
+  mTotal := Length(FOwner.FShown.Covered.Methods);
   mText := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.UntestedMark, [mTested, mTotal]);
-  if FOwner.FUnit.Incomplete then
+  if FOwner.FShown.Covered.Incomplete then
   begin
     mText := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoveredByIncomplete, [mText]);
   end;

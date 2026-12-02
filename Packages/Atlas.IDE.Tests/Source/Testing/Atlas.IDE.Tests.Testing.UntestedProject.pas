@@ -186,9 +186,9 @@ begin
   mSelf := Self;
   mState := FStateRef;
   FState.Busy := Assigned(FScopeOf) and TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.Build,
-    TAtlasUntested.cProjectMethod,
+    TAtlasTestsServerRequest.Create(TAtlasUntested.cProjectMethod,
     TAtlasUntested.ProjectParams(TLspSessionJson.PathToUri(mFileName), mSettings.TestsCoveredByDepth,
-    mSettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState),
+    mSettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState)),
     procedure(AJson: string)
     begin
       // Der Befehl kann vor der Antwort gehen (Tests ausführen aus): dann nichts mehr anfassen (Regel 3).

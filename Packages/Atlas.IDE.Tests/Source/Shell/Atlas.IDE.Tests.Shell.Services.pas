@@ -57,88 +57,98 @@ end;
 function ServerRequest: TAtlasTestsServerRequestFunc;
 begin
   Result :=
-    function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature; const AMethod, AParamsJson: string;
-      ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean
+    function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature; const ARequest: TAtlasTestsServerRequest;
+      const ADone: TProc<string>): Boolean
     begin
-      Result := TAtlasIdeHost.RunRequestAsync(AScope, AFeature,
-        TAtlasServerRequest.Create(AMethod, AParamsJson, ATimeoutMs, ACancelled), ADone);
+      Result := TAtlasIdeHost.RunRequestAsync(AScope, AFeature, TAtlasServerRequest.Create(ARequest.Method,
+        ARequest.ParamsJson, ARequest.TimeoutMs, ARequest.Cancelled), ADone);
     end;
 end;
 
-function HostServices: TAtlasTestsHostServices;
+/// <summary>Meldungen, Server, Befehle und Statuszeile von Base.</summary>
+procedure FillServer(var AServices: TAtlasTestsHostServices);
 begin
-  Result := Default(TAtlasTestsHostServices);
-  Result.Message := TAtlasIdeHost.Messages();
-  Result.Warning := TAtlasIdeHost.Warnings();
-  Result.ShowMessages :=
+  AServices.Message := TAtlasIdeHost.Messages();
+  AServices.Warning := TAtlasIdeHost.Warnings();
+  AServices.ShowMessages :=
     procedure
     begin
       TAtlasIdeHost.ShowMessages;
     end;
-  Result.ActiveSession :=
+  AServices.ActiveSession :=
     function: TLspSession
     begin
       Result := TAtlasIdeHost.ActiveSession;
     end;
-  Result.RunServerCommand := ServerCommand();
-  Result.RunRequest := ServerRequest();
-  Result.CompileEvents :=
+  AServices.RunServerCommand := ServerCommand();
+  AServices.RunRequest := ServerRequest();
+  AServices.CompileEvents :=
     function: TAtlasCompileEvents
     begin
       Result := TAtlasIdeHost.CompileEvents;
     end;
-  Result.PopupArea :=
+  AServices.PopupArea :=
     function: TRect
     begin
       Result := TAtlasIdeHost.PopupArea;
     end;
-  Result.ExecuteCommand :=
+  AServices.ExecuteCommand :=
     procedure(AId: string)
     begin
       TAtlasIdeHost.ExecuteCommand(AId);
     end;
-  Result.SetStatusItem :=
+  AServices.SetStatusItem :=
     procedure(AExtra: TAtlasStatusExtra)
     begin
       TAtlasIdeHost.SetStatusItem(AExtra);
     end;
-  Result.SummaryFolder :=
+end;
+
+/// <summary>Projekt-Zusammenfassungen, Versionsverwaltung, Änderungen und Beiträge anderer Module.</summary>
+procedure FillProjects(var AServices: TAtlasTestsHostServices);
+begin
+  AServices.SummaryFolder :=
     function: string
     begin
       Result := TAtlasProjectSummaries.DefaultFolder;
     end;
-  Result.ProjectKey :=
+  AServices.ProjectKey :=
     function(AProject: string): string
     begin
       Result := TAtlasProjectSummaries.KeyOf(AProject);
     end;
-  Result.VcsForFolder :=
+  AServices.VcsForFolder :=
     function(AFolder: string): IAtlasVersionControl
     begin
       Result := TAtlasIdeVcs.ForFolder(AFolder);
     end;
-  Result.ApplyEdit :=
+  AServices.ApplyEdit :=
     function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult
     begin
       Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
     end;
-  Result.ConfirmEdit :=
+  AServices.ConfirmEdit :=
     function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
     begin
       Result := TAtlasIdeRename.Confirm(ATitle, AHint, AApply, AEdit);
     end;
-  Result.CurrentText :=
+  AServices.CurrentText :=
     function(AFileName: string): string
     begin
       Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
     end;
-  Result.Contributions :=
+  AServices.Contributions :=
     function(AIID: TGUID): TArray<IInterface>
     begin
       Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
     end;
-  Result.SelectedProject :=
+end;
+
+/// <summary>Projektverwaltung, Dateien, IDE, Dialoge, Fenster, Rinne und Startparameter.</summary>
+procedure FillIde(var AServices: TAtlasTestsHostServices);
+begin
+  AServices.SelectedProject :=
     function: string
     begin
       Result := '';
@@ -147,7 +157,7 @@ begin
         Result := TAtlasProjectContext.Current.ProjectFile;
       end;
     end;
-  Result.SelectedUnits :=
+  AServices.SelectedUnits :=
     function: TArray<string>
     begin
       Result := nil;
@@ -156,42 +166,50 @@ begin
         Result := TAtlasProjectContext.Current.Units;
       end;
     end;
-  Result.GroupFiles :=
+  AServices.GroupFiles :=
     function: TArray<string>
     var
       mKey: string;
     begin
       Result := TAtlasIdeProblemFiles.GroupFiles(mKey);
     end;
-  Result.DiskLines :=
+  AServices.DiskLines :=
     function(AFileName: string): TArray<string>
     begin
       Result := TAtlasIdeProblemFiles.DiskLines(AFileName);
     end;
-  Result.Ide := TAtlasTestsIdeAccess.Create;
-  Result.Dialogs := TAtlasTestsDialogWindows.Create;
-  Result.ExplorerWindow := TAtlasTestsExplorerWindowAccess.Create;
-  Result.TakeGutterLine :=
+  AServices.Ide := TAtlasTestsIdeAccess.Create;
+  AServices.Dialogs := TAtlasTestsDialogWindows.Create;
+  AServices.ExplorerWindow := TAtlasTestsExplorerWindowAccess.Create;
+  AServices.TakeGutterLine :=
     function(const AFileName: string; out ALine: Integer): Boolean
     begin
       Result := TAtlasIdeGutterMarks.TakeLine(AFileName, ALine);
     end;
-  Result.InvalidateGutter :=
+  AServices.InvalidateGutter :=
     procedure
     begin
       TAtlasIdeGutterMarks.Invalidate;
     end;
-  Result.RunTemporary :=
+  AServices.RunTemporary :=
     function(const AProject: string; const AParameters: TFunc<string, string>; ADebugger: Boolean;
       out AReason: string): Boolean
     begin
       Result := TAtlasIdeStartOptions.RunTemporary(AProject, AParameters, ADebugger, AReason);
     end;
-  Result.EndTemporary :=
+  AServices.EndTemporary :=
     function(const AProject: string; out AChanged: Boolean): Boolean
     begin
       Result := TAtlasIdeStartOptions.EndTemporary(AProject, AChanged);
     end;
+end;
+
+function HostServices: TAtlasTestsHostServices;
+begin
+  Result := Default(TAtlasTestsHostServices);
+  FillServer(Result);
+  FillProjects(Result);
+  FillIde(Result);
 end;
 
 { TAtlasTestsShellServices }

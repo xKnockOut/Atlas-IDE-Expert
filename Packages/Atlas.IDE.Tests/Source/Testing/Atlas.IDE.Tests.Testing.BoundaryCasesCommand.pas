@@ -19,7 +19,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Runner,
@@ -86,7 +85,8 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Contract.Dialogs,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.CaseTable;
 
 { TAtlasIdeBoundaryCases }
 

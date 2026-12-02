@@ -14,7 +14,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable;
 

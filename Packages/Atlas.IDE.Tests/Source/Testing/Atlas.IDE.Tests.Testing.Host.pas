@@ -28,10 +28,19 @@ type
   TAtlasTestsServerCommandFunc = reference to function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
     const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
 
-  /// <summary>Anfrage AMethod im Hintergrund an den laufenden Server, abbrechbar über ACancelled.</summary>
+  /// <summary>Anfrage an den laufenden Server: Methode, Parameter (JSON), Zeitlimit, Abbruch.</summary>
+  TAtlasTestsServerRequest = record
+    Method: string;
+    ParamsJson: string;
+    TimeoutMs: Cardinal;
+    Cancelled: TFunc<Boolean>;
+    class function Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
+      const ACancelled: TFunc<Boolean>): TAtlasTestsServerRequest; static;
+  end;
+
+  /// <summary>Anfrage ARequest im Hintergrund an den laufenden Server, abbrechbar über ARequest.Cancelled.</summary>
   TAtlasTestsServerRequestFunc = reference to function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
-    const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
-    const ADone: TProc<string>): Boolean;
+    const ARequest: TAtlasTestsServerRequest; const ADone: TProc<string>): Boolean;
 
   /// <summary>Übernimmt AEdit als Aktion AAction; APolicy für nicht geöffnete Dateien.</summary>
   TAtlasTestsApplyEditFunc = reference to function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
@@ -102,6 +111,10 @@ type
     cNoBase = 'Atlas Base is not available.';
   private class var
     FServices: TAtlasTestsHostServices;
+  private
+    /// <summary>Ergebnis von AFunc; ADefault, wenn nicht gesetzt.</summary>
+    class function Ask<T>(const AFunc: TFunc<T>; const ADefault: T): T; static;
+    class function AskWith<T>(const AFunc: TFunc<string, T>; const AArg: string; const ADefault: T): T; static;
   public
     /// <summary>Dienste setzen (Shell beim Anmelden); Default(TAtlasTestsHostServices) beim Abmelden.</summary>
     class procedure Use(const AServices: TAtlasTestsHostServices); static;
@@ -118,8 +131,7 @@ type
       const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean; static;
     /// <summary>Anfrage im Hintergrund an den laufenden Server; False = nicht gestartet.</summary>
     class function RunRequestAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
-      const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
-      const ADone: TProc<string>): Boolean; static;
+      const ARequest: TAtlasTestsServerRequest; const ADone: TProc<string>): Boolean; static;
     /// <summary>Compile-Ereignisse von Base; nil ohne.</summary>
     class function CompileEvents: TAtlasCompileEvents; static;
     /// <summary>Fläche für Popups (Bildschirm); leer ohne Dienste.</summary>
@@ -173,6 +185,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -496,7 +509,37 @@ begin
   // Ohne IDE entsteht kein Inhalt.
 end;
 
+{ TAtlasTestsServerRequest }
+
+class function TAtlasTestsServerRequest.Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
+  const ACancelled: TFunc<Boolean>): TAtlasTestsServerRequest;
+begin
+  Result := Default(TAtlasTestsServerRequest);
+  Result.Method := AMethod;
+  Result.ParamsJson := AParamsJson;
+  Result.TimeoutMs := ATimeoutMs;
+  Result.Cancelled := ACancelled;
+end;
+
 { TAtlasTestsHost }
+
+class function TAtlasTestsHost.Ask<T>(const AFunc: TFunc<T>; const ADefault: T): T;
+begin
+  Result := ADefault;
+  if Assigned(AFunc) then
+  begin
+    Result := AFunc();
+  end;
+end;
+
+class function TAtlasTestsHost.AskWith<T>(const AFunc: TFunc<string, T>; const AArg: string; const ADefault: T): T;
+begin
+  Result := ADefault;
+  if Assigned(AFunc) then
+  begin
+    Result := AFunc(AArg);
+  end;
+end;
 
 class procedure TAtlasTestsHost.Use(const AServices: TAtlasTestsHostServices);
 begin
@@ -505,35 +548,22 @@ end;
 
 class procedure TAtlasTestsHost.Message(const AText: string);
 begin
-  if Assigned(FServices.Message) then
-  begin
-    FServices.Message(AText);
-  end;
+  TAtlasCalls.Send(FServices.Message, AText);
 end;
 
 class procedure TAtlasTestsHost.Warning(const AText: string);
 begin
-  if Assigned(FServices.Warning) then
-  begin
-    FServices.Warning(AText);
-  end;
+  TAtlasCalls.Send(FServices.Warning, AText);
 end;
 
 class procedure TAtlasTestsHost.ShowMessages;
 begin
-  if Assigned(FServices.ShowMessages) then
-  begin
-    FServices.ShowMessages();
-  end;
+  TAtlasCalls.Call(FServices.ShowMessages);
 end;
 
 class function TAtlasTestsHost.ActiveSession: TLspSession;
 begin
-  Result := nil;
-  if Assigned(FServices.ActiveSession) then
-  begin
-    Result := FServices.ActiveSession();
-  end;
+  Result := Ask<TLspSession>(FServices.ActiveSession, nil);
 end;
 
 class function TAtlasTestsHost.RunServerCommandAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
@@ -544,37 +574,24 @@ begin
 end;
 
 class function TAtlasTestsHost.RunRequestAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
-  const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
-  const ADone: TProc<string>): Boolean;
+  const ARequest: TAtlasTestsServerRequest; const ADone: TProc<string>): Boolean;
 begin
-  Result := Assigned(FServices.RunRequest) and FServices.RunRequest(AScope, AFeature, AMethod, AParamsJson,
-    ATimeoutMs, ACancelled, ADone);
+  Result := Assigned(FServices.RunRequest) and FServices.RunRequest(AScope, AFeature, ARequest, ADone);
 end;
 
 class function TAtlasTestsHost.CompileEvents: TAtlasCompileEvents;
 begin
-  Result := nil;
-  if Assigned(FServices.CompileEvents) then
-  begin
-    Result := FServices.CompileEvents();
-  end;
+  Result := Ask<TAtlasCompileEvents>(FServices.CompileEvents, nil);
 end;
 
 class function TAtlasTestsHost.PopupArea: TRect;
 begin
-  Result := Default(TRect);
-  if Assigned(FServices.PopupArea) then
-  begin
-    Result := FServices.PopupArea();
-  end;
+  Result := Ask<TRect>(FServices.PopupArea, Default(TRect));
 end;
 
 class procedure TAtlasTestsHost.ExecuteCommand(const AId: string);
 begin
-  if Assigned(FServices.ExecuteCommand) then
-  begin
-    FServices.ExecuteCommand(AId);
-  end;
+  TAtlasCalls.Send(FServices.ExecuteCommand, AId);
 end;
 
 class procedure TAtlasTestsHost.SetStatusItem(const AExtra: TAtlasStatusExtra);
@@ -587,29 +604,17 @@ end;
 
 class function TAtlasTestsHost.SummaryFolder: string;
 begin
-  Result := '';
-  if Assigned(FServices.SummaryFolder) then
-  begin
-    Result := FServices.SummaryFolder();
-  end;
+  Result := Ask<string>(FServices.SummaryFolder, '');
 end;
 
 class function TAtlasTestsHost.ProjectKey(const AProject: string): string;
 begin
-  Result := '';
-  if Assigned(FServices.ProjectKey) then
-  begin
-    Result := FServices.ProjectKey(AProject);
-  end;
+  Result := AskWith<string>(FServices.ProjectKey, AProject, '');
 end;
 
 class function TAtlasTestsHost.VcsForFolder(const AFolder: string): IAtlasVersionControl;
 begin
-  Result := nil;
-  if Assigned(FServices.VcsForFolder) then
-  begin
-    Result := FServices.VcsForFolder(AFolder);
-  end;
+  Result := AskWith<IAtlasVersionControl>(FServices.VcsForFolder, AFolder, nil);
 end;
 
 class function TAtlasTestsHost.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
@@ -632,11 +637,7 @@ end;
 
 class function TAtlasTestsHost.CurrentText(const AFileName: string): string;
 begin
-  Result := '';
-  if Assigned(FServices.CurrentText) then
-  begin
-    Result := FServices.CurrentText(AFileName);
-  end;
+  Result := AskWith<string>(FServices.CurrentText, AFileName, '');
 end;
 
 class function TAtlasTestsHost.FirstContribution(const AIID: TGUID; out AItem): Boolean;
@@ -659,11 +660,7 @@ end;
 
 class function TAtlasTestsHost.SelectedProject: string;
 begin
-  Result := '';
-  if Assigned(FServices.SelectedProject) then
-  begin
-    Result := FServices.SelectedProject();
-  end;
+  Result := Ask<string>(FServices.SelectedProject, '');
 end;
 
 class function TAtlasTestsHost.SelectedUnits: TArray<string>;
@@ -728,12 +725,8 @@ end;
 
 class procedure TAtlasTestsHost.InvalidateGutter;
 begin
-  if Assigned(FServices.InvalidateGutter) then
-  begin
-    FServices.InvalidateGutter();
-  end;
+  TAtlasCalls.Call(FServices.InvalidateGutter);
 end;
-
 
 class function TAtlasTestsHost.Dialogs: IAtlasTestsDialogs;
 begin
@@ -743,7 +736,6 @@ begin
     Result := TAtlasTestsNoDialogs.Create;
   end;
 end;
-
 
 class function TAtlasTestsHost.ExplorerWindow: IAtlasTestsExplorerWindow;
 begin

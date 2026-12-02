@@ -11,9 +11,8 @@ interface
 uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Runner,
-  Atlas.IDE.Tests.Testing.CompareCommand,
-  Atlas.IDE.Tests.Adapters.Values;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tests.Testing.Runner;
 
 /// <summary>Kette der Auswertungen für ATests anlegen (ATests lebt länger); nach den wackelnden Tests, deren
 /// Verlauf der letzte Testlauf abfragt.</summary>
@@ -34,8 +33,9 @@ function SlowestVisible: Boolean;
 procedure ShowSlowest;
 function ApprovalFilesVisible: Boolean;
 procedure CleanApprovalFiles;
-/// <summary>Erwartet und erhalten der Fehlschläge (#1779) für IAtlasTestValues; ohne Kette keine Werte.</summary>
-function ValuesHooks: TAtlasTestsValuesHooks;
+/// <summary>Erwartet und erhalten der Fehlschläge (#1779) als IAtlasTestValues in AScope; ohne Kette keine Werte.
+/// </summary>
+procedure ProvideValues(const AScope: IAtlasModuleScope);
 
 implementation
 
@@ -46,7 +46,10 @@ uses
   Atlas.IDE.Tests.Testing.StaleTracker,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Slowest,
-  Atlas.IDE.Tests.Shell.Explorer;
+  Atlas.IDE.Tests.Shell.Explorer,
+  Atlas.IDE.Tests.Testing.CompareCommand,
+  Atlas.IDE.Base.Foundation.Tests,
+  Atlas.IDE.Tests.Adapters.Values;
 
 var
   GStale: TAtlasIdeStaleTests;
@@ -182,6 +185,11 @@ begin
         GCompare.CompareTest(AFullName);
       end;
     end;
+end;
+
+procedure ProvideValues(const AScope: IAtlasModuleScope);
+begin
+  AScope.Provide(IAtlasTestValues, TAtlasTestsValues.Create(ValuesHooks) as IAtlasTestValues);
 end;
 
 end.

@@ -1546,6 +1546,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.CurrentIssuePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Core\Atlas.Core.Tracker.KnownErrors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.KnownErrors.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.Files.TestSupport.pas"/>
@@ -4254,7 +4255,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Debug.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Designer.DialogSmoke.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Tests.DialogSmoke.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.Dialogs.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Tracker.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Architecture.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Rules.DialogSmoke.Tests.pas"/>

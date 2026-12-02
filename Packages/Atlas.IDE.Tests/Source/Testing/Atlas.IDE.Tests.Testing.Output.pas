@@ -51,15 +51,15 @@ type
     FOnEnded: TAtlasTestsEndedProc;
   public
     /// <summary>Zeile in der Meldungsansicht, immer.</summary>
-    procedure Say(const AText: string);
+    class procedure Say(const AText: string); static;
     /// <summary>Zeile eines Laufs: im Hintergrund gemerkt, sonst wie Say.</summary>
     procedure Tell(const AText: string);
     /// <summary>Fehlschläge eines Laufs: im Hintergrund gemerkt, sonst je eine anklickbare Zeile.</summary>
     procedure Failures(const AFailures: TArray<TAtlasTestFailure>);
     /// <summary>Anklickbare Zeile AText, die zu AFileName an ALine und AColumn (0-basiert) springt.</summary>
-    procedure Jump(const AFileName, AText: string; ALine, AColumn: Integer);
+    class procedure Jump(const AFileName, AText: string; ALine, AColumn: Integer); static;
     /// <summary>Meldungsansicht mit der Gruppe Atlas zeigen.</summary>
-    procedure ShowView;
+    class procedure ShowView; static;
     /// <summary>Ein Lauf im Hintergrund beginnt; vergisst die Zeilen des vorigen.</summary>
     procedure BeginQuiet;
     /// <summary>Ende eines Laufs; nur im Hintergrund wirksam (OnQuietEnded). ARun zählt nur mit AReported.</summary>
@@ -96,7 +96,7 @@ end;
 
 { TAtlasIdeTestsOutput }
 
-procedure TAtlasIdeTestsOutput.Say(const AText: string);
+class procedure TAtlasIdeTestsOutput.Say(const AText: string);
 begin
   TAtlasTestsHost.Ide.MessageTitle(cMessageGroup, AText);
 end;
@@ -142,12 +142,12 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTestsOutput.Jump(const AFileName, AText: string; ALine, AColumn: Integer);
+class procedure TAtlasIdeTestsOutput.Jump(const AFileName, AText: string; ALine, AColumn: Integer);
 begin
   TAtlasTestsHost.Ide.MessageJump(cMessageGroup, AFileName, AText, cMessageGroup, ALine + 1, AColumn + 1);
 end;
 
-procedure TAtlasIdeTestsOutput.ShowView;
+class procedure TAtlasIdeTestsOutput.ShowView;
 begin
   TAtlasTestsHost.Ide.ShowMessageView(cMessageGroup);
 end;

@@ -53,7 +53,6 @@ type
     DllFile: string;
     DllSource: string;
     DllTarget: string;
-    /// <summary>False, wenn AJson keine passende Antwort ist.</summary>
     /// <summary>Lässt sich die Variante einrichten (Quelle gefunden, Hauptblock und uses, kein anderer
     /// Speichermanager schon im uses)?</summary>
     function Available(AChoice: TAtlasLeakChoice): Boolean;

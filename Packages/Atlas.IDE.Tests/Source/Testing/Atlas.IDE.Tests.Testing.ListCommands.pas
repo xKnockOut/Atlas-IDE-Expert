@@ -23,7 +23,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Lists,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Contract.Lists,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
@@ -97,7 +96,6 @@ type
     function RunLast: Boolean;
     /// <summary>tests.lists geändert: Reiter zeigen bzw. verbergen.</summary>
     procedure ApplySettings;
-    /// <summary>Texte der Beschreibung in der Sprache der Oberfläche.</summary>
     /// <summary>Die Testlisten des Moduls (für das Fenster, das sonst ein Feld bräuchte); nil ohne.</summary>
     class property Instance: TAtlasIdeTestLists read FInstance;
   end;
@@ -118,7 +116,8 @@ uses
   Atlas.IDE.Tests.Testing.ListFile,
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Lists;
 
 const
   cKind = 'Testlisten';

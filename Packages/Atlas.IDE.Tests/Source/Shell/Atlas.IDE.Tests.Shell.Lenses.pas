@@ -9,18 +9,25 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.LensMarks,
   Atlas.IDE.Tests.Testing.CoveredByMarks;
 
-/// <summary>Marken anlegen: ATests und ADebugger leben länger; AQueries, ACompare und AOnTable für die Test-Lens,
-/// AScopeOf und AStaleKeys für „getestet von“.</summary>
-procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AQueries: TAtlasTestStateQueries;
-  const ACompare: TAtlasTestCompareHooks; const AOnTable: TAtlasTestsLensTableProc;
-  const AScopeOf: TAtlasCoveredByScopeFunc; const AStaleKeys: TAtlasTestStaleKeys);
+type
+  /// <summary>Was die Marken aus der Composition brauchen: Queries, Compare und OnTable für die Test-Lens, ScopeOf
+  /// und StaleKeys für „getestet von“.</summary>
+  TAtlasTestsLensParts = record
+    Queries: TAtlasTestStateQueries;
+    Compare: TAtlasTestCompareHooks;
+    OnTable: TAtlasTestsLensTableProc;
+    ScopeOf: TAtlasCoveredByScopeFunc;
+    StaleKeys: TAtlasTestStaleKeys;
+  end;
+
+/// <summary>Marken anlegen; ATests und ADebugger leben länger.</summary>
+procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AParts: TAtlasTestsLensParts);
 procedure StopLenses;
 
 implementation
@@ -58,9 +65,7 @@ begin
     end;
 end;
 
-procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AQueries: TAtlasTestStateQueries;
-  const ACompare: TAtlasTestCompareHooks; const AOnTable: TAtlasTestsLensTableProc;
-  const AScopeOf: TAtlasCoveredByScopeFunc; const AStaleKeys: TAtlasTestStaleKeys);
+procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AParts: TAtlasTestsLensParts);
 var
   mElements: IAtlasEditorElements;
   mLens: IAtlasTestsLensModel;
@@ -68,10 +73,11 @@ var
   mCoveredByModel, mUntested: IAtlasTestsLensModel;
 begin
   mElements := EditorElements;
-  mLens := TAtlasTestsLensMarks.Create(ATests, ADebugger, AQueries, ACompare, AOnTable, Repainter);
+  mLens := TAtlasTestsLensMarks.Create(ATests, ADebugger, AParts.Queries, AParts.Compare, AParts.OnTable,
+    Repainter());
   GLens := TAtlasIdeTestsLens.Create(mLens, mElements, TAtlasDrawnElement.CodeLensTests);
   // „getestet von“ (#1778) und „n von m“ (#1783) aus derselben Antwort.
-  mCoveredBy := TAtlasTestsCoveredByMarks.Create(ATests, AScopeOf, AStaleKeys, Repainter);
+  mCoveredBy := TAtlasTestsCoveredByMarks.Create(ATests, AParts.ScopeOf, AParts.StaleKeys, Repainter());
   mCoveredByModel := mCoveredBy;
   mUntested := mCoveredBy.UntestedModel;
   GCoveredBy := TAtlasIdeTestsLens.Create(mCoveredByModel, mElements, TAtlasDrawnElement.CodeLensCoveredBy);

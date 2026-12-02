@@ -8,8 +8,10 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Adapters.Runs,
   Atlas.IDE.Tests.Testing.Runner,
+  Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.OnSaveRuns;
 
@@ -29,6 +31,12 @@ type
   public
     /// <summary>Methodenreferenzen für TAtlasTestsRuns über AParts.</summary>
     class function Hooks(const AParts: TAtlasTestsRunParts): TAtlasTestsRunsHooks; static;
+    /// <summary>Läufe über AParts als IAtlasBuildVerdictListener, IAtlasFollowsSaves, IAtlasTestRunner und (Vertrag
+    /// zwischen Modulen) IAtlasTestsSource in AScope bereitstellen.</summary>
+    class procedure ProvideIn(const AScope: IAtlasModuleScope; const AParts: TAtlasTestsRunParts); static;
+    /// <summary>Prozessläufer der Versionsverwaltung für das Testprogramm; bricht auch ab, wenn eine Serie
+    /// abgebrochen wird (AStop, #1782).</summary>
+    class function Process(AStop: TAtlasIdeTestStop): TAtlasTestsRunnerFactory; static;
   end;
 
 implementation
@@ -36,6 +44,9 @@ implementation
 uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Providers.ProcessRunner,
+  Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Testing.Texts;
 
 function BuildEvaluatedHook(const AParts: TAtlasTestsRunParts): TAtlasTestsBuildEvaluatedProc;
@@ -151,6 +162,39 @@ begin
     end;
 end;
 
+/// <summary>Abbruch des Läufers (ACancelled, Entladen) oder der Serie (AStop, #1782); AKeep hält AStop am Leben,
+/// solange der Thread des Laufs fragt.</summary>
+function StopOrCancelled(const ACancelled: TFunc<Boolean>; AStop: TAtlasIdeTestStop;
+  const AKeep: IInterface): TFunc<Boolean>;
+var
+  mCancelled: TFunc<Boolean>;
+  mStop: TAtlasIdeTestStop;
+  mKeep: IInterface;
+begin
+  mCancelled := ACancelled;
+  mStop := AStop;
+  mKeep := AKeep;
+  Result :=
+    function: Boolean
+    begin
+      Result := ((mKeep <> nil) and mStop.Requested) or (Assigned(mCancelled) and mCancelled());
+    end;
+end;
+
+class function TAtlasTestsShellRuns.Process(AStop: TAtlasIdeTestStop): TAtlasTestsRunnerFactory;
+var
+  mStop: TAtlasIdeTestStop;
+  mKeep: IInterface;
+begin
+  mStop := AStop;
+  mKeep := AStop;
+  Result :=
+    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
+    begin
+      Result := TAtlasVcsProcessRunner.Create(False, StopOrCancelled(ACancelled, mStop, mKeep));
+    end;
+end;
+
 { TAtlasTestsShellRuns }
 
 class function TAtlasTestsShellRuns.Hooks(const AParts: TAtlasTestsRunParts): TAtlasTestsRunsHooks;
@@ -161,9 +205,20 @@ begin
   Result.RunTests := RunTestsHook(AParts);
   Result.RunProject := RunProjectHook(AParts);
   Result.DebugByName := DebugByNameHook(AParts);
-  Result.LocateByName := LocateByNameHook;
+  Result.LocateByName := LocateByNameHook();
   Result.Busy := BusyHook(AParts);
   Result.FileSaved := FileSavedHook(AParts);
+end;
+
+class procedure TAtlasTestsShellRuns.ProvideIn(const AScope: IAtlasModuleScope; const AParts: TAtlasTestsRunParts);
+var
+  mRuns: IInterface;
+begin
+  mRuns := TAtlasTestsRuns.Create(Hooks(AParts)) as IAtlasTestRunner;
+  AScope.Provide(IAtlasBuildVerdictListener, mRuns);
+  AScope.Provide(IAtlasFollowsSaves, mRuns);
+  AScope.Provide(IAtlasTestRunner, mRuns);
+  AScope.Provide(IAtlasTestsSource, mRuns);
 end;
 
 end.

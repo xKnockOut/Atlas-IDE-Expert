@@ -89,31 +89,43 @@ type
     property StatusLabel: TLabel read FStatus;
   end;
 
+  /// <summary>Teiler über den Einzelheiten: merkt die zuletzt gezogene Höhe und passt sie an den Platz neben dem
+  /// Baum an (TAtlasTestExplorerLayout).</summary>
+  TAtlasTestsDetailsSplit = class(TComponent)
+  private
+    FFrame: TCustomFrame;
+    FDetails: TPanel;
+    FTreeArea: TPanel;
+    /// <summary>Höhe der Einzelheiten, die zuletzt gezogen wurde (Pixel bei CurrentPPI).</summary>
+    FWanted: Integer;
+    procedure Moved(Sender: TObject);
+    procedure SetTreeArea(AValue: TPanel);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    /// <summary>Teiler über ADetails in AFrame anlegen; gehört AFrame.</summary>
+    constructor CreateIn(AFrame: TCustomFrame; ADetails: TPanel);
+    /// <summary>Höhe der Einzelheiten an den Platz anpassen; ohne Baumfläche nichts.</summary>
+    procedure Fit;
+    /// <summary>Gewünschte Höhe mit AM/AD skalieren.</summary>
+    procedure Scale(AM, AD: Integer);
+    property TreeArea: TPanel read FTreeArea write SetTreeArea;
+  end;
+
   /// <summary>Inhalt des Fensters; als IAtlasTestsExplorerView ohne Referenzzählung (TComponent), er gehört dem
   /// Fenster.</summary>
   TAtlasTestsExplorerFrame = class(TAtlasFillFrame, IAtlasTestsExplorerView)
   private
     FBar: TAtlasTestsExplorerBar;
     FListBar: TAtlasTestsListBar;
-    FTreeArea: TPanel;
     FTree: TTreeView;
     FDetails: TAtlasTestsExplorerDetails;
-    FSplitter: TSplitter;
-    FFooter: TLabel;
+    FSplit: TAtlasTestsDetailsSplit;
     FImages: TImageList;
     FRows: TArray<TAtlasTestRow>;
     FHandlers: TAtlasTestsExplorerHandlers;
-    /// <summary>Höhe der Einzelheiten, die zuletzt gezogen wurde (Pixel bei CurrentPPI).</summary>
-    FWantedDetails: Integer;
-    /// <summary>Punktbilder in der Größe ASize (Pixel) zeichnen.</summary>
-    procedure BuildImages(ASize: Integer);
-    /// <summary>Teiler über den Einzelheiten.</summary>
-    procedure BuildSplitter;
     /// <summary>Baum mit dem Tastenhinweis darunter; nimmt den übrigen Platz.</summary>
     procedure BuildTree;
-    /// <summary>Höhe der Einzelheiten an den Platz anpassen (TAtlasTestExplorerLayout).</summary>
-    procedure FitDetails;
-    procedure SplitterMoved(Sender: TObject);
     /// <summary>Baumknoten zu FRows anlegen; Index je Zeile in AItems, der früher fokussierte Knoten in
     /// AFocusItem.</summary>
     procedure AddItems(AFocused: Integer; out AItems: TArray<TTreeNode>; out AFocusItem: TTreeNode);
@@ -128,25 +140,25 @@ type
     procedure ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean); override;
   public
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Ereignisse setzen; Default(TAtlasTestsExplorerHandlers) löst alle.</summary>
+    /// <inheritdoc/>
     procedure SetHandlers(const AHandlers: TAtlasTestsExplorerHandlers);
-    /// <summary>Testprojekte (Anzeigenamen) und das gewählte; die Wahl steht nur bei mehreren da.</summary>
+    /// <inheritdoc/>
     procedure SetProjects(const ANames: TArray<string>; AIndex: Integer);
-    /// <summary>Zeilen des Baums und Statuszeile; die Auswahl bleibt, wo die Knoten bleiben.</summary>
+    /// <inheritdoc/>
     procedure SetRows(const ARows: TArray<TAtlasTestRow>; const AStatus: string);
-    /// <summary>Statuszeile allein (Lauf beginnt bzw. endet).</summary>
+    /// <inheritdoc/>
     procedure SetStatus(const AStatus: string);
-    /// <summary>Einzelheiten zum gewählten Test.</summary>
+    /// <inheritdoc/>
     procedure SetDetails(const ALines: TArray<TAtlasTestStackLine>);
-    /// <summary>Protokoll zum gewählten Test (#2168), ACount für den Reiter; AEnabled False = kein Reiter.</summary>
+    /// <inheritdoc/>
     procedure SetLog(const ALines: TArray<TAtlasTestStackLine>; ACount: Integer; AEnabled: Boolean);
-    /// <summary>Knöpfe zum Ausführen sperren, solange ein Lauf im Gange ist.</summary>
+    /// <inheritdoc/>
     procedure SetBusy(ABusy: Boolean);
     function Filters: TAtlasTestFilters;
     function SearchText: string;
-    /// <summary>Knoten (Indizes des Modells) der gewählten Zeilen.</summary>
+    /// <inheritdoc/>
     function SelectedNodes: TArray<Integer>;
-    /// <summary>Knoten der fokussierten Zeile; -1 ohne.</summary>
+    /// <inheritdoc/>
     function FocusedNode: Integer;
     procedure SetFilters(AFilters: TAtlasTestFilters);
     procedure SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
@@ -464,115 +476,14 @@ begin
   Result := Trim(FSearch.Text);
 end;
 
-{ TAtlasTestsExplorerFrame }
-
 /// <summary>AValue (logische Pixel) in Pixeln bei der DPI von AFrame.</summary>
 function FramePixels(AFrame: TCustomFrame; AValue: Integer): Integer;
 begin
   Result := MulDiv(AValue, AFrame.CurrentPPI, cBasePpi);
 end;
 
-constructor TAtlasTestsExplorerFrame.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  BuildImages(FramePixels(Self, cDotSize));
-  FBar := TAtlasTestsExplorerBar.Create(Self);
-  FDetails := TAtlasTestsExplorerDetails.Create(Self, cDetailsHeight);
-  FWantedDetails := FDetails.Panel.Height;
-  BuildSplitter;
-  BuildTree;
-  FListBar := TAtlasTestsListBar.Create(Self, FTree);
-end;
-
-procedure TAtlasTestsExplorerFrame.BuildSplitter;
-begin
-  FSplitter := TSplitter.Create(Self);
-  FSplitter.Height := FramePixels(Self, cSplitterHeight);
-  // Erst über die Einzelheiten stellen, dann ausrichten: Die VCL ordnet alBottom nach der Unterkante. Ohne Top
-  // lag der Teiler über dem Tastenhinweis und zog dessen Höhe statt der der Einzelheiten (großer leerer Bereich
-  // unter dem Hinweis, der Baum schrumpfte).
-  FSplitter.Top := FDetails.Panel.Top - FSplitter.Height;
-  FSplitter.Align := alBottom;
-  FSplitter.MinSize := FramePixels(Self, cMinDetailsHeight);
-  FSplitter.AutoSnap := False;
-  FSplitter.ResizeStyle := rsUpdate;
-  FSplitter.OnMoved := SplitterMoved;
-  FSplitter.Parent := Self;
-end;
-
-procedure TAtlasTestsExplorerFrame.BuildTree;
-var
-  mGap: Integer;
-begin
-  // Baum und Hinweis teilen sich eine Fläche: Der Hinweis gehört zum Baum, und der Teiler hat nur die
-  // Einzelheiten als Nachbarn.
-  FTreeArea := TPanel.Create(Self);
-  FTreeArea.BevelOuter := bvNone;
-  FTreeArea.ShowCaption := False;
-  FTreeArea.Align := alClient;
-  FTreeArea.Parent := Self;
-  FFooter := TAtlasWrapLabel.Create(Self);
-  FFooter.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFooter);
-  FFooter.AlignWithMargins := True;
-  mGap := FramePixels(Self, cGap);
-  FFooter.Margins.SetBounds(mGap, mGap div 2, mGap, mGap div 2);
-  FFooter.Align := alBottom;
-  FFooter.Parent := FTreeArea;
-  FTree := TTreeView.Create(Self);
-  FTree.Align := alClient;
-  FTree.ReadOnly := True;
-  FTree.HideSelection := False;
-  FTree.RowSelect := True;
-  FTree.MultiSelect := True;
-  FTree.MultiSelectStyle := [msControlSelect, msShiftSelect];
-  FTree.Images := FImages;
-  FTree.OnDblClick := TreeDblClick;
-  FTree.OnKeyDown := TreeKeyDown;
-  FTree.OnChange := TreeChange;
-  FTree.Parent := FTreeArea;
-end;
-
-procedure TAtlasTestsExplorerFrame.Resize;
-begin
-  inherited Resize;
-  FitDetails;
-end;
-
-procedure TAtlasTestsExplorerFrame.ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean);
-begin
-  inherited ChangeScale(AM, AD, AIsDpiChange);
-  // Läuft auch beim Laden der DFM, bevor die Steuerelemente bestehen.
-  FWantedDetails := MulDiv(FWantedDetails, AM, AD);
-  if AIsDpiChange and (FImages <> nil) then
-  begin
-    BuildImages(MulDiv(FImages.Width, AM, AD));
-  end;
-end;
-
-procedure TAtlasTestsExplorerFrame.FitDetails;
-var
-  mHeight: Integer;
-begin
-  // Resize kommt schon beim Laden der DFM, vor den Steuerelementen.
-  if (FDetails = nil) or (FTreeArea = nil) then
-  begin
-    Exit;
-  end;
-  mHeight := TAtlasTestExplorerLayout.DetailsHeight(FTreeArea.Height + FDetails.Panel.Height, FWantedDetails,
-    FramePixels(Self, cMinTreeHeight), FramePixels(Self, cMinDetailsHeight));
-  if mHeight <> FDetails.Panel.Height then
-  begin
-    FDetails.Panel.Height := mHeight;
-  end;
-end;
-
-procedure TAtlasTestsExplorerFrame.SplitterMoved(Sender: TObject);
-begin
-  FWantedDetails := FDetails.Panel.Height;
-  FitDetails;
-end;
-
-procedure TAtlasTestsExplorerFrame.BuildImages(ASize: Integer);
+/// <summary>Punktbilder je Zustand in der Größe ASize (Pixel) in AImages zeichnen.</summary>
+procedure FillDotImages(AImages: TImageList; ASize: Integer);
 var
   mState: TAtlasTestNodeState;
   mBitmap: TBitmap;
@@ -580,14 +491,10 @@ var
 begin
   mSize := ASize;
   mInset := mSize div cDotInsetDivisor;
-  if FImages = nil then
-  begin
-    FImages := TImageList.Create(Self);
-  end;
   // Neue Größe leert die Liste; der Baum behält sie über Images.
-  FImages.Clear;
-  FImages.Width := mSize;
-  FImages.Height := mSize;
+  AImages.Clear;
+  AImages.Width := mSize;
+  AImages.Height := mSize;
   for mState := Low(TAtlasTestNodeState) to High(TAtlasTestNodeState) do
   begin
     mBitmap := TBitmap.Create;
@@ -603,10 +510,167 @@ begin
         mBitmap.Canvas.Brush.Color := cMaskColor;
       end;
       mBitmap.Canvas.Ellipse(mInset, mInset, mSize - mInset, mSize - mInset);
-      FImages.AddMasked(mBitmap, cMaskColor);
+      AImages.AddMasked(mBitmap, cMaskColor);
     finally
       mBitmap.Free;
     end;
+  end;
+end;
+
+{ TAtlasTestsDetailsSplit }
+
+constructor TAtlasTestsDetailsSplit.CreateIn(AFrame: TCustomFrame; ADetails: TPanel);
+var
+  mSplitter: TSplitter;
+begin
+  inherited Create(AFrame);
+  FFrame := AFrame;
+  FDetails := ADetails;
+  FDetails.FreeNotification(Self);
+  FWanted := ADetails.Height;
+  mSplitter := TSplitter.Create(AFrame);
+  mSplitter.Height := FramePixels(AFrame, cSplitterHeight);
+  // Erst über die Einzelheiten stellen, dann ausrichten: Die VCL ordnet alBottom nach der Unterkante. Ohne Top
+  // lag der Teiler über dem Tastenhinweis und zog dessen Höhe statt der der Einzelheiten (großer leerer Bereich
+  // unter dem Hinweis, der Baum schrumpfte).
+  mSplitter.Top := ADetails.Top - mSplitter.Height;
+  mSplitter.Align := alBottom;
+  mSplitter.MinSize := FramePixels(AFrame, cMinDetailsHeight);
+  mSplitter.AutoSnap := False;
+  mSplitter.ResizeStyle := rsUpdate;
+  mSplitter.OnMoved := Moved;
+  mSplitter.Parent := AFrame;
+end;
+
+procedure TAtlasTestsDetailsSplit.SetTreeArea(AValue: TPanel);
+begin
+  if FTreeArea <> nil then
+  begin
+    FTreeArea.RemoveFreeNotification(Self);
+  end;
+  FTreeArea := AValue;
+  if FTreeArea <> nil then
+  begin
+    FTreeArea.FreeNotification(Self);
+  end;
+end;
+
+procedure TAtlasTestsDetailsSplit.Notification(AComponent: TComponent; Operation: TOperation);
+begin
+  inherited Notification(AComponent, Operation);
+  if Operation = opRemove then
+  begin
+    if AComponent = FTreeArea then
+    begin
+      FTreeArea := nil;
+    end;
+    if AComponent = FDetails then
+    begin
+      FDetails := nil;
+    end;
+  end;
+end;
+
+procedure TAtlasTestsDetailsSplit.Fit;
+var
+  mHeight: Integer;
+begin
+  if (FTreeArea = nil) or (FDetails = nil) then
+  begin
+    Exit;
+  end;
+  mHeight := TAtlasTestExplorerLayout.DetailsHeight(FTreeArea.Height + FDetails.Height, FWanted,
+    FramePixels(FFrame, cMinTreeHeight), FramePixels(FFrame, cMinDetailsHeight));
+  if mHeight <> FDetails.Height then
+  begin
+    FDetails.Height := mHeight;
+  end;
+end;
+
+procedure TAtlasTestsDetailsSplit.Scale(AM, AD: Integer);
+begin
+  FWanted := MulDiv(FWanted, AM, AD);
+end;
+
+procedure TAtlasTestsDetailsSplit.Moved(Sender: TObject);
+begin
+  if FDetails <> nil then
+  begin
+    FWanted := FDetails.Height;
+  end;
+  Fit;
+end;
+
+{ TAtlasTestsExplorerFrame }
+
+constructor TAtlasTestsExplorerFrame.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FImages := TImageList.Create(Self);
+  FillDotImages(FImages, FramePixels(Self, cDotSize));
+  FBar := TAtlasTestsExplorerBar.Create(Self);
+  FDetails := TAtlasTestsExplorerDetails.Create(Self, cDetailsHeight);
+  FSplit := TAtlasTestsDetailsSplit.CreateIn(Self, FDetails.Panel);
+  BuildTree;
+  FListBar := TAtlasTestsListBar.Create(Self, FTree);
+end;
+
+procedure TAtlasTestsExplorerFrame.BuildTree;
+var
+  mGap: Integer;
+  mTreeArea: TPanel;
+  mFooter: TLabel;
+begin
+  // Baum und Hinweis teilen sich eine Fläche: Der Hinweis gehört zum Baum, und der Teiler hat nur die
+  // Einzelheiten als Nachbarn.
+  mTreeArea := TPanel.Create(Self);
+  mTreeArea.BevelOuter := bvNone;
+  mTreeArea.ShowCaption := False;
+  mTreeArea.Align := alClient;
+  mTreeArea.Parent := Self;
+  mFooter := TAtlasWrapLabel.Create(Self);
+  mFooter.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFooter);
+  mFooter.AlignWithMargins := True;
+  mGap := FramePixels(Self, cGap);
+  mFooter.Margins.SetBounds(mGap, mGap div 2, mGap, mGap div 2);
+  mFooter.Align := alBottom;
+  mFooter.Parent := mTreeArea;
+  FTree := TTreeView.Create(Self);
+  FTree.Align := alClient;
+  FTree.ReadOnly := True;
+  FTree.HideSelection := False;
+  FTree.RowSelect := True;
+  FTree.MultiSelect := True;
+  FTree.MultiSelectStyle := [msControlSelect, msShiftSelect];
+  FTree.Images := FImages;
+  FTree.OnDblClick := TreeDblClick;
+  FTree.OnKeyDown := TreeKeyDown;
+  FTree.OnChange := TreeChange;
+  FTree.Parent := mTreeArea;
+  FSplit.TreeArea := mTreeArea;
+end;
+
+procedure TAtlasTestsExplorerFrame.Resize;
+begin
+  inherited Resize;
+  // Resize kommt schon beim Laden der DFM, vor den Steuerelementen.
+  if FSplit <> nil then
+  begin
+    FSplit.Fit;
+  end;
+end;
+
+procedure TAtlasTestsExplorerFrame.ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean);
+begin
+  inherited ChangeScale(AM, AD, AIsDpiChange);
+  // Läuft auch beim Laden der DFM, bevor die Steuerelemente bestehen.
+  if FSplit <> nil then
+  begin
+    FSplit.Scale(AM, AD);
+  end;
+  if AIsDpiChange and (FImages <> nil) then
+  begin
+    FillDotImages(FImages, MulDiv(FImages.Width, AM, AD));
   end;
 end;
 

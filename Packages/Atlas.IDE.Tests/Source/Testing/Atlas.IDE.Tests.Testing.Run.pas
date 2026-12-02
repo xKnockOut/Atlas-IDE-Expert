@@ -33,7 +33,6 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Stale,
-  Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Contract.Durations;
@@ -235,7 +234,8 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Tests.Testing.AssertLine;
+  Atlas.IDE.Tests.Testing.AssertLine,
+  Atlas.IDE.Tests.Testing.Durations;
 
 { TAtlasTestTally }
 

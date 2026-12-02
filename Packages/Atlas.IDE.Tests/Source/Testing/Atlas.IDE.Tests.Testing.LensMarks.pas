@@ -104,7 +104,6 @@ type
     /// <summary>Veraltete (#1770) und wackelnde Tests (#1773) des gelesenen Stands neu bestimmen.</summary>
     procedure UpdateStale;
     procedure Clear;
-    procedure Repaint;
     /// <summary>Beschriftung der Marke und Stand ihrer Tests (Farbe); AWarn: gelb (langsam oder Leck).</summary>
     function Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus; out AStale,
       AWarn: Boolean): string;
@@ -132,6 +131,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -170,14 +170,6 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasTestsLensMarks.Repaint;
-begin
-  if Assigned(FRepaint) then
-  begin
-    FRepaint();
-  end;
-end;
-
 procedure TAtlasTestsLensMarks.Tick(const AFileName, AText: string);
 begin
   if not Wanted then
@@ -205,7 +197,7 @@ begin
   begin
     FVersion := FTests.Version;
     UpdateStale;
-    Repaint;
+    TAtlasCalls.Call(FRepaint);
   end;
 end;
 
@@ -229,7 +221,7 @@ begin
   if FShowing then
   begin
     FShowing := False;
-    Repaint;
+    TAtlasCalls.Call(FRepaint);
   end;
 end;
 
@@ -252,7 +244,7 @@ begin
   UpdateStale;
   FShowing := Length(mMarks) > 0;
   FVersion := FTests.Version;
-  Repaint;
+  TAtlasCalls.Call(FRepaint);
 end;
 
 function TAtlasTestsLensMarks.Wanted: Boolean;

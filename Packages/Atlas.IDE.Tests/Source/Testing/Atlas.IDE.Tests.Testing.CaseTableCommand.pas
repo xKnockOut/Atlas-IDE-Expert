@@ -19,7 +19,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Text.DUnitX,
-  Atlas.IDE.Tests.Testing.CaseTable,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.Contract.CaseTable;
@@ -74,7 +73,8 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Tests.Testing.Texts;
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.CaseTable;
 
 { TAtlasIdeTestCaseTable }
 
