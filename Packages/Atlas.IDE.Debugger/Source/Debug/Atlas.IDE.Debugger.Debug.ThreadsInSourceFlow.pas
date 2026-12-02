@@ -11,10 +11,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  {$SCOPEDENUMS ON}
   TAtlasThreadAction = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadAction;
   TAtlasThreadPick = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadPick;
-  {$SCOPEDENUMS OFF}
 
   TAtlasThreadsInSourceFlow = class
   public const

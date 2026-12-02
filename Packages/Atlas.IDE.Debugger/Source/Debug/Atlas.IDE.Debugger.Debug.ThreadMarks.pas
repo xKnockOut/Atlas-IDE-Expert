@@ -41,10 +41,6 @@ implementation
 uses
   System.SysUtils;
 
-{ TAtlasDebugThreadSet }
-
-{ TAtlasDebugThreadMarks }
-
 { TAtlasDebugThreadMarksHelper }
 
 class function TAtlasDebugThreadMarksHelper.Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;

@@ -77,6 +77,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Style.Signal;
 
 const
@@ -235,7 +236,7 @@ var
   mValid: Boolean;
 begin
   mError := '';
-  mValid := (Trim(FMessage.Text) = '') or TAtlasExceptionRules.ValidPattern(FMessage.Text, FRegex.Checked, mError);
+  mValid := (Trim(FMessage.Text) = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FMessage.Text, FRegex.Checked, mError);
   FSave.Enabled := (Trim(FClass.Text) <> '') and mValid;
   if Trim(FClass.Text) = '' then
   begin
@@ -290,7 +291,7 @@ begin
     ARule.Origin := TAtlasExceptionRuleOrigin.Personal;
   end;
   Result := (ARule.ExceptionClass <> '') and
-    ((ARule.Message = '') or TAtlasExceptionRules.ValidPattern(ARule.Message, ARule.Regex, mError));
+    ((ARule.Message = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(ARule.Message, ARule.Regex, mError));
 end;
 
 class function TAtlasExceptionRuleEditDialog.Execute(var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean;

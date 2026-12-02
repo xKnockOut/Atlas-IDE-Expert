@@ -108,7 +108,7 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Verlauf und Ignorier-Liste zeigen; Filter und Auswahl bleiben, soweit möglich.</summary>
-    procedure SetHistory(const AHistory: TAtlasDebugExceptionHistory; const AIgnore: TAtlasDebugIgnoreList);
+    procedure SetHistory(const AHistory: IAtlasDebugExceptionHistory; const AIgnore: TAtlasDebugIgnoreList);
     /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
     function TrySelected(out AException: TAtlasDebugException): Boolean;
     procedure OpenSelected;
@@ -129,6 +129,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.Math,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
@@ -188,7 +189,7 @@ var
   mHas, mIgnored: Boolean;
 begin
   mHas := FFrame.TrySelected(mEntry);
-  mIgnored := mHas and FFrame.FIgnore.IgnoresClass(mEntry.ExceptionClass);
+  mIgnored := mHas and TAtlasDebugExceptionRulesSlot.Get.IgnoresClass(FFrame.FIgnore, mEntry.ExceptionClass);
   FOpenItem.Enabled := mHas and mEntry.HasSource;
   FIgnoreItem.Visible := not mIgnored;
   FIgnoreItem.Enabled := mHas;
@@ -198,7 +199,7 @@ begin
   FIgnoreMessageItem.Visible := FStopOnlyItem.Visible;
   FRulesItem.Visible := Assigned(FFrame.FHooks.ShowRules);
   FRemoveRulesItem.Visible := mHas and FFrame.FHooks.MessageRulesOn and Assigned(FFrame.FHooks.RemoveMessageRules) and
-    FFrame.FIgnore.HasMessageRules(mEntry.ExceptionClass);
+    TAtlasDebugExceptionRulesSlot.Get.HasMessageRules(FFrame.FIgnore, mEntry.ExceptionClass);
   FCopyItem.Enabled := mHas;
   FClearItem.Enabled := FFrame.FHistory.Entries <> nil;
   if mHas then
@@ -436,14 +437,14 @@ begin
   mSelected := '';
   if TrySelected(mCurrent) then
   begin
-    mSelected := mCurrent.Key;
+    mSelected := TAtlasDebugExceptionsSlot.Get.ExceptionKey(mCurrent);
   end;
   FShown := nil;
-  mWords := TAtlasDebugException.FilterWords(FFilterBar.Filter.Text);
+  mWords := TAtlasDebugExceptionsSlot.Get.FilterWords(FFilterBar.Filter.Text);
   mOnlyClass := FFilterBar.SelectedClass;
   for mEntry in FHistory.Entries do
   begin
-    if mEntry.Matches(mOnlyClass, mWords) then
+    if TAtlasDebugExceptionsSlot.Get.ExceptionMatches(mEntry, mOnlyClass, mWords) then
     begin
       FShown := FShown + [mEntry];
     end;
@@ -469,14 +470,14 @@ begin
     FList.Items.Clear;
     for mEntry in FShown do
     begin
-      mTexts := Cells(mEntry, FIgnore.IgnoresClass(mEntry.ExceptionClass));
+      mTexts := Cells(mEntry, TAtlasDebugExceptionRulesSlot.Get.IgnoresClass(FIgnore, mEntry.ExceptionClass));
       mItem := FList.Items.Add;
       mItem.Caption := mTexts[0];
       for mPart := 1 to High(mTexts) do
       begin
         mItem.SubItems.Add(mTexts[mPart]);
       end;
-      if (ASelected <> '') and (mEntry.Key = ASelected) then
+      if (ASelected <> '') and (TAtlasDebugExceptionsSlot.Get.ExceptionKey(mEntry) = ASelected) then
       begin
         mItem.Selected := True;
       end;
@@ -492,7 +493,7 @@ var
 begin
   if TrySelected(mEntry) then
   begin
-    FStack.ShowFor(mEntry.Key, mEntry.Frames);
+    FStack.ShowFor(TAtlasDebugExceptionsSlot.Get.ExceptionKey(mEntry), mEntry.Frames);
   end
   else
   begin
@@ -549,7 +550,7 @@ begin
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, ShownIgnored(FShown, Item));
 end;
 
-procedure TAtlasDebugExceptionsFrame.SetHistory(const AHistory: TAtlasDebugExceptionHistory;
+procedure TAtlasDebugExceptionsFrame.SetHistory(const AHistory: IAtlasDebugExceptionHistory;
   const AIgnore: TAtlasDebugIgnoreList);
 var
   mIndex: Integer;
@@ -615,8 +616,8 @@ begin
   end;
   // Uhrzeit für die Anzeige: im Format des Benutzers.
   Result := TArray<string>.Create(FormatDateTime('hh:nn:ss', AException.LastTime, FormatSettings),
-    AException.ExceptionClass, AException.Message, mCount, AException.LocationText,
-    AException.ThreadText(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread)));
+    AException.ExceptionClass, AException.Message, mCount, TAtlasDebugExceptionsSlot.Get.ExceptionLocation(AException),
+    TAtlasDebugExceptionsSlot.Get.ExceptionThread(AException, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread)));
 end;
 
 end.

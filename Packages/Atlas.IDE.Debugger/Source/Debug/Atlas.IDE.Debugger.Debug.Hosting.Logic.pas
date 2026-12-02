@@ -13,6 +13,7 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
@@ -41,6 +42,15 @@ type
 
   /// <summary>Logik: Threads.</summary>
   TAtlasDebugThreadsSlot = TAtlasDebugLogic<TAtlasDebugThreadsLogic>;
+
+  /// <summary>Logik: Exceptions.</summary>
+  TAtlasDebugExceptionsSlot = TAtlasDebugLogic<TAtlasDebugExceptionsLogic>;
+
+  /// <summary>Logik: ExceptionRules.</summary>
+  TAtlasDebugExceptionRulesSlot = TAtlasDebugLogic<TAtlasDebugExceptionRulesLogic>;
+
+  /// <summary>Logik: ExceptionBar.</summary>
+  TAtlasDebugExceptionBarSlot = TAtlasDebugLogic<TAtlasDebugExceptionBarLogic>;
 
 implementation
 

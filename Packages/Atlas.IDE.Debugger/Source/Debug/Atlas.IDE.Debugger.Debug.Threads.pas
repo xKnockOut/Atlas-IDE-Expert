@@ -69,10 +69,6 @@ const
     'Handle=ZwWaitForSingleObject', 'Handle=WaitForMultipleObjects', 'Handle=WaitForMultipleObjectsEx',
     'Handle=NtWaitForMultipleObjects', 'Handle=MsgWaitForMultipleObjects', 'Handle=MsgWaitForMultipleObjectsEx');
 
-{ TAtlasDebugThreadStack }
-
-{ TAtlasDebugWait }
-
 { TAtlasDebugWaits }
 
 class function TAtlasDebugWaits.DefaultRoutines: TArray<string>;

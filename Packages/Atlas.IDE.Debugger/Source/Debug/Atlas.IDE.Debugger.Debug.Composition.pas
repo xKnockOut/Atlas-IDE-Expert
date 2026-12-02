@@ -15,6 +15,9 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Composition.CallStack,
+  Atlas.IDE.Debugger.Debug.Composition.ExceptionBar,
+  Atlas.IDE.Debugger.Debug.Composition.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Composition.Exceptions,
   Atlas.IDE.Debugger.Debug.Composition.Session,
   Atlas.IDE.Debugger.Debug.Composition.Threads;
 
@@ -23,10 +26,16 @@ begin
   UseCallStackLogic;
   UseSessionLogic;
   UseThreadsLogic;
+  UseExceptionsLogic;
+  UseExceptionRulesLogic;
+  UseExceptionBarLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseExceptionBarLogic;
+  ReleaseExceptionRulesLogic;
+  ReleaseExceptionsLogic;
   ReleaseThreadsLogic;
   ReleaseSessionLogic;
   ReleaseCallStackLogic;

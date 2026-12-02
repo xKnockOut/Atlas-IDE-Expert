@@ -119,7 +119,7 @@ end;
 /// <summary>Neueste Exception der Sitzung.</summary>
 procedure AddException(var AData: TAtlasDebugNoteData);
 var
-  mHistory: TAtlasDebugExceptionHistory;
+  mHistory: IAtlasDebugExceptionHistory;
   mNewest: TArray<Integer>;
 begin
   mHistory := TAtlasIdeDebugExceptions.History;
@@ -149,9 +149,8 @@ begin
   AData.Configuration := TAtlasIdeDebugSession.LaunchConfiguration;
   AData.TargetPlatform := TAtlasIdeDebugSession.LaunchPlatform;
   AData.Time := Now;
-  AData.Thread := TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID,
-    TAtlasIdeDebugSession.ThreadName(mThread)).ThreadText(
-    TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
+  AData.Thread := TAtlasDebugExceptionsSlot.Get.ExceptionThread(TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID,
+    TAtlasIdeDebugSession.ThreadName(mThread)), TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
   AData.FileName := mThread.CurrentFile;
   AData.Line := Integer(mThread.CurrentLine);
   AddFrames(AData, mThread);

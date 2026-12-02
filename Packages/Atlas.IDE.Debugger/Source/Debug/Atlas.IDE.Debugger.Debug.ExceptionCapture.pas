@@ -9,23 +9,18 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Wie Atlas still fortsetzt: gar nicht, über „Fortsetzen“ im erkannten Dialog, ohne Dialog direkt am
-  /// Prozess.</summary>
-  TAtlasDebugCaptureResume = (None, ByDialog, ByProcess);
+  TAtlasDebugCaptureResume = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugCaptureResume;
 
-  /// <summary>Stand der Aufnahme des aktuellen Halts.</summary>
-  TAtlasDebugCaptureState = record
-    HasPending: Boolean;
-    DialogDone: Boolean;
-    StackDone: Boolean;
-    Retries: Integer;
-    /// <summary>Halt, den der Dialog schon vor der Meldung der Session ausgelöst hat; 0 = keiner.</summary>
-    EarlyStop: Integer;
+  TAtlasDebugCaptureState = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugCaptureState;
+
+  /// <summary>Logik zu TAtlasDebugCaptureState (der Record steht im Vertrag).</summary>
+  TAtlasDebugCaptureStateHelper = record helper for TAtlasDebugCaptureState
     /// <summary>Neue Sitzung bzw. Freigabe: nichts offen, kein vorweggenommener Halt.</summary>
     procedure Reset;
     /// <summary>Neue Aufnahme: Stapel und Dialog stehen aus.</summary>
@@ -59,43 +54,6 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.CallStack;
-
-{ TAtlasDebugCaptureState }
-
-procedure TAtlasDebugCaptureState.Reset;
-begin
-  HasPending := False;
-  EarlyStop := 0;
-end;
-
-procedure TAtlasDebugCaptureState.Open;
-begin
-  HasPending := True;
-  DialogDone := False;
-  StackDone := False;
-  Retries := 0;
-end;
-
-procedure TAtlasDebugCaptureState.Force;
-begin
-  DialogDone := True;
-  StackDone := True;
-end;
-
-function TAtlasDebugCaptureState.Take: Boolean;
-begin
-  Result := HasPending and DialogDone and StackDone;
-  if Result then
-  begin
-    HasPending := False;
-  end;
-end;
-
-function TAtlasDebugCaptureState.RetryStack(AMax: Integer): Boolean;
-begin
-  Inc(Retries);
-  Result := Retries <= AMax;
-end;
 
 { TAtlasDebugCapture }
 
@@ -155,6 +113,43 @@ end;
 class function TAtlasDebugCapture.CanIgnoreLocation(const AProject, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := (AProject <> '') and (AFileName <> '') and (ALine > 0);
+end;
+
+{ TAtlasDebugCaptureStateHelper }
+
+procedure TAtlasDebugCaptureStateHelper.Reset;
+begin
+  HasPending := False;
+  EarlyStop := 0;
+end;
+
+procedure TAtlasDebugCaptureStateHelper.Open;
+begin
+  HasPending := True;
+  DialogDone := False;
+  StackDone := False;
+  Retries := 0;
+end;
+
+procedure TAtlasDebugCaptureStateHelper.Force;
+begin
+  DialogDone := True;
+  StackDone := True;
+end;
+
+function TAtlasDebugCaptureStateHelper.Take: Boolean;
+begin
+  Result := HasPending and DialogDone and StackDone;
+  if Result then
+  begin
+    HasPending := False;
+  end;
+end;
+
+function TAtlasDebugCaptureStateHelper.RetryStack(AMax: Integer): Boolean;
+begin
+  Inc(Retries);
+  Result := Retries <= AMax;
 end;
 
 end.

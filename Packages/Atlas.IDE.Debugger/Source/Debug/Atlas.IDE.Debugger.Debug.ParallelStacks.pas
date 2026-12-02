@@ -71,10 +71,6 @@ begin
   end;
 end;
 
-{ TAtlasDebugStackNode }
-
-{ TAtlasDebugStackTree }
-
 /// <summary>Kind von AParent (-1: Wurzel) mit dem Rahmen AFrame; legt es bei Bedarf an.</summary>
 function ChildFor(var ATree: TAtlasDebugStackTree; AParent: Integer; const AFrame: TAtlasDebugFrame): Integer;
 var

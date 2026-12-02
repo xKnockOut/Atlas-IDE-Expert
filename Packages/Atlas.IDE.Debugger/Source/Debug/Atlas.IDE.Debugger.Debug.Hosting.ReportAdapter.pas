@@ -65,7 +65,7 @@ end;
 
 function TAtlasIdeDebugReportSource.ExceptionsText(AMax: Integer; out ACount: Integer): string;
 var
-  mHistory: TAtlasDebugExceptionHistory;
+  mHistory: IAtlasDebugExceptionHistory;
   mIndexes: TArray<Integer>;
   mItems: TAtlasDebugExceptions;
   mIndex: Integer;

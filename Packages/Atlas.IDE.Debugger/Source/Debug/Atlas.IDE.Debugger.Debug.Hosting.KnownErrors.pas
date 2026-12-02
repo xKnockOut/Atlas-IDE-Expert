@@ -42,6 +42,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.Plugin.Diagnostics.Guard,
@@ -74,7 +75,7 @@ begin
     Exit;
   end;
   FStop := AStop.Stop;
-  FReport := TAtlasDebugKnownErrors.ReportOf(AStop.Exception, TAtlasIdeDebugSession.LaunchProject);
+  FReport := TAtlasDebugExceptionBarSlot.Get.KnownReportOf(AStop.Exception, TAtlasIdeDebugSession.LaunchProject);
   Ask;
 end;
 
@@ -86,7 +87,7 @@ begin
   mProvider := KnownErrorsProvider;
   if mProvider <> nil then
   begin
-    FKnown := TAtlasDebugBannerKnown.FromResult(mProvider.Lookup(FReport));
+    FKnown := TAtlasDebugExceptionBarSlot.Get.KnownFromResult(mProvider.Lookup(FReport));
   end;
   TAtlasIdeDebugExceptionBar.Known(FStop, FKnown);
 end;
@@ -97,9 +98,9 @@ var
   mProvider: IAtlasKnownErrors;
 begin
   mProvider := KnownErrorsProvider;
-  if (mProvider <> nil) and TAtlasDebugKnownErrors.ActionOf(AAction, mAction) then
+  if (mProvider <> nil) and TAtlasDebugExceptionBarSlot.Get.KnownActionOf(AAction, mAction) then
   begin
-    mProvider.Run(mAction, FReport, TAtlasDebugKnownErrors.KeyOf(AAction, FKnown));
+    mProvider.Run(mAction, FReport, TAtlasDebugExceptionBarSlot.Get.KnownKeyOf(AAction, FKnown));
   end;
 end;
 

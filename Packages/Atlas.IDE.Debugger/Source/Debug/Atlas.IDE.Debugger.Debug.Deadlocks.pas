@@ -18,9 +18,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  {$SCOPEDENUMS ON}
   TAtlasDebugDeadlockKind = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlockKind;
-  {$SCOPEDENUMS OFF}
 
   TAtlasDebugDeadlock = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlock;
 
@@ -166,8 +164,6 @@ begin
     AReport.Patterns := AReport.Patterns + [Pattern(TAtlasDebugDeadlockKind.AllBlocked, mThreads, '')];
   end;
 end;
-
-{ TAtlasDebugWaitReport }
 
 { TAtlasDebugWaitReportHelper }
 

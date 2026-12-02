@@ -87,6 +87,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Contract,
@@ -203,7 +204,7 @@ begin
     begin
       mContent := TAtlasTextFile.Load(mFileName);
     end;
-    mContent.Text := TAtlasExceptionRules.WithProjectRules(mContent.Text, TAtlasTeamFile.Skeleton, ARules);
+    mContent.Text := TAtlasDebugExceptionRulesSlot.Get.WithProjectRules(mContent.Text, TAtlasTeamFile.Skeleton, ARules);
     TAtlasTextFile.Save(mFileName, mContent);
   except
     on E: Exception do
@@ -256,7 +257,7 @@ begin
       mValue := TJSONObject.ParseJSONValue(mText);
     end;
     try
-      FProject := TAtlasExceptionRules.Parse(mValue);
+      FProject := TAtlasDebugExceptionRulesSlot.Get.ParseRules(mValue);
     finally
       mValue.Free;
     end;
@@ -266,7 +267,7 @@ end;
 
 class function TAtlasIdeExceptionRules.All: TAtlasExceptionRuleList;
 begin
-  Result := TAtlasExceptionRules.Combined(Personal, ProjectRules);
+  Result := TAtlasDebugExceptionRulesSlot.Get.Combined(Personal, ProjectRules);
 end;
 
 class function TAtlasIdeExceptionRules.Decide(const APersonal: TAtlasExceptionRuleList;
@@ -278,24 +279,24 @@ var
   mFacts: TAtlasExceptionFacts;
 begin
   AAction := TAtlasExceptionAction.Stop;
-  mAll := TAtlasExceptionRules.Combined(APersonal, nil);
+  mAll := TAtlasDebugExceptionRulesSlot.Get.Combined(APersonal, nil);
   if TAtlasSettings.Current.DebugExceptionRules then
   begin
-    mAll := TAtlasExceptionRules.Combined(APersonal, ProjectRules);
+    mAll := TAtlasDebugExceptionRulesSlot.Get.Combined(APersonal, ProjectRules);
   end;
-  mKinds := TAtlasExceptionRules.Kinds(TAtlasSettings.Current.DebugExceptionMessageRules,
+  mKinds := TAtlasDebugExceptionRulesSlot.Get.Kinds(TAtlasSettings.Current.DebugExceptionMessageRules,
     TAtlasSettings.Current.DebugExceptionRules);
   mFacts := AFacts;
-  if TAtlasExceptionRules.NeedsAncestors(mAll, AFacts.ExceptionClass, mKinds) then
+  if TAtlasDebugExceptionRulesSlot.Get.NeedsAncestors(mAll, AFacts.ExceptionClass, mKinds) then
   begin
     mFacts.Ancestors := AncestorsOf(AFacts.ExceptionClass);
   end;
-  mIndex := TAtlasExceptionRules.FirstMatch(mAll, mFacts, mKinds);
+  mIndex := TAtlasDebugExceptionRulesSlot.Get.FirstMatch(mAll, mFacts, mKinds);
   Result := mIndex >= 0;
   if Result then
   begin
     AAction := mAll[mIndex].Action;
-    FHits.Add(mAll[mIndex].Key);
+    FHits.Add(TAtlasDebugExceptionRulesSlot.Get.RuleKey(mAll[mIndex]));
   end;
 end;
 
@@ -312,12 +313,12 @@ var
   mRules: TAtlasExceptionRuleList;
 begin
   mRules := Personal;
-  Result := TAtlasExceptionRules.Put(mRules, ARule);
+  Result := TAtlasDebugExceptionRulesSlot.Get.PutRule(mRules, ARule);
   if not Result then
   begin
     Exit;
   end;
-  if ARule.HasMessage then
+  if TAtlasDebugExceptionRulesSlot.Get.RuleHasMessage(ARule) then
   begin
     SavePersonal(mRules, TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugMessageRuleSaid,
       [ARule.ExceptionClass, ARule.Message]));
@@ -335,7 +336,7 @@ var
 begin
   mList := TAtlasDebugIgnoreList.Empty;
   mList.Rules := Personal;
-  if mList.RemoveMessageRules(AClass) > 0 then
+  if TAtlasDebugExceptionRulesSlot.Get.RemoveMessageRules(mList, AClass) > 0 then
   begin
     SavePersonal(mList.Rules,
       TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugMessageRulesRemovedSaid, [AClass]));
@@ -347,7 +348,7 @@ var
   mRule: TAtlasExceptionRule;
   mMethod: string;
 begin
-  mMethod := TAtlasExceptionRules.OwnRoutine(AFrames);
+  mMethod := TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AFrames);
   Result := TAtlasSettings.Current.DebugExceptionRules and (mMethod <> '') and (Trim(AClass) <> '');
   if not Result then
   begin
@@ -371,9 +372,9 @@ begin
     mMode := TAtlasMessageRuleMode.Ignore;
   end;
   Result := TAtlasExceptionMessageRuleDialog.Execute(TAtlasMessageRuleInput.Create(AException.ExceptionClass,
-    AException.Message, TAtlasExceptionRules.OwnUnit(AException.Frames), mMode), mRule) and AddRule(mRule) and
-    mRule.Matches(TAtlasExceptionFacts.Create(AException.ExceptionClass, AException.Message,
-    TAtlasExceptionRules.OwnRoutine(AException.Frames)));
+    AException.Message, TAtlasDebugExceptionRulesSlot.Get.OwnUnit(AException.Frames), mMode), mRule) and AddRule(mRule) and
+    TAtlasDebugExceptionRulesSlot.Get.RuleMatches(mRule, TAtlasExceptionFacts.Create(AException.ExceptionClass, AException.Message,
+    TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AException.Frames)));
 end;
 
 class procedure TAtlasIdeExceptionRules.ShowWindow;
@@ -390,7 +391,7 @@ begin
     // Zuerst die persönlichen Regeln: SaveProject meldet über denselben Weg und liest sie neu.
     SavePersonal(mPersonal, TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesSaid,
       [Length(mPersonal)]));
-    if not TAtlasExceptionRules.SameRules(mOld, mProject) then
+    if not TAtlasDebugExceptionRulesSlot.Get.SameRules(mOld, mProject) then
     begin
       SaveProject(mProject);
     end;

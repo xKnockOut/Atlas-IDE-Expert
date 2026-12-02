@@ -27,49 +27,23 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasExceptionAction = (Stop, Log, Continue);
-  TAtlasMessageMatch = (Matches, NotMatches);
-  /// <summary>Regel mit Muster für die Meldung (#2549, debug.exceptionMessageRules) bzw. nur nach Klasse und Ort
-  /// (#838, debug.exceptionRules).</summary>
-  TAtlasExceptionRuleKind = (Message, Place);
-  /// <summary>Persönlich (debug-ignore.json) oder aus der Projektdatei .atlas (für alle im Team).</summary>
-  TAtlasExceptionRuleOrigin = (Personal, Project);
-  {$SCOPEDENUMS OFF}
+  TAtlasExceptionAction = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionAction;
+  TAtlasMessageMatch = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasMessageMatch;
+  TAtlasExceptionRuleKind = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleKind;
+  TAtlasExceptionRuleOrigin = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleOrigin;
 
-  TAtlasExceptionRuleKinds = set of TAtlasExceptionRuleKind;
+  TAtlasExceptionRuleKinds = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleKinds;
 
-  /// <summary>Was beim Halt über die Exception bekannt ist.</summary>
-  TAtlasExceptionFacts = record
-    ExceptionClass: string;
-    Message: string;
-    /// <summary>Routine des ersten eigenen Rahmens ('' = unbekannt).</summary>
-    Routine: string;
-    /// <summary>Vorfahren der Klasse, nächster zuerst; nil = unbekannt (dann passt nur die Klasse selbst).
-    /// </summary>
-    Ancestors: TArray<string>;
-    class function Create(const AClass, AMessage, ARoutine: string): TAtlasExceptionFacts; static;
-  end;
+  TAtlasExceptionFacts = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionFacts;
 
-  TAtlasExceptionRule = record
-    ExceptionClass: string;
-    /// <summary>Muster der Meldung; '' = jede.</summary>
-    Message: string;
-    Regex: Boolean;
-    MessageMatch: TAtlasMessageMatch;
-    /// <summary>Muster für die Routine des ersten eigenen Rahmens; '' = überall.</summary>
-    Location: string;
-    Action: TAtlasExceptionAction;
-    Enabled: Boolean;
-    /// <summary>Auch abgeleitete Klassen (TAtlasExceptionFacts.Ancestors).</summary>
-    Descendants: Boolean;
-    /// <summary>Nicht in der Datei; setzt Combined.</summary>
-    Origin: TAtlasExceptionRuleOrigin;
-    class function Create(const AClass, AMessage: string; AMatch: TAtlasMessageMatch;
-      AAction: TAtlasExceptionAction): TAtlasExceptionRule; static;
+  TAtlasExceptionRule = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRule;
+
+  /// <summary>Logik zu TAtlasExceptionRule (der Record steht im Vertrag).</summary>
+  TAtlasExceptionRuleHelper = record helper for TAtlasExceptionRule
     function HasMessage: Boolean;
     function SameCriteria(const AOther: TAtlasExceptionRule): Boolean;
     /// <summary>Klasse gleich oder, mit Descendants, unter den Vorfahren von AFacts.</summary>
@@ -80,16 +54,9 @@ type
     function Key: string;
   end;
 
-  TAtlasExceptionRuleList = TArray<TAtlasExceptionRule>;
+  TAtlasExceptionRuleList = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleList;
 
-  /// <summary>Treffer je Regel in der laufenden Sitzung (Schlüssel aus TAtlasExceptionRule.Key).</summary>
-  TAtlasExceptionRuleHits = record
-    Keys: TArray<string>;
-    Counts: TArray<Integer>;
-    procedure Add(const AKey: string);
-    function CountOf(const AKey: string): Integer;
-    procedure Clear;
-  end;
+  TAtlasExceptionRuleHits = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleHits;
 
   TAtlasExceptionRules = class
   public
@@ -155,127 +122,6 @@ const
   cProjectKey = 'exceptionRules';
   cRuleIndent = '    ';
   cArrayIndent = '  ';
-
-{ TAtlasExceptionFacts }
-
-class function TAtlasExceptionFacts.Create(const AClass, AMessage, ARoutine: string): TAtlasExceptionFacts;
-begin
-  Result.ExceptionClass := AClass;
-  Result.Message := AMessage;
-  Result.Routine := ARoutine;
-  Result.Ancestors := nil;
-end;
-
-{ TAtlasExceptionRule }
-
-class function TAtlasExceptionRule.Create(const AClass, AMessage: string; AMatch: TAtlasMessageMatch;
-  AAction: TAtlasExceptionAction): TAtlasExceptionRule;
-begin
-  Result := Default(TAtlasExceptionRule);
-  Result.ExceptionClass := Trim(AClass);
-  Result.Message := AMessage;
-  Result.MessageMatch := AMatch;
-  Result.Action := AAction;
-  Result.Enabled := True;
-end;
-
-function TAtlasExceptionRule.HasMessage: Boolean;
-begin
-  Result := Message <> '';
-end;
-
-function TAtlasExceptionRule.SameCriteria(const AOther: TAtlasExceptionRule): Boolean;
-begin
-  Result := SameText(ExceptionClass, AOther.ExceptionClass) and (Message = AOther.Message) and
-    (Regex = AOther.Regex) and (MessageMatch = AOther.MessageMatch) and SameText(Location, AOther.Location) and
-    (Descendants = AOther.Descendants);
-end;
-
-function TAtlasExceptionRule.ClassMatches(const AFacts: TAtlasExceptionFacts): Boolean;
-var
-  mAncestor: string;
-begin
-  Result := SameText(ExceptionClass, AFacts.ExceptionClass);
-  if Result or not Descendants then
-  begin
-    Exit;
-  end;
-  for mAncestor in AFacts.Ancestors do
-  begin
-    if SameText(ExceptionClass, mAncestor) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-function TAtlasExceptionRule.Matches(const AFacts: TAtlasExceptionFacts): Boolean;
-begin
-  Result := Enabled and ClassMatches(AFacts);
-  if Result and (Location <> '') then
-  begin
-    Result := TAtlasRoutinePattern.Matches(Location, AFacts.Routine);
-  end;
-  // Ohne gelesene Meldung entscheidet keine Regel mit Meldung (lieber halten als verschlucken).
-  if Result and HasMessage then
-  begin
-    Result := (AFacts.Message <> '') and (TAtlasExceptionRules.MessageMatches(Message, Regex, AFacts.Message) =
-      (MessageMatch = TAtlasMessageMatch.Matches));
-  end;
-end;
-
-function TAtlasExceptionRule.Kind: TAtlasExceptionRuleKind;
-begin
-  Result := TAtlasExceptionRuleKind.Place;
-  if HasMessage then
-  begin
-    Result := TAtlasExceptionRuleKind.Message;
-  end;
-end;
-
-function TAtlasExceptionRule.Key: string;
-begin
-  Result := Format('%d|%s|%s|%d|%d|%s|%d', [Ord(Origin), LowerCase(ExceptionClass), Message, Ord(Regex),
-    Ord(MessageMatch), LowerCase(Location), Ord(Descendants)]);
-end;
-
-{ TAtlasExceptionRuleHits }
-
-procedure TAtlasExceptionRuleHits.Add(const AKey: string);
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Keys) do
-  begin
-    if Keys[mIndex] = AKey then
-    begin
-      Inc(Counts[mIndex]);
-      Exit;
-    end;
-  end;
-  Keys := Keys + [AKey];
-  Counts := Counts + [1];
-end;
-
-function TAtlasExceptionRuleHits.CountOf(const AKey: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Keys) do
-  begin
-    if Keys[mIndex] = AKey then
-    begin
-      Exit(Counts[mIndex]);
-    end;
-  end;
-  Result := 0;
-end;
-
-procedure TAtlasExceptionRuleHits.Clear;
-begin
-  Keys := nil;
-  Counts := nil;
-end;
 
 { TAtlasExceptionRules }
 
@@ -633,6 +479,68 @@ end;
 class function TAtlasExceptionRules.UnitOfFile(const AFileName: string): string;
 begin
   Result := ChangeFileExt(ExtractFileName(AFileName.Replace('/', PathDelim)), '');
+end;
+
+{ TAtlasExceptionRuleHelper }
+
+function TAtlasExceptionRuleHelper.HasMessage: Boolean;
+begin
+  Result := Message <> '';
+end;
+
+function TAtlasExceptionRuleHelper.SameCriteria(const AOther: TAtlasExceptionRule): Boolean;
+begin
+  Result := SameText(ExceptionClass, AOther.ExceptionClass) and (Message = AOther.Message) and
+    (Regex = AOther.Regex) and (MessageMatch = AOther.MessageMatch) and SameText(Location, AOther.Location) and
+    (Descendants = AOther.Descendants);
+end;
+
+function TAtlasExceptionRuleHelper.ClassMatches(const AFacts: TAtlasExceptionFacts): Boolean;
+var
+  mAncestor: string;
+begin
+  Result := SameText(ExceptionClass, AFacts.ExceptionClass);
+  if Result or not Descendants then
+  begin
+    Exit;
+  end;
+  for mAncestor in AFacts.Ancestors do
+  begin
+    if SameText(ExceptionClass, mAncestor) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TAtlasExceptionRuleHelper.Matches(const AFacts: TAtlasExceptionFacts): Boolean;
+begin
+  Result := Enabled and ClassMatches(AFacts);
+  if Result and (Location <> '') then
+  begin
+    Result := TAtlasRoutinePattern.Matches(Location, AFacts.Routine);
+  end;
+  // Ohne gelesene Meldung entscheidet keine Regel mit Meldung (lieber halten als verschlucken).
+  if Result and HasMessage then
+  begin
+    Result := (AFacts.Message <> '') and (TAtlasExceptionRules.MessageMatches(Message, Regex, AFacts.Message) =
+      (MessageMatch = TAtlasMessageMatch.Matches));
+  end;
+end;
+
+function TAtlasExceptionRuleHelper.Kind: TAtlasExceptionRuleKind;
+begin
+  Result := TAtlasExceptionRuleKind.Place;
+  if HasMessage then
+  begin
+    Result := TAtlasExceptionRuleKind.Message;
+  end;
+end;
+
+function TAtlasExceptionRuleHelper.Key: string;
+begin
+  Result := Format('%d|%s|%s|%d|%d|%s|%d', [Ord(Origin), LowerCase(ExceptionClass), Message, Ord(Regex),
+    Ord(MessageMatch), LowerCase(Location), Ord(Descendants)]);
 end;
 
 end.

@@ -7,14 +7,15 @@
 
 interface
 
+uses
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Nach einem Takt: aufgeben (Halt vorbei oder zu lange), weiter warten, jetzt zeigen.</summary>
-  TAtlasBarWait = (Drop, Wait, Go);
+  TAtlasBarWait = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasBarWait;
 
-  /// <summary>Taste bei sichtbarer Leiste: keine, Fortsetzen (F9), hier anhalten (Esc, F8).</summary>
-  TAtlasBarKey = (None, Continue, BreakHere);
+  TAtlasBarKey = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasBarKey;
 
   TAtlasExceptionBarFlow = class
   public const
