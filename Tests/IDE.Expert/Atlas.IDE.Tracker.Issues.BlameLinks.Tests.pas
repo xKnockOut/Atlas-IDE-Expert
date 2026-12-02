@@ -415,7 +415,7 @@ begin
   begin
     mRoot := '/projekte/kunde';
   end;
-  mVcs := TAtlasSvnVersionControl.Create(mRoot, mRunnerRef, 'svn.exe', 5000);
+  mVcs := TAtlasSvnVersionControl.Create(mRoot, mRunnerRef, 'svn.exe', 5000, '');
   Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mHistory));
   mWatch := TStopwatch.StartNew;
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
