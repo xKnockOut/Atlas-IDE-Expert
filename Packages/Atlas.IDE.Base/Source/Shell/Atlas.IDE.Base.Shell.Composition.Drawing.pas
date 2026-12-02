@@ -44,9 +44,9 @@ uses
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Elements,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.EditorServices.ExitPoints,
+  Atlas.IDE.Base.Core.Elements,
+  Atlas.IDE.Base.Core.GutterMarks,
+  Atlas.IDE.Base.Core.ExitPoints,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Foundation.Host;

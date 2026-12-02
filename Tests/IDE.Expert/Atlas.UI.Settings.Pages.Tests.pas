@@ -28,7 +28,7 @@ uses
   Vcl.ImageCollection,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Core.Completion.SnippetCatalog,
+  Atlas.Plugin.Completion.SnippetCatalog,
   Atlas.Plugin.Style.Symbol,
   Atlas.Vcl.Images.Symbol,
   Atlas.UI.Settings.SnippetsPage,

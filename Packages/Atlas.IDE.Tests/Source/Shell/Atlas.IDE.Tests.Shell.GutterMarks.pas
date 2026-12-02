@@ -16,7 +16,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Foundation.GutterMarks;
+  Atlas.IDE.Base.Core.GutterMarks;
 
 {$SCOPEDENUMS ON}
 

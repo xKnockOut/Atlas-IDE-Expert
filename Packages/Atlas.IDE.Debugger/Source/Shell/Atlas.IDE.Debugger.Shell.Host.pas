@@ -35,12 +35,12 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Core.GutterMarks,
   Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Projects.Context,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Base.Core.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Meldungen, Server und Befehle.</summary>

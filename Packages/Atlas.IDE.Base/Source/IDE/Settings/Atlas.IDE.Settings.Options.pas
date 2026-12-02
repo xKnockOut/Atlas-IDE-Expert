@@ -101,7 +101,7 @@ uses
   Atlas.UI.Settings.Page.Index,
   Atlas.UI.Settings.Page.Sections,
   Atlas.UI.Settings.Strings,
-  Atlas.IDE.Foundation.StructureSwitch,
+  Atlas.IDE.Base.Core.StructureSwitch,
   Atlas.IDE.Foundation.Settings;
 
 type

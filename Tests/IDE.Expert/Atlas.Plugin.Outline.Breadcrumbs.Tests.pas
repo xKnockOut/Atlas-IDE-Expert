@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
-  Atlas.Core.Outline.CrumbMenu,
+  Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan,
   Atlas.Core.Outline.TestSupport;
 
 const

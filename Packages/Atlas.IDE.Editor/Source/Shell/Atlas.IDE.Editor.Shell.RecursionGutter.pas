@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Core.GutterMarks,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type

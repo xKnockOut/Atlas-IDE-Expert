@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Core.GutterMarks,
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorHiding,
   Atlas.IDE.Editor.Shell.RecursionGutter,

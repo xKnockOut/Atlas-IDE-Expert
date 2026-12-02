@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Hover.DebugSource;
+  Atlas.IDE.Base.Core.DebugSource;
 
 { TAtlasCodeInsightQueries }
 

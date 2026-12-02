@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Build.Events,
-  Atlas.IDE.Snippets.Collection,
+  Atlas.IDE.Base.Core.Snippets,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Foundation.Host,

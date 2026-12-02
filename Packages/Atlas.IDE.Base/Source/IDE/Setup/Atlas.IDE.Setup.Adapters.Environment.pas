@@ -53,7 +53,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Setup.Strings,
   Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.Foundation.StructureSwitch,
+  Atlas.IDE.Base.Core.StructureSwitch,
   Atlas.IDE.Foundation.Settings;
 
 { TAtlasIdeSetupEnvironment }
